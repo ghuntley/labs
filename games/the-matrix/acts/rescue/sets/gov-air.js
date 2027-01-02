@@ -34,7 +34,7 @@ const colliders = [
 
 const door = (P.z0 + P.z1) / 2 - 4;
 export default {
-  id: 'gov-air', look: 'rooftop', assets: ['assets/rescue/air.glb', 'assets/rescue/office.glb', 'assets/rescue/heli.glb'], view: () => import('../view/gov-air.view.js'), ambience: 'helicopter', floor: null, floorMat: 'concrete',
+  id: 'gov-air', look: 'rooftop', assets: ['assets/rescue/air.glb', 'assets/rescue/office.glb', 'assets/rescue/wreck.glb', 'assets/rescue/heli.glb'], view: () => import('../view/gov-air.view.js'), ambience: 'helicopter', floor: null, floorMat: 'concrete',
   bounds: [-400, AIR.street - 10, -700, 400, 200, 300], killY: AIR.street,
   colliders,
   anchors: {

@@ -29,7 +29,7 @@ export const T = {
   skiMps: 17, skiMaxMps: 26, skiAccel: 5, skiSteer: 1.7, skiGrip: 3.2, gateM: 4.5, gateBoost: 4, pushKick: 3, pushCooldownS: 0.7,
   driveMps: 20, carMps: 24, driveAccel: 7, driveBrake: 16, driveSteer: 1.3, crashCost: 14, checkMps: 9,
   rowBeatS: 1.0, rowWindowS: 0.26, rowKick: 4.2, rowDrag: 0.55, rowMaxMps: 8, rowSteer: 1.1, sonicEveryS: 6, sonicWarnS: 1.4, sonicCost: 16,
-  marchMps: 2.6, marchZoneM: 2.2, marchBeatS: 0.625,
+  marchMps: 1.8, marchZoneM: 2.2, marchBeatS: 0.625,
 
   // stealth
   sneakMps: 3.4, creepMps: 1.9, sightM: 12, sightDeg: 64, spotPerS: 0.6, calmPerS: 0.4, guardMps: 1.8, taskHoldS: 0.9, coverM: 3.2, tailGapM: 9,

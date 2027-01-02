@@ -13,6 +13,7 @@ import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
 import { buildTrees, leafMaterial } from './flora.js';
 import { FX } from './fx.js';
+import { Lamps } from './lamps.js';
 
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.4, maxH: 270, mat: 0, shadow: 0, post: false, lights: 1, grass: 0, flora: 0.2, fx: 0.3, morphs: false, aniso: 1, clutter: 0 },
@@ -100,6 +101,7 @@ export class View {
     if (q.shadow) { this.sun.castShadow = true; this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 2; }
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0); this.scene.add(this.hemi);
     this.pool = []; for (let i = 0; i < q.lights; i++) { const l = new THREE.PointLight(0xffaa66, 0, 10, 1.6); this.scene.add(l); this.pool.push(l); }
+    this.lamps = new Lamps(q.lights);
     this.spot = new THREE.SpotLight(0xfff0d8, 0, 40, 0.5, 0.5, 1.2); this.scene.add(this.spot, this.spot.target);
     this.post = q.post && hdr ? new Post(r, q) : null;
     if (!this.post) { r.toneMapping = THREE.ACESFilmicToneMapping; }
@@ -128,7 +130,7 @@ export class View {
   clear() {
     this.world.traverse(o => { if (o.userData.own) { if (!o.userData.keepGeo) o.geometry?.dispose(); if (o.userData.ownMat) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); });
     this.set?.vol?.dispose(); G.tVol.value = G.tDir.value = this.blank; G.uWear.value.w = 0; G.uProbe.value.w = 0; this.contacts.begin(); this.contacts.end();
-    this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.spot.intensity = 0; this.set = null; this.land = null; this.flora = null;
+    this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.lamps.at = null; this.spot.intensity = 0; this.set = null; this.land = null; this.flora = null;
   }
 
   async load(name, lookName = 'day', opts = {}) {
@@ -312,17 +314,19 @@ export class View {
   addLight(p, c = '#ff9a50', i = 1, r = 10, k = 'fire') { const l = { p, c, i, r, k, dyn: true }; this.extraLights.push(l); return l; }
   removeLight(l) { const i = this.extraLights.indexOf(l); if (i >= 0) this.extraLights.splice(i, 1); }
 
-  updateLights() {
+  updateLights(dt) {
     const all = this.set ? this.set.lights.concat(this.extraLights) : this.extraLights;
     const f = this.focus;
-    const cand = all.filter(l => !l.off && (l.dyn || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
-    this.pool.forEach((pl, i) => {
-      const l = cand[i]?.l; pl.userData.k = l?.k; if (!l) { pl.intensity = 0; return; }
+    const cand = all.filter(l => !l.off && (l.dyn || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) }));
+    const slots = this.lamps.update(cand, f.x, f.z, dt);
+    this.pool.forEach((pl, j) => {
+      const { l, w } = slots[j]; pl.userData.k = l?.k; if (!l) { pl.intensity = 0; return; }
+      const i = l.ph ??= (this.lampN = (this.lampN || 0) + 1) % 7;
       let fl = 1;
       if (l.k === 'fire') fl = 0.82 + 0.1 * Math.sin(this.time * 11 + i) + 0.08 * Math.sin(this.time * 23.7 + i * 2) + 0.06 * Math.sin(this.time * 5.3);
       if (l.k === 'candle') fl = 0.92 + 0.08 * Math.sin(this.time * 9 + i * 3);
       pl.position.set(l.p[0], l.p[1], l.p[2]); pl.color.set(l.c); pl.distance = l.r * 1.6;
-      pl.intensity = l.i * fl * (l.dyn ? 6 : this.ins ? 2.2 * this.lightK : 2.5 * this.lightK);
+      pl.intensity = l.i * fl * w * (l.dyn ? 6 : this.ins ? 2.2 * this.lightK : 2.5 * this.lightK);
     });
   }
 
@@ -332,7 +336,7 @@ export class View {
     this.placeSun();
     G.uPlayer.value.copy(this.focus); G.uClear.value = this.clearView ? 1 : 0;
     if (!this.indoor) G.uWear.value.z = this.focus.y;
-    this.updateLights();
+    this.updateLights(dt);
     this.land?.update(dt); this.flora?.update(dt); this.fx.update(dt);
     const g = this.grade;
     if (this.post) {

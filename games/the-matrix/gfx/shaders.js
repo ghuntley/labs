@@ -40,12 +40,25 @@ export const G = {
   ENV1: 32,
   ENV2: 33,
   RIM2: 34,   // rim rgb as the renderer draws it, power
-  COUNT: 35,
+  // Shot lighting (shotlight.js).
+  SHOT0: 35,  // centre of the lit subject, strength
+  SHOT1: 36,  // from that centre down the body, radius of full effect
+  SHOT2: 37,  // share kept of lamps, of the sun, of ambient light, of reflections
+  SHOT3: 38,  // fill irradiance rgb, share of the standing character key and rim kept
+  SHOT4: 39,  // direction the fill comes from, how directional it is
+  SHOT5: 40,  // direction the rim comes from, its tightness
+  SHOT6: 41,  // rim rgb (irradiance / pi), metres over which the key eases off down the body
+  SHOT7: 42,  // centre of a second subject, radius (0 = none)
+  SHOT8: 43,  // first index of the rig's own lights, how many, warmth left in the key's shadow, shadow strength
+  SKIN: 44,   // how far skin gives up its own correction: colour, level, shaping; w = shaping given up inside the rig
+  SKIN2: 45,  // the same for colour and level inside the rig; z, w unused
+  TAA: 46,    // frame index, noise phase, 1 while temporal antialiasing runs, texture lod bias
+  COUNT: 47,
 };
-// Shadow atlas: tiles 0..2 are sun cascades, the rest spots. Per tile: mat4, atlas rect, params.
-export const SH_TILES = 7, SH_STRIDE = 6, SH_SPOT0 = 3;
+// Shadow atlas: tiles 0..2 are sun cascades, 3..6 spots, 7 the face in close-up. Per tile: mat4, atlas rect, params.
+export const SH_TILES = 8, SH_STRIDE = 6, SH_SPOT0 = 3, SH_FACE = 7;
 const GDEF = Object.entries(G).filter(([k]) => k !== 'COUNT').map(([k, v]) => `#define MX_${k} mxG[${v}]`).join('\n');
-export const LIGHT_TEX_W = 128, LIGHT_ROWS = 5;
+export const LIGHT_TEX_W = 128, LIGHT_ROWS = 6;
 
 export const COMMON = /* glsl */`
 #ifndef MX_COMMON
@@ -74,6 +87,14 @@ float mxSoftK(float x, float inv){
   float o = 1.0 + 1.1 * log(t);
   return o / (1.0 + max(o - 1.0, 0.0) * 0.12) / t;
 }
+
+// Temporal antialiasing. mxDither() is noise in 0..1 that changes every frame while it runs.
+#define MX_TAA_ON (MX_TAA.z > 0.5)
+#define MX_LODBIAS MX_TAA.w
+float mxDither(vec2 px){ return fract(mxIgn(px) + MX_TAA.y); }
+// True when a fragment of coverage a (0..1) is drawn this frame. Without temporal antialiasing
+// it is a plain cut at cut.
+bool mxCover(float a, float cut, vec2 px){ return MX_TAA.z > 0.5 ? a > mxDither(px) * 0.96 + 0.02 : a >= cut; }
 
 // Height fog. Returns in-scattered colour and opacity.
 vec4 mxFog(vec3 wp){
@@ -120,12 +141,49 @@ float mxAtten(float d2, float range, float rad){
   float w = clamp(1.0 - r2 * r2, 0.0, 1.0);
   return w * w / max(d2, rad * rad + 0.01);
 }
-// Row 4: decay exponent, unused x3.
+// ---- shot lighting. Code that meters light for a character calls mxShotBegin(p) first; lamps
+// read through mxAttenL then arrive as that character receives them.
+#define MX_SHOTRIG
+float mxShotW = 0.0;
+float mxShotAt(vec3 p){
+  if (MX_SHOT0.w <= 0.0) return 0.0;
+  vec3 d = p - MX_SHOT0.xyz, ax = MX_SHOT1.xyz;
+  float t = clamp(dot(d, ax) / max(dot(ax, ax), 1e-4), 0.0, 1.0);
+  float w = 1.0 - smoothstep(MX_SHOT1.w, MX_SHOT1.w + 0.7, length(d - ax * t));
+  if (MX_SHOT7.w > 0.0) {
+    vec3 e = p - MX_SHOT7.xyz; e.y -= clamp(e.y, -1.4, 0.0);
+    w = max(w, 1.0 - smoothstep(MX_SHOT7.w, MX_SHOT7.w + 0.7, length(e)));
+  }
+  return w * MX_SHOT0.w;
+}
+float mxShotBegin(vec3 p){ mxShotW = mxShotAt(p); return mxShotW; }
+bool mxShotOwn(int li){ float i = float(li) - MX_SHOT8.x; return i > -0.5 && i < MX_SHOT8.y - 0.5; }
+float mxShotSun(){ return mix(1.0, MX_SHOT2.y, mxShotW); }
+// Ambient irradiance as the subject receives it, with the rig's fill.
+vec3 mxShotAmb(vec3 irr, vec3 n){
+  if (mxShotW <= 0.0) return irr;
+  float k = mix(1.0, 0.25 + 1.5 * clamp(dot(n, MX_SHOT4.xyz) * 0.5 + 0.5, 0.0, 1.0), MX_SHOT4.w);
+  return irr * mix(1.0, MX_SHOT2.z, mxShotW) + MX_SHOT3.rgb * (k * mxShotW);
+}
+// Share of a character's own correction that stays: colour balance, level, shaping.
+vec3 mxSkinKeep(){
+  vec3 r = max(MX_SKIN.xyz, vec3(MX_SKIN2.xy, MX_SKIN.w) * mxShotW);
+  return 1.0 - clamp(r, 0.0, 1.0);
+}
+// Row 4: decay exponent; yzw are left to baked lighting. Row 5 belongs to the renderer:
+// x distance from a rig light to its subject, y share of a lamp the rig leaves alone, z reach of a rig light.
 float mxAttenL(int li, float d2, float range, float rad){
   float r2 = d2 / (range * range);
   float w = clamp(1.0 - r2 * r2, 0.0, 1.0);
+  if (MX_SHOT8.y > 0.5 && mxShotOwn(li)) {
+    // the rig's lights are 1 at their subject and fall off gently around it
+    float s = mxLd(li, 5).x;
+    return w * w * min(pow((s * s) / max(d2, 0.01), 0.6), 1.7);
+  }
   float q = max(d2, rad * rad + 0.01), e = mxLd(li, 4).x;
-  return w * w * (e == 2.0 ? 1.0 / q : pow(max(q, 0.01), -0.5 * e));
+  float a = w * w * (e == 2.0 ? 1.0 / q : pow(max(q, 0.01), -0.5 * e));
+  if (mxShotW > 0.0) a *= mix(mix(1.0, MX_SHOT2.x, mxShotW), 1.0, mxLd(li, 5).y);
+  return a;
 }
 `;
 
@@ -255,6 +313,16 @@ float mxSunShadow(vec3 wp, vec3 n){
   }
   return mix(1.0, acc + left, MX_SUNC.w);
 }
+// The dedicated shadow of the face in close-up. P: depth bias, normal offset in metres, radius, texel.
+float mxFaceShadow(vec3 wp, vec3 n, vec3 L){
+  vec4 P = mxSh[${SH_FACE * SH_STRIDE + 5}];
+  float slope = 1.0 - clamp(dot(n, L), 0.0, 1.0);
+  vec3 c = mxShCoord(${SH_FACE}, wp + n * (P.y * (0.6 + slope)) + L * (P.y * 0.5));
+  if (c.x <= 0.0 || c.y <= 0.0 || c.x >= 1.0 || c.y >= 1.0 || c.z >= 1.0 || c.z <= 0.0) return 1.0;
+  float v = mxPcf(${SH_FACE}, c, mxIgn(gl_FragCoord.xy + MX_LIGHTS.z), MXN(MX_TAPS > 8 ? 12 : 6));
+  vec2 e = abs(c.xy - 0.5) * 2.0;
+  return mix(v, 1.0, max(smoothstep(0.85, 1.0, max(e.x, e.y)), 1.0 - MX_SHOT8.w));
+}
 #endif
 `;
 
@@ -328,6 +396,10 @@ mxWorldPos = cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition;
 mxWorldN = inverseTransformDirection(geometryNormal, viewMatrix);
 mxChar = mxObj.w > 0.5;
 mxLim = mxChar && mxObj.w < 1.5;
+mxShotW = mxChar ? mxShotAt(mxWorldPos) : 0.0;
+#ifdef MX_BLIGHT
+MX_BSETUP
+#endif
 #if defined(RE_Direct)
 {
   mat3 toView = mat3(viewMatrix);
@@ -337,6 +409,7 @@ mxLim = mxChar && mxObj.w < 1.5;
     directLight.color = MX_SUNC.rgb;
     directLight.direction = toView * MX_SUN.xyz;
     directLight.visible = true; /*mxsun*/
+    if (mxShotW > 0.0) directLight.color *= mxShotSun();
     #ifdef MX_SHADOW
     float facing = dot(gNw, MX_SUN.xyz);
     #if defined(MX_SSS)
@@ -348,6 +421,9 @@ mxLim = mxChar && mxObj.w < 1.5;
     #endif
     if (lit && receiveShadow && MX_SUN.w > 0.5) mxSunVis = mxSunShadow(mxWorldPos, gNw);
     directLight.color *= mxSunVis;
+    #endif
+    #ifdef MX_BLIGHT
+    directLight.color *= MX_BSUN(MX_SUN.xyz);
     #endif
     #ifdef MX_XLIGHT
     directLight.color *= MX_XSUN(MX_SUN.xyz);
@@ -378,6 +454,7 @@ mxLim = mxChar && mxObj.w < 1.5;
     vec3 sunCC = clearcoatSpecularDirect;
     #endif
     float specLim = mxLim ? MX_EXT0.y : mxChar ? 0.0 : MX_EXT0.x;
+    vec3 rigD = vec3(0.0), rigS = vec3(0.0), rigT = vec3(1.0);
     for (int j = 0; j < nl4; j++) {
       if ((j & 3) == 0) ids = mxCellFetch(cell + (j >> 2));
       float fid = ids.x; ids = ids.yzwx;
@@ -395,6 +472,25 @@ mxLim = mxChar && mxObj.w < 1.5;
       float att = mxAttenL(li, d2, A.w, mxLim ? max(Dd.y, MX_EXT0.w) : Dd.y);
       if (C.w > -1.5) att *= smoothstep(C.w, Dd.x, dot(-L, C.xyz));
       if (att <= 0.0) continue;
+      bool own = MX_SHOT8.y > 0.5 && mxShotOwn(li);
+      rigT = vec3(1.0);
+      if (own) {
+        vec4 E = mxLd(li, 5);
+        // eases off away from the face
+        att *= mix(1.0, 0.4, smoothstep(0.35, E.z + 0.3, distance(mxWorldPos, A.xyz + C.xyz * E.x)));
+        #ifdef MX_SHADOW
+        if (flags >= 16) {
+          float v = receiveShadow ? mxFaceShadow(mxWorldPos, gNw, L) : 1.0;
+          #if defined(C_SKIN)
+          // light creeps on under the skin, red furthest
+          rigT = mix(vec3(0.16, 0.07, 0.05) * MX_SHOT8.z, vec3(1.0), v);
+          #else
+          att *= mix(0.04, 1.0, v);
+          #endif
+          flags &= 15;
+        }
+        #endif
+      }
       #ifdef MX_SHADOW
       if (flags >= 16 && receiveShadow) {
         int t = (flags >> 4) - 1;
@@ -403,14 +499,19 @@ mxLim = mxChar && mxObj.w < 1.5;
         if (att <= 0.0) continue;
       }
       #endif
+      #ifdef MX_BLIGHT
+      if (!own) att *= MX_BLAMP(L, li, A, flags);
+      if (att <= 0.0) continue;
+      #endif
       #ifdef MX_XLIGHT
       att *= MX_XLAMP(L, li);
       if (att <= 0.0) continue;
       #endif
       vec3 Lv = toView * L;
       directLight.color = B.rgb * att;
+      if (own) { directLight.color *= rigT; rigD -= reflectedLight.directDiffuse; rigS -= reflectedLight.directSpecular; }
       // lamps placed close to actors behave like soft boxes; flashes keep their punch
-      if (mxLim) directLight.color *= mxKneeK(mxLum(directLight.color) * RECIPROCAL_PI, (flags & 2) == 0 ? MX_EXT0.z : MX_EXT0.z * 0.35);
+      else if (mxLim) directLight.color *= mxKneeK(mxLum(directLight.color) * RECIPROCAL_PI, (flags & 2) == 0 ? MX_EXT0.z : MX_EXT0.z * 0.35);
       directLight.direction = Lv;
       directLight.visible = true;
       #if defined(STANDARD) && !defined(MX_OWNBRDF)
@@ -427,6 +528,9 @@ mxLim = mxChar && mxObj.w < 1.5;
       if (mxChar) { float wr = saturate((ndl + 0.25) / 1.25); dif = mix(nl, wr * wr, 0.6); }
       #ifdef MX_BAKED
       if ((flags & 1) != 0) dif = 0.0;
+      #endif
+      #ifdef MX_BLIGHT
+      dif *= MX_BDIFF(li, A, flags);
       #endif
       reflectedLight.directDiffuse += directLight.color * dif * BRDF_Lambert(material.diffuseColor);
       if (nl > 0.0) {
@@ -476,7 +580,9 @@ mxLim = mxChar && mxObj.w < 1.5;
       #ifdef MX_XLIGHT
       MX_XAFTER(L)
       #endif
+      if (own) { rigD += reflectedLight.directDiffuse; rigS += reflectedLight.directSpecular; }
     }
+    sunD += rigD; sunS += rigS;
     #ifdef STANDARD
     if (mxLim) {
       // several lamps together get a little more room than one
@@ -526,7 +632,12 @@ const INDIRECT = /* glsl */`
     irr = mxVBake * PI * MX_MISC.w * MX_TINT.rgb;
     irradiance = vec3(0.0);
   #endif
+  #ifdef MX_BLIGHT
+  MX_BIRR(irr, amb)
+  #endif
   irr *= mxAmb;
+  vec3 irr0 = irr;
+  if (mxShotW > 0.0) irr = mxShotAmb(irr, mxWorldN);
 
   #if defined(STANDARD)
     iblIrradiance = irr + irradiance;
@@ -550,7 +661,7 @@ const INDIRECT = /* glsl */`
       #ifndef MX_OWNENV
       if (MX_BOX1.w > 0.0) {
         // scale probe radiance by local irradiance so dark corners do not mirror a bright room
-        float local = mxLum(irr) * RECIPROCAL_PI;
+        float local = mxLum(irr0) * RECIPROCAL_PI;
         #if !defined(USE_LIGHTMAP) && !defined(MX_VBAKE)
         local += mxLum(reflectedLight.directDiffuse) / max(mxLum(material.diffuseColor), 0.05) * 0.5;
         if (useGI) local = max(local, mxLum(vec3(gr.x, gg.x, gb.x)) * MX_GI0.w * RECIPROCAL_PI);
@@ -601,6 +712,10 @@ const INDIRECT = /* glsl */`
         }
       }
       #endif
+      #ifdef MX_BLIGHT
+      MX_BRAD(rad, R)
+      #endif
+      if (mxShotW > 0.0) { float kr = mix(1.0, MX_SHOT2.w, mxShotW); rad *= kr; norm *= kr; }
       radiance = rad * mxAmb;
       #ifdef USE_CLEARCOAT
       clearcoatRadiance = textureCubeUV(envMap, envMapRotation * Rs, material.clearcoatRoughness).rgb * envMapIntensity * norm;
@@ -616,7 +731,7 @@ const INDIRECT = /* glsl */`
       float here = mxLum(iblIrradiance) + mxLum(reflectedLight.directDiffuse) / max(mxLum(material.diffuseColor), 0.08);
       float lvl = clamp(here, MX_KEY1.w, MX_KEY1.w * 6.0);
       float kd = saturate((dot(geometryNormal, MX_KEY0.xyz) + MX_KEY0.w) / (1.0 + MX_KEY0.w));
-      reflectedLight.directDiffuse += MX_KEY1.rgb * lvl * kd * kd * material.diffuseColor * RECIPROCAL_PI;
+      reflectedLight.directDiffuse += MX_KEY1.rgb * lvl * kd * kd * material.diffuseColor * RECIPROCAL_PI * mix(1.0, MX_SHOT3.w, mxShotW);
     }
     // Rim: a back light opposite the key and a weaker kicker on the other side. Grazing light
     // depends little on albedo, so dark coats separate from the background too. It stands apart
@@ -632,6 +747,16 @@ const INDIRECT = /* glsl */`
       // gentler in close-ups and on distant crowds
       float nearK = (1.0 - 0.7 * smoothstep(8.0, 30.0, -geometryPosition.z)) * mix(0.75, 1.0, smoothstep(0.8, 2.5, -geometryPosition.z));
       vec3 rimC = MX_RIM2.rgb * (rl * fr * max(side, kick) * nearK * RECIPROCAL_PI);
+      if (mxShotW > 0.0) {
+        // inside a lit shot the rig's own rim takes over: one edge, from one side
+        vec3 rd = mat3(viewMatrix) * MX_SHOT5.xyz;
+        float edge = pow(1.0 - saturate(dot(rn, geometryViewDir)), MX_SHOT5.w);
+        float facing = smoothstep(0.0, 0.6, dot(rn, rd));
+        float rr = max(0.75, MX_SHOT6.w * 0.8);
+        float away = mix(1.0, 0.15, smoothstep(0.25, rr, distance(mxWorldPos, MX_SHOT0.xyz)));
+        if (MX_SHOT7.w > 0.0) away = max(away, mix(0.8, 0.15, smoothstep(0.25, rr, distance(mxWorldPos, MX_SHOT7.xyz))));
+        rimC = mix(rimC * MX_SHOT3.w, MX_SHOT6.rgb * (edge * facing * away), mxShotW);
+      }
       #if defined(C_PROBE) && defined(C_SKIN)
       // cast/ gathers irradiance here, applies albedo and occlusion later and limits highlights
       reflectedLight.directDiffuse += rimC * 0.5;
@@ -701,13 +826,37 @@ if (MX_TIME.w > 0.0 && mxObj.w > 0.5) gl_FragColor.a = 0.5;
 #endif
 `;
 
+// Seams for baked lighting (../bake). Define MX_BLIGHT and any of these ahead of the lighting code.
+const BAKE_DEFAULTS = /* glsl */`
+#ifdef MX_BLIGHT
+#ifndef MX_BSETUP
+#define MX_BSETUP
+#endif
+#ifndef MX_BSUN
+#define MX_BSUN(L) 1.0
+#endif
+#ifndef MX_BLAMP
+#define MX_BLAMP(L, i, A, flags) 1.0
+#endif
+#ifndef MX_BDIFF
+#define MX_BDIFF(i, A, flags) 1.0
+#endif
+#ifndef MX_BIRR
+#define MX_BIRR(irr, amb)
+#endif
+#ifndef MX_BRAD
+#define MX_BRAD(rad, R)
+#endif
+#endif
+`;
+
 let installed = false;
 export function installChunks() {
   if (installed) return; installed = true;
   const C = THREE.ShaderChunk;
   const rep = (name, a, b) => { if (!C[name].includes(a)) { console.warn('gfx: chunk mismatch', name); return; } C[name] = C[name].replace(a, b); };
 
-  C.lights_pars_begin += PARS + SHADOW + SSR;
+  C.lights_pars_begin += PARS + SHADOW + SSR + BAKE_DEFAULTS;
   // library materials build their own tangent frame
   rep('normal_fragment_begin', '#if defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )', '#if (defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )) && !defined(MX_NOTBN)');
   rep('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', LITE + DIRECT + '\n#if defined( RE_IndirectDiffuse )');
@@ -718,6 +867,20 @@ export function installChunks() {
     + LITE_IND + INDIRECT;
   C.lights_fragment_end = '#if !(defined(MX_LITE) && defined(STANDARD))\n' + C.lights_fragment_end + '\n#endif\n';
   C.opaque_fragment = OUT + C.opaque_fragment + MARK;
+  // Cut-outs that ask for it spread their edge over frames.
+  C.alphatest_fragment = `#if defined(MX_DITHER) && defined(USE_ALPHATEST) && defined(MX_LIT)
+if (MX_TAA.z > 0.5) {
+  float mxA = clamp((diffuseColor.a - alphaTest) / max(MX_DITHER, 0.01) + 0.5, 0.0, 1.0);
+  if (mxA <= mxDither(gl_FragCoord.xy)) discard;
+} else if (diffuseColor.a < alphaTest) discard;
+#else
+${C.alphatest_fragment}
+#endif`;
+  C.alphahash_fragment = `#if defined(USE_ALPHAHASH) && defined(MX_LIT)
+if (MX_TAA.z > 0.5) { if (diffuseColor.a < fract(getAlphaHashThreshold(vPosition) + MX_TAA.y)) discard; }
+else
+#endif
+${C.alphahash_fragment}`;
 
   // Fog
   C.fog_pars_vertex += '\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvarying float vMxFogD; uniform vec4 mxG[' + G.COUNT + '];\n#else\nvarying vec3 vMxFogW;\n#endif\n#endif\n';

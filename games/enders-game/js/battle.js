@@ -34,12 +34,25 @@ const LAYOUTS = {
     return o;
   },
   wall: () => {
-    const o = [cube(-4, 4, 20, 3.6), cube(4, 4, 20, 3.6), cube(-4, -4, 20, 3.6), cube(4, -4, 20, 3.6)];
+    const o = [cube(-4, 4, 17, 3.6), cube(4, 4, 17, 3.6), cube(-4, -4, 17, 3.6), cube(4, -4, 17, 3.6)];
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; o.push(cube(Math.cos(a) * 10, Math.sin(a) * 10, -22, 2.4)); }
     return o;
   },
   course: () => [cube(-13, -10, 12, 3), cube(2, 13, -12, 3), cube(15, 12, 16, 2.5)],
 };
+
+// The formation's way around the wall of stars, then straight down the middle.
+const ROUTE = [[0, 0, 26], [12.5, 4, 25.5], [12.5, 4, 8], [0, 0, -8]].map(([x, y, z]) => ({ x, y, z }));
+const ROUTE_LEN = ROUTE.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - ROUTE[i].x, p.y - ROUTE[i].y, p.z - ROUTE[i].z), 0);
+function along(k, out) {
+  let d = clamp(k, 0, 1) * ROUTE_LEN;
+  for (let i = 1; i < ROUTE.length; i++) {
+    const a = ROUTE[i - 1], b = ROUTE[i], l = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+    if (d <= l || i === ROUTE.length - 1) { const u = Math.min(1, d / l); out.x = lerp(a.x, b.x, u); out.y = lerp(a.y, b.y, u); out.z = lerp(a.z, b.z, u); return out; }
+    d -= l;
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- missions
 // goal: rings | targets | freeze | army | escape | rush | match
@@ -446,8 +459,8 @@ export class Battle extends Engine {
       else { u.hop -= dt; if (u.hop <= 0) { u.hop = 4; u.gx = this.r.range(-15, 15); u.gy = this.r.range(-15, 15); u.gz = this.r.range(-15, 22); } this.steer(u, u.gx, u.gy, u.gz, 3, dt); }
     } else if (this.goal === 'rush' && mine) {
       const F = this.form, a = u.slot / this.M.allies * Math.PI * 2, G = this.gate(0);
-      if (this.stage === 0) { this.steer(u, F.x + Math.cos(a) * 3.2, F.y + Math.sin(a) * 3.2, F.z - 1.5 - (u.slot % 2) * 2, 9, dt, 4); u.guard = true; }
-      else { u.guard = false; const c = u.slot % 4; this.steer(u, G.x + (c & 1 ? 1.6 : -1.6), G.y + (c & 2 ? 1.6 : -1.6), G.z + 1 + (u.slot >> 2), 13, dt); }
+      if (this.stage === 0) { this.steer(u, F.x + Math.cos(a) * 3.2, F.y + Math.sin(a) * 3.2, F.z - 0.5 - (u.slot % 2) * 2, 9, dt, 4); u.guard = true; }
+      else { u.guard = false; const c = u.slot % 4; this.steer(u, G.x + (c & 1 ? 1.6 : -1.6), G.y + (c & 2 ? 1.6 : -1.6), G.z + 1 + (u.slot >> 2), 17, dt, 4); }
       this.fight(u, dt);
     } else {
       u.hop -= dt;
@@ -485,7 +498,7 @@ export class Battle extends Engine {
           if (!mine && this.order === 2) rate *= 0.7; if (!mine && this.order === 1) rate *= 1.15;
           if (mine && this.order === 1 && this.M.adapt && this.orderT > 12) rate *= 0.6;
           if (mine && this.order === 1 && this.orderT < 8 && this.t > 9) rate *= 1.2;
-          if (this.goal === 'rush') rate *= mine ? 0.6 : 0.8;
+          if (this.goal === 'rush') rate *= mine ? 0.6 : t.slot % 3 === 0 ? 14 : 0.8; // the outer wall of the formation takes the fire
           if (this.M.ambush && mine && this.t < 10) rate *= 1.3;
           if (this.quick && mine) rate *= 4;
           this.damage(t, rate * dt * (mine ? this.boost : 1), u);
@@ -557,10 +570,8 @@ export class Battle extends Engine {
         const F = this.form;
         if (this.stage === 0) {
           F.k = Math.min(1, F.k + dt / (this.quick ? 6 : 22));
-          // around the wall of stars, then straight down the middle
-          const a = clamp(F.k / 0.35, 0, 1), b = clamp((F.k - 0.35) / 0.65, 0, 1);
-          F.x = Math.sin(a * Math.PI) * 12; F.y = Math.sin(a * Math.PI) * 6; F.z = lerp(lerp(26, 12, a), -8, b);
-          const d = dist(me, F); if (d > 7) { const k = (d - 7) / d * Math.min(1, dt * 3); me.x += (F.x - me.x) * k; me.y += (F.y - me.y) * k; me.z += (F.z - me.z) * k; }
+          along(F.k, F);
+          const d = dist(me, F); if (d > 7) { const k = (d - 7) / d * Math.min(1, dt * 3); me.x += (F.x - me.x) * k; me.y += (F.y - me.y) * k; me.z += (F.z - me.z) * k; this.collide(me); }
           if (F.k >= 1) { this.stage = 1; this.signal('rush'); this.emit('rush'); this.charges = T.launchCharges; }
           p = F.k * 0.6;
         } else {
@@ -632,7 +643,7 @@ export class Battle extends Engine {
       if (tgt && bd > T.beamRangeM - 4) tgt = null;
       this.bt = tgt;
       if (!goal) {
-        if (this.goal === 'rush') goal = this.stage ? this.gate(0) : this.form;
+        if (this.goal === 'rush') goal = this.stage ? this.gate(0) : along(this.form.k + 0.06, this.ahead ||= {});
         else if (this.mark && (this.order === 3 || this.active(1) <= 2)) goal = this.mark;
         else if (!tgt) { let b = 1e9; for (const u of this.foesOf()) { const d = dist(me, u); if (d < b) { b = d; goal = u; } } if (!goal) goal = { x: 0, y: 0, z: 0 }; }
       }
@@ -645,6 +656,11 @@ export class Battle extends Engine {
     if (this.M.teach) { if (this.kills === 2 && !this.taught.shield) o.shieldP = true; if (this.kills === 4 && this.shield) o.shieldP = true; if (this.kills === 5 && !this.taught.spin) o.spinP = true; }
     else if (this.kit.has('spin') && me.hp > 0.5 && this.spinCd <= 0) o.spinP = true;
     const look = tgt && !(this.goal === 'rush' && this.stage) ? tgt : goal;
+    if (this.goal === 'rush' && this.stage) { // straight through, then hold the gate
+      const d = dist(me, goal);
+      if (d < 2.5) return { aimYaw: Math.PI, aimPitch: 0, brake: true };
+      if (Math.hypot(me.vx, me.vy, me.vz) < 12 && d > 10 && this.charges > 0 && Math.abs(wrap(this.yaw - Math.PI)) < 0.3) o.launchP = true;
+    }
     if (!look) return o;
     const wy = Math.atan2(look.x - me.x, look.z - me.z), wp = Math.atan2(look.y - me.y, Math.hypot(look.x - me.x, look.z - me.z));
     const k = Math.min(1, dt * (this.quick ? 20 : 7));
@@ -664,7 +680,7 @@ export class Battle extends Engine {
       if (this.detour) ({ x: gx, y: gy, z: gz } = this.detour);
       const l = Math.hypot(gx - me.x, gy - me.y, gz - me.z) || 1, f = this.goal === 'rush' && !this.stage ? Math.min(1, d / 4) : 1;
       mx = (gx - me.x) / l * f; my = (gy - me.y) / l * f; mz = (gz - me.z) / l * f;
-      if (d > 14 && !s && !this.detour && (this.charges > 0 || this.nearT === 0) && look === goal && Math.abs(wrap(wy - this.yaw)) < 0.2 && (this.t % 1.5) < dt) o.launchP = true;
+      if (d > 14 && !(this.goal === 'rush' && this.stage) && !s && !this.detour && (this.charges > 0 || this.nearT === 0) && look === goal && Math.abs(wrap(wy - this.yaw)) < 0.2 && (this.t % 1.5) < dt) o.launchP = true;
     } else if (tgt) {
       const d = dist(me, tgt), f = d > 18 ? 1 : d < 8 ? -0.6 : 0, st = Math.sin(this.t * 0.8) * 0.7;
       mx = ax * f + rx * st; my = ay * f; mz = az * f + rz * st;

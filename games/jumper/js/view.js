@@ -8,6 +8,7 @@ import { model, instance, trimModels } from './gfx/kit.js';
 import { sweep } from './gfx/assets.js';
 import { U } from './gfx/materials.js';
 import { Doors, Signs } from './gfx/door.js';
+import { openBook, BOOK } from './gfx/book.js';
 import { lookOf, peerLook, crowdFor, itemOf, PEERS } from './cast.js';
 import { stepsOf } from './campaign.js';
 import { T, FEEL } from './tuning.js';
@@ -16,6 +17,7 @@ import { clamp, damp, turn, smooth, rng } from './util.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const tmp = V3(), tmp2 = V3();
 const BLUE = 0x7cc8ff, GOLD = 0xffc860, RED = 0xff5040, GREEN = 0x70e0a0;
+const inBed = a => a.pose === 'sit' && !!a.mark?.bed;
 const GOAL_C = { go: GOLD, use: GOLD, item: GOLD, jump: BLUE, recall: BLUE, drop: GREEN, friend: GREEN, foe: RED, mark: 0xc8a0ff, air: BLUE };
 export const ready = loadClips;
 
@@ -78,7 +80,7 @@ export class View {
   }
   clear() {
     this.doors.clear();
-    for (const f of this.figs.values()) f.dispose();
+    for (const f of this.figs.values()) { f.book?.userData.dispose(); f.dispose(); }
     for (const f of this.peerFigs.values()) f.dispose();
     for (const c of this.crowd) c.f.dispose();
     this.figs.clear(); this.peerFigs.clear(); this.objs.clear(); this.crowd = [];
@@ -106,7 +108,7 @@ export class View {
     this.root.add(f.root); this.figs.set(a, f); return f;
   }
   // Turned a little toward the camera so faces read.
-  yawOf(a) { return a.pose === 'lie' ? (a.face || 1) * -Math.PI / 2 : a.act === 'dive' ? 0 : (a.face || 0) * (a.speed > 0.5 ? 1.4 : a.pose === 'sit' && a.mark?.face ? 1.2 : 1.05); }
+  yawOf(a) { return a.pose === 'lie' ? (a.face || 1) * -Math.PI / 2 : inBed(a) ? (a.face || 1) * 1.45 : a.act === 'dive' ? 0 : (a.face || 0) * (a.speed > 0.5 ? 1.4 : a.pose === 'sit' && a.mark?.face ? 1.2 : 1.05); }
 
   animate(f, a, dt, g) {
     const k = g.talk || g.cue, line = k?.l, talking = !!line && k.who === a && line.w !== 'N' && k.t < k.dur;
@@ -115,7 +117,12 @@ export class View {
     s.talk = talking; s.emo = talking ? line.m : a.me && line?.w === 'N' ? line.m : a.foe ? 'stern' : a.folk ? 'fear' : f.emo || null;
     if (talking) f.emo = line.m;
     s.voice = talking && this.voice ? this.voice() ?? undefined : undefined;
-    if (a.pose === 'sit') { if (a.lift) s.clip = f.def.female ? 'seatedF' : 'seated'; else { s.pose = 'ground'; s.k = talking ? 0.5 : 0; } }
+    if (inBed(a)) {
+      // look up from the book once someone calls
+      if (g.task || (line && line.w !== 'N')) f.up = true;
+      f.upK = f.init ? damp(f.upK || 0, f.up ? 1 : 0, 5, dt) : f.up ? 1 : 0; s.pose = 'lounge'; s.k = f.upK;
+    }
+    else if (a.pose === 'sit') { if (a.lift) s.clip = f.def.female ? 'seatedF' : 'seated'; else { s.pose = 'ground'; s.k = talking ? 0.5 : 0; } }
     else if (a.pose === 'ground') s.pose = 'ground';
     else if (a.pose === 'lie') { s.pose = 'lie'; s.shut = !talking; }
     else if (!a.ground && a.air > 0.25 && !a.act) s.clip = 'fall';
@@ -152,14 +159,17 @@ export class View {
     const g = this.g, live = new Set();
     const all = [g.p, ...g.actors];
     for (const a of all) {
-      if (a.hidden) { const f = this.figs.get(a); if (f) { f.root.visible = false; live.add(a); } continue; }
+      if (a.hidden) { const f = this.figs.get(a); if (f) { f.root.visible = false; if (f.book) f.book.visible = false; live.add(a); } continue; }
       const f = this.figFor(a); if (!f) continue; live.add(a);
-      f.root.visible = !(a.me && this.hideHero);
+      f.root.visible = !(a.me && (this.hideHero || g.exit));
       const want = this.yawOf(a);
-      f.yaw = f.cut || a.pose === 'lie' ? want : turn(f.yaw, want, a.me ? 16 : 8, dt);
+      f.yaw = f.cut || a.pose === 'lie' || inBed(a) ? want : turn(f.yaw, want, a.me ? 16 : 8, dt);
       const z = a.z + (a.mark?.z < -5 && Math.abs(a.x - a.mark.x) < 1 && Math.abs(a.y - a.mark.y) < 0.5 ? a.mark.z : 0);
       f.z = f.cut || !f.init ? z : damp(f.z, z, 8, dt); f.cut = false;
-      f.root.position.set(a.x, a.y + (a.pose === 'lie' ? a.lift || 0 : a.pose === 'sit' && a.lift ? a.lift - 0.45 : 0), f.z);
+      const bed = inBed(a);
+      if (f.wasBed && !bed) { f.z = z; f.yaw = want; f.init = false; }
+      f.wasBed = bed;
+      f.root.position.set(a.x + (bed ? -(a.face || 1) * 0.12 : 0), a.y + (a.pose === 'lie' || bed ? a.lift || 0 : a.pose === 'sit' && a.lift ? a.lift - 0.45 : 0), f.z);
       f.root.rotation.set(0, f.yaw, 0);
       if (Math.abs(a.x - this.cam.x) > this.cam.d * 1.4 && f.init) { f.root.visible = false; continue; }
       this.animate(f, a, dt, g);
@@ -167,9 +177,12 @@ export class View {
       f.glowT = Math.max(0, (f.glowT || 0) - dt * 3);
       f.u.uFx.value.w = glow;
       this.carry(f, a, dt);
-      if (a.ground || a.pose) this.st.contacts.add(a.x, a.y, f.z, a.pose === 'lie' ? 2.2 : 1.1, 0.9, 0.55);
+      if (bed) this.read(f); else if (f.book) f.book.visible = false;
+      if (a.me && g.exit) { if (f.held) f.held.visible = false; if (f.rider) f.rider.root.visible = false; continue; }
+      if (bed) this.st.contacts.add(a.x, a.y + a.lift + 0.04, f.z, 2, 0.8, 0.5);
+      else if (a.ground || a.pose) this.st.contacts.add(a.x, a.y, f.z, a.pose === 'lie' ? 2.2 : 1.1, 0.9, 0.55);
     }
-    for (const [a, f] of this.figs) if (!live.has(a)) { f.dispose(); this.figs.delete(a); }
+    for (const [a, f] of this.figs) if (!live.has(a)) { f.book?.userData.dispose(); f.dispose(); this.figs.delete(a); }
 
     // things lying about and passing vehicles
     const seen = new Set();
@@ -199,6 +212,18 @@ export class View {
       const [x, y, z] = this.L.fire; this.fx.emitter('fire', x, y, z, 1.3);
       this.fireLight = { pos: V3(x, y + 1, z + 1), color: 0xff8a40, i: 30, range: 16, flicker: true }; this.R.setLights([this.fireLight, ...this.R.lights]);
     }
+  }
+  // Hold an open book in front of the face, or lower it to the lap.
+  read(f) {
+    if (!f.book) { f.book = openBook(); this.root.add(f.book, f.book.userData.pillow); }
+    const b = f.book, k = f.upK || 0, sx = Math.sin(f.yaw), sz = Math.cos(f.yaw), p = f.root.position;
+    b.visible = f.root.visible;
+    const c = f.book.userData.pillow; c.position.set(p.x - sx * 0.56, p.y + 0.12, p.z - sz * 0.56); c.rotation.set(0, f.yaw, 0); c.rotateX(-0.95);
+    f.root.updateMatrixWorld(true); f.worldOf('head', tmp);
+    const fwd = 0.4 + k * 0.08, down = 0.12 + k * 0.3;
+    b.position.set(tmp.x + sx * fwd, Math.max(p.y + 0.27, tmp.y - down), tmp.z + sz * fwd);
+    b.rotation.set(0, f.yaw + Math.PI, 0); b.rotateX(-0.3 - k * 1.0); b.updateMatrixWorld(true);
+    for (const [s, g] of [['L', -1], ['R', 1]]) f.reach(s, b.localToWorld(tmp2.set(g * BOOK.w * 0.95, -0.04, 0.02)));
   }
   carry(f, a, dt) {
     const c = a.carry, key = c ? c.m || c.person : null;
@@ -244,7 +269,8 @@ export class View {
       const a = V3(from.x, from.y + 1, 0).project(this.R.cam), b = V3(to.x, to.y + 1, 0).project(this.R.cam);
       this.doors.open(f, { x: clamp((b.x - a.x) / 2, -0.6, 0.6), y: clamp((b.y - a.y) / 2, -0.4, 0.4) }, color, T.doorS * (this.doorK || 1), gain * 0.8);
     }
-    for (let i = 0; i < 10 * this.fx.k * k; i++) this.fx.emit(from.x + (Math.random() - 0.5) * 0.5, from.y + Math.random() * 1.8, (Math.random() - 0.5) * 0.4, { color, i: 2.5, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.3) * 0.6, life: 0.4 + Math.random() * 0.3, s0: 0.035, s1: 0 });
+    const bed = f.wasBed, o = bed ? f.root.position : { x: from.x, y: from.y, z: 0 };
+    for (let i = 0; i < 10 * this.fx.k * k; i++) this.fx.emit(o.x + (Math.random() - 0.5) * (bed ? 1.6 : 0.5), o.y + Math.random() * (bed ? 0.6 : 1.8), o.z + (Math.random() - 0.5) * 0.4, { color, i: 2.5, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.3) * 0.6, life: 0.4 + Math.random() * 0.3, s0: 0.035, s1: 0 });
     this.fx.puff(tmp.set(to.x, to.y + 0.1, 0), { n: 3, color: 0x9a9088, size: 0.35, a: 0.18, life: 0.6, speed: 1.2 });
   }
   shake(k) { if (FEEL.shake) this.trauma = Math.min(1, this.trauma + k); }
@@ -459,7 +485,7 @@ export class View {
     if (this.ring && FEEL.ripple) {
       const r = this.ring; r.t += dt; const u = r.t / 0.5;
       if (u >= 1) { this.ring = null; G.uJump.value.w = 0; }
-      else { tmp.set(r.x, r.y, 0).project(this.R.cam); G.uJump.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, u, (1 - u) * r.k * this.opts.motion); }
+      else { tmp.set(r.x, r.y, r.z || 0).project(this.R.cam); G.uJump.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, u, (1 - u) * r.k * this.opts.motion); }
     } else G.uJump.value.w = 0;
     G.uDof.value.set(this.focusD || this.cam.d, this.dof);
     this.R.render(dt, this.focus);

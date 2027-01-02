@@ -1,0 +1,60 @@
+# 8 | Hopeless Pass | The high prairie of New Beginnings
+@about Load two wagons, cross a dry prairie with sixteen mules, and rope your way down into a valley no one has seen.
+@narr laz
+@kind tale
+
+## Ten percent less | set=separation mood=dawn music=frontier me=laz body=lazPioneer
+@alias Bill Smith
+@cast buck b
+N story: Here's how you pack for the wilderness, Minerva. Write down everything you could want. Then start crossing off.
+>explore goal="Fit out the wagon train"
+*Trim the load list | s1
+>> rite kind=weave skin=ledger n=2 goal="Cut the load down to what the mules can pull"
+N wry: The cookstove goes. The harvester becomes a scythe. Then take off another ten percent, however much it hurts.
+= Loading for survival | Two wagons, spare wheels and axles, water, seed, tools, books, an anvil, goats and chickens. Weigh it all, get it down to what the team can haul, then remove a tenth more. A broken axle far from help can end everything.
+*Fill the water barrels | s2
+>> rite kind=hold skin=pump n=1 goal="Pump the barrels full"
+N calm: Too much water fixes itself. You drink it.
+*Count the mules | b | who=buck
+buck proud: All here, boss. Buck counted.
+N warm: Sixteen mules. Twelve in harness, four loose, and Buck in charge of the lot.
+*Check on the dogs | s3 | opt
+@do sfx bark
+N warm: Fritz and Lady Macbeth. Best loper alarm on the planet.
+*Roll out | end | last
+laz fierce: All right, Buck. Take us west!
+<
+
+## The dry crossing | set=prairie mood=summer music=frontier me=laz body=lazPioneer
+@alias Bill Smith
+>play trek course=prairie wagon=1 mate=buck camp=1 len=520 goal="Bring the wagons across the high prairie"
+@0.05 N story: Three weeks out from Separation, with the pass hanging in the sky ahead of us.
+@0.3 buck tense: Boss. Lopers.
+@0.4 N tense: Six-legged and hungry. The mules didn't run from them. They stomped them flat.
+@0.65 buck weary: Thirsty, boss.
+@0.85 N hope: Green, up ahead. Where there's green, there's water.
+<
+= Lopers | Fast six-legged hunters of the New Beginnings prairie. A lone mule is prey. A dozen mules fighting together are a wall of hooves.
+
+## Fritz finds water | set=waterhole mood=golden music=frontier me=laz body=lazPioneer
+@alias Bill Smith
+@cast buck b
+@do sfx bark
+N story: Fritz came back from scouting with wet paws and a wagging tail.
+>play rite kind=beat skin=chop n=4 goal="Clear a path to the water hole"
+@0.2 buck joy: Water! Good water!
+<
+N wry: One wagon at a time down to the pool. Took a day and a half, and worth every minute.
+
+## Over the top | set=gorge mood=overcast music=peril me=laz body=lazPioneer
+@alias Bill Smith
+@cast buck b
+@do cam reveal
+N awe: We made it through Hopeless Pass. Then I saw the other side. A gorge, steep as a staircase.
+N grave: Minerva, some days we gained nothing at all. I cut trail, shifted rock, and begged the mules' pardon.
+>play rite kind=hold skin=rope n=3 goal="Ease the wagons down the gorge on ropes"
+@0.1 laz tense: Three turns round that tree. Steady, now.
+@0.5 buck calm: Slow, boss. Slow.
+@0.8 laz urgent: Hold it! Hold it... There she goes. Gently.
+<
+= Roping down | On the steepest pitches the wagon was snubbed to a stout tree, or to iron pins driven into rock, and walked down a few feet at a time. The editor notes that some seven thousand words of further difficulties have been left out here.

@@ -1,0 +1,245 @@
+{
+ "laz": {
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 8,
+  "design": "Male voice. A 55-year-old American man from Missouri with a low, warm, slightly raspy baritone and a relaxed Midwestern drawl. A seasoned, wry storyteller speaking in a calm, conversational, amused tone with dry humor and easy confidence. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Well, pull up a chair and sit a spell. I've been a farmer, a judge, and a starship captain. And now you want wisdom from me? I'm afraid you came to the wrong window."
+ },
+ "ira": {
+  "f0": [
+   90,
+   130
+  ],
+  "takes": 4,
+  "design": "Male voice. A distinguished 50-year-old statesman with a smooth, deep, resonant baritone. A faint, unhurried Texas drawl polished by refined British diction. Courteous, patient, diplomatic and quietly authoritative, with dry understated humor. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I have come a long way to speak with you, sir. Please, hear me out. I promise it will take only a moment of your time.",
+  "pick": "ira.c0"
+ },
+ "justin": {
+  "f0": [
+   120,
+   170
+  ],
+  "takes": 4,
+  "design": "Male voice. A 50-year-old scholarly archivist and historian with a precise, slightly nasal, medium-high voice and a crisp mid-Atlantic accent. Fastidious, earnest and pedantic, with wry academic amusement. An articulate documentary narrator. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "The records are incomplete, and the subject is unreliable. Nevertheless, I have done my best to set down the facts, in their proper order."
+ },
+ "minerva": {
+  "f0": [
+   150,
+   200
+  ],
+  "takes": 4,
+  "design": "Female voice. A woman in her late thirties with a mellifluous, rich, low contralto voice. The calm, intelligent voice of a wise and gracious artificial intelligence: serene, articulate, warm and gently curious, with impeccable diction. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Good evening. I have reviewed every record in the library. Shall I tell you what I found? I believe you will find it rather interesting."
+ },
+ "ishtar": {
+  "f0": [
+   175,
+   230
+  ],
+  "takes": 3,
+  "design": "Female voice. A 35-year-old American woman, a confident chief physician with a clear, firm, medium-pitched mezzo voice. Brisk, capable and professional, with a sharp wit and underlying kindness. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Hold still for a moment. Your readings look much better today. Now, are you going to cooperate, or do I have to insist?"
+ },
+ "galahad": {
+  "f0": [
+   115,
+   165
+  ],
+  "takes": 3,
+  "design": "Male voice. A 30-year-old American man with a warm, friendly, relaxed baritone voice. Good-humored, easygoing and gently teasing, speaking in a casual conversational tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Oh, come on, give it a chance. I promise this won't hurt a bit. Well, maybe a little. I'm ready when you are."
+ },
+ "gramp": {
+  "f0": [
+   85,
+   135
+  ],
+  "takes": 4,
+  "design": "Male voice. A 70-year-old country doctor from Missouri with a deep, gruff, gravelly voice. Blunt, shrewd and plain-spoken, speaking in a steady, measured, no-nonsense tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Sit down, young fella, and listen to me. I've been around a good deal longer than you have. Now tell me what your business is here."
+ },
+ "dave": {
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 3,
+  "design": "Male voice. A 30-year-old man from the Appalachian hills with a very slow, lazy, unhurried Southern drawl and a soft medium-low voice. Relaxed, laconic and quietly clever, taking his time over every word. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Well, I reckon there's an easier way to do just about anything. You just have to sit still long enough to think of it.",
+  "pick": "dave.d2"
+ },
+ "officer": {
+  "f0": [
+   100,
+   150
+  ],
+  "takes": 3,
+  "design": "Male voice. A 40-year-old American man with a low, firm, clear baritone. Disciplined, precise and matter-of-fact, speaking in a controlled, even conversational tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Mister Lamb, you will report to the quarterdeck at six o'clock tomorrow morning. I expect your uniform to be in order.",
+  "round": "a-e"
+ },
+ "buck": {
+  "f0": [
+   75,
+   120
+  ],
+  "takes": 4,
+  "design": "Male voice. A very deep, slow, dopey and lovable farmhand voice, like a talking mule in an animated film. Thick, drawling, good-natured and slightly muffled, with a plodding rhythm. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Howdy there, boss. Is it supper time yet? I'm mighty hungry, and my feet are awful tired.",
+  "pick": "buck.c2"
+ },
+ "athene": {
+  "f0": [
+   210,
+   280
+  ],
+  "takes": 3,
+  "design": "Female voice. A 25-year-old woman with a bright, sweet, clear soprano voice. A lively, quick and playful artificial intelligence: cheerful, clever and a touch mischievous. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Good morning! I've already finished everything on your list. Twice. So, what shall we do next? I have several wonderful ideas."
+ },
+ "libby": {
+  "f0": [
+   110,
+   160
+  ],
+  "takes": 2,
+  "design": "Male voice. A gentle 35-year-old man from rural Arkansas with a soft, medium-pitched voice and a mild country accent. Shy, earnest and unassuming, speaking calmly. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Well, I ran the numbers again, just to be sure. I think it'll work. I mean, I'm fairly certain it will."
+ },
+ "brian": {
+  "f0": [
+   100,
+   140
+  ],
+  "takes": 2,
+  "design": "Male voice. A 45-year-old American businessman with a low, warm, steady baritone. Genial, practical and straightforward, speaking in a calm conversational tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "At ease, Sergeant. Have a seat. I've heard a great deal about you, and I'd like your honest opinion on a little problem."
+ },
+ "noisy": {
+  "f0": [
+   90,
+   140
+  ],
+  "takes": 2,
+  "design": "Male voice. A 55-year-old wandering folk singer with a smoky, husky, worn voice. Wistful, soulful and good-humored, like an old bluesman telling a story in a bar. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Pull up a stool, friend. I've got a thousand songs in me, and every one of them is about some poor fool who never quite made it.",
+  "pick": "noisy.c1"
+ },
+ "smith": {
+  "f0": [
+   85,
+   125
+  ],
+  "takes": 2,
+  "design": "Male voice. A burly 50-year-old small-town blacksmith with a heavy, rough, deep chest voice and a rural Midwestern accent. Gruff, skeptical and plain-spoken. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You say you're handy with tools? Let me see those hands. Hmm. Thirty cents an hour, and you do exactly what I tell you."
+ },
+ "constable": {
+  "f0": [
+   110,
+   160
+  ],
+  "takes": 2,
+  "design": "Male voice. A folksy 55-year-old man from rural Missouri with a slightly nasal, medium-low voice and a country twang. Easygoing and inquisitive, speaking in a relaxed conversational tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Morning, stranger. Just passing through, are you? This is a friendly little town, so long as everybody minds their manners.",
+  "round": "a-e"
+ },
+ "zack": {
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 2,
+  "design": "Male voice. A 40-year-old starship captain with a strong, clear, confident baritone and a general American accent. Practical, loyal and easygoing, a seasoned spacer. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "We made good time on the way out. The hold is full, the crew is rested, and we're ready to lift whenever you give the word."
+ },
+ "clyde": {
+  "f0": [
+   120,
+   175
+  ],
+  "takes": 2,
+  "design": "Male voice. A whiny, wheedling 40-year-old frontier farmer with a reedy, nasal, complaining voice. Lazy, slippery and self-pitying. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Aw, come on now, banker. I've just had a run of bad luck, that's all. Surely you can spare a little more credit for an honest man?"
+ },
+ "merchant": {
+  "f0": [
+   105,
+   160
+  ],
+  "takes": 2,
+  "design": "Male voice. A 50-year-old shopkeeper with a rich, smooth, medium-low voice and a faint Mediterranean accent. Persuasive, sly and courteous, speaking in a calm, knowing tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Welcome, my friend. You have a good eye. For you, I think we can come to a very reasonable arrangement.",
+  "round": "a-e"
+ },
+ "dinky": {
+  "f0": [
+   125,
+   180
+  ],
+  "takes": 2,
+  "design": "Male voice. A 24-year-old man from New York with a light, slightly nasal medium voice. Earnest, modest and a little unsure of himself, speaking in a quiet conversational tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I used to keep the books for a hardware store back home. I'm not much of a soldier yet, but I'm willing to learn.",
+  "round": "a-e"
+ },
+ "soldier": {
+  "f0": [
+   100,
+   145
+  ],
+  "takes": 2,
+  "design": "Male voice. A tough 30-year-old American infantryman in 1918 with a rough, low, steady working-class voice. Laconic, dependable and dry. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Quiet night so far, Corporal. Too quiet, if you ask me. I'll take the first watch. You get some rest."
+ },
+ "lawyer": {
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 2,
+  "design": "Male voice. A dignified 60-year-old attorney in 1916 with a formal, measured, cultured baritone and an old-fashioned American accent. Cautious, discreet and precise. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "That is a most unusual request. However, I believe an arrangement can be made. Come to my office tomorrow morning at nine."
+ },
+ "woman": {
+  "f0": [
+   170,
+   230
+  ],
+  "takes": 2,
+  "design": "Female voice. A practical 40-year-old frontier townswoman with a warm, sturdy, no-nonsense alto voice and a rural American accent. Direct and good-humored. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "The bank closes at four, and I don't keep it open for anybody. Now, what can I do for you today?"
+ },
+ "briggs": {
+  "f0": [
+   170,
+   230
+  ],
+  "takes": 2,
+  "design": "Female voice. A prim, skeptical 45-year-old female scholar with a crisp, dry, clipped voice and a refined accent. Cool, precise and faintly disapproving. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "This account cannot be taken seriously. I have included it only at the insistence of my predecessor, and under protest."
+ },
+ "thug": {
+  "f0": [
+   80,
+   120
+  ],
+  "takes": 2,
+  "design": "Male voice. A menacing 45-year-old outlaw with a low, coarse, sneering growl. Slow, threatening and greedy. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Nice place you've got here, friend. Real nice. Seems a shame for one man to keep all this land to himself."
+ },
+ "crowd": {
+  "f0": [
+   110,
+   160
+  ],
+  "takes": 2,
+  "design": "Male voice. A 40-year-old working man with an ordinary, sturdy, medium-low American voice. Plain-spoken and direct, speaking in a relaxed conversational tone. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Well, I've lived in this town most of my life, and I reckon I know a fair deal when I hear one. Let's talk it over.",
+  "round": "a-e"
+ }
+}

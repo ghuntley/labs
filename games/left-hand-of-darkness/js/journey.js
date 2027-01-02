@@ -504,8 +504,8 @@ export class Journey {
     // the procession sways; keep to your place in it
     this.slotOff = Math.sin(this.slot * 0.09) * 1.8 - 0.6;
     const err = this.slot - this.d;
-    this.v = damp(this.v, clamp(this.pace + I.mz * 1.6 + (Math.abs(err) > 4 ? err * 0.8 : 0), 0.5, 6), 5, dt);
-    this.d += this.v * dt; this.off = clamp(this.off + I.mx * 2.4 * dt, -3.5, 3.5); this.h = damp(this.h, I.mx * 0.4, 6, dt);
+    this.v = damp(this.v, clamp(this.pace + I.mz * 1.2 + (Math.abs(err) > 4 ? err * 0.8 : 0), 0.5, 6), 5, dt);
+    this.d += this.v * dt; this.off = clamp(this.off + I.mx * 1.8 * dt, -3.5, 3.5); this.h = damp(this.h, I.mx * 0.4, 6, dt);
     this.keep = Math.hypot(this.off - this.slotOff, this.d - this.slot) < T.marchZoneM;
     if (this.keep) { this.inStep += dt; if (this.inStep > 2) { this.inStep = 0; g.add(20); } }
     if (!this.sun && this.progress > 0.3) { this.sun = true; g.setMood('sunbreak'); }
@@ -538,7 +538,7 @@ export class Journey {
         } else if (this.s.storm) { this.at(a.md, a.mo, a); a.yaw = Math.PI - this.bend(a.md); }
         else if (this.sl) {
           if (this.camp) { a.x = p.x + 1.6; a.z = p.z - 0.5; a.yaw = -2; }
-          else { a.x = this.sl.x - Math.sin(this.sl.yaw) * 2.05; a.z = this.sl.z - Math.cos(this.sl.yaw) * 2.05; a.yaw = this.sl.yaw; a.k = p.k; }
+          else { a.x = this.sl.x - Math.sin(this.sl.yaw) * 2.25; a.z = this.sl.z - Math.cos(this.sl.yaw) * 2.25; a.yaw = this.sl.yaw; a.k = p.k; }
           a.y = this.L.height(a.x, a.z);
         }
       } else if (a.role === 'lead') {

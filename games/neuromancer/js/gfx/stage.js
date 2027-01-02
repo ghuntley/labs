@@ -4,24 +4,22 @@ import { instance, geometry } from './models.js';
 import { holoMat, shaft, sprite } from './fx.js';
 import { canvasTex } from './assets.js';
 import { starsU } from './sky.js';
-import { person, dropPerson, headPos } from './people.js';
+import { person, dropPerson, headPos, lightPerson } from './people.js';
 import { damp, rng, sat } from '../../core/util.js';
-import { T } from '../../core/tuning.js';
 import { CAST } from '../../core/cast.js';
 
 // Render a character's face to a canvas, for video calls and the portrait in stars.
 // `mouths` asks for one canvas per jaw opening.
 export async function portrait(R, id, size = 256, bg = '#0a1420', mouths = null) {
   const f = await person(id); if (!f) return null;
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(bg); sc.environment = R.scene.environment; sc.environmentIntensity = 0.8;
-  const key = new THREE.DirectionalLight('#ffffff', 2.5); key.position.set(1, 2, 2); sc.add(key, new THREE.AmbientLight('#ffffff', 0.8));
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(bg);
   f.update(0.016, { x: 0, y: 0, z: 0, yaw: 0.25 }); sc.add(f.root); f.root.updateMatrixWorld(true);
-  f.u.uLoc.value.set(1.2, 1.2, 1.2); for (const g of f.gear) g.userData.mat?.userData.u?.uLoc.value.set(1, 1, 1);
+  lightPerson(f, [1, 1, 1], { sh: [0.7, 0.72, 0.78, 0, 0, 0, 0.3, 0.3, 0.35, 0, 0, 0], keys: [{ dir: [0.5, 0.5, 0.707], col: [3, 2.9, 2.8] }, { dir: [-0.696, 0.398, -0.597], col: [1.5, 1.8, 2.4] }], rim: [0.1, 0.12, 0.15] });
   const h = headPos(f), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 10); cam.position.set(h.x + 0.05, h.y + 0.08, h.z + 0.85); cam.lookAt(h.x, h.y + 0.05, h.z);
   const rt = new THREE.WebGLRenderTarget(size, size), px = new Uint8Array(size * size * 4), prev = R.r.getRenderTarget();
   const lut = Uint8Array.from({ length: 256 }, (_, v) => Math.min(255, 255 * Math.pow(v / 255, 1 / 2.2)));
   const out = (mouths || [0]).map(o => {
-    f.u.uFace.value.set(o * T.jawOpenRad * 1.3, 0, o * 0.5, o * 0.4);
+    f.portrait(o);
     R.r.setRenderTarget(rt); R.r.clear(); R.r.render(sc, cam); R.r.readRenderTargetPixels(rt, 0, 0, size, size, px); R.r.setRenderTarget(prev);
     const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), im = x.createImageData(size, size);
     for (let j = 0; j < size; j++) for (let i = 0; i < size * 4; i++) im.data[j * size * 4 + i] = i % 4 === 3 ? 255 : lut[px[(size - 1 - j) * size * 4 + i]];
@@ -39,7 +37,7 @@ export class Stage {
   reset() {
     for (const o of this.objs || []) {
       o.removeFromParent();
-      o.traverse(c => { for (const m of [c.material].flat()) if (m) { if (m.map?.isCanvasTexture) m.map.dispose(); m.dispose(); } if (c.geometry && !c.isSprite) c.geometry.dispose(); });
+      o.traverse(c => { if (c.userData.kind) return; for (const m of [c.material].flat()) if (m) { if (m.map?.isCanvasTexture) m.map.dispose(); m.dispose(); } if (c.geometry && !c.isSprite) c.geometry.dispose(); });
     }
     for (const t of this.texs || []) t.dispose();
     this.texs = [];
@@ -50,6 +48,7 @@ export class Stage {
     this.screen = null; this.wave = null; this.chair = null; this.spot = null; this.drone = null; this.cab = null; this.jarre = null;
     starsU.value = 0;
   }
+  prop(name, old = name, o) { return this.K?.prop?.(name) || instance(old, o); }
   add(o, x = 0, y = 0, z = 0) { o.position.set(x, y, z); (this.v.K?.group || this.v.R.scene).add(o); this.objs.push(o); return o; }
   during(sec, f, end) { let t = 0; const k = dt => { t += dt; f(Math.min(1, t / sec), t, dt); if (t >= sec) { this.ticks.splice(this.ticks.indexOf(k), 1); end?.(); } }; this.ticks.push(k); }
   get K() { return this.v.K; }
@@ -128,7 +127,7 @@ export class Stage {
       case 'dark': s.dark = 1; this.setSpot(false); break;
       case 'light': s.dark = 0; break;
       case 'dim': s.dim = 1; break;
-      case 'day': s.day = 1; K.lamps.push({ x: 0, y: 2, z: 0, c: [0.7, 0.8, 1], i: 3, r: 10 }); break;
+      case 'day': s.day = 1; { const [x, y, z] = K.spots.day || [0, 2, 0]; v.R.extra = [{ x, y, z, c: [0.7, 0.8, 1], i: 3, r: 8, real: 14 }]; K.W.show('day', true); } break;
       case 'alarm': s.alarm = 1; break;
       case 'rush': s.rush = on ? 1 : 0; break;
       case 'amps': s.night = 1; v.kick('glitch', 0.5); break;
@@ -144,10 +143,10 @@ export class Stage {
       case 'laser': { const a = g.actor('riviera') || { x: p.x + 8, z: p.z - 6 }; for (let i = 0; i < 3; i++) fx.tracer(a.x, 1.5, a.z, p.x + (i - 1) * 0.6, 1.3 + i * 0.2, p.z, '#ff1010', 0.02, 0.8 + i * 0.3, 8); v.kick('hurt', 0.4); break; }
       case 'vanish': { const [x, y, z] = at('yonderboy'); fx.burst(x, y - 0.4, z, '#c080ff', { n: 60, sp: 2, s: 0.08, life: 1, g: 1 }); v.kick('glitch', 0.4); break; }
       case 'burst': { const [x, , z] = K.spots.spot || at('riviera'); fx.burst(x, 1.2, z, '#ff5080', { n: 80, sp: 6, s: 0.15, life: 1, g: 0 }); fx.wave(x, 0.05, z, '#ff5080', 6, 0.8); v.trauma(0.5); v.kick('warp', 1.5); break; }
-      case 'shatter': { const sc = K.spots.screen && K.id === 'suite' ? K.spots.screen : [p.x, 1.5, p.z]; fx.burst(sc[0], sc[1], sc[2], '#c0e0ff', { n: 50, sp: 4, s: 0.05, life: 0.9, g: -9 }); v.flash([1, 1, 1], 0.3); v.trauma(0.4); if (K.id !== 'suite') v.kick('hurt', 0.8); else { const st = instance('shuriken'); st.scale.setScalar(2); st.rotation.y = sc[3]; this.add(st, sc[0] + 0.02, sc[1], sc[2]); } break; }
+      case 'shatter': { const sc = K.spots.screen && K.id === 'suite' ? K.spots.screen : [p.x, 1.5, p.z]; fx.burst(sc[0], sc[1], sc[2], '#c0e0ff', { n: 50, sp: 4, s: 0.05, life: 0.9, g: -9 }); v.flash([1, 1, 1], 0.3); v.trauma(0.4); if (K.id !== 'suite') v.kick('hurt', 0.8); else { const st = this.prop('shuriken'); st.scale.setScalar(2); st.rotation.y = sc[3]; this.add(st, sc[0] + 0.02, sc[1], sc[2]); } break; }
       case 'spot': s.dark = 0; this.setSpot(true); break;
       case 'kickcrab': { const c = K.spots.crab; if (c) this.during(1.6, (k) => { c.rotation.z = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 3; c.position.y = Math.sin(Math.min(1, k * 2) * Math.PI) * 0.5; }, () => { c.rotation.z = 0; c.position.y = 0; }); break; }
-      case 'headshow': { const [x, y, z] = K.spots.head || [0, 0.8, -6]; const h = this.add(instance('head', { wear: 0.2 }), x, y, z); h.scale.setScalar(1.3); h.userData.mat.userData.u.uLoc.value.set(1, 1, 1); this.ticks.push(dt => { h.rotation.y += dt * 0.5; }); fx.burst(x, y + 0.3, z, '#ffe0a0', { n: 30, sp: 1.5, s: 0.04, g: 0, life: 1 }); break; }
+      case 'headshow': { const [x, y, z] = K.spots.head || [0, 0.8, -6]; const h = this.add(this.prop('head', 'head', { wear: 0.2 }), x, y, z); h.scale.setScalar(1.3); h.userData.mat.userData.u.uLoc.value.set(1, 1, 1); this.ticks.push(dt => { h.rotation.y += dt * 0.5; }); fx.burst(x, y + 0.3, z, '#ffe0a0', { n: 30, sp: 1.5, s: 0.04, g: 0, life: 1 }); break; }
       case 'phones': { const L = K.spots.phones || []; this.during(6, (k, t) => { const i = Math.floor(t / 0.6); if (L[i]) { fx.glow(L[i][0], L[i][1], L[i][2], 0.5 + Math.sin(t * 40) * 0.1, '#ffe0a0', 1, 3); if (i !== this.ph) { this.ph = i; v.onCue?.('ring1'); } } }); break; }
       case 'trout': {
         const [x, y, z] = at('riviera'), f = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), holoMat('#80e0ff', 2)), x, y + 0.2, z); f.scale.set(0.5, 0.7, 2);
@@ -184,21 +183,21 @@ export class Stage {
         break;
       }
       case 'strike': case 'crash': {
-        const gl = this.add(instance('glider'), 0, 30, -24); gl.scale.setScalar(1.3); const tx = p.x + (name === 'crash' ? 2 : -1), tz = p.z - 2;
+        const gl = this.add(this.prop('glider'), 0, 30, -24); gl.scale.setScalar(1.3); const tx = p.x + (name === 'crash' ? 2 : -1), tz = p.z - 2;
         this.during(name === 'crash' ? 0.9 : 0.6, k => { gl.position.set(tx + (1 - k) * 20, (1 - k) * 25 + 1, tz - (1 - k) * 15); gl.rotation.set(0.8, 2.2, 0.3); }, () => {
           v.trauma(0.8); fx.burst(tx, 1, tz, '#ffb040', { n: 50, sp: 8, s: 0.12, life: 0.8 }); fx.smoke(tx, 1, tz, '#606060', { n: 10 });
           this.during(2, k => { gl.position.y = 1 - k * k * 60; gl.position.x = tx + k * 8; gl.rotation.z += 0.1; }, () => gl.removeFromParent());
         }); break;
       }
-      case 'crabdrop': { const [x, , z] = at('roland'); const c = this.add(instance('crab2'), x, 15, z); c.scale.setScalar(1.6); this.during(0.5, k => { c.position.y = 15 * (1 - k * k); }, () => { v.trauma(0.6); fx.smoke(x, 0.5, z, '#a09080', { n: 12, sp: 3 }); this.during(3, (k, t) => { c.rotation.y = t * 2; }); }); break; }
+      case 'crabdrop': { const [x, , z] = at('roland'); const c = this.add(this.prop('crab', 'crab2'), x, 15, z); c.scale.setScalar(1.6); this.during(0.5, k => { c.position.y = 15 * (1 - k * k); }, () => { v.trauma(0.6); fx.smoke(x, 0.5, z, '#a09080', { n: 12, sp: 3 }); this.during(3, (k, t) => { c.rotation.y = t * 2; }); }); break; }
       case 'drone': {
-        if (this.drone) break; const d = this.drone = this.add(instance('drone'), p.x, 0, p.z - 2); d.scale.setScalar(2.2); d.userData.mat.userData.u.uLoc.value.set(0.8, 0.8, 0.8);
+        if (this.drone) break; const d = this.drone = this.add(this.prop('drone'), p.x, 0, p.z - 2); d.scale.setScalar(2.2); d.userData.mat.userData.u.uLoc.value.set(0.8, 0.8, 0.8);
         const led = sprite('#ff2020', 0.25, 2); led.position.y = 0.2; d.add(led);
         this.ticks.push(dt => { const t = g.targets()[0] || { x: p.x, z: p.z - 3 }; let dx = t.x - p.x, dz = t.z - p.z; const l = Math.hypot(dx, dz) || 1, k = Math.min(3, l); d.position.x = damp(d.position.x, p.x + dx / l * k, 3, dt); d.position.z = damp(d.position.z, p.z + dz / l * k, 3, dt); d.rotation.y = Math.atan2(dx, dz); d.position.y = Math.abs(Math.sin(v.t * 14)) * 0.03; led.visible = Math.sin(v.t * 8) > 0; });
         break;
       }
-      case 'cart': { const c = this.add(instance('cart'), 0, 0, p.z - 30); c.userData.mat.userData.u.uLoc.value.set(0.8, 0.7, 0.6); const z1 = p.z - 3; this.during(2.5, k => { c.position.z = z1 - 30 * (1 - k) ** 2; }); break; }
-      case 'bathchair': { const m = g.actor('molly'), [x, y, z, ry] = m ? [m.x, 0, m.z, m.yaw] : [p.x, 0, p.z, 0]; const c = this.chair = this.add(instance('bathchair'), x, y, z); c.rotation.y = ry; c.userData.mat.userData.u.uLoc.value.set(0.3, 0.6, 0.7); break; }
+      case 'cart': { const c = this.add(this.prop('cart'), 0, 0, p.z - 30); c.userData.mat.userData.u.uLoc.value.set(0.8, 0.7, 0.6); const z1 = p.z - 3; this.during(2.5, k => { c.position.z = z1 - 30 * (1 - k) ** 2; }); break; }
+      case 'bathchair': { const m = g.actor('molly'), [x, y, z, ry] = m ? [m.x, 0, m.z, m.yaw] : [p.x, 0, p.z, 0]; const c = this.chair = this.add(this.prop('bathchair'), x, y, z); c.rotation.y = ry; c.userData.mat.userData.u.uLoc.value.set(0.3, 0.6, 0.7); break; }
       case 'glyphs': s.glyphs = 1; this.glyphs(); break;
       case 'figures': this.figures(); break;
     }
@@ -218,13 +217,11 @@ export class Stage {
   }
   async figures() {
     const cv = this.v.cv; if (!cv) return; const gen = this.gen;
-    const grp = new THREE.Group(); grp.position.set(-26, cv.floor + 30, -(cv.c.s + 260)); cv.group.add(grp);
-    const ledge = new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: '#300408' })); ledge.position.y = -15; grp.add(ledge);
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(ledge.geometry), new THREE.LineBasicMaterial({ color: new THREE.Color(4, 0.3, 0.4) })); edge.position.y = -15; grp.add(edge);
+    const grp = cv.ledge(); if (!grp) return;
     for (const [i, id] of ['boy', 'linda2', 'case'].entries()) {
-      const f = await person(id); if (gen !== this.gen) { dropPerson(f); return; }
-      f.u.uLoc.value.set(2, 1.6, 1.6); f.root.scale.setScalar(5); grp.add(f.root); this.figs.push(f);
-      this.ticks.push(dt => f.update(dt, { x: (i - 1) * 7, y: 0, z: i === 2 ? 4 : 10, yaw: 0.6, clip: i === 1 ? 'raise' : undefined, clipT: (this.v.t * 0.8) % 1.2 }));
+      const f = await person(id, { prop: null }); if (gen !== this.gen || this.v.cv !== cv) { dropPerson(f); return; }
+      f.u.uKey.value.set(0.5, 0.5, 0.7); lightPerson(f, [3.2, 2.8, 2.8]); f.root.scale.setScalar(6); grp.add(f.root); this.figs.push(f);
+      this.ticks.push(dt => f.update(dt, { x: (i - 1) * 7.5, y: 0, z: i === 2 ? 0 : 8, yaw: 0.6, pose: i === 1 ? 'cheer' : undefined }));
     }
   }
 

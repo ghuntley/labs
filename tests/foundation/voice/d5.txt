@@ -59,7 +59,7 @@
 184: irked | firm | ask | triumph | regret
 185: firm | ask | calm > Mallow:smug | wry
 186: firm | tense | command > wonder
-187: tense | ask | firm | regret
+187: tense | hush | ask | firm | regret
 188: triumph | hush | tense | Mallow:triumph hush
 189: passion | epic | triumph
 190: worry | command | ask | smug > Mallow:smug | regret
@@ -73,6 +73,6 @@
 195: firm | ask | triumph > Mallow:triumph | cold | wry
 196: calm | guide
 197: scorn | probe | firm > joy Mallow:laugh | regret
-198: passion | epic | epic | sad | sad
+198: passion | firm | epic | epic | sad | sad
 199: scorn | command | worry | firm > calm
 200: calm | probe | guide

@@ -1,6 +1,7 @@
 // The opposing minds of Azad. Each turn is a beam search over orders, judged by
 // an evaluation in points that counts income still to come and what the enemy
-// can strike in reply. The search sees only what its seat may see.
+// can strike in reply. The two strongest minds also play out every rival's answer
+// to each of their `look` best plans. The search sees only what its seat may see.
 import { TERRAIN, FOREST, MARSH, WATER, FIRE, GRID, KINDS, K, BLOOMS, CARDS, BOARDS, edge, FIRE_E, WATER_E, EARTH, AIR, LIFE } from './data.js';
 import { rng } from './board.js';
 import { R } from './rules.js';
@@ -10,8 +11,8 @@ export const LEVELS = [
   { name: 'Novice', beam: 1, width: 2, noise: 220, look: 0, blunder: 0.35, care: 0.3 },
   { name: 'Clerk', beam: 1, width: 4, noise: 110, look: 0, blunder: 0.15, care: 0.6 },
   { name: 'Adept', beam: 2, width: 6, noise: 40, look: 0, blunder: 0.04, care: 0.9 },
-  { name: 'Master', beam: 4, width: 9, noise: 10, look: 1, blunder: 0, care: 1 },
-  { name: 'Imperial', beam: 6, width: 12, noise: 0, look: 2, blunder: 0, care: 1 },
+  { name: 'Master', beam: 6, width: 10, noise: 10, look: 6, blunder: 0, care: 1, sober: 0.4 },
+  { name: 'Imperial', beam: 12, width: 14, noise: 0, look: 16, blunder: 0, care: 1, again: 1, sober: 0.6 },
 ];
 // Temperaments.
 export const STYLES = {
@@ -30,7 +31,11 @@ export const W = { inc: 0.65, fut: 0.2, hurt: 0.9, danger: 0.7, second: 0.75, pu
 
 function mind(s, o, opt = {}) {
   const cfg = { ...(s.pl[o].ai || {}), ...opt };
-  const L = LEVELS[cfg.lv ?? 2], S = { ...STYLES[cfg.st || 'even'], ...(cfg.mod || {}) };
+  const L = cfg.mind || LEVELS[cfg.lv ?? 2], S = { ...STYLES[cfg.st || 'even'], ...(cfg.mod || {}) };
+  if (L.sober) { // the strongest keep their temper in check
+    for (const k of ['agg', 'risk', 'land', 'focus']) S[k] += (1 - S[k]) * L.sober;
+    S.spare = Math.max(S.spare, 0.6); delete S.home; delete S.noise;
+  }
   const n = s.pl.length, sc = s.sc || E.scores(s);
   const w = new Array(n).fill(0); // how much each rival's loss is worth to us
   const foes = E.alive(s).filter(i => E.hostile(s, o, i));
@@ -98,8 +103,10 @@ function danger(s, o, rem, w) {
   return (hits[0] || 0) + (hits[1] || 0) * 0.8 + (hits[2] || 0) * 0.5;
 }
 
-function sideValues(s, rem, w) {
-  const T = E.tally(s), v = T.map((t, i) => t.total + (s.pl[i].out ? 0 : E.income(s, i) * rem * w.inc));
+// Seats still to move this round are owed one payment more than `left` counts.
+const owed = (s, i) => (!s.over && s.order.indexOf(i) > s.turn && (s.round > 1 || s.flags.paid) ? 1 : 0);
+function sideValues(s, rem, w, due = 0) {
+  const T = E.tally(s), v = T.map((t, i) => t.total + (s.pl[i].out ? 0 : E.income(s, i) * (rem * w.inc + (due ? owed(s, i) * due : 0))));
   if (rem > 0) for (const p of s.pcs) v[p.o] += future(s, p, rem, w) - (p.st ? 30 : 0) - (p.sap ? 25 : 0);
   return v;
 }
@@ -357,33 +364,9 @@ export function acceptsHalt(s, o) {
 // ---------------------------------------------------------------- search
 function sim(s, o, a) { const c = E.clone(s); return E.act(c, o, a).ok ? c : null; }
 
-// The strongest few replies the next rival has.
-function reply(s, M) {
-  if (s.over) return evaluate(s, M);
-  let c = E.clone(s); c.calm = 1;
-  // hand over without running the round machinery twice in our heads
-  const i0 = c.order.indexOf(M.o);
-  let q = -1;
-  for (let i = 1; i < c.order.length; i++) { const j = c.order[(i0 + i) % c.order.length]; if (!c.pl[j].out && M.w[j] > 0) { q = j; break; } }
-  if (q < 0 || (s.round === s.rounds && c.order.indexOf(q) < i0)) return evaluate(s, M);
-  c.cur = q; c.ord = c.pl[q].orders; c.cardsLeft = 0; c.acts = 0; c.sparedNow = 0;
-  for (const p of c.pcs) if (p.o === q) { p.a = p.st ? 1 : 0; p.st = 0; }
-  const N = prepare(c, mind(c, q, { lv: 2, st: 'even', seed: 5 })); N.noise = 0; N.L = { ...N.L, care: 0.3 };
-  for (let i = 0; i < 3 && c.ord > 0 && !c.over && c.cur === q; i++) {
-    let best = null, bv = evaluate(c, N);
-    for (const cand of candidates(c, N, 1).slice(0, 5)) { const nx = sim(c, q, cand.a); if (!nx) continue; const v = evaluate(nx, N); if (v > bv) { bv = v; best = nx; } }
-    if (!best) break; c = best;
-  }
-  const V = sideValues(c, c.over ? 0 : M.rem, M.W);
-  let v = V[M.o];
-  for (let i = 0; i < V.length; i++) if (i !== M.o && M.w[i]) v -= (V[i] - M.base[i]) * M.w[i];
-  return v;
-}
-
-function search(s, M, beamW, width, look) {
+function search(s, M, beamW, width) {
   const o = M.o, root = { s, seq: [], v: evaluate(s, M) };
   let beam = [root], best = root;
-  const leaves = [];
   for (let d = 0; d < Math.min(s.ord, 5); d++) {
     const next = [];
     for (const node of beam) {
@@ -407,19 +390,76 @@ function search(s, M, beamW, width, look) {
       if (keys.has(key)) continue;
       keys.add(key); beam.push(n); if (beam.length >= beamW) break;
     }
-    if (beam[0].v > best.v - M.W.slack || M.L.blunder) { best = beam[0]; leaves.length = 0; leaves.push(...beam); }
+    if (beam[0].v > best.v - M.W.slack || M.L.blunder) best = beam[0];
     else if (beamW === 1 || beam[0].v < best.v - 150) break;
   }
-  if (look && leaves.length > 1) {
-    let top = null, tv = -Infinity;
-    for (const n of leaves.slice(0, 2 + look)) { const v = n.v * 0.4 + reply(n.s, M) * 0.6; if (v > tv) { tv = v; top = n; } }
-    if (top) best = top;
+  return best.seq;
+}
+
+// ---------------------------------------------------------------- foresight
+// prior: weight kept for the first judgement. danger: share of the danger still
+// hanging after the replies. win: bonus for a duel decided. due: worth of a payment owed.
+const LOOK = { prior: 0.1, danger: 0.7, win: 400, due: 0.8, spread: 0.3 };
+const ANSWER = { lv: 2, st: 'even', beam: 1, width: 4, mind: { beam: 1, width: 4, noise: 0, look: 0, blunder: 0, care: 1 } };
+
+/** What a plan is worth once every rival has answered it. */
+function* foresee(node, M) {
+  const o = M.o, c = E.clone(node.s), n = c.pl.length, w = M.W;
+  if (!c.over && c.cur === o) E.act(c, o, { t: 'end' });
+  for (let g = 0; !c.over && c.cur !== o && g < n; g++) { if (g) yield; playTurn(c, { ...ANSWER, seed: 11 + g }); }
+  const rem = left(c), V = sideValues(c, rem, w, LOOK.due);
+  let v = V[o];
+  for (let i = 0; i < n; i++) if (i !== o && M.w[i]) v -= (V[i] - M.base[i]) * M.w[i] * (M.w[i] > 0 ? 0.6 + 0.4 * M.S.agg : 1);
+  if (c.pl[o].out) return v - LOOK.win;
+  if (c.over) return n === 2 ? v + (E.placings(c)[0] === o ? LOOK.win : -LOOK.win) : v;
+  return rem > 0 ? v - danger(c, o, rem, w) * w.danger * M.S.risk * LOOK.danger : v;
+}
+
+/** A wider beam that keeps unlike plans apart, then tries the best of them against the replies. */
+function* ponder(s, M, beamW, width, look) {
+  const o = M.o, root = { s, seq: [], v: evaluate(s, M) }, all = [root], cap = Math.max(2, Math.round(beamW * LOOK.spread));
+  let beam = [root];
+  for (let d = 0; d < Math.min(s.ord, 6); d++) {
+    const next = [];
+    for (const node of beam) {
+      if (node.s.over || node.s.cur !== o || node.s.ord <= 0) continue;
+      const seen = new Map(); let used = 0;
+      for (const c of candidates(node.s, M, 3)) {
+        const k = seen.get(c.a.id) || 0; if (k >= 3) continue;
+        seen.set(c.a.id, k + 1);
+        const ns = sim(node.s, o, c.a);
+        if (ns) next.push({ s: ns, seq: [...node.seq, c.a], v: evaluate(ns, M) + (M.noise ? (M.r() - 0.5) * M.noise : 0), tag: node.tag ?? `${c.a.id}.${c.a.d || 0}` });
+        if (++used >= width) break;
+      }
+      yield;
+    }
+    if (!next.length) break;
+    next.sort((a, b) => b.v - a.v);
+    const keys = new Set(), tags = new Map(); beam = [];
+    for (const n of next) {
+      const key = n.seq.map(a => `${a.id}.${a.c}.${a.d || 0}`).sort().join(), t = tags.get(n.tag) || 0;
+      if (keys.has(key) || t >= cap) continue;
+      keys.add(key); tags.set(n.tag, t + 1); beam.push(n);
+      if (beam.length >= beamW) break;
+    }
+    all.push(...beam);
+  }
+  all.sort((a, b) => b.v - a.v);
+  if (all.length < 2) return all[0].seq;
+  let best = all[0], bv = -Infinity;
+  for (const n of all.slice(0, look)) {
+    const v = n.v * LOOK.prior + (yield* foresee(n, M)) * (1 - LOOK.prior);
+    if (v > bv) { bv = v; best = n; }
+    yield;
   }
   return best.seq;
 }
 
 /** Plans the whole turn for the seat to move: a list of actions ending in {t:'end'}. */
-export function plan(full, opt = {}) {
+export function plan(full, opt = {}) { const it = planning(full, opt); for (;;) { const r = it.next(); if (r.done) return r.value; } }
+
+// The same in slices, each a few milliseconds of thought.
+function* planning(full, opt = {}) {
   const o = full.cur;
   let M = mind(full, o, opt);
   if (M.cfg.idle) return [{ t: 'end' }];
@@ -448,34 +488,56 @@ export function plan(full, opt = {}) {
     return idea ? run(idea.a) : false;
   };
   tryCard(false);
-  if (going()) for (const a of search(s, M, beamW, width, opt.beam ? 0 : M.cfg.look ?? (many ? 0 : M.L.look))) run(a);
-  if (tryCard(true) && going() && s.ord > 0) for (const a of search(s, M, 1, 5, 0)) run(a);
+  const look = opt.beam || many ? 0 : M.cfg.look ?? M.L.look;
+  if (going() && look) {
+    const k = (s.pl.length > 2 ? 0.6 : 1) * (opt.effort || 1); // more rivals to answer for, or a slower device
+    for (const a of yield* ponder(s, M, Math.max(2, Math.round(beamW * k)), width, Math.max(2, Math.round(look * k)))) run(a);
+  } else if (going()) for (const a of search(s, M, beamW, width)) run(a);
+  if (tryCard(true) && going() && s.ord > 0) for (const a of search(s, M, 1, 5)) run(a);
   acts.push({ t: 'end' });
   return acts;
 }
 
-/** Carry out a plan on the true state, repairing steps the hidden world has spoiled. */
+/** Yielded by a sliced turn once a plan is made and before any of it is carried out. */
+export const THOUGHT = Object.freeze({ thought: true });
+// Did the dice upset what the plan expected of this clash?
+function upset(ev) {
+  const h = ev.find(e => e.t === 'hit'); if (!h || h.r[0] === h.r[1]) return false;
+  const [x, y] = E.outcome(h.m);
+  return (h.kill ? x < h.dmg : x !== h.dmg) || y !== h.back;
+}
+
+/**
+ * Carry out a plan on the true state, repairing steps the hidden world has spoiled.
+ * With opt.sliced, long thought is broken up: nothing is yielded between slices and
+ * THOUGHT when a plan is ready.
+ */
 export function* turn(s, opt = {}) {
-  const o = s.cur, r0 = s.round;
-  let steps = plan(s, opt), replans = 0;
+  const o = s.cur, r0 = s.round, cfg = { ...(s.pl[o].ai || {}), ...opt };
+  const again = !opt.beam && cfg.look !== 0 && LEVELS[cfg.lv ?? 2].again && s.pl.length <= 4;
+  const think = function* (more) {
+    if (!opt.sliced) return plan(s, { ...opt, ...more });
+    const steps = yield* planning(s, { ...opt, ...more });
+    yield THOUGHT; return steps;
+  };
+  let steps = yield* think(), replans = 0;
   const live = () => !s.over && s.cur === o && s.round === r0;
+  const mend = function* () { return again ? yield* think({ look: 6, width: 10 }) : plan(s, { ...opt, beam: 1, width: 4 }); };
   while (live()) {
     const a = steps.shift();
-    if (!a) break;
-    if (a.t === 'end') {
-      break;
-    }
+    if (!a || a.t === 'end') break;
     const who = a.by ?? o;
     const res = E.act(s, who, a);
     if (res.ok) {
       yield { a, who, ev: res.ev };
       if (a.t === 'offer' && s.pl[a.p].ai && !(steps[0] && steps[0].by === a.p)) { const b = { t: answer(s, a.p, o) ? 'accept' : 'refuse', p: o }; const r2 = E.act(s, a.p, b); if (r2.ok) yield { a: b, who: a.p, ev: r2.ev }; }
-      if (live() && replans < 2 && res.ev.some(e => e.t === 'trap' && e.o !== o || e.t === 'spot')) { replans++; steps = plan(s, { ...opt, beam: 1, width: 4 }); }
-    } else if (live() && replans < 2) { replans++; steps = plan(s, { ...opt, beam: 1, width: 4 }); }
+      if (live() && replans < 2 && res.ev.some(e => e.t === 'trap' && e.o !== o || e.t === 'spot')) { replans++; steps = yield* mend(); }
+      else if (again && live() && s.ord > 0 && replans < 4 && upset(res.ev)) { replans++; steps = yield* mend(); }
+    } else if (live() && replans < (again ? 4 : 2)) { replans++; steps = yield* mend(); }
   }
   if (live()) { const res = E.act(s, o, { t: 'end' }); yield { a: { t: 'end' }, who: o, ev: res.ev }; }
 }
-export function playTurn(s, opt) { const ev = []; for (const st of turn(s, opt)) ev.push(...st.ev); return ev; }
+export function playTurn(s, opt) { const ev = []; for (const st of turn(s, opt)) if (st && st.ev) ev.push(...st.ev); return ev; }
 
 /** One suggested action for the seat to move. */
 export function suggest(s) {

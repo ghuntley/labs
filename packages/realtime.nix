@@ -213,6 +213,9 @@ buildNpmPackage {
     # Eisenhorn's Conclave rules and checkpoint format.
     mkdir -p $out/games/eisenhorn/core
     cp ${../games/eisenhorn/core/net.js} $out/games/eisenhorn/core/net.js
+    # The Martian's shared rescue network.
+    mkdir -p $out/games/the-martian/core
+    cp ${../games/the-martian/core/net.js} $out/games/the-martian/core/net.js
     # X-Wing Squadron's shared battle runs identically offline and on the hub.
     xw=$out/games/xwing/core
     mkdir -p "$xw"
@@ -222,6 +225,9 @@ buildNpmPackage {
     cp ${../games/xwing/core/coast.js} "$xw/coast.js"
     cp ${../games/xwing/core/battle.js} "$xw/battle.js"
     cp ${../games/xwing/core/net.js} "$xw/net.js"
+    # Dungeon Crawler Carl's shared ratings meter and World Event boss.
+    mkdir -p $out/games/dungeon-crawler-carl/core
+    cp ${../games/dungeon-crawler-carl/core/net.js} $out/games/dungeon-crawler-carl/core/net.js
     # Snow Crash's shared uplink and race referee run identically offline and on the hub.
     mkdir -p $out/games/snow-crash/core
     cp ${../games/snow-crash/core/net.js} $out/games/snow-crash/core/net.js
@@ -252,6 +258,33 @@ buildNpmPackage {
     # Service Model's mutual-aid rota and checkpoint format.
     mkdir -p $out/games/service-model/js
     cp ${../games/service-model/js/rules.js} $out/games/service-model/js/rules.js
+    # House of Leaves' expedition ledger and bookmark format.
+    mkdir -p $out/games/house-of-leaves/core
+    cp ${../games/house-of-leaves/core/net.js} $out/games/house-of-leaves/core/net.js
+    # The Integral Trees runs the same skirmish on the hub and offline.
+    ring=$out/games/integral-trees/core
+    mkdir -p "$ring"
+    cp ${../games/integral-trees/core/math.js} "$ring/math.js"
+    cp ${../games/integral-trees/core/tuning.js} "$ring/tuning.js"
+    cp ${../games/integral-trees/core/world.js} "$ring/world.js"
+    cp ${../games/integral-trees/core/sim.js} "$ring/sim.js"
+    cp ${../games/integral-trees/core/ai.js} "$ring/ai.js"
+    cp ${../games/integral-trees/core/arenas.js} "$ring/arenas.js"
+    cp ${../games/integral-trees/core/skirmish.js} "$ring/skirmish.js"
+    cp ${../games/integral-trees/core/net.js} "$ring/net.js"
+    cp ${../games/integral-trees/core/save.js} "$ring/save.js"
+    # Electric Sheep: The Hunt's shared Fusion meter and co-op sweep rules.
+    mkdir -p $out/games/electric-sheep-fps/core
+    cp ${../games/electric-sheep-fps/core/net.js} $out/games/electric-sheep-fps/core/net.js
+    # The Adolescence of P-1's shared charge and co-op map rules.
+    mkdir -p $out/games/adolescence-of-p1/core
+    cp ${../games/adolescence-of-p1/core/net.js} $out/games/adolescence-of-p1/core/net.js
+    # Cryptonomicon's shared dig and save format run identically offline and on the hub.
+    mkdir -p $out/games/cryptonomicon/core
+    cp ${../games/cryptonomicon/core/net.js} $out/games/cryptonomicon/core/net.js
+    # Shrek the Third's party, brawl and onion race referees.
+    mkdir -p $out/games/shrek-the-third/core
+    cp ${../games/shrek-the-third/core/net.js} $out/games/shrek-the-third/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"
@@ -381,6 +414,9 @@ buildNpmPackage {
     cp ${../games/azad/core/wire.js} "$azad/wire.js"
     cp ${../games/azad/core/referee.js} "$azad/referee.js"
     cp ${../games/azad/core/record.js} "$azad/record.js"
+    # Dark City's shared Will and Midnight Shift run the same rules offline and on the hub.
+    mkdir -p $out/games/dark-city/js/core
+    cp ${../games/dark-city/js/core/rules.js} $out/games/dark-city/js/core/rules.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

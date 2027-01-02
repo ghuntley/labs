@@ -1,0 +1,26 @@
+// Shared barks. Groups starting with _ are optional everywhere.
+
+== _cut
+director (outrage): Cut! Cut, cut, cut! From the top!
+director (weary): That's another take, people. Somebody fix the hero.
+director (disgust): I've seen better acting from the catering table.
+director (anger): Reset everything! We're hemorrhaging money here!
+director (dry): Wonderful. We'll keep none of that.
+
+== _merch
+yogurt (joy) {vo}: Another sale! My accountant weeps with joy.
+yogurt (sly) {vo}: Collect all thirty. Batteries, dignity sold separately.
+yogurt (warm) {vo}: A customer after my own heart.
+yogurt (pompous1) {vo}: Officially licensed! Mostly.
+
+== _foeDown
+trooper (pain): Tell my mother I tripped!
+trooper (surprise): I've been got!
+trooper2 (pain1): Right in the lunch break!
+trooper2 (sad): I just had this armor cleaned.
+trooper3 (weary): I'm taking the rest of the day off.
+
+== _foeSpot
+trooper (command): Intruder! Over here!
+trooper2 (surprise): Hey, you don't work here!
+trooper3 (command1): Blast them! Or at least near them!

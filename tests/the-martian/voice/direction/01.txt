@@ -1,0 +1,157 @@
+# 1
+s dread
+## wake dread
+b dread = A steady beeping drags you awake. You are face down in the sand… and something is lodged in your side.
+c0 @watney pain = Ugh… what is that beeping?
+c50 @watney panic- = Come on, Watney. Wake up. Wake up!
+e tense
+## breach tense
+b dread-
+i0 focus
+i1 focus
+i2 @watney pain = Argh! Okay… okay. That's out. Everything's swimming.
+i3 tense
+i4 @watney relief = It holds. Eighty-five percent oxygen. Survivable… for a while.
+d0 @watney doubt = Tape won't stick against a jet of air. Nope.
+d1 @watney wry = Vent my last gas? Sure, if I want this over quickly.
+n explain awe- dread- explain
+## climb tense
+b urgent
+i0 @watney relief = Good news. The Hab is still standing. // @watney shock = Bad news. The MAV is gone.
+i1 grim
+i2 relief
+## stitch weary
+b weary
+i0 @watney relief = There we go. Just a dull pressure now.
+i1 focus
+i2 @watney wry = Nine stitches. Not pretty, but it's closed.
+i3 relief-
+d0 @watney doubt = Sleep off an open wound? On Mars? I don't think so.
+## comms tense
+b hope
+i0 @watney annoyed = No signal. The main dish tore loose and took the antennas with it.
+i1 @watney grim = The backups only reach the MAV. No MAV, no relay. Great.
+i2 dread
+## log6 grim
+b sad-
+i0 wry !professionally
+i1 sincere
+i2 tender-
+o2.0 sincere
+r2.0 warm
+o2.1 angry-
+r2.1 firm
+o2.2 grief-
+r2.2 sincere
+i3 wry // @watney joke ^So, apparently
+i4 grim
+i5 dread
+n wry explain explain explain tell explain tense firm dread grim dread
+
+# 2
+s resolve
+## ration focus
+b think
+e @watney think = Fifty days for six is three hundred for one. Three-quarter rations gets me to four hundred.
+n0 explain
+## survey focus
+b resolve-
+i0 tell
+i1 @watney wry = Well, the MDV's had a rough day. Maybe it's good for parts.
+i2 @watney hope- = Both half buried, but the seals held. A day of digging should free one.
+i3 @watney doubt = Four weather stations, one in each direction. Nothing. The radio can't reach that far now.
+i4 relief-
+i5 @watney proud- = Two hundred square metres of cells. Power's the one thing I've got plenty of.
+## systems focus
+b relief-
+i0 @watney relief = Perfect, both times. The spare filters would last me thirty days.
+i1 @watney nervous- = Working. No backup, though. Without it I'd be distilling my own urine.
+i2 wry
+i3 grim
+n explain resolve resolve
+## search tense-
+b resolve
+i0 @watney annoyed- = Scraps of foil. No dish.
+i1 weary-
+i2 @watney doubt = If the dish is here, it's buried.
+i3 @watney weary = Three EVAs and days of searching. Time to give up on it.
+e grim
+n0 explain
+## seeds think
+b curious
+i0 hope-
+i1 @watney wry = Grass and ferns. Hardy, easy, and completely inedible.
+i2 hope-
+i3 @watney hope = Several whole potatoes. If they still germinate, I've got a chance.
+d0 @watney wry = Nothing sprouts from powder.
+d1 @watney wry = Great for me. Useless as seed.
+n explain joke
+## manure wry
+b disgust-
+i0 @watney disgust- = Sterile, but full of complex proteins. Add water and it's good manure.
+i1 joke
+n0 joke
+## soil focus
+b resolve
+i0 disgust-
+i1 explain
+i2 focus
+i3 think
+i4 @watney disgust = Oh, that smell is staggering. And there's no window to open.
+i5 hope
+d0 @watney think = The soil needs a week to come alive. And I want to double it first.
+d1 @watney joke = Rocket fuel is not irrigation.
+n explain wry explain
+## haul weary
+b weary
+i0 @watney annoyed = Ten minutes per airlock cycle. This is way too slow.
+i1 @watney think = Fill lots of small loads into one big bin, and cycle once.
+i2 @watney proud- = Much faster. About five square metres by the end of the day.
+e weary
+## water think
+b explain
+e think
+n explain sad+
+## double hope
+b warm
+i0 @watney joy- = Look at that. Dark, rich and crumbly. A week ago this was sterile dust.
+i1 hope
+i2 sad-
+## calories tense-
+b doubt
+e grim = 115,500 kcal: 288 a day, or 76 more days. Replanting adds about 15. // @watney dread = Call it ninety days, to Sol 490. Ares 4 lands on Sol 1412. I'm about a thousand days short.
+
+# 3
+s tense
+## area think
+b resolve
+e hope- // grim ^It also needs
+n explain relief- explain proud- joke
+## chores weary
+b annoyed-
+i0 @watney weary- = Useless until it's watered. But it has to be inside.
+i1 @watney weary = Boring, heavy, and non-negotiable.
+i2 warm
+## seedcrop hope
+b warm-
+i0 tender-
+i1 focus
+i2 tell
+i3 @watney sincere = My life now depends on these.
+i4 hope
+d0 @watney joke = Cooked potatoes don't sprout.
+d1 @watney explain = Quartering them quadruples the plants.
+n0 wry
+## tents focus
+b resolve
+i0 @watney excited = Whoosh! Two seconds, and there's a tent on the rover.
+i1 focus
+i2 proud-
+i3 tell
+i4 @watney joy- = Just as smooth. Twenty more square metres!
+e joke
+n explain wry
+## source think
+b think
+e explain
+n grim explain grim excited dread joke

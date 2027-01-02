@@ -29,3 +29,4 @@ export const chapter_reaches_its_board = eventually(() => ui.current.mode === 's
 export const chapter_is_completed = eventually(() => ui.current.seen.includes('chapter')).within(100, 'seconds');
 export const next_chapter_follows = eventually(() => ui.current.mode === 'story' && ui.current.step === 'judge.5').within(110, 'seconds');
 export const returns_to_the_menu = eventually(() => ui.current.results >= 7 && ui.current.screen === 'title').within(118, 'seconds');
+export const pieces_fall_in_play = eventually(() => ui.current.fallen > 0).within(60, 'seconds');

@@ -146,11 +146,11 @@ function skin(def, u, cut) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + vec3(wv, 0.));')
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + SCATTER_GLSL)
-      .replace('#include <lights_fragment_begin>', `if (K(0.)) gSSS = vec3(1., .32, .18); else if (K(2.) || K(9.)) gSSS = vec3(.5,.4,.3); else if (K(1.) || K(6.) || K(15.)) gSSS = vec3(.15);
+      .replace('#include <lights_fragment_begin>', `if (K(0.)) gSSS = vec3(.42, .17, .11); else if (K(2.) || K(9.)) gSSS = vec3(.5,.4,.3); else if (K(1.) || K(6.) || K(15.)) gSSS = vec3(.15);
         #include <lights_fragment_begin>
         ${BOUNCE_GLSL}`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO; reflectedLight.directDiffuse *= mix(1., vAO, .4);
-        if (K(0.)) reflectedLight.indirectDiffuse += diffuseColor.rgb*vec3(.06,.02,.012)*(1.-vAO+.3);`)
+        if (K(0.)) reflectedLight.indirectDiffuse += diffuseColor.rgb*vec3(.03,.014,.01)*(1.-vAO+.3);`)
       .replace('#include <opaque_fragment>', `{
         vec3 Vd = normalize(vViewPosition);
         float nv = saturate(dot(normal, Vd));

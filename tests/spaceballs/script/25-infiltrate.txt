@@ -1,0 +1,62 @@
+// 25. In One Ear. Film 4129-4337. Player: Lone Starr.
+
+== lights
+starr (sneaky): Kill the cabin lights.
+barf (sneaky): Cabin going dark.
+@dark
+starr (sneaky): Switch us to infrared.
+barf (sneaky): Infrared it is.
+@red
+starr (dry): And say a little prayer.
+* barf (nervous): Way ahead of you, boss.
+
+== canal
+dot (nervous): Gently! Gently does it!
+barf (fear): Left wall! That's a lot of left wall!
+vespa (disgust): Please tell me that isn't earwax.
+
+== scan
+barf (confuse): Now what are you fiddling with?
+starr (think): Scanning for a self destruct. Ships like this always keep one somewhere in the skull.
+== scanMiss
+starr (think1): Laundry room. No.
+barf (hope1): Ooh, is that the snack deck? Focus. Sorry.
+== scanFound
+starr (triumph1): Well, hello there.
+vespa (curious): What did you find?
+starr (smug): Jackpot. One oversized red button, straight below. Hold her steady, Barf.
+barf (calm): Holding steady.
+starr (resolve): I'm heading down.
+* barf (dry) {to=cam}: He's heading down. Personally? Wouldn't catch me.
+
+== pinch
+@pinch
+mila (annoy: turning around slowly): Pal. What is this supposed to be?
+starr (nervous): The famous nerve pinch? From television?
+mila (weary: coaching patiently): You're miles off. Nobody ever dropped from a pinch on the ear. Lower. Right in the meat by the shoulder.
+@adjust
+starr (curious): About there?
+* mila (calm: approving, then collapsing): Perfect.
+@drop
+starr (warm1): Thanks a bunch.
+
+== palm
+computer (calm) {pa}: Present hand for identification.
+== palmLoop
+computer (calm) {pa}: Hand identification required.
+== palmOk
+@glove
+starr (wry): Twice in one day. You're a prince among guards.
+
+== inside
+guard3 (curious): That you back there, Marvin?
+@summon
+guard3 (anger): Who let you in? And what do you want with my shaving cream?
+starr (smug): Allow me to demonstrate.
+@spray
+* starr (wry): Pleasant dreams, pal.
+
+== button
+@bars
+starr (think: reading aloud): Do not press unless absolutely, positively serious.
+starr (resolve1): Oh, I'm serious.

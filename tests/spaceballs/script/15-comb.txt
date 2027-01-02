@@ -1,0 +1,34 @@
+// 15. Comb the Desert. Film 2819-2883. Player: Skroob briefly, then the troopers with combs.
+
+// Skroob's bedroom, played innocently: he is caught mid pillow fight / reading in bed.
+== bedroom
+@screen
+zircon (command1) {tv}: President Skroob?
+@scramble
+skroob (nervous: too casual): Commanderette! I was just, ah, catching up on affairs of state. Paperwork. Briefings.
+zircon (dry1) {tv}: Your briefing is upside down, sir. Urgent news from Lord Helmet. The princess has slipped away.
+skroob (outrage): Slipped away where?
+zircon (calm) {tv}: Into the deserts of Vega, sir.
+* skroob (command3): Then have him comb the desert! Every inch! Comb it, you understand me?
+zircon (calm): Understood, sir.
+
+== combing
+sandurz (think: delicately): A thought, sir.
+helmet (annoy) {horn}: Spit it out.
+sandurz (dry): Might we have interpreted the President's order a touch too literally?
+helmet (outrage) {horn}: Nonsense! An order is an order. High command says comb the desert, and comb it we do!
+
+== combBarks
+helmet (command) {horn}: Long, even strokes, men!
+helmet (annoy) {horn}: You missed a tangle on the left!
+trooper (weary): I've found sand, sir. Under that, more sand.
+trooper2 (curious): Is this a clue or a raisin?
+
+== report
+helmet (command): Report! Anything to show for it?
+trooper (weary1): Not yet, sir!
+helmet (command): Second squad?
+trooper3 (calm): Not one thing, sir!
+helmet (annoy): And the pair of you down there?
+@tiny
+* trooper2 (disgust: flat and fed up): Jack squat, sir. We found jack squat.

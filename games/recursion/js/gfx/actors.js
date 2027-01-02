@@ -120,7 +120,10 @@ function skinMat(def, look) {
     } else f = f.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance += uAmb*3.0 + uLoc;');
     f = f.replace('#include <opaque_fragment>', `{ float fr = pow(1.0-clamp(dot(normal, normalize(vViewPosition)),0.0,1.0),3.0);
         outgoingLight += uRim.rgb*uRim.a*fr*(0.4+0.6*clamp(normal.y*0.5+0.6,0.0,1.0))*(0.3+diffuseColor.rgb*2.0);
-        outgoingLight *= 1.0-0.8*vIn;
+        // inside the mouth: lit from the front whatever way the surface faces, fading to a warm dark
+        if (vIn > 0.0) { vec3 amb = (uLoc + uFill + uAmb*3.0)*0.32 + 0.04;
+          vec3 cav = max(outgoingLight, diffuseColor.rgb*amb)*(0.9-0.6*vIn) + amb*vec3(0.12,0.04,0.03);
+          outgoingLight = mix(outgoingLight, cav, min(1.0, vIn*2.5)); }
         if (uMode>1.5) outgoingLight += diffuseColor.rgb*(0.08+fr*1.5);
         outgoingLight += uFlash.rgb*uFlash.a*(0.3+fr*2.0); }
       #include <opaque_fragment>`);

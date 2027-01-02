@@ -1,0 +1,39 @@
+# 18 | Wolf 359 | An explorer comes home with news, and Tyler has a secret of his own. | 3
+
+== trinidad | The Trinidad
+set gate
+music wonder
+19.1 astro:smug | Space Command, explorer Trinidad, registry number one. Good to be home.
+19.1 mathilda:joke | You are such a geek.
+19.1 n:wry | Doctor Mathilda Burns had walked up to the famous pilot on an Australian beach with an unusual opening line.
+19.1 mathilda:scorn/teasing | You must be the worst pilot in the history of spaceflight.
+19.1 n:warm | They were married within the year.
+
+play survey | Survey Wolf 359
+@start astro:brisk | Three months out here. Let's make the survey count.
+@half mathilda:excite | Six gas giants! And three big moons in the habitable zone.
+@win mathilda:awe | Steve, that layer in the giant's atmosphere. It's breathable.
+end
+
+== second | The second wave
+set lounge
+music solemn
+19.2 ty:warm | Hundred-and-fifty-year-old brandy. Welcome back, Steve.
+19.2 astro:tense | Any more visits from the Horvath?
+19.2 ty:bitter | Four cruisers, right after they signed a ceasefire.
+set earth
+music battle
+play sapl2 | Hold off the second wave
+@start foster:command | Seven heavy arrays. Swing them onto the cruisers!
+@half driver:urgent | Intercept what you can! Cities are evacuating!
+@win adm:solemn | All four destroyed. Half their missiles still got through.
+end
+set lounge
+music solemn
+19.2 ty:wry | Five of their seven cruisers gone. The salvage is going into our first cruiser, the Constitution.
+19.2 ty:sad | People talk about recovery. The museums are gone. The people are gone. All we have is forward.
+19.2 ty:sly | I'm drilling into a six-kilometer asteroid, by the way.
+19.2 astro:doubt | To blow it up?
+19.2 ty:smug | Better.
+19.2 chu:solemn | To absent companions.
+19.2 ty:hope | And to a bigger future.

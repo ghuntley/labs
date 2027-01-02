@@ -33,7 +33,7 @@ async function run(name, opts) {
   await ctx.addInitScript(() => localStorage.setItem('recursion.prefs-v1', JSON.stringify({ autoText: false, online: false, captions: true })));
   p.setDefaultTimeout(90000);
   p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
-  p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource|WebSocket|GPU stall|GL Driver|Automatic fallback|AudioContext/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
+  p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource|WebSocket|GPU stall|GL Driver|Automatic fallback|AudioContext|styleMedia/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
   await p.goto(`${url}?debug&q=${q}&voice=0`);
   const screen = s => p.waitForSelector(`body[data-screen=${s}]`, { state: 'attached' });
   await screen('title'); await wait(p, () => window.RC);

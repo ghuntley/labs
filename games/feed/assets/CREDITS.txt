@@ -1,0 +1,90 @@
+Feed: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Feed by
+M. T. Anderson (2002). All narration, dialogue and notes were written anew
+for this game. The story is abridged and altered: Titus and Violet are
+friends, brands are invented, and some material is left out.
+
+Buildings, interiors, upcars, props, trees, foliage, decals, advertising art,
+effects, sound and the original score were made for this game. The following
+freely licensed assets were adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the compressed drama3-small edition (https://huggingface.co/pentacoxian-dev/drama3-small-GGUF),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+(BVH conversion by Bruce Hahne.)
+
+TEXTURES, SKIES, LIGHTING AND SCANNED ROCKS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_rocks_02, asphalt_02, belfast_sunset_puresky,
+brick_pavement_02, brick_wall_001, brown_mud_rocks_01, ceiling_interior,
+cinema_lobby, coast_sand_01, concrete_floor_worn_001, concrete_tiles_02,
+concrete_wall_008, corrugated_iron, damp_beach_sand, fine_grained_wood,
+forest_ground_04, forest_leaves_02, granite_tile, gravel_floor_02,
+grey_roof_tiles, hotel_room, interior_tiles,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+kloppenheim_02_puresky, kloppenheim_03_puresky, kloppenheim_06_puresky,
+knitted_fleece, laminate_floor_02, large_floor_tiles_02, leafy_grass,
+leather_white, long_white_tiles, marble_01, metal_plate, moon_02,
+moon_macro_01, moon_meteor_01, moon_meteor_02, moon_rock_01,
+namaqualand_boulder_04, neon_photostudio, old_wood_floor,
+painted_metal_shutter, painted_plaster_wall, pine_bark,
+pizzo_pernice_puresky, poly_wool_herringbone, quatrefoil_jacquard_fabric,
+qwantani_dusk_1_puresky, raw_plank_wall, rectangular_facade_tiles,
+ribbed_concrete_wall, rock_face_04, rock_moss_set_01, rocks_ground_02,
+rostock_laage_airport, rough_wood, rustic_stone_wall, rusty_metal_02,
+snow_02, snow_field_aerial, snow_field_puresky, studio_small_09, surgery,
+terrazzo_tiles, velour_velvet, weathered_plank_siding, white_stucco,
+withered_grass, wood_floor, wood_floor_worn, wooden_panels.
+
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+Carpet012, Grass004, Snow010A.
+
+EARTH AND MOON
+Earth: NASA Blue Marble and Blue Marble cloud composite (public domain).
+Moon: CGI Moon Kit, NASA's Scientific Visualization Studio (public domain).
+
+PAINTINGS
+Martin Johnson Heade, York Harbor, Coast of Maine. Art Institute of Chicago, CC0.
+Fitz Henry Lane, Clipper Ship "Southern Cross" Leaving Boston Harbor, 1851.
+Public domain, via Wikimedia Commons.
+Gilbert Stuart, Dr. James Stuart, c. 1815. Cleveland Museum of Art, CC0.
+Robert Feke, Charles Apthorp, 1748. Cleveland Museum of Art, CC0.
+Eastman Johnson, Portrait of Genio C. Scott, 1859. Cleveland Museum of Art, CC0.
+Hendrik Gerritsz. Pot, Portrait of a Woman with a Dog, c. 1635. Cleveland Museum of Art, CC0.
+
+TERRAIN
+Mapzen Terrain Tiles, hosted on the Registry of Open Data on AWS.
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
+courtesy of the U.S. Geological Survey.
+
+MUSIC
+Original score. Acoustic parts rendered with FluidSynth and the FluidR3_GM
+soundfont by Frank Wen (MIT License).
+
+FONTS
+Outfit (The Outfit Project Authors) and Unbounded (The Unbounded Project
+Authors), SIL Open Font License 1.1. See OFL-Outfit.txt and OFL-Unbounded.txt.
+
+ENGINE
+three.js, MIT License, Copyright 2010-2024 three.js authors.

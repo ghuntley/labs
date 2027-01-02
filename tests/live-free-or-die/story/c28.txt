@@ -1,0 +1,20 @@
+# 28 | The Far Side of the Gate | For the first time, Earth comes through a battle untouched. | 3
+
+== salvage | Salvage
+set wreck
+music solemn
+play salvage | Comb the wreckage
+@start 30.1 argus:brisk | Three hulls mostly intact. Search for survivors first.
+@half dinote:warm | My crews have this sector.
+@win argus:brisk | Salvage secured.
+end
+
+== epilogue | Epilogue
+set wreck
+music triumph
+30.1 n:warm | Down on Earth they danced in the streets. Up here, tugs picked through the bones of a fleet.
+30.1 think:think | If they'd fired everything at Earth, some would have gotten through. Our wall is on the wrong side of the gate.
+30.1 think:sly | Twenty thousand tons of osmium. That's just an infrastructure problem.
+*30.1 ty:resolve | Pilot. Take us through the gate. Wolf 359.
+30.1 pilot:brisk | Aye, sir.
+*30.1 n:grand/closing | It was time to visit the Night Wolves.

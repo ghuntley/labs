@@ -40,6 +40,13 @@ def T(name):
     return mxb.mat('rt_' + name, '#202020', 0.4)
 
 
+def SC(sid, tag=None, **kw):
+    """Scanned surface from scans.py (view/scans.js). Options: tint, mul, scale, rough, metal, bump, pom, cut, rot, macro, finish."""
+    m = mxb.mat('sc_' + sid + ('__' + tag if tag else ''), kw.get('tint', '#606060'), kw.get('rough', 0.6), kw.get('metal', 0.0))
+    for n, v in _extras(kw).items(): m[n] = v
+    return m
+
+
 def V(*a):
     return Vector(a[0] if len(a) == 1 else a)
 
@@ -71,6 +78,10 @@ class Kit:
         self.uvscale = 1.0   # multiplies generated UVs
         self.q = random.Random(seed * 977 + 13)   # second stream, so added detail leaves the old layout alone
         self.keepout = []
+        self.alias = {}      # material name -> (shared material, linear rgb)
+        self.col = {}        # (group, matname) -> per-vertex rgb
+        self.shade = None    # fn(group, matname, pos, normal) -> multiplier, baked into vertex colours
+        self.shaded = set()  # material names that take `shade`
 
     # ------------------------------------------------------------ state
     @contextmanager
@@ -117,6 +128,14 @@ class Kit:
             yield self
 
     @contextmanager
+    def below(self, tier=3):
+        """Stand-in geometry drawn only below `tier`, where a `detail(tier)` group replaces it."""
+        if self.g != 'static':
+            yield self; return
+        with self.group(f'lo{tier}', tr_below=tier):
+            yield self
+
+    @contextmanager
     def plain(self):
         """Leave boxes built inside sharp."""
         prev, self.micro = self.micro, 0
@@ -136,19 +155,34 @@ class Kit:
         return self.r.choice(seq)
 
     # ------------------------------------------------------------ raw
+    def palette(self, mid, tag, tints, **kw):
+        """Draw several tints of one library material in a single draw call, through vertex colours.
+        tints: {name: '#rrggbb'}. Returns stand-in materials to build with."""
+        C = {n: mxb._hex(h) for n, h in tints.items()}
+        top = [max(c[i] for c in C.values()) for i in range(3)]
+        base = L(mid, tag, tint='#' + ''.join(f'{min(255, round(v ** (1 / 2.2) * 255)):02x}' for v in top), vcol=1, **kw)
+        out = {}
+        for n, c in C.items():
+            s = mxb.mat(f'alias_{tag}_{n}', tints[n]); self.alias[s.name] = (base, tuple(c[i] / top[i] for i in range(3))); out[n] = s
+        return out
+
     def wraps(self, mat):
         mat = mat or self.mat
-        return bool(self.wrap) and mat.name in self.wrap
+        return (bool(self.wrap) and mat.name in self.wrap) or mat.name.startswith('sc_')
 
     def add(self, mat, verts, faces, smooth=False, uv=None, fuv=None, nrm=None):
         """uv, nrm: one per vertex. fuv: one list per face."""
         mat = mat or self.mat
+        tint = None
+        if self.alias and mat.name in self.alias: mat, tint = self.alias[mat.name]
         key = (self.g, mat.name)
         self.mats[mat.name] = mat
         P = self.parts.get(key)
         if P is None:
             P = self.parts[key] = [[], [], [], []]
         o = len(P[0])
+        if tint is not None or mat.name in self.shaded or key in self.col:
+            C = self.col.setdefault(key, [(1, 1, 1)] * o); C.extend([tint or (1, 1, 1)] * len(verts))
         xf = self.xf
         P[0].extend(tuple(xf @ Vector(v)) for v in verts)
         flip = xf.determinant() < 0
@@ -179,7 +213,7 @@ class Kit:
     # ------------------------------------------------------------ primitives
     def soft(self, mat, dims):
         """Chamfer owed to a plain solid of these dimensions."""
-        if not self.micro or self.g in self.micro_skip: return 0
+        if not self.micro or self.g in self.micro_skip or self.g.startswith('lo'): return 0
         lo, hi = min(dims), max(dims)
         if lo < self.micro_min or hi > self.micro_max or sorted(dims)[1] < self.micro_min * 1.6: return 0
         if (mat or self.mat).name.startswith(self.sharp): return 0
@@ -503,11 +537,20 @@ class Kit:
     # ------------------------------------------------------------ output
     def _mesh(self, name, keys, origin):
         me = bpy.data.meshes.new(name)
-        verts, faces, sm, mi, uvs, cn = [], [], [], [], [], {}
+        verts, faces, sm, mi, uvs, cn, cols = [], [], [], [], [], {}, []
         ox, oy, oz = origin
+        painted = any(key in self.col for key in keys)
         for k, key in enumerate(keys):
             vs, fs, ss, us = self.parts[key]
             o = len(verts)
+            if painted:
+                C = self.col.get(key)
+                if C is None: cols.extend([(1, 1, 1)] * len(vs))
+                elif self.shade and key[1] in self.shaded:
+                    for p, c in zip(vs, C):
+                        s = self.shade(name, key[1], p); s = s if isinstance(s, tuple) else (s, s, s)
+                        cols.append((c[0] * s[0], c[1] * s[1], c[2] * s[2]))
+                else: cols.extend(C)
             for i, n in self.nrm.get(key, {}).items(): cn[o + i] = (n[0], -n[2], n[1])
             me.materials.append(self.mats[key[1]])
             verts.extend((p[0] - ox, -(p[2] - oz), p[1] - oy) for p in vs)
@@ -538,6 +581,10 @@ class Kit:
                     if n is None: c = 3 * len(out); n = own[c:c + 3]
                     out.append(n)
             me.normals_split_custom_set(out)
+        if painted:
+            a = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+            a.data.foreach_set('color', [c for q in cols for c in (q[0], q[1], q[2], 1.0)])
+            me.color_attributes.active_color = a; me.color_attributes.render_color_index = 0
         me.validate(clean_customdata=False)
         me.update()
         return me
@@ -573,6 +620,7 @@ class Kit:
         for (g, _), P in self.parts.items():
             n += sum(len(f) - 2 for f in P[1])
         print(f'[{self.name}] unique tris {n}, parts {len(self.parts)}, instances {len(self.inst)}')
+        if self.col: kw.update(export_vertex_color='ACTIVE', export_all_vertex_colors=False)
         return mxb.export(OUT + (name or self.name) + '.glb', export_gpu_instances=False, **kw)
 
 

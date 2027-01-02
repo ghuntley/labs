@@ -1,0 +1,77 @@
+# 14 | A Sleepless Night | Nobody aboard can settle, and something is waiting in the dark.
+
+== night | Ship's night
+set cabins
+music night
+play ford start
+cast trillian tcab sit
+cast zaphod zcab
+cast arthur acab lie
+talk
+! cam hall
+0-1 narr:think/hushed, nocturnal | The Heart of Gold slipped on through the night of space. Its four passengers, thrown together by some odd quirk of physics, each withdrew gratefully to a cabin.
+end
+explore Look in on the sleepless crew
+need trillian | Trillian's cabin
+2 trillian:think/quiet, unsettled | Two white mice. All I have left of Earth. It should hurt more than this. [softer] I wish I knew what I'm trying not to think about.
+! move trillian exit
+done
+need zaphod | Zaphod's cabin
+3 zaphod:think/uncharacteristically uneasy | There's a pattern here. Something I can't see. Like part of me just isn't all there.
+! move zaphod exit
+done
+need arthur | Arthur's cabin
+4-5 narr:deadpan | Ford couldn't sleep. He was far too thrilled to be back on the road. [flat] Arthur slept. He was terribly tired.
+done
+see screen | Draft a new entry on Vogons
+11 ford:annoyed/muttering at a keyboard | Vogons. Loathsome? Too kind. Repulsive? Not nearly strong enough. Forget it.
+done
+then exit | Wander up to the bridge
+6-10 trillian:whisper | Zaphod? I think we've found what you came looking for.
+zaphod:excited/hushed | Hey, yeah?
+done
+end
+
+== nebula | The Horsehead Nebula
+set bridge night
+music night
+play ford door
+cast zaphod zaphod
+cast trillian console
+talk
+12-13 trillian:excited1 | We're entering orbit. There's a planet exactly where you predicted.
+14-15 zaphod:whisper/excited hiss | Ford! Get over here and look at this!
+! go ford mid
+16-18 zaphod:sly | Recognise those coordinates?
+ford:flat | No.
+19-20 eddie:cheery | Hi, gang! This is getting real sociable!
+21 zaphod:annoyed | Shut up and put the screens on.
+! fx dark 0.4
+22-24 zaphod:whisper/reverent | Recognise that?
+25-26 ford:doubt | Er. No.
+27 zaphod:sly | What do you see?
+28 ford:flat | Nothing.
+> 29 zaphod:smug | Recognise it?
+30 ford:annoyed | What are you talking about?
+31 zaphod:proud | The Horsehead Nebula. One enormous dark cloud.
+32 ford:sarcastic | And I was supposed to recognise that from a blank screen?
+33 zaphod:smug | Only place in the Galaxy you'd get one.
+34 ford:deadpan | Very good.
+35-36 zaphod:manic/childlike glee | {laugh} This is terrific! This is just too much!
+37-41 ford:doubt | What's so great about a dust cloud? There's nothing here. No stars, no planets.
+42 zaphod:excited | Computer! Swing the view round one eighty, and don't say a word!
+end
+game align swing | Swing the view around
+pages 42-43
+cfg {"theme":"orbit","layers":2,"levels":1,"label":"Rotate"}
+tip Rotate the view until the hidden world comes into frame.
+end
+talk
+! fx dark 0
+! on nebula
+! cam screen
+43 narr:awe/slow, swelling wonder | A red sun crept onto the screen, and then a second. Beneath them rose a vast crescent, glowing crimson at its edge.
+44 zaphod:joy3/triumphant | I found it! I found it!
+45-46 ford:awe | What is it?
+~ 47 zaphod:awe/hushed and grand | That is the most improbable planet that ever existed.
+end

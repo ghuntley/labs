@@ -1,0 +1,48 @@
+# 30 | Fjords | Slartibartfast reflects on awards, paranoia and the trouble with Africa.
+
+== fjords | An award for Norway
+set study
+music magrathea
+play arthur chair sit
+cast slarti near
+talk
+0 slarti:tell/tidying absently | And that's the whole of it. The computer drew up the Earth, my people constructed it, your people moved in.
+1 arthur:sarcastic/bitterly | And the Vogons blew it up five minutes before the end.
+2 slarti:sad | Ten million years, undone in a moment. Long enough for a worm to evolve starships several times over.
+~ 3 slarti:deadpan | Still. That's bureaucracy for you.
+! pose arthur idle
+4 arthur:think/confiding | You know, this explains a lot. All my life I've had this feeling that something huge, even sinister, was going on, and nobody would tell me what.
+5 slarti:breezy | No, that's just perfectly ordinary paranoia. Everyone in the universe has it.
+6 arthur:excited | Everyone? Then maybe it means something! Maybe somewhere beyond the universe...
+> 7 slarti:weary | Perhaps. Who cares? The odds of ever learning what's really going on are so remote that one may as well forget the sense of it and keep busy.
+end
+explore Look around the study
+need award | Find the award
+7-8 slarti:proud1 | Take me. I design coastlines. I won an award for Norway.
+9-10 slarti:wry | Where's the sense in that? I've done fjords all my life. For one fleeting moment they come into fashion, and I get a prize.
+done
+then globe | The model of New Earth
+11 slarti:indignant1/gently aggrieved | For the replacement they've given me Africa, and naturally I'm doing it all in fjords. They lend a continent such a lovely baroque feel.
+done
+end
+game fold fjords | Carve fjords into Africa
+pages 11
+cfg {"levels":3,"theme":"fjord","from":"Sea","to":"Inland","stage":{"arthur":"carve","slarti":"carve2"}}
+tip Turn the coastline pieces to carve a suitably crinkly fjord.
+cue 0.0 11 slarti:joy1/absorbed craftsman | A little inlet here. Another there. Lovely.
+cue 0.5 11 slarti:indignant | And they tell me it isn't equatorial enough. Equatorial! {chuckle}
+end
+talk
+11 slarti:sincere/warmly | Science has worked wonders, naturally. But given the choice, I'll take contentment over correctness every time.
+12 arthur:curious | And are you?
+~ 13 slarti:deadpan | No. That, regrettably, is the flaw in the scheme.
+14 arthur:warm/sympathetic | Pity. Sounded like a good way to live, otherwise.
+! sfx chime
+15-16 slarti:tell | Come along. The mice await. Your turning up here ranks, I'm told, third among the unlikeliest events ever recorded.
+17 arthur:curious | What were the first two?
+18 slarti:breezy | Oh, probably just coincidences.
+! move slarti door
+19-20 arthur:gloom/muttering to himself | My whole way of life appears to be going rather badly.
+21 slarti:polite | I beg your pardon?
+22 arthur:sheepish | Nothing. Only joking.
+end

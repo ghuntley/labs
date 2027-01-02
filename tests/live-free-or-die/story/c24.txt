@@ -1,0 +1,32 @@
+# 24 | Space Billiards | To move a fortress, hit it with a mountain. | 3
+
+== tanker | Tankers
+set wolf
+music build
+26.2 audler:think | For tankers, why not blow up small asteroids like Troy and bolt an engine on?
+26.2 ty:excite | I love it. How soon?
+26.2 audler:smug | Already drilling. I know how you hate waiting.
+
+== cue | The break shot
+set belt
+music build
+26.3 bell:tense | Six-hundred-meter rock, ninety kilometers a second. No second chances.
+
+play billiards | Knock Troy toward the gate
+@start bell:command | Line up the cue ball.
+@half ty:nervous | This had better work.
+@win tech:relief | Ninety-eight percent of target. She's on her way.
+end
+
+26.3 ty:think | For the spin, pull out two long handles and push on the ends.
+26.3 bell:shock | Levers! Why didn't I think of that?
+26.3 ty:joke | Give me a lever long enough.
+26.4 eager:shock | Forget everything I said. Troy is a fortress, and it's headed for the gate!
+
+play levers | Stop Troy's spin
+@start 26.5 argus:brisk | Ninety-six tugs in position.
+@half argus:tense | Levers flexing. Easing off.
+@win argus:brisk | Rotation arrested.
+end
+
+26.5 n:sad | Tyler watched alone from his new yacht, wished he had someone to share it with, and fell asleep.

@@ -1,0 +1,110 @@
+# 15 | Deleted | Slumberland
+@about Violet trusts Titus with everything she remembers. He has to decide what to do with it.
+
+## Requiems | set=bedroom mood=night music=sad src=51 pct=59.3
+//= Violet studies funeral rites and fears silence; she sends her childhood memories for safekeeping; fragments leak through; Titus deletes them all.
+*violet whisper: Three again. I've been listening to funeral music from all over the world. Some places, grief sounds almost like a song.
+*violet fear: I'm scared of the silence, Titus. So I'm sending you my memories. Someday you can tell them back to me.
+>play swarm skin=memory n=10 goal="Her memories keep arriving"
+@0.2 N weary: They leaked in all day. Her dad tossing her a baseball. Onions frying. Something about a camel.
+@0.7 ^nina.system cold: Storage nearly full. Review cached memories?
+<
+N cold: I stood at the kitchen sink with a glass of water.
+>play rite kind=hold skin=erase n=1 goal="Hold to delete"
+<
+@do sfx erase
+N cold/barely audible: And I erased every one of them.
+= Shared memories | Recorded memories can be sent to another person for safekeeping. They take up storage like anything else.
+
+## Friday night | set=home mood=evening music=tense src=52 pct=57.2
+//= His brother rampages through the house broadcasting cartoons; Dad has been away for weeks; Violet arrives unannounced.
+@cast bro b
+@cast mom far
+N cross: Dad had been gone for weeks. My brother tore around firing cartoons in every direction.
+>play roam skin=beams n=3 goal="Dodge the cartoon blasts and reach the stairs"
+@0.2 ^toon hype: Is your nose a triangle? Find the triangle!
+@0.6 ^toon hype: Pocket robots! Collect a dozen! Hide them in your hair!
+<
+mom joy: Titus! Violet's here to see you!
+
+## The doorway | set=bedroom mood=evening music=sad src=52 pct=57.2
+//= Violet arrives by taxi to leave for the mountains; Titus claims her messages never came and makes excuses; she shows him pictures of a cabin; he gives in.
+@cast violet b
+violet awkward: You never answered, so I took a cab. I'm going to the mountains. Come with me?
+titus confused: What message?
+violet fear: And the memories? I sent you hours of them.
+>chat with=violet goal="Answer her"
+? violet fear: Didn't any of it arrive?
+~ quiet | (Stare at the carpet.) | N bitter: I let her believe it was her feed failing again.
+~ own | awkward: No. Nothing came through. | N bitter: The lie just fell out of me.
+<
+violet joke/harsh laugh: What's he going to do, ground me for life? I'll be out by Tuesday.
+titus awkward: I'm sort of busy.
+violet plead: Look. Pine trees. A real fire. What's so important here?
+titus weary: ...Okay. I'll come.
+
+## Going up | set=sky mood=dusk music=fly src=52
+//= She dreams of living without the feed and confesses that the assistant's music picks were right.
+>play fly course=mountain len=1500 with=violet goal="Fly up into the mountains"
+@0.1 violet hope: Sometimes I dream I could learn to live with it switched off for good.
+@0.45 violet bitter: Nina noticed all my funeral music and recommended more. The awful thing is, I loved it.
+@0.75 titus awkward: Just keep... doing stuff.
+@0.85 violet dry: My hero.
+<
+
+## The mountain town | set=mountain mood=night music=cold src=53 pct=54.1
+//= Scarred, cabled slopes; a surly clerk; a shabby lodge and jokes about horror stories; the lights of endless cul-de-sacs; a protest nobody can explain.
+@cast violet b
+@cast man c
+man bored: Name for the cabin?
+violet joke: Smith. Definitely Smith.
+man bored: Sure it is. Enjoy the scenery.
+violet tease: Very charming. I bet there's a ghost in the ice machine.
+>explore goal="See the town before dark" follow=violet
+*The overlook | s1
+N wonder: Far below, the cul-de-sacs curled away forever in loops of light.
+*The noise by the college | s2
+clerk.local chill: Some protest. No clue what about. You want cocoa with that?
+= The mountain town | A college town under slopes gouged out and strung with cable. Somebody is always protesting something.
+*Back to the cabin | end | last
+N dread: With every step back, I dreaded the quiet more.
+<
+
+## The cabin | set=lodge mood=dim music=sad src=53 pct=54.1
+//= Violet wants one perfect night; Titus recoils, admits he already pictures her gone, and ends the friendship; she wanted one person to know her; he accuses her of using him as a specimen of normal; she lists what the country ignores; he pays. The novel's sexual content is omitted.
+@cast violet b
+violet hope: One perfect weekend. Like normal people get. Can we have that?
+titus cold: I can't do this.
+violet confused: Do what? What's wrong?
+titus bitter/blurting it out: Every time I look at you, I see you already gone!
+@do sfx hush
+violet hurt/very quietly: I only wanted one person to really know me. I was born in a room full of machines. I hoped I wouldn't go out alone too.
+titus angry: That's not fair! We met a few months ago! You picked me because I was normal, like some field trip!
+violet angry/rising through tears: Whole suburbs have vanished and nobody asks where! The earth is nearly dead! And we just keep shopping!
+violet cold: Take me home.
+titus bitter: Don't worry about the bill. I've got plenty of credit.
+
+## The long way down | set=car mood=night music=none src=53 pct=54.1
+//= A silent flight; her hand fails; Titus nearly apologizes but buys a shirt instead; she climbs out unaided; her last spoken words to him.
+@cast titus a seated
+@cast violet b seated
+N sad: Two hours without a word. One of her hands had stopped working. She hid it in her lap.
+>chat with=violet goal="Say something"
+? N hurt: I almost said sorry. I was right on the edge of it.
+~ own | (Say you're sorry.) | N hurt: I opened my mouth. Nothing came out.
+~ feed | (Look away.) | ^adf lull: Feeling low? Retail therapy is one thought away.
+<
+N cold: I ordered a shirt.
+N sad: At her house she wouldn't take my hand, or her father's. She climbed down by herself.
+
+## One more message | set=plaza mood=day music=cold src=54 pct=51.5
+//= Violet writes that she never thought him stupid and that there is always time to change; Titus goes to play basketball.
+@cast link b
+*violet kind: I'm not writing to apologize for everything. But I never once thought you were stupid.
+*violet hope: You notice things nobody expects. There's always time to change. Right up until there isn't.
+link curious: Who was that?
+titus chill: Nobody. Let's shoot some hoops.
+@do move titus court
+@do move link court2
+>play rite kind=beat skin=hoops n=3 goal="Shoot some hoops with Link"
+<

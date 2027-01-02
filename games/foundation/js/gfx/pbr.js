@@ -204,6 +204,12 @@ vec3 shade(Surf s,vec3 P,vec3 V,float vis,out float amb){
     float d=sqrt(d2); L/=d; float k=1.-d2/(R*R); k*=k; vec3 C=uLC[i].rgb*k/(1.+d2*.15);
     float soft=uLC[i].w, l=dot(N,L);
     if(soft>0.){ direct+=dif*C*clamp((l+soft)/(1.+soft),0.,1.)*s.ao/PI; continue; }
+#ifdef FIGURE
+    // broad cabin lamps: a soft terminator, reddened where it crosses skin
+    { float aa=max(a,.1); vec3 h=normalize(L+V); vec3 f=F_Schlick(f0,max(dot(V,h),0.));
+      vec3 w=.35+s.sss*s.sssK*.5; vec3 wl=clamp((l+w)/(1.+w),0.,1.); wl*=wl*(3.-2.*wl);
+      direct+=(dif/PI*wl*.85+D_GGX(max(dot(N,h),0.),aa)*V_Smith(nv,max(l,0.),aa)*f*max(l,0.))*C*mix(.4,1.,s.ao); continue; }
+#endif
     l=max(l,0.); vec3 h=normalize(L+V); float aa=max(a,.08); vec3 f=F_Schlick(f0,max(dot(V,h),0.));
     direct+=(dif/PI+D_GGX(max(dot(N,h),0.),aa)*V_Smith(nv,l,aa)*f)*l*C;
     if(s.sssK>0.) direct+=dif*s.sss*C*s.sssK*.3*clamp(dot(N,L)*.5+.5,0.,1.)/PI;

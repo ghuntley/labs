@@ -26,7 +26,7 @@
 28: epic | tense | guide
 29: grave | fear | grave > Seldon:passion | sad > regret
 @Gaal
-30: triumph | warm Seldon:joke | eager > Seldon:calm | probe > sly
+30: triumph | guide | warm Seldon:joke | eager > Seldon:calm | probe > sly
 @Seldon
 31: hush | cold | menace | menace > tense | regret
 32: menace | sly | calm > Chen:smug | eager > regret

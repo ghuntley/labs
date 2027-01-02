@@ -8,7 +8,7 @@ export const T = {
   echoFadeSec: 0.7,
   // dialogue
   voiceGapSec: 0.4, voiceWaitSec: 3, readCps: 16, readMinSec: 1.8, skipHoldSec: 0.6, choiceGuardSec: 0.45, cueGapSec: 0.3,
-  voiceDuckMusic: 0.4, voiceDuckFx: 0.6, duckReleaseSec: 0.8, jawOpenRad: 0.11, phoneLiftSec: 0.35,
+  voiceDuckMusic: 0.4, voiceDuckFx: 0.6, duckReleaseSec: 0.8, jawOpenRad: 0.085, phoneLiftSec: 0.35,
   // camera
   camDistM: 3.4, camHeightM: 1.55, camSideM: 0.45, camFollow: 14, camAuto: 1.4, camAutoIdleSec: 2, fovDeg: 58, runFovDeg: 64, talkCamLag: 3.5,
   mouseRadPerPx: 0.0045, touchRadPerPx: 0.007, keyLookRadS: 2.2,

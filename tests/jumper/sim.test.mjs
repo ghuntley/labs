@@ -250,6 +250,14 @@ test('recall needs the button held, and fades when let go', () => {
   run(g, T.recallS + 0.05, I({ recall: true })); assert.ok(!g.task || g.task.gone);
 });
 
+test('the first jump happens straight off the bed', () => {
+  const g = make('1-1'); g.step(1 / 60);
+  assert.equal(g.p.pose, 'sit'); assert.equal(g.p.lift, g.p.mark.bed); assert.equal(g.p.z, g.p.mark.z);
+  g.skipTalk(); assert.equal(g.task.k, 'escape'); assert.equal(g.p.pose, 'sit', 'stays on the bed');
+  g.step(1 / 60, I({ jump: true })); assert.ok(types(g).includes('escape')); assert.equal(g.p.pose, ''); assert.equal(g.p.lift, 0);
+  const h = at('1-1', 'escape'); run(h, 0.2, I({ mx: 1 })); assert.equal(h.p.pose, '', 'moving gets him up'); assert.equal(h.p.z, 0);
+});
+
 test('escaping: time to react, failure named, gentler retries', () => {
   const first = at('1-1', 'escape'); run(first, 12); assert.equal(first.stats.fails, 0, 'the first escape cannot fail');
   const g = at('3-1', 'escape');

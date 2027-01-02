@@ -8,7 +8,7 @@ import { Inertia, MASKS, layer, additive, flipMask } from './blend.js';
 import { context, FIGHT, GUNBASE, AMBIENT, postureOf, isSeated, isLow } from './context.js';
 import { HAND_POSES, FINGER_BONES } from './hands.js';
 import { Face } from './face.js';
-import { styleFor, EMO_TALK } from './style.js';
+import { styleFor } from './style.js';
 import { TUNE as T } from './tuning.js';
 import { procedural } from './procedural.js';
 import { props, faceMarks } from './props.js';
@@ -16,6 +16,7 @@ import { fight, SPENT } from './fight.js';
 import { react } from './react.js';
 import { strain } from './strain.js';
 import { touch } from './touch.js';
+import { acting } from './act.js';
 
 const _q = new Float64Array(4);
 const SPINES = [SPINE, CHEST, UCHEST];
@@ -140,10 +141,11 @@ export class Animator {
     if (this.ragdoll) this.ragdoll.on = false; this.ragSrc = null; this.ragW = 0;
     this.acc_dt = 0; this.due = (this.seed % 4) / 4; this.face.reset(); this.talkHold = 0; this.stanceHold = 0; this.recoil = 0;
     this.whirl = this.whirl0 = this.whirlTo = 0; this.snapT = 0; this.lead = this.leadTo = this.sync = 0; this.carry = null; this.fallFrom = 0; this.prevClip = null; this.rawV = this.rawH = 0; this.overT = 0; this.halt = 0; this.paced = this.posed = false; this.paceV = 0; this.rdt = 0; this.clock = undefined; this.strainW = 0; this.strainOn = false; this.glassW = 0;
+    this.pf = null; this.heard = this.hearClip = this.lisClip = this.reply = this.line = null; this.lisW = this.hearHold = 0; this.upRate = 1;
   }
   dispose() {
     this.disposed = true; if (this.lib.live.get(this.actor) === this) this.lib.live.delete(this.actor);
-    this.unseatProps(); this.ragdoll = this.vic = this.link = this.partner = this.holder = this.holdP = this.glance = this.blow = this.ctx = this.touchS = null;
+    this.unseatProps(); this.ragdoll = this.vic = this.link = this.partner = this.holder = this.holdP = this.glance = this.blow = this.ctx = this.touchS = this.heard = this.reply = this.pf = null;
   }
 
   clip(n) { return n ? this.lib.get(n) : null; }
@@ -460,6 +462,7 @@ export class Animator {
     } else P.reset();
 
     // ---- upper layer: conversation gestures and carried props
+    if (base && !this.full) this.mixListen(dt, a, P, this.listenFor(dt, a, baseName, tr.free, isSeated(posture) && !this.seatOver && !/drive|ride|struggle|offer|slump|type/.test(baseName)), isSeated(posture), baseName);
     this.upperLayer(dt, a, P, baseName, posture, tr);
 
     // ---- self-driven one-shots
@@ -610,7 +613,7 @@ export class Animator {
     this.out.copy(P);
 
     // fidgets
-    const calm = !this.moving && !act && !this.strainOn && !a.speaking && !this.gun && this.lod < 2 && this.style.fidget > 0 && !this.seatOver && a.data?.fidget !== false;
+    const calm = !this.moving && !act && !this.strainOn && !a.speaking && !(this.lisFull && this.lisW > 0.1) && !this.gun && this.lod < 2 && this.style.fidget > 0 && !this.seatOver && a.data?.fidget !== false;
     const l = calm && this.fidgetsFor(a, baseName);
     this.idleT = l ? this.idleT + dt : 0;
     if (T.fidgets && l && !this.auto && this.idleT > this.fidgetAt / this.style.fidget) {
@@ -644,13 +647,13 @@ export class Animator {
     if (pc) { this.propClip = pc; this.propSide = cr === 'carry_tray' ? 2 : cr ? 1 : 0; }
     if (want && (want !== this.upClip || flip !== this.upFlip)) {
       if (this.upClip && this.upW > 0.05) { this.upPrev = this.upClip; this.upPrevT = this.upT; this.upPrevFlip = this.upFlip; this.upMix = 0; if (this.upMask !== mask) this.cut = Math.max(this.cut ?? 0, 0.25); }
-      this.upClip = want; this.upT = this.rand() * want.dur; this.upMask = mask; this.upFlip = flip; this.upComp = comp;
+      this.upClip = want; this.upT = L && want === this.talkClip ? this.alignTalk(want, L) : this.rand() * want.dur; this.upMask = mask; this.upFlip = flip; this.upComp = comp;
     } else if (want) { this.upMask = mask; this.upComp = comp; }
     const k = dt / T.layerFadeSec;
     this.upW = this.fresh ? w : this.upW + clamp(w - this.upW, -k, k);
     this.propW = this.fresh ? (pc ? 1 : 0) : clamp((this.propW || 0) + (pc ? k : -k), 0, 1);
     if (this.upW <= 0.001 || !this.upClip) { if (!want) this.upClip = null; }
-    else this.mixUpper(dt, P, k);
+    else this.mixUpper(dt * (this.upClip === this.talkClip ? this.talkRate(L, dt) : 1), P, k);
     if (this.propW > 0.001 && this.propClip) {
       const s = this.propSide; this.propClip.sample(this.time, this.tmp3, false); if (s === 0) this.tmp3.mirror();
       layer(P, this.tmp3, smooth(this.propW), s === 2 ? MASKS.arms : s ? MASKS.armR : MASKS.armL, 0);
@@ -662,17 +665,6 @@ export class Animator {
     layer(P, this.tmp2, smooth(this.upW), this.upMask, this.upComp || 0);
   }
 
-  talkFor(L, baseName) {
-    let fam = EMO_TALK[L.emo] ?? '';
-    if (!fam && this.style.talk) fam = this.style.talk;
-    if (fam === 'calm' && this.style.talk === 'sure') fam = 'sure';
-    if ((L.int ?? 0.6) < 0.35 && fam !== 'sad') fam = 'calm';
-    const alt = { sure: 'calm', cool: '', nervous: 'intense', sad: 'calm' }[fam] ?? '';
-    const pre = this.build === 'f' ? 'talk_f' : 'talk';
-    if (/^sit/.test(baseName)) return this.pick(fam && `sit_${pre}_${fam}`, fam && alt && `sit_${pre}_${alt}`, 'sit_' + pre, 'sit_talk');
-    if (this.build === 'f') return this.pick(fam && 'talk_f_' + fam, fam && alt && 'talk_f_' + alt, fam === 'angry' || fam === 'intense' ? 'talk_' + fam : null, 'talk_f', 'talk');
-    const two = fam && this.clip('talk_' + fam + '2') && this.rand() < 0.5;
-    return this.pick(two && 'talk_' + fam + '2', fam && 'talk_' + fam, fam && alt && 'talk_' + alt, this.rand() < 0.5 ? 'talk_2' : 'talk', 'talk');
-  }
+  talkFor(L, baseName) { return this.chooseTalk(L, baseName); }
 }
-Object.assign(Animator.prototype, procedural, context, props, fight, react, strain, touch);
+Object.assign(Animator.prototype, procedural, context, props, fight, react, strain, touch, acting);

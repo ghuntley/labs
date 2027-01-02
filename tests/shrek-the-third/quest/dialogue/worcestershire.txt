@@ -1,0 +1,48 @@
+## intro
+narrator amused 0.5 | Across the sea stood the finest school in the land. It was about to get a very large visitor. | Storyteller with a knowing twinkle.
+## gate
+donkey confused 0.6 | War-chess-ter-shy-ree? Sounds fancy. | Sounding out every letter, then impressed. | say=War chess ter shy ree? Sounds fancy.
+shrek weary 0.5 | Worcestershire. | Flat correction.
+donkey excited 0.7 | Like the sauce? Delicious! | Delighted, smacking his lips.
+## bus
+donkey happy 0.5 | Ooh, they're expecting us! | Pleased and flattered.
+boy panicked 0.9 | Monster! | Shouting in terror from a passing cart. | vo
+shrek disgusted 0.6 | Knot in my gut. Clammy hands. Must be a high school. | Slow dawning horror, stressing "high school". | key
+## cheer
+girl singing 0.8 | Hark, who shall win? Verily, we shall! | Bouncy cheerleading chant. | name=Cheerleader
+## drive
+instructor calm 0.5 | Gently, Mister Percival. Ease off the reins! | Patient teacher turning to alarm. | actor=teacher
+## search
+shrek determined 0.5 | Ask around for Arthur. And look friendly. | Brisk, then doubtful.
+## gwen
+gwen annoyed 0.7 | I'd sooner catch the plague than join lute club. | Gossipy teenage outrage.
+shrek awkward 0.5 | Pardon me. | Overly polite.
+gwen disgusted 0.8 | Ew! Totally gross-eth! | Shrieking recoil.
+## donkey
+donkey nervous 0.6 | I got dunked in a moat just like that one. | Shuddering at old school trauma.
+puss confused 0.6 | You attended school? | Genuinely puzzled.
+## gary
+gary excited 0.7 | My paladin gains plus three magnificence! | Nerdy triumph over a board game.
+gary sarcastic 0.7 | Who summoned this thing and his pets? | Smug nerdy sneer.
+shrek annoyed 0.6 | Charming. Where's Arthur? | Through gritted teeth.
+gary bored 0.5 | Jousting field. | Dismissive.
+## joust
+shrek amused 0.6 | Looks fun. Mind if I have a go? | Cracking his knuckles, eager.
+## win
+lancelot triumphant 0.9 | Nothing tastes sweeter than victory! | Boastful jock playing to the crowd.
+shrek awed 0.6 | Look at that jaw. Now there's a king. | Admiring and relieved.
+## step
+artie pained 0.6 | Ow. My chest. | Weak groan from the ground.
+artie nervous 0.5 | Did somebody say Arthur? | Timid, hopeful.
+puss sly 0.6 | That is classified, little squire. | Secretive and haughty.
+## wrong
+shrek theatrical 0.6 | Hail, Your Majesty! Lucky day for you. | Overdone courtly greeting.
+lancelot disgusted 0.7 | What are you, an overgrown goblin? | Cocky and mocking.
+lancelot panicked 0.9 | Put me down, beast! | Shrieking and struggling.
+shrek calm 0.5 | Quit wriggling, Arthur. | Unbothered.
+lancelot desperate 0.9 | I'm Lancelot! That loser is Arthur! | Frantic, then sneering. | key
+## after
+shrek shouting 0.7 | Oi! You! | Calling across the field.
+## petition
+gwen awkward 0.6 | So, like, would you sign our petition for longer lunches? | Sheepish teenage rambling.
+shrek confused 0.7 | Come again? | Baffled.

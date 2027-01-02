@@ -135,3 +135,27 @@ test('flat walls and floors keep flat normals beside bevelled edges', () => {
     assert.ok(all > 0 && bent / all < 0.02, `${id}: ${(100 * bent / all).toFixed(1)}% of flat surface has bent normals`);
   }
 });
+
+test('scanned surfaces named by the models ship with their maps and credits', async () => {
+  const { SCANS, scanFiles, scanId, scanCaps, scanMat } = await import('../../../games/the-matrix/acts/training/view/scans.js');
+  const credits = readFileSync(new URL('CREDITS.md', ASSETS), 'utf8'), used = new Set();
+  for (const [id, { nodes }] of Object.entries(MODELS)) for (const n of nodes) for (const p of n.prims) {
+    const s = scanId(p.mat); if (!s) continue; used.add(s);
+    assert.ok(SCANS[s], `${id}: ${s} is not packed (run scans.py --sync)`);
+  }
+  for (const f of readdirSync(new URL('acts/training/view/', GAME))) for (const m of readFileSync(new URL('acts/training/view/' + f, GAME), 'utf8').matchAll(/S\.scans\(\[([^\]]*)\]/g)) for (const [, s] of m[1].matchAll(/'(\w+)'/g)) { used.add(s); assert.ok(SCANS[s], `${f}: ${s}`); }
+  for (const [id, K] of Object.entries(SCANS)) {
+    assert.ok(used.has(id), `${id} ships unused`);
+    assert.ok(credits.includes('polyhaven.com/a/' + K.src), `${id} is credited`);
+    for (const f of scanFiles(id)) assert.equal(readFileSync(new URL(f, GAME)).subarray(8, 12).toString(), 'WEBP');
+    const t = () => new THREE.Texture(), m = scanMat(id, { c: t(), n: t(), o: t() }, { macro: 0.3 }, { detail: 3 });
+    assert.ok(m.map.repeat.equals(m.normalMap.repeat)); assert.match(compile(m).fragmentShader, /scMacro/);
+    assert.ok(scanMat(id, null).color.r > 0, 'a flat stand-in when maps fail');
+  }
+  assert.ok(scanCaps({ detail: 2, handheld: true })[0] <= 512 && scanCaps({ detail: 0 })[1] === 0, 'phones and min hold less');
+});
+
+test('the main deck keeps its handheld geometry near the first release', () => {
+  const at = tier => MODELS['neb-core'].nodes.filter(n => !(n.extras.mx_detail > tier) && !(n.extras.tr_below <= tier)).reduce((s, n) => s + n.prims.reduce((a, p) => a + p.tris, 0), 0);
+  assert.ok(at(2) < 150000, `medium ${at(2)}`); assert.ok(at(3) > at(2));
+});

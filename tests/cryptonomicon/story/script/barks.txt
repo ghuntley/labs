@@ -1,0 +1,84 @@
+// Short lines spoken during operations. "who|event|mood|line"
+shaftoe|start|resolve|All right. Let's get this done.
+shaftoe|start|wry|Here we go again. Nobody tells me why.
+shaftoe|win|proud|That's how a Marine gets it done!
+shaftoe|win|joke|Not bad for a farm boy from Wisconsin.
+shaftoe|lose|angry|Damn it all. Let me try that again.
+shaftoe|hurt|angry|Ow! That one really stung!
+shaftoe|wave|shout|Here they come! Stand your ground!
+shaftoe|spotted|tense|They've seen me. Time to move.
+shaftoe|collect|smug|Got it. That's one more.
+shaftoe|crash|angry|Whoa! Watch where you're going!
+shaftoe|bad|weary|Well, that sure didn't work.
+lawrence|start|curious|Now this looks like an interesting problem.
+lawrence|start|think|Let me think about this for a moment.
+lawrence|win|joy|There it is! The pattern was there all along!
+lawrence|win|proud|Elegant. Really quite elegant.
+lawrence|lose|weary|Well. My assumptions must have been wrong.
+lawrence|hurt|fear|Ow! I'm a mathematician, not a soldier!
+lawrence|wave|fear|Oh dear. There are more of them coming!
+lawrence|spotted|nervous|I believe somebody has noticed me.
+lawrence|collect|excited|Ah! This is exactly what I was looking for.
+lawrence|crash|surprise|Oh! I didn't account for that variable.
+lawrence|bad|think|No, no. That can't be right.
+lawrence|bad|curious|Interesting. Wrong, but interesting.
+randy|start|resolve|Okay. Let's see what we're dealing with.
+randy|start|wry|Sure. Why not. Add it to the list.
+randy|win|joy|Yes! It actually worked!
+randy|win|relief|Okay. That went better than I expected.
+randy|lose|weary|Well, that was a complete disaster.
+randy|hurt|fear|Ow! This is not in my job description!
+randy|wave|urgent|We've got company! More of them!
+randy|spotted|nervous|Uh oh. I think they spotted me.
+randy|collect|excited|Found it. This is good.
+randy|crash|angry|Hey! Come on, watch it!
+randy|bad|weary|Nope. That's definitely not it.
+randy|bad|think|Huh. Back to the drawing board.
+goto|start|resolve|I will see this through.
+goto|start|think|First, I must understand the ground.
+goto|win|relief|It is done. We can go on.
+goto|win|proud|The work holds. Just as I planned.
+goto|lose|grave|I have failed. I must begin again.
+goto|hurt|angry|I am hit, but I can still keep going!
+goto|wave|shout|More of them! Get ready!
+goto|spotted|tense|They have seen me. I must hide.
+goto|collect|relief|Good. This will help us.
+goto|crash|fear|Careful! That was too close!
+goto|bad|think|No. That approach will not hold.
+comstock|start|firm|All right, let's get to work.
+comstock|win|proud|Outstanding work. I'll take it from here.
+comstock|lose|angry|Unacceptable! Do it again!
+comstock|collect|smug|There we are. Just what I needed.
+comstock|bad|angry|No, no, no. Try it again.
+bischoff|start|excited|Now this is going to be interesting!
+bischoff|win|joy|Ha! They cannot catch Günter Bischoff!
+bischoff|lose|bitter|So. Even my luck runs out sometimes.
+bischoff|crash|shout|Hold her steady! Hold her steady!
+bischoff|collect|smug|Excellent. One more aboard.
+root|start|calm|Shall we begin, then?
+root|win|warm|Very good. You have the knack of it.
+root|lose|calm|Patience. Try once more.
+root|bad|wry|Not quite. Look again.
+narr|start|resolve|The moment has come.
+narr|win|proud|Against the odds, it is done.
+narr|lose|grave|This time, fortune turned away.
+narr|bad|wry|Not quite. Try again.
+narr|right|warm|That's exactly right.
+narr|right|proud|Well remembered.
+narr|wrong|wry|Not quite. Have another go.
+narr|end|awe|And so the long story of the Waterhouses, the Shaftoes and Goto Dengo comes to rest, in a river of gold.
+doug|dig.start|firm|Listen up. Hit the radio posts first, then dig where they tell you.
+doug|dig.found|excited|We've got a fix on a cache. Move out!
+amy|dig.found|excited|Coordinates check out. Let's go dig!
+amy|dig.opened|joy|Gold! Look at that shine!
+doug|dig.opened|proud|There she is. Haul it back to camp.
+jackie|dig.taken|firm|I have it. Cover me.
+amy|dig.taken|urgent|Got it! Heading for the drop!
+doug|dig.banked|proud|That's one in the bank. Good work.
+amy|dig.banked|joke|Another one down. Who's next?
+jackie|dig.rivals|shout|Rivals moving in! Stop them!
+doug|dig.rivals|shout|We've got claim jumpers! Drive them off!
+doug|dig.lost|angry|They got away with our gold. Damn!
+amy|dig.downed|urgent|You're hit! Get back to camp and regroup!
+doug|dig.won|joy|Outstanding! Drinks are on me tonight!
+amy|dig.lostround|weary|We came up short. Next time, we dig faster.

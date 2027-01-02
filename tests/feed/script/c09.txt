@@ -1,0 +1,108 @@
+# 9 | Beef Country | Utopia
+@about Titus finally sees where Violet lives, then takes her for a perfect afternoon among the fields of steak.
+
+## Going down | set=sky mood=day music=fly src=28
+//= Descending a long droptube past wealthy suburbs to the bottom level.
+>play fly course=drop len=1300 goal="Follow the droptube down to Violet's level"
+@0.1 ^nina.nav perky: Descending. Fox Glen. Waterview Park.
+@0.6 N curious: Down and down, past every neighborhood I'd heard of, all the way to the bottom.
+<
+
+## Creville Heights | set=creville mood=low music=quiet src=28
+//= One shared sun, flat old houses, cracked streets, peeling sky, a hoop sculpture in the yard.
+N confused: Creville Heights had one sun for the whole neighborhood. The houses were flat and old, and the sky was peeling at the seams.
+>explore goal="Find Violet's house"
+*The cracked street | s1 | opt
+N confused: Actual streets. On the ground. For things with wheels.
+= Creville Heights | The lowest, cheapest level of the suburbs. One shared sun, a painted sky that's peeling, and doors made of wood.
+*The yard sculpture | s2
+N curious: In her yard stood a tangle of metal hoops with a spiky ball bobbing in the middle.
+*Knock on the wooden door | end | last
+@do sfx knock
+violet joy: You found it! Come in. Brace yourself.
+<
+
+## Violet's father | set=durn mood=dim music=quiet src=28
+//= A house buried in paper and books; her father in a lawn chair with an antique backpack feed and goggles; his ornate, barbed welcome and his toy-airplane pantomime.
+@cast violet b
+@cast durn c seated
+>explore goal="Take a look around Violet's house"
+*The shelves | shelf
+N confused: Paper everywhere. Even the posters had words on them.
+*The old computer | desk | opt
+N curious: A computer you had to look at from the outside. It had a whole keyboard, one button for every letter.
+*Say hello to her father | c | who=durn last
+N curious: Her dad sat hunched in a lawn chair, wearing one of those ancient feeds that came in a backpack, with little screens beside his eyes.
+<
+@do move titus a
+>chat with=durn goal="Introduce yourself"
+? durn dry/stiff, ornate courtesy: What an astonishment, to receive one of my daughter's associates in the flesh. Welcome to our humble archive.
++ own | awkward: Nice to meet you, sir. We're just heading out to the country.
+- feed | perky: Love what you've done with the place! Very retro! | durn scorn: Retro. How gratifying, to be a theme.
+<
+violet weary: Now you see why I meet people at the mall.
+durn joke/squeaky mocking falsetto: Behold the majestic shrubbery! I reign over all I survey!
+N confused: He was flying his hand around like a toy airplane.
+= The backpack feed | An early wearable model with fold-out screens. Violet's father still uses one rather than have an implant.
+
+## Family stories | set=sky mood=day music=fly src=28,29
+//= Why her father talks that way; her mother leaving; a memory of him lecturing; Titus's parents' engagement on Venus.
+>play fly course=country len=1600 with=violet goal="Head out to farm country"
+@0.05 violet dry: He thinks language is dying. So he talks in a way nobody can dumb down.
+@0.25 violet sad: My mom left when I was little. After that he got... more like this.
+@0.45 *durn grand/commanding lecturer: Observe how each generation of code mirrors the empire that wrote it!
+@0.65 N surprise: In her memory of his lecture, he seemed powerful. Like a completely different guy.
+@0.8 titus joke: My dad proposed on Venus with a ring hidden under fake skin. It clamped on so hard they needed a jeweler.
+<
+
+## The filet farm | set=farm mood=day music=play src=29
+//= Hedgerows of cultured beef fed by tubes; racing through a steak maze lined with mirrors.
+@cast violet b
+N wonder: We stopped at a filet mignon farm. Walls of marbled beef stretched for miles, with tubes pumping red through them.
+N chill: I like knowing where things come from.
+violet joy: They built a maze! Race you to the middle!
+>play maze with=violet goal="Beat Violet to the center of the steak maze"
+@0.2 violet joke: {laugh} Those mirrors are cheating!
+@0.6 N joy: We kept crashing around corners into each other, growling like idiots.
+<
+= Filet farming | Beef is grown in vast hedgerows of tissue. Where the code slips, a horn or an eye sometimes appears.
+
+## Cider and patience | set=farm mood=golden music=tender src=29
+//= Cider doughnuts and Violet's theory that waiting improves everything.
+@cast violet b seated
+@cast titus a seated
+violet think: Plain doughnut first. Then the cinnamon one means something.
+violet warm: I think everything's better if you wait for it.
+>play rite kind=wait skin=wait n=2 goal="Wait before reaching for the next doughnut"
+@0.5 violet tease: Patience. It's a skill.
+<
+
+## The tower | set=tower mood=golden music=tender src=29
+//= Sunset over miles of quivering tissue, stray horns and eyes, gulls overhead.
+@cast violet b lean
+@do cam reveal
+N wonder/slow and amazed: From the tower at sunset, the whole red plain shivered. Here and there the genes had slipped, and a horn or a blinking eye poked out.
+>play rite kind=tune skin=spot n=2 goal="Pick out the places where the genes slipped"
+@0.1 N kind: Gulls wheeled over it all, crying. It was disgusting, and somehow it was gorgeous.
+<
+
+## Flying home | set=car mood=night music=tender src=29
+//= Violet asks how he would want to die; his fantasy of sensory overload; her sense that death has grown shallow; a glowing ad beneath a lake; a promise to be there.
+@cast titus a seated
+@cast violet b seated
+violet think: If you got to choose how you die, what would you pick?
+titus cocky: Total overload. Every sense maxed out at once, and then boom. When I'm ancient, obviously.
+violet sad: I think dying used to be a bottomless well. Now it's just a blank screen.
+^adm grand: Dynacorp. Brighter minds.
+N chill: That came from a giant glowing brain on the bottom of a lake.
+titus awkward: So when I'm old and it's time, will you come unplug me?
+violet warm/surprised and touched: {laugh} Front of the line. I promise.
+
+## All shall be well | set=bedroom mood=night music=dream src=29,f8
+//= Sensing his family's feeds through the walls; drifting off to murmured reassurance; a broadcast proclaiming the age of dreams.
+>play swarm skin=hum n=5 goal="Listen in on the feeds humming through the walls"
+@0.05 N lull: At home I could feel everyone's feeds humming through the walls. My brother dreaming of cartoon giraffes. My parents unwinding on some deluxe channel.
+@0.6 ^adm grand/reverent: After speech, after writing, after print, comes the age of dreams. We need only wish, and the world appears.
+<
+= The age of dreams | After speech, writing and print, the feed's champions say, comes a culture made of wishes.
+^adf lull: Everything will be fine. Everything, in every way, will be fine.

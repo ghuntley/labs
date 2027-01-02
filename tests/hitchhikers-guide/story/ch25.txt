@@ -1,0 +1,123 @@
+# 25 | Deep Thought | Millions of years ago, a supercomputer is asked the Ultimate Question.
+
+== cricket | Brockian Ultra Cricket
+set pitch
+music zaphod
+play fook=player start
+talk
+0 narr:wry | Life poses many popular questions. Why are we born? Why do we die? And why spend so much of the time in between wearing digital watches?
+1 narr:tell | Eons ago, a race of hyper-intelligent beings grew so tired of bickering about the meaning of life interrupting their favourite sport that they resolved to settle it for good.
+end
+game rhythm cricket | Play Brockian Ultra Cricket
+pages 1
+cfg {"bpm":104,"beats":20,"mode":"on","label":"Whack","lose":"The philosophers interrupted play"}
+tip Brockian Ultra Cricket: hit someone for no apparent reason, then run away. Keep the beat.
+cue 0.0 1 narr:joke | The sport was Brockian Ultra Cricket, which consisted of suddenly hitting people for no obvious reason and then running off.
+cue 0.6 fook:excited | Out! Probably! Run!
+end
+
+== onswitch | The Great On-Turning
+set office
+music deep
+play lunkwill=prog1 seat1 sit
+cast fook=prog2 seat2 sit
+talk
+2 narr:joke | They built a computer so brilliant that, before its data banks were even connected, it had reasoned from I think therefore I am all the way to rice pudding and income tax.
+3 narr:deadpan | It was the size of a small city.
+4-6 narr:tell/ceremonial | On the day of the Great On-Turning, two solemn programmers named Lunkwill and Fook sat before its console.
+end
+game fold power | Switch on Deep Thought
+pages 7-8
+cfg {"levels":2,"theme":"circuit","from":"Power","to":"Deep Thought"}
+tip Route power through to the great computer.
+cue 0.0 7 lunkwill:whisper/reverent | Ready, Fook?
+cue 0.5 fook:excited1/hushed | The greatest moment in the history of our race.
+end
+talk
+! sfx hum
+! on awake
+8-9 deep:epic/vast, resonant, majestic | For what mighty purpose have you summoned me, Deep Thought, the second greatest computer in all of space and time?
+10-11 fook:awe | Your task, O Computer...
+> 12 lunkwill:annoyed/fussy concern | Hold on. We specifically designed it to be the greatest. Deep Thought, are you not the most powerful computer of all time?
+13 deep:firm | I named myself the second greatest. And so I am.
+end
+game quiz second | Question Deep Thought's ranking
+pages 14-26
+cfg {"soft":true}
+ask 14 lunkwill:think | There must be some mistake. Compare it with...
++ The Milliard Gargantubrain
+= 15 lunkwill:plead1 | Surely you're greater than the Milliard Gargantubrain, which counts every atom in a star in a millisecond?
+= 16 deep:scorn | A mere abacus. Mention it not.
+- A pocket calculator
+= 18 deep:scorn | Trouble me not with pocket calculator matters.
+ask 17 fook:nervous | What about the one that tracks sandstorms?
++ The Googleplex Star Thinker
+= 17 fook:urgent1 | Aren't you a finer analyst than the Googleplex Star Thinker?
+= 18 deep:pompous | I, who have pondered the very vectors of the Big Bang itself?
+- The office kettle
+= 18 deep:cold | I shall pretend I did not hear that.
+ask 19-20 lunkwill:firm | And the Great Hyperlobic Omni-Cognate Neutron Wrangler?
++ Surely you out-argue it?
+= 21 deep:smug/rolling grandeur | That machine might argue the legs clean off a Mega-Donkey. // I alone could then talk the donkey into a stroll.
+- Perhaps it's better than you.
+= 21 deep:scorn | Impudence.
+ask 22-24 fook:annoyed | Then what's the problem? Who could be greater?
++ Ask what computer it means.
+= 25-26 deep:epic3/booming | I refer only to my successor, the machine yet to come!
+- The Pondermatic?
+= 26 deep:scorn | I waste not one unit of thought on such cybernetic simpletons!
+end
+talk
+27 fook:annoyed/muttering | This is getting needlessly messianic.
+28 deep:awe/prophetic | In my teeming circuits I foresee a computer whose merest parameters I am unworthy to calculate, yet which I am destined one day to design.
+29-33 fook:weary | {sigh} Can we just ask the question?
+deep:firm | Ask of me what you will. Speak.
+34-35 fook:awe/ceremonial, building | O Deep Thought computer. We want you to tell us // the Answer!
+36 deep:curious | The Answer? The answer to what?
+> 37 fook:excited | Life!
+> 38 lunkwill:excited | The Universe!
+> 39 fook:excited3 | Everything!
+~~ 40-41 deep:deadpan/after long reflection | Tricky.
+42 fook:hope | But can you do it?
+~ 43-44 deep:firm | Yes. I can do it.
+45-46 fook:awe/breathless | There really is an answer? A simple one?
+47 deep:epic/then casually | Life, the Universe, and Everything. There is an answer. [offhand] But I'll have to think about it.
+! sfx slam
+! show majik=phil1 door
+! show vroom=phil2 door2
+! music chase
+48-49 vroom:angry3 | We demand admission!
+50 majik:angry | You can't keep us out!
+51 vroom:angry | We demand that you can't keep us out!
+! move majik p1
+! move vroom p2
+52 lunkwill:indignant | Who are you? What do you want?
+53 majik:pompous | I am Majikthise!
+> 54 vroom:angry | And I demand that I am Vroomfondel!
+55 majik:annoyed | It's all right. You don't have to demand that.
+56 vroom:angry/without missing a beat | Fine! I am Vroomfondel, and that's not a demand, it's solid fact! What we demand is solid facts!
+> 57 majik:annoyed3 | No we don't! That's exactly what we don't demand!
+> 58 vroom:manic/rattling on | Down with solid facts! We insist on no facts whatsoever! I insist that I might or might not be Vroomfondel!
+59 fook:indignant | Who the devil are you?
+60 majik:pompous | We are Philosophers.
+> 61 vroom:sly | Though we may not be.
+62 majik:firm | We're here on behalf of the United Philosophers and Sages Union, and that machine gets turned off this instant!
+63-64 majik:angry | Demarcation, mate, that's the problem!
+65 vroom:angry | We insist demarcation is possibly, or possibly not, the issue!
+66 majik:indignant/aggrieved union rant | Leave the adding up to machines. The eternal verities are ours. What's the point of us staying up all night arguing whether God exists, if this thing hands out his phone number in the morning?
+67 vroom:angry | We insist on strictly mapped zones of doubt and bewilderment!
+68-69 deep:polite/booming | Might I make an observation?
+70-71 vroom:angry | We'll strike!
+majik:angry | A national philosophers' strike!
+! sfx hum
+72-73 deep:epic3/thunderous, then quieter | My circuits are now irrevocably committed to computing the answer to the Ultimate Question. [calmly] But the program will take a little while to run.
+74-75 fook:annoyed1 | How long?
+~ 76 deep:deadpan | Seven and a half million years.
+> 77-78 lunkwill:shock3 | Seven and a half million years?
+79 deep:sly/smooth and persuasive | I did say I'd have to think about it. Consider the publicity for philosophy. Everyone will have a theory. Keep disagreeing loudly in the press and you can ride that gravy train for life.
+80-81 majik:awe/impressed | Blimey. Now that's what I call thinking. Why do we never come up with stuff like that?
+82 vroom:whisper/awed | Dunno. Our brains must be too highly trained.
+! hide majik
+! hide vroom
+83 narr:wry | And off they went, into a lifestyle beyond their wildest dreams.
+end

@@ -1,0 +1,68 @@
+# 16 | Twin Sunrise | Ford insists Magrathea is a fairy tale. Zaphod insists they are orbiting it.
+
+== dawn | The fires of dawn
+set bridge night
+music wonder
+play arthur door
+cast ford mid2
+cast zaphod zaphod
+cast trillian console
+cast marvin corner sit
+talk
+0-1 ford:doubt3/exasperated | You're out of your mind, Zaphod! Magrathea's a myth. It's what parents tell their kids when they want them to grow up to be economists!
+2 zaphod:firm | And it's what we're orbiting right now.
+3 ford:sarcastic | I can't speak for what you're personally orbiting, but this ship...
+> 4 zaphod:angry1 | Computer!
+5 ford:weary | Oh no.
+6 eddie:cheery3 | Hi there! Eddie, your shipboard computer, and I feel just great, guys! Run any program you like through me!
+7-8 zaphod:firm | Tell us our trajectory again.
+9 eddie:cheery | My pleasure, fella! We're orbiting three hundred miles above the legendary planet Magrathea!
+10 ford:scorn | I wouldn't trust that thing to tell me my weight.
+11 eddie:cheery | Sure I can! I can even work out your personality problems to ten decimal places!
+12-13 trillian:firm1/cutting in | We're about to reach the day side of this planet. Whatever it is.
+14-15 trillian:wry | I wouldn't know Magrathea from any other cold rock. Dawn's coming, if anyone's interested.
+16-18 zaphod:annoyed1 | Fine. Let's at least treat our eyes. Computer, just show us the view.
+19-22 zaphod:whisper/hushed, self-important commentary | We are now crossing the night side. Three hundred miles below us...
+end
+game hold sunrise | Watch the twin suns rise
+pages 23-29
+cfg {"mode":"charge","time":8,"zone":0.36,"drift":0.5,"label":"Watch","color":"#ff9040","dawn":true,"lose":"You looked away"}
+tip Hold steady as the twin suns break over the horizon.
+cue 0.0 23 zaphod:awe/breathless | Any second now. // There!
+cue 0.3 24-25 narr:awe3/sweeping wonder | Out of total blackness stabbed a point of blinding light, spreading into a blade of fire. Then two suns blazed over the rim of the world.
+end
+talk
+! look dawn
+! on sunrise
+26 zaphod:awe3/reverent | The fires of dawn! The twin suns of Soulianis and Rahm!
+> 27 ford:deadpan/quietly | Or whatever.
+> 28 zaphod:indignant | Soulianis and Rahm!
+29 narr:deadpan | A low, ghostly music drifted across the bridge. It was Marvin, humming ironically.
+30 narr:think | Ford loved the sight for what it was. Surely, he thought, a garden can be beautiful without believing there are fairies at the bottom of it.
+end
+explore Find out what's going on
+need trillian | Ask Trillian
+31-32 trillian:whisper/confiding | It's an old legend nobody takes seriously. A bit like Atlantis, except the Magratheans supposedly manufactured planets.
+done
+then tea | Something important is missing
+33-34 arthur:think/then sudden practical concern | Something's missing. [politely] Is there any tea on this spaceship?
+done
+end
+talk
+35-36 narr:grim/sober | In daylight the surface looked grey, dusty and dead as a crypt, worn smooth by ages beyond counting.
+37-38 ford:doubt/clearing his throat | Well, even supposing it is...
+> 39 zaphod:firm | It is.
+> 40 ford:firm | Which it isn't. What do you want here? There's nothing.
+41 zaphod:sly | Not on the surface.
+42 ford:doubt | What are you after?
+43-44 zaphod:breezy/evasive | Partly curiosity. Partly adventure. Mostly, I guess, the fame and the money.
+45 narr:doubt | Ford had the distinct impression Zaphod had no idea why he was there.
+46 trillian:nervous | I don't like the look of that planet.
+47 zaphod:breezy | With half the wealth of the old Empire stashed inside, it can afford to look dowdy.
+48-49 ford:flat | I think it's just a dead planet.
+50 arthur:sarcastic/testy | The suspense is killing me.
+51 narr:polite/solicitous public service tone | Stress being a serious problem throughout the Galaxy, the following facts are revealed in advance.
+52 narr:tell | The planet is indeed the legendary Magrathea.
+53 narr:deadpan/brisk inventory | The missiles about to be fired will cost three coffee mugs, a mouse cage and somebody's bruised arm, besides briefly bringing forth some petunias and a blameless whale.
+54 narr:sly | To preserve some mystery, we shall not yet disclose whose arm gets bruised.
+end

@@ -9,34 +9,38 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
 <link rel="preload" href="assets/marcellus.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=15388e42">
+<link rel="stylesheet" href="style.css?v=05996da5">
 <link rel="stylesheet" href="../touch-lock.css">
 <script data-cfasync="false" type="importmap">{"imports":{
-"./core/book.js":"./core/book.js?v=24e5a8bd",
-"./core/chronicle.js":"./core/chronicle.js?v=bc5e1970",
+"./core/book.js":"./core/book.js?v=e64bb2a6",
+"./core/chronicle.js":"./core/chronicle.js?v=86e66ace",
 "./core/codec.js":"./core/codec.js?v=0d2ab2c4",
 "./core/convocation.js":"./core/convocation.js?v=ecb272b4",
-"./core/cues.js":"./core/cues.js?v=79209821",
+"./core/cues.js":"./core/cues.js?v=9aeb197e",
 "./core/galaxy.js":"./core/galaxy.js?v=a8854040",
 "./core/journal.js":"./core/journal.js?v=0aba0cee",
 "./core/keeper.js":"./core/keeper.js?v=175b7edc",
 "./core/net.js":"./core/net.js?v=49a553f0",
+"./core/pieces.js":"./core/pieces.js?v=a25561cf",
 "./core/project.js":"./core/project.js?v=d9450065",
 "./core/relief.js":"./core/relief.js?v=6c67b8b1",
 "./core/save.js":"./core/save.js?v=2295c7a1",
 "./core/sim.js":"./core/sim.js?v=e0b7adad",
 "./core/site.js":"./core/site.js?v=5f9fbede",
-"./core/story.js":"./core/story.js?v=32b2be86",
-"./core/tuning.js":"./core/tuning.js?v=44eb6501",
-"./core/voices.js":"./core/voices.js?v=718f187b",
-"./js/audio.js":"./js/audio.js?v=979fb9f8",
+"./core/story.js":"./core/story.js?v=571c602d",
+"./core/trials.js":"./core/trials.js?v=ea82b0f3",
+"./core/tuning.js":"./core/tuning.js?v=5dce7b70",
+"./core/voices.js":"./core/voices.js?v=1e77bd4c",
+"./js/audio.js":"./js/audio.js?v=70389df6",
 "./js/dom.js":"./js/dom.js?v=f0f7a111",
-"./js/gfx/core.js":"./js/gfx/core.js?v=a064bcda",
+"./js/gfx/core.js":"./js/gfx/core.js?v=59106fa0",
+"./js/gfx/diorama.js":"./js/gfx/diorama.js?v=1f5c57ec",
 "./js/gfx/env.js":"./js/gfx/env.js?v=5ae522aa",
+"./js/gfx/figures.js":"./js/gfx/figures.js?v=2c56a065",
 "./js/gfx/galaxy.js":"./js/gfx/galaxy.js?v=3bbe184a",
 "./js/gfx/looks.js":"./js/gfx/looks.js?v=78441b53",
 "./js/gfx/outdoor.js":"./js/gfx/outdoor.js?v=d26544b9",
-"./js/gfx/pbr.js":"./js/gfx/pbr.js?v=208fdca8",
+"./js/gfx/pbr.js":"./js/gfx/pbr.js?v=974e47e5",
 "./js/gfx/planet.js":"./js/gfx/planet.js?v=dc5231ab",
 "./js/gfx/plate.js":"./js/gfx/plate.js?v=fdfa9264",
 "./js/gfx/post.js":"./js/gfx/post.js?v=705e0614",
@@ -48,27 +52,30 @@
 "./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
 "./js/hud.js":"./js/hud.js?v=e9464a23",
 "./js/input.js":"./js/input.js?v=c5775be2",
-"./js/labels.js":"./js/labels.js?v=c1052a6e",
-"./js/layout.js":"./js/layout.js?v=715ad90b",
+"./js/labels.js":"./js/labels.js?v=7b72303e",
+"./js/layout.js":"./js/layout.js?v=f7f6832c",
 "./js/live.js":"./js/live.js?v=cf0ff5cc",
-"./js/main.js":"./js/main.js?v=e11e9240",
+"./js/main.js":"./js/main.js?v=684a3433",
 "./js/oracle-worker.js":"./js/oracle-worker.js?v=62b90990",
 "./js/oracle.js":"./js/oracle.js?v=0ada4701",
 "./js/radiant-ui.js":"./js/radiant-ui.js?v=5a62f735",
 "./js/session.js":"./js/session.js?v=a0fd18e0",
-"./js/stage.js":"./js/stage.js?v=359c8c85",
-"./js/story-ui.js":"./js/story-ui.js?v=a467abfb",
+"./js/stage.js":"./js/stage.js?v=bdd7c4e8",
+"./js/story-ui.js":"./js/story-ui.js?v=afca37d1",
 "./js/synth.js":"./js/synth.js?v=44215196",
-"./js/trailer.js":"./js/trailer.js?v=101e2316",
+"./js/trailer.js":"./js/trailer.js?v=d18dad51",
+"./js/trial-draw.js":"./js/trial-draw.js?v=bfe7052f",
+"./js/trial-ui.js":"./js/trial-ui.js?v=b2186a19",
 "./js/voice.js":"./js/voice.js?v=7898262a"
 }}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js?v=e11e9240"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=684a3433"></script>
 </head>
 <body data-screen="loading" data-view="map" data-lay="wide">
 <div id="game" data-game-controls><canvas id="scene" aria-label="The Galaxy"></canvas></div>
 <div id="labels" aria-hidden="true"></div>
 <div id="shade"></div>
+<canvas id="field" data-game-controls aria-hidden="true" hidden></canvas>
 
 <main id="title" class="screen" hidden>
   <div class="brand">
@@ -166,6 +173,7 @@
     <div class="lbl" id="taskk">Task</div>
     <p id="taskt"></p>
     <div id="tasksteps"></div>
+    <div id="trial" hidden></div>
     <p id="tasknote" class="note"></p>
     <div class="row"><button id="taskdo" class="primary">Continue</button><button id="taskhint">Hint</button><button id="taskskip">Skip</button><button id="taskback">Back</button></div>
   </section>
@@ -271,7 +279,7 @@
       <li>Chapters finished in the Chronicle echo into the shared Galaxy and grant other Speakers Insight.</li>
     </ul>
     <h3>The Chronicle</h3>
-    <p>Five parts, 48 chapters, every page of the novel. Examine the details in each scene, make the choices, find worlds on the map and read the projection. Good choices earn Insight and a legacy for your next solo Galaxy. Jump to any chapter at any time.</p>
+    <p>Five parts, 48 chapters, every page of the novel. Examine the details in each scene, make the choices, find worlds on the map, read the projection and play out the great turning points yourself. Good choices earn Insight and a legacy for your next solo Galaxy. Jump to any chapter at any time.</p>
     <p>Your progress is saved automatically as you play, in the Chronicle and in a solo Galaxy. Each part keeps its own place, so you can leave one part for another and come back to the same page.</p>
     <p>A full cast performs every scene. Click a line to hear it again. With <b>Auto</b> on, pages turn by themselves once the voices finish, and wait whenever a choice is yours. Voice volume is under Settings.</p>
     <h3>Controls</h3>

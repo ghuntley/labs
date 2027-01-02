@@ -1,0 +1,88 @@
+// 1. We Brake for Nobody. Film 0-433. Player: Dark Helmet.
+
+// Opening crawl over the stars. The narrator reads while the crawl scrolls.
+== crawl
+narrator (solemn: grand storybook opening): Once upon a wrinkle in time, in a galaxy unreasonably far from here, there lived a merciless people known as the Spaceballs.
+narrator (pompous: epic gravitas): Chapter eleven. Having carelessly used up every last breath of their own atmosphere, the rulers of Planet Spaceball hatched a wicked scheme.
+narrator (menace: ominous trailer voice): They would steal the air of their gentle neighbors, the people of Planet Druidia.
+narrator (warm: sweeping): Today, Princess Vespa of Druidia is to be married. She suspects nothing. We, on the other hand, suspect plenty.
+* narrator (dry: flat aside, still in the grand voice): If you can read the small print, congratulations on your eyesight.
+
+// The endless flyby. Optional barks while the player cruises along the hull.
+== flyby
+narrator (awe: hushed grandeur): Behold. Spaceball One.
+narrator (dry): It is still going past.
+narrator (weary: patience wearing thin): Any moment now.
+narrator (annoy: muttering): Who approved a ship this long?
+* narrator (relief: finally): And there, at long last, is the back of it.
+
+// Bridge. Rico approaches Sandurz at the window.
+== sighting
+rico (excite1: eager): Colonel Sandurz!
+sandurz (weary1): What now, Sergeant Rico?
+rico (excite: proud to be useful): You asked to be informed the instant Planet Druidia came into view, sir.
+sandurz (dry): And?
+* rico (joy: beaming, oblivious): Planet Druidia has come into view, sir.
+~ sandurz (dry: studying him): You are a Spaceball through and through, aren't you?
+rico (warm: touched) {act=saluteOnce}: Why, thank you, sir.
+sandurz (calm): Has Lord Helmet been told?
+rico (smug1): I saw to it personally, sir. He's coming now.
+
+// The entrance. @enter: doors open, Helmet strides in. @choke: he wheezes behind the visor.
+== entrance
+announcer (command) {pa}: Clear the way for Dark Helmet!
+sandurz (command): On your feet for Dark Helmet!
+@enter
+@choke
+@visor up
+* helmet (annoy: gasping, petulant) {to=cam}: I can't get a breath of air in this ridiculous thing.
+
+== report
+sandurz (calm): Druidia lies just ahead, sir.
+helmet (smug): Excellent. I shall inform President Skroob myself.
+rico (excite: helpful): No need, sir. I already phoned him. He has all the details.
+> helmet (outrage3) {act=doubletake}: You did what? You went over my helmet?
+rico (nervous: backpedaling fast): Not over it, sir. Around the side, if anything. From now on you're my very first call. I swear it.
+@ring
+rico (panic3: begging) {pose=cover}: No, no, please, sir, anything but that!
+@visor down
+* helmet (menace: savoring it) {mask}: Oh yes. That.
+
+// Player aims the Schwartz at Rico.
+== zap
+rico (pain3: howling): Yeeeowch! Right in the spaceballs!
+helmet (command) {mask}: Carry him out of here.
+helmet (calm1) {mask}: Sandurz.
+sandurz (nervous: wary) {pose=cover}: At your service, sir.
+
+== where
+helmet (confuse) {mask}: I see no planet. Where have you put it?
+sandurz (calm: patient) {pose=idle}: It's on the radar, sir, though not yet in the window. May I bring it up for you?
+helmet (smug) {mask}: Don't bother. I'll manage.
+sandurz (dry1) {gap=0.1}: Naturally, sir.
+
+// Player walks Helmet to the coffee machine. @visor up happens here.
+== coffee
+@visor up
+helmet (disgust: peering at the machine): What is wrong with this contraption? It's gurgling. It's steaming. This is supposed to be radar?
+sandurz (dry: gently): That, sir, is the coffee maker. Mister Mocha. Would you care for a cup?
+* helmet (outrage: covering instantly): Obviously! I never watch radar without a coffee. You're well aware of that.
+sandurz (calm1): Entirely aware, sir.
+helmet (command): The whole ship is aware of that!
+crowd (fear: hurried agreement) {crowd}: The whole ship, sir!
+
+== radar
+helmet (smug1): Coffee in hand. Now. Where's the radar?
+sandurz (dry): Just here, sir. The one marked Mister Radar.
+helmet (command): Put it on the viewer.
+@viewer
+helmet (awe: greedy wonder): Druidia. Beneath that shield lies ten thousand years' worth of clean, delicious air. We have to break through.
+sandurz (calm: brisk exposition): And break through we shall, sir. We seize the princess, her father King Roland surrenders the code to the shield, Druidia suffocates, and Planet Spaceball breathes again.
+* helmet (command) {to=cam}: Is everybody following? Splendid.
+helmet (curious): How soon is the wedding?
+sandurz (calm): Less than an hour, sir.
+* helmet (sly: pleased with his own joke): Then let's hope the vows run long. The honeymoon certainly won't.
+@sip
+@slap
+@visor down
+helmet (pain3: scalded) {mask}: Scalding! It's scalding hot!

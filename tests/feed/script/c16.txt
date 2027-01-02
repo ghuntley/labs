@@ -1,0 +1,106 @@
+# 16 | Everything Must Go | Slumberland
+@about Summer drifts by. Then a message arrives in the middle of dinner.
+
+## Summertime | set=pool mood=summer music=suburb src=55
+//= A trip to Jupiter's moon; hanging out with Quendy; a giant inflatable cartoon pool; Marty's sponsored speech implant; hair loss; Nostalgia Feedback freezing Calista and Loga; swarms of bees; coolness always out of reach.
+@cast marty b
+@cast link c
+@cast quendy d
+@cast calista e frozen
+@cast loga f frozen
+N chill: Summer. We visited one of Jupiter's moons. I hung out with Quendy a lot. Marty bought a floating pool shaped like a cartoon captain.
+marty joy: This party is, Vortex Sportswear, totally insane! Vortex Sportswear!
+N dry: He'd paid to have a sponsor stitched into his speech.
+>explore goal="Drift through summer"
+*Calista and Loga | e | who=calista
+N dread: People started freezing mid-step. Nostalgia Feedback. Trends looped so fast they got homesick for the moment they were still in.
+link cross: They'll thaw out by Tuesday. Probably.
+= Nostalgia Feedback | Trends now return so quickly that people get stuck longing for a moment that hasn't ended.
+*The buzzing wall | s1 | opt
+N confused: That was also the summer the bees poured out of the walls.
+*Your reflection in the pool | s2
+N weary: Most of us were losing our hair by then. And somehow my upcar was the wrong upcar.
+N sad: Cool was always hovering a few feet ahead. I'd been chasing it my whole life.
+<
+
+## The team outing | set=whaler mood=storm music=dread src=56
+//= Dad shares a memory of a corporate whale hunt on armored whales; Violet's father's message cuts through; Titus can't turn his head inside someone else's memory.
+@cast dad b
+dad hype: Team retreat! Authentic whaling! These whales have a polymer coating so they survive the water. Feel that spray!
+>play rite kind=hold skin=row n=2 goal="Pull the oars in your father's memory"
+@0.3 dad joy: Heave, interns! Now that's synergy!
+@0.8 *durn grave/faint, breaking through: It was her wish that you be informed, once the end had come.
+<
+N fear: I tried to look around for the voice, but it was Dad's memory. I couldn't turn his head.
+*durn grave: You needn't come. I'm including the address, in case it has slipped your mind.
+titus fear: I have to go. It's Violet.
+
+## Black snow | set=sky mood=ash music=dread src=56
+//= Racing across the surface under green clouds and falling black ash while riots spread on the news.
+>play fly course=black len=1500 style=auto goal="Get to Violet"
+@0.1 N dread: The clouds glowed green, and black flakes were coming down like snow.
+@0.5 ^news urgent: Unrest that began in one shopping center has spread nationwide. Authorities report no known cause.
+<
+
+## 4.6 | set=vroom mood=dim music=none src=57 pct=4.6
+//= Violet motionless on a floating bed; her father describes her decline, the job interview that convinced him she needed a feed, and the cheap model he chose; he blames Titus; a literary jab; both break down.
+@cast violet bed lie
+@cast titus a
+@cast durn c
+N cold: Sensors dotted her arms and her shaved head. Her eyes were open. I waited to feel tragic, and felt nothing.
+durn weary: Near the end, every word cost her. She was shut inside herself, looking out. She spoke of you often.
+durn sad: I never wanted her fitted. Then two men at an interview smirked at me over a channel I couldn't hear.
+durn grief: So I bought her one. A cheaper model. I thought, how different could they be?
+= The cheaper model | Violet's father bought her a discount feed after being shut out of a job interview held silently over his head.
+titus hurt: I'm sorry.
+durn bitter: For what you did, or what you failed to do?
+durn angry: We adore our products and never ask where they're made, or where they end up. You made her apologize for dying!
+durn scorn: Run along to your friends. Your little paradise of lotus-eaters.
+titus confused: My what?
+durn scorn: Look it up.
+titus angry: Quit treating me like an idiot!
+durn grief/breaking down completely: Get out! Get out of this house!
+N fear: He had my shirt in his fist, and he was sobbing like a little kid.
+
+## Blue | set=bedroom mood=night music=cold src=57
+//= Fleeing home, Titus compulsively orders identical pairs of pants until his credit is gone, then watches the sunrise.
+N cold: At home I sat on my bedroom floor, shaking.
+^adm hype: Clearance! Slate blue chinos, going fast!
+>play swarm skin=pants n=14 goal="Order. Keep ordering"
+@0.2 N dread: I ordered a pair. Then another. Same color. Again and again.
+@0.6 N daze: I tracked each pair out of orbit and across the dark, flowing home to me like a pulse.
+<
+^nina.system cold: Credit exhausted.
+N weary: At dawn I went up to the surface and watched the sun come up over all of it.
+
+## Two days later | set=vroom mood=day music=tender src=58 pct=4.6
+//= Titus returns, dressed carefully; her father tends the garden; Titus passes on scraps of news and trivia and a saying about a bridge of dreams.
+@cast violet bed lie
+@cast titus a seated
+N kind: Two days later I went back. I even ironed a shirt. Her father let me in without a word and went out to the garden.
+titus awkward: Hey, Violet. In case you can hear me. I brought some news. And some weird facts, the kind you like.
+>play sift skin=facts n=6 goal="Pick out things worth telling her"
+% +|An emperor once flooded a valley to stage sea battles
+% -|Miracle shampoo, now with extra shine
+% +|Malls are rioting and no one knows why
+% +|A soda company helped dress a winter legend in red
+% -|Upgrade your upgrade today
+% +|The Alliance warns that war may be near
+% -|Feel-good foot spray
+% +|No one will confirm the bombing in the south
+@0.3 titus think: Here's one. Some old emperor built an artificial sea just to watch ships battle on it.
+@0.7 titus grave: They're talking about a real war now. Nobody will say what's true.
+<
+titus kind/softly: I found this old saying. That being alive is crossing from darkness into darkness on a bridge made of dreams. All of us, crossing together.
+
+## The story | set=vroom mood=day music=end src=58,f13 pct=4.6
+//= Titus promises to keep telling Violet her own story, cries for the first time, and recasts their lives as a movie trailer; a final clearance sale fades out.
+@cast violet bed lie
+@cast titus a seated
+titus grief/voice breaking: There's one story I won't lose. Yours. As long as I remember it, you're still in there.
+N grief: That was when I finally cried.
+titus grief/trying to sound like a trailer through tears: It's the story of us. One totally average guy meets a strange, brilliant girl who won't stop asking questions.
+titus warm/tearful smile: Together they take on the feed. Critics call it unforgettable.
+@do fade slow
+^adf lull/fading: Clearance. Final days. Every last thing must go.
+^adf whisper: Every last thing... must go.

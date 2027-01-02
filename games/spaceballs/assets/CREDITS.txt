@@ -1,0 +1,65 @@
+Spaceballs: credits and licences
+
+An unofficial, non-commercial fan adaptation of the 1987 film Spaceballs,
+directed by Mel Brooks. It is not affiliated with or endorsed by the
+makers or owners of the film. All dialogue and lyrics were written anew
+for this game, and some scenes are abridged or altered.
+
+The sets, ships, costumes, creatures, props, effects, score and most of
+the sound were made for this game. Detailed credits and licence texts sit
+beside the files they cover, in assets/<folder>/CREDITS.md.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3
+(https://huggingface.co/fishaudio/drama-3), in a compressed edition
+(https://huggingface.co/ps-naman/drama-3-en-hi-gguf), under the Fish Audio
+Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text
+description with Qwen3-TTS 12Hz 1.7B VoiceDesign
+(https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), Apache
+License 2.0, running on audio.cpp (https://github.com/0xShug0/audio.cpp),
+Apache License 2.0. No real person's voice was cloned.
+Lip movements were aligned to the recordings with wav2vec 2.0 (Meta, MIT
+License) through torchaudio and the CMU Pronouncing Dictionary (BSD).
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see cast/MIT-rocketbox.txt.
+Avatars were refitted, reshaped and redressed. Faces are original
+combinations of these avatars.
+
+Hair and beards: MakeHuman system assets and the community packs hair01
+and bodyparts05, https://static.makehumancommunity.org, CC0 1.0.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by
+Quaternius, https://quaternius.com, CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+MUSIC AND SOUND
+Instruments from the Fluid (R3) General MIDI SoundFont.
+Copyright © 2000-2002, 2008 Frank Wen. MIT License, see audio/CREDITS.md.
+Audience reactions, animals and foley from freesound.org contributors,
+released under CC0 1.0 and listed in audio/CREDITS.md.
+
+TEXTURES, SKIES AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. The scans used are
+listed in gfx/CREDITS.md, sets/CREDITS.md and fleet/CREDITS.md.
+
+FONTS
+Bungee, Copyright 2023 The Bungee Project Authors.
+Rubik, Copyright 2015 The Rubik Project Authors.
+Michroma, Black Ops One, Barlow Condensed, VT323, Cinzel, Pacifico,
+Shrikhand, Righteous and Great Vibes, under the SIL Open Font License 1.1.
+Permanent Marker by Font Diner, Apache License 2.0.
+Lettering on props uses DejaVu, Tinos and Lilita One.
+Licence texts are in app/, gfx/fonts/ and fleet/fonts/.
+
+ENGINE
+three.js r188, Copyright 2010-2026 three.js authors. MIT License, see
+js/gfx/vendor/three.LICENSE.txt.

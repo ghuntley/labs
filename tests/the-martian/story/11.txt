@@ -1,0 +1,150 @@
+# 21 | Departure | Sol 431–449 | Mars, Earth & Hermes
+= Final tests, a storm nobody can warn him about, and a last goodbye to the Hab.
+
+## build pack | Packing for the worst | set=hab look=day sol=431 pov=watney at=stores
+> If the trailer breaches, the shared lines seal and you survive. So where does each item ride?
+B 269 Rover cabin | 620 litres of water | Anything vacuum would ruin rides with you.
+B 269 Trailer | Regulator, oxygenator, fuel cells | Bulky hardware that tolerates cold and vacuum.
+B 269 Trailer | RTG heat reservoir | It must sit beside the regulator's return feed.
+B 269 Saddlebags outside | Bulk potatoes | Warmth would rot them. Mars is a freezer.
+B 269 Rover cabin | Two EVA suits, tools, spare computer | Emergency kit stays within reach, with the folded bedroom by the lock.
+B 270 Rover cabin | A sturdy lidded box | The toilet.
+D Leave it in the Hab | You'll need that.
+
+## scan watch | The Watney watch | set=satcon look=day pov=mindy img=site2
+> Mindy timed seventeen frames for 9 a.m. local. Read the site from orbit.
+F 270 0.60,0.62 | A figure by the rover | Enhanced with spy-satellite software volunteered by the NSA. He seems to be loading cargo.
+F 276 0.70,0.66 | Trailer with a bulge | The balloon has held pressure for days.
+F 276 0.52,0.70 | A canvas room | Attached to the rover airlock. Houston guesses it's a workshop.
+F 276 0.44,0.40 | Where the AREC stood | Gone. He must have moved life support aboard.
+E 271 Venkat reassigns Mindy to watch Watney full time. She calls it a demotion. He asks how long she's worked for the government.
+
+## field transplant | Moving life support | set=base look=day sol=434 pov=watney start=airlock2 o2=300
+> The Big Three shipped in pieces. Move them the same way.
+T 272 haul airlock2>rover1*2 | Carry regulator and oxygenator modules | Reassembly inside the packed trailer is miserable.
+T 272 haul arec>rover1*1 | Relocate the AREC | Lash it to its shelf and plumb it through the balloon.
+T 272 fix rover1 | Connect power and the CO2 tank | One standard fitting across the whole mission, on purpose.
+T 273 work rover2 | Release CO2 in the cabin | The computer panics. Then the level eases back to normal. Good regulator.
+N 271 A tent without lungs | With the machines out, the Hab is just shelter.
+N 272 Two days of margin | In 120,000 litres it takes over two days for one person to push CO2 to 1%.
+N 273 Live Another Sol | You woke to exactly the rise you predicted. Parked, the batteries could run the regulator for a month.
+
+## proc shakedown | Bedroom burst test | set=base look=day sol=435 pov=watney at=rover2 mode=balance dur=20 diff=1 fx=inflate
+> The first rapid fill split the seam where wall met ceiling. You've doubled it. Bring pressure up smoothly and hold.
+K Inflation valve | Seam stress | Test passed | The seam let go again. Ease the pressure in.
+E 275 Eight hours sealed while you wait in the rover, planning a route around Arabia's craters.
+N 274 Not James Bond | You wore the suit for the test. If anyone, you're the quartermaster. Also, the caffeine is gone.
+
+## talk storm | Bad weather | set=office look=meet pov=venkat cast=teddy,mitch,annie,mindy,randall
+> Meteorologist Randall Carter turns his laptop around.
+L 276 randall | A slow dust storm over Arabia Terra. Harmless winds, months long, vast.
+L 277 annie | So what's the problem?
+? 277 Explain the threat.
++ Light. Twenty percent of normal, and he runs on solar. | mitch | And we can't warn him.
+- The wind will flip the rover. | randall | The winds are gentle. That's not it.
+L 277 venkat | A 45-sol trip becomes 225. Hermes can't wait; it's a flyby.
+L 277 teddy | We'll track him and hope.
+L 277 mindy | We can't. Once he's inside, we see nothing until he comes out.
+L 277 teddy | Well. Damn.
+
+## talk rec | Wear and tear | set=hermes look=rec pov=lewis cast=vogel,johanssen,beck,martinez
+> Status in the Rec.
+L 278 vogel | I replaced the cable on engine four with our last heavy spare.
+L 279 johanssen | Reactor output is down. The radiator vanes are tarnishing at a scale we can't repair out here.
+L 279 beck | Life support is limping. I clean filters in a bath that slowly eats them.
+? 279-280 Martinez has been sleeping in Airlock 2 because his bunk overheats.
++ Take Beck's room. Beck can bunk with Johanssen. | beck | So… you know?
+- Let him stay in the airlock. | narr | One failed seal and he dies.
+L 280 lewis | It's a small ship. Keep it out of your duties and I don't mind.
+N 279 898 days | A 396-day mission stretched far past its overhaul interval.
+
+## drive trial | Five sols in circles | set=base look=day sol=444 pov=watney km=93 len=640 route=loop tow=1
+> Full dress rehearsal within 500 m of home.
+W 281 Cold bedroom | Fixed with a salvaged fan blowing cabin heat through the hatch. Entropy on your side for once.
+W 281 Raw potatoes | Revolting. A microwave aboard would cost driving range.
+W 282 The routine | Fold, stow, drive four hours, unfold, charge, watch bad television.
+W 283 Air Day | All of a day's power turns stored CO2 back into oxygen.
+E 280 Averaging 93 km a sol, a little better than planned.
+N 278 Ballast worth millions | 600 kg of Mars rock substitutes for water during the test. Then the plugs-out overnight check.
+
+## field farewell | Sol 449 | set=hab look=dusk sol=449 pov=watney start=galley
+> The day the original mission would have ended, 418 sols late.
+T 283 work galley | Bag the last precooked potatoes | Four at a time in the microwave, then frozen outside. Cooked food yields more calories.
+T 283 look o2tanks | Collect the water | Every component checked, down to all eight wheel motors.
+T 283 work console | Perform the final shutdown | Heaters, lights, computer. A tribute to the Sol 31 that never came.
+T 284 go center | Stand in the silence | No fans. No hum. Only your own heartbeat.
+T 284 go lock2 | Leave | Schiaparelli or bust.
+X +gone,-bedroom
+N 283 The Giving Tree | You've stripped this place of everything, and it kept you alive for a year and a half.
+
+# 22 | The Long Drive | Sol 449–475 | Mars
+= Across Acidalia, up an ancient flood channel and into the cratered highlands, where the sky grows quietly darker.
+
+## drive depart | Out of Acidalia | set=trail look=dawn sol=458 pov=watney km=650 len=900 route=out biome=canyon tow=1
+> Ten sols southeast to the mouth of Mawrth Vallis.
+W 285 Air Day two | The dreaded stops have become welcome days off.
+W 285 Mouth of the valley | So wide that neither wall is visible.
+W 286 Canyon floor | Smooth ground carved by a catastrophic flood in a single day.
+W 286 Leaving home | 457 sols in Acidalia. You will never see it again.
+E 287 Halfway up the valley. Tomorrow is an Air Day, your version of Friday.
+N 286 Twenty percent | On television Venkat admits the rig can't run on a fifth of its power. Contact with the storm edge: Sol 471.
+N 287 Too gradual to see | Each day a shade dimmer while the storm drifts west to meet him.
+
+## calc sextant | Latitude by Deneb | set=trail look=night sol=462 pov=watney biome=canyon at=camp
+> Mars's axis points near Deneb. Sight it with a homemade sextant, then time Phobos setting for longitude.
+V alt | Sextant elevation | 0..60/1=40 | ° | Deneb's height above the horizon gives your latitude. Tonight's fix should read 22°N.
+V min | Phobos set, minutes past the hour | 0..59/1=10 | min | Each minute late is about a quarter degree west. Reference: 15°W at :12.
+O lat | Latitude | alt | °N
+O lon | Longitude | round((15+(min-12)*0.25)*100)/100 | °W
+G 288 lat==22 | Fix latitude at 22°N
+G 289 lon==19 | Fix longitude at 19°W
+S alt=22 min=28
+E 289 A daily fix, corrected the next day. Successive approximation with sixteenth-century tools.
+N 288 No good maps | Only craters fifty kilometres wide show up. The sharp imagery near Pathfinder existed for landing contingencies.
+N 288 Fast moon | Phobos orbits in under a Martian day, west to east, setting every eleven hours.
+
+## code track | Daily status | set=trail look=day sol=466 pov=watney biome=crater at=camp mode=morse
+> Lay stones north of camp, where Mindy looks for them.
+W 289 ON TRACK | For arrival on Sol 494. In the margin Mindy adds: five sols to storm entry.
+E 289 She learned Morse to save time each morning.
+
+## drive arabia | Into Arabia Terra | set=trail look=day sol=468 pov=watney km=300 len=950 route=out biome=crater tow=1
+> Two and a half kilometres climbed. Thread the gap between Rutherford and Trouvelot.
+W 290 Top of the climb | Elevation zero here is wherever pressure averages 610.5 Pa.
+W 291 Rutherford rim | Get it wrong and you backtrack from a cliff.
+W 291 Through the gap | A hundred kilometres wide, but you'll take the credit.
+W 291 1,440 km | Almost halfway. Samples labelled by sol; Earth knows where you were.
+E 292 Next obstacle: Marth Crater, dead ahead. Plan to skirt its southern edge.
+N 290 Cost of slopes | 90 km on the flat, maybe 40 climbing, and one mistake can roll you.
+N 293 Entrance Crater | A small crater on Schiaparelli's northwest rim marks the ramp down. You name it yourself.
+
+## talk faith | A hundred dollars | set=hermes look=rec pov=martinez cast=lewis
+> Lewis sits across from Martinez in the Rec.
+L 292 lewis | He entered the storm yesterday. We should face the chance he doesn't make it.
+? 292 What do you tell her?
++ Have faith. Not in God, in Mark Watney. Look what Mars has thrown at him. | lewis | I hope you're right.
+- Agree and start planning the memorial. | narr | That isn't Rick Martinez talking.
+L 292 martinez | Bet a hundred bucks?
+L 293 lewis | I'd never bet on a crewmate dying.
+L 293 martinez | Exactly.
+
+## drive dim | Dimming | set=trail look=haze sol=474 pov=watney km=70 len=700 route=out biome=crater tow=1 dim=1
+> South through the triangle of craters you've named after yourself. Charging has been sluggish.
+W 293 Watney Triangle | Trouvelot, Becquerel, Marth at the corners.
+W 294 Tired cells? | Probably just age. Five more craters along the sides.
+W 294 Marth, head on | A navigation miss. Stop and wait for a fix.
+E 294 Another weak charge. Connections checked, panels clean.
+
+## field haze | The view from the rim | set=trail look=haze sol=475 pov=watney biome=crater start=rover o2=240
+> Over a kilometre uphill in a suit to see which way around Marth is shorter.
+T 295 go ridge | Climb to the crest | Spectacular. Someday the grandchildren will hear about this walk.
+T 295 look far | Look east across Marth | The far rim should be visible. It's lost in haze.
+T 295 look rover | Look back west | Clear and sharp. A crater fifty kilometres off sits on the horizon.
+T 296 go rover | Hurry back | Asymmetry means a dust storm. And you've been in it for sols.
+N 296 No time to sit | Storms move. You must learn its size, shape and heading alone, starting now.
+
+## scan msg | DUST STORM | set=satcon look=night pov=mindy img=camp
+> Mindy lives on Mars time, foil taped over her windows. He hasn't broken camp.
+F 297 0.50,0.52 | The camp | Still parked well past morning.
+F 297 0.50,0.30 | Stones to the north | D-U-S-T S-T-O-R-M. M-A-K-I-N-G P-L-A-N.
+E 297 She fumbles for Venkat's personal number.

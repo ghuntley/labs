@@ -1,0 +1,102 @@
+# 2 | The Girl in Gray | Moon
+@about At a faded low-gravity lounge, a stranger in a wool dress says things nobody can look up fast enough.
+
+## The Ricochet Lounge | set=lounge mood=neon music=bounce src=2
+//= Padded slamsuits and helmets, the dated slogan, scuffed walls, Link's height from a secret government experiment, Titus and Loga's old falling-out, Marty's midair ball tricks, Link quitting when he loses, the stranger watching from the hatch, the feed supplying a word.
+@cast link b
+@cast marty c
+@cast loga d
+@cast violet far hide=1
+N dry: The Ricochet Lounge was the hot spot about eighteen months ago. You strap into a giant padded suit and hurl yourself at people.
+^adm hype: Ricochet Lounge! Crash into your crew!
+N chill: Link's arms went everywhere. He's that tall because of some classified patriotic project. Long story.
+>play bounce n=6 goal="Launch off the walls and slam into your friends"
+@0.1 marty joy: Incoming! Watch this spin!
+@0.4 loga tease: Nice try, Titus. You missed me by a mile.
+@0.7 N chill: Loga and I had a huge falling-out last fall. We're friends again now. Mostly we just sailed past each other.
+<
+N chill: Then Marty got a ball going, kicking it in loops in midair. Naturally he won every round.
+link cross/sulking: This is null. This whole place is null.
+marty hurt: Come on, unit. Give it a minute.
+link scorn: Play by yourself.
+N bored: And just like that, the whole thing felt stupid.
+@do show violet
+@do cam reveal
+N curious/hushed, intrigued: That's when I noticed someone watching us from the hatch to the snack bar. Helmet tucked under one arm. Short blond hair.
+N think/searching for a word: She stood so straight. There was a word for the way she held herself. It was right on the tip of my...
+^adf lull/smoothly helpful: Upright. Poised. Statuesque.
+= Words on demand | When Titus reaches for a word, the feed hands him one. He rarely wonders who chose it.
+
+## Interlude | set=void mood=feed music=gloss src=f2
+//= The first feed interlude: an upcar ad with ruinous financing, an extreme-sports promo on Jupiter, a nonsense fashion trend, a vapid pop hook and a family restaurant slogan.
+>play sift skin=surf n=6 goal="Surf the feed. Keep what catches you, skip the rest"
+% +|Laputa GT: fifty feet of lift per second
+% -|Financing at 18.9 percent
+% +|Sports-Vox: gas sleds in a Jupiter storm
+% +|This summer's look: squeaky
+% -|New single: So Bad, Too Bad
+% +|Family dining where the clock stops
+@0.1 ^adm hype: Only on Sports-Vox! One man, one gas sled, one chlorine hurricane on Jupiter!
+@0.5 ^adf perky: The word this summer? Squeaky.
+<
+
+## The snack bar | set=snack mood=space music=wonder src=3
+//= Seats with clips, chocolate mousse in a tube, the gray wool dress, staff scolding Link and Marty for bouncing, the bubble high above the moon with tourists riding giant proteins, the floating globe of purple juice.
+@cast violet b seated
+@cast link e
+@cast marty f
+@cast guard g
+N chill: I followed her into the snack bar and bought a tube of chocolate mousse, trying to look casual.
+N curious: Her dress was gray wool. Actual wool. It didn't shine like everybody else's plastic.
+cop.guard angry: No bouncing in the snack bar! I will have you both removed!
+@do cam wide
+N wonder: Behind her, the window looked down from our bubble onto the moon. Tourists were riding giant proteins across the craters.
+= The bubble | The snack bar hangs high over the lunar surface. Seats have clips, dessert comes in tubes, and spilled juice floats.
+N curious: When she figured nobody was looking, she tipped a little juice out of her cup.
+>play rite kind=hold skin=juice n=2 goal="Watch the globe of juice hang in the air"
+@0.4 N wonder/softly amazed: A wobbly purple globe, just floating there. She studied the swirls on it like it was a tiny planet.
+<
+
+## The nose grid | set=snack mood=space music=wonder src=4
+//= The group bickers; hairstyles change; Titus and Link chat about wool and Calista cuts in; wrappers drift like birds; Quendy panics over her lesion; the stranger's grid theory; her own neck lesion; the airlock joke; Marty's foot; a word nobody knows; Titus says nothing; Quendy becomes the center of attention.
+@cast violet b seated
+@cast link c
+@cast marty d
+@cast calista e
+@cast quendy f
+@cast loga g
+calista scorn: If certain people hadn't bounced off strangers' heads, we wouldn't be standing here humiliated.
+~link confused: What is she even wearing?
+~titus curious: Wool. It comes off an animal.
+~calista scorn: Speaking of animals, you two look like cavemen with your mouths hanging open.
+N chill: Outside, candy wrappers tumbled through space like a flock of birds.
+quendy fear/panicking: Why did nobody tell me my lesion is spreading? Soon I'll need a bigger hat to fit it all!
+calista weary: It's not spreading, hon.
+= Hair on the fly | Hairstyles can be changed with a thought, mid-conversation. Quendy's is usually a budget copy of Calista's.
+marty chill: Strangers won't know. They'll figure you always look like that.
+quendy cross: Like my forehead is always leaking?
+link cocky: Ask her. Hey, miss! Notice anything weird about my friend?
+violet kind: The lesion? It isn't bad at all.
+quendy grief: You saw it! Where's the nearest airlock?
+violet think/earnest, warming to her idea: Listen. I have a theory that a face is a grid. One line down the middle, one across the cheekbones.
+>play rite kind=tune skin=grid n=2 goal="Line up the grid she is describing"
+@0.4 violet think: The closer a mark sits to those lines, the more it stands out. Yours is way off at the edge.
+<
+violet warm: So it frames your face. Honestly, you've got a terrific grid. Sorry. I'm talking too much.
+calista confused: She's... actually right.
+violet dry: Mine's on my neck. I'm hoping it closes into a necklace. Right now it's more of a collar.
+N confused: We all just gawked at her.
+violet awkward/with a nervous laugh: {laugh} This is the part where I'd sink through the floor. Except there's no air down there.
+marty joke: Want to see the one on my foot?
+violet dry: I really don't.
+link cocky: Check out mine. Sometimes it oozes.
+violet tease: Charming. A truly purulent display.
+N joke: Link roared with laughter while the rest of us looked up purulent.
+link curious: So who are you?
+>chat with=violet goal="She's looking at you. Say something"
+? N awkward: Then she looked straight at me, waiting to hear what I had to say.
+~ quiet | (Say nothing at all.) | N weary: I had nothing. Not one word.
+~ feed | cocky: So, uh, do you come here for the value menu? | violet confused: The value menu?
+<
+N warm: She spent the next hour helping the girls fix Quendy's hair. Usually Quendy's like the bargain version of Calista. That night she was the star.
+N kind/sincere: That was when I decided I really wanted to know this girl.

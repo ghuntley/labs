@@ -2,8 +2,8 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ship import *
 
 k = shipkit('tr-infirmary', 41, clear_=0.7)
-m = mats()
-red = L('linoleum', 'inf', tint='#70403a', grime=0.6, macro=0.6)
+m = wornmats(k, '#5c6266', '#5a605c')
+red = L('linoleum', 'inf', tint='#5a3a38', grime=0.8, macro=0.8)
 
 
 def shellroom(x0, z0, x1, z1, H, fl, marks, busy=()):
@@ -11,7 +11,7 @@ def shellroom(x0, z0, x1, z1, H, fl, marks, busy=()):
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     for x, z, l, yaw in ((cx, z0, x1 - x0, 0), (cx, z1, x1 - x0, PI), (x0, cz, z1 - z0, PI / 2), (x1, cz, z1 - z0, -PI / 2)):
         with k.at(x, 0, z, yaw):
-            k.box(m['hull'], 0, H / 2, -0.05, l, H, 0.1)
+            k.box(m['skin'], 0, H / 2, -0.05, l, H, 0.1)
             n = int(l / 1.6)
             for i in range(n + 1):
                 xx = -l / 2 + i * l / n
@@ -27,7 +27,8 @@ def shellroom(x0, z0, x1, z1, H, fl, marks, busy=()):
                         wallkit(k, m, c, 1.75, 0.04, w - 0.1, 1.0, marks)
                         if k.q.random() < .5: wallkit(k, m, c, 0.75, 0.04, w - 0.1, 0.8, marks)
                         else: decal(k, k.any(['grime', 'scuff']), c, 0.75, 0.04, 0.6)
-                    if H - 0.8 > 2.8: plating(k, [m['hull'], m['dark']], xx + 0.1, 2.45, xx + l / n - 0.1, H - 0.85, 0, (0.8, 0.8), 0.014, 0.012)
+                    if H - 0.8 > 2.8: quadz(k, m['slat'] if i % 2 else m['dark'], xx + l / n / 2, (2.45 + H - 0.85) / 2, 0.02, l / n - 0.2, H - 3.3)
+                    swag(k, m['hanks'], (xx, H - 0.25, 0.32), (xx + l / n, H - 0.25, 0.32), k.rnd(.2, .4), 3, 0.04, 0.011)
                     clamp(k, m['dark'], (c, H - 0.5, 0.25), (1, 0, 0), 0.06, (c, H - 0.5, 0))
                 gusset(k, m['dark'], xx, H - 0.02, 0.16, 0.4, 0.03, flip=True)
             k.box(m['dark'], 0, 0.12, 0.04, l, 0.24, 0.08)
@@ -71,7 +72,11 @@ for s in (-1, 1):
     k.rod(m['tube'], (s * 0.5, 0.8, -0.9), (s * 0.5, 0.8, 0.9), 0.014, 6)
     for i in range(4): k.cable(k.pick([m['rubber'], m['cable2']]), (s * 0.3, 0.5 + i * .05, -0.4), (s * 1.6, 0.1, -1.6 + i * .05), 0.3, 0.012, 8, 4)
 # perimeter
-for i in range(4): rack(k, m, -1.2 + i * 0.8, 0, -3.15, 0.75, 2.1, 0.5)
+for i in range(4): openrack(k, m, -1.2 + i * 0.8, 0, -3.15, 0.72, 2.1, 0.5)
+overhead(k, m, -3.8, -3.3, 3.8, 3.3, 3.2, 10, 0.25)
+for s in (-1, 1):
+    for i in range(3): swag(k, m['hanks'], (s * 1.6, 2.9, -1.5 + i), (s * 1.6, 2.9, -0.5 + i), 0.3, 4, 0.04, 0.01)
+    run(k, m['hanks'], [(s * 1.65, 2.9, -1.6), (s * 1.68, 1.5, -1.62), (s * 1.7, 0.1, -1.7), (s * 1.3, 0.02, -2.8)], 4, 0.03, 0.01)
 for x in (-2.6,):
     k.blk(m['steel'], x, 0, -3.1, 1.6, 0.9, 0.6, bev=0.01); k.box(m['steel'], x, 0.93, -3.05, 0.6, 0.04, 0.4)
     for i in range(14): k.rod(m['steel'], (x - .25 + i * .035, 0.96, -3.2), (x - .25 + i * .035, 0.96, -2.95), 0.004, 4); k.sphere(m['red'], x - .25 + i * .035, 0.96, -2.95, 0.01, 4, 3)
@@ -146,7 +151,7 @@ shellroom(6, -4, 14, 4, 5, m['grate'], ('s_bay', 's_deck', 's_volt'), [(8, -4, .
 k.lathe(m['dark'], [(1.6, 0), (1.6, 0.12), (1.4, 0.12), (1.4, 0.01)], 10, 0, 0, 32)
 k.cyl(m['black'], 10, 0, 0, 1.4, 0.01, 32)
 for s in (-1, 1): ibeam(k, m['dark'], (6, 4.6, s * 0.8), (14, 4.6, s * 0.8), 0.25, 0.4)
-ring_decal(k, 'hazard', 10, 0, 1.65, 1.85, 14, 0.004)
+overhead(k, m, 6.3, -3.7, 13.7, 3.7, 4.7, 12, 0.6, (1.5, 3))
 for i, x, z, a in k.ring_of(16, 1.5, cx=10): k.cyl(m['steel'], x, 0.12, z, 0.025, 0.025, 6)
 # winch carriage and motor
 for s in (-1, 1):

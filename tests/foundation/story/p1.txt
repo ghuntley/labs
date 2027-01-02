@@ -61,14 +61,14 @@ The taxi lifts straight up inside the enclosed hall, plunges into one of countle
 @13
 You cannot tell day from night. The "Sun Room" turns out to be a chamber of artificial radiation, and today's planetary tour has just left.
 * Encyclopedia: the jugular vein :: Tens of thousands of ships bring the produce of twenty agricultural worlds to Trantor each day. Dependence on the outer worlds made it vulnerable to siege, and late Imperial policy became little more than guarding that vein.
-* Uninspired leadership :: The impossibility of administering the Empire under the later Emperors was a considerable factor in the Fall.
+* Uninspired leadership :: The later Emperors could no longer govern so vast a realm, and that helped bring on the Fall.
 * Frosted screen :: The clerk reads the weather from letters racing across frosted glass. He believes it is the dry season.
 ? Clerk: "Another one tomorrow. Buy a ticket now?"
 + "Is there an observation tower in the open air?" => "Good weather. Here's your ticket." {a+1,b+1}
 - Buy tomorrow's tour ticket. => You must be at the University tomorrow. The clerk sighs and refunds you. {a-1}
 @14
 The elevator marked 'To the Tower' runs by gravitic repulsion. Gravity drops to zero, and on deceleration your feet leave the floor.
-* Chromium railings :: Set in parallels two feet apart across the floor. "Tuck your feet under the railing. Can't you read the sign?"
+* Chromium railings :: Set in parallels two feet apart across the floor. "Hook your feet under that railing. The sign's right in front of you!"
 * Three years indoors :: The clerk last went outside three years ago. "You see it once and that's all there is to it."
 * Metal horizon :: From the shoulder-high railing, five hundred feet up, only metal meets sky. A few pleasure-craft laze overhead while billions move beneath.
 ? A stranger pulls you down and offers you a seat.
@@ -120,10 +120,10 @@ Seldon: This is Trantor five centuries from now. What of the numerical probabili
 ! guess 92.5 60 100 | Perform the field-differentiation: probability that Trantor is destroyed within five centuries.
 = 5 | The Commission | office | trantor
 @20
-Seldon: There is a probability of 1.7% that I will be executed, but that will not stop the project.
+Seldon: My chance of being executed is 1.7%, and even that would not halt the project.
 Next morning a muted buzzer wakes you. You are under detention by order of the Commission of Public Safety.
 * Leaked results :: Some findings have reached the aristocracy. "All is taken into account."
-* Encyclopedia: Commission of Public Safety :: An aristocratic coterie that rose after the assassination of Cleon I, last of the Entuns. Usually run by the Chens and the Divarts, it decayed into a blind guardian of the status quo and lost power only after Cleon II, the last strong Emperor.
+* Encyclopedia: Commission of Public Safety :: A clique of nobles that took charge once Cleon I, the last Entun, was assassinated. Usually run by the Chens and the Divarts, it decayed into a blind guardian of the status quo and held power until after Cleon II, the last strong Emperor.
 * The broken promise :: Gaal never reaches the University. His door will not open, and polite questioning begins elsewhere.
 ? The door is locked.
 + Dress and wait. => They come for you. Everything is very civilised. {a+1}
@@ -134,29 +134,29 @@ Inquisitor: When will Trantor be destroyed?
 * Overheard :: The Commission was at the airport and on the tower, and heard every word with Seldon.
 * A citizen's rights :: Gaal demands a lawyer. A tall man arrives whose face is all vertical lines, seemingly too thin for a smile.
 ? Inquisitor: "You maintain the mathematics to be valid, I suppose."
-+ "If Dr. Seldon vouches for it, it is valid." => "Then we will return." You demand your rights as an Imperial citizen. {a+2}
++ "Dr. Seldon stands behind it. That makes it valid." => "Then we will return." You demand your rights as an Imperial citizen. {a+2}
 - Deny ever discussing it. => He recites your own words back to you. {a-2}
-~ "I could not say of my own knowledge." => Strictly true. He presses until you yield the five centuries anyway. {c+1,a-1}
+~ "I have no knowledge of that myself." => Strictly true. He presses until you yield the five centuries anyway. {c+1,a-1}
 @22
-Avakim: I am Lors Avakim. Dr. Seldon has directed me to represent you.
+Avakim: Lors Avakim. I am here on Dr. Seldon's instructions, as your counsel.
 You have been on Trantor barely thirty hours.
 * Cellomet forms :: Metal-thin, tape-like legal forms made to fit inside a personal capsule.
 * The pocket recorder :: Ordinary to look at, it completely blankets the Commission's illegal spy beam.
 * No hearings :: Legally one may appeal to the Emperor. In practice there is no recourse from the Commission.
 ? Avakim: "Then you can speak."
-~ "I demand an instant appeal to the Emperor." => Avakim finds room on his thin face for a frosty smile. "You are from the provinces." {a-1,b+1}
+~ "I insist on appealing to the Emperor at once!" => Avakim finds room on his thin face for a frosty smile. "You are from the provinces." {a-1,b+1}
 + "What recourse is there, really?" => "None, in a practical sense." {a+1,b+1}
 @23
-Avakim: He can predict it fifteen hundred years into the future. Dr. Seldon was of the opinion that you would be arrested this morning.
+Avakim: His forecasts reach fifteen centuries ahead. As for this morning's arrest, Dr. Seldon expected it.
 * Eighteen years :: The plan's mathematics, developed over eighteen years, covers every eventuality with significant probability.
 * Forcing their hand :: The Commission moved too slowly, so Seldon visited early to bring matters to a climax.
 * The figures :: Over 99.9% for the project. 77.2% for Gaal. Death is under one per cent.
 ? You were bait.
 + "What are the figures?" => Better than one chance in five of prison or death. At least you know. {a+1,b+1}
-- "I resent this!" => "Please. It was necessary. You were not picked for any personal reasons." {a-1}
+- "I resent this!" => "Come now. It had to be done. There was nothing personal in choosing you." {a-1}
 @24
 Avakim: Dr. Seldon is himself arrested.
-A guard pockets the recorder. "We will supply you with one, Counsellor, that does not cast a static field."
+A guard pockets the recorder. "We'll lend you another, Counsellor. One without a static field."
 = 6 | The Trial of Hari Seldon | court | trantor
 @24
 Third day of the trial. Five Commissioners in scarlet and gold and close-fitting plastic caps sit behind a raised desk. At their centre, Chief Commissioner Linge Chen.
@@ -167,63 +167,64 @@ Third day of the trial. Five Commissioners in scarlet and gold and close-fitting
 + Wait, unperturbed. => To Gaal you are the only spot of stability left in the world. {a+1}
 - Protest the exclusion of the press. => The barons murmur. Chen does not look up. {a-1,c-1}
 @25
-Advocate: Are there a hundred thousand in all capacities?
-Seldon: I believe you are counting women and children.
+Advocate: Counting every capacity, does the total reach a hundred thousand?
+Seldon: Only if you include the wives and the children.
 * Ninety-eight thousand :: Fifty mathematicians, with Dornick the fifty-first once he formally joins. In all, 98,572 individuals.
 * Beyond loyalty :: "Scientific truth is beyond loyalty and disloyalty." Seldon can prove psychohistory only to another mathematician.
-? Advocate: "You do not consider your statement a disloyal one?"
-+ "No, sir. Scientific truth is beyond loyalty and disloyalty." => The Advocate smiles thinly and calls your truth esoteric. {a+1,b+1}
+? Advocate: "And you see nothing disloyal in saying so?"
++ "Nothing, sir. Truth in science stands above loyalty or disloyalty." => The Advocate smiles thinly and calls your truth esoteric. {a+1,b+1}
 - "I withdraw it." => Too late to withdraw. The court smells fear. {a-2}
 @26
 Seldon: Thermodynamics has been clear and true since the mythical ages, yet some here could not design a power engine. I doubt if the learned Commissioners—
 A Commissioner hisses at the Advocate, who flushes.
 * Ten thousand :: Barely ten thousand of the project are men of military age, and none is trained in arms.
 * Self-fulfilling prophecy :: The Advocate suggests Seldon means to cause unrest by predicting it, with an army of a hundred thousand ready.
-? Advocate: "Can the overall history of the human race be changed?"
+? Advocate: "Is it possible to alter the broad course of human history?"
 + "Yes. With great difficulty." => The answer he wanted. You give it gladly. {b+1,a+1}
 - "Never." => Then why gather a hundred thousand people? The trap shuts early. {b-2}
 @27
-Seldon: The psychohistoric trend of a planet-full of people contains a huge inertia. Either as many people must be concerned, or enormous time must be allowed.
+Seldon: The momentum of a whole world's population is enormous. To shift it you need an equal mass of people, or a very great deal of time.
 * A quintillion :: The Empire holds nearly a quintillion human beings. A hundred thousand labouring five hundred years cannot save Trantor.
-* The trap :: Your people cannot prevent the destruction and intend nothing illegal. "What is the purpose of your hundred thousand?"
+* The trap :: Your people cannot prevent the destruction and intend nothing illegal. "Then what are your hundred thousand for?"
 ? The Advocate has sprung his trap.
 + Let the babble die away. => Only Chen stays still among the swaying scarlet and gold. {a+2}
 - Answer over the noise. => Nobody hears you, and you must repeat yourself. {a-1}
 @28
-Seldon: To minimize the effects of that destruction. I refer, gentlemen, to the developing decline and fall of the Galactic Empire.
+Seldon: To soften the blow when that destruction comes. I speak, gentlemen, of the decline and fall of the Galactic Empire, which is already under way.
 Cries of 'Treason!' fill the hall until Chen's gavel falls like a mellow gong.
 * A quadrillion :: The Advocate invokes the love of a quadrillion human beings, a thousandfold fewer than Seldon's figure.
 * No moral judgement :: Seldon regrets the prospect. Even a bad Empire is better than the anarchy that follows.
 ! proj fall | In the projection, inspect the forecast collapse of the Empire.
 @29
-Seldon: The rotten tree-trunk, until the very moment when the storm-blast breaks it in two, has all the appearance of might it ever had.
-* A hundred factors :: Rising bureaucracy, receding initiative, a freezing of caste, a damming of curiosity.
+Seldon: A tree rotted through at the core looks as sturdy as ever, right up until the storm snaps it.
+* A hundred factors :: Swelling bureaucracy, fading enterprise, rigid castes and curiosity choked off.
 * After the fall :: Knowledge decays, interstellar wars are endless, trade withers, population declines, worlds lose touch.
 * Thirty thousand years :: A thousand generations of suffering before a Second Empire rises. Seldon can cut it to a single millennium.
 ? Advocate: "Forever?"
-+ "Thirty thousand years. We can reduce it to one millennium." => "It may be enough to remove twenty-nine thousand years of misery from human history." {b+2,tech+2}
++ "Thirty thousand years. We can reduce it to one millennium." => "We may yet spare humanity twenty-nine thousand years of suffering." {b+2,tech+2}
 - "Yes, forever." => Despair is not a plan. The court hardens. {b-2,chaos+2}
 @30
-Seldon: If we now prepare a giant summary of all knowledge, it will never be lost. One millennium will do the work of thirty thousand.
+Seldon: Gather everything we know into one great compendium now, and it survives. What would take thirty thousand years can be done in one.
 * A million pieces :: Without a summary, science shatters into tiny facets, useless alone and lost through the generations.
 * Thirty thousand men :: With their wives and children they will compile the Encyclopedia Galactica, to stand in every major library before Trantor falls.
 * The vagaries of one man :: Seldon has studied Chen for years, but individuals are risky in the equations. "Yet I have hopes."
+! play plan | Steer the current of history through the narrow passages Seldon foresaw, and shorten the dark age to a single millennium.
 ? Seldon sits beside you. "How did you like the show?"
-+ "You stole it. But what will happen now?" => "They'll adjourn and try to come to a private agreement." {a+1}
++ "The show was all yours. And now what happens?" => "They will break off and look for a quiet settlement." {a+1}
 ~ "Is an encyclopedia really the whole plan?" => Seldon only smiles. {b+1,c-1}
 = 7 | Exile | court | trantor
 @31
 The next day there is no audience and no lawyer. Cigars are offered from a box of iridescent plastic that looks like endlessly flowing water.
-Chen: Why should we concern ourselves with events of five centuries distance?
+Chen: What are events five hundred years away to us?
 * The real Emperor :: Lean and hard, older in looks than in fact. The child who holds the title is a symbol Chen manufactured, and not the first.
-* Idealism :: "I shall not be alive half a decade hence, and yet it is of overpowering concern to me."
+* Idealism :: "I have less than five years left to live, and still nothing matters more to me."
 * Adjournment :: Avakim whispers to Seldon before the guards part the defendants. Seldon takes a cigar; Gaal refuses.
 ? Chen: "Why may I not have you executed tonight?"
 + "A week ago you had one chance in ten of surviving the year. Today, one in ten thousand." => Breaths catch around the table. Chen's eyelids drop. {a+2,b+1}
 - Plead for mercy. => Chen is bored by pleading. {a-2}
 @32
-Seldon: Have me killed and Trantor will fall not within five centuries but within fifty years, and you yourself within a single year.
-* Grandfathers :: People already envy their grandfathers' lives. Without hope, ambitious men will not wait and unscrupulous men will not hang back.
+Seldon: Kill me, and Trantor falls in fifty years instead of five hundred. You yourself will not last the year.
+* Grandfathers :: People already envy their grandfathers' lives. Take away hope, and the ambitious stop waiting while the ruthless seize their chance.
 * Two fingers :: Chen lifts his slender hand until only two fingers rest on the topmost sheet.
 * The Imperial Library :: With the University of Trantor, the stated reason to compile the Encyclopedia here.
 ? Chen: "If you were located elsewhere, might that not have advantages?"
@@ -231,7 +232,7 @@ Seldon: Have me killed and Trantor will fall not within five centuries but withi
 - "We would welcome it!" => Eagerness makes Chen suspicious. {c-2}
 @33
 Chen: It is called, I believe, Terminus. It is uninhabited, but quite habitable. Somewhat secluded.
-Seldon: It is at the edge of the Galaxy, sir.
+Seldon: It lies on the very rim of the Galaxy, sir.
 * Five minutes :: Death for Seldon and as many followers as seems necessary, or exile. Twenty thousand families are involved.
 * Chen's disbelief :: The Galaxy will be told Seldon will prevent the Fall. Chen disbelieves so much that he can disbelieve the Fall too.
 * Gaal's regret :: Relief at escaping death, mixed with a little sorrow that Seldon has been beaten.
@@ -239,7 +240,7 @@ Seldon: It is at the edge of the Galaxy, sir.
 = 8 | Star's End | office | trantor
 @34
 The taxi bursts out beneath the University's monstrous polarised dome. The buildings gleam almost ivory.
-Captain: You and your men will be under martial law. Six months will be allowed for preparations to leave for Terminus.
+Captain: Martial law applies to you and all your people. You have six months to get ready for the move to Terminus.
 * Never a lie :: Seldon never lies about psychohistoric findings. Clever politicians feel those truths by instinct.
 * Worm-like tunnels :: Hundreds of miles of them separate the Commission from the University.
 * Spy-proof office :: Spy beams hear neither silence nor static, only harmless talk assembled at random from a vast stock of phrases.
@@ -248,7 +249,7 @@ Captain: You and your men will be under martial law. Six months will be allowed 
 - Argue with the captain. => "These are my instructions." {c-1}
 @35
 Seldon's fingerprint opens a hidden panel. You take the microfilm marked T and fit the eyepieces.
-Gaal: Have you been preparing to leave for two years?
+Gaal: You've spent two years getting ready to leave?
 Seldon: Two and a half.
 * Bent to our needs :: Chen's temperament has been studied more than any single man's in history. The trial began only when its ending was assured.
 * Imperial support :: On Terminus the project has the Empire's backing without frightening it. Twenty thousand families would never go willingly.
@@ -256,8 +257,8 @@ Seldon: Two and a half.
 + "Not yet." => Some truths must wait fifty years. {c+2}
 - Tell him everything. => Seldon stops himself. Knowledge in the wrong century is a leak in the plan. {c-2,chaos+1}
 @36
-Seldon: A scientific refuge will be established on Terminus. And another at the other end of the Galaxy, let us say, at Star's End.
-* A year or two :: Seldon's doctors give him no longer. "I have accomplished in life what I have intended."
-* Successors :: Perhaps Dornick among them. They will instigate the revolt on Anacreon at the right time and in the right manner.
+Seldon: On Terminus we will found a refuge for science. And a second one, across the whole Galaxy from it. At Star's End, shall we say.
+* A year or two :: Seldon's doctors give him no longer. "What I set out to do with my life, I have done."
+* Successors :: Perhaps Dornick among them. When the hour is right, they will set off Anacreon's revolt in just the right way.
 * Those who stay :: Most leave for Terminus, but some remain. "I am finished."
 ! goto anacreon | Mark Anacreon, where Seldon's successors will one day light the revolt.

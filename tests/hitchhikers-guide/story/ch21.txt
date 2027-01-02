@@ -1,0 +1,82 @@
+# 21 | On Guard | Left behind with Marvin, Arthur reads about lost biros and watches two suns set.
+
+== guard | Where lost biros go
+set crater dusk
+music gloom
+play arthur passage2
+cast marvin guardspot sit
+talk
+! cam door
+0-2 narr:wry | Ford had left Arthur the Guide, an unevenly edited work full of passages that had seemed a good idea at the time.
+! guide Veet Voojagig
+3 guide:explain | Veet Voojagig, a brilliant young scholar, spent one night drinking Gargle Blasters with Zaphod Beeblebrox and became obsessed with a single question.
+veet:tense/obsessive | Where do all my biros go?
+end
+game arena biros | Hunt down the lost biros
+pages 3-4
+cfg {"theme":"drift","pick":"biro","haz":"wormhole","count":6,"hazards":3,"radius":9,"at":[0,0],"lose":"The biros slipped away again"}
+tip Catch the stray biros before they escape through wormholes.
+cue 0.0 4 guide:explain/whimsical | His theory: somewhere in the cosmos lies a planet given over entirely to biro life forms.
+cue 0.4 4 veet:awe/rapturous | They slip off through wormholes to live a uniquely biroid lifestyle!
+cue 0.75 4 guide:wry | Pursuing distinctly pen-like pleasures and living, by biro standards, very well indeed.
+end
+talk
+5 veet:proud/unhinged cheer | I found it! I chauffeured for a family of cheap green retractables!
+5 guide:deadpan | He was promptly locked up, wrote a book, and went into tax exile.
+6-7 guide:sly | An expedition found only one old man insisting that nothing was true, who later turned out to be lying. There remains the matter of Zaphod Beeblebrox's thriving second-hand biro business.
+8-9 arthur:weary | {sigh} Right.
+end
+explore Walk the rim of the crater
+go rim2 | Watch the twin sunset
+! cam sunset
+10 narr:awe/hushed | Arthur climbed to the rim and watched two suns sink magnificently behind Magrathea.
+! cam off
+! look night
+done
+go guard2 | Go back and wake Marvin
+! sfx click
+11 narr:wry | Even a manically depressed robot, he decided, was better company than none.
+12-13 arthur:warm | Night's falling. Look, robot, the stars are coming out.
+done
+end
+game quiz cheer | Try to cheer Marvin up
+pages 14-25
+cfg {"soft":true,"stage":{"arthur":"guard2"}}
+ask 14-15 marvin:gloom | I know. Wretched, isn't it?
++ But that sunset!
+= 16 arthur:awe | But that sunset! Two suns, like mountains of fire boiling into space!
+= ~ 17 marvin:deadpan | I've seen it. It's rubbish.
+- Cheer up a bit.
+= 15 marvin:gloom | Why?
+ask 17 marvin:flat | Anything else?
++ We only had one sun on Earth.
+= 18 arthur:hope1 | We only had the one sun at home. I'm from a planet called Earth, you know.
+= 19 marvin:gloom | So you never tire of mentioning. Sounds dreadful.
+- Perhaps a nice cup of oil?
+= 19 marvin:scorn | How very thoughtful.
+ask 20 arthur:sincere | No, it was a beautiful place.
++ Great wide rolling blue oceans.
+= 21-22 marvin:curious1 | Did it have oceans?
+= arthur:tender/wistful sigh | {sigh} Oh yes. Great wide rolling blue oceans.
+= > 23 marvin:deadpan | Can't bear oceans.
+- Lovely countryside.
+= 23 marvin:gloom | Mud, I expect.
+ask 24 arthur:annoyed1/trying once more | Tell me...
++ Do you get on with other robots?
+= 24 arthur:curious | Do you get on well with other robots?
+= > 25 marvin:deadpan | Hate them.
+- Never mind.
+= 25 marvin:gloom | Nobody ever does.
+end
+talk
+25 marvin:flat | Where are you going?
+26-27 arthur:annoyed1/strained politeness | I think I'll take another little walk.
+28 marvin:gloom | Don't blame you.
+28 narr:deadpan | Marvin counted five hundred and ninety-seven thousand million sheep and was asleep a second later.
+end
+explore Take another walk
+go rim3 | Trudge back up the crater wall
+29-30 narr:tense/hushed | Night came quickly on this moonless world. So quickly that Arthur nearly walked straight into the old man.
+! show oldman oldman
+done
+end

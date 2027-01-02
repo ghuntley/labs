@@ -1,119 +1,36 @@
-// Skinned people on a shared 26-bone rig. Model space: +y up, facing +z, feet at the origin.
+// Skinned people on a shared rig. Model space: +y up, facing +z, feet at the origin.
+// The first 26 bones follow animation clips; fingers, forearm twist, eyes and hair are driven here.
 import * as THREE from './three.js';
-import { clamp, lerp, damp, smooth, sat } from '../../core/util.js';
-import { loadPack, loadTex, texCfg } from './assets.js';
-import { U, LITE, NOISE } from './materials.js';
-import { T, T as TUNE } from '../../core/tuning.js';
+import { clamp, lerp, damp, smooth, sat, rng, wrap } from '../../core/util.js';
+import { loadPack } from './assets.js';
+import { LITE } from './materials.js';
+import { loadDef, geometryFor, undelta, CASTCFG, trimBodies } from './cast/body.js';
+import { castUniforms, castMaterials } from './cast/shade.js';
+import { legacyLight } from './cast/light.js';
+import { Face, lineInfo, loadLips } from './cast/face.js';
+import { T as TUNE, FEEL } from '../../core/tuning.js';
 
-export const LIB = { clips: null, bodies: new Map(), jobs: new Map() };
-let NB = 26, PAR = [], B = {}, UPPER, TMP, TMP2;
+export const LIB = { clips: null };
+let NB = 26, PAR = [], B = {}, RIG = [], RPAR = [], UPPER, ARMSUP, LEFTARM, TMP, TMP2;
 
 export function setClips(pk) {
-  const { bones, par, clips } = pk.meta;
-  NB = bones.length; PAR = par; B = Object.fromEntries(bones.map((b, i) => [b, i]));
-  LIB.q = Float32Array.from(pk.i16(pk.meta.q), v => v / 32767); LIB.h = Float32Array.from(pk.i16(pk.meta.h), v => v / 32767 * 4);
+  const { bones, par, clips } = pk.meta, m = pk.meta;
+  NB = bones.length; PAR = par; RIG = m.rig || bones; RPAR = m.rigPar || par; B = Object.fromEntries(RIG.map((b, i) => [b, i]));
+  const n = m.dq[1] / (NB * 4);
+  LIB.q = Float32Array.from(undelta(pk.i16(m.dq), n, NB * 4), v => v / 32767); LIB.h = Float32Array.from(undelta(pk.i16(m.dh), n, 3), v => v / 32767 * 4);
   LIB.clips = clips; LIB.B = B; LIB.bones = bones;
   UPPER = Float32Array.from(bones, b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.5 : 1));
+  ARMSUP = Float32Array.from(bones, b => (/^(clav|ua|fa|hand|fing)/.test(b) ? 1 : b === 'chest2' ? 0.6 : b === 'chest' ? 0.3 : 0));
+  LEFTARM = Float32Array.from(bones, b => (/^(clav|ua|fa|hand|fing).*L$/.test(b) ? 1 : 0));
   TMP = newPose(); TMP2 = newPose();
 }
 export const loadClips = () => LIB.clipJob ||= loadPack('anim.bin').then(setClips).catch(e => { LIB.clipJob = null; throw e; });
 
-const undelta = (a, n, k, T) => { const o = new T(n * k); for (let c = 0; c < k; c++) { let v = 0; for (let i = 0; i < n; i++) { v = (v + a[c * n + i]) & 0xffff; o[i * k + c] = v; } } return o; };
-const planar = (a, n, k, T, f = 1) => { const o = new T(n * k); for (let c = 0; c < k; c++) for (let i = 0; i < n; i++) o[i * k + c] = a[c * n + i] * f; return o; };
-export function decodeBody(pk) {
-  const m = pk.meta, n = m.n;
-  return { m, P: Float32Array.from(undelta(pk.i16(m.p), n, 3, Int16Array), v => v / 32767 * 2), N: planar(pk.i8(m.nr), n, 3, Float32Array, 1 / 127),
-    UV: Float32Array.from(undelta(pk.u16(m.t), n, 2, Uint16Array), v => v / 65535), J: planar(pk.u8(m.j), n, 4, Uint16Array), W: planar(pk.u8(m.w), n, 4, Float32Array, 1 / 255),
-    R: Float32Array.from(pk.u8(m.g)), idx: undelta(pk.u16(m.i), m.i[1], 1, Uint16Array), F: faceWeights(pk) };
-}
-// Per vertex: how far it follows the jaw, how deep inside the mouth it lies, and how far it follows brows and mouth corners.
-function faceWeights(pk) {
-  const m = pk.meta, F = new Uint8Array(m.n * 4); if (!m.fi) return F;
-  const at = pk.u16(m.fi), w = pk.u8(m.fw), n = at.length; let v = 0;
-  for (let i = 0; i < n; i++) { v = (v + at[i]) & 0xffff; for (let c = 0; c < 4; c++) F[v * 4 + c] = w[c * n + i]; }
-  return F;
-}
-const FACE_GLSL = `
-attribute vec4 aFace; uniform vec4 uFace; uniform vec3 uJaw; varying float vIn;
-vec3 faceMove(vec3 p) {
-  vIn = aFace.y;
-  if (aFace.x + aFace.z + aFace.w == 0.0) return p;
-  float k = uJaw.z, a = uFace.x * (aFace.x + aFace.w * 0.45);
-  vec2 d = p.yz - uJaw.xy; float c = cos(a), s = sin(a);
-  p.yz = uJaw.xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c);
-  p.x += sign(p.x) * aFace.w * uFace.w * 0.004 * k;
-  p.y += aFace.z * uFace.z * 0.005 * k;
-  return p;
-}`;
-const FACE_VS = '#include <begin_vertex>\ntransformed = faceMove(transformed);';
-const SHARED = { case2: 'case', terzi: 'wage' };
-
 export function loadBody(name) {
-  if (!LIB.jobs.has(name)) {
-    const job = Promise.all([loadClips(), loadPack(`cast/${SHARED[name] || name}.bin`), loadTex(`cast/${name}.webp`, { max: texCfg.skin }), loadTex(`cast/${name}_n.webp`, { srgb: false })]).then(([, pk, map, nrm]) => {
-      const d = decodeBody(pk), g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.N, 3));
-      g.setAttribute('uv', new THREE.BufferAttribute(d.UV, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(d.J, 4));
-      g.setAttribute('skinWeight', new THREE.BufferAttribute(d.W, 4)); g.setAttribute('aReg', new THREE.BufferAttribute(d.R, 1)); g.setAttribute('aFace', new THREE.BufferAttribute(d.F, 4, true));
-      g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6);
-      const def = { name, g, map, nrm, J: Float32Array.from(d.m.J), leg: d.m.J[1], female: !!d.m.f, eye: d.m.eye, hd: d.m.hd, jaw: d.m.jaw || [d.m.eye[1] - 0.07, 0] };
-      LIB.bodies.set(name, def); return def;
-    });
-    job.catch(() => LIB.jobs.delete(name));
-    LIB.jobs.set(name, job);
-  }
-  return LIB.jobs.get(name);
+  if (!LITE.on) loadLips();
+  return Promise.all([loadClips(), loadDef(name)]).then(([, d]) => d);
 }
-
-function skinMat(def, look) {
-  const u = { uDye: { value: new THREE.Vector4(1, 1, 1, 0) }, uDye2: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: new THREE.Vector4() }, uAlpha: { value: 1 }, uMode: { value: 0 }, uLoc: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3() }, uHolo: { value: new THREE.Color(look.holo || '#40c0ff') }, uFace: { value: new THREE.Vector4() }, uJaw: { value: new THREE.Vector3(def.jaw[0], def.jaw[1], def.eye[0] / 0.032) } };
-  const dye = (t, c, k) => { if (!c) return; const C = new THREE.Color(c); t.value.set(C.r, C.g, C.b, k ?? 1); };
-  dye(u.uDye, look.dye, look.dyeK); dye(u.uDye2, look.dye2 || look.dye, look.dyeK);
-  u.uMode.value = look.holo ? 1 : look.camo ? 2 : 0;
-  if (look.holo) {
-    const m = new THREE.MeshBasicMaterial({ map: def.map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u, { uTime: U.uTime });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN2; varying vec3 vV2; varying float vY;' + FACE_GLSL).replace('#include <begin_vertex>', FACE_VS).replace('#include <project_vertex>', '#include <project_vertex>\nvN2 = normalize(normalMatrix*objectNormal); vV2 = -mvPosition.xyz; vY = (modelMatrix*vec4(transformed,1.0)).y;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN2; varying vec3 vV2; varying float vY; uniform vec3 uHolo; uniform float uTime, uAlpha; uniform vec4 uFlash;')
-        .replace('#include <opaque_fragment>', `float f = pow(max(1.0-abs(dot(normalize(vN2),normalize(vV2))),0.0),2.0); float l = dot(diffuseColor.rgb,vec3(0.33));
-          float s = 0.65+0.35*sin(vY*160.0-uTime*6.0); float band = 0.8+0.4*smoothstep(0.9,1.0,sin(vY*3.0-uTime*2.0));
-          gl_FragColor = vec4((uHolo*(0.25+l*2.5+f*1.6)+uFlash.rgb*uFlash.a)*s*band*uAlpha, 1.0);`);
-    };
-    m.customProgramCacheKey = () => 'nm-holo'; m.userData.u = u; return m;
-  }
-  const m = LITE.on ? new THREE.MeshLambertMaterial({ map: def.map, alphaTest: 0.4, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map: def.map, normalMap: def.nrm, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
-  if (m.normalScale) m.normalScale.set(0.9, -0.9);
-  m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uRim: U.uRim, uFill: U.uFill, uTime: U.uTime, uNoise: U.uNoise, uAmb: LITE.amb });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aReg; varying float vReg; varying vec3 vBind;' + FACE_GLSL).replace('#include <begin_vertex>', FACE_VS + '\nvReg = aReg; vBind = position;');
-    let f = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vReg, vIn; varying vec3 vBind; uniform vec4 uDye, uDye2, uFlash, uRim; uniform vec3 uFill, uLoc, uAmb, uKey; uniform float uAlpha, uMode; ${NOISE}`);
-    f = f.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-      if (uAlpha < 0.999 && fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056,0.00583715)))) > uAlpha) discard;
-      { vec3 a = diffuseColor.rgb; float l = dot(a, vec3(0.3,0.59,0.11));
-        float skin = smoothstep(0.02,0.08,a.r-a.g)*smoothstep(0.0,0.03,a.g-a.b)*step(a.g,a.r*0.8)*step(0.08,l);
-        bool cloth = (vReg>0.5 && vReg<2.5) || vReg>4.5;
-        vec4 dy = (vReg>1.5 && vReg<2.5) ? uDye2 : uDye;
-        if (cloth) diffuseColor.rgb = mix(a, dy.rgb*clamp(0.35+l*5.0,0.3,2.2), dy.a*(1.0-skin));
-        if (uMode>1.5 && vReg>0.5 && vReg!=4.0) { float n = nz(vBind.xy*9.0+uTime*0.7)+nz2(vBind.zy*14.0-uTime*0.5);
-          vec3 ir = 0.5+0.5*cos(6.283*(n*1.2+vec3(0.0,0.33,0.67))); diffuseColor.rgb = mix(vec3(0.12,0.13,0.16), ir*0.35, 0.45)*clamp(0.6+l*3.0,0.6,1.6); } }`);
-    if (!LITE.on) {
-      f = f.replace('#include <roughnessmap_fragment>', 'vec3 dt = texture2D(normalMap, vNormalMapUv).rgb; float roughnessFactor = clamp(dt.b, 0.25, 0.95);')
-        .replace('#include <normal_fragment_maps>', '{ vec3 mapN = vec3(dt.rg*2.0-1.0,0.0); mapN.z = sqrt(max(1.0-dot(mapN.xy,mapN.xy),0.05)); mapN.xy *= normalScale; normal = normalize(tbn*mapN); }')
-        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { vec3 kd = (viewMatrix*vec4(uKey,0.0)).xyz; float kl = length(kd); float wrapL = clamp(dot(normal, kd/max(kl,1e-3))*0.6+0.45, 0.0, 1.0); irradiance += uLoc*mix(1.0, 0.35+1.15*wrapL*wrapL+0.1, min(kl,1.0)) + uFill*(0.55+0.45*normal.z); }');
-    } else f = f.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance += uAmb*3.0 + uLoc;');
-    f = f.replace('#include <opaque_fragment>', `{ float fr = pow(1.0-clamp(dot(normal, normalize(vViewPosition)),0.0,1.0),3.0);
-        outgoingLight += uRim.rgb*uRim.a*fr*(0.4+0.6*clamp(normal.y*0.5+0.6,0.0,1.0))*(0.3+diffuseColor.rgb*2.0);
-        outgoingLight *= 1.0-0.8*vIn;
-        if (uMode>1.5) outgoingLight += diffuseColor.rgb*(0.08+fr*1.5);
-        outgoingLight += uFlash.rgb*uFlash.a*(0.3+fr*2.0); }
-      #include <opaque_fragment>`);
-    sh.fragmentShader = f;
-  };
-  m.customProgramCacheKey = () => 'nm-skin';
-  m.userData.u = u; return m;
-}
+export const trimCast = trimBodies;
 
 // ------------------------------------------------------------------ pose maths
 const newPose = () => ({ q: new Float32Array(NB * 4), h: new Float32Array(3) });
@@ -191,9 +108,9 @@ export function grip(def) {
   if (def.grip) return def.grip;
   const R = receiverAt(def);
   // bind hand: fingers along -x, palm toward -y, thumb toward +z. Here the palm faces the head and the fingers run up and back.
-  const fingers = new THREE.Vector3(0, 0.9, -0.45).normalize(), palm = new THREE.Vector3(1, 0, 0);
+  const fingers = new THREE.Vector3(0, 0.75, 0.66).normalize(), palm = new THREE.Vector3(1, 0, 0);
   const q = turnTo(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0), fingers, palm, new THREE.Quaternion());
-  const wrist = fingers.clone().multiplyScalar(-0.08).addScaledVector(palm, -0.042); wrist.y -= 0.02;
+  const wrist = fingers.clone().multiplyScalar(-0.085).addScaledVector(palm, -0.045); wrist.y -= 0.01;
   return def.grip = { R, q, wrist };
 }
 function toEar(P, def, w) {
@@ -225,35 +142,77 @@ function toEar(P, def, w) {
   }
 }
 
-// Static poses layered over clips.
+// Static poses layered over clips. `alt` lists takes to vary between; `cup` puts a small prop in the right hand.
 const POSES = {
-  lie: { clip: 'knock', t: 9 }, dead: { clip: 'die', t: 9 }, sit: { clip: 'sit' }, crouch: { clip: 'crouch' }, float: { clip: 'float' },
-  work: { clip: 'work' }, talk: { clip: 'talk' }, aim: { clip: 'aim', t: 0 }, guard: { clip: 'guard' }, cast: { clip: 'castHold' }, stun: { clip: 'stun' },
-  gun: { clip: 'gun' }, idle2: { clip: 'idle2' }, idle3: { clip: 'idle3' }, reach: { clip: 'reach', t: 0.4 },
+  lie: { clip: 'knock', t: 9 }, dead: { clip: 'die', t: 9 }, sit: { clip: 'seated', alt: ['seated', 'seated2', 'seated3'], sit: 1 }, crouch: { clip: 'crouch' }, float: { clip: 'float' },
+  work: { clip: 'work' }, talk: { clip: 'say', alt: ['say', 'say2', 'say3', 'sayCalm'] }, aim: { clip: 'aim', t: 0 }, guard: { clip: 'guard' }, cast: { clip: 'castHold' }, stun: { clip: 'stun' },
+  gun: { clip: 'gun' }, idle2: { clip: 'wait' }, idle3: { clip: 'stand2' }, reach: { clip: 'reach', t: 0.4 },
+  table: { clip: 'table', alt: ['table', 'table2'], sit: 1 }, drink: { clip: 'drink', cup: 'glass' }, hold: { clip: 'hold', cup: 'glass' },
+  type: { clip: 'bench' }, toil: { clip: 'toil' }, text: { clip: 'text', cup: 'slate' }, think: { clip: 'think' }, ponder: { clip: 'seatedThink', sit: 1 }, look: { clip: 'look' },
+  dance: { clip: 'dance' }, cheer: { clip: 'cheer' }, clap: { clip: 'clap' }, hunker: { clip: 'hunker' }, drunk: { clip: 'drunk' }, fret: { clip: 'fret' },
+  crossed: { clip: 'stand3', arms: 'crossed' }, listen: { clip: 'listen' },
 };
+const SAY = { neutral: ['say', 'say2', 'say3'], warm: ['sayCalm', 'say'], amused: ['sayCalm', 'sayExcited', 'say2'], angry: ['sayAngry'], sad: ['saySad'], afraid: ['sayNervous'], surprised: ['sayExcited', 'say3'],
+  cold: ['sayCool', 'say'], sly: ['sayCool', 'sayProud'], urgent: ['sayExcited', 'sayProud', 'say3'], tired: ['saySad', 'sayCalm'], pain: ['saySad'] };
+const HEAR = { neutral: ['listen', 'listenCalm', 'nod'], warm: ['nod', 'listenCalm'], amused: ['listenCalm', 'nod'], angry: ['listenAngry', 'deny'], sad: ['listenSad'], afraid: ['listenNervous'], surprised: ['listen'],
+  cold: ['listen', 'deny'], sly: ['listenCalm', 'listen'], urgent: ['listen', 'nod'], tired: ['listenCalm'], pain: ['listenSad'] };
+const IDLES = ['stand', 'stand2', 'stand3', 'fidget4'];
+const FIDGETS = ['fidget', 'fidget2', 'fidget3', 'look'];
+const Z = new THREE.Vector3(0, 0, 1), curl = q => 2 * Math.atan2(q.w < 0 ? -q.z : q.z, Math.abs(q.w));
+const _c = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3();
+
+// Forearms folded across the chest.
+const _cx = new THREE.Vector3(), _cy = new THREE.Vector3(), _cu = new THREE.Vector3(), _cf = new THREE.Vector3(), _ch = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion();
+function crossArms(P) {
+  worldQ(P, B.chest2, _cq);
+  for (const [S, sg, lift] of [['L', 1, 0], ['R', -1, 0.14]]) {
+    _cu.set(0.12 * sg, -0.9, 0.5 + lift * 0.4).normalize().applyQuaternion(_cq); _cf.set(-0.97 * sg, 0.12 + lift, 0.3 - lift * 0.6).normalize().applyQuaternion(_cq);
+    _ch.crossVectors(_cu, _cf).normalize();
+    const hinge = _cy.set(0, -sg, 0);
+    turnTo(_cx.set(sg, 0, 0), hinge, _cu, _ch, IK.qu); turnTo(_cx, hinge, _cf, _ch, IK.qf);
+    worldQ(P, B['clav' + S], _cq2).invert().multiply(IK.qu).toArray(P.q, B['ua' + S] * 4);
+    _cq2.copy(IK.qu).invert().multiply(IK.qf).toArray(P.q, B['fa' + S] * 4);
+    _cq2.identity().toArray(P.q, B['hand' + S] * 4);
+  }
+}
 
 export class Figure {
   constructor(def, look = {}) {
-    this.def = def; this.look = look;
+    this.def = def; this.look = look; def.users++;
+    this.r = rng((Math.random() * 1e9) | 0);
     this.cur = newPose(); this.from = newPose(); this.tgt = newPose();
-    this.mat = skinMat(def, look); this.u = this.mat.userData.u;
-    this.bones = []; const inv = [];
-    for (let i = 0; i < NB; i++) {
-      const b = new THREE.Bone(), p = PAR[i], J = def.J;
+    this.u = castUniforms(def, look); this.mats = castMaterials(this.u, look); this.mat = this.mats[0]; this.mat.userData.u = this.u;
+    this.bones = []; const inv = [], J = def.J, nb = Math.min(RIG.length, J.length / 3);
+    for (let i = 0; i < nb; i++) {
+      const b = new THREE.Bone(), p = RPAR[i];
       if (p < 0) b.position.set(J[0], J[1], J[2]); else { b.position.set(J[i * 3] - J[p * 3], J[i * 3 + 1] - J[p * 3 + 1], J[i * 3 + 2] - J[p * 3 + 2]); this.bones[p].add(b); }
       inv.push(new THREE.Matrix4().makeTranslation(-J[i * 3], -J[i * 3 + 1], -J[i * 3 + 2]));
       this.bones.push(b);
     }
     this.root = new THREE.Group(); this.pivot = new THREE.Group(); this.root.add(this.pivot);
-    this.mesh = new THREE.SkinnedMesh(def.g, this.mat);
+    this.show = look.wear || []; this.lod = this.lod0 = CASTCFG.sub && def.meta.sub ? -1 : CASTCFG.lod + (look.crowd && CASTCFG.lod < 2 ? 1 : 0);
+    this.mesh = new THREE.SkinnedMesh(geometryFor(def, this.show, this.lod), this.mats);
     this.mesh.add(this.bones[0]); this.mesh.bind(new THREE.Skeleton(this.bones, inv), new THREE.Matrix4());
-    this.mesh.castShadow = !look.holo; this.mesh.receiveShadow = !look.holo; this.mesh.frustumCulled = false;
+    this.mesh.castShadow = !look.holo; this.mesh.receiveShadow = false; this.mesh.frustumCulled = false;
     this.pivot.add(this.mesh);
     this.root.scale.setScalar(look.h || 1);
-    this.t = Math.random() * 5; this.phase = Math.random(); this.state = ''; this.fade = 1; this.fadeT = 0.2; this.init = false;
-    this.sp = 0; this.move = 0; this.lookA = 0; this.lookP = 0; this.talkW = 0; this.guardW = 0; this.lean = 0; this.flinch = 0;
-    this.jaw = 0; this.lips = 0; this.brow = 0; this.energy = 0;
+    this.t = this.r() * 8; this.phase = this.r(); this.state = ''; this.fade = 1; this.fadeT = 0.2; this.init = false;
+    this.sp = 0; this.move = 0; this.lookA = 0; this.lookP = 0; this.talkW = 0; this.hearW = 0; this.guardW = 0; this.lean = 0; this.flinch = 0; this.turn = 0;
+    this.pick = this.r.int(0, 99);
+    this.idle = this.clipFor(look.idle && LIB.clips[look.idle] ? look.idle : IDLES[this.pick % IDLES.length]);
+    this.walk = this.clipFor(look.walk || (look.crowd ? ['stroll', 'stroll2', 'brisk', 'swagger'][this.pick % 4] : 'brisk'));
+    this.pace = this.walk.v * def.leg * (look.h || 1);
+    this.sayC = this.clipFor('say'); this.hearC = this.clipFor('listen'); this.sayT = this.t; this.hearT = this.t;
+    this.fid = null; this.fidT = 0; this.fidW = 0; this.nextFid = 6 + this.r() * 14;
+    this.face = def.morph && !look.crowd && !LITE.on ? new Face(this) : null;
+    this.hairV = [0, 0, 0, 0]; this.grip = 0;
+    // thumb curl axes, from the bind pose
+    this.thumbAx = ['L', 'R'].map((s, i) => { const a = B['thumb' + s], b = B['thumb2' + s]; if (b === undefined || b >= nb) return null;
+      const d = new THREE.Vector3(J[b * 3] - J[a * 3], J[b * 3 + 1] - J[a * 3 + 1], J[b * 3 + 2] - J[a * 3 + 2]).normalize();
+      return new THREE.Vector3().crossVectors(d, new THREE.Vector3(i ? 0.3 : -0.3, -0.8, -0.5)).normalize(); });
+    legacyLight(this);
   }
+  clipFor(n) { const C = LIB.clips; return (this.def.female && C[n + 'F']) || C[n] || C.idle; }
   bone(n) { return this.bones[B[n]]; }
   // attach an object modelled in bind space to a bone
   attach(n, obj) { const i = B[n], J = this.def.J; obj.position.set(obj.position.x - J[i * 3], obj.position.y - J[i * 3 + 1], obj.position.z - J[i * 3 + 2]); this.bones[i].add(obj); return obj; }
@@ -264,58 +223,85 @@ export class Figure {
     else { g.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)); g.position.set(-0.085, -0.03, 0); this.bone('handR').add(g); }
     return g;
   }
-  dispose() { this.root.removeFromParent(); this.mat.dispose(); this.mesh.skeleton.dispose(); }
+  dispose() { this.root.removeFromParent(); for (const m of new Set(this.mats)) m.dispose(); this.mesh.skeleton.dispose(); this.def.users--; }
+  // Hold the mouth open for a portrait.
+  portrait(o) { if (this.face) this.face.pose({ aa: o * 0.9, ee: o * 0.2, browUp: o * 0.5 }); }
+
+  // Choose gestures to suit the line being spoken or heard.
+  converse(s) {
+    if (s.line && s.line !== this.line) {
+      this.line = s.line; const i = lineInfo(s.line);
+      let n = this.r.pick(SAY[i?.mood] || SAY.neutral);
+      if (i?.gesture === 'laugh') n = 'laugh'; else if (i?.gesture === 'shrug') n = 'shrug'; else if (this.look.say && (!i || i.mood === 'neutral')) n = this.look.say;
+      const c = this.clipFor(n); if (c !== this.sayC && this.talkW < 0.3) { this.sayC = c; this.sayT = c.l ? this.r() * c.d : 0; }
+      this.sayK = (i?.gesture === 'whisper' ? 0.4 : i?.mood === 'cold' || i?.mood === 'tired' ? 0.5 : 0.75) * (this.look.gest ?? 1);
+    } else if (!s.line) this.line = null;
+    if (s.heard && s.heard !== this.heard) {
+      this.heard = s.heard; const i = lineInfo(s.heard);
+      const c = this.clipFor(this.r.pick(HEAR[i?.mood] || HEAR.neutral)); if (this.hearW < 0.3) { this.hearC = c; this.hearT = this.r() * c.d; }
+    } else if (!s.heard) this.heard = null;
+  }
 
   loco(P, dt, s) {
     const C = LIB.clips, F = this.def.female, sp = s.speed || 0;
     this.sp = this.init ? damp(this.sp, sp, 12, dt) : sp;
     const v = this.sp / (this.def.leg * (this.look.h || 1));
-    const walk = C[this.look.walk || (F ? 'walkF' : 'walk')], jog = C[F ? 'jogF' : 'jog'], run = C[F ? 'runF' : 'run'];
+    const walk = s.limp && C.limpF && this.def.female ? C.limpF : this.walk, jog = C[F ? 'jogF' : 'jog'], run = C[F ? 'runF' : 'run'];
     let a = walk, b = jog, k;
     if (v > run.v) { a = run; b = C.sprint; k = clamp((v - run.v) / (C.sprint.v - run.v), 0, 0.6); }
     else if (v > jog.v) { a = jog; b = run; k = (v - jog.v) / (run.v - jog.v); }
-    else k = sat((v - walk.v * 1.2) / (jog.v * 0.85 - walk.v * 1.2));
-    this.phase += dt * Math.min(v, 11) / lerp(a.v * a.d, b.v * b.d, k);
-    sample(C[this.look.idle || (F ? 'idleF' : 'idle')], this.t, P);
-    this.talkW = damp(this.talkW, s.talk && !s.phone ? 0.8 : 0, 5, dt);
-    if (this.talkW > 0.01) blend(P, sample(C.talk, this.t, TMP), this.talkW, UPPER);
+    else k = sat((v - walk.v * 1.25) / (jog.v * 0.85 - walk.v * 1.25));
+    // turning on the spot takes small steps
+    const stepping = sat((Math.abs(this.turn) - 1.2) / 2) * (1 - sat(sp));
+    this.phase += dt * Math.min(Math.max(v, stepping * 0.9), 11) / lerp(a.v * a.d, b.v * b.d, k);
+    sample(this.idle, this.t, P);
+    // now and then, a fidget
+    if (FEEL.fidgets && !s.talk && !s.heard && !s.combat && sp < 0.1 && !this.look.still) {
+      this.nextFid -= dt;
+      if (this.nextFid < 0 && !this.fid) { this.fid = this.clipFor(this.r.pick(FIDGETS)); this.fidT = 0; this.fidLen = Math.min(this.fid.d, 5); this.nextFid = TUNE.fidgetGapSec * (1 + this.r() * 2); }
+    } else if (this.fid) this.fidLen = 0;
+    if (this.fid) {
+      this.fidT += dt; const on = this.fidT < this.fidLen - 0.5; this.fidW = damp(this.fidW, on ? 1 : 0, 4, dt);
+      blend(P, sample(this.fid, this.fidT, TMP), this.fidW * 0.85, UPPER); if (!on && this.fidW < 0.01) this.fid = null;
+    }
+    this.talkW = damp(this.talkW, s.talk && !s.phone ? this.sayK ?? 0.8 : 0, 4, dt);
+    this.hearW = damp(this.hearW, s.heard && !s.talk && !s.phone ? 0.55 : 0, 3, dt);
+    this.sayT += dt; this.hearT += dt;
+    if (this.hearW > 0.01) blend(P, sample(this.hearC, this.hearT, TMP), this.hearW, UPPER);
+    if (this.talkW > 0.01) blend(P, sample(this.sayC, this.sayT, TMP), this.talkW, UPPER);
     this.guardW = this.init ? damp(this.guardW, s.combat ? 1 : 0, 8, dt) : +!!s.combat;
     if (this.guardW > 0.01) blend(P, sample(C.guard, this.t, TMP), this.guardW);
-    const mv = sat((sp - 0.12) / 0.6); this.move = this.init ? damp(this.move, mv, 14, dt) : mv;
+    const mv = Math.max(sat((sp - 0.12) / 0.6), stepping * 0.45); this.move = this.init ? damp(this.move, mv, 14, dt) : mv;
     if (this.move > 0.01) {
       sample(a, this.phase * a.d, TMP); if (k > 0.01) blend(TMP, sample(b, this.phase * b.d, TMP2), k);
       blend(P, TMP, this.move);
-      if (s.limp) { rz(P, 'spine', Math.sin(this.phase * 6.283) * 0.12); rx(P, 'chest', 0.12); }
+      if (s.limp) { rz(P, 'spine', Math.sin(this.phase * 6.283) * 0.1 * this.move); rx(P, 'chest', 0.1 * this.move); }
     }
+    if (this.look.brolly) blend(P, sample(this.clipFor('brolly'), this.t, TMP), 1, LEFTARM);
     if (s.aim) blend(P, sample(C.aim, 0, TMP), 0.9, UPPER);
     else if (this.look.prop === 'shotgun') blend(P, sample(C.gun, this.t, TMP), 0.85, UPPER);
   }
 
   // relaxed weightless drift
   drift(P, s) {
-    const C = LIB.clips; sample(C[this.def.female ? 'idleF' : 'idle'], this.t * 0.6, P);
+    const C = LIB.clips, dt = s.dt ?? 0.016; sample(this.idle, this.t * 0.6, P);
     blend(P, sample(C.float, this.t * 0.5, TMP), 0.3);
     rx(P, 'thL', -0.35); rx(P, 'shL', 0.6); rx(P, 'thR', -0.1); rx(P, 'shR', 0.35);
-    this.talkW = damp(this.talkW, s.talk ? 0.7 : 0, 5, s.dt ?? 0.016);
-    if (this.talkW > 0.01) blend(P, sample(C.talk, this.t, TMP), this.talkW, UPPER);
+    this.talkW = damp(this.talkW, s.talk ? 0.7 : 0, 5, dt); this.sayT += dt;
+    if (this.talkW > 0.01) blend(P, sample(this.sayC, this.sayT, TMP), this.talkW, UPPER);
   }
 
-  // Lips follow the voice.
-  face(dt, s) {
-    let o = 0, w = 0;
-    if (s.talk && s.mouth) { o = s.mouth.open; w = s.mouth.wide; }
-    else if (s.talk) { const t = this.t; o = sat(0.45 + 0.5 * Math.sin(t * 13) * Math.sin(t * 5.3 + 1) + 0.2 * Math.sin(t * 21)) * (Math.sin(t * 1.7) > -0.6 ? 1 : 0.1); w = 0.3; }
-    if (!o && this.jaw < 0.002 && this.energy < 0.002) return;
-    this.jaw = damp(this.jaw, o, o > this.jaw ? 32 : 20, dt); this.lips = damp(this.lips, o > 0.05 ? w * 2 - 0.5 : 0, 14, dt);
-    this.energy = damp(this.energy, o, 3, dt); this.brow = damp(this.brow, sat((o - this.energy) * 2.5) * 0.8 + this.energy * 0.3, 6, dt);
-    this.u.uFace.value.set(this.jaw * T.jawOpenRad, 0, this.brow, this.lips);
-  }
-
-  // s: {x,y,z,yaw,speed,st,stT,act,clip,pose,talk,mouth,combat,look,lookP,wind}
+  // s: {x,y,z,yaw,speed,st,stT,act,clip,pose,talk,mouth,line,heard,combat,look,lookP,wind,dist}
   update(dt, s) {
     const C = LIB.clips, P = this.tgt, T = s.stT || 0, st = s.st || 'move';
     this.t += dt; s.dt = dt;
-    let key = 'loco', fadeT = 0.18, pitch = 0, lift = 0;
+    if (!this.lit) legacyLight(this);
+    const yaw = s.yaw || 0;
+    if (this.init && dt > 0) this.turn = damp(this.turn, clamp(wrap(yaw - this.lastYaw) / dt, -8, 8), 10, dt);
+    this.lastYaw = yaw;
+    if (s.dist !== undefined && !LITE.on) this.detail(s.dist);
+    this.converse(s);
+    let key = 'loco', fadeT = 0.22, pitch = 0, lift = 0;
     const play = (n, t) => sample(C[n] || C.idle, t, P);
     const blow = (n, t, lead = 0.07, rate = 1.5) => { const c = C[n], h = c.h ?? c.d * 0.4, t0 = Math.max(0, h - 0.16); play(n, t < lead ? lerp(t0, h, t / lead) : h + Math.max(0, t - lead - 0.04) * rate); };
     const moves = this.look.moves || ['jab', 'cross', 'kick'];
@@ -337,13 +323,15 @@ export class Figure {
     else if (st === 'stun') { key = 'stun'; fadeT = 0.1; play('stun', this.t * 1.5); rx(P, 'spine', 0.25); }
     else if (st === 'use') { key = 'use'; fadeT = 0.15; play('work', this.t * 1.3); }
     else if (st === 'throw') { key = 'throw'; fadeT = 0.06; blow('throw', T, 0.2, 1.2); }
-    else if (s.clip) { key = 'c' + s.clip; play(s.clip, s.clipT ?? this.t); }
+    else if (s.clip) { key = 'c' + s.clip; sample(this.clipFor(s.clip), s.clipT ?? this.t, P); }
     else if (s.pose && POSES[s.pose] && !(s.speed > 0.3 && !['float'].includes(s.pose))) {
-      const p = POSES[s.pose]; key = s.pose; fadeT = 0.3; play(p.clip, p.t ?? this.t);
-      if (s.pose === 'sit') {
-        if (s.floor) floorSit(P);
-        this.talkW = damp(this.talkW, s.talk ? 0.5 : 0, 5, dt);
-        if (this.talkW > 0.01) blend(P, sample(C.talk, this.t, TMP), this.talkW, UPPER);
+      const p = POSES[s.pose]; key = s.pose; fadeT = 0.35;
+      sample(this.clipFor(p.alt ? p.alt[this.pick % p.alt.length] : p.clip), p.t ?? this.t, P);
+      if (p.arms === 'crossed') crossArms(P);
+      if (p.sit) {
+        if (s.floor) { sample(C.sit, this.t, P); floorSit(P); }
+        this.talkW = damp(this.talkW, s.talk ? 0.6 * (this.look.gest ?? 1) : 0, 4, dt); this.sayT += dt;
+        if (this.talkW > 0.01) blend(P, sample(this.sayC, this.sayT, TMP), this.talkW * (s.floor ? 0.8 : 0.9), ARMSUP);
       }
       if (s.pose === 'float') { this.drift(P, s); pitch = Math.sin(this.t * 0.7) * 0.12 - 0.08 + clamp((s.speed || 0) * 0.2, 0, 0.8); lift = Math.sin(this.t * 0.9) * 0.06; }
     } else if (s.zeroG) { key = 'float'; fadeT = 0.3; this.drift(P, s); pitch = clamp((s.speed || 0) * 0.2, 0, 0.8); lift = Math.sin(this.t * 0.9) * 0.06; }
@@ -351,17 +339,30 @@ export class Figure {
 
     if (this.flinch > 0.01) { if (st !== 'hurt' && st !== 'dead') { rx(P, 'chest', -0.2 * this.flinch); rx(P, 'head', -0.2 * this.flinch); } this.flinch = damp(this.flinch, 0, 12, dt); }
     this.lean = damp(this.lean, key === 'loco' ? clamp(((s.speed || 0) - this.sp) * 0.05, -0.12, 0.15) : 0, 10, dt);
-    rx(P, 'spine', this.lean + (this.look.hunch || 0));
+    const L = this.look;
+    rx(P, 'spine', this.lean + (L.hunch || 0));
+    if (L.hunch) { rx(P, 'chest', L.hunch * 0.6); rx(P, 'neck', -L.hunch * 0.8); rx(P, 'head', -L.hunch * 0.5); }
+    if (L.proud) { rx(P, 'chest', -L.proud); rx(P, 'head', L.proud * 0.6); }
+    if (key === 'loco' && this.move > 0.1) rz(P, 'spine', clamp(-this.turn * 0.03, -TUNE.turnLeanRad, TUNE.turnLeanRad) * this.move); // bank into turns
+    let gy = 0, gp = 0;
     if (key !== 'dead' && s.pose !== 'lie' && s.pose !== 'dead') {
-      this.lookA = this.init ? damp(this.lookA, clamp(s.look || 0, -1.1, 1.1), 6, dt) : clamp(s.look || 0, -1.1, 1.1);
-      this.lookP = damp(this.lookP, clamp(s.lookP || 0, -0.4, 0.4), 6, dt);
-      ry(P, 'neck', this.lookA * 0.4); ry(P, 'head', this.lookA * 0.6); rx(P, 'head', this.lookP);
-      if (s.talk) { const e = s.mouth ? 0.4 + this.energy * 1.6 : 1; rx(P, 'head', (Math.sin(this.t * 7) * 0.025 + Math.sin(this.t * 3.1) * 0.03) * e); }
+      // breathing
+      const br = Math.sin(this.t * (s.combat ? 3.2 : 1.6)) * (s.combat ? 0.02 : 0.012); rx(P, 'chest2', br); rx(P, 'neck', -br);
+      const want = clamp(s.look || 0, -1.1, 1.1), wantP = clamp(s.lookP || 0, -0.4, 0.4);
+      this.lookA = this.init ? damp(this.lookA, want * 0.85, 5, dt) : want * 0.85;
+      this.lookP = damp(this.lookP, wantP * 0.8, 5, dt);
+      gy = want - this.lookA; gp = wantP - this.lookP; // the eyes get there first
+      if (key === 'loco') ry(P, 'chest2', this.lookA * 0.15);
+      ry(P, 'neck', this.lookA * 0.35); ry(P, 'head', this.lookA * (key === 'loco' ? 0.5 : 0.65)); rx(P, 'head', this.lookP);
+      const f = this.face;
+      if (s.talk) { const e = f ? 0.3 + f.energy * 1.2 : 0.8; rx(P, 'head', (Math.sin(this.t * 5.3) * 0.015 + (f ? f.accent * 0.05 : 0)) * e); rz(P, 'head', Math.sin(this.t * 1.3) * 0.03 * e); ry(P, 'head', Math.sin(this.t * 0.9) * 0.04 * e); }
+      else if (s.heard && f) rx(P, 'head', Math.max(0, Math.sin(this.t * 4.5)) * 0.05 * sat(Math.sin(this.t * 0.7) * 3 - 2));
+      if (f) { const m = f.mood, k = f.moodK; if (m === 'sad' || m === 'tired') rx(P, 'head', 0.08 * k); else if (m === 'angry' || m === 'urgent') rx(P, 'spine', 0.05 * k); else if (m === 'sly') rz(P, 'head', 0.06 * k); }
     }
     this.earW = this.init ? clamp((this.earW || 0) + (s.phone ? dt : -dt) / TUNE.phoneLiftSec, 0, 1) : +!!s.phone;
     if (this.earW > 0) toEar(P, this.def, smooth(this.earW));
     if (this.receiver) this.receiver.visible = this.earW > 0.35;
-    this.face(dt, s);
+    if (this.face && (s.dist === undefined || s.dist < 14 || !this.init)) this.face.update(dt, s, gy, gp);
     if (key !== this.state) { if (this.init) { copyPose(this.from, this.cur); this.fade = 0; this.fadeT = fadeT; } this.state = key; }
     if (!this.init) { copyPose(this.cur, P); this.fade = 1; this.init = true; }
     else { this.fade = Math.min(1, this.fade + dt / this.fadeT); copyPose(this.cur, P); if (this.fade < 1) blend(this.cur, this.from, 1 - smooth(this.fade)); }
@@ -369,8 +370,56 @@ export class Figure {
     const q = this.cur.q, h = this.cur.h, leg = this.def.leg;
     for (let i = 0; i < NB; i++) this.bones[i].quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize();
     this.bones[0].position.set(h[0] * leg, h[1] * leg, h[2] * leg + this.def.J[2]);
+    this.extras(dt, s);
     this.pitch = damp(this.pitch || 0, pitch, 4, dt);
     this.pivot.rotation.x = this.pitch; this.pivot.position.set(0, 0.9 - Math.cos(this.pitch) * 0.9 + lift, -Math.sin(this.pitch) * 0.9);
-    this.root.position.set(s.x, s.y || 0, s.z); this.root.rotation.y = s.yaw || 0;
+    this.root.position.set(s.x, s.y || 0, s.z); this.root.rotation.y = yaw;
+  }
+
+  detail(d) {
+    if ((this.look.h || 1) > 2) return;
+    const base = this.lod0, cur = this.lod, edge = [4.5, 9, 22];
+    let want = -1; while (want < 2 && d > edge[want + 1] * (want < cur ? 0.9 : 1.05)) want++;
+    want = Math.max(base, want);
+    if (want !== cur) { this.lod = want; this.mesh.geometry = geometryFor(this.def, this.show, want); }
+  }
+
+  extras(dt, s) {
+    const bs = this.bones; if (bs.length <= NB) return;
+    const cup = POSES[s.pose]?.cup; if (this.onCup && cup !== this.cup) { this.cup = cup; this.onCup(cup); }
+    const holding = (this.held && this.held.visible && this.prop !== 'bow') || this.earW > 0.3 || cup;
+    this.grip = damp(this.grip, holding ? 1 : 0, 15, dt);
+    for (let i = 0; i < 2; i++) {
+      const S = i ? 'R' : 'L', sg = i ? 1 : -1, f1 = bs[B['fing' + S]].quaternion, f2 = bs[B['fing2' + S]].quaternion;
+      let c1 = curl(f1) * sg, c2 = curl(f2) * sg;
+      // relaxed hands curl a little more toward the tips
+      const add = clamp(0.35 - c2, 0, 0.35) * sat(c1 * 3);
+      if (add > 0) { f2.multiply(_c.setFromAxisAngle(Z, add * sg)); c2 += add; }
+      let i1 = c1 * 0.8, i2 = c2 * 0.75;
+      if (i && this.grip > 0.01) {
+        const g = this.grip, gun = this.prop && this.prop !== 'knife' && this.prop !== 'cobra', k = cup === 'slate' ? 0.5 : cup ? 0.75 : 1;
+        f1.slerp(_c.setFromAxisAngle(Z, 1.25 * k), g); f2.slerp(_c.setFromAxisAngle(Z, 1.2 * k), g);
+        i1 = lerp(i1, gun ? 0.5 : 1.15 * k, g); i2 = lerp(i2, gun ? 0.7 : 1.1 * k, g); c1 = lerp(c1, 1.25 * k, g);
+      }
+      if (!i && (this.look.brolly || (this.grip > 0.5 && (this.prop === 'shotgun' || ((s.pose === 'aim' || s.aim || s.st === 'shoot') && this.prop !== 'knife'))))) { f1.setFromAxisAngle(Z, -1.1); f2.setFromAxisAngle(Z, -1.0); i1 = c1 = 1.1; i2 = 1.0; }
+      bs[B['idx' + S]].quaternion.setFromAxisAngle(Z, i1 * sg); bs[B['idx2' + S]].quaternion.setFromAxisAngle(Z, i2 * sg);
+      const ax = this.thumbAx[i];
+      if (ax) { bs[B['thumb' + S]].quaternion.setFromAxisAngle(ax, clamp(c1 * 0.3, 0, 0.5)); bs[B['thumb2' + S]].quaternion.setFromAxisAngle(ax, clamp(c1 * 0.35, 0, 0.6)); }
+      // half of the wrist's roll is taken up along the forearm
+      const hq = bs[B['hand' + S]].quaternion; _c.set(hq.x, 0, 0, hq.w); if (_c.lengthSq() > 1e-6) { _c.normalize(); bs[B['twist' + S]].quaternion.identity().slerp(_c, 0.6); }
+    }
+    if (this.face) { _e.set(this.face.gy, this.face.gx, 0, 'YXZ'); bs[B.eyeL].quaternion.setFromEuler(_e); bs[B.eyeR].quaternion.copy(bs[B.eyeL].quaternion); }
+    if (FEEL.hairSway && this.def.meta.sway && dt > 0) {
+      // hair lags behind the head on a damped spring
+      const v = this.hairV, zg = s.zeroG || s.pose === 'float';
+      const tx = clamp(this.sp * 0.06 + this.lean * 1.5, -0.3, 0.4) + (zg ? Math.sin(this.t * 0.8) * 0.12 + 0.1 : 0), tz = clamp(-this.turn * 0.06, -0.3, 0.3) + Math.sin(this.t * 1.1) * (zg ? 0.1 : 0.01);
+      const h = Math.min(dt, 0.05);
+      v[2] += ((tx - v[0]) * 60 - v[2] * 7) * h; v[0] += v[2] * h; v[3] += ((tz - v[1]) * 60 - v[3] * 7) * h; v[1] += v[3] * h;
+      // keep hanging plumb as the head tilts
+      worldQ(this.cur, B.head, _w); _p.set(0, -1, 0).applyQuaternion(_w.invert());
+      const px = Math.atan2(-_p.z, -_p.y) * 0.5, pz = Math.atan2(_p.x, -_p.y) * 0.5;
+      _e.set(clamp(px, -0.5, 0.5) + v[0], 0, clamp(pz, -0.5, 0.5) + v[1]); bs[B.hair].quaternion.setFromEuler(_e);
+      _e.set(v[0] * 0.8, 0, v[1] * 0.8); bs[B.hair2].quaternion.setFromEuler(_e);
+    }
   }
 }

@@ -1,0 +1,81 @@
+# 2 | Firewood | A broke cartoonist in the New Hampshire woods meets a fan from another star. | 1
+
+== woods | The woodsman
+set woods
+music folk
+*1.1 n:warm/affectionate, wry storytelling | Tyler Alexander Vernon stood five foot two and had three first names. Once he'd been somebody.
+1.1 n:think | Born in Mississippi, trained in computer science, turned down by NASA five times. Then his webcomic about space traders, TradeHard, made him rich.
+1.1 n:sad | The gate opened, and science fiction died overnight. The Horvath came, and the economy followed. So did his marriage.
+! ring
+1.1 cran:sly/sugary politeness with a barb underneath | Tyler, dear. Lovely weather. Now, about that firewood I asked for.
+1.1 ty:weary/strained politeness | Friday, Mrs. Cranshaw. Same as I promised.
+1.1 cran:scorn | It's not as if you have anything better to do.
+1.1 think:annoy/fuming inwardly | Three part-time jobs and a chainsaw. But sure. Nothing better to do.
+
+play firewood | Cut and stack a cord of wood
+@start think:bitter/grumbling | Five jobs, a cabin in the woods, and kids I hardly see.
+@half think:resolve/stubborn | Stack it neat. She checks.
+@win ty:weary | One cord. Forty bucks. Living the dream.
+end
+
+set store
+1.2 steve:flat/bored, passive-aggressive | Tyler. Chuck needs you Saturday.
+1.2 ty:nervous/diplomatic | Can't do Saturday, Steve. I've got a convention in Boston.
+1.2 steve:scorn/drawling | One of those comic things.
+1.2 think:excite/privately thrilled | They've got a real live Glatun coming. I'm not missing that to stock shelves.
+1.2 steve:cold | Then I'll ask Marsha. There's a spill in produce. Go help with the oranges.
+
+== porch | Mrs. Cranshaw's porch
+set farm
+music folk
+1.3 n:wry | Mrs. Cranshaw owned five sugar houses, four thousand acres of maple, and the estates of four late husbands.
+1.3 cran:annoy | Forty dollars for firewood! When I was a girl a soda cost a nickel.
+1.3 cran:bitter | And these winters keep getting worse. It's those blasted aliens, listening to every word.
+1.3 cran:sly | I may just sell this whole place. Nobody pays for maple land anymore.
+? How do you answer?
+* Yes, ma'am.
+1.3 ty:flat/patient through gritted teeth | Yes, ma'am.
+1.3 cran:warm/grudging | Well. You do stack a tidy cord.
+* Mention the convention.
+1.3 ty:smug/politely pointed | I'd stay and chat, but I'm speaking at a convention.
+1.3 cran:scorn/dripping condescension | Oh, that comic thing. What on earth will you talk about, now that the aliens are real?
+end?
+
+== miracon | MiraCon
+set con
+music folk
+1.4 panda:warm/hearty and booming | Call me Panda, everybody does. A thousand people out there. Mostly here for the alien, sorry.
+1.4 ty:curious | How'd you get him?
+1.4 panda:wry | I paid him. Science fiction isn't dead, Tyler. It just came true.
+1.4 n:curious | The Glatun never opened his mouth. His voice came from a small pod on his collar.
+1.4 wat:whisper/conspiratorial whisper | You are Tyler Vernon. I am Fallalor Wathaet, captain of the Spinward Crossing. You wrote TradeHard.
+1.4 ty:shock/startled whisper | You've read it?
+1.4 wat:joke/delighted | The first human humor I ever understood! My whole crew quotes your rules of trade.
+1.4 wat:curious | Why did you stop?
+1.4 ty:bitter | Real aliens showed up. Then the Horvath started charging rent for the sky.
+1.4 wat:nervous/sheepish | I may have glanced at your finances. Forgive me. Your computers are like open windows.
+1.4 wat:weary | Trade here is miserable. The Horvath take the metal. Your governments offer me statues. What am I to do with folk art?
+1.4 ty:wry | You're swapping iron nails for pearls. Except the Horvath took the pearls, and we're left holding coconuts.
+1.4 wat:smug | Speak freely. The Horvath cannot listen in on me. Their mighty battlecruiser is barely bigger than one of our admiral's barges.
+
+play miracon | Talk Wathaet into a gamble
+@start ty:curious/leaning in | Has anybody ever shown you everything we've got? I mean everything.
+@half wat:doubt | Your food is poison to us. The first survey proved it.
+@half ty:sly | Did they test all of it?
+@win *1.4 ty:resolve/bold and grinning | Monday. I bring a truckload of stuff. Long shot, I know. But why think small?
+end
+
+1.4 wat:sly | Intriguing. I accept, on one condition.
+1.4 ty:tense | Which is?
+1.4 wat:warm/bashful fan | Would you draw me a sketch?
+
+== fan | A fan in the crowd
+set con
+music mystery
+1.5 poore:warm/eager fanboy | Mister Vernon! Dan Poore. Huge fan. Could you sketch the Glatun? You two were really talking up there.
+1.5 ty:brisk | Turns out he likes the comic. Wants a drawing of his crew.
+1.5 poore:curious/fishing | Paying you in alien chips?
+1.5 ty:wry | I wish. That'll be ten bucks.
+! door
+1.6 poore:brisk/dropping the act, all business | He's meeting the Glatun. Claims it's just a sketch.
+1.6 spuler:command | Write it up by hand. And get me a film camera on that meeting. Nothing electronic.

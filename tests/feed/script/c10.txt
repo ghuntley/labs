@@ -1,0 +1,120 @@
+# 10 | The Real Thing | Utopia
+@about Nightmares leak in from somewhere else, a soda promotion goes sour, and Violet tells the whole truth.
+
+## Nudging again | set=dream mood=nightmare music=dread src=30
+//= An intruder pushes images of riots, poisoned fields, crushed villages and sweatshops into Titus's sleep.
+^nudge whisper: Whispers make tight spaces tighter.
+>play swarm skin=nightmare n=8 goal="Push the images away"
+@0.1 N fear: Riot police on horseback. Smoke rolling through a crowd outside a factory.
+@0.4 N dread: Black sludge for miles. Concrete slabs dropping out of the sky onto wooden shacks.
+@0.7 N fear: Kids sewing in a huge dim hall. A sign with a little devil crouched inside somebody's skull.
+<
+
+## Customer assistance | set=bedroom mood=night music=tense src=30
+//= Violet reports an untagged intruder; the automated assistant only offers products; Titus goes back to sleep.
+~violet urgent: Titus, wake up! Something broke through my shield and went through my specs.
+~titus weary: Probably some company.
+~violet firm: It had no tag. I'm calling support.
+^nina perky: Hi! Nina from FeedTech Customer Care! Bored with your shoulders? Try shoulder extensions!
+>play sift skin=support n=6 fail=1 goal="Get past the assistant to a real person"
+% +|Report an intrusion
+% -|Shoulder extensions, 20% off
+% +|Speak to a live operator
+% -|Products that say YOU
+% +|Trace the signal
+% -|It's always Saturday with Nina
+@0.2 ~violet plead: Someone broke into my feed. Please trace them!
+@0.6 ^nina perky: I see lots of browsing and no buying! Having trouble choosing? I can help!
+<
+~violet angry: Forget it. Just go away.
+^nina perky: FeedTech! Turning your dreams into hard fact!
+= Untagged | Legitimate visitors to a feed carry an owner's tag. Whatever broke into Violet's carried none.
+~titus weary: Can I sleep now?
+~violet sad/defeated: Go ahead.
+
+## Interlude | set=void mood=feed music=gloss src=f9
+//= An upcar commercial that twists the parable of the camel and the needle's eye.
+>play sift skin=surf n=5 goal="Surf the feed"
+% +|Swarp XE: flip sideways in a second
+% +|Mega-lift engines over the desert
+% -|Recall notice for lift stabilizers
+% +|You can take it with you
+% +|Heaven, with valet parking
+@0.1 ^adm hype: They said a rich man can't squeeze through the eye of a needle. They never drove the Swarp XE! Heaven has valet parking!
+<
+
+## Riot Gear | set=party mood=day music=party src=31
+//= Friends arrive in deliberately torn Riot Gear fashion; a promotion rewards praising a cola; awkward endorsements; a lost point; Violet wonders how anyone acquires the taste; everyone ends up thirsty and goes shopping.
+@cast marty b
+@cast link c
+@cast calista d
+@cast loga e
+@cast quendy f
+@cast violet g
+titus fear: Whoa, are you guys hurt?
+loga scorn: It's Riot Gear. Distressed, like a twentieth-century uprising. It's been huge all week.
+marty hype: Listen up! Praise Fizz Cola a thousand times and they send a free six-pack. We're gaming the system!
+>play sift skin=cola n=8 goal="Praise the cola. Keep the counter climbing"
+% +|So crisp on a hot afternoon
+% -|Almost as good as the other brand
+% +|Nothing beats an ice-cold Fizz
+% +|Fizz and pizza forever
+% -|Why does it sting going down
+% +|That legendary Fizz foam
+% -|Who decided kids should drink this
+% +|Fizz floats are elite
+@0.15 loga perky: I adore its refreshing flavor!
+@0.4 marty cross: You mentioned the other brand! The counter went down!
+@0.65 violet think: It's like swallowing sweet gravel. How does anyone learn to love that? Who hands a baby its first sip?
+<
+marty awkward: Yeah, that probably cost us a few.
+link curious: Marty, you got any actual Fizz? I'm dying of thirst.
+N dry: So we all went out to buy some.
+= Fizz Rewards | Praise the cola a thousand times for a free six-pack. Mentioning a rival costs points. Everyone ends up thirsty.
+
+## Big words | set=party mood=day music=tense src=31
+//= Violet asks about the history behind the fashion; Calista and Loga mock her with nonsense words; she insists on leaving.
+@cast violet b
+@cast calista c
+@cast loga d
+@cast link e
+violet curious: Which riot is your jacket from? What started it?
+calista scorn: A riot, Violet. People smash windows. Look it up.
+loga tease: Honestly, put that in your flibbertigance.
+calista joke: {laugh} Careful, she'll have a snorkelwhim!
+~violet hurt: Take me home. Please.
+>chat with=violet goal="Violet wants to leave"
+? ~violet plead: They hate me. Take me home right now.
++ own | kind: Okay. Let's go. | link cross: Already? We were just getting started.
+- crew | cross: Relax. They're just messing around. | ~violet angry: Now, Titus.
+<
+
+## Fight and flight | set=sky mood=storm music=tense src=32
+//= Flying angrily, then with icy precision, past factory stacks, anchored cargo ships and shantytowns; the argument; Titus accuses her of studying them.
+>play fly course=storm len=1700 with=violet style=precise goal="Fly perfectly. Don't give her the satisfaction"
+@0.05 N bitter: I flew out past the factory stacks and the cargo ships anchored in the rain. Perfectly. Like my dad does when he's furious.
+@0.3 ~titus cross: Maybe you don't always have to show off.
+@0.45 violet angry: Show off? What is that supposed to mean?
+@0.6 titus bitter: Sometimes it feels like you're studying us instead of being one of us.
+@0.85 ~titus kind/hesitant: There's something else going on. Isn't there?
+<
+
+## In the air | set=car mood=storm music=sad src=32
+//= Violet asks him to speak aloud; her late-installed feed is failing and may be fatal; it can't be removed; she asks him to drop the car.
+@cast titus a seated
+@cast violet b seated
+violet whisper: Out loud. Talk to me out loud.
+violet fear/holding herself together: My feed is breaking down. I got it too late, after my brain was mostly formed. It never fit right.
+violet grave: It's tied into everything. Movement, feelings, memory. They told me yesterday it's getting worse.
+titus confused: Can't they just switch it off?
+violet sad: It's part of my brain now. If it fails badly enough, my heart could stop.
+= Installed late | Most children get the feed as babies. Violet got hers at seven, and it never settled in properly.
+N dread: Gray pillars of smoke slid past the windows. My hands felt useless.
+violet firm: Drop the car. Then catch it.
+titus confused: What?
+violet plead: I need to feel something. Please.
+>play rite kind=hold skin=drop n=1 goal="Let the car fall, then catch it"
+<
+@do sfx drop
+violet hope/breathless laugh: {gasp} Okay. Okay.
+titus kind: We're not going back there. Come to my place.

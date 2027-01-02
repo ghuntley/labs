@@ -94,7 +94,8 @@ try {
     await wait(a, () => !JUMPER.sound.voices.speaking);
     assert.match(await a.textContent('#hint'), /Space/);
 
-    // the first escape leads straight into the next scene
+    // the first escape leads straight off the bed and into the next scene
+    assert.ok(await ev(a, () => { const f = JUMPER.view.figs.get(JUMPER.game.p); return f.state === 'p:lounge' && f.book.visible && f.root.position.y > JUMPER.game.p.y + 0.4; }));
     await a.keyboard.press('Space'); await playing(a, '1-2');
     await a.keyboard.press('KeyX'); await wait(a, () => JUMPER.input.mode === 'play');
     const x0 = await px(a);
@@ -130,7 +131,7 @@ try {
     await go(a, '3-1', 'escape', { mortal: true });
     await ev(a, () => { const g = JUMPER.game; g.fails[g.si] = 2; g.lose('Caught'); }); await a.waitForSelector('#result.lost:not([hidden])');
     await a.click('#rgo'); await wait(a, () => JUMPER.game.mode === 'play');
-    await a.click('#pause'); await a.click('#skiptask'); await wait(a, () => !JUMPER.game.task);
+    await a.click('#pause'); await a.click('#skiptask'); await wait(a, () => JUMPER.game.done);
 
     await go(a, '11-2', 'take'); await a.keyboard.press('Space'); await a.waitForSelector('#p-act:not([hidden])');
     await a.keyboard.press('KeyE'); await wait(a, () => JUMPER.game.task?.held);
@@ -391,7 +392,7 @@ try {
     await toSite(p1); await p1.waitForSelector('#p-recall:not([hidden])');
     await p1.keyboard.down('KeyR'); await wait(p1, () => JUMPER.game.mine === 1); await p1.keyboard.up('KeyR');
     await wait(p2, i => JUMPER.game.w.who[i] === -1 && (JUMPER.game.w.sites & 14), i);
-    await p2.click('#give'); await p1.waitForSelector('#feed :text("over here")');
+    await p2.click('#give'); await wait(p1, () => [...document.querySelectorAll('#feed div, #word')].some(e => e.textContent.includes('over here') && e.checkVisibility()));
     await p2.keyboard.press('Escape'); await screen(p2, 'paused');
     assert.equal(await ev(p2, () => JUMPER.game.linked), false);
     await p2.click('#resume'); await wait(p2, () => JUMPER.game.linked);

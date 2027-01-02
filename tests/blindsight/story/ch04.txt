@@ -1,0 +1,116 @@
+# 4 | Big Ben | Four hundred thousand machines skim a failed star, and the crew waits in the dark.
+
+== scout | The scout
+set space ben
+music cosmos
+play eye
+file 69-71 | Big Ben survey | Rogue remnant from Canis Major. Day length 7 h 12 min. Methane and ammonia atmosphere. Local magnetic spike: 11.2 tesla.
+file 72-74 | Skimmers | About 400,000 identical machines, 400 m long, with a conical scramjet scoop. They dive into the atmosphere and pull over fifty g on the turn. Theseus has left the Icarus stream and runs on stored antimatter.
+talk
+69-70 n:think/expectant | Our scout fell toward Big Ben. We followed days behind, little more than ballast.
+end
+game fly scout | Ride the scout down to Big Ben
+pages 70-71
+cfg {"course":"ben","gates":9,"hazards":0.8}
+tip Thread the scan gates and keep clear of the burning trails.
+cue 0.1 70 susan:curious/wondering | Is that lightning?
+cue 0.35 70 ike:proud/pleased with himself | Meteorites. Told you.
+cue 0.7 71 bates:tense/under her breath | Signal's breaking up.
+end
+talk
+! fx flash
+! sfx static
+71 bates:firm/clipped | Probe's gone. That was a magnetic spike. Eleven tesla.
+71 ike:whisper/stunned whisper | Is that even possible?
+! fx skimmer
+72 n:dread/slow dread | In the replay, one of those meteors skipped off the clouds and climbed back out. A gaping scoop at its prow.
+72 bates:dry/bone dry | Meteorites.
+72 siri:whisper/awed whisper | How big is it?
+72 n:dread/heavy | Four hundred meters. And there were thousands of them.
+end
+
+== herd | The herd
+set theseus ben
+music ship
+play s1
+cast ike ike s2 sit
+cast bates bates s3 sit
+cast susan susan s4 sit
+cast sarasti sarasti s5 sit
+opt {"holo":"herd"}
+file 75-76 | Seeding hypothesis | A self-replicating seed arrives, spawns skimmers, and the skimmers harvest the accretion belt and seed Ben's atmosphere with sugars and amino acids. No factory found.
+file 78-81 | Three tribes | Optimists expected wise, gentle aliens. Pessimists expected an empty universe. Historians held that technology is born of struggle, so starfarers will be dangerous: technology implies belligerence. A fourth tribe, content in Heaven, did not care.
+talk
+73 bates:firm/decisive | Scramjets. Nearly four hundred thousand of them, all identical.
+74 ike:think/confident | Fifty g's on the turn. Nothing alive survives that.
+74 sarasti:cold/mild correction | Flesh can be reinforced.
+75 ike:surprise/excited disgust | And they're dumping organics into the clouds. Sugars, amino acids. They're farming the whole planet.
+75-76 sarasti:cold/rapid summary | Self-replicating seed. Skimmers harvest the belt.
+76 bates:tense/grim | These are just the bulldozers. Tenants will follow.
+end
+game synth herd | Who built the Fireflies?
+pages 75-76
+words Skimmers only dive and harvest | No factory in sight | Burns-Caulfield hid an iron core
+ask ? | Could the skimmers have built Burns-Caulfield? | No. Something else is already here | Yes, by working in swarms | Yes, over millions of years
+end
+talk
+76 sarasti:cold/quiet certainty | Something else builds them. Something already local.
+76 michelle:hope/shy and hopeful | If they live out here in the dark, we don't want the same things. There's no reason to fight.
+77 susan:cross/exasperated | Why don't we just ask them? Send a signal. It's why I'm here.
+77 bates:firm/patient but firm | Bad game theory. We answered their ping. The next move is theirs.
+? Weigh in.
+* Caution is cheaper than regret ~ bates+10 gang-5
+77 bates:firm/nodding | Exactly.
+* One more signal costs little ~ gang+10 bates-5
+77 susan:hope/relieved | Thank you.
+end?
+78 bates:tense/pointed | I don't need to remind anyone that Theseus is not a warship.
+78 n:dread/low | Sarasti said nothing. His surfaces said: not yet.
+79-81 n:solemn/measured | The Historians always argued that technology is born from struggle. Whatever crosses between stars will be mean. So Earth sent a soldier along, just in case.
+end
+
+== galley | Birthdays
+set theseus ben
+music ship
+play deck2
+cast susan susan g1
+cast bates bates deck3
+cast ike ike dome1
+opt {"dome":1}
+file 82-84 | The birthday matrix | Siri's payoff table: announce your birthday and any party may be coerced; stay silent and nobody comes. No winning strategy.
+file 88-90 | The Book of Oogenesis | A parable Siri wrote for Chelsea about evolution's unequal bargain between eggs and sperm, delivered with flowers. It was not well received.
+talk
+82 n:dry/dry | Between briefings, the crew scattered through the ship. I went looking for coffee.
+end
+explore Spend the watch with the crew
+need susan | Sascha in the galley
+82 sascha:scorn/scornful, chewing | If the aliens eat us, we can thank the Church of Game Theory.
+82 siri:dry/defensive | I've found it useful. For birthdays.
+83 siri:think/earnestly logical | Tell people the date and any party might be guilt. There's no winning move.
+83 sascha:surprise/incredulous | You showed this to a girlfriend? A real one?
+84 siri:shy/awkward | She laughed. Eventually.
+84 sascha:tease/amused disbelief | Better woman than me. I'd have dumped you right there.
+! crew gang 5
+done
+see bates | Major Bates at practice
+! sfx bounce
+84 n:dry/amused | Bates chased her ball around the drum, fielding rebounds that curved in the spin.
+! crew bates 5
+done
+then eaves | Voices from the dome
+84 ike:plead/pleading, half joking | Come on. Just a few minutes alone with Michelle.
+84 sascha:cross/protective | It's my body too, Ike.
+85 michelle:tender/soft and apologetic | Sorry. You know how they are.
+85 michelle:wonder/dreamy | The stars feel prickly. Like tiny needles rolling over my skin. It's lovely.
+85 ike:tender/wistful | I wish I could feel that.
+85 michelle:tease/affectionate | Isaac Szpindel, you're a romantic.
+86-87 michelle:fear/uneasy | Why is he so terse? He's smarter than all of us.
+87-88 ike:think/explaining warmly | He's a transient. Like the orcas that hunt mammals. They keep quiet around prey.
+88 michelle:dry/uneasy | So he's fighting the urge to eat us. Comforting.
+88 ike:dread/suddenly serious | Just remember. If he stops showing himself at all, that's when you watch your back.
+done
+end
+talk
+88 n:sad/rueful admission | I envied him. Twitchy, rewired, barely able to feel his own skin, and somehow charming.
+89-90 n:dry/rueful | My own attempt at romance was a parable about the evolution of eggs and sperm. To this day I'm not sure what went wrong.
+end

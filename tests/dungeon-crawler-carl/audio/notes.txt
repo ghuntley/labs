@@ -1,0 +1,291 @@
+# Bespoke direction for particular lines: <key> <brief>[ / <brief for the second half>],
+# or a whole tagged script when the note holds brackets.  # speaker and opening words
+
+# chapter 1
+43018e73 hushed, cinematic opening narration, cold and still  # n: Seattle. A Tuesday just past midnight, J
+92d287fc introducing himself, easygoing and dry  # carl: Name's Carl. Twenty-seven, ex-Coast Guar
+c662846d bitter, trying to sound like he doesn't care / quietly hurt  # carl: A few days ago my girlfriend Bea flew to
+97d80520 reading a text message aloud, flat and unimpressed  # n: "My parents can't get over the Cascades 
+98860d00 dry disbelief, listing the absurdity  # carl: Her cat has her own bedroom. Best in Sho
+f3946b3b brushing it off / softening, fond despite himself  # carl: I don't do drama. But I'll admit I like 
+5cf415d7 grumbling, shivering in the cold / flat, heavy sarcasm  # carl: Boots in the basement dryer. So it's box
+14538be5 calling up into a tree, exasperated / muttering to himself  # carl: Donut! Come on, you little menace! Pspsp
+d20c3c68 cranky old neighbor yelling from a window  # parsons: What in God's name is going on out here?
+5fa85088 embarrassed, calling back apologetically  # carl: Sorry, Mrs. Parsons. My cat got out. I'm
+c1ef7c5e snide old neighbor, cut off mid-sentence  # parsons: Looks to me like you're the one who's go
+5e3d943b [stunned, dreadful narration] The seven-story building folds into the earth like a can under a giant boot. [slowly, hollow] Streetlights, cars, every roof in the city... gone.  # n: The seven-storey building folds into the
+e8fb48b8 stunned whisper of disbelief  # carl: What the hell?
+a6626a7a cold, booming, mechanical proclamation  # herald: Surviving humans, take note.
+e5bb19bb spinning around, alarmed and confused  # carl: Who's there? What is this?
+71f85f50 cold, mechanical, indifferent politeness  # herald: Thank you for being part of the Syndicat
+ed562b3f shivering, teeth chattering / forcing himself forward  # carl: I can't feel my legs. There's a fire a f
+
+# chapter 2
+aab2864d overly enthusiastic game show host, grand welcome  # sys: Welcome, Crawler. Welcome to the First F
+fb262f53 [gleeful game show host] Crazy Cat Lady. [mocking] You brought a cat into the World Dungeon. [dripping condescension] Adorable.  # sys: You brought a cat into the World Dungeon
+82426edc [cheerful game show host] Early Adopter. Among the first five thousand through the door. [smug and mocking] Sucker.  # sys: Among the first 5,000 through the door. 
+6ef96b88 [incredulous game show host] Why Aren't You Wearing Pants? [amused, laughing mockingly] You came to the apocalypse in your underwear. Seriously?  # sys: You came to the apocalypse in your under
+e16ce7ab [mock pity] Loner. Not one human friend came with you. [flat] Reward: nothing. [cheerful] You are so dead.  # sys: Not one human friend came with you. Rewa
+72fa8439 gleeful, sing-song game show host enjoying the trap  # sys: Reward: perhaps a nicer afterlife. You'r
+af14640d backing away nervously / bolting in panic  # carl: Nope. Nope! There go the Crocs.
+b009739c frantic, thinking out loud while running / decisive shout  # carl: Left is too narrow and too obvious. Stra
+58ce28f3 condescending mock amazement / brisk official tone  # sys: You found and read an official dungeon s
+cbdeb03e cranky old man barking through a door  # mordecai: Whaddya want? Mobs aren't allowed in her
+924ed20d stunned disbelief / flustered, rambling old man  # mordecai: A crawler? We opened? Nobody tells old M
+f5216cf2 smug and unhelpful  # mordecai: Too slow, kid. Can't open up with mobs r
+d9507a60 baffled, squinting  # carl: Is that a pineapple on a stick?
+90306399 [cheerful game show host] You've Killed a Mob! [mock sympathy] He probably had a family. [upbeat] Reward: you can now earn experience.  # sys: He probably had a family. Reward: you ca
+
+# chapter 3
+9194728f horrified cry / frantic, outraged old man  # mordecai: Mom! Your creature knocked over my mothe
+4bf73fcc [breathy, unsettling delight] Happy Feet. You crushed an opponent with your bare feet. [creepy, intimate whisper] Oh my. I am unsettlingly pleased about this.  # sys: You crushed an opponent with your bare f
+d1574737 explosive game show hype  # sys: You earned enough experience to gain a l
+47b52099 shrugging it off, deadpan  # carl: The bulldozer got stuck and blew up.
+2cf12a0b overwhelmed, demanding answers  # carl: What is this place? Is everyone dead? Wh
+5d1736d8 calming him down / wistful old veteran remembering  # mordecai: Slow down. I was a crawler once, long ag
+f3193428 [sighs] [resigned, giving in] Fine. The short version. Pull up a chair.  # mordecai: Fine. The short version. Pull up a chair
+
+# chapter 4
+f902c18 flat, unimpressed realization  # carl: So it's a reality show.
+cac33842 reading in disbelief / offended outrage  # carl: Strength six. Intelligence three? My bud
+28addb84 fired-up old showman / proud, bragging  # mordecai: Don't just kill the shambling acid impal
+a446c023 fired up, old showman  # mordecai: Chutzpah, kid! The "it" factor!
+63d99922 heavy, dry sarcasm  # carl: So I show off for aliens and maybe win a
+53355522 [laughs] [amused] Exactly! Though toilet paper is free. Restrooms are everywhere, and they're the one place cameras can't go.  # mordecai: Exactly! Though toilet paper is free. Re
+a5f441a3 leaning in, hushed warning  # mordecai: Also. Whenever a crawler names the Syndi
+25c3f906 breezy, cheerful manager, utterly casual about mass death  # ann: Hello, Crawlers! The dungeon is sealed. 
+49593a9f breezy corporate cheer  # ann: Stairs to floor two appear when the prem
+e6a91188 [grave and quiet] Kid. A handful have ever reached eleven. One human reached thirteen and lasted half an hour. [pause] That's the record.  # mordecai: Kid. A handful have ever reached eleven.
+
+# chapter 5
+17ef504f muttering a hopeful little prayer  # carl: Please let there be pants.
+c8e19e74 flat, crushing disappointment  # carl: A toe ring. I asked for shoes and got a 
+f420d306 building anticipation / flat disbelief  # carl: And the legendary prize is... a cat trea
+282a4bfc flat, robotic hold message  # sys: Waiting... Waiting...
+
+# chapter 6
+b5f21b8d [delighted game show host] Ooh, Magic! Your first piece of magical gear. [playful] You're a wizard, Crawler.  # sys: Your first piece of magical gear. You're
+35449f31 deadpan, unimpressed  # carl: So, like a ninja. In a toe ring.
+d9676983 velvety, pompous disdain, a grand entrance  # donut: Really, Carl. If you must wear that drea
+
+# chapter 7
+f23b357f slow, baffled disbelief  # carl: Uh. Donut?
+3fa022f0 reciting her titles with regal pomp / gracious condescension  # donut: That is GC, BWR, NW Princess Donut the Q
+25f14c1e icy offense / haughty, airy disdain  # donut: I am standing right here. The translatio
+2b592cc imperious, waving him off  # donut: Unnecessary. I heard everything you told
+b7c880f1 offended disbelief  # carl: Manservant?
+a3cf470d airy, patronizing aside  # donut: He's a bit dim. Intelligence three. But 
+26c192be deflated, too late  # mordecai: ...read the warning.
+ece76e01 preening, supremely smug  # donut: Observe, Carl. This is what competence l
+bf3df787 flat disbelief  # carl: Really?
+
+# chapter 8
+4b104f65 deadpan comeback  # carl: You aren't wearing pants either.
+a60c0ddb prim, dismissive  # donut: I'm a cat, Carl. Don't be droll.
+acb86939 fed up, snapping  # carl: That's enough. I'm going east. You go li
+6f76161c small and genuinely sorry / soft, vulnerable and sincere  # donut: Carl, wait. I'm sorry. Have you ever wok
+5543be50 small, frightened and honest / gently, knowingly  # donut: I'm scared. I don't want to be alone, an
+3a881846 [sighs] [quiet, rueful] It wouldn't have worked. Bea's dad is a lawyer.  # carl: ...It wouldn't have worked. Bea's dad is
+6f15b782 instantly bright again, brisk  # donut: Obviously. Shall we?
+afa914ab [bored deadpan] Bad Llama, Level three. It's a llama. [pause] It's bad. Might trade if you carry something worthwhile. Avoid the spit.  # sys: It's a llama. It's bad. Might trade if y
+684d3c97 exasperated shout  # carl: Goddamnit, Donut!
+ff11010b prim and matter-of-fact  # donut: Mine has a litter box. Oh good, I have t
+38170cb9 [deep, throaty and unsettling] Smush, Level three. Killing with your bare, beautiful feet. Each level adds ten percent more crushing power. [creepy satisfaction] Mmm. Keep up the good work.  # sys: Killing with your bare, beautiful feet. 
+ed486a8b sly, teasing  # donut: The computer fancies your feet, Carl. If
+
+# chapter 9
+24dc7f6a ecstatic, awestruck delight  # donut: What is this magical place? The biggest 
+e02a920f loud, gruff and blunt  # tally: You wish for food? Tally has prepared ma
+238051a8 prim and final  # donut: It's adorable and I'm wearing it.
+59587be6 blissful, mouth half full  # carl: This is the best thing I've ever eaten.
+d17400ab blunt and final  # tally: Nope.
+9ec75f41 [sighs] [giving in, then suddenly eager] Fine. But we kill them with zest. Something exciting yet cute. We need a catchphrase, Carl. I want on that show.  # donut: Fine. But we kill them with zest. Someth
+db056844 dry, pointed suggestion  # carl: How about "Goddamnit, Donut"?
+
+# chapter 10
+23e1b911 drowsy, muffled, half asleep  # donut: Back to bed. That is a royal order.
+c82d6d23 sly, tempting  # carl: Tally's making you salmon.
+495d2601 instantly wide awake  # donut: I'm up.
+678e3a0d disgusted / casual, offhand  # donut: Hundreds of little roaches. Piles of gar
+dfc8468f stunned, betrayed disbelief  # carl: My gym bag? Some guy came over while I w
+9107a12f [hushed, careful whisper] Goblin Dynamite. Extremely volatile. Loud noises may set it off. Handle gently or you might get the... [explosive shout] Boom!  # sys: Extremely volatile. Loud noises may set 
+63b08819 growling through gritted teeth  # carl: You absolute jerk.
+
+# chapter 11
+e49c54e1 mildly curious, unconcerned  # donut: Are you dead?
+9c531095 groaning in pain  # carl: Don't think so.
+c089d9fd [monster truck rally announcer] Boss Battle! You have found the lair of a Neighborhood Boss! Game faces on, folks. [building to a roar] Here. We. Go!  # sys: Boss Battle! You have found the lair of 
+76e8670c terrified and frantic  # donut: Carl! I don't like this! Open the door t
+fefa7507 terrified, pleading in despair  # hoarder: Ayúdame, por favor! No sé dónde estoy. T
+e7969282 furious, exasperated roar  # carl: Goddamnit, Donut!!
+8d09c4ee weak, sorrowful, fading  # hoarder: Lo siento... No quiero estar en el infie
+ab983ad9 quiet, heavy with guilt  # carl: I'm sorry.
+8bd48c99 [booming announcer, drawing it out] And the winner is... [triumphant] The Royal Court of Princess Donut!  # sys: And the winner is... The Royal Court of 
+
+# chapter 12
+1cd0eaa8 groggy, hungover, mumbling  # mordecai: Six main boss tiers. Neighborhood, Borou
+24bebf49 thrilled / instantly deflated  # donut: A spell book! ...It's a stupid spell.
+4dcb4f29 impulsive, grabbing it first  # donut: I'll take it. What is it?
+f6b61771 quietly going along with it, hiding the truth  # carl: Sure. Let's get moving.
+
+# chapter 13
+5ca9bb33 bone-dry deadpan  # carl: I've read your pedigree. Your grandfathe
+9278df84 somber, remembering / harsh, cold and domineering  # n: An old memory surfaces uninvited: the la
+
+# chapter 14
+ba158454 breezy, cheerful manager / offhand, darkly casual  # ann: Well done, everyone. Fifteen Borough Bos
+4b9593b2 rattling off patch notes breezily, with a quick careless apology  # ann: Patch notes: Fire Fingers is safe now. S
+
+# chapter 15
+56db8ce3 yelling obliviously  # donut: YES O.K. THERE WILL BE MONSTERS IN THERE
+c05c5fea [sighs] [long-suffering] Goddamnit, Donut. Let me talk. I have the brand.  # carl: Goddamnit, Donut. Let me talk. I have th
+ad74bef9 sly aside, then purring charm  # donut: And I have thirty-seven Charisma. You, s
+fd648c1a dazed, enchanted obedience  # ba: Yes, Princess Donut.
+a91e42dd sugary, disarming charm  # donut: Oh, honey. Can we talk about all this fa
+22e78668 wistful, aching longing  # rory: They tell us if we kill enough crawlers 
+
+# chapter 16
+1416ab1e serene, mystical nonsense  # eng: Listen to the chopper. It will tell you.
+a35f93ab triumphant fury, rallying her crew  # rory: I knew it! Gear up! They've been holding
+
+# chapter 17
+794fa297 lazy, imperious supervisor  # donut: A little to the left, Carl. I'm supervis
+c8a3172a [clipped and focused] One charge in plain sight as a decoy, the rest buried. [counting it off] Open, shove, slam, run, boom.  # carl: One charge in plain sight as a decoy, th
+f8d73404 frantic, out of breath  # donut: Huge. Ugly. Reading a book. I hate runni
+
+# chapter 18
+5d4d2b46 hollow, sick with guilt  # carl: Goddamnit, Donut.
+d0e5f3c4 matter-of-fact, unbothered / suddenly delighted  # donut: Cooks, porters, the whole household. Som
+
+# chapter 19
+6deed077 sugary, reassuring game show host / wicked glee  # sys: You killed a non-combatant. Don't worry,
+d44dff96 melodramatic horror  # donut: A tattoo? On ME? That's a disqualifying 
+279b7097 [low, seething defiance] You will not break me. [through gritted teeth] You can hurt me. You can kill me. [slow, unbreakable resolve] But you will <emphasis>not</emphasis> break me.  # carl: You will not break me. You can hurt me. 
+
+# chapter 20
+d58d0ea5 easygoing, practiced cop charm  # frank: Sorry I startled your cat. Hadn't slept 
+9c535c5e calming, hands raised / smooth, too casual  # frank: Easy. I had no choice. There were five o
+b06c8a8c overacted, booming enthusiasm  # donut: FRANK IS AN AMERICAN HERO.
+7e71ce10 sing-song, scolding delight  # sys: NAUGHTY.
+b4cc92ee airy, catty  # donut: You read strangers like a spy, yet misse
+
+# chapter 22
+ae495309 yelling in alarm  # donut: CARL IT IS ANOTHER VILE MURDERER.
+939bbcc4 yelling indignantly  # donut: I AM YELLING CARL.
+609ad494 quiet, grieving  # brandon: Not everyone came down. Not everyone who
+
+# chapter 23
+e5639b95 too quickly, evasive  # donut: No one you'd know.
+
+# chapter 24
+9fb887c7 slow, dim, laid-back gym bro  # juicer: Bro. I need a spot, bro.
+5ef0365a weak, sincere and oddly touching  # juicer: Proud of you, bro. You fought through th
+9ad97979 hammy, overwrought death scene  # donut: I have made the ultimate sacrifice, Carl
+db2a17a4 faint, theatrical dying whisper  # donut: I see the light. This mortal coil is she
+
+# chapter 26
+5ccbef0c [frenzied arena announcer] Buh, buh, buh, Boss Battle! Main event time! Are you ready? [drawn-out roar] Here. We. Goooo!  # sys: B-B-B-Boss Battle! Main event time! ARE 
+8a8b2cca breathy, unsettling delight  # sys: Over five boss-fight kills with your bar
+
+# chapter 27
+959c2173 briskly changing the subject  # donut: No idea. Sounds dreadful. Where did Agat
+47d34dc5 thrilled, bursting with excitement  # donut: Carl! Carl! It's happening!
+
+# chapter 28
+9adfb8e7 rapid-fire, eager professional  # donut: Makeup? Live or taped? Editorial or fluf
+960380ea bossy whisper  # donut: Don't be surly. You can be surly sometim
+21c4c71f grand, warm talk show welcome  # odette: Welcome! Your Majesty, a pleasure.
+242150e0 playing to the crowd, regal showmanship  # donut: The pleasure is ours. Are you all enjoyi
+82186705 charming talk show interviewer  # odette: The official program ignored you, but yo
+9d788198 [laughs] [delighted, playing to the audience] He doesn't know! Roll the clips.  # odette: He doesn't know! Roll the clips.
+75ed8ea0 [mortified, under his breath] Goddamnit... Donut.  # carl: Goddamnit... Donut.
+d0d83d8 triumphant delight  # odette: There it is!
+39e2ab54 rousing, theatrical rallying cry to the crowd  # donut: Follow us. Favorite us. Whatever comes n
+2b9984b2 [sighs] [weary resignation] Goddamnit, Donut.  # carl: ...Goddamnit, Donut.
+
+# chapter 29
+2cdf909a brisk, off-camera, all business  # odette: Great show. Give us five minutes, and wa
+
+# chapter 30
+f3436d72 gleeful, in an exaggerated Australian accent  # sys: Mastiff-sized, sabre-fanged, with corpse
+6ebafeac building anticipation / flat, sarcastic resignation  # carl: And the platinum prize is... a pedicure 
+2bf75a76 sudden, wicked delight  # donut: This is the best spell ever.
+
+# chapter 31
+fd60aa86 ecstatic, overjoyed  # donut: Carl! A follower! My first follower! A v
+b7ebebbe stiff, terrible acting, trying to sound casual  # donut: Quite the battle today. Don't you think.
+
+# chapter 33
+ff531596 yelling, offended correction  # donut: IT IS CALLED PLAN PIED PIPER.
+32f171e0 theatrical, fake sympathy  # donut: Simply dreadful. Your whole sales team, 
+37dc06b6 quiet, grim vow under his breath  # carl: You will not break me.
+
+# chapter 34
+b3b51d30 shouting desperately, absurdly serious  # carl: Keep them off me! I have to make a smoot
+c13f2e76 [giggles] [giddy, intoxicated] Death measles. Ha. That's funny. [confused] Why am I laughing?  # carl: Death measles. Ha. That's funny. Why am 
+24939d3a heartfelt and tender / matter-of-fact  # donut: If we die, know that I love you, Carl. L
+87d910e0 desperate, raw and tearful  # donut: No! I lied before. I won't be fine alone
+
+# chapter 35
+34170dc4 [slow, hollow narration] Deaf. Blind. Broken. [pause] Alive.  # n: Deaf, blind, broken. Alive.
+1586d596 weak, groaning in agony  # carl: Can't. My legs are gone.
+694ccbff [sputtering outrage] She wants <emphasis>me</emphasis> to seek <emphasis>her</emphasis> out? I'd sooner rot in this room another two thousand years.  # mordecai: She wants ME to seek HER out? I'd sooner
+
+# chapter 36
+9254b413 pleased with her own pun  # zev: Other companies send holograms. Borant p
+693efeeb dropping the cheer, quiet and frightened  # zev: Look. I know. Nobody here is a fool. My 
+
+# chapter 37
+9ab66851 quiet, heartfelt conviction  # carl: The day we stop helping each other is th
+98d4a11c chirpy director, oblivious  # zev: Carl, that was perfect. Once more, witho
+
+# chapter 38
+f16999dd solemn, heartfelt eulogy  # n: Yolanda Martinez. A nurse all her life, 
+6a38751b solemn, moving eulogy  # n: Terrified like everyone else, she stood 
+f53ba895 screaming in anguish  # imani: Yolanda! YOLANDA!
+
+# chapter 39
+5bfa203 delirious with glee  # donut: OUR VIEWS! CARL, OUR VIEWS!
+
+# chapter 40
+5a39c333 ecstatic, overjoyed shouting  # donut: I JUST HIT ONE TRILLION VIEWS, CARL. ONE
+
+# chapter 41
+dfc3a176 frail, regretful, lost in the past  # elle: We should have had children, Barry. I wi
+3968ab85 gentle, holding back emotion  # carl: It's okay. It's going to be okay.
+40f8eb94 bored, dismissive deadpan  # sys: Toast. Refills mana. That's all. Go away
+5d439ad2 robotic, with a hint of distaste  # mexx: Wait until you see the show.
+
+# chapter 42
+c44af09e prim, unrepentant  # donut: That was on purpose.
+c6bb679a rallying the crowd like a showman  # carl: Forget the rules. What do you say, pigle
+b2503ba0 cold, taunting challenge  # carl: Go on. Do it live.
+13301e6 petulant, furious tantrum  # maestro: Nobody tells me what to do on my show!
+147e1135 smug, tossing it off  # carl: Glurp on that.
+
+# chapter 43
+1e56a378 small, frightened, lost  # yvette: Mom?
+1e0ddb8b venomous, shaking with hatred  # maggie: I'll find you and watch you die. You and
+d0e6807 loud, fake gratitude  # carl: Thanks! Perfect for lounging in a safe r
+
+# chapter 44
+6d52ab61 small, quiet and hurt  # donut: Okay.
+
+# chapter 45
+5b064482 flat, anticlimactic deadpan  # donut: Well. That was anticlimactic.
+
+# chapter 46
+aa17acd3 begging desperately  # donut: Please, please, please! I'll never ask f
+9e665674 [rising outrage] Carl. <emphasis>Carl!</emphasis> [suddenly soft and grateful] Thank you, Carl.  # donut: Carl. CARL. ...Thank you, Carl.
+
+# chapter 47
+fb89850c sweet, motherly cooing  # donut: See, Mongo? Cut here and all the insides
+e90a0edd furious, protective scream  # donut: Put Mongo down!
+182717a7 [sighs] [weary, heartfelt] God, I hope not.  # carl: God, I hope not.
+
+# chapter 48
+dce31f24 flat, theatrical sarcasm  # donut: I'm shocked. Truly shocked.
+
+# combat barks and feats
+ach.0 [over-the-top gleeful game show host, explosive excitement] New achievement!  # sys: New achievement!
+dead.0 flat, bored, unimpressed  # sys: You have died.

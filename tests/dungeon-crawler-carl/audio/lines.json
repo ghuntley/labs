@@ -1,0 +1,327 @@
+{
+ "barks": {
+  "sys": {
+   "ach": [
+    [
+     "glee",
+     "New achievement!"
+    ],
+    [
+     "hype",
+     "Ooh! New achievement!"
+    ],
+    [
+     "mock",
+     "New achievement, crawler!"
+    ]
+   ],
+   "lvl": [
+    [
+     "hype",
+     "Level up!"
+    ],
+    [
+     "glee",
+     "You have gained a level!"
+    ],
+    [
+     "mock",
+     "Look at you, leveling up!"
+    ]
+   ],
+   "boss": [
+    [
+     "hype",
+     "Boss battle!"
+    ],
+    [
+     "hype",
+     "B-b-b-boss battle! Here we go!"
+    ]
+   ],
+   "win": [
+    [
+     "hype",
+     "Winner!"
+    ],
+    [
+     "hype",
+     "And the winner is... Carl!"
+    ],
+    [
+     "glee",
+     "Victory! What an upset!"
+    ]
+   ],
+   "dead": [
+    [
+     "deadpan",
+     "You have died."
+    ],
+    [
+     "mock",
+     "Oops. You died."
+    ],
+    [
+     "mock",
+     "Well, that was embarrassing."
+    ],
+    [
+     "glee",
+     "The audience loved that one."
+    ]
+   ],
+   "multi": [
+    [
+     "hype",
+     "Multi kill!"
+    ],
+    [
+     "glee",
+     "Overkill!"
+    ],
+    [
+     "hype",
+     "Boom goes the dynamite!"
+    ]
+   ],
+   "favor": [
+    [
+     "hype",
+     "The crowd loves you!"
+    ],
+    [
+     "glee",
+     "Fan favorite!"
+    ]
+   ],
+   "sponsor": [
+    [
+     "glee",
+     "You have received a benefactor box!"
+    ]
+   ],
+   "dodge": [
+    [
+     "glee",
+     "Ooh, so close!"
+    ],
+    [
+     "creep",
+     "Nice footwork."
+    ]
+   ],
+   "weak": [
+    [
+     "urgent",
+     "Now! Hit the weak spot!"
+    ],
+    [
+     "glee",
+     "There's your opening!"
+    ]
+   ],
+   "raid": [
+    [
+     "hype",
+     "World event! A boss has appeared!"
+    ]
+   ],
+   "raidwin": [
+    [
+     "hype",
+     "The world boss has fallen!"
+    ]
+   ],
+   "box": [
+    [
+     "glee",
+     "Loot box!"
+    ],
+    [
+     "eager",
+     "Ooh, shiny!"
+    ]
+   ],
+   "legend": [
+    [
+     "hype",
+     "Legendary!"
+    ]
+   ]
+  },
+  "carl": {
+   "cdamn": [
+    [
+     "angry",
+     "Goddamnit, Donut!"
+    ],
+    [
+     "sigh",
+     "Goddamnit, Donut."
+    ]
+   ],
+   "ctaunt": [
+    [
+     "defiant",
+     "You will not break me."
+    ],
+    [
+     "fierce",
+     "Come on, then!"
+    ],
+    [
+     "smug",
+     "Is that all you've got?"
+    ]
+   ],
+   "ccall": [
+    [
+     "shout",
+     "Donut! Come here!"
+    ],
+    [
+     "tender",
+     "Here, kitty kitty."
+    ]
+   ],
+   "ckill": [
+    [
+     "grim",
+     "Stay down."
+    ],
+    [
+     "deadpan",
+     "Who's next?"
+    ],
+    [
+     "weary",
+     "That's one less."
+    ]
+   ]
+  },
+  "donut": {
+   "dkill": [
+    [
+     "smug",
+     "Marvelous!"
+    ],
+    [
+     "fierce",
+     "Perish, fiend!"
+    ],
+    [
+     "eager",
+     "Did you see that, Carl?"
+    ],
+    [
+     "smug",
+     "That one was mine."
+    ],
+    [
+     "haughty",
+     "Honestly, too easy."
+    ]
+   ],
+   "dtaunt": [
+    [
+     "grand",
+     "Hello, my adoring public!"
+    ],
+    [
+     "haughty",
+     "Bow before your princess!"
+    ]
+   ],
+   "dhurt": [
+    [
+     "panic",
+     "Carl! Heal yourself!"
+    ],
+    [
+     "urgent",
+     "Carl, drink a potion!"
+    ]
+   ],
+   "dmana": [
+    [
+     "outrage",
+     "I'm out of mana!"
+    ]
+   ]
+  }
+ },
+ "feats": {
+  "k10": "mock",
+  "k50": "glee",
+  "k150": "mock",
+  "stomp10": "creep",
+  "dodge5": "mock",
+  "multi3": "glee",
+  "multi6": "hype",
+  "favor": "glee",
+  "taunt10": "mock",
+  "close": "mock",
+  "flawless": "impressed",
+  "died": "mock",
+  "died5": "mock",
+  "boxes10": "glee",
+  "craft": "impressed",
+  "coop": "sly",
+  "gift": "wary",
+  "raid": "hype",
+  "secret": "sly",
+  "scratch": "mock",
+  "ch10": "mock",
+  "ch27": "hype"
+ },
+ "choices": {
+  "What guarded the way to floor twelve?": "curious",
+  "Am I in a party?": "curious",
+  "Surprise me. Anything but fish. Spice level four.": "talk",
+  "Something mild, please.": "wary",
+  "We're not getting on the show.": "deadpan",
+  "How about \"Goddamnit, Donut\"?": "wry",
+  "\"Long live the Queen\"?": "sarc",
+  "Was she really human?": "grim",
+  "Are there tougher bosses up here?": "wary",
+  "He doesn't scare me.": "defiant",
+  "We'll keep our distance.": "wary",
+  "We're going in together and getting your people down those stairs.": "defiant",
+  "Give me a day to train first.": "firm",
+  "Both had a weak point.": "proud",
+  "We help them.": "firm",
+  "You decide, Donut.": "warm",
+  "I don't have a catchphrase.": "confused",
+  "Goddamnit... Donut.": "sigh",
+  "It happened too fast to think.": "weary",
+  "That I needed a better agent.": "smug",
+  "And if we fail?": "wary",
+  "So he needs us alive.": "firm",
+  "Should we trust Odette?": "wary",
+  "Why only six days?": "annoyed",
+  "Can we send a rider? Makeup? A green room?": "eager",
+  "Can we refuse interviews?": "wary",
+  "If I play along, can I say what I like?": "sly",
+  "Fine. But put us on now.": "firm",
+  "Forget the rules. What do you say, piglets?": "hype",
+  "They won those points. Make it fair.": "angry",
+  "You won't. I dare you.": "defiant",
+  "Go on. Do it live.": "defiant",
+  "Will you be on the ninth floor yourself?": "cold",
+  "And if you get hurt down there, do you really die?": "menace",
+  "That guy is a prince?": "disbelief",
+  "What happens on the ninth floor?": "curious",
+  "Why book us on that show at all?": "annoyed",
+  "Fine. The pink chicken.": "sigh",
+  "We are taking the grub.": "firm",
+  "What classes are there?": "curious",
+  "Should I trust the AI's picks?": "wary",
+  "What class were you?": "curious",
+  "His son's a jerk and I said so. That's all.": "firm",
+  "I know nothing about that video.": "deadpan",
+  "What do you know about the Valtay Corporation?": "hush",
+  "Any idea who's behind the Valtay?": "hush",
+  "Both were just big and angry.": "sheepish"
+ }
+}

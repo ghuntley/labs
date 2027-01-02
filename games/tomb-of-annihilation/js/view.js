@@ -147,7 +147,7 @@ export class View {
     this.fx.glowAt(at(p, 1), color, 1.6, 0.5, 1.2);
   }
   ring(p, color, r = 3, life = 0.6) { const o = makeWave(color); o.position.set(p.x, 0.02, p.z); this.spawn(o, life, (m, u) => { const k = 0.3 + r * (1 - (1 - u) ** 2); m.scale.set(k, 0.4 * (1 - u) + 0.1, k); setAlpha(m, 0.9 * (1 - u)); }); }
-  pillar(p, color, r = 1, life = 0.6) { const o = makeStrike(color, r); o.position.set(p.x, 0, p.z); this.spawn(o, life, (m, u) => setAlpha(m, 1.5 * Math.sin(Math.min(1, u * 1.0) * Math.PI))); }
+  pillar(p, color, r = 1, life = 0.6) { const o = makeStrike(color, r); o.position.set(p.x, 0, p.z); this.spawn(o, life, (m, u) => setAlpha(m, 1.6 * Math.min(1, u * 8) * (1 - u) ** 1.3)); }
   chest(a) { const f = this.figs.get(a); return at(a, f ? clamp(f.eyeH * 0.7, 0.5, 3) : 1.1); }
 
   handle(g, e) {
@@ -495,7 +495,7 @@ export class View {
     const s = this.st; if (!s || s.tr !== tr) return;
     const p = this.trialPos(), fx = this.fx, q = p.clone().setY(p.y + 1.2);
     if (e.type === 'good') {
-      if (tr.kind === 'flight') { const r = tr.rings[tr.i - 1]; if (r) { const c = V3(r.x, r.y, -r.d); fx.wave(c, 0x80e0ff, tr.rad * 1.2, 0.3, 1.2); fx.burst(c, { color: GOLD, n: 24, speed: 12, size: 0.25, grav: 0, life: 0.7 }); } }
+      if (tr.kind === 'flight') { const r = tr.rings[tr.i - 1]; if (r) { const c = V3(r.x, r.y, -r.d); for (let j = 0; j < 36 * fx.k; j++) { const a = Math.random() * 6.283, x = Math.cos(a), y = Math.sin(a), sp = 2 + Math.random() * 5; fx.emit(c.x + x * tr.rad * 0.85, c.y + y * tr.rad * 0.85, c.z, { color: j % 3 ? GOLD : 0x80e0ff, i: 3, vx: x * sp, vy: y * sp, vz: -6 - Math.random() * 10, s0: 0.12, s1: 0, life: 0.5 + Math.random() * 0.4, drag: 1.5 }); } } }
       else { fx.burst(q, { color: GOLD, n: 14, speed: 4, grav: tr.kind === 'ritual' ? -1 : 3, life: 0.6 }); if (tr.kind === 'ritual') { this.ring(p, 0x80e0ff, 3, 0.5); s.kick = 1; } }
     } else if (e.type === 'bad') { this.hurtV = 0.8; this.shake(0.55); fx.puff(p, { n: 10, size: 1, speed: 3 }); if (s.mount && tr.things) s.mount.act('hit'); if (tr.kind === 'climb' || tr.kind === 'beams') s.slip = 1; }
     else if (e.type === 'land') { fx.puff(p, { n: 6, size: 0.7, speed: 2.5 }); this.shake(0.12); }

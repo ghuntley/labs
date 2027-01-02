@@ -84,7 +84,7 @@ a { color: var(--blue); }
 #top { position: absolute; top: var(--st); left: 50%; transform: translateX(-50%); width: min(22em, 28vw); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 #word { font: 800 1.6em/1.1 var(--display); max-width: 100%; text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .3s; order: 2; }
 #word.on { opacity: 1; animation: pop .25s ease-out; }
-#word.good { color: var(--gold); } #word.bad { color: var(--red); }
+#word.good { color: var(--gold); } #word.crew { color: #8fd2ff; } #word.bad { color: var(--red); }
 #hud.lost #word { font-size: 2.2em; }
 @keyframes pop { from { transform: scale(.8); opacity: 0; } }
 #meterbox { width: 100%; background: var(--glass); border-radius: 6px; padding: 8px 12px 10px; display: grid; gap: 6px; }

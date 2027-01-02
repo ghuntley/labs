@@ -237,13 +237,16 @@ export const POSES = {
     leg(P, 'R', 0.2 - a * 0.42, 0.35 + Math.max(0, -c) * 0.25 + a * 0.1, 0.03);
     arm(P, 'L', 1.2, 0.5 - a * 0.6, 0.7 - a * 0.3); arm(P, 'R', 1.2, 0.5 + a * 0.6, 0.7 + a * 0.3);
   },
-  // downhill tuck; k is the turn from -1 to 1
-  ski(P, t, k) {
-    const b = Math.sin(t * 3) * 0.03;
-    torso(P, 0.75, -k * 0.25, k * 0.25);
-    P.h[0] = 0; P.h[1] = 0.8 + b; P.h[2] = -0.05;
-    leg(P, 'L', 0.75 + k * 0.1, 1.05 + b * 3, 0.08); leg(P, 'R', 0.75 - k * 0.1, 1.05 + b * 3, 0.08);
-    arm(P, 'L', 1.0, 1.1, 0.9); arm(P, 'R', 1.0, 1.1, 0.9);
+  // downhill tuck; k is the turn from -1 to 1 and air lifts the knees in a hop.
+  // The knees soak up the ground, weight shifts from edge to edge and the poles work for balance.
+  ski(P, t, k, ph, air = 0) {
+    const b = Math.sin(t * 5.3) * 0.6 + Math.sin(t * 8.1 + 1) * 0.4, w = Math.sin(t * 2.3) * 0.7 + Math.sin(t * 3.7 + 2) * 0.3;
+    const c = clamp(k + w * 0.35, -1.2, 1.2), sink = b * 0.05 + air * 0.1;
+    torso(P, 0.72 + b * 0.06 + air * 0.15, -c * 0.25, c * 0.28, -air * 0.15);
+    P.h[0] = c * 0.04; P.h[1] = 0.8 - sink; P.h[2] = -0.05;
+    leg(P, 'L', 0.75 + sink * 2.6 + c * 0.16, 1.05 + sink * 4.6 + Math.max(0, c) * 0.12, 0.08); leg(P, 'R', 0.75 + sink * 2.6 - c * 0.16, 1.05 + sink * 4.6 + Math.max(0, -c) * 0.12, 0.08);
+    const o = air * 0.35;
+    arm(P, 'L', 1.0 - o - c * 0.15, 1.1 + w * 0.22 - b * 0.1, 0.9 - air * 0.3); arm(P, 'R', 1.0 - o + c * 0.15, 1.1 - w * 0.22 - b * 0.1, 0.9 - air * 0.3);
   },
   // sitting on the ground, one knee up and the other leg folded
   ground(P, t, k) {
@@ -295,14 +298,14 @@ export const POSES = {
   brace(P, t) { rx(P, 'spine', 0.2); rx(P, 'chest', 0.15); rx(P, 'head', 0.2); arm(P, 'L', 0.9, 1.3, 1.6); arm(P, 'R', 1.0, 1.2, 1.7); },
   // on a rope against a wall of ice, feet scrabbling for purchase
   hang(P, t, k) {
-    const a = Math.sin(t * 3.2), b = Math.sin(t * 1.3);
-    torso(P, -0.1, b * 0.15, b * 0.08, -0.5); P.h[0] = b * 0.04; P.h[1] = 1; P.h[2] = -0.15;
-    leg(P, 'L', 1.0 + a * 0.3, 1.3 - a * 0.3, 0.18, 0.2); leg(P, 'R', 0.5 - a * 0.3, 0.8 + a * 0.3, 0.18, 0.4);
-    arm(P, 'L', -1.25, 0.75, 0.25 + k * 0.3); arm(P, 'R', -1.0, 0.85, 0.6 + k * 0.3);
+    const a = Math.sin(t * 5.2), b = Math.sin(t * 1.9), c = Math.sin(t * 3.1 + 1);
+    torso(P, -0.1 + c * 0.1, b * 0.4 + a * 0.1, b * 0.16, -0.5 + c * 0.15); P.h[0] = b * 0.1; P.h[1] = 1 + c * 0.03; P.h[2] = -0.15 + c * 0.05;
+    leg(P, 'L', 0.8 + a * 0.5, 1.1 - a * 0.5, 0.18, 0.2); leg(P, 'R', 0.7 - a * 0.5, 1.1 + a * 0.5, 0.18, 0.4);
+    arm(P, 'L', -1.25, 0.75, 0.25 + k * 0.3 + c * 0.12); arm(P, 'R', -1.0 + c * 0.2, 0.85 + b * 0.3, 0.6 + k * 0.3 - c * 0.3);
   },
   // leaning back with all one's weight against a rope
   tug(P, t, k) {
-    const a = Math.sin(t * 2.4) * 0.03, w = 0.6 + k * 0.4;
+    const a = Math.sin(t * 2.4) * 0.06 + Math.sin(t * 6.1) * 0.015, w = 0.6 + k * 0.4;
     torso(P, -0.35 * w - a, 0, 0, 0.5 * w); P.h[0] = 0; P.h[1] = 0.8 - a * 0.3; P.h[2] = -0.05;
     leg(P, 'L', 0.75, 0.3, 0.12, -0.15); leg(P, 'R', 0.15, 0.75, 0.14, 0.1);
     arm(P, 'L', 1.3, 1.3, 0.3); arm(P, 'R', 1.3, 1.3, 0.3);
@@ -333,6 +336,9 @@ export const FACES = {
   fierce: [{ frown: 0.8, wide: 0.4 }, 'sayAngry'], hushed: [{ sad: 0.2 }, 'sayCalm'], pain: [{ frown: 0.7, sad: 0.7, blink: 0.4 }, 'saySad'],
   plain: [{}, 'say'],
 };
+
+// Moments in each gesture clip just before the hands come up, so a line opens with movement.
+const CUES = { say: [6.8, 0.5], sayCalm: [5.6, 1.8], saySad: [5.6, 1.8], sayAngry: [4.5, 2.3, 5.5], sayExcited: [1.6, 4, 6], sayNervous: [1.8, 4.5], sayProud: [4.2, 2.7, 5.5], sayF: [5.8, 7], sayCalmF: [1.4, 5.5] };
 
 // ------------------------------------------------------------------ figure
 export class Figure {
@@ -382,9 +388,14 @@ export class Figure {
     else k = clamp((v - walk.v * 1.4) / (jog.v * 0.95 - walk.v * 1.4), 0, 1);
     this.phase += dt * Math.min(v, 9) / lerp(a.v * a.d, b.v * b.d, k);
     sample(C[s.idle || this.idle] || C.stand, this.t, P);
-    if (s.talk) { const g = (FACES[s.emo] || FACES.plain)[1]; this.gesture = F && C[g + 'F'] ? g + 'F' : F && g === 'sayProud' ? 'sayF' : g; }
+    if (s.talk) {
+      const g = (FACES[s.emo] || FACES.plain)[1], next = F && C[g + 'F'] ? g + 'F' : F && g === 'sayProud' ? 'sayF' : g;
+      if ((this.talkW < 0.05 || this.gt === undefined) && CUES[next]) { const q = CUES[next]; this.gt = q[(Math.random() * q.length) | 0]; }
+      this.gesture = next;
+    }
+    this.gt = (this.gt ?? this.t) + dt;
     this.talkW = damp(this.talkW, s.talk ? 1 : 0, 3, dt);
-    if (this.talkW > 0.01) blend(P, sample(C[this.gesture], this.t, TMP), this.talkW * 0.9);
+    if (this.talkW > 0.01) blend(P, sample(C[this.gesture], this.gt, TMP), this.talkW * 0.9);
     if (s.combat) blend(P, sample(C.guard, this.t, TMP), 1);
     const mv = clamp((sp - 0.1) / 0.5, 0, 1);
     this.move = this.init ? damp(this.move, mv, 12, dt) : mv;
@@ -402,7 +413,7 @@ export class Figure {
     this.t += dt;
     let key = 'loco', fadeT = s.fade ?? 0.25;
     const T = s.actT || 0, full = s.pose && !OVER.has(s.pose);
-    if (full) { key = 'p:' + s.pose; sample(C.stand, 0, P); this.phase += dt * (s.rate ?? 1); POSES[s.pose](P, this.t, s.k || 0, s.ph ?? this.phase); }
+    if (full) { key = 'p:' + s.pose; sample(C.stand, 0, P); this.phase += dt * (s.rate ?? 1); POSES[s.pose](P, this.t, s.k || 0, s.ph ?? this.phase, s.air || 0); }
     else if (s.clip && C[s.clip]) { key = 'c:' + s.clip; sample(C[s.clip], s.clipT ?? this.t, P); }
     else if (s.act === 'strike') {
       const c = C[s.move] || C.slash, h = c.h ?? c.d * 0.4, lead = 0.08, t0 = Math.max(0, h - 0.2);
@@ -429,7 +440,7 @@ export class Figure {
     if (Math.abs(this.lookA) > 0.01) { ry(P, 'neck', this.lookA * 0.4); ry(P, 'head', this.lookA * 0.6); }
     if (Math.abs(this.lookP) > 0.01) rx(P, 'head', this.lookP);
     this.mouth = damp(this.mouth, s.talk ? (s.voice ?? (0.35 + 0.35 * Math.sin(this.t * 13) * Math.sin(this.t * 5.3))) : 0, 22, dt);
-    if (this.mouth > 0.02) { rx(P, 'head', (this.mouth - 0.3) * 0.06); rz(P, 'head', Math.sin(this.t * 1.7) * 0.03); if (s.clip) rx(P, 'chest', this.mouth * 0.03); }
+    if (this.mouth > 0.02) { rx(P, 'head', (this.mouth - 0.3) * 0.09); rz(P, 'head', Math.sin(this.t * 1.7) * 0.04); if (s.clip) rx(P, 'chest', this.mouth * 0.04); }
     if (s.shiver) rz(P, 'chest2', Math.sin(this.t * 40) * 0.012 * s.shiver);
 
     if (key !== this.state) { if (this.init) { this.from.q.set(this.cur.q); this.from.h.set(this.cur.h); this.fade = 0; this.fadeT = fadeT; } this.state = key; }
@@ -449,8 +460,10 @@ export class Figure {
     this.blinkT -= dt; if (this.blinkT < -0.16) this.blinkT = 2 + Math.random() * 4;
     const blink = s.shut ? 1 : this.blinkT < 0 ? Math.sin(-this.blinkT / 0.16 * Math.PI) : 0;
     for (const k of ['smile', 'frown', 'sad', 'wide', 'blink']) this.face[k] = damp(this.face[k] || 0, want[k] || 0, 6, dt);
-    const m = clamp(this.mouth * 1.0, 0, 1), v = Math.sin(this.t * 7.1) * 0.5 + 0.5, w = Math.sin(this.t * 4.3 + 1) * 0.5 + 0.5;
-    inf[S.aa] = m * (0.2 + 0.35 * v); inf[S.oo] = m * 0.45 * (1 - v) * w; inf[S.ee] = m * 0.35 * (1 - w);
+    // each syllable takes its own shape, so the jaw keeps moving through a held vowel
+    const hot = s.emo === 'angry' || s.emo === 'fierce' || s.emo === 'urgent' ? 1.25 : 1;
+    const m = clamp(this.mouth * 1.25 * hot, 0, 1.15), v = Math.sin(this.t * 11.3) * 0.5 + 0.5, w = Math.sin(this.t * 6.7 + 1) * 0.5 + 0.5;
+    inf[S.aa] = Math.min(1, m * (0.3 + 0.6 * v)); inf[S.oo] = m * 0.55 * (1 - v) * w; inf[S.ee] = m * 0.45 * (1 - w);
     inf[S.blink] = Math.max(blink, this.face.blink);
     inf[S.smile] = this.face.smile * 0.8; inf[S.frown] = this.face.frown; inf[S.sad] = this.face.sad; inf[S.wide] = this.face.wide;
   }

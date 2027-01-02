@@ -1,0 +1,63 @@
+The Integral Trees: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel The Integral Trees
+by Larry Niven (1984). The story, characters and world are his. Dialogue and
+narration are paraphrased and abridged for this game. It is not affiliated
+with or endorsed by the author or publisher.
+
+Craft, creatures, growths, settlements, clouds, effects, sound and the score
+were made for this game, the models in Blender. The following freely licensed
+assets and models were used, adapted or recoloured for it.
+
+VOICES
+Built with Fish Audio.
+Every voice is an original synthetic voice made for this game. None imitates
+a real actor, narrator or other person. Each character's reference voice was
+designed from a written description with Qwen3-TTS 12Hz 1.7B VoiceDesign by
+the Qwen team (Apache License 2.0), https://huggingface.co/Qwen.
+
+The performances were generated offline with drama3-small by pentacoxian-dev
+(https://huggingface.co/pentacoxian-dev/drama3-small-GGUF), a compressed
+derivative of Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+run with audio.cpp (https://github.com/0xShug0/audio.cpp, Apache License 2.0).
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved. Only the
+finished recordings ship with the game. Fish Audio does not sponsor or
+endorse it.
+
+CHARACTERS
+MakeHuman base mesh, targets, rig, skins and system assets, and the MPFB 2
+data (https://static.makehumancommunity.org,
+https://github.com/makehumancommunity/mpfb2). CC0 1.0 Universal.
+Community assets from the MakeHuman CC0 packs: face units by Mika Suominen,
+and these hairstyles:
+elvs_unkempt_french_braid, o4saken_long01, rehmanpolanski_hair_bun_brown
+
+TEXTURES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+bamboo_wall_02, bark_brown_02, coral_ground_02, farm_soil, knitted_fleece,
+leafy_grass, leather_white, metal_plate, moss_wood, mossy_rock, pine_bark,
+rock_face_03, roots, rough_linen, rough_wood, rusty_metal_02,
+thatch_roof_angled, weathered_brown_planks
+
+LIGHTING (HDRI)
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+empty_warehouse_01, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, mossy_forest, qwantani_dusk_2_puresky,
+qwantani_moon_noon_puresky, qwantani_sunset_puresky
+
+FOLIAGE
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+LeafSet010, LeafSet014, LeafSet016, LeafSet019, LeafSet022, LeafSet024,
+LeafSet027, LeafSet028, LeafSet030
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Marcellus (Brian J. Bonislawsky, Astigmatic) and Barlow Semi Condensed
+(The Barlow Project Authors), SIL Open Font License 1.1. See fonts/OFL.txt.
+
+ENGINE
+three.js r170, MIT License.

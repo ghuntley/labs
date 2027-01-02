@@ -1,0 +1,55 @@
+# 15 | Six Plagues | A painless sore on the left wrist is the first sign of the Horvath's answer. | 2
+
+== clinic | The free clinic
+set clinic
+music dread
+18.1 n:tense | It began, as these things do, with an overworked doctor on a Friday shift.
+18.1 dixie:confuse | Small sore, inside of the left wrist. No pain at all. That's the third one this week.
+
+play clinic | Find the pattern
+@start 18.2 dixie:command | Everyone with a sore on the left wrist, raise your hand!
+@half nurse:urgent | Doctor, room six! He's crashing!
+@win 18.3 dixie:fear/whispering | Doctor Koch. Look at my wrist.
+end
+
+18.3 koch:tense | I'm calling epidemiology.
+18.4 jojo:dread | Every line at the CDC is busy. Every line overseas, too.
+18.4 jojo:curious | A parasite I've never seen. For once, it really is a zebra.
+18.5-18.6 koch:solemn | Suit up. It's spread through the whole body.
+18.7 cline:tense | Cases on every continent, all at once. Simple first aid early on stops it. Left alone, it kills.
+set warroom
+18.8 gen:cold | Look up from the microscope. That weaving orbit. This is the Horvath.
+18.8 gen:bitter | It's a sorting machine. Whoever gets treated lives.
+18.8 pres:urgent | Emergency broadcast inside the hour. And does anyone here have antiseptic?
+
+== six | Six
+set bridge
+music dread
+18.9 tobias:tense | You're the only one aboard who's been down to Earth, sir.
+18.9 ty:think | My implants fight off anything in their database. I know who to ask.
+18.10 cori:joy | Cori's clinic! It only costs an arm and a leg!
+18.10 ty:urgent | We've got a plague. Get me Louisa.
+18.10 louisa:cold | All six organisms have been identified.
+*18.10 ty:shock | Six?
+18.10 louisa:solemn | Five more follow. The last will kill nine in ten humans within weeks. We can stop them, but your world must formally ask.
+18.11 ty:urgent | Doctor Cline, Tyler Vernon. Don't hang up. There are six plagues, and the cure is one phone call away.
+18.11 cline:doubt | Why call me?
+18.11 ty:wry | An alien gave me your number.
+
+play relief | Rush the cure around the world
+@start 18.12 cline:command | Glatun medical ships are here. Six billion people to reach.
+@half 18.18 ty:resolve | Some governments are hoarding it. Send a tug and drop it to the villages ourselves.
+@win tobias:relief | Millions more reached. It won't be everyone.
+end
+
+== blame | Blame
+set lair
+music solemn
+18.12 mob:angry | This is Vernon's fault! Vernon has to go!
+18.12 ty:bitter | Go where? Jupiter?
+18.12 driver:think | Their favorite contacts were all fair-haired. Maybe that's how the Horvath tell us apart.
+18.12 driver:resolve | We have to fight now, sir.
+18.12 ty:bitter | With what? The beam won't focus. I needed three more years.
+18.12 driver:wry | Ask me for anything but time. Napoleon.
+! ring
+18.12 adm:tense | Mister Vernon. The Pentagon. Friday.

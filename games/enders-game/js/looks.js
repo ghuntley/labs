@@ -57,7 +57,7 @@ export const LOOKS = {
   'sim.final': sim({ neb1: [0.1, 0.3, 0.2], neb2: [0.35, 0.12, 0.1], gain: 1.0, seed: 0.85, sun: 0xffe0c0 }),
 
   eros: hive({ exp: 1.8, hemi: 1.5, amb: 1.6, dens: 0.018 }),
-  cell: hive({ dens: 0.015 }),
+  cell: hive({ dens: 0.015, sun: 0xffe0c0, hemiC: 0xb8aca0, zen: [0.34, 0.31, 0.28], hor: [0.28, 0.25, 0.22], sat: 0.92, exp: 1.4 }),
   'cell.dark': hive({ zen: [0.2, 0.08, 0.07], hor: [0.16, 0.06, 0.05], sun: 0xff6040, power: 0.8, hemiC: 0xc06050, bounce: 0x301010, exp: 1.7, fill: 0.4, fog: 0x100404, lightK: 0.7 }),
   simroom: hive({ zen: [0.2, 0.24, 0.32], hor: [0.16, 0.18, 0.24], ground: [0.06, 0.06, 0.08], sun: 0xa0b8ff, hemiC: 0x8898c0, bounce: 0x302820, fog: 0x080a10, dens: 0.015, shadowR: 14, bloom: 0.13, weather: null }),
 

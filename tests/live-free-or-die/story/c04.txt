@@ -1,0 +1,73 @@
+# 4 | Smuggler's Moon | Six barrels, a midnight field, and the fastest fortune in history. | 1
+
+== van | Project 4038
+set city
+music mystery
+2.12 poore:brisk | Mister Vernon. Dan. Remember me? Let's talk in the van.
+2.12 spuler:cold | Senior Special Agent Aaron Spuler. Welcome to Project 4038. We watch the aliens, and anyone who talks to them.
+*2.13 spuler:shock/utter disbelief | Maple syrup? They're hooked on maple syrup?
+2.13 ty:whisper/urgent hiss | Keep it down!
+2.13 poore:confuse | Their chemistry's nothing like ours. How?
+2.13 ty:wry | No idea. Hits them like moonshine.
+2.13 spuler:think | If this catches on out there, it could be leverage.
+2.13 ty:resolve | I won't be anybody's puppet. But I want that Horvath ship out of our sky as much as you do.
+2.13 spuler:wry | Just try not to get the world destroyed.
+! ring
+2.14 petra:cold/weary civility | Tyler.
+2.14 ty:warm/guilty | I'm sending money this week, Petra. Things are looking up.
+2.14 petra:warm/softening | That's good to hear. The girls are right here.
+2.14 think:grief/anguished realization | If the Horvath come for me, they come for anyone close to me.
+2.14 ty:cold/forcing indifference, it costs him | Can't talk now. Got to go.
+2.15 n:sad | Petra stared at the phone. In ten years of marriage, he had never once refused to talk to his daughters.
+
+== farmer | The farmer
+set farm
+music folk
+2.16 n:wry | Jason Haselbauer was built like one of the White Mountains, owned a sugar house, and kept his own counsel.
+2.16 has:warm/slow and neighborly | Mister Vernon. Fine weather. Good leaves mean good sap come spring.
+2.16 ty:tense | You carrying a phone, sir?
+2.16 has:scorn | Don't hold with them.
+2.16 ty:sly | I need six barrels of syrup. And I need it to look like I never bought them.
+2.16 has:doubt | That's a peculiar request, young man.
+2.16 ty:sly | Has a little to do with revenuers.
+2.16 has:cold/hardening instantly | Them. Say no more.
+
+play smuggle | Run the barrels to Homer's Field
+@start has:brisk/low | Keep off the main road. Slow and quiet.
+@half think:tense | If that ship's watching, I'm just a guy out for a drive.
+@win *2.17 ty:awe/whispering in wonder | There's a spaceship landing in Homer's Field.
+end
+
+== field | Homer's Field
+set field
+music mystery
+2.17 n:sly | A thin crescent hung over the hills. Folks around here still called it a smuggler's moon.
+2.17 wat:whisper | Do you have it?
+2.17 ty:whisper | Six barrels of the finest.
+2.17 fabet:excite | Stand back! I've got the lifter!
+2.17 ty:awe/covetous | Antigravity. I want one of those.
+2.17 wat:annoy | When my head cleared, I felt cheated.
+2.17 ty:brisk | Come back in thirty days and I'll fill your hold. Then bring me your big corporations. Your crew gets five percent of everything I ever sell.
+2.17 wat:doubt | Five percent of scrap chips?
+2.17 ty:resolve | Of real money. We need your heavy hitters to care about Earth. Otherwise the Horvath take this from both of us.
+2.17 wat:think | That last point has merit.
+2.17 ty:nervous/sheepish | One more thing. That folk art you bought. Could I buy it back? For a jug?
+2.17 wat:joy | Gladly! I never understood that swirly night painting anyway.
+
+== auction | The auction
+set office
+music trade
+2.18 jeff:shock | You slept in the garage? Is that a shotgun? Is that Starry Night?
+2.18 ty:weary/yawning | And a couple of Goyas. The Venus wouldn't fit. Got any donuts?
+2.19 rayl:grand | Gentlemen, bidding will proceed case by case.
+2.19 bidder:shock | Twenty-six cases? What on earth are you trading them?
+2.19 ty:smug | That's proprietary.
+
+play auction | Auction the chips
+@start rayl:brisk | First lot. Who'll open?
+@half bidder:excite | Not a single faulty chip in this one!
+@win *2.20 ty:awe/dazed, half laughing | I don't think anybody's ever become a billionaire in one day before.
+end
+
+2.20 rayl:joy | Champagne! Tyler's buying.
+2.20 ty:brisk | Rain check. First I need a lawyer.

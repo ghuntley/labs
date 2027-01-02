@@ -1,0 +1,1212 @@
+{"ch": "common", "key": "91677d400d", "voice": "announcer", "prompt": "[indignant and outraged, with some restraint] Cut. Cut, cut, cut. From the top.", "seed": 385}
+{"ch": "common", "key": "8f885a930b", "voice": "announcer", "prompt": "[weary and long-suffering] That's another take, people. Somebody fix the hero.", "seed": 41967}
+{"ch": "common", "key": "cf7e05c27c", "voice": "announcer", "prompt": "[disgusted] I've seen better acting from the catering table.", "seed": 10387}
+{"ch": "common", "key": "76ea6ff5e0", "voice": "announcer", "prompt": "[angry] Reset everything. We're hemorrhaging money here.", "seed": 48214}
+{"ch": "common", "key": "d0051cf87b", "voice": "announcer", "prompt": "[dry and deadpan] Wonderful. We'll keep none of that.", "seed": 39316}
+{"ch": "common", "key": "45f1c96a03", "voice": "yogurt", "prompt": "[happy and delighted] Another sale. My accountant weeps with joy.", "seed": 65983}
+{"ch": "common", "key": "ea3aee5733", "voice": "yogurt", "prompt": "[sly and scheming] Collect all thirty. Batteries, dignity sold separately.", "seed": 86782}
+{"ch": "common", "key": "51e5c0d9be", "voice": "yogurt", "prompt": "[warm and friendly, impish old sage] A customer after my own heart.", "seed": 20203}
+{"ch": "common", "key": "0bc9fa29fe", "voice": "yogurt", "prompt": "[grandly] Officially licensed! Mostly.", "seed": 60156}
+{"ch": "common", "key": "e6fcb0d09f", "voice": "trooper", "prompt": "[in pain, strained] Tell my mother I tripped.", "seed": 79034}
+{"ch": "common", "key": "5785dd2406", "voice": "trooper", "prompt": "[surprised] I've been got.", "seed": 45425}
+{"ch": "common", "key": "078c856251", "voice": "trooper2", "prompt": "[in pain, strained, with some restraint] Right in the lunch break.", "seed": 84878}
+{"ch": "common", "key": "316bfa1c34", "voice": "trooper2", "prompt": "[sad] I just had this armor cleaned.", "seed": 88824}
+{"ch": "common", "key": "1b03a3c51c", "voice": "rico", "prompt": "[weary and long-suffering] I'm taking the rest of the day off.", "seed": 46511}
+{"ch": "common", "key": "98d2f9bb25", "voice": "trooper", "prompt": "[commanding, giving an order] Intruder. Over here.", "seed": 57008}
+{"ch": "common", "key": "2ea27690b4", "voice": "trooper2", "prompt": "[surprised] Hey, you don't work here.", "seed": 84558}
+{"ch": "common", "key": "f87935d4ba", "voice": "rico", "prompt": "[firmly] Blast them! Or at least near them!", "seed": 23336}
+{"ch": "arrival", "key": "8700a381d8", "voice": "narrator", "prompt": "[movie trailer narration, grand storybook opening] Once upon a wrinkle in time, in a galaxy unreasonably far from here, there lived a merciless people known as the Spaceballs.", "seed": 48691}
+{"ch": "arrival", "key": "5a34d824ff", "voice": "narrator", "prompt": "[movie trailer narration, epic gravitas] Chapter eleven. Having carelessly used up every last breath of their own atmosphere, the rulers of Planet Spaceball hatched a wicked scheme.", "seed": 55747}
+{"ch": "arrival", "key": "7d120dc6c5", "voice": "narrator", "prompt": "[movie trailer narration, ominous trailer voice] They would steal the air of their gentle neighbors, the people of Planet Drooidia.", "seed": 49439}
+{"ch": "arrival", "key": "4f82cd34df", "voice": "narrator", "prompt": "[movie trailer narration, sweeping] Today, Princess Vespa of Drooidia is to be married. She suspects nothing. We, on the other hand, suspect plenty.", "seed": 62077}
+{"ch": "arrival", "key": "5add95c72d", "voice": "narrator", "prompt": "[grand cinematic narrator, dry and deadpan] If you can read the small print, congratulations on your eyesight.", "seed": 3570}
+{"ch": "arrival", "key": "4f63f5be65", "voice": "narrator", "prompt": "[movie trailer narration, hushed grandeur] Behold. Spaceball One.", "seed": 43595}
+{"ch": "arrival", "key": "eed33521a5", "voice": "narrator", "prompt": "[movie trailer narration, dry and deadpan] It is still going past.", "seed": 14090}
+{"ch": "arrival", "key": "031ffc9d3b", "voice": "narrator", "prompt": "[movie trailer narration, patience wearing thin] Any moment now.", "seed": 87004}
+{"ch": "arrival", "key": "f5f927a19d", "voice": "narrator", "prompt": "[movie trailer narration, muttering] Who approved a ship this long?", "seed": 8347}
+{"ch": "arrival", "key": "a984f29fb4", "voice": "narrator", "prompt": "[movie trailer narration, finally, with comic timing] And there, at long last, is the back of it.", "seed": 40608}
+{"ch": "arrival", "key": "c5f427282c", "voice": "rico", "prompt": "[eager, excited and eager, controlled intensity] Colonel Sanders.", "seed": 41093}
+{"ch": "arrival", "key": "0526e34f19", "voice": "sandurz", "prompt": "[tired] What now, Sergeant Rico?", "seed": 22314}
+{"ch": "arrival", "key": "22cfd2abfb", "voice": "rico", "prompt": "[excited and eager, proud to be useful] You asked to be informed the instant Planet Drooidia came into view, sir.", "seed": 17239}
+{"ch": "arrival", "key": "9a5697ff48", "voice": "sandurz", "prompt": "[dry and deadpan] And?", "seed": 81621}
+{"ch": "arrival", "key": "fbad731b65", "voice": "rico", "prompt": "[beaming, oblivious, happy and delighted] Planet Drooidia has come into view, sir.", "seed": 41472}
+{"ch": "arrival", "key": "5ae59a3a1d", "voice": "sandurz", "prompt": "[dry and deadpan, studying] You are a Spaceball through and through, aren't you?", "seed": 16660}
+{"ch": "arrival", "key": "5b5d8267df", "voice": "rico", "prompt": "[warm and friendly, touched] Why, thank you, sir.", "seed": 45063}
+{"ch": "arrival", "key": "31ffccf799", "voice": "sandurz", "prompt": "[calm and natural] Has Lord Helmet been told?", "seed": 10654}
+{"ch": "arrival", "key": "0224aae365", "voice": "rico", "prompt": "[self-satisfied] I saw to it personally, sir. He's coming now.", "seed": 5879}
+{"ch": "arrival", "key": "08853120a2", "voice": "announcer", "prompt": "[commanding, giving an order] Clear the way for Dark Helmet.", "seed": 32656}
+{"ch": "arrival", "key": "778f33243b", "voice": "sandurz", "prompt": "[commanding, giving an order] On your feet for Dark Helmet.", "seed": 22092}
+{"ch": "arrival", "key": "ce5dfc3a47", "voice": "helmet", "prompt": "[mildly irritated] I can't get a breath of air in this ridiculous thing.", "seed": 16206}
+{"ch": "arrival", "key": "114347610e", "voice": "sandurz", "prompt": "[calm and natural] Drooidia lies just ahead, sir.", "seed": 55658}
+{"ch": "arrival", "key": "8c369f704b", "voice": "helmet", "prompt": "[smug and condescending] Excellent. I shall inform President Scroob myself.", "seed": 58990}
+{"ch": "arrival", "key": "eb45500954", "voice": "rico", "prompt": "[excited and eager, helpful] No need, sir. I already phoned him. He has all the details.", "seed": 2679}
+{"ch": "arrival", "key": "571ea3fea9", "voice": "helmet", "prompt": "[offended, with restraint] You did what? You went over my helmet?", "seed": 58435}
+{"ch": "arrival", "key": "480a133646", "voice": "rico", "prompt": "[nervous and awkward, backpedaling fast] Not over it, sir. Around the side, if anything. From now on you're my very first call. I swear it.", "seed": 34351}
+{"ch": "arrival", "key": "1c4f25ba3a", "voice": "rico", "prompt": "[begging, panicking, controlled intensity] No, no, please, sir, anything but that.", "seed": 34793}
+{"ch": "arrival", "key": "34254b9894", "voice": "helmet", "prompt": "[savoring it, low, theatrical menace] Oh yes. That.", "seed": 78573}
+{"ch": "arrival", "key": "3b68cbdc96", "voice": "rico", "prompt": "[in pain, strained, comic but clear] Yeeeow. Right in the spaceballs.", "seed": 81416}
+{"ch": "arrival", "key": "7545bc67b4", "voice": "helmet", "prompt": "[commanding, giving an order] Carry him out of here.", "seed": 44940}
+{"ch": "arrival", "key": "e03f97749e", "voice": "helmet", "prompt": "[relaxed and easy] Sanders.", "seed": 55659}
+{"ch": "arrival", "key": "53593455cc", "voice": "sandurz", "prompt": "[wary, nervous and awkward] At your service, sir.", "seed": 19199}
+{"ch": "arrival", "key": "69f0cc9c77", "voice": "helmet", "prompt": "[confused and baffled] I see no planet. Where have you put it?", "seed": 22942}
+{"ch": "arrival", "key": "d32aa47cf8", "voice": "sandurz", "prompt": "[calm and natural, patient] It's on the radar, sir, though not yet in the window. May I bring it up for you?", "seed": 7389}
+{"ch": "arrival", "key": "d0e6876e04", "voice": "helmet", "prompt": "[smug and condescending] Don't bother. I'll manage.", "seed": 56175}
+{"ch": "arrival", "key": "55bf710f17", "voice": "sandurz", "prompt": "[dryly] Naturally, sir.", "seed": 11987}
+{"ch": "arrival", "key": "4094b4035a", "voice": "helmet", "prompt": "[disgusted] What is wrong with this contraption? It's gurgling. It's steaming. This is supposed to be radar?", "seed": 52262}
+{"ch": "arrival", "key": "6cd1094e8f", "voice": "sandurz", "prompt": "[dry and deadpan, gently] That, sir, is the coffee maker. Mister Mocha. Would you care for a cup?", "seed": 7070}
+{"ch": "arrival", "key": "c5f2ec4d92", "voice": "helmet", "prompt": "[indignant, intense but controlled] Obviously. I never watch radar without a coffee. You're well aware of that.", "seed": 39436}
+{"ch": "arrival", "key": "c3d336cd1a", "voice": "sandurz", "prompt": "[relaxed and easy] Entirely aware, sir.", "seed": 64356}
+{"ch": "arrival", "key": "0b54f5a4ec", "voice": "helmet", "prompt": "[commanding, giving an order, petty and self-important, controlled intensity] The whole ship is aware of that.", "seed": 54256}
+{"ch": "arrival", "key": "f138d4db6f", "voice": "trooper", "prompt": "[hurried agreement, frightened, controlled intensity] The whole ship, sir.", "seed": 78884}
+{"ch": "arrival", "key": "f138d4db6fg0", "voice": "rico", "prompt": "[frightened, hurried agreement] The whole ship, sir.", "seed": 20904}
+{"ch": "arrival", "key": "f138d4db6fg1", "voice": "trooper2", "prompt": "[frightened, hurried agreement] The whole ship, sir.", "seed": 37502}
+{"ch": "arrival", "key": "f138d4db6fg2", "voice": "major", "prompt": "[frightened, hurried agreement] The whole ship, sir.", "seed": 9732}
+{"ch": "arrival", "key": "4a1843eedc", "voice": "helmet", "prompt": "[self-satisfied] Coffee in hand. Now. Where's the radar?", "seed": 7267}
+{"ch": "arrival", "key": "584ae8e0bc", "voice": "sandurz", "prompt": "[dry and deadpan, crisp and composed] Just here, sir. The one marked Mister Radar.", "seed": 36895}
+{"ch": "arrival", "key": "91e18a6903", "voice": "helmet", "prompt": "[commanding, giving an order] Put it on the viewer.", "seed": 24310}
+{"ch": "arrival", "key": "f896c0c5ff", "voice": "helmet", "prompt": "[awestruck, greedy wonder] Drooidia. Beneath that shield lies ten thousand years' worth of clean, delicious air. We have to break through.", "seed": 23501}
+{"ch": "arrival", "key": "21a6da7ed9", "voice": "sandurz", "prompt": "[calm and natural, brisk exposition] And break through we shall, sir. We seize the princess, her father King Roland surrenders the code to the shield, Drooidia suffocates, and Planet Spaceball breathes again.", "seed": 47878}
+{"ch": "arrival", "key": "6254469b4b", "voice": "helmet", "prompt": "[commanding, giving an order, petty and self-important] Is everybody following? Splendid.", "seed": 55695}
+{"ch": "arrival", "key": "60f38b3c74", "voice": "helmet", "prompt": "[curious, petty and self-important] How soon is the wedding?", "seed": 45475}
+{"ch": "arrival", "key": "23dfcbcfa3", "voice": "sandurz", "prompt": "[calm and natural] Less than an hour, sir.", "seed": 37276}
+{"ch": "arrival", "key": "051456bffc", "voice": "helmet", "prompt": "[sly and scheming, pleased with his own joke, with comic timing] Then let's hope the vows run long. The honeymoon certainly won't.", "seed": 24976}
+{"ch": "arrival", "key": "d4738cfc78", "voice": "helmet", "prompt": "[wincing, intense but controlled] Scalding. It's scalding hot.", "seed": 65017}
+{"ch": "runaway", "key": "8adb4e4d63", "voice": "narrator", "prompt": "[movie trailer narration, fairy-tale grandeur] Planet Drooidia. Today, a royal wedding. Tomorrow evening, bingo.", "seed": 64399}
+{"ch": "runaway", "key": "3a284bc183", "voice": "roland", "prompt": "[tender and gentle, misty-eyed] If only your dear mother could be here for this. Well then. Are we all set?", "seed": 77454}
+{"ch": "runaway", "key": "7a9a3d396b", "voice": "usher", "prompt": "[keen] Quite set, Your Majesty.", "seed": 12248}
+{"ch": "runaway", "key": "20b3c16d09", "voice": "vespa", "prompt": "[indignant and outraged, haughty, controlled intensity] We are not. Where is my maid of honor? My droid of honor?", "seed": 20849}
+{"ch": "runaway", "key": "340b2bfb7b", "voice": "usher", "prompt": "[fluttering, panicking, controlled intensity] Oh heavens, Dot. Where has Dot Matrix got to?", "seed": 46793}
+{"ch": "runaway", "key": "30db3d0a52", "voice": "dot", "prompt": "[joking playfully with a grin, breezing in, unbothered] Present and accounted for, everybody. Sorry. Nerves. I sprang a little leak.", "seed": 15484}
+{"ch": "runaway", "key": "69e27a2523", "voice": "usher", "prompt": "[with relief] Thank goodness. Now then, places. Let the enchantment begin.", "seed": 45834}
+{"ch": "runaway", "key": "2cb71cc928", "voice": "roland", "prompt": "[firmly, fatherly] Off we go. Left foot first.", "seed": 86656}
+{"ch": "runaway", "key": "ae7b3ffea4", "voice": "vespa", "prompt": "[dry and deadpan] Father, that one's your right.", "seed": 66002}
+{"ch": "runaway", "key": "a1f12c6f52", "voice": "roland", "prompt": "[through a fixed smile, nervous and awkward] Can't stop now. Keep moving.", "seed": 57074}
+{"ch": "runaway", "key": "e4fec6e59f", "voice": "vespa", "prompt": "[pleading] Father.", "seed": 61053}
+{"ch": "runaway", "key": "d599e9c322", "voice": "roland", "prompt": "[warmly affectionate] Hm?", "seed": 54782}
+{"ch": "runaway", "key": "1a99c729e5", "voice": "vespa", "prompt": "[sad] Do I truly have to marry him?", "seed": 31318}
+{"ch": "runaway", "key": "288d5d4c40", "voice": "roland", "prompt": "[wistful, apologetic] I'm afraid so, darling. It's expected.", "seed": 17824}
+{"ch": "runaway", "key": "5d7b2507f4", "voice": "vespa", "prompt": "[pleading] But Father, I feel nothing for him.", "seed": 36394}
+{"ch": "runaway", "key": "09ed152033", "voice": "roland", "prompt": "[weary and long-suffering, reasonable] I know, sweetheart. Unfortunately he's the only unmarried prince left anywhere.", "seed": 65196}
+{"ch": "runaway", "key": "c70dbb0839", "voice": "roland", "prompt": "[nervous and awkward, whispering through a smile] Smile, dear. People paid for these seats.", "seed": 13144}
+{"ch": "runaway", "key": "05ed860c10", "voice": "dot", "prompt": "[whispering, sly and scheming] Chin up, kid. Think of the gifts.", "seed": 8027}
+{"ch": "runaway", "key": "93017696a7", "voice": "roland", "prompt": "[nervous and awkward] One foot, then the other. You know how feet work.", "seed": 82139}
+{"ch": "runaway", "key": "25231fd8a9", "voice": "minister", "prompt": "[droning ceremony, solemn and ceremonious] Beloved guests, we gather on this happiest of days to join in marriage Princess Vespa, only child of King Roland,...", "seed": 63239}
+{"ch": "runaway", "key": "c33bcaa6dd", "voice": "minister", "prompt": "[solemn and ceremonious, droning ceremony, unfazed] who is now passing the altar, proceeding down the side ramp, and departing through the rear exit.", "seed": 76415}
+{"ch": "runaway", "key": "a603d131c6", "voice": "roland", "prompt": "[animated but conversational] Somebody grab her. Grab the bride.", "seed": 86688}
+{"ch": "runaway", "key": "752b66eca8", "voice": "dot", "prompt": "[out of breath, indignant and outraged, controlled intensity] Hold on. You skipped the part where you get married. Slow down.", "seed": 73665}
+{"ch": "runaway", "key": "c3a1817403", "voice": "dot", "prompt": "[irritated and impatient] These heels were not built for a getaway.", "seed": 65350}
+{"ch": "runaway", "key": "5a1b4bc7cf", "voice": "dot", "prompt": "[pleading, brassy, controlled intensity] Honey, at least steal some cake on the way out.", "seed": 41782}
+{"ch": "runaway", "key": "4c1f0ad099", "voice": "vespa", "prompt": "[determined and heroic] Faster, Dot.", "seed": 82063}
+{"ch": "runaway", "key": "627189ecad", "voice": "dot", "prompt": "[confused and baffled] What exactly do you think you're doing?", "seed": 311}
+{"ch": "runaway", "key": "ea41da7a2a", "voice": "vespa", "prompt": "[commanding, giving an order] No time for questions. In the car, Dot.", "seed": 56565}
+{"ch": "runaway", "key": "172713f281", "voice": "roland", "prompt": "[worried and flustered, with restraint] What is she up to? Where does she think she's flying?", "seed": 73833}
+{"ch": "runaway", "key": "f442b87b3a", "voice": "valium", "prompt": "[barely awake, yawning through the words, calling out, dissolving into a yawn, with comic timing] Come back to me,  some other time.", "seed": 19565}
+{"ch": "debt", "key": "55f84dc321", "voice": "narrator", "prompt": "[movie trailer narration, grand] Elsewhere in the cosmos, our hero keeps a tireless watch.", "seed": 37095}
+{"ch": "debt", "key": "901876371e", "voice": "starr", "prompt": "[drowsy] Barf. Hey, Barf.", "seed": 23310}
+{"ch": "debt", "key": "da82362128", "voice": "starr", "prompt": "[irritated and impatient] Barf.", "seed": 43247}
+{"ch": "debt", "key": "32eef9533a", "voice": "barf", "prompt": "[confused and baffled, good-natured] Wha?", "seed": 54801}
+{"ch": "debt", "key": "c073039b15", "voice": "barf", "prompt": "[mildly irritated] Every time I sit down to eat. Every single time.", "seed": 7606}
+{"ch": "debt", "key": "3d8c1029e8", "voice": "barf", "prompt": "[happy and delighted] Ooh, biscuits. Can't answer a phone on an empty stomach.", "seed": 59746}
+{"ch": "debt", "key": "50b7a18a32", "voice": "starr", "prompt": "[irritated and impatient, laid-back, controlled intensity] Any day now, Barf.", "seed": 7443}
+{"ch": "debt", "key": "66ec8068ef", "voice": "barf", "prompt": "[warm and friendly] Coming, boss, coming.", "seed": 89242}
+{"ch": "debt", "key": "049a71e709", "voice": "barf", "prompt": "[joking playfully with a grin] What can I fetch for you, boss?", "seed": 89787}
+{"ch": "debt", "key": "fd9e6897a5", "voice": "starr", "prompt": "[weary and long-suffering] Where'd you disappear to?", "seed": 60225}
+{"ch": "debt", "key": "39719a9176", "voice": "barf", "prompt": "[warm and friendly] Grabbing a little something. Biscuit?", "seed": 83631}
+{"ch": "debt", "key": "84b673b7cf", "voice": "starr", "prompt": "[disgusted] Pass.", "seed": 11453}
+{"ch": "debt", "key": "68c6f7cb7f", "voice": "barf", "prompt": "[joking playfully with a grin] Go on. Puts a coat on your tongue.", "seed": 51752}
+{"ch": "debt", "key": "98dd378f0d", "voice": "starr", "prompt": "[weary and long-suffering] Just get the phone, would you?", "seed": 80610}
+{"ch": "debt", "key": "4d411dcfcb", "voice": "starr", "prompt": "[in pain, strained, with some restraint] Hey. Mind the tail.", "seed": 60345}
+{"ch": "debt", "key": "6eb91cc02f", "voice": "barf", "prompt": "[nervous and awkward, good-natured] My mistake. I'll keep it voice only, so nobody has to look at you.", "seed": 10850}
+{"ch": "debt", "key": "1cb8d4c41f", "voice": "barf", "prompt": "[happy and delighted] Yellow.", "seed": 41206}
+{"ch": "debt", "key": "5c76403703", "voice": "vinnie", "prompt": "[sly and scheming, oily] Well, hello, Lone Star.", "seed": 87573}
+{"ch": "debt", "key": "c508648f75", "voice": "barf", "prompt": "[nervous and awkward, small voice, with comic timing] That was the other switch.", "seed": 48173}
+{"ch": "debt", "key": "89f8da015e", "voice": "starr", "prompt": "[weary and long-suffering] Vinnie. What is it you want?", "seed": 88812}
+{"ch": "debt", "key": "41a80796d7", "voice": "vinnie", "prompt": "[sly and scheming] Oh, it isn't about what I want, pal. It's about what he wants.", "seed": 69643}
+{"ch": "debt", "key": "4069a7990b", "voice": "starr", "prompt": "[sinking dread, frightened, controlled intensity] Pizza the Hutt.", "seed": 79496}
+{"ch": "debt", "key": "4069a7990bg0", "voice": "barf", "prompt": "[frightened, sinking dread] Pizza the Hutt.", "seed": 30230}
+{"ch": "debt", "key": "8517752b9f", "voice": "pizza", "prompt": "[joking playfully with a grin, wheezy false warmth] Look who it is. Lone Star and his little pal, Spew.", "seed": 81464}
+{"ch": "debt", "key": "5e7a488dbe", "voice": "barf", "prompt": "[irritated and impatient, good-natured] It's Barf.", "seed": 37209}
+{"ch": "debt", "key": "a71d9a7160", "voice": "pizza", "prompt": "[distastefully] Barf, Spew, who keeps track. So. My money. Where is it?", "seed": 88056}
+{"ch": "debt", "key": "1b4d10e823", "voice": "starr", "prompt": "[smug and condescending, smooth] Relax, Pizza. You'll be paid in full next week.", "seed": 44851}
+{"ch": "debt", "key": "de3122f9fd", "voice": "starr", "prompt": "[nervous and awkward, improvising] Funny story. The check is in the space mail.", "seed": 69039}
+{"ch": "debt", "key": "7be2e46b9a", "voice": "starr", "prompt": "[wry, knowing amusement] Money? I thought that was more of a gift.", "seed": 22201}
+{"ch": "debt", "key": "97d171d989", "voice": "pizza", "prompt": "[low, theatrical menace] Next week is no good. I want it tomorrow.", "seed": 67091}
+{"ch": "debt", "key": "05ae75d8b3", "voice": "starr", "prompt": "[surprised] A hundred grand in spacebucks? By tomorrow?", "seed": 56}
+{"ch": "debt", "key": "b99665eb68", "voice": "pizza", "prompt": "[joking playfully with a grin] A hundred grand? You forgot about my late fees. With those, let's call it an even million.", "seed": 37168}
+{"ch": "debt", "key": "fe2c849932", "voice": "starr", "prompt": "[indignant and outraged, laid-back, controlled intensity] A million? That isn't fair.", "seed": 73617}
+{"ch": "debt", "key": "60d8b2cefe", "voice": "pizza", "prompt": "[low, theatrical menace, savoring] Fair is for people who pay on time. You pay me, or else.", "seed": 36392}
+{"ch": "debt", "key": "8005bb8b31", "voice": "barf", "prompt": "[nervous and awkward, good-natured] Or else what happens?", "seed": 18503}
+{"ch": "debt", "key": "21fcfe03a4", "voice": "pizza", "prompt": "[sly and scheming] Explain it to them, Vinnie.", "seed": 43239}
+{"ch": "debt", "key": "531ac6855d", "voice": "vinnie", "prompt": "[smug and condescending, relishing the pun, with comic timing] Or else Pizza puts in an order. For you.", "seed": 28655}
+{"ch": "debt", "key": "d5789d626d", "voice": "vinnie", "prompt": "[happy and delighted, savoring] Mmm. Boss, you taste fantastic.", "seed": 42303}
+{"ch": "debt", "key": "f0ca056a9f", "voice": "pizza", "prompt": "[joking playfully with a grin, steady voice] Ciao for now, boys.", "seed": 69901}
+{"ch": "debt", "key": "82c9308a6b", "voice": "dot", "prompt": "[irritated and impatient, reasoning] Could we discuss this like adults? Granted, Prince Valium is a walking nap. But for your father's sake you might have married him and pleaded a migraine until retirement.", "seed": 60330}
+{"ch": "debt", "key": "ee5fb4243d", "voice": "dot", "prompt": "[offended, clear and grounded] Switch that music off.", "seed": 72895}
+{"ch": "debt", "key": "55d4117fd1", "voice": "dot", "prompt": "[irritated and impatient] Yoo-hoo. Droid speaking.", "seed": 84954}
+{"ch": "debt", "key": "4d7625eecc", "voice": "dot", "prompt": "[dry and deadpan] I'm talking to a very expensive hairdo.", "seed": 13980}
+{"ch": "debt", "key": "c5d861897a", "voice": "dot", "prompt": "[indignant and outraged, brassy, controlled intensity] Princess. Over here. The shiny one.", "seed": 81058}
+{"ch": "debt", "key": "05c5303f83", "voice": "vespa", "prompt": "[confused and baffled] Huh? What do you want?", "seed": 37435}
+{"ch": "debt", "key": "cf4f7e195d", "voice": "dot", "prompt": "[firmly] I asked whether you understand what you've just done.", "seed": 77687}
+{"ch": "debt", "key": "8db14a6c6a", "voice": "vespa", "prompt": "[defiant, proud and triumphant, controlled intensity] I do, and I'm delighted. Delighted, delighted, delighted.", "seed": 2412}
+{"ch": "debt", "key": "8e7f44d388", "voice": "dot", "prompt": "[dry and deadpan, with comic timing] Hard to say. I get the feeling she might be delighted.", "seed": 66591}
+{"ch": "beam", "key": "9c7baac3f0", "voice": "skroob", "prompt": "[smooth public denial, pompous and grandiose] Nonsense. Speaking as your president, I give you and everyone watching my personal guarantee. There is no shortage of air. None.", "seed": 57207}
+{"ch": "beam", "key": "4da2b83057", "voice": "skroob", "prompt": "[lightly amused] Sure, that rumor's reached me too. I appreciate the call. And thanks for paying for it. So long.", "seed": 50482}
+{"ch": "beam", "key": "8e08a58a23", "voice": "skroob", "prompt": "[disgusted, under his breath] Windbag.", "seed": 62510}
+{"ch": "beam", "key": "179c37730d", "voice": "skroob", "prompt": "[with relief, inhaling luxuriously] Ahh. Imported. Nothing but the finest for the commander in chief.", "seed": 77411}
+{"ch": "beam", "key": "400e9ed925", "voice": "zircon", "prompt": "[firmly, crisp] Mister President.", "seed": 58248}
+{"ch": "beam", "key": "5930df4057", "voice": "skroob", "prompt": "[mildly surprised, conversational] Present.", "seed": 13459}
+{"ch": "beam", "key": "36889bb956", "voice": "zircon", "prompt": "[calm and natural] Commanderette Zircon, calling from Central Control.", "seed": 696}
+{"ch": "beam", "key": "7b6d641146", "voice": "skroob", "prompt": "[charming] Yes, yes. Go ahead, Commanderette.", "seed": 39906}
+{"ch": "beam", "key": "2b62638618", "voice": "zircon", "prompt": "[calm and natural] Word from Lord Helmet, sir. The princess has been sighted and Spaceball One is gaining on her.", "seed": 66774}
+{"ch": "beam", "key": "4c0e91ed7c", "voice": "skroob", "prompt": "[pleased] Music to my ears.", "seed": 46866}
+{"ch": "beam", "key": "e7b599f775", "voice": "zircon", "prompt": "[calm and natural] We can show you both vessels on the main display, if you'd like to watch.", "seed": 74437}
+{"ch": "beam", "key": "65c78ca4f2", "voice": "skroob", "prompt": "[firmly] I'm on my way down.", "seed": 10918}
+{"ch": "beam", "key": "06940f7cd9", "voice": "zircon", "prompt": "[charming] Would you like Snotty to beam you here?", "seed": 65515}
+{"ch": "beam", "key": "b0928a2c36", "voice": "skroob", "prompt": "[nervous and awkward, self-satisfied] That beaming business makes me itch. You're sure it's safe?", "seed": 74436}
+{"ch": "beam", "key": "83fbbee8c1", "voice": "zircon", "prompt": "[flirtatious and coy, coy, with comic timing] Perfectly safe, sir. Snotty beamed me twice yesterday evening. I adored it.", "seed": 19446}
+{"ch": "beam", "key": "bf7501949f", "voice": "skroob", "prompt": "[wry, knowing amusement, shrugging] Well, why not. It never goes wrong on television.", "seed": 6479}
+{"ch": "beam", "key": "3649e62957", "voice": "zircon", "prompt": "[commanding, giving an order] Snotty, bring the President down.", "seed": 46528}
+{"ch": "beam", "key": "213e214526", "voice": "snotty", "prompt": "[excited and eager, with some restraint] Right away. Energizing now.", "seed": 19917}
+{"ch": "beam", "key": "3efdd010a4", "voice": "rico", "prompt": "[surprised, clear and grounded] Good grief. Look at his head.", "seed": 63281}
+{"ch": "beam", "key": "a1b6c42032", "voice": "zircon", "prompt": "[utterly bewildered] It's facing the wrong way.", "seed": 75488}
+{"ch": "beam", "key": "93fe50c67e", "voice": "skroob", "prompt": "[flustered, with restraint] This is an outrage. Somebody fix me.", "seed": 57754}
+{"ch": "beam", "key": "da1bb621a0", "voice": "snotty", "prompt": "[apologetic, nervous and awkward] Terribly sorry, sir. Must be a hiccup in the micro-whatsit.", "seed": 2501}
+{"ch": "beam", "key": "c85582eb21", "voice": "skroob", "prompt": "[intense but controlled] How come nobody ever mentioned that my backside is enormous?", "seed": 2389}
+{"ch": "beam", "key": "00d9207edd", "voice": "snotty", "prompt": "[nervous and awkward] Stay right there, sir. I'll run the beam in reverse.", "seed": 15789}
+{"ch": "beam", "key": "0a4f036854", "voice": "snotty", "prompt": "[thoughtful, working it out] First lock. Second lock. Third lock. And away.", "seed": 34620}
+{"ch": "beam", "key": "6e35864b84", "voice": "zircon", "prompt": "[a little unsure] Mister President? Is everything in the right place?", "seed": 44713}
+{"ch": "beam", "key": "ff9327d3ac", "voice": "skroob", "prompt": "[irritated and impatient] I'm in one piece, and none of the credit is yours.", "seed": 3455}
+{"ch": "beam", "key": "eb41cfc5ee", "voice": "zircon", "prompt": "[hopeful] Shall we try beaming you once more?", "seed": 75611}
+{"ch": "beam", "key": "4005f37e29", "voice": "skroob", "prompt": "[crossly, with restraint] Absolutely not. I've been beamed enough for one lifetime. I'll use my feet.", "seed": 62230}
+{"ch": "beam", "key": "6726b90a3e", "voice": "zircon", "prompt": "[commanding, giving an order] The President. Salute.", "seed": 70637}
+{"ch": "beam", "key": "d39776713c", "voice": "trooper", "prompt": "[commanding, giving an order] Hail Scroob.", "seed": 15055}
+{"ch": "beam", "key": "d39776713cg0", "voice": "rico", "prompt": "[commanding, giving an order] Hail Scroob.", "seed": 57481}
+{"ch": "beam", "key": "d39776713cg1", "voice": "trooper2", "prompt": "[commanding, giving an order] Hail Scroob.", "seed": 89343}
+{"ch": "beam", "key": "d39776713cg2", "voice": "major", "prompt": "[commanding, giving an order] Hail Scroob.", "seed": 12325}
+{"ch": "beam", "key": "eb11c3df4b", "voice": "twin", "prompt": "[happy and delighted, sing-song] Hi there, Mister President.", "seed": 48242}
+{"ch": "beam", "key": "af12294fd7", "voice": "skroob", "prompt": "[flirtatious and coy] Why, hello, Charlene.", "seed": 16807}
+{"ch": "beam", "key": "80b4db1091", "voice": "twin", "prompt": "[playfully] Marlene.", "seed": 30330}
+{"ch": "beam", "key": "c4a057704a", "voice": "skroob", "prompt": "[charming] Hello, Marlene.", "seed": 69765}
+{"ch": "beam", "key": "ff1f709db0", "voice": "twin", "prompt": "[playfully] Charlene.", "seed": 76062}
+{"ch": "beam", "key": "7b67ec130f", "voice": "skroob", "prompt": "[giving up, irritated and impatient] Never mind. Both of you, back to your chewing gum. Now show me the princess.", "seed": 24917}
+{"ch": "beam", "key": "f736a2caad", "voice": "zircon", "prompt": "[calm and natural] On the left of the display, sir. Spaceball One will overtake her any minute.", "seed": 18152}
+{"ch": "beam", "key": "5d33ebc986", "voice": "skroob", "prompt": "[sly and scheming] Lovely. She's practically gift-wrapped. Remind Dark Helmet that I need her in one piece.", "seed": 88375}
+{"ch": "gunners", "key": "21df3a6939", "voice": "sandurz", "prompt": "[calm and natural] The princess's vessel is in range, sir.", "seed": 24632}
+{"ch": "gunners", "key": "727352643d", "voice": "helmet", "prompt": "[commanding, giving an order] Splendid. Put a warning shot across her nose.", "seed": 54320}
+{"ch": "gunners", "key": "4fc79c0a1a", "voice": "sandurz", "prompt": "[relaxed and easy] That's a proper warning shot.", "seed": 15580}
+{"ch": "gunners", "key": "31d5662bc3", "voice": "major", "prompt": "[proudly] Textbook. Just like I taught him.", "seed": 73128}
+{"ch": "gunners", "key": "852463a65d", "voice": "helmet", "prompt": "[irritated, with restraint] Across it. Across.", "seed": 83875}
+{"ch": "gunners", "key": "1818bce695", "voice": "sandurz", "prompt": "[dry and deadpan] That was rather closer than a warning, sir.", "seed": 57370}
+{"ch": "gunners", "key": "0d49a55772", "voice": "major", "prompt": "[anxious and flustered] He's only warming up.", "seed": 76460}
+{"ch": "gunners", "key": "bc0e46ea2b", "voice": "vespa", "prompt": "[surprised] What's all that racket?", "seed": 42971}
+{"ch": "gunners", "key": "6e9a54cd4c", "voice": "dot", "prompt": "[dry and deadpan, rattled] Either it's a holiday and somebody brought fireworks, or we're being murdered.", "seed": 4507}
+{"ch": "gunners", "key": "a8e9af4e12", "voice": "vespa", "prompt": "[indignant and outraged, haughty, controlled intensity] This is unacceptable. Do they have any idea how wealthy I am?", "seed": 39298}
+{"ch": "gunners", "key": "d943077b11", "voice": "dot", "prompt": "[confused and baffled] Who are you phoning?", "seed": 89704}
+{"ch": "gunners", "key": "246cbd1b3b", "voice": "vespa", "prompt": "[firmly] My father, who else? One eight hundred, Drooidia.", "seed": 67325}
+{"ch": "gunners", "key": "833e1873d9", "voice": "helmet", "prompt": "[offended, with restraint] Watch your aim, you fool. I asked for across her nose. That went straight up her nostril.", "seed": 59572}
+{"ch": "gunners", "key": "da001a11f5", "voice": "trooper", "prompt": "[sheepish, nervous and awkward] Beg pardon, sir. I'm trying my hardest.", "seed": 82001}
+{"ch": "gunners", "key": "78b4c50d1f", "voice": "helmet", "prompt": "[disgusted] Which genius handed that man a cannon?", "seed": 63978}
+{"ch": "gunners", "key": "e3d7869eb9", "voice": "major", "prompt": "[proudly] That would be me, sir. We're cousins.", "seed": 71043}
+{"ch": "gunners", "key": "b92217853f", "voice": "helmet", "prompt": "[confused and baffled] And who might he be?", "seed": 34495}
+{"ch": "gunners", "key": "07c8cda91c", "voice": "sandurz", "prompt": "[dry and deadpan] An Asshole, sir.", "seed": 69976}
+{"ch": "gunners", "key": "60c65edba1", "voice": "helmet", "prompt": "[mildly annoyed, clear and grounded] Plainly. I asked for his name.", "seed": 64094}
+{"ch": "gunners", "key": "4e98e41a56", "voice": "sandurz", "prompt": "[impeccably polite, dry and deadpan] I'm giving it to you, sir. Major Asshole.", "seed": 16800}
+{"ch": "gunners", "key": "183d19a30b", "voice": "helmet", "prompt": "[confused and baffled] Then what's the cousin called?", "seed": 46821}
+{"ch": "gunners", "key": "4d99bbfd29", "voice": "sandurz", "prompt": "[calm and natural] Also an Asshole, sir. Gunner's Mate First Class Philip Asshole.", "seed": 85597}
+{"ch": "gunners", "key": "481cda7ad5", "voice": "helmet", "prompt": "[indignant, intense but controlled] Just how many Assholes are serving on this vessel?", "seed": 60060}
+{"ch": "gunners", "key": "51beadf052", "voice": "trooper", "prompt": "[enthusiastic roll call, excited and eager, controlled intensity] Present.", "seed": 42869}
+{"ch": "gunners", "key": "51beadf052g0", "voice": "rico", "prompt": "[thrilled with excitement, enthusiastic roll call] Present!", "seed": 84082}
+{"ch": "gunners", "key": "51beadf052g1", "voice": "trooper2", "prompt": "[thrilled with excitement, enthusiastic roll call] Present!", "seed": 76884}
+{"ch": "gunners", "key": "51beadf052g2", "voice": "major", "prompt": "[thrilled with excitement, enthusiastic roll call] Present!", "seed": 12702}
+{"ch": "gunners", "key": "78bd117da3", "voice": "helmet", "prompt": "[defeated realization, weary and long-suffering] Of course. Assholes on every side.", "seed": 53752}
+{"ch": "gunners", "key": "9d3ade873d", "voice": "helmet", "prompt": "[firm, with restraint] Carry on firing, Assholes.", "seed": 61560}
+{"ch": "gunners", "key": "bce3cbaae9", "voice": "vespa", "prompt": "[frightened, haughty, controlled intensity] Please hurry, Daddy. There are lasers everywhere and I'm terrified.", "seed": 66473}
+{"ch": "deal", "key": "3a6ed8766c", "voice": "roland", "prompt": "[worried and flustered, with restraint] This is King Roland calling Lone Star. Lone Star, can you hear me?", "seed": 79508}
+{"ch": "deal", "key": "0ca915166d", "voice": "roland", "prompt": "[pleading] Lone Star, I need your help. My daughter is under attack by Spaceballs. You have to rescue her.", "seed": 15081}
+{"ch": "deal", "key": "d69d9e2215", "voice": "starr", "prompt": "[dry and deadpan, flat refusal] Spaceballs? No chance. Way too risky. I'm already at the top of Dark Helmet's naughty list.", "seed": 40745}
+{"ch": "deal", "key": "2e43b06b36", "voice": "barf", "prompt": "[nervous and awkward, overly diplomatic] Your Majesty, understand, it isn't cowardice. Nothing like that. We simply have a policy. It's a whole thing.", "seed": 15533}
+{"ch": "deal", "key": "48fa427f38", "voice": "roland", "prompt": "[asking earnestly, with restraint] I'm begging you. Nobody else can reach her in time. Name your price. Whatever you want.", "seed": 84618}
+{"ch": "deal", "key": "47abee280f", "voice": "barf", "prompt": "[curious, perking up] Whatever we want?", "seed": 45374}
+{"ch": "deal", "key": "1aa3171283", "voice": "roland", "prompt": "[eager, with restraint] Whatever you want.", "seed": 78340}
+{"ch": "deal", "key": "70769b800f", "voice": "starr", "prompt": "[smug and condescending, cocky] All right. One million spacebucks.", "seed": 83505}
+{"ch": "deal", "key": "3c25d17303", "voice": "starr", "prompt": "[wry, knowing amusement] How about a million, and you throw in a car wash.", "seed": 20935}
+{"ch": "deal", "key": "363871103f", "voice": "starr", "prompt": "[joking playfully with a grin] A million bucks. Small bills. Unmarked.", "seed": 3316}
+{"ch": "deal", "key": "8142bcbdf9", "voice": "roland", "prompt": "[astonished, caught completely off guard] One million?", "seed": 67175}
+{"ch": "deal", "key": "55bd13079a", "voice": "barf", "prompt": "[sly and scheming, faking static, with comic timing] Oh dear, Majesty, the signal's breaking up. You're going all fuzzy on us.", "seed": 9385}
+{"ch": "deal", "key": "02cf89ef7f", "voice": "roland", "prompt": "[worried and flustered, with restraint] Fine. Fine, you'll get your million. Just bring her home.", "seed": 7648}
+{"ch": "deal", "key": "d3c5b3f999", "voice": "starr", "prompt": "[proud and triumphant, laid-back, controlled intensity] Then you've got yourself a rescue, Your Kingship.", "seed": 61172}
+{"ch": "deal", "key": "842c63e926", "voice": "barf", "prompt": "[happy and delighted] One princess, exchanged for one million spacebucks.", "seed": 10028}
+{"ch": "deal", "key": "b13ccf60c8", "voice": "starr", "prompt": "[calm and natural] So what kind of ship are we looking for?", "seed": 34402}
+{"ch": "deal", "key": "449c143b0b", "voice": "roland", "prompt": "[eager, proud, rambling car talk, with restraint] A brand new white luxury sedan, limited edition. Sunroof, hand-stitched leather. Got a marvelous deal on it, paid in cash.", "seed": 50044}
+{"ch": "deal", "key": "2684e638c3", "voice": "roland", "prompt": "[warm and friendly, rambling on] My cousin runs the dealership, you see. Prince Murray. Lovely fellow. Threw in the floor mats.", "seed": 59240}
+{"ch": "deal", "key": "e2ce63cd18", "voice": "starr", "prompt": "[irritated and impatient, laid-back] We have the picture. Where did you last hear from her?", "seed": 86648}
+{"ch": "deal", "key": "d911fbe7f6", "voice": "roland", "prompt": "[relaxed and easy] She'd just gone by Jupiter Two.", "seed": 77062}
+{"ch": "deal", "key": "3e09983a10", "voice": "starr", "prompt": "[determined and heroic] Leave it to us.", "seed": 48350}
+{"ch": "deal", "key": "297d913a2e", "voice": "roland", "prompt": "[tender and gentle] Bring my little girl back in one piece.", "seed": 50789}
+{"ch": "deal", "key": "6c931c5f1c", "voice": "roland", "prompt": "[hopeful, delicate afterthought, with comic timing] And should the opportunity arise, do try to rescue the sedan as well.", "seed": 35541}
+{"ch": "deal", "key": "a539c22fb6", "voice": "barf", "prompt": "[excited and eager, good-natured, controlled intensity] A million spacebucks. That's Pizza paid off, free and clear.", "seed": 4205}
+{"ch": "deal", "key": "c7db4ba2aa", "voice": "starr", "prompt": "[happy and delighted] Paw me, buddy.", "seed": 31287}
+{"ch": "jam", "key": "7acb628c2f", "voice": "vespa", "prompt": "[frightened, haughty, controlled intensity] What's going on? Why is everything glowing? We've stopped.", "seed": 6714}
+{"ch": "jam", "key": "f757365381", "voice": "dot", "prompt": "[dry and deadpan, grim, with comic timing] Oh, we're going somewhere, sweetheart. In reverse.", "seed": 40865}
+{"ch": "jam", "key": "c30db93593", "voice": "starr", "prompt": "[determined] There's our princess. Looks like she brought a date.", "seed": 56823}
+{"ch": "jam", "key": "0c54f25c80", "voice": "barf", "prompt": "[uneasy, restrained] Spaceballs. And they've reeled her in with the magnetic beam already.", "seed": 75803}
+{"ch": "jam", "key": "f9414a21e7", "voice": "barf", "prompt": "[with relief, far too quickly cheerful] Shucks. Missed our chance. Real tragedy. I'll pop us into reverse and we'll be home for supper.", "seed": 21295}
+{"ch": "jam", "key": "34366d9990", "voice": "starr", "prompt": "[commanding, giving an order] Barf. Drop it. Bad Barf.", "seed": 51260}
+{"ch": "jam", "key": "7689d94ad6", "voice": "barf", "prompt": "[complaining, quietly] Why are we sticking our necks out for some runaway royal? Sure, the money would help.", "seed": 89720}
+{"ch": "jam", "key": "c198326dae", "voice": "starr", "prompt": "[solemn and ceremonious, noble speech] Barf, listen to me. This was never only about money.", "seed": 87986}
+{"ch": "jam", "key": "e55243bdd4", "voice": "starr", "prompt": "[dropping the act, excited and eager, controlled intensity] It's about a gigantic, obscene pile of money.", "seed": 31123}
+{"ch": "jam", "key": "f4c32d8567", "voice": "barf", "prompt": "[overjoyed, beaming, with real feeling] Can't argue with that. When you're right you're right, and boss, when are you ever wrong?", "seed": 65461}
+{"ch": "jam", "key": "b29d2f6958", "voice": "barf", "prompt": "[a little unsure] So how do we pull it off? Their radar picks us up the second we get close.", "seed": 50142}
+{"ch": "jam", "key": "3fd8272597", "voice": "starr", "prompt": "[smug and condescending] Nope.", "seed": 38515}
+{"ch": "jam", "key": "7e40d2af53", "voice": "barf", "prompt": "[confused and baffled] Yep.", "seed": 68423}
+{"ch": "jam", "key": "37c78eaca0", "voice": "barf", "prompt": "[irritated and impatient, grounded] Yep.", "seed": 46508}
+{"ch": "jam", "key": "f7df765187", "voice": "starr", "prompt": "[sly and scheming, laid-back] Not once we've jammed it.", "seed": 45752}
+{"ch": "jam", "key": "d1c54c97d2", "voice": "barf", "prompt": "[getting it, happy and delighted, controlled intensity] Ooh. Now I follow you.", "seed": 12700}
+{"ch": "jam", "key": "9634718e1d", "voice": "starr", "prompt": "[commanding, giving an order] Lower the scope.", "seed": 48790}
+{"ch": "jam", "key": "7212270509", "voice": "barf", "prompt": "[firmly] Scope coming down.", "seed": 39690}
+{"ch": "jam", "key": "f54e85e221", "voice": "starr", "prompt": "[calm and natural] Easy. Line up the dish.", "seed": 56395}
+{"ch": "jam", "key": "d1989d3ec6", "voice": "barf", "prompt": "[thoughtful, working it out] Hold still, you big ugly meatball.", "seed": 25007}
+{"ch": "jam", "key": "b1444e1735", "voice": "barf", "prompt": "[irritated and impatient] Missed. That was perfectly good jam.", "seed": 76056}
+{"ch": "jam", "key": "b3c638a4b4", "voice": "barf", "prompt": "[smug and condescending] One radar, ready for jamming.", "seed": 12946}
+{"ch": "jam", "key": "b1111c7842", "voice": "radar", "prompt": "[flustered, intense but controlled] Colonel? Colonel, could I borrow you for a second?", "seed": 13982}
+{"ch": "jam", "key": "8e57528d11", "voice": "sandurz", "prompt": "[mildly irritated] What seems to be the problem?", "seed": 9238}
+{"ch": "jam", "key": "45519f5e15", "voice": "sandurz", "prompt": "[dry and deadpan] Well? Out with it.", "seed": 27687}
+{"ch": "jam", "key": "3f0612097c", "voice": "radar", "prompt": "[nervous and awkward] The radar's acting up on me, sir.", "seed": 36528}
+{"ch": "jam", "key": "cd5eb0198e", "voice": "sandurz", "prompt": "[weary and long-suffering] Put the handset down, Private. We are standing beside you.", "seed": 3878}
+{"ch": "jam", "key": "f4dd5c641a", "voice": "radar", "prompt": "[a little unsure, small and plain] The radar's acting up on me, sir.", "seed": 3174}
+{"ch": "jam", "key": "26bc24b535", "voice": "helmet", "prompt": "[crossly, intense but controlled] Now tell me.", "seed": 71366}
+{"ch": "jam", "key": "906c512170", "voice": "helmet", "prompt": "[irritated and impatient] Acting up how?", "seed": 12553}
+{"ch": "jam", "key": "660d47405e", "voice": "radar", "prompt": "[sad, bereft] My bleeps are gone. My sweeps are gone. Even my creeps are gone.", "seed": 78992}
+{"ch": "jam", "key": "90d48c556c", "voice": "helmet", "prompt": "[confused and baffled] The who?", "seed": 66532}
+{"ch": "jam", "key": "cf54e74e0f", "voice": "sandurz", "prompt": "[confused and baffled] The which?", "seed": 82175}
+{"ch": "jam", "key": "d6658ac563", "voice": "helmet", "prompt": "[confused and baffled] And the huh?", "seed": 8995}
+{"ch": "jam", "key": "fafc1038f7", "voice": "radar", "prompt": "[eager, conversational] You remember. Bleeps.", "seed": 54487}
+{"ch": "jam", "key": "1de6836193", "voice": "radar", "prompt": "[eager, animated] Sweeps.", "seed": 10703}
+{"ch": "jam", "key": "8b41ae5625", "voice": "radar", "prompt": "[hushed and conspiratorial] And the creeps.", "seed": 76104}
+{"ch": "jam", "key": "0abb854a80", "voice": "helmet", "prompt": "[dry and deadpan, petty and self-important] I suspect he's misplaced rather more than that.", "seed": 45364}
+{"ch": "jam", "key": "872c6ac12e", "voice": "radar", "prompt": "[confused and baffled] Sir, look. I think the radar has been,  jammed.", "seed": 6120}
+{"ch": "jam", "key": "fc4391cc57", "voice": "helmet", "prompt": "[confused and baffled] Jammed?", "seed": 49670}
+{"ch": "jam", "key": "78bf455271", "voice": "helmet", "prompt": "[thoughtful, working it out, thoughtful] Strawberry? No. Raspberry.", "seed": 39162}
+{"ch": "jam", "key": "700878c9ff", "voice": "helmet", "prompt": "[irritated, dawning fury] Only a single man in this galaxy has the nerve to hand me the raspberry.", "seed": 8577}
+{"ch": "jam", "key": "bb4271b3a9", "voice": "helmet", "prompt": "[indignant, animated] Lone Star.", "seed": 88217}
+{"ch": "rescue", "key": "4caba5f5e2", "voice": "vespa", "prompt": "[surprised, haughty] What was that bump?", "seed": 27732}
+{"ch": "rescue", "key": "07c149fc38", "voice": "dot", "prompt": "[nervous and awkward] Forget the bump. Who knocks in outer space?", "seed": 25695}
+{"ch": "rescue", "key": "ebfcdececf", "voice": "vespa", "prompt": "[frightened, haughty, controlled intensity] Aaah.", "seed": 54475}
+{"ch": "rescue", "key": "fc5a06d694", "voice": "barf", "prompt": "[happy and delighted, sunny] Hiya.", "seed": 62298}
+{"ch": "rescue", "key": "dfdd05279e", "voice": "vespa", "prompt": "[distastefully] And you are?", "seed": 71772}
+{"ch": "rescue", "key": "5101cb58ba", "voice": "barf", "prompt": "[warm and friendly] Barf.", "seed": 14105}
+{"ch": "rescue", "key": "aceee1505d", "voice": "dot", "prompt": "[disgusted, brassy] Take it outside, fella. This upholstery is imported.", "seed": 51200}
+{"ch": "rescue", "key": "fc6208643b", "voice": "barf", "prompt": "[tired, used to this] No, no. Barf is what I'm called.", "seed": 63806}
+{"ch": "rescue", "key": "9e357d661b", "voice": "vespa", "prompt": "[curious] What sort of creature are you?", "seed": 36197}
+{"ch": "rescue", "key": "6d64212bdf", "voice": "barf", "prompt": "[proudly, proud] A mogg, ma'am. Fifty percent man, fifty percent dog.", "seed": 2832}
+{"ch": "rescue", "key": "a531ef990c", "voice": "barf", "prompt": "[joking playfully with a grin, with comic timing] I'm man's best friend, and I'm also the man.", "seed": 78620}
+{"ch": "rescue", "key": "5ee8391e24", "voice": "vespa", "prompt": "[confused and baffled] What brings you through my roof?", "seed": 1284}
+{"ch": "rescue", "key": "9e9d82f2f0", "voice": "barf", "prompt": "[firmly, friendly urgency] Your dad's paying Captain Lone Star and yours truly to get you out. Up the ladder, quick now.", "seed": 7717}
+{"ch": "rescue", "key": "3dac56c2b4", "voice": "dot", "prompt": "[commanding, giving an order] Move it, darling. Do as the dog says.", "seed": 56787}
+{"ch": "rescue", "key": "9752103b6c", "voice": "barf", "prompt": "[irritated and impatient] Mogg. It's mogg.", "seed": 32197}
+{"ch": "rescue", "key": "94072fb9ec", "voice": "vespa", "prompt": "[panicking] Hold everything. I can't abandon my matching luggage.", "seed": 31463}
+{"ch": "rescue", "key": "22462c9721", "voice": "barf", "prompt": "[wincing, straining, grounded] What's in this one, anvils?", "seed": 73880}
+{"ch": "rescue", "key": "ed60a83620", "voice": "vespa", "prompt": "[commanding, giving an order] Careful. Those are my travel shoes for my other shoes.", "seed": 50442}
+{"ch": "rescue", "key": "21ba8376d1", "voice": "barf", "prompt": "[weary and long-suffering] Fourteen bags. For a one hour flight.", "seed": 14192}
+{"ch": "rescue", "key": "9397a11237", "voice": "dot", "prompt": "[indignant and outraged] Eyes on the rungs, fuzzball.", "seed": 85477}
+{"ch": "rescue", "key": "960340f70b", "voice": "barf", "prompt": "[nervous and awkward, good-natured] Sorry, ma'am. Wasn't looking. Much.", "seed": 9423}
+{"ch": "rescue", "key": "2d90af0def", "voice": "starr", "prompt": "[confused and baffled] Is this a hotel now? What on earth is all this?", "seed": 44495}
+{"ch": "rescue", "key": "cff6dfec7e", "voice": "barf", "prompt": "[calm and natural, muffled, mumbling through clenched teeth] Her royal highness and her matching luggage.", "seed": 70485}
+{"ch": "rescue", "key": "525aa31524", "voice": "starr", "prompt": "[confused and baffled] Come again?", "seed": 57044}
+{"ch": "rescue", "key": "6de1de8687", "voice": "barf", "prompt": "[irritated and impatient, exasperated, with comic timing] Her Royal Highness refuses to travel light. It's matching luggage.", "seed": 52065}
+{"ch": "rescue", "key": "ea3acc49e2", "voice": "starr", "prompt": "[disgusted] Matching, is it? Does she imagine we're running some kind of...", "seed": 53672}
+{"ch": "rescue", "key": "f221a5cf36", "voice": "starr", "prompt": "[wincing] luxury cruise for princesses?", "seed": 4028}
+{"ch": "rescue", "key": "405ae54cac", "voice": "barf", "prompt": "[asking earnestly] She dug her heels in, boss. No bags, no bride.", "seed": 21930}
+{"ch": "rescue", "key": "4ddb06c320", "voice": "starr", "prompt": "[commanding, giving an order] Attention in the back. The moment we're clear, that matching luggage goes out the airlock.", "seed": 81507}
+{"ch": "rescue", "key": "e327b85321", "voice": "dot", "prompt": "[surprised] Did he just say what I think he said?", "seed": 85214}
+{"ch": "rescue", "key": "3b1fe87170", "voice": "vespa", "prompt": "[commanding, giving an order, icy fury] Now you pay attention, whoever is driving. Lay one finger on my luggage and you'll regret it. And have this sty scrubbed. Being rescued in squalor is out of the question.", "seed": 32858}
+{"ch": "rescue", "key": "547784d80e", "voice": "starr", "prompt": "[smug and condescending] Here's how it works aboard my ship, sweetheart. Orders come from me.", "seed": 15682}
+{"ch": "rescue", "key": "00069e53c4", "voice": "vespa", "prompt": "[indignant and outraged, dangerously quiet] Sweetheart?", "seed": 80474}
+{"ch": "rescue", "key": "4b972028c9", "voice": "dot", "prompt": "[uneasy, under her breath] Here we go.", "seed": 46386}
+{"ch": "rescue", "key": "49b30add74", "voice": "vespa", "prompt": "[scandalized, sputtering with outrage] Nobody addresses me like that. You will call me Your Royal Highness. I am Princess Vespa, heir of Roland, sovereign of all Druids.", "seed": 61005}
+{"ch": "rescue", "key": "e5640230e0", "voice": "starr", "prompt": "[weary and long-suffering, laid-back] Terrific. A genuine Drooish princess. That's the cherry on top.", "seed": 22031}
+{"ch": "rescue", "key": "95f4dc9914", "voice": "barf", "prompt": "[curious, innocent] Huh. Wouldn't have guessed she was Drooish.", "seed": 37830}
+{"ch": "rescue", "key": "ae3ac2b30d", "voice": "helmet", "prompt": "[low, theatrical menace] Observe. Now she learns who rules this galaxy.", "seed": 40813}
+{"ch": "rescue", "key": "627b58e885", "voice": "helmet", "prompt": "[firmly] Stand aside. This pleasure is mine alone.", "seed": 10509}
+{"ch": "rescue", "key": "06bdfec0a6", "voice": "trooper", "prompt": "[anxious and flustered] As you wish, Lord Helmet.", "seed": 18095}
+{"ch": "rescue", "key": "ba7215cdff", "voice": "helmet", "prompt": "[grandly, grand villain speech] Princess Vespa. Did you imagine you could slip through the iron grip of Planet Spaceball? Foolish girl.", "seed": 7296}
+{"ch": "rescue", "key": "7c391a50f8", "voice": "helmet", "prompt": "[low, theatrical menace] You will remain my hostage until the final breath of your world's air belongs to us.", "seed": 15968}
+{"ch": "rescue", "key": "1cf4811d1a", "voice": "helmet", "prompt": "[confused and baffled, deflated] The car's empty.", "seed": 35950}
+{"ch": "rescue", "key": "4bd6fbe6af", "voice": "radar", "prompt": "[steady and assured] Radar back in service, sir. We're tracking what looks like a motor home.", "seed": 71502}
+{"ch": "rescue", "key": "eb0ea1663c", "voice": "helmet", "prompt": "[surprised] A motor home?", "seed": 76331}
+{"ch": "rescue", "key": "7189a8bb7b", "voice": "helmet", "prompt": "[indignant, with restraint] Lone Star. Lone Star.", "seed": 43634}
+{"ch": "ludicrous", "key": "f4825593ce", "voice": "starr", "prompt": "[nervous and awkward, laid-back] Uh oh. Here comes the parade float from hell.", "seed": 8102}
+{"ch": "ludicrous", "key": "f4a200c245", "voice": "barf", "prompt": "[frightened, good-natured, controlled intensity] Time we were somewhere else, boss.", "seed": 24350}
+{"ch": "ludicrous", "key": "2173c50f81", "voice": "starr", "prompt": "[commanding, giving an order, laid-back] Kick in the secret hyperjets.", "seed": 3210}
+{"ch": "ludicrous", "key": "3bfd82f5ad", "voice": "barf", "prompt": "[eager, steady voice] Secret hyperjets, kicking in.", "seed": 77065}
+{"ch": "ludicrous", "key": "ddc84c9854", "voice": "starr", "prompt": "[commanding, giving an order, laid-back, controlled intensity] Strap yourselves in back there. We're about to go hyperactive.", "seed": 70464}
+{"ch": "ludicrous", "key": "6feac57a29", "voice": "sandurz", "prompt": "[proudly] Gaining fast, sir. Sixty seconds and Lone Star belongs to us.", "seed": 8397}
+{"ch": "ludicrous", "key": "fcc8566a8f", "voice": "helmet", "prompt": "[low, theatrical menace] Good. Make ready to fire.", "seed": 64825}
+{"ch": "ludicrous", "key": "d5d3d8a795", "voice": "sandurz", "prompt": "[commanding, giving an order] Make ready to fire.", "seed": 60350}
+{"ch": "ludicrous", "key": "9aa9c1d023", "voice": "helmet", "prompt": "[commanding, giving an order] On three. One. Two.", "seed": 79334}
+{"ch": "ludicrous", "key": "d5730389ac", "voice": "helmet", "prompt": "[mildly surprised, animated] Hold on.", "seed": 29972}
+{"ch": "ludicrous", "key": "1a40f8bb17", "voice": "helmet", "prompt": "[puzzled, animated] What was that? They've vanished.", "seed": 71433}
+{"ch": "ludicrous", "key": "15339b45a9", "voice": "sandurz", "prompt": "[confused and baffled] I couldn't say, sir. That camper must be fitted with hyperjets.", "seed": 2151}
+{"ch": "ludicrous", "key": "35ed0a7db9", "voice": "helmet", "prompt": "[indignant and outraged, petty and self-important, controlled intensity] And ours runs on what, a salad spinner?", "seed": 33649}
+{"ch": "ludicrous", "key": "d83fb66a9d", "voice": "sandurz", "prompt": "[relaxed and easy] It does not, sir.", "seed": 65713}
+{"ch": "ludicrous", "key": "e1b1b37f0b", "voice": "helmet", "prompt": "[irritated, steady voice] Then go after them.", "seed": 89818}
+{"ch": "ludicrous", "key": "8eeb7d9537", "voice": "sandurz", "prompt": "[commanding, giving an order] All hands, make ready for light speed.", "seed": 66949}
+{"ch": "ludicrous", "key": "28c0de8c01", "voice": "helmet", "prompt": "[disgusted] Light speed? Light speed is for turtles.", "seed": 31884}
+{"ch": "ludicrous", "key": "addd0a6f4f", "voice": "sandurz", "prompt": "[confused and baffled] You find light speed sluggish, sir?", "seed": 56434}
+{"ch": "ludicrous", "key": "8998235922", "voice": "helmet", "prompt": "[gleeful, animated] We'll skip straight ahead to ludicrous speed.", "seed": 83309}
+{"ch": "ludicrous", "key": "efc8c60a2b", "voice": "sandurz", "prompt": "[frightened, crisp and composed, controlled intensity] Ludicrous speed, sir? No one has ever attempted it. The hull may not survive.", "seed": 19921}
+{"ch": "ludicrous", "key": "911ff47417", "voice": "helmet", "prompt": "[taunting, sly and scheming] Why, Colonel. Are you scared?", "seed": 61970}
+{"ch": "ludicrous", "key": "a4a37aefb7", "voice": "sandurz", "prompt": "[voice cracking high] Make ready,...", "seed": 55775}
+{"ch": "ludicrous", "key": "89cfbc5d8d", "voice": "sandurz", "prompt": "[commanding, giving an order, recovering his dignity] make ready for ludicrous speed.", "seed": 74541}
+{"ch": "ludicrous", "key": "898bc14dd4", "voice": "sandurz", "prompt": "[commanding, giving an order] Buckle every belt. Lock every hatch.", "seed": 84649}
+{"ch": "ludicrous", "key": "acd0dc996f", "voice": "sandurz", "prompt": "[firmly] Shutter all the stores in the shopping galleria.", "seed": 57895}
+{"ch": "ludicrous", "key": "5ea8428c19", "voice": "sandurz", "prompt": "[firmly] Tonight's circus performance is postponed.", "seed": 52497}
+{"ch": "ludicrous", "key": "725638b1da", "voice": "sandurz", "prompt": "[calm and natural, droning on] Please return all zoo animals to their enclosures.", "seed": 36532}
+{"ch": "ludicrous", "key": "0a8a19a926", "voice": "helmet", "prompt": "[irritated, animated] Hand me that microphone, you pitiful excuse for a colonel.", "seed": 71214}
+{"ch": "ludicrous", "key": "75cecf991a", "voice": "helmet", "prompt": "[commanding, giving an order] Attention, everyone. Ludicrous speed in...", "seed": 52417}
+{"ch": "ludicrous", "key": "e2b3069483", "voice": "sandurz", "prompt": "[nervous and awkward] Sir, perhaps your seat belt?", "seed": 26462}
+{"ch": "ludicrous", "key": "b68af32f8c", "voice": "helmet", "prompt": "[disgusted] I don't do seat belts.", "seed": 30266}
+{"ch": "ludicrous", "key": "b4b426ba80", "voice": "helmet", "prompt": "[gleeful, animated] Ludicrous speed. Punch it.", "seed": 52362}
+{"ch": "ludicrous", "key": "4e85e64596", "voice": "helmet", "prompt": "[voice shaking violently] Whoaaa. Why did I do this? I can feel my brain sliding down into my socks.", "seed": 51029}
+{"ch": "ludicrous", "key": "3f3d7507b1", "voice": "barf", "prompt": "[astonished, caught completely off guard] What in the universe just went by?", "seed": 5859}
+{"ch": "ludicrous", "key": "b722bcf31f", "voice": "starr", "prompt": "[impressed] That was Spaceball One.", "seed": 77774}
+{"ch": "ludicrous", "key": "a83ae44f99", "voice": "barf", "prompt": "[awestruck, steady voice] They've hit plaid.", "seed": 79029}
+{"ch": "ludicrous", "key": "5bdab92c81", "voice": "helmet", "prompt": "[flustered, intense but controlled] We overshot. Hit the brakes.", "seed": 84541}
+{"ch": "ludicrous", "key": "b3b53fdafc", "voice": "sandurz", "prompt": "[frightened, crisp and composed, controlled intensity] Impossible, sir. Regulations say we decelerate gradually.", "seed": 60306}
+{"ch": "ludicrous", "key": "a03f8bab64", "voice": "helmet", "prompt": "[offended, with restraint] Forget regulations. Stop this bucket. That's a direct order. Stop.", "seed": 28958}
+{"ch": "ludicrous", "key": "333b8842d1", "voice": "sandurz", "prompt": "[nervous and awkward] Sir? Are you injured?", "seed": 85694}
+{"ch": "ludicrous", "key": "2f22704724", "voice": "helmet", "prompt": "[confused and baffled, dazed and oddly polite] Never better. And yourself?", "seed": 51682}
+{"ch": "ludicrous", "key": "c5d5bd3cdc", "voice": "sandurz", "prompt": "[relaxed and easy] Quite well, sir.", "seed": 76535}
+{"ch": "ludicrous", "key": "e7f1beba12", "voice": "helmet", "prompt": "[relaxed and easy] Glad to hear it.", "seed": 25234}
+{"ch": "ludicrous", "key": "1eb55b3187", "voice": "sandurz", "prompt": "[wry, knowing amusement, with comic timing] Fortunate that you had your helmet on.", "seed": 2567}
+{"ch": "ludicrous", "key": "57bdea59f8", "voice": "helmet", "prompt": "[drowsy and half asleep, petty and self-important] Mm. Fortunate.", "seed": 38695}
+{"ch": "ludicrous", "key": "59af702d51", "voice": "sandurz", "prompt": "[calm and natural, crisp and composed] Your orders, sir?", "seed": 24993}
+{"ch": "ludicrous", "key": "92dfb487bc", "voice": "helmet", "prompt": "[thoughtful, working it out, petty and self-important] Have we come to a stop?", "seed": 28422}
+{"ch": "ludicrous", "key": "0b10ea3e28", "voice": "sandurz", "prompt": "[calm and natural] A complete stop, sir.", "seed": 55202}
+{"ch": "ludicrous", "key": "a279fb3e12", "voice": "helmet", "prompt": "[weary and long-suffering] In that case, everybody take five.", "seed": 19413}
+{"ch": "ludicrous", "key": "9958e75cca", "voice": "sandurz", "prompt": "[dryly] As you say, sir.", "seed": 88558}
+{"ch": "ludicrous", "key": "0308a9a0e4", "voice": "helmet", "prompt": "[drowsy and half asleep, fading, with comic timing] Stretch your legs. Have a smoke.", "seed": 89176}
+{"ch": "ludicrous", "key": "7313142282", "voice": "starr", "prompt": "[with relief] All right, ease us out of hyperactive.", "seed": 78189}
+{"ch": "ludicrous", "key": "49b5610e0d", "voice": "barf", "prompt": "[happy and delighted] Easing out. You pulled it off, boss. They won't find their way back for ten days.", "seed": 18256}
+{"ch": "ludicrous", "key": "60ca5e4904", "voice": "starr", "prompt": "[joking playfully with a grin, steady voice] Plot us a heading for Drooidia.", "seed": 36839}
+{"ch": "ludicrous", "key": "72ece295e5", "voice": "barf", "prompt": "[steady and assured, good-natured] Heading for Drooey...", "seed": 10829}
+{"ch": "ludicrous", "key": "9207190f0c", "voice": "barf", "prompt": "[surprised, clear and grounded] dru, dru, drooidia.", "seed": 91420}
+{"ch": "ludicrous", "key": "4f7fc48ba1", "voice": "starr", "prompt": "[confused and baffled] What's happening?", "seed": 14383}
+{"ch": "ludicrous", "key": "3c2e2cc1d0", "voice": "barf", "prompt": "[panicking] Power's dropping everywhere. You want to know why? The tank is dry.", "seed": 89008}
+{"ch": "ludicrous", "key": "3d3a926bd5", "voice": "starr", "prompt": "[irritated and impatient] Hyperactive must have guzzled the lot.", "seed": 65098}
+{"ch": "ludicrous", "key": "3ed65218ba", "voice": "barf", "prompt": "[natural and engaged] Didn't I say to put in more than five bucks' worth?", "seed": 64532}
+{"ch": "ludicrous", "key": "bd9e14cd72", "voice": "starr", "prompt": "[determined and heroic, laid-back, controlled intensity] No choice. We set down here. Get ready for a crash landing. Barf, I need a reading, now.", "seed": 31965}
+{"ch": "ludicrous", "key": "468c93f824", "voice": "barf", "prompt": "[praying rapidly, frightened, controlled intensity] Our Father up in heaven, hallowed be, uh, the kingdom and so forth.", "seed": 39949}
+{"ch": "ludicrous", "key": "e20df070ac", "voice": "starr", "prompt": "[irritated and impatient] Not that kind of reading.", "seed": 52816}
+{"ch": "ludicrous", "key": "4586ddf407", "voice": "starr", "prompt": "[commanding, giving an order, laid-back] Stay buckled, folks. Doing all right back there, Princess?", "seed": 69080}
+{"ch": "ludicrous", "key": "68eefc9323", "voice": "vespa", "prompt": "[indignant and outraged, haughty, controlled intensity] Do I sound all right, you moron? Who gave you a license?", "seed": 79810}
+{"ch": "ludicrous", "key": "99e497c717", "voice": "starr", "prompt": "[dry and deadpan, laid-back] She's fine. Eagle Five, on final approach.", "seed": 64470}
+{"ch": "crash", "key": "3743870b2b", "voice": "barf", "prompt": "[panicking, with some restraint] Left. Right. No, the other left. Nose up. Nose up.", "seed": 32341}
+{"ch": "crash", "key": "4fa5ca7e1c", "voice": "barf", "prompt": "[worried and flustered, clear and grounded] That dune came out of nowhere.", "seed": 66600}
+{"ch": "crash", "key": "6710ff61cf", "voice": "barf", "prompt": "[frightened, good-natured, controlled intensity] I want my mommy. Either of them.", "seed": 63931}
+{"ch": "crash", "key": "11c1690ca3", "voice": "vespa", "prompt": "[indignant and outraged] Some of us are trying to moisturize back here.", "seed": 28096}
+{"ch": "crash", "key": "4441ff4d36", "voice": "dot", "prompt": "[confused and baffled] And where are you off to?", "seed": 89906}
+{"ch": "crash", "key": "49e6710ef6", "voice": "vespa", "prompt": "[angry] Forward. To give that pilot a piece of my royal mind.", "seed": 43483}
+{"ch": "crash", "key": "a8ec34b887", "voice": "dot", "prompt": "[nervous and awkward] Easy, honey. He's our ride off this rock.", "seed": 54932}
+{"ch": "crash", "key": "9f60692364", "voice": "starr", "prompt": "[intense but controlled] Moron? She called me a moron? I'm going back there to set her straight.", "seed": 60474}
+{"ch": "crash", "key": "73389d4d2a", "voice": "dot", "prompt": "[sly and scheming] Besides, did you hear that voice? He could be a looker.", "seed": 16070}
+{"ch": "crash", "key": "77468ee50a", "voice": "barf", "prompt": "[hopeful] Go easy, boss. You haven't even seen her yet.", "seed": 15049}
+{"ch": "crash", "key": "2e160155aa", "voice": "starr", "prompt": "[disgusted] I don't need to. Princesses all roll off the same assembly line.", "seed": 20312}
+{"ch": "crash", "key": "7e19b660f7", "voice": "vespa", "prompt": "[disgusted] A looker? These drifters are interchangeable. Greasy, potbellied,...", "seed": 18890}
+{"ch": "crash", "key": "aa4b066957", "voice": "starr", "prompt": "[disgusted] horse-toothed, bowlegged,...", "seed": 50964}
+{"ch": "crash", "key": "ce60b91a9d", "voice": "vespa", "prompt": "[disgusted] beer-soaked slobs.", "seed": 73160}
+{"ch": "crash", "key": "cdd45a3f74", "voice": "starr", "prompt": "[disgusted] lantern-jawed gargoyles.", "seed": 34402}
+{"ch": "crash", "key": "a2ed41015f", "voice": "barf", "prompt": "[in pain, strained, good-natured, controlled intensity] Ow. Seat belt. That's leaving a bruise.", "seed": 78358}
+{"ch": "crash", "key": "11408abf58", "voice": "vespa", "prompt": "[angry] You listen to me, you...", "seed": 29915}
+{"ch": "crash", "key": "17cb8ef04f", "voice": "starr", "prompt": "[flustered, tangling his words, angry, controlled intensity] No, you listen. Aboard my vessel you will address me as Captain Moron. Moron Captain. You get my meaning.", "seed": 4168}
+{"ch": "crash", "key": "33d1cc224b", "voice": "vespa", "prompt": "[pompous and grandiose] And I am not a you. Nobody calls me you. To you I am Your Royal Highness.", "seed": 32979}
+{"ch": "crash", "key": "013488eeff", "voice": "starr", "prompt": "[irritated, steady voice] What you are is a royal pain in the...", "seed": 80586}
+{"ch": "crash", "key": "c1c0f66bf8", "voice": "barf", "prompt": "[commanding, giving an order] Time out. Everybody freeze.", "seed": 55571}
+{"ch": "crash", "key": "35200c109c", "voice": "vespa", "prompt": "[angry, haughty, controlled intensity] What do you want?", "seed": 88687}
+{"ch": "crash", "key": "35200c109cg0", "voice": "starr", "prompt": "[angry] What do you want?", "seed": 64647}
+{"ch": "crash", "key": "e866cf0374", "voice": "barf", "prompt": "[nervous and awkward, reasonable] Tiny observation. Pretty soon the Spaceballs turn that battleship around, come looking, and turn us into souvenirs.", "seed": 1162}
+{"ch": "crash", "key": "df3ff3dfd1", "voice": "starr", "prompt": "[determined and heroic, steady voice] Good point. Move out.", "seed": 63286}
+{"ch": "crash", "key": "925fd44ddf", "voice": "vespa", "prompt": "[surprised] Without my belongings?", "seed": 9800}
+{"ch": "crash", "key": "e33b08d780", "voice": "starr", "prompt": "[angry, laid-back, controlled intensity] Now look here, you royal...", "seed": 24764}
+{"ch": "crash", "key": "c4d561203e", "voice": "vespa", "prompt": "[furious, low and forceful] Hmmm?", "seed": 46375}
+{"ch": "crash", "key": "81d202b920", "voice": "starr", "prompt": "[irritated and impatient, through clenched teeth, with comic timing] Highness. Pack the bare necessities. Survival gear only.", "seed": 21024}
+{"ch": "crash", "key": "389be61288", "voice": "dot", "prompt": "[whining and complaining] Not so fast. There's grit in every joint I own.", "seed": 27693}
+{"ch": "crash", "key": "f023787107", "voice": "barf", "prompt": "[weary and long-suffering, straining] Sure hope she remembered to pack everything.", "seed": 27517}
+{"ch": "crash", "key": "314dd77da1", "voice": "barf", "prompt": "[in pain, strained, good-natured, controlled intensity] My arms are two inches longer than this morning.", "seed": 59088}
+{"ch": "crash", "key": "e8727db15d", "voice": "starr", "prompt": "[irritated and impatient] Enough. Set it down, Barf. I want to know what weighs this much.", "seed": 80601}
+{"ch": "crash", "key": "6a46716fd4", "voice": "starr", "prompt": "[intense but controlled] Explain this. I told you survival gear only.", "seed": 37407}
+{"ch": "crash", "key": "3876335a3e", "voice": "vespa", "prompt": "[pompous and grandiose] That happens to be a professional grade salon dryer. Without it I perish.", "seed": 66765}
+{"ch": "crash", "key": "40b7149930", "voice": "starr", "prompt": "[determined and heroic, laid-back] That's the limit, Princess. Story time's finished. This is the real world now. Want your wind machine? Haul it yourself.", "seed": 50699}
+{"ch": "crash", "key": "0b33005550", "voice": "vespa", "prompt": "[commanding, giving an order] Pick it back up.", "seed": 84260}
+{"ch": "crash", "key": "ec2a711828", "voice": "starr", "prompt": "[commanding, giving an order, laid-back] You pick it up.", "seed": 56995}
+{"ch": "crash", "key": "bfe9349344", "voice": "vespa", "prompt": "[scandalized, sputtering with outrage] Insolent peasant. No one speaks to me in that tone. No one. No one.", "seed": 2574}
+{"ch": "crash", "key": "d1f8112e0a", "voice": "starr", "prompt": "[flirtatious and coy, mock admiration, teasing] Well, look at this. Take a good look at her, Barf.", "seed": 80326}
+{"ch": "crash", "key": "46c6d30767", "voice": "barf", "prompt": "[awestruck, good-natured] Ooooh.", "seed": 68297}
+{"ch": "crash", "key": "dd02cdea63", "voice": "starr", "prompt": "[flirtatious and coy] Fire in the eyes. Color in the cheeks. That little quiver in the lip.", "seed": 76974}
+{"ch": "crash", "key": "f824846d61", "voice": "starr", "prompt": "[wry, knowing amusement, laid-back] Has anybody ever told you, Princess? Anger really doesn't suit your face.", "seed": 33667}
+{"ch": "crash", "key": "6807f0731f", "voice": "dot", "prompt": "[frightened, brassy, controlled intensity] Oh boy.", "seed": 29998}
+{"ch": "crash", "key": "c562f9d979", "voice": "vespa", "prompt": "[furious] I've had it! You and that mutt can both go straight to...", "seed": 19406}
+{"ch": "crash", "key": "f56743df38", "voice": "barf", "prompt": "[pleading, good-natured, controlled intensity] Friends. Humans, droids, assorted. A word, if I may. The sun's going down. How about we make camp?", "seed": 76560}
+{"ch": "crash", "key": "41822a54c2", "voice": "dot", "prompt": "[friendly] This way, darling. Leave the wildlife.", "seed": 24262}
+{"ch": "crash", "key": "5f82f82fe5", "voice": "starr", "prompt": "[with relief] Notice the difference? Light as air.", "seed": 6382}
+{"ch": "crash", "key": "da112513f4", "voice": "barf", "prompt": "[happy and delighted] Oh, this is nothing. Pile on a couple more.", "seed": 78135}
+{"ch": "cassette", "key": "2a26f99ae5", "voice": "helmet", "prompt": "[mildly irritated] Any sign of them?", "seed": 81955}
+{"ch": "cassette", "key": "bcd564cdfd", "voice": "rico", "prompt": "[a little unsure] None, my lord. The scanners show empty space.", "seed": 64425}
+{"ch": "cassette", "key": "64d635c26b", "voice": "helmet", "prompt": "[commanding, giving an order] Then scan harder.", "seed": 81049}
+{"ch": "cassette", "key": "eb917cac4e", "voice": "sandurz", "prompt": "[hopeful, struck by an idea] If I may, sir. Corporal, fetch the home video release of Spaceballs.", "seed": 52503}
+{"ch": "cassette", "key": "ecdac3711b", "voice": "rico", "prompt": "[calm and natural] At once, sir.", "seed": 8936}
+{"ch": "cassette", "key": "c6d7605d67", "voice": "helmet", "prompt": "[confidential, sly and scheming] Colonel. A private word.", "seed": 5076}
+{"ch": "cassette", "key": "5cf23ea409", "voice": "helmet", "prompt": "[confused and baffled] There can't be a tape of this picture. We haven't finished shooting it.", "seed": 43811}
+{"ch": "cassette", "key": "68c3f1207d", "voice": "sandurz", "prompt": "[smug and condescending, letting him in on a secret] Ordinarily true, sir. But home entertainment has taken a great leap.", "seed": 25754}
+{"ch": "cassette", "key": "fc21ed9ed9", "voice": "helmet", "prompt": "[curious] Go on.", "seed": 64441}
+{"ch": "cassette", "key": "5ead957cbe", "voice": "sandurz", "prompt": "[proudly] Instant cassettes. On the shelves while the cameras are still rolling.", "seed": 84306}
+{"ch": "cassette", "key": "7266cf81c8", "voice": "helmet", "prompt": "[distastefully, skeptical] Get out of here.", "seed": 66987}
+{"ch": "cassette", "key": "8e5b0f3670", "voice": "rico", "prompt": "[thoughtful, working it out] Gone with the Solar Wind. No.", "seed": 76337}
+{"ch": "cassette", "key": "0577c76f0b", "voice": "rico", "prompt": "[distastefully] It Came from the Deli Counter. Definitely not.", "seed": 9745}
+{"ch": "cassette", "key": "0f2ca52fd7", "voice": "rico", "prompt": "[dry and deadpan] The Colonel's home aerobics tape. I'll pretend I never saw that.", "seed": 47493}
+{"ch": "cassette", "key": "dc634898b8", "voice": "rico", "prompt": "[happy and delighted] Found it, sir. One copy of Spaceballs.", "seed": 69964}
+{"ch": "cassette", "key": "0e844ebf43", "voice": "sandurz", "prompt": "[firmly] Well done. Roll it.", "seed": 88881}
+{"ch": "cassette", "key": "7f9c35a16d", "voice": "sandurz", "prompt": "[mildly irritated] Far too early. Ready the fast forward.", "seed": 60951}
+{"ch": "cassette", "key": "f5a21811f9", "voice": "rico", "prompt": "[calm and natural] Fast forward standing by.", "seed": 21799}
+{"ch": "cassette", "key": "94b00ff7d6", "voice": "sandurz", "prompt": "[commanding, giving an order] Engage.", "seed": 47806}
+{"ch": "cassette", "key": "e4b0488e1f", "voice": "rico", "prompt": "[firmly] Engaged, sir.", "seed": 39038}
+{"ch": "cassette", "key": "86913ac796", "voice": "helmet", "prompt": "[worried and flustered, with restraint] Skip it. Skip ahead. Erase that bit from history.", "seed": 49431}
+{"ch": "cassette", "key": "6edbef8b34", "voice": "sandurz", "prompt": "[commanding, giving an order] There. Hold it there.", "seed": 62510}
+{"ch": "cassette", "key": "e1a419c476", "voice": "helmet", "prompt": "[confused and baffled] What in blazes is on that screen? Which part of the picture is this?", "seed": 20308}
+{"ch": "cassette", "key": "9effef1ac5", "voice": "sandurz", "prompt": "[calm and natural] The present part, sir. This is now. Whatever is happening now happens now.", "seed": 17532}
+{"ch": "cassette", "key": "8ecbe9b93f", "voice": "helmet", "prompt": "[confused and baffled] So where did then go?", "seed": 17969}
+{"ch": "cassette", "key": "02d2ba1f1f", "voice": "sandurz", "prompt": "[calm and natural] Then is behind us.", "seed": 13365}
+{"ch": "cassette", "key": "0b00efc7b4", "voice": "helmet", "prompt": "[confused and baffled] Since when?", "seed": 49023}
+{"ch": "cassette", "key": "1270d4ed1e", "voice": "sandurz", "prompt": "[calm and natural] Since just now. Now we're in now.", "seed": 46224}
+{"ch": "cassette", "key": "226d62f6aa", "voice": "helmet", "prompt": "[firm, with restraint] Return to then.", "seed": 37112}
+{"ch": "cassette", "key": "ba64c79d1e", "voice": "sandurz", "prompt": "[confused and baffled] At what time?", "seed": 10567}
+{"ch": "cassette", "key": "350455568f", "voice": "helmet", "prompt": "[irritated, with restraint] Now.", "seed": 37107}
+{"ch": "cassette", "key": "839e89a39f", "voice": "sandurz", "prompt": "[confused and baffled] Right now?", "seed": 27574}
+{"ch": "cassette", "key": "e7c6a53571", "voice": "sandurz", "prompt": "[wistful] Impossible.", "seed": 22458}
+{"ch": "cassette", "key": "3862fd18e2", "voice": "helmet", "prompt": "[offended, with restraint] Why impossible?", "seed": 74962}
+{"ch": "cassette", "key": "8e8cf622cb", "voice": "sandurz", "prompt": "[calm and natural] Then has gone by.", "seed": 73732}
+{"ch": "cassette", "key": "075f5d777c", "voice": "helmet", "prompt": "[confused and baffled] When did it go by?", "seed": 21179}
+{"ch": "cassette", "key": "77f183ebba", "voice": "sandurz", "prompt": "[dry and deadpan] A moment ago. Now.", "seed": 50356}
+{"ch": "cassette", "key": "b20f686629", "voice": "helmet", "prompt": "[thoughtful, working it out, slowly, lost] And at what point does then turn into now?", "seed": 51692}
+{"ch": "cassette", "key": "63500698c7", "voice": "sandurz", "prompt": "[calm and natural, serene, with comic timing] Shortly.", "seed": 29638}
+{"ch": "cassette", "key": "e2ef6b4052", "voice": "rico", "prompt": "[thrilled with excitement, controlled intensity] My lord. We've placed them.", "seed": 69820}
+{"ch": "cassette", "key": "0a8aea59d2", "voice": "helmet", "prompt": "[puzzled] How shortly? What? Where?", "seed": 31899}
+{"ch": "cassette", "key": "02b2518800", "voice": "rico", "prompt": "[proudly] On the moon of Vega, sir.", "seed": 8678}
+{"ch": "cassette", "key": "567bd8b88e", "voice": "sandurz", "prompt": "[commanding, giving an order] Fine work. Lay in a course and ready the landing party.", "seed": 87565}
+{"ch": "cassette", "key": "041d394366", "voice": "helmet", "prompt": "[curious] Arriving when?", "seed": 43234}
+{"ch": "cassette", "key": "56c84b1029", "voice": "rico", "prompt": "[calm and natural] Nineteen hundred hours, sir.", "seed": 19396}
+{"ch": "cassette", "key": "78a46ab408", "voice": "sandurz", "prompt": "[smug and condescending] Before noon tomorrow they'll be in chains.", "seed": 57181}
+{"ch": "cassette", "key": "b83b8d531f", "voice": "helmet", "prompt": "[gleeful, intense but controlled] Hoo hoo hoo.", "seed": 15804}
+{"ch": "campfire", "key": "ac82d8aaaa", "voice": "vespa", "prompt": "[tired, shivering, proud] You needn't. I'm perfectly comfortable.", "seed": 77368}
+{"ch": "campfire", "key": "36d293f65c", "voice": "starr", "prompt": "[warm and friendly, laid-back] Put it on. You'll turn into a royal icicle.", "seed": 54758}
+{"ch": "campfire", "key": "ed673543e8", "voice": "vespa", "prompt": "[with relief, thawing] Well. Since you're being stubborn. But what about you?", "seed": 71354}
+{"ch": "campfire", "key": "13ba68d7d1", "voice": "starr", "prompt": "[hiding a shiver, smug and condescending] Me? I run hot.", "seed": 1616}
+{"ch": "campfire", "key": "8e3ea951a3", "voice": "vespa", "prompt": "[wistful] I keep looking for Drooidia. I can't pick it out.", "seed": 57201}
+{"ch": "campfire", "key": "5cbcf71743", "voice": "vespa", "prompt": "[puzzled] That one's blinking. I think it's a satellite.", "seed": 74420}
+{"ch": "campfire", "key": "e1d3a2e44e", "voice": "starr", "prompt": "[wry, knowing amusement] Nope. Colder. Well, they're all cold from here.", "seed": 85001}
+{"ch": "campfire", "key": "8055a42d00", "voice": "starr", "prompt": "[tender and gentle] Up there. The bright blue one, just left of that cluster.", "seed": 80148}
+{"ch": "campfire", "key": "9fb829d9e4", "voice": "vespa", "prompt": "[impressed] I see it. It looks impossibly far.", "seed": 56948}
+{"ch": "campfire", "key": "72ed30824f", "voice": "starr", "prompt": "[determined, gently] You'll get home. I give you my word.", "seed": 8597}
+{"ch": "campfire", "key": "b9506bf406", "voice": "vespa", "prompt": "[curious] And your home? Point it out.", "seed": 23037}
+{"ch": "campfire", "key": "4300ba73ac", "voice": "starr", "prompt": "[lightly amused, shrugging] Your guess beats mine.", "seed": 41461}
+{"ch": "campfire", "key": "ab6560c468", "voice": "vespa", "prompt": "[surprised, haughty] You have no idea where you come from?", "seed": 68938}
+{"ch": "campfire", "key": "fe600291ef", "voice": "starr", "prompt": "[calm and natural, opening up] Somebody left me in a basket outside a monastery.", "seed": 84458}
+{"ch": "campfire", "key": "c77ff88867", "voice": "vespa", "prompt": "[curious] A monastery where?", "seed": 29993}
+{"ch": "campfire", "key": "c6a2184928", "voice": "starr", "prompt": "[dry and deadpan, with comic timing] Out in the Galaxy. The Ford one.", "seed": 21626}
+{"ch": "campfire", "key": "1390f91b28", "voice": "vespa", "prompt": "[curious] Surely the monks knew something about your family.", "seed": 39158}
+{"ch": "campfire", "key": "6bd6e95abb", "voice": "starr", "prompt": "[wry, knowing amusement] Hard to ask. They'd all sworn an oath of silence. This is the only clue I have.", "seed": 75385}
+{"ch": "campfire", "key": "2c3305f90a", "voice": "starr", "prompt": "[tender and gentle, laid-back] I was wearing it when they found me.", "seed": 22214}
+{"ch": "campfire", "key": "0565ceca88", "voice": "vespa", "prompt": "[impressed] What does it mean?", "seed": 16954}
+{"ch": "campfire", "key": "52406457d1", "voice": "starr", "prompt": "[weary and long-suffering, laid-back] Every sage between here and the rim has squinted at it. Not one could read a word.", "seed": 15747}
+{"ch": "campfire", "key": "f022ef5f9a", "voice": "vespa", "prompt": "[tender and gentle, flustered] It's lovely. Lone Star, I,  It's very lovely.", "seed": 45705}
+{"ch": "campfire", "key": "341667bc4f", "voice": "starr", "prompt": "[curious] Your turn. What makes a princess bolt from her own wedding?", "seed": 20229}
+{"ch": "campfire", "key": "57f4e83998", "voice": "vespa", "prompt": "[wistful] The small matter that I didn't love the man at the altar.", "seed": 63862}
+{"ch": "campfire", "key": "e060b7a144", "voice": "starr", "prompt": "[confused and baffled, laid-back] Then why say yes at all?", "seed": 25933}
+{"ch": "campfire", "key": "73a49b17cc", "voice": "vespa", "prompt": "[weary and long-suffering] Royal rules. A princess weds a prince. No exceptions.", "seed": 76795}
+{"ch": "campfire", "key": "dfb7e7d827", "voice": "starr", "prompt": "[wry, knowing amusement] And Sleepy didn't exactly sweep you off your feet.", "seed": 49365}
+{"ch": "campfire", "key": "ab266ce70a", "voice": "vespa", "prompt": "[dry and deadpan, haughty] He can barely stay on his own.", "seed": 29095}
+{"ch": "campfire", "key": "a3aaaeb67d", "voice": "vespa", "prompt": "[sad, resolved] Running was childish. I have to return. Love, it seems, is the one extravagance beyond a princess's budget.", "seed": 77110}
+{"ch": "campfire", "key": "dd4594460b", "voice": "starr", "prompt": "[wistful] Could be you're right.", "seed": 87574}
+{"ch": "campfire", "key": "4ca782c32f", "voice": "vespa", "prompt": "[sad, haughty] So I shall simply do without love.", "seed": 45411}
+{"ch": "campfire", "key": "8e614688e9", "voice": "starr", "prompt": "[relaxed and easy] Seems that way.", "seed": 18268}
+{"ch": "campfire", "key": "90ead4dd73", "voice": "vespa", "prompt": "[thoughtful, working it out, unconvinced] It isn't so very important, is it?", "seed": 57224}
+{"ch": "campfire", "key": "66c2d916e7", "voice": "starr", "prompt": "[gently] Overrated. Always has been.", "seed": 41634}
+{"ch": "campfire", "key": "0c10626531", "voice": "vespa", "prompt": "[hopeful, dreamy] I can live a full and happy life with no love in it.", "seed": 77684}
+{"ch": "campfire", "key": "1a037e25f0", "voice": "starr", "prompt": "[tender and gentle] No doubt about it.", "seed": 71761}
+{"ch": "campfire", "key": "736118e360", "voice": "vespa", "prompt": "[tender and gentle, softly] Never touched.", "seed": 60354}
+{"ch": "campfire", "key": "e110dc6bf2", "voice": "starr", "prompt": "[tender and gentle, softly] Sure.", "seed": 51841}
+{"ch": "campfire", "key": "2b802038df", "voice": "vespa", "prompt": "[tender and gentle, intimate] Never held in anyone's arms.", "seed": 6866}
+{"ch": "campfire", "key": "0ef10527e7", "voice": "starr", "prompt": "[tender and gentle, intimate] Right.", "seed": 61542}
+{"ch": "campfire", "key": "4ae29c460f", "voice": "vespa", "prompt": "[tender and gentle, a whisper] Never kissed.", "seed": 6981}
+{"ch": "campfire", "key": "b26e659307", "voice": "barf", "prompt": "[startled awake, steady voice] Every mogg for himself. Abandon the campsite. Women and moggs to the lifeboats.", "seed": 84456}
+{"ch": "campfire", "key": "142ed3cec7", "voice": "dot", "prompt": "[indignant and outraged, brassy, controlled intensity] Paws where I can see them, Romeo.", "seed": 59196}
+{"ch": "campfire", "key": "b9eab3b8f5", "voice": "dot", "prompt": "[fussing, panicking, controlled intensity] Are you intact? Did anything occur? Give me a full inventory.", "seed": 394}
+{"ch": "campfire", "key": "0e92900feb", "voice": "vespa", "prompt": "[irritated and impatient] Dot, nothing occurred.", "seed": 84510}
+{"ch": "campfire", "key": "abee68fdff", "voice": "starr", "prompt": "[confused and baffled, laid-back] What was that ungodly racket?", "seed": 80432}
+{"ch": "campfire", "key": "7a54dfb49f", "voice": "dot", "prompt": "[smug and condescending, brassy] My chaperone alarm, buster. Factory installed. It goes off long before anybody else does.", "seed": 52395}
+{"ch": "campfire", "key": "66229e889f", "voice": "dot", "prompt": "[commanding, giving an order] Back to your bedroll, young lady. As for you, Captain Hands,...", "seed": 48099}
+{"ch": "campfire", "key": "b4e5dc04b4", "voice": "starr", "prompt": "[weary and long-suffering] Understood. Everybody turn in. We're walking before sunup.", "seed": 87699}
+{"ch": "campfire", "key": "cb9186bfb5", "voice": "barf", "prompt": "[whining and complaining] Before sunup? What's the rush?", "seed": 67485}
+{"ch": "campfire", "key": "dbe27935bb", "voice": "starr", "prompt": "[calm and natural] Take a look around. Once that sun is overhead, this desert becomes a skillet.", "seed": 77933}
+{"ch": "campfire", "key": "a7557b2963", "voice": "barf", "prompt": "[appreciative, warm and friendly] Ooh. Lovely transition.", "seed": 50978}
+{"ch": "dinks", "key": "3cbd86464b", "voice": "starr", "prompt": "[utterly exhausted, parched croak] Water. Water.", "seed": 52066}
+{"ch": "dinks", "key": "a60373b065", "voice": "barf", "prompt": "[panting, weary and long-suffering] Waaater.", "seed": 35648}
+{"ch": "dinks", "key": "9cf77f842d", "voice": "dot", "prompt": "[weary and long-suffering, brassy] Motor oil. Motor oil.", "seed": 59460}
+{"ch": "dinks", "key": "73416817f0", "voice": "vespa", "prompt": "[parched croak] Room service. Room service.", "seed": 17466}
+{"ch": "dinks", "key": "5f2a7e7995", "voice": "barf", "prompt": "[staggering, weary and long-suffering] That's all I've got, boss. The tank is empty. My legs have resigned.", "seed": 41972}
+{"ch": "dinks", "key": "2b6904289e", "voice": "starr", "prompt": "[weary and long-suffering, urging] One last dune, buddy. Just one.", "seed": 32462}
+{"ch": "dinks", "key": "af44022d27", "voice": "barf", "prompt": "[irritated and impatient, exhausted] You promised me that three dunes back.", "seed": 64563}
+{"ch": "dinks", "key": "1f6f4bc826", "voice": "barf", "prompt": "[giving up politely, weary and long-suffering] Check, please.", "seed": 32881}
+{"ch": "dinks", "key": "b0b27e062a", "voice": "starr", "prompt": "[natural and engaged] Keep going. Have to keep going. Can't quit now.", "seed": 7476}
+{"ch": "dinks", "key": "6b4c35cd8f", "voice": "starr", "prompt": "[dry and deadpan, laid-back] Oh, who am I fooling.", "seed": 88919}
+{"ch": "dinks", "key": "ab3a3447eb", "voice": "dink", "prompt": "[chanting in a bouncy rhythm, happy and delighted] Dink, dink, dink, dink. Dink, dink, dink, dink.", "seed": 44662}
+{"ch": "dinks", "key": "4d59cd5a14", "voice": "dink", "prompt": "[happy and delighted, chanting in a bouncy rhythm] Dinka dinka dink dink. Dinka dinka dink.", "seed": 71902}
+{"ch": "dinks", "key": "f25fd17c99", "voice": "dink", "prompt": "[surprised, gasping then chirping] Dink?", "seed": 47114}
+{"ch": "dinks", "key": "697a51aeaf", "voice": "dink", "prompt": "[commanding, giving an order, chirpy orders] Dink dink. Dink, dink dink dink.", "seed": 10379}
+{"ch": "dinks", "key": "5ff0c80104", "voice": "dink", "prompt": "[chirpy encouragement, warm and friendly] Dink dink dink.", "seed": 45962}
+{"ch": "dinks", "key": "7a6f6912de", "voice": "dink", "prompt": "[chirpy, excited and eager, controlled intensity] Dink. Dink dink.", "seed": 2333}
+{"ch": "dinks", "key": "aca1fc5231", "voice": "dink", "prompt": "[joking playfully with a grin, giggling chirp] Dinky dink.", "seed": 87719}
+{"ch": "dinks", "key": "abf6714d8f", "voice": "barf", "prompt": "[with relief, groggy gratitude] Aw, you're a lifesaver, little fella.", "seed": 50385}
+{"ch": "dinks", "key": "09acc05d4e", "voice": "starr", "prompt": "[relieved] Much obliged.", "seed": 74199}
+{"ch": "dinks", "key": "c062428c9f", "voice": "dink", "prompt": "[chanting, happy and delighted, controlled intensity] Dink dink dink.", "seed": 9324}
+{"ch": "dinks", "key": "2b1b7534aa", "voice": "starr", "prompt": "[confused and baffled, laid-back] Did somebody slip something in that water? When did we wander into a theme park?", "seed": 59063}
+{"ch": "dinks", "key": "207b891089", "voice": "helmet", "prompt": "[irritated and impatient] Nothing but sand, Sanders. Endless sand.", "seed": 13417}
+{"ch": "dinks", "key": "e6e0e17ceb", "voice": "sandurz", "prompt": "[calm and natural] The search parties are sweeping grid seventy-eight, sir.", "seed": 35375}
+{"ch": "dinks", "key": "b7ec38d2eb", "voice": "helmet", "prompt": "[firmly] Fine. After them.", "seed": 27663}
+{"ch": "dinks", "key": "d42a906f67", "voice": "sandurz", "prompt": "[commanding, giving an order] Driver. Make preparations to depart.", "seed": 84453}
+{"ch": "dinks", "key": "f008050802", "voice": "helmet", "prompt": "[indignant, intense but controlled] Preparations. Always preparations with you. Drive the thing.", "seed": 50827}
+{"ch": "dinks", "key": "d4f0b8c18b", "voice": "sandurz", "prompt": "[relaxed and easy] Belay preparations. Drive.", "seed": 54863}
+{"ch": "dinks", "key": "fbf38a264f", "voice": "trooper", "prompt": "[calm and natural] Driving, sir.", "seed": 72431}
+{"ch": "dinks", "key": "5d3695206f", "voice": "sandurz", "prompt": "[a little unsure] My lord, you may wish to be seated.", "seed": 26549}
+{"ch": "temple", "key": "2ad42ee0a8", "voice": "dink", "prompt": "[chanting, beckoning, excited and eager, controlled intensity] Dink dink. Dink dink dink.", "seed": 26839}
+{"ch": "temple", "key": "43cd86bb88", "voice": "barf", "prompt": "[confused and baffled] Anybody here speak Dink?", "seed": 71896}
+{"ch": "temple", "key": "2b2b0ee696", "voice": "vespa", "prompt": "[dryly] I believe the translation is follow us.", "seed": 21181}
+{"ch": "temple", "key": "df9594e81f", "voice": "vespa", "prompt": "[impressed, hushed] What sort of place is this?", "seed": 81236}
+{"ch": "temple", "key": "df78c72e20", "voice": "barf", "prompt": "[nervous and awkward, good-natured] The sort with a boulder that chases you down a hallway.", "seed": 46334}
+{"ch": "temple", "key": "a3753de51d", "voice": "dot", "prompt": "[dry and deadpan, brassy] Well, it sure isn't my cousin's temple on the east side.", "seed": 63082}
+{"ch": "temple", "key": "63a1ff5ae7", "voice": "starr", "prompt": "[determined] Stay close. Let's see where this goes.", "seed": 68814}
+{"ch": "temple", "key": "4870f14912", "voice": "barf", "prompt": "[frightened] Fellas? I believe the big fella just woke up.", "seed": 54738}
+{"ch": "temple", "key": "b1143b827e", "voice": "dot", "prompt": "[panicking, brassy, controlled intensity] It's been a slice, folks. Send me a postcard about the ending.", "seed": 73094}
+{"ch": "temple", "key": "d3b773421f", "voice": "vespa", "prompt": "[commanding, giving an order] Dot Matrix, get back here this instant.", "seed": 36789}
+{"ch": "temple", "key": "b929ec0965", "voice": "starr", "prompt": "[commanding, giving an order, laid-back] Nobody stops. Forward.", "seed": 67728}
+{"ch": "temple", "key": "5dabef4abc", "voice": "vespa", "prompt": "[frightened, haughty, controlled intensity] What happens next?", "seed": 50346}
+{"ch": "temple", "key": "38e8379c42", "voice": "starr", "prompt": "[anxious and flustered, with real feeling] If nobody asks, maybe nothing does.", "seed": 45198}
+{"ch": "temple", "key": "17a2181d79", "voice": "barf", "prompt": "[rambling, panicking, controlled intensity] And supposing something does? I vote we leave. All in favor of leaving, raise a paw.", "seed": 77391}
+{"ch": "temple", "key": "665ef391d9", "voice": "barf", "prompt": "[awestruck, good-natured, controlled intensity] Whoa.", "seed": 42253}
+{"ch": "temple", "key": "665ef391d9g0", "voice": "starr", "prompt": "[awestruck, with some restraint] Whoa.", "seed": 39110}
+{"ch": "temple", "key": "665ef391d9g1", "voice": "vespa", "prompt": "[overwhelmed with awe] Whoa!", "seed": 44738}
+{"ch": "temple", "key": "665ef391d9g2", "voice": "dot", "prompt": "[overwhelmed with awe] Whoa!", "seed": 9368}
+{"ch": "temple", "key": "21e80de772", "voice": "yogurt", "prompt": "[booming godlike proclamation, pompous and grandiose, controlled intensity] Kneel, trespassers. Who has the gall to disturb the almighty, all-knowing, everlasting Yogurt?", "seed": 59481}
+{"ch": "temple", "key": "a03178fbf5", "voice": "barf", "prompt": "[confused and baffled] Yogurt?", "seed": 27347}
+{"ch": "temple", "key": "a03178fbf5g0", "voice": "starr", "prompt": "[confused and baffled] Yogurt?", "seed": 50061}
+{"ch": "temple", "key": "a03178fbf5g1", "voice": "vespa", "prompt": "[confused and baffled] Yogurt?", "seed": 2811}
+{"ch": "temple", "key": "a03178fbf5g2", "voice": "dot", "prompt": "[confused and baffled] Yogurt?", "seed": 43297}
+{"ch": "temple", "key": "153d9632a2", "voice": "yogurt", "prompt": "[hopeful, suddenly small and eager] So my reputation precedes me?", "seed": 67425}
+{"ch": "temple", "key": "01895d4dbd", "voice": "starr", "prompt": "[excited and eager, laid-back, controlled intensity] Precedes you? Your name is everywhere.", "seed": 85772}
+{"ch": "temple", "key": "e7ce5b4698", "voice": "vespa", "prompt": "[awestruck] Yogurt the Enlightened.", "seed": 68720}
+{"ch": "temple", "key": "e5b46ef94e", "voice": "dot", "prompt": "[awestruck] Yogurt the Invincible.", "seed": 85733}
+{"ch": "temple", "key": "ea8b76457a", "voice": "barf", "prompt": "[awestruck, good-natured, controlled intensity] Yogurt the Spectacular.", "seed": 72998}
+{"ch": "temple", "key": "41d0e1f12d", "voice": "yogurt", "prompt": "[false modesty, smug and condescending] Enough, enough, you'll make an old man blush. Call me Yogurt. Plain, no fruit on the bottom.", "seed": 80162}
+{"ch": "temple", "key": "87d5cdb757", "voice": "starr", "prompt": "[curious, laid-back] Then it's true that you...", "seed": 52937}
+{"ch": "temple", "key": "00d63eec30", "voice": "yogurt", "prompt": "[solemn and ceremonious] Guard the ancient power? Guilty. A power feared and revered in every corner of creation. It is called...", "seed": 77039}
+{"ch": "temple", "key": "98054a84f1", "voice": "barf", "prompt": "[excited and eager, good-natured, controlled intensity] The Force?", "seed": 42458}
+{"ch": "temple", "key": "df7e3cfa18", "voice": "yogurt", "prompt": "[disgusted, impish old sage, controlled intensity] Feh. The Schwartz.", "seed": 6079}
+{"ch": "temple", "key": "a81ef526fe", "voice": "barf", "prompt": "[confused and baffled] The Schwartz?", "seed": 81436}
+{"ch": "temple", "key": "a81ef526feg0", "voice": "starr", "prompt": "[confused and baffled] The Schwartz?", "seed": 5773}
+{"ch": "temple", "key": "a81ef526feg1", "voice": "vespa", "prompt": "[confused and baffled] The Schwartz?", "seed": 20587}
+{"ch": "temple", "key": "a81ef526feg2", "voice": "dot", "prompt": "[confused and baffled] The Schwartz?", "seed": 82577}
+{"ch": "temple", "key": "de407556f8", "voice": "yogurt", "prompt": "[serious] The very same. The Schwartz.", "seed": 37967}
+{"ch": "temple", "key": "b6e5495159", "voice": "starr", "prompt": "[curious] Yogurt, forgive me asking. What exactly goes on down here all day?", "seed": 54991}
+{"ch": "temple", "key": "c24da63ae6", "voice": "yogurt", "prompt": "[sly and knowing] Merchandising, my boy.", "seed": 20970}
+{"ch": "temple", "key": "e6145e68fa", "voice": "barf", "prompt": "[confused and baffled] Come again?", "seed": 84625}
+{"ch": "temple", "key": "180e13a16c", "voice": "yogurt", "prompt": "[excited and eager, impish old sage, controlled intensity] Tie-ins. Souvenirs. Step this way, I'll give you the tour. Boys, the door.", "seed": 56286}
+{"ch": "temple", "key": "da5d0aa2fe", "voice": "yogurt", "prompt": "[joking playfully with a grin, born salesman] Walk like I walk. Look around, touch nothing, buy plenty. Slap the title on anything and watch the wallets open.", "seed": 1498}
+{"ch": "temple", "key": "8b26fe3120", "voice": "yogurt", "prompt": "[proud and triumphant] Merchandising. This is where a picture earns its keep.", "seed": 1567}
+{"ch": "temple", "key": "f8c40e941a", "voice": "yogurt", "prompt": "[excited and eager, impish old sage, controlled intensity] Item one. Spaceballs, the undershirt. One size fits nobody.", "seed": 3738}
+{"ch": "temple", "key": "01eb4efec7", "voice": "yogurt", "prompt": "[warm and friendly] Spaceballs, the coloring pages. Stay inside the lines, unlike the plot.", "seed": 58533}
+{"ch": "temple", "key": "cb89123840", "voice": "yogurt", "prompt": "[joking playfully with a grin, impish old sage] Spaceballs, the lunch pail. Keeps a sandwich lukewarm for minutes.", "seed": 82925}
+{"ch": "temple", "key": "3db90f1e6f", "voice": "yogurt", "prompt": "[pompous and grandiose, impish old sage] Spaceballs, the breakfast flakes. Part of this complete lack of nutrition.", "seed": 85062}
+{"ch": "temple", "key": "e995dab9de", "voice": "yogurt", "prompt": "[gleeful and unhinged] And my personal favorite. Spaceballs, the flamethrower.", "seed": 42234}
+{"ch": "temple", "key": "6bd321699f", "voice": "dink", "prompt": "[in awe, awestruck, controlled intensity] Ooooh, dink.", "seed": 28097}
+{"ch": "temple", "key": "46cb647d45", "voice": "yogurt", "prompt": "[warm and friendly, doting] The little ones go crazy for it.", "seed": 21104}
+{"ch": "temple", "key": "003d6eee45", "voice": "yogurt", "prompt": "[tender and gentle] Last of all, the collector's piece. Spaceballs, the action figure. Handsome devil, no?", "seed": 21863}
+{"ch": "temple", "key": "e98ff419ad", "voice": "yogurt", "prompt": "[solemn and ceremonious, stiff toy voice] May the Schwartz be with you.", "seed": 39681}
+{"ch": "temple", "key": "a3667558a6", "voice": "yogurt", "prompt": "[happy and delighted, clear and grounded] [chuckles] I ask you. Precious.", "seed": 21802}
+{"ch": "comb", "key": "a215d92a31", "voice": "zircon", "prompt": "[firmly] President Scroob?", "seed": 38582}
+{"ch": "comb", "key": "4c786d29c5", "voice": "skroob", "prompt": "[a little unsure, intense but controlled] Commanderette. I was just, ah, catching up on affairs of state. Paperwork. Briefings.", "seed": 42940}
+{"ch": "comb", "key": "9eb98452d6", "voice": "zircon", "prompt": "[dryly] Your briefing is upside down, sir. Urgent news from Lord Helmet. The princess has slipped away.", "seed": 20905}
+{"ch": "comb", "key": "cd9b61ce26", "voice": "skroob", "prompt": "[offended, steady voice] Slipped away where?", "seed": 60424}
+{"ch": "comb", "key": "faf41b8191", "voice": "zircon", "prompt": "[calm and natural] Into the deserts of Vega, sir.", "seed": 35703}
+{"ch": "comb", "key": "4acdd6ee8c", "voice": "skroob", "prompt": "[firmly, intense but controlled] Then have him comb the desert. Every inch. Comb it, you understand me?", "seed": 65509}
+{"ch": "comb", "key": "29d7ce6cbe", "voice": "zircon", "prompt": "[calm and natural] Understood, sir.", "seed": 83032}
+{"ch": "comb", "key": "d89010005f", "voice": "sandurz", "prompt": "[thoughtful, working it out, delicately] A thought, sir.", "seed": 21414}
+{"ch": "comb", "key": "8d302c4007", "voice": "helmet", "prompt": "[irritated and impatient] Spit it out.", "seed": 39503}
+{"ch": "comb", "key": "24e4518d00", "voice": "sandurz", "prompt": "[dry and deadpan] Might we have interpreted the President's order a touch too literally?", "seed": 14294}
+{"ch": "comb", "key": "5b8eda7a98", "voice": "helmet", "prompt": "[offended, with restraint] Nonsense. An order is an order. High command says comb the desert, and comb it we do.", "seed": 75688}
+{"ch": "comb", "key": "bbfbbf4982", "voice": "helmet", "prompt": "[firmly, intense but controlled] Long, even strokes, men.", "seed": 30280}
+{"ch": "comb", "key": "354347bd4d", "voice": "helmet", "prompt": "[mildly annoyed, with restraint] You missed a tangle on the left.", "seed": 37511}
+{"ch": "comb", "key": "84171fc376", "voice": "trooper", "prompt": "[weary and long-suffering] I've found sand, sir. Under that, more sand.", "seed": 60167}
+{"ch": "comb", "key": "c712880fbc", "voice": "trooper2", "prompt": "[curious] Is this a clue or a raisin?", "seed": 70997}
+{"ch": "comb", "key": "a7f950573b", "voice": "helmet", "prompt": "[firm, with restraint] Report. Anything to show for it?", "seed": 39588}
+{"ch": "comb", "key": "770a1a0186", "voice": "trooper", "prompt": "[tired] Not yet, sir!", "seed": 2785}
+{"ch": "comb", "key": "a145237974", "voice": "helmet", "prompt": "[commanding, giving an order] Second squad?", "seed": 14941}
+{"ch": "comb", "key": "47b7e19e97", "voice": "rico", "prompt": "[calm and natural] Not one thing, sir.", "seed": 11583}
+{"ch": "comb", "key": "55c7a281c8", "voice": "helmet", "prompt": "[irritated and impatient] And the pair of you down there?", "seed": 74377}
+{"ch": "comb", "key": "e52c554d9f", "voice": "trooper2", "prompt": "[flat and fed up, disgusted] Jack squat, sir. We found jack squat.", "seed": 45283}
+{"ch": "training", "key": "73edd85704", "voice": "starr", "prompt": "[tired] So that's my big mystery. Not a wise man alive can decipher it.", "seed": 80018}
+{"ch": "training", "key": "5f0c418365", "voice": "yogurt", "prompt": "[disgusted] Wise men. Wiseacres, more like. Hand it over, let an expert look.", "seed": 61325}
+{"ch": "training", "key": "af05eae41d", "voice": "yogurt", "prompt": "[thoughtful, working it out, guttural throat clearing, muttering gibberish, wordless] Hrrk, hmm, mkhaa, hrrmm, akh akh.", "seed": 1284}
+{"ch": "training", "key": "ca3d5b76d3", "voice": "starr", "prompt": "[hopeful] You understand the writing?", "seed": 40902}
+{"ch": "training", "key": "a66cf677e4", "voice": "yogurt", "prompt": "[calm and natural, impish old sage] That? No. Frog in my throat.", "seed": 11802}
+{"ch": "training", "key": "fadf2581d3", "voice": "yogurt", "prompt": "[thoughtful, working it out, musing] Now let's see here. Aha. Oh ho. Yes, yes, yes. Naturally.", "seed": 49540}
+{"ch": "training", "key": "3af9953675", "voice": "starr", "prompt": "[excited and eager] You can actually read it?", "seed": 39438}
+{"ch": "training", "key": "b0cb0ab56a", "voice": "yogurt", "prompt": "[self-satisfied] Like a newspaper.", "seed": 71317}
+{"ch": "training", "key": "5e9b7ad1b7", "voice": "starr", "prompt": "[excited and eager, laid-back, controlled intensity] Well? Tell me.", "seed": 87435}
+{"ch": "training", "key": "fec3a64dc5", "voice": "yogurt", "prompt": "[solemn and ceremonious] All in good time. When the moment is ripe, you'll know.", "seed": 12233}
+{"ch": "training", "key": "6af5b6e86a", "voice": "starr", "prompt": "[weary and long-suffering, deflated] Wonderful. Thanks for nothing.", "seed": 11170}
+{"ch": "training", "key": "e9f23daf1f", "voice": "yogurt", "prompt": "[warm and friendly] Don't pout. Pouting is bad for the Schwartz. Back to practice. On with the ring, and aim it at big stone fella over there.", "seed": 50681}
+{"ch": "training", "key": "728a177020", "voice": "starr", "prompt": "[confused and baffled] Walk me through it again. This pebble on my finger lifts ten tons of statue?", "seed": 35857}
+{"ch": "training", "key": "287c70756c", "voice": "yogurt", "prompt": "[solemn and ceremonious, with comic timing] Lesson one, my boy. Never sell the Schwartz short.", "seed": 60514}
+{"ch": "training", "key": "caf057a99b", "voice": "yogurt", "prompt": "[firmly, coaching] Focus. Squeeze from the inside. Hnnng. Hnnng!", "seed": 77347}
+{"ch": "training", "key": "80cd712924", "voice": "yogurt", "prompt": "[firmly] Concentrate! Like you're parallel parking!", "seed": 43988}
+{"ch": "training", "key": "df67d3c353", "voice": "yogurt", "prompt": "[irritated and impatient] You're thinking about lunch. I can hear it.", "seed": 75354}
+{"ch": "training", "key": "54a7598920", "voice": "yogurt", "prompt": "[excited and eager, impish old sage, controlled intensity] There it is. Easy does it.", "seed": 21689}
+{"ch": "training", "key": "dfe1d9532d", "voice": "yogurt", "prompt": "[happy and delighted, impish old sage, controlled intensity] [laughs] Look at that. My boy is doing it.", "seed": 71179}
+{"ch": "training", "key": "0a5a3108d5", "voice": "starr", "prompt": "[awestruck, laid-back, controlled intensity] I don't believe my eyes. The Schwartz actually works.", "seed": 84126}
+{"ch": "training", "key": "6e3bf63ca3", "voice": "barf", "prompt": "[curious] Hey, neat trick, boss. How're you managing that?", "seed": 65223}
+{"ch": "training", "key": "fc7e4f9cd3", "voice": "barf", "prompt": "[comedic, howling like a hound] Awooooo. My paw. My beautiful paw.", "seed": 65178}
+{"ch": "training", "key": "4a276aa6e8", "voice": "yogurt", "prompt": "[panicking] The ring. Give, give, give me the ring.", "seed": 24618}
+{"ch": "training", "key": "4feb812b75", "voice": "yogurt", "prompt": "[singsong effort, commanding, giving an order] Hup she goes. Alley oop. Ups a daisy!", "seed": 87229}
+{"ch": "training", "key": "659e4e4334", "voice": "barf", "prompt": "[whimpering howl] Oooooowwwww.", "seed": 46828}
+{"ch": "training", "key": "1cc16d9295", "voice": "starr", "prompt": "[nervous and awkward, sheepish] My fault, Barf. Totally my fault.", "seed": 9822}
+{"ch": "training", "key": "d99041b9d4", "voice": "barf", "prompt": "[angry, a long wounded growl] Grrrrrrrrr.", "seed": 57581}
+{"ch": "kidnap", "key": "6b0fd8ad40", "voice": "sandurz", "prompt": "[commanding, giving an order] Nobody rests. Keep looking.", "seed": 63203}
+{"ch": "kidnap", "key": "12e446c67f", "voice": "sandurz", "prompt": "[weary and long-suffering] It's hopeless, sir. We've turned over half the moon.", "seed": 78945}
+{"ch": "kidnap", "key": "a88fec62ed", "voice": "helmet", "prompt": "[natural and engaged] Hush. The Schwartz is near. I can feel it tingling.", "seed": 11205}
+{"ch": "kidnap", "key": "04bf904834", "voice": "sandurz", "prompt": "[mildly surprised] Here? The Schwartz?", "seed": 41505}
+{"ch": "kidnap", "key": "2a5671c34d", "voice": "helmet", "prompt": "[natural and engaged] Warmer. It's close.", "seed": 35240}
+{"ch": "kidnap", "key": "4d814e0c3f", "voice": "helmet", "prompt": "[thoughtful, working it out] Somewhere beneath us.", "seed": 53793}
+{"ch": "kidnap", "key": "5ffe0f8dfe", "voice": "helmet", "prompt": "[proud, with restraint] Down there. Directly under my boots.", "seed": 73854}
+{"ch": "kidnap", "key": "962b375019", "voice": "sandurz", "prompt": "[surprised] By George, sir, a hidden hatch. And see the emblem? The letter Y.", "seed": 16988}
+{"ch": "kidnap", "key": "c8c12cbc33", "voice": "helmet", "prompt": "[disgusted] Yogurt.", "seed": 81053}
+{"ch": "kidnap", "key": "2692c2c390", "voice": "helmet", "prompt": "[disgusted, with comic timing] How I loathe Yogurt. Plain, vanilla, even the kind with fruit.", "seed": 43622}
+{"ch": "kidnap", "key": "a34f8020bf", "voice": "sandurz", "prompt": "[firmly] I'll summon the assault team.", "seed": 26675}
+{"ch": "kidnap", "key": "b5d585439f", "voice": "helmet", "prompt": "[uneasy, intense but controlled] Are you mad? We can't march in there. His Schwartz would flatten us.", "seed": 39181}
+{"ch": "kidnap", "key": "72eadbfbc1", "voice": "sandurz", "prompt": "[confused and baffled] Forgive me, sir, but isn't that a Schwartz on your own finger?", "seed": 35571}
+{"ch": "kidnap", "key": "55fe49cefd", "voice": "helmet", "prompt": "[whining and complaining, petty and self-important] A lesser model. Yogurt received the upside. I was issued the downside.", "seed": 84468}
+{"ch": "kidnap", "key": "26d974cfe2", "voice": "helmet", "prompt": "[serious] Every Schwartz, Colonel, comes in two varieties.", "seed": 47157}
+{"ch": "kidnap", "key": "22037b0dae", "voice": "sandurz", "prompt": "[confused and baffled] In that case how do we reach the princess?", "seed": 35985}
+{"ch": "kidnap", "key": "24227b780f", "voice": "helmet", "prompt": "[sly and scheming, petty and self-important] We stay put, and let the princess do the walking.", "seed": 29185}
+{"ch": "kidnap", "key": "6b60b989ce", "voice": "roland", "prompt": "[tender and gentle, ghostly summons] Vespa. Vespa, sweetheart. Can you hear your father?", "seed": 775}
+{"ch": "kidnap", "key": "15343f7e6c", "voice": "vespa", "prompt": "[drowsy and half asleep, waking] Daddy? Is that you?", "seed": 63992}
+{"ch": "kidnap", "key": "6cae3d46c6", "voice": "roland", "prompt": "[tender and gentle] It's me, darling. Your old dad. Come along to me.", "seed": 50360}
+{"ch": "kidnap", "key": "96b9841caf", "voice": "vespa", "prompt": "[hopeful] I hear you, Daddy. Stay where you are.", "seed": 25131}
+{"ch": "kidnap", "key": "88ab6d891a", "voice": "roland", "prompt": "[slyly, coaxing] That's it. Just follow the sound of my voice.", "seed": 43801}
+{"ch": "kidnap", "key": "480df28eea", "voice": "dot", "prompt": "[drowsy and half asleep, stirring] Princess? Bit late for a stroll, isn't it?", "seed": 25501}
+{"ch": "kidnap", "key": "df10ffbcf9", "voice": "roland", "prompt": "[warm and friendly] This way, pumpkin. Nearly there.", "seed": 27441}
+{"ch": "kidnap", "key": "d1e93210e9", "voice": "roland", "prompt": "[sly and scheming] Such a good girl. Keep coming.", "seed": 13784}
+{"ch": "kidnap", "key": "e9ee2f4231", "voice": "vespa", "prompt": "[hopeful, tearful] Daddy? You're really here?", "seed": 5503}
+{"ch": "kidnap", "key": "6ab41a7ee7", "voice": "roland", "prompt": "[sly and scheming, too smooth, with comic timing] In the flesh, my dear. Have I ever fibbed to you?", "seed": 49634}
+{"ch": "kidnap", "key": "dfefd4fb7c", "voice": "dot", "prompt": "[panicking, brassy, controlled intensity] Vespa, back away. That's a phony.", "seed": 63920}
+{"ch": "kidnap", "key": "24ed8e3141", "voice": "vespa", "prompt": "[terrified, voice shaking] Aaahh!", "seed": 15164}
+{"ch": "kidnap", "key": "173f95f101", "voice": "helmet", "prompt": "[gleeful, with restraint] [laughs] Gotcha. Hook, line and tiara.", "seed": 8488}
+{"ch": "kidnap", "key": "8d8524c75c", "voice": "helmet", "prompt": "[commanding, giving an order] Load them both on board. The princess goes to the royal suite.", "seed": 9923}
+{"ch": "kidnap", "key": "45ce480acc", "voice": "sandurz", "prompt": "[calm and natural] Right away, sir.", "seed": 70223}
+{"ch": "kidnap", "key": "f1390758e0", "voice": "helmet", "prompt": "[proudly, intense but controlled] Victory wears a very large helmet tonight.", "seed": 78610}
+{"ch": "kidnap", "key": "bc927fb5ff", "voice": "dink", "prompt": "[panicking, frantic chanting] Dink dink dink. Dink. Dink dink.", "seed": 12384}
+{"ch": "kidnap", "key": "a5641dc1e8", "voice": "starr", "prompt": "[confused and baffled, laid-back, controlled intensity] Slow down. What's the trouble?", "seed": 26814}
+{"ch": "kidnap", "key": "2d7b82b63d", "voice": "yogurt", "prompt": "[sad, grave] Translation. The princess has been snatched.", "seed": 22830}
+{"ch": "kidnap", "key": "e863070939", "voice": "starr", "prompt": "[angry, laid-back, controlled intensity] Spaceballs. We missed them by seconds.", "seed": 53249}
+{"ch": "kidnap", "key": "8c18bc501f", "voice": "barf", "prompt": "[hopeful, loyal] Chin up, boss. She isn't gone for good.", "seed": 68509}
+{"ch": "kidnap", "key": "7a7b0ca3d2", "voice": "starr", "prompt": "[warm and friendly] Appreciate the full tank, Yogurt.", "seed": 804}
+{"ch": "kidnap", "key": "c2439da76b", "voice": "yogurt", "prompt": "[warm and friendly] On the house. And take this along.", "seed": 28675}
+{"ch": "kidnap", "key": "434f131a21", "voice": "yogurt", "prompt": "[playfully] For when the munchies strike.", "seed": 11677}
+{"ch": "kidnap", "key": "906b830f7b", "voice": "starr", "prompt": "[confused and baffled] You're giving me a fortune cookie?", "seed": 35319}
+{"ch": "kidnap", "key": "dec56bc7ba", "voice": "yogurt", "prompt": "[solemn and ceremonious, impish old sage] A word of advice. Crack first, chew second.", "seed": 31109}
+{"ch": "kidnap", "key": "f361291f04", "voice": "starr", "prompt": "[sad, laid-back] Will our paths cross again, do you think?", "seed": 24236}
+{"ch": "kidnap", "key": "d61c59c93d", "voice": "yogurt", "prompt": "[hopeful, showbiz shrug, with comic timing] With decent box office? Look for me in the sequel. Spaceballs Two, The Quest for Additional Funding.", "seed": 81237}
+{"ch": "kidnap", "key": "bbd5096f52", "voice": "starr", "prompt": "[surprised] Your ring. Yogurt, this is too much. I couldn't.", "seed": 9998}
+{"ch": "kidnap", "key": "b5370a8533", "voice": "yogurt", "prompt": "[tender and gentle] Couldn't, schmouldn't. Keep it. A day may come.", "seed": 47639}
+{"ch": "kidnap", "key": "8a0a79cc29", "voice": "starr", "prompt": "[tender and gentle] I owe you everything. Hope luck's on our side.", "seed": 33118}
+{"ch": "kidnap", "key": "0740447edc", "voice": "dink", "prompt": "[chanting farewell, warm and friendly, controlled intensity] Dink. Dink dink.", "seed": 65696}
+{"ch": "dolls", "key": "e81c2bedef", "voice": "helmet", "prompt": "[deep villain voice] At long last, Princess Vespa, you stand in the clutches of the dreaded Dark Helmet.", "seed": 84698}
+{"ch": "dolls", "key": "a2525f9891", "voice": "helmet", "prompt": "[squeaky falsetto, pompous and grandiose] Unhand me, you oversized bowling ball!", "seed": 7247}
+{"ch": "dolls", "key": "e0d1dad3f2", "voice": "helmet", "prompt": "[deep villain voice, low, theatrical menace] Silence! No one can save you now.", "seed": 84379}
+{"ch": "dolls", "key": "09fec8151b", "voice": "helmet", "prompt": "[gruff heroic voice] Careful who you're talking to, chrome dome.", "seed": 13923}
+{"ch": "dolls", "key": "36fadbab65", "voice": "helmet", "prompt": "[deep villain voice] Lone Star! In my own bedroom?", "seed": 73415}
+{"ch": "dolls", "key": "c39fdf307b", "voice": "helmet", "prompt": "[gruff heroic voice] The one and only. Evening, Princess. Miss me?", "seed": 16949}
+{"ch": "dolls", "key": "f78303741a", "voice": "helmet", "prompt": "[deep villain voice, gleeful and unhinged] Prepare to be thoroughly defeated!", "seed": 43183}
+{"ch": "dolls", "key": "e871512f56", "voice": "helmet", "prompt": "[gruff heroic voice, overacting] Oh no! Defeated! So thoroughly!", "seed": 25381}
+{"ch": "dolls", "key": "69ebc19403", "voice": "helmet", "prompt": "[goofy dopey voice] Hey! That was my best buddy, you big bully!", "seed": 30835}
+{"ch": "dolls", "key": "1cdcbea5e3", "voice": "helmet", "prompt": "[deep villain voice] And there's plenty left for you, tubby.", "seed": 41181}
+{"ch": "dolls", "key": "ac3ca6c56c", "voice": "helmet", "prompt": "[goofy dopey voice] Arf! I'm slain!", "seed": 27783}
+{"ch": "dolls", "key": "143d6c31d1", "voice": "helmet", "prompt": "[nasal voice] Don't even think about it, short stuff.", "seed": 56266}
+{"ch": "dolls", "key": "a2b8054ec7", "voice": "helmet", "prompt": "[squeaky falsetto, pompous and grandiose] Oh, Dark Helmet. I misjudged you. You're the bravest, handsomest villain in the whole galaxy.", "seed": 41571}
+{"ch": "dolls", "key": "1a06bc8895", "voice": "helmet", "prompt": "[deep villain voice] I know. It says so on the box.", "seed": 9153}
+{"ch": "dolls", "key": "02ac5d7a5f", "voice": "helmet", "prompt": "[squeaky falsetto, swooning, happy and delighted] And what a magnificent, roomy helmet you have!", "seed": 28881}
+{"ch": "dolls", "key": "faa5414f6f", "voice": "helmet", "prompt": "[making playful sound effects] Zap! Zap zap! Kablooey!", "seed": 43703}
+{"ch": "dolls", "key": "089abb95c5", "voice": "helmet", "prompt": "[deep villain voice] Kneel before the helmet!", "seed": 53416}
+{"ch": "dolls", "key": "7baf7fa456", "voice": "helmet", "prompt": "[giggling, joking playfully with a grin] He never loses. I love this part.", "seed": 54659}
+{"ch": "dolls", "key": "2eff960eb8", "voice": "sandurz", "prompt": "[calm and natural] Lord Helmet?", "seed": 54153}
+{"ch": "dolls", "key": "cf52ff1b2c", "voice": "helmet", "prompt": "[worried and flustered, with restraint] What is it?", "seed": 63066}
+{"ch": "dolls", "key": "e35d9b5d4d", "voice": "sandurz", "prompt": "[calm and natural] Your presence is requested on the bridge, sir.", "seed": 89403}
+{"ch": "dolls", "key": "ffcc7baf7f", "voice": "helmet", "prompt": "[offended, clear and grounded] Has nobody taught you to knock? Next time, knock.", "seed": 4458}
+{"ch": "dolls", "key": "365c3021e3", "voice": "sandurz", "prompt": "[relaxed and easy] Of course, sir.", "seed": 30072}
+{"ch": "dolls", "key": "6fcd9067a0", "voice": "helmet", "prompt": "[nervous and awkward, petty and self-important] You didn't happen to notice anything just now?", "seed": 10537}
+{"ch": "dolls", "key": "b1b40c0190", "voice": "sandurz", "prompt": "[perfectly straight, dry and deadpan] Nothing whatsoever, sir. Certainly not another afternoon with your dolls.", "seed": 54798}
+{"ch": "dolls", "key": "a05ab5cb12", "voice": "helmet", "prompt": "[relieved, satisfied] Excellent.", "seed": 1428}
+{"ch": "dolls", "key": "feb98392d9", "voice": "zircon", "prompt": "[firmly] Mister President!", "seed": 60885}
+{"ch": "dolls", "key": "7f1b2dbb16", "voice": "skroob", "prompt": "[flustered, with restraint] Gah. Not this wall. I specifically had this wall unlisted.", "seed": 72193}
+{"ch": "dolls", "key": "ddedcf90c6", "voice": "zircon", "prompt": "[lightly amused] My apologies, sir, it's pressing. The princess is waiting in your office with Lord Helmet and the Colonel.", "seed": 46322}
+{"ch": "dolls", "key": "bc654d7409", "voice": "skroob", "prompt": "[natural and engaged] Yes, yes, I'm coming. Tell them to hold their horses.", "seed": 22752}
+{"ch": "dolls", "key": "06da936c39", "voice": "zircon", "prompt": "[firmly] Sir!", "seed": 2521}
+{"ch": "combination", "key": "02a3e2210d", "voice": "roland", "prompt": "[offended, with restraint] Helmet, you monster. Explain yourself. What is happening to my little girl?", "seed": 12688}
+{"ch": "combination", "key": "8b8e6f6034", "voice": "helmet", "prompt": "[smug and condescending] Majesty, allow me to present the celebrated cosmetic surgeon, Doctor Schlotkin. No finer sculptor of noses in the known universe. Or on Rodeo Drive.", "seed": 19975}
+{"ch": "combination", "key": "6f4c0d7cb1", "voice": "schlotkin", "prompt": "[smug and condescending, oily charm] Charmed, I'm sure.", "seed": 26342}
+{"ch": "combination", "key": "091259186a", "voice": "roland", "prompt": "[confused and baffled] A surgeon? For her nose? We had that done years ago. It was her birthday gift.", "seed": 31457}
+{"ch": "combination", "key": "dc11db7bcf", "voice": "helmet", "prompt": "[low, theatrical menace] Precisely the point. Refuse me the code to your air shield, and the good doctor restores...", "seed": 49590}
+{"ch": "combination", "key": "7f84e1f303", "voice": "helmet", "prompt": "[low, theatrical menace, petty and self-important] the original nose.", "seed": 84605}
+{"ch": "combination", "key": "ba5c848b5e", "voice": "vespa", "prompt": "[panicking, haughty, controlled intensity] Nooooo. Who gave you that picture? I had every copy burned.", "seed": 46715}
+{"ch": "combination", "key": "e1b8283a59", "voice": "roland", "prompt": "[worried and flustered, with restraint] Stop. You win. I'll talk.", "seed": 8295}
+{"ch": "combination", "key": "18e761a10a", "voice": "vespa", "prompt": "[determined and heroic, haughty, controlled intensity] Daddy, don't you dare give in.", "seed": 19972}
+{"ch": "combination", "key": "8aad289264", "voice": "roland", "prompt": "[sad, stiffening nobly] She's right. I shall grieve for that lovely nose. But the code stays with me, whatever you do.", "seed": 70090}
+{"ch": "combination", "key": "093637b6d9", "voice": "helmet", "prompt": "[low, theatrical menace] So be it. Doctor, work your darkest magic.", "seed": 52197}
+{"ch": "combination", "key": "72aa3384e9", "voice": "schlotkin", "prompt": "[happy and delighted, gleeful] I thought you'd never ask.", "seed": 28314}
+{"ch": "combination", "key": "3076f6525b", "voice": "roland", "prompt": "[worried and flustered, with restraint] Wait, wait, wait. I'll give you the code.", "seed": 85405}
+{"ch": "combination", "key": "a2e7f205a3", "voice": "helmet", "prompt": "[smug and condescending] They always fold at the nose.", "seed": 53876}
+{"ch": "combination", "key": "35deb00bd8", "voice": "roland", "prompt": "[solemn and ceremonious, reluctant] Listen carefully. The first number is,  one.", "seed": 76582}
+{"ch": "combination", "key": "8a3da56464", "voice": "helmet", "prompt": "[thoughtful, working it out] One.", "seed": 83069}
+{"ch": "combination", "key": "ae70862f1c", "voice": "sandurz", "prompt": "[musing] One.", "seed": 62859}
+{"ch": "combination", "key": "b017006337", "voice": "roland", "prompt": "[solemn and ceremonious] Two.", "seed": 23830}
+{"ch": "combination", "key": "939e57ebab", "voice": "helmet", "prompt": "[deep in thought, petty and self-important] Two.", "seed": 49237}
+{"ch": "combination", "key": "79454aae7f", "voice": "sandurz", "prompt": "[musing] Two.", "seed": 73150}
+{"ch": "combination", "key": "4b32262ae6", "voice": "roland", "prompt": "[solemn and ceremonious] Three.", "seed": 26165}
+{"ch": "combination", "key": "97a276af8a", "voice": "helmet", "prompt": "[puzzled] Three?", "seed": 63811}
+{"ch": "combination", "key": "afef55a09c", "voice": "sandurz", "prompt": "[musing] Three.", "seed": 53234}
+{"ch": "combination", "key": "2790510b63", "voice": "roland", "prompt": "[solemn and ceremonious] Four.", "seed": 34856}
+{"ch": "combination", "key": "793e7b1254", "voice": "helmet", "prompt": "[confused and baffled] Four.", "seed": 73859}
+{"ch": "combination", "key": "7882385bc7", "voice": "sandurz", "prompt": "[dryly] Four.", "seed": 30460}
+{"ch": "combination", "key": "c36f6e337a", "voice": "roland", "prompt": "[after great struggle, solemn and ceremonious] And finally,  five.", "seed": 73783}
+{"ch": "combination", "key": "5834cdd53c", "voice": "helmet", "prompt": "[puzzled, with restraint] Five.", "seed": 52875}
+{"ch": "combination", "key": "360e5722b1", "voice": "sandurz", "prompt": "[dry and deadpan, crisp and composed] Five. Got it.", "seed": 88490}
+{"ch": "combination", "key": "0804753de5", "voice": "helmet", "prompt": "[thoughtful, working it out] Let me be sure I follow. One. Two. Three. Four. Five.", "seed": 37305}
+{"ch": "combination", "key": "5012e7044d", "voice": "helmet", "prompt": "[revolted, dripping contempt, with comic timing] In all my years I have never encountered a dumber combination. That's what a halfwit sets on his suitcase.", "seed": 79444}
+{"ch": "combination", "key": "786d4dcdaa", "voice": "sandurz", "prompt": "[calm and natural, courteous] Much obliged, Your Majesty.", "seed": 11518}
+{"ch": "combination", "key": "0d8fcc6481", "voice": "helmet", "prompt": "[confused and baffled] Colonel. What was that?", "seed": 58392}
+{"ch": "combination", "key": "8c6d483613", "voice": "sandurz", "prompt": "[calm and natural] I switched off the screen, sir.", "seed": 27410}
+{"ch": "combination", "key": "84aa8ecd0a", "voice": "helmet", "prompt": "[offended, with restraint] You switched off everything. The entire picture has gone dark.", "seed": 78897}
+{"ch": "combination", "key": "e5d645fc8f", "voice": "sandurz", "prompt": "[nervous and awkward] How odd. Wrong button, I expect.", "seed": 58091}
+{"ch": "combination", "key": "89e785deec", "voice": "helmet", "prompt": "[crossly, intense but controlled] Then press the right one. Give the audience their movie back.", "seed": 76458}
+{"ch": "combination", "key": "1a09123d87", "voice": "sandurz", "prompt": "[nervous and awkward] Searching, sir, searching.", "seed": 73122}
+{"ch": "combination", "key": "7460b0596c", "voice": "helmet", "prompt": "[irritated and impatient] Somebody really must label those.", "seed": 79325}
+{"ch": "combination", "key": "cdcbec2dc8", "voice": "helmet", "prompt": "[firmly] Welcome back. Where were we? Ah yes, the code is ours. Doctor!", "seed": 50001}
+{"ch": "combination", "key": "a18672e5a2", "voice": "schlotkin", "prompt": "[surprised] Hm? Already finished?", "seed": 11286}
+{"ch": "combination", "key": "a0afee90e5", "voice": "helmet", "prompt": "[distastefully] Run along to the country club. Your short game could use the hours.", "seed": 14206}
+{"ch": "combination", "key": "b06b00c78e", "voice": "schlotkin", "prompt": "[grandly] Pack up, everyone. Naturally my office will invoice you for the full procedure.", "seed": 31856}
+{"ch": "combination", "key": "5a10764b76", "voice": "helmet", "prompt": "[thoughtful, working it out, petty and self-important] I bet he charges extra for the anesthetic.", "seed": 76923}
+{"ch": "combination", "key": "31ca52251e", "voice": "skroob", "prompt": "[keen, with restraint] Did the plan come off? Did we miss the king?", "seed": 83066}
+{"ch": "combination", "key": "03ffd488fc", "voice": "helmet", "prompt": "[proud, with restraint] Like clockwork, Mister President. The combination is in hand.", "seed": 87301}
+{"ch": "combination", "key": "9c230ef548", "voice": "skroob", "prompt": "[gleeful, steady voice] Beautiful. Every lungful on Drooidia is about to be ours. Read it to me.", "seed": 63504}
+{"ch": "combination", "key": "6750352d67", "voice": "sandurz", "prompt": "[dry and deadpan] One, two, three, four, five, sir.", "seed": 76832}
+{"ch": "combination", "key": "9677f28e7b", "voice": "skroob", "prompt": "[confused and baffled] One through five? In order?", "seed": 22352}
+{"ch": "combination", "key": "914bf9cb2c", "voice": "sandurz", "prompt": "[relaxed and easy] In order, sir.", "seed": 2190}
+{"ch": "combination", "key": "9e4e524779", "voice": "skroob", "prompt": "[genuinely amazed, awestruck] Incredible. My suitcase opens with the exact same numbers.", "seed": 7214}
+{"ch": "combination", "key": "0c32848bb3", "voice": "skroob", "prompt": "[firm, with restraint] Ready Spaceball One. We leave at once.", "seed": 50799}
+{"ch": "combination", "key": "9d7d9dc483", "voice": "sandurz", "prompt": "[firmly] Immediately, sir.", "seed": 42138}
+{"ch": "combination", "key": "47f02ecc7f", "voice": "skroob", "prompt": "[natural and engaged] Oh, and have somebody pick a new code for my suitcase.", "seed": 78571}
+{"ch": "combination", "key": "f171844706", "voice": "helmet", "prompt": "[wincing, intense but controlled] Aaaagh. The door.", "seed": 45438}
+{"ch": "disguise", "key": "9e842a92ad", "voice": "barf", "prompt": "[impressed] Dead ahead, boss. Spaceball City.", "seed": 65967}
+{"ch": "disguise", "key": "a904284835", "voice": "starr", "prompt": "[natural and engaged] Strap in. Taking her down.", "seed": 10213}
+{"ch": "disguise", "key": "88651571a0", "voice": "trooper", "prompt": "[confused and baffled] Will you look at that heap?", "seed": 69284}
+{"ch": "disguise", "key": "5e77272f4d", "voice": "trooper2", "prompt": "[thoughtful, working it out, slowly] Appears to be a camper van. With wings stuck on.", "seed": 60055}
+{"ch": "disguise", "key": "3cfa22c992", "voice": "trooper", "prompt": "[furious, controlled intensity] Hey, flyboy. This is a restricted zone.", "seed": 55386}
+{"ch": "disguise", "key": "0204d2bbf7", "voice": "trooper2", "prompt": "[irritated and impatient] Yeah. Sound it out. No. Parking.", "seed": 73732}
+{"ch": "disguise", "key": "0a3017126d", "voice": "barf", "prompt": "[joking playfully with a grin, cheeky] Is that a no parking sign? I read it as free valet.", "seed": 47253}
+{"ch": "disguise", "key": "1715e808f9", "voice": "barf", "prompt": "[blowing a raspberry, disgusted, controlled intensity] Pbbbbt. Come and tow me, chrome cones.", "seed": 59604}
+{"ch": "disguise", "key": "6ec0ea264b", "voice": "barf", "prompt": "[flirtatious and coy, mocking] Love the matching outfits, fellas. Did you call each other this morning?", "seed": 8103}
+{"ch": "disguise", "key": "dc5fc9fead", "voice": "trooper", "prompt": "[angry] Why, that flea-bitten...", "seed": 42683}
+{"ch": "disguise", "key": "3747c7f578", "voice": "trooper", "prompt": "[commanding, giving an order] Reach for the ceiling. You are under arrest for parking without a permit.", "seed": 15329}
+{"ch": "disguise", "key": "e9d99e9041", "voice": "trooper2", "prompt": "[firmly] What he said!", "seed": 13861}
+{"ch": "disguise", "key": "61db4e6665", "voice": "starr", "prompt": "[self-satisfied] How do I look?", "seed": 59514}
+{"ch": "disguise", "key": "e75168d865", "voice": "barf", "prompt": "[wincing, strained] Like yours came with room to breathe.", "seed": 13403}
+{"ch": "disguise", "key": "d66a8fd3cc", "voice": "starr", "prompt": "[wry, knowing amusement, laid-back] Barf. Your tail's hanging out the back.", "seed": 22538}
+{"ch": "disguise", "key": "a9d637d233", "voice": "barf", "prompt": "[joking playfully with a grin] Consider it a built-in air freshener.", "seed": 13025}
+{"ch": "disguise", "key": "00d7b0f1a7", "voice": "starr", "prompt": "[natural and engaged] Walk like you belong here.", "seed": 49387}
+{"ch": "disguise", "key": "40303ce1ee", "voice": "barf", "prompt": "[hushed and conspiratorial, whispering] I'm belonging. This is my belonging walk.", "seed": 79175}
+{"ch": "disguise", "key": "cf34705f6e", "voice": "starr", "prompt": "[hushed and conspiratorial, whispering] Act bored. Guards are always bored.", "seed": 61460}
+{"ch": "disguise", "key": "f967dd0cc1", "voice": "trooper", "prompt": "[mildly surprised] Hey! Hold it right there!", "seed": 46073}
+{"ch": "disguise", "key": "62474a839b", "voice": "trooper", "prompt": "[thoughtful, working it out] Was that a tail?", "seed": 75737}
+{"ch": "disguise", "key": "899bef9c5e", "voice": "trooper", "prompt": "[calm and natural, dismissing it] Naaah. Long shift.", "seed": 49710}
+{"ch": "disguise", "key": "934dba30f9", "voice": "starr", "prompt": "[natural and engaged] Royal prisoners, maximum security. This has to be the block.", "seed": 13068}
+{"ch": "disguise", "key": "88d198bb70", "voice": "barf", "prompt": "[confused and baffled] Terrific. Forty doors and no directory.", "seed": 67515}
+{"ch": "disguise", "key": "df6a58c289", "voice": "barf", "prompt": "[relaxed and easy] Nope.", "seed": 54816}
+{"ch": "disguise", "key": "9b95e40a5f", "voice": "starr", "prompt": "[relaxed and easy] Not this one.", "seed": 9047}
+{"ch": "disguise", "key": "c267693d2b", "voice": "barf", "prompt": "[distastefully] Nope. And he should close the curtain.", "seed": 75126}
+{"ch": "disguise", "key": "5e7676ca86", "voice": "starr", "prompt": "[nervous and awkward, laid-back] Sorry. Wrong cell. As you were.", "seed": 10967}
+{"ch": "disguise", "key": "caa6d04463", "voice": "vespa", "prompt": "[singing a slow, absurdly deep bass lament] Locked away in a lonesome cell.", "seed": 6396}
+{"ch": "disguise", "key": "465d90adc9", "voice": "starr", "prompt": "[curious] Hear that? Over there.", "seed": 28390}
+{"ch": "disguise", "key": "f39a1ea893", "voice": "barf", "prompt": "[confused and baffled] That foghorn? Can't be.", "seed": 33766}
+{"ch": "disguise", "key": "f1f4985363", "voice": "vespa", "prompt": "[singing a slow, absurdly deep bass lament, sad] Nobody visits, nobody writes.", "seed": 76215}
+{"ch": "disguise", "key": "1bfc79f6c1", "voice": "starr", "prompt": "[proudly] It's her, all right.", "seed": 66695}
+{"ch": "disguise", "key": "2e8b49f13e", "voice": "barf", "prompt": "[awestruck, impressed, with comic timing] Would you listen to that range. The girl's a baritone.", "seed": 52479}
+{"ch": "disguise", "key": "91abf6f75c", "voice": "vespa", "prompt": "[singing a deep bass flourish] Oh, lonesome, lonesome me!", "seed": 36691}
+{"ch": "disguise", "key": "b6a0a10358", "voice": "barf", "prompt": "[wincing, clear and grounded] Yipe. Tail. Tail in the door.", "seed": 43837}
+{"ch": "disguise", "key": "25479d5189", "voice": "vespa", "prompt": "[angry, haughty, controlled intensity] What now, you goons?", "seed": 42779}
+{"ch": "disguise", "key": "b90584f808", "voice": "starr", "prompt": "[warm and friendly] Easy. Look again.", "seed": 4710}
+{"ch": "disguise", "key": "d2bb6e9ece", "voice": "barf", "prompt": "[happy and delighted] Special delivery.", "seed": 82156}
+{"ch": "disguise", "key": "86e33f69a4", "voice": "vespa", "prompt": "[happy and delighted] Lone Star. How in the stars did you track me down?", "seed": 23501}
+{"ch": "disguise", "key": "8adeb70ea4", "voice": "starr", "prompt": "[firmly] Story later. Running now.", "seed": 736}
+{"ch": "disguise", "key": "f74e22dc33", "voice": "barf", "prompt": "[firmly] Lots of running.", "seed": 37364}
+{"ch": "disguise", "key": "76f90f29be", "voice": "dot", "prompt": "[surprised, delighted] Barf, you shaggy genius.", "seed": 72917}
+{"ch": "breakout", "key": "058008ba33", "voice": "trooper", "prompt": "[barking a forceful order, controlled intensity] Nobody move.", "seed": 29643}
+{"ch": "breakout", "key": "5dca0f2807", "voice": "trooper", "prompt": "[angry, with some restraint] Recognize us? Those are our uniforms you're stretching.", "seed": 69271}
+{"ch": "breakout", "key": "472b643e26", "voice": "trooper2", "prompt": "[whining and complaining] And you clobbered us something awful.", "seed": 83273}
+{"ch": "breakout", "key": "108d1dc5a1", "voice": "starr", "prompt": "[a little unsure] Terrific. Reinforcements.", "seed": 1459}
+{"ch": "breakout", "key": "fcd653ac55", "voice": "barf", "prompt": "[angry] Perfect. They're sitting on the only exit.", "seed": 60155}
+{"ch": "breakout", "key": "819e2b285c", "voice": "vespa", "prompt": "[frightened] There's no way out.", "seed": 8610}
+{"ch": "breakout", "key": "1422e03684", "voice": "dot", "prompt": "[disgusted, with comic timing] This is exactly why I avoid this kind of picture.", "seed": 17001}
+{"ch": "breakout", "key": "aed453322c", "voice": "starr", "prompt": "[commanding, giving an order] Heads down.", "seed": 33497}
+{"ch": "breakout", "key": "ccf1147405", "voice": "barf", "prompt": "[excited and eager, good-natured, controlled intensity] Got one. I think. Did I get one?", "seed": 72181}
+{"ch": "breakout", "key": "0076d65a98", "voice": "trooper", "prompt": "[in pain, strained] Ow. He shot my foot.", "seed": 75258}
+{"ch": "breakout", "key": "9c19dfe34a", "voice": "trooper2", "prompt": "[confused and baffled] Which side are we on again?", "seed": 25719}
+{"ch": "breakout", "key": "b0e8b898eb", "voice": "barf", "prompt": "[panicking] I'm dry. Not a shot left in it.", "seed": 40848}
+{"ch": "breakout", "key": "702d11bcf4", "voice": "starr", "prompt": "[determined and heroic, laid-back] Fall back, all of you. I'll keep them busy.", "seed": 41081}
+{"ch": "breakout", "key": "725ffe08f7", "voice": "barf", "prompt": "[brightening, hopeful] Hang on. I've got a notion.", "seed": 88345}
+{"ch": "breakout", "key": "03db19b3ac", "voice": "starr", "prompt": "[confused and baffled, laid-back] Barf? What are you doing to the plumbing?", "seed": 68703}
+{"ch": "breakout", "key": "8c675e38aa", "voice": "dot", "prompt": "[confused and baffled] Is this the moment for home improvement?", "seed": 67489}
+{"ch": "breakout", "key": "013e83ca29", "voice": "barf", "prompt": "[smug and condescending] Return to sender.", "seed": 41926}
+{"ch": "breakout", "key": "e54dc1b1be", "voice": "barf", "prompt": "[joking playfully with a grin] You dropped this.", "seed": 51089}
+{"ch": "breakout", "key": "bcad805afb", "voice": "barf", "prompt": "[excited and eager] Special delivery, postage due.", "seed": 38094}
+{"ch": "breakout", "key": "fda0375293", "voice": "starr", "prompt": "[proud and triumphant, laid-back, controlled intensity] Nice plumbing, buddy.", "seed": 10587}
+{"ch": "breakout", "key": "64c5d3bab6", "voice": "starr", "prompt": "[irritated and impatient, laid-back, controlled intensity] Round two. Everybody run for it.", "seed": 37956}
+{"ch": "breakout", "key": "bf65a2854c", "voice": "barf", "prompt": "[flustered] Right behind you. Possibly in front of you.", "seed": 45843}
+{"ch": "breakout", "key": "6e950d6622", "voice": "vespa", "prompt": "[panicking, haughty, controlled intensity] The blast door. It's coming down.", "seed": 43904}
+{"ch": "breakout", "key": "41233055ae", "voice": "starr", "prompt": "[commanding, giving an order, laid-back, controlled intensity] Dive. Everybody dive.", "seed": 31367}
+{"ch": "breakout", "key": "c79b36c926", "voice": "trooper", "prompt": "[commanding, giving an order, with some restraint] Stay where you are or else. On your feet. Captain, we have them cornered.", "seed": 53213}
+{"ch": "breakout", "key": "b526dc340e", "voice": "captain", "prompt": "[smug and condescending, savoring] Dazzling acrobatics, truly. Wasted, I'm afraid. Do turn and face me.", "seed": 56088}
+{"ch": "breakout", "key": "367423e94d", "voice": "captain", "prompt": "[pompous and grandiose] [laughs] Such a shame. Did you honestly believe, Princess, that you could outrun the...", "seed": 45592}
+{"ch": "breakout", "key": "12f53c4c53", "voice": "captain", "prompt": "[scandalized, sputtering with outrage, controlled intensity] Imbeciles. Look at them. These are the stunt doubles.", "seed": 7389}
+{"ch": "breakout", "key": "ebb936ac1a", "voice": "captain", "prompt": "[furious, controlled intensity] Find the real ones. Tear the place apart.", "seed": 11762}
+{"ch": "rampage", "key": "cf918571ed", "voice": "vespa", "prompt": "[panicking, haughty, controlled intensity] Open up. Hurry.", "seed": 65394}
+{"ch": "rampage", "key": "08f1a0d189", "voice": "barf", "prompt": "[worried and flustered, clear and grounded] Won't budge. They melted the lock.", "seed": 24295}
+{"ch": "rampage", "key": "ad73409b44", "voice": "vespa", "prompt": "[flustered] Try the other door.", "seed": 4257}
+{"ch": "rampage", "key": "15ddba02e7", "voice": "barf", "prompt": "[wistful] Also locked.", "seed": 89076}
+{"ch": "rampage", "key": "b4debdb2e0", "voice": "vespa", "prompt": "[irritated and impatient] Then use your keys.", "seed": 22338}
+{"ch": "rampage", "key": "138e1ab564", "voice": "barf", "prompt": "[nervous and awkward, guilty] Funny thing about the keys. They're on the dashboard.", "seed": 51211}
+{"ch": "rampage", "key": "21ea98db07", "voice": "vespa", "prompt": "[indignant and outraged, haughty, controlled intensity] Unbelievable.", "seed": 81049}
+{"ch": "rampage", "key": "5948949bca", "voice": "starr", "prompt": "[commanding, giving an order] Get down.", "seed": 81149}
+{"ch": "rampage", "key": "1b1c268e1d", "voice": "starr", "prompt": "[firmly] Princess, cover us. I'll work on the door.", "seed": 33311}
+{"ch": "rampage", "key": "ff5cd4928e", "voice": "vespa", "prompt": "[disgusted] Me? Shoot? I detest firearms.", "seed": 54973}
+{"ch": "rampage", "key": "40164afbd7", "voice": "dot", "prompt": "[astonished, caught completely off guard] Oh!", "seed": 12806}
+{"ch": "rampage", "key": "383f998073", "voice": "vespa", "prompt": "[surprised, stunned whisper] My hair.", "seed": 33560}
+{"ch": "rampage", "key": "51538ab08a", "voice": "vespa", "prompt": "[angry, rising anger] That animal put a hole in my hair.", "seed": 39725}
+{"ch": "rampage", "key": "1c1cf13d07", "voice": "vespa", "prompt": "[battle cry, angry, controlled intensity] Nobody touches the hair.", "seed": 5269}
+{"ch": "rampage", "key": "b15a88a285", "voice": "vespa", "prompt": "[angry, haughty, controlled intensity] That's for the split ends.", "seed": 68070}
+{"ch": "rampage", "key": "efa46d06f1", "voice": "vespa", "prompt": "[proud and triumphant] Who's next? I just had this styled.", "seed": 47293}
+{"ch": "rampage", "key": "212db418c5", "voice": "vespa", "prompt": "[gleeful and unhinged, haughty, controlled intensity] Say goodbye to your part.", "seed": 41449}
+{"ch": "rampage", "key": "eb102fc377", "voice": "vespa", "prompt": "[commanding, giving an order] Hold still so I can shoot you properly.", "seed": 4661}
+{"ch": "rampage", "key": "db229b6271", "voice": "barf", "prompt": "[awestruck, steady voice] Holy moly.", "seed": 89745}
+{"ch": "rampage", "key": "97629cab23", "voice": "vespa", "prompt": "[smug and condescending, sweetly] Well? How did I do?", "seed": 76217}
+{"ch": "rampage", "key": "01207f500d", "voice": "starr", "prompt": "[wry, knowing amusement, impressed despite himself] I've seen worse.", "seed": 40052}
+{"ch": "rampage", "key": "5d16c3eea9", "voice": "barf", "prompt": "[impressed] Remind me never to touch her hairbrush.", "seed": 29823}
+{"ch": "rampage", "key": "7cd0afe733", "voice": "dot", "prompt": "[proud and triumphant, brassy, controlled intensity] Not bad? Honey, that was a whole action franchise.", "seed": 21078}
+{"ch": "rampage", "key": "8cb3ae1ef1", "voice": "vespa", "prompt": "[firmly, cool] Shall we get off this dreadful planet?", "seed": 89508}
+{"ch": "metamorphosis", "key": "8db22ae520", "voice": "announcer", "prompt": "[commanding, giving an order] President on deck. Salute.", "seed": 78659}
+{"ch": "metamorphosis", "key": "b17c2db735", "voice": "skroob", "prompt": "[out of breath, weary and long-suffering] They built this ship too long. Walk the whole way and you'd miss the ending.", "seed": 7716}
+{"ch": "metamorphosis", "key": "3c261a0005", "voice": "sandurz", "prompt": "[puzzled] Beg pardon, sir?", "seed": 45488}
+{"ch": "metamorphosis", "key": "0b1797dfb2", "voice": "skroob", "prompt": "[a little unsure] Nothing. Talking to the cheap seats.", "seed": 65379}
+{"ch": "metamorphosis", "key": "57e758a15e", "voice": "skroob", "prompt": "[natural and engaged] And raise that visor around me. For all I know you're pulling faces in there.", "seed": 35311}
+{"ch": "metamorphosis", "key": "e20b407146", "voice": "sandurz", "prompt": "[calm and natural] If I may, Mister President.", "seed": 74027}
+{"ch": "metamorphosis", "key": "f4f8763399", "voice": "skroob", "prompt": "[relaxed and easy] What?", "seed": 86627}
+{"ch": "metamorphosis", "key": "38725a2045", "voice": "sandurz", "prompt": "[impressed] Drooidia, sir.", "seed": 62133}
+{"ch": "metamorphosis", "key": "7e0492dd2e", "voice": "skroob", "prompt": "[awestruck] Ten thousand years of gorgeous, breathable air.", "seed": 75087}
+{"ch": "metamorphosis", "key": "138f28e349", "voice": "helmet", "prompt": "[muttering aside, sly and scheming] The way he governs, we'll be wheezing again in a century.", "seed": 89207}
+{"ch": "metamorphosis", "key": "64b095c840", "voice": "skroob", "prompt": "[confused and baffled] Speak up?", "seed": 48318}
+{"ch": "metamorphosis", "key": "cb8c0d9bc1", "voice": "sandurz", "prompt": "[firmly] Metamorphosis is standing by, sir.", "seed": 68044}
+{"ch": "metamorphosis", "key": "1e5fbcb134", "voice": "skroob", "prompt": "[commanding, giving an order] Music to my ears. Proceed.", "seed": 11787}
+{"ch": "metamorphosis", "key": "97e296a860", "voice": "helmet", "prompt": "[pompous and grandiose, with comic timing] Kafka, are you with us?", "seed": 18879}
+{"ch": "metamorphosis", "key": "b6bc5147ff", "voice": "starr", "prompt": "[angry, laid-back, controlled intensity] Spaceball One beat us here. They're parked on the shield.", "seed": 53131}
+{"ch": "metamorphosis", "key": "50968c5ee3", "voice": "dot", "prompt": "[frightened, brassy, controlled intensity] And look, the shield is cracking open.", "seed": 39320}
+{"ch": "metamorphosis", "key": "ab43a3a071", "voice": "barf", "prompt": "[confused and baffled] How do they plan to move all that air? I don't spot a single hose.", "seed": 36099}
+{"ch": "metamorphosis", "key": "16cd457ade", "voice": "vespa", "prompt": "[frightened, haughty, controlled intensity] Look at the hull. It's unfolding.", "seed": 59761}
+{"ch": "metamorphosis", "key": "d96117aa78", "voice": "barf", "prompt": "[impressed, restrained] Well, fry me a biscuit. That battleship moonlights as a robot.", "seed": 69692}
+{"ch": "metamorphosis", "key": "b281a7e5b9", "voice": "dot", "prompt": "[confused and baffled] It's turning into a...", "seed": 29999}
+{"ch": "metamorphosis", "key": "a7b0197161", "voice": "barf", "prompt": "[awestruck] colossal, humongous...", "seed": 11768}
+{"ch": "metamorphosis", "key": "04f877064c", "voice": "vespa", "prompt": "[confused and baffled] housekeeper?", "seed": 32924}
+{"ch": "metamorphosis", "key": "dde4737308", "voice": "starr", "prompt": "[dry and deadpan] Carrying a vacuum cleaner.", "seed": 5}
+{"ch": "metamorphosis", "key": "b054b6ae24", "voice": "barf", "prompt": "[calm and natural, enlightened, with comic timing] Ah. So that's the plan for the air.", "seed": 42527}
+{"ch": "metamorphosis", "key": "83ae75f8f4", "voice": "sandurz", "prompt": "[pompous and grandiose] Transformation complete, gentlemen. May I present...", "seed": 29418}
+{"ch": "metamorphosis", "key": "320ea26f27", "voice": "sandurz", "prompt": "[proud, crisp delivery] Mega Maid.", "seed": 35632}
+{"ch": "metamorphosis", "key": "9bbf229e6d", "voice": "helmet", "prompt": "[smug and condescending] Magnificent.", "seed": 25307}
+{"ch": "metamorphosis", "key": "36d0b7d138", "voice": "skroob", "prompt": "[impressed] She does windows, I hope.", "seed": 6236}
+{"ch": "metamorphosis", "key": "f70d109ced", "voice": "helmet", "prompt": "[firm, with restraint] Begin Operation Clean Sweep.", "seed": 82302}
+{"ch": "metamorphosis", "key": "2fb3304eb3", "voice": "skroob", "prompt": "[chanting eagerly, steady voice] Suck. Suck. Suck it up.", "seed": 23384}
+{"ch": "metamorphosis", "key": "2fb3304eb3g0", "voice": "helmet", "prompt": "[gleeful, intense but controlled] Suck. Suck. Suck it up.", "seed": 73235}
+{"ch": "metamorphosis", "key": "2fb3304eb3g1", "voice": "sandurz", "prompt": "[chanting eagerly, gleeful and unhinged, controlled intensity] Suck. Suck. Suck it up.", "seed": 48165}
+{"ch": "metamorphosis", "key": "43d7111833", "voice": "roland", "prompt": "[sad, breathless and fading] Farewell, my darling girl. My sweet little Vespa.", "seed": 48266}
+{"ch": "reverse", "key": "d228526140", "voice": "vespa", "prompt": "[frightened, haughty, controlled intensity] That dust bag is nearly bursting.", "seed": 44437}
+{"ch": "reverse", "key": "33af297fce", "voice": "starr", "prompt": "[commanding, giving an order, ticking off a plan] Here's the play. First we throw that vacuum into reverse and put the air back. Second, we scrap the maid.", "seed": 62120}
+{"ch": "reverse", "key": "c5c1164d00", "voice": "vespa", "prompt": "[nervous and awkward, haughty] That sounds terribly risky.", "seed": 2366}
+{"ch": "reverse", "key": "5af099f11b", "voice": "starr", "prompt": "[determined and heroic, laid-back] Incredibly risky. Also I have no clue how either part works.", "seed": 49632}
+{"ch": "reverse", "key": "19fdf0a1bf", "voice": "barf", "prompt": "[hopeful] Boss. What about the jewelry Yogurt slipped you?", "seed": 19995}
+{"ch": "reverse", "key": "cf4555680d", "voice": "starr", "prompt": "[mildly surprised] Huh. Completely forgot.", "seed": 86518}
+{"ch": "reverse", "key": "84e13e8608", "voice": "starr", "prompt": "[a little unsure] I don't know, Barf.", "seed": 10866}
+{"ch": "reverse", "key": "af121964a9", "voice": "barf", "prompt": "[warm and friendly] What's the harm? Give it a whirl.", "seed": 60830}
+{"ch": "reverse", "key": "54b3c784e4", "voice": "starr", "prompt": "[determined] All right. Nothing ventured.", "seed": 40298}
+{"ch": "reverse", "key": "0142e568b4", "voice": "vespa", "prompt": "[awestruck] The switch. It's starting to glow.", "seed": 69737}
+{"ch": "reverse", "key": "feb674444c", "voice": "barf", "prompt": "[excited and eager, good-natured, controlled intensity] Keep at it, boss, it's budging.", "seed": 85945}
+{"ch": "reverse", "key": "7630663183", "voice": "vespa", "prompt": "[excited and eager] You can do it, Schwartz.", "seed": 19152}
+{"ch": "reverse", "key": "f5e5641f71", "voice": "barf", "prompt": "[chanting like fans, steady voice] Go, Schwartz. Go, Schwartz. Go, Schwartz.", "seed": 80617}
+{"ch": "reverse", "key": "f5e5641f71g0", "voice": "vespa", "prompt": "[excited and eager, chanting like fans] Go, Schwartz. Go, Schwartz. Go, Schwartz.", "seed": 57293}
+{"ch": "reverse", "key": "f5e5641f71g1", "voice": "dot", "prompt": "[excited and eager, chanting like fans] Go, Schwartz. Go, Schwartz. Go, Schwartz.", "seed": 54939}
+{"ch": "reverse", "key": "8843d6f972", "voice": "dot", "prompt": "[commanding, giving an order] Put your back into it, ring.", "seed": 67974}
+{"ch": "reverse", "key": "587c12038f", "voice": "skroob", "prompt": "[puzzled, with restraint] Helmet. Explain what's happening.", "seed": 12044}
+{"ch": "reverse", "key": "6115489b4e", "voice": "helmet", "prompt": "[puzzled, with restraint] Sanders. Explain what's happening.", "seed": 74471}
+{"ch": "reverse", "key": "602fc5e3ff", "voice": "sandurz", "prompt": "[astonished] It's Mega Maid, sir. She's switched from suck to blow.", "seed": 40643}
+{"ch": "reverse", "key": "19f1c69d45", "voice": "skroob", "prompt": "[worried and flustered, animated] All that lovely air is going home again. Helmet, take action.", "seed": 2530}
+{"ch": "reverse", "key": "154af3d077", "voice": "helmet", "prompt": "[flustered, intense but controlled] Sanders, take action.", "seed": 17558}
+{"ch": "reverse", "key": "5d70480c12", "voice": "sandurz", "prompt": "[intense but controlled] Somebody out there, take action.", "seed": 7766}
+{"ch": "reverse", "key": "8b82e731b5", "voice": "roland", "prompt": "[relieved, intense but controlled] I can breathe. Glorious air. Air.", "seed": 46779}
+{"ch": "infiltrate", "key": "4953079eb5", "voice": "starr", "prompt": "[hushed] Kill the cabin lights.", "seed": 6329}
+{"ch": "infiltrate", "key": "7a9f3757e3", "voice": "barf", "prompt": "[natural and engaged] Cabin going dark.", "seed": 48178}
+{"ch": "infiltrate", "key": "5df2a2cc65", "voice": "starr", "prompt": "[natural and engaged] Switch us to infrared.", "seed": 26306}
+{"ch": "infiltrate", "key": "f9b50998e6", "voice": "barf", "prompt": "[hushed and conspiratorial] Infrared it is.", "seed": 86681}
+{"ch": "infiltrate", "key": "f608eb0f4d", "voice": "starr", "prompt": "[dry and deadpan] And say a little prayer.", "seed": 20560}
+{"ch": "infiltrate", "key": "a17403be3b", "voice": "barf", "prompt": "[nervous and awkward, with comic timing] Way ahead of you, boss.", "seed": 50640}
+{"ch": "infiltrate", "key": "beeea28cdf", "voice": "dot", "prompt": "[anxious and flustered] Gently. Gently does it.", "seed": 85661}
+{"ch": "infiltrate", "key": "500bead6f7", "voice": "barf", "prompt": "[frightened, good-natured, controlled intensity] Left wall. That's a lot of left wall.", "seed": 66342}
+{"ch": "infiltrate", "key": "00aac4060f", "voice": "vespa", "prompt": "[disgusted] Please tell me that isn't earwax.", "seed": 27639}
+{"ch": "infiltrate", "key": "b2b5d29e3d", "voice": "barf", "prompt": "[confused and baffled] Now what are you fiddling with?", "seed": 14023}
+{"ch": "infiltrate", "key": "d8f4e76d2b", "voice": "starr", "prompt": "[thoughtful, working it out] Scanning for a self destruct. Ships like this always keep one somewhere in the skull.", "seed": 45760}
+{"ch": "infiltrate", "key": "70704e6de5", "voice": "starr", "prompt": "[musing] Laundry room. No.", "seed": 67781}
+{"ch": "infiltrate", "key": "e5f4481ee5", "voice": "barf", "prompt": "[hopeful] Ooh, is that the snack deck? Focus. Sorry.", "seed": 11056}
+{"ch": "infiltrate", "key": "ea7ce22090", "voice": "starr", "prompt": "[proud and triumphant, laid-back, controlled intensity] Well, hello there.", "seed": 71547}
+{"ch": "infiltrate", "key": "70a168e3a8", "voice": "vespa", "prompt": "[curious] What did you find?", "seed": 8625}
+{"ch": "infiltrate", "key": "9169094cc5", "voice": "starr", "prompt": "[smug and condescending] Jackpot. One oversized red button, straight below. Hold her steady, Barf.", "seed": 35884}
+{"ch": "infiltrate", "key": "15f9fc8178", "voice": "barf", "prompt": "[calm and natural] Holding steady.", "seed": 84617}
+{"ch": "infiltrate", "key": "1a546c09e5", "voice": "starr", "prompt": "[determined and heroic, laid-back] I'm heading down.", "seed": 50366}
+{"ch": "infiltrate", "key": "30fff8b716", "voice": "barf", "prompt": "[dry and deadpan, good-natured] He's heading down. Personally? Wouldn't catch me.", "seed": 55899}
+{"ch": "infiltrate", "key": "7d5034e0ae", "voice": "trooper2", "prompt": "[irritated and impatient] Pal. What is this supposed to be?", "seed": 56977}
+{"ch": "infiltrate", "key": "bed0924b90", "voice": "starr", "prompt": "[nervous and awkward] The famous nerve pinch? From television?", "seed": 17102}
+{"ch": "infiltrate", "key": "147d78e57b", "voice": "trooper2", "prompt": "[weary and long-suffering, coaching patiently] You're miles off. Nobody ever dropped from a pinch on the ear. Lower. Right in the meat by the shoulder.", "seed": 87076}
+{"ch": "infiltrate", "key": "dd86c90cde", "voice": "starr", "prompt": "[intensely curious, laid-back] About there?", "seed": 72126}
+{"ch": "infiltrate", "key": "72e970690d", "voice": "trooper2", "prompt": "[calm and natural, approving, fading out, with comic timing] Perfect.", "seed": 35422}
+{"ch": "infiltrate", "key": "92de1feb90", "voice": "starr", "prompt": "[friendly] Thanks a bunch.", "seed": 14767}
+{"ch": "infiltrate", "key": "8e52640e8f", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] Present hand for identification.", "seed": 34905}
+{"ch": "infiltrate", "key": "7f8b1f5d0a", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] Hand identification required.", "seed": 24250}
+{"ch": "infiltrate", "key": "78ba6241f8", "voice": "starr", "prompt": "[wry, knowing amusement] Twice in one day. You're a prince among guards.", "seed": 84034}
+{"ch": "infiltrate", "key": "fecb52d450", "voice": "major", "prompt": "[curious] That you back there, Marvin?", "seed": 19268}
+{"ch": "infiltrate", "key": "2d8460cc3d", "voice": "major", "prompt": "[angry] Who let you in? And what do you want with my shaving cream?", "seed": 11521}
+{"ch": "infiltrate", "key": "a87f011436", "voice": "starr", "prompt": "[smug and condescending] Allow me to demonstrate.", "seed": 23571}
+{"ch": "infiltrate", "key": "c338fa29d3", "voice": "starr", "prompt": "[wry, knowing amusement, with comic timing] Pleasant dreams, pal.", "seed": 35187}
+{"ch": "infiltrate", "key": "809968066b", "voice": "starr", "prompt": "[thoughtful, working it out, reading aloud] Do not press unless absolutely, positively serious.", "seed": 80426}
+{"ch": "infiltrate", "key": "f20ea8cd60", "voice": "starr", "prompt": "[determined] Oh, I'm serious.", "seed": 40410}
+{"ch": "duel", "key": "2e1b4cf7f7", "voice": "helmet", "prompt": "[commanding, giving an order] Step away from the button, Lone Star.", "seed": 58917}
+{"ch": "duel", "key": "7ddd4295d7", "voice": "starr", "prompt": "[pompous and grandiose] Dark Helmet. At last, our first encounter, for the final time, face to face.", "seed": 16811}
+{"ch": "duel", "key": "ba5afb8075", "voice": "starr", "prompt": "[musing] That came out right. I think.", "seed": 38919}
+{"ch": "duel", "key": "f3bda73ff2", "voice": "helmet", "prompt": "[solemn and ceremonious] Lone Star, before I end you, you deserve the truth about our connection.", "seed": 79587}
+{"ch": "duel", "key": "d3fd5afc7b", "voice": "starr", "prompt": "[a little unsure] Which is?", "seed": 43524}
+{"ch": "duel", "key": "cc3c8409e1", "voice": "helmet", "prompt": "[solemn and ceremonious, momentous revelation] I am the former roommate of your mother's cousin's brother's nephew's uncle.", "seed": 39346}
+{"ch": "duel", "key": "edeff50050", "voice": "starr", "prompt": "[confused and baffled] So that makes the two of us?", "seed": 6784}
+{"ch": "duel", "key": "b61705928a", "voice": "helmet", "prompt": "[low, theatrical menace, petty and self-important] Complete strangers. Soon to be one complete stranger and one corpse.", "seed": 65544}
+{"ch": "duel", "key": "7f204b5e1a", "voice": "helmet", "prompt": "[commanding, giving an order] Say your prayers.", "seed": 31241}
+{"ch": "duel", "key": "d4a9d95671", "voice": "helmet", "prompt": "[mildly surprised] So the old man armed you. I see yours measures up to mine.", "seed": 29138}
+{"ch": "duel", "key": "b0a7b25fe2", "voice": "helmet", "prompt": "[sly and scheming, with comic timing] Size is nothing. Technique is everything.", "seed": 57396}
+{"ch": "duel", "key": "03af347b5f", "voice": "helmet", "prompt": "[smug and condescending] Is that the best Yogurt could teach?", "seed": 23371}
+{"ch": "duel", "key": "a911642824", "voice": "starr", "prompt": "[wry, knowing amusement] Hold still and find out.", "seed": 420}
+{"ch": "duel", "key": "c0b65e6629", "voice": "helmet", "prompt": "[gleeful, with restraint] En garde, peasant.", "seed": 52892}
+{"ch": "duel", "key": "bc09b7dc07", "voice": "starr", "prompt": "[determined and heroic, laid-back] You're dropping your elbow.", "seed": 4465}
+{"ch": "duel", "key": "5849fd2174", "voice": "helmet", "prompt": "[nervous and awkward, quickly blaming, with comic timing] Wasn't me. He did that.", "seed": 69120}
+{"ch": "duel", "key": "3652e00c2b", "voice": "starr", "prompt": "[offended, steady voice] I beg your pardon?", "seed": 63974}
+{"ch": "duel", "key": "13f0cd4016", "voice": "helmet", "prompt": "[disgusted] Typical. Now our Schwartzes are in a knot.", "seed": 9885}
+{"ch": "duel", "key": "b56fe26371", "voice": "helmet", "prompt": "[suddenly cooperative, calm and natural] Here, brace your boot against mine and we'll pull on three.", "seed": 13063}
+{"ch": "duel", "key": "6a1d553a91", "voice": "starr", "prompt": "[puzzled] Like this?", "seed": 29451}
+{"ch": "duel", "key": "c494e79219", "voice": "helmet", "prompt": "[relaxed and easy] Just so. One, two, three, heave!", "seed": 42572}
+{"ch": "duel", "key": "d9f416dbe5", "voice": "helmet", "prompt": "[playfully, with restraint] [laughs] Tickles. Is that all?", "seed": 57533}
+{"ch": "duel", "key": "5704f9e3b6", "voice": "helmet", "prompt": "[weary and long-suffering, grudging respect] I'll concede this much. The little prune trained you properly.", "seed": 11929}
+{"ch": "duel", "key": "ffa7a174aa", "voice": "helmet", "prompt": "[distastefully] Few things offend me like an even match. Still, rules are rules. Let the better Schwartz prevail. Shake on it?", "seed": 81475}
+{"ch": "duel", "key": "6a9d49ccfc", "voice": "helmet", "prompt": "[gleeful, with restraint] [laughs] The handshake swipe. Oldest gag ever written, and you walked right into it.", "seed": 75173}
+{"ch": "duel", "key": "04f9ec69c4", "voice": "helmet", "prompt": "[smug and condescending] Honestly, I'm embarrassed on your behalf. Here. Take it back. No hard feelings.", "seed": 37258}
+{"ch": "duel", "key": "ab458536b5", "voice": "helmet", "prompt": "[pleased, with restraint] Twice. He bought it twice in a row. Unbelievable.", "seed": 77509}
+{"ch": "duel", "key": "4453f967e7", "voice": "helmet", "prompt": "[pompous and grandiose] Observe the eternal lesson, Lone Star. Villainy triumphs every time, for the simple reason that heroes are gullible.", "seed": 10505}
+{"ch": "duel", "key": "627334124a", "voice": "helmet", "prompt": "[irritated, with restraint] Quit hopping about.", "seed": 33408}
+{"ch": "duel", "key": "2e0cc8124b", "voice": "helmet", "prompt": "[mildly annoyed, with restraint] Stand still and be vaporized like a man.", "seed": 14759}
+{"ch": "duel", "key": "5910b28d16", "voice": "helmet", "prompt": "[smug and condescending] Impressive footwork. A pity nobody hands out medals for dodging.", "seed": 4796}
+{"ch": "duel", "key": "1363b05d9c", "voice": "yogurt", "prompt": "[ghostly guidance, commanding, giving an order, controlled intensity] Lone Star. Call on the Schwartz.", "seed": 42307}
+{"ch": "duel", "key": "c120030b22", "voice": "starr", "prompt": "[pleading] How? The ring's down a drain.", "seed": 15427}
+{"ch": "duel", "key": "a85eedf54b", "voice": "yogurt", "prompt": "[disgusted] The ring is a trinket. A prize from the bottom of a cereal box. The Schwartz was never in the ring. It lives in you, kid. Always has.", "seed": 1530}
+{"ch": "duel", "key": "37d1f303c8", "voice": "starr", "prompt": "[determined and heroic] Then let's find out what I've got.", "seed": 60866}
+{"ch": "duel", "key": "30816aba43", "voice": "helmet", "prompt": "[low, theatrical menace] Bid farewell to your two dearest companions. I refer, of course, to neither of your passengers.", "seed": 45858}
+{"ch": "duel", "key": "17af7f1397", "voice": "helmet", "prompt": "[howling, in pain, strained] Yeeeooowww!", "seed": 83426}
+{"ch": "duel", "key": "a6964bcd2f", "voice": "computer", "prompt": "[serene, courteous computer voice, friendly] We appreciate your selection of self destruct. Destruction of this vessel will occur in three minutes. Enjoy the remainder of your voyage.", "seed": 76613}
+{"ch": "countdown", "key": "51323c3a17", "voice": "skroob", "prompt": "[confused and baffled, self-satisfied] Why is everything red? Did we land in a discotheque?", "seed": 76870}
+{"ch": "countdown", "key": "b70044ce07", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] A courtesy reminder. Two minutes and forty-five seconds remain before self destruct.", "seed": 10728}
+{"ch": "countdown", "key": "5c7063c8b5", "voice": "skroob", "prompt": "[flustered, intense but controlled] Cancel it. There has to be a way to cancel it.", "seed": 58329}
+{"ch": "countdown", "key": "61db1b888d", "voice": "sandurz", "prompt": "[wistful] None, sir. The process can't be reversed.", "seed": 21276}
+{"ch": "countdown", "key": "e9f9fb2841", "voice": "skroob", "prompt": "[wistful, with comic timing] Like my good winter coat.", "seed": 30451}
+{"ch": "countdown", "key": "9c7a40bd8e", "voice": "sandurz", "prompt": "[commanding, giving an order] This is your colonel speaking. All hands, abandon ship. Make for the escape pods.", "seed": 14661}
+{"ch": "countdown", "key": "6bd017d605", "voice": "sandurz", "prompt": "[commanding, giving an order] Strike the circus tent. Release the petting zoo. I repeat, abandon ship.", "seed": 8256}
+{"ch": "countdown", "key": "c0be0d0a23", "voice": "skroob", "prompt": "[worried and flustered, clear and grounded] Sanders, help me out here. Choosing things isn't in my skill set. I'm an elected official.", "seed": 35650}
+{"ch": "countdown", "key": "f6c41da12c", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] Two minutes remain. This is your two minute courtesy reminder.", "seed": 5319}
+{"ch": "countdown", "key": "550d0db25c", "voice": "vespa", "prompt": "[frightened, haughty, controlled intensity] What's keeping him? He should be back by now.", "seed": 67327}
+{"ch": "countdown", "key": "09891433ac", "voice": "starr", "prompt": "[commanding, giving an order, laid-back] Right here. Under two minutes till this place is confetti. Grab something solid.", "seed": 2579}
+{"ch": "countdown", "key": "5ae80a0cbd", "voice": "starr", "prompt": "[commanding, giving an order] Everything she's got.", "seed": 54779}
+{"ch": "countdown", "key": "ba7b9dfe28", "voice": "barf", "prompt": "[excited and eager] Everything, coming up.", "seed": 35687}
+{"ch": "countdown", "key": "a556612557", "voice": "skroob", "prompt": "[offended, with restraint] Out of that pod. Who do you think you work for?", "seed": 69418}
+{"ch": "countdown", "key": "1a0e297b80", "voice": "pizzaguy", "prompt": "[playfully, with restraint] Large pepperoni, extra crispy. [laughs] Keep the change.", "seed": 77896}
+{"ch": "countdown", "key": "84966164c1", "voice": "helmet", "prompt": "[indignant, intense but controlled] Excuse me. That seat has my name on it. And you are?", "seed": 83284}
+{"ch": "countdown", "key": "156046c123", "voice": "lady", "prompt": "[pompous and grandiose, with comic timing] The Bearded Wonder of the Midway, dearie. Which act did you escape from?", "seed": 22805}
+{"ch": "countdown", "key": "46487ade6a", "voice": "helmet", "prompt": "[wincing, intense but controlled] Not again.", "seed": 60259}
+{"ch": "countdown", "key": "d44e113cde", "voice": "helmet", "prompt": "[complaining, with restraint] Come back with my pod, you whiskered menace.", "seed": 80587}
+{"ch": "countdown", "key": "a01e8dccd2", "voice": "skroob", "prompt": "[sly and scheming, calculating] Three officers. One pod. And only one of us polled above forty percent.", "seed": 44785}
+{"ch": "countdown", "key": "f40245bd2d", "voice": "skroob", "prompt": "[fake sympathy, pompous and grandiose] Gentlemen, it's a handsome vessel. Do it the honor of sinking along with it. Farewell!", "seed": 60577}
+{"ch": "countdown", "key": "6a4de00667", "voice": "skroob", "prompt": "[confused and baffled, self-satisfied] Awfully furry upholstery in here.", "seed": 10346}
+{"ch": "countdown", "key": "5e443d9e8c", "voice": "skroob", "prompt": "[flustered, intense but controlled] Bear. There's a bear in the pod.", "seed": 56673}
+{"ch": "countdown", "key": "1964be236b", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] Twenty seconds remain. Final opportunity to press the cancellation switch.", "seed": 15644}
+{"ch": "countdown", "key": "771a01cbec", "voice": "skroob", "prompt": "[mildly surprised, intense but controlled] There's a cancellation switch? Move.", "seed": 26407}
+{"ch": "countdown", "key": "b332eacb9f", "voice": "helmet", "prompt": "[worried and flustered, with restraint] Where do they keep it?", "seed": 70057}
+{"ch": "countdown", "key": "020c312e1d", "voice": "sandurz", "prompt": "[panicking, crisp and composed, controlled intensity] Regulation says somewhere central.", "seed": 14809}
+{"ch": "countdown", "key": "087b118626", "voice": "skroob", "prompt": "[flustered, intense but controlled] Check under things. Villains always hide things under things.", "seed": 7511}
+{"ch": "countdown", "key": "dfd6b71a65", "voice": "sandurz", "prompt": "[confused and baffled] Out of service?", "seed": 86089}
+{"ch": "countdown", "key": "1b76b92f6a", "voice": "helmet", "prompt": "[offended, with restraint] Even a thousand years from now, you can't get a repairman.", "seed": 14363}
+{"ch": "countdown", "key": "a11fd56fa0", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] Ten seconds remain. Commencing final count. Ten. Nine. Eight. Six.", "seed": 47802}
+{"ch": "countdown", "key": "da38f90b92", "voice": "skroob", "prompt": "[puzzled, with restraint] Six? You skipped seven.", "seed": 63685}
+{"ch": "countdown", "key": "0c113093f8", "voice": "computer", "prompt": "[calm, polite announcement] Only teasing!", "seed": 82659}
+{"ch": "countdown", "key": "51650f1414", "voice": "vespa", "prompt": "[excited and eager] Daylight ahead. Faster, faster.", "seed": 70347}
+{"ch": "countdown", "key": "d681440c21", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] Seven. Six. Five.", "seed": 23892}
+{"ch": "countdown", "key": "f2446c0125", "voice": "computer", "prompt": "[serene, courteous computer voice, relaxed and easy] Four. Three. Two. One. Have a pleasant afternoon.", "seed": 13002}
+{"ch": "countdown", "key": "1bd62dc502", "voice": "skroob", "prompt": "[meekly polite, calm and natural] You too.", "seed": 15862}
+{"ch": "countdown", "key": "1bd62dc502g0", "voice": "helmet", "prompt": "[calm and natural, meekly polite, with comic timing] You too.", "seed": 80600}
+{"ch": "countdown", "key": "1bd62dc502g1", "voice": "sandurz", "prompt": "[calm and natural, meekly polite, with comic timing] You too.", "seed": 9614}
+{"ch": "countdown", "key": "4e1299146e", "voice": "vespa", "prompt": "[exultant triumph] We made it! We actually made it!", "seed": 70655}
+{"ch": "countdown", "key": "2d5ef2ef4f", "voice": "starr", "prompt": "[warm and friendly, a little awkward] Team effort. Every one of us.", "seed": 39016}
+{"ch": "special", "key": "b2b31d24ce", "voice": "newscaster", "prompt": "[cheesy anchor, joking playfully with a grin, controlled intensity] [chuckles] Talk about a case of mogg bites mailman.", "seed": 73319}
+{"ch": "special", "key": "cd4fa2d24e", "voice": "newscaster", "prompt": "[serious] Turning to grimmer headlines. Underworld figure Pizza the Hutt was discovered deceased this morning in his own limousine.", "seed": 11318}
+{"ch": "special", "key": "36f5cc892b", "voice": "newscaster", "prompt": "[straight faced, solemn and ceremonious] Authorities believe the notorious half man, half deep dish became trapped inside and, growing peckish, consumed himself entirely.", "seed": 27266}
+{"ch": "special", "key": "ba25dcd3c8", "voice": "newscaster", "prompt": "[pleased] Stay with us for sports, and a man with a very small hat.", "seed": 43087}
+{"ch": "special", "key": "e1b149e068", "voice": "barf", "prompt": "[happy and delighted, steady voice] Did you catch that? Pizza's off the menu. The whole million stays in our pockets.", "seed": 44086}
+{"ch": "special", "key": "881988ed68", "voice": "starr", "prompt": "[thoughtful, working it out, quiet, far away] Yeah. Ours.", "seed": 45459}
+{"ch": "special", "key": "27ece0a992", "voice": "vespa", "prompt": "[happy and delighted, haughty, controlled intensity] Daddy.", "seed": 45620}
+{"ch": "special", "key": "9c0312a440", "voice": "roland", "prompt": "[overjoyed, beaming, with real feeling] My little girl. I'd given up hope of this hug. Safe and sound under my roof.", "seed": 43225}
+{"ch": "special", "key": "18e3288005", "voice": "roland", "prompt": "[warm and friendly] And look who else has been counting the minutes.", "seed": 389}
+{"ch": "special", "key": "cfd2c319cd", "voice": "valium", "prompt": "[drowsy and half asleep, drowsy] Oh. Hi. Were you away somewhere?", "seed": 21934}
+{"ch": "special", "key": "c13ba0a3fa", "voice": "waitress", "prompt": "[flirtatious and coy] Hey, handsome.", "seed": 7535}
+{"ch": "special", "key": "7ead05943c", "voice": "waitress", "prompt": "[flirtatious and coy] Hey yourself, gorgeous. So what'll it be?", "seed": 64913}
+{"ch": "special", "key": "6a9b73f548", "voice": "starr", "prompt": "[calm and natural] Something quick. We're only stopped for fuel.", "seed": 29194}
+{"ch": "special", "key": "cf9ae4829c", "voice": "waitress", "prompt": "[tired] Quick means the soup of the day or the house special.", "seed": 87435}
+{"ch": "special", "key": "93d242bf3b", "voice": "starr", "prompt": "[relaxed and easy] Soup sounds safe.", "seed": 62154}
+{"ch": "special", "key": "3a35b0b490", "voice": "waitress", "prompt": "[relaxed and easy] One soup.", "seed": 38916}
+{"ch": "special", "key": "641e3db6c2", "voice": "barf", "prompt": "[flirtatious and coy, distracted] I'll take a bowl of, uh. The special. Special for me.", "seed": 45718}
+{"ch": "special", "key": "70ceb4a442", "voice": "waitress", "prompt": "[bone-dry deadpan, utterly unimpressed, with real feeling] Soup. Special. Inspired choices, gents.", "seed": 44742}
+{"ch": "special", "key": "4d26dfe1c1", "voice": "patron", "prompt": "[friendly] Could we get two orders of the moonfish, please?", "seed": 9069}
+{"ch": "special", "key": "cb33ace848", "voice": "waitress", "prompt": "[relaxed and easy] Sure thing. Drinks with...", "seed": 23876}
+{"ch": "special", "key": "f801d45a90", "voice": "waitress", "prompt": "[indignant and outraged] Mister. Kindly retrieve your tail from my dessert tray.", "seed": 23224}
+{"ch": "special", "key": "a7f9df265d", "voice": "barf", "prompt": "[joking playfully with a grin, innocent shrug, with comic timing] Can't be held responsible, darling. That tail files its own taxes.", "seed": 88288}
+{"ch": "special", "key": "6ee70db14a", "voice": "barf", "prompt": "[confused and baffled, good-natured] What'd I do?", "seed": 29688}
+{"ch": "special", "key": "6e661f227e", "voice": "trucker", "prompt": "[joking playfully with a grin, mid anecdote] Pitch black, no map, every one of us stumped. So old Earl walks up and pats a tree trunk.", "seed": 40866}
+{"ch": "special", "key": "bc47961269", "voice": "trucker", "prompt": "[eager, clear and grounded] Earl hollers, boys, I know right where we are. This here's Pluto.", "seed": 36725}
+{"ch": "special", "key": "b39eb29b24", "voice": "trucker", "prompt": "[happy and delighted] We say Earl, how'd you figure that? And Earl says,...", "seed": 14750}
+{"ch": "special", "key": "130a9fac07", "voice": "trucker", "prompt": "[cracking up, steady voice] easy. By the bark. Get it? The bark.", "seed": 50897}
+{"ch": "special", "key": "21987728ec", "voice": "patron", "prompt": "[nervous and awkward] Is your friend feeling poorly?", "seed": 44240}
+{"ch": "special", "key": "58794cd8be", "voice": "trucker", "prompt": "[joking playfully with a grin] Him? He adores that story. Kills him every time.", "seed": 48973}
+{"ch": "special", "key": "793c5d57e6", "voice": "patron", "prompt": "[worried and flustered, clear and grounded] Somebody fetch water.", "seed": 19990}
+{"ch": "special", "key": "7662b7a6d6", "voice": "trucker", "prompt": "[disgusted] Skip the water. This calls for the pink stuff.", "seed": 23687}
+{"ch": "special", "key": "b9b2ed5c27", "voice": "barf", "prompt": "[nervous and awkward] Miss? Excuse me, miss. What was that gentleman having?", "seed": 28767}
+{"ch": "special", "key": "cbfc0625d1", "voice": "waitress", "prompt": "[calm and natural] Him? House special.", "seed": 34816}
+{"ch": "special", "key": "3490567214", "voice": "barf", "prompt": "[panicking] I'll be switching to the soup.", "seed": 78062}
+{"ch": "special", "key": "5aaad70a18", "voice": "starr", "prompt": "[dry and deadpan] Wise.", "seed": 10505}
+{"ch": "special", "key": "d316346882", "voice": "kane", "prompt": "[long-suffering sigh, weary and long-suffering] Oh, not this again. Every time.", "seed": 78284}
+{"ch": "special", "key": "393ddb8566", "voice": "alien", "prompt": "[vaudeville barker, steady voice] Good evening, space fans. Is this microphone on? Is anybody's dinner staying down?", "seed": 45853}
+{"ch": "special", "key": "e5b5f79faf", "voice": "alien", "prompt": "[singing bouncy vaudeville patter] Howdy there, diner. Howdy there, chum. Pardon my entrance, I came from his tum.", "seed": 47873}
+{"ch": "special", "key": "803790f001", "voice": "alien", "prompt": "[singing bouncy vaudeville patter, happy and delighted] Order the special, you'll get a surprise! Kick up your heels and we'll all harmonize!", "seed": 17296}
+{"ch": "special", "key": "997ff55359", "voice": "alien", "prompt": "[singing a big finish] That's my number, folks! I'm here all week! Tip your waitress and avoid the special!", "seed": 42131}
+{"ch": "special", "key": "10a7d9d5cb", "voice": "starr", "prompt": "[nervous and awkward, quickly, with comic timing] Could we get the bill?", "seed": 52127}
+{"ch": "special", "key": "10a7d9d5cbg0", "voice": "barf", "prompt": "[nervous and awkward, quickly, with comic timing] Could we get the bill?", "seed": 59576}
+{"ch": "fortune", "key": "7cecd42ec4", "voice": "usher", "prompt": "[a little unsure] Curtain in five, everyone. Again.", "seed": 56955}
+{"ch": "fortune", "key": "90a693ae38", "voice": "roland", "prompt": "[gently] You seem miles away, darling. Anything the matter?", "seed": 83563}
+{"ch": "fortune", "key": "acc6de0417", "voice": "vespa", "prompt": "[smug and condescending, brittle denial] Matter? I'm over him. Thoroughly. The man couldn't even spare an afternoon. Snatched his reward and vanished.", "seed": 41256}
+{"ch": "fortune", "key": "6e184e2941", "voice": "roland", "prompt": "[steady and assured] He refused the reward.", "seed": 43083}
+{"ch": "fortune", "key": "4d87cc1ad4", "voice": "vespa", "prompt": "[surprised] He what?", "seed": 72164}
+{"ch": "fortune", "key": "26f518ac51", "voice": "roland", "prompt": "[friendly, with comic timing] Asked for two hundred and forty-eight spacebucks. Itemized. Sandwiches, fuel and a couple of tolls.", "seed": 71422}
+{"ch": "fortune", "key": "6a264cec5e", "voice": "barf", "prompt": "[whining and complaining] A million bucks, waved goodbye. I'd have settled for staying to eat the cake. My stomach is filing a complaint.", "seed": 18315}
+{"ch": "fortune", "key": "ddadf368ca", "voice": "starr", "prompt": "[musing] Hang on. There's still that cookie from Yogurt. All yours.", "seed": 84457}
+{"ch": "fortune", "key": "9220c7c18c", "voice": "barf", "prompt": "[happy and delighted] You're a prince among pals. Split it down the middle?", "seed": 19507}
+{"ch": "fortune", "key": "3937d1d96b", "voice": "starr", "prompt": "[dryly] I'm good.", "seed": 1638}
+{"ch": "fortune", "key": "33750a2355", "voice": "barf", "prompt": "[pleased] More for me, then.", "seed": 44141}
+{"ch": "fortune", "key": "03400d8f94", "voice": "starr", "prompt": "[awestruck] Yogurt.", "seed": 4239}
+{"ch": "fortune", "key": "03400d8f94g0", "voice": "barf", "prompt": "[awestruck] Yogurt.", "seed": 82219}
+{"ch": "fortune", "key": "3e8f3da10c", "voice": "yogurt", "prompt": "[warm and friendly] Greetings, gentlemen. You cracked the cookie, so gather round for your fortune.", "seed": 74335}
+{"ch": "fortune", "key": "538fc6d9c4", "voice": "yogurt", "prompt": "[sly and scheming] Lone Star. That medallion you've hauled about all these years, the one nobody could translate?", "seed": 18130}
+{"ch": "fortune", "key": "813f605373", "voice": "yogurt", "prompt": "[pompous and grandiose] Permit me. It certifies a birth. A royal birth. Daddy wore a crown, Mommy wore a crown, and you, sonny, are genuine hallmarked royalty.", "seed": 15188}
+{"ch": "fortune", "key": "c78cd4d32f", "voice": "starr", "prompt": "[dawning, awestruck, controlled intensity] Royalty. Me. I'm an actual prince. So that means...", "seed": 84390}
+{"ch": "fortune", "key": "af5e28630c", "voice": "yogurt", "prompt": "[joking playfully with a grin] that means if you put your foot down, a certain princess is in your horoscope.", "seed": 50153}
+{"ch": "fortune", "key": "faa3a510ea", "voice": "yogurt", "prompt": "[firmly] To beat the snoozing bridegroom you'll want the emergency fuel I tucked in your glove box. Off you go!", "seed": 23949}
+{"ch": "fortune", "key": "30873fba3a", "voice": "barf", "prompt": "[warm and friendly] So long, Yogurt.", "seed": 31252}
+{"ch": "fortune", "key": "6bb8fbb2c6", "voice": "starr", "prompt": "[tender and gentle] Yogurt. For everything. Thank you.", "seed": 39513}
+{"ch": "fortune", "key": "7f0c16c89a", "voice": "yogurt", "prompt": "[tender and gentle] My pleasure. May the Schwartz be with you.", "seed": 67731}
+{"ch": "fortune", "key": "b2c80e5353", "voice": "yogurt", "prompt": "[melodramatic wail, fading, sad] Ohhh, I'm going! What a universe! What a cruel, beautiful universe!", "seed": 85801}
+{"ch": "fortune", "key": "6c99fdb2e0", "voice": "starr", "prompt": "[commanding, giving an order] Glove box, Barf.", "seed": 40621}
+{"ch": "fortune", "key": "b0e5615adf", "voice": "barf", "prompt": "[joking playfully with a grin] At once, Your Princeliness.", "seed": 41263}
+{"ch": "fortune", "key": "36e02a39f4", "voice": "barf", "prompt": "[awestruck] Would you look at that. Schwartz, in liquid form.", "seed": 56119}
+{"ch": "fortune", "key": "820d55e2af", "voice": "starr", "prompt": "[firmly] Into the reserve tank, quick!", "seed": 40921}
+{"ch": "fortune", "key": "20daf751ed", "voice": "starr", "prompt": "[impressed] It's glowing like a sunrise.", "seed": 64935}
+{"ch": "fortune", "key": "6285c3c5a8", "voice": "barf", "prompt": "[proudly] Topped off and ready.", "seed": 14428}
+{"ch": "fortune", "key": "1697fab6ce", "voice": "starr", "prompt": "[excited and eager, laid-back, controlled intensity] Buckle in, old buddy. Time to lay some rubber on the cosmos.", "seed": 86834}
+{"ch": "fortune", "key": "f086edbd67", "voice": "ape", "prompt": "[confused and baffled, grave and refined] Upon my word. What manner of creatures are crawling from that nostril?", "seed": 47913}
+{"ch": "fortune", "key": "85f2f8b6d1", "voice": "skroob", "prompt": "[mildly annoyed, with restraint] Move along down there.", "seed": 22483}
+{"ch": "fortune", "key": "c93c80fd4d", "voice": "helmet", "prompt": "[wincing, with restraint] Ow. That's my helmet you're standing on.", "seed": 62297}
+{"ch": "fortune", "key": "a0ba2729d2", "voice": "ape2", "prompt": "[terrified, voice shaking, controlled intensity] Can it be? Spaceballs?", "seed": 13212}
+{"ch": "fortune", "key": "f1e78200b8", "voice": "ape", "prompt": "[dignified despair, weary and long-suffering] Splendid. So much for the neighborhood.", "seed": 61456}
+{"ch": "finale", "key": "b0ec8eff1e", "voice": "minister", "prompt": "[solemn and ceremonious, sonorous clergyman] Beloved guests. Once more we find ourselves assembled.", "seed": 17788}
+{"ch": "finale", "key": "53e8ebd0db", "voice": "minister", "prompt": "[dry and deadpan] Again.", "seed": 21008}
+{"ch": "finale", "key": "3857b3e70f", "voice": "vespa", "prompt": "[irritated and impatient, hushed] Why keep it from me that he turned down the money?", "seed": 54145}
+{"ch": "finale", "key": "8f9818abd5", "voice": "roland", "prompt": "[hushed, nervous and awkward] It slipped my mind. Seemed a minor detail.", "seed": 53761}
+{"ch": "finale", "key": "25cda0f9a4", "voice": "minister", "prompt": "[irritated and impatient] Shall I go on, or are we chatting?", "seed": 75946}
+{"ch": "finale", "key": "a36d37fffd", "voice": "roland", "prompt": "[relaxed and easy, hushed] Also, he swore me to secrecy.", "seed": 50315}
+{"ch": "finale", "key": "abc7f0ddf5", "voice": "minister", "prompt": "[grandly] How kind. To unite Princess Vespa and Princess Valium.", "seed": 86197}
+{"ch": "finale", "key": "763db3a3bd", "voice": "minister", "prompt": "[dryly, with comic timing] Prince. Forgive me. One gets confused by the curls.", "seed": 27419}
+{"ch": "finale", "key": "5c8d8ffc66", "voice": "vespa", "prompt": "[happy and delighted, realizing aloud] Don't you understand? He did it out of love.", "seed": 76226}
+{"ch": "finale", "key": "d4a508747d", "voice": "minister", "prompt": "[indignant and outraged] Young lady, this is a legally binding ceremony. Kindly leave love out of it and hush.", "seed": 39385}
+{"ch": "finale", "key": "c6ce515522", "voice": "vespa", "prompt": "[nervous and awkward, haughty] Forgive me.", "seed": 64279}
+{"ch": "finale", "key": "e8e869484a", "voice": "roland", "prompt": "[a little unsure] Forgive us.", "seed": 65650}
+{"ch": "finale", "key": "3299c8d36a", "voice": "valium", "prompt": "[drowsy and half asleep] Forgive me as well.", "seed": 88011}
+{"ch": "finale", "key": "0551145346", "voice": "minister", "prompt": "[angry, sonorous clergyman, controlled intensity] Less forgiving. More silence.", "seed": 17751}
+{"ch": "finale", "key": "abff3f56ac", "voice": "vespa", "prompt": "[nervous and awkward, haughty, controlled intensity] Forgive us.", "seed": 60515}
+{"ch": "finale", "key": "abff3f56acg0", "voice": "roland", "prompt": "[a little unsure, with restraint] Forgive us.", "seed": 82546}
+{"ch": "finale", "key": "abff3f56acg1", "voice": "valium", "prompt": "[nervous and awkward] Forgive us.", "seed": 31316}
+{"ch": "finale", "key": "1067731c30", "voice": "minister", "prompt": "[solemn and ceremonious] To unite these two in the sacred bonds of holy...", "seed": 42118}
+{"ch": "finale", "key": "13cb3135af", "voice": "minister", "prompt": "[surprised, sonorous clergyman, controlled intensity] smokes.", "seed": 89594}
+{"ch": "finale", "key": "b9c784e4db", "voice": "minister", "prompt": "[serious, recovering] Matrimony.", "seed": 13274}
+{"ch": "finale", "key": "c40e85e088", "voice": "vespa", "prompt": "[happy and delighted] I knew that engine. He's here. He came back for me.", "seed": 49686}
+{"ch": "finale", "key": "517ab00c21", "voice": "minister", "prompt": "[rattled, panicking, controlled intensity] No more dawdling. We're doing the abridged edition.", "seed": 11387}
+{"ch": "finale", "key": "08830f0a61", "voice": "minister", "prompt": "[commanding, giving an order, rapid fire] Prince Valium, do you accept this woman as your bride?", "seed": 3514}
+{"ch": "finale", "key": "fc578115c1", "voice": "valium", "prompt": "[drowsy and half asleep, natural] Mm hmm, sure.", "seed": 40501}
+{"ch": "finale", "key": "d6452e8969", "voice": "minister", "prompt": "[commanding, giving an order, rapid fire] Princess Vespa, do you accept this man as your husband?", "seed": 25137}
+{"ch": "finale", "key": "b4f4e2fe3a", "voice": "vespa", "prompt": "[anxious and flustered, with real feeling] Ah. Well. I guess. Possibly? It's complicated.", "seed": 50334}
+{"ch": "finale", "key": "731683137a", "voice": "starr", "prompt": "[commanding, giving an order, ringing out] She declines.", "seed": 21418}
+{"ch": "finale", "key": "ca4d115dc1", "voice": "minister", "prompt": "[indignant and outraged] Come again?", "seed": 51164}
+{"ch": "finale", "key": "ae08e0e850", "voice": "minister", "prompt": "[angry, sonorous clergyman, controlled intensity] And who in heaven's name might you be?", "seed": 88904}
+{"ch": "finale", "key": "83860db01a", "voice": "starr", "prompt": "[proud and triumphant] Prince Lone Star, at your service.", "seed": 24393}
+{"ch": "finale", "key": "1355bf5e7e", "voice": "vespa", "prompt": "[awestruck] A prince? You?", "seed": 13548}
+{"ch": "finale", "key": "362414d304", "voice": "starr", "prompt": "[warm and friendly] News to me too. It's all engraved right here. Genuine article. Vespa, will you have me?", "seed": 14577}
+{"ch": "finale", "key": "9ab9da892b", "voice": "vespa", "prompt": "[thoughtful, working it out, mock deliberation] Hmm. Give me a moment to weigh my options.", "seed": 84161}
+{"ch": "finale", "key": "1e3a0d914c", "voice": "vespa", "prompt": "[overjoyed, beaming] Absolutely!", "seed": 64557}
+{"ch": "finale", "key": "d01be10b85", "voice": "minister", "prompt": "[at the end of his rope, angry, controlled intensity] Enough. I no longer care who. Before I leave this building, two people will be married.", "seed": 55866}
+{"ch": "finale", "key": "0aacb82160", "voice": "minister", "prompt": "[irritated and impatient] You there. Identify yourself.", "seed": 73910}
+{"ch": "finale", "key": "50920fdaac", "voice": "barf", "prompt": "[happy and delighted] Best man. That's me.", "seed": 34546}
+{"ch": "finale", "key": "a2caf3463a", "voice": "minister", "prompt": "[dry and deadpan, sonorous clergyman] Your name?", "seed": 35903}
+{"ch": "finale", "key": "6a0b67c740", "voice": "minister", "prompt": "[weary and long-suffering] The entire name.", "seed": 80474}
+{"ch": "finale", "key": "bb8990819a", "voice": "barf", "prompt": "[natural and engaged] Barfolomyoo.", "seed": 82466}
+{"ch": "finale", "key": "d7577402b8", "voice": "minister", "prompt": "[dry and deadpan] Is Barfolomyoo the groom today?", "seed": 4725}
+{"ch": "finale", "key": "cd854be28e", "voice": "barf", "prompt": "[relaxed and easy] He is not.", "seed": 26149}
+{"ch": "finale", "key": "e5deb60602", "voice": "minister", "prompt": "[commanding, giving an order] Then Barfolomyoo stands over there.", "seed": 48315}
+{"ch": "finale", "key": "0d5749576f", "voice": "minister", "prompt": "[commanding, giving an order, clipped] Right. The extremely abridged edition. You. Willing?", "seed": 39393}
+{"ch": "finale", "key": "1ac1774821", "voice": "starr", "prompt": "[happy and delighted] Willing.", "seed": 41967}
+{"ch": "finale", "key": "d1a7f29a3a", "voice": "minister", "prompt": "[commanding, giving an order, clipped] You. Willing?", "seed": 78471}
+{"ch": "finale", "key": "17374f3c72", "voice": "vespa", "prompt": "[happy and delighted] Willing.", "seed": 25117}
+{"ch": "finale", "key": "a07bd7a81d", "voice": "minister", "prompt": "[with relief, rapid, with comic timing] Splendid. Married. Kiss. Go home.", "seed": 85237}
+{"ch": "finale", "key": "01d21f1819", "voice": "starr", "prompt": "[tender and gentle] I love you, Princess.", "seed": 6662}
+{"ch": "finale", "key": "2f0f2cff68", "voice": "vespa", "prompt": "[tender and gentle, haughty] And I love you, Captain.", "seed": 78339}
+{"ch": "finale", "key": "dcf494cbe8", "voice": "dot", "prompt": "[tearful and fond, sad] [sighs] So long, little alarm. You served with honor.", "seed": 51981}
+{"ch": "finale", "key": "b3ad877fcf", "voice": "narrator", "prompt": "[movie trailer narration, warm send-off] And so they flew off into the stars, just married, slightly singed, and very nearly out of fuel.", "seed": 55706}
+{"ch": "finale", "key": "b7c4485554", "voice": "narrator", "prompt": "[movie trailer narration, warm and amused] May the Schwartz be with you. Drive safely.", "seed": 85134}

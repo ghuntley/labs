@@ -29,13 +29,15 @@ export const T = {
   hitStopMs: 70, killStopMs: 140, flashMs: 90,
   slowMo: 0.35, slowMoS: 0.6,
   spawnS: 0.5, dieS: 0.7, claimS: 0.45,
+  contactM: 1.05, witherS: 0.9, killBeatS: 0.18, trapKillS: 0.2,
+  chunks: 14, burstMps: 3.6, debrisG: 13, debrisBounce: 0.32, debrisS: 2.2, debrisSinkS: 0.5, emberS: 0.35,
 
   // camera feel
   traumaHit: 0.22, traumaKill: 0.42, traumaBig: 0.7, traumaDrainPerS: 1.6, shakeM: 0.18, shakeRad: 0.02,
   faceEasePerS: 8, dofFar: 0.35,
 
   // pacing of other players' turns
-  aiThinkMs: 250, aiGapMs: 220, aiFastK: 0.35, aiCrowdK: 0.3,
+  aiThinkMs: 250, aiSliceMs: 8, aiPhoneEffort: 0.6, aiGapMs: 220, aiFastK: 0.35, aiCrowdK: 0.3,
   endTurnGraceMs: 350, hintAfterS: 45, bannerS: 2.6, toastS: 3.2, countUpPerS: 6,
 
   // sound and voice

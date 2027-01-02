@@ -54,7 +54,10 @@ export class Game {
   }
   pose(a, pose, m = a.mark) {
     a.pose = pose === 'follow' ? '' : pose || ''; a.follow = pose === 'follow' || a.follow;
-    if (pose === 'sit' || pose === 'lie') { a.z = m?.z ?? -0.4; a.lift = pose === 'sit' ? m?.seat ?? 0 : m?.bed ?? 0; if (m?.face !== undefined) a.face = m.face; }
+    if (pose === 'sit' || pose === 'lie') { a.z = m?.z ?? -0.4; a.lift = pose === 'sit' ? m?.seat ?? 0 : m?.bed ?? 0; if (m?.face !== undefined) a.face = m.face;
+      // sitting on a bed means lying back on it, feet toward the footboard
+      if (pose === 'sit' && m?.bed) { a.lift = m.bed; a.face = -(m.face || -1); }
+    }
     else { a.z = a.me ? 0 : a.z || -0.5; a.lift = 0; }
   }
   stand(a) { if (a.pose) { a.pose = ''; a.lift = 0; a.z = a.me ? 0 : -0.5; if (!a.face) a.face = 1; } }
@@ -340,7 +343,9 @@ export class Game {
 
   begin(def) {
     const K = TASKS[def.k]; if (!K) throw new Error('No such task: ' + def.k);
-    this.settle(); this.stand(this.p); this.buf = null; this.actBuf = 0;
+    this.settle(); this.buf = null; this.actBuf = 0;
+    // the first jump of all happens straight off the bed
+    if (!(def.k === 'escape' && this.p.pose === 'sit' && this.p.mark?.bed && !this.mute)) this.stand(this.p);
     if (this.p.carry?.keep && def.k !== 'go' && def.k !== 'jump' && def.k !== 'use') this.p.carry = null;
     this.p.safe = { x: this.p.x, y: this.p.y };
     this.task = new K(this, def); this.task.setup();
@@ -350,6 +355,7 @@ export class Game {
     if (this.task !== task) return;
     this.task = null; this.items = []; this.props = []; this.buf = null;
     this.p.ghost = this.p.free = false; this.p.act = ''; this.p.charge = 0;
+    if (this.p.pose && this.p.mark?.bed) this.stand(this.p);
     if (this.p.carry && !this.p.carry.keep) this.p.carry = null;
     this.actors = this.actors.filter(a => !a.temp && !a.hidden);
     for (const a of this.actors) { a.held = false; a.act = ''; a.alert = 0; a.foe = false; a.ghost = false; }
@@ -427,6 +433,7 @@ export class Game {
   control(dt, inp) {
     const p = this.p, t = this.task;
     if (t.control?.(dt, inp)) return;
+    if (p.pose && p.mark?.bed && Math.abs(inp.mx) > 0.2) this.stand(p);
     const busy = t.busy || p.charge > 0.05 && t.still;
     const top = (p.carry && !p.carry.keep ? T.carryMps : t.pace || T.runMps) * (inp.walk ? 0.45 : 1);
     if (!t.rooted) this.move(p, busy ? 0 : inp.mx, top, dt, Math.abs(inp.my) > 0.4 ? Math.sign(inp.my) : t.prefer || 0);

@@ -1,0 +1,58 @@
+// 2. Going to the Chapel. Film 433-578. Player: Princess Vespa.
+
+// Outside the chapel, over the sign.
+== outside
+narrator (pompous: fairy-tale grandeur): Planet Druidia. Today, a royal wedding. Tomorrow evening, bingo.
+
+// Vestry.
+== vestry
+roland (tender: misty-eyed): If only your dear mother could be here for this. Well then. Are we all set?
+usher (excite1): Quite set, Your Majesty.
+> vespa (outrage): We are not! Where is my maid of honor? My droid of honor?
+usher (panic: fluttering): Oh heavens, Dot! Where has Dot Matrix got to?
+@dot
+dot (jokey: breezing in, unbothered): Present and accounted for, everybody. Sorry. Nerves. I sprang a little leak.
+usher (relief): Thank goodness. Now then, places. Let the enchantment begin.
+roland (command1: fatherly): Off we go. Left foot first.
+@foot
+vespa (dry): Father, that one's your right.
+* roland (nervous: through a fixed smile): Can't stop now. Keep moving.
+
+// Walking the aisle. The organ cuts out whenever she stops.
+== stop1
+vespa (plead): Father.
+roland (warm1): Hm?
+vespa (sad): Do I truly have to marry him?
+roland (sad1: apologetic): I'm afraid so, darling. It's expected.
+
+== stop2
+vespa (plead2): But Father, I feel nothing for him.
+roland (weary: reasonable): I know, sweetheart. Unfortunately he's the only unmarried prince left anywhere.
+@yawn
+
+// Barks if the player dawdles on the aisle.
+== dawdle
+roland (nervous: whispering through a smile): Smile, dear. People paid for these seats.
+dot (sly: whispering): Chin up, kid. Think of the gifts.
+roland (nervous): One foot, then the other. You know how feet work.
+
+== altar
+minister (solemn: droning ceremony): Beloved guests, we gather on this happiest of days to join in marriage Princess Vespa, only child of King Roland,
+@bolt
+minister (solemn: same drone, not missing a beat): who is now passing the altar, proceeding down the side ramp, and departing through the rear exit.
+* roland (panic3): Somebody grab her! Grab the bride!
+
+// Outside, running for the car.
+== flee
+dot (outrage: hurrying after her): Hold on! You skipped the part where you get married! Slow down!
+== fleeBarks
+dot (annoy): These heels were not built for a getaway!
+dot (plead): Honey, at least steal some cake on the way out!
+vespa (resolve): Faster, Dot!
+
+== car
+dot (confuse): What exactly do you think you're doing?
+vespa (command): No time for questions. In the car, Dot.
+@launch
+roland (panic): What is she up to? Where does she think she's flying?
+* valium (sleepy3: calling after her, dissolving into a yawn): Come back to me... some other time.

@@ -448,7 +448,7 @@ export class Fleet extends Engine {
     let gx = q.gx, gz = q.gz;
     if (q.target) { const d = d2(q, q.target) || 1, stop = T.flRangeM * (q.L.range || 1) * 0.55; gx = clamp(q.target.x + (q.x - q.target.x) / d * stop + q.off * 0.4, -FIELD.x, FIELD.x); gz = clamp(q.target.z + (q.z - q.target.z) / d * stop, -FIELD.z, FIELD.z); }
     if (q.down) { gx = q.x; gz = q.z; }
-    const sp = T.flShipMps * (q.L.speed || 1) * (this.mode === 'final' ? (this.stage >= 3 ? 0.5 : 0.55) : 1) * (this.quick ? 2 : 1), d = Math.hypot(gx - q.x, gz - q.z);
+    const sp = T.flShipMps * (q.L.speed || 1) * (this.mode === 'final' ? (this.stage === 5 ? 1.3 : this.stage >= 3 ? 0.5 : 0.55) : 1) * (this.quick ? 2 : 1), d = Math.hypot(gx - q.x, gz - q.z);
     if (d > 0.05) { const s = Math.min(d, sp * dt); q.x += (gx - q.x) / d * s; q.z += (gz - q.z) / d * s; }
     const wide = q.scatter > 0 ? (this.mode === 'final' ? 4 : 2.2) : 1;
     q.ships.forEach((s, i) => {
@@ -507,6 +507,7 @@ export class Fleet extends Engine {
     if (n === 2) { this.abil = []; this.signal('scatter'); this.alive.forEach((q, i) => { const a = (i - 1.5) * 0.9; q.gx = Math.sin(a) * 50; q.gz = 10 - Math.abs(Math.sin(a)) * 30; q.scatter = 99; }); }
     if (n === 3) { this.abil = []; this.signal('regroup'); this.alive.forEach((q, i) => { q.scatter = 0; q.gx = (i - 1.5) * 4; q.gz = P.z + P.r + 5; }); }
     if (n === 4) { this.abil = ['doctor']; }
+    if (n === 5) this.alive.forEach((q, i) => { q.gx = (i - 1.5) * 12; q.gz = P.z + P.r + 30 + (i % 2) * 5; }); // get clear
     this.emit('stage', { n });
   }
   orbit(dt) {
@@ -542,8 +543,8 @@ export class Fleet extends Engine {
     if (this.burst === undefined) { this.orbit(dt); if (this.stage >= 1) this.combat(dt); }
     this.stepShots(dt);
     if (this.burst !== undefined) {
-      this.burst += dt; const R = P.r + this.burst * 22;
-      for (const s of this.ships) if (s.side && !s.dead && Math.hypot(s.x - P.x, s.y, s.z - P.z) < R) { s.dead = true; if (s.id % 4 === 0) this.emit('boom', { s, how: 'chain' }); }
+      this.burst += dt; const R = P.r + (this.burst - T.planetCrackS) * 22; // the crust holds for a moment
+      if (R > P.r) for (const s of this.ships) if (s.side && !s.dead && Math.hypot(s.x - P.x, s.y, s.z - P.z) < R) { s.dead = true; if (s.id % 4 === 0) this.emit('boom', { s, how: 'chain' }); }
       P.hp = Math.max(0, 1 - this.burst / 2);
       if (this.burst > (this.quick ? 1 : 5.5)) { this.ships = []; this.win(); }
     }

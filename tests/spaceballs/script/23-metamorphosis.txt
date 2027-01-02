@@ -1,0 +1,54 @@
+// 23. Ready, Kafka? Film 3833-4033. Player: Skroob, then Sandurz running the transformation.
+
+== jog
+announcer (command) {pa}: President on deck! Salute!
+crowd (command) {crowd}: Hail Skroob!
+* skroob (weary: out of breath) {to=cam}: They built this ship too long. Walk the whole way and you'd miss the ending.
+sandurz (confuse1): Beg pardon, sir?
+skroob (nervous1): Nothing. Talking to the cheap seats.
+skroob (annoy): And raise that visor around me. For all I know you're pulling faces in there.
+@visor up
+@tongue
+sandurz (calm): If I may, Mister President.
+skroob (calm1): What?
+@untongue
+sandurz (awe1): Druidia, sir.
+skroob (awe: greedy): Ten thousand years of gorgeous, breathable air.
+* helmet (sly: muttering to Sandurz): The way he governs, we'll be wheezing again in a century.
+skroob (confuse): Speak up?
+@shrug
+sandurz (command1): Metamorphosis is standing by, sir.
+skroob (command): Music to my ears. Proceed.
+* helmet (pompous): Kafka, are you with us?
+
+== watch
+starr (anger1): Spaceball One beat us here. They're parked on the shield.
+dot (fear): And look, the shield is cracking open.
+barf (confuse): How do they plan to move all that air? I don't spot a single hose.
+
+// Transformation, one stage per step.
+== t1
+vespa (fear) {vo}: Look at the hull. It's unfolding!
+== t2
+barf (awe): Well, fry me a biscuit. That battleship moonlights as a robot!
+== t3
+dot (confuse) {vo}: It's turning into a
+> barf (awe) {vo}: colossal, humongous
+== t4
+~ vespa (confuse2) {vo}: housekeeper?
+starr (dry) {vo}: Carrying a vacuum cleaner.
+* barf (calm: enlightened) {vo}: Ah. So that's the plan for the air.
+
+== maid
+sandurz (pompous): Transformation complete, gentlemen. May I present
+@drums
+sandurz (triumph): Mega Maid!
+helmet (smug): Magnificent.
+skroob (awe1): She does windows, I hope.
+helmet (command): Begin Operation Clean Sweep!
+
+== chant
+villains (manic: chanting eagerly) {with=helmet,sandurz}: Suck! Suck! Suck it up!
+
+== roland
+roland (sad: breathless and fading): Farewell, my darling girl. My sweet little Vespa.

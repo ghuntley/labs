@@ -1,0 +1,39 @@
+# 14 | The Lair | From an old copper mine, Tyler runs an empire of sunlight. | 2
+
+== lair | The Lair
+set lair
+music build
+17.1 tech:tense | Gate emergence. Horvath cruiser, here for its tribute.
+17.1 colonel:annoy | Get me imaging from Vernon's mirrors. Again.
+17.2 n:wry | Beneath a New Hampshire hillside, a two-story wall of screens showed the whole inner system laced with beams of sunlight.
+17.2 astro:awe | You're making a mirror every ten minutes.
+17.2 ty:smug | Slice, spin, cool, repeat. The big collector held ninety terawatts for thirty whole seconds.
+17.2 astro:curious | And then?
+17.2 ty:wry | Very pretty. Very expensive.
+17.2 foster:brisk | Boss, we've shaved Connie down as far as we can. Time for phase two.
+
+play industry2 | Run phase two
+@start foster:think | Melt Connie whole, and catch the volatiles off the next rock.
+@half astro:think | Why not spin your spare metal into one big mirror?
+@half ty:think | Sell it or build with it. That's the eternal question.
+@win foster:joy | Now we're cooking with sunlight!
+end
+
+17.2 ty:brisk | Job offer stands, Astro. Find five pilots, then go buy ships from the Rangora. On a Rangora loan.
+17.2 astro:confuse | Why them?
+17.2 ty:sly | The Horvath won't shoot a ship their biggest friends still own.
+17.2 astro:joy | Meet other civilizations? Absolutely.
+
+== orbit | Ball of twine
+set earth
+music dread
+17.3 nsa:doubt | The Horvath are flying an odd orbit this visit. Weaving over every continent.
+17.3 pres:tense | Otherwise normal?
+17.3 nsa:brisk | Otherwise normal.
+set lair
+music trade
+17.4 court:news | Fresh from his underground lair, the man who just bought a Hollywood studio!
+17.4 ty:joke | Sixty-eight and clear down here, Courtney. Every mad genius needs a lair.
+17.4 court:scorn | Our orbital overlord speaks.
+17.5 driver:wry | She really doesn't like you. Why buy a movie studio?
+17.5 ty:sly | I want to change a culture, Colonel. Just not ours.

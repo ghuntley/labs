@@ -1,0 +1,160 @@
+# 17 | When Birnam Wood | The jungle goes to war.
+
+@ bloom | Watch the silver petals open
+kara:solemn | After each breath the heart needs twenty years to heal. That is how long they have hunted us unpunished.
+> n:grand | The petals folded sunlight into the funnel, and the jungle breathed.
+> clave:joy | It works! How long do we have?
+> kara:calm | Less than a day. The warriors are already gathering.
+
+@ muster | Fetch Merril and arm yourself
+merril:cross | Nobody told me!
+clave:calm | You don't have to come.
+merril:shout | Feed that to the tree, Chairman!
+> clave:joke | They made a terrible mistake leaving you behind.
+> merril:proud | They're about to find out.
+
+@ elevator | As the Grad, ride up to the Citadel
+ordon:joke | See those birds? Harebrains. Tasty, if Klance ever let us chase them.
+> grad:confused/uneasy | The jungle. Why is it trailing a plume of steam?
+
+@ launch | Launch with the warriors of Carther States
+anthon:shout/rousing war speech | Warriors! Breaking heads is not enough. London Tree must remember this for a generation!
+anthon:shout | Let them remember the lesson! Launch!
+> n:grand | Sixty riders cut their lines and fell upon the tree.
+
+@ push | As the Grad, seize your moment
+klance:firm | Strap in. We're moving the tree.
+klance:surprise | The jungle is moving! I never knew they could. Well, we'll simply step aside.
+> n:dread | Klance leaned out of the airlock for a better view. Jeffer had one chance, and took it.
+> klance:fear | Jeffer! No!
+
+@ stop | Shut down the main drive and seal the doors
+grad:urgent | The blue bar. It has to be the blue bar!
+> kendy:confused | The flame has stopped early. Curious.
+> grad:shout/through the glass, raw | War, Ordon! This is war!
+
+? lore1 | Thrust | grad:firm | Not tide. Thrust. It feels the same, but the cause is different. My teacher beat that into me.
+
+# 18 | The War of London Tree | Take the CARM.
+
+@ approach | As Clave, fly your pod to the Citadel
+clave:cross | They gave the newcomer the slowest pod in the flock.
+n:tense | Elevators rose from both tufts, spilling Navy bowmen into the fight.
+> merril:shout | Behind you, Clave! I got him.
+
+@ cable | Cut the elevator cable
+merril:curious | Why isn't their magic box killing us?
+clave:firm | Don't ask. Help me cut this cable before more of them arrive.
+merril:urgent | The silver man! Nothing gets through that armor!
+> merril:joy | It's one big loop! Cut once and both ends go slack!
+
+@ defend | As the Grad, hold the CARM with its jets
+lawri:angry | Murderer! We were kind to you! We could have been your tribe!
+grad:cold | And what were you to the rest of mine?
+> grad:joy | Clave and Merril, alive! Then the Carthers are on my side. Opening the doors.
+
+@ wheel | As Gavving, watch the cable fall
+guard:shout | Up! We need fresh legs on the wheel!
+alfin:cross | I'm a farmer, not a pair of legs!
+gavving:wonder | The jungle came for us.
+gavving:urgent | Officer, that falling car could hit the lower huts!
+> patry:urgent | Karal! Clear everyone out from under it!
+
+@ captain | As the Grad, take command
+anthon:urgent | Can this thing carry us out? The silver man is coming.
+grad:firm | Cut it loose. Debby, bring the cassettes from the laboratory. And cover Clave.
+anthon:cold | You don't give orders here.
+grad:angry | In this cabin I do! I have had enough of being a copsik!
+lawri:scorn | He can't fly. I can.
+> anthon:firm | She lives, then. I lead Carther States.
+> grad:grand | And I captain the carm.
+
+@ liftoff | Get everyone aboard and cast off
+merril:joy | Grad! Scientist! Oh, glorious work!
+debby:pain | Seven cassettes. The reader wasn't there.
+anthon:fear | He's on the hull! Go! If we carry him off, my warriors have a chance!
+> grad:shout | Hold on to something!
+
+? lore1 | Footbows | n:think | The Navy drew its great bows with the feet, deadly from open sky and useless in close quarters.
+
+# 19 | The Silver Man | The rescue.
+
+@ laundry | As Minya, wait beneath the branch
+karal:urgent | Minya! Stay under the branch. The elevator cars are falling!
+n:dread | Something heavy tore down through the leaves. It had been a Navy officer, and he still wore his sword.
+minya:cold | Now it's war.
+> ilsa:firm | I only looked as if I'd given up.
+
+@ revolt | Overcome the supervisors
+dloris:plead | Wait! Don't!
+minya:angry | None of us will die a copsik!
+dloris:fear | There's no tunnel up to the men. Stay here and wait. I tried running once myself.
+> minya:firm | And you've waited ever since. No. I have a better way.
+
+@ descend | As the Grad, fly down the trunk
+anthon:think | We hold their ship and their silver man. We could trade for your people.
+clave:angry | Trade? I'm their Chairman. I came to bring them home.
+lawri:scorn | London Tree does not bargain with copsiks.
+> grad:dry | {laugh} Well. That settles that.
+
+@ choose | As Gavving, choose
+alfin:tense | They've left us out here as bait.
+gavving:urgent | When it lands, run for the door.
+alfin:sad/torn, honest | I'm staying. Kor is here. There's good soil. And Gavving, there's tide here.
+horse:brave | Then give me his place!
+> gavving:shout | Go, Horse, go!
+
+@ search | Search the treemouth
+gavving:fear | The tunnels don't connect! They can't get up here!
+lawri:angry | You're setting the tree on fire!
+clave:pain | Nobody at the treemouth. Try underneath.
+> gavving:wonder | They jumped. They jumped into the sky!
+
+@ rescue | Catch the falling and shake off the silver man
+merril:shout | Get them!
+grad:shout | Spinning him off! Hold tight!
+anthon:urgent | They're shooting at Ilsa! Get between them!
+minya:proud | You told us to go up. I knew you'd find us faster if we went down.
+> lawri:menace/triumphant | That red light is a Navy weapon. Now they'll cut you in half!
+> grad:shout | Enough! Everybody hold on!
+
+? lore1 | Baggage | jinny:proud | We brought clean laundry, water, and a whole bird. Somebody had to think of it.
+
+# 20 | The Position of Scientist's Apprentice | Out of the sky.
+
+@ burn | Endure the main drive
+n:tense | The main drive lit, and a weight no one aboard had ever imagined crushed them flat.
+lawri:fear/to herself | It was only a signal lamp. I lied to frighten them, and now we all die.
+> minya:sad/a breath | Almost.
+> kendy:surprise | The flame is back, and climbing toward me.
+
+@ adrift | Check the ship
+lawri:weary | Jeffer. Never touch the main drive unless you are pushing a tree.
+anthon:joy | {laugh} We're alive!
+clave:brave | Steady, everyone. This ship was built to fly beyond the sky.
+grad:wonder | Look back. No one has seen the Smoke Ring from outside since the founders came.
+> gavving:grief | Horse is dead. He was free for one hour.
+
+@ mark | Bring the silver man inside
+lawri:urgent | Mark is still out there on the hull! Open one door, then the other.
+mark:weary | I'd rather ride inside. I was too angry to let go.
+clave:warm | Welcome aboard, Mark. A citizen, like the rest of us. We keep no copsiks.
+> mark:dry | Citizen sounds fine. We aren't going to hit Gold, are we?
+
+@ leak | Reckon with the leak
+grad:whisper | Gavving. The air is leaking out into nothing.
+gavving:sly/needling | Shame the Scientist's Apprentice doesn't know how to fix it. We'll manage ourselves.
+grad:think | Cold air moves slower. I'll chill the cabin.
+lawri:angry | Oh, give me those controls!
+> grad:tease | Lawri, the post of Scientist's Apprentice happens to be open.
+
+@ voice | Wake the voice of the CARM
+lawri:firm | Prikazyvat. Voice.
+voice:cold | Ready. Identify yourself.
+voice:cold | Cabin pressure falling. Lethal in seven hours.
+grad:firm | Can we get home?
+voice:cold | A mass lies near our course. Its gravity can turn us. The journey will take twenty-eight hours.
+> grad:joke/wild laughter | Goldblatt's World! {laugh} We really are going for Gold!
+
+? lore1 | Stars | lawri:scorn/bitter awe | You've sworn by them all your lives. There they are. The stars.
+? lore2 | Ghosts | n:wonder | Above and below the ring, two vast fans of violet light burned in the dark.

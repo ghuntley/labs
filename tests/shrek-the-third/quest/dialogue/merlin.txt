@@ -1,0 +1,40 @@
+## intro
+narrator amused 0.5 | And so Shrek set out to win the boy over with charm. This was new territory. | Dry, fond storyteller.
+## slang
+shrek awkward 0.7 | Yo, Artie. If this whole gig ain't groovy, I dig that, my dude. | Painfully trying to sound young and cool. | key
+shrek awkward 0.8 | I'm just hollering, check out this zing zang boogie, bro! | Confidently spouting nonsense slang.
+shrek awkward 0.7 | And if it's wack, just tell me, talk to the hand! | Rambling, losing the thread.
+## door
+artie panicked 1 | Help! A monster kidnapped me and he's trying to bond! | Hysterical, pounding on a door. | key
+## vision
+merlin dreamy 0.7 | Welcome, star children, to my circle of calm. Leave your grumpy energy at the gate. | Serene, mystical recorded greeting. | filter=magic; vo
+## out
+merlin annoyed 0.6 | Should have bought the extended guarantee. | Grumbling old man.
+merlin pained 0.8 | Ouch! Ooh, that tingles! | Yelping from a zap.
+## know
+artie surprised 0.7 | Mister Merlin? | Astonished recognition.
+shrek confused 0.6 | You two know each other? | Surprised.
+artie awkward 0.6 | He taught magic at school. Until his, um, meltdown. | Delicate, awkward.
+merlin calm 0.6 | A mild case of exhaustion. I came here to find inner peace. | Airy and defensive.
+## snack
+merlin happy 0.6 | Pebble casserole, anyone? Locally sourced! | Cheerful host, crunching.
+shrek disgusted 0.5 | Pass. Had a boulder earlier. | Polite disgust.
+## chores
+merlin dreamy 0.6 | Before we talk, would you help tidy my sanctuary? | Sweetly manipulative.
+## argue
+shrek annoyed 0.6 | We just need the way to Far Far Away. | Impatient.
+artie angry 0.7 | Who's we? I'm not coming. | Defiant.
+shrek commanding 0.7 | You are. People need you, so quit dodging. | Stern and bossy.
+artie angry 0.7 | If it's such a dream job, take it yourself! | Snapping back.
+shrek menacing 0.7 | Listen, kid. Nice Shrek has left the building. | Low warning.
+artie sarcastic 0.7 | That was nice Shrek? | Incredulous.
+shrek sad 0.5 | Aye. I'll miss the fellow. | Mock wistful.
+artie furious 0.8 | Go scare a village and leave me be! | Lashing out.
+shrek furious 0.9 | Is that an ogre joke? Which way do I boot him? | Roaring, then turning to ask. | key
+## refuse
+merlin calm 0.6 | I could say. But you're in a fury vortex. Bad karma. | Serenely unhelpful.
+shrek annoyed 0.8 | Will you help or won't you? | Exasperated.
+merlin theatrical 0.7 | Certainly! Once you journey deep into your soul. | Grand mystical offer.
+shrek bored 0.5 | No thanks. | Flat refusal.
+merlin excited 0.8 | Then we try screaming therapy! Let it all out! | Cheerful offer exploding into a wild scream.
+shrek weary 0.7 | Fine! Soul journey it is. | Defeated.
