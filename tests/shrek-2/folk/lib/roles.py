@@ -159,10 +159,6 @@ def ribbon(o, p, col, s=0.05, n=(0, 0, 1), bone='upperchest', tails=1.0, cls='si
     return o.add(bow(p, n, s * o.k, tails), mat_(col, cls), bone, name='bow')
 
 
-def chest_pt(o, src, x, y, gap=0.01):
-    Q, N = on_mesh(src, [(x * o.k, o.Y(y), 0)], (0, 0, -1), gap * o.k); return Q[0]
-
-
 def cloak(o, col, length=None, line=None, trimc=None, cls='cloth', clasp=GOLD, **kw):
     ex = [lining(line or shade_of(col, 0.6))] + ([edge(trimc, 0.025)] if trimc else [])
     kw.setdefault('gap', 0.04)
@@ -236,17 +232,6 @@ def kerchief(o, col, slot=None, extra=(), knot=True):
     return H
 
 
-def peaked(o, col, band=BLACK, badge=GOLD, h=0.08):
-    """Chauffeur's cap."""
-    H, m = hat_cap(o.fp, h, 1.3, 0.055, 4, 0.016, 0.008)
-    o.head(m, fabric(col, 'felt', extra=[hatrow(band, 0.5, 2.6)]), name='cap')
-    a = np.linspace(-1.1, 1.1, 11); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); r0 = np.interp(a, H.a, H.r)
-    G = np.array([d * (r0 + 0.06 * t * np.cos(a * 1.2))[:, None] - np.outer(0.02 * t + 0 * a, A(0, 1, 0)) for t in (0, 0.5, 1)])
-    o.head(H.put(two_sided(G, False, 0.004, A(0, -0.2, 0))), M('gloss', band, 0.25))
-    if badge: o.head(gem(H.W((0, h * 0.55, H.rz * 1.17)), (0, 0, 1), 0.014, (1, 0.4, 1)), metal(badge, 0.3))
-    return H
-
-
 def under(o, L=0.07, vol=0.012, col=HAIR, **kw):
     return put_hair(o, h_under(o.fp, L, vol, **kw), col, slot='hair' if col == HAIR else None)
 
@@ -259,10 +244,3 @@ def pigtails(o, L=0.2, w=0.026, kind='braid', col=HAIR, tiec='#8a2a2a', at=(125,
     for s, n in ((1, 'pigl'), (-1, 'pigr')):
         r = radial(o.fp, [s * at[0]], [at[1] / 400.0], 0.012)[0]
         put_tail(o, r, (s * 0.15, -1, -0.1), L, w, kind, col, slot='hair' if col == HAIR else None, tiec=tiec, name=n, gap=0.02)
-
-
-def flowercrown(o, cols=('#d84a5a', '#e8c040', '#e8e0e8'), n=12, off=0.03, r=0.016):
-    P, up = head_ring(o.fp, 0.06, 14, off, n)
-    o.head(sweep(P, 0.005, 4, closed=True), M('foliage', '#4a6a2a'))
-    for j, c in enumerate(cols):
-        o.head(merge([sphere(P[i], (r, r, r), 6, 4) for i in range(j, n, len(cols))]), M('foliage', c, 0.7))

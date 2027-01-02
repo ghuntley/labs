@@ -174,22 +174,22 @@ export default {
       const { s, d, p, all } = prisoners(g); g.prop('grate').show(false);
       // Pinocchio hangs west of the lock; his nose grows east toward it.
       const lock = P(g, 'lock'), len = 4.2, ny = lock[1] + 0.1, nz = -3.3;
-      const pin = npc(g, 'pinocchio', [lock[0] - len - 0.15, ny - 0.72, nz, 0.6], { mode: 'fixed', pose: 'hang' });
-      const gi = g.hero('gingy', up(pin.pos, 0.95), { mode: 'fixed', control: 'none' }); gi.mode = 'fixed'; gi.place([...pin.at(0.2, 0.62, 0), 0.6]);
+      const pin = npc(g, 'pinocchio', [lock[0] - len - 0.15, ny - 0.72, nz, 0.6], { mode: 'fixed', pose: 'hang', data: { perch: true } });
+      const gi = g.hero('gingy', up(pin.pos, 0.95), { mode: 'fixed', control: 'none' }); gi.mode = 'fixed'; gi.place([...pin.at(0.2, 0.61, 0.01), 0.9]);
       K.rope(g, 'strings', () => [pin.pos[0], ROOF + 1, -1], () => up(pin.pos, 0.8), { n: 3, spread: 0.15, width: 0.012 });
       const nose = prop(g, 'nose', 'nose', [pin.pos[0] + 0.12, ny, nz, E], { visible: false, data: { len: 0.1 } });
-      let grown = 0; const grow = async m => { const a = grown; grown = m; pin.turn(E, true); gi.place([...pin.at(0.2, 0.62, 0), E]); nose.show(); g.sound('door_creak', { rate: 1.7, vol: 0.6 }); g.sound('slide_whistle', { vol: 0.3, rate: 1 + m }); await g.tween(0.35, u => { nose.data.len = lerp(a, m, u); }, 'back'); };
+      let grown = 0; const grow = async m => { const a = grown; grown = m; pin.turn(E, true); gi.place([...pin.at(0.2, 0.61, 0.01), 0.8]); nose.show(); g.sound('door_creak', { rate: 1.7, vol: 0.6 }); g.sound('slide_whistle', { vol: 0.3, rate: 1 + m }); await g.tween(0.35, u => { nose.data.len = lerp(a, m, u); }, 'back'); };
       g.music('comedy', { level: 0.5 });
       const PINC = { pos: [pin.pos[0] + 1.0, ny + 0.2, nz + 1.7], look: [pin.pos[0] + 0.2, ny - 0.05, nz], fov: 40 };
-      const A = { ...HANG, pinocchio: PINC, gingy: () => g.cam.shot({ pos: [gi.pos[0] + 0.6, gi.pos[1] + 0.3, gi.pos[2] + 1.0], look: up(gi.pos, 0.18), fov: 36 }) };
+      const A = { ...HANG, pinocchio: PINC, gingy: () => g.cam.shot({ pos: [gi.pos[0] + 0.3, gi.pos[1] + 0.28, gi.pos[2] + 0.7], look: up(gi.pos, 0.2), fov: 36, faces: [gi], kind: 'close' }) };
       await g.cinema(async () => { await scene(g, ['lie.1', 'lie.2', 'lie.3', 'lie.4', 1.2, 'lie.5'], A); });
-      await g.choose([{ text: 'Call his bluff' }, { text: 'Just stare at him' }], { prompt: 'His nose did not grow…' });
+      A.gingy(); await g.choose([{ text: 'Call his bluff' }, { text: 'Just stare at him' }], { prompt: 'His nose did not grow…' });
       await g.cinema(async () => {
         await scene(g, ['lie.6', () => grow(0.5), 'lie.7', 'lie.8', 'lie.9', () => grow(1)], A);
-        const i = await g.choose([{ line: 'opt.1', value: 0 }, { line: 'opt.2', value: 1 }], { prompt: 'Goad him into a bigger lie' });
+        A.gingy(); const i = await g.choose([{ line: 'opt.1', value: 0 }, { line: 'opt.2', value: 1 }], { prompt: 'Goad him into a bigger lie' });
         await line(g, 'optr.' + (i + 1), PINC); await grow(1.4);
       }, { keepCamera: true });
-      pin.hold(null); pin.turn(E, true); gi.hold('key');
+      pin.hold(null); pin.turn(E, true); gi.hold('key'); delete pin.data.perch;
       const x0 = pin.pos[0] + 0.12;
       await K.hop(g, gi, [x0 + 0.3, ny + 0.025, nz], { dur: 0.4, height: 0.3, stay: true });
       g.cam.drive((cam, dt) => { const want = [gi.pos[0] - 1.6, ny + 0.7, nz + 2.2]; cam.pos = dt ? K.damp3(cam.pos, want, 6, dt) : want; cam.look = [gi.pos[0] + 0.6, ny + 0.1, nz]; cam.fov = 55; });

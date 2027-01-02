@@ -6,6 +6,7 @@ import { PLAY as P } from '../../../games/shrek-2/play/tuning.js';
 import { KITS, FOE, ATTACKS } from '../../../games/shrek-2/play/kits.js';
 import { FOES, MOVES, SOUNDS, HAND_PROPS, who } from '../../../games/shrek-2/core/ids.js';
 import { audit } from '../tools/overlay.mjs';
+import { beatTempo } from '../../../games/shrek-2/play/challenges.js';
 
 const flat = { id: 'flat', bounds: [-60, -20, -60, 60, 40, 60], floor: 0, marks: { start: [0, 0, 0, 0] } };
 const ledge = { id: 'ledge', bounds: [-60, -40, -60, 60, 40, 60], floor: null, fallY: -30, solids: [{ min: [-5, -1, -5], max: [5, 0, 5] }], marks: { start: [0, 0, 0, 0] } };
@@ -152,4 +153,12 @@ test('vehicles drive and callbacks fire', async () => {
     await g.challenge('ride', { vehicle: c, fly: true, path: [[-20, 10, 0], [0, 15, -20]] });
   } }] });
   assert.ifError(r.error); assert.equal(r.state, 'done'); assert.deepEqual([...seen], [0, 1]); assert.ok(seen.u > 0.99);
+});
+
+test('rhythm games keep to the tempo of the music', () => {
+  assert.equal(beatTempo(120, undefined), 120);
+  assert.equal(beatTempo(120, 96), 96);
+  assert.equal(beatTempo(120, 132), 132);
+  assert.equal(beatTempo(120, 70), 140);
+  assert.equal(beatTempo(80, 150), 75);
 });

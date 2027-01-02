@@ -6,23 +6,25 @@ import { catcher, struggle, rewind, wiggle } from './lib/games.js';
 import * as U from './lib/ui.js';
 
 // The couch faces east toward the mirror. Gingy perches on the armrest.
-const GP = [-3.3, 0.8, 3.2, E];
+const GP = [-3.25, 0.8, 3.22, 1.9];
 function lounge(g) {
   const mirror = prop(g, 'mirror', 'mirror', [1.2, 0, 2, W]);
   const glow = g.emit('magic_aura', { pos: [1, 1.5, 2], color: '#9ac0ff', scale: 0.6 });
-  const wolf = K.sit(npc(g, 'wolf', [-3.6, 0, 1.2, E]), null, 0.5, 'sit_slump');
-  const pigs = ['horst', 'dieter', 'heim'].map((p, i) => K.sit(npc(g, i ? 'pig' + (i + 1) : 'pig', 'pig:' + p, [-3.5, 0, 1.9 + i * 0.5, E]), null, 0.5));
-  const pin = npc(g, 'pinocchio', [-2.4, 0, 3.5, 1.9]);
+  const wolf = K.sit(npc(g, 'wolf', [-3.55, 0, 1.2, E]), null, 0.5, 'sit_slump');
+  const pigs = ['horst', 'dieter', 'heim'].map((p, i) => K.sit(npc(g, i ? 'pig' + (i + 1) : 'pig', 'pig:' + p, [-3.45, 0, 1.78 + i * 0.47, E]), null, 0.5));
+  const pin = npc(g, 'pinocchio', [-2.7, 0, 3.75, 1.9]);
   const gingy = g.hero('gingy', GP, { mode: 'fixed', control: 'none' });
   gingy.mode = 'fixed'; gingy.place(GP);
   const mice = [0, 1, 2].map(i => npc(g, i ? 'mouse' + (i + 1) : 'mouse', 'mouse', [-2.5 + i * 0.1, 0, 1.5 + i * 0.35, E], { held: { hand_r: 'cane' } }));
   const plate = prop(g, 'plate', 'wings', [-2.1, 0, 2.6]);
   return { mirror, glow, wolf, pigs, pin, gingy, mice, plate, all: [wolf, ...pigs, pin, gingy, ...mice] };
 }
-const COUCH = { pos: [0.6, 1.3, 2.1], look: [-3.4, 0.9, 2.1], fov: 50 };
+const COUCH = { pos: [0.6, 1.4, 2.3], look: [-3.4, 0.95, 2.3], fov: 52 };
 const MIRROR = { pos: [-2.2, 1.5, 2.3], look: [1.2, 1.5, 2], fov: 45 };
-const GINGY = { pos: [-2.4, 1.15, 2.9], look: [-3.3, 1.02, 3.25], fov: 34 };
-const PIN = { pos: [-1.2, 1.0, 3.0], look: [-2.4, 0.8, 3.5], fov: 36 };
+// A close angle in front of a lounger.
+const near = (a, r, u, f, drop, fov) => { const e = a.eye; a.g.cam.shot({ pos: a.at(r, e[1] - a.pos[1] + u, f), look: [e[0], e[1] - drop * a.height, e[2]], fov, faces: [a], kind: 'close' }); };
+const GINGY = a => near(a, 0.3, 0.03, 0.75, 0.2, 36);
+const PIN = a => near(a, -0.3, 0.05, 1.0, 0.12, 38);
 
 function broadcast(g, label = 'Knights on Patrol') { g.grade({ tv: 0.6, vignette: 0.4 }); g.cam.sway = 1; return g.overlay({ kind: 'copcam', label, paint: U.copcam }); }
 function balloon(g, i, at) { return prop(g, 'balloon' + i, 'balloon', at); }

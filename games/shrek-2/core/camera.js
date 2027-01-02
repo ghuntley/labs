@@ -33,7 +33,8 @@ export class Camera {
     const s = this.shotState = { A, B, t: 0, dur: o.dur ?? 0, ease: typeof o.ease === 'function' ? o.ease : EASE[o.ease] || EASE.inOut, track: tr, trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) || this.g.thing(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.point(p)), subject: o.subject || (tr && this.g.locate(tr).actor) || null };
     // Remember where the shot expects faces, so the view can settle it on the drawn ones.
     const faces = o.faces || (s.subject && !o.attach && o.trackUp === undefined ? [s.subject] : null);
-    if (faces) s.faces = { kind: o.kind || 'track', live: !!tr, list: faces.map(a => ({ a, eye: sub(a.eye, a.pos) })) };
+    if (o.fit && typeof o.fit === 'object') s.faces = o.fit;
+    else if (faces) s.faces = { kind: o.kind || 'track', live: !!tr, list: faces.map(a => ({ a, eye: sub(a.eye, a.pos), was: [...a.eye] })) };
     const p = this.g.promise(done => { s.done = done; });
     this.update(0, 0);
     if (!s.dur) this.finish(s);

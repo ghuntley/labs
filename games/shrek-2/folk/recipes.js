@@ -51,7 +51,7 @@ export const RECIPES = {
   'guard:armor': { base: 'man', parts: P('guards', 'plate', 'helm'), pick: [P('guards', 'g1', 'g2', 'g3', 'g4')], folk: 'any', moods: STERN },
   'guard:visor': { base: 'man', parts: P('guards', 'plate', 'closed') },
   'guard:captain': { base: 'man', parts: P('guards', 'captain', 'crest', 'cap'), dye: { skin: warm, hair: '#5a5048' }, eyes: 'grey', face: { rest: both('browDn', 0.4) } },
-  'guard:traffic': { base: 'man', parts: P('guards', 'plate', 'closed') },
+  'guard:traffic': { base: 'man', parts: [...P('guards', 'plate', 'helm', 'g3'), 'gents/traffic'], dye: { skin: '#c89070', hair: '#3a261a' }, eyes: 'brown', face: { rest: both('browDn', 0.3) } },
 
   // ---- palace and town
   'servant:servant': { base: 'man', parts: [...MAN, 'town/livery', 'town/cap'], pick: [P('men', 'plain', 'long', 'round', 'sharp', 'broad')], folk: 'any', moods: MOODS },

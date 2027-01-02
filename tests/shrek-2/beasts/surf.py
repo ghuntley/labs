@@ -45,7 +45,7 @@ class Texels:
     def __getitem__(self, k): return self.a[k] if k in self.a else np.zeros(self.n)
     def get(self, k, d=0.0): return self.a[k] if k in self.a else np.full(self.n, d)
     def mix(self, col, w):
-        w = np.clip(np.asarray(w, float), 0, 1)[:, None]; c = rgb(col) if isinstance(col, (str, tuple)) or np.ndim(col) == 1 else col
+        w = np.broadcast_to(np.clip(np.asarray(w, float), 0, 1), (self.n,))[:, None]; c = rgb(col) if isinstance(col, (str, tuple)) or np.ndim(col) == 1 else col
         self.col = self.col * (1 - w) + c * w; return self
     def mul(self, f):
         f = np.asarray(f, float); self.col = self.col * (f[:, None] if f.ndim == 1 else f); return self

@@ -3,6 +3,7 @@
 import { clamp, damp, dampAngle, flatDist, dist, yawTo, along, norm, sub, lerp, mix, offset, angle, smooth, spline } from '../core/math.js';
 import { project } from '../core/layout.js';
 import { PLAY as P } from './tuning.js';
+import { TEMPO } from '../core/extra.js';
 import * as D from './draw.js';
 
 const len = g => P.leniency[g.difficulty] ?? 1;
@@ -14,6 +15,13 @@ const call = (f, ...a) => (typeof f === 'function' ? f(...a) : undefined);
 const result = (score, o = {}) => ({ won: true, score: clamp(score), ...o });
 // Losing ends the scene unless the caller wants to handle it.
 function lose(g, o, text, score = 0) { if (o.noFail) return { won: false, score }; if (o.onFail) { o.onFail(g); return { won: false, score }; } g.fail(o.failText || text); return undefined; }
+
+// Rhythm games keep to the tempo of the music under them, halved or doubled to stay near the pace asked for.
+export function beatTempo(want, own) {
+  if (!(own > 0)) return want;
+  let t = own; while (t > want * Math.SQRT2) t /= 2; while (t < want / Math.SQRT2) t *= 2;
+  return t;
+}
 
 // A smooth route measured in metres.
 export function route(pts) {
@@ -224,7 +232,7 @@ export const challenges = {
   // ------------------------------------------------------------ rhythm
   // { beats | pattern | dur, bpm, every, lanes, labels, moves, text, onBeat(i, hit, g, grade), pass, music }
   rhythm(o) {
-    const g = this.g, lanes = o.lanes || ['act', 'jump'], bpm = o.bpm || 110, beat = 60 / bpm, every = o.every || 2;
+    const g = this.g, lanes = o.lanes || ['act', 'jump'], bpm = beatTempo(o.bpm || 110, TEMPO[o.music || g.musicId]), beat = 60 / bpm, every = o.every || 2;
     const n = o.pattern?.length || o.beats || Math.max(4, Math.round((o.dur || 16) / (beat * every)));
     const lead = Math.ceil(P.rhythmLeadSec / beat) * beat + beat;
     // A repeating phrase reads better than noise.
@@ -343,7 +351,7 @@ export const challenges = {
   },
 
   // ------------------------------------------------------------ keepaway
-  // Pass something between friends, away from a grabber. { friends, grabber, item, passes, text, label, onPass(i, from, to, g) }
+  // Pass something between friends, away from a grabber. { friends, grabber, item, passes, text, label, onAim(i, from, to, g), onPass(i, from, to, g) }
   async keepaway(o) {
     const g = this.g, fr = o.friends.map(f => g.actor(f)).filter(Boolean), n = o.passes || 5, grab = o.grabber ? g.actor(o.grabber) : null, item = o.item || 'wand';
     let cur = o.holder ? g.actor(o.holder) : g.player, prev = null, clean = 0, i = 0, tries = 0;
@@ -360,7 +368,7 @@ export const challenges = {
       g.counter(o.label2 || 'Passes', i, n);
       const opts = fr.filter(f => f !== cur && f !== prev); const nx = (opts.length ? opts : fr.filter(f => f !== cur))[i % Math.max(1, opts.length || 1)] || fr[0];
       if (grab) { grab.lookAt(cur); const to = mix(grab.pos, cur.pos, 0.6); grab.go(to, { speed: 4 }); }
-      cur.turn(nx); nx.turn(cur); nx.play('beckon'); g.ui.marker = { target: nx };
+      cur.turn(nx); nx.turn(cur); nx.play('beckon'); g.ui.marker = { target: nx }; o.onAim?.(i, cur, nx, g);
       const r = g.quick ? 'good' : await g.timing({ action: 'act', label: o.label || `Pass to ${nx.name}!`, window: (o.window || P.keepawayWindowSec), retry: false });
       tries++;
       if (r === 'miss' && tries < n * 3) {

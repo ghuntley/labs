@@ -71,39 +71,53 @@ CYC = '#a89a88'
 
 
 def cyclops_eye(fp, o):
-    r = 0.032; z = fp.I['F'](0, 0.03); c = A(0, 0.012, z - r * 0.5)
-    n = 24; a = np.linspace(0, 2 * np.pi, n, endpoint=False); ca, sa = np.cos(a), np.sin(a)
-    # lids: a ring hugging the eyeball that spreads out over the old sockets
-    def lid(open_):
-        x = ca * 1.05; y = sa * np.where(sa > 0, 0.72, 0.62) * open_
-        return np.stack([np.sin(x), np.sin(y), np.cos(x) * np.cos(y)], 1)
+    sm, mo, _ = fp.parts[0]; V = sm.v; ex = fp.I['eye'][0]
+    # iron the paired sockets flat
+    d = np.hypot((np.abs(V[:, 0]) - ex) / 0.032, (V[:, 1] - 0.004) / 0.03); w = sstep(1.6, 1.0, d) * sstep(0.0, 0.03, V[:, 2])
+    zf = fp.I['F'](0, 0.045); zs = fp.I['F'](0.065, 0.0); z0 = fp.I['F'](0, -0.022); z0 = min(z0, zf)
+    def surfz(x, y):
+        zc_ = lerp(z0, zf, np.clip((y + 0.022) / 0.067, 0, 1)); return zc_ - (zc_ - zs) * (np.abs(x) / 0.065) ** 2.2
+    flat = surfz(V[:, 0], V[:, 1])
+    V[:, 2] = lerp(V[:, 2], flat, w)
+    tmp = Mesh(V.copy(), sm.f).weld(1e-5)
+    from scipy.spatial import cKDTree
+    _, j = cKDTree(tmp.v).query(V); tw = np.zeros(len(tmp.v)); np.maximum.at(tw, j, w)
+    tmp.v = tmp.smoothed(12, 0.5, 0, tw); tmp.normals()
+    V[:] = lerp(V, tmp.v[j], w[:, None]); sm.n = norm(lerp(sm.n, tmp.n[j], np.minimum(w * 2, 1)[:, None]))
+    for k in ('cav', 'marg', 'lidm', 'lidu'):
+        if k in sm.a: sm.a[k] = sm.a[k] * (1 - w)
+    if 'ao' in sm.a: sm.a['ao'] = lerp(sm.a['ao'], 0.95, w)
+    for k in mo: mo[k] = mo[k] * (1 - w)[:, None]
+    sm.a['lp'] = V.copy()
+
+    r = 0.030; c = A(0, 0.012, float(surfz(0, 0.012)) - r * 0.5)
+    n = 28; a = np.linspace(0, 2 * np.pi, n, endpoint=False); ca, sa = np.cos(a), np.sin(a)
     def rings(open_):
-        d = norm(lid(open_)); G = [c + d * r * 1.0, c + d * r * 1.12]
-        mid = norm(d + np.stack([ca * 0.5, sa * 0.5, 0 * a], 1)); G.append(c + mid * r * 1.2)
-        ox, oy = ca * 0.07, c[1] + sa * np.where(sa > 0, 0.052, 0.04)
-        out = np.stack([ox, oy, [fp.I['F'](x, y) for x, y in zip(ox, oy)]], 1)
-        G.append(lerp(G[2], out, 0.55) + A(0, 0, 0.006)); G.append(out - A(0, 0, 0.004))
-        return np.array(G)
-    G0, G1 = rings(1.0), rings(0.08)
-    m = grid(G0, close_u=True); m1 = grid(G1, close_u=True)
+        x = ca * 1.0; y = sa * np.where(sa > 0, 0.68, 0.58) * open_
+        d0 = norm(np.stack([np.sin(x), np.sin(y), np.cos(x) * np.cos(y)], 1))
+        d1 = norm(np.stack([ca * 1.3, sa * 1.0, 0.6 + 0 * a], 1))
+        ox, oy = ca * r * 1.75, c[1] + sa * r * np.where(sa > 0, 1.5, 1.15); out = np.stack([ox, oy, surfz(ox, oy) - 0.004], 1)
+        g3 = c + d1 * r * 1.2
+        return np.array([c + d0 * r * 0.98, c + d0 * r * 1.1, c + norm(lerp(d0, d1, 0.5)) * r * 1.16, g3, lerp(g3, out, 0.5) + A(0, 0, 0.003), out])
+    m = grid(rings(1.0), close_u=True); m1 = grid(rings(0.05), close_u=True)
     if m.n[:, 2].mean() < 0: m.flip()
     m.a['t'] = m.a['g'][:, 1]
-    fp.add(m, M('skin', CYC, 0.5, [vary(0.03, 10, rgb(CYC) * A(1.0, 0.93, 0.92), 0.25), lambda t: t.mix(rgb(CYC) * 0.55, sstep(0.35, 0.0, t['t']) * 0.6)], p1=0.12, dens=1.2), {'blinkL': m1.v - m.v, 'squintL': (m1.v - m.v) * 0.3})
+    fp.add(m, M('skin', CYC, 0.5, [vary(0.03, 10, rgb(CYC) * A(1.0, 0.93, 0.92), 0.25), lambda t: t.mix(rgb(CYC) * 0.6, sstep(0.3, 0.0, t['t']) * 0.6)], p1=0.12, dens=1.2), {'blinkL': m1.v - m.v, 'squintL': (m1.v - m.v) * 0.3})
     # heavy single brow
-    x = np.linspace(-0.05, 0.05, 11); yy = c[1] + 0.033 + 0.006 * np.cos(x / 0.05 * 1.5)
-    t_, i_, _ = m.bvh().cast(np.stack([x, yy, np.full(11, 0.5)], 1), np.tile([0, 0, -1.], (11, 1)), 1.0)
-    P = smooth_path(np.stack([x, yy, np.where(i_ >= 0, 0.5 - t_, c[2]) + 0.002], 1), 2)
-    w = 0.008 * (1 - 0.6 * np.abs(x / 0.055) ** 2)
-    b = sweep(P, np.stack([w, w * 0.7], 1), 6, up=(0, 0, 1), capn=1)
+    x = np.linspace(-0.045, 0.045, 11); yy = c[1] + 0.034 + 0.006 * np.cos(x / 0.045 * 1.5)
+    t_, i_, _ = m.bvh().cast(np.stack([x, yy, np.full(11, 0.5)], 1), np.tile([0, 0, -1.], (11, 1)), 1.0); zz = np.maximum(surfz(x, yy), np.where(i_ >= 0, 0.5 - t_, 0))
+    P = smooth_path(np.stack([x, yy, zz + 0.002], 1), 3)
+    w = 0.008 * (1 - 0.6 * np.abs(x / 0.045) ** 2)
+    b = sweep(P, np.stack([w, w * 0.8], 1), 6, up=(0, 0, 1), capn=1)
     up = np.tile(A(0, 0.01, 0), (len(b.v), 1)); dn = np.stack([0 * b.v[:, 0], -0.01 * (1 - np.abs(b.v[:, 0]) / 0.06), 0.003 + 0 * b.v[:, 0]], 1)
     fp.add(b, M('brow', '#3a3028', 0.7), {'browUpL': up, 'browDnL': dn, 'browInL': -dn})
     fp.sk.set('eye_l', fp.W(c), sym=False); fp.sk.set('eye_r', fp.W(c), sym=False)
-    return dict(r=round(r * fp.k, 5), q=[0, 0, 0, 1], one=True, size=0.5, lidTop=0.6, lidBot=0.6, range=0.6)
+    return dict(r=round(r * fp.k, 5), q=[0, 0, 0, 1], one=True, size=0.5, lidTop=0.65, lidBot=0.65, range=0.6)
 
 
 def smooth_eyes(fp):
     def f(t, Q, L):
-        m = sstep(0.035, 0.02, np.abs(L[:, 1])) * sstep(0.0, 0.03, L[:, 2]); t.col = lerp(t.col, np.tile(rgb(CYC), (t.n, 1)), m[:, None])
+        m = sstep(0.045, 0.03, np.abs(L[:, 1] - 0.006)) * sstep(0.0, 0.03, L[:, 2]); t.col = lerp(t.col, np.tile(rgb(CYC), (t.n, 1)), m[:, None])
     return f
 
 
@@ -128,9 +142,8 @@ c.part('finery', lord); c.part('undies', lambda o: longjohns(o, '#c86a5a', '#a85
 def cyc_head():
     if not c.want('cyclops'): return
     E = {}
-    def extra(fp, o): E.update(cyclops_eye(fp, o))
     c.head('cyclops', dict(jaw=1.12, chinw=0.66, brow=0.0, er=0.012, socket=0.3, nroot=-0.01, ny=-0.05, nz=0.022, nw=0.028, ntip=0.017, my=-0.082, mw=0.04, chin=-0.13, jowl=0.5, dchin=0.2),
-           col=CYC, dyed=False, hair='#3a3028', line=None, ears=1.1, ear_out=30, brows=dict(w=0.0005, col=CYC), skin=dict(socketA=0.0, linerA=0.0, lidA=0.0, browA=0.0), post=[smooth_eyes], extra=extra)
+           col=CYC, dyed=False, hair='#3a3028', line=None, ears=1.1, ear_out=30, brows=dict(w=0.0005, col=CYC), skin=dict(socketA=0.0, linerA=0.0, lidA=0.0, browA=0.0), post=[smooth_eyes], extra=lambda fp, o: E.update(cyclops_eye(fp, o)))
     # eyes were filled in while building; patch the manifest entry
     for name, out, snap, meta in c.packs[c.cur]['parts']:
         if name == 'cyclops': meta['eyes'].update(E)

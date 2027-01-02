@@ -1,6 +1,7 @@
 // Staging helpers for act 3. Pure simulation.
-import { mix, offset, yawTo, flatDist, dist } from '../../../core/math.js';
-import { twoShot } from '../../../core/director.js';
+import { mix, offset, yawTo, flatDist, dist, angle } from '../../../core/math.js';
+import { twoShot, build, eyes, fitting, heading } from '../../../core/director.js';
+export { heading };
 import * as audioExtra from '../../../audio/extra.js';
 import { T, ease } from './tuning.js';
 import { MODELS } from './models.js';
@@ -52,7 +53,10 @@ export function line(g, id, kind = 'medium', o = {}) {
 function aim(g, a, kind, dur, o = {}) {
   if (!kind) return;
   if (typeof kind === 'function') kind(a, dur);
-  else if (kind.pos) g.cam.shot({ fov: 40, dur, ease: 'linear', ...kind, to: kind.to || { pos: mix(kind.pos, g.cam.point(kind.look), 0.06) } });
+  else if (kind.pos) {
+    if (kind.again) kind = kind.again();
+    g.cam.shot({ fov: 40, dur, ease: 'linear', ...kind, to: kind.to || { pos: mix(kind.pos, g.cam.point(kind.look), 0.06) } });
+  }
   else if (a) g.cam.frame(a, kind, { dur, push: 0.05, ...o });
 }
 // Conversation over authored angles. angles: { who | lineId | '*': kind | [kinds] }.
@@ -110,11 +114,24 @@ export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 42, .
 export const push = (g, pos, look, dur = 3, k = 0.15, o = {}) => g.cam.shot({ pos, look, fov: 42, dur, ease: 'linear', to: { pos: mix(pos, g.cam.point(look), k) }, ...o });
 export const glide = (g, a, b, la, lb, dur = 3, o = {}) => g.cam.shot({ pos: a, look: la, fov: 45, dur, to: { pos: b, look: lb }, ...o });
 // A fixed angle from (x, z) onto an actor's face, whatever their height. `drop` lowers the aim in body heights.
-export const onto = (a, [x, z], fov = 36, drop = 0.06, lift = 0.03) => { const e = a.eye; return { pos: [x, e[1] + lift, z], look: [e[0], e[1] - drop * a.height, e[2]], fov, faces: [a], kind: 'close' }; };
+export function onto(a, at, lens = 36, drop = 0.06, lift = 0.03) {
+  const [x, z] = at, B = build(a), e = eyes(a), d = Math.hypot(x - e[0], z - e[2]);
+  // Leave room for hats and ears above the eyes.
+  const crown = B.crown || (B.quad ? B.face * 0.5 : 0), least = (2 * Math.atan((B.face * 2.2 + crown * 1.5) / 2 / Math.max(d, 0.1)) * 180) / Math.PI;
+  const fov = Math.max(lens, Math.min(60, least));
+  const seen = 2 * d * Math.tan((fov * Math.PI) / 360), down = Math.min(drop * a.height, seen * 0.16) - (B.crown || 0) * 0.6;
+  return { pos: [x, e[1] + lift, z], look: [e[0], e[1] - down, e[2]], fov, fit: fitting([a], 'close'), again: () => onto(a, at, lens, drop, lift) };
+}
 // Shot placed in an actor's frame.
 export const rel = (g, a, r, u, f, o = {}) => g.cam.shot({ pos: a.at(r, u, f), look: a, fov: 40, ...o });
 // Camera riding along with a mover.
 export const chase = (g, a, r, u, f, o = {}) => g.cam.shot({ attach: a, rel: [r, u, f], pos: a.at(r, u, f), look: a, track: true, fov: 48, blur: 0.1, ...o });
+// Two people standing close open up toward the lens, as actors do, so neither is seen only in profile.
+export function cheat(g, a, b, k = 0.45) {
+  const mid = mix(a.pos, b.pos, 0.5), axis = yawTo(a.pos, b.pos);
+  let n = axis + Math.PI / 2; if (Math.abs(angle(yawTo(mid, g.cam.pos) - n)) > Math.PI / 2) n += Math.PI;
+  for (const [x, y] of [[a, b], [b, a]]) { const to = yawTo(x.pos, y.pos); x.turn(to + angle(n - to) * k * 0.6, true); x.lookAt(y); }
+}
 export const two = (g, a, b, o = {}) => twoShot(g, a, b, { ...o, push: o.dur ? o.push ?? 0.08 : 0 });
 // Slow drift around a point during a minigame.
 export function sway(g, c, r, h, a0, o = {}) {

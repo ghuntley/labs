@@ -167,3 +167,10 @@ test('distant figures update less often', () => {
   for (let i = 0; i < 40; i++) f.an.update(1 / 60, a, { ...S.ctx, camera: cam, dist: 80 });
   assert.ok(n > 5 && n <= 20, `${n} updates`);
 });
+
+test('loops start cleanly at the beginning of a chapter', () => {
+  for (const ref of ['shrek', 'donkey']) for (const [n, m] of Object.entries(MOVES)) {
+    if (!m.loop) continue;
+    S.g.time = 0; const a = one(ref, { pose: n }); S.driver(a).baseT = 0; S.driver(a).life.t = 0; S.step(1 / 30, 2); sound(a, `${ref} ${n}`);
+  }
+});

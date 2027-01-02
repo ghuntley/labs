@@ -76,7 +76,21 @@ def horseman(o):
     o.add(lathe([(rx + 0.03, -0.03), (rx + 0.02, 0.0), (0.001, -0.01)], 16, c=(0, y, zc), s=(1, 1, rz / rx)), M('cloth', '#08080a', 1.0), 'upperchest', name='hollow')
 
 
+def traffic(o):
+    """White gauntlets, belt and a signal band worn over a guard's plate."""
+    b = o.b; w = fabric('#dcdad2', 'leather', rough=0.5)
+    u, h = b['upperarm'], b['hand']; path = np.array([lerp(u, h, t) for t in (0.78, 0.9, 1.03)])
+    G = limb_grid(b.clay, path, 12, 0.02, 0.12, up=(0, 1, 0), cap_r=0.07, rfun=lambda t, an, r: r + 0.03 * (1 - t) ** 1.3)
+    cm = limb_mesh(G, 0.005, (True, False)); cm.meta['norebind'] = True; o.both(cm, w, 'forearm_l', name='gauntlet')
+    o.belt(w, 0.27, 0.05, 0.056, buckle_=GOLD)
+    # signal band around the chest
+    G = plate_grid(o.c, o.Y(0.66), o.Y(0.50), 0.045, 28, 3, 0.014, belly=0.018, smooth=1.8)
+    m = cloth(G, True, 0.006, (True, True)); b.bind(m, 6); o.sk.mixw(m, 'chest', np.full(len(m.v), 0.3))
+    o.add(m, fabric('#c86a1a', extra=[hband('#e8e4d8', o.Y(0.58), 0.012)]), name='band')
+
+
 c = man().pack('gents', 1024)
+c.part('traffic', traffic)
 c.head('kyle', D(FACES_M['square'], dict(chinz=0.016, cleft=1.0, nz=0.026)), brows=dict(w=0.0045, arch=0.004), extra=lambda fp, o: moustache(fp, 1.2, 0.004, 0.004, point=0.2))
 c.head('cedric', D(FACES_M['round'], dict(nz=0.026, ntip=0.013, chinw=0.4)), ears=1.15, ear_out=26, brows=dict(arch=0.006), skin=dict(blushA=0.45))
 c.head('heir', D(FACES_M['plain'], dict(jaw=0.96, chinw=0.55, cleft=0.8, nz=0.025)), brows=dict(w=0.0042))

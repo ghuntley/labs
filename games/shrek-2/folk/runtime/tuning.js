@@ -28,7 +28,8 @@ export const TUNE = {
   // effects
   fxRate: 10, flashDecay: 0,
   // level of detail: switch when the figure covers less than this fraction of the screen height
-  lod1: 0.34, lod2: 0.14, faceCullFrac: 0.08, simCullFrac: 0.16, furCullFrac: 0.35,
+  // full detail is kept for close-ups; play distance mostly sees the middle level
+  lod1: 0.6, lod2: 0.22, faceCullFrac: 0.08, simCullFrac: 0.16, furCullFrac: 0.35,
   faceFullFrac: 0.4, faceFarSec: 1 / 20, eyeCullFrac: 0.07,
   furShells: [0, 0, 4, 6, 8],
   // crowds

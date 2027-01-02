@@ -159,6 +159,8 @@ export default {
       shot(g, [0, 11, -15], [0, 0.5, 0], { fov: 58 });
       // friends order chosen so the wand goes pig, Donkey, Gingy.
       const r = await g.challenge('keepaway', { holder: pig, friends: [d, s, G.gingy, G.wolf, pig], grabber: gm, item: 'wand', passes: 6, text: 'Pass the wand around!',
+        // Over the thrower's shoulder, so each pass reads.
+        onAim: (i, a, b) => { const y = K.yawTo(a.pos, b.pos), h = Math.max(1, a.height), sd = i % 2 ? 1 : -1; shot(g, K.offset(a.pos, y, sd * (0.8 + h * 0.5), h + 0.9, -(2.2 + h)), mix(a.chest, b.chest, 0.55), { fov: 55, blur: 0.1, blend: i ? 0.35 : 0 }); },
         onPass: (i, a, b) => { if (i === 0) B('pass.1', 'pass.2'); if (i === 3) B('pass2.3'); g.fx('glitter', { actor: b, scale: 0.8 }); } });
       await B.done(3);
       // The mice were never going to catch it.
@@ -237,7 +239,7 @@ export default {
       await g.reach(s, { text: 'Go to Shrek', r: 1.6 });
       offS();
       await g.cinema(async () => {
-        s.halt(); s.place([...f.at(0, 0, 1.1)]); K.face(s, f);
+        s.halt(); s.place([...f.at(0, 0, 1.5)]); K.face(s, f); K.cheat(g, s, f);
         await scene(g, ['kiss.4', 'kiss.5'], { '*': 'close' });
       });
     } },

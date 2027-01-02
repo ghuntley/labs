@@ -35,7 +35,7 @@ for (const info of CHAPTERS.filter(c => sel === 'all' || c.id === sel || c.act =
       let f = V.figs.get(a);
       if (!f) { const ref = a.char + ':' + a.look, fig = lib.create(ref, { seed: a.seed }) || standIn(ref, {}); f = { ref, fig, an: fig.animate ? null : anim.bind(fig, a), w: a.warped, held: {} }; V.figs.set(a, f); }
       const r = f.fig.root; r.position.fromArray(a.pos); r.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ'); r.scale.setScalar(a.size);
-      if (a.mount && typeof a.mount.seat === 'string') { const m = V.figs.get(a.mount.on)?.fig, s = m?.socket?.(a.mount.seat); if (s && !m.root.userData.noSeat) { m.root.updateMatrixWorld(true); s.getWorldPosition(r.position); } }
+      if (a.mount && typeof a.mount.seat === 'string') { const m = V.figs.get(a.mount.on)?.fig, s = m?.socket?.(a.mount.seat); if (s && !m.root.userData.noSeat) { m.root.updateMatrixWorld(true); s.getWorldPosition(r.position); r.position.y += a.data.lift || 0; } }
       if (f.w !== a.warped) { f.w = a.warped; f.an?.reset(); }
       ctx.held = f.held; ctx.dist = cam.position.distanceTo(r.position);
       if (f.fig.animate) f.fig.animate(dt, a, ctx); else f.an.update(dt, a, ctx);
