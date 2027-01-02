@@ -284,7 +284,7 @@ class Mesh:
                 self.materials.append(_material(g))
                 self.counts.append(c)
             self.idx = np.concatenate(parts) if parts else self.idx[:0]
-        else:
+        elif mat is None:
             self.materials, self.counts = [_material(material, params)], [len(self.idx)]
         self.lods, self.lod_counts, self.lod_err = [], [], list(lod_err or [])
         for i, l in enumerate(lods or []):
