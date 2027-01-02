@@ -48,6 +48,11 @@ let atlas = null;
 export const fleetAtlas = () => (atlas ||= new Atlas(tier().detail ? 2048 : 1024));
 
 const sharedMats = new Map();
+function cutShadow(mesh) {
+  const d = mesh.material.userData.depth, g = mesh.geometry; if (!d) return;
+  if (g.userData.cut === undefined) { const F = g.attributes.aFx.array; g.userData.cut = false; for (let i = 3; i < F.length; i += 4) if (F[i] === 9) { g.userData.cut = true; break; } }
+  if (g.userData.cut) mesh.customDepthMaterial = d;
+}
 
 // Build an instance. o: { surf, decals: {key: draw | {draw, px, glow}}, own, lod, shadow, V }
 export async function rig(path, o = {}) {
@@ -71,6 +76,7 @@ export async function rig(path, o = {}) {
     if (geo || p.lod.some(Boolean)) {
       const mesh = new THREE.Mesh(geo || md.geo(name, 0), (o.matFor && o.matFor(name, pk)) || mat);
       mesh.castShadow = o.shadow !== false && !p.noshadow; mesh.receiveShadow = true; mesh.visible = !!geo;
+      cutShadow(mesh);
       g.add(mesh); g.userData.mesh = mesh; levels.push({ mesh, name });
     }
   }
@@ -88,6 +94,7 @@ export async function rig(path, o = {}) {
         im.setMatrixAt(j, M); im.setColorAt(j, c.setRGB(q[12], q[13], q[14]));
       });
       im.castShadow = o.shadow !== false && !!o.instShadow; im.receiveShadow = true; im.computeBoundingSphere();
+      cutShadow(im); im.name = it.k;
       im.userData.lod = it.lod; parts[it.part].add(im); inst.push(im); trash.push(im);
       if (cs !== Infinity) { const ck = it.part + k; if (!cells.has(ck)) cells.set(ck, { part: parts[it.part], c: new THREE.Vector3(0, 0, (k + 0.5) * cs), list: [] }); cells.get(ck).list.push(im); }
     }

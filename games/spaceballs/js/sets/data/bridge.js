@@ -55,9 +55,6 @@ const shots = {
 };
 const env = { sky: 'space', noSky: false, fogSky: 0, neb1: [0.02, 0.025, 0.05], neb2: [0.03, 0.02, 0.04], flare: 0, rays: 0 };
 
-// An alert on the bridge keeps the room's own light and adds red from the beacons.
-const alert = { base: 'alarm', iblTint: [1.15, 0.95, 0.92], sun: 0xffd8cc, power: 1.0, fog: 0x140c0c, hemiC: 0xa89898, hemi: 0.7, exp: 1.25, fill: 0.26, fillC: 0xffd0c8, lampTint: 0xffa090, glowK: 1, gainC: [1.04, 0.98, 0.97], shade: [1, 0.98, 1], pulse: 0.12 };
-
 export const bridge = {
   look: 'bridge', amb: 'bridge', env, bounds: [-9, -22, 9, 14], room: [-9, 0.2, -21.8, 9, 6.5, 14.6],
   cam: { dist: 4.5 }, place: { ground: 0x46423e, age: 0.4 },
@@ -65,7 +62,7 @@ export const bridge = {
   floors: [{ box: [0, -19.5, 18, 5], h: 3 }, { box: [8, -13.5, 2, 7], h: 0, h1: 3, yaw: PI }],
   variants: {
     maid: { maid: true, walls: maidWalls },
-    alarm: { look: alert, amb: 'alarm' }, red: { look: 'bridgeRed' },
-    maidAlarm: { look: alert, amb: 'alarm', maid: true, walls: maidWalls },
+    alarm: { look: 'alarm', amb: 'alarm' }, red: { look: 'bridgeRed' },
+    maidAlarm: { look: 'alarm', amb: 'alarm', maid: true, walls: maidWalls },
   },
 };

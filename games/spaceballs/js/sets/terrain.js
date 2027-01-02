@@ -4,12 +4,12 @@ import { adopt } from '../gfx/seams.js';
 import { tier, SU } from '../fleet/surf.js';
 import { setPack } from './stage.js';
 
-const warp = (t, inn, size) => { const s = Math.sign(t), u = Math.abs(t); return s * (u < 0.7 ? (u / 0.7) * inn : inn + ((u - 0.7) / 0.3) ** 2.4 * (size - inn)); };
+const warp = (t, inn, size, k = 0.7, e = 2.4) => { const s = Math.sign(t), u = Math.abs(t); return s * (u < k ? (u / k) * inn : inn + ((u - k) / (1 - k)) ** e * (size - inn)); };
 
 // A grid dense over [cx±inner, cz±innerZ] and sparse to the horizon. Returns { geo, at(x, z) }.
-export function heightGrid(height, { cx = 0, cz = 0, inner = 120, innerZ = inner, size = 1600, n = 220, hole } = {}) {
+export function heightGrid(height, { cx = 0, cz = 0, inner = 120, innerZ = inner, size = 1600, n = 220, hole, share = 0.7, spread = 2.4 } = {}) {
   const N = tier().detail ? n : Math.round(n * 0.55);
-  const X = Float64Array.from({ length: N + 1 }, (_, i) => cx + warp(i / N * 2 - 1, inner, size)), Z = Float64Array.from({ length: N + 1 }, (_, i) => cz + warp(i / N * 2 - 1, innerZ, size));
+  const X = Float64Array.from({ length: N + 1 }, (_, i) => cx + warp(i / N * 2 - 1, inner, size, share, spread)), Z = Float64Array.from({ length: N + 1 }, (_, i) => cz + warp(i / N * 2 - 1, innerZ, size, share, spread));
   const P = new Float32Array((N + 1) * (N + 1) * 3), I = [];
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = (j * (N + 1) + i) * 3; P[k] = X[i]; P[k + 1] = height(X[i], Z[j]); P[k + 2] = Z[j]; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {

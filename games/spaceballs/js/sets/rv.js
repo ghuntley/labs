@@ -37,7 +37,7 @@ function tvIdle(c, w, h) {
   scan(c, w, h); vignette(c, w, h, 0.6);
 }
 
-export default built('rv', { art, sky: 0x9c9684, gnd: 0x665a48, amb: 0.2, gain: 1.1, direct: 0.3, env: 0.6, wrap: 0.1, surf: { grime: 0.6, amb: 0.7, unit: 0.6, rim: 0.3 }, decalAmb: 0, litDecals: true, atlas: 1024 }, (S, B, def) => {
+export default built('rv', { art, sky: 0x9c9684, gnd: 0x665a48, amb: 0.42, gain: 1.6, direct: 0.4, env: 1, surf: { grime: 0.6, amb: 1, unit: 0.6, rim: 0.3 }, lighting: { fresh: true, gradeTrim: { ev: 0.2 } }, decalAmb: 0, litDecals: true, atlas: 1024 }, (S, B, def) => {
   const P = S.P, kind = def.outside || 'space';
   const out = outside(B, kind, { y: -0.7 });
   const st = bank({ door: F.doorS, hatch: F.hatchS, lever: [F.leverS, 0.1], scope: 1, tank: 0.5, glow: 1.2, glove: [0.4, 0.08], auto: 0.2, warp: 0.8, plaid: 0.5, alarm: 0.5, lights: 0.4, curtains: F.curtainS, tv: 0.3 });
