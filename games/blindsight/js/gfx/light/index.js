@@ -7,6 +7,7 @@ import { G, bind, custom } from './shade.js';
 import { Rig } from './rig.js';
 import { LIGHT } from './tuning.js';
 import { look } from '../actors.js';
+import { PLACES } from './places.js';
 
 // Finds the bake that belongs to a set.
 function bakeFile(h, o) {
@@ -19,7 +20,7 @@ let active = null;
 function use(rig) { if (active === rig) return; active?.deactivate(); active = rig; if (rig) { rig.activate(hub.R); field.provider = rig.provider; } }
 
 // The flat fill and rim of the first cast give way to the baked light.
-const quiet = () => { look.fill.value.multiplyScalar(0.15); look.rim.value.multiplyScalar(0.2); };
+const quiet = () => { look.fill.value.multiplyScalar(0.3); look.rim.value.multiplyScalar(0.35); };
 
 // The first cast has no setLight of its own.
 function adopt(f) {
@@ -63,10 +64,16 @@ export async function install(hub) {
   if (demo) addSet('light', L => !hub.params.get('lightat') || L.id === hub.params.get('lightat'), async L => (await import('../core/set.js')).loadSet(demo, { variant: hub.params.get('lightv') || L.lookName }));
   addSystem({
     async built(S, L) {
-      const rig = S.set?.bake instanceof Rig ? S.set.bake : null;
+      let rig = S.set?.bake instanceof Rig ? S.set.bake : null;
+      const gen = !S.set && hub.level > 0 && !hub.params.has('norelight') && PLACES[`${L.id}.${L.lookName}`];
+      if (gen) {
+        rig = await Rig.load(`light/${gen}.lit.bin`); rig.generated = true;
+        const d = rig.dispose.bind(rig); rig.dispose = () => { if (active === rig) use(null); d(); };
+        S.lights.length = 0;
+      }
       use(rig);
       if (!rig) return;
-      rig.S = S; rig.bindTree(S.root, clone, S.set.root);
+      rig.S = S; rig.bindTree(S.root, clone, S.set?.root);
       rig.look(S.R, S.env); S.base.sun = S.R.sun.intensity; quiet();
     },
     look(R, o) { if (active) { active.look(R, o); quiet(); } },
@@ -85,7 +92,7 @@ export async function install(hub) {
       for (const g of active.groups) if (g.tag && active.S?.tagged[g.tag]) g.off = !active.S.tagged[g.tag].visible;
     },
     beforeRender(R, dt, focus) { active?.update(dt, R, focus); },
-    clear() { use(null); },
+    clear() { if (active?.generated) active.dispose(); use(null); },
   });
   return {
     apply, bind, custom, attach, G, tuning: LIGHT,

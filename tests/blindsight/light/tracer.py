@@ -17,7 +17,7 @@ def lib():
                'sky': (None, [V, I, I, P]), 'opts': (None, [V, I, F, F, P]), 'lights': (None, [V, I, P, P, F]),
                'surface': (None, [V, I, P, P, P, I, I, F, I, P]), 'probes': (None, [V, I, P, I, I, I, I, P]), 'ao': (None, [V, I, P, P, I, F, P]),
                'lightvis': (None, [V, I, P, I, P, I, P]), 'pano': (None, [V, P, I, I, I, P]), 'view': (None, [V, P, P, F, I, I, I, P]),
-               'cast': (None, [V, I, P, P, F, P]), 'colors': (None, [V, P]), 'keys': (None, [V, I, P, I, P]), 'relax': (None, [V, I, P, F])}
+               'cast': (None, [V, I, P, P, F, P]), 'colors': (None, [V, P]), 'keys': (None, [V, I, P, I, P]), 'relax': (None, [V, I, P, F]), 'vis': (None, [V, I, P, I, P, I, P])}
         for k, (r, a) in sig.items(): f = getattr(L, 'bk_' + k); f.restype = r; f.argtypes = a
     return _lib
 def f32(a): return np.ascontiguousarray(a, np.float32)
@@ -75,6 +75,10 @@ class Baker:
         return o
     def keys(s, P, spp=12):
         P = f32(P); o = np.zeros((len(P), 4, 2), np.float32); s.L.bk_keys(s.h, len(P), ptr(P), spp, ptr(o)); return o
+    def vis(s, P, which, spp=12):
+        P, w = f32(P), i32(which); o = np.zeros((len(P), len(w)), np.float32)
+        if len(w): s.L.bk_vis(s.h, len(P), ptr(P), len(w), ptr(w), spp, ptr(o))
+        return o
     def relax(s, P, r):
         P = f32(P).copy(); s.L.bk_relax(s.h, len(P), ptr(P), r); return P
     def pano(s, p, w=512, h=256, spp=16):

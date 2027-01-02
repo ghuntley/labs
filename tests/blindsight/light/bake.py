@@ -240,7 +240,7 @@ def game_layout(S):
 class Job:
     def __init__(s, S, V, Q, base):
         s.S, s.V, s.Q, s.o = S, V, Q, V['opts']; o = s.o
-        s.env = SC.look_of(o.get('look') or S.d['id'], V['name']) or {}
+        s.env = SC.look_of(o.get('env') or S.d['id'], None if '.' in S.d['id'] else V['name']) or {}
         s.mats = SC.Mats(base, o, s.env); s.W = SC.World(S, V, s.mats)
         s.vol = volume_box(S, s.W, o)
         live = [l for l in V['lights'] if l.get('mode') != 'dynamic']

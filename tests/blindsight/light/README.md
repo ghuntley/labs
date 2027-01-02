@@ -42,3 +42,7 @@ Variants share geometry. Identical lighting is baked once; `S.variant('ben', sha
 ## Runtime
 `hub.services.light`: `setGain(k)`, `setGroup(name, k)`, `groupLevel(name)`, `attach(object3d)` → `{update(), dispose()}` for loose props, `rig`.
 Look fields: `bakeGain`, `bakeTint`. Set `userData.noBake` on a material or object to leave it alone. `bind(mat, {mode:'object', kind, share})` shares one handle across a figure's materials.
+- A `point` light with `dir` and `focus` (0..1) throws more of its light that way.
+
+## Generated interiors
+`relight.py` captures the generated interiors with `capture.mjs` and bakes volumes, per-lamp visibility and reflections into `assets/light/`. The nearest lamps stay live for crisp highlights; their shadows and all bounce come from the bake. `?norelight` turns this off.

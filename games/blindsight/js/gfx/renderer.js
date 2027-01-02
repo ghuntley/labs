@@ -163,7 +163,7 @@ export class Renderer {
   // Feed the screen-space passes: key light for contact shadows, and the lights the air scatters.
   feedPost(focus) {
     const P = this.post, o = this.env?.o || {}, cam = this.cam, inside = !!(o.noSky || o.inside);
-    const lamp = this.pool.find(l => l.intensity > 0);
+    const lamps = this.glows || this.pool, lamp = lamps.find(l => l.intensity > 0);
     if (P.aoRT) {
       const u = P.ao.uniforms;
       if (inside && lamp) { tmp.copy(lamp.position).applyMatrix4(cam.matrixWorldInverse); u.uKey.value.set(tmp.x, tmp.y, tmp.z, 1); }
@@ -179,7 +179,7 @@ export class Renderer {
     v.uAir.value.set(sunOn && this.dyn > 0.75 ? 0.003 * air : 0, this.shadowR * 2.2, focus.y, this.time);
     let on = !!sunOn;
     for (let i = 0; i < MAX_GLOWS; i++) {
-      const l = this.pool[i], k = l && l.intensity > 0 && !l.userData.fill ? air * 0.0016 : 0;
+      const l = lamps[i], k = l && l.intensity > 0 && !l.userData.fill ? air * 0.0016 * (l.vol ?? 1) : 0;
       if (k > 0) { v.uGP.value[i].set(l.position.x, l.position.y, l.position.z, Math.min(l.distance, 14) * 0.6); v.uGC.value[i].set(l.color.r * l.intensity, l.color.g * l.intensity, l.color.b * l.intensity, k); on = true; }
       else v.uGC.value[i].w = 0;
     }

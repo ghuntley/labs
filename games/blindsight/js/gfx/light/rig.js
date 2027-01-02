@@ -3,7 +3,7 @@ import * as THREE from '../three.js';
 import { pack, tex, image, release } from '../assets.js';
 import { makeSample } from '../core/lighting.js';
 import { hub } from '../core/hub.js';
-import { G, bind, MAX_PROBES } from './shade.js';
+import { G, bind, MAX_PROBES, MAX_LAMPS } from './shade.js';
 import { Volume, probeTexture, undelta, decode, lum } from './field.js';
 import { LIGHT as T } from './tuning.js';
 
@@ -101,7 +101,8 @@ export class Rig {
     if (!this.vol) return;
     const walk = o => {
       if (o === skip || o.userData.noBake) return;
-      if (o.isMesh && !o.isSkinnedMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => this.material(m, { mode: 'volume' }, clone)) : this.material(o.material, { mode: 'volume' }, clone);
+      const mode = { mode: this.pk.hybrid ? 'hybrid' : 'volume' };
+      if (o.isMesh && !o.isSkinnedMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => this.material(m, mode, clone)) : this.material(o.material, mode, clone);
       if (!this.pk.sun && o.isMesh) o.castShadow = false;
       for (const c of o.children) walk(c);
     };
@@ -115,7 +116,7 @@ export class Rig {
       const { min, step, dims } = V.V; G.tBsVol.value = V.texture();
       G.uBsVolMin.value.set(min[0] - step[0] / 2, min[1] - step[1] / 2, min[2] - step[2] / 2);
       G.uBsVolInv.value.set(1 / (dims[0] * step[0]), 1 / (dims[1] * step[1]), 1 / (dims[2] * step[2]));
-      G.uBsVolZ.value.set(0.5 / dims[2], 0); G.uBsVol.value = 1;
+      G.uBsVolZ.value.set(0.5 / dims[2], 1 / V.slabs); G.uBsVol.value = 1;
     }
     G.uBsPA.value.w = 0;
     if (this.probes) {
@@ -127,9 +128,11 @@ export class Rig {
         G.uBsPLo.value[i].set(b[0], b[1], b[2], p.box ? Math.cbrt((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) * 0.05 : 50); G.uBsPHi.value[i].set(b[3], b[4], b[5], p.box ? 1 : 0);
       });
     }
+    this.glows = []; R.glows = this.glows;
     this.push();
   }
-  deactivate() { G.uBsVol.value = 0; G.uBsPA.value.w = 0; G.tBsVol.value = G.tBsProbe.value = null; G.uBsGain.value.set(1, 1, 1, 0); G.uBsKey.value.w = 0; G.uBsSunC.value.setRGB(0, 0, 0); G.uBsGrp.value.set(0, 0, 0); }
+  deactivate() {
+    if (this.R) this.R.glows = null; G.uBsVol.value = 0; G.uBsPA.value.w = 0; G.tBsVol.value = G.tBsProbe.value = null; G.uBsGain.value.set(1, 1, 1, 0); G.uBsKey.value.w = 0; G.uBsSunC.value.setRGB(0, 0, 0); G.uBsGrp.value.set(0, 0, 0); }
   push() {
     const o = this.o, s = this.pk.sun;
     G.uBsGain.value.set(this.total, this.spec, 1, s ? 0 : 1); G.uBsTint.value.copy(this.tint);
@@ -168,8 +171,26 @@ export class Rig {
       this.dirty ||= moved; this.since += dt;
       if (this.dirty && this.vol?.tex && this.since > this.o.groupRefreshS) { this.vol.fill(); this.since = 0; this.dirty = false; }
     }
-    if (R.dim !== this.dim) { this.dim = R.dim; }
+    if (this.pk.lamps) {
+      const c = R.cam.position, n = Math.min(MAX_LAMPS, [0, 3, 5, 8, 8][hub.level]);
+      const list = this.pk.lamps.map(l => { const d = Math.hypot(l.p[0] - c.x, l.p[1] - c.y, l.p[2] - c.z); return { l, s: d > l.r + 12 ? 0 : lum(...l.c) / (4 + d * d) }; }).filter(q => q.s > 0).sort((a, b) => b.s - a.s);
+      const cut = list[n]?.s || 0; G.uBsLN.value.x = Math.min(n, list.length);
+      for (let i = 0; i < Math.min(n, list.length); i++) {
+        const { l, s } = list[i], k = (l.g !== undefined ? this.groups[l.g].k : 1) * (cut ? Math.min(1, (s - cut) / (cut * 0.6)) : 1);
+        G.uBsLP.value[i].set(l.p[0], l.p[1], l.p[2], l.r); G.uBsLC.value[i].set(l.c[0] * k, l.c[1] * k, l.c[2] * k, l.n);
+        const d = l.d || [0, -1, 0]; G.uBsLD.value[i].set(d[0], d[1], d[2], l.ch + Math.min(0.99, l.f || 0) / 2);
+      }
+    }
     this.push(); G.uBsGain.value.x = this.total * (R.dim ?? 1);
+    // the nearest lamps, for the haze and contact shadows drawn over the frame
+    const c = R.cam.position, src = this.pk.keys || [];
+    this.near = src.map(l => { const d = Math.hypot(l.p[0] - c.x, l.p[1] - c.y, l.p[2] - c.z); return { l, s: (l.vol ?? 1) * lum(...l.c) / (4 + d * d) }; }).filter(q => q.s > 0).sort((a, b) => b.s - a.s).slice(0, 6);
+    this.glows.length = 0; this.gpool ||= [];
+    this.near.forEach(({ l }, i) => {
+      const g = this.gpool[i] ||= { position: new THREE.Vector3(), color: new THREE.Color(), userData: {} }, m = Math.max(...l.c, 1e-4);
+      g.position.fromArray(l.p); g.color.setRGB(l.c[0] / m, l.c[1] / m, l.c[2] / m); g.distance = l.r;
+      g.intensity = Math.min(m * 0.6, 14) * this.total * (l.g !== undefined ? this.groups[l.g].k : 1); g.vol = l.vol ?? (l.t === 2 ? 0.3 : l.id === undefined ? 0 : 1); g.src = l; this.glows.push(g);
+    });
     if (!this.pk.sun && this.vol && R.q.shadow) {
       // the dominant key near the focus casts the shadows of characters
       const at = this.focus || focus; this.vol.locate(at.x, at.y + 1.2, at.z);
@@ -202,12 +223,12 @@ export class Rig {
     out.spec = 1; out.level = lv;
     keys = keys.filter(k => lum(...k.col) > this.level * O.keyMinRel);
     out.keys = keys.map(k => ({ dir: k.dir, col: k.col, id: k.i, soft: Math.min(0.5, 0.15 + k.size / Math.max(k.d, 0.5)), shadow: !this.pk.sun && this.keyOn > 0 ? Math.max(0, (k.dir[0] * this.keyDir.x + k.dir[1] * this.keyDir.y + k.dir[2] * this.keyDir.z - 0.6) / 0.4) : 0 }));
-    if (o?.character) { this.shape(out); if (o.figure) this.ease(o.figure, out); }
+    if (o?.character) { this.shape(out, o.figure); if (o.figure) this.ease(o.figure, out); }
     return out;
   }
 
   // Gentle shaping so that faces read, keeping the colour and contrast of the place.
-  shape(s) {
+  shape(s, f) {
     const O = this.o, sh = s.sh, ref = this.level * this.total; let lv = s.level;
     if (this.pk.sun) lv += lum(...this.pk.sun.color) * s.sun * 0.25;
     let k = O.faceGain;
@@ -229,6 +250,20 @@ export class Rig {
       }
     }
     if (lv < 1e-3) for (let c = 0; c < 3; c++) { sh[c] += lo * 0.3; sh[6 + c] += lo * 0.15; }
+    // when little reaches the side a figure faces, borrow some of the room's light for it, from off to one side
+    if (f?.root && O.faceFrontMax > 0 && !this.pk.sun) {
+      const yaw = f.root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
+      let got = Math.max(0, lum(sh[0], sh[1], sh[2]) + lum(sh[3], sh[4], sh[5]) * fx + lum(sh[9], sh[10], sh[11]) * fz);
+      for (const q of s.keys) got += lum(...q.col) * Math.max(0, q.dir[0] * fx + q.dir[2] * fz);
+      const add = Math.min(O.faceFrontMax * ref, Math.max(0, O.faceFrontRel * ref - got));
+      if (add > 0.01 * ref) {
+        const k0 = s.keys[0], side = k0 && (k0.dir[0] * fz - k0.dir[2] * fx) < 0 ? -1 : 1, a = yaw + side * O.faceFrontYaw, h = Math.sqrt(1 - O.faceFrontElev ** 2);
+        const src = [0, 1, 2].map(c => sh[c] + (k0 ? k0.col[c] * 0.25 : 0)), sl = lum(...src);
+        const hue = sl > 1e-5 ? src.map(v => 0.4 + 0.6 * Math.min(2.5, v / sl)) : [1, 1, 1];
+        const key = { dir: [Math.sin(a) * h, O.faceFrontElev, Math.cos(a) * h], col: hue.map(v => v * add), id: -1, soft: 0.4, shadow: 0 };
+        if (s.keys.length >= 4) s.keys[3] = key; else s.keys.push(key);
+      }
+    }
     // a rim in the colour of the strongest light, or of the room
     const src = s.keys[0] ? s.keys[0].col.map(v => v * 0.25) : [sh[0], sh[1], sh[2]], rl = Math.max(lum(...src), 1e-5), rk = Math.min(rl, ref * 1.5) / rl * O.faceRim;
     s.rim = src.map((v, c) => v * rk + sh[c] * O.faceRim * 0.5);
