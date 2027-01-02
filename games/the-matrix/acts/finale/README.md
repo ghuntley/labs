@@ -13,10 +13,11 @@ Chapters `subway`, `chase`, `fire-escape`, `the-one` and `flight` (film 6776–7
 | `lib/play.js` | Bespoke mechanics: `struggle holdOn steady parry seek heartbeat survey turret`. |
 | `lib/chase.js` | Routes, pursuers and bystanders. |
 | `lib/fly.js`, `lib/city-plan.js` | Free flight and the procedural downtown it flies over. |
+| `lib/city-crowd.js` | Where the pedestrians around the phone booth walk. |
 | `lib/swarm.js` | Scripted Sentinels. |
 | `lib/screens.js` | Canvas overlays: monitors, the final transmission, mechanic HUD. |
 | `sets/` | Set definitions and their views. `sets/gen/` is exported by the Blender scripts. |
-| `view/` | Shared set runtime, textures, crowds, atmosphere and scripted effects. |
+| `view/` | Shared set runtime, textures, crowds, level of detail, portrait lighting, atmosphere and scripted effects. |
 | `models.js` | `neb` and `sentinel`. |
 
 ## Shared sets
@@ -51,12 +52,21 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 - Mechanics accept keyboard, mouse, pad and touch, ease off after `assistAfterSec`, and most finish on their own after `giveUpSec`.
 - Choices are remembered in `g.carry.finale`.
 
+## Cameras, light and cost
+
+- `on()` loosens close-ups that sit too tight or too square on a face (`closeMinSpanM`, `closeMinAngleRad`). `exact: true` keeps the framing as written.
+- `view/portrait.js` relights whoever a staged camera frames closely, with a side key, falloff and a rim, inside the characters' shaders. `LOOKS` holds the values per set. `g.fin.light` overrides them for a beat and `shot(..., {lit})` for one shot; `false` turns it off.
+- `view/lod.js` simplifies geometry, culls repeated props and limits how many passers-by cast shadows. `crowd(lanes, {cam, lod: crowdLod(q)})` draws only the people in view, the nearest few in full.
+- The street set is split into zones (`zone_*`) that are drawn only when visible. It and the city set cast shadows from merged stand-ins (`shade_*`).
+- The city darkens its sun with a baked shade map, so towers shadow each other on every tier. `g.fin.clear`, `throng` and `wedge` steer the crowd around Neo.
+- `view/sleeper.js` poses the old man in the subway alcove and drapes his blanket.
+
 ## Phones, tablets and overlays
 
 - Mechanic HUD goes through `hud(c, w, h, g)` in `lib/screens.js`, which claims slots in the edge docks of `core/layout.js`. Captions sit at the top, gauges and bars at the bottom. World markers are icons; their words go in a dock.
 - Only opaque full-frame displays shown in cutscenes (`code`, `transmission`, full `ecg`, `title` on black) set `diegetic`.
-- Every mechanic works by touch alone. Cursors follow a drag or the stick and targets are at least 56 px across. The turret fires while held and pulls toward nearby targets. In flight a tap on Run latches boost and holding it boosts for as long as the thumb stays.
-- `shot(..., {keep: [a, b]})` refits a shot on narrow screens so those subjects stay in frame. `shot(..., {tall: {pos, look, fov}})` gives a separate portrait shot.
+- Every mechanic works by touch alone. `btn` names its touch button, and the timed mechanics answer a tap anywhere. Cursors follow a drag or the stick and targets are at least 56 px across. The turret fires while held and pulls toward nearby targets. In flight a tap on Run latches boost and holding it boosts for as long as the thumb stays.
+- `shot(..., {keep: [a, b]})` refits a shot on narrow screens so those subjects stay in frame. `shot(..., {tall: {pos, look, fov}})` gives a separate portrait shot. Other shots pan and widen a little to hold whoever the 16:9 frame held, unless `keep: false`.
 - Sets free the GPU copies of their textures in `dispose()`. On `medium` and below, textures are capped at the tier's `texSize` (twice that for the sign and decal atlases).
 
 ## Building and testing
