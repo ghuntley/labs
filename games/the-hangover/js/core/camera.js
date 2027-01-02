@@ -11,7 +11,9 @@ export class Camera {
     this.yaw = 0; this.pitch = -0.16; this.cuts = 0; this.trauma = 0; this.jolt = [0, 0, 0];
     this.reset();
   }
-  reset() { this.mode = 'chase'; this.opts = {}; this.subject = null; this.shotNow = null; this.custom = null; this.blend = null; this.pivot = null; this.blur = 0; this.focus = 4; this.focusAt = null; this.sway = 0; this.trauma = 0; this.idle = 0; this.cur = null; }
+  reset() { this.mode = 'chase'; this.opts = {}; this.subject = null; this.shotNow = null; this.custom = null; this.blend = null; this.pivot = null; this.blur = 0; this.focus = 4; this.focusAt = null; this.sway = 0; this.trauma = 0; this.idle = 0; this.cur = null; this.direct(); }
+  // Who a shot is about and how to light them (see subject.js). `light` is free-form data for the renderer, or false.
+  direct(o = {}) { this.about = o.subject ? this.g.find(o.subject, true) : null; this.light = o.light; this.roam = o.roam; return this; }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0 && !this.g.skipping) this.blend = { from: this.snap(), t: 0, sec }; else { this.blend = null; this.cuts++; } }
@@ -22,6 +24,7 @@ export class Camera {
   chase(o = {}) {
     this.finish();
     const { blend = 0, yaw, pitch, ...keep } = o;
+    this.direct({ light: o.light, roam: o.roam });
     const was = this.mode; this.mode = 'chase'; this.opts = keep; this.custom = null; this.blur = 0; this.focusAt = null; this.roll = 0;
     this.subject = o.target ? this.g.find(o.target) : null;
     const a = this.subject || this.g.me;
@@ -35,6 +38,7 @@ export class Camera {
     const P = (v, d) => (v === undefined ? [...d] : Array.isArray(v) ? [v[0], v[1], v[2]] : this.point(v));
     const A = { pos: P(o.from, this.pos), look: P(o.at, this.look), fov: o.fov ?? 40, roll: o.roll ?? 0 };
     const B = o.to ? { pos: P(o.to.from, A.pos), look: P(o.to.at, A.look), fov: o.to.fov ?? A.fov, roll: o.to.roll ?? A.roll } : A;
+    this.direct({ subject: o.subject ?? [o.at, o.track, o.orbit?.body].find(t => t && !Array.isArray(t) && this.g.find(t, true)?.eye), light: o.light, roam: o.roam });
     this.mode = 'shot'; this.custom = null; this.blur = o.blur ?? 0.4; this.focusAt = o.focus ?? null;
     this.cut(o.blend || 0);
     const s = this.shotNow = { A, B, t: 0, sec: o.sec || 0, ease: typeof o.ease === 'function' ? o.ease : EASES[o.ease || 'inOut'], track: o.track ? this.g.find(o.track) : null, trackUp: o.trackUp, mount: o.mount ? this.g.find(o.mount) : null, rel: o.rel, relAt: o.relAt, path: o.path, orbit: o.orbit };
@@ -45,7 +49,7 @@ export class Camera {
   // Circle a subject. Angles are relative to its facing.
   orbit(t, o = {}) {
     const w = this.g.where(t), base = o.abs ? 0 : w.heading || 0;
-    return this.shot({ sec: o.sec ?? 4, fov: o.fov ?? 45, blend: o.blend, blur: o.blur ?? 0.25, ease: o.ease, orbit: { body: w.body, c: [...w.pos], a0: base + (o.a0 ?? -0.6), a1: base + (o.a1 ?? 0.6), r0: o.r ?? 3.5, r1: o.r1 ?? o.r ?? 3.5, h0: o.h ?? 1.5, h1: o.h1 ?? o.h ?? 1.5, up: o.up ?? 1.2 } });
+    return this.shot({ subject: o.subject, light: o.light, sec: o.sec ?? 4, fov: o.fov ?? 45, blend: o.blend, blur: o.blur ?? 0.25, ease: o.ease, orbit: { body: w.body, c: [...w.pos], a0: base + (o.a0 ?? -0.6), a1: base + (o.a1 ?? 0.6), r0: o.r ?? 3.5, r1: o.r1 ?? o.r ?? 3.5, h0: o.h ?? 1.5, h1: o.h1 ?? o.h ?? 1.5, up: o.up ?? 1.2 } });
   }
   // Frame someone: tight | close | medium | full | wide | low | high | over (shoulder of o.with) | two (with o.with) | group
   frame(t, kind = 'medium', o = {}) {
@@ -73,10 +77,10 @@ export class Camera {
       if (hit) pos = along(look, unit(d), Math.max(0.5, hit.t - 0.15));
     }
     const push = o.push ?? (o.sec ? 0.06 : 0);
-    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, sec: o.sec, blend: o.blend, ease: 'linear', blur: o.blur ?? (/wide|full|group/.test(kind) ? 0.2 : 0.55), to: push ? { from: mixV(pos, look, push) } : undefined });
+    return this.shot({ subject: o.subject ?? a, light: o.light, from: pos, at: look, fov: o.fov ?? fov, sec: o.sec, blend: o.blend, ease: 'linear', blur: o.blur ?? (/wide|full|group/.test(kind) ? 0.2 : 0.55), to: push ? { from: mixV(pos, look, push) } : undefined });
   }
   // Hand the camera to fn(cam, dt).
-  manual(fn, blend = 0) { this.finish(); this.mode = 'manual'; this.custom = fn; this.blur = 0; this.focusAt = null; this.roll = 0; this.cut(blend); this.update(0); return this; }
+  manual(fn, blend = 0, o) { this.finish(); this.direct(o); this.mode = 'manual'; this.custom = fn; this.blur = 0; this.focusAt = null; this.roll = 0; this.cut(blend); this.update(0); return this; }
   shake(v) { if (TUNE.feel.shake) this.trauma = clamp(this.trauma + v); }
 
   update(dt) {

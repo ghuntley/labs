@@ -5,6 +5,7 @@
 
 Clip entry: [offset, bytes, seconds, mouth, check]. `mouth` holds 25 frames a second, one character each:
 openness in six steps times three mouth shapes. `check` is a hash of the text, so stale recordings are caught.
+Lip sync tracks from align.py are gathered into assets/sound/lips/<chapter>.json.
 """
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -55,8 +56,13 @@ def main(script, src):
         data, dur, mo = C[l['id']]; pk = packs.setdefault(l['ch'], {'data': bytearray(), 'clips': {}, 'at': {}})
         if l['id'] not in pk['at']: pk['at'][l['id']] = len(pk['data']); pk['data'] += data
         pk['clips'][l['line']] = [pk['at'][l['id']], len(data), dur, mo, check(l['text'])]
+        lf = os.path.join(src, l['id'] + '.lips.json')
+        if os.path.exists(lf): pk.setdefault('lips', {})[l['line']] = json.load(open(lf))
     rows, total, secs = [], 0, 0
     for ch, pk in packs.items():
+        if pk.get('lips'):
+            ld = os.path.join(OUT, '..', 'lips'); os.makedirs(ld, exist_ok=True)
+            open(os.path.join(ld, ch + '.json'), 'w').write('{\n' + ',\n'.join(f'{json.dumps(k)}:{json.dumps(v, separators=(",", ":"))}' for k, v in pk['lips'].items()) + '\n}\n')
         open(os.path.join(OUT, ch + '.mp3'), 'wb').write(pk['data']); total += len(pk['data']); secs += sum(c[2] for c in pk['clips'].values())
         rows.append(f'{json.dumps(ch)}:{{\n' + ',\n'.join(f'{json.dumps(k)}:{json.dumps(v, separators=(",", ":"))}' for k, v in pk['clips'].items()) + '}')
     open(os.path.join(ROOT, 'games/the-hangover/js/sound/voices.js'), 'w').write(

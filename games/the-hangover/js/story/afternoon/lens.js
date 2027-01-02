@@ -337,7 +337,7 @@ export function compose(g, a, kind = 'medium', o = {}) {
 function take(g, c, o = {}, a) {
   const D = g.director, push = K.on.pushIn ? o.push ?? 0.06 : 0, sec = o.sec ?? 4;
   const wide = /wide|full|group/.test(c.kind);
-  const p = g.cam.shot({ from: c.p, at: c.at, fov: c.fov, sec, blend: o.blend, ease: 'linear', blur: o.blur ?? (wide ? 0.15 : c.kind === 'play' ? 0.25 : 0.45),
+  const p = g.cam.shot({ subject: o.subject ?? a ?? undefined, light: o.light, from: c.p, at: c.at, fov: c.fov, sec, blend: o.blend, ease: 'linear', blur: o.blur ?? (wide ? 0.15 : c.kind === 'play' ? 0.25 : 0.45),
     focus: c.subj ? dist(c.p, c.subj[0]) : undefined, track: a?.trip ? a : undefined, to: push ? { from: mixV(c.p, c.at, push) } : undefined });
   if (D) { D.subject = a || null; D.kind = c.kind; }
   return p;
@@ -767,7 +767,7 @@ export function direct(g) {
     D = g.director = { raw: { chase: o => C.chase.call(cam, o) } };
     const mine = () => { if (!D.own) { D.mode = null; D.fresh = true; D.subject = null; D.kind = null; } };
     cam.shot = o => { mine(); return C.shot.call(cam, o); };
-    cam.manual = (fn, b) => { mine(); return C.manual.call(cam, fn, b); };
+    cam.manual = (fn, b, o) => { mine(); return C.manual.call(cam, fn, b, o); };
     cam.frame = (t, kind, o) => (body(g, t)?.pose ? frame(g, t, kind, o) : C.frame.call(cam, t, kind, o));
     cam.chase = (o = {}) => {
       if (o.target && D.follow) { const f = D.follow; D.follow = null; auto(g, () => f(g)); return cam; }

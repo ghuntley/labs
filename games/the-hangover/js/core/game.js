@@ -105,7 +105,7 @@ export class Game {
     for (const k of FX_CHANNELS) this.fx[k] = 0;
     this.fxTo = {}; this.pace = this.paceTo = 1; this.paceLeft = 0;
     this.control = this.cine = this.skipping = false; this.canSwap = true; this.gaitLimit = null;
-    this.cam.reset(); this.input.clear(); this.views = []; this.buffered = 0; this.swapWait = 0; this.pulse = 0; this.stopLeft = 0; this.ownKnack = false; this.secret = [];
+    this.cam.reset(); this.shotLight = undefined; this.input.clear(); this.views = []; this.buffered = 0; this.swapWait = 0; this.pulse = 0; this.stopLeft = 0; this.ownKnack = false; this.secret = [];
     this.emit('clear');
   }
   enter(i) {

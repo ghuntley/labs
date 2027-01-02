@@ -57,10 +57,19 @@ export async function bootCapture(q) {
         api.direct?.(g, dt);
         if (!api.frozen) { g.step(dt); await tick(); }
         if (g.loading) await api.settle();
-        if (camLock) Object.assign(g.cam, typeof camLock === 'function' ? camLock(g) : camLock);
+        if (camLock) { Object.assign(g.cam, typeof camLock === 'function' ? camLock(g) : camLock); g.cam.roam = false; }
         present(view, null, g, dt);
       }
       if (api.showHud) hud.update(g, view);
+      return api.state();
+    },
+    // Draw the held moment until temporal effects have settled.
+    async still(n = 4) {
+      const was = api.frozen, R = view.R; api.frozen = true; view.still = true;
+      try {
+        if (R.grab) { await api.step(1 / 30); await R.grab(); }
+        else await api.step(1 / 30, Math.max(n, R.settleFrames || 0));
+      } finally { api.frozen = was; view.still = false; }
       return api.state();
     },
     // camera([x,y,z], [x,y,z], fov) holds a fixed view; camera(fn) or camera(null).
