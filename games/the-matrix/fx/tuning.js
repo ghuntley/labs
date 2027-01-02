@@ -41,6 +41,8 @@ export const TUNE = {
   smokeKeyScale: 1.3,           // lifts the lower keys of renderers that publish R.fxLight.key
   indoorLightPull: 0.7,         // how far an estimated light level is pulled toward that
   outdoorLightPull: 0.35,
+  lightGainKnee: 0.2,           // lowest gain of that pull, reached indoors at about 10x the expected light
+  indoorLightGainMin: 0.005,    // indoors the gain goes on down to this, holding smoke at the brightness of the knee; 0.2 turns that off
   smokeLocalMax: 1.2,            // ceiling on light from nearby flashes and fires inside smoke
   glowExposureFollow: 0.7,      // share of the renderer's metered exposure that glows compensate for
   fireExposureFollow: 1,        // the same for fire

@@ -8,14 +8,15 @@ import { glassesGeometry } from './glasses.js';
 const PI = Math.PI, H = PI / 2;
 const M = {
   black: ['#141416', 0.45], rubber: ['#101010', 0.8], plastic: ['#1c1e22', 0.35, 0, 0, 0.4], grey: ['#3a3e44', 0.4, 0, 0, 0.3],
-  steel: ['#b8bcc0', 0.28, 1], chrome: ['#d8dadc', 0.12, 1], dark: ['#2c2e30', 0.4, 1], brass: ['#b08a40', 0.3, 1], copper: ['#b06a40', 0.3, 1],
+  steel: ['#b8bcc0', 0.28, 1], chrome: ['#d8dadc', 0.12, 1], dark: ['#2c2e30', 0.4, 1], brass: ['#b08a40', 0.3, 1], copper: ['#c07a48', 0.35, 0.6],
   paper: ['#e4e0d4', 0.9], white: ['#d8d8d4', 0.3, 0, 0, 0.6], wood: ['#5a3a22', 0.6], leather: ['#1a1512', 0.5, 0, 0, 0.2],
 };
 const Z = [H, 0, 0], X = [0, 0, H]; // lay a Y-axis cylinder along Z / X
 
 // grip modes (right hand): 'fist' model +Y along the thumb side; 'point' model +Z along the fingers;
 // 'palm' model lies in the palm, face (+X) outward, long axis +Y along the fingers; 'pinch' between thumb and index;
-// 'hang' dangles under gravity; 'upright' stays level; 'smoke' between two fingers.
+// 'hang' dangles under gravity; 'upright' stays level; 'smoke' between two fingers;
+// 'show' is pinched between the tips of thumb and index; the figure poses those fingers itself.
 const PROPS = {
   cellphone: ['palm', m => {
     // late-90s candybar phone with a sliding cover
@@ -156,8 +157,8 @@ const PROPS = {
     for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) m.box(0.004, 0.008, 0.009, ['#6a6c70', 0.6], [0.012, 0.07 - r * 0.016, (c - 1) * 0.014], 0, 0.0015);
     m.box(0.004, 0.008, 0.01, ['#a01818', 0.5], [0.012, 0.1, 0.012], 0, 0.002);
   }],
-  battery: ['fist', m => {
-    m.cyl(0.017, 0.017, 0.044, ['#121212', 0.35, 0.2, 0, 0.5], [0, -0.008, 0], 0, 20);
+  battery: ['show', m => {
+    m.cyl(0.017, 0.017, 0.044, ['#0e0e10', 0.5, 0, 0, 0.15], [0, -0.008, 0], 0, 20);
     m.cyl(0.0171, 0.0171, 0.017, M.copper, [0, 0.022, 0], 0, 20);
     m.cyl(0.005, 0.005, 0.003, M.steel, [0, 0.032, 0], 0, 12); m.cyl(0.015, 0.015, 0.001, M.steel, [0, -0.0305, 0], 0, 16);
   }],
@@ -220,12 +221,12 @@ const cache = new Map();
 let shared = null;
 function materials(C) {
   if (shared) return shared;
-  const fx = makeFx(1.8, 1, C?.tex ? C.tex.slot('fx/noise.png', { repeat: true, fill: 'grey' }).value : null);
+  const fx = makeFx(1.8, 1, C?.tex ? C.tex.get('fx/noise.png').value : null);
   const phys = (C?.detail ?? 3) > 0;
   shared = {
     solid: castMaterial('plain', { fx, physical: phys }),
     glass: castMaterial('plain', { fx, physical: phys, defines: { C_GLASS: 1 }, params: { transparent: true, depthWrite: false, side: THREE.DoubleSide } }),
-    lens: castMaterial('lens', { fx, physical: phys, uniforms: { uLensC: { value: new THREE.Color('#15181a') }, uLensP: { value: new THREE.Vector4(0.75, 1, 0.04, 0) } }, params: { side: THREE.DoubleSide } }),
+    lens: castMaterial('lens', { fx, physical: false, uniforms: { uLensC: { value: new THREE.Color('#15181a') }, uLensP: { value: new THREE.Vector4(0.75, 1, 0.04, 0) } }, params: { side: THREE.DoubleSide } }),
   };
   return shared;
 }
@@ -333,12 +334,50 @@ function makeCord(inner, mat) {
   };
 }
 
+// A small object held up for inspection, pinched end to end between thumb and index.
+// Channels: curl of each digit, swing of the thumb, opposition of the thumb. Joint conventions match the animator's.
+const SHOW = [0.5, 0.45, 0.8, 0.85, 0.9, -1, 0.5];
+const DIGITS = ['thumb', 'index', 'middle', 'ring', 'pinky'], CURL = [1.45, 1.75, 1.15], FAN = [0, 0.22, 0.04, -0.12, -0.3];
+const expQ = (x, y, z) => { const a = Math.hypot(x, y, z); return a < 1e-9 ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x / a, y / a, z / a), a); };
+function fingerQuats(c, s) {
+  const tc = c[0], spread = c[5], opp = c[6], fan = 0.1;
+  const down = 0.15 + opp * 0.75 + tc * 0.35, fwd = (spread - 0.3) * 0.5 - opp * 0.55 - tc * 0.25, roll = 0.3 + opp * 0.9;
+  const out = [new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -fwd * s, -down * s, 'XYZ')).multiply(expQ(0.8 * roll, -0.1 * roll * s, 0.6 * roll * s))];
+  for (const a of [tc * 0.7, tc]) out.push(expQ(0.55 * a, 0.25 * a * s, -0.8 * a * s));
+  for (let f = 1; f < 5; f++) {
+    const k = c[f];
+    out.push(expQ(0, -FAN[f] * (fan - 0.15) * (1 - k * 0.8) * s, 0).multiply(expQ(0, 0, -CURL[0] * k * (0.55 + 0.45 * k) * s)), expQ(0, 0, -CURL[1] * Math.min(1, k * (1.25 - 0.25 * k)) * s), expQ(0, 0, -CURL[2] * k * s));
+  }
+  return out;
+}
+
+function showGrip(obj, socket, side, fig) {
+  const S = side[4], B = fig.bones, bones = DIGITS.flatMap(d => [1, 2, 3].map(i => B[d + i + S])), inner = obj.userData.inner;
+  if (bones.some(b => !b)) return null;
+  const pose = fingerQuats(SHOW, S === 'L' ? 1 : -1), was = bones.map(b => b.quaternion.clone()), out = bones.map(b => b.quaternion.clone());
+  const inv = new THREE.Matrix4().compose(socket.position, socket.quaternion, new THREE.Vector3(1, 1, 1)).invert(), m = new THREE.Matrix4(), m2 = new THREE.Matrix4();
+  const tip = (d, o) => { // fingertip in the socket's frame
+    m.copy(inv); for (let i = 0; i < 3; i++) { const b = bones[d * 3 + i]; m.multiply(m2.compose(b.position, b.quaternion, b.scale)); }
+    return o.copy(bones[d * 3 + 2].position).multiplyScalar(0.7).applyMatrix4(m);
+  };
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  const up = () => {
+    bones.forEach((bn, i) => { const q = bn.quaternion; if (!q.equals(out[i])) was[i].copy(q); q.copy(pose[i]); out[i].copy(q); });
+    tip(0, a); tip(1, b);
+    inner.position.addVectors(a, b).multiplyScalar(0.5);
+    inner.quaternion.setFromUnitVectors(UP, b.sub(a).normalize());
+  };
+  up.end = () => bones.forEach((bn, i) => { if (bn.quaternion.equals(out[i])) bn.quaternion.copy(was[i]); });
+  return up;
+}
+
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _f = new THREE.Vector3(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), _x = new THREE.Vector3();
 
 /** Seat a prop in a hand socket. Returns a per-frame updater or null. */
 export function seatProp(obj, socket, side, fig) {
   const inner = obj.userData.inner, mode = obj.userData.hold; if (!inner) return null;
-  const h = HOLD[mode], mir = side === 'handL' ? -1 : 1, k = fig.scale;
+  if (mode === 'show') { const up = showGrip(obj, socket, side, fig); if (up) return up; }
+  const h = HOLD[mode] || HOLD.fist, mir = side === 'handL' ? -1 : 1, k = fig.scale;
   inner.position.set(h.p[0] * mir * k, h.p[1] * k, h.p[2] * k);
   inner.scale.set(mir, 1, 1);
   if (h.q) {

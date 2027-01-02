@@ -342,12 +342,18 @@ mxLim = mxChar && mxObj.w < 1.5;
     if (lit && receiveShadow && MX_SUN.w > 0.5) mxSunVis = mxSunShadow(mxWorldPos, gNw);
     directLight.color *= mxSunVis;
     #endif
+    #ifdef MX_XLIGHT
+    directLight.color *= MX_XSUN(MX_SUN.xyz);
+    #endif
     #ifdef MX_SUNBAKED
     vec3 keepD = reflectedLight.directDiffuse;
     #endif
     RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
     #ifdef MX_SUNBAKED
     reflectedLight.directDiffuse = keepD;
+    #endif
+    #ifdef MX_XLIGHT
+    MX_XAFTER(MX_SUN.xyz)
     #endif
     #ifdef MX_SSS
     if (mxSSS > 0.0) reflectedLight.directDiffuse += directLight.color * material.diffuseColor * mxSSS * 0.4 * pow(saturate(dot(geometryViewDir, -directLight.direction)), 3.0) * RECIPROCAL_PI;
@@ -389,6 +395,10 @@ mxLim = mxChar && mxObj.w < 1.5;
         if (sc.x > 0.0 && sc.y > 0.0 && sc.x < 1.0 && sc.y < 1.0 && sc.z < 1.0) att *= mxPcf(t, sc, mxIgn(gl_FragCoord.xy), MXN(MX_TAPS > 8 ? 8 : 4));
         if (att <= 0.0) continue;
       }
+      #endif
+      #ifdef MX_XLIGHT
+      att *= MX_XLAMP(L, li);
+      if (att <= 0.0) continue;
       #endif
       vec3 Lv = toView * L;
       directLight.color = B.rgb * att;
@@ -455,6 +465,9 @@ mxLim = mxChar && mxObj.w < 1.5;
       #else
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
       #endif
+      #endif
+      #ifdef MX_XLIGHT
+      MX_XAFTER(L)
       #endif
     }
     #ifdef STANDARD
