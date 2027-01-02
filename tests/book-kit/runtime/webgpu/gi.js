@@ -97,9 +97,9 @@ export function solveIrradiance(root, o = {}) {
   const D = []; for (let i = 0; i < 26; i++) { const y = 1 - 2 * (i + 0.5) / 26, q = Math.sqrt(1 - y * y), a = i * 2.39996; D.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
   const keep = Uint8Array.from(valid); let kept = 0, all = 0;
   for (let i = 0; i < N; i++) {
-    if (!valid[i]) continue; all++; const p = at(i); let bad = 0, hits = 0;
-    for (const d of D) { const h = V.trace(p[0], p[1], p[2], d[0], d[1], d[2], maxT); if (h < 0) continue; hits++; const f = V.facing; if (f && f[h * 3] * d[0] + f[h * 3 + 1] * d[1] + f[h * 3 + 2] * d[2] > 0.3) bad++; }
-    if ((hits > 4 && bad > hits * 0.4) || r.vis[i] > 0.6) keep[i] = 0; else kept++;
+    if (!valid[i]) continue; all++; const p = at(i); let bad = 0, hits = 0, up = 0, open = 0;
+    for (const d of D) { const h = V.trace(p[0], p[1], p[2], d[0], d[1], d[2], maxT); if (d[1] > 0.3) { up++; if (h < 0) open++; } if (h < 0) continue; hits++; const f = V.facing; if (f && f[h * 3] * d[0] + f[h * 3 + 1] * d[1] + f[h * 3 + 2] * d[2] > 0.3) bad++; }
+    if ((hits > 4 && bad > hits * 0.4) || open > up * 0.7) keep[i] = 0; else kept++;
   }
   if (kept > all * 0.3) valid.set(keep);
 

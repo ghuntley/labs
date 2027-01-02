@@ -470,7 +470,7 @@ export class GpuEngine {
     const s = this.scale * (this.F.taau || 1) * (this.gov ? this.gov.scale : 1);
     this.frame.resize(Math.max(1, Math.round(this.outW * s)), Math.max(1, Math.round(this.outH * s)), this.outW, this.outH);
     if (this.outRT) this.outRT.setSize(this.outW, this.outH);
-    this.needCut = true;
+    this.shadowsDone = false; this.settled = 0;   // history restarts; exposure carries over
   }
 
   prepareFrame(force) {

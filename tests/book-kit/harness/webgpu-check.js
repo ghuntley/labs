@@ -84,6 +84,14 @@ export default async (engine, P, { THREE }) => {
     engine.addPass({ stage: 'ldr', uniforms: { k: 1 }, glsl: 'uniform float k; vec3 kitPass(vec3 c, vec2 uv){ return c * k; }', tsl: ({ color, u }) => color.mul(u.k) });
     engine.setLook({ motionBlur: 0.5, ssgi: 1 }); engine.flash([0, 1, 0], [1, 0.5, 0.2], 20); I.post({ heat: 0.3, waves: [{ pos: [0, 1, 0], radius: 1, strength: 1 }] });
   }
+  if (gpu && P.has('extra')) {
+    const fx = await import('../runtime/webgpu/effects.js');
+    fx.curveWorld(engine, { radius: 60 });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), fx.sky(engine, { clouds: 0.4, stars: 0.5 })); engine.scene.add(dome);
+    add(box(0.5, 0.5, 0.5), engine.material('standard', { color: [1, 0, 0], reactive: 0.8 }), 0, 3.5, 0);
+    const mask = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); mask.needsUpdate = true; I.setSunMask({ texture: mask, matrix: new THREE.Matrix4() });
+    const sp = new THREE.Sprite(engine.material('glow', { sprite: true })); sp.count = 4; sp.position.set(0, 3, 1); S.add(sp);
+  }
   if (P.get('fix')) engine.setLook(P.get('fix'));
   if (P.get('debug')) I.debug(P.get('debug'));
   const t0 = performance.now(); if (!P.has('noprep')) await engine.prepare(); window.prepMs = performance.now() - t0;

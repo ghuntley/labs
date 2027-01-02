@@ -41,7 +41,7 @@ const ALIASES = { volumetrics: 'vol', volumetric: 'vol', mblur: 'motionBlur', ma
 
 // Resolves the feature table for a tier with user overrides and ?off= / ?on=.
 export function resolveFeatures(tier, over = {}, search = '') {
-  const f = { tier, ssgi: 0, taau: 0, oit: 0, meshlets: 0, compute: 1, meter: 1, forceMotionBlur: 0, ...(FEATURES[tier] || FEATURES.high) };
+  const f = { tier, ssgi: 0, taau: 0, compute: 1, meter: 1, forceMotionBlur: 0, ...(FEATURES[tier] || FEATURES.high) };
   const q = new URLSearchParams(search), o = { ...over };
   for (const k of (q.get('off') || '').split(',').filter(Boolean)) o[k] = false;
   for (const k of (q.get('on') || '').split(',').filter(Boolean)) o[k] = true;

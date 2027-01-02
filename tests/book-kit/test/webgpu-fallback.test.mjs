@@ -31,6 +31,18 @@ window.run = async (sim, extra = {}) => {
   f.next.render(1 / 60); r.mean = await mean(f.next);
   return r;
 };
+window.live = async () => {
+  const canvas = document.getElementById('scene');
+  const e = await createEngine({ canvas, tier: 'medium', backend: 'gpu', governor: true, env: 'day' });
+  e.resize(160, 90, 1); e.camera.position.set(0, 1, 5); e.camera.lookAt(0, 0, 0); build(e);
+  for (let i = 0; i < 12; i++) { e.render(1 / 30); await new Promise(r => setTimeout(r, 120)); }
+  await new Promise(r => setTimeout(r, 500));
+  const d = canvas.getContext('2d').getImageData(80, 45, 1, 1).data;
+  const metered = e.impl._owner.expo.ready;
+  e.impl.setScale(0.75); e.render(1 / 30); e.setTier('low'); e.render(1 / 30);
+  const r = { shown: d[0] + d[1] + d[2], metered, errors: e.impl.errors, backend: e.backend, tier: e.stats().tier };
+  e.dispose(); return r;
+};
 window.ready = true;
 </script>`;
 
@@ -61,4 +73,9 @@ for (const [sim, reason] of [['lost', 'device-lost'], ['error', 'render-error'],
   assert.equal(r.cls, 'view'); assert.equal(r.data, 'x'); assert.equal(r.rebuilt, 1); assert.deepEqual(r.lights, [7]); assert.equal(r.env, 'studio');
   assert.equal(r.remembered, reason); assert.equal(r.after, reason); assert.ok(r.mean > 20, `mean ${r.mean}`);
   if (sim === 'lost') assert.deepEqual(r.events, ['contextlost']);
+});
+test('live loop presents, meters and changes scale and tier', { skip }, async () => {
+  const p = await b.newPage({ viewport: { width: 160, height: 90 } }); await p.goto(`${srv.url}/t.html`); await p.waitForFunction(() => window.ready);
+  const r = await p.evaluate(() => window.live()); await p.close();
+  assert.deepEqual(r.errors, []); assert.ok(r.shown > 30, `shown ${r.shown}`); assert.ok(r.metered); assert.equal(r.tier, 'low');
 });
