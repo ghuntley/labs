@@ -1,0 +1,679 @@
+# Dark City: credits
+
+An unofficial fan adaptation of *Dark City* (1998, Director's Cut 2008), directed by Alex Proyas and written by Alex Proyas, Lem Dobbs and David S. Goyer. All dialogue is paraphrased. No footage, audio or script text from the film is included.
+
+## Voices
+
+Built with Fish Audio. Every line was performed with Fish Audio Drama 3 under the Fish Audio Community License, in original synthetic voices designed with Qwen3-TTS VoiceDesign (Apache 2.0).
+
+## Engine and type
+
+- three.js r170, MIT licence.
+- Limelight and Josefin Sans, SIL Open Font License 1.1. Special Elite, Apache License 2.0. Licences are in `app/`.
+
+---
+
+<!-- assets/act1/CREDITS.md -->
+
+## Act 1 sets
+
+The sets, tiles, wallpapers, signs and drawn artwork of the first act were made for this game by the code in `js/acts/act1/` and the scripts in `tests/dark-city/act1/`.
+
+The woman on the Shell Beach billboard was posed and rendered in the game from its own cast and painted over in code. The portraits in the newspaper clippings and the wallet come from the game's shared pictures.
+
+### Typefaces shipped with the sets
+
+Each file holds a Latin subset of the original, renamed inside the file. The full licences are in `act1/OFL.txt` and `act1/LICENSE-script.txt`.
+
+- Caveat, Copyright 2014 The Caveat Project Authors. SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/caveat
+- Covered By Your Grace, Copyright (c) 2010 Kimberly Geswein. SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/coveredbyyourgrace
+- Gloria Hallelujah, Copyright (c) 2010 Kimberly Geswein. SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/gloriahallelujah
+- La Belle Aurore, Copyright (c) 2010 Kimberly Geswein. SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/labelleaurore
+- Old Standard TT, Copyright 2011 The Old Standard Project Authors. SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/oldstandardtt
+- Bebas Neue, Copyright © 2010 Dharma Type. SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/bebasneue
+- Yellowtail, Copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI). Apache License 2.0. https://github.com/google/fonts/tree/main/apache/yellowtail
+
+### Typefaces only drawn into the pictures
+
+- Lobster (SIL Open Font License 1.1), https://github.com/google/fonts/tree/main/ofl/lobster
+- Oswald (SIL Open Font License 1.1), https://github.com/google/fonts/tree/main/ofl/oswald
+- Special Elite (Apache License 2.0), https://github.com/google/fonts/tree/main/apache/specialelite
+
+---
+
+<!-- assets/act2/CREDITS.md -->
+
+## act2 assets
+
+- `head.bin`, `head_c`, `head_e`, `head_m`, `head_n`: the colossal iron face, derived from the MakeHuman base mesh and expression targets (makehumancommunity.org, MPFB 2). CC0. Built by `tests/dark-city/act2/head.py`.
+- Everything else here (`dial`, `grate_*`, `web`, `hull_*`, `sinew_*`, `rug_*`, `tin_*`) is generated procedurally by the scripts in `tests/dark-city/act2/`.
+
+Signs, papers and scrawl drawn at run time are made in code. Photographs, paintings and maps come from the shared `assets/pictures/`; see its `CREDITS.md`.
+
+---
+
+<!-- assets/act3/CREDITS.md -->
+
+## Act 3 credits
+
+Models and drawn artwork for the third act were made for this game by the scripts in `tests/dark-city/act3/`.
+
+### Artworks: Art Institute of Chicago (CC0)
+
+- Winslow Homer, The Herring Net (1885), https://www.artic.edu/artworks/25865
+- Winslow Homer, The Water Fan (1898/99), https://www.artic.edu/artworks/38666
+- Winslow Homer, Life-Size Black Bass (1904), https://www.artic.edu/artworks/189152
+- Winslow Homer, Stowing Sail (1903), https://www.artic.edu/artworks/16831
+- Édouard Manet, Fish (Still Life) (1864), https://www.artic.edu/artworks/44892
+- Reinier Nooms, Coast Scene (c. 1655), https://www.artic.edu/artworks/495
+- Odilon Redon, Still Life with Flowers (1905), https://www.artic.edu/artworks/110982
+
+### Photographs: Library of Congress, Prints & Photographs Division (public domain)
+
+- Detroit Publishing Co., Bathing beach, Narragansett Pier, R.I. (c. 1900-1910), https://tile.loc.gov/storage-services/service/pnp/det/4a10000/4a17000/4a17100/4a17169r.jpg
+- Detroit Publishing Co., Atlantic City, N.J., roller chairs on the boardwalk (c. 1890-1910), https://tile.loc.gov/storage-services/service/pnp/det/4a10000/4a18000/4a18200/4a18205r.jpg
+- Marion Post Wolcott, family picnicking at Sarasota, Florida (1941), FSA/OWI, https://tile.loc.gov/storage-services/service/pnp/fsa/8c31000/8c31000/8c31069r.jpg
+
+### Typefaces rasterised into the artwork
+
+- Caveat (OFL), https://github.com/google/fonts/tree/main/ofl/caveat
+- Josefin Sans (OFL), https://github.com/google/fonts/tree/main/ofl/josefinsans
+- Limelight (OFL), https://github.com/google/fonts/tree/main/ofl/limelight
+- Lobster (OFL), https://github.com/google/fonts/tree/main/ofl/lobster
+- Old Standard TT (OFL), https://github.com/google/fonts/tree/main/ofl/oldstandardtt
+- Oswald (OFL), https://github.com/google/fonts/tree/main/ofl/oswald
+- Patrick Hand (OFL), https://github.com/google/fonts/tree/main/ofl/patrickhand
+- Special Elite (Apache-2.0), https://github.com/google/fonts/tree/main/apache/specialelite
+- Ultra (Apache-2.0), https://github.com/google/fonts/tree/main/apache/ultra
+
+---
+
+<!-- assets/act4/CREDITS.md -->
+
+## Act 4 credits
+
+Every picture in this folder was painted procedurally for this game by `tests/dark-city/act4/paint.js`
+and rendered with `tests/dark-city/act4/bake.mjs`. No photographs, film frames or generated imagery were used.
+
+Lettering in the baked pictures uses these typefaces, each under the SIL Open Font License 1.1:
+
+- Kaushan Script (Impallari Type)
+- Gochi Hand (Huerta Tipográfica)
+- Patrick Hand (Patrick Wagesreiter)
+- Bebas Neue (Dharma Type)
+- Limelight and Josefin Sans (see `../app/`)
+
+---
+
+<!-- assets/audio/CREDITS.md -->
+
+## Audio credits
+
+The score for Dark City is original music written for this game. Every effect and ambience was built for it from the
+recordings below and from synthesis. No audio from the film is used. The scripts that rebuild all of it are in
+`tests/dark-city/audio/`.
+
+### Instruments
+
+- **Choir:** Choir samples derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0,
+  https://doi.org/10.5281/zenodo.1442513 — epic-choir by thepok (https://github.com/thepok/epic-choir).
+  Licence: https://creativecommons.org/licenses/by/4.0/. The samples were re-pitched, shaped, mixed and reverberated
+  in this score. No endorsement by the authors is implied.
+- **Orchestra:** VS Chamber Orchestra: Community Edition by Versilian Studios, recorded by Sam Gossner and Simon Dalzell,
+  sample cutting by Elan Hickler/Soundemote. CC0. https://github.com/sgossner/VSCO-2-CE
+- **Piano, tenor saxophone, organ, percussion and more:** Versilian Community Sample Library by Versilian Studios. CC0.
+  https://github.com/sgossner/VCSL
+- **Double bass:** 1958 Otto Rubner double bass by D. Smolken. CC0. https://github.com/sfzinstruments/dsmolken.double-bass
+- **Alto saxophone:** Weresax by Karoryfer Samples. CC0. https://github.com/sfzinstruments/karoryfer.weresax
+- **Brushed drums:** Swirly Drums by Karoryfer Samples. CC0. https://github.com/sfzinstruments/karoryfer.swirly-drums
+- **Accordion:** Button Accordion HN, recorded by Jeff Stauffer, prepared by michael02022 for FreePats. CC0.
+  https://github.com/freepats/button-accordion-HN
+- **Celesta, music box, baritone saxophone:** MuseScore_General.sf2, MIT licence (below).
+
+### Recordings
+
+All from Freesound, dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
+
+- [Church bell.WAV](https://freesound.org/s/498506/) by 16F\_Panska\_Veltrusky\_David
+- [4.1) Glass clinking.WAV](https://freesound.org/s/497945/) by 16FPanskaLipovska\_Katerina
+- [gunshot.wav](https://freesound.org/s/595048/) by 21100354
+- [Glass Shattering and Falling](https://freesound.org/s/336425/) by 221Beimesche
+- [car horn honking.wav](https://freesound.org/s/571348/) by 99021905683
+- [Camera Flash Crackle Near Mono.wav](https://freesound.org/s/406614/) by \_stubb
+- [telephone pick up near mono.wav](https://freesound.org/s/406244/) by \_stubb
+- [bubbles.WAV](https://freesound.org/s/522595/) by alexgh701
+- [Crashing Waves into Rocks 1](https://freesound.org/s/376799/) by amholma
+- [hard punch.mp3](https://freesound.org/s/149898/) by animationIsaac
+- [coins - in paper bowl 05.wav](https://freesound.org/s/336585/) by Anthousai
+- [glass beads 02.wav](https://freesound.org/s/399006/) by Anthousai
+- [Mouse](https://freesound.org/s/188043/) by AntumDeluge
+- [WATRDrip-close-int indoor-pool ASD lib-zoom-H4N-stephan.wav](https://freesound.org/s/658023/) by antwerpsounddesign
+- [Pouring water into a mug](https://freesound.org/s/624776/) by augustclaire2211
+- [sfx thunder blast.wav](https://freesound.org/s/399656/) by bajko
+- [Splashes In A Bathtub.wav](https://freesound.org/s/382649/) by bbrocer
+- [Car Door Close 01.wav](https://freesound.org/s/488053/) by BenDrain
+- [Paper Rustle](https://freesound.org/s/353125/) by BenjaminNelan
+- [water drop 2.aif](https://freesound.org/s/273869/) by beskhu
+- [130717 Krka Waterfall2 F 4824.wav](https://freesound.org/s/195715/) by blaukreuz
+- [Car Door Closing Dull 04](https://freesound.org/s/778421/) by BlondPanda
+- [Train/Container - Sliding Door](https://freesound.org/s/522127/) by Bowesy
+- [Small applause](https://freesound.org/s/462362/) by Breviceps
+- [Unlock the door (2)](https://freesound.org/s/458406/) by Breviceps
+- [Paddles rowing on a calm water stream](https://freesound.org/s/249707/) by brunoboselli
+- [Water drop / Splash](https://freesound.org/s/410335/) by bxyorna
+- [Passing subway train (Maryland, U.S.)](https://freesound.org/s/529387/) by CalebLopez
+- [Pine Beetle with a great rhythm as it destroys a south Mississippi pine.](https://freesound.org/s/746557/) by capt48
+- [opening squeaky wooden door.wav](https://freesound.org/s/216881/) by CastIronCarousel
+- [Water Lapping River.wav](https://freesound.org/s/318064/) by ceich93
+- [Projector, Manual](https://freesound.org/s/870606/) by CHallSmith
+- [Old big Toyota car idle](https://freesound.org/s/772236/) by chiliwau
+- [Light Switch Turn Off Sound](https://freesound.org/s/440499/) by ChrisTutorials
+- [Man gasp of breath](https://freesound.org/s/401333/) by ckvoiceover
+- [morning birds march.wav](https://freesound.org/s/17126/) by cognito perceptu
+- [Syringe plunger multiple pop.m4a](https://freesound.org/s/458424/) by Coniela
+- [AMB M City Rain Heavy.wav](https://freesound.org/s/171981/) by conleec
+- [FOLEY Footsteps Carpet 001.wav](https://freesound.org/s/148466/) by conleec
+- ["Coach" Whistle.aiff](https://freesound.org/s/161662/) by connersaw8
+- [Rotary Phone Ring loopable](https://freesound.org/s/556499/) by cookies+policy
+- [Creature Monster Alien Vocal FX.wav](https://freesound.org/s/803044/) by CVLTIV8R
+- [Ocean Waves Sounds Of The Foam.wav](https://freesound.org/s/581487/) by davidgtr1
+- [TollBell.wav](https://freesound.org/s/73678/) by daytripper
+- [Creaking Wooden Floor](https://freesound.org/s/478667/) by DBlover
+- [Body fall 01.wav](https://freesound.org/s/346695/) by deleted\_user\_2104797
+- [Brick on soil.wav](https://freesound.org/s/325268/) by deleted\_user\_2104797
+- [double door lock](https://freesound.org/s/397314/) by DesignDean
+- [whoosh short mid.wav](https://freesound.org/s/449996/) by DJT4NN3R
+- [crowbar.wav](https://freesound.org/s/171995/) by drewkelly
+- [Scraping Stone](https://freesound.org/s/321488/) by dslrguide
+- [Car Horn.wav](https://freesound.org/s/547667/) by DuranBurrus
+- [Kill Switch (Large Breaker Switch) .WAV](https://freesound.org/s/131599/) by EchoCinematics
+- [Pacifica Ocean Waves with Birds](https://freesound.org/s/561502/) by el\_boss
+- [Stainless steel clatter.wav](https://freesound.org/s/569286/) by EntoClash
+- [Bar Crowd in Belgrade](https://freesound.org/s/394290/) by EpicWizard
+- [Book Turn Page 3.wav](https://freesound.org/s/119128/) by esperri
+- [Longest Sound Typewriter](https://freesound.org/s/170548/) by fellwell5
+- [Distant Thunder 3](https://freesound.org/s/581124/) by Fission9
+- [Rock Splash](https://freesound.org/s/583348/) by Fission9
+- [Knocking on Wood Door (1)](https://freesound.org/s/629987/) by Flem0527
+- [Baltimore Harbor with Distant Industrial Ambience](https://freesound.org/s/413334/) by flood-mix
+- [RADIATOR - Metallic clanging, water spouting](https://freesound.org/s/413476/) by flood-mix
+- [Bathtub Submerge.wav](https://freesound.org/s/322391/) by Glitchedtones
+- [Projector Button Push.wav](https://freesound.org/s/254713/) by GreekIrish
+- [Glass Shatter 5.wav](https://freesound.org/s/554570/) by Greg\_Surr
+- [DOORSton Stone Door Opening, Secret Passage Entry](https://freesound.org/s/833925/) by harrisonlace
+- [distant dog.wav](https://freesound.org/s/54545/) by Heigh-hoo
+- [Metallic Groan](https://freesound.org/s/496836/) by hinchinbrook
+- [fire-whoosh.wav](https://freesound.org/s/244926/) by hnhnh
+- [Sword stab 2](https://freesound.org/s/395373/) by ihitokage
+- [crowd indoors bar.mp3](https://freesound.org/s/267496/) by impulse94
+- [Metal Creak 4.wav](https://freesound.org/s/119468/) by ingudios
+- [puddlewalk.wav](https://freesound.org/s/106395/) by j1987
+- [Brick dropped on other bricks](https://freesound.org/s/429402/) by jackthemurray
+- [BricksFalling OWI.wav](https://freesound.org/s/542330/) by JamesCato101
+- [Rain heavy 2 (rural)](https://freesound.org/s/200272/) by jmbphilmes
+- [Walking on pavement.wav](https://freesound.org/s/244310/) by JohnsonBrandEditing
+- [Train Horn passenger - long blast (InterCity Express).wav](https://freesound.org/s/647668/) by JotrainG
+- [JM AMB Room Tone 01 MONO](https://freesound.org/s/837886/) by Julien\_Matthey
+- [JM NOIZ Buzz 01 - Neon Light.wav](https://freesound.org/s/118340/) by Julien\_Matthey
+- [rustling paper.wav](https://freesound.org/s/181774/) by keweldog
+- [Fire Crackling 01.wav](https://freesound.org/s/181563/) by kingsrow
+- [Turning Book Page.wav](https://freesound.org/s/389807/) by krnash
+- [door metal big heavy close kinda slam thud echo offmic.wav](https://freesound.org/s/406197/) by kyles
+- [drawer wood old open close fast awkward sticky catch.wav](https://freesound.org/s/452615/) by kyles
+- [fire large rumbling in fireplace nearby center more roomy good detail warm with loud snaps.flac](https://freesound.org/s/454019/) by kyles
+- [footsteps shoes metal stairs up down resonate slow awkward with pants noise.flac](https://freesound.org/s/451863/) by kyles
+- [grandfather clock antique crank wind mechanism up1.flac](https://freesound.org/s/635573/) by kyles
+- [motor turbine loud mono.flac](https://freesound.org/s/637714/) by kyles
+- [printing press spinning wheel.flac](https://freesound.org/s/637769/) by kyles
+- [switch big breaker metal click on, off.flac](https://freesound.org/s/451933/) by kyles
+- [vinyl record crackle nice stereo.flac](https://freesound.org/s/637931/) by kyles
+- [window small trailer rv glass smash with an axe debris fall metal grill.wav](https://freesound.org/s/452670/) by kyles
+- [cardboard factory machine-013.wav](https://freesound.org/s/232881/) by lagezon
+- [Water lapping on lake Pukaki,South Island,New Zealand.mp3](https://freesound.org/s/528067/) by laughatlantic
+- [Chain pulley 750kg - Chain pull](https://freesound.org/s/386174/) by ldezem
+- [BODY FALL - V HVY - DIRT](https://freesound.org/s/504626/) by leonelmail
+- [Distant City Night](https://freesound.org/s/732690/) by LewisEmmott5
+- [River Close Night](https://freesound.org/s/732698/) by LewisEmmott5
+- [Sub Sul FONDO.mp3](https://freesound.org/s/514306/) by Lewooz
+- [Strong wind](https://freesound.org/s/344887/) by lextrack
+- [Creaking](https://freesound.org/s/390323/) by Lightnessko
+- [URBAN NOISE LOOP w BUILDING FAN GENERATOR .wav](https://freesound.org/s/326254/) by ListenTonyBoy
+- [rotary phone rotate](https://freesound.org/s/774259/) by loganzsound
+- [Tearing paper](https://freesound.org/s/170311/) by ludde44
+- [Glass panel shattering](https://freesound.org/s/758207/) by LukaCafuka
+- [Industrial hall ambience.wav](https://freesound.org/s/510485/) by Lydmakeren
+- [Seagulls short.wav](https://freesound.org/s/510917/) by Lydmakeren
+- [Rustic Knife Draw](https://freesound.org/s/697734/) by magnuswaker
+- [Door Handle Rattling.wav](https://freesound.org/s/330829/) by MarcusGraham325
+- [foley cloth rustle.wav](https://freesound.org/s/19291/) by martian
+- [sounds at subway station.wav](https://freesound.org/s/582420/) by Martina\_Leitschuh
+- [Slips air release v1](https://freesound.org/s/131934/) by mcpable
+- [Shot Sound Effect](https://freesound.org/s/476433/) by MEDROV
+- [Small metal bucket being picked up](https://freesound.org/s/565968/) by melle\_teich
+- [EARTHQUAKE OR DISTANT SPACE SHUTTLE RUMBLE.WAV](https://freesound.org/s/203281/) by metrostock99
+- [Large Swede Stab with Whoosh.wav](https://freesound.org/s/385966/) by minituffy
+- [Single Pistol Gunshot 3.3.wav](https://freesound.org/s/392229/) by morganpurkis
+- [subway train passing (seamless)](https://freesound.org/s/678348/) by msx2plus
+- [Rocks Falling.wav](https://freesound.org/s/426318/) by MTJohnson
+- [Door Open.wav](https://freesound.org/s/400329/) by N-RAZM
+- [Bending Metal](https://freesound.org/s/556714/) by NachtmahrTV
+- [Car Engine interior](https://freesound.org/s/556692/) by NachtmahrTV
+- [Door slamming hard](https://freesound.org/s/571797/) by NachtmahrTV
+- [Knock on Door](https://freesound.org/s/556709/) by NachtmahrTV
+- [Shop Bell](https://freesound.org/s/556710/) by NachtmahrTV
+- [Stone Slab Door Grinding - Heavy Rock Scrape (Mono)](https://freesound.org/s/844329/) by NahuelMartinez
+- [Staten Island Ferry Horn.mp3](https://freesound.org/s/261846/) by nathanvladimirovich
+- [Thud 3.wav](https://freesound.org/s/405536/) by nebulasnails
+- [Felixstowe beach waves close stones seagulls stereo.wav](https://freesound.org/s/585622/) by nickmaysoundmusic
+- [Old Clock Chimes.wav](https://freesound.org/s/234268/) by NightVoice
+- [Radio FM search tuning whistling pulsating](https://freesound.org/s/432812/) by Nimlos
+- [Ambiance Stream Sewer Small Loop Stereo.wav](https://freesound.org/s/545663/) by Nox\_Sound
+- [metal gate.wav](https://freesound.org/s/408777/) by OldSchool\_
+- [Real Water Drop Sound Effect (Blop)](https://freesound.org/s/771257/) by olehenriksen
+- [clock / music-box spring mechanism wind-up](https://freesound.org/s/171233/) by OrbitalChiller
+- [ding 3.wav](https://freesound.org/s/149268/) by organicmanpl
+- [Depressurization of the brakes of a train.mp3](https://freesound.org/s/140036/) by Oscar de Ávila
+- [puddle footsteps.wav](https://freesound.org/s/531566/) by patchytherat
+- [Light Switch on](https://freesound.org/s/788643/) by Philip\_Berger
+- [Small side stream flowing into old disused canal](https://freesound.org/s/459812/) by plantmonkey
+- [Heavy stone door opens 2](https://freesound.org/s/578491/) by PostProdDog
+- [Footsteps Dirt Gravel](https://freesound.org/s/352870/) by PotatokingXII
+- [BG SaSc Old Truck Pass By.wav](https://freesound.org/s/583278/) by Profispiesser
+- [squelch 3](https://freesound.org/s/734836/) by QuantumFellow
+- [Ghostly Whispering](https://freesound.org/s/194628/) by qubodup
+- [Swosh / Whoosh / Air Cut](https://freesound.org/s/60030/) by qubodup
+- [Walking On A Wooden Floor](https://freesound.org/s/331446/) by ralph.whitehead
+- [Heavy breathing](https://freesound.org/s/844287/) by randbsoundbites
+- [Man Gasping](https://freesound.org/s/677888/) by ranman22
+- [Motor and bubbles in a petting tank at an aquarium](https://freesound.org/s/503656/) by RavenWolfProds
+- [Bubbles 002.wav](https://freesound.org/s/539822/) by ristooooo1
+- [Clockwork motor](https://freesound.org/s/698991/) by robindouglasjohnson
+- [Large Splash](https://freesound.org/s/436792/) by roboroo
+- [Splash-eau-goudron1.wav](https://freesound.org/s/186748/) by rombart
+- [Glass Clink1.m4a](https://freesound.org/s/560298/) by RoyalRose
+- [boiler room](https://freesound.org/s/164746/) by rucisko
+- [in the train](https://freesound.org/s/164766/) by rucisko
+- [Wood Creak Single V10](https://freesound.org/s/506665/) by Rudmer\_Rotteveel
+- [Footsteps on Tiles.wav](https://freesound.org/s/50725/) by RutgerMuller
+- [Tires Squeaking.aif](https://freesound.org/s/104026/) by RutgerMuller
+- [Wood Metal Chain Smash Hall.aif](https://freesound.org/s/104003/) by RutgerMuller
+- [cup on sauce.WAV](https://freesound.org/s/11580/) by samplecat
+- [Pouring Gravel.mp3](https://freesound.org/s/271130/) by sassyde
+- [Gravel Stone Dirt Debris Falling Small 1 13](https://freesound.org/s/569746/) by Sheyvan
+- [Shower .wav](https://freesound.org/s/437164/) by simone\_ds
+- [Original Heidelberg Platen Press](https://freesound.org/s/490547/) by simongray
+- [clock tick.wav](https://freesound.org/s/459136/) by skysonglark
+- [Bottles 1](https://freesound.org/s/608710/) by somatik7
+- [wood breaking.aiff](https://freesound.org/s/109359/) by SoundCollectah
+- [Squelching SFX 6](https://freesound.org/s/649982/) by SoundDesignForYou
+- [Hotel lobby - large open plan.wav](https://freesound.org/s/117618/) by soundmary
+- [suitcase click open sqeeeek.wav](https://freesound.org/s/381854/) by sqeeeek
+- [Match Strike 02.wav](https://freesound.org/s/237391/) by squareal
+- [121203 01 Winter city at night from the second floor, it is snowing, passing cars.wav](https://freesound.org/s/171047/) by ST303
+- [Punch 2 - Heavy.ogg](https://freesound.org/s/490769/) by steveuk87
+- [Wood Floor Creak](https://freesound.org/s/572645/) by sthran
+- [Door closing8](https://freesound.org/s/463786/) by supersnd
+- [Ghost Creature Monster Scream SFX 201129 0079.wav](https://freesound.org/s/546507/) by szegvari
+- [Fireplace.wav](https://freesound.org/s/440772/) by tcbbk
+- [Monster Screech.wav](https://freesound.org/s/125388/) by thegoose09
+- [Rock sliding](https://freesound.org/s/799521/) by Throndronis
+- [Old Clock Strikes 12.](https://freesound.org/s/658589/) by Tom\_Kaszuba
+- [gust of wind.wav](https://freesound.org/s/80937/) by Tony B kksm
+- [Train Air Brake 01.wav](https://freesound.org/s/388568/) by totalcult
+- [180514 Heartbeat real TRP low freq loop.flac](https://freesound.org/s/570983/) by TRP
+- [Door buzz alarm elevator HALIFAX 93.wav](https://freesound.org/s/567317/) by TRP
+- [Pencil write words](https://freesound.org/s/809941/) by Trtle.T
+- [keys rattle6.wav](https://freesound.org/s/51446/) by vibe\_crc
+- [Crowbar](https://freesound.org/s/624396/) by Walking.With.Microphones
+- [wood crackling-31.wav](https://freesound.org/s/537459/) by wavecal22
+- [Door closed 2](https://freesound.org/s/652347/) by Weak\_Hero
+- [stone on stone ST.wav](https://freesound.org/s/347391/) by wilhelmsqueek
+- [Punch in skin 2](https://freesound.org/s/339622/) by wixnarara
+- [Big falling debris (crash)](https://freesound.org/s/703247/) by xkeril
+- [Fall debris (crash)](https://freesound.org/s/703248/) by xkeril
+- [Mechanical switch (latch) 02](https://freesound.org/s/815493/) by xkeril
+- [Car Starting & Revving.mp3](https://freesound.org/s/411881/) by Yin\_Yang\_Jake007
+
+### MuseScore_General licence
+
+FluidR3 (original version) by Frank Wen Copyright (c) 2000-02  
+Mono conversion (FluidR3Mono) by Michael Cowgill Copyright (c) 2014-17  
+Adaptation for MuseScore_General.sf2 by S. Christian Collins Copyright (c) 2018-19  
+Temple Blocks instrument provided by Ethan Winer Copyright (c) 2002  
+Drumline Cymbals provided by Michael Schorsch Copyright (c) 2016
+
+```
+Mono version:  Copyright (c) 2014-16 Michael Cowgill
+Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+```
+
+---
+
+<!-- assets/cast/CREDITS.md -->
+
+## Cast credits
+
+Characters, faces, costumes and most animation were made for this game. They build on these freely licensed sources.
+
+### Bodies and faces
+
+- MakeHuman base mesh, morph targets, rig, skins, eyebrows, tongue and shoes (makehumancommunity.org, MPFB 2). CC0.
+- Face units and visemes by Mika Suominen (MakeHuman community packs faceunits01, visemes02). CC0.
+- Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Skin detail blended into new faces, and motion capture.
+
+### Motion
+
+- Microsoft Rocketbox Avatar Library, as above. MIT.
+- Universal Animation Library 1 and 2 by Quaternius (quaternius.com). CC0.
+
+### Hair
+
+From the MakeHuman community asset packs, refitted, reshaped and recoloured.
+
+- culturalibre_hair_02 by culturalibre. CC0. http://www.makehumancommunity.org/node/2892
+- elvs_50s_updo by Elvaerwyn. Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html. http://www.makehumancommunity.org/node/2001
+- elvs_short_daisy_hair by Elvaerwyn. Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html. http://www.makehumancommunity.org/node/1860
+- elvs_wavy_bob by Elvaerwyn. Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html. http://www.makehumancommunity.org/node/1551
+- ponytail01 by MakeHuman team. CC0. http://www.makehumancommunity.org
+- rehmanpolanski_hair_bun_brown by RehmanPolanski. CC0. http://www.makehumancommunity.org/node/2477
+- short02 by MakeHuman team. CC0. http://www.makehumancommunity.org
+
+### Cloth
+
+- Fabric and leather scans from Poly Haven (polyhaven.com): brown_leather, caban, cotton_jersey, crepe_satin, denim_fabric, fabric_leather_02, knitted_fleece, polar_fleece, poly_wool_herringbone, rough_linen, terry_cloth, velour_velvet. CC0.
+
+---
+
+<!-- assets/city/CREDITS.md -->
+
+## Credits: city
+
+The architecture, the rooms behind the windows, the grime, the billboards and every vehicle, street prop and vista model were made for this game. The scripts that rebuild them are in `tests/dark-city/city/`.
+
+### Surfaces
+
+`surf_a.webp` and `surf_n.webp` are derived from these Poly Haven textures, released under CC0 1.0 (https://polyhaven.com/license).
+
+- [Red Brick 03](https://polyhaven.com/a/red_brick_03) by Rob Tuytel
+- [Factory Brick](https://polyhaven.com/a/factory_brick) by Rob Tuytel
+- [Yellow Brick](https://polyhaven.com/a/yellow_brick) by Rob Tuytel
+- [Painted Worn Brick](https://polyhaven.com/a/painted_worn_brick) by Dimitrios Savva
+- [Sandstone Blocks 08](https://polyhaven.com/a/sandstone_blocks_08) by Rob Tuytel
+- [Seaworn Sandstone Brick](https://polyhaven.com/a/seaworn_sandstone_brick) by Dimitrios Savva
+- [Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) by Dario Barresi and Charlotte Baglioni
+- [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) by Amal Kumar
+- [Tarred Gravel](https://polyhaven.com/a/tarred_gravel) by Dimitrios Savva
+- [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) by Rob Tuytel
+- [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) by Jenelle van Heerden and Sergej Majboroda
+- [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) by Amal Kumar
+- [Weathered Planks](https://polyhaven.com/a/weathered_planks) by Dario Barresi and Dimitrios Savva
+- [Granite Tile](https://polyhaven.com/a/granite_tile) by Charlotte Baglioni
+- [Broken Brick Wall](https://polyhaven.com/a/broken_brick_wall) by Amal Kumar
+- [Large Sandstone Blocks 01](https://polyhaven.com/a/large_sandstone_blocks_01) by Rob Tuytel
+- [Asphalt 02](https://polyhaven.com/a/asphalt_02) by Rob Tuytel
+- [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) by Rob Tuytel
+- [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) by Charlotte Baglioni
+
+### Lettering
+
+`glyphs.bin` holds distance fields rendered from these typefaces, each under the SIL Open Font License 1.1. The full licence text is in `city/OFL.txt`.
+
+- Limelight: Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Limelight".
+- Bebas Neue: Copyright © 2010 by Dharma Type.
+- Alfa Slab One: Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+- Oswald: Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+- Abril Fatface: Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"
+
+---
+
+<!-- assets/fx/CREDITS.md -->
+
+## fx assets
+
+All textures here are generated procedurally by `tests/dark-city/fx/bake.py`. No third-party assets.
+
+---
+
+<!-- assets/gfx/CREDITS.md -->
+
+## Credits: gfx
+
+Textures and environment maps are derived from CC0 1.0 sources. Wallpapers, damask, tiles, terrazzo, linoleum, carpet,
+paneling, limestone, curtain, foliage, alien surfaces and most decals were drawn procedurally for this game by `tests/dark-city/gfx/`.
+
+### Poly Haven (CC0 1.0) https://polyhaven.com/license
+
+#### Textures
+
+- [asphalt_02](https://polyhaven.com/a/asphalt_02)
+- [bark_brown_02](https://polyhaven.com/a/bark_brown_02)
+- [brick_wall_10](https://polyhaven.com/a/brick_wall_10)
+- [brown_leather](https://polyhaven.com/a/brown_leather)
+- [caban](https://polyhaven.com/a/caban)
+- [cobblestone_01](https://polyhaven.com/a/cobblestone_01)
+- [concrete_pavement](https://polyhaven.com/a/concrete_pavement)
+- [concrete_wall_007](https://polyhaven.com/a/concrete_wall_007)
+- [damaged_plaster](https://polyhaven.com/a/damaged_plaster)
+- [damp_beach_sand](https://polyhaven.com/a/damp_beach_sand)
+- [dirt](https://polyhaven.com/a/dirt)
+- [dirty_carpet](https://polyhaven.com/a/dirty_carpet)
+- [distressed_painted_planks](https://polyhaven.com/a/distressed_painted_planks)
+- [gravel_floor_03](https://polyhaven.com/a/gravel_floor_03)
+- [green_metal_rust](https://polyhaven.com/a/green_metal_rust)
+- [grey_plaster](https://polyhaven.com/a/grey_plaster)
+- [herringbone_parquet](https://polyhaven.com/a/herringbone_parquet)
+- [long_white_tiles](https://polyhaven.com/a/long_white_tiles)
+- [painted_worn_brick](https://polyhaven.com/a/painted_worn_brick)
+- [plastered_wall_03](https://polyhaven.com/a/plastered_wall_03)
+- [red_brick_03](https://polyhaven.com/a/red_brick_03)
+- [rock_face_03](https://polyhaven.com/a/rock_face_03)
+- [rock_surface](https://polyhaven.com/a/rock_surface)
+- [roof_slates_03](https://polyhaven.com/a/roof_slates_03)
+- [rough_linen](https://polyhaven.com/a/rough_linen)
+- [rust_coarse_01](https://polyhaven.com/a/rust_coarse_01)
+- [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02)
+- [rusty_metal_04](https://polyhaven.com/a/rusty_metal_04)
+- [sand_01](https://polyhaven.com/a/sand_01)
+- [seaworn_sandstone_brick](https://polyhaven.com/a/seaworn_sandstone_brick)
+- [velour_velvet](https://polyhaven.com/a/velour_velvet)
+- [white_plaster_rough_01](https://polyhaven.com/a/white_plaster_rough_01)
+- [wood_floor_worn](https://polyhaven.com/a/wood_floor_worn)
+- [worn_asphalt](https://polyhaven.com/a/worn_asphalt)
+- [worn_corrugated_iron](https://polyhaven.com/a/worn_corrugated_iron)
+
+#### HDRIs
+
+- [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky)
+- [cobblestone_street_night](https://polyhaven.com/a/cobblestone_street_night)
+- [cowboy_town_saloon](https://polyhaven.com/a/cowboy_town_saloon)
+- [fireplace](https://polyhaven.com/a/fireplace)
+- [indoor_pool](https://polyhaven.com/a/indoor_pool)
+- [industrial_pipe_and_valve_01](https://polyhaven.com/a/industrial_pipe_and_valve_01)
+- [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
+- [kloppenheim_06_puresky](https://polyhaven.com/a/kloppenheim_06_puresky)
+- [kloppenheim_07_puresky](https://polyhaven.com/a/kloppenheim_07_puresky)
+- [lythwood_lounge](https://polyhaven.com/a/lythwood_lounge)
+- [qwantani_night_puresky](https://polyhaven.com/a/qwantani_night_puresky)
+- [rathaus](https://polyhaven.com/a/rathaus)
+- [reading_room](https://polyhaven.com/a/reading_room)
+- [subway_entrance](https://polyhaven.com/a/subway_entrance)
+- [ushaka_sea_world_aquarium](https://polyhaven.com/a/ushaka_sea_world_aquarium)
+- [vintage_measuring_lab](https://polyhaven.com/a/vintage_measuring_lab)
+
+### ambientCG (CC0 1.0) https://docs.ambientcg.com/license/
+
+- [Carpet016](https://ambientcg.com/view?id=Carpet016)
+- [Fingerprints001](https://ambientcg.com/view?id=Fingerprints001)
+- [LeafSet022](https://ambientcg.com/view?id=LeafSet022)
+- [LeafSet024](https://ambientcg.com/view?id=LeafSet024)
+- [Leaking004](https://ambientcg.com/view?id=Leaking004)
+- [ManholeCover006](https://ambientcg.com/view?id=ManholeCover006)
+- [Marble012](https://ambientcg.com/view?id=Marble012)
+- [Metal009](https://ambientcg.com/view?id=Metal009)
+- [Metal012](https://ambientcg.com/view?id=Metal012)
+- [Metal046B](https://ambientcg.com/view?id=Metal046B)
+- [Metal047A](https://ambientcg.com/view?id=Metal047A)
+- [Metal048C](https://ambientcg.com/view?id=Metal048C)
+- [Metal049A](https://ambientcg.com/view?id=Metal049A)
+- [Paper001](https://ambientcg.com/view?id=Paper001)
+- [Porcelain001](https://ambientcg.com/view?id=Porcelain001)
+- [Rubber004](https://ambientcg.com/view?id=Rubber004)
+- [ScatteredLeaves001](https://ambientcg.com/view?id=ScatteredLeaves001)
+- [Scratches002](https://ambientcg.com/view?id=Scratches002)
+- [Smear002](https://ambientcg.com/view?id=Smear002)
+- [SurfaceImperfections015](https://ambientcg.com/view?id=SurfaceImperfections015)
+- [Wood049](https://ambientcg.com/view?id=Wood049)
+- [Wood066](https://ambientcg.com/view?id=Wood066)
+- [Wood067](https://ambientcg.com/view?id=Wood067)
+
+### Typefaces rasterised into decals
+
+No font files are shipped.
+
+- [Limelight-Regular.ttf](https://github.com/google/fonts/tree/main/ofl/limelight), SIL Open Font License 1.1
+- [AlfaSlabOne-Regular.ttf](https://github.com/google/fonts/tree/main/ofl/alfaslabone), SIL Open Font License 1.1
+- [OldStandard-Bold.ttf](https://github.com/google/fonts/tree/main/ofl/oldstandardtt), SIL Open Font License 1.1
+- [BebasNeue-Regular.ttf](https://github.com/google/fonts/tree/main/ofl/bebasneue), SIL Open Font License 1.1
+- [SpecialElite-Regular.ttf](https://github.com/google/fonts/tree/main/apache/specialelite), Apache License 2.0
+- [RockSalt-Regular.ttf](https://github.com/google/fonts/tree/main/apache/rocksalt), Apache License 2.0
+- [Caveat[wght].ttf](https://github.com/google/fonts/tree/main/ofl/caveat), SIL Open Font License 1.1
+
+### Code
+
+Parts of the relief, weathering and post-processing shaders are adapted from `games/children-of-men/js/gfx/` in this repository.
+The ACES fit is Stephen Hill's (Baking Lab, MIT licence).
+
+---
+
+<!-- assets/perform/CREDITS.md -->
+
+## Motion credits
+
+- Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Motion capture.
+- Universal Animation Library 1 and 2 by Quaternius (quaternius.com). CC0.
+
+---
+
+<!-- assets/pictures/CREDITS.md -->
+
+## Pictures
+
+Photographs of the characters and remembered scenes were staged and rendered in the game by `tests/dark-city/pictures/`. Documents, maps, drawings and the fingertips were drawn in code.
+
+### Paintings: Art Institute of Chicago (CC0)
+
+- John Frederick Kensett, Rocky Coast (c. 1860), https://www.artic.edu/artworks/145805
+- Claude Monet, The Beach at Sainte-Adresse (1867), https://www.artic.edu/artworks/14598
+- Martin Johnson Heade, York Harbor, Coast of Maine (1877), https://www.artic.edu/artworks/152747
+- Emil Carlsen, Nantasket Beach (1876), https://www.artic.edu/artworks/39691
+- Henri Fantin-Latour, Still Life with Flowers (1881), https://www.artic.edu/artworks/72180
+- Martin Johnson Heade, Magnolias on Light Blue Velvet Cloth (1885–95), https://www.artic.edu/artworks/100829
+- Severin Roesen, An Abundance of Fruit (c. 1860), https://www.artic.edu/artworks/182381
+
+### Photograph behind the postcard: Library of Congress (public domain)
+
+- Detroit Publishing Co., Bathing beach, Narragansett Pier, R.I. (c. 1900-1910), https://tile.loc.gov/storage-services/service/pnp/det/4a10000/4a17000/4a17100/4a17169r.jpg
+
+### Typefaces rasterised into the pictures
+
+- Limelight (OFL)
+- Lobster (OFL)
+- Special Elite (Apache-2.0)
+- Patrick Hand (OFL)
+- Caveat (OFL)
+- Old Standard TT (OFL)
+- Oswald (OFL)
+- UnifrakturMaguntia (OFL)
+- Homemade Apple (Apache-2.0)
+- Gloria Hallelujah (OFL)
+- Permanent Marker (Apache-2.0)
+- Cabin Sketch (OFL)
+- Abril Fatface (OFL)
+- Josefin Sans (OFL)
+
+---
+
+<!-- assets/props/CREDITS.md -->
+
+## Prop library credits
+
+Models, procedural textures and drawn artwork were made for this game by the scripts in `tests/dark-city/props/`.
+They draw on the freely licensed sources below.
+
+### Surface scans: Poly Haven (CC0)
+
+- [brown_leather](https://polyhaven.com/a/brown_leather)
+- [curly_teddy_natural](https://polyhaven.com/a/curly_teddy_natural)
+- [green_metal_rust](https://polyhaven.com/a/green_metal_rust)
+- [grey_plaster](https://polyhaven.com/a/grey_plaster)
+- [oak_veneer_01](https://polyhaven.com/a/oak_veneer_01)
+- [poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone)
+- [red_brick_03](https://polyhaven.com/a/red_brick_03)
+- [rock_surface](https://polyhaven.com/a/rock_surface)
+- [rough_linen](https://polyhaven.com/a/rough_linen)
+- [rust_coarse_01](https://polyhaven.com/a/rust_coarse_01)
+- [rusty_metal_04](https://polyhaven.com/a/rusty_metal_04)
+- [smoked_walnut_veneer](https://polyhaven.com/a/smoked_walnut_veneer)
+- [velour_velvet](https://polyhaven.com/a/velour_velvet)
+- [weathered_planks](https://polyhaven.com/a/weathered_planks)
+- [white_plaster_02](https://polyhaven.com/a/white_plaster_02)
+- [wood_peeling_paint_weathered](https://polyhaven.com/a/wood_peeling_paint_weathered)
+- [wood_table](https://polyhaven.com/a/wood_table)
+
+### Artworks: Art Institute of Chicago (CC0)
+
+- Unknown maker, Carpet (1875-1900), https://www.artic.edu/artworks/14840
+- William Morris, "Swan House" Carpet (1887), https://www.artic.edu/artworks/47947
+- Unknown maker, Carpet (1875-1900), https://www.artic.edu/artworks/15951
+- Odilon Redon, Still Life with Flowers (1905), https://www.artic.edu/artworks/110982
+- Jean-Léon Gérôme, Portrait of a Woman (1851), https://www.artic.edu/artworks/20686
+- Antonio María Esquivel, Portrait of a Man (1843), https://www.artic.edu/artworks/2179
+- George Inness, Moonrise (1891), https://www.artic.edu/artworks/64754
+- Reinier Nooms, Coast Scene (c. 1655), https://www.artic.edu/artworks/495
+- Unknown maker, Panel (16th century), https://www.artic.edu/artworks/1895
+- Ella Maria Deacon, Friendship Quilt (1842), https://www.artic.edu/artworks/54071
+- Maezawa Otei, Fish and Bamboo (1860s), https://www.artic.edu/artworks/43070
+
+### Photographs: Library of Congress, Prints & Photographs Division (public domain)
+
+- Detroit Publishing Co., Bathing beach, Narragansett Pier, R.I. (c. 1900-1910), https://tile.loc.gov/storage-services/service/pnp/det/4a10000/4a17000/4a17100/4a17169r.jpg
+- Detroit Publishing Co., Atlantic City, N.J., roller chairs on the boardwalk (c. 1890-1910), https://tile.loc.gov/storage-services/service/pnp/det/4a10000/4a18000/4a18200/4a18205r.jpg
+- Marjory Collins, wedding in Buffalo, New York (1943), FSA/OWI, https://tile.loc.gov/storage-services/service/pnp/fsa/8d17000/8d17300/8d17334r.jpg
+- Marion Post Wolcott, young couple at Canal Point, Florida (1939), FSA/OWI, https://tile.loc.gov/storage-services/service/pnp/fsa/8c30000/8c30200/8c30292r.jpg
+- FSA/OWI, untitled portrait (1935-1945), https://tile.loc.gov/storage-services/service/pnp/fsa/8d14000/8d14200/8d14218r.jpg
+- Marion Post Wolcott, family picnicking at Sarasota, Florida (1941), FSA/OWI, https://tile.loc.gov/storage-services/service/pnp/fsa/8c31000/8c31000/8c31069r.jpg
+- FSA/OWI, untitled portrait (1935-1945), https://tile.loc.gov/storage-services/service/pnp/fsa/8d25000/8d25100/8d25132r.jpg
+
+### Typefaces rasterised into the artwork
+
+- Limelight (OFL), https://github.com/google/fonts/tree/main/ofl/limelight
+- Lobster (OFL), https://github.com/google/fonts/tree/main/ofl/lobster
+- Special Elite (Apache-2.0), https://github.com/google/fonts/tree/main/apache/specialelite
+- Patrick Hand (OFL), https://github.com/google/fonts/tree/main/ofl/patrickhand
+- Caveat (OFL), https://github.com/google/fonts/tree/main/ofl/caveat
+- Old Standard TT (OFL), https://github.com/google/fonts/tree/main/ofl/oldstandardtt
+- Old Standard TT (OFL), https://github.com/google/fonts/tree/main/ofl/oldstandardtt
+- Old Standard TT (OFL), https://github.com/google/fonts/tree/main/ofl/oldstandardtt
+- Oswald (OFL), https://github.com/google/fonts/tree/main/ofl/oswald
+- UnifrakturMaguntia (OFL), https://github.com/google/fonts/tree/main/ofl/unifrakturmaguntia
