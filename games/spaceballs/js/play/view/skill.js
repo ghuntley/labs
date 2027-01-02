@@ -9,7 +9,8 @@ export const rhythmView = staged((S, s, g) => {
   const a = s.who;
   // tapping a side of the screen plays that lane
   const cv = S.V.R.canvas;
-  const down = e => { if (s.lanes < 2 || e.button === 2) return; const r = cv.getBoundingClientRect(); s.tapLane = clamp(Math.floor((e.clientX - r.left) / r.width * s.lanes), 0, s.lanes - 1); s.tapAt = performance.now(); };
+  // a mouse click plays whichever note is due
+  const down = e => { if (s.lanes < 2 || e.button === 2) return; const r = cv.getBoundingClientRect(); s.tapLane = e.pointerType === 'touch' ? clamp(Math.floor((e.clientX - r.left) / r.width * s.lanes), 0, s.lanes - 1) : -1; s.tapAt = performance.now(); };
   cv?.addEventListener('pointerdown', down, true);
   S.cleanup = () => cv?.removeEventListener('pointerdown', down, true);
   if (!a || s.o.dressing === false) return;
@@ -91,6 +92,6 @@ export const focusView = staged((S, s, g) => {
 });
 export const focusDraw = overlay((c, w, h, s, g, V, u) => {
   if (s.out) return;
-  if (s.glow > 0.3) vignette(c, w, h, s.style === 'beam' || s.style === 'dock' ? 'rgba(80,160,255,.35)' : s.style === 'dark' || s.style === 'tractor' ? 'rgba(60,255,110,.3)' : 'rgba(255,190,60,.35)', s.glow * (0.4 + s.k * 0.6));
+  if (s.glow > 0.3) vignette(c, w, h, s.style === 'beam' || s.style === 'dock' ? 'rgba(80,160,255,.35)' : s.style === 'dark' || s.style === 'tractor' ? 'rgba(60,255,110,.3)' : s.style === 'romance' ? 'rgba(255,110,170,.35)' : 'rgba(255,190,60,.35)', s.glow * (0.4 + s.k * 0.6));
   if (s.warn) vignette(c, w, h, 'rgba(255,50,30,.4)', 0.4 + 0.4 * Math.sin(s.t * 25));
 });

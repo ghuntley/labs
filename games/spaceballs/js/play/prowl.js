@@ -222,7 +222,7 @@ const HUNTS = {
   pods: { look: 'none', label: 'Check', act: 'reach', ping: 'Look', color: 0xff6040, wrong: ['Taken!', 'Reserved for staff.', 'Out of order.'] },
   shop: { look: 'loot', label: 'Inspect', act: 'reach', ping: 'Browse', color: 0xffc040, wrong: ['Overpriced.'] },
 };
-const guessHunt = (g, o) => { const w = `${o.text || ''} ${o.label || ''} ${o.scanLabel || ''}`; return /tape|cassette|video|shelf/i.test(w) ? 'shelf' : /comb/i.test(w) ? 'comb' : /sense|schwartz|hatch/i.test(w) ? 'sense' : /cell|prison/i.test(w) ? 'cells' : /\bpods?\b/i.test(w) ? 'pods' : 'plain'; };
+const guessHunt = (g, o) => { const w = `${o.text || ''} ${o.label || ''} ${o.scanLabel || ''}`; return /tape|cassette|video|shelf/i.test(w) ? 'shelf' : /comb/i.test(w) ? 'comb' : /sense|schwartz|hatch/i.test(w) ? 'sense' : /\bcells?\b|prison/i.test(w) ? 'cells' : /\bpods?\b/i.test(w) ? 'pods' : 'plain'; };
 
 export const search = activity({
   id: 'search', control: 'walk', buttons: { a: 'Search' }, stick: true, hint: 'Look around.',

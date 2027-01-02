@@ -18,6 +18,8 @@ export const FEEL = {
   refuseGapS: 0.35,
   toastGapS: 5,
   crowdGapS: 7,
+  ovationMinS: 6,          // shorter tasks end without applause
+  ovationGapS: 25,
   barkGapS: 6,
   hintAfterMisses: 3,
   idleHintS: 9,

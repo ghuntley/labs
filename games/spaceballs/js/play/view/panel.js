@@ -47,6 +47,10 @@ export const keypadView = staged((S, s) => {
 
 // ------------------------------------------------------------ steps
 export const stepsView = staged((S, s, g) => {
+  // a press on the picture itself works whichever control is up
+  const cv = S.V.R.canvas, down = e => { if (e.button === 0) s.glass = true; }, up = () => { s.glass = false; };
+  cv?.addEventListener('pointerdown', down, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  S.cleanup = () => { cv?.removeEventListener('pointerdown', down, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
   S.on.step = e => { if (!e.at) return; const y = g.world.ground(e.at.x, e.at.z, e.at.y + 0.5); S.wave({ x: e.at.x, y: y + 0.08, z: e.at.z }, 0x60ff90, 2.2, 0.5); S.burst({ x: e.at.x, y: Math.max(e.at.y, y + 1), z: e.at.z }, { c: [0x60ff90, 0xffffff], n: 14, speed: 3 }); };
   S.on.mash = () => { const q = s.cur; if (q?.at && s.walk) { const at = g.pos(q.at); S.burst({ x: at.x, y: at.y + 1, z: at.z }, { c: 0xffc060, n: 6, speed: 3 }); } };
   S.ticks.push(() => {
