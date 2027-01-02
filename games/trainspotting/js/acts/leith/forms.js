@@ -65,6 +65,12 @@ export const FORMS = {
   wobble(t, k) { const l = k * 0.3 + S(t * 7) * 0.03; return { over: { spine: [0, 0, l], chest: [0, 0, l * 0.5] }, reach: { L: [[0.6, 0.1 + k * 0.3, 0.1], [0.3, -1, -0.3], [1, 0.2, 0.1], [0, -1, 0], 0.2], R: [[-0.6, 0.1 - k * 0.3, 0.1], [-0.3, -1, -0.3], [-1, 0.2, 0.1], [0, -1, 0], 0.2] } }; },
   // ---- recoiling in a chair
   recoil(t, k) { return { level: true, over: { spine: [-0.18 * k, 0, 0], chest: [-0.1 * k, 0, 0] }, reach: both([[0.2, -0.05 + 0.1 * k, 0.3], [1, -1, 0], [0, 1, 0.2], [0, 0, 1], 0.2]) }; },
+  // ---- horrified in a chair: thrown back, hands up by the face
+  aghast(t) { const a = S(t * 13) * 0.012; return { level: true, over: { spine: [-0.2, 0, a], chest: [-0.12, 0, 0], head: [-0.05, S(t * 5) * 0.15, 0] },
+    reach: { L: [[0.2, 0.1 + a, 0.26], [1, -1, 0], [0.1, 1, 0.1], [-0.2, 0, 1], 0.1], R: [[-0.2, 0.14 - a, 0.24], [-1, -1, 0], [-0.1, 1, 0.1], [0.2, 0, 1], 0.1] } }; },
+  // ---- holding soiled hands away from the body in disgust
+  soiled(t) { const a = S(t * 6) * 0.015; return { level: true, over: { spine: [-0.14, 0, 0], chest: [-0.08, 0.1, 0], head: [0.15, -0.35, 0.1] },
+    reach: { L: [[0.36, -0.08 + a, 0.3], [1, -0.6, -0.4], [0.5, -0.3, 0.8], [0, -0.6, -0.8], 0.15], R: [[-0.38, -0.02 - a, 0.28], [-1, -0.6, -0.4], [-0.5, -0.2, 0.8], [0, -0.6, -0.8], 0.15] } }; },
   // ---- elbows on knees
   hunch(t) { return { level: true, over: { spine: [0.3, 0, 0], chest: [0.15, 0, 0], head: [-0.25, 0, 0] }, reach: both([[0.08, -0.25, 0.36], [1, -1, 0], [-0.5, -0.4, 0.8], [-1, 0, 0], 0.6]) }; },
   // ---- a receiver held to the right ear

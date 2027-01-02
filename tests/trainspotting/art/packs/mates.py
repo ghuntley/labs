@@ -130,21 +130,82 @@ def n_sheets(m):
     m.m('cloth', '#c8909a'); m.sheet(T, (1, 0, 0), both=True)
 
 
+def _creases(x, z, seed, n=9, span=1.0, amp=.02, w=.035):
+    """Long, soft creases pulled across a sheet."""
+    r = np.random.default_rng(seed); out = np.zeros_like(x)
+    for i in range(n):
+        cx, cz, a, L = r.uniform(-span, span), r.uniform(-span, span), r.uniform(0, PI), r.uniform(.25, .7)
+        ca, sa = math.cos(a), math.sin(a); dx, dz = x - cx, z - cz
+        al, ac = dx * ca + dz * sa, -dx * sa + dz * ca + .05 * np.sin((dx * ca + dz * sa) * 5 + i)
+        ww = w * r.uniform(.7, 1.5)
+        out = out + amp * r.uniform(.5, 1.3) * np.exp(-(ac / ww) ** 2) * np.exp(-(al / L) ** 2)
+    return out
+
+
+def _draped(m, U, V, hw, z1, top, lift, r=.06, hang=1.0):
+    """Lay a flat cloth (U across, V along) over a mattress of half width hw ending at z1, so that it falls over the edges."""
+    def fall(d, k):
+        d = np.maximum(d, 0); a = np.minimum(d / r, PI / 2)
+        return r * np.sin(a) + np.maximum(d - r * PI / 2, 0) * .08 * k, r * (1 - np.cos(a)) + np.maximum(d - r * PI / 2, 0)
+    ex, ez = np.abs(U) - (hw - r), V - (z1 - r)
+    ox, dx = fall(ex, hang); oz, dz = fall(ez, hang)
+    drop = np.maximum(dx, dz) + .3 * np.minimum(dx, dz)
+    wave = (.018 * np.sin(V * 16 + U * 3) + .012 * np.sin(U * 19 + V * 2)) * sstep(0, .2, drop)
+    X = np.sign(U) * (np.minimum(np.abs(U), hw - r) + ox + wave * (ex > 0))
+    Z = np.minimum(V, z1 - r) + oz + wave * (ez > 0)
+    flat_ = 1 - sstep(-.02, .12, np.maximum(ex, ez))
+    return np.stack([X, top + lift * flat_ - drop, Z], -1), drop
+
+
 @prop
 def n_bedding(m):
-    """Rumpled bedding on a stripped-to-be bed, long axis Z."""
-    cloth_over(m, -.72, -.5, .75, 1.05, .56, '#d8a0a8', 'cloth', 4, .07, (16, 20), drop=.3, edge=.15)
-    cloth_over(m, -.5, .2, .6, .95, .63, '#a89aa8', 'fleece', 6, .06, (12, 12), drop=.15, edge=.15)
+    """Slept-in bedding on a double bed, long axis Z: a creased sheet and a duvet kicked back toward the foot."""
+    hw, z1, top = .70, 1.03, .515
+    U, V = np.meshgrid(np.linspace(-.95, .95, 61), np.linspace(-.62, 1.25, 61))
+    c = _creases(U, V, 4, 40, 1.0, .022, .028) + .008 * np.sin(U * 7 + V * 5)
+    G, drop = _draped(m, U, V, hw, z1, top, c + .006)
+    m.m('cloth', '#dcaeb4'); base = m.tint.copy()
+    stain_ = np.exp(-(((U - .05) / .22) ** 2 + ((V + .05) / .25) ** 2)) * (.6 + .4 * np.sin(U * 23 + V * 17))
+    C = base * np.clip(.78 + 12 * c - .3 * drop, .65, 1.2)[..., None]
+    C = C * (1 - .45 * stain_[..., None] * np.array([.5, .8, 1.3]))
+    m.sheet(G, (0, 1, 0), c=C, both=True)
+    # the duvet, pushed down the bed on a slant with its top edge rolled back
+    u, v = np.meshgrid(np.linspace(-1.02, 1.0, 65), np.linspace(0, 1, 49))
+    edge = .42 + .16 * u + .06 * np.sin(u * 5)
+    V2 = edge + v * (1.32 - edge)
+    U2 = u + .04 * np.sin(v * 6)
+    roll = .08 * np.exp(-((v - .1) / .08) ** 2) * (.7 + .3 * np.sin(u * 4 + 1))
+    folds = .035 * (np.sin(V2 * 17 + 3 * np.sin(U2 * 3)) * .5 + .5) ** 3 * (1 - v * .5) + _creases(U2, V2, 9, 24, 1.1, .03, .03)
+    puff = .035 * sstep(0, .06, v)
+    lift = puff + roll + folds
+    G2, drop2 = _draped(m, U2, V2, hw + .03, z1 + .03, top + .012, lift, r=.09, hang=1.6)
+    m.m('cloth', '#c8a8b8'); base = m.tint.copy()
+    stripe = .9 + .1 * (np.sin(u * 22) > .3)
+    C2 = base * (np.clip(.7 + 4.5 * (lift - .02), .62, 1.2) * stripe)[..., None]
+    m.sheet(G2, (0, 1, 0), c=C2, both=True)
 
 
 @prop
 def n_mess(m):
     """What is left on the floor after the sheets give way."""
-    cloth_over(m, -.8, -.5, .8, .6, .08, '#c898a0', 'cloth', 11, .08, (16, 12), drop=.08, edge=.2)
+    u, v = np.meshgrid(np.linspace(-.8, .8, 41), np.linspace(-.55, .55, 31))
+    q = 1 - .3 * (np.abs(u / .8) * np.abs(v / .55)) ** 1.5
+    X = u * q * (1 + .15 * np.sin(v * 9)) + .06 * np.sin(v * 17); Z = v * q * (1 + .2 * np.sin(u * 6 + 1)) + .05 * np.sin(u * 15)
+    e = sstep(0, .3, np.minimum(.8 - np.abs(u), .55 - np.abs(v)))
+    c = (_creases(X, Z, 11, 30, .8, .06, .035) + .08 * np.exp(-((X - .1) ** 2 + Z ** 2) / .06)) * e
+    m.m('cloth', '#c898a0'); base = m.tint.copy()
+    dirt = sstep(.4, .55, fbm(X, Z, 4., 3, 5))
+    C = base * np.clip(.8 + 5 * c, .75, 1.15)[..., None] * (1 - .6 * dirt[..., None] * np.array([.7, .9, 1.2]))
+    m.sheet(np.stack([X, .012 + c, Z], -1), (0, 1, 0), c=C, both=True)
     r = random.Random(3); m.m('matte', '#4a3018')
-    for i in range(16):
-        x, z, d = r.uniform(-1, 1), r.uniform(-.8, .8), r.uniform(.03, .12)
-        m.face([(x + d * r.uniform(.6, 1.3) * math.cos(a), .012, z + d * r.uniform(.6, 1.3) * math.sin(a)) for a in np.linspace(0, 2 * PI, 9)[:-1]], (0, 1, 0))
+    for i in range(22):
+        x, z, d = r.uniform(-1, 1), r.uniform(-.8, .8), r.uniform(.02, .09)
+        a0, st = r.uniform(0, PI), r.uniform(1, 2.4)
+        pts = []
+        for a in np.linspace(0, 2 * PI, 13)[:-1]:
+            q = d * r.uniform(.5, 1.3); px, pz = q * st * math.cos(a), q * math.sin(a)
+            pts.append((x + px * math.cos(a0) - pz * math.sin(a0), .01, z + px * math.sin(a0) + pz * math.cos(a0)))
+        m.face(pts, (0, 1, 0))
 
 
 # ---- the great outdoors
