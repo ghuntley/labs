@@ -17,8 +17,15 @@ export const N = {
   saveShots: 3, saveFlightSec: 1.1, saveReachM: 1.0, saveMps: 5.5,
   // bracing in the wall
   braceSec: 2.2,
+  // laying out supplies, one press at a time
+  layGapSec: 0.6, layHoldSec: 2.5, layDropSec: 0.28, layDropM: 0.5,
   // the dive through the bowl
-  plungeSec: 2.6,
+  plungeSec: 2.4, reachSec: 9, reachGain: 0.05, reachSlipPerSec: 0.12, reachLurchEverySec: 2.2,
+  swimPace: 0.5,
+  // scanning the park through binoculars
+  scanFovDeg: 16, scanTurnRadPerSec: 0.55, scanLockSec: 0.7, scanLockRad: 0.07, scanNeed: 3,
+  // Rex bolts
+  boltMps: 6.5, leadM: 1.7,
   // Spud's runaway patter
   patterSec: 14, patterGain: 0.11, patterDrainPerSec: 0.16, patterLo: 0.35, patterHi: 0.8,
   // the falling glass
@@ -55,10 +62,12 @@ export function chatter(g, refs, min = N.chatterMinSec, max = N.chatterMaxSec) {
 }
 
 // ---- cameras
+const FORM_HEAD = { prone: [0.62, 0.42], proneAim: [0.62, 0.4], proneLook: [0.62, 0.42], dragged: [0.65, 0.35], sprawl: [-0.68, 0.25], lounge: [-0.66, 0.3], press: [-0.68, 0.25] };
 // Where someone's head really is, allowing for lying poses.
 export function headOf(g, who) {
   const p = g.who(who); if (!p) return g.point(who);
-  const a = p.anim, [f, h] = /fall/.test(a) ? [-1.1, 0.25] : /lie|sleep|sprawl/.test(a) ? [-0.68, 0.25] : /recline|bonnet/.test(a) ? [-0.28, 0.9] : /sitGround/.test(a) ? [0.15, 0.88] : /kneel|crouch/.test(a) ? [0.3, 1.0] : /sit|slump|drive/.test(a) ? [0, 1.3] : [0, 1.62];
+  if (p.form && FORM_HEAD[p.form]) { const [f, h] = FORM_HEAD[p.form]; return { x: p.x + Math.sin(p.ry) * f, y: p.y + p.dy + h, z: p.z + Math.cos(p.ry) * f }; }
+  const a = p.anim, [f, h] = /fall/.test(a) ? [-1.1, 0.25] : /lie|sleep|sprawl/.test(a) ? [-0.68, 0.25] : /recline|bonnet/.test(a) ? [-0.28, 0.9] : /sitGround/.test(a) ? [0.15, 0.88] : /kneelUp/.test(a) ? [0, 1.25] : /kneel|crouch/.test(a) ? [0.3, 1.0] : /sit|slump|drive/.test(a) ? [0, 1.3] : [0, 1.62];
   return { x: p.x + Math.sin(p.ry) * f, y: p.y + p.dy + h * p.scale, z: p.z + Math.cos(p.ry) * f };
 }
 // A fixed shot on someone from `a` radians round from their facing.
@@ -159,14 +168,6 @@ export class Parley extends Talk {
   }
 }
 
-// g.play from inside a task: the engine clears the task list and goal when a game ends, so put them back.
-export function* playIn(g, name, o) {
-  const items = g.items, goal = g.goalText, counter = g.counter, order = g.order;
-  const r = yield g.play(name, o);
-  g.items = items; g.goal(goal); g.counter = counter; g.order = order;
-  return r;
-}
-
 // g.tasks for staged encounters: while one plays out, nothing else can be started and the counter stays hidden.
 export function* roam(g, goal, list, o = {}) {
   const W = g.tasks(goal, list.map(it => ({ ...it, say: undefined, run: function* (g, x) {
@@ -178,6 +179,42 @@ export function* roam(g, goal, list, o = {}) {
     g.cam({ mode: 'follow', ...(o.cam || {}) });
   } })), o);
   return yield W;
+}
+
+// Narration that survives a retry: lines already heard in this scene are skipped.
+export function narrate(G, ref, on = {}) {
+  const g = G.g; g.hush();
+  const all = g.lines(ref), heard = (g.flags['heard:' + g.sc.id + ':' + all[0]?.id] ||= new Set()), rest = all.filter(l => !heard.has(l.id)), cb = {};
+  rest.forEach((l, i) => { cb[i] = () => { heard.add(l.id); on[all.indexOf(l)]?.(G); }; });
+  G.own({ remove: () => { if (!G.result) g.hush(); } });
+  return g.over(rest, { on: cb });
+}
+// A pose that tips someone about their hips: `tilt` > 0 leans them forward.
+export function tip(p, x, y, z, ry, tilt, hip = 0.95) {
+  const up = Math.cos(tilt) * hip, fw = Math.sin(tilt) * hip;
+  p.b.free = true; p.lockPose = true; p.tilt = tilt; p.b.ry = ry;
+  p.b.x = x - Math.sin(ry) * fw; p.b.y = y - up; p.b.z = z - Math.cos(ry) * fw;
+}
+export function untip(p, at, anim = 'idle') { p.b.free = false; p.lockPose = false; p.tilt = 0; p.roll = 0; p.dy = 0; p.place(at, anim); return p; }
+
+// Put someone into one of the hand-made shapes in forms.js (call forms(g) first).
+export function shape(p, form, at, anim) { if (at) p.place(at); p.form = form || null; if (anim) p.pose(anim); return p; }
+// The true height of an outdoor anchor, which g.pos() drops.
+export const raised = (g, k) => { const v = g.w.L.a[k]; return { x: v[0], y: v[1], z: v[2], ry: v[3] }; };
+// A camera point given from the ground at (x, z).
+export const up = (g, x, h, z) => [x, g.w.height(x, z) + h, z];
+// Coverage for two people facing each other, keeping to one side of the line between them.
+export function pair(g, a, b, { side = 1, d = 1.4, a: ang = 0.5, fov = 38, h = 0, ly = -0.12 } = {}) {
+  const A = g.who(a), B = g.who(b);
+  const one = (p, s) => [camOn(g, p, { a: ang * s, d, h, ly, fov }), camOn(g, p, { a: ang * 0.75 * s, d: d * 0.8, h: h - 0.05, ly: ly * 0.6, fov: fov - 4 })];
+  return { [A.who]: one(A, side), [B.who]: one(B, -side) };
+}
+// A side-on shot of two people.
+export function twoShot(g, a, b, { side = 1, d = 3, h = 0, fov = 45, turn = 0, ly = -0.3, ...o } = {}) {
+  const A = headOf(g, a), B = headOf(g, b), c = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, z: (A.z + B.z) / 2 };
+  const ang = Math.atan2(B.x - A.x, B.z - A.z) + side * PI / 2 + turn, w = g.w;
+  if (w.indoor) { const r = Math.max(0.8, Math.min(d, w.ray(c.x, c.z, Math.sin(ang), Math.cos(ang), d + 0.25, 1.7) - 0.25)); if (r < d) { fov = Math.min(80, fov * Math.pow(d / r, 0.7)); d = r; } }
+  return camAt([c.x + Math.sin(ang) * d, c.y + h, c.z + Math.cos(ang) * d], [c.x, c.y + ly, c.z], fov, o);
 }
 
 // ---- blocking

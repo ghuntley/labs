@@ -86,6 +86,8 @@ export class Hud {
       }
     }
     this.widget(d.talk ? null : d.widget); this.taps(d.talk ? null : d.widget, controls);
+    // titles sit above whatever is stacked along the bottom
+    if (this.cardT > 0) { const b = $('bottom'), lift = b.offsetHeight ? Math.round(innerHeight - b.offsetTop + 10) : 0; if (lift !== this.lift) { this.lift = lift; $('card').style.setProperty('--lift', lift + 'px'); } }
 
     // an arrow on the rim toward an off-screen goal
     const tgt = stage && !d.talk && !d.choice ? (d.roam?.target?.() || (d.markers[0] && (d.markers[0].p || d.pos(d.markers[0])))) : null;

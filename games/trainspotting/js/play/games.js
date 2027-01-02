@@ -123,12 +123,14 @@ export class Keepy extends Play {
   tick(dt, inp) {
     const g = this.g, me = this.me, win = this.easier(P.keepyWindowMs / 1000);
     if (!this.wall) { const was = this.x; this.x = clamp(this.x + (inp.x || 0) * 2.6 * dt, -1.6, 1.6); const q = this.at(this.x, 0, 0); me.b.x = q.x; me.b.z = q.z; me.b.speed = Math.abs(this.x - was) / dt; }
-    if (!this.live) { this.wait -= dt; Object.assign(this.ball, this.at(this.x, 0.45, this.o.flat ? 0 : 0.13)); g.show(null); if (this.wait <= 0) { this.live = true; this.kick(false, true); } this.buf.clear(); return; }
+    if (!this.live) { this.wait -= dt; Object.assign(this.ball, this.at(this.x + 0.08, 0.5, this.o.flat ? 0 : 0.13)); g.show(null); if (this.wait <= 0) { this.live = true; this.kick(false, true); } this.buf.clear(); return; }
     this.u += dt / this.T; const left = (1 - this.u) * this.T, lift = this.o.flat ? 0 : 0.13;
-    let f = 0.45, y;
-    if (this.wall) { f = 0.45 + (this.wd - 0.45) * (this.u < 0.5 ? this.u * 2 : Math.max(-0.3, 2 - this.u * 2)); y = 0.13 + Math.sin(Math.min(1, this.u) * Math.PI) * 0.5; if (!this.knock && this.u >= 0.5) { this.knock = true; g.sfx('bounce'); g.burst('dust', this.at(0, this.wd, 0.6), 4, 0.5); } }
-    else { const h = this.o.flat ? 0.8 : 1.5; y = 0.35 + h * 4 * this.u * (1 - this.u); y = Math.max(0.13, y); this.bx = lerp(this.from, this.to, Math.min(1.1, this.u)); }
-    Object.assign(this.ball, this.at(this.wall ? 0 : this.bx, f, Math.max(0, y - 0.13 + lift))); this.ball.rx += dt * 10;
+    // the ball waits on the foot for the instant the leg takes to arrive
+    const lag = P.keepyContactSec / this.T, u = this.u < 1 ? Math.max(0, (this.u - lag) / (1 - lag)) : this.u;
+    let f = 0.5, y;
+    if (this.wall) { f = 0.5 + (this.wd - 0.5) * (u < 0.5 ? u * 2 : Math.max(-0.3, 2 - u * 2)); y = 0.13 + Math.sin(Math.min(1, u) * Math.PI) * 0.5; if (!this.knock && this.u >= 0.5) { this.knock = true; g.sfx('bounce'); g.burst('dust', this.at(0, this.wd, 0.6), 4, 0.5); } }
+    else { const h = this.o.flat ? 0.8 : 1.3; y = 0.38 + h * 4 * u * (1 - u); y = Math.max(0.13, y); this.bx = lerp(this.from, this.to, Math.min(1.1, u)); }
+    Object.assign(this.ball, this.at((this.wall ? 0 : this.bx) + 0.08, f, Math.max(0, y - 0.13 + lift))); this.ball.rx += dt * 10;
     g.show({ k: 'timing', v: clamp(this.u / 1.25, 0, 1), lo: (1 - win / this.T) / 1.25, hi: Math.min(1, (1 + win / this.T) / 1.25), label: 'Kick' });
     if (inp.act) {
       if (Math.abs(left) <= win && (this.wall || Math.abs(this.bx - this.x) < this.easier(0.55))) return this.kick(Math.abs(left) < P.keepyPerfectMs / 1000);
@@ -147,7 +149,7 @@ export class Keepy extends Play {
     this.to = this.n < 2 ? this.from : clamp(this.from + this.r(-1, 1) * P.keepyDriftM * 1.6, -1.4, 1.4);
   }
   auto() { if (!this.live) return {}; const left = (1 - this.u) * this.T; return { x: clamp((this.to - this.x) * 4, -1, 1), act: left < 0.02 }; }
-  draw(kit) { const r = ring(kit, 0.3, [2, 1, 0.3], 0.05, 0.7), s = blob(kit, 0.13); return { update: () => { r.visible = this.live && !this.wall; const q = this.at(this.to, 0.45, 0.03); r.position.set(q.x, q.y, q.z); s.position.set(this.ball.x, this.home.y + 0.02, this.ball.z); }, dispose: () => freeAll(kit) }; }
+  draw(kit) { const r = ring(kit, 0.3, [2, 1, 0.3], 0.05, 0.7), s = blob(kit, 0.13); return { update: () => { r.visible = this.live && !this.wall; const q = this.at(this.to + 0.08, 0.5, 0.03); r.position.set(q.x, q.y, q.z); s.position.set(this.ball.x, this.home.y + 0.02, this.ball.z); }, dispose: () => freeAll(kit) }; }
 }
 
 const CALLS = { 1: "Kelly's eye", 11: 'Legs eleven', 22: 'Two little ducks', 7: 'Lucky seven', 13: 'Unlucky for some', 21: 'Key of the door', 50: 'Half a century', 90: 'Top of the shop', 9: "Doctor's orders", 3: 'Cup of tea', 16: 'Sweet sixteen', 45: 'Halfway there', 5: 'Man alive', 30: 'Burlington Bertie', 66: 'Clickety click', 10: "Cock and hen", 2: 'One little duck', 8: 'Garden gate', 25: 'Duck and dive', 40: 'Life begins', 59: 'Brighton line', 64: 'Red raw' };
@@ -234,7 +236,7 @@ export class Climb extends Play {
     g.show({ k: 'keys', list: this.seq.slice(this.n, this.n + 4), at: 0, label: 'Reach' }); g.meter('grip', 'Grip', this.left / this.limit, { kind: this.left < 0.7 ? 'bad' : 'good' }); g.count(this.n, this.need);
     if (this.n >= this.need) { g.sfx('vault'); g.show(null); this.over_ = 0; this.from = { x: me.x, y: me.y, z: me.z }; this.dest = this.o.to ? g.pos(this.o.to) : null; this.finish(clamp(1 - this.slips * 0.15, 0.3, 1), {}, this.dest ? 0.9 : 0.5); }
   }
-  pose(dt) { this.h = damp(this.h, this.n / this.need * this.H, 10, dt); this.x = damp(this.x, this.tx, 10, dt); const q = this.at(this.x, 0, this.h); Object.assign(this.me.b, { x: q.x, y: q.y, z: q.z }); const k = Math.exp(-(this.t - (this.kickT ?? -9)) * 7); this.me.roll = (this.n % 2 ? 1 : -1) * 0.07 * k; this.me.tilt = 0.12; }
+  pose(dt) { this.h = damp(this.h, this.n / this.need * this.H, 10, dt); this.x = damp(this.x, this.tx, 10, dt); const q = this.at(this.x, 0, this.h); Object.assign(this.me.b, { x: q.x, y: q.y, z: q.z }); const k = Math.exp(-(this.t - (this.kickT ?? -9)) * 7); this.me.roll = (this.n % 2 ? 1 : -1) * 0.04 * k; this.me.tilt = 0; }
   idle(dt) {
     if (!this.dest) return this.pose(dt);
     this.over_ = Math.min(1, this.over_ + dt / 0.8); const u = this.over_, b = this.me.b; b.x = lerp(this.from.x, this.dest.x, u); b.z = lerp(this.from.z, this.dest.z, u); b.y = lerp(this.from.y, this.dest.y, u * u) + Math.sin(u * Math.PI) * 0.5;

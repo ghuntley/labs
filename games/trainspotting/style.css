@@ -26,19 +26,20 @@ nav button { text-transform: uppercase; letter-spacing: .06em; }
 nav button small { text-transform: none; letter-spacing: 0; }
 #title { background: linear-gradient(90deg, rgba(10, 10, 10, .92) 0, rgba(10, 10, 10, .75) 34%, rgba(10, 10, 10, 0) 65%); display: flex; align-items: center; overflow-y: auto; }
 .poster { width: min(420px, 100%); margin: auto 0; }
-#title h1 { font-size: clamp(54px, 9vw, 112px); color: var(--o); line-height: .92; }
+#title h1 { font-size: clamp(54px, min(9vw, 13vh), 112px); color: var(--o); line-height: .92; }
 #title h1 span { display: block; color: var(--paper); }
 .tag { margin: .5em 0 1.2em; text-transform: uppercase; letter-spacing: .14em; font-size: .85em; opacity: .8; }
 #play { font-size: 1.25em; }
 .note { font-size: .8em; opacity: .6; margin: 1em 0 0; }
 #host { margin-top: 10px; }
+@media (min-aspect-ratio: 1/1) and (max-height: 800px) { #title nav button { padding: .35em 1em; } #title .tag { margin-bottom: .8em; } }
 .panel { background: rgba(12, 12, 12, .96); display: flex; flex-direction: column; }
 .panel header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--o); padding-bottom: 8px; margin-bottom: 10px; }
 .panel h2 { font-size: 2em; }
 .scroll { overflow-y: auto; flex: 1; min-height: 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 4px; }
 .scroll h3 { font: 400 1.4em var(--display); text-transform: uppercase; color: var(--o); margin: 1em 0 .4em; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-.chap { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: start; padding: 10px 12px; }
+.chap { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: start; align-content: start; padding: 10px 12px; }
 .chap .n { font: 400 2.2em/1 var(--display); color: var(--o); grid-row: span 3; }
 .chap:hover .n, .chap:focus-visible .n { color: var(--ink); }
 .chap b { text-transform: uppercase; }
@@ -87,7 +88,7 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; } dt { font-
 #net { font-size: .8em; text-align: right; text-shadow: 0 1px 3px #000; white-space: pre-line; }
 #score { font: 400 1.7em var(--display); background: var(--ink); padding: 2px 12px; display: flex; gap: 10px; align-items: center; }
 #score small { font: 700 .45em Archivo, sans-serif; text-transform: uppercase; }
-#card { position: absolute; left: calc(var(--sl) + var(--pad)); bottom: calc(var(--sb) + 24vh); max-width: min(460px, 70vw); animation: stamp .28s cubic-bezier(.2, 1.4, .4, 1); }
+#card { position: absolute; left: calc(var(--sl) + var(--pad)); bottom: max(calc(var(--sb) + 18vh), min(var(--lift, 0px), 24vh)); max-width: min(460px, 70vw); animation: stamp .28s cubic-bezier(.2, 1.4, .4, 1); }
 #card h2 { display: inline; background: var(--o); color: var(--ink); font-size: 2.3em; padding: 0 .25em; line-height: 1.25; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 #card p { margin: 6px 0 0; background: var(--ink); display: table; padding: 2px 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 #card p:empty { display: none; }
@@ -179,7 +180,9 @@ body.touch #keys { display: none; }
 @keyframes load { from { transform: translateX(0); } to { transform: translateX(150%); } }
 
 @media (max-aspect-ratio: 1/1) {
-  #title { background: linear-gradient(0deg, rgba(10, 10, 10, .95) 45%, rgba(10, 10, 10, .3)); align-items: flex-end; }
+  #title { background: linear-gradient(0deg, rgba(10, 10, 10, .95) 45%, rgba(10, 10, 10, .55) 62%, rgba(10, 10, 10, 0) 85%); align-items: flex-end; }
+  #title nav { display: grid; grid-template-columns: 1fr 1fr; } #title nav #play, #title nav #select { grid-column: span 2; } #title nav button { font-size: .9em; padding: .4em .7em; } #title nav #play { font-size: 1.25em; }
+  #title h1 { font-size: clamp(54px, 17vw, 96px); text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
   .poster { margin: auto auto 0; }
   #choices { left: calc(var(--sl) + var(--pad)); width: auto; bottom: calc(var(--sb) + var(--pad) + 120px); }
   #card { bottom: auto; top: calc(var(--st) + 26vh); }

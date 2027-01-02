@@ -298,6 +298,7 @@ export class Football extends Play {
     const { THREE } = kit, tip = kit.add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.3) })));
     return {
       update: () => {
+        for (const o of [me, sh, tip]) o.visible = !this.busy;
         const a = this.me; me.position.set(a.x, a.y + 0.04, a.z); tip.position.set(a.x, a.y + 2.25 + Math.sin(this.t * 5) * 0.06, a.z); tip.rotation.y = this.t * 2;
         sh.position.set(this.ball.x, this.oy + 0.03, this.ball.z);
         this.m.players.forEach((p, i) => { const r = others[i], w = this.who[i]; r.visible = !!p.human && p.human !== this.id; if (r.visible) r.position.set(w.x, w.y + 0.04, w.z); });

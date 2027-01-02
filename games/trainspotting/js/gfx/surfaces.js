@@ -68,6 +68,8 @@ export const SURF = {
   chrome: F('scuff', 0.6, 'gilt', 0.1, { metal: 1, vary: 0.14, tone: 0.12, bump: 0.06 }),
   plastic: F('scuff', 0.5, 'laminate', 0.38, { vary: 0.2, tone: 0.2, bump: 0.12 }),
   ceramic: F('scuff', 0.5, 'tile', 0.12, { vary: 0.12, tone: 0.15, bump: 0.06, coat: 0.5 }),
+  // bottles, drinks, balls and other small shiny things
+  shine: F('scuff', 0.3, 'tile', 0.1, { vary: 0.06, tone: 0.05, bump: 0.03, coat: 1 }),
   carpaint: F('scuff', 2.4, 'car', 0.36, { metal: 0.2, vary: 0.1, tone: 0.1, bump: 0.03, coat: 0.7 }),
   rubber: F('tooth', 0.5, 'chalk', 0.8, { vary: 0.25, tone: 0.5, bump: 0.6, depth: 0.002 }),
   window: F('scuff', 3, 'glass', 0.07, { vary: 0.04, tone: 0, bump: 0.03, f0: 0.06 }),

@@ -27,7 +27,7 @@ export class Swim extends Play {
     if (o.bubbles !== false) for (const t of [...this.list.map(t => t.p), ...(this.exit ? [this.exit] : [])]) { for (const u of [0.35, 0.7]) this.bubbles.push({ x: lerp(a.x, t.x, u) + this.r(-2, 2), y: lerp(a.y, t.y, u), z: lerp(a.z, t.z, u) + this.r(-2, 2) }); a = t; }
     this.currents = (Array.isArray(o.currents) ? o.currents : o.currents ? [{ at: this.list[0].p, r: 14, push: [1.6, 0, 0.8] }] : []).map(c => ({ ...c, p: g.pos(c.at) }));
     if (o.grade !== false) g.grade({ underwater: 1 }, 3);
-    this.view(() => { const d = this.dir(), c = this.pos, cp = this.pitch * 0.6, cy = this.yaw - 0.45; return { pos: [c.x - Math.sin(cy) * Math.cos(cp) * 4, Math.max(this.floor(c.x, c.z) - 0.4, c.y - Math.sin(cp) * 4 + 0.9), c.z - Math.cos(cy) * Math.cos(cp) * 4], at: [c.x + d.x * 4, c.y + d.y * 4, c.z + d.z * 4], fov: 62 + this.kick * 8, k: 8, roll: (this.bank || 0) * 0.08 }; });
+    this.view(() => { const d = this.dir(), c = this.pos, cp = this.pitch * 0.75, cy = this.yaw - 0.35, R = P.swimCamM, A = P.swimCamAheadM; return { pos: [c.x - Math.sin(cy) * Math.cos(cp) * R, Math.max(this.floor(c.x, c.z) - 0.4, c.y - Math.sin(cp) * R + 0.7), c.z - Math.cos(cy) * Math.cos(cp) * R], at: [c.x + d.x * A, c.y + d.y * A, c.z + d.z * A], fov: 62 + this.kick * 8, k: 8, roll: (this.bank || 0) * 0.08 }; });
     this.place(0); this.show();
   }
   dir() { const c = Math.cos(this.pitch); return { x: Math.sin(this.yaw) * c, y: Math.sin(this.pitch), z: Math.cos(this.yaw) * c }; }
