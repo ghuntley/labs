@@ -1,0 +1,34 @@
+// 24. Suck to Blow. Film 4033-4129. Player: Lone Starr.
+
+== plan
+vespa (fear): That dust bag is nearly bursting!
+starr (command: ticking off a plan): Here's the play. First we throw that vacuum into reverse and put the air back. Second, we scrap the maid.
+vespa (nervous): That sounds terribly risky.
+* starr (resolve): Incredibly risky. Also I have no clue how either part works.
+barf (hope): Boss! What about the jewelry Yogurt slipped you?
+starr (surprise1): Huh. Completely forgot.
+@ring
+starr (nervous1): I don't know, Barf.
+barf (warm): What's the harm? Give it a whirl.
+starr (resolve1): All right. Nothing ventured.
+
+== push
+vespa (awe) {vo}: The switch! It's starting to glow!
+barf (excite) {vo}: Keep at it, boss, it's budging!
+== cheer
+vespa (excite) {vo}: You can do it, Schwartz!
+gang (excite: chanting like fans) {with=vespa,dot}: Go, Schwartz! Go, Schwartz! Go, Schwartz!
+dot (command) {vo}: Put your back into it, ring!
+
+== flipped
+@flip
+skroob (confuse2): Helmet! Explain what's happening!
+> helmet (confuse2) {mask}: Sandurz! Explain what's happening!
+* sandurz (awe: appalled): It's Mega Maid, sir. She's switched from suck to blow!
+| 0.8
+skroob (panic): All that lovely air is going home again! Helmet, take action!
+> helmet (panic): Sandurz, take action!
+> sandurz (panic) {pa}: Somebody out there, take action!
+
+== revived
+roland (relief3: gulping air): I can breathe! Glorious air! Air!

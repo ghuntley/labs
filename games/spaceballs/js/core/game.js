@@ -267,7 +267,7 @@ export class Game {
     c.end = () => { c.stop(); if (this.timer === c) this.timer = null; };
     return c;
   }
-  award(n, why) { n = Math.round(n); if (n <= 0) return; this.score += n; this.emit('award', { n, why }); }
+  award(n, why) { n = Math.round(n * (this.bonus || 1)); if (n <= 0) return; this.score += n; this.emit('award', { n, why }); }
   // Grade a moment of timing: 'perfect' | 'good' | 'ok' | 'miss'.
   rate(r, base = 1) {
     this.stats[r] = (this.stats[r] || 0) + 1;
@@ -689,3 +689,41 @@ export class Game {
 }
 Game.uid = 0;
 export { CAST, NEVER };
+
+// ---------------------------------------------------------------- staging helpers
+Object.assign(Game.prototype, {
+  // Everyone aboard the bridge, Winnebago and so on in one call: g.seat({ starr: 'pilot', barf: 'copilot' }, 'sit')
+  seat(map, pose = 'sit', o = {}) { const out = {}; for (const [id, m] of Object.entries(map)) { const [who, c] = id.includes('=') ? id.split('=') : [id, id]; out[who] = this.spawn(who, c, m, { pose, solid: false, ...o }); } return out; },
+  // A point offset from another: g.off('mid', dx, dz, yaw)
+  off(t, dx = 0, dz = 0, yaw, dy = 0) { const p = this.spot(t); return [p.x + dx, (this.set.terrain || dy === null ? this.world.ground(p.x + dx, p.z + dz) : p.y + dy), p.z + dz, yaw ?? p.yaw ?? 0]; },
+  // Several actors react at once.
+  react(list, act, o = {}) { for (const a of [].concat(list)) { const A = this.thing(a, true); if (!A) continue; const f = () => { if (A.gone) return; if (o.pose) A.pose(o.pose); if (act) A.do(act); if (o.face) A.face(o.face); if (o.look) A.look(o.look); if (o.mood) A.feel(o.mood, 2); }; const d = (o.spread ?? 0.2) * this.rand(); if (d > 0.02 && !this.skipping) this.after(d, f); else f(); } return this.wait(o.wait ?? 0.5); },
+  // Snap in on a face for a double take.
+  async punchIn(a, o = {}) { a = this.thing(a); this.cam.frame(a, o.from || 'medium', { angle: o.angle ?? 0.15, push: 0 }); if (o.act) a.do(o.act); await this.wait(o.pre ?? 0.15); this.sfx(o.sfx || 'whoosh', { vol: 0.5 }); await this.cam.zoomTo(o.fov || 20, 0.18); this.cam.s.auto = true; await this.wait(o.hold ?? 0.7); },
+  // Hold on a reaction.
+  async reactTo(a, act = 'doubletake', hold = 0.9, kind = 'close') { a = this.thing(a); this.cam.frame(a, kind); if (act) a.do(act); await this.wait(hold); },
+  // An insert shot of a prop or point.
+  insert(t, o = {}) { const p = this.cam.P(t), th = this.thing(t, true), yaw = (o.yaw ?? th?.yaw ?? 0) + (o.angle ?? 0.3), d = o.d ?? 1.2, y = p.y + (o.lift ?? 0); return this.cam.shot({ pos: [p.x + Math.sin(yaw) * d, y + (o.up ?? 0.15), p.z + Math.cos(yaw) * d], at: [p.x, y, p.z], fov: o.fov || 35, dof: 0.6, to: { pos: [p.x + Math.sin(yaw) * d * 0.85, y + (o.up ?? 0.15), p.z + Math.cos(yaw) * d * 0.85] }, dur: o.dur || 1.2 }).then(() => {}); },
+  // Establishing move between two camera positions.
+  establish(from, to, at, dur = 3, o = {}) { return this.cam.shot({ pos: from, at, to: { pos: to, at: o.at2 || at }, dur, fov: o.fov || 50, ease: o.ease || 'inOut' }); },
+  // Fire a bolt between two things.
+  bolt(a, b, o = {}) { const A = this.thing(a, true) || a, B = this.thing(b, true) || b; const p = A.isActor ? A.rel(0.25, A.h * 0.72, 0.5) : this.pos(A), q = B.isActor ? B.chest : this.pos(B); if (A.isActor) { A.face(q); A.do(o.act || 'shoot', { upper: true }); } this.fx(o.fx || 'laser', { at: p, to: q, color: o.color, scale: o.scale, dur: o.dur }); this.fx(o.hit || 'sparks', { at: q, scale: o.scale }); this.sfx(o.sfx || 'laser', { vol: o.vol ?? 0.7 }); return this.wait(o.wait ?? 0.25); },
+  // Knock someone flat.
+  async flatten(a, o = {}) { a = this.thing(a); a.do(o.act || 'knock'); if (o.by) { const b = this.pos(o.by), d = Math.hypot(a.x - b.x, a.z - b.z) || 1, k = (o.push ?? 1) / d; this.slide(a, [a.x + (a.x - b.x) * k, a.z + (a.z - b.z) * k], 0.5); } await this.wait(0.45); this.sfx(o.sfx || 'thud'); this.fx('dust', { at: a, feet: true }); this.shake(0.25); await this.wait(o.wait ?? 0.5); },
+  // Toss a prop from one actor to another.
+  async toss(item, from, to, o = {}) { const A = this.thing(from, true), B = this.thing(to, true); const p0 = A?.isActor ? A.rel(0.2, A.h * 0.7, 0.3) : this.pos(from), p1 = B?.isActor ? B.rel(0.2, B.h * 0.7, 0.3) : this.pos(to); A?.isActor && (A.hold(null), A.do('toss')); const pr = this.prop('toss' + (++Game.uid), { at: p0, shape: o.shape || 'box', model: o.model, size: o.size || [0.12, 0.12, 0.12], color: o.color ?? 0xd8b060, mid: true }); this.sfx('whoosh', { vol: 0.4 }); await pr.move({ to: p1, arc: o.arc ?? 0.6, roll: 6 }, o.dur || 0.6, 'linear'); pr.remove(); if (B?.isActor) { B.do('catch'); if (item) B.hold(item); } },
+  // A ship crossing frame.
+  flyPast(model, from, to, dur = 4, o = {}) { const p = this.prop(o.id || 'fly' + (++Game.uid), { model, at: from, scale: o.scale, st: o.st }); p.aimAt(to); const done = p.move({ to }, dur, o.ease || 'linear').then(() => { if (!o.keep) p.remove(); return p; }); p.done = done; return p; },
+  // Jump to light speed or arrive from it.
+  async warp(ship, out = true) { ship = this.thing(ship); const f = ship.fwd, d = 900; this.sfx('warp'); if (out) { ship.set('hyper', 1); await this.wait(0.3); this.fx('warpOut', { at: ship, scale: 4 }); await ship.move({ x: ship.x + f.x * d, y: ship.y + f.y * d, z: ship.z + f.z * d }, 0.5, 'in'); ship.hide(); } else { const e = { x: ship.x, y: ship.y, z: ship.z }; ship.place([e.x - f.x * d, e.y - f.y * d, e.z - f.z * d]); ship.show(); await ship.move({ to: e }, 0.6, 'out'); this.fx('warpIn', { at: ship, scale: 4 }); this.flash(0.3); } },
+  // Transporter shimmer.
+  async beam(a, on) { a = this.thing(a); this.sfx('teleport'); this.fx(on ? 'beamIn' : 'beamOut', { at: a }); if (on) { a.effect('dissolve', 1); a.show(); } await this.tween(1.2, u => a.effect('dissolve', on ? 1 - u : u)); if (!on) { a.hide(); a.effect('dissolve', 0); } },
+  // Let the player pick one of a group's lines; the first is canonical.
+  pick(group, o = {}) { const L = this.lines[group].filter(l => l.text); const order = o.order || L.map((_, i) => i); if (!o.order && L.length > 2) order.push(order.shift()); return this.choose(order.map(i => ({ line: L[i].id, value: i, best: o.free ? undefined : i === 0 })), o); },
+  // Walk somewhere while others chatter.
+  async goChat(t, text, group, o = {}) { const h = group ? this.chatter(group) : null; await (o.use ? this.use(t, o.use, { text, ...o }) : this.reach(t, text, o)); if (h) { if (o.finish) await h.done; else h.cancel(); } },
+  async door(id, open = 1, dur = 0.6) { const p = this.props.get(id); this.sfx(open ? 'door' : 'doorSlam', { vol: 0.7 }); if (p) await p.tween({ open: +open }, dur); },
+  // Rattle the set.
+  rumble(s = 1, k = 0.5) { this.sfx('rumble'); let t = 0; const stop = this.every(dt => { t += dt; this.trauma = Math.max(this.trauma, k * (1 - t / s)); if (t >= s) stop(); }); return this.wait(s); },
+  extras() { return [...this.actors.values()].filter(a => a.o.extra); },
+});

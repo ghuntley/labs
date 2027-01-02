@@ -1,0 +1,74 @@
+// 30. The Short Short Version. Film 5285-5455. Player: Lone Starr.
+
+== ceremony
+minister (solemn): Beloved guests. Once more we find ourselves assembled.
+| 0.5
+minister (dry): Again.
+vespa (annoy: hushed): Why keep it from me that he turned down the money?
+roland (nervous1: hushed): It slipped my mind. Seemed a minor detail.
+minister (annoy): Shall I go on, or are we chatting?
+roland (calm1: hushed): Also, he swore me to secrecy.
+minister (pompous1): How kind. To unite Princess Vespa and Princess Valium.
+* minister (dry1): Prince. Forgive me. One gets confused by the curls.
+vespa (joy: realizing aloud): Don't you understand? He did it out of love!
+minister (outrage): Young lady, this is a legally binding ceremony. Kindly leave love out of it and hush.
+vespa (nervous1) {gap=0.05}: Forgive me.
+roland (nervous1) {gap=0.05}: Forgive us.
+valium (sleepy) {gap=0.1}: Forgive me as well.
+minister (anger): Less forgiving! More silence!
+* pair (nervous: all together) {with=roland,valium name="Everyone"}: Forgive us!
+
+== flyover
+minister (solemn): To unite these two in the sacred bonds of holy
+@roar
+minister (surprise3): smokes!
+minister (solemn1: recovering): Matrimony.
+vespa (joy): I knew that engine! He's here! He came back for me!
+
+== short
+minister (panic: rattled): No more dawdling. We're doing the abridged edition.
+minister (command: rapid fire): Prince Valium, do you accept this woman as your bride?
+valium (sleepy): Mm hmm, sure.
+minister (command: rapid fire): Princess Vespa, do you accept this man as your husband?
+vespa (nervous: stalling): Ah. Well. I guess. Possibly? It's complicated.
+
+== entrance
+@doors
+starr (command2: ringing out): She declines!
+minister (outrage): Come again?
+@stride
+minister (anger): And who in heaven's name might you be?
+* starr (triumph): Prince Lone Starr, at your service.
+vespa (awe): A prince? You?
+starr (warm): News to me too. It's all engraved right here. Genuine article. Vespa, will you have me?
+~ vespa (think: mock deliberation): Hmm. Give me a moment to weigh my options.
+@shove
+vespa (joy3): Absolutely!
+
+== best
+minister (anger2: at the end of his rope): Enough! I no longer care who. Before I leave this building, two people will be married.
+minister (annoy): You there. Identify yourself.
+barf (joy): Best man! That's me.
+minister (dry): Your name?
+barf (warm1): Barf.
+minister (weary): The entire name.
+* barf (pompous1: with dignity): Barfolomew.
+minister (dry): Is Barfolomew the groom today?
+barf (calm1): He is not.
+minister (command): Then Barfolomew stands over there.
+
+== vows
+minister (command: clipped): Right. The extremely abridged edition. You. Willing?
+starr (joy): Willing!
+minister (command: clipped): You. Willing?
+vespa (joy): Willing!
+* minister (relief: rapid): Splendid. Married. Kiss. Go home.
+starr (tender): I love you, Princess.
+vespa (tender): And I love you, Captain.
+@kiss
+@applause
+* dot (sad: tearful and fond): [sniffs] So long, little alarm. You served with honor.
+
+== end
+narrator (pompous: warm send-off): And so they flew off into the stars, just married, slightly singed, and very nearly out of fuel.
+* narrator (wry: grand farewell): May the Schwartz be with you. Drive safely.

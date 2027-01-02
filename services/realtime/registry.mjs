@@ -18,6 +18,7 @@ import { foreverWar } from './forever-war.mjs';
 import { xwing } from './xwing.mjs';
 import { snowCrash } from './snow-crash.mjs';
 import { hyperion } from './hyperion.mjs';
+import { spaceballs } from './spaceballs.mjs';
 import { redRising } from './red-rising.mjs';
 import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
 import { antimemetics } from './antimemetics.mjs';
@@ -710,6 +711,7 @@ export const registry = new Map([
   ['xwing', xwing(exact, integer)],
   ['snow-crash', snowCrash(exact, integer)],
   ['hyperion', hyperion(exact, integer)],
+  ['spaceballs', spaceballs(exact, integer)],
   ['red-rising', redRising(exact, integer)],
   ['left-hand-of-darkness', leftHandOfDarkness(exact, integer)],
   ['antimemetics', antimemetics(exact, integer)],

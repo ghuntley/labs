@@ -1,0 +1,69 @@
+// 11. Instant Cassette. Film 2095-2233. Player: Colonel Sandurz. Corporal is actor `corporal`.
+
+== search
+helmet (annoy) {mask}: Any sign of them?
+corporal (nervous1): None, my lord. The scanners show empty space.
+helmet (command) {mask}: Then scan harder.
+@sip
+sandurz (hope: struck by an idea): If I may, sir. Corporal, fetch the home video release of Spaceballs.
+corporal (calm): At once, sir.
+
+== idea
+helmet (sly: confidential): Colonel. A private word.
+@visor up
+helmet (confuse): There can't be a tape of this picture. We haven't finished shooting it.
+sandurz (smug: letting him in on a secret): Ordinarily true, sir. But home entertainment has taken a great leap.
+helmet (curious): Go on.
+* sandurz (triumph1): Instant cassettes. On the shelves while the cameras are still rolling.
+~ helmet (disgust1: skeptical): Get out of here.
+
+// Browsing the rental shelf. Decoys are other tapes.
+== shelf
+corporal (think): Gone with the Solar Wind. No.
+corporal (disgust1): It Came from the Deli Counter. Definitely not.
+corporal (dry): The Colonel's home aerobics tape. I'll pretend I never saw that.
+== found
+corporal (joy): Found it, sir. One copy of Spaceballs.
+sandurz (command1): Well done. Roll it.
+
+== forward
+sandurz (annoy1): Far too early. Ready the fast forward.
+corporal (calm): Fast forward standing by.
+sandurz (command): Engage!
+corporal (command1): Engaged, sir.
+@ff
+helmet (panic: watching his own humiliation): Skip it! Skip ahead! Erase that bit from history!
+sandurz (command): There. Hold it there.
+@freeze
+
+== now
+@glance
+helmet (confuse2): What in blazes is on that screen? Which part of the picture is this?
+sandurz (calm): The present part, sir. This is now. Whatever is happening now happens now.
+helmet (confuse) {gap=0.08}: So where did then go?
+sandurz (calm) {gap=0.08}: Then is behind us.
+helmet (confuse) {gap=0.05}: Since when?
+> sandurz (calm) {gap=0.05}: Since just now. Now we're in now.
+> helmet (command) {gap=0.05}: Return to then!
+> sandurz (confuse) {gap=0.05}: At what time?
+> helmet (anger) {gap=0.05}: Now!
+> sandurz (confuse) {gap=0.05}: Right now?
+> helmet (anger) {gap=0.05}: Now!
+> sandurz (sad1) {gap=0.05}: Impossible.
+> helmet (outrage) {gap=0.05}: Why impossible?
+> sandurz (calm) {gap=0.05}: Then has gone by.
+> helmet (confuse) {gap=0.05}: When did it go by?
+> sandurz (dry): A moment ago. Now.
+~ helmet (think: slowly, lost): And at what point does then turn into now?
+* sandurz (calm: serene): Shortly.
+
+== located
+corporal (excite): My lord! We've placed them.
+helmet (confuse1): How shortly? What? Where?
+corporal (triumph1): On the moon of Vega, sir.
+sandurz (command): Fine work. Lay in a course and ready the landing party.
+helmet (curious): Arriving when?
+corporal (calm): Nineteen hundred hours, sir.
+sandurz (smug): Before noon tomorrow they'll be in chains.
+helmet (manic: villainous chortle): Hoo hoo hoo!
+@visor down

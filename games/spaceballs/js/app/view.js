@@ -183,7 +183,7 @@ export class View {
     for (const [F, f] of this.feeds) if (g.feeds.get(F.screen) !== F) { this.dropFeed(f); this.feeds.delete(F); }
     for (const F of g.feeds.values()) this.feedFor(F);
     for (const [a, b] of this.bodies) if (a.gone) { this.dropBody(b); this.bodies.delete(a); }
-    for (const a of g.actors.values()) {
+    for (const a of this.peers.length ? [...g.actors.values(), ...this.peers] : g.actors.values()) {
       const b = this.bodyFor(a); if (!b) continue;
       const r = b.body.root; r.visible = a.visible; if (!a.visible) continue;
       r.position.set(a.x, a.y + (a.seat || 0), a.z); r.rotation.set(-a.pitch, a.yaw, a.roll, 'YXZ');

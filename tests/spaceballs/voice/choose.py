@@ -4,7 +4,7 @@ python choose.py QUEUE [chosen] [voice=take[:semitones] ...]
 import glob, json, math, os, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cast import CAST
+from cast import CAST, RECAST
 
 Q = sys.argv[1]; force = {}
 if 'chosen' in sys.argv[2:]:
@@ -15,6 +15,7 @@ shift = {v: float(t.split(':')[1]) for v, t in force.items() if ':' in t}; force
 takes = {}
 for f in sorted(glob.glob(f'{Q}/castout/*.json')):
     k = os.path.basename(f)[:-5]; o = json.load(open(f)); o['id'] = k
+    if k.split('.')[0] in RECAST and int(k.split('.')[1]) < 10: continue
     if o.get('f0') and o['acc'] > .9: takes.setdefault(k.split('.')[0], []).append(o)
 
 def fit(v, o):

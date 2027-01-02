@@ -1,0 +1,60 @@
+// 4. Beam Me Down, Snotty. Film 826-1019. Player: President Skroob.
+
+== phone
+skroob (pompous: smooth public denial): Nonsense. Speaking as your president, I give you and everyone watching my personal guarantee. There is no shortage of air. None.
+skroob (wry1): Sure, that rumor's reached me too. I appreciate the call. And thanks for paying for it. So long.
+@hangup
+skroob (disgust: under his breath): Windbag.
+
+// Player sneaks a can of air from the drawer.
+== air
+skroob (relief: inhaling luxuriously): Ahh. Imported. Nothing but the finest for the commander in chief.
+
+== summon
+@screen
+zircon (command1: crisp) {tv}: Mister President.
+@hide
+skroob (surprise: caught): Present!
+zircon (calm) {tv}: Commanderette Zircon, calling from Central Control.
+skroob (flirt1): Yes, yes. Go ahead, Commanderette.
+zircon (calm) {tv}: Word from Lord Helmet, sir. The princess has been sighted and Spaceball One is gaining on her.
+skroob (joy1): Music to my ears.
+zircon (calm) {tv}: We can show you both vessels on the main display, if you'd like to watch.
+skroob (command1): I'm on my way down.
+zircon (flirt1) {tv}: Would you like Snotty to beam you here?
+skroob (nervous): That beaming business makes me itch. You're sure it's safe?
+* zircon (flirt: coy) {tv}: Perfectly safe, sir. Snotty beamed me twice yesterday evening. I adored it.
+~ skroob (wry: shrugging it off): Well, why not. It never goes wrong on television.
+@pod
+zircon (command) {tv}: Snotty, bring the President down.
+snotty (excite) {vo radio}: Right away! Energizing now!
+
+// Central Control. Skroob arrives with his head on backwards.
+== backwards
+tech (surprise) {vo}: Good grief. Look at his head!
+zircon (confuse): It's facing the wrong way.
+skroob (panic): This is an outrage! Somebody fix me!
+snotty (nervous: apologetic): Terribly sorry, sir. Must be a hiccup in the micro-whatsit.
+@look
+* skroob (outrage: peering down behind himself): How come nobody ever mentioned that my backside is enormous?
+snotty (nervous): Stay right there, sir. I'll run the beam in reverse.
+snotty (think: flipping switches): First lock. Second lock. Third lock. And away.
+
+// Back in the office.
+== fixed
+zircon (nervous1) {tv}: Mister President? Is everything in the right place?
+skroob (annoy): I'm in one piece, and none of the credit is yours.
+zircon (hope1) {tv}: Shall we try beaming you once more?
+* skroob (anger): Absolutely not. I've been beamed enough for one lifetime. I'll use my feet.
+
+== arrive
+zircon (command): The President! Salute!
+crowd (command) {crowd}: Hail Skroob!
+twins (joy: sing-song) {with=marlene}: Hi there, Mister President.
+skroob (flirt): Why, hello, Charlene.
+marlene (jokey1): Marlene.
+skroob (flirt1): Hello, Marlene.
+charlene (jokey1): Charlene.
+* skroob (annoy: giving up): Never mind. Both of you, back to your chewing gum. Now show me the princess.
+zircon (calm: pointing it out): On the left of the display, sir. Spaceball One will overtake her any minute.
+skroob (sly: rubbing his hands): Lovely. She's practically gift-wrapped. Remind Dark Helmet that I need her in one piece.

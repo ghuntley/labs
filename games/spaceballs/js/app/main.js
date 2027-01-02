@@ -171,8 +171,8 @@ function results(s) {
 }
 function pause(on) {
   if (!S) return;
-  if (on && screen === 'play') { $('pWhere').textContent = `${S.g.ch.title || ''} · ${S.g.scene?.title || ''}`; mix.pause(true); autosave(); show('paused'); }
-  else if (!on && screen === 'paused') { mix.pause(false); show('play'); last = performance.now(); }
+  if (on && screen === 'play') { live?.leave(); $('pWhere').textContent = `${S.g.ch.title || ''} · ${S.g.scene?.title || ''}`; mix.pause(true); autosave(); show('paused'); }
+  else if (!on && screen === 'paused') { mix.pause(false); if (prefs.live && !DEV && (!AUTO || Q.has('live'))) live?.join(S); show('play'); last = performance.now(); }
 }
 
 function bind() {

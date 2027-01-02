@@ -74,6 +74,17 @@ export const VOICES = {
   kane: S('kane', 'Diner patron', 'kane'),
   duo: S('trooper', 'Guards', null),
   director: S('announcer', 'Director', null),
+  both: S('starr', 'Lone Starr & Barf', 'starr'),
+  pair: S('vespa', 'Vespa & Lone Starr', 'vespa'),
+  gang: S('barf', 'Everyone', 'barf'),
+  villains: S('skroob', 'All three', 'skroob'),
+  twins: S('twin', 'Charlene & Marlene', 'charlene'),
+  radar2: S('radar', 'Radar Tech', null),
+  tech: S('rico', 'Technician', 'tech'),
+  mila: S('trooper2', 'Guard', 'guard'),
+  guard3: S('major', 'Guard', 'guard3'),
+  trooper3: S('rico', 'Trooper', 'trooper3'),
+  customer: S('patron', 'Customer', 'patron'),
 };
 for (const k of ['twin', 'officer', 'orderly', 'nurse', 'guest', 'guestf', 'crewman', 'bear', 'extra', 'organist', 'drummer']) delete VOICES[k];
 

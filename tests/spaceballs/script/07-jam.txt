@@ -1,0 +1,74 @@
+// 7. Radar, Jammed. Film 1189-1361. Player: Lone Starr, then Barf at the scope.
+
+== caught
+vespa (fear): What's going on? Why is everything glowing? We've stopped!
+* dot (dry: grim): Oh, we're going somewhere, sweetheart. In reverse.
+
+== spotted
+starr (resolve1): There's our princess. Looks like she brought a date.
+barf (fear): Spaceballs. And they've reeled her in with the magnetic beam already.
+barf (relief: far too quickly cheerful): Shucks. Missed our chance. Real tragedy. I'll pop us into reverse and we'll be home for supper.
+@grab
+* starr (command: scolding a puppy): Barf. Drop it. Bad Barf.
+barf (whine): Why are we sticking our necks out for some runaway royal? Sure, the money would help.
+starr (solemn: noble speech): Barf, listen to me. This was never only about money.
+* starr (excite: dropping the act): It's about a gigantic, obscene pile of money.
+barf (joy: instantly converted): Can't argue with that. When you're right you're right, and boss, when are you ever wrong?
+barf (nervous1): So how do we pull it off? Their radar picks us up the second we get close.
+starr (smug1): Nope.
+> barf (confuse): Yep.
+> starr (smug): Nope.
+> barf (annoy): Yep!
+* starr (sly): Not once we've jammed it.
+barf (joy: getting it): Ooh! Now I follow you.
+
+== scope
+starr (command): Lower the scope.
+barf (command1): Scope coming down.
+
+== scopeBarks
+starr (calm): Easy. Line up the dish.
+barf (think): Hold still, you big ugly meatball.
+barf (annoy): Missed! That was perfectly good jam.
+
+== fire
+barf (smug: peering through the scope): One radar, ready for jamming.
+@launch
+
+// Bridge. The radar tech makes his own sound effects.
+== trouble
+radar (panic) {radio}: Colonel? Colonel, could I borrow you for a second?
+sandurz (annoy1): What seems to be the problem?
+@arrive
+sandurz (dry): Well? Out with it.
+radar (nervous) {radio}: The radar's acting up on me, sir.
+sandurz (weary): Put the handset down, Private. We are standing beside you.
+radar (nervous: imitating a radio with his own mouth): The radar's acting up on me, sir.
+@rip
+helmet (anger): Now tell me!
+radar (nervous1: small and plain): The radar's acting up on me, sir.
+
+== bleeps
+helmet (annoy): Acting up how?
+radar (sad: bereft): My bleeps are gone. My sweeps are gone. Even my creeps are gone.
+helmet (confuse) {gap=0.05}: The who?
+> sandurz (confuse) {gap=0.05}: The which?
+> helmet (confuse2): And the huh?
+radar (excite: demonstrating): You remember. Bleeps.
+@bleeps
+radar (excite): Sweeps.
+@sweeps
+radar (sneaky): And the creeps.
+@creeps
+* helmet (dry: aside to Sandurz): I suspect he's misplaced rather more than that.
+
+== taste
+radar (confuse: watching the screen drip): Sir, look. I think the radar has been... jammed.
+@drip
+helmet (confuse): Jammed?
+@taste
+helmet (think: tasting thoughtfully): Strawberry? No. Raspberry.
+helmet (anger: dawning fury): Only a single man in this galaxy has the nerve to hand me the raspberry.
+@visor down
+* helmet (outrage3) {mask to=cam}: Lone Starr!
+@bonk
