@@ -17,8 +17,8 @@ const IDENT = new THREE.Matrix4();
 
 // Finger shapes: [thumb, index, others] curl 0..1, spread.
 const HANDS = { point: [0.7, 0.02, 1, 0], temple: [0.8, 0.12, 0.75, 0], spread: [0.05, 0.05, 0.08, 1], claw: [0.35, 0.4, 0.5, 1], fist: [0.9, 1, 1, 0], gun: [0.6, 0.45, 1, 0], open: [0.1, 0.08, 0.12, 0.3] };
-const LOCO_OK = /^(float|floatTune|hover|swim|tread|climb|carryBody|carried|row|cower|sneak)/; // poses that persist while moving
-const UPPER_WHILE_MOVING = /^(aim|aimRifle|holdPhone|holdUp|handsUp|read|tune|tunePush|tuneStrain|command|smoke|drink|carryBody|armsCrossed)/;
+const LOCO_OK = /^(float|floatTune|hover|swim|tread|climb|carried|row|cower|sneak)/; // poses that persist while moving
+const UPPER_WHILE_MOVING = /^(aim|aimRifle|holdPhone|holdUp|handsUp|read|tune|tunePush|tuneStrain|command|smoke|drink|armsCrossed)/;
 const SLOTS = { pad: 'handL', handR: 'handR', handL: 'handL', right: 'handR', left: 'handL', R: 'handR', L: 'handL', r: 'handR', l: 'handL', head: 'head', chest: 'upperChest', back: 'upperChest', hips: 'hips', hip: 'hips', mouth: 'head' };
 
 export class Figure {
@@ -277,21 +277,22 @@ export class Figure {
   choose(s) {
     let name = s.pose || null; const moving = (s.speed || 0) > T.moveStartMps;
     if (s.asleep) {
-      if (!name || !/^(sleep|lie|sitSlump)/.test(name)) name = name && /^sit/.test(name) ? 'sitSlump' : name === 'leanWall' ? 'sleepWall' : name && /^(crouch|kneel|cower)/.test(name) ? 'lieSide' : this.sleepClip;
+      if (!name || !/^(sleep|lie|sitSlump|carried|recline)/.test(name)) name = name && /^sit/.test(name) ? 'sitSlump' : name === 'leanWall' ? 'sleepWall' : name && /^(crouch|kneel|cower)/.test(name) ? 'lieSide' : this.sleepClip;
     } else if (s.air && !name) name = this.def.alien ? 'hover' : 'air';
     if (name === 'idle' && this.def.idle) name = this.def.idle;
     if (name && this.def.poses?.[name]) name = this.def.poses[name];
     else if (name === 'talk' && this.def.alien) name = this.clip('talkAlien') ? 'talkAlien' : null;
     else if (name === 'sleepStand' && s.asleep) name = this.sleepClip;
-    // whoever holds an accordion plays it seated, on a chair or behind the wheel
-    if ((name === 'playAccordion' || name === 'sitDrive') && (this.slots.handR?.id === 'accordion' || this.slots.handL?.id === 'accordion') && this.clip('sitAccordion')) name = 'sitAccordion';
+    // an accordion is played on the lap by whoever already sits, behind the wheel too
+    if ((name === 'sitDrive' || (s.overlay === 'playAccordion' && name && this.clip(name)?.seat)) && (this.slots.handR?.id === 'accordion' || this.slots.handL?.id === 'accordion') && this.clip('sitAccordion')) name = 'sitAccordion';
+    if (name === 'carryBody' && moving && !s.asleep && this.clip('carry', 'gait')) return { name: null, over: null, gait: 'carry' };
     if (name && moving && !s.asleep && !LOCO_OK.test(name)) return { name: null, over: UPPER_WHILE_MOVING.test(name) ? name : null };
     return { name, over: null };
   }
 
   motion(dt, s, fresh) {
     const A = this.anims, P = this.pose;
-    const { name, over } = this.choose(s);
+    const { name, over, gait } = this.choose(s); if (gait || (s.speed || 0) > T.moveStartMps) this.gaitNow = gait || null;
     const key = name && this.clip(name) ? name : '';
     if (key !== this.curName || !this.started) {
       const was = this.cur, next = key ? this.clip(key) : null;
@@ -327,7 +328,7 @@ export class Figure {
     if (this.fade < 1) { this.fade = Math.min(1, this.fade + dt / this.fadeDur); const w = smooth(this.fade); blendFrom(this.prev, P, w, this.nt); this.seatK = lerp(this.seatPrev, this.seatK, w); }
 
     // upper body laid over whatever the legs do
-    const ov = s.overlay || over;
+    const ov = s.overlay === 'playAccordion' && this.curName === 'sitAccordion' ? null : s.overlay || over;
     const oc = ov ? this.clip(ov) : null; if (oc) this.overName = ov;
     if (oc && oc !== this.overClip) { if (this.overClip && this.overW > 0.05) { this.overPrev = this.overClip; this.overMix = 0; this.overPrevT = this.overT; } else this.overMix = 1; this.overClip = oc; this.overT = 0; }
     const ow = oc ? 1 : 0; this.overW = fresh ? ow : clamp(this.overW + (ow ? 1 : -1) * dt / T.overlayFadeSec, 0, 1);
@@ -358,7 +359,7 @@ export class Figure {
   }
 
   locomote(dt, s, P) {
-    const A = this.anims; let g = s.gait || this.gaitName;
+    const A = this.anims; let g = this.gaitNow || s.gait || this.gaitName;
     if (g === 'walk' && this.def.gait && !s.gaitForce) g = this.def.gait;
     const k = this.hipW, sp = this.speed, nat = (c) => c.speed * k;
     let a = this.clip(g, 'gait') || this.clip('walk', 'gait'), b = a, mixK = 0;
@@ -398,6 +399,7 @@ export class Figure {
     else if (c?.water != null) y += c.water / this.scale - c.water * (this.hip / this.anims.hip); // every swimmer meets the same surface
     bones[0].position.set(P[e] * this.hip + this.rest[0].x, y, P[e + 2] * this.hip + this.rest[0].z);
     this.closeIn(dt, fresh);
+    this.seize(dt, s, fresh);
     if (this.ride) this.aboard();
 
     // how the root itself is moving
@@ -475,6 +477,7 @@ export class Figure {
       }
     }
     if (this.ride) this.steer();
+    if (this.gripK > 0.01) this.restrain();
     if (this.slots.pad) this.settle(this.slots.pad);
     for (const k in this.slots) { const sl = this.slots[k]; if (sl.base && k !== 'pad') this.settle(sl); }
   }
@@ -494,6 +497,44 @@ export class Figure {
     }
     this.inK = fresh || !this.inK && !want ? want : damp(this.inK || 0, want, 8, dt);
     if (this.inK > 1e-3) this.bones[0].position.z += this.inK / this.scale;
+  }
+
+  // Whoever stands close behind a hostage with a knife steps up and holds them.
+  seize(dt, s, fresh) {
+    let who = null;
+    if (this.slots.handR?.id === 'knife' && !this.asset.shared && !s.asleep && !s.overlay && (!this.cur || /^(idle|talk|still|proud)/.test(this.curName)) && this.moveW < 0.5) {
+      let best = T.captorReachM;
+      for (const o of this.cast.live) {
+        if (o.state?.pose !== 'hostage' || o === this || o.root.parent !== this.root.parent || !o.root.visible) continue;
+        vb.subVectors(o.root.position, this.root.position).applyAxisAngle(Y, -this.root.rotation.y);
+        const d = Math.hypot(vb.x, vb.z);
+        if (d < best && vb.z > 0.1 && Math.abs(vb.y) < 0.3 && Math.abs(wrap(o.root.rotation.y - this.root.rotation.y)) < 1) {
+          best = d; who = o;
+          const to = (this.gripTo ||= V()); to.set(vb.x - (vb.x < -0.05 ? -1 : 1) * T.captorSideM, 0, Math.max(0, vb.z - T.captorGapM)).clampLength(0, T.captorStepM);
+        }
+      }
+    }
+    if (!who && !this.captive) return;
+    if (who) this.captive = who;
+    this.gripK = fresh ? (who ? 1 : 0) : damp(this.gripK || 0, who ? 1 : 0, T.captorPerSec, dt);
+    if (!who && this.gripK < 0.01 || this.captive.dead) { this.captive = null; this.gripK = 0; return; }
+    this.bones[0].position.addScaledVector(this.gripTo, smooth(this.gripK) / this.scale);
+    this.rot(this.B.spine, 0.08 * this.gripK, 0, 0);
+  }
+  // A point of another figure, given in metres in that figure's own frame from one of its bones, in this body.
+  onOther(o, bone, x, y, z, out) {
+    o.bone(bone, out); o.root.worldToLocal(out); out.x += x; out.y += y; out.z += z;
+    return this.root.worldToLocal(o.root.localToWorld(out)).divideScalar(this.scale);
+  }
+  // One hand on the captive's shoulder, the blade before their throat.
+  restrain() {
+    const o = this.captive, w = smooth(this.gripK) * (this.acting && this.acting.mask !== 'head' ? 1 - this.acting.w : 1);
+    this.gripW = w; if (w < 0.01) return;
+    const G = (this._kg ||= V()), Fw = (this._kf ||= V()), N = (this._kn ||= V()), E = (this._ke ||= V());
+    this.onOther(o, 'upperArmL', 0.04, 0.05, 0.06, G);
+    this.reachTo('L', G, w, Fw.set(-0.5, -0.35, 1).normalize(), N.set(-0.4, -1, -0.3).normalize(), E.set(0.7, -1, -0.3));
+    this.onOther(o, 'neck', -0.19, 0.08, 0.21, G);
+    this.reachTo('R', G, w, Fw.set(0.45, -0.1, 1).normalize(), N.set(0.2, -0.3, -1).normalize(), E.set(-1, -0.9, -0.1));
   }
 
   // Keeps time with the oars: the catch when they are drawn furthest forward.
@@ -590,7 +631,7 @@ export class Figure {
   palm(hand, out) { this.chain(this.B[hand], qa, out); return out.add(this.gripPoint(hand, vd).applyQuaternion(qa)); }
 
   // Moves a palm to a point in body space, bending the elbow where it already bends. fwd and palm optionally turn the hand.
-  reachTo(sd, target, w = 1, fwd = null, palm = null) {
+  reachTo(sd, target, w = 1, fwd = null, palm = null, elbow = null) {
     const B = this.B, bn = this.bones, u = B['upperArm' + sd], f = B['foreArm' + sd], h = B['hand' + sd], sg = sd === 'L' ? 1 : -1;
     const I = this._ik ||= { qp: Q(), qu: Q(), qf: Q(), qh: Q(), a: V(), e: V(), t: V(), g: V(), d: V(), n: V(), x: V(), y: V(), z: V(), r: Q() };
     this.chain(this.kit.parent[u], I.qp, I.a);
@@ -605,7 +646,9 @@ export class Figure {
     const l1 = bn[f].position.length(), l2 = bn[h].position.length();
     I.d.subVectors(I.g, I.a); let L = I.d.length() || 1e-4; I.d.divideScalar(L); L = clamp(L, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.995);
     const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
-    I.n.subVectors(I.e, I.a); I.n.addScaledVector(I.d, -I.n.dot(I.d)); I.n.x += sg * 0.03; I.n.y -= 0.05; I.n.z -= 0.02; I.n.addScaledVector(I.d, -I.n.dot(I.d)).normalize();
+    I.n.subVectors(I.e, I.a); I.n.addScaledVector(I.d, -I.n.dot(I.d)); I.n.x += sg * 0.03; I.n.y -= 0.05; I.n.z -= 0.02;
+    if (elbow) I.n.normalize().lerp(elbow, w);
+    I.n.addScaledVector(I.d, -I.n.dot(I.d)).normalize();
     const E = I.x.copy(I.a).addScaledVector(I.d, x).addScaledVector(I.n, y), T = I.y.copy(I.a).addScaledVector(I.d, L);
     I.r.setFromUnitVectors(I.z.subVectors(I.e, I.a).normalize(), I.n.subVectors(E, I.a).normalize()); I.qu.premultiply(I.r);
     I.z.subVectors(I.t, I.e).normalize().applyQuaternion(I.r); I.qf.premultiply(I.r);
@@ -632,6 +675,9 @@ export class Figure {
       if (pose === 'aim') { basis(qd, Y, Z); Q.slerp(qd, this.acting ? 0.5 : 0.9); }
       else if (pose === 'aimRifle') { this.palm(other, O); Zd.subVectors(O, P); Zd.y += 0.03; basis(Q, Y, Zd.normalize()); }
       else if (sl.id === 'shotgun' && this.cur?.seat) { this.palm(other, O); P.lerp(O, 0.5); P.y -= 0.02; P.x -= 0.12 * k; basis(Q, Yd.set(0, 0.4, -1), Zd.set(1, 0.12, 0.25).normalize()); }
+    } else if (sl.id === 'knife' && this.captive && this.gripW > 0.01) {
+      // laid across the throat, its flat to the onlooker
+      this.onOther(this.captive, 'neck', 0.12, 0.07, 0.22, O); basis(qd, Z, Zd.subVectors(O, P).normalize()); Q.slerp(qd, this.gripW);
     } else if (m === 'staff') {
       if (pose === 'sweep') {
         this.palm(other, O); Zd.subVectors(O, P).normalize();
@@ -694,8 +740,11 @@ export class Figure {
         Q.setFromEuler(e3.set(-0.1, 0, 0.05));
         P.add(Yd.set((real ? 0.2 : 0.22) * u, -0.02, -0.12 * u).applyQuaternion(Q));
         if (this.ride?.closed) { // behind a wheel there is little room: held high, close and turned a little aside
-          this.chain(0, qb, O); Q.setFromEuler(e3.set(-0.35, -0.5, 0.15, 'YXZ'));
-          P.set(O.x - 0.1 * u, O.y + 0.34 * u, O.z + 0.14 * u);
+          // turned toward the middle of the car, however the player sits
+          const r = this.ride, ce = r.car.matrixWorld.elements, inward = r.seat[0] < 0 ? 1 : -1;
+          const turn = clamp(wrap(Math.atan2(ce[8], ce[10]) - this.lastYaw) + inward * 0.5, -0.7, 0.7);
+          this.chain(0, qb, O); Q.setFromEuler(e3.set(-0.35, turn, -inward * 0.15, 'YXZ'));
+          P.set(O.x + Math.sin(turn) * 0.18 * u, O.y + 0.34 * u, O.z + Math.cos(turn) * 0.16 * u);
           this.reachTo('R', O.set(-(real ? 0.22 : 0.22) * u, 0.02, 0.12 * u).applyQuaternion(Q).add(P), smooth(this.fade));
         }
         sl.obj?.userData.set?.({ open });

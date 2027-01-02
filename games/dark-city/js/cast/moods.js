@@ -52,7 +52,7 @@ export const MOODS = {
   solemn: M({ frown: 0.25, browIn: 0.25, browDown: 0.15, press: 0.35, blink: 0.12, nod: 0.06, still: 0.6 }),
   confused: M({ browUpL: 0.7, browDown: 0.4, browIn: 0.3, squint: 0.2, frown: 0.2, aa: 0.1, tilt: 0.14 }),
   eerie: M({ wide: 0.7, smile: 0.35, smileL: 0.2, still: 1, tilt: 0.16, browUp: 0.1 }),
-  manic: M({ smile: 1, wide: 1, browUp: 0.7, stretch: 0.4, aa: 0.3, gaze: 0.3, tilt: -0.1 }),
+  manic: M({ smile: 0.3, smileL: 0.2, wide: 0.9, browUpL: 0.4, browUpR: 0.5, browIn: 0.9, stretch: 0.6, aa: 0.3, sneer: 0.2, gaze: 0.3, tilt: -0.1 }),
   // not in the shared list, used by poses
   asleep: M({ blink: 1, aa: 0.08, still: 1 }),
   strain: M({ browDown: 0.9, squint: 0.6, sneer: 0.5, stretch: 0.7, press: 0.3 }),

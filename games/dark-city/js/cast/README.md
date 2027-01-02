@@ -33,9 +33,10 @@ const fig = await cast.create('john', { hero: true });
 - `lie*`: on the back along Z, centred on the root, head toward -Z.
 - `hang`: the ledge is 1.8 m above and 0.25 m ahead of the root.
 - `tread`, `swim`: the water surface is 1.1 m above the root.
-- `carried`: shares the root of the figure in `carryBody`, and stays carried while that root moves.
-- `playAccordion` or `sitDrive` with an accordion in hand is played seated (`sitAccordion`). Empty-handed, `playAccordion` stands.
+- `carried`: shares the root of the figure in `carryBody`, and stays carried while that root moves or the body sleeps. On the move, `carryBody` walks with the `carry` gait.
+- `playAccordion` stands. With an accordion in hand, `overlay: 'playAccordion'` over any seated pose, or `sitDrive`, plays it on the lap (`sitAccordion`).
 - `embrace`: two figures embracing within 0.9 m of each other step in to meet.
+- `hostage`: whoever stands idle or talking within 0.9 m behind, facing the same way with a knife in hand, steps up, holds the shoulder and lays the blade before the throat. Any other pose lets go.
 - `sing` moves the mouth through held notes.
 - A sitter whose root lies under a seat of a vehicle (`userData.kind` and `seats`) beside it in the scene rides in it: feet on the floor, coat tucked in, head under the roof, hands on the wheel or the oars. `s.ride = false` turns this off.
 - `knockdown`, `fallBack`, `collapse` hold their last frame unless `hold: false`. A fall flows on into a `lie*` pose, and any other change of pose gets the figure up again.

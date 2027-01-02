@@ -5,7 +5,7 @@
 // drawMs is only indicative on a software renderer. Run it in a checkout with the other subsystems pulled in (tests/dark-city/tools/pull.sh).
 import { launch, serve, open } from '../tools/browser.mjs';
 const specs = process.argv.slice(2);
-if (!specs.length) specs.push('midnight:1:0', 'imprint:2:0', 'limbo:0:0', 'subway:0:0', 'dawn:4:0', 'goodwins:1:0');
+if (!specs.length) specs.push('midnight:1:0', 'imprint:2:0', 'limbo:0:0', 'subway:0:0', 'dawn:4:3', 'goodwins:1:0');
 const [w, h] = (process.env.SIZE || '960x540').split('x').map(Number);
 const s = await serve(), b = await launch();
 const p = await open(b, `${s.base}/games/dark-city/?trailer=1&q=${process.env.Q || 'low'}`, { w, h });

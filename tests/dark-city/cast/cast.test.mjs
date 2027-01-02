@@ -110,7 +110,10 @@ test('crowds walk and fall asleep', async () => {
 
 test('bodies carried keep their pose on the move, and pairs close in to embrace', async () => {
   const f = await make('man', { pose: 'carried' }); run(f, { pose: 'carried', speed: 1.2 }, 0.5);
-  assert.equal(f.curName, 'carried'); f.dispose();
+  assert.equal(f.curName, 'carried');
+  run(f, { pose: 'carried', asleep: true, speed: 1.2 }, 0.5); assert.equal(f.curName, 'carried', 'asleep too');
+  run(f, { pose: 'carryBody', speed: 1.2, gait: 'carry' }, 1); assert.ok(f.moveW > 0.9 && f.gaitNow === 'carry', 'the carrier walks');
+  assert.ok(f.bone('handL').z > 0.25 && f.bone('handL').y > 1, 'arms stay up'); f.dispose();
   const a = await make('john'), b = await make('emma');
   b.root.position.z = 0.6; b.root.rotation.y = Math.PI;
   for (let i = 0; i < 45; i++) { a.update(1 / 30, { pose: 'embrace' }); b.update(1 / 30, { pose: 'embrace' }); }
@@ -119,13 +122,25 @@ test('bodies carried keep their pose on the move, and pairs close in to embrace'
   a.dispose(); b.dispose();
 });
 
-test('writers get a notebook and accordion players sit', async () => {
+test('writers get a notebook and accordion players stand or sit as staged', async () => {
   const f = await make('walenski', { pose: 'write' });
   assert.equal(f.slots.pad?.id, 'pad'); run(f, {}, 0.5); assert.equal(Object.keys(f.slots).length, 0);
   f.hold('accordion');
-  for (const pose of ['playAccordion', 'sitDrive']) { run(f, { pose }, 1); assert.equal(f.curName, 'sitAccordion'); finite(f, pose); }
-  f.hold(null); run(f, { pose: 'playAccordion' }, 1); assert.equal(f.curName, 'playAccordion');
+  run(f, { pose: 'playAccordion' }, 1); assert.equal(f.curName, 'playAccordion');
+  for (const s of [{ pose: 'sitDrive' }, { pose: 'sit', overlay: 'playAccordion' }, { pose: 'sitTalk', overlay: 'playAccordion' }]) { run(f, s, 1); assert.equal(f.curName, 'sitAccordion'); assert.equal(f.overW, 0); finite(f, s.pose); }
+  run(f, { pose: 'sit' }, 1); assert.equal(f.curName, 'sit');
   f.dispose();
+});
+
+test('a knife held close behind a hostage comes to their throat', async () => {
+  const e = await make('emma', { pose: 'hostage' }), h = await make('hand');
+  h.root.position.set(0.2, 0, -0.55); h.hold('knife');
+  const both = (s) => { for (let i = 0; i < 45; i++) { e.update(1 / 30, { pose: 'hostage' }); h.update(1 / 30, s); } };
+  both({ pose: 'talk' }); finite(h, 'captor');
+  assert.ok(h.bone('handR').distanceTo(e.bone('neck')) < 0.4, 'blade at the throat');
+  assert.ok(h.bone('handL').distanceTo(e.bone('upperArmL')) < 0.2, 'hand on the shoulder');
+  both({ pose: 'command' }); assert.ok(!h.captive && h.bone('hips').distanceTo(h.root.position.clone().setY(h.bone('hips').y)) < 0.15, 'lets go');
+  e.dispose(); h.dispose();
 });
 
 test('riders fit their car and keep hold of the oars', async () => {
