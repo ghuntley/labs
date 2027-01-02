@@ -5,7 +5,8 @@ export async function build(ctx) {
   const S = await stage(ctx, 'tr-drain');
   S.ambient({ sky: 0x4a8898, ground: 0x101818, hemi: 1.0, env: 0.4, bg: 0x040c10, fog: [0x081a22, 0.028] });
   const follow = S.light([0, 60, 0], 0x60a0d0, 30, 25);
-  const top = S.light([0, 15, 200], 0xcfe6ff, 250, 50, { target: [0, 0, 200], angle: 0.6 });
+  const top = S.light([0, 15, 200], 0xcfe6ff, 140, 50, { target: [0, 0, 200], angle: 0.6, volumetric: 0.4 });
+  const deep = S.light([0, -2, 200], 0x90c8e8, 14, 10, { only: 'chars', priority: 3 });
   S.light([6, 6, 204], 0x5088a8, 40, 30);
   const water = pool(S, { kind: 'water', pos: [0, 0, 200], w: 36, d: 36, seg: 48, color: 0x0c2028, glow: 0x02080c, opacity: 0.88, amp: 0.06, freq: 1.7, fxo: { opacity: 0.85, foam: 0.25, glow: [0.004, 0.02, 0.028], flow: [0.2, 0, 0.6], wave: { amp: 0.12, speed: 3, len: 1.2, decay: 1.5, width: 1.5 } } });
   let rip = 0;
@@ -45,7 +46,7 @@ export async function build(ctx) {
   const fallM = new THREE.Mesh(S.keep(fall), fm); S.root.add(fallM); fallM.visible = fxFallback(S.V);
 
   const belly = S.node('belly'), beams = [];
-  for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { beams.push(S.shaft([x, 16.4, 200 + z], [x * 0.4, 0, 200 + z * 0.4], 0.8, 5, 0xbcd8ff, 0.18)); beams.push(S.sprite([x, 16.3, 200 + z], 0xcfe6ff, 5, 0.8)); }
+  for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { beams.push(S.shaft([x, 16.4, 200 + z], [x * 0.4, 0, 200 + z * 0.4], 0.8, 5, 0xbcd8ff, 0.1)); beams.push(S.sprite([x, 16.3, 200 + z], 0xcfe6ff, 5, 0.8)); }
   beams.push(S.shaft([0, 17, 200], [0, 0, 200], 4, 7, 0xd0e8ff, 0.12));
   const claw = new THREE.Group(), head = S.node('claw'), fin = S.node('finger'); head.removeFromParent(); fin.removeFromParent(); claw.add(head);
   const fingers = [0, 1, 2, 3].map(i => { const p = new THREE.Group(); p.rotation.y = i * Math.PI / 2 + 0.78; const f = fin.clone(true); f.position.set(0.3, 0.7, 0); p.add(f); claw.add(p); return f; });
@@ -53,7 +54,7 @@ export async function build(ctx) {
   S.root.add(claw); S.props.claw = claw;
   const junk = S.node('junk'); junk.removeFromParent();
   const junks = Array.from({ length: 8 }, () => { const j = junk.clone(true); j.visible = false; j.scale.setScalar(1.3); S.root.add(j); return j; });
-  const under = new THREE.Mesh(S.keep(new THREE.SphereGeometry(1, 12, 8)), S.keep(new THREE.MeshBasicMaterial({ color: 0x0a3a50, transparent: true, opacity: 0.5, side: THREE.BackSide, depthTest: false, depthWrite: false })));
+  const under = new THREE.Mesh(S.keep(new THREE.SphereGeometry(1, 12, 8)), S.keep(new THREE.MeshBasicMaterial({ color: 0x0a3a50, transparent: true, opacity: 0.3, side: THREE.BackSide, depthTest: false, depthWrite: false })));
   under.renderOrder = 999; under.frustumCulled = false; S.root.add(under);
   const bub = S.motes([0, -3, 200], [8, 6, 8], 300, 0xa0d0ff, 0.03, 0.7);
   S.haze([[0, 3, 195, 20], [5, 6, 205, 18]], 0x406070, 0.15);
@@ -70,6 +71,7 @@ export async function build(ctx) {
     const p = g.props.get('claw'); for (const f of fingers) f.rotation.z = (p?.state || 0) * 0.6 - 0.15;
     junks.forEach((j, i) => { const q = c.debris?.[i]; j.visible = !!q; if (q) { j.position.fromArray(q.pos); j.position.y += Math.sin(S.t * 3 + i) * 0.08; j.rotation.set(i, i * 2 + S.t * 0.7, 0); } });
     under.visible = !inPipe && (!!c.under || cam.y < 0); under.position.copy(cam); if (bub) bub.visible = under.visible;
+    deep?.set(under.visible ? 1 : 0); if (under.visible) deep?.move(cam.x, Math.min(-0.3, cam.y + 1), cam.z);
   });
   return S.done();
 }

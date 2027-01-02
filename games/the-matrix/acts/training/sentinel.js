@@ -1,5 +1,5 @@
 import lines from './lines/sentinel.js';
-import { ch, ramp, W, D, TUNE, npc, posed, sit, shot, cut, talk, topics, reply, to, shake, clamp, damp, lerp, mix3, diff } from './lib.js';
+import { ch, ramp, W, D, TUNE, npc, posed, sit, shot, cut, talk, topics, reply, to, shake, clamp, damp, lerp, mix3, diff, eyeOf, aimAt } from './lib.js';
 import { act, held, keyName, steerName, steerAxis, dial, balance, timing, GREEN, AMBER } from './play.js';
 
 const model = (g, n) => (g.env.models?.[n] ? n : 'tr_' + n);
@@ -15,11 +15,20 @@ function aim(p, to) { const d = [to[0] - p.pos[0], to[1] - p.pos[1], to[2] - p.p
 function cockpit(g) {
   const C = {
     dozer: sit(g, 'dozer:ship', 'pilot', 'sit_drive'), trinity: sit(g, 'trinity:ship', 'copilot', 'sit'),
-    morpheus: npc(g, 'morpheus:ship', [0.75, 0, -0.7, -0.2], { mode: 'fixed' }), tank: npc(g, 'tank:ship', [-0.8, 0, -1.5, 0.3], { mode: 'fixed' }),
+    morpheus: npc(g, 'morpheus:ship', [0.75, 0, -0.7, -0.2], { mode: 'fixed' }), tank: npc(g, 'tank:ship', [-0.75, 0, -1.7, 0.5], { mode: 'fixed' }),
     neo: posed(g, 'neo:ship', [-0.55, 0, -0.6, 0.2], 'idle_tense'),
   };
   return C;
 }
+// Hand-placed coverage for the cramped cockpit. Pilots are seen from the dashboard, the others from between the seats.
+const MARKS = { dozer: [0.05, 1.5, 1.45], trinity: [-0.05, 1.5, 1.45], morpheus: [-0.05, 1.75, 0.45], neo: [0.15, 1.72, 0.5], tank: [0.45, 1.7, -1.25] };
+function cabin(g, a, other, kind = 'close', o = {}) {
+  const e = eyeOf(a), m = MARKS[a.id] || [0, 1.7, 0.3], far = kind === 'medium' || kind === 'two';
+  const pos = far ? mix3(m, e, -0.12) : m;
+  const p = shot(g, pos, [e[0], e[1] - (far ? 0.16 : 0.07), e[2]], o.dur || 4, mix3(pos, e, 0.08), far ? 48 : 36, { linear: true, aperture: 0.5 });
+  aimAt(g, a); return p;
+}
+const CAB = { frame: cabin, keepCamera: true };
 const front = (g, dur = 5) => shot(g, [0, 1.75, 1.75], [0, 1.35, -0.8], dur, [0, 1.7, 1.6], 62);
 const rear = (g, dur = 5) => shot(g, [0.1, 2.05, -2.3], [0, 1.3, 2], dur, [0.1, 2.0, -2.0], 65);
 
@@ -34,14 +43,14 @@ export default {
         g.cam.drive(c => { c.pos = [s.pos[0] + 18, s.pos[1] + 4, s.pos[2] + 30]; c.look = [...s.pos]; c.fov = 50; }); await W(g, 3);
         const z0 = s.pos[2] + 34; g.cam.drive(c => { c.pos = [-17, -9, z0]; c.look = [s.pos[0], s.pos[1] - 1, Math.min(s.pos[2] + 6, z0 - 8)]; c.fov = 60; }); await W(g, 2);
         await to(g, 'neb-cockpit', { fade: 0, in: 0.2, setup: () => { cockpit(g); rear(g, 6); ch(g, { contact: 0.2 }); } });
-        await talk(g, ['warn.1', 'warn.2'], { kinds: ['close', 'medium'] });
+        await talk(g, ['warn.1', 'warn.2'], { frame: cabin, kinds: ['close', 'medium'] });
       }, { keepCamera: true });
       shot(g, [0, 1.75, 0.7], [0, 1.3, 1.5], 0, null, 45);
       await g.interact(null, 'Study the hologram');
       g.sfx('beep'); g.sfx('alarm', { vol: 0.4 }); ramp(g, 'contact', 0.2, 0.6, 6);
-      await cut(g, () => talk(g, 'warn.3', { kind: 'close' }), { keepCamera: true });
-      await reply(g, [['squid.1', ['squid.2', 'squid.3']]], { keepCamera: true, kinds: ['close', 'close', 'medium'] });
-      await cut(g, () => talk(g, 'land', { kinds: ['medium', 'close'] }), { keepCamera: true });
+      await cut(g, () => talk(g, 'warn.3', { frame: cabin, kind: 'close' }), { keepCamera: true });
+      await reply(g, [['squid.1', ['squid.2', 'squid.3']]], { ...CAB, kinds: ['close', 'close', 'medium'] });
+      await cut(g, () => talk(g, 'land', { frame: cabin, kinds: ['medium', 'close'] }), { keepCamera: true });
     } },
 
     { id: 'land', title: 'Set her down', film: [3579, 3609], set: 'sewer', async run(g) {
@@ -82,7 +91,7 @@ export default {
       await cut(g, async () => {
         await shot(g, [s.pos[0] + 10, 30, s.pos[2] - 10], [...s.pos], D(g, 2), [s.pos[0] + 8, 26, s.pos[2] - 8], 55);
         await to(g, 'neb-cockpit', { fade: 0, in: 0.2, setup: () => { cockpit(g); front(g, 5); } });
-        await talk(g, 'emp.1', { kind: 'close' });
+        await talk(g, 'emp.1', { frame: cabin, kind: 'close' });
       }, { keepCamera: true });
       shot(g, [0, 1.5, -0.2], [0, 2.2, 0.9], 0, null, 55);
       await timing(g, { n: 3, title: 'Cut the power buses in order', label: 'Breaker', sweep: 1.3, window: 0.26, onHit: k => { g.sfx('lever'); ch(g, { power: 1 - k * 0.3 }); if (k === 1) g.say('emp.2', { wait: false }); } });
@@ -92,19 +101,19 @@ export default {
     { id: 'silent', title: 'Silent running', film: [3609, 3642], set: 'neb-cockpit', stage: { variant: 'dark', ambience: 'hum' }, async run(g) {
       const C = cockpit(g); ch(g, { emp: 1 }); g.music('stealth', { level: 0.3 });
       for (const a of Object.values(C)) a.emote('focus', 0.6);
-      await cut(g, async () => { shot(g, [0.4, 1.2, 0.9], [0.1, 0.78, 1.3], 2, [0.35, 1.1, 1.0], 35); g.sfx('click'); await W(g, 1); await talk(g, 'emp.3', { kind: 'close' }); }, { keepCamera: true });
-      await topics(g, [{ line: 'what.1', then: ['what.2', 'what.3'] }, { line: 'where.1', then: ['where.2', 'where.3', 'where.4'] }], { prompt: 'Whisper', keepCamera: true, kinds: ['close'] });
-      await cut(g, async () => { await talk(g, 'quiet.1', { kind: 'close' }); shot(g, [0, 1.6, 0.5], [0, 4, 40], 3, [0, 1.6, 1.0], 50); g.sfx('sentinel', { vol: 0.5 }); await W(g, 2); }, { keepCamera: true });
+      await cut(g, async () => { shot(g, [0.4, 1.2, 0.9], [0.1, 0.78, 1.3], 2, [0.35, 1.1, 1.0], 35); g.sfx('click'); await W(g, 1); await talk(g, 'emp.3', { frame: cabin, kind: 'close' }); }, { keepCamera: true });
+      await topics(g, [{ line: 'what.1', then: ['what.2', 'what.3'] }, { line: 'where.1', then: ['where.2', 'where.3', 'where.4'] }], { ...CAB, prompt: 'Whisper', kinds: ['close'] });
+      await cut(g, async () => { await talk(g, 'quiet.1', { frame: cabin, kind: 'close' }); shot(g, [0, 1.6, 0.5], [0, 4, 40], 3, [0, 1.6, 1.0], 50); g.sfx('sentinel', { vol: 0.5 }); await W(g, 2); }, { keepCamera: true });
     } },
 
     { id: 'pass', title: 'Search and destroy', film: [3642, 3668], set: 'neb-cockpit', stage: { variant: 'dark', ambience: 'hum' }, async run(g) {
       let C = cockpit(g); ch(g, { emp: 1 }); g.music('dread', { level: 0.6 });
       // It comes down the tunnel toward the glass, hangs in front of it, then slides away overhead.
-      const path = u => { const a = Math.min(1, u / 0.6), b = Math.max(0, (u - 0.6) / 0.4), e = 1 - (1 - a) ** 2; return [lerp(-10, 1.5, e) + Math.sin(u * 7) * 1.5 + b * 9, 3.2 + Math.sin(u * 5) * 0.6 + b * b * 8, lerp(42, 9, e) - b * 3]; };
+      const path = u => { const a = Math.min(1, u / 0.6), b = Math.max(0, (u - 0.6) / 0.4), e = 1 - (1 - a) ** 2; return [lerp(-6, 1.5, e) + Math.sin(u * 7) * 1.5 + b * 9, 3.2 + Math.sin(u * 5) * 0.6 + b * b * 8, lerp(26, 8, e) - b * 3]; };
       let sq = squid(g, path(0), Math.PI); sq.show(false);
-      await cut(g, () => talk(g, 'still.1', { kind: 'close', with: 'neo' }), { keepCamera: true });
+      await cut(g, () => talk(g, 'still.1', { frame: cabin, kind: 'close', with: 'neo' }), { keepCamera: true });
       sq.show(true);
-      g.cam.drive(c => { c.pos = [0.25, 1.6, 0.9]; c.look = mix3([0, 2.5, 20], sq.pos, 0.6); c.fov = 55; ch(g, { track: sq.pos }); });
+      g.cam.drive(c => { c.pos = [0.45, 1.42, 1.55]; c.look = mix3([0.45, 2.5, 20], sq.pos, 0.8); c.fov = 55; ch(g, { track: sq.pos }); });
       g.sfx('sentinel'); g.sfx('heartbeat');
       let beat = 0, scan = g.emit('searchlight', { pos: [...sq.pos], to: [0, 0, 4], color: '#ff2a20', length: 50, angle: 0.07, intensity: 0.8, lag: 3 });
       const hold = (sec, title, f, aimAt) => balance(g, { title, label: 'It passes', noiseLabel: 'Noise', sec, drift: 0.75, missText: 'It heard something', fail: 3, failText: 'The Sentinel found the ship.',
@@ -127,7 +136,7 @@ export default {
       await to(g, 'neb-cockpit', { variant: 'dark', ambience: 'hum', fade: 0, in: 0.2, setup: () => { C = cockpit(g); ch(g, { emp: 1 }); } });
       g.grade({ vignette: 0 });
       await cut(g, async () => {
-        await talk(g, 'clear', { kinds: ['close', 'medium'] });
+        await talk(g, 'clear', { frame: cabin, kinds: ['close', 'medium'] });
         ch(g, { power: 1, emp: 0 }); g.sfx('lever'); g.music('ship', { level: 0.4 }); g.ambience('ship');
         for (const a of Object.values(C)) a.emote('neutral');
         C.dozer.anim('sigh'); await front(g, D(g, 2.5)); await g.fadeOut(0.8);

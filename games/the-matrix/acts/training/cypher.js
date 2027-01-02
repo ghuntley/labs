@@ -172,7 +172,6 @@ export default {
         tank.anim('give'); g.prop('bowl').show(true); g.sfx('glass_clink', { vol: 0.4 });
         shot(g, [-1.3, 1.6, 2.9], [-0.15, 1.35, 1.4], 4, [-1.2, 1.6, 2.8], 46, { linear: true, aperture: 0.4 }); await talk(g, 'grub.1', { cam: false, with: 'neo' });
         seat(tank, A(g, 's0'), 'sit_eat');
-        shot(g, [-0.4, 1.35, 0.2], [-0.5, 0.78, 0.38], 2, [-0.42, 1.2, 0.24], 35); await W(g, 1);
         messWide(g, 6); await talk(g, ['grub.2', 'grub.3'], { cam: false });
       }, { keepCamera: true });
       await g.interact(null, 'Taste the gruel');
@@ -211,7 +210,7 @@ export default {
       const C = breakfast(g); const mor = npc(g, 'morpheus:ship', 'door');
       g.music('resolve', { level: 0.5 });
       await cut(g, async () => {
-        g.sfx('door_open'); shot(g, [-1.6, 1.75, 2.9], [3.4, 1.3, 1.3], 5, [-1.3, 1.72, 2.85], 46, { aperture: 0.2 });
+        g.sfx('door_open'); shot(g, [-0.6, 1.8, 2.7], [3.6, 1.3, 1.7], 5, [-0.3, 1.78, 2.65], 44, { aperture: 0.2 });
         for (const a of Object.values(C)) { a.pose('sit'); a.look(mor); }
         await mor.walk([3.1, 0, 1.75, -1.9], { speed: 0.8 }); await W(g, 0.6);
         shot(g, [1.2, 1.45, 2.3], [3.1, 1.45, 1.7], 5, [1.35, 1.47, 2.25], 40, { linear: true, aperture: 0.4 }); await talk(g, 'order.1', { cam: false, with: 'dozer' });

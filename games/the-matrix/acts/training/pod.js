@@ -25,7 +25,7 @@ export default {
         update: s => { ch(g, { strain: s.p }); neo.pos[1] = -0.25 + s.p * 0.15; g.intensity(0.3 + s.p * 0.5); } });
       ch(g, { skin: 0, under: 0, strain: 0 }); g.fx('goo', { pos: [0, 0.7, 0], scale: 2, color: 0x8a1820 }); g.sfx('splash'); g.flash(0.3);
       g.grade({ vignette: 0.3, blur: 0 });
-      neo.place(A(g, 'pod')); neo.pose('kneel'); neo.anim('emerge');
+      neo.place(A(g, 'pod')); neo.pose('kneel'); neo.anim('emerge', { speed: 1.6 });
       shot(g, [0, 1.9, 2.6], [0, 1.0, 0], 3, [0, 1.6, 2.0], 42);
       await W(g, 1.2);
       ch(g, { tube: 1 });

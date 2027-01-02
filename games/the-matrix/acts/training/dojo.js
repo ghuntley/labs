@@ -100,7 +100,7 @@ async function thrown(g, neo, mor) {
   await neo.run([0, 0, 0.6], { speed: 6 });
   square(mor, neo, [0, 0, 1.0], 0.8, Math.PI); neo.pose(null); mor.pose(null);
   paired(mor, neo, 'throw_hip'); await g.wait(0.75); floor(g, neo);
-  shot(g, [0.4, 5.2, 0.2], [0, 0, 0.6], 1.5, [0.3, 4.6, 0.4], 45); await g.wait(0.9);
+  g.cam.drive(c => { const p = neo.pos; c.pos = [p[0] + 0.4, 3.8, p[2] - 0.8]; c.look = [p[0], 0, p[2] - 0.5]; c.fov = 50; c.roll = 0; }); await g.wait(0.9);
   neo.stopAnim(); neo.pose('down');
 }
 // Neo runs up a post, flips off it, and is kicked out of the air.

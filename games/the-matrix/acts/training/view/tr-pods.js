@@ -69,8 +69,9 @@ export async function build(ctx) {
   const sg = S.keep(new THREE.SphereGeometry(1, tier < 2 ? 24 : 40, tier < 2 ? 10 : 16, 0, Math.PI * 2, 0, Math.PI / 2)), sb = sg.attributes.position.array.slice();
   const skin = new THREE.Mesh(sg, membrane(S, { color: 0x6a3034, glow: 0xa02428, rim: 0x7098a0, k: 0.36, opacity: 0.4, side: THREE.DoubleSide, scale: 4, veins: 0.7, core: [0, 0.2, -0.3, 0.9], stretch: [1, 1, 0.6], bump: 0.5, rough: 0.3 }));
   skin.position.set(0, 0.6, 0.05); S.root.add(skin);
-  const baby = new THREE.Group(); const bm = S.keep(new THREE.MeshStandardMaterial({ color: 0xc89088, roughness: 0.4, emissive: 0x301010 })), bgeo = S.keep(new THREE.SphereGeometry(1, 16, 12));
-  for (const [x, y, z, a, b, c] of [[0, 0.6, -0.3, 0.13, 0.12, 0.14], [0, 0.57, -0.05, 0.15, 0.1, 0.2], [0, 0.56, 0.15, 0.13, 0.09, 0.12], [0.08, 0.57, 0.38, 0.05, 0.05, 0.18], [-0.08, 0.57, 0.38, 0.05, 0.05, 0.18], [0.18, 0.58, 0, 0.04, 0.04, 0.15], [-0.18, 0.58, 0, 0.04, 0.04, 0.15]]) { const b1 = new THREE.Mesh(bgeo, bm); b1.position.set(x, y, z); b1.scale.set(a, b, c); baby.add(b1); }
+  // A curled infant seen dimly through the gel.
+  const baby = new THREE.Group(); const bm = S.keep(new THREE.MeshStandardMaterial({ color: 0x8a4a44, roughness: 0.5, emissive: 0x2a0808 })), bgeo = S.keep(new THREE.SphereGeometry(1, 16, 12));
+  for (const [x, y, z, a, b, c, r = 0] of [[0.06, 0.6, -0.2, 0.12, 0.11, 0.13], [-0.06, 0.58, 0.02, 0.12, 0.11, 0.19, -0.3], [-0.04, 0.58, 0.2, 0.11, 0.1, 0.11], [0.1, 0.62, 0.14, 0.05, 0.05, 0.13, -0.9], [0.08, 0.56, 0.2, 0.05, 0.05, 0.13, -0.7], [0.14, 0.62, 0.2, 0.04, 0.04, 0.1, 0.5], [0.1, 0.62, -0.04, 0.035, 0.035, 0.1, -1.1]]) { const b1 = new THREE.Mesh(bgeo, bm); b1.position.set(x, y, z); b1.scale.set(a, b, c); b1.rotation.y = r; baby.add(b1); }
   S.root.add(baby);
 
   const neck = cable(S, 0.045), tube = cable(S, 0.03), body = [0, 1, 2, 3].map(() => cable(S, 0.018, 10));

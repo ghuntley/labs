@@ -1,6 +1,6 @@
 import lines from './lines/construct.js';
 import { fieldPath } from './sets/own.js';
-import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, cover, topics, reply, chatter, finish, explore, go, use, to, black, shake, crew, blur } from './lib.js';
+import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, topics, reply, chatter, finish, explore, go, use, to, black, shake, crew, blur } from './lib.js';
 import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
@@ -108,7 +108,7 @@ export default {
       await finish(g, c);
       await cut(g, async () => {
         await to(g, 'tr-pods', { out: 0.3, setup: () => { posed(g, NEO, 'pod', 'idle', { visible: false }); ch(g, { skin: 1, infant: 1 }); } });
-        const p = shot(g, [0, 2.2, 0.6], [0, 0.5, 0], D(g, 7), { pos: [10, 8, 30], look: [0, 0, -10] }, 55);
+        const p = shot(g, [1.6, 2.4, 3.2], [0, 0.5, 0], D(g, 7), { pos: [10, 8, 30], look: [0, 0, -10] }, 55);
         await talk(g, 'fields.5', { cam: false }); await p;
         await g.fadeOut(0.3);
       }, { keepCamera: true });
@@ -122,7 +122,7 @@ export default {
         g.sfx('click'); tv.set({ state: 0 });
         await talk(g, 'control.1', { kind: 'medium', with: 'neo' });
         mor.hold('battery'); mor.anim('give', { hold: true });
-        shot(g, mor.at(0.3, 1.5, 1.3), mor.at(0.2, 1.3, 0.4), 6, mor.at(0.25, 1.45, 0.9), 35);
+        shot(g, mor.at(0.5, 1.45, 1.9), mor.at(0.05, 1.4, 0.2), 6, mor.at(0.4, 1.45, 1.5), 38);
         await talk(g, 'control.2', { cam: false });
         mor.stopAnim();
       }, { keepCamera: true });
@@ -140,7 +140,7 @@ export default {
       const neo = posed(g, 'neo:ship', 'chair0', 'lie_chair'); neo.emote('fear');
       const C = crew(g, [['trinity', 'beside0'], ['dozer', 'head0'], ['cypher', [4.5, 0, 5.5, -2.4]], ['morpheus', [0.2, 0, 6.2, 2.6]]]);
       g.music('dread', { level: 0.8 }); g.cam.handheld = 1.5;
-      rshot(g, neo, [0.8, 2.0, 2.2], [0, 0.9, -0.3], 0, null, 50);
+      shot(g, neo.at(0.3, 1.9, 1.3), neo.at(0, 0.95, -0.5), 0, null, 48);
       g.say('panic.1', { wait: false });
       await g.qte({ kind: 'mash', label: 'Rip the cable free', count: 8 });
       await g.say('panic.2'); g.sfx('jack_out');

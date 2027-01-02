@@ -121,7 +121,7 @@ export default {
       await g.race(g.interact(null, 'Turn and look'), W(g, 3));
       g.ui.prompt = null; for (const t of [...g.tasks]) if (t.kind === 'interact') t.cancel();
       await cut(g, async () => {
-        neo.place([0, 0, 20, Math.PI]); mor.place([1.2, 0, 22.5, Math.PI]); red.place([0, 0, 17, Math.PI]); red.look(null); red.walk([0, 0, 10], { direct: true }); ch(g, { clear: [0.5, 17, 0.5, 24, 1.8] });
+        neo.place([0, 0, 20, Math.PI]); mor.place([1.2, 0, 22.0, Math.PI]); face(neo, mor); red.place([0, 0, 17, Math.PI]); red.look(null); red.walk([0, 0, 10], { direct: true }); ch(g, { clear: [0.5, 17, 0.8, 24, 2.2] });
         await talk(g, ['red.1', 'red.2', 'red.3'], { kinds: ['close', 'close', 'close'] });
       }, { keepCamera: true });
       neo.look(null); g.control('none'); neo.turn(0);

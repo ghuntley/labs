@@ -169,7 +169,7 @@ export default {
       g.control('none'); seat(neo, A(g, 'chair0'), 'lie_chair'); g.sfx('cloth');
       mor.place(A(g, 'beside0')); C.trinity.place(A(g, 'head0')); mor.turn(neo, true); C.trinity.turn(neo, true);
       await cut(g, async () => {
-        rshot(g, neo, [0.9, 1.3, 1.9], [0, 0.8, 0.2], 2, [0.8, 1.25, 1.6], 40); await W(g, 1.2);
+        on(g, neo, neo.at(0.2, 1.9, 1.5), 2, neo.at(0.15, 1.8, 1.3), 44, {}, -0.15); await W(g, 1.2);
         await talk(g, 'seat', { kinds: ['low', 'close'], with: 'neo' });
       }, { keepCamera: true });
       cover(g, neo, null, 'medium', { side: 1, dur: 6 });
