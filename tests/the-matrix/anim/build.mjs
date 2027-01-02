@@ -1,68 +1,87 @@
 // Builds games/the-matrix/assets/anim/*.mxa and games/the-matrix/anim/clips.gen.js.
 //   node build.mjs            build everything
 //   node build.mjs jab,kick_  rebuild matching clips only (others come from the cache)
+// clips/ holds the first-release definitions. They are built once as guides; perf/ replaces them with
+// performed motion fitted to the same timing, and sources/frozen.json keeps their gameplay metadata.
 import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { serialize, deserialize } from 'node:v8';
 import { DEFS, CLIPS } from './lib/registry.mjs';
 import { encode } from './lib/encode.mjs';
 import { weight } from './lib/weight.mjs';
 import { feelFor } from './lib/feel.mjs';
 import { Seq, Pose, SRC, pos, B, despike, clearFeet } from './lib/motion.mjs';
 import { RATE } from './lib/key.mjs';
+import { saveBuilt, loadBuilt, GUIDE, FROZEN } from './lib/store.mjs';
+import * as PF from './lib/perform.mjs';
 
 const here = import.meta.dirname, game = resolve(here, '../../../games/the-matrix');
-const ORDER = ['loco', 'fight', 'strikes', 'react', 'pairs', 'stunts', 'guns', 'act', 'gesture'];
-for (const f of ORDER) if (existsSync(join(here, 'clips', f + '.mjs'))) await import(`./clips/${f}.mjs`);
-
-const cacheDir = join(SRC, 'built'); mkdirSync(cacheDir, { recursive: true });
+await import('./lib/all.mjs');
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const want = n => !only || only.some(o => n === o || (o.endsWith('*') ? n.startsWith(o.slice(0, -1)) : DEFS[n].group === o));
 
-const PACKS = { loco: 'core', fight: 'core', act: 'act', gesture: 'act', strikes: 'combat', react: 'combat', pairs: 'combat', stunts: 'combat', guns: 'combat' };
+const PACKS = { more: 'more', talk: 'talk', move: 'core', loco: 'core', fight: 'core', act: 'act', gesture: 'act', strikes: 'combat', react: 'combat', pairs: 'combat', stunts: 'combat', guns: 'combat' };
 const r3 = v => Math.round(v * 1000) / 1000, r2 = v => Math.round(v * 100) / 100;
 
-function save(n, r) { writeFileSync(join(cacheDir, n + '.bin'), serialize({ dur: r.seq.dur, loop: r.seq.loop, travel: r.seq.travel, src: r.seq.src, f: r.seq.f.map(p => [p.q, p.p, p.c]), info: r.info, meta: r.meta })); }
-function load(n) {
-  const f = join(cacheDir, n + '.bin'); if (!existsSync(f)) return null;
-  const d = deserialize(readFileSync(f));
-  return { seq: new Seq(d.f.map(([q, p, c]) => { const o = new Pose(); o.q.set(q); o.p.set(p); o.c.set(c); return o; }), d.dur, { loop: d.loop, travel: d.travel, src: d.src }), info: d.info, meta: d.meta };
+function finish(n, d, m, seq) {
+  if (Math.abs(seq.dur - m.dur) > 1e-3) { if (m.free) m.dur = r3(seq.dur); seq = seq.retime(m.dur, m.fps || Math.min(60, Math.max(15, Math.round(seq.fps)))); }
+  seq.loop = !!m.loop;
+  if (!seq.loop && !/spasm|electro|dodge/.test(n)) { const c = despike(seq, [...m.hits, ...(m.keep || [])]); if (c && process.env.VERBOSE) console.log('despiked', n, c); }
+  const feel = seq.src === 'keyed' && !process.env.NOFEEL && feelFor(n, d.group, m);
+  if (feel) weight(seq, feel);
+  if (!seq.loop && m.seat === undefined && !/climb|vault|lie_down|bed_up|chair_up|emerge|hang/.test(n)) clearFeet(seq);
+  if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
+  for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip', 'up', 'dir', 'thud', 'whirl', ...(m.extra || [])]) if (m[k] !== undefined) m.info[k] = m[k];
+  if (m.hits.length) m.info.hits = m.hits;
+  // where each blow lands, for the runtime to steer it onto its target: [limb, x, y, z]
+  if (m.hits.length && m.limb && !m.pair && !/^(ground_pound|kick_door|throw)$/.test(n) && d.group !== 'gesture') {
+    const LIMBS = ['handL', 'handR', 'footL', 'footR', 'foreArmL', 'foreArmR', 'shinL', 'shinR'];
+    const was = m.info.hit;
+    m.info.hit = m.hits.map((t, i) => {
+      const p = seq.at(t);
+      let l = m.limbs?.[i] || (m.perf && was?.[i] ? LIMBS[was[i][0]] : null) || (i === 0 ? m.limb : null);
+      if (!l) l = LIMBS.slice(0, 4).map(b => [b, pos(p, b)]).filter(([b, e]) => b[0] === 'h' || e[1] > 0.3).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      return [LIMBS.indexOf(l), ...pos(p, l).map(r2)];
+    }).filter(h => h[0] >= 0);
+    if (m.info.hit.length !== m.hits.length) delete m.info.hit;
+  }
+  if (m.pair) m.info.pair = m.pair.clip;
+  if (m.pair) m.info.pd = m.pair.dist;
+  if (m.hold) m.info.h = 1;
+  if (seq.travel) m.info.tr = 1;
+  return { seq, info: m.info, meta: m };
 }
+const rate = d => { RATE.min = (PACKS[d.group] || 'combat') === 'combat' ? 60 : 0; };
+GUIDE.make = n => {
+  const d = DEFS[n]; if (!d || PF.EXTRA[n]) return null;
+  const m = structuredClone(d.m); m.info = {}; rate(d);
+  let seq; try { seq = d.build(m); } catch (e) { console.error('FAILED', n); throw e; }
+  const r = finish(n, d, m, seq); saveBuilt('guide', n, r); return r;
+};
 
 const packs = {}, meta = {}, sources = {};
 let built = 0;
 for (const [n, d] of Object.entries(DEFS)) {
-  let r = want(n) ? null : load(n);
+  const performed = !process.env.GUIDES && PF.ready(n);
+  if (PF.EXTRA[n] && !performed) continue;
+  let r = want(n) ? null : loadBuilt('built', n);
+  if (r && !!r.meta.perf !== performed) r = null;
   if (!r) {
-    const m = structuredClone(d.m); m.info = {};
-    let seq;
-    RATE.min = PACKS[d.group] === 'combat' ? 60 : 0; // fast motion needs the samples
-    try { seq = d.build(m); } catch (e) { console.error('FAILED', n); throw e; }
-    if (Math.abs(seq.dur - m.dur) > 1e-3) { if (m.free) m.dur = r3(seq.dur); seq = seq.retime(m.dur, m.fps || Math.min(60, Math.max(15, Math.round(seq.fps)))); }
-    seq.loop = !!m.loop;
-    if (!seq.loop && !/spasm|electro|dodge/.test(n)) { const c = despike(seq, [...m.hits, ...(m.keep || [])]); if (c && process.env.VERBOSE) console.log('despiked', n, c); }
-    const feel = seq.src === 'keyed' && !process.env.NOFEEL && feelFor(n, d.group, m);
-    if (feel) weight(seq, feel);
-    if (!seq.loop && m.seat === undefined && !/climb|vault|lie_down|bed_up|chair_up|emerge|hang/.test(n)) clearFeet(seq);
-    if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
-    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip', 'up', 'dir', 'thud', 'whirl']) if (m[k] !== undefined) m.info[k] = m[k];
-    if (m.hits.length) m.info.hits = m.hits;
-    // where each blow lands, for the runtime to steer it onto its target: [limb, x, y, z]
-    if (m.hits.length && m.limb && !m.pair && !/^(ground_pound|kick_door|throw)$/.test(n) && d.group !== 'gesture') {
-      const LIMBS = ['handL', 'handR', 'footL', 'footR', 'foreArmL', 'foreArmR', 'shinL', 'shinR'];
-      m.info.hit = m.hits.map((t, i) => {
-        const p = seq.at(t);
-        let l = m.limbs?.[i] || (i === 0 ? m.limb : null);
-        if (!l) l = LIMBS.slice(0, 4).map(b => [b, pos(p, b)]).filter(([b, e]) => b[0] === 'h' || e[1] > 0.3).sort((a, b) => b[1][2] - a[1][2])[0][0];
-        return [LIMBS.indexOf(l), ...pos(p, l).map(r2)];
-      }).filter(h => h[0] >= 0);
-      if (m.info.hit.length !== m.hits.length) delete m.info.hit;
-    }
-    if (m.pair) m.info.pair = m.pair.clip;
-    if (m.pair) m.info.pd = m.pair.dist;
-    if (m.hold) m.info.h = 1;
-    if (seq.travel) m.info.tr = 1;
-    r = { seq, info: m.info, meta: m }; save(n, r); built++;
+    if (performed) {
+      const G = PF.guideFor(n), E = PF.PERF[n];
+      const m = { ...structuredClone({ ...G.meta, info: undefined }), ...(E.set || {}) };
+      m.info = { ...G.info, ...(E.info || {}) };
+      for (const k in m.info) if (m.info[k] === null) delete m.info[k];
+      m.extra = ['v', 'tr']; m.perf = 1; m.dur = G.seq ? G.seq.dur : m.dur; m.free = 1;
+      if (E.dur) m.dur = E.dur;
+      rate(d);
+      let seq; try { seq = PF.build(n, m); } catch (e) { console.error('FAILED', n); throw e; }
+      if (E.dur || (!FROZEN[n] && m.loop) || PF.EXTRA[n]) m.dur = r3(seq.dur);
+      if (G.seq && !E.travel) { // gameplay travel is the guide's
+        if (G.seq.travel) seq.travel = seq.f.map((_, i) => G.seq.travelAt((i / (seq.n - 1)) * G.seq.dur)); else seq.travel = null;
+      }
+      r = finish(n, d, m, seq); built++;
+    } else r = GUIDE.make(n), built++;
+    saveBuilt('built', n, r);
   }
   const { seq, info, meta: m } = r;
   const out = { dur: r3(seq.dur), loop: !!m.loop, hold: !!m.hold, upper: !!m.upper, root: !!m.root, hits: m.hits.map(r3) };
@@ -82,7 +101,7 @@ for (const [n, d] of Object.entries(DEFS)) {
   if (out.hits.length && !out.loop && m.cancel === undefined && /strikes|pairs/.test(d.group)) out.cancel = r2(Math.min(out.dur, out.hits[out.hits.length - 1] + Math.max(0.1, (out.dur - out.hits[out.hits.length - 1]) * 0.4)));
   for (const k of ['cancel', 'pair', 'speed', 'end', 'start', 'fade', 'fadeOut', 'events', 'reach', 'limb', 'kind', 'turn', 'pose', 'dir', 'throws']) if (m[k] !== undefined) out[k] = m[k];
   if (info.v) out.speed = r2(info.v);
-  if (!m.hidden) meta[n] = out;
+  if (!m.hidden) meta[n] = FROZEN[n] && !process.env.UNFREEZE ? { ...FROZEN[n], ...(PF.PERF[n]?.pub || {}) } : out;
   sources[n] = seq.src;
   (packs[PACKS[d.group] || 'combat'] ||= {})[n] = { seq, info, tol: m.tol || (seq.loop && seq.dur > 2.5 ? 0.0016 : 0.001) };
 }
