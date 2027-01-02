@@ -83,7 +83,7 @@ async function row(spec, v, o, put) {
   if (/^(lie|sleep|stargaze|knock|sit_ground|collapse|faint)/.test(clip)) { view.at = [0, h * 0.25, 0]; view.pitch = S.pitch ?? 0.5; }
   const api = { f, a, g, add, step, box, line, view, THREE, cur, figs, S, set each(e) { each = e; }, set dur(d) { dur = d; } };
   if (S.setup) await new Function('X', `with(X){return (async()=>{${S.setup}})()}`)(api);
-  if (clip.startsWith('say:')) { line(a, clip.slice(4), undefined, dur = S.dur || 5); }
+  if (clip.startsWith('say:')) { step(1 / 30, 20); if (S.gaze) a.look(S.gaze); line(a, clip.slice(4), S.text, dur = S.dur || 5); }
   else if (m.loop) {
     a.pose(clip); const sp = S.speed ?? ({ walk: 1.6, run: 5, sneak: 1.1, sprint: 7 }[clip] || (/^(strut|stomp|tiptoe|march|trudge|limp|reel|skip|balance|carry_walk)$/.test(clip) ? 1.4 : clip === 'scamper' ? 4 : 0));
     if (sp) { a.speed = sp * a.pace; dur = S.dur || (sp > 3 ? 0.7 : 1.1); }

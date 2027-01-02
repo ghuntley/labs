@@ -12,7 +12,8 @@ import { CLIP_INFO } from './info.js';
 import { measureShape } from './shape.js';
 import { PUPPETS, contact } from './contact.js';
 import { warpBlow, coming, sense, give, BRAWL_FEEL } from './brawl.js';
-import { ACTING, REST, MOOD, FACE_MOOD, BEATS, ONE_HAND, REACT, habitsOf, planBeats, stressAt } from './acting.js';
+import { ACTING, REST, MOOD, FACE_MOOD, MANNER, ONE_HAND, REACT, habitsOf, planBeats, stressAt } from './acting.js';
+import { GESTURES as beatDef, single, aloft, chooseTalk, seatedTalk, listenTo, talkGain, accent, wander, faceGain, backchannel, headLife, toward, turnLying, Over, HEARD_FACE } from './converse.js';
 
 export { decode, merge };
 
@@ -31,9 +32,13 @@ const info = n => CLIP_INFO[n] || CLIPS[n];
 const LIVE = { ...DEFS }; for (const n in PERFORMED) LIVE[n] = { ...PERFORMED[n], was: DEFS[n], perf: true };
 export const defOf = n => LIVE[n] || LIVE[ALIAS[n]] || DEFS[n] || null;
 
-const beatDef = {}; for (const k in BEATS) beatDef[k] = { keep: true, fn: BEATS[k] };
 const restDef = {}; for (const k in REST) restDef[k] = { keep: true, fn: (p, u, t, c) => REST[k].fn(p, t, c) };
-const BEAT_META = { dur: 1, hit: 0.3, loop: false };
+const BEAT_META = { dur: 1, hit: 0.3, loop: false }, BEAT_AT = { dur: 1, hit: 0.3, loop: false };
+// Which hand stays free to gesture in stances that otherwise hold still, and stances that speak with the body.
+const FREE = { carry_shoulder: 'L', ride: 'R', offer: 'L', kneel: 'R', lean: 'R', strut: 'B', sit_ground: 'B', sit_edge: 'B' };
+const RECLINED = new Set(['stargaze', 'lie']);
+// Light things in the hand go along with a gesture.
+const LIGHT = new Set('deed page scroll card'.split(' '));
 const TRUNK = BONES.map((b, i) => (i > 0 && i < 6 ? 1 : 0));
 const ARMS_ONLY = BONES.map((b, i) => (i >= 6 && i < 14 ? 1 : 0));
 const MASKS = { G: LEGS, T: TRUNK, H: BONES.map((b, i) => (i === 4 || i === 5 ? 1 : 0)),  R: ARMS.R, L: ARMS.L, B: ARMS_ONLY, A: BONES.map(() => 0), U: UPPER, u: BONES.map((b, i) => (i < 6 ? UPPER[i] : ARMS.R[i])) };
@@ -52,7 +57,7 @@ const FIDGETS = { m: ['look_around', 'scratch', 'stretch', 'sigh', 'shrug'], f: 
 const V3 = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const v1 = V3(), v2 = V3(), v3 = V3(), q1 = Q(), q2 = Q(), q3 = Q(), inv = new THREE.Matrix4();
 const HEADMASK = BONES.map(b => (b === 'neck' || b === 'head' ? 1 : b === 'chest2' ? 0.3 : 0));
-const TALKWALK = BONES.map((b, i) => (UPPER[i] ? (i < 4 ? 0.4 : 0.75) : 0));
+const TALKWALK = BONES.map((b, i) => (UPPER[i] ? (i < 4 ? 0.4 : 1) : 0));
 
 export const PACKS = ['assets/anim/clips.bin', 'assets/anim/acts.bin'];
 export async function loadLibrary(assets) { return merge(...await Promise.all(PACKS.map(async (p, i) => { try { return await decode(await assets.bytes(p)); } catch (e) { if (!i) throw e; console.warn('anim', p, e); return null; } }))); }
@@ -124,7 +129,7 @@ class Puppet {
     Object.assign(this, { fresh: true, t: this.seed * 20, speed: 0, move: 0, phase: this.seed, key: '', fade: 1, fadeT: 0.2, talkW: 0, talkClip: 'say', talkT: this.seed * 5, talkHold: 0,
       lookY: 0, lookP: 0, lookW: 0, lean: 0, bank: 0, dip: 0, dipV: 0, airW: 0, wasAir: false, fallV: 0, yaw: null, blinkT: 1 + this.seed * 3, mouth: 0, idleT: 0, fidget: null, fidgetAt: mix(...FEEL.fidgetSec, this.rand()),
       squash: 0, line: null, acc: 0, footY: [0, 0], strafe: 0, back: 1, reachW: { L: 0, R: 0 }, reachP: { L: V3(), R: V3() }, reachN: { L: V3(), R: V3() }, reachG: { L: null, R: null }, stoop: [0, 0, 0, 0], loadW: 0, load: null, gripW: { L: 0, R: 0 }, prev: null, stanceT: 0, stance: null, vis: 'A', visI: -1 });
-    this.beats = []; this.react = null;
+    this.beats = []; this.react = null; this.over ||= new Over(); this.waved = { L: 0, R: 0 }; this.over.clear(); this.voice = null; this.away = null; this.seat = null; this.turns ||= 0; this.linger = 0; this.hearFace = null; this.hearW = 0;
   }
   dispose() { if (PUPPETS.get(this.actor) === this) PUPPETS.delete(this.actor); }
 
@@ -203,6 +208,7 @@ class Puppet {
       } else st = mix(t0, t1, u);
       c.st = st; this.take(src, src.l && d.t ? Math.min(st, src.d - 1e-3) : st, P, d.perf ? d.fit ?? true : d.fit);
       if (d.aim) this.aim(P, d.aim, sm(0.1, c.h * 0.8, u) * (1 - sm(0.7, 0.95, u)));
+      else if (this.swing) { toward(this, P, 'R', this.swing); if (d.lay === 'B') toward(this, P, 'L', this.swing); }
       if (d.face) { const F = typeof d.face === 'function' ? d.face(u, t, c) : d.face; if (F) { this.wantFace = F[0]; this.wantFaceW = F[1] ?? 1; this.wantMouth = Math.max(this.wantMouth, F[2] || 0); } }
       if (d.floor) this.onFloor(P, d.floor, u);
       else if (src.lie) this.settleOn(P, src.lie);
@@ -227,10 +233,10 @@ class Puppet {
     return P;
   }
   // life: { k, arms, legs, hips } scales of the motion added to each part.
-  enliven(P, src, t, L) {
+  enliven(P, src, t, L, w = 1) {
     const M = meanOf(src), D = sample(this.lib, src, t * (L.rate || 1), this.E ||= new Pose(), REF), k = L.k ?? 1;
     for (let i = 0; i < BONES.length; i++) {
-      const s = i === 0 ? L.hips ?? 0 : i >= 14 ? L.legs ?? 0 : i >= 6 ? L.arms ?? k * 0.6 : k; if (!s) continue;
+      const s = (i === 0 ? L.hips ?? 0 : i >= 14 ? L.legs ?? 0 : i >= 6 ? L.arms ?? k * 0.6 : k) * w; if (!s) continue;
       q1.copy(M.q[i]).invert().premultiply(D.q[i]);
       q2.identity().slerp(q1, Math.min(1, s)); if (s > 1) q2.multiply(q3.identity().slerp(q1, Math.min(1, s - 1)));
       P.q[i].premultiply(q2);
@@ -279,11 +285,12 @@ class Puppet {
     this.take(idle, this.t, P);
     const acts = !d.idle && !d.fn && !a.data?.still;
     if (acts) this.restLayer(P, a, 1);
-    if (this.talkW > 0.01 && !d.idle) this.talkLayer(P, 1, acts && this.rest.w > 0.01 && REST[this.rest.name].keep ? this.restMask() : null);
+    if (this.talkW > 0.01 && !d.idle && this.move < 0.99) this.talkLayer(P, 1, acts && this.rest.w > 0.01 && REST[this.rest.name].keep ? this.restMask() : null);
     if (this.move > 0.01) {
       this.take(A, this.phase * A.d, this.A);
       if (k > 0.01) this.A.blend(this.take(Bc, this.phase * Bc.d, this.Bp), k);
-      if (this.talkW > 0.01 && !d.idle) { this.take(this.clip(this.talkClip) || this.lib.clips.say, this.talkT, this.Bp); this.A.blend(this.Bp, this.talkW * 0.6, TALKWALK); }
+      if (this.talkW > 0.01 && !d.idle) { this.take(this.clip(this.talkClip) || this.lib.clips.say, this.talkT, this.Bp, TALK_FIT); this.A.blend(this.Bp, Math.min(1, this.talkW * ACTING.walking * this.talkAmp * talkGain(this.voice)), TALKWALK); }
+      if (this.talkW > 0.01 && !d.idle && this.move >= 0.99 && !this.far) headLife(this.over, this.clip(this.talkClip) || this.lib.clips.say, this.talkT, this.talkW * ACTING.headLife * 0.6);
       if (Math.abs(this.strafe) > 0.01) { this.A.add(0, 0, this.strafe); this.A.add(B.spine, 0, -this.strafe * 0.4); this.A.add(B.chest, 0, -this.strafe * 0.4); }
       P.blend(this.A, this.move);
     }
@@ -327,12 +334,18 @@ class Puppet {
       const fam = MOOD[L.mood] || MOOD.neutral;
       if (fam !== this.mood && r() < 0.7) { const n = this.chooseRest(fam); if (n !== R.name) R.next = n; }
       this.mood = fam; this.moodLeft = ACTING.moodLingerSec;
-      this.beats = L.anim || a.act ? [] : planBeats(L, fam, r, this.lastBeat, this.S.chibi > 0.5); this.beatT = L.t || 0; this.beatW = 1;
+      // A scripted act speaks first; gestures take over once it is done.
+      const A = a.act, after = !A ? (L.anim ? (L.t || 0) + 1.2 : 0) : A.hold || A.loop ? Infinity : (L.t || 0) + Math.max(0, A.dur - A.t) / (A.rate || 1) + ACTING.afterActSec;
+      this.beats = after < Infinity ? planBeats(L, fam, r, this.lastBeat, this.S.chibi > 0.5, MANNER[a.who], after) : []; this.beatT = L.t || 0; this.beatW = 1;
       if (this.beats.length) this.lastBeat = this.beats[0].name;
     }
     if (L) { this.moodLeft = ACTING.moodLingerSec; if (Math.abs((L.t || 0) - this.beatT) > 0.3) this.beatT = L.t; }
     else if ((this.moodLeft -= dt) < 0 && this.mood) { this.mood = null; R.next = this.chooseRest(null); }
-    this.beatT += dt; if (a.act && this.beats.length && (this.beatW -= dt * 5) <= 0) this.beats = [];
+    this.beatT += dt;
+    if (a.act && this.beats.length) {
+      if (this.beats.some(b => b.t0 < this.beatT)) { if ((this.beatW -= dt * 5) <= 0) { this.beats = this.beats.filter(b => b.t0 > this.beatT); this.beatW = 1; } }
+      else if (this.beats[0].t0 - this.beatT < 0.1) this.beats.shift();
+    } else if (this.beatW < 1) this.beatW = Math.min(1, this.beatW + dt * 4);
     if (this.beats.length && this.beatT > this.beats.at(-1).t0 + this.beats.at(-1).dur) this.beats = [];
     if (!L && this.beats.length) this.beats = this.beats.filter(b => b.t0 < this.beatT);
     const fam = (!L && FACE_MOOD[a.face]) || this.mood;
@@ -342,32 +355,53 @@ class Puppet {
     if (H && H !== this.heard) {
       this.heard = H;
       if (H.by && H.by !== a && (a.gaze || a.glance) === H.by && !a.act && !this.react && r() < ACTING.listenChance) {
-        const l = REACT[(MOOD[H.mood] || MOOD.neutral).id]; this.react = { name: l[Math.floor(r() * l.length) % l.length], t: -(stressAt(H) + 0.15), dur: 1.3, w: 0.6 + 0.4 * (H.power ?? 0.6) };
+        const id = (MOOD[H.mood] || MOOD.neutral).id, l = REACT[id]; this.react = { name: l[Math.floor(r() * l.length) % l.length], t: -(stressAt(H) + 0.15), dur: 1.4, w: 0.6 + 0.4 * (H.power ?? 0.6), n: Math.floor(r() * 6) };
+        if (HEARD_FACE[id]) { this.hearFace = HEARD_FACE[id]; this.hearLeft = stressAt(H) + 1.8; this.hearAt = stressAt(H) * 0.7; }
       }
     }
     if (this.react && (this.react.t += dt) > this.react.dur) this.react = null;
+    if (this.hearFace) { this.hearLeft -= dt; this.hearAt -= dt; this.hearW = ease(this.hearW, this.hearAt < 0 && this.hearLeft > 0 && !L ? ACTING.heardFace : 0, 4); if (this.hearLeft < 0 && this.hearW < 0.02) this.hearFace = null; }
 
     const goal = fam ? fam.b : ZERO, k = L ? 0.6 + 0.6 * (L.power ?? 0.6) : 0.8;
     for (let i = 0; i < 5; i++) this.bearing[i] = ease(this.bearing[i], goal[i] * k, ACTING.bearingRate);
 
     if ((R.left -= dt) < 0 && !L) { R.left = mix(...ACTING.restSec, r()); const n = this.chooseRest(fam); if (n !== R.name) R.next = n; }
-    const forced = a.data?.rest; if (forced && REST[forced] && forced !== R.name) R.next = forced;
+    const forced = a.data?.rest; if (forced && REST[forced]) R.next = forced !== R.name ? forced : null;
     const want = !R.next && !held && this.move < 0.3 && (this.talkW < 0.5 || REST[R.name].keep) && !(a.act && !a.act.upper) ? 1 : 0;
     const step = dt / ACTING.restFadeSec * (want ? 1 : this.move > 0.3 || this.talkW > 0.3 ? 2.2 : 1.3);
     R.w = this.fresh ? want : clamp(R.w + (want ? step : -step));
     if (R.next && (R.w <= 0 || !REST[R.name].arms || this.fresh)) { R.name = R.next; R.next = null; R.left = mix(...ACTING.restSec, r()); if (this.fresh) R.w = held ? 0 : 1; }
   }
-  beatLayer(P, gR, gL) {
-    const busyR = gR && gR !== 'small', busyL = gL && gL !== 'small';
+  // how: 'stand' may carry the legs, 'lie' speaks toward the sky. only: the one free hand.
+  beatLayer(P, gR, gL, how, only) {
+    const busyR = (gR && gR !== 'small') || only === 'L', busyL = (gL && gL !== 'small') || only === 'R';
+    const R = this.rest, kept = how === 'stand' && R.w > 0.5 && REST[R.name].keep ? REST[R.name].arms : 0;
     for (const b of this.beats) {
       const u = (this.beatT - b.t0) / b.dur; if (u <= 0 || u >= 1) continue;
-      const w = sm(0, 0.22, u) * (1 - sm(0.68, 1, u)) * b.w * Math.max(0, this.beatW), one = ONE_HAND.has(b.name);
-      if (one) { if (busyR && busyL) continue; this.layer(beatDef[b.name], BEAT_META, P, this.t, u, 0, w, UPPER, false, busyR ? true : busyL ? false : b.flip); }
-      else this.layer(beatDef[b.name], BEAT_META, P, this.t, u, 0, w, busyR && busyL ? TRUNK : busyR ? KEEP.R : busyL ? KEEP.L : UPPER);
+      let name = how === 'lie' ? aloft(b.name) : b.name;
+      if (busyR !== busyL && !ONE_HAND.has(name)) name = single(name);
+      const G = beatDef[name], h = b.h ?? 0.3, one = ONE_HAND.has(name);
+      const w = sm(0, Math.min(0.22, h * 0.8), u) * (1 - sm(0.68, 1, u)) * (G.touch ? 1 : b.w) * (how === 'lie' ? ACTING.lying : 1) * Math.max(0, this.beatW);
+      const m = how === 'stand' ? null : how === 'lie' ? ARMS_ONLY : UPPER;
+      BEAT_AT.hit = h; this.gather = how === 'lie' ? 0 : w * ACTING.gestureHead; this.swing = how !== 'lie' && !G.touch && !G.aim ? ACTING.toward : 0;
+      if (one) { if (!(busyR && busyL)) { const left = busyR || kept === 2 ? true : busyL || kept === 1 ? false : b.flip; this.layer(G, BEAT_AT, P, this.t, u, b.n || 0, w, m, false, left); this.waved[left ? 'L' : 'R'] = Math.max(this.waved[left ? 'L' : 'R'], w); } }
+      else { this.layer(G, BEAT_AT, P, this.t, u, b.n || 0, w, busyR && busyL ? TRUNK : m); if (!busyR) this.waved.L = this.waved.R = Math.max(this.waved.R, w); }
+      this.gather = 0; this.swing = 0;
     }
   }
-  reactLayer(P) { const R = this.react; if (R && R.t > 0) this.layer(beatDef[R.name], BEAT_META, P, this.t, R.t / R.dur, 0, R.w, TRUNK); }
-  talkLayer(P, w, mask) { const c = this.clip(this.talkClip) || this.lib.clips.say; P.blend(this.take(c, this.talkT, this.Bp), this.talkW * w * this.talkAmp, mask); }
+  reactLayer(P, mask = TRUNK) { const R = this.react; if (R && R.t > 0) { this.gather = R.w; this.layer(beatDef[R.name], BEAT_META, P, this.t, R.t / R.dur, R.n || 0, R.w, mask); this.gather = 0; } }
+  talkLayer(P, w, mask) {
+    const c = this.clip(this.talkClip) || this.lib.clips.say, k = Math.min(1, this.talkW * w * this.talkAmp * talkGain(this.voice));
+    P.blend(this.take(c, this.talkT, this.Bp, TALK_FIT), k, mask);
+    if (!this.far) headLife(this.over, c, this.talkT, k * ACTING.headLife);
+  }
+  // Talk from a seat: the arms gesture and the trunk keeps its own posture, moving with the take.
+  seatedLayer(P, c, t, w, mask) {
+    const k = Math.min(1, this.talkW * w * talkGain(this.voice));
+    this.enliven(P, c, t, SEAT_LIFE, k);
+    P.blend(this.take(c, t, this.Bp, TALK_FIT), k, mask);
+    if (!this.far) headLife(this.over, c, t, k * ACTING.headLife);
+  }
 
   // ------------------------------------------------------------ frame
   update(dt, a, ctx = {}) {
@@ -412,14 +446,16 @@ class Puppet {
     // --- conversation
     const L = a.line;
     if (L && L !== this.line) {
-      const fam = MOOD[L.mood] || MOOD.neutral; let k = fam.say.length > 1 && this.rand() < 0.4 ? fam.say[1] : fam.say[0];
-      if ((L.power ?? 0.6) > 0.8 && (k === 'say' || k === 'say2')) k = 'sayExcited';
-      if (this.talkW < 0.3 || k !== this.talkClip && this.talkW < 0.6) { this.talkClip = k; this.talkT = this.rand() * 6; }
-      this.talkAmp = 0.55 + 0.45 * (L.power ?? 0.6); if (L.mood === 'whisper' || L.mood === 'deadpan') this.talkAmp *= 0.6;
+      if (!L.speech && a.g?.mouthOf && !L.bark) a.g.mouthOf(L);
+      const [k, t] = chooseTalk(this, L, MOOD[L.mood] || MOOD.neutral); this.turns++;
+      if (this.talkW < 0.6 || k.replace(/_\d$/, '') !== this.talkClip.replace(/_\d$/, '')) { if (this.talkW > 0.05) this.refade = true; this.talkClip = k; this.talkT = t; }
+      this.talkAmp = (0.55 + 0.45 * (L.power ?? 0.6)) * (MANNER[a.who]?.size ?? 1); if (L.mood === 'whisper' || L.mood === 'deadpan') this.talkAmp *= 0.6;
     }
     this.line = L; this.talkHold = L && !L.bark ? 0.5 : this.talkHold - dt; this.talkAmp ??= 0.8;
     const talking = this.talkHold > 0 && !a.data?.still;
     this.talkW = ease(this.talkW, talking ? 1 : 0, talking ? FEEL.talkInRate : FEEL.talkOutRate); this.talkT += dt;
+    if (L || this.talkW > 0.01) listenTo(this, L, dt); else if (this.voice) this.voice.fresh = false;
+    this.over.clear(); this.waved.L = this.waved.R = 0;
     this.move = ease(this.move, sm(0.08, 0.6, this.speed / S.stride), FEEL.moveRate); c.moving = this.move > 0.5;
     if (!a.data?.still && far < FEEL.farM) this.perform(dt, a, ctx, L, L !== this.wasLine, ease);
     this.wasLine = L;
@@ -444,16 +480,25 @@ class Puppet {
       if (d.fn) arms = this.poser.touched;
       if (d.talk && this.talkW > 0.01 && d.talk !== 'still') {
         if (d.talk === true) { if (stance !== 'talk' && stance !== 'talk_big') this.talkLayer(P, 1); }
-        else { const tc = this.clip(d.talk); if (tc) P.blend(this.take(tc, (this.talkT % tc.d), this.Bp), this.talkW * 0.8, UPPER); }
-      } else if (d.talk === 'still' && d.seat === 0 && this.talkW > 0.01) { this.talkLayer(P, 0.7, ARMS_ONLY); }
+        else {
+          const tc = seatedTalk(this, d.talk), tt = this.talkT + (this.seat?.c === tc ? this.seat.off : 0);
+          if (tc && d.seat) this.seatedLayer(P, tc, tt, ACTING.seated * (d.talk === 'tableSay' ? 0.7 : 1), ARMS_ONLY);
+          else if (tc) P.blend(this.take(tc, tt, this.Bp, TALK_FIT), Math.min(1, this.talkW * 0.85 * talkGain(this.voice)), UPPER);
+        }
+      } else if (d.talk === 'still' && d.seat === 0 && stance !== 'bathe' && this.talkW > 0.01) this.seatedLayer(P, this.clip(this.talkClip) || this.lib.clips.say, this.talkT, ACTING.seated * 0.8, ARMS_ONLY);
+      else if (this.talkW > 0.01 && !d.nolook && !d.lie && !d.air && !a.data?.still && !this.far && (d.talk || FREE[stance])) this.enliven(P, this.clip(this.talkClip) || this.lib.clips.say, this.talkT, SEAT_LIFE, this.talkW * 0.7);
       if (d.seat !== undefined || d.lie || d.air) grounded = false;
       if (d.seat && d.src && !d.floor && !d.life) this.seatFeet(P);
     }
     // gestures that ride on speech
-    if (!a.data?.still && !lying && !d.air && (d.gait && !d.fn || d.talk)) {
+    const free = FREE[stance];
+    if (!a.data?.still && !lying && !d.air && (d.gait && !d.fn || d.talk || free)) {
       if (!d.gait) this.bear(P, 0.6);
-      if (this.beats.length && (d.talk !== 'still' || d.seat === 0)) this.beatLayer(P, gR, gL);
+      if (this.beats.length && ((d.talk !== 'still' && (!d.gait || !d.fn)) || free)) this.beatLayer(P, LIGHT.has(held.handR) ? 'small' : gR, LIGHT.has(held.handL) ? 'small' : gL, d.gait && this.move < 0.1 && !airborne ? 'stand' : '', free === 'B' ? null : free);
       if (!L) this.reactLayer(P);
+    } else if (!a.data?.still && lying && RECLINED.has(stance)) {
+      if (this.beats.length) this.beatLayer(P, gR, gL, 'lie', stance === 'stargaze' && this.poser.deep > 0.5 ? 'L' : 'R');
+      if (!L) this.reactLayer(P, HEADMASK);
     }
     // in the air
     this.airW = ease(this.airW, airborne ? 1 : 0, airborne ? 14 : 20);
@@ -487,7 +532,11 @@ class Puppet {
     for (const [s, g] of [['R', gR], ['L', gL]]) {
       const bit = s === 'L' ? 1 : 2, on = g && !(arms & bit) && !lying && !(d.src && !d.gait && (d.own || /sword|chop|torch|lantern/.test(String(c.src?.name))));
       this.gripW[s] = ease(this.gripW[s], on ? 1 : 0, 8);
-      if (g && this.gripW[s] > 0.01) this.carry(P, s, g, this.gripW[s], stance === 'brawl_idle');
+      if (g && this.gripW[s] > 0.01) {
+        const wv = this.waved[s];
+        if (wv > 0.01) { this.carry(P, s, g, this.gripW[s] * (1 - wv * 0.7), false); this.poser.grip(s, 0.8); }
+        else this.carry(P, s, g, this.gripW[s], stance === 'brawl_idle');
+      }
     }
 
     // --- action layer
@@ -546,6 +595,7 @@ class Puppet {
     }
 
     // --- cross-fade between states
+    if (this.refade) { this.refade = false; if (key === this.key && !snap) { this.from.copy(this.cur); this.fade = 0; this.fadeT = 0.35; } }
     if (key !== this.key) {
       if (!snap) { this.from.copy(this.cur); this.fade = 0; this.fadeT = key.startsWith('act') ? fadeT : this.key.startsWith('act') ? FEEL.fadeSec : fadeT; }
       this.key = key;
@@ -558,8 +608,9 @@ class Puppet {
     const br = Math.sin(this.t * (this.style === 'ogre' ? 1.5 : 1.9));
     O.add(B.chest, -0.012 * br); O.add(B.clavL, 0, 0, 0.012 * br); O.add(B.clavR, 0, 0, -0.012 * br);
     this.mouth = follow(this.mouth, a.mouth || 0, 25, dt);
-    if (this.talkW > 0.01) { const e = this.talkW * this.talkAmp; O.add(B.head, (this.mouth - 0.3) * 0.07 * e + 0.03 * Math.sin(this.t * 2.3) * e, 0.05 * Math.sin(this.t * 1.3) * e, 0.04 * Math.sin(this.t * 1.7) * e); }
-    else if (gp && ctx.g?.line && ctx.g.line.by && ctx.g.line.by === (a.gaze || a.glance) && !nolook) { const n = Math.max(0, Math.sin(this.t * 0.9 + this.seed * 9) - 0.8) * 5; O.add(B.head, 0.12 * n * Math.max(0, Math.sin(this.t * 9))); }
+    // Listeners give a small nod after some of the speaker's stresses.
+    const H = ctx.g?.line; let heard = 0;
+    if (H && H.by && H.by !== a && H.by === (a.gaze || a.glance) && !nolook && !a.data?.still && !(this.react?.t > 0)) heard = backchannel(this, H);
 
     S.fk(O);
     // Bulky bodies rest on the floor, not in it.
@@ -568,12 +619,20 @@ class Puppet {
       if (sink > 0) { O.h.y += sink; S.fk(O); }
     }
     // gaze
-    let ly = 0, lp = 0, lw = 0;
+    let ly = 0, lp = 0, lw = 0, eyes = gp;
     if (c.gaze && !nolook && !lying) {
       v1.subVectors(c.gaze, S.P[B.head]);
       v2.set(0, 0, 1).applyQuaternion(S.W[B.chest2]); const cy = Math.atan2(v2.x, v2.z);
       const yaw = angle(Math.atan2(v1.x, v1.z) - cy);
-      if (Math.abs(yaw) < 2.4) { const ym = mix(FEEL.lookYawMax, FEEL.walkLookYawMax, this.move); ly = clamp(yaw, -ym, ym); lp = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -FEEL.lookPitchMax, FEEL.lookPitchMax); lw = 1; }
+      if (Math.abs(yaw) < 2.4) {
+        const ym = mix(FEEL.lookYawMax, FEEL.walkLookYawMax, this.move); ly = clamp(yaw, -ym, ym); lp = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -FEEL.lookPitchMax, FEEL.lookPitchMax); lw = 1;
+        if (!a.data?.still && (a.gaze || a.glance)?.pos && this.move < 0.3 && !full) {
+          const W = wander(this, L, dt), k = W.k * (L ? 1 : 0.6); ly += W.y * k; lp += W.p * k;
+          if (W.go && this.blinkT > 0.3 && this.rand() < 0.6) this.blinkT = 0;
+          // The eyes go first.
+          if (W.left > 0) { const far_ = v1.length(), yy = cy + ly + W.y * (1.3 - k); v3.set(Math.sin(yy), -Math.tan(lp + W.p), Math.cos(yy)).multiplyScalar(far_).add(S.P[B.head]).applyMatrix4(space.matrixWorld); eyes = v3.toArray(this.eyesAt ||= [0, 0, 0]); }
+        }
+      }
     }
     this.lookY = ease(this.lookY, ly, FEEL.lookRate); this.lookP = ease(this.lookP, lp, FEEL.lookRate); this.lookW = ease(this.lookW, lw, 5);
     if (this.lookW > 0.01) {
@@ -589,6 +648,15 @@ class Puppet {
         S.spin(O, i, q1); S.fk(O, i, i === B.chest2 ? 14 : 6);
       }
     }
+    // Accents and the head's own motion ride on top of the gaze.
+    if (this.lookW > 0.01 && !full) {
+      if (this.over.on) this.over.put(O, this.lookW * (1 - 0.4 * S.chibi));
+      const bow = this.bearing[4] * (d.gait ? 1 : 0.6) * this.lookW * 0.7; if (Math.abs(bow) > 0.003) O.add(B.neck, bow * 0.4).add(B.head, bow * 0.6);
+      S.fk(O, 4, 6);
+    }
+    if (lying && RECLINED.has(stance) && !full) turnLying(this, O, dt, !a.data?.still && !!(a.gaze || a.glance)?.pos); else this.lieY = 0;
+    if (this.talkW > 0.01 && (!lying || RECLINED.has(stance))) { accent(this, O, this.talkW * this.talkAmp * (full ? 0.4 : 1), lying); S.fk(O, 1); }
+    else if (heard > 0.01) { O.add(B.neck, ACTING.nodHeardRad * 0.35 * heard).add(B.head, ACTING.nodHeardRad * 0.65 * heard); S.fk(O, 4, 6); }
 
     // keep hands out of broad bodies
     if (S.girth > 0.3 && !lying) for (const s of 'LR') {
@@ -646,7 +714,7 @@ class Puppet {
     else this.squashed = 0;
     if (far < 25) this.hands(O);
     const st = (fig.motion ||= {}); st.speed = this.speed; st.phase = this.phase; st.air = airborne; st.clip = act?.clip || stance; st.talk = this.talkW; st.lean = this.lean; st.bank = this.bank;
-    this.express(dt, a, gp, snap);
+    this.express(dt, a, eyes, snap);
     this.fresh = false;
   }
 
@@ -695,6 +763,7 @@ class Puppet {
     const saved = [this.wantFace, this.wantFaceW, this.wantMouth, this.wantSquash];
     this.wantFace = null; this.wantMouth = 0; this.wantSquash = 0;
     if (flip) { P.mirror(); if (this.c.gaze) this.c.gaze.x *= -1; }
+    this.flipped = flip;
     this.evalDef(d, meta, this.C, t, u, n, P, loop);
     if (d.lay && this.c.src) this.layOver(d, P, mask);
     if (flip) { P.mirror(); this.C.mirror(); if (this.c.gaze) this.c.gaze.x *= -1; }
@@ -716,6 +785,7 @@ class Puppet {
       const s = i === 0 || i >= 14 ? legs : k;
       q2.identity().slerp(q1, Math.min(1, s));
       if (s > 1) q2.multiply(q3.identity().slerp(q1, s - 1));
+      if (this.gather && (i === B.neck || i === B.head)) this.over.add(i - B.neck, q2, this.gather, this.flipped);
       q2.multiply(P.q[i]);
       if (o > 0) C.q[i].slerp(q2, 1 - o); else C.q[i].copy(q2);
     }
@@ -779,8 +849,14 @@ class Puppet {
   }
 
   express(dt, a, gp, snap) {
-    const fig = this.fig; let face = a.face || 'neutral', w = a.faceW ?? 1;
+    const fig = this.fig; let face = a.face || 'neutral', w = Math.min(1, (a.faceW ?? 1) * faceGain(this, a));
+    if (a.line && !a.line.bark && face !== 'neutral') { this.lingered = face; this.linger = ACTING.faceLingerSec; this.lingerW = w; }
+    else if (this.linger > 0) this.linger -= dt;
     if (this.wantFace && (face === 'neutral' || (!a.line && this.wantFaceW > 0.5 && a.act))) { face = this.wantFace; w = this.wantFaceW; }
+    else if (face === 'neutral' && !a.line) {
+      if (this.linger > 0) { face = this.lingered; w = this.lingerW * 0.75 * sm(0, ACTING.faceLingerSec, this.linger); }
+      else if (this.hearFace && this.hearW > 0.02) { face = this.hearFace; w = this.hearW; }
+    }
     const F = this.face, out = this.faceOut;
     if (face !== 'neutral' && F[face] === undefined) F[face] = 0;
     for (const k in out) delete out[k];
@@ -802,4 +878,5 @@ class Puppet {
     fig.setGaze?.(gp || null);
   }
 }
+const TALK_FIT = { head: 0.4 }, SEAT_LIFE = { k: 1, arms: 0 };
 const ZERO = [0, 0, 0, 0, 0], UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), tmpV = V3(), tmpV2 = V3(), CURL = [1.35, 1.6, 1.1];

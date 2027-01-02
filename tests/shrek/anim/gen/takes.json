@@ -549,6 +549,296 @@
 "prompt": "A person swings a baseball bat hard.",
 "score": 0.6056
 },
+"t_beat.0": {
+"model": "ardy",
+"prompt": "A person emphasizes a point with small beats of the right hand.",
+"score": 0.5466
+},
+"t_beg.0": {
+"model": "ardy",
+"prompt": "A person pleads with both hands held out.",
+"score": 0.7761
+},
+"t_beg.2": {
+"model": "ardy",
+"prompt": "A person pleads with both hands held out.",
+"score": 0.4895
+},
+"t_chop.0": {
+"model": "ardy",
+"prompt": "A person makes a chopping gesture with the right hand while arguing.",
+"score": 0.6057
+},
+"t_chop.2": {
+"model": "ardy",
+"prompt": "A person makes a chopping gesture with the right hand while arguing.",
+"score": 0.5611
+},
+"t_creep.0": {
+"model": "ardy",
+"prompt": "A person leans forward and gestures slyly with the right hand.",
+"score": 0.1474
+},
+"t_drop.1": {
+"model": "ardy",
+"prompt": "A person makes a half-hearted gesture and drops the arm.",
+"score": 0.6126
+},
+"t_drop.3": {
+"model": "ardy",
+"prompt": "A person makes a half-hearted gesture and drops the arm.",
+"score": 0.3872
+},
+"t_explain.4": {
+"model": "ardy",
+"prompt": "A person explains something using both hands.",
+"score": 0.4109
+},
+"t_fidget.0": {
+"model": "ardy",
+"prompt": "A person fidgets nervously with their hands.",
+"score": 0.3184
+},
+"t_fidget.1": {
+"model": "ardy",
+"prompt": "A person wrings their hands anxiously.",
+"score": 0.3884
+},
+"t_fidget.2": {
+"model": "ardy",
+"prompt": "A person fidgets nervously with their hands.",
+"score": 0.0814
+},
+"t_flat.1": {
+"model": "ardy",
+"prompt": "A person moves the right hand sideways palm down to say enough.",
+"score": 0.5183
+},
+"t_flat.3": {
+"model": "ardy",
+"prompt": "A person moves the right hand sideways palm down to say enough.",
+"score": 0.4494
+},
+"t_gape.0": {
+"model": "ardy",
+"prompt": "A person steps back in amazement with hands raised.",
+"score": 0.7383
+},
+"t_gape.1": {
+"model": "ardy",
+"prompt": "A person is astonished and leans back.",
+"score": 0.5436
+},
+"t_halt.2": {
+"model": "ardy",
+"prompt": "A person holds up both hands to say stop.",
+"score": 0.6299
+},
+"t_halt.4": {
+"model": "ardy",
+"prompt": "A person holds up both hands to say stop.",
+"score": 0.5508
+},
+"t_jab.2": {
+"model": "ardy",
+"prompt": "A person jabs their right finger accusingly at someone.",
+"score": 0.8678
+},
+"t_jab.4": {
+"model": "ardy",
+"prompt": "A person jabs their right finger accusingly at someone.",
+"score": 0.8694
+},
+"t_nape.0": {
+"model": "ardy",
+"prompt": "A person rubs the back of their neck awkwardly with the right hand.",
+"score": 0.7582
+},
+"t_nape.2": {
+"model": "ardy",
+"prompt": "A person rubs the back of their neck awkwardly with the right hand.",
+"score": 0.7398
+},
+"t_offer.4": {
+"model": "ardy",
+"prompt": "A person gestures with an open right hand while talking.",
+"score": 0.3945
+},
+"t_open.1": {
+"model": "ardy",
+"prompt": "A person spreads both hands apart palms up while explaining.",
+"score": 0.9137
+},
+"t_open.3": {
+"model": "ardy",
+"prompt": "A person spreads both hands apart palms up while explaining.",
+"score": 0.6681
+},
+"t_raise.0": {
+"model": "ardy",
+"prompt": "A person raises both arms up in celebration.",
+"score": 0.8431
+},
+"t_raise.2": {
+"model": "ardy",
+"prompt": "A person raises both arms up in celebration.",
+"score": 0.7923
+},
+"t_reach.0": {
+"model": "ardy",
+"prompt": "A person reaches out gently toward someone with the right hand.",
+"score": 0.7494
+},
+"t_reach.2": {
+"model": "ardy",
+"prompt": "A person reaches out gently toward someone with the right hand.",
+"score": 0.6684
+},
+"t_self.0": {
+"model": "ardy",
+"prompt": "A person places the right hand on their chest sincerely.",
+"score": 0.2538
+},
+"t_self.1": {
+"model": "ardy",
+"prompt": "A person points to themselves with the right hand.",
+"score": 0.5362
+},
+"t_self.2": {
+"model": "ardy",
+"prompt": "A person places the right hand on their chest sincerely.",
+"score": 0.055
+},
+"t_self.4": {
+"model": "ardy",
+"prompt": "A person places the right hand on their chest sincerely.",
+"score": 0.2255
+},
+"t_serenade.1": {
+"model": "ardy",
+"prompt": "A person serenades someone with an outstretched arm.",
+"score": 0.3045
+},
+"t_serenade.3": {
+"model": "ardy",
+"prompt": "A person serenades someone with an outstretched arm.",
+"score": 0.3824
+},
+"t_shake.0": {
+"model": "ardy",
+"prompt": "A person shakes both fists in frustration.",
+"score": 0.824
+},
+"t_shake.2": {
+"model": "ardy",
+"prompt": "A person shakes both fists in frustration.",
+"score": 0.8227
+},
+"t_slam.1": {
+"model": "ardy",
+"prompt": "A person brings both fists down in frustration.",
+"score": 0.3919
+},
+"t_slam.3": {
+"model": "ardy",
+"prompt": "A person brings both fists down in frustration.",
+"score": 0.4994
+},
+"t_spread.1": {
+"model": "ardy",
+"prompt": "A person spreads their arms wide in welcome.",
+"score": 0.9209
+},
+"t_spread.3": {
+"model": "ardy",
+"prompt": "A person spreads their arms wide in welcome.",
+"score": 0.8734
+},
+"t_spread.5": {
+"model": "ardy",
+"prompt": "A person spreads their arms wide in welcome.",
+"score": 0.9079
+},
+"t_sweep.1": {
+"model": "ardy",
+"prompt": "A person gestures broadly to the side with the right hand.",
+"score": 0.3492
+},
+"t_sweep.5": {
+"model": "ardy",
+"prompt": "A person gestures broadly to the side with the right hand.",
+"score": 0.4038
+},
+"t_talkbig.0": {
+"model": "ardy",
+"prompt": "A person talks animatedly with big gestures.",
+"score": 0.6528
+},
+"t_talkbig.4": {
+"model": "ardy",
+"prompt": "A person argues heatedly with large gestures.",
+"score": 0.8565
+},
+"t_talkbig.5": {
+"model": "ardy",
+"prompt": "A person gives an enthusiastic speech with grand gestures.",
+"score": 0.6371
+},
+"t_talksad.3": {
+"model": "ardy",
+"prompt": "A person speaks sorrowfully.",
+"score": 0.1219
+},
+"t_talkshy.3": {
+"model": "ardy",
+"prompt": "A person speaks apologetically.",
+"score": 0.0958
+},
+"t_talksly.0": {
+"model": "ardy",
+"prompt": "A person talks menacingly leaning forward.",
+"score": 0.7217
+},
+"t_talksly.3": {
+"model": "ardy",
+"prompt": "A person speaks in a sly scheming manner.",
+"score": 0.4759
+},
+"t_talkwarm.2": {
+"model": "ardy",
+"prompt": "A person talks warmly and affectionately.",
+"score": 0.366
+},
+"t_talkwarm.3": {
+"model": "ardy",
+"prompt": "A person speaks gently and tenderly.",
+"score": 0.0413
+},
+"t_wag.0": {
+"model": "ardy",
+"prompt": "A person wags their right index finger scolding someone.",
+"score": 0.8598
+},
+"t_wag.3": {
+"model": "ardy",
+"prompt": "A person shakes a raised finger in warning.",
+"score": 0.7138
+},
+"t_why.1": {
+"model": "ardy",
+"prompt": "A person gestures with both palms up asking why.",
+"score": 0.7352
+},
+"t_why.3": {
+"model": "ardy",
+"prompt": "A person gestures with both palms up asking why.",
+"score": 0.8069
+},
+"t_why.4": {
+"model": "ardy",
+"prompt": "A person throws up both hands in exasperation.",
+"score": 0.4981
+},
 "tantrum.2": {
 "model": "ardy",
 "prompt": "A person throws a tantrum stomping their feet.",
@@ -843,6 +1133,41 @@
 "model": "ardy",
 "prompt": "A person performs a spinning low kick.",
 "score": 0.8298
+},
+"x_talkcross.2": {
+"model": "ardy",
+"prompt": "A person grumbles and gestures dismissively while talking.",
+"score": 0.6449
+},
+"x_talkcross.3": {
+"model": "ardy",
+"prompt": "A person complains irritably, gesturing with both hands.",
+"score": 0.4854
+},
+"x_talkdry.2": {
+"model": "ardy",
+"prompt": "A person talks sarcastically with lazy hand gestures.",
+"score": 0.1269
+},
+"x_talkfirm.1": {
+"model": "ardy",
+"prompt": "A person speaks with determination using strong hand gestures.",
+"score": 0.7139
+},
+"x_talkfirm.4": {
+"model": "ardy",
+"prompt": "A person speaks with determination using strong hand gestures.",
+"score": 0.5546
+},
+"x_talkpomp.3": {
+"model": "ardy",
+"prompt": "A person speaks pompously with grand theatrical gestures.",
+"score": 0.0803
+},
+"x_talksit.2": {
+"model": "ardy",
+"prompt": "A person sits and explains something animatedly.",
+"score": 0.7003
 },
 "x_taunt.2": {
 "model": "ardy",

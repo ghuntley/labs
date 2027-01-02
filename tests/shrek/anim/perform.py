@@ -266,10 +266,10 @@ def touch(c, s, off, w, to=None):
     return ik(c, 'arm' + s, (to or mouth)(c) + c.W['head'] @ o, w)
 
 
-def hands_on(c, s, off, f, n, w, to=None):
+def hands_on(c, s, off, f, n, w, to=None, pole=None):
     """Place a hand by the head: wrist offset, finger direction and palm normal, x outward."""
     g = np.array([1. if s == 'L' else -1., 1, 1]); W = c.W['head']
-    c = touch(c, s, off, w, to)
+    c = touch(c, s, off, w, to) if pole is None else ik(c, 'arm' + s, (to or mouth)(c) + W @ (np.array(off, float) * g), w, pole=np.array(pole) * g)
     return palm(c, s, W @ (np.array(f) * g), W @ (np.array(n) * g), w)
 
 

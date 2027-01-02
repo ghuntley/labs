@@ -156,3 +156,38 @@ x_flail|4|6|flails their arms and legs wildly|kicks and struggles while being li
 x_knock|3|8|is blasted backward and falls on their back|is thrown backward through the air and lands on their back|gets hit hard and spins and falls to the ground|is knocked off their feet and falls sideways
 x_taunt|3|6|beats their chest with both fists|taunts with arms spread wide|waves an opponent forward with both hands
 x_block|2|4|blocks an attack with both forearms|raises both arms to block
+# conversation
+t_offer|3|6|gestures with an open right hand while talking|extends the right hand palm up while explaining
+t_beat|3|6|emphasizes a point with small beats of the right hand|gestures rhythmically with the right hand while speaking
+t_explain|4|6|explains something using both hands|talks with expressive hand gestures
+t_open|3|4|opens both hands outward while talking|spreads both hands apart palms up while explaining
+t_self|3|6|places the right hand on their chest sincerely|points to themselves with the right hand
+t_reach|3|4|reaches out gently toward someone with the right hand|extends the right hand tenderly
+t_spread|3|6|throws both arms wide open joyfully|spreads their arms wide in welcome
+t_raise|3|4|raises both arms up in celebration|throws both hands up excitedly
+t_wag|3|6|wags their right index finger scolding someone|shakes a raised finger in warning
+t_sweep|3|6|makes a grand sweeping gesture with the right arm|gestures broadly to the side with the right hand
+t_flat|3|4|makes a flat horizontal cutting gesture with the right hand|moves the right hand sideways palm down to say enough
+t_why|3|6|throws up both hands in exasperation|gestures with both palms up asking why
+t_chop|3|6|makes a chopping gesture with the right hand while arguing|emphasizes firmly by chopping down with the right hand
+t_jab|3|6|jabs their right finger accusingly at someone|points angrily and repeatedly at someone
+t_slam|3|4|slams both fists down angrily|brings both fists down in frustration
+t_shake|3|4|shakes both fists in frustration|clenches and shakes both hands in anger
+t_creep|3|4|leans forward and gestures slyly with the right hand|leans in conspiratorially
+t_halt|3|6|holds up both hands to say stop|raises both palms forward defensively
+t_gape|3|4|steps back in amazement with hands raised|is astonished and leans back
+t_nape|3|6|rubs the back of their neck awkwardly with the right hand|scratches the back of their neck nervously
+t_fidget|3|4|fidgets nervously with their hands|wrings their hands anxiously
+t_drop|3|4|lifts one hand slightly and lets it drop sadly|makes a half-hearted gesture and drops the arm
+t_beg|3|4|pleads with both hands held out|begs with open hands extended forward
+t_serenade|4|4|sings romantically with one hand on the chest and the other extended|serenades someone with an outstretched arm
+t_talkbig|6|6|talks animatedly with big gestures|argues heatedly with large gestures|gives an enthusiastic speech with grand gestures
+t_talkshy|6|4|talks shyly with small nervous gestures|speaks apologetically
+t_talksad|6|4|talks sadly with slumped shoulders|speaks sorrowfully
+t_talkwarm|6|4|talks warmly and affectionately|speaks gently and tenderly
+t_talksly|6|4|talks menacingly leaning forward|speaks in a sly scheming manner
+x_talkcross|6|6|complains irritably, gesturing with both hands|argues in annoyance with sharp hand gestures|grumbles and gestures dismissively while talking
+x_talkfirm|6|6|gives orders firmly, gesturing decisively|speaks with determination using strong hand gestures|insists on a point with emphatic gestures
+x_talkpomp|6|6|speaks pompously with grand theatrical gestures|brags proudly with flamboyant hand gestures|gives a haughty royal speech
+x_talkdry|6|4|talks sarcastically with lazy hand gestures|speaks wearily with tired gestures
+x_talksit|6|6|sits on a chair arguing with big hand gestures|sits and tells an exciting story with both hands|sits and explains something animatedly

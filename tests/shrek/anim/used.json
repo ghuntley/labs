@@ -173,6 +173,222 @@
 "folded": [
 "crossed.0"
 ],
+"g_beat": [
+"t_beat.0"
+],
+"g_beat_2": [
+"rb:m_gestic_talk_neutral_04"
+],
+"g_beat_3": [
+"rb:f_gestic_talk_neutral_04"
+],
+"g_beg": [
+"t_beg.0"
+],
+"g_beg_2": [
+"t_beg.2"
+],
+"g_brush": [
+"dismiss.1"
+],
+"g_brush_2": [
+"dismiss2.5"
+],
+"g_brush_3": [
+"rb:m_gestic_listen_deny_05"
+],
+"g_chinup": [
+"t_self.2"
+],
+"g_chop": [
+"t_chop.0"
+],
+"g_chop_2": [
+"t_chop.2"
+],
+"g_chop_3": [
+"rb:m_gestic_talk_angry_01"
+],
+"g_clutch": [
+"t_fidget.1"
+],
+"g_creep": [
+"t_creep.0"
+],
+"g_drop": [
+"t_drop.1"
+],
+"g_drop_2": [
+"t_drop.3"
+],
+"g_explain": [
+"t_explain.4"
+],
+"g_explain_2": [
+"rb:m_gestic_talk_self_assured_02"
+],
+"g_explain_3": [
+"rb:f_gestic_talk_excited_01"
+],
+"g_fidget": [
+"t_fidget.0"
+],
+"g_fidget_2": [
+"t_fidget.2"
+],
+"g_flat": [
+"t_flat.1"
+],
+"g_flat_2": [
+"t_flat.3"
+],
+"g_gape": [
+"t_gape.0"
+],
+"g_gape_2": [
+"t_gape.1"
+],
+"g_halt": [
+"t_halt.2"
+],
+"g_halt_2": [
+"t_halt.4"
+],
+"g_hush": [
+"shush.3"
+],
+"g_jab": [
+"t_jab.4"
+],
+"g_jab_2": [
+"t_jab.2"
+],
+"g_jab_3": [
+"rb:m_gestic_talk_angry_02"
+],
+"g_nape": [
+"t_nape.0"
+],
+"g_nape_2": [
+"t_nape.2"
+],
+"g_nudge": [
+"rb:m_gestic_talk_cool"
+],
+"g_nudge_2": [
+"rb:f_gestic_talk_cool"
+],
+"g_offer": [
+"t_offer.4"
+],
+"g_offer_2": [
+"rb:m_gestic_talk_neutral_03"
+],
+"g_offer_3": [
+"rb:f_gestic_talk_relaxed_02"
+],
+"g_open": [
+"t_open.1"
+],
+"g_open_2": [
+"t_open.3"
+],
+"g_open_3": [
+"rb:m_gestic_talk_excited_01"
+],
+"g_plead": [
+"plead.2"
+],
+"g_pump": [
+"fistpump.0"
+],
+"g_pump_2": [
+"fistpump.3"
+],
+"g_raise": [
+"t_raise.0"
+],
+"g_raise_2": [
+"t_raise.2"
+],
+"g_reach": [
+"t_reach.0"
+],
+"g_reach_2": [
+"t_reach.2"
+],
+"g_scratch": [
+"rb:m_idle_scratch_head_02"
+],
+"g_scratch_2": [
+"rb:f_idle_scratch_head_01"
+],
+"g_self": [
+"t_self.0"
+],
+"g_self_2": [
+"t_self.4"
+],
+"g_self_3": [
+"t_self.1"
+],
+"g_serenade": [
+"t_serenade.1"
+],
+"g_serenade_2": [
+"t_serenade.3"
+],
+"g_shake": [
+"t_shake.0"
+],
+"g_shake_2": [
+"t_shake.2"
+],
+"g_shrug": [
+"shrug.1"
+],
+"g_shrug_2": [
+"rb:m_gestic_shrug_02"
+],
+"g_shrug_3": [
+"rb:f_gestic_shrug_02"
+],
+"g_slam": [
+"t_slam.1"
+],
+"g_slam_2": [
+"t_slam.3"
+],
+"g_spread": [
+"t_spread.1"
+],
+"g_spread_2": [
+"t_spread.5"
+],
+"g_spread_3": [
+"t_spread.3"
+],
+"g_sweep": [
+"t_sweep.5"
+],
+"g_sweep_2": [
+"t_sweep.1"
+],
+"g_wag": [
+"t_wag.0"
+],
+"g_wag_2": [
+"t_wag.3"
+],
+"g_why": [
+"t_why.3"
+],
+"g_why_2": [
+"t_why.1"
+],
+"g_why_3": [
+"t_why.4"
+],
 "gasp": [
 "gasp.4"
 ],
@@ -223,6 +439,48 @@
 ],
 "guard_3": [
 "guardpole.3"
+],
+"h_chuckle": [
+"rb:m_gestic_laugh_loud"
+],
+"h_chuckle_2": [
+"rb:f_gestic_laugh_loud"
+],
+"h_flinch": [
+"x_startle.4"
+],
+"h_flinch_2": [
+"rb:m_gestic_listen_deny_04"
+],
+"h_lean": [
+"rb:m_gestic_listen_neutral_03"
+],
+"h_lean_2": [
+"rb:f_gestic_listen_neutral_03"
+],
+"h_nay": [
+"rb:m_gestic_listen_deny_02"
+],
+"h_nay_2": [
+"rb:f_gestic_listen_deny_02"
+],
+"h_nay_3": [
+"rb:f_gestic_listen_deny_03"
+],
+"h_nodd": [
+"rb:m_gestic_listen_accept_01"
+],
+"h_nodd_2": [
+"rb:m_gestic_listen_accept_04"
+],
+"h_nodd_3": [
+"rb:f_gestic_listen_accept_02"
+],
+"h_tilt": [
+"rb:m_gestic_listen_relaxed_01"
+],
+"h_tilt_2": [
+"rb:f_gestic_listen_neutral_02"
 ],
 "hands_hips": [
 "handships.3"
@@ -313,6 +571,24 @@
 ],
 "hop_2": [
 "hop.0"
+],
+"host": [
+"rb:m_gestic_talk_neutral_05"
+],
+"hostF": [
+"rb:f_gestic_presentation_right_01"
+],
+"host_2": [
+"t_talkbig.5"
+],
+"host_2F": [
+"t_talkbig.5"
+],
+"host_3": [
+"pm:cmu-18-08_b"
+],
+"host_3F": [
+"pm:cmu-18-08_b"
 ],
 "hurl": [
 "x_hurl.1"
@@ -561,6 +837,168 @@
 "recoil_2": [
 "x_recoil.0"
 ],
+"say": [
+"rb:m_gestic_talk_neutral_03"
+],
+"sayAngry": [
+"rb:m_gestic_talk_angry_01"
+],
+"sayAngryF": [
+"rb:f_gestic_talk_angry_02"
+],
+"sayAngry_2": [
+"rb:m_gestic_talk_angry_02"
+],
+"sayAngry_2F": [
+"rb:f_gestic_talk_angry_01"
+],
+"sayAngry_3": [
+"t_talkbig.4"
+],
+"sayAngry_3F": [
+"rb:f_gestic_talk_femalestressed_01"
+],
+"sayCalm": [
+"rb:m_gestic_talk_relaxed_01"
+],
+"sayCalmF": [
+"rb:f_gestic_talk_relaxed_01"
+],
+"sayCalm_2": [
+"rb:m_gestic_talk_relaxed_02"
+],
+"sayCalm_2F": [
+"rb:f_gestic_talk_relaxed_02"
+],
+"sayCalm_3": [
+"t_talkwarm.2"
+],
+"sayCalm_3F": [
+"t_talkwarm.3"
+],
+"sayCool": [
+"rb:m_gestic_talk_cool"
+],
+"sayCoolF": [
+"rb:f_gestic_talk_cool"
+],
+"sayCool_2": [
+"x_talkdry.2"
+],
+"sayCool_2F": [
+"x_talkdry.2"
+],
+"sayCross": [
+"x_talkcross.2"
+],
+"sayCrossF": [
+"rb:f_gestic_talk_angry_01"
+],
+"sayCross_2": [
+"rb:m_gestic_talk_angry_02"
+],
+"sayCross_2F": [
+"x_talkcross.2"
+],
+"sayCross_3": [
+"x_talkcross.3"
+],
+"sayCross_3F": [
+"pm:accad-female1-d3-conversation-gestures"
+],
+"sayExcited": [
+"rb:m_gestic_talk_excited_01"
+],
+"sayExcitedF": [
+"rb:f_gestic_talk_excited_01"
+],
+"sayExcited_2": [
+"rb:m_gestic_talk_excited_02"
+],
+"sayExcited_2F": [
+"rb:f_gestic_talk_excited_02"
+],
+"sayExcited_3": [
+"t_talkbig.0"
+],
+"sayExcited_3F": [
+"rb:f_gestic_talk_neutral_05"
+],
+"sayF": [
+"rb:f_gestic_talk_neutral_04"
+],
+"sayFirm": [
+"x_talkfirm.1"
+],
+"sayFirm_2": [
+"x_talkfirm.4"
+],
+"sayNervous": [
+"rb:m_gestic_talk_nervous_01"
+],
+"sayNervousF": [
+"rb:f_gestic_talk_nervous_02"
+],
+"sayNervous_2": [
+"t_talkshy.3"
+],
+"sayNervous_2F": [
+"rb:f_gestic_talk_nervous_01"
+],
+"sayProud": [
+"rb:m_gestic_talk_self_assured_01"
+],
+"sayProudF": [
+"rb:f_gestic_talk_self-assured_01"
+],
+"sayProud_2": [
+"rb:m_gestic_talk_self_assured_02"
+],
+"sayProud_2F": [
+"rb:f_gestic_talk_self-assured_02"
+],
+"sayProud_3": [
+"x_talkpomp.3"
+],
+"sayProud_3F": [
+"x_talkpomp.3"
+],
+"saySad": [
+"rb:m_gestic_talk_sad_01"
+],
+"saySadF": [
+"rb:f_gestic_talk_neutral_02"
+],
+"saySad_2": [
+"t_talksad.3"
+],
+"saySad_2F": [
+"t_talksad.3"
+],
+"saySly": [
+"t_talksly.0"
+],
+"saySly_2": [
+"t_talksly.3"
+],
+"say_2": [
+"rb:m_gestic_talk_neutral_04"
+],
+"say_2F": [
+"rb:f_gestic_talk_neutral_03"
+],
+"say_3": [
+"pm:cmu-18-08_a"
+],
+"say_3F": [
+"pm:accad-female1-d3-conversation-gestures"
+],
+"say_4": [
+"rb:m_gestic_talk_neutral_01"
+],
+"say_4F": [
+"rb:f_gestic_talk_relaxed_02"
+],
 "scoff": [
 "scoff.0"
 ],
@@ -611,6 +1049,24 @@
 ],
 "sing": [
 "sing.2"
+],
+"sitSay": [
+"rb:m_gestic_talk_neutral_03"
+],
+"sitSayF": [
+"rb:f_gestic_talk_neutral_04"
+],
+"sitSay_2": [
+"x_talksit.2"
+],
+"sitSay_2F": [
+"rb:f_gestic_talk_relaxed_02"
+],
+"sitSay_3": [
+"rb:m_gestic_talk_self_assured_02"
+],
+"sitSay_3F": [
+"rb:f_gestic_talk_self-assured_02"
 ],
 "sit_ground": [
 "sitground.5"
@@ -720,6 +1176,12 @@
 ],
 "swing_two_2": [
 "swing2.4"
+],
+"tableSay": [
+"t_talkwarm.2"
+],
+"tableSay_2": [
+"rb:m_gestic_talk_cool"
 ],
 "tag": [
 "x_give.1"
