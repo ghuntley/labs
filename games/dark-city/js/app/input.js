@@ -16,11 +16,11 @@ const cap = (el, id) => { try { el.setPointerCapture(id); } catch { /* synthetic
 
 export class Input {
   constructor(surface, prefs) {
-    this.prefs = prefs; this.on = false; this.mode = ''; this.held = new Set(); this.edge = new Set(); this.lx = this.ly = 0;
+    this.prefs = prefs; this.on = false; this.mode = ''; this.held = new Set(); this.edge = new Set(); this.keys = new Set(); this.lx = this.ly = 0;
     this.stick = { x: 0, y: 0, far: false }; this.pad = null; this.prev = []; this.pickI = -1; this.dragY = 0;
     this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     addEventListener('keydown', e => this.key(e, true)); addEventListener('keyup', e => this.key(e, false));
-    addEventListener('blur', () => this.clear());
+    addEventListener('blur', () => { this.keys.clear(); this.clear(); });
     this.attach(surface);
   }
   setDevice(d) { if (d !== this.device) { this.device = d; this.onDevice?.(d); } }
@@ -28,6 +28,7 @@ export class Input {
   key(e, down) {
     if (this.capture && down) { e.preventDefault(); const f = this.capture; this.capture = null; f(e.code); return; }
     const a = this.find(e.code);
+    if (a) { if (down) this.keys.add(a); else this.keys.delete(a); }
     if (!down) { if (a) this.held.delete(a); return; }
     if (e.target instanceof Element && e.target.closest('dialog,input,select,textarea')) return;
     if (!this.on) { if (a === 'pause' && !e.repeat) this.menu?.('back'); return; }
@@ -50,6 +51,8 @@ export class Input {
   }
   release(a) { this.held.delete(a); if (a === 'use' || a === 'jump') this.held.delete('next'); }
   tap(a) { this.press(a); this.release(a); }
+  // Keys still down when a scene comes back keep working.
+  resume() { for (const a of this.keys) if (['up', 'down', 'left', 'right', 'run', 'tune'].includes(a)) this.held.add(a); }
   clear() { this.held.clear(); this.edge.clear(); this.lx = this.ly = 0; this.drag = null; this.pickI = -1; this.resets?.forEach(f => f()); }
   look(x, y) { const s = this.prefs.sens || 1; this.lx += x * s; this.ly += y * s * (this.prefs.invert ? -1 : 1); }
 

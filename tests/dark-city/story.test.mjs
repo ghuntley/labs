@@ -63,7 +63,7 @@ test('the story uses only shared names', () => {
     if (typeof o.amb === 'string') need(V.AMBIENCE, o.amb, where + ' amb');
     if (typeof o.grade === 'string') need(V.LOOKS, o.grade, where + ' look');
     if (typeof o.look === 'string') need(V.LOOKS, o.look, where + ' look');
-    if (typeof o.vision === 'string') need(PICTURES, o.vision, where + ' picture');
+    if (typeof o.vision === 'string') need(PICTURES, o.vision.split('#')[0], where + ' picture');
     if (Array.isArray(o.pose)) need(V.POSES, o.pose[1], where + ' pose'); else if (typeof o.pose === 'string') need(V.POSES, o.pose, where + ' pose');
     if (Array.isArray(o.upper)) need(V.POSES, o.upper[1], where + ' pose');
     if (Array.isArray(o.act)) need(V.ACTS, o.act[1], where + ' act'); else if (typeof o.act === 'string') need(V.ACTS, o.act, where + ' act');
@@ -87,7 +87,7 @@ test('the story uses only shared names', () => {
         if (o.t === 'prop') need(V.PROPS, o.id, s.set + ' prop');
         if (o.t === 'emit') need(V.EMITTERS, o.kind, s.set + ' emitter');
         if (o.t === 'decal') need(V.DECALS, o.kind, s.set + ' decal');
-        if (o.t === 'pic' && typeof o.kind === 'string') if (!o.src) for (const p of [o.kind, ...(o.slides || [])]) need(PICTURES, p, s.set + ' picture');
+        if (o.t === 'pic' && typeof o.kind === 'string') if (!o.src) for (const p of [o.kind, ...(o.slides || [])]) need(PICTURES, p.split('#')[0], s.set + ' picture');
       }
       for (const b of k.world.city?.list || []) { need(V.STYLES, b.style, s.set + ' style'); need(V.STYLES, b.style2, s.set + ' style'); }
     }

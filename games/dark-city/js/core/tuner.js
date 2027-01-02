@@ -106,7 +106,9 @@ export class Tuner {
     if (s.flip) dir = -dir;
     // Guided handles, and every handle in story mode, travel to their goal while held.
     if ((s.guided || g.o.assist || s.auto) && s.to !== undefined) dir = Math.sign(s.to - h.get());
-    this.vel = damp(this.vel, dir * h.rate * (1 + this.extra * 0.5), 1 / F.shapeAccelSec * 1.5, dt);
+    this.dir = dir;
+    const mul = (h.snag > 0 ? F.snagMul : h.boost > 0 ? F.heaveBoost : 1);
+    this.vel = damp(this.vel, dir * h.rate * mul * (1 + this.extra * 0.5), 1 / F.shapeAccelSec * 1.5, dt);
     let v = h.get() + this.vel * dt;
     if ((s.guided || g.o.assist) && s.to !== undefined && Math.sign(s.to - v) !== Math.sign(s.to - h.get())) v = s.to;
     // a handle with a goal catches there, so that pushing through cannot overshoot it
@@ -115,7 +117,7 @@ export class Tuner {
     h.put(v);
     if (s.also) for (const [k, f] of Object.entries(s.also)) h.b[k] = f(v, h.b);
     if (F.shapeWillPerSec) this.spend(F.shapeWillPerSec * dt);
-    this.exert(dt, h.aim(), 0.5 + 0.5 * Math.min(1, Math.abs(this.vel) / h.rate), dir > 0.1 ? 'tuneUp' : dir < -0.1 ? 'tunePush' : 'tune');
+    this.exert(dt, h.aim(), h.snag > 0 ? 1 : 0.5 + 0.5 * Math.min(1, Math.abs(this.vel) / h.rate), h.snag > 0 ? 'tuneStrain' : dir > 0.1 ? 'tuneUp' : dir < -0.1 ? 'tunePush' : 'tune');
     if (h.b && Math.abs(this.vel) > 1) g.cam.shake = Math.max(g.cam.shake, 0.12);
   }
 }

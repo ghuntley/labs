@@ -57,7 +57,7 @@ Helpers live in `js/sets/common.js` and `js/sets/pieces.js`. Read `js/gfx/README
 
 ## Pictures
 
-`images` maps a picture kind to `'path'`, `[paths]` (chosen by seed) or `{ src, over(ctx, w, h, rand) }`. It serves both `k.picture` and `{ vision: kind, inset }`. The lead supplies shared photographic pictures in `js/view/images.js`; add your own kinds freely.
+`images` maps a picture kind to `'path'`, `[paths]` (chosen by seed) or `{ src, tall, wide, seen, fit, over(ctx, w, h, rand) }`, where `tall` and `wide` suit the frame, `seen` is what a vision shows and `fit` is `'contain'` or `'stretch'`. `'kind#2'` picks one variant. It serves both `k.picture` and `{ vision: kind, inset }`. The lead supplies shared photographic pictures in `js/view/images.js`; add your own kinds freely.
 
 ## Staging
 
