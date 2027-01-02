@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Blindsight</title>
+<meta name="description" content="Play the whole of Peter Watts's Blindsight with a full cast of voices. Read the crew of Theseus, descend into Rorschach and face an intelligence that may not be conscious, alone or in a live ConSensus.">
+<meta name="theme-color" content="#07090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=12d27f69">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/anim.js":"./js/anim.js?v=fcf1eab0",
+"./js/audio.js":"./js/audio.js?v=2b0d2403",
+"./js/bot.js":"./js/bot.js?v=3ac332cf",
+"./js/campaign.js":"./js/campaign.js?v=c53f4b75",
+"./js/cast.js":"./js/cast.js?v=d7bf6c11",
+"./js/dressing.js":"./js/dressing.js?v=afd2d474",
+"./js/engines.js":"./js/engines.js?v=56d2253d",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=d30c6113",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=52f67d86",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=b5cb3b42",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=8b344fc9",
+"./js/gfx/extras.js":"./js/gfx/extras.js?v=650d41c2",
+"./js/gfx/finish.js":"./js/gfx/finish.js?v=036ce641",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=26d9b629",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=0b9cdcc3",
+"./js/gfx/holo.js":"./js/gfx/holo.js?v=e172aa6a",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=da28b011",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=8ace2d12",
+"./js/gfx/post.js":"./js/gfx/post.js?v=9eaa3a67",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=99cba8bf",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=0d200366",
+"./js/gfx/shape.js":"./js/gfx/shape.js?v=cae623cd",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=8bc31cfb",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=97d57ce4",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/glyphs.js":"./js/glyphs.js?v=fa4984ff",
+"./js/gut.js":"./js/gut.js?v=5f40819d",
+"./js/hud.js":"./js/hud.js?v=98ecf5f8",
+"./js/input.js":"./js/input.js?v=aa5735f9",
+"./js/live.js":"./js/live.js?v=e671a81c",
+"./js/looks.js":"./js/looks.js?v=31263a56",
+"./js/main.js":"./js/main.js?v=ae50e838",
+"./js/math.js":"./js/math.js?v=3b0bd3fa",
+"./js/net.js":"./js/net.js?v=6cf602d8",
+"./js/pack.js":"./js/pack.js?v=1b75e486",
+"./js/places.js":"./js/places.js?v=104ddea7",
+"./js/sim.js":"./js/sim.js?v=ed0a878c",
+"./js/tracks.js":"./js/tracks.js?v=6f0fbbf2",
+"./js/trailer.js":"./js/trailer.js?v=128ba817",
+"./js/tuning.js":"./js/tuning.js?v=ba670401",
+"./js/util.js":"./js/util.js?v=f7f04683",
+"./js/view.js":"./js/view.js?v=3adf356e",
+"./js/voice.js":"./js/voice.js?v=103f7338",
+"./js/world.js":"./js/world.js?v=8e254021",
+"./story/ch1.js":"./story/ch1.js?v=2dcaba6c",
+"./story/ch10.js":"./story/ch10.js?v=512544d7",
+"./story/ch11.js":"./story/ch11.js?v=633bd670",
+"./story/ch12.js":"./story/ch12.js?v=80b1a114",
+"./story/ch13.js":"./story/ch13.js?v=f993251e",
+"./story/ch14.js":"./story/ch14.js?v=9c3c4ded",
+"./story/ch2.js":"./story/ch2.js?v=b356b8ca",
+"./story/ch3.js":"./story/ch3.js?v=d0812bd5",
+"./story/ch4.js":"./story/ch4.js?v=1eac04f1",
+"./story/ch5.js":"./story/ch5.js?v=7bcb652c",
+"./story/ch6.js":"./story/ch6.js?v=16e7682b",
+"./story/ch7.js":"./story/ch7.js?v=7a8d51e4",
+"./story/ch8.js":"./story/ch8.js?v=74e987b4",
+"./story/ch9.js":"./story/ch9.js?v=3b06ca9e",
+"./story/index.js":"./story/index.js?v=0224481b"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=ae50e838"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <div id="stage" data-game-controls hidden><div id="stagepad"><span id="stagelabel"></span></div><button id="stagebtn" hidden></button></div>
+    <div id="left">
+      <section id="tl">
+        <div id="chapter" class="lbl"></div>
+        <div id="scenename"></div>
+        <div id="goal"></div>
+        <div class="bar"><i id="goalbar"></i></div>
+        <div id="goalcount"></div>
+        <div id="target"></div>
+      </section>
+      <section id="vitals" hidden>
+        <div id="lives" aria-label="Lives"></div>
+        <div id="gauges"></div>
+      </section>
+      <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="hint"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div id="notes"></div>
+    </div>
+    <section id="tr">
+      <div class="row">
+        <span id="net" class="pill">Solo</span>
+        <button id="journalbtn" class="icon" aria-label="Archive" title="Archive (Tab)"><svg viewBox="0 0 24 24"><path d="M3 4h18v5H3zm2 2v1h14V6zM4 10h16v10H4zm2 2v6h12v-6zm3 1.5h6v2H9z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="score">0</div>
+      <div id="party" hidden>
+        <div class="lbl" id="partylabel">Consensus</div>
+        <div class="bar light"><i id="lightbar"></i></div>
+        <ol id="roster" aria-label="Other observers"></ol>
+        <button id="give" hidden>Share telemetry</button>
+      </div>
+      <canvas id="map" aria-hidden="true" hidden></canvas>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+    <div id="top">
+      <div id="warn" role="alert"></div>
+      <div id="word"></div>
+    </div>
+    <div id="dock">
+      <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+      <div id="meterbox" hidden><div id="judge"></div><canvas id="meter" aria-hidden="true"></canvas></div>
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+      <button id="work" data-game-controls hidden><kbd id="workkey">Hold E</kbd><span id="worktext"></span></button>
+    </div>
+
+    <section id="quiz" class="side" hidden>
+      <div id="quizbox" class="scroll">
+        <div id="quizwho" class="who"></div>
+        <ul id="evidence"></ul>
+        <p id="quiztext"></p>
+        <div id="show"></div>
+        <div class="bar" id="quiztime"><i id="quizbar"></i></div>
+        <div id="answers" class="choices"></div>
+      </div>
+    </section>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <div id="said"><div id="talkwho" class="who"></div>
+        <p id="talktext"></p></div>
+        <div id="choices" class="choices"></div>
+        <div id="talkbar">
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Skip this</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads"><button data-act="sprint" id="t-run" aria-pressed="false" hidden><span>Boost</span></button><button data-act="alt" id="t-alt" aria-pressed="false" hidden><span>Ping</span></button><button data-act="act" id="t-act" aria-pressed="false"><span>Act</span></button></div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Peter Watts</div>
+      <h1>Blind<span>sight</span></h1>
+      <div class="tag">Something out past the edge of the solar system is listening. It may be smarter than you. It may not be anyone at all.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin the mission</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Join ConSensus</button>
+        <button id="m-solo" role="radio" aria-checked="false">Go alone</button>
+      </div>
+      <div class="row"><button id="journal">Archive</button><button id="settings">Settings</button><button id="help">Briefing</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="credit">Fully voiced · Built with Fish Audio</span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <div id="pcrew" aria-label="Crew composure"></div>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <label class="opt quick"><span>Voice volume</span><input type="range" id="qvoice" min="0" max="1" step="0.05"></label>
+        <div class="row"><button id="restart">Restart</button><button id="skipscene">Skip scene</button></div>
+        <button id="skipgame" hidden>Skip this challenge</button>
+        <div class="row"><button id="journal2">Archive</button><button id="settings2">Settings</button><button id="help2">Briefing</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">Transmission ends</div>
+      <h2>Imagine you’re Siri Keeton</h2>
+      <p>Charybdis falls on toward a silent Earth. The record of Theseus has been sent ahead. Whether anyone is left to read it, and whether anyone was ever there to write it, remains open.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Open the archive</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Archive</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Briefing</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>The mission</h3>
+      <ul>
+        <li><b>Listen.</b> Every line is voiced. With <b>Auto</b> on, the story carries itself. Turn it off to read at your own pace.</li>
+        <li><b>Explore</b> by following amber diamonds. Blue rings are optional observations. Files you uncover collect in the Archive.</li>
+        <li><b>Read topology.</b> Catch each tell while it shows, let red crosses pass, then choose what the tells mean. <b>Synthesis</b> works the same way with evidence.</li>
+        <li><b>Endure</b> by holding to push the needle right and releasing to let it fall left. Stay inside the band.</li>
+        <li><b>Hunt signals</b> by sweeping until the trace grows, then hold to lock. In <b>blindsight</b> you see nothing: follow the pull and reach.</li>
+        <li><b>Patterns</b> ask you to match symbols by rule. <b>Fly</b> through gates and around red-ringed hazards. <b>Gunnery:</b> fire before the ring around a target runs out.</li>
+        <li><b>Descend</b> into Rorschach. Radiation builds the whole time. When a magnetic surge is forecast, get inside a green shelter. Symptoms will distort what you see. Reach crewmates who falter and steady them.</li>
+        <li><b>Crew composure</b> carries between scenes. What you say, and how you spend the hours before a descent, decides how long each of them holds together.</li>
+        <li>Your place is saved as you go. Every chapter is open from the start, any challenge or scene can be skipped, and each retry is more forgiving.</li>
+      </ul>
+      <h3>ConSensus</h3>
+      <ul>
+        <li>Up to six observers share one ConSensus. Those in your scene appear as markers, their successes steady your hand, and their sonar pings light your way.</li>
+        <li><b>Share telemetry</b> to give every other observer an edge for a few seconds.</li>
+        <li>Successes fill the shared consensus. When it is reached, everyone benefits.</li>
+        <li>Now and then an intrusion hits the link. Press the same button to raise a firewall together.</li>
+        <li>Pause to join another observer’s scene. Alone, a guide marker shows the way and help arrives when things go badly.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Blindsight</i> by Peter Watts (2006). Dialogue is paraphrased and abridged. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. Models built in Blender for this game, with characters from MakeHuman (CC0). Animation by Quaternius (CC0). Textures, skies and scanned props from Poly Haven (CC0). Wear and leaf scans from ambientCG (CC0). Planet maps from NASA. Music rendered with the FluidR3 soundfont. Fonts: Chakra Petch and subsets derived from IBM Plex (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Blindsight</div><div id="loadtext">Waking</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Signal lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Blindsight needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

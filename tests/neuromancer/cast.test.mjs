@@ -12,7 +12,7 @@ import { parsePack } from '../../games/neuromancer/js/gfx/assets.js';
 import { decodeBody, subdivide, configCast, CASTCFG, trimBodies, BODIES } from '../../games/neuromancer/js/gfx/cast/body.js';
 import { LIPS, MOODS, lineInfo, loadLips } from '../../games/neuromancer/js/gfx/cast/face.js';
 import { Figure, LIB, loadBody, setClips } from '../../games/neuromancer/js/gfx/actors.js';
-import { crowdFor } from '../../games/neuromancer/js/gfx/people.js';
+import { crowdFor, person, receiver, holdLine, dropPerson } from '../../games/neuromancer/js/gfx/people.js';
 import { T } from '../../games/neuromancer/core/tuning.js';
 import { QUALITY, TIERS } from '../../games/neuromancer/js/gfx/quality.js';
 import * as THREE from '../../games/neuromancer/js/gfx/three.js';
@@ -173,4 +173,26 @@ test('blinks and expressions keep their timing at any frame rate', async () => {
   const a = at(30), b = at(144);
   assert.ok(Math.abs(a.w - b.w) < 0.02, `${a.w} vs ${b.w}`);
   for (const r of [a, b]) assert.ok(Math.abs(r.t - T.blinkSec) < 0.04, `blink lasted ${r.t}`);
+});
+
+test('a lifted receiver stays on its lead and goes back on the hook', async () => {
+  configCast('medium', QUALITY.medium);
+  const world = new THREE.Group(), f = await person('case'); world.add(f.root);
+  for (const [bx, bz] of [[-1, 0.2], [0.4, 1.2], [0.6, -1], [0, -1.2]]) {
+    const base = f.cord?.base || { handset: new THREE.Group(), cord: new THREE.Vector3(), steel: true, rest: null };
+    base.cord.set(bx, 1.2, bz); receiver(f, base);
+    const s = { x: 0, y: 0, z: 0, yaw: 0, dist: 2, phone: false };
+    f.update(0.016, s); holdLine(f); assert.ok(base.handset.visible && !f.cord.mesh.visible);
+    s.phone = true; for (let t = 0; t < T.phoneLiftSec + 0.05; t += 0.016) f.update(0.016, s);
+    holdLine(f); assert.ok(!base.handset.visible && f.cord.mesh.visible && f.cord.mesh.parent === world);
+    const pts = f.cord.pts;
+    assert.ok(pts[0].x < 0 && pts[0].y > 1.3, 'the lead leaves the receiver at the right ear');
+    assert.ok(pts.at(-1).distanceTo(base.cord) < 1e-6);
+    for (const p of pts.slice(8, -1)) assert.ok(Math.hypot(p.x, p.z) > 0.23 && p.y > 0.2, 'the lead hangs clear of the body');
+    assert.ok(f.cord.P.array.every(Number.isFinite) && f.cord.N.array.every(Number.isFinite));
+    s.phone = false; for (let t = 0; t < T.phoneLiftSec + 0.05; t += 0.016) f.update(0.016, s);
+    holdLine(f); assert.ok(base.handset.visible && !f.cord.mesh.visible);
+  }
+  f.cord.base.handset.visible = false; dropPerson(f);
+  assert.ok(f.cord.base.handset.visible); assert.equal(world.children.length, 0);
 });
