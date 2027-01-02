@@ -100,6 +100,7 @@ export async function createView(canvas, o = {}) {
       case 'intensity': A?.intensity(e.level); break;
       case 'ambience': A?.ambience(e.id, e); break;
       case 'line': A?.say(e.line.pack || e.chapter, e.line); break;
+      case 'bark': A?.say(e.chapter, e.line); break;
       case 'lineEnd': case 'lineStop': A?.stopVoice(e.line); break;
     }
     V.play.event(e, g);

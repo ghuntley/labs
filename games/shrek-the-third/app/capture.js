@@ -6,7 +6,7 @@ import { CHAPTERS } from '../core/chapters.js';
 export async function install({ V, hud, dev, audio, env, draw, prefs }) {
   document.body.classList.add('capture'); hud.instant = true;
   let g = null, log = [], t = 0, director = null;
-  const keep = new Set(['sfx', 'music', 'ambience', 'line', 'lineEnd', 'lineStop', 'intensity', 'fx', 'hit', 'ko', 'beat', 'cutscene', 'stage', 'slowmo']);
+  const keep = new Set(['sfx', 'music', 'ambience', 'line', 'bark', 'lineEnd', 'lineStop', 'intensity', 'fx', 'hit', 'ko', 'beat', 'cutscene', 'stage', 'slowmo']);
   const note = e => { if (!keep.has(e.type)) return; const o = { t, type: e.type }; for (const k of ['name', 'id', 'level', 'index', 'on', 'scale', 'chapter', 'heavy']) if (e[k] !== undefined) o[k] = e[k]; if (e.o) o.o = { vol: e.o.vol, rate: e.o.rate, pos: e.o.pos, d: e.o.pos ? Math.hypot(...e.o.pos.map((v, i) => v - g.cam.pos[i])) : 0 }; if (e.line) o.line = { id: e.line.id, who: e.line.who, text: e.line.text, dur: e.line.dur, pack: e.line.pack }; log.push(o); };
   async function settle() { for (let i = 0; i < 50; i++) { await flush(); if (g.loading) { await g.loading; await flush(); continue; } if (V.pending.size) { await Promise.all([...V.pending]); continue; } break; } }
   async function tick(dt) { await settle(); g.step(dt); t += dt; await settle(); director?.(g, dt, t); }

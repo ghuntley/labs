@@ -319,7 +319,8 @@ export class Game {
     const e = { id, name, o, set: p => { Object.assign(e.o, p); this.event('emitSet', { id, o: e.o }); return e; }, stop: () => { if (this.emitters.delete(id)) this.event('emitStop', { id }); } };
     this.emitters.set(id, e); this.event('emit', { id, name, o: e.o }); return e;
   }
-  sfx(name, o = {}) { if (this.skipping) return; if (o.at != null) o = { ...o, pos: [...this.where(o.at).pos] }; this.event('sfx', { name, o }); }
+  // o: {at|pos, vol, rate, surface, delay}. Looping: sfx(name, {loop:true, key:'k'}) then sfx(name, {stop:'k'}).
+  sfx(name, o = {}) { if (this.skipping && !o.stop) return; if (o.at != null) o = { ...o, pos: [...this.where(o.at).pos] }; this.event('sfx', { name, o }); }
   music(id, o = {}) { this.musicId = id; this.musicLevel = o.level ?? 0.6; this.event('music', { id, ...o, level: this.musicLevel }); }
   intensity(level) { this.musicLevel = level; this.event('intensity', { level }); }
   ambience(id, o = {}) { this.ambId = id; this.event('ambience', { id, ...o }); }
@@ -383,6 +384,15 @@ export class Game {
       if (a) prev = a;
     }
     if (o.look !== false && !o.keepLook) for (const c of cast) c.look(null);
+  }
+  // A short incidental remark from another pack (default 'barks'). Never interrupts story dialogue.
+  bark(id, def, o = {}) {
+    if (this.line || this.skipping || this.cine || (this.barking && this.realTime < this.barking)) return false;
+    const pack = o.pack || 'barks', dur = this.env.voice?.(pack, id) || lineSeconds(def.text), a = this.actor(o.actor) || this.speaker(def);
+    const L = { id, ...def, pack, bark: true, name: def.name || speakerName(def.who), t: 0, dur, actorRef: a };
+    this.barking = this.realTime + dur + 0.5; this.event('bark', { line: L, chapter: pack });
+    if (a) { a.speaking = L; const stop = this.every((dt, rdt) => { L.t += rdt; if (L.t >= dur || a.speaking !== L) { if (a.speaking === L) a.speaking = null; stop(); } }); }
+    return true;
   }
   // Background chatter during play.
   chatter(ids, o = {}) { this.bg(g => g.talk(ids, { cam: false, look: false, ...o })); }
