@@ -11,8 +11,8 @@ import { NVOL } from './post.js';
 
 // scale, camera distance, camera height, engine colour, trail width
 const CRAFT = {
-  icebreaker: { s: 1.15, d: 8, h: 2.4, trail: 0.05 },
-  kuang: { s: 1, d: 15, h: 5, eng: '#40ffb0', trail: 0.12, swim: [0.55, -3, 9] },
+  icebreaker: { s: 1.15, d: 8, h: 2.4, trail: 0.035, trailK: 0.8 },
+  kuang: { s: 1, d: 15, h: 5, eng: '#40ffb0', trail: 0.08, trailK: 0.8, swim: [0.55, -3, 9] },
   nightwing: { s: 0.8, d: 13, h: 3.5, trail: 0.08, trailC: '#a0b0d0', trailK: 0.25 },
   scooter: { s: 1.4, d: 8, h: 2.6, eng: '#ffa050', plume: 0.55 },
   garvey: { s: 0.9, d: 20, h: 6, eng: '#ffa050', plume: 0.6 },
@@ -72,7 +72,7 @@ export class CourseView {
     if (this.kitFog) kit.fog(...this.kitFog);
 
     const q = this.R.q;
-    if (this.motes) { this.moteMesh = motes(this.bag, Math.round(260 * q.parts), { box: [d.w * 4 + 20, d.h * 4 + 16, 220], size: 0.05, ...this.motes }); this.group.add(this.moteMesh); }
+    if (this.motes) { this.moteMesh = motes(this.bag, Math.round(260 * q.parts * (this.motes.n ?? 1)), { box: [d.w * 4 + 20, d.h * 4 + 16, 220], size: 0.05, ...this.motes }); this.group.add(this.moteMesh); }
     this.shards = new Shards(this.bag, Math.round(260 * Math.max(0.3, q.parts))); this.group.add(this.shards.mesh);
     this.bits = kit.many(props.bit, 48, { glow: this.bitC }); this.golds = kit.many(props.gold || props.bit, 32, { glow: '#ffb020' });
     this.group.add(this.bits, this.golds);
@@ -153,7 +153,7 @@ export class CourseView {
         if (d.ground) u.fit = g => { const fixed = P.rockFixed?.[n]; m.rotation.y = fixed !== undefined ? fixed + (g.seed - 0.5) * 0.5 : g.seed * 40; m.scale.setScalar(P.rockS?.[n] || 1); };
         else {
           const sz = kit.size(n), k = 2 / Math.max(sz.x, sz.y, Math.min(sz.z, sz.x * 1.3));
-          if (d.kind === 'matrix') { u.shell = this.mesh(this.geo('sph', () => new THREE.SphereGeometry(1, 32, 16)), this.geo('rockShell', () => shieldMat(bag, this.rockC, 0.35, 4)), 0, 0, 0, o); }
+          if (d.kind === 'matrix') { u.shell = this.mesh(this.geo('sph', () => new THREE.SphereGeometry(1, 32, 16)), this.geo('rockShell', () => shieldMat(bag, this.rockC, 0.25, 4)), 0, 0, 0, o); }
           u.fit = g => { m.scale.setScalar(g.r * k * (P.rockK || 1)); m.rotation.set(g.seed * 9, g.seed * 5, 0); u.shell?.scale.setScalar(g.r * 1.25); };
         }
         break;
@@ -161,8 +161,8 @@ export class CourseView {
       case 'beam': {
         const col = this.beamC, half = P.beamHalf ? P.beamHalf(it.vert) : it.vert ? d.h + 12 : d.w + 14;
         const len = P.beamLen || half * 2, cyl = this.geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 16, 1, true));
-        const core = this.mesh(cyl, this.geo('beam' + len, () => beamMat(bag, col, 1.3 * (P.beamK || 1), len)), 0, 0, 0, o); core.scale.set(it.r * 0.8, len, it.r * 0.8); core.renderOrder = 9;
-        const outer = this.mesh(cyl, this.geo('beamO' + len, () => beamMat(bag, col, 0.15 * (P.beamK || 1), len)), 0, 0, 0, o); outer.scale.set(it.r * 1.8, len, it.r * 1.8); outer.renderOrder = 9;
+        const core = this.mesh(cyl, this.geo('beam' + len, () => beamMat(bag, col, 1.3 * (P.beamK || 1), len)), 0, 0, 0, o); core.scale.set(it.r * 0.6, len, it.r * 0.6); core.renderOrder = 9;
+        const outer = this.mesh(cyl, this.geo('beamO' + len, () => beamMat(bag, col, 0.1 * (P.beamK || 1), len)), 0, 0, 0, o); outer.scale.set(it.r * 1.2, len, it.r * 1.2); outer.renderOrder = 9;
         u.half = half; u.body = [core, outer];
         if (P.beamMake) P.beamMake(o, it, len);
         else if (P.emitter) for (const s of [-1, 1]) { const e = kit.make(P.emitter, { glow: col }); e.position.y = s * half; if (s > 0) e.rotation.x = Math.PI; e.scale.setScalar(1.2); o.add(e); }
@@ -183,7 +183,7 @@ export class CourseView {
         u.m = kit.make('c_core', { glow: '#ff4060' }); u.m.scale.setScalar(it.r / 12); o.add(u.m);
         u.shield = this.mesh(this.geo('sph', () => new THREE.SphereGeometry(1, 32, 16)), shieldMat(bag, '#40a0ff', 1, 7), 0, 0, 0, o); u.shield.scale.setScalar(it.r * 1.25);
         u.rings = [0, 1].map(i => { const g = kit.make('c_corering', { glow: '#ff6080' }); g.scale.setScalar(it.r * (1.45 + i * 0.35) / 16); o.add(g); return g; });
-        u.halo = halo(bag, '#ff4060', 40, 0.5); o.add(u.halo);
+        u.halo = halo(bag, '#ff4060', 30, 0.3); o.add(u.halo);
         break;
       }
     }
@@ -207,40 +207,40 @@ export class CourseView {
       case 'fire': {
         const tz = -e.s, col = c.furyT > 0 ? '#ff8040' : this.fireC || '#60f0ff';
         const guns = this.guns.length ? this.guns : [_v.set(0, 0, -1)];
-        for (const gp of guns) { const p = this.model ? gp.clone().applyMatrix4(this.model.matrixWorld) : gp.clone().add(this.craft.position); fx.tracer(p.x, p.y, p.z, e.x, e.y, tz, col, 0.12, 0.08, 7); fx.flash(p.x, p.y, p.z - c.speed * 0.03, col, 0.7, 0.06, 5); }
+        for (const gp of guns) { const p = this.model ? gp.clone().applyMatrix4(this.model.matrixWorld) : gp.clone().add(this.craft.position); fx.tracer(p.x, p.y, p.z, e.x, e.y, tz, col, 0.07, 0.07, 5); fx.flash(p.x, p.y, p.z - c.speed * 0.03, col, 0.4, 0.05, 3); }
         this.kick = 1;
-        if (e.hit) { burst([e.x, e.y, tz + 1], col, { n: 8, sp: 16, s: 0.3, life: 0.3 }); if (!calm) fx.flash(e.x, e.y, tz + 1, col, 4, 0.08, 3); }
+        if (e.hit) { burst([e.x, e.y, tz + 1], col, { n: 8, sp: 16, s: 0.15, life: 0.3 }); if (!calm) fx.flash(e.x, e.y, tz + 1, col, 2.2, 0.08, 2.5); }
         break;
       }
-      case 'bit': { const col = e.it.gold ? '#ffc030' : this.bitC; burst(P(e.it), col, { n: 10, sp: 10 * sc, s: 0.25 * sc, life: 0.35 }); fx.wave(...P(e.it), col, 3 * sc, 0.3); this.got = 1; break; }
+      case 'bit': { const col = e.it.gold ? '#ffc030' : this.bitC; burst(P(e.it), col, { n: 10, sp: 9 * sc, s: 0.1 * sc, life: 0.35, e: 3 }); fx.wave(...P(e.it), col, 1.6 * sc, 0.25); this.got = 1; break; }
       case 'gate': {
         const v = this.views.get(e.it.id); if (v) v.userData.hit = 1;
-        burst(me, this.gateC, { n: 24, sp: 16 * sc, s: 0.25 * sc, life: 0.5 });
-        if (!g && !eye) this.shock(e.it.x, e.it.y, -e.it.s - 6, this.gateC, e.it.r * 3, 0.7, 6);
+        burst(me, this.gateC, { n: 18, sp: 14 * sc, s: 0.12 * sc, life: 0.45 });
+        if (!g && !eye) this.shock(e.it.x, e.it.y, -e.it.s - 6, this.gateC, e.it.r * 1.6, 0.5, 6);
         this.pulse?.(e.it.x, e.it.y, -e.it.s, this.gateC, (e.perfect ? 1.2 : 0.6) * (calm ? 0.3 : 1));
-        this.flare(e.it.x, e.it.y + 2, -e.it.s - 4 - eye, this.gateC, 500 * sc, 30 * sc);
+        this.flare(e.it.x, e.it.y + 2, -e.it.s - 4 - eye, this.gateC, 200 * sc, 30 * sc);
         break;
       }
       case 'breach': {
-        const p = P(e.it); burst(p, this.iceC, { n: 60, sp: 40, s: 0.6, life: 0.8 });
+        const p = P(e.it); burst(p, this.iceC, { n: 60, sp: 40, s: 0.3, life: 0.8 });
         sh.burst(...p, this.iceC, { n: 50, sp: 26, s: 0.7, life: 1.1, spread: e.it.r * 1.6, vz: -c.speed * 0.5 });
-        this.shock(...p, this.iceC, 24, 0.6); this.pulse?.(...p, this.iceC, calm ? 0.3 : 1.5); this.flare(...p, this.iceC, 3000, 80, 0.6);
+        this.shock(...p, this.iceC, 14, 0.5); this.pulse?.(...p, this.iceC, calm ? 0.3 : 1.5); this.flare(...p, this.iceC, 1500, 70, 0.5);
         break;
       }
       case 'kill': {
-        const p = P(e.it); burst(p, this.foeC, { n: 40, sp: 30, s: 0.5, life: 0.7 }); burst(p, '#ffd0a0', { n: 16, sp: 45, s: 0.25, life: 0.4 });
-        if (!calm) fx.flash(...p, '#ff8060', 12, 0.25);
+        const p = P(e.it); burst(p, this.foeC, { n: 40, sp: 30, s: 0.25, life: 0.7 }); burst(p, '#ffd0a0', { n: 16, sp: 45, s: 0.25, life: 0.4 });
+        if (!calm) fx.flash(...p, '#ff8060', 6, 0.18);
         sh.burst(...p, this.foeC, { n: 28, sp: 22, s: 0.5, life: 1, vz: -c.speed * 0.5, spread: 2 });
-        this.shock(...p, this.foeC, 16, 0.5); this.flare(...p, '#ff6040', 2000, 60, 0.5);
+        this.shock(...p, this.foeC, 9, 0.45); this.flare(...p, '#ff6040', 1200, 50, 0.4);
         this.shake = Math.max(this.shake, 0.2); break;
       }
-      case 'hurt': this.shake = 0.6; this.hurtT = 1; burst(me, '#ff6040', { n: 30, sp: 14 * sc, s: 0.3 * sc, life: 0.5 }); sh.burst(...me, '#ff6040', { n: 12, sp: 10 * sc, s: 0.15 * sc, life: 0.6, vz }); this.flare(...me, '#ff4020', 300 * sc, 20 * sc); break;
+      case 'hurt': this.shake = 0.6; this.hurtT = 1; burst(me, '#ff6040', { n: 30, sp: 14 * sc, s: 0.14 * sc, life: 0.5 }); sh.burst(...me, '#ff6040', { n: 12, sp: 10 * sc, s: 0.15 * sc, life: 0.6, vz }); this.flare(...me, '#ff4020', 300 * sc, 20 * sc); break;
       case 'bump': this.shake = 0.25; this.hurtT = 0.5; break;
       case 'hit': if (e.it.type === 'core' || this.er() < 0.5) sh.burst(e.it.x, e.it.y, -e.it.s + e.it.r * 0.8, e.it.type === 'gate' ? this.iceC : this.foeC, { n: 3, sp: 14, s: 0.3, life: 0.5, spread: e.it.r }); break;
       case 'near': case 'dodge': this.nearT = 1; break;
-      case 'roll': if (!g) fx.wave(me[0], me[1], me[2] - 2, this.engC || this.gateC, 5, 0.35); break;
-      case 'boost': if (!g && this.model) { fx.wave(me[0], me[1], me[2], this.engC, 6, 0.4); burst(me, this.engC, { n: 16, sp: 8, s: 0.2, life: 0.4 }); } break;
-      case 'fury': this.pulse?.(...me, '#ff8040', calm ? 0.3 : 1.5); this.shock(me[0], me[1], me[2] - 10, '#ff8040', 30, 0.7); break;
+      case 'roll': break;
+      case 'boost': if (!g && this.model) { burst(me, this.engC, { n: 16, sp: 8, s: 0.1, life: 0.4 }); } break;
+      case 'fury': this.pulse?.(...me, '#ff8040', calm ? 0.3 : 1.5); this.shock(me[0], me[1], me[2] - 14, '#ff8040', 16, 0.6); break;
       case 'foeFire': if (!calm) fx.flash(e.it.x, e.it.y, -e.it.s + 2, '#ff6030', 5, 0.15, 4); break;
     }
     this.onEvent?.(e);
@@ -255,7 +255,7 @@ export class CourseView {
         v = new THREE.Group(); const m = this.kit.make('c_' + id, { glow: p.color, tint: _c.set(p.color).lerp(new THREE.Color(1, 1, 1), 0.5) }); m.scale.setScalar(S.s); v.add(m);
         const mk = this.kit.mark('c_' + id, 'eng0', null);
         if (mk) { const pl = plume(this.bag, p.color, 3); pl.position.set(mk[0], mk[1], mk[2]); const pk = S.plume || 1; pl.scale.set(mk[3] * 1.2 * pk, mk[3] * 1.2 * pk, mk[3] * 12 * pk); m.add(pl); }
-        if (!this.R.q.lite && !this.d.ground) { v.userData.tr = new Trail(this.bag, p.color, 0.1, 20, 1.2, 0.15); this.group.add(v.userData.tr.mesh); }
+        if (!this.R.q.lite && !this.d.ground) { v.userData.tr = new Trail(this.bag, p.color, 0.06, 20, 0.8, 0.12); this.group.add(v.userData.tr.mesh); }
         this.group.add(v); this.peers.set(p.id, v); v.position.set(p.x, p.y, -p.s);
       }
       v.userData.p = p;
@@ -278,7 +278,7 @@ export class CourseView {
         const B = it.gold ? this.golds : this.bits, i = it.gold ? ng++ : nb++; if (i >= B.max) continue;
         const s = (this.props.bitS || (g ? 0.4 : 1)) * (it.cache ? 1.8 : 1) * sat((reach - ds) / 60) * (this.camD ? 1 : sat(ds / 6)), y = it.y + (g ? 1 : 0) + Math.sin(t * 3 + it.id) * 0.12 * s;
         B.set(i, mat4(it.x, y, -it.s, s, s, s, 0, t * 3 + it.id * 0.4));
-        fx.glow(it.x, y, -it.s, s * 2.6, it.gold ? '#ffc030' : this.bitC, 0.45, 1.5);
+        fx.glow(it.x, y, -it.s, s * 1.8, it.gold ? '#ffc030' : this.bitC, 0.3, 1.5);
         continue;
       }
       live.add(it.id); let v = this.views.get(it.id); if (!v) this.views.set(it.id, v = this.view(it));
@@ -291,10 +291,10 @@ export class CourseView {
         case 'gate': {
           const mu = u.mem.material.uniforms, locked = it.wall && it.hp > 0;
           // a gate once passed clears away before it stands between the camera and the craft
-          const past = back > 1 ? sat(1 + ds / (back * 0.6)) : 1;
-          if (u.hit) { u.hit = Math.max(0.001, u.hit - dt * 2.5); mu.uHit.value = u.hit * (o.calm ? 0.3 : 1); mu.uA.value = u.hit * past * (u.wall && back > 1 ? 0.4 : 1); if (!g) v.scale.setScalar(1 + (1 - u.hit) * 0.35); if (u.wall) v.scale.setScalar(1); }
+          const past = back > 1 ? sat(1 + (ds - 2) / (back * 0.5)) : 1;
+          if (u.hit) { u.hit = Math.max(0.001, u.hit - dt * 2.5); mu.uHit.value = u.hit * (o.calm ? 0.3 : 1); mu.uA.value = u.hit * past * (u.wall && back > 1 ? 0.4 : 1); if (!g) v.scale.setScalar(1 + (1 - u.hit) * 0.15); if (u.wall) v.scale.setScalar(1); }
           else mu.uA.value = locked ? 0 : fade * (g ? sat(ds / 10) : this.camD ? past : sat(ds / 8));
-          if (u.frame) { u.frame.visible = past > 0; if (this.props.gate !== 'c_sqgate') u.frame.rotation.z = t * 0.4 + it.id; u.frame.userData.u.uTint.value.w = (0.6 + 0.4 * fade) * (1 + (u.hit || 0) * 2) * (this.props.gateE ?? 1); }
+          if (u.frame) { u.frame.visible = past > 0; if (this.props.gate !== 'c_sqgate') u.frame.rotation.z = t * 0.15 + it.id; u.frame.userData.u.uTint.value.w = (0.5 + 0.3 * fade + 0.6 * sat(ds / 200)) * (1 + (u.hit || 0)) * (this.props.gateE ?? 1); }
           if (u.wall) {
             if (it.open) u.open = Math.min(1, u.open + dt * 1.6);
             u.wall.visible = past > 0; u.wall.material.uniforms.uA.value.set(sat(1.2 - ds / 380) * (1 - u.open * 0.6) * (back > 1 ? sat(0.2 + ds / 25) * past : 1), o.calm ? fl * 0.2 : fl, u.open * 0.75, this.th?.iceStyle || 0);
@@ -302,16 +302,16 @@ export class CourseView {
             if (it.open && !u.opened) { u.opened = true; const q = C(this.gateC); u.frame?.userData.u.uGlowT.value.set(q.r, q.g, q.b, 1); mu.uC.value.copy(q); }
             if (!it.open && u.opened) { u.opened = false; const q = C(u.col); u.frame?.userData.u.uGlowT.value.set(q.r, q.g, q.b, 1); }
           }
-          if (ds < 120 && ds > -5) lights.push({ x: it.x, y: it.y + (g ? 2.5 : 0), z: -it.s, r: g ? 10 : it.r * 5, c: rgb(locked || (it.wall && !it.open) ? u.col : this.gateC), i: g ? 25 : 250 });
-          if (!g && !u.hit) fx.glow(it.x, it.y, -it.s, it.r * 2.2, it.wall && !it.open ? u.col : this.gateC, 0.12 * fade * (this.camD ? past : sat(ds / 30)), 1.5);
+          if (ds < 120 && ds > -5) lights.push({ x: it.x, y: it.y + (g ? 2.5 : 0), z: -it.s, r: g ? 10 : it.r * 5, c: rgb(locked || (it.wall && !it.open) ? u.col : this.gateC), i: g ? 12 : 120 });
+          if (!g && !u.hit) fx.glow(it.x, it.y, -it.s, it.r * 1.6, it.wall && !it.open ? u.col : this.gateC, 0.1 * fade * sat((ds - 60) / 150), 1.5);
           break;
         }
         case 'rock':
           if (g) { if (ds < 60) this.occ.push([it.x, 0, -it.s, 1]); if (ds < 150) { fx.glow(it.x, 2.5, -it.s, 1.1, '#ff4020', 0.5 + 0.3 * Math.sin(t * 8), 2); fx.disc(it.x, 0.04, -it.s, 1.8, '#ff3010', 0.35, 1.5); } }
-          else { u.m.rotation.y += dt * 0.6; u.m.rotation.x += dt * 0.25; fx.glow(it.x, it.y, -it.s, it.r * 2.6, this.rockC, (d.kind === 'matrix' ? 0.3 : 0.22) * fade, 1.5); if (d.kind !== 'matrix') fx.ring(it.x, it.y, -it.s, it.r * 1.5, '#ff5030', 0.35 * fade, 1.5); }
+          else { u.m.rotation.y += dt * 0.6; u.m.rotation.x += dt * 0.25; fx.glow(it.x, it.y, -it.s, it.r * 2, this.rockC, (d.kind === 'matrix' ? 0.2 : 0.1) * fade, 1.5); if (d.kind !== 'matrix') fx.ring(it.x, it.y, -it.s, it.r * 1.3, '#ff5030', 0.25 * fade * sat((ds - 20) / 60), 1.2); }
           break;
         case 'beam':
-          if (ds < 150) lights.push({ x: it.vert ? v.position.x : c.x, y: it.vert ? c.y : v.position.y, z: -it.s, r: 30, c: rgb(this.beamC), i: 300 });
+          if (ds < 150) lights.push({ x: it.vert ? v.position.x : c.x, y: it.vert ? c.y : v.position.y, z: -it.s, r: 30, c: rgb(this.beamC), i: 150 });
           u.tick?.(t, dt, it); break;
         case 'foe': {
           u.m.lookAt(_v.set(c.x, c.y, -c.s + 5)); // faces +z toward the player
@@ -319,7 +319,7 @@ export class CourseView {
           else ku.uSwim.value.set(0.35, t * 9 + it.id, 1.4, -3);
           ku.uFlashD.value.set(1, 0.8, 0.7, o.calm ? fl * 0.3 : fl * 1.5);
           const charge = it.shot < 0.5 && ds < 150 && ds > 30 ? 1 - it.shot * 2 : 0; // telegraph the next shot
-          fx.glow(it.x, it.y, -it.s, it.r * (2.6 + charge), this.foeC, (0.35 + charge * 0.5) * fade, 1.5);
+          fx.glow(it.x, it.y, -it.s, it.r * (1.8 + charge), this.foeC, (0.22 + charge * 0.5) * fade, 1.5);
           break;
         }
         case 'bolt': fx.glow(it.x, it.y, -it.s, 3.2, '#ff4020', 0.9, 2.5); fx.beam(it.x, it.y, -it.s, it.x, it.y, -it.s - 9, 0.5, '#ff4020', 0.8, 3); break;
@@ -327,7 +327,7 @@ export class CourseView {
           u.m.rotation.y = t * 0.3; u.m.rotation.x = t * 0.17; u.shield.visible = !!it.shield; u.shield.rotation.y = t * 0.3; u.shield.material.uniforms.uHit.value = fl;
           u.rings.forEach((r, i) => r.rotation.set(t * (0.4 + i * 0.2), t * 0.3 * (i + 1), 0));
           const col = it.shield ? '#6080c0' : '#ff4060'; _c.set(col); ku.uGlowT.value.set(_c.r, _c.g, _c.b, 1); ku.uFlashD.value.set(1, 0.6, 0.5, o.calm ? fl * 0.1 : fl * 0.5); u.halo.material.uniforms.uC.value.copy(_c);
-          lights.push({ x: it.x, y: it.y, z: -it.s + 15, r: 120, c: rgb(col), i: 3000 });
+          lights.push({ x: it.x, y: it.y, z: -it.s + 15, r: 100, c: rgb(col), i: 1200 });
           break;
         }
       }
@@ -359,7 +359,7 @@ export class CourseView {
       for (const pl of this.plumes) {
         const r = pl.userData.r, k = (0.8 + this.boostK * 1.1) * (0.92 + Math.sin(t * 40 + r * 10) * 0.08) * (S.swim ? 0.35 : 1);
         const pk = S.plume || 1, pr = r * (1.1 + this.boostK * 0.3) * (S.swim ? 0.6 : 1) * (0.4 + 0.6 * pk); pl.scale.set(pr, pr, r * 9 * k * pk);
-        pl.getWorldPosition(_v); if (!o.hideCraft) fx.glow(_v.x, _v.y, _v.z + 0.2, Math.min(r * S.s, 0.3) * (3 + this.boostK * 2.5) * pk, c.furyT > 0 ? '#ff8040' : this.engC, 0.4 * pk, 2);
+        pl.getWorldPosition(_v); if (!o.hideCraft) fx.glow(_v.x, _v.y, _v.z + 0.2, Math.min(r * S.s, 0.3) * (2.2 + this.boostK * 1.8) * pk, c.furyT > 0 ? '#ff8040' : this.engC, 0.3 * pk, 2);
       }
       if (this.plumes[0]) { this.plumes[0].getWorldPosition(_v); lights.unshift({ x: _v.x, y: _v.y + 0.3, z: _v.z + 1.5, r: 8 * S.s + 4, c: rgb(this.engC), i: 12 * (1 + this.boostK) * (S.swim ? 4 : 1) }); }
       if (this.blades) {
@@ -373,11 +373,11 @@ export class CourseView {
       const p = v.userData.p, ox = v.position.x; v.position.x = damp(v.position.x, p.x, 8, dt); v.position.y = damp(v.position.y, p.y, 8, dt); v.position.z = -p.s; v.visible = !p.down;
       for (const w of v.children[0].userData.wheels || []) w.rotation.x = (w.rotation.x - T.wheelSpinRadPerSec * dt) % (Math.PI * 2);
       if (dt > 0 && !g) v.rotation.z = damp(v.rotation.z, clamp(-(v.position.x - ox) / dt * 0.04, -0.7, 0.7), 6, dt);
-      if (p.fire && this.er() < dt * 18) fx.tracer(v.position.x, v.position.y, v.position.z, v.position.x * 0.3, v.position.y * 0.3, v.position.z - 90, p.color, 0.12, 0.08, 5);
+      if (p.fire && this.er() < dt * 18) fx.tracer(v.position.x, v.position.y, v.position.z, v.position.x * 0.3, v.position.y * 0.3, v.position.z - 90, p.color, 0.07, 0.07, 4);
     }
 
     // effects
-    if (this.moteMesh) { const mu = this.moteMesh.material.uniforms; mu.uP.value.y = o.motion === 0 ? 0.3 : c.speed * (0.035 + this.boostK * 0.08); mu.uK.value = (this.motes.k ?? 1) * clamp(sp, 0.4, 1.6); }
+    if (this.moteMesh) { const mu = this.moteMesh.material.uniforms; mu.uP.value.y = o.motion === 0 ? 0.3 : c.speed * (0.02 + this.boostK * 0.06); mu.uK.value = (this.motes.k ?? 1) * clamp(sp, 0.4, 1.6); }
     this.shards.update(dt);
     for (const k of this.shocks) if (k.m.visible) { k.t += dt / k.life; if (k.t >= 1) k.m.visible = false; else { k.m.material.uniforms.uT.value = k.t; if (k.ride) k.m.position.z = -c.s - k.ride; } }
     for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; f.t += dt; if (f.t >= f.life) { this.flashes.splice(i, 1); continue; } lights.unshift({ x: f.x, y: f.y, z: f.z, r: f.r, c: f.c, i: f.i * (1 - f.t / f.life) * (o.calm ? 0.3 : 1) }); }
