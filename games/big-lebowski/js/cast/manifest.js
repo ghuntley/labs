@@ -1,3 +1,3 @@
-// Which bodies have been built.
-import { ROSTER } from './fig/roster.js';
-export const BUILT = Object.keys(ROSTER);
+// Which bodies have been built. Written by tests/big-lebowski/art/build_cast.py (or by hand).
+// A body not listed here borrows a stand-in.
+export const BUILT = [];
