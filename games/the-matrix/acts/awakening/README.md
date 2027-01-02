@@ -8,12 +8,12 @@ Chapters `trace`, `rooftops`, `white-rabbit`, `metacortex`, `interrogation`, `ad
 | --- | --- |
 | `<chapter>.js` | Beats for one chapter. Dialogue lives in `lines/`. |
 | `lib.js` | Staging helpers: coverage, choices, exploration, background dialogue, riding and driving props. |
-| `cine.js` | Framing by subject size (`frame`, `cov`, `scrubShot`), recomposed for upright screens. |
+| `cine.js` | Framing by subject size (`frame`, `cov`, `scrubShot`), recomposed for upright screens. `tall` on `frame` or `shot` overrides a composition there. |
 | `play.js` | Bespoke mechanics: trace, possessed keyboard, swipes, looking and listening, focus, inspecting points, struggling, timing, rhythm, climbing, signing, ledge, extraction, signal lock, pills. |
 | `touch.js` | Direct touch for those mechanics: tap, drag and hold on the picture itself. |
 | `run.js` | Self-contained traversal controller with leaps, vaults, coyote time and pursuers. |
 | `stealth.js` | Guard perception, scripted patrols and the guided stealth activity. |
-| `hud.js` | Canvas painters for overlays and mechanics. Words stay in the edge docks of `core/layout.js`. |
+| `hud.js` | Canvas painters for overlays and mechanics. Words stay in the edge docks of `core/layout.js`. In portrait, direct-touch mechanics use the strip the hidden corner controls leave free. |
 | `tuning.js` | Every feel and timing value. |
 | `sets/` | Pure set data. `layout` carries geometry shared by the Blender scripts and the views. |
 | `view/` | Browser-only set views. `rig.js` fits framing and subject light to the posed skeleton and applies `bend()` adjustments; `garment.js` grows extra clothing from a body; `mirrors.js` holds the Lafayette reflections. |

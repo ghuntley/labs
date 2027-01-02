@@ -1,5 +1,5 @@
 import lines from './lines/red-pill.js';
-import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, reply, explore, reveal, chatter, lerp, camSet, thunder, aside, frame, cov, scrubShot, bend, unbend, still, bodyPoint, local, mix3, yawTo } from './lib.js';
+import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, reply, explore, reveal, chatter, lerp, camSet, thunder, aside, frame, cov, scrubShot, bend, unbend, still, bodyPoint, local, mix3, yawTo, tallness, aspectOf } from './lib.js';
 import { overlay, pills, signalLock, lookAround, swipe, attend, focus, struggle } from './play.js';
 import { atMirror as G, MIRROR_N } from './sets/lafayette.js';
 
@@ -25,7 +25,7 @@ const over = (k, h = 0.95) => (a, o, i, d) => frame(a.g, a, 'ms', { at: [k * 2.3
 const OTS = { morpheus: over(1), neo: over(-1) };
 const FRONT = { morpheus: cov('mcu', { ang: -14, h: 0.62, x: -0.22, y: 0.36 }), neo: cov('mcu', { ang: 16, h: 0.5, x: 0.22, y: 0.26 }) };
 const TIGHT = { morpheus: cov('cu', { ang: -10, h: 0.4, x: -0.15, y: 0.2 }), neo: cov('cu', { ang: 12, h: 0.4, x: 0.15, y: 0.2 }) };
-const WIDE = (a, o, i, d) => shot(a.g, [0, 1.05, 3.3], [0, 0.95, -0.6], { fov: 40, dur: d, to: { pos: [0, 1.05, 3.0] }, linear: true, span: 4.2, aperture: 0.15, tall: { pos: [2.9, 1.6, 2.4], look: [-0.2, 0.95, -0.6], fov: 50 } });
+const WIDE = (a, o, i, d) => shot(a.g, [0, 1.05, 3.3], [0, 0.95, -0.6], { fov: 40, dur: d, to: { pos: [0, 1.05, 3.0] }, linear: true, span: 4.2, aperture: 0.15, tall: { pos: [3.7, 1.85, 1.4], look: [0.45, 1.0, -0.45], fov: 40, span: 2.6 } });
 // Fingertips together in front of the chest.
 const steeple = (mo, k = 8) => { bend(mo, { add: { spine: [k, 0, 0], chest: [k * 0.5, 0, 0], neck: [-k * 0.6, 0, 0], head: [-k * 0.6, 0, 0] }, reach: { R: { at: [-0.97, 0.99, -0.44], elbow: [1, -0.8, 0] }, L: { at: [-0.97, 0.99, -0.56], elbow: [-1, -0.8, 0] } },
   hand: { R: { dir: [-0.5, 0.8, 0.35], palm: [-1, -0.5, 0] }, L: { dir: [0.5, 0.8, 0.35], palm: [1, -0.5, 0] } } }); mo.hands.R = mo.hands.L = 'open'; };
@@ -96,7 +96,7 @@ export default {
         const o = { pair: [neo, mo] };
         await cover(g, ['greet.2'], { morpheus: cov('mcu', { ang: 18, x: -0.15 }) }, o);
         neo.anim('handshake'); mo.anim('handshake');
-        await cover(g, ['greet.3'], { neo: (a, b, i, d) => frame(g, a, 'ms', { with: b, side: 1, h: 1.3, y: 0.4, dur: d + 1, ang: 10 }) }, o);
+        await cover(g, ['greet.3'], { neo: (a, b, i, d) => frame(g, a, 'ms', { with: b, side: 1, h: 1.3, y: 0.4, dur: d + 1, ang: 10, light: { key: 1.0, rim: 1.5, ang: 40 } }) }, o);
         await cover(g, ['greet.4'], { morpheus: (a, b, i, d) => frame(g, a, 'mcu', { over: b, side: -1, h: 0.7, dur: d + 1 }) }, o);
         mo.emote('neutral'); tr.look(null); tr.walk(['side_door', 'ops_in'], { speed: 1.8 });
       });
@@ -244,7 +244,7 @@ export default {
       neo.show(); const B = turned(); neo.look(G(0.0, 1.3, 0)); neo.emote('awe', 0.4);
       st.keyL = G(-0.5, 1.8, 0.9); st.keyK = 0.45;
       // Watching the cracks close. The gaze drifts as the drug takes hold.
-      const from = [-0.62, 1.34, 1.3], img = G(FACE[0] - 0.08, FACE[1] - 0.05, -FACE[2]);
+      const from = [-0.62, 1.34, 1.3], img = G(FACE[0] - lerp(0.08, 0.02, tallness(aspectOf(g))), FACE[1] - 0.05, -FACE[2]);
       inGlass(g, from, { fov: 36 });
       const cam0 = G(...from), d0 = dist(cam0, img);
       g.sfx('mirror');
@@ -270,7 +270,7 @@ export default {
       await swipe(g, { label: 'Push left to touch the glass', dir: [-1, 0], sec: 1.1, sfx: 'cloth', color: SILVER, onStep: v => { st.reach = v; reachTo(lerp(0.22, -0.01, v), lerp(-0.15, 0, Math.min(1, v * 1.5))); side(v * 0.6); } });
       reachTo(-0.01); st.touch = 1; g.sfx('splash', { vol: 0.6 }); g.sfx('goo');
       neo.emote('surprise');
-      const dream = chatter(g, [['dream.1', 'dream.2']], { onLine: (id) => { if (id === 'dream.2') { camSet(g, G(-0.7, 1.3, 0.75), G(T[0] + 0.05, T[1] + 0.05, 0.25), 38, 0, 0.7); } } });
+      const dream = chatter(g, [['dream.1', 'dream.2']], { onLine: (id) => { if (id === 'dream.2') { const k = tallness(aspectOf(g)); camSet(g, mix3(G(-0.7, 1.3, 0.75), G(-0.75, 1.55, 0.95), k), G(T[0] + 0.05, T[1] + 0.05, lerp(0.25, 0.27, k)), 38, 0, 0.9); } } });
       await hold(g, 0.6);
       await swipe(g, { talk: dream, label: 'Pull right to draw your hand away', dir: [1, 0], sec: 3, drain: 0.15, sfx: 'goo', color: SILVER,
         onStep: v => { st.pull = v; reachTo(lerp(-0.01, 0.2, v), v * 0.04); if (v > 0.3) neo.hands.R = 'open'; neo.effect('chrome', v > 0.02 ? 0.06 + v * 0.08 : 0); } });
@@ -285,7 +285,7 @@ export default {
         g.tween(6, u => neo.effect('chrome', 0.14 + u * 0.1));
         frame(g, neo, 'cu', { part: 'handR', off: [0, 0.04, 0], ang: -25, el: 5, h: 0.36, fov: 30, dur: 2, to: { h: 0.3 }, clip: false, light: { ...LAB, key: 0.6 } });
         await hold(g, 1.4);
-        await cover(g, ['dream.3', 'dream.4'], { neo: (a, b, i, d) => frame(g, a, 'mcu', { ang: 30, h: 0.62, x: -0.15, y: 0.35, dur: d + 1 }), morpheus: cov('mcu', { ang: -15, el: -6, h: 0.55, x: 0.2, light: { key: 0.75 } }) }, { pair: [neo, mo], look: false });
+        await cover(g, ['dream.3', 'dream.4'], { neo: (a, b, i, d) => frame(g, a, 'mcu', { ang: 30, h: 0.62, x: -0.15, y: 0.35, dur: d + 1, tall: { ang: 38, x: 0.25, y: 0.25, span: 0.62 } }), morpheus: cov('mcu', { ang: -15, el: -6, h: 0.55, x: 0.2, light: { key: 0.75 } }) }, { pair: [neo, mo], look: false });
       }, { keep: true });
     } },
 

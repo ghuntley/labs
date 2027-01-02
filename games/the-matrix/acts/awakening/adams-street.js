@@ -28,7 +28,7 @@ function cabin(g, o = {}) {
   const map = {
     neo: on(neo, [0.42, 1.36, -0.42], 0.5, { x: 0.18, hide: [tr] }),
     trinity: on(tr, [-0.42, 1.33, -0.42], 0.48, { x: -0.18, hide: [neo] }),
-    switch: on(sw, [-0.15, 1.38, -0.85], 0.6, { x: -0.12, y: 0.36, hide: [neo], light: { key: 0.22, rim: 0.5 } }),
+    switch: on(sw, [-0.15, 1.38, -0.85], 0.6, { x: -0.12, y: 0.36, hide: [neo], light: { key: 0.22, rim: 0.5 }, tall: { at: P(-0.3, 1.4, -0.95), x: 0, y: 0.3, span: 0.62 } }),
     apoc: on(ap, [-0.2, 1.38, -0.6], 0.6),
     wide: () => cam([0.0, 1.45, 0.15], [0, 1.18, -1.0], 64, 1.5),
   };
@@ -182,9 +182,8 @@ export default {
         await cover(g, ['lights.3', 'lights.4'], { neo: C.on(neo, [0.05, 1.4, -0.4], 0.5, { x: 0.15, hide: [tr] }), trinity: trc });
       }, { keep: true });
       ex.set({ pos: P(-0.3, 0.8, -1.0), rot: [1.0, -PI / 2, 0] }); st.press = 0.01;
-      // Over the device, with his face beyond it. The instrument panel takes the right of a wide screen.
-      const tall = aspectOf(g) < 1;
-      frame(g, neo, 'ms', { part: 'navel', off: [0, 0.08, -0.12], at: tall ? P(0.45, 1.45, -0.75) : P(0.05, 1.36, -0.2), h: tall ? 1.1 : 0.86, x: tall ? 0 : -0.3, y: tall ? -1.0 : -0.15, span: 0.8, soft: 0.15, light: { ...LIT, key: 0.5, world: true } });
+      // Over the device, with his face beyond it. The instrument panel takes the right of a wide screen and the foot of an upright one.
+      frame(g, neo, 'ms', { part: 'navel', off: [0, 0.08, -0.12], at: P(0.05, 1.36, -0.2), h: 0.86, x: -0.3, y: -0.15, span: 0.8, soft: 0.15, tall: { at: P(0.2, 1.45, -0.3), h: 1.1, x: 0, y: 0.22, span: 0.85 }, light: { ...LIT, key: 0.5, world: true } });
       await swipe(g, { label: 'Push down to seat the extractor', dir: [0, -1], sec: 0.6, sfx: 'servo', color: '#7cc4ff', onStep: v => { st.press = Math.max(0.01, v); } });
       st.press = 1; g.sfx('goo', { vol: 0.5 });
       const calls = chatter(g, ['hunt.1'], { gap: 0.1 });

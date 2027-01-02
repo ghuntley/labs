@@ -13,7 +13,7 @@ export function begin(g, o = {}) {
   return g.awk;
 }
 // Fixed shots recompose for narrow screens: `span` keeps that many metres across the frame at the look
-// point, `tall` gives an alternative {pos, look, fov}. Applied in the simulation so overlays line up.
+// point, `tall` gives an alternative {pos, look, fov, span}. Applied in the simulation so overlays line up.
 function adapt(g) {
   const c = g.cam; if (c.awkAdapt) return; c.awkAdapt = true;
   const up = c.update.bind(c);
@@ -24,7 +24,8 @@ function adapt(g) {
     if (F.tall?.pos) c.pos = mix3(c.pos, F.tall.pos, k);
     if (F.tall?.look) c.look = mix3(c.look, F.tall.look, k);
     if (F.tall?.fov) c.fov = lerp(c.fov, F.tall.fov, k);
-    if (F.span) c.fov = fitFov(c.fov, F.span, Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]), asp);
+    const span = F.tall?.span ?? F.span;
+    if (span) c.fov = fitFov(c.fov, span, Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]), asp);
   };
 }
 export const fit = (g, span, tall) => { const c = g.cam, t = c.mode === 'shot' ? c.s : c.custom; if (t) { t.awkFit = { span, tall }; c.update(0, 0); } };

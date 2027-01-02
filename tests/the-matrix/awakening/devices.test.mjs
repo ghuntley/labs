@@ -9,7 +9,7 @@ import * as play from '../../../games/the-matrix/acts/awakening/play.js';
 import { makeFinger, feed } from '../../../games/the-matrix/acts/awakening/touch.js';
 import { huntBox, signBox, pillBox, traceBox } from '../../../games/the-matrix/acts/awakening/hud.js';
 import { A } from '../../../games/the-matrix/acts/awakening/tuning.js';
-import { frame, shot } from '../../../games/the-matrix/acts/awakening/lib.js';
+import { frame, shot, bodyPoint } from '../../../games/the-matrix/acts/awakening/lib.js';
 import { project, viewFov } from '../../../games/the-matrix/core/layout.js';
 import { audit, recorder, problems, SIZES } from '../tools/overlay.mjs';
 import { CASES, OVERLAYS, show, stage } from './gallery.mjs';
@@ -38,7 +38,8 @@ for (const id of Object.keys(chapters)) test(`${id}: overlays keep to the edges`
 test('instruments and pill targets fit on screen and are large enough to touch', async () => {
   for (const V of VIEWS) {
     const g = await stage(); g.input.device = V.touch ? 'touch' : 'keys';
-    const H = huntBox(V.w, V.h, g); assert.ok(H.x - H.R * 1.15 >= 0 && H.x + H.R * 1.15 <= V.w && H.y - H.R * 1.15 >= 0 && H.y + H.R * 1.8 <= V.h, `hunt ${V.v}`);
+    const H = huntBox(V.w, V.h, g); assert.ok(H.hx >= 0 && H.hx + H.hw <= V.w && H.hy >= 0 && H.hy + H.hh <= V.h && H.R > 50, `hunt ${V.v}`);
+    if (V.h > V.w) assert.ok(H.hy > V.h * 0.6, `hunt leaves the picture clear ${V.v}`);
     const B = signBox(V.w, V.h, g); assert.ok(B.x >= 0 && B.y >= 0 && B.x + B.w <= V.w && B.y + B.h <= V.h, `sign ${V.v}`);
     const P = pillBox(V.w, V.h, g); assert.ok(P.bw >= 88 && V.w / 2 - P.dx - P.bw / 2 >= 0 && P.y > 0 && P.y < V.h, `pills ${V.v}`);
   }
@@ -144,8 +145,22 @@ test('upright screens keep framed subjects near the centre', async () => {
     const [x] = project(g, a.eye, w, h); assert.ok(Math.abs(x / w - 0.5) < 0.12, `single at ${x / w}`);
     frame(g, a, 'ms', { with: b }); await g.advance(1);
     for (const p of [a, b]) { const [px] = project(g, p.eye, w, h); assert.ok(px > 0 && px < w, `two-shot subject at ${px}`); }
+    for (const side of [1, -1]) {
+      frame(g, a, 'ms', { with: b, side, ang: 10 }); await g.advance(1);
+      assert.ok(g.cam.pos[2] > 1, 'two-shot faces its subject');
+      for (const p of [a, b]) { const [px] = project(g, p.eye, w, h); assert.ok(px > w * 0.08 && px < w * 0.92, `two-shot subject at ${px}`); }
+    }
+    frame(g, a, 'ms', { tall: { x: 0.4, y: 0.3 } }); await g.advance(1);
+    const [tx, ty] = project(g, bodyPoint(a), w, h); assert.ok(Math.abs(tx / w - 0.7) < 0.03 && Math.abs(ty / h - 0.35) < 0.03, `override at ${tx / w}, ${ty / h}`);
     shot(g, [0, 1, -6], [0, 1, 0], { fov: 30, span: 3 }); await g.advance(1);
     const [l] = project(g, [-1.4, 1, 0], w, h); assert.ok(l > 0 && l < w || viewFov(g.cam.fov, w / h) >= A.tallMaxFov - 1, 'span fits');
+  }
+});
+
+test('in portrait, direct-touch prompts sit below the picture where the corner controls would be', async () => {
+  for (const name of ['swipe', 'struggle', 'lock', 'tap', 'timing', 'breathe', 'pills']) {
+    const S = await show(name, true), R = recorder(); S.draw(R.c, 390, 844);
+    assert.ok(R.out.some(b => b.y > 844 - 250), `${name} uses the free strip`);
   }
 });
 

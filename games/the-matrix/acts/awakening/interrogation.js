@@ -21,7 +21,7 @@ const over = { smith: (a, o, i, d) => frame(a.g, a, 'ms', { over: o, side: -1, h
   neo: (a, o, i, d) => frame(a.g, a, 'ms', { over: o, side: 1, h: 1.05, back: 0.55, wide: 0.36, lift: -0.08, y: 0.3, dur: d + 1 }) };
 const single = { smith: cov('mcu', { ang: 6, h: 0.5, y: 0.28 }), neo: cov('mcu', { ang: -14, h: 0.48, x: 0.15, y: 0.26 }) };
 const tight = { smith: cov('cu', { ang: 4, h: 0.4, y: 0.22 }), neo: cov('cu', { ang: -12, h: 0.4, x: 0.12, y: 0.2 }) };
-const profile = (a, o, i, d) => frame(a.g, a, 'ms', { with: o, side: a.id === 'neo' ? -1 : 1, h: 1.5, y: 0.3, dur: d + 1, el: 4 });
+const profile = (a, o, i, d) => frame(a.g, a, 'ms', { with: o, side: a.id === 'neo' ? -1 : 1, h: 1.5, y: 0.3, dur: d + 1, el: 4, tall: { at: [1.25, 1.75, -2.3], h: 2.4, mix: 0.42, span: 1.5, y: 0.15, to: { h: 2.25 } } });
 const top = (g, d = 0) => { const p = g.prop('dossier').pos; return shot(g, [p[0] + 0.35, 1.42, p[2] + 0.42], [p[0] + 0.12, 0.8, p[2]], { fov: 36, dur: d, to: d ? { fov: 32 } : undefined, span: 0.62 }); };
 const eyeOf = neo => local(bodyPoint(neo), neo.yaw, 0, 0, 0.05);
 // Neo's answer: fist up, one finger raised, back of the hand toward Smith.
@@ -60,7 +60,8 @@ export default {
       const spotsAt = [[0.36, 0.76, 0.18, -0.1], [0.6, 0.76, 0.22, 0.04], [0.84, 0.76, 0.16, 0.12]];
       st.prints = spotsAt.map(p => [...p]); neo.pose('sit');
       for (let i = 0; i < 2; i++) {
-        shot(g, [0.6, 1.5, 0.5], [0.6, 0.76, 0.18], { fov: 38, aperture: 0.1, span: 0.8 });
+        // Upright screens look along the row from the end of the table.
+        shot(g, [0.6, 1.5, 0.5], [0.6, 0.76, 0.18], { fov: 38, aperture: 0.1, span: 0.8, tall: { pos: [1.45, 1.75, 0.3], look: [0.58, 0.76, 0.19], span: 0.5 } });
         const k = await spots(g, { pick: true, style: 'box', sfx: 'cloth', label: i ? 'One more page. Select with {interact}' : 'The file lies open between you. Select with {interact}',
           spots: st.prints.map((p, j) => p && { at: p.slice(0, 3), key: j, label: PAGES[j].label, r: 0.3 }).filter(Boolean) });
         st.prints[k] = null; st.page = k; g.score(25);
@@ -100,7 +101,7 @@ export default {
       tight.neo(neo, sm, 0, 3);
       if (await reply(g, [['defy.1', 0, 'Make a counteroffer'], ['accept.1', 1]], { who: neo, from: sm })) await scene(g, () => cover(g, ['accept.2', 'accept.3'], tight, o), { keep: true });
       neo.hands.R = 'fist'; neo.data.gestures = false; answer(neo, 0);
-      frame(g, neo, 'mcu', { from: sm, ang: -16, h: 0.62, x: 0.15, y: 0.42 });
+      frame(g, neo, 'mcu', { from: sm, ang: -16, h: 0.62, x: 0.15, y: 0.42, tall: { ang: -24, x: 0.3, y: 0.3, span: 0.72 } });
       await swipe(g, { label: 'Push up to give him your answer', dir: [0, 1], sec: 0.6, sfx: 'cloth', onStep: v => answer(neo, Math.max(0.02, v)) });
       answer(neo, 1); g.score(100); g.sfx('qte_hit');
       await scene(g, async () => {

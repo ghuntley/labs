@@ -93,9 +93,9 @@ export default {
         const br = npc(g, 'brown', 'brown', [4, 0, 140, 0]);
         shot(g, [8, 1.6, 153], [4, 1.4, 148], { fov: 40, aperture: 0 });
         await br.run([4, 0, 149.6], { speed: 9, direct: true });
-        st.chasm = 0.8; st.lit = { who: 'brown', h: 2.4, key: 1.0, rim: 2.6, ang: 50, el: 15 }; br.anim('leap', { dur: 1.8, hold: true });
+        st.chasm = 0.8; st.lit = { who: 'brown', h: 2.4, key: 1.8, rim: 3.2, color: '#ffe0c0', ang: 40, el: 20 }; br.anim('leap', { dur: 1.8, hold: true });
         // Alongside and a little above, with the lit street and facades behind him.
-        g.cam.drive(c => { const u = clamp((br.pos[2] - 150) / 20, 0, 1); c.pos = [br.pos[0] - 5, br.pos[1] + 2.6, br.pos[2] + lerp(3.5, -1, u)]; c.look = [br.pos[0], br.pos[1] + 0.9, br.pos[2]]; c.fov = 45; c.roll = 0; c.aperture = 0; });
+        g.cam.drive(c => { const u = clamp((br.pos[2] - 150) / 20, 0, 1); c.pos = [br.pos[0] - 3.6, br.pos[1] + 2.8, br.pos[2] + lerp(3, -0.5, u)]; c.look = [br.pos[0], br.pos[1] + 1.1, br.pos[2]]; c.fov = 48; c.roll = 0; c.aperture = 0; });
         await g.leap(br, [4, -3, 170.5], 1.8, { arc: 4.5 }); br.anim('roll'); g.sfx('land_hard', { pos: br.pos }); st.chasm = 0; st.lit = null;
         await boast; frame(g, C[1], 'ms', { ang: 25, el: -8, clip: false, h: 1.3 }); C.forEach(c => c.emote('surprise')); await g.say('leap.1');
       });

@@ -181,7 +181,7 @@ export function lenses(ctx, o) {
         const tall = clamp((1.3 - asp) / 0.8, 0, 1);
         const dist = Math.max(0.15 / 2 / Math.tan(vf / 2), span * lerp(1.1, 0.85, tall) / 2 / (Math.tan(vf / 2) * asp)) * (1 - zoom * 0.35);
         at.copy(group.position).addScaledVector(side, pan * (0.008 + zoom * 0.024));
-        at.y -= lerp(0.016, 0.03, tall) * (1 - zoom);
+        at.y -= lerp(0.016, 0.025, tall) * (1 - zoom);
         cam.position.copy(at).addScaledVector(fwd, dist); cam.up.set(0, 1, 0); cam.lookAt(at);
         if (Math.abs(cam.fov - vf * 180 / Math.PI) > 1e-3) { cam.fov = vf * 180 / Math.PI; cam.updateProjectionMatrix(); }
         cam.updateMatrixWorld(); g.cam.focus = dist; g.cam.aperture = 0;

@@ -48,7 +48,7 @@ export default {
         await shot(g, [30, -112, 22], [12, 0, 4], { fov: 62, dur: q(g, 2.4), to: { pos: [29, -104, 20], roll: 0.12 }, aperture: 0 });
         g.look('office');
         await shot(g, [-14.2, 1.4, -8.4], [30, 8, -60], { fov: 50, dur: q(g, 1.1), to: { pos: [-15.0, 1.15, -8.3], look: [-16, 1.3, -11] }, aperture: 0.1 });
-        await cover(g, ['boss.1'], { '*': (a, b, i, d) => shot(g, [-15.1, 1.0, -8.1], [-16.05, 1.3, -10.6], { fov: 46, dur: d, to: { pos: [-15.2, 1.0, -8.3] }, linear: true, span: 2.2 }) }, o);
+        await cover(g, ['boss.1'], { '*': (a, b, i, d) => shot(g, [-15.1, 1.0, -8.1], [-16.05, 1.3, -10.6], { fov: 46, dur: d, to: { pos: [-15.2, 1.0, -8.3] }, linear: true, span: 2.2, tall: { look: [-16.05, 1.25, -10.6], span: 1.3 } }) }, o);
         await cover(g, ['boss.2'], { '*': map.neo[0] }, o);
         // The squeegee, squeaking across the glass.
         const m = marks[1]; shot(g, [m[0] - 0.35, 1.55, -10.6], [m[0], 1.6, -12.4], { fov: 42, aperture: 0.2 }); g.sfx('cloth', { rate: 1.6 }); await hold(g, 1.1);

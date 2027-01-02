@@ -39,10 +39,24 @@ export const fmt = t => {
 // ---------------------------------------------------------------- edge layout
 // One layout per frame, shared by a screen painter and the activity drawn over it.
 let frameL = null, frameKey = '';
+const box = (x, y, w, h) => ({ x, y, w, h, cx: x + w / 2, cy: y + h / 2, r: x + w, b: y + h });
+// Direct touch hides the corner controls, so in portrait the strip kept for them becomes the bottom dock.
+// The shell's subtitles stay above it.
+function under(L) {
+  if (!L.tall || !L.thumbs) return L;
+  const y = L.h - L.safe.b - thumbH(L.h) + L.gap, b = L.h - L.safe.b - Math.max(L.pad, Math.min(36, L.h * 0.04)), D = L.bottom = box(L.bottom.x, y, L.bottom.w, b - y), base = L.claim;
+  let by = b; L.under = true;
+  L.claim = (dock = 'bottom', size = L.px * 2, width) => {
+    if (dock !== 'bottom' || by - size < D.y - 1) return base(dock === 'bottom' ? 'top' : dock, size, width);
+    const cw = Math.min(width || D.w, D.w), r = box(D.cx - cw / 2, by - size, cw, size); by -= size + L.gap; r.dock = 'bottom'; return r;
+  };
+  return L;
+}
 function lay(w, h, g, over = false) {
   const key = `${w}x${h}:${g?.realTime}:${g?.input?.device}`;
   if (!(over && frameL && frameKey === key)) { frameL = layout(w, h, g); frameL.used = { top: 0, bottom: 0 }; frameKey = over ? '' : key; }
   else frameKey = '';
+  if (over && DIRECT) under(frameL);
   return frameL;
 }
 const room = (L, d) => L[d].h - L.used[d];
@@ -217,12 +231,18 @@ export const SCREENS = {
 // ---------------------------------------------------------------- activity painters
 // Where the larger instruments sit, shared with the touch handling in play.js.
 export function huntBox(w, h, g) {
+  const L = layout(w, h, g);
+  // Upright: a wide housing low on the screen, gauge beside the scope, so the action stays in view above it.
+  if (L.tall) {
+    const R = Math.min((w - L.safe.l - L.safe.r - 2 * L.pad) / 3.5, (thumbH(h) - 2 * L.pad) / 2.3), hw = R * 3.5, hh = R * 2.3, hx = (w - hw) / 2;
+    const hy = h - L.safe.b - L.pad - hh - (L.thumbs ? 0 : L.px * 6);
+    return { x: hx + R * 1.15, y: hy + R * 1.15, R, k: R / 2.6, wide: true, hx, hy, hw, hh };
+  }
   // The housing spans 2.3 R wide and 2.95 R tall, with the scope centre 1.15 R below its top.
-  const L = layout(w, h, g), S = stage(L);
-  if (L.tall) { const top = S.top + 10, avail = L.clear.b - top + 40, R = Math.min(w * 0.3, avail / 2.95); return { x: w / 2, y: top + R * 1.15, R, k: R / 2.6 }; }
   const top = L.safe.t + L.pad + (L.short ? 44 : 76), right = w - L.safe.r - L.pad - (L.thumbs && L.short ? 100 : 0), availW = right - (L.bottom.r - (L.short ? 60 : 0));
   const R = Math.min((h - L.safe.b - L.pad - top) / 2.95, Math.max(availW, w * 0.24) / 2.3, 190);
-  return { x: right - R * 1.15, y: top + R * 1.15 + Math.max(0, (h - L.pad - top - R * 2.95) / 2) * (L.short ? 0 : 0.6), R, k: R / 2.6 };
+  const x = right - R * 1.15, y = top + R * 1.15 + Math.max(0, (h - L.pad - top - R * 2.95) / 2) * (L.short ? 0 : 0.6);
+  return { x, y, R, k: R / 2.6, hx: x - R * 1.15, hy: y - R * 1.15, hw: R * 2.3, hh: R * 2.95 };
 }
 export function signBox(w, h, g) {
   const L = layout(w, h, g), S = stage(L), bw = Math.min(w * (L.tall ? 0.8 : 0.42), 480), bh = Math.min(bw / 2, h * 0.36);
@@ -230,7 +250,8 @@ export function signBox(w, h, g) {
 }
 export function pillBox(w, h, g) {
   const L = layout(w, h, g), k = clamp(Math.min(w, h) / 9, 40, 80);
-  if (L.tall) return { dx: w * 0.24, y: Math.max(L.clear.b - k * 0.7, Math.min(h - L.safe.b - (L.thumbs ? 200 : 40), L.bottom.b + 60) - k * 0.75 - L.px * 2.6), k, bw: Math.min(w * 0.42, 240) };
+  // Upright, the cards sit low and leave his face clear.
+  if (L.tall) return { dx: Math.min(w * 0.24, 150), y: Math.max(L.clear.b - k * 0.7, h - L.safe.b - Math.max(40, h * 0.06) - k * 0.75 - L.px * 2.6), k, bw: Math.min(w * 0.42, 240) };
   const bw = Math.min(L.left.w, 220), dx = w / 2 - (L.left.x + L.left.w / 2);
   return { dx, y: L.thumbs ? Math.min(h * 0.45, h - thumbH(h) - k * 0.75 - L.px * 2.6 + 60) : h * 0.5, k, bw };
 }
@@ -368,9 +389,9 @@ export const DRAW = {
   },
   // The extractor's instruments: an ultrasound scope in a worn metal housing, with an analogue gauge.
   hunt(c, w, h, s, g) {
-    const L = lay(w, h, g, true), { x, y, R, k: u } = huntBox(w, h, g);
-    text(c, L, L.tall ? 'bottom' : 'top', s.label);
-    const hx = x - R * 1.15, hy = y - R * 1.15, hw = R * 2.3, hh = R * 2.95, rr = Math.max(10, R * 0.12);
+    const L = lay(w, h, g, true), { x, y, R, k: u, wide, hx, hy, hw, hh } = huntBox(w, h, g);
+    text(c, L, 'top', s.label);
+    const rr = Math.max(10, R * 0.12);
     const box = (bx, by, bw, bh, r) => { c.beginPath(); c.moveTo(bx + r, by); c.arcTo(bx + bw, by, bx + bw, by + bh, r); c.arcTo(bx + bw, by + bh, bx, by + bh, r); c.arcTo(bx, by + bh, bx, by, r); c.arcTo(bx, by, bx + bw, by, r); c.closePath(); };
     const body = c.createLinearGradient(hx, hy, hx + hw, hy + hh); body.addColorStop(0, 'rgba(58,64,66,0.94)'); body.addColorStop(0.5, 'rgba(26,30,32,0.94)'); body.addColorStop(1, 'rgba(14,16,18,0.94)');
     c.fillStyle = body; box(hx, hy, hw, hh, rr); c.fill(); c.strokeStyle = 'rgba(190,205,210,0.45)'; c.lineWidth = 2; c.stroke();
@@ -412,15 +433,20 @@ export const DRAW = {
       c.fillStyle = '#222'; c.beginPath(); c.arc(gx, gy, Math.max(4, gr * 0.09), 0, 7); c.fill();
     };
     if (s.phase) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); dial(x, y + R * 0.4, R * 0.85); }
+    else if (wide) dial(x + R * 1.72, y - R * 0.1, R * 0.48);
     else dial(x - R * 0.55, y + R * 1.66, u * 0.72);
-    // Segmented charge lamps.
+    // Segmented charge lamps, in two columns beside the scope on a wide housing.
+    if (wide) {
+      for (let i = 0; i < 10; i++) { const on = s.p * 10 > i + 0.01; if (on) glow(c, s.phase || i > 7 ? '#ff6a50' : '#7cc4ff', 8); else { flat(c); c.fillStyle = 'rgba(255,255,255,0.1)'; } c.fillRect(x + R * 1.24 + (i % 2) * R * 0.5, y + R * (0.78 - Math.floor(i / 2) * 0.17), R * 0.46, R * 0.13); }
+      flat(c); return;
+    }
     const lx = s.phase ? x - R * 0.9 : x - R * 0.1, lw = s.phase ? R * 1.8 : R * 1.05, n = 10;
     for (let i = 0; i < n; i++) { const on = s.p * n > i + 0.01; if (on) glow(c, s.phase || i > 7 ? '#ff6a50' : '#7cc4ff', 8); else { flat(c); c.fillStyle = 'rgba(255,255,255,0.1)'; } c.fillRect(lx + i * lw / n, y + R * 1.3, lw / n - 3, Math.max(8, u * 0.3)); }
     flat(c);
   },
   // Oscilloscope docked low, so the room stays in view above it.
   lock(c, w, h, s, g) {
-    const L = lay(w, h, g, true), bh = L.short ? 54 : L.tall ? 110 : 96, r = gauge(c, L, s, bh + 22, 520), x = r.x, y = r.y, bw = r.w;
+    const L = lay(w, h, g, true), bh = L.short ? 54 : L.tall ? 100 : 96, r = gauge(c, L, s, bh + 22, 520), x = r.x, y = r.y, bw = r.w;
     c.fillStyle = 'rgba(0,12,6,0.82)'; c.fillRect(x, y, bw, bh); c.strokeStyle = 'rgba(29,107,69,0.6)'; c.lineWidth = 1;
     c.beginPath(); for (let i = 1; i < 10; i++) { c.moveTo(x + bw * i / 10, y); c.lineTo(x + bw * i / 10, y + bh); } for (let i = 1; i < 4; i++) { c.moveTo(x, y + bh * i / 4); c.lineTo(x + bw, y + bh * i / 4); } c.stroke();
     c.strokeStyle = s.on ? G : DIM; c.lineWidth = 1.5; c.strokeRect(x, y, bw, bh);

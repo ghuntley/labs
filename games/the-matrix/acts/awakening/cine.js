@@ -66,18 +66,21 @@ export function fitFov(fov, width, d, asp) {
 // Solve a composition. S: subject point, O: second point (over-the-shoulder or two-shot partner).
 // Returns {pos, look, fov, focus}. `asp` adapts the composition to narrow screens.
 export function solve(s, S, O, u = 0, asp = 16 / 9) {
+  if (s.alt && asp < 0.95) return solve(s.alt, S, O, u, asp);
   const e = s.ease ? s.ease(u) : u, tall = tallness(asp);
   let fov = lerp(s.fov, s.fov1, e), h = lerp(s.h, s.h1, e);
   const ang = lerp(s.ang, s.ang1, e) * RAD, el = lerp(s.el, s.el1, e) * RAD;
-  let P = S, yaw = s.yaw, pos, d;
+  let P = S, yaw = s.yaw, pos, d, span = s.span;
   let ang2 = ang;
   if (s.mode === 'two' && O) {
     P = mix3(S, O, s.mix);
     const sep = Math.hypot(O[0] - S[0], O[2] - S[2]);
     if (s.auto) yaw = yawTo(S, O) + s.side * Math.PI / 2;
-    // Upright screens stack the pair in depth: swing round toward the axis between them.
-    if (tall && s.auto && sep > 0.6) ang2 = lerp(ang, (ang < 0 ? -1 : 1) * Math.max(Math.abs(ang), 58 * RAD), tall);
+    // Upright screens stack the pair in depth: swing round past the partner so the subject faces the lens.
+    if (tall && s.auto && sep > 0.6) ang2 = lerp(ang, -s.side * Math.max(Math.abs(ang), 58 * RAD), tall);
     h = Math.max(h, (sep * Math.abs(Math.cos(ang2)) + 1.0) / (tall ? Math.max(asp * 1.5, 0.9) : 1.78) * s.fit);
+    // Keep both heads inside a narrow frame.
+    if (tall && span === undefined && !s.at) span = (sep * Math.abs(Math.cos(ang2)) * 1.15 + 0.75) * Math.min(1, s.fit);
   }
   d = h / 2 / Math.tan(fov * RAD / 2);
   if (s.mode === 'ots' && O) {
@@ -100,10 +103,12 @@ export function solve(s, S, O, u = 0, asp = 16 / 9) {
   }
   // Place the subject off centre.
   // Close-ups need room for the whole head on a narrow screen.
-  if (tall) fov = fitFov(fov, s.span ?? Math.min(h, 1.2) * (s.part === 'eyes' ? 0.85 : 1), d, asp);
+  if (tall) fov = fitFov(fov, span ?? Math.min(h, 1.2) * (s.part === 'eyes' ? 0.85 : 1), d, asp);
   const f = norm(sub(P, pos)); let r = cross(f, [0, 1, 0]); r = Math.hypot(...r) < 1e-4 ? [1, 0, 0] : norm(r);
-  const up = cross(r, f), hh = d * Math.tan(fov * RAD / 2);
-  const x = lerp(s.x, s.x1, e) * (1 - 0.7 * tall), y = lerp(s.y, s.y1, e) * (1 - 0.3 * tall);
+  const up = cross(r, f);
+  // A composition made for upright screens places its subject exactly; others are drawn in toward the centre.
+  const hh = d * Math.tan((s.exact ? viewFov(fov, asp) : fov) * RAD / 2);
+  const x = lerp(s.x, s.x1, e) * (s.exact ? 1 : 1 - 0.7 * tall), y = lerp(s.y, s.y1, e) * (s.exact ? 1 : 1 - 0.3 * tall);
   const hw = tall ? d * Math.tan(viewFov(fov, asp) * RAD / 2) * asp : hh * 1.78;
   const look = madd(madd(P, r, -x * hw), up, -y * hh);
   if (s.slide) { const m = madd(madd([0, 0, 0], r, s.slide[0] * e), up, s.slide[1] * e); for (let i = 0; i < 3; i++) { pos[i] += m[i]; look[i] += m[i]; } }
@@ -116,9 +121,32 @@ const EASE = { smooth, inout: easeInOut, in: t => t * t, out: t => 1 - (1 - t) *
 // o: { ang, el (degrees; +ang swings the camera toward the subject's left), x, y (subject placement -1..1),
 //      fov, h, part, from (actor or point the subject addresses), yaw (world degrees), over (partner for an
 //      over-the-shoulder), with (partner for a two-shot), side, at (fixed camera position), dur, push, arc,
-//      rise, to:{...}, roll, soft, track, light, hide:[actors], clip:false, ease }
+//      rise, to:{...}, roll, soft, track, light, hide:[actors], clip:false, ease,
+//      tall:{...} overrides for upright screens, whose x and y apply as given }
 export function frame(g, who, kind = 'mcu', o = {}) {
   const a = g.actor(who); if (!a) return Promise.resolve(false);
+  const s = compose(g, a, kind, o, aspectOf(g)), part = s.part;
+  if (o.tall) { s.alt = compose(g, a, kind, { ...o, ...o.tall, part, part2: s.part2, off: s.off, off2: s.off2 }, 0.5); s.alt.exact = true; }
+  const dur = s.dur;
+  let done = null; const pr = dur ? g.promise(r => { done = r; }) : Promise.resolve(true);
+  const drive = (c, dt, rdt) => {
+    s.t += g.skipping ? 1e6 : rdt;
+    if (s.track) {
+      let S2 = bodyPoint(a, part); if (s.off) S2 = local(S2, a.yaw, ...s.off);
+      s.S = s.track === true || !rdt ? S2 : damp3(s.S, S2, s.track, rdt);
+      if (s.other) { const O2 = bodyPoint(s.other, s.part2); s.O = s.track === true || !rdt ? O2 : damp3(s.O, O2, s.track, rdt); }
+    }
+    s.u = s.dur ? clamp(s.t / s.dur, 0, 1) : s.u || 0;
+    const r = solve(s, s.S, s.O, s.u, aspectOf(g));
+    c.pos = r.pos; c.look = r.look; c.fov = r.fov; c.roll = r.roll; c.aperture = aperture(s.soft, r.focus, r.fov);
+    if (done && s.u >= 1) { const f = done; done = null; f(true); }
+  };
+  drive.cine = s;
+  g.cam.focusOverride = undefined;
+  g.cam.drive(drive, { blend: o.blend });
+  return pr;
+}
+function compose(g, a, kind, o, asp) {
   const [H, F, Y, soft] = KINDS[kind] || KINDS.mcu;
   const over = o.over && g.actor(o.over), pair = o.with && g.actor(o.with);
   const other = over || pair || (o.from && !Array.isArray(o.from) ? g.actor(o.from) : null);
@@ -151,29 +179,13 @@ export function frame(g, who, kind = 'mcu', o = {}) {
   if (o.clip !== false && !s.at && s.mode !== 'ots') {
     let maxD = 0;
     for (const u of [0, 1]) {
-      const c = solve(s, s.S, s.O, u), P = s.mode === 'two' ? mix3(s.S, s.O, s.mix) : s.S, v = sub(c.pos, P), l = Math.hypot(...v);
+      const c = solve(s, s.S, s.O, u, asp), P = s.mode === 'two' ? mix3(s.S, s.O, s.mix) : s.S, v = sub(c.pos, P), l = Math.hypot(...v);
       const hit = g.world.raycast(P, norm(v), l + 0.1, 'cam');
       if (hit) maxD = Math.min(maxD || 1e9, Math.max(0.35, hit.t - 0.15));
     }
     if (maxD) s.maxD = maxD;
   }
-  let done = null; const pr = dur ? g.promise(r => { done = r; }) : Promise.resolve(true);
-  const drive = (c, dt, rdt) => {
-    s.t += g.skipping ? 1e6 : rdt;
-    if (s.track) {
-      let S2 = bodyPoint(a, part); if (s.off) S2 = local(S2, a.yaw, ...s.off);
-      s.S = s.track === true || !rdt ? S2 : damp3(s.S, S2, s.track, rdt);
-      if (s.other) { const O2 = bodyPoint(s.other, s.part2); s.O = s.track === true || !rdt ? O2 : damp3(s.O, O2, s.track, rdt); }
-    }
-    s.u = s.dur ? clamp(s.t / s.dur, 0, 1) : s.u || 0;
-    const r = solve(s, s.S, s.O, s.u, aspectOf(g));
-    c.pos = r.pos; c.look = r.look; c.fov = r.fov; c.roll = r.roll; c.aperture = aperture(s.soft, r.focus, r.fov);
-    if (done && s.u >= 1) { const f = done; done = null; f(true); }
-  };
-  drive.cine = s;
-  g.cam.focusOverride = undefined;
-  g.cam.drive(drive, { blend: o.blend });
-  return pr;
+  return s;
 }
 // The framing currently live, if any.
 export const live = g => (g.cam.mode === 'custom' && g.cam.custom?.cine) || null;
