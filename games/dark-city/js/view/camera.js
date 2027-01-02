@@ -153,7 +153,7 @@ export class Rig {
   update(g, dt, inp, aspect = 1.78) {
     this.t += dt;
     const c = g.cam; let v = null, key, mode, blend = F.camBlendSec;
-    if (this.sceneN !== g.sceneN) { this.sceneN = g.sceneN; this.snap = true; this.pivot = null; this.key = ''; this.cache = null; }
+    if (this.sceneN !== g.sceneN) { this.sceneN = g.sceneN; this.snap = true; this.pivot = null; this.key = ''; this.cache = null; this.last = null; this.held = 0; }
     if (this.override) { v = this.override(dt, g, this); key = 'o'; mode = 'shot'; blend = 0; }
     else if (c.shot) { c.shot.t += dt; v = this.authored(g, c.shot, c.shot.t); key = 's' + c.shot.n; mode = 'shot'; blend = c.shot.blend || 0; }
     else if (c.talk && !g.scene.noCover) {
@@ -164,6 +164,13 @@ export class Rig {
       v = this.cov; mode = 'talk'; blend = 0;
       if (v) { const u = Math.min(0.12, (this.covT = key === this.key ? this.covT + dt : 0) * 0.012); v = { ...v, pos: V(v.pos, v.at, u) }; }
     }
+    // A shot outlasts its beat: through the fade that ends a scene, and through a pause before the next shot.
+    if (v) { this.last = { v, key, mode, n: c.n }; this.held = 0; }
+    else if (this.last && this.key === this.last.key) {
+      const T = g.task, wait = T && (!T.free || g.locked) && !T.moves && c.n === this.last.n && (g.choice || (this.held += dt) < F.camHoldSec);
+      if (g.leaving || wait) ({ v, key, mode } = this.last);
+    }
+    if (!v) this.last = null;
     if (!v && g.me) { v = this.follow(g, dt, inp); key = 'f' + c.n; mode = 'follow'; blend = this.mode === 'follow' ? 0 : this.mode === 'talk' ? 0.5 : 0.6; }
     if (!v) { const s = g.kit.shots.main || Object.values(g.kit.shots)[0]; v = s ? this.authored(g, s, this.t) : { pos: [0, 3, 8], at: [0, 1, 0], fov: 50, ap: 0 }; key = 'idle'; mode = 'shot'; }
     let cut = false;

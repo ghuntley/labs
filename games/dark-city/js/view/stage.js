@@ -367,7 +367,7 @@ export class Stage {
     this.warp = damp(this.warp || 0, strain * 0.45, 6, dt);
     if (this.warp > 0.01) { P.warp = Math.max(P.warp || 0, this.warp * (own ? 1 : R.settings.motion ?? 1)); if (T.beam) { const s = this.project(T.beam.to); if (s) P.warpAt = [s[0], 1 - s[1]]; } }
     if (g.gift !== 'tune' && T.focus > 0.01) { P.desat = Math.max(P.desat || 0, T.focus * 0.5); P.vignette = T.focus * 0.6; if (g.gift === 'recall') P.memory = Math.max(P.memory || 0, T.focus * 0.35); }
-    this.bars = damp(this.bars || 0, rig.mode !== 'follow' && g.task && !g.task.free || (g.locked && rig.mode !== 'follow') ? 1 : 0, 4, dt);
+    if (!g.leaving) this.bars = damp(this.bars || 0, rig.mode !== 'follow' && g.task && !g.task.free || (g.locked && rig.mode !== 'follow') ? 1 : 0, 4, dt);
     P.letterbox = this.noBars ? 0 : Math.max(P.letterbox || 0, this.bars * 0.6);
     if (this.noFade) P.fade = 0;
     R.render({ dt, time: this.time, focus: rig.focus, aperture: rig.aperture, cut: rig.cut, post: P });
