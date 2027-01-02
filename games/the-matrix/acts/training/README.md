@@ -11,6 +11,7 @@ Chapters `pod`, `neb`, `construct`, `dojo`, `jump`, `red-dress`, `sentinel`, `cy
 | `framing.js` | Recomposes scripted shots for portrait screens |
 | `crowd.js` | Deterministic pedestrian flow, and the scenery walkers that thicken it on screen |
 | `city.js`, `fields.js` | Generated scenery: the city around the jump towers, and the flight and layout of the fetus fields |
+| `broadcast.js` | Channels and timing of the Construct television |
 | `sets/` | Pure set data. `own.js` holds the act's private sets |
 | `view/` | Set views. `kit.js` is the shared runtime |
 | `models.js` | Small props and stand-ins for `neb` and `sentinel` |
@@ -33,7 +34,7 @@ Steer a view for the current beat with `g.call('set', {...})`. Values reset at t
 
 ### `construct`
 - No fixed colliders. `chairs` adds two armchairs and a television; `guns` adds the non-solid `racks` prop with a clear aisle along Z (|x| < 1.6).
-- `tv` prop state: 0 off, 1 city, 2 ruins, 3 static, 4 towers. `g.call('set', { tv, appear: 0..1 })` overrides the channel and scales the furniture in.
+- `tv` prop state: 0 off, 1 city, 2 ruins, 3 static, 4 towers. `g.call('set', { tv, appear: 0..1 })` overrides the channel and scales the furniture in. `tvShot` holds one picture of the channel (city: 0 skyline, 1 crowd, 2 night traffic turning to code; towers: 0 towers, 1 fields).
 
 ### `dojo`
 - Hall x −11..9.5, z −7..7, ceiling 7 m, shrine in the +X wall. Posts at z = ±5, plus two flanking the shrine at x = 7. Extra anchors `shrine`, `entry`, `wall_n`, `wall_s`.
@@ -72,5 +73,6 @@ node tests/the-matrix/training/shots.mjs list.json outdir [--size 390x844] [--to
 node tests/the-matrix/training/audit.mjs [chapter]        # obstructed or cramped shots
 node tests/the-matrix/training/spar.mjs novice 1 [touch]  # dojo lesson pacing
 sh tests/the-matrix/training/build.sh [core dojo ...]
+node tests/the-matrix/training/tv.mjs                     # recapture the television pictures
 node tests/the-matrix/training/occluders.mjs              # after rebuilding interiors
 ```

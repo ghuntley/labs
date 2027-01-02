@@ -5,6 +5,7 @@ import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
 const seated = g => [posed(g, NEO, 'chair_a', 'sit'), sit(g, MOR, 'chair_b', 'sit_talk')];
+const tune = (g, state, tvShot) => { g.prop('tv').set({ state }); ch(g, { tvShot, tvAt: g.time }); };
 const bolt = (g, x = 0) => { ch(g, { bolt: g.time, boltX: x }); g.sfx('thunder'); };
 
 export default {
@@ -42,17 +43,20 @@ export default {
       await reply(g, [['real.1', ['real.2']]], { kinds: ['close', 'ots'] });
       await use(g, [-1.1, 0, 0.9], 'Sit down', 'Take a seat');
       g.control('none'); seat(neo, A(g, 'chair_a')); seat(mor, A(g, 'chair_b'), 'sit_talk'); mor.hold('remote');
-      const tv = g.prop('tv');
-      shot(g, [0, 1.5, -2.6], [0, 0.9, 3], 0, null, 45, { tall: { pos: [0, 2.6, -4.6], look: [0, 0.8, 2.2], fov: 50 } });
+            shot(g, [0, 1.5, -2.6], [0, 0.9, 3], 0, null, 45, { tall: { pos: [0, 2.6, -4.6], look: [0, 0.8, 2.2], fov: 50 } });
       await g.interact(null, 'Watch the screen');
       await cut(g, async () => {
-        g.sfx('click'); tv.set({ state: 1 });
-        shot(g, [0.3, 1.1, 1.2], [0, 0.86, 3], 5, [0.2, 1.0, 1.6], 35); await talk(g, 'tv.1', { cam: false });
-        await talk(g, 'tv.2', { kind: 'close', with: 'neo' });
-        g.sfx('click'); g.sfx('glitch'); tv.set({ state: 3 });
+        g.sfx('click'); tune(g, 1, 0);
+        shot(g, [0.3, 1.1, 1.2], [0, 0.86, 3], 5, [0.2, 1.0, 1.6], 35);
+        g.after(D(g, 2.4), () => { if (ch(g).tvShot === 0) tune(g, 1, 1); });
+        await talk(g, 'tv.1', { cam: false });
+        // Night traffic on the screen dissolves into code as he names it.
+        tune(g, 1, 2); shot(g, [-0.15, 0.95, 1.5], [0, 0.86, 3], 4, [-0.05, 0.9, 1.85], 35);
+        await talk(g, 'tv.2', { cam: false });
+        g.sfx('click'); g.sfx('glitch'); tune(g, 3);
         shot(g, [0, 1.2, -1.5], [0, 0.86, 3], 3, [0, 1.1, -0.8], 40); await talk(g, 'tv.3', { cam: false });
-        tv.set({ state: 2 }); g.music('wasteland', { level: 0.6 });
-        const p = shot(g, [0, 1.0, 0.5], [0, 0.86, 3], D(g, 4), [0, 0.86, 2.45], 40, { linear: true });
+        tune(g, 2); g.music('wasteland', { level: 0.6 });
+        const p = shot(g, [0, 1.0, 0.5], [0, 0.86, 3], D(g, 4), [0, 0.86, 2.2], 40, { linear: true });
         await talk(g, 'tv.4', { cam: false }); await p;
         g.flash(0.6); await g.fadeOut(0.2);
       }, { keepCamera: true });
@@ -125,9 +129,9 @@ export default {
 
     { id: 'battery', title: 'Control', film: [2599, 2637], set: 'construct', stage: { variant: 'chairs' }, async run(g) {
       const neo = posed(g, NEO, 'chair_a', 'sit'); const mor = npc(g, MOR, [0.9, 0, 2.2, -2.6]);
-      const tv = g.prop('tv'); tv.set({ state: 4 }); g.music('tension', { level: 0.5 });
+      const tv = g.prop('tv'); tune(g, 4); g.music('tension', { level: 0.5 });
       await cut(g, async () => {
-        await shot(g, [0, 0.86, 2.4], [0, 0.86, 3], D(g, 1.5), [0, 1.2, 0.6], 40);
+        await shot(g, [0, 0.86, 2.25], [0, 0.86, 3], D(g, 2), [0, 1.2, 0.6], 40);
         g.sfx('click'); tv.set({ state: 0 });
         await talk(g, 'control.1', { kind: 'medium', with: 'neo' });
         // Hold the cell up beside his face, where the lens can find it.

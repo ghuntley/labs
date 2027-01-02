@@ -1,6 +1,8 @@
 // Generated scenery for the training sets: budgets, clearances and baked light.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { TV_ATLAS, TV_GRID, TV_CHANNELS, tvChannel, tvFrame } from '../../../games/the-matrix/acts/training/broadcast.js';
 import { makeCity, bakeLight, HEROES, AVENUE, MAP } from '../../../games/the-matrix/acts/training/city.js';
 import { scatter, opening, fieldPath, laneX, laneY, uAt, SPAN, LEN, HERO_SAC, HARVESTERS } from '../../../games/the-matrix/acts/training/fields.js';
 
@@ -40,4 +42,21 @@ test('the flight through the fields stays clear of the crop and the machinery', 
     }
   }
   for (const [u, dx, y, , s] of HARVESTERS) assert.ok(Math.abs(dx) > SPAN[0] + 8 * s || (u - 1) * LEN > 8 * s + 10, 'harvester crowds the lane');
+});
+
+test('television channels show distinct pictures that never pan off their tile', () => {
+  const head = readFileSync(new URL('../../../games/the-matrix/' + TV_ATLAS, import.meta.url)).subarray(0, 12).toString('latin1');
+  assert.equal(head.slice(0, 4) + head.slice(8), 'RIFFWEBP');
+  assert.deepEqual([-1, 0, 2, 9, NaN].map(tvChannel), [0, 0, 2, 3, 0]);
+  assert.equal(tvFrame(0, 1), null); assert.equal(tvFrame(3, 1), null);
+  const tiles = new Set();
+  for (const [chan, list] of Object.entries(TV_CHANNELS)) {
+    for (const [tile] of list) { assert.ok(tile < TV_GRID[0] * TV_GRID[1] && !tiles.has(tile)); tiles.add(tile); }
+    for (let t = 0; t < 30; t += 0.07) for (const pin of [undefined, ...list.keys()]) {
+      const f = tvFrame(+chan, t, pin), half = 0.5 / f.zoom;
+      if (pin !== undefined) assert.equal(f.shot, pin);
+      assert.ok(Math.abs(f.x) + half <= 0.5 + 1e-9 && Math.abs(f.y) + half <= 0.5 + 1e-9);
+    }
+  }
+  assert.notEqual(tvFrame(1, 0).tile, tvFrame(1, TV_CHANNELS[1][0][1] + 0.1).tile, 'the city channel cuts between pictures');
 });
