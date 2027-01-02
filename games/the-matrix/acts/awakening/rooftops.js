@@ -48,14 +48,14 @@ export default {
       const C = [1, 2, 3].map(i => { const c = armed(g, 'cop' + i, [-95.5, 1, 12, Math.PI / 2], i); c.show(false); return c; });
       await scene(g, async () => {
         tr.run([-88, 1, 12], { direct: true });
-        await shot(g, [-72, 10, 3], [-90, 1, 12], { fov: 50, dur: q(g, 2.2), to: { pos: [-74, 8, 5] }, track: tr });
+        await shot(g, [-80, 6, 20], [-92, 2, 12], { fov: 50, dur: q(g, 2.2), to: { pos: [-78, 5, 19] }, track: tr });
         br.show(); br.place([-95.4, 1, 13, Math.PI / 2]); C[0].show(); C[0].place([-95.4, 1, 11, Math.PI / 2]);
         shot(g, [-91, 1.5, 15], [-95.5, 2.4, 12.5], { fov: 40 }); await g.say('chase.1');
       });
       tr.place([-88, 1, 12, Math.PI / 2]);
       let n = 0; g.after(6, () => bark(g, 'chase.2')); g.after(16, () => g.say('chaser.1', { wait: false }));
-      g.hint('Press {jump} at a roof edge to leap the gap. Jump late for a perfect leap.', 6);
-      const r = await chase(g, tr, { route: [...ROUTE.slice(0, 16), [4, 0, 132]], text: 'Outrun the Agent', shoot: true, r: 4,
+      g.hint('Press {jump} at a roof edge to leap the gap. Jump late for a perfect leap. {attack} fires back.', 7); tr.hold('pistol');
+      const r = await chase(g, tr, { route: [...ROUTE.slice(0, 16), [4, 0, 132]], text: 'Outrun the Agent', shoot: true, fireBack: true, r: 4,
         chasers: [{ a: br }, { a: C[0], off: 1.2, lag: 3 }, { a: C[1], off: -1.2, lag: 5 }, { a: C[2], off: 0.5, lag: 8 }],
         onLeap: () => { if (n++ === 0) g.say('chase.3', { wait: false }); } });
       g.vars.perfectLeaps = r.perfect;

@@ -41,6 +41,8 @@ export function seat(a, at, clip = 'sit', o = {}) {
   a.place(at); a.mode = 'fixed'; a.pose(clip); if (o.seat !== undefined) a.data.seat = o.seat; return a;
 }
 export function stand(a, at) { a.stopAnim(); a.pose(null); a.mode = 'ground'; delete a.data.seat; a.pitch = a.roll = 0; if (at) a.place(at); return a; }
+// An extra clip from the animation library when it is installed.
+export const clipOr = (g, clip, alt) => (g.env.clips?.[clip] ? clip : alt);
 export const npc = (g, id, cast, at, o = {}) => { const a = anchored(g.spawn(id, cast, mark(g, at), o)); if (o.base && /^(sit|lie|dead|down)/.test(o.base)) a.mode = 'fixed'; return a; };
 
 // Shot from an actor-relative offset. eye height aware.
@@ -48,9 +50,12 @@ export function shotOn(g, a, [r, u, f], o = {}) {
   const e = a.eye, base = [a.pos[0], o.abs ? a.pos[1] : e[1], a.pos[2]];
   const pos = local(base, a.yaw, r, u, f), look = local(base, a.yaw, ...(o.look || [0, -0.05, 0]));
   const to = o.to ? { pos: local(base, a.yaw, ...o.to) } : o.push ? { pos: mix3(pos, look, o.push) } : undefined;
-  return g.cam.shot({ pos, look, fov: o.fov ?? 35, dur: o.dur ?? 0, to, roll: o.roll, aperture: o.aperture ?? 0.6, linear: true, blend: o.blend });
+  return g.cam.shot({ pos, look, fov: o.fov ?? 35, dur: o.dur ?? 0, to, roll: o.roll, aperture: lens(o.aperture ?? 0.6, dist3(pos, look)), linear: true, blend: o.blend });
 }
-export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 40, ...o });
+const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// Depth of field gets extreme at close range, so stop down as the subject nears.
+export const lens = (ap, d) => ap * clamp(d / 3, 0.12, 1);
+export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 40, ...o, aperture: Array.isArray(pos) && Array.isArray(look) ? lens(o.aperture ?? 0.5, dist3(pos, look)) : o.aperture });
 
 // Directed coverage. cover: { who: (actor, other, i) => void } or a shot kind.
 export async function cover(g, ids, map = {}, o = {}) {
@@ -142,4 +147,4 @@ export function fire(g, a, to, snd = 'pistol') {
   a.anim(a.held.handL ? 'dual_fire' : 'pistol_fire', { upper: true });
 }
 // Set the camera directly without counting a cut.
-export function camSet(g, pos, look, fov = 40, roll = 0) { const c = g.cam; if (c.mode !== 'custom' || !c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } else if (c.custom !== c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } c.pos = pos; c.look = look; c.fov = fov; c.roll = roll; }
+export function camSet(g, pos, look, fov = 40, roll = 0) { const c = g.cam; if (c.mode !== 'custom' || !c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } else if (c.custom !== c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } c.pos = pos; c.look = look; c.fov = fov; c.roll = roll; c.aperture = lens(0.4, dist3(pos, look)); }

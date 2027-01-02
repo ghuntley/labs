@@ -18,12 +18,12 @@ export async function dress(V) {
 
   // One real light follows the lead torch; a second fills the room.
   const lights = [];
-  const add = d => { if ((V.q.lights || 0) < 2) return null; let l; try { l = R.fxAddLight ? R.fxAddLight(d) : null; } catch (e) { l = null; } if (!l) { l = new THREE.PointLight(d.color, d.intensity, d.range, 2); l.position.fromArray(d.pos); root.add(l); } lights.push(l); return { set(p, i) { if (l.position?.set && 'intensity' in l) { l.position.set(p[0], p[1], p[2]); l.intensity = i; } else l.set?.({ pos: p, intensity: i }); } }; };
+  const add = d => { if ((V.q.lights || 0) < 2) return null; let l; try { l = R.fxAddLight ? R.fxAddLight({ ...d, temp: true }) : null; } catch (e) { l = null; } if (!l) { l = new THREE.PointLight(d.color, d.intensity, d.range, 2); l.position.fromArray(d.pos); root.add(l); } lights.push(l); return { set(p, i) { if (l.position?.set && 'intensity' in l) { l.position.set(p[0], p[1], p[2]); l.intensity = i; } else l.set?.({ pos: p, intensity: i }); } }; };
   const key = add({ type: 'point', pos: [0, 2, 0], color: col, intensity: 0, range: 9 });
   const fill = B ? add({ type: 'point', pos: [(B.w + B.e) / 2, 2.6, (B.n + B.s) / 2], color: 0x70c0b0, intensity: 0, range: 12 }) : null;
 
   const v = new THREE.Vector3(), to = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1); let t = 0, fk = 0;
-  const cleanup = () => { for (const l of lights) if (!l.parent) l.remove?.(); };
+  const cleanup = () => { for (const l of lights) if (l.parent !== root) l.remove?.(); };
   root.addEventListener('removed', cleanup);
   root.userData.update = dt => {
     t += dt; const tr = g.player; let lit = false;

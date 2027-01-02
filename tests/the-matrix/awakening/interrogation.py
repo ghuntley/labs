@@ -7,7 +7,7 @@ import props as pr
 LY = layout('interrogation')['default']['layout']
 b = B(88); P = pr.pal()
 R, H = 2.6, 3.0
-pan, seam = M('panelgreen', '#8fa58c', 0.6), M('seam', '#3c4a3c', 0.8)
+pan, seam = M('panelgreen', '#9aa596', 0.6), M('seam', '#3c4a3c', 0.8)
 flr = L('terrazzo', 'intfloor', tint='#b4bcae', rough=0.5)
 W = b.room(seam, -R, -R, R, R, H, {'e': [(1.2, 1.1, 0, 2.2)]}, floor=flr, ceil=M('intceil', '#9aa898', 0.8))
 # large wall panels with fine seams

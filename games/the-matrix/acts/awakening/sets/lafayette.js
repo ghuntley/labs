@@ -57,7 +57,7 @@ export default {
   id: 'lafayette', look: 'matrix-noir', ambience: 'storm', floor: 0, floorMat: 'wood', bounds: [-17, -2, -6, 15, 8, 10],
   colliders: [...main, ...wings], anchors, props,
   emitters: [{ fx: 'dust_motes', pos: [0, 2, -1], size: [8, 3, 5] }],
-  env: { interior: true, reverb: 'room' },
+  env: { interior: true, reverb: 'room', probes: [{ pos: [0, 1.6, 0.5], box: [-5, 0, -4, 5, 4.2, 4] }, { pos: [9.2, 1.6, 0], box: [5.2, 0, -4, 13.2, 4.2, 4] }] },
   variants: {
     night: { look: 'matrix-noir', ambience: 'storm' },
     day: { look: 'matrix-interior', ambience: 'room', bounds: [-7, -2, -6, 7, 7, 6], colliders: closed },

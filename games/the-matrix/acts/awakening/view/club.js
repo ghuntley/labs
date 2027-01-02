@@ -1,4 +1,4 @@
-import { THREE, load, own, lights, view, halo, pool, beam, haze, damp, rng, flashK, lerp } from './kit.js';
+import { THREE, load, own, lights, view, halo, pool, beam, haze, damp, rng, flashK, lerp, crowd as castCrowd } from './kit.js';
 import { people } from './crowd.js';
 
 const segDist = (x, z, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
@@ -18,7 +18,9 @@ export async function build(ctx) {
     if (lanes.some(l => segDist(x, z, l) < l[4]) || list.some(p => Math.hypot(p.x - x, p.z - z) < 0.75)) continue;
     list.push({ x, z, yaw: Math.PI + (r() - 0.5) * 2.5 });
   }
-  const crowd = people(list, { rim: 0x40281a, rough: 0.35 }); root.add(crowd);
+  let crowd = castCrowd(ctx, list.length / (q.crowd ?? 1), { kind: 'club', anim: 'dance', seed: 8, shadow: false });
+  if (crowd) { list.length = Math.min(list.length, crowd.count); for (const p of list) p.ox = p.oz = 0; crowd.put = (i, x, y, z, yaw) => crowd.set(i, [x, y, z], yaw); list.forEach((p, i) => crowd.put(i, p.x, 0, p.z, p.yaw)); crowd.tick = (t, e, dt) => crowd.update(dt * (0.5 + 0.5 * e)); }
+  else { const m = people(list, { rim: 0x40281a, rough: 0.35 }); root.add(m); crowd = { put: m.userData.put, tick: (t, e) => { m.userData.tick(t, e); m.userData.flush(); }, dispose: () => { m.geometry.dispose(); m.material.dispose(); } }; }
 
   // Moving heads.
   const cols = [0xff8a3a, 0x30c8b0, 0xffe0c0, 0x30c8b0, 0xff5a2a, 0x60d0ff], beams = [];
@@ -30,8 +32,8 @@ export async function build(ctx) {
   for (let i = 0; i < 5; i++) root.add(pool(i % 2 ? 0x30c8b0 : 0xff8a3a, 6, 6, 0.3, [-8 + i * 4, 0.03, -6.5]));
   root.add(pool(0xff9a50, 4, 10, 0.25, [-8.4, 0.03, 0]));
   for (const z of [-3, -1, 1, 3]) root.add(halo(0xffa860, 1.2, 0.5, [-9.6, 2.35, z]));
-  const hz = haze(q.detail ? 18 : 0, [-8, 1.5, -7, 10, 4, 6], 0x806050, 0.3, 7); root.add(hz);
-  const hz2 = haze(q.detail ? 10 : 0, [-8, 1, -7, 10, 3.5, 6], 0x307068, 0.3, 7, 9); root.add(hz2);
+  const hz = haze(q.detail ? 10 : 0, [-8, 1.5, -7, 10, 4, 6], 0x806050, 0.2, 7); root.add(hz);
+  const hz2 = haze(q.detail ? 6 : 0, [-8, 1, -7, 10, 3.5, 6], 0x307068, 0.18, 7, 9); root.add(hz2);
 
   const L = lights(ctx, [
     { pos: [12.6, 2.6, 2.2], color: 0xbfe0d8, intensity: 5, range: 6 },
@@ -54,16 +56,15 @@ export async function build(ctx) {
       const strobe = (t % 8) < 1.2 && e > 0.8 && (t * 3) % 1 < 0.25 ? k : 0; L[6].set(strobe);
       for (const b of beams) { const i = b.userData.i; tgt.set(b.position.x + Math.sin(t * 0.7 + i) * 3, 0, b.position.z + 2 + Math.cos(t * 0.5 + i * 2) * 2.5); b.lookAt(tgt); b.material.uniforms.opacity.value = (0.12 + 0.3 * e) * (0.6 + 0.4 * Math.sin(t * 2 + i)); }
       hz.userData.tick(t); hz2.userData.tick(t);
-      crowd.userData.tick(t, 0.4 + 0.6 * e);
       // Part around the player and the camera.
       const pl = g.player?.pos, c = V.camera.position;
       list.forEach((p, i) => {
         let ox = 0, oz = 0;
         for (const [ax, az, R] of [[pl?.[0] ?? 1e3, pl?.[2] ?? 0, 1.0], [c.x, c.z, 1.1]]) { const dx = p.x - ax, dz = p.z - az, d = Math.hypot(dx, dz); if (d < R && d > 1e-3) { ox += dx / d * (R - d); oz += dz / d * (R - d); } }
-        if (ox || oz || Math.abs(p.ox) + Math.abs(p.oz) > 1e-3) { p.ox = damp(p.ox, ox, 8, rdt || 1); p.oz = damp(p.oz, oz, 8, rdt || 1); crowd.userData.put(i, p.x + p.ox, 0, p.z + p.oz, p.yaw); }
+        if (ox || oz || Math.abs(p.ox) + Math.abs(p.oz) > 1e-3) { p.ox = damp(p.ox, ox, 8, rdt || 1); p.oz = damp(p.oz, oz, 8, rdt || 1); crowd.put(i, p.x + p.ox, 0, p.z + p.oz, p.yaw); }
       });
-      crowd.userData.flush();
+      crowd.tick(t, 0.4 + 0.6 * e, dt);
     },
-    dispose() { crowd.geometry.dispose(); crowd.material.dispose(); },
+    dispose() { crowd.dispose(); },
   });
 }

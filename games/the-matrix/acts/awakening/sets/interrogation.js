@@ -19,6 +19,6 @@ export default {
     case: { kind: 'case', pos: [0.75, 0.76, -0.3], yaw: 0.4, size: [0.1, 0.04, 0.2], visible: false },
     bug: { kind: 'bug', pos: [0, 1.3, 0], size: [0.05, 0.05, 0.2], visible: false, mat: 'metal' },
   },
-  env: { interior: true, reverb: 'small' },
+  env: { interior: true, reverb: 'small', giBox: [-3, -0.5, -3, 5.2, 3.3, 3], probes: [{ pos: [0, 1.6, 0], box: [-2.6, 0, -2.6, 2.6, 3, 2.6] }] },
   layout: { cctv: [30, 1.6, 0], cam: [-2.4, 2.85, 2.4] },
 };

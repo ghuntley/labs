@@ -11,7 +11,7 @@ export async function build(ctx) {
     const c = props[id] = make(p.kind === 'car' ? p.data.type : p.kind, { lit: !day || p.kind === 'bike', beams: !day && p.kind === 'car' && id.startsWith('sedan') }); cars.push(c);
   }
   const r = rng(4);
-  for (let i = 0; i < 8; i++) { const x = -90 + i * 24 + r() * 6; if (Math.abs(x) < 30) continue; const c = make(['saloon', 'taxi', 'sedan'][i % 3], { lit: false }); c.position.set(x, -0.12, i % 2 ? 4.8 : -4.8); c.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2; root.add(c); }
+  for (let i = 0; i < (q.detail ? 8 : 0); i++) { const x = -90 + i * 24 + r() * 6; if (Math.abs(x) < 30) continue; const c = make(['saloon', 'taxi', 'sedan'][i % 3], { lit: false }); c.traverse(o => { o.castShadow = false; }); c.position.set(x, -0.12, i % 2 ? 4.8 : -4.8); c.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2; root.add(c); }
   let L = [], rn = null, hz = null;
   if (!day) {
     for (const x of [-36, -18, 18, 36]) for (const [px, pz] of [[x, 4.6], [x + 9, -4.6]]) { root.add(halo(0xffcf90, 3, 0.5, [px, 6.2, pz]), pool(0xffc080, 12, 12, 0.22, [px, -0.08, pz])); }
@@ -31,14 +31,14 @@ export async function build(ctx) {
       hz = haze(q.detail ? 10 : 0, [-25, 1, -5, 25, 4, 6], 0x60807a, 0.3, 10); root.add(hz);
     }
   }
-  let peds = null; const P = [];
-  if (day) { peds = crowd(ctx, 26, { kind: 'city', style: 'business' }); if (peds) for (let i = 0; i < peds.count; i++) P.push({ x: -40 + r() * 80, z: (i % 3 ? 7 + r() * 2.4 : -7 - r() * 2.4), v: (r() < 0.5 ? -1 : 1) * (1 + r() * 0.6), ph: r() * 6 }); }
+  // Keep the stretch in front of the entrance clear for the arrest.
+  const peds = day ? crowd(ctx, 30, { kind: 'business', seed: 4, lanes: [{ a: [-45, 0, -8], b: [45, 0, -8], w: 2.4 }, { a: [-45, 0, 8.3], b: [-8, 0, 8.3], w: 2 }, { a: [8, 0, 8.3], b: [45, 0, 8.3], w: 2 }] }) : null;
   return view(ctx, { props,
     tick(dt, rdt, g, s, t) {
       for (const c of cars) c.userData.tick?.(t);
       if (L[5]) { const u = (t * 1.6) % 1 < 0.5, k = flashK(ctx); L[1].set(0.6 + (u ? 0.6 : -0.5) * k); L[2].set(0.6 + (u ? -0.5 : 0.6) * k); }
       hz?.userData.tick(t); rn?.userData.tick(t, V.camera);
-      if (peds) { P.forEach((p, i) => { p.x += p.v * dt; if (p.x > 45) p.x = -45; if (p.x < -45) p.x = 45; const z = Math.abs(p.x) < 4 && p.z > 0 ? Math.min(p.z, 9.5) : p.z; peds.set(i, [p.x, 0, z], p.v > 0 ? Math.PI / 2 : -Math.PI / 2, t * 5 + p.ph); }); peds.update?.(dt); }
+      peds?.update(dt);
     },
     dispose() { peds?.dispose?.(); },
   });

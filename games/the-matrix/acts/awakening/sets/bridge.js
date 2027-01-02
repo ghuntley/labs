@@ -26,6 +26,6 @@ export default {
     bug: { kind: 'bug', pos: [0, -5, 0], size: [0.05, 0.05, 0.2], visible: false, mat: 'metal' },
   },
   emitters: [{ fx: 'rain', intensity: 1.2 }],
-  env: { interior: false, sky: 'night', wet: 1, fog: 0.02 },
+  env: { interior: false, sky: 'rain', wet: 1, rain: 1, fog: 0.018, giBox: [-12, -1, -30, 12, 14, 60] },
   layout: { seats: SEATS, arch: { w: 14, h: 6.5, spring: 2.5, z0: -16, z1: 16 }, lamps: [26, 46], road: [200, 0, 0], loop: 120, loopLamps: [-45, -15, 15, 45] },
 };

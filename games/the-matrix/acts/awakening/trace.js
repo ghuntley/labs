@@ -1,5 +1,5 @@
 import lines from './lines/trace.js';
-import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, impact, chatter, fire, drive, follow, local, dist2, yawTo, clamp } from './lib.js';
+import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, impact, chatter, fire, drive, follow, local, dist2, yawTo, clamp } from './lib.js';
 import { overlay, trace, holdFill } from './play.js';
 
 const NIGHT = { variant: 'night' };
@@ -21,7 +21,7 @@ function cops(g, spots) {
 }
 function bodies(g) {
   const R = roomBox(g), c = R.c;
-  return [[c[0] + 1.2, 0, R.n + 0.8, 0.4], [c[0] - 1.3, 0, c[2] + 1.2, 2], [c[0] + 0.5, 0, c[2] - 1.4, 4], [R.w + 1, 0, R.n + 1.2, 1]].map((p, i) => { const c = i % 2 ? 'dead_front' : 'dead_back', known = !g.env.clips || g.env.clips[c]; return npc(g, 'body' + i, i ? 'cop' : 'bigcop', p, { base: known ? c : 'down', solid: false, seed: 30 + i }); });
+  return [[c[0] + 1.2, 0, R.n + 0.8, 0.4], [c[0] - 1.3, 0, c[2] + 1.2, 2], [c[0] + 0.5, 0, c[2] - 1.4, 4], [R.w + 1, 0, R.n + 1.2, 1]].map((p, i) => npc(g, 'body' + i, i ? 'cop' : 'bigcop', p, { base: clipOr(g, i % 2 ? 'dead_front' : 'dead_back', 'down'), solid: false, seed: 30 + i }));
 }
 
 export default {
@@ -88,7 +88,7 @@ export default {
       begin(g); g.music('noir', { level: 0.5 });
       const L = g.setDef.layout, s1 = g.prop('sedan1'), s2 = g.prop('sedan2');
       const lt = npc(g, 'lieutenant', 'lieutenant', 'lt', { base: 'hands_hips' });
-      for (let i = 1; i <= 5; i++) npc(g, 'c' + i, 'cop', 'cop' + i, { seed: 50 + i, base: i % 2 ? 'arms_crossed' : 'idle' });
+      for (let i = 1; i <= 4; i++) npc(g, 'c' + i, 'cop', 'cop' + i, { seed: 50 + i, base: i % 2 ? 'arms_crossed' : 'idle', data: { lod: i > 1 && i < 4 ? 2 : 1 } });
       const h1 = [...s1.pos], h2 = [...s2.pos]; s1.set({ pos: [h1[0] - 40, 0, h1[2]] }); s2.set({ pos: [h2[0] - 40, 0, h2[2]] });
       let sm, br, jo;
       await scene(g, async () => {
@@ -130,11 +130,11 @@ export default {
       await scene(g, async () => { reveal(g, 0.3); g.cam.frame(tr, 'high', { from: big, dur: 2 }); big.anim('reach'); await hold(g, 1.6); shotOn(g, tr, [0.05, 0, 0.4], { fov: 28 }); g.sfx('heartbeat'); await hold(g, 0.8); }, { keep: true });
       await qte(g, { action: 'attack', label: 'Strike', slow: 0.3 });
       tr.pose('fight_idle'); tr.anim('palm'); await g.wait(0.15); g.sfx('punch_heavy'); g.fx('blood', { pos: big.eye, dir: [-1, 0, 0] }); impact(g, big.eye, 0.4); big.anim('hit_face');
-      await g.wait(0.35); tr.anim('disarm'); await g.wait(0.35); g.sfx('bone'); g.sfx('hurt'); big.hold(null); big.anim('stagger'); impact(g, big.chest, 0.3, 'hit');
+      await g.wait(0.35); tr.anim('disarm'); const half = clipOr(g, 'disarm_v', null); if (half) big.anim(half, { hold: false }); await g.wait(0.4); g.sfx('bone'); g.sfx('hurt'); big.hold(null); if (!half) big.anim('stagger'); impact(g, big.chest, 0.3, 'hit');
       await g.wait(0.5);
       await qte(g, { action: 'heavy', label: 'Crane kick', slow: 0.3 });
       // The first bullet-time shot: freeze at the apex and orbit.
-      const meta = g.clip('crane_kick'), hit = meta.hits?.[0] || 1.1, apex = meta.pose ?? Math.max(0.3, hit - 0.35), lift = meta.pose !== undefined ? 0.15 : 0.45;
+      const meta = g.clip('crane_kick'), hit = meta.hits?.[0] || 1.1, apex = meta.pose !== undefined ? meta.pose * meta.dur : Math.max(0.3, hit - 0.35), lift = meta.pose !== undefined ? 0 : 0.45;
       big.place(local(c, tr.yaw, 0, 0, (meta.reach || 1.1) + 0.1)); big.turn(tr, true);
       tr.anim('crane_kick'); g.leap(tr, [c[0], lift, c[2]], apex, { face: false, stay: true });
       await g.wait(apex);

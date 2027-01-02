@@ -15,7 +15,7 @@ function cabin(g, o = {}) {
   g.every(() => { if (sw.aim) sw.aim.to = neo.at(0, 1.1, 0); });
   const P = (x, y, z) => onProp(car, [x, y, z]);
   // Camera fixed in the car's frame.
-  const cam = (from, to, fov = 50) => g.cam.drive(c => { c.pos = P(...from); c.look = P(...to); c.fov = fov; c.roll = 0; c.aperture = 0.4; });
+  const cam = (from, to, fov = 50) => g.cam.drive(c => { c.pos = P(...from); c.look = P(...to); c.fov = fov; c.roll = 0; c.aperture = 0.15; });
   const map = { neo: () => cam([0.3, 1.36, -0.3], [-0.52, 1.28, -1.0], 42), trinity: () => cam([-0.3, 1.34, -0.3], [0.52, 1.24, -1.0], 42), switch: () => cam([-0.05, 1.36, -0.75], [-0.5, 1.24, 0.4], 48), apoc: () => cam([0.0, 1.36, -0.7], [0.5, 1.3, 0.4], 48), wide: () => cam([0.0, 1.45, 0.3], [0, 1.15, -1.0], 68) };
   return { car, neo, tr, ap, sw, seats, stop, P, cam, map };
 }

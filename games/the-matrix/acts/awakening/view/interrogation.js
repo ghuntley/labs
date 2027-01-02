@@ -12,13 +12,13 @@ function monitorWall(ctx, [cx, cy, cz], camPos) {
   }
   const rt = new THREE.WebGLRenderTarget(q.detail ? 512 : 256, q.detail ? 384 : 192, { type: THREE.HalfFloatType });
   const cam = new THREE.PerspectiveCamera(70, 4 / 3, 0.05, 20); cam.position.fromArray(camPos); cam.lookAt(0.3, 0.6, -0.2);
-  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture }, t: { value: 0 } },
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture }, t: { value: 0 }, gain: { value: 1 } },
     vertexShader: 'varying vec2 v; varying float s; void main(){ v=uv; s=fract(sin(dot(floor(position.xy/vec2(.72,.58)+.5),vec2(12.9,78.2)))*437.5); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D map; uniform float t; varying vec2 v; varying float s;
-      void main(){ vec2 c=v-.5; float r=dot(c,c); vec2 uv=.5+c*(1.+r*.25); vec3 col=texture2D(map,uv).rgb; float l=dot(col,vec3(.3,.59,.11));
-        col=mix(vec3(l),col,.4)*vec3(.75,1.05,.85)*1.5; col*=.82+.18*sin(v.y*600.); col*=1.-r*1.8; col*=.9+.1*s+.04*sin(t*20.+s*50.);
+    fragmentShader: `uniform sampler2D map; uniform float t, gain; varying vec2 v; varying float s;
+      void main(){ vec2 c=v-.5; float r=dot(c,c); vec2 uv=.5+c*(1.+r*.25); vec3 col=texture2D(map,uv).rgb*gain; float l=dot(col,vec3(.3,.59,.11));
+        col=mix(vec3(l),col,.4)*vec3(.75,1.05,.85)*1.5; col*=.82+.18*sin(v.y*600.); col*=max(0.,1.-r*1.8); col*=.9+.1*s+.04*sin(t*20.+s*50.);
         col+=.05*smoothstep(.1,0.,abs(fract(v.y-t*.2+s)-.5));
-        vec2 e=abs(c)*2.; float m=1.-smoothstep(.9,1.,pow(pow(e.x,6.)+pow(e.y,6.),1./6.)); gl_FragColor=vec4(col*m,1.);
+        vec2 e=abs(c)*2.; float m=1.-smoothstep(.9,1.,pow(pow(e.x,6.)+pow(e.y,6.)+1e-6,1./6.)); gl_FragColor=vec4(min(col,vec3(3.))*m/gain,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -26,7 +26,7 @@ function monitorWall(ctx, [cx, cy, cz], camPos) {
   let acc = 1;
   return { mesh,
     update(rdt, t) {
-      mat.uniforms.t.value = t; acc += rdt; if (acc < 1 / 15) return; acc = 0;
+      mat.uniforms.t.value = t; mat.uniforms.gain.value = R.fxLight?.sceneExposure || 1; acc += rdt; if (acc < 1 / 15) return; acc = 0;
       const r = R.renderer, prev = r.getRenderTarget(), ac = r.autoClear; r.autoClear = true; mesh.visible = false;
       r.setRenderTarget(rt); r.render(R.scene, cam); r.setRenderTarget(prev); r.autoClear = ac; mesh.visible = true;
     },

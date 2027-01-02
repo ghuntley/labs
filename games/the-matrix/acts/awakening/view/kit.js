@@ -24,12 +24,13 @@ export function own(o, re) { let mat = null; for (const m of meshes(o, re)) { ma
 
 // Lights, most important first. Extra lights beyond the tier budget are dropped.
 export function lights(ctx, list) {
-  const max = Math.max(2, ctx.q.lights || 4), out = [];
+  const max = Math.max(2, (ctx.q.maxLights ? ctx.q.maxLights : ctx.q.lights) || 4), out = [];
   list.forEach((d, i) => {
-    if (i >= max) { out.push({ set() {}, l: null, base: d.intensity }); return; }
+    if (i >= max) { out.push({ set() {}, move() {}, aim() {}, l: null, base: d.intensity }); return; }
     const l = ctx.R.addLight({ type: d.target ? 'spot' : 'point', ...d });
     const h = { l, base: d.intensity ?? 10, k: 1, set(k) { h.k = k; if (l && 'intensity' in l) l.intensity = h.base * k; else l?.set?.({ intensity: h.base * k }); },
-      move(p) { if (l?.position) l.position.set(p[0], p[1], p[2]); else l?.set?.({ pos: p }); } };
+      move(p) { if (l?.position) l.position.set(p[0], p[1], p[2]); else l?.set?.({ pos: p }); },
+      aim(p) { if (l?.target) { l.target.position.set(p[0], p[1], p[2]); l.target.updateMatrixWorld(); } } };
     out.push(h);
   });
   return out;
@@ -59,7 +60,7 @@ export function pool(color, w, h, opacity, pos, rot = [-Math.PI / 2, 0, 0]) {
 }
 // Fake volumetric cone from the origin along +Z.
 const beamVS = `varying float vA; varying vec3 vN; varying vec3 vV; void main(){ vA=uv.y; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
-const beamFS = `uniform vec3 color; uniform float opacity; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ float f=abs(dot(normalize(vN),normalize(vV))); float a=pow(f,2.)*pow(vA,1.6)*smoothstep(1.,.93,vA); gl_FragColor=vec4(color*a*opacity,1.); }`;
+const beamFS = `uniform vec3 color; uniform float opacity; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ float f=clamp(abs(dot(normalize(vN),normalize(vV))),0.,1.); float v=clamp(vA,0.,1.); float a=f*f*pow(v,1.6)*smoothstep(1.,.93,v); gl_FragColor=vec4(color*a*opacity,1.); }`;
 export function beam(color, len, r0, r1, opacity = 0.3) {
   const g = new THREE.CylinderGeometry(r0, r1, len, 20, 1, true); g.translate(0, -len / 2, 0); g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(color) }, opacity: { value: opacity } }, vertexShader: beamVS, fragmentShader: beamFS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -153,13 +154,18 @@ export function backdrop(ctx, kind = 'night', o = {}) {
   const g = new THREE.Group(); ctx.root.add(g);
   const night = kind !== 'day';
   if (gfxStub(ctx.R)) g.add(night ? dome(0x020504, 0x1c2e2a, 0x050807) : dome(0x6f8f92, 0xc4d2cc, 0x6a7672));
-  if (o.skyline !== false) g.add(skyline({ night, n: Math.round((o.n || 110) * (ctx.q.detail ? 1 : 0.4)), ...o }));
+  if (o.skyline !== false) {
+    const s = skyline({ night, n: Math.round((o.n || 110) * (ctx.q.detail ? 1 : 0.4)), ...o }); s.userData.noGI = true;
+    // The full renderer has interior-mapped facades and its own fog.
+    if (!gfxStub(ctx.R)) { s.material.dispose(); s.geometry.deleteAttribute('uv'); s.material = ctx.R.material(night ? 'facade_office' : 'facade_glass', { uv: 'world' }); }
+    g.add(s);
+  }
   return g;
 }
 // Background pedestrians or dancers from the cast module, with a guard for missing support.
 export function crowd(ctx, n, o = {}) {
   n = Math.max(0, Math.round(n * (ctx.q.crowd ?? 1)));
-  if (!n || !ctx.V.cast?.crowd) return null;
+  if (!n || !ctx.V.cast?.crowd || !ctx.V.cast.list) return null;
   try { const c = ctx.V.cast.crowd(n, o); if (c?.object) ctx.root.add(c.object); return c; } catch (e) { console.warn('crowd', e); return null; }
 }
 

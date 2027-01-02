@@ -162,8 +162,8 @@ with b.at(-16, 0, -9.2):
     b.bx(wd, -0.65, 0.2, 0.42, 0.65, 0.71, 0.47)
     b.bx(L('leather_black'), -0.4, 0.76, -0.4, 0.4, 0.768, 0.05)
     b.flat(PAPER(), 0.05, 0.77, -0.2, 0.21, 0.29, cell(6), PI + 0.1)
-    with b.at(-0.8, 0.76, -0.1, PI + 0.4): pr.desk_phone(b, P['black'], P)
-    with b.at(0.85, 0.76, 0.1, PI - 0.5): cheap_crt(SCR(1.0), cell(8))
+    with b.at(0.8, 0.76, -0.15, PI - 0.4): pr.desk_phone(b, P['black'], P)
+    with b.at(-0.85, 0.76, 0.2, PI + 0.6): cheap_crt(SCR(1.0), cell(8))
     with b.at(-0.95, 0.76, 0.3, PI): pr.desk_lamp(b, P)
     b.box(P['brass'], 0.3, 0.79, 0.42, 0.25, 0.05, 0.04)
 with b.at(-16, 0, -4.3, PI):

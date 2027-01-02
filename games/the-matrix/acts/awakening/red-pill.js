@@ -1,5 +1,5 @@
 import lines from './lines/red-pill.js';
-import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, bark, follow, lerp, clamp, camSet, thunder, damp } from './lib.js';
+import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, bark, follow, lerp, clamp, camSet, thunder, damp } from './lib.js';
 import { overlay, holdFill, pills, signalLock, lookAround, steady } from './play.js';
 
 const NIGHT = { variant: 'night' };
@@ -9,7 +9,7 @@ function pair(g) {
 }
 const D = (pos, look, fov, to) => (a, o, i, d) => shot(a.g, pos, look, { fov, dur: d, to: to ? { pos: to } : { fov: fov - 2 }, linear: true });
 const OTS = { morpheus: D([2.2, 1.35, 0.05], [-1.3, 1.2, -0.5], 32, [2.05, 1.35, 0.0]), neo: D([-2.2, 1.4, 0.05], [1.3, 1.2, -0.5], 32, [-2.05, 1.4, 0.0]) };
-const FRONT = { morpheus: D([0.1, 1.28, -0.42], [-1.3, 1.25, -0.5], 30, [-0.05, 1.28, -0.43]), neo: D([-0.1, 1.28, -0.42], [1.3, 1.25, -0.5], 30, [0.05, 1.28, -0.43]) };
+const FRONT = { morpheus: D([0.1, 1.22, -0.42], [-1.3, 1.17, -0.5], 28, [-0.05, 1.22, -0.43]), neo: D([-0.1, 1.22, -0.42], [1.3, 1.17, -0.5], 28, [0.05, 1.22, -0.43]) };
 const WIDE = D([0, 1.0, 3.4], [0, 0.95, -0.6], 42, [0, 1.0, 3.1]);
 function crew(g) {
   return { ap: npc(g, 'apoc', 'apoc', 'ops_apoc', { base: 'type' }), cy: npc(g, 'cypher', 'cypher:coat', 'ops_cypher', { base: 'operate' }), sw: npc(g, 'switch', 'switch', 'ops_switch', { base: 'type' }) };
@@ -92,7 +92,7 @@ export default {
     { id: 'pills', title: 'Red or blue', film: [1731, 1792], set: 'lafayette', stage: NIGHT, async run(g) {
       const st = begin(g, { dim: 0.6 }); g.music('none'); const { neo, mo } = pair(g);
       // Blue in the right hand (screen left from Neo's seat), red in the left.
-      const hands = () => { mo.ik.handR = [-0.92, 0.93, -0.75]; mo.ik.handL = [-0.92, 0.93, -0.25]; mo.hands.R = mo.hands.L = 'open'; mo.data.gestures = false; st.pills = 1; };
+      const hands = () => { if (clipOr(g, 'sit_offer')) mo.pose('sit_offer'); else { mo.ik.handR = [-0.92, 0.93, -0.75]; mo.ik.handL = [-0.92, 0.93, -0.25]; mo.hands.R = mo.hands.L = 'open'; } mo.data.gestures = false; st.pills = 1; };
       await scene(g, async () => {
         WIDE(mo, neo, 0, 6); await g.say('pills.1'); g.sfx('click'); hands(); g.music('wonder', { level: 0.5 });
         shot(g, [-0.4, 1.35, -0.95], [-0.85, 0.96, -0.75], { fov: 34 }); await g.say('pills.2');

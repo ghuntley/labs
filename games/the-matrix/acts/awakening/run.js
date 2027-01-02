@@ -1,6 +1,6 @@
 // Traversal for the rooftop chase and the race to the phone. A self-contained controller so
 // gaps, vaults and leaps behave the same whatever the combat controller does.
-import { A, clamp, damp, lerp, dist2, mix3, yawTo, wrap, dampAngle, diff, sfx } from './lib.js';
+import { A, clamp, damp, lerp, dist2, mix3, yawTo, wrap, dampAngle, diff, sfx, fire } from './lib.js';
 import { DRAW } from './hud.js';
 
 const GRAV = 2 * A.jumpHeightM / A.jumpApexSec ** 2, V0 = 2 * A.jumpHeightM / A.jumpApexSec;
@@ -121,14 +121,14 @@ export function pursue(g, a, R, s, off = 0, speed = 6) {
 export function chase(g, a, o) {
   const R = route(o.route), run = new Runner(g, a, { speed: o.speed, leaps: o.leaps, onLeap: m => { if (m.perfect) g.toast('Perfect leap', 1); o.onLeap?.(m); }, onLand: o.onLand,
     onFall: r => { const s = Math.max(0, R.project(r.safe) - 6); let p = R.at(s).pos; for (let k = 0; k < 40; k++) { const q = R.at(Math.max(0, s - k)).pos, gr = g.world.ground(q[0], q[1] + 2, q[2]); if (gr && gr.y > q[1] - 2.5) { p = [q[0], gr.y, q[2]]; break; } } r.reset([...p, R.at(s).yaw]); g.post.fade = 0.8; g.fadeIn(0.4); g.toast('Back on the roof. Jump at the edge to leap.'); st.cs = Math.min(st.cs, s - 10); } });
-  const st = { cs: -4, shotT: 3, aim: 0, mercy: 0, hp: 100, shots: 0 };
+  const st = { cs: -4, shotT: 3, aim: 0, mercy: 0, hp: 100, shots: 0, back: 0, pinned: 0 };
   const end = o.route[o.route.length - 1];
   g.objective(o.text, end);
   g.cam.follow({ dist: A.chaseCamDistM, fov: A.chaseCamFov, shoulder: 0.3, snap: true, yaw: R.at(R.project(a.pos)).yaw, pitch: -0.12 });
   let idle = 0;
   g.cam.assist = (c, _, dt) => { idle = g.input.lookX ? 0 : idle + dt; if (idle > 0.8 && run.speed > 2) c.yaw = dampAngle(c.yaw, R.at(R.project(a.pos) + 4).yaw, A.chaseCamK * 0.6, dt); c.baseFov = A.chaseCamFov + A.chaseFovGain * clamp((run.speed - 5) / 6, 0, 1); };
   const k = diff(g, 0.8, 1, 1.08);
-  return g.activity({ kind: 'chase', control: 'run', touch: ['jump', 'sprint'], state: { draw: DRAW.chase, danger: 0, aim: 0, gapLabel: o.gapLabel || 'Lead' },
+  return g.activity({ kind: 'chase', control: 'run', touch: o.fireBack ? ['jump', 'sprint', 'attack'] : ['jump', 'sprint'], state: { draw: DRAW.chase, danger: 0, aim: 0, gapLabel: o.gapLabel || 'Lead' },
     update(s, dt, g, inp) {
       const mv = g.moveVec(); run.step(dt, mv[0], mv[2], inp.consume("jump"), inp.down.sprint || o.autoSprint);
       if (g.quick) for (let i = 0; i < 3 && dist2(a.pos, end) > 4; i++) run.step(dt, mv[0], mv[2], !!run.leap && run.leap.edge < 0.8, true);
@@ -138,6 +138,13 @@ export function chase(g, a, o) {
         const gap = ps - st.cs, band = clamp((gap - A.chaserGapM) / A.chaserGapM, -1, 1) * A.chaserBand * 2;
         let v = s.t < A.chaserGraceSec ? 2 : A.chaserSpeedMps * k * (1 + band); if (ps > R.len - 15) v *= 0.9;
         if (g.auto) v = Math.min(v, Math.max(0, (gap - 11) * 3));
+        // Firing back spoils their aim and slows the pursuit for a moment.
+        st.back -= dt; st.pinned -= dt;
+        if (o.fireBack && inp.consume('attack') && st.back <= 0) {
+          st.back = A.fireBackEverySec; const c = o.chasers[0].a;
+          if (c.visible && !run.move) { fire(g, a, c.at(0, 1.3, 0)); if (st.pinned <= 0) { g.score(25, 'suppress'); o.onFireBack?.(); } st.pinned = A.suppressSec; if (st.aim) { st.aim = 0; st.shotT = A.shotEverySec; } }
+        }
+        if (st.pinned > 0) v *= A.suppressMul;
         st.cs += v * dt;
         for (const c of o.chasers) { const cs = Math.min(st.cs - (c.lag || 0), c.max ?? 1e9); c.a.show(cs > -2); if (cs > -2) pursue(g, c.a, R, cs, c.off || 0, cs >= (c.max ?? 1e9) ? 0 : v); }
         s.gap = clamp(gap / (A.chaserGapM * 1.6), 0, 1); s.danger = clamp(1 - gap / 10, 0, 1); g.intensity(0.6 + s.danger * 0.4);
@@ -165,6 +172,7 @@ export function chase(g, a, o) {
       const ps = R.project(a.pos), t = R.at(ps + 3).pos, dx = t[0] - a.pos[0], dz = t[2] - a.pos[2], l = Math.hypot(dx, dz) || 1;
       g.setMove(dx / l, dz / l); inp.down.sprint = true;
       if (run.leap && run.leap.edge < 0.8) inp.tap('jump');
+      if (o.fireBack && st.aim > 0.5) inp.tap('attack');
     },
     end() { g.cam.assist = null; g.objective(''); a.speed = 0; a.vel = [0, 0, 0]; a.stopAnim(); a.pose(null); if (!o.keepFixed) { if (run.move) a.pos = [...run.move.to]; a.mode = 'ground'; a.grounded = true; } },
   });

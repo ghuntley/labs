@@ -17,7 +17,7 @@ export default {
   anchors: { start: [-2, 0, 11, N], floor: [0, 0, 0.5, N], bar: [-8.5, 0, 1, W], bartender: [-10.8, 0, 0, E], choi: [-8.6, 0, -1.2, 1.2], dujour: [-8.5, 0, -2.2, 1.4],
     alcove: [14.05, 0, 1, W], meet: [13.1, 0, 1.05, E], close: [13.55, 0, 1.22, E], arrive: [6, 0, -1, E], cage: [6.8, 0, -4, 2] },
   props: {},
-  emitters: [{ fx: 'fog', pos: [0, 1.5, 0], size: [22, 4, 16] }, { fx: 'strobe', pos: [0, 5, -4] }],
+  emitters: [{ fx: 'fog', pos: [0, 1.5, 0], size: [22, 4, 16], density: 0.25 }, { fx: 'strobe', pos: [0, 5, -4] }],
   env: { interior: true, fog: 0.03, reverb: 'hall' },
   layout: { pillars: PILLARS, cages: CAGES, floor: [-7.5, -5, 10, 7.5] },
 };

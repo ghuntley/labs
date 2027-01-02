@@ -63,6 +63,6 @@ export default {
     gondola: { kind: 'gondola', pos: [-16, 0.2, -13.1], size: [4, 1.1, 0.9], mat: 'metal' },
     scaffold: { kind: 'scaffold', pos: [21.9, 0.2, 4.5], yaw: E, size: [4, 3, 1.4], mat: 'metal' },
   },
-  env: { interior: true, sky: 'overcast', reverb: 'office' },
+  env: { interior: true, sky: 'overcast', reverb: 'office', giBox: [-20.5, -0.5, -12.5, 20.5, 3.5, 12.5], autoLight: true, probes: [{ pos: [0, 1.8, -1], box: [-20, 0, -12, 20, 3, 12] }, { pos: [-16, 1.6, -8], box: [-20, 0, -12, -12, 3, -4] }] },
   layout: { cells: CELLS, partH: PART_H, ledge: LEDGE, drop: DROP, neo: NEO_CELL, empty: [NEO_CELL, HIDE_CELL, HIDE2_CELL] },
 };

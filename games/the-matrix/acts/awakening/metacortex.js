@@ -1,5 +1,5 @@
 import lines from './lines/metacortex.js';
-import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, follow, drive, clamp, lerp, diff, camSet } from './lib.js';
+import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, follow, drive, clamp, lerp, diff, camSet } from './lib.js';
 import { overlay, holdFill, sign, ledge, lookAround, steady } from './play.js';
 import { sneak } from './stealth.js';
 import { CELLS, NEO_CELL, HIDE_CELL, HIDE2_CELL, LEDGE, cellSpot } from './sets/office.js';
@@ -7,10 +7,10 @@ import { CELLS, NEO_CELL, HIDE_CELL, HIDE2_CELL, LEDGE, cellSpot } from './sets/
 const PI = Math.PI;
 function workers(g, n = 7) {
   const pick = [1, 4, 9, 12, 15, 18, 22, 6].filter(i => ![NEO_CELL, HIDE_CELL, HIDE2_CELL].includes(i)).slice(0, n);
-  pick.forEach((i, k) => { const c = CELLS[i], d = c.open === 'n' ? 1 : -1; npc(g, 'w' + k, k % 2 ? 'civilianf:suit' : 'civilian:suit', [c.x, 0, c.z + d * 0.35, d > 0 ? 0 : PI], { base: 'sit_type', seed: 100 + k, solid: false }); });
+  pick.forEach((i, k) => { const c = CELLS[i], d = c.open === 'n' ? 1 : -1; npc(g, 'w' + k, k % 2 ? 'civilianf:suit' : 'civilian:suit', [c.x, 0, c.z + d * 0.35, d > 0 ? 0 : PI], { base: 'sit_type', seed: 100 + k, solid: false, data: { lod: 1 } }); });
 }
 const agents = (g, at = ['lift', 'lift2', 'lift3', 'lift4', 'lift5']) => ['smith', 'brown', 'jones', 'cop', 'cop'].map((c, i) => npc(g, i > 2 ? 'cop' + (i - 2) : c, c, at[i], { seed: 90 + i }));
-const onPhone = a => { a.hold('cellphone', 'handL'); return a; };
+const onPhone = a => { a.hold('cellphone', 'handL'); a.data.phone = true; return a; };
 const deskCam = (g, d = 4) => shot(g, [0.3, 1.2, -3.3], [1.5, 1.15, -3.9], { fov: 38, dur: d, to: { pos: [0.4, 1.2, -3.35] } });
 
 export default {
@@ -162,7 +162,7 @@ export default {
 
     { id: 'arrest', title: 'In custody', film: [1008, 1021], set: 'awk-street', stage: { variant: 'day' }, async run(g) {
       begin(g, { crowd: 1 }); g.music('sorrow', { level: 0.4 });
-      const tr = seat(hero(g, 'trinity', 'bike', { control: 'none', outdoor: true }), 'bike', 'sit_drive', { seat: 0.8 });
+      const tr = seat(hero(g, 'trinity', 'bike', { control: 'none', outdoor: true }), 'bike', clipOr(g, 'ride', 'sit_drive'), { seat: 0.8 });
       const neo = npc(g, 'neo', 'neo:office', 'lobby', { base: 'bound' }), sm = npc(g, 'smith', 'smith', [0.8, 0, 9.5, PI]), br = npc(g, 'brown', 'brown', [-0.8, 0, 9.5, PI]);
       npc(g, 'cop1', 'cop', [3, 0, 6.6, -2], { seed: 5 });
       await scene(g, async () => {

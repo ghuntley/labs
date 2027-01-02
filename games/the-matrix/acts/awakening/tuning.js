@@ -12,6 +12,7 @@ export const A = {
   // Pursuers
   chaserGapM: 14, chaserCatchM: 2.2, chaserSpeedMps: 8.0, chaserBand: 0.25,
   chaserGraceSec: 1.5, shotEverySec: 2.4, shotTelegraphSec: 0.6, shotDamage: 12, mercySec: 1,
+  fireBackEverySec: 0.5, suppressSec: 1.5, suppressMul: 0.6,
   // Truck race
   truckSpeedMps: 13, truckStartM: 95, truckHoldM: 14, raceSpeedMps: 7.6,
   // Stealth
