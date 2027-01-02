@@ -414,6 +414,7 @@ export class View {
     if (g.mode === 'play' && !this.hideMarks) for (const l of g.looks) if (!l.done && dist2(l, p) < 25) { const y = K.floorAt(l.x, l.z); this.fx.glow(l.x, y + 1.3, l.z, 0.1 + pulse * 0.04, '#80d0ff', 0.9, 3); this.fx.ring(l.x, y + 0.04, l.z, 0.35, '#80d0ff', 0.5); }
     if (g.mode !== 'next' || this.snap) this.camera(dt); else this.place(this.R.cam, this.R.cam.fov, dt);
     this.lightShot();
+    this.checkShot();
   }
 
   // pull the camera in front of walls
@@ -616,6 +617,15 @@ export class View {
     light(this.people.get(this.subject === p ? 'me' : this.subject.id), true);
     for (const e of this.people.values()) light(e, false);
   }
+  // Remembers whether conversation shots held their subject in frame and lit: 1 so far, -1 after a miss.
+  checkShot() {
+    const S = this.director.shot;
+    if (!this.focusOn || !this.subject || !S || this.camHook || this.shotSeen < 0) return;
+    const e = this.people.get(this.subject === this.g.p ? 'me' : this.subject.id), L = e?.L, q = this.project(...this.focusOn);
+    const lit = !L || (Number.isFinite(L.level) && L.level >= 0 && L.keys.every(k => k.col.every(v => Number.isFinite(v) && v >= 0)));
+    const held = !q.behind && q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1;
+    if (!lit || (!held && !S.walking && S.t > 0.5)) this.shotSeen = -1; else if (held) this.shotSeen = 1;
+  }
   place(cam, fov, dt) {
     const s = this.tr * this.tr * this.opt.shake, t = this.t * 30;
     cam.position.copy(this.camPos); cam.position.x += Math.sin(t * 1.1) * s * T.shakeM; cam.position.y += Math.sin(t * 1.3 + 1) * s * T.shakeM;
@@ -640,19 +650,12 @@ export class View {
   report() {
     const R = this.R, cv = this.cv, K = this.K, W = R.world, c = R.cam.position;
     let cast = 0; for (const e of this.people.values()) if (e.f) cast++;
-    // a conversation shot must hold its subject in frame and light them
-    let shot = 0;
-    if (!cv && this.mode === 'play' && this.focusOn && this.subject && !this.camHook) {
-      const e = this.people.get(this.subject === this.g?.p ? 'me' : this.subject.id), q = this.project(...this.focusOn), L = e?.L;
-      const lit = !L || (Number.isFinite(L.level) && L.level >= 0 && L.keys.every(k => k.col.every(v => Number.isFinite(v) && v >= 0)));
-      shot = !q.behind && q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1 && lit ? 1 : -1;
-    }
     return {
       world: cv ? 'run:' + cv.c.id : K ? K.id + (K.v ? '-' + K.v : '') : '',
       tris: cv ? cv.group.children.length : K ? K.W.tris : 0,
       tex: W ? Math.ceil(W.bank.mb) : 0,
       track: cv?.trackWhole ? (cv.trackWhole() && (!cv.d.ground || cv.model?.userData.wheels?.length) ? 1 : -1) : 0,
-      shot,
+      shot: this.shotSeen || 0,
       cast: cv ? (cv.craftId && !cv.kit.has('c_' + cv.craftId) ? -1 : cv.peers.size) : cast,
       sane: Number.isFinite(c.x + c.y + c.z + R.cam.quaternion.w) && (cv ? !K?.group.visible : !!K && W === K.W && K.group.visible) ? 1 : 0,
     };
