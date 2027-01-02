@@ -15,6 +15,6 @@ export const models = Object.fromEntries(MODEL_IDS.map(n => ['c-' + n, load('c-'
 {ch}"""
 open(d+'/index.js','w').write(out)
 ids=[]
-for f in ('view/models.js','view/models2.js','view/models3.js'):
+for f in ('view/models.js','view/models2.js','view/models3.js','view/models4.js'):
     ids+=re.findall(r"(?:def|custom|glbDef)\('([\w-]+)'",open(d+'/'+f).read())
 open(d+'/lib/model-ids.js','w').write("// Generated from view/models*.js by tests/shrek-the-third/crown/index.py\nexport const MODEL_IDS = ["+', '.join(f"'{i}'" for i in ids)+"];\n")

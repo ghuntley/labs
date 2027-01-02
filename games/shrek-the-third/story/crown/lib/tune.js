@@ -23,6 +23,9 @@ export const TUNE = {
   chargeSec: 1.3,
   // microgames
   microSec: 7, microIntroSec: 1.1,
+  freezeStepFrac: 0.07, freezeGraceSec: 0.45, freezePenaltyFrac: 0.2, freezeSafeSec: [1.6, 3], freezeWatchSec: 1.4, freezeWarnSec: 0.8,
+  strideKick: 0.16, strideDecayPerSec: 0.55, strideNeed: 0.35,
+  whackUpSec: 1.5, whackEverySec: 0.75,
   // sneaking
   sneakAlertPerSec: 1.1, sneakCalmPerSec: 0.45,
   // the stretching hallway

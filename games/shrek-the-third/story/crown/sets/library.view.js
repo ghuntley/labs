@@ -4,6 +4,7 @@ import * as Pt from '../view/paint.js';
 import * as Nt from '../view/nature.js';
 import { doubleDoor, royal } from '../view/common.js';
 import { farTown } from '../view/town.js';
+import { TEA } from './library.js';
 const PI = Math.PI;
 
 // Pale leaded window with two red tulips.
@@ -19,7 +20,7 @@ const tulips = (x, w, h, r) => {
 const vault = (x, w, h, r) => { Pt.grad(x, w, h, ['#3a4a8a', '#5a6aa8']); for (let i = 0; i < 80; i++) Pt.star(x, r() * w, r() * h, 4 + r() * 6, '#e8c870', 4); };
 
 export const build = stage(async S => {
-  const G = S.G, R = S.rand, siege = S.is('siege');
+  const G = S.G, R = S.rand, tea = S.is('tea'), siege = S.is('siege') || tea;
   const stone = 'castle_stone*#c8bcae', trim = 'p#d4c8b8', wood = 'w#6a4630', dark = 'w#4a3020', gold = 'm#c89838';
   const X0 = -11, X1 = 11, Z0 = -9, Z1 = 9, H = 8;
   G.floor('flagstone*#c8b8a4', X0, Z0, X1, Z1);
@@ -94,11 +95,13 @@ export const build = stage(async S => {
 
   // furnishings
   A.rugOn(S, G, -1.5, -1, 9, 6.5, Pt.rug({ pal: ['#7a5a7a', '#e0c8a0', '#4a5a7a'] }));
+  if (!tea) {
   G.at(-3, 0, -3.2, 0, () => A.sofa(G, 3.4, 'c#c8a8b8', wood));
   await S.glb('tuftchair', 1.6, 0, -1.6, -0.9, 1.05);
   G.lathe('p#d8ccb8', -2.6, 0, -0.8, [[0.4, 0], [0.2, 0.15], [0.15, 0.4], [0.7, 0.55], [0.7, 0.62], [0, 0.62]], { seg: 18 });
   S.bake('c-teapot', -2.6, 0.62, -0.8, 0.5, 1.2); for (let i = 0; i < 3; i++) S.bake('c-teacup', -2.6 + Math.sin(i * 2.1) * 0.45, 0.62, -0.8 + Math.cos(i * 2.1) * 0.45, i, 1.2);
   S.blob(-3, -3.2, 2, 0.9); S.blob(1.6, -1.6, 1); S.blob(-2.6, -0.8, 0.9);
+  }
   // buffet
   G.at(2, 0, 7.6, PI, () => { A.table(G, 5, 1.3, 0.9, wood, { cloth: 'c#f4e4ec', drop: 0.75 }); A.food(G, 0, 0.92, 0, 4.6, 1, 8); });
   A.cake(G, 2, 0.92, 7.7, 1.5); S.bake('c-ham', 0.3, 0.92, 7.5, 0.4, 1.3);
@@ -106,6 +109,15 @@ export const build = stage(async S => {
   // long table
   G.at(-7, 0, 6.5, 0, () => A.table(G, 3, 1.4, 0.85, wood, { cloth: 'c#8a9a6a', drop: 0.6 }));
   for (const d of [-1, 1]) for (const x of [-7.8, -6.2]) G.at(x, 0, 6.5 + d * 1.15, d > 0 ? PI : 0, () => A.chair(G, wood, 'c#a8b088'));
+  if (tea) {
+    const [tx, , tz] = TEA;
+    G.at(tx, 0, tz, 0, () => A.table(G, 3.4, 1.3, 0.62, wood, { cloth: 'c#8a9a6a', drop: 0.45, turned: true }));
+    for (const d of [-1.1, 0, 1.1]) { G.at(tx + d, 0, tz + 1.05, PI, () => A.chair(G, wood, 'c#a8b088', { h: 0.5 })); G.cyl('g#f4f4ff', tx + d, 0.64, tz + 0.35, 0.16, 0.015, { seg: 14 }); S.bake('c-teacup', tx + d + 0.3, 0.64, tz + 0.3, d, 1.3); }
+    S.bake('c-teapot', tx - 0.55, 0.64, tz - 0.1, 0.4, 1.0); S.bake('c-cake', tx + 1.4, 0.64, tz - 0.35, 0, 0.4);
+    for (let i = 0; i < 5; i++) G.ball('k' + ['#c82020', '#e8a020', '#70a030'][i % 3], tx + 0.45 + (i % 3) * 0.13, 0.71 + (i > 2 ? 0.1 : 0), tz - 0.2 + (i % 2) * 0.1, 0.07, 0.07, 0.07, { seg: 8 });
+    S.blob(tx, tz, 2.2, 1.2);
+    S.light([tx + 1, 3.5, tz - 3.5], '#ffe0c0', 30, 12);
+  }
   await S.glb('globe', 8, 0, -6.5, 0.4, 1.1);
   // gifts, flowers, balloons
   const cols = ['#e88aa8', '#8ac0e8', '#f0d070', '#a8d890', '#c0a0e8'];

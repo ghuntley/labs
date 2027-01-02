@@ -278,13 +278,13 @@ export function course(g, o) {
   const place = () => { const { c, yaw } = at(st.u), hy = st.hop > 0 ? Math.sin(Math.PI * (1 - st.hop / TUNE.courseHopSec)) * TUNE.courseHopM * k : 0; body.pos = local(c, yaw, st.x, st.y + hy, 0); st.yaw = yaw; if (isA) body.yaw = yaw; else { body.rot[1] = body.yaw = yaw; } };
   place();
   let first = true;
-  g.cam.drive((cm, dt, rdt) => { const { c, yaw } = at(st.u), tall = g.aspect < 1 ? 1.3 : 1, p = local(c, yaw, st.x * 0.6, up * tall + st.y * 0.6, -back * tall), l = local(c, yaw, st.x * 0.7, (o.lookUp ?? 1.2) * k + st.y * 0.7, 6 * k); if (first || !rdt) { cm.pos = p; cm.look = l; first = false; } else { const q = 1 - Math.exp(-8 * rdt); cm.pos = mix3(cm.pos, p, q); cm.look = mix3(cm.look, l, q); } cm.fov = 60; cm.roll = 0; }, { blend: 0.4 });
+  g.cam.drive((cm, dt, rdt) => { const { c, yaw } = at(st.u), tall = g.aspect < 1 ? 1.3 : 1, p = local(c, yaw, st.x * 0.6, up * tall + st.y * 0.6, -back * tall), l = local(c, yaw, st.x * 0.7, (o.lookUp ?? 1.2) * k + st.y * 0.7, (o.ahead ?? 6) * k); if (first || !rdt) { cm.pos = p; cm.look = l; first = false; } else { const q = 1 - Math.exp(-8 * rdt); cm.pos = mix3(cm.pos, p, q); cm.look = mix3(cm.look, l, q); } cm.fov = 60; cm.roll = 0; }, { blend: o.blend ?? 0.4 });
   return activity(g, 'course', { hint: o.fly ? 'Steer with {move}' : 'Steer with {move}, {jump} to hop', ...o }, {
     touch: o.fly ? [] : ['jump'], labels: { jump: o.button || 'Hop' }, state: st,
     update(s, dt, g, i) {
       s.slow -= dt; const want = (o.speed || 12) * (s.slow > 0 ? TUNE.courseSlowFrac : 1) * (g.quick ? 5 : 1) * (!o.fly && i.my > 0.5 ? 1.2 : 1);
       s.v = damp(s.v || want * 0.5, want, 3, dt); s.u = Math.min(1, s.u + s.v * dt / L);
-      s.x = clamp(s.x + i.mx * W * TUNE.courseSteerK * dt, -W, W);
+      s.x = clamp(s.x + (o.mirror ? -i.mx : i.mx) * W * TUNE.courseSteerK * dt, -W, W);
       if (o.fly) s.y = clamp(s.y + i.my * (o.rise || 3) * 1.8 * dt, -(o.rise || 3), o.rise || 3);
       else { if (s.hop > 0) s.hop -= dt; else if (hit(i, ['jump', 'attack'])) { s.hop = TUNE.courseHopSec; g.sfx('jump'); if (isA) body.boing(0.5); } }
       place(); const roll = damp(s.roll || 0, i.mx * (o.bank ?? 0.25), 6, dt); s.roll = roll;
@@ -298,7 +298,7 @@ export function course(g, o) {
       g.counter(o.count || 'Rings', s.got, total);
       if (s.u >= 1) return { score: clamp((total ? s.got / total : 1) * 0.8 + 0.2 - s.hits * 0.04, 0.2, 1), hits: s.hits, got: s.got };
     },
-    bot(s, i) { const m = items.find(m => !m.done); if (!m) return; let tx = m.x; if (m.bad) tx = clamp(m.x + (m.x > 0 ? -1 : 1) * R * 2, -W, W); i.mx = clamp((tx - s.x) * 2 / k, -1, 1); if (o.fly) i.my = clamp(((m.y || 0) - s.y) * 2, -1, 1); },
+    bot(s, i) { const m = items.find(m => !m.done); if (!m) return; let tx = m.x; if (m.bad) tx = clamp(m.x + (m.x > 0 ? -1 : 1) * R * 2, -W, W); i.mx = clamp((tx - s.x) * 2 / k, -1, 1) * (o.mirror ? -1 : 1); if (o.fly) i.my = clamp(((m.y || 0) - s.y) * 2, -1, 1); },
     end() { for (const m of items) m.th.remove(); if (isA) { body.mode = was; body.roll = 0; body.speed = 0; body.base = base; } else { body.rot[2] = 0; body.sync(); } g.cam.follow({ ...camWas, blend: 0.5 }); },
   });
 }

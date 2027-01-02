@@ -8,6 +8,7 @@ import { rng } from '../../../core/math.js';
 import { MODELS, GLB } from './models.js';
 import './models2.js';
 import './models3.js';
+import './models4.js';
 
 let blobTex, beamTex;
 function blob() { return (blobTex ||= canvasTex(64, 64, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); })); }
