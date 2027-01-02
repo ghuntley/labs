@@ -49,7 +49,7 @@ struct Blob{V d;float sp,r,ph;};
 // A fireball in vacuum. Output per pixel: temperature, light on the soot, alpha.
 // kind 0: fusion fireball, a hard bright sphere that boils and tears open.
 // kind 1: the bloom of molten metal, petals and streamers thrown outward around a hollow heart.
-// kind 2: a conventional blast, lumpy and sooty.
+// kind 2: a conventional blast, lumpy and sooty. kind 3: a fuel blast in air, full and slow to cool.
 static int doBlast(int argc,char**argv){
   int n=atoi(argv[2]),F=atoi(argv[3]); string out=argv[4]; int kind=atoi(argv[5]), seed=atoi(argv[6]);
   initNoise(seed); mt19937 R(seed); normal_distribution<float> nd; uniform_real_distribution<float> ud(0,1);
@@ -106,14 +106,15 @@ static int doBlast(int argc,char**argv){
         temp=sat((1.0f-t*1.1f)*(0.35f+0.75f*sat(best*1.3f+0.2f))*(1.1f-0.4f*along)+tn*0.8f+crev*0.5f*(1-t*0.6f)-0.15f);
         return dens*(1-0.75f*ss(0.55f,1.f,t));
       }
-      float best=1-r/(rad*0.6f);
-      for(auto&b:B){V c=b.d*(b.sp*rad*1.2f);float rr=b.r*rad*1.5f+0.04f;best=max(best,1-len(p-c)/rr);}
+      bool full=kind==3; float best=1-r/(rad*(full?0.85f:0.6f));
+      for(auto&b:B){V c=b.d*(b.sp*rad*(full?0.95f:1.2f));float rr=b.r*rad*(full?1.9f:1.5f)+0.04f;best=max(best,1-len(p-c)/rr);}
       if(best<-0.5f) return 0;
       float bl=billow(qq*1.5f,oct);
-      float d=best+min((bl-0.27f)*2.8f,0.45f)-0.75f*ss(0.35f,1.05f,t)*(0.6f+bl*1.5f);
+      float d=best+min((bl-0.27f)*(full?2.0f:2.8f),0.45f)-(full?0.5f:0.75f)*ss(full?0.6f:0.35f,1.05f,t)*(0.6f+bl*1.5f);
       float dens=sat(d*4.f);
       if(!fine) return dens;
       float inner=sat(best*1.4f+0.25f), tn=fbm(qq*1.6f+V(3,1,t*2.f),4), crev=sat(1.f-bl*3.2f);
+      if(full){ temp=sat(((1.2f-t*1.5f)*(0.35f+inner*0.7f)+tn*0.7f+crev*0.4f*(1-t)*inner-0.12f)*ss(-0.3f,0.2f,best+0.35f-t*0.6f)); return dens*(1-0.7f*ss(0.65f,1.f,t)); }
       temp=sat(((1.15f-t*2.1f)*(0.3f+inner*0.75f)+tn*0.8f+crev*0.5f*(1-t)*inner-0.12f)*ss(-0.25f,0.25f,best+0.25f-t*0.6f));
       return dens*(1-0.8f*ss(0.5f,1.f,t));
     };
@@ -174,7 +175,46 @@ static int doCloud(int argc,char**argv){
   savef(out,img); return 0;
 }
 
+// A looping tongue of flame, rising and tearing into licks. Output: temperature, density, alpha.
+static int doFlame(int argc,char**argv){
+  int n=atoi(argv[2]),F=atoi(argv[3]); string out=argv[4]; int seed=atoi(argv[5]); float wide=atof(argv[6]);
+  initNoise(seed);
+  vector<float> img((size_t)F*n*n*3);
+  #pragma omp parallel for schedule(dynamic,1)
+  for(int fr=0;fr<F;fr++){
+    float t=(float)fr/F;
+    auto turb=[&](V q,float tt)->float{
+      V a=q+V(0,-tt*3.2f,tt*0.6f);
+      V w(noise(a*0.8f),noise(a*0.8f+V(5,1,2)),noise(a*0.8f+V(1,8,3)));
+      V b=a+w*1.3f;
+      return fbm(b,4,0.55f)*1.5f+(ridged(b*1.3f,3)-0.45f)*0.9f;
+    };
+    auto field=[&](V p)->float{ // p.y 0..1
+      float y=p.y; if(y<0||y>1) return 0;
+      float rad=wide*powf(1-y,0.75f)*ss(-0.05f,0.18f,y)*1.25f+0.02f;
+      V q(p.x*3.2f,y*3.0f,p.z*3.2f);
+      float w1=t, w2=1-t; float n1=turb(q,t), n2=turb(q,t-1);
+      float nz=(n1*w2+n2*w1)/sqrtf(w1*w1+w2*w2);
+      float sw=noise(V(y*2-t*2,3.3f,1))*w2+noise(V(y*2-(t-1)*2,3.3f,1))*w1;
+      float r=sqrtf((p.x-sw*0.5f*y)*(p.x-sw*0.5f*y)+p.z*p.z);
+      float base=1-r/rad;
+      float d=base*0.9f+nz*(0.5f+1.3f*y)-y*0.55f+0.1f;
+      return sat(d*2.2f)*ss(0.f,0.06f,y);
+    };
+    for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+      float u=(x+.5f)/n*2-1,v=1-(y+.5f)/n; float E=0,D=0; const int S=28; float dz=1.4f/S;
+      for(int i=0;i<S;i++){ V p(u,v,-0.7f+(i+.5f)*dz); float d=field(p); if(d<=0)continue; E+=d*d*dz; D+=d*dz; }
+      float edge=ss(1.f,0.8f,fabsf(u))*ss(1.f,0.85f,v);
+      size_t k=(((size_t)fr*n+y)*n+x)*3;
+      float al=1-expf(-D*5.f);
+      img[k]=sat(powf(1-expf(-E*3.2f),1.2f)*(1.1f-v*0.6f))*edge; img[k+1]=sat(D*2); img[k+2]=al*edge;
+    }
+  }
+  savef(out,img); return 0;
+}
+
 int main(int argc,char**argv){
+  if(string(argv[1])=="flame")return doFlame(argc,argv);
   string m=argv[1];
   if(m=="blast")return doBlast(argc,argv);
   if(m=="cloud")return doCloud(argc,argv);

@@ -22,7 +22,7 @@ test('rebuilt craft keep their size, their drives and their marks', () => {
 });
 
 test('the battle has its flipbooks and the area keeps to its budget', () => {
-  for (const f of ['blast', 'burst', 'vapour', 'plating']) assert.ok(existsSync(new URL(`assets/space/${f}.webp`, G)), f);
+  for (const f of ['blast', 'burst', 'vapour', 'plating', 'fuel', 'flame']) assert.ok(existsSync(new URL(`assets/space/${f}.webp`, G)), f);
   let total = 0;
   const walk = d => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = new URL(f.name + (f.isDirectory() ? '/' : ''), d); if (f.isDirectory()) walk(p); else { const s = statSync(p).size; assert.ok(s < 10e6, f.name); assert.match(f.name, /\.(bin|webp)$|CREDITS\.txt/); total += s; } } };
   walk(new URL('assets/space/', G));

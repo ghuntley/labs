@@ -25,5 +25,12 @@
   "jup": ["21.3", {"skip": 1, "cam": {"pos": [0, 0, 0], "look": [-2600, -1500, -2400], "fov": 70}}],
   "neptune": ["21.1", {"skip": 4}],
   "drop": ["title", {"js": "v.space.drop.userData.u.uHeat.value=0.7; A.camera({pos:[7,3,9],look:[0,0,0],fov:45});"}],
-  "dropin": ["23.6", {"js": "v.heating=0.6; const p=v.mirrors.drop.position; A.camera({pos:[p.x-2.2,p.y+0.9,p.z+4.2],look:[p.x,p.y,p.z],fov:50});", "wait": 0.5}]
+  "dropin": ["23.6", {"js": "v.heating=0.6; const p=v.mirrors.drop.position; A.camera({pos:[p.x-2.2,p.y+0.9,p.z+4.2],look:[p.x,p.y,p.z],fov:50});", "wait": 0.5}],
+  "fxfire": ["6.4", {"js": "const c=v.R.cam, d=c.getWorldDirection(new T.Vector3()); d.y=0; d.normalize(); const r=new T.Vector3(-d.z,0,d.x); const gy=v.L.height?v.L.height(c.position.x+d.x*7,c.position.z+d.z*7):c.position.y-1.7; const p=c.position.clone().addScaledVector(d,7); p.y=Math.min(gy,c.position.y-0.8); const at=(x,y)=>p.clone().addScaledVector(r,x).setY(p.y+y); const a=at(-1.6,0),b=at(1.8,0.3); v.fx.emitter('fire',a.x,a.y,a.z,1.4); for(let i=0;i<12;i++){ v.fx.update(0.1);} v.fx.puff(b,{n:10,size:1,speed:1.5,life:2,a:0.5,up:1}); v.fx.update(0.5); v.fx.burst(at(0,1.5),{n:60,speed:8,life:0.8,size:0.06}); v.fx.update(0.15);"}],
+  "fxboom": ["4.0", {"js": "const c=v.R.cam, d=c.getWorldDirection(new T.Vector3()); d.y=0; d.normalize(); const r=new T.Vector3(-d.z,0,d.x); const gy=v.L.height?v.L.height(c.position.x+d.x*7,c.position.z+d.z*7):c.position.y-1.7; const p=c.position.clone().addScaledVector(d,7); p.y=Math.min(gy,c.position.y-0.8); const at=(x,y)=>p.clone().addScaledVector(r,x).setY(p.y+y); p.addScaledVector(d,8); for(let i=0;i<50;i++){ if(i%10==0) v.fx.puff(at(-5,0),{n:6,size:1.6,speed:1.5,life:6,a:0.5,up:2.5}); v.fx.update(0.1);} v.fx.explode(at(3,2),0.8); v.fx.update(0.3);"}],
+  "fxrain": ["31.1", {"skip": 1}],
+  "fxsnow": ["6.3", {"skip": 2}],
+  "fxpetal": ["15.2", {"skip": 1}],
+  "fxfly": ["8.3", {"skip": 1}],
+  "fxash": ["28.0", {"skip": 2, "warm": 4}]
 }

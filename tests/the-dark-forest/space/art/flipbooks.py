@@ -1,6 +1,8 @@
 # python3 flipbooks.py [workdir] : renders and packs the explosion and vapour flipbooks.
 #   blast.webp  8 x 8 frames: 32 of a fusion fireball, then 32 of a molten bloom. r temperature, g light, b alpha
 #   burst.webp  8 x 4 frames of a conventional blast, same packing
+#   flame.webp  8 x 8 frames: two looping flames of 32. r temperature, g density, b alpha
+#   fuel.webp   8 x 4 frames of a blast in air, same packing
 #   vapour.webp 4 x 4: top two rows light from +x, +y and alpha; bottom two rows light from -x, -y, -z
 import os, sys, subprocess
 import numpy as np
@@ -64,3 +66,10 @@ if not only or 'vapour' in only:
         L = fill(f[..., :6], f[..., 6]); A.append(np.dstack([L[..., 0], L[..., 2], f[..., 6]])); B.append(L[..., [1, 3, 5]])
     save_img(atlas(A + B, 4), 'space/vapour.webp', 88)
     Image.fromarray((np.clip(atlas([np.dstack([f[..., 0] * f[..., 6]] * 3) for f in fr], 8), 0, 1) * 255).astype(np.uint8)).save(f'{work}/vapour.jpg')
+if not only or 'fuel' in only:
+    a = blast(run('fuel', 'blast', 160, 32, 3, 21), 160); preview(a, 'fuel'); save_img(atlas(a, 8), 'space/fuel.webp', 84)
+if not only or 'flame' in only:
+    n = 128; fr = []
+    for nm, sd, wd in (('f0', 4, 0.5), ('f1', 11, 0.75)):
+        fr += [ndimage.gaussian_filter(f, (0.6, 0.6, 0)) for f in run(nm, 'flame', n, 32, sd, wd).reshape(32, n, n, 3)]
+    preview(fr, 'flame'); save_img(atlas(fr, 8), 'space/flame.webp', 84)
