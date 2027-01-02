@@ -48,6 +48,8 @@ export const T = {
   beadSwayRad: 0.05,
   smokeDriftMps: 0.4,
   gullMps: 7,
+  sailMps: 0.8,
+  shellRadPerSec: 0.8,
 
   // the slide show
   slideBlinkSec: 0.25,      // the dark between two slides
