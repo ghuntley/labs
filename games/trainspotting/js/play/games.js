@@ -2,7 +2,7 @@
 import { BPM } from './tuning.js';
 import { Play, P, clamp, damp, lerp, dist2, ring, blob, freeAll } from './base.js';
 
-const STYLES = { loose: ['dance', 'dance2', 'dance3'], stiff: ['dance3', 'idle2', 'dance'], wild: ['dance2', 'cheer2', 'dance'] };
+const STYLES = { loose: ['dance', 'dance2', 'dance', 'dance3'], stiff: ['dance3', 'idle2', 'dance'], wild: ['dance2', 'cheer2', 'dance'] };
 
 // dance: { bpm, n, partner, style, lanes, pass, onHit, barks }
 export class Dance extends Play {
@@ -18,10 +18,15 @@ export class Dance extends Play {
     this.hits = 0; this.q = 0; this.combo = 0; this.best = 0; this.px = 0; this.vibe = 0.3; this.mi = 0;
     if (o.partner) { this.partner = this.cast(o.partner, g.w.free(g.near(me, 1.3)), { anim: this.moves[1 % this.moves.length] }); me.face(this.partner, true); }
     me.pose(this.moves[0]);
+    this.clearView = true;
     this.lights = [0, 1].map(i => this.light({ x: me.x, y: me.y + 2.6, z: me.z }, i ? '#ff2a6a' : '#2a8aff', 1.2, 7));
-    if (o.cam) g.cam(o.cam); else { this.ang = me.ry + 0.6; this.rad = clamp(g.w.ray(me.x, me.z, Math.sin(this.ang), Math.cos(this.ang), 3.6, 1.2) - 0.3, 1.6, 3.4);
-      this.view(dt => { this.ang += dt * 0.12; const r = Math.min(this.rad, Math.max(1.4, g.w.ray(me.x, me.z, Math.sin(this.ang), Math.cos(this.ang), this.rad + 0.3, 1.2) - 0.3)); this.cr = damp(this.cr || r, r, 3, dt); const pulse = Math.exp(-((this.t / this.spb) % 1) * 5) * this.vibe;
-        return { pos: [me.x + Math.sin(this.ang) * this.cr, me.y + 1.5, me.z + Math.cos(this.ang) * this.cr], at: [me.x, me.y + 1.15, me.z], fov: 50 - pulse * 2 }; }); }
+    if (o.cam) g.cam(o.cam); else {
+      // circle the pair from the side, far enough back to see the footwork
+      const q = this.partner, c = q ? { x: lerp(me.x, q.x, 0.4), z: lerp(me.z, q.z, 0.4) } : { x: me.x, z: me.z }, room = a => g.w.ray(c.x, c.z, Math.sin(a), Math.cos(a), P.danceCamM + 0.4, 1.2) - 0.4;
+      const tries = (q ? [1.2, -1.2, 1.7, -1.7, 0.8, -0.8, 2.3, -2.3] : [0.6, -0.6, 1.2, -1.2, 0, 2, -2]).map(a => me.ry + a);
+      this.ang = tries.find(a => room(a) >= P.danceCamM - 0.5) ?? tries.slice().sort((a, b) => room(b) - room(a))[0]; this.a0 = this.ang;
+      this.view(dt => { this.ang = this.a0 + Math.sin(this.t * 0.25) * 0.45; const r = clamp(room(this.ang), 1.6, P.danceCamM); this.cr = damp(this.cr || r, r, 3, dt); const pulse = Math.exp(-((this.t / this.spb) % 1) * 5) * this.vibe;
+        return { pos: [c.x + Math.sin(this.ang) * this.cr, me.y + 1.6, c.z + Math.cos(this.ang) * this.cr], at: [c.x, me.y + 1.0, c.z], fov: 50 + (P.danceCamM - this.cr) * 8 - pulse * 2 }; }); }
   }
   tick(dt, inp) {
     const g = this.g, me = this.me, win = this.easier(P.danceWindowMs / 1000); let lane = -1;
@@ -48,6 +53,7 @@ export class Dance extends Play {
     }
   }
   auto() { const b = this.list.find(b => !b.hit && Math.abs(b.t - this.t) < 0.03); return b ? { lane: b.lane } : {}; }
+  draw(kit) { const r = ring(kit, 0.55, [2, 0.8, 0.2], 0.06, 0.7); return { update: () => { r.position.set(this.me.x, this.me.y + 0.03, this.me.z); r.scale.setScalar(1 + Math.exp(-((this.t / this.spb) % 1) * 5) * 0.15); }, dispose: () => freeAll(kit) }; }
 }
 
 // endure: { sec, waves, meter, onWave, verb, anim, orbs, grade, barks, labels }

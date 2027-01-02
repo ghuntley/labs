@@ -50,7 +50,7 @@ export const P = {
   poolR: 0.03, poolPocketM: 0.085, poolMaxMps: 4.2, poolDrag: 0.9, poolTurnRadPerSec: 0.9, poolChargeSec: 1.1, poolAssistRad: 0.07, poolShots: 3,
 
   // dance
-  danceBpm: 124, danceBeats: 24, danceWindowMs: 190, dancePerfectMs: 75, dancePass: 0.5,
+  danceBpm: 124, danceBeats: 24, danceWindowMs: 190, dancePerfectMs: 75, dancePass: 0.5, danceCamM: 4.2,
 
   // search
   searchSec: 0.7, searchLimitSec: 60,

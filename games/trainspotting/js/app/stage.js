@@ -23,7 +23,12 @@ const CALM = /^(idle|idle2|look|arms|listen|proud|think|nervous|sad|angry)$/;
 export const preload = sc => Promise.all([pack(`sets/${sc.set}.bin`), loadRig(), ...modelsIn(sc).map(m => loadActor(m).catch(() => null))]);
 
 let coneGeo;
+let earGeo;
 function cone(len, deg = 80) {
+  if (deg >= 360) { // how far a sleeper can hear
+    if (!earGeo) { earGeo = new THREE.RingGeometry(0.001, 1, 40, 6).rotateX(-Math.PI / 2); const p = earGeo.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)); c.fill(0.25 + 0.75 * r ** 6, i * 3, i * 3 + 3); } earGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+    const o = new THREE.Mesh(earGeo, new THREE.MeshBasicMaterial({ color: 0xffd890, vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })); o.scale.set(len, 1, len); o.renderOrder = 4; o.userData.ear = true; return o;
+  }
   if (!coneGeo) {
     const H = Math.PI / 2, half = 40 * Math.PI / 180;
     coneGeo = new THREE.RingGeometry(0.001, 1, 24, 6, -H - half, half * 2); coneGeo.rotateX(-H);
@@ -268,7 +273,7 @@ export class Stage {
     if (a.cone) {
       if (!g.cone) { g.cone = cone(a.cone.r, a.cone.fov); this.v.dyn.add(g.cone); }
       const k = clamp(a.cone.k || 0, 0, 1); g.cone.position.set(b.x, b.y + 0.08, b.z); g.cone.rotation.y = b.ry;
-      g.cone.material.color.setRGB(1, 0.75 - k * 0.7, 0.25 - k * 0.2); g.cone.material.opacity = 0.3 + k * 0.3;
+      g.cone.material.color.setRGB(1, 0.75 - k * 0.7, 0.25 - k * 0.2); g.cone.material.opacity = (g.cone.userData.ear ? 0.14 : 0.3) + k * 0.3;
     }
   }
 
@@ -467,6 +472,10 @@ export class Stage {
         if (!hide && sub && g.a !== sub && (this.shot.auto || g.a.extra)) { const px = g.head.x - pos.x, pz = g.head.z - pos.z, t = (px * fx + pz * fz) / L, off = Math.abs(px * fz - pz * fx) / L; hide = t > -0.3 && t < L - 0.3 && off < 0.3 + t * 0.25; }
         if (hide) g.f.root.visible = false;
       }
+    }
+    if (C.mode === 'fn' && !this.shot && !this.cine && d.game) { // bystanders keep out of the way of a game's camera
+      const fx = at.x - pos.x, fz = at.z - pos.z, L = Math.hypot(fx, fz) || 1;
+      for (const id in this.figs) { const g = this.figs[id]; if (!g.a.extra || g.a.temp || g.a.isMe) continue; const px = g.a.x - pos.x, pz = g.a.z - pos.z, t = (px * fx + pz * fz) / L, off = Math.abs(px * fz - pz * fx) / L; if (t > -0.4 && t < L - 0.6 && off < 0.5 + t * (d.game.clearView ? 0.4 : 0.2) && (d.game.clearView || t < 3.5)) g.f.root.visible = false; }
     }
     if (this.snap || !k) { this.pos.copy(pos); this.at.copy(at); this.fov = this.snap || this.shot ? fov : damp(this.fov, fov, T.fovBlendPerSec, dt); }
     else { const e = 1 - Math.exp(-k * dt); this.pos.lerp(pos, e); this.at.lerp(at, e); this.fov = damp(this.fov, fov, k, dt); }
