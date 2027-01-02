@@ -53,7 +53,7 @@ def cap():
         r = 0.08 + 0.022 * f + 0.006 * np.sin(a * 16) * f
         G.append(np.stack([np.sin(a) * r, 0.06 - 0.018 * f + 0.004 * np.cos(a * 16) * f, -0.03 + np.cos(a) * r], 1))
     fr = sheet(np.array(G), 0.003, True)
-    for g in (m, fr): g.xform(t=(0, 0.035, -0.035), rot=(-25, 0, 0), s=(0.72, 0.7, 0.75))
+    for g in (m, fr): g.xform(t=(0, 0.022, -0.03), rot=(-22, 0, 0), s=(0.75, 0.75, 0.78))
     return m, fr
 
 
@@ -73,7 +73,7 @@ def build(looks):
     fp.sk = sk = b.sk; fp.place()
     ears_on(fp, (0.062, 0.045, -0.005), (0.55, 0.83, 0.05), 0.08, 0.032, ear_mat(GREY, '#b8a898', tip=DARK), face=(0.3, 0, 1), th=0.25, n=8, seg=10, cup=0.6,
             shape=[(0, 0.9), (0.2, 1.0), (0.55, 0.7), (0.85, 0.35), (1, 0.06)])
-    hm, hi = hand(b, L=0.21, W=0.11, T=0.045, nf=3, fr=1.05, tris=800, wrist=0.042, curl=0.25, spread=1.3, tip=0.9, knuckle=0.3, web=1.4)
+    hm, hi = hand(b, L=0.23, W=0.12, T=0.05, nf=3, fr=1.05, tris=800, wrist=0.042, curl=0.25, spread=1.3, tip=0.9, knuckle=0.3, web=1.4)
     std_sockets(b, hi['grip'], fp.W((0, 0.09, -0.015)), fp.W(fp.h.mouth_c))
     lk = Look('wolf:nightgown', sk, H)
     nw = neck_blend(-0.135, -0.08, 0.3, 0.4)
@@ -90,7 +90,7 @@ def build(looks):
     lk.add(bod, fabric(GOWN, 'cloth', 0.85, v=0.05, fold=0.003, extra=[dots(GOWN2, 0.045, 0.12, 0.7, coord=lambda t: (t.x + t.z * 0.7, t.y))]), name='bodice')
     cl = collar(b, neck, h=0.02, flare=0.025, fold=0.5, gap=0.014); lk.add(cl, lace, name='collar')
     lk.add(arm(b, 0.84, 0.92, gap=0.02, thick=0.006, rows=3, lip=(True, True)), lace, sym=True, name='cuff')
-    G = skirt_grid(b, 1.19, 0.36, flare=0.12, n=56, rows=16, gap=0.02, folds=11, famp=0.025, prof=[(0, 0), (0.15, 0.04), (1, 0.12)])
+    G = skirt_grid(b, 1.19, 0.36, flare=0.12, n=56, rows=16, gap=0.02, folds=11, famp=0.025, prof=[(0, 0), (0.2, 0.015), (1, 0.10)])
     skirt(b, lk, G, gm, chains=8, segs=3, follow=0.75, inner=0.4)
     lk.add(belt(b, 1.185, 0.035, 0.03, 0.008), fabric(GOWN2, 'silk'), name='sash')
     p = b.front(0, 1.40, 0.035); lk.add(bow(p, (0, 0.2, 1), 0.045, 1.0), fabric(GOWN2, 'silk'), 'upperchest', name='bow')
@@ -107,7 +107,7 @@ def build(looks):
     m, fr = cap()
     lk.add(to_world(fp, m), fabric(GOWN, 'cloth', 0.85, fold=0.004, ffreq=60, extra=[dots(GOWN2, 0.04, 0.12, 0.7, coord=lambda t: (t.x, t.z))]), 'head', name='cap')
     lk.add(to_world(fp, fr), lace, 'head', name='frill')
-    lk.meta.update(face_meta(fp, dict(iris='#b08a20', iris2='#e0c050', size=0.62, pupil=0.4, sclera='#e0d8c8', fwd=0.1), sss='#d08060', body=measure(b, faceSize=0.52),
+    lk.meta.update(face_meta(fp, dict(iris='#b08a20', iris2='#e0c050', size=0.62, pupil=0.4, sclera='#e0d8c8', fwd=0.1), sss='#d08060', body=measure(b, faceSize=0.52, armDown=62),
                              ears=dict(down=[0, 0, -0.5], back=[-0.5, 0, -0.3]), fur=dict(len=0.012, density=14, droop=0.8),
                              face=dict(rest=dict(blinkL=0.25, blinkR=0.25), gain=gain(jawOpen=1.4, lipUp=1.5, lipDown=1.4, smile=1.2, frown=1.2))))
     emit(b, lk, None, 'wolf', 1024, ssize=512)

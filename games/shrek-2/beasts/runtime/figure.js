@@ -92,7 +92,7 @@ export function createFigure(def, lib, o = {}) {
   for (const b of list) { if (!b.parent) root.add(b); if (!helpers[b.name]) { bones[b.name] = b; rest[b.name] = b.position.clone(); } }
   const skeleton = new THREE.Skeleton(list, inv);
   const seed = o.seed ?? 1, rand = rng(seed + 7);
-  const U = figureUniforms({ height: def.height, seed: (seed % 17) * 0.37, sss: def.sss, glow: def.glow, tint: def.tint, coat: def.coat });
+  const U = figureUniforms({ height: def.height, seed: (seed % 17) * 0.37, sss: def.sss, glow: def.glow, tint: def.tint, coat: def.coat, coat2: def.coat2 });
   const face = new Face({ seed, ...(def.face || {}) });
   const sockets = {}, fx = {}, cur = {};
   const meshes = [], morphs = [], eyes = [], furs = [];
