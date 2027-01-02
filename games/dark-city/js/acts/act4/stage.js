@@ -17,7 +17,7 @@ export const push = (pos, at, k = 0.15, o = {}) => ({ pos, at, to: pos.map((v, i
 
 const who = (g, id) => (id === 'me' ? g.me : g.actors.get(id));
 // Where the head really is in poses the director only approximates: [up, forward] in metres for a 1.8 m figure.
-const POSED = { float: [0.45, 0.1], floatTune: [0.52, 0.25], hover: [0.22, 0.15], cower: [0.25, 0.3], leanRail: [-0.22, 0.55], kneel: [0, 0.25], row: [0, -0.18] };
+const POSED = { float: [0.45, 0.1], floatTune: [0.52, 0.25], hover: [0.22, 0.15], cower: [0.25, 0.3], leanRail: [-0.22, 0.55], kneel: [0, 0.2], row: [0, -0.18], crouch: [-0.15, 0.3], tuneStrain: [-0.12, 0.2], sitSlump: [-0.2, 0.35] };
 export function headOf(a) {
   const h = a.head(), p = a.pose || '', k = a.h / 1.8;
   let up = 0, fw = 0;
