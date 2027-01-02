@@ -26,6 +26,7 @@ export const TUNE = {
 
   // magic
   transformSec: 2.6, magicGlow: 1.2,
+  magicGrandScale: 2, magicGrandM: 9, magicGrandRiseSec: 1.8, magicGrandSec: 5, magicWaveM: 22, magicWaveSec: 2.4,
 
   // physics
   stepSec: 1 / 60, maxSteps: 4, gravity: 9.8,

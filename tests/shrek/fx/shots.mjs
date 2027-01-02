@@ -24,6 +24,8 @@ export default [
   S('dragon2', yard('fx-keep', 'keep_dark'), [14, 3, 8, -4, 4, 0, 55], `keep(F.emit('dragon_fire', { pos: [-10, 7, 0], to: [6, 0, 0] })); await run(1.5);`),
   S('swirl', night, [0, 1.8, 6, 0, 1.4, 0, 50], `keep(F.emit('magic_swirl', { actor: g.player })); await run(1.3);`, { cast: 'fiona' }),
   S('swirl-day', day, [0, 1.8, 6, 0, 1.4, 0, 50], `keep(F.emit('magic_swirl', { actor: g.player })); await run(1.3);`, { cast: 'fiona' }),
+  S('grand', night, [2, 2.5, 13, 0, 4.5, 0, 55], `keep(F.emit('magic_swirl', { actor: g.player, kind: 'grand' })); await run(2.5);`, { cast: 'fiona' }),
+  S('wave', night, [0, 7, 20, 0, 0, 0, 60], `F.spawn('magic_burst', { pos: [0, 0, 0], kind: 'wave', radius: 16 }); await run(.9);`),
   S('lava', pit, [-14, 6, 14, 4, -12, 0, 60], `${B} await run(3);`),
   S('bridge', pit, [-12, 1.5, 3, 0, -1, 0, 60], `${B} await run(1);`),
   S('bridge-burn', pit, [-6, 3, 12, 0, -1, 0, 55], `${B} b.burn(.5); await run(3);`),
