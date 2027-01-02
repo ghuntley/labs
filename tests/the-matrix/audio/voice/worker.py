@@ -89,6 +89,26 @@ def measure(j, x, sr, want):
     return r, np.concatenate([s, e.numpy()])
 
 
+def after_lead(j, x, lead, want):
+    """Cut away a lead-in sentence spoken before the line. Very short lines come out steadier with a run-up."""
+    y = J.resample(x, 44100, 16000)
+    w = [(q, s) for q, s in j.asr(y, True) if T.canon(q)]
+    n = len(T.canon(want)); m = len(T.canon(lead))
+    if len(w) < 2: raise RuntimeError('no lead-in heard')
+    # split where both halves best match
+    k = min(range(1, len(w)), key=lambda k: T.errors(lead, ' '.join(q for q, _ in w[:k]))[1] + T.errors(want, ' '.join(q for q, _ in w[k:]))[1] + 0.01 * abs(k - m))
+    a, b = w[k - 1][1] + 0.1, w[k][1] + 0.08
+    d = J.frame_db(y, 16000); i0, i1 = max(0, int(a * 100)), min(len(d), int(b * 100))
+    if i1 - i0 < 8: raise RuntimeError('lead-in runs into the line')
+    seg = d[i0:i1]; quiet = seg < max(d.max() - 35, seg.min() + 6)
+    best, run, end = 0, 0, 0
+    for i, q in enumerate(quiet):
+        run = run + 1 if q else 0
+        if run > best: best, end = run, i
+    if best < 8: raise RuntimeError('lead-in runs into the line')
+    return x[int((i0 + end - best // 2) * 441):]
+
+
 class Worker:
     def __init__(self, q, name, kit=None):
         self.q, self.name, self.kit = q, name, kit or HERE
@@ -138,15 +158,20 @@ class Worker:
             t0 = time.time()
             tp, tr = self.ref(t['ref']) if t.get('ref') else (path, ref)
             opt = dict(t.get('opt', {}))
-            if t.get('prev'):   # a note on an earlier take: [phase, index]
+            if t.get('prev'):   # an earlier take as context: [phase, index] of this line, or [phase, index, id] of another
                 try:
-                    pm, pt, _ = read(f"{self.q}/out/{t['prev'][0]}/{job['id']}.zip"); k = t['prev'][1]
-                    pj = next(j for j in self.jobs(f'{self.q}/jobs/{t["prev"][0]}.json') if j['id'] == job['id'])
+                    pid = t['prev'][2] if len(t['prev']) > 2 else job['id']
+                    pm, pt, _ = read(f"{self.q}/out/{t['prev'][0]}/{pid}.zip"); k = t['prev'][1]
+                    pj = next(j for j in self.jobs(f'{self.q}/jobs/{t["prev"][0]}.json') if j['id'] == pid)
                     wav = os.path.join(self.local, '_prev.wav'); sf.write(wav, pt[k], 44100, subtype='PCM_16')
                     opt['previous_takes'] = json.dumps([{'text': pj['takes'][pm['takes'][k]['i']]['text'], 'audio_path': wav}])
                 except (OSError, KeyError, IndexError, StopIteration, zipfile.BadZipFile): continue
             try:
-                x = M.gen(t['text'], tp, tr['text'], t['seed'], job['cap'], **opt)
+                if t.get('lead'):
+                    x = M.gen(t['text'], tp, tr['text'], t['seed'], job['cap'] + 5, **opt)
+                    if len(x) / 44100 > job['cap'] + 4.8: raise RuntimeError('cut off')
+                    x = after_lead(self.j, x, t['lead'], job['want'])
+                else: x = M.gen(t['text'], tp, tr['text'], t['seed'], job['cap'], **opt)
             except RuntimeError as e:
                 log('failed', job['id'], i, e)
                 if not M.alive(): M.start('drama')

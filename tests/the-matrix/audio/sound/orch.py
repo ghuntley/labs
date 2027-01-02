@@ -94,7 +94,12 @@ def _sample(f, kind):
     x = x[:N(9 if kind == 'sus' else 5)]
     # level every sample alike; dynamics come from velocity
     if kind == 'sus': ref = dsp.rms(x[N(0.3):N(3)] if len(x) > N(1.5) else x)
-    else: ref = dsp.rms(x[:N(0.25)])
+    else:
+        ref = dsp.rms(x[:N(0.25)])
+        # swells, bowed cymbals and chimes start quietly: level them by their loudest stretch
+        c = np.concatenate([[0], np.cumsum((x ** 2).mean(1))]); k = min(len(x), N(0.25))
+        top = np.sqrt((c[k:] - c[:-k]).max() / k)
+        if top > ref * 2: ref = top * 1.5
     return (x * (0.12 / (ref + 1e-9))).astype(np.float32)
 
 
@@ -139,6 +144,9 @@ def note(name, m, dur, vel=0.7, att=0.0, rel=None, bend=None, skip=0.0):
     else:
         if name == 'pno' or (rel and name in ('harp', 'mar')):
             x = speed(x[:int(N(dur + (rel or 0.4)) * ratio) + 10], ratio); x = fade(x, 0.001, rel or 0.4)
+        elif name in ('vc_s', 'cb_s') and dur < 0.4:
+            # low spiccato rings on; damp it in fast runs so the notes stay distinct
+            keep = max(0.6, dur * 4); x = fade(speed(x[:int(N(keep) * ratio) + 10], ratio), 0.0005, keep * 0.6)
         else:
             x = fade(speed(x, ratio), 0.0005, 0.05)
     return pan2(x * db(g) * (0.15 + 0.85 * vel) ** 1.5, pan)
@@ -401,6 +409,10 @@ def voice(sym, lo=55, n=None, spread=False):
 
 
 # ---------------------------------------------------------------- sequencer
+# Mix trims in dB for the score: low strings pile up in dense writing, and the piano sits back.
+TRIM = {'cb': -2, 'cb_s': -2, 'cb_t': -2, 'cb_p': -3, 'vc_s': -2, 'hn': -1.5, 'pno': 3, 'harp': 2}
+
+
 class Cue:
     """Two-layer loop. Layer 0 always plays; layer 1 fades in with intensity."""
     def __init__(self, name, bpm, bars, beats=4, rt=2.6, wet=0.32, lufs=-20, layers=2, once=False, swing=0.0):
@@ -427,7 +439,7 @@ class Cue:
         if m is None: return
         j = self.rng.normal(0, hum) / self.spb if hum else 0
         v = float(np.clip(vel + self.rng.normal(0, 0.03), 0.05, 1))
-        self.put(note(inst, M(m), dur * self.spb, v, **kw), beat + j, g, send)
+        self.put(note(inst, M(m), dur * self.spb, v, **kw), beat + j, g * db(TRIM.get(inst, 0)), send)
 
     def ch(self, inst, ms, beat, dur=1, vel=0.7, g=1.0, roll=0.0, **kw):
         for i, m in enumerate(ms): self.n(inst, m, beat + i * roll / self.spb, dur, vel, g / max(1, len(ms)) ** 0.5, **kw)

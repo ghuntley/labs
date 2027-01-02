@@ -162,7 +162,7 @@ def _(s): return L(muffle(rec('a_fridge', s), 1500), -8) + L(muffle(rec('a_city_
 @amb('office', -30)
 def _(s):
     typing = space(scatter(s, 7, lambda k: keys(U(1.5, 3.5)), (0.3, 1.0)), 0.8, 0.4)
-    return rec('a_vent', s) + L(far(rec('a_crowd', s, 1), 1800, 1.0), -9) + L(lvl(muffle(typing, 4000)), -12) + L(hum(s, 60, buzz=0.5), -20)
+    return L(circ(lambda x: hp(x, 120), rec('a_vent', s)), -4) + L(far(rec('a_crowd', s, 1), 2200, 1.0), -5) + L(lvl(muffle(typing, 5000)), -9) + L(hum(s, 60, buzz=0.5), -20)
 
 
 @amb('hum', -32, 12)
@@ -188,11 +188,8 @@ def _(s):
 
 @amb('club', -26, 16)
 def _(s):
-    # muffled pulse from the next room under a crowd
-    beat = 60 / 128; out = np.zeros((N(s), 2)); n = round(s / beat)
-    for k in range(n):
-        add(out, thump(0.3, 120, 48, 0.1), k * s / n, 1, True); add(out, burst(0.1, 2000, 6000, 0.03), (k + 0.5) * s / n, 0.3, True)
-    return muffle(rec('a_crowd', s), 3500) + L(np.roll(rec('a_crowd', s, 1), N(5), 0), -6) + L(lvl(circ(lambda x: lp(x, 900), out)), -6)
+    # the crowd only: the club cue carries the beat
+    return muffle(rec('a_crowd', s), 3500) + L(np.roll(rec('a_crowd', s, 1), N(5), 0), -6) + L(air(s, 60, 300), -10)
 
 
 # ------------------------------------------------------------------ outdoors
@@ -218,7 +215,7 @@ def _(s):
 def _(s): return circ(lambda x: eq(x, 'high', 5000, -4), rec('a_rain', s)) + L(lvl(wide(lambda t: bp(pink(t), 400, 3000), s)), -12) + L(lvl(wide(lambda t: crackle(t, 500, 1200, 7000), s)), -10)
 
 
-@amb('storm', -24)
+@amb('storm', -26)
 def _(s): return rec('a_storm', s, flat=0.3) + L(rec('a_storm', s, 1, flat=0.3), -4) + L(rec('a_rain', s, 1), -5) + L(wind(s, 450, 1.2, 0.6), -6) + L(lvl(wide(lambda t: lp(brown(t), 120), s)), -6)
 
 
@@ -246,13 +243,13 @@ def _(s):
     return rec('a_machine', s) + L(engine_room(s), -5) + hiss + blips + space(scatter(s, 3, lambda k: clank(), (0.01, 0.03)), 2, 0.6)
 
 
-@amb('ship_alarm', -24, 16)
+@amb('ship_alarm', -26, 16)
 def _(s):
     out = np.zeros((N(s), 2))
     for k in range(8):
         t = 1.0; f = dsp.pts(t, (0, 500), (0.7, 900), (1, 850))
         add(out, stereo(lp(drive(square(f) * 0.5 + saw(f * 1.01) * 0.5, 2), 2500) * dsp.adsr(t, 0.03, 0.1, 0.9, 0.15), 0.3 if k % 2 else -0.3), k * 2.0, 1, True)
-    return rec('a_machine', s, 1) + L(engine_room(s), -3) + L(lvl(space(out, 1.8, 0.5)), -7) + L(lvl(wide(lambda t: lp(brown(t), 150) * (0.6 + 0.4 * wander(t, 2)), s)), -4)
+    return rec('a_machine', s, 1) + L(engine_room(s), -3) + L(lvl(space(out, 1.8, 0.5)), -9) + L(lvl(wide(lambda t: lp(brown(t), 150) * (0.6 + 0.4 * wander(t, 2)), s)), -4)
 
 
 @amb('pod_field', -27)
@@ -269,8 +266,8 @@ def _(s):
     return space(rec('a_sewer', s), 3, 0.3) + space(scatter(s, 26, lambda k: drip(), (0.03, 0.12)), 3, 0.7) + L(air(s, 40, 200), -8)
 
 
-@amb('sprinklers', -27, 16)
-def _(s): return circ(lambda x: eq(lp(x, 7000), 'high', 4000, -8), rec('a_sprinkler', s)) + L(rec('a_rain', s, 1), -3) + L(lvl(wide(lambda t: crackle(t, 300, 800, 5000), s)), -12)
+@amb('sprinklers', -29, 16)
+def _(s): return circ(lambda x: eq(lp(x, 5500), 'high', 3000, -10), rec('a_sprinkler', s)) + L(rec('a_rain', s, 1), -3) + L(lvl(wide(lambda t: crackle(t, 300, 800, 5000), s)), -12)
 
 
 @amb('subway', -28)

@@ -3,7 +3,7 @@
   python choose.py --lines DIR --queue Q [--out DIR] [--only ch,..]
 Writes OUT/<key>.flac and <key>.json for pack.py.
 """
-import argparse, collections, glob, json, os, pickle
+import argparse, collections, difflib, glob, json, os, pickle, re
 import numpy as np, soundfile as sf
 import judge as J, score as S, text as T, post as P, worker as W
 from cast import CAST
@@ -30,7 +30,7 @@ def gather(q):
                 m, _, e = W.read(f, audio=False); cache[f] = (m, e)
             m, e = cache[f]
             for i, t in enumerate(m['takes']): out[job['id']].append((ph, i, t, e[i], job, f))
-    pickle.dump(cache, open(cache_f, 'wb'))
+    pickle.dump(cache, open(cache_f + f'.{os.getpid()}', 'wb')); os.replace(cache_f + f'.{os.getpid()}', cache_f)
     return out
 
 
@@ -47,6 +47,70 @@ def baselines(takes, refs):
     return refs
 
 
+PEOPLE = {'neo', 'trinity', 'morpheus', 'tank', 'mouse', 'switch', 'smith', 'anderson', 'zion', 'oracle', 'matrix'}
+
+
+def flips(want, heard):
+    """True when a slip changes the meaning: a lost or added negation, or a wrong name."""
+    r, h = T.canon(want), T.canon(heard)
+    if r == h or ''.join(r) == ''.join(h): return False
+    neg = lambda w: w in ('no', 'not', 'never', 'nothing', 'nobody', 'none', 'cannot') or w.endswith("n't")
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, r, h, autojunk=False).get_opcodes():
+        if op == 'equal': continue
+        a, b = r[i1:i2], h[j1:j2]
+        if ''.join(a) == ''.join(b): continue
+        if sum(map(neg, a)) != sum(map(neg, b)): return True
+        if any(w in PEOPLE for w in a) and not any(x in ''.join(b) for x in a if x in PEOPLE): return True
+        for x in a:
+            for y in b:
+                for p in ('un', 'in', 'im', 'dis', 'ir', 'non'):
+                    if x == p + y or y == p + x: return True
+    return False
+
+
+_judge = []
+
+
+def rehear(takes):
+    """Give takes with a doubtful transcript a second hearing, with more silence around them. Results are cached."""
+    cache_f = os.path.join(J.WORK, 'rehear-cache.json')
+    cache = json.load(open(cache_f)) if os.path.exists(cache_f) else {}
+    n = len(cache)
+    for ts in takes.values():
+        for ph, i, t, e, job, f in ts:
+            if 'attr' not in t or not (0 < t['cer'] < 0.8) or t.get('lost', 0) > 12: continue
+            k = f'{ph}/{job["id"]}/{i}'
+            if k not in cache:
+                if not _judge: _judge.append(J.Judge(mos=False))
+                x = J.resample(W.read(f)[1][i], 44100, 16000).astype(np.float32); z = np.zeros(10000, np.float32)
+                cache[k] = _judge[0].asr(np.concatenate([z, x, z]))
+            same = lambda s: re.sub(r'\byup\b', 'yep', s, flags=re.I)
+            wer, cer, lost = T.errors(same(job['want']), same(cache[k]))
+            w0, c0, l0 = T.errors(same(job['want']), same(t['asr']))
+            if c0 < t['cer'] - 0.001: t.update(wer=round(w0, 3), cer=round(c0, 3), lost=l0)
+            if cer < t['cer']: t.update(asr=cache[k], wer=round(wer, 3), cer=round(cer, 3), lost=lost)
+    if len(cache) > n:
+        json.dump(cache, open(cache_f + f'.{os.getpid()}', 'w')); os.replace(cache_f + f'.{os.getpid()}', cache_f)
+
+
+def strict(job, t, ref):
+    """Faults the workers let through but that should still lose to a clean retake."""
+    if 'attr' not in t: return
+    why = [t['why']] if t['why'] else []
+    raw = job['emo'] in S.RAW or job.get('raw')
+    # A wrong word in a short line changes its meaning.
+    if 'words' not in t['why'] and t['cer'] > 0:
+        if (job['nw'] <= 6 and t['cer'] > (0.17 if raw and job['nw'] > 1 else 0.1)) or flips(job['want'], t.get('asr', '')): why.append('words'); t['score'] -= 2
+    t['score'] -= 6 * max(0, t['cer'] - 0.03) if job['nw'] <= 6 else 0
+    # Shrieks in very short takes.
+    st = t.get('st', 0)
+    if t['dur'] < 1.2 and t.get('f0') and ref['f0']:
+        if t['f0'] > (360 if ref['f0'] < 165 else 520) and st > 9: t['score'] -= 2; why.append('pitch')
+        elif st - job['st'] > 10 and job['emo'] not in S.HOT: t['score'] -= 1.5
+    if t.get('mos', 4) < 2.2 and 'quality' not in t['why']: why.append('quality')
+    if why: t['ok'] = False; t['why'] = ','.join(why)
+
+
 def calibrate(takes, refs):
     """Re-rate every take against the whole corpus.
 
@@ -54,7 +118,7 @@ def calibrate(takes, refs):
     then centred per emotion so that feelings the judges read poorly are not all marked weak.
     `cent` is similarity to the speaker's average rendered voice, which is steadier than one reference clip."""
     rows = [x for ts in takes.values() for x in ts]
-    for _, _, t, e, job, _ in rows: S.rate(job, t, e, refs[job['voice']])
+    for _, _, t, e, job, _ in rows: S.rate(job, t, e, refs[job['voice']]); strict(job, t, refs[job['voice']])
     rows = [x for x in rows if 'attr' in x[2]]
     if len(rows) < 40:
         for _, _, t, _, _, _ in rows: t['feel'] = t['fit']; t['cent'] = t['sim']
@@ -105,7 +169,7 @@ def rank(ts, refs):
 
 
 def load(q):
-    takes = gather(q)
+    takes = gather(q); rehear(takes)
     refs = baselines(takes, json.load(open(f'{q}/refs/refs.json')))
     return calibrate(takes, refs), refs
 

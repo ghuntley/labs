@@ -78,7 +78,7 @@ def title():
         c.h('taiko', t, 0.9); c.h('taiko', t + 3, 0.6); c.h('taiko', t + 4, 0.8); c.h('bd', t + 6.5, 0.6)
         c.n('timp', root(s, 40), t, 2, 0.8)
     cell(c, 'tbn', 'E3', 8, 2, vel=0.7); cell(c, 'tpt', 'E4', 32, 2, CELL2, vel=0.6, g=0.7)
-    c.swell(8, 0.3); c.swell(32, 0.3); c.h('crash_m', 32, g=0.5)
+    c.swell(8, 0.8); c.swell(32, 0.8); c.h('crash_m', 32, g=0.5)
     return c
 
 
@@ -90,10 +90,10 @@ def mystery():
     for b, t, s, d in prog(c, P, 2):
         c.n('cb', root(s, 28), t, d, 0.5, att=1.5); c.ch('air', voice(s, 60, 4), t, d, 0.6, g=0.9)
         v = voice(s, 67, 4)
-        c.seq('pno', [v[0], _, _, v[2], _, _, v[1], _, _, _, v[3], _, _, _, _, _], b, 1, 0.5, dur=3, vel=0.35, g=0.9, send=1.4)
+        c.seq('pno', [v[0], _, _, v[2], _, _, v[1], _, _, _, v[3], _, _, _, _, _], b, 1, 0.5, dur=3, vel=0.35, g=1.4, send=1.4)
         c.n('harp', v[1] - 12, t + 5, 2, 0.5, g=0.7)
-    c.mel('cl', 'r:4 G4:3 Ab4:1 G4:4 r:6 Eb4:2 D4:6 r:4 F4:3 E4:1', 0, 0.45, g=0.8, att=0.2)
-    c.h('bow', 6, 0.6, g=0.5); c.h('bow', 26, 0.6, g=0.5)
+    c.mel('cl', 'r:4 G4:3 Ab4:1 G4:4 r:6 Eb4:2 D4:6 r:4 F4:3 E4:1', 0, 0.45, g=1.5, att=0.2)
+    c.h('bow', 6, 0.6, g=0.8, pitch=-1); c.h('bow', 26, 0.6, g=0.8, pitch=-1)
     c.L = 1
     for b, t, s, d in prog(c, P, 2):
         c.ch('vln_t', voice(s, 72, 3), t, d, 0.45, att=1.2); c.n('vc_t', root(s, 40), t, d, 0.5, att=1)
@@ -136,7 +136,7 @@ def dread():
         c.n('vla_t', m + 6, t + 3, 7, 0.4, att=2.5, rel=1.5)
         c.n('vln', m + 25 + i % 2, t + 5, 6, 0.35, att=3, rel=2, g=0.8)
         c.n('pno', m - 12, t, 6, 0.6, g=1.0, send=1.5); c.n('pno', m - 11, t + 0.05, 6, 0.5, g=0.7, send=1.5)
-    for t in (4, 17, 27, 35): c.h('bow', t, 0.7, g=0.6)
+    for t in (4, 17, 27, 35): c.h('bow', t, 0.7, g=1.0)
     c.h('scrape', 12, 0.6, g=0.5); c.h('gong_s', 20, 0.8)
     c.L = 1
     for t in range(0, 40, 8):
@@ -224,9 +224,9 @@ def club():
     line = [40, 40, 52, 40, _, 40, 43, 40, 40, 52, _, 40, 46, 40, 45, 43]
     for b in range(16):
         tr = (0, 0, 0, 3, 0, 0, 5, 6)[b % 8]
-        c.seq('acid', [None if m is None else (m, 1.3 if i % 5 == 0 else 0.7 + 0.03 * b) for i, m in enumerate(line)], b, 1, vel=0.6, tr=tr, g=0.8, send=0.2)
+        c.seq('acid', [None if m is None else (m, 1.3 if i % 5 == 0 else 0.7 + 0.03 * b) for i, m in enumerate(line)], b, 1, vel=0.6, tr=tr, g=1.4, send=0.2)
         c.seq('reese', [_, 28, _, 28, _, 28, _, 28], b, 1, 0.5, dur=0.4, vel=0.8, tr=tr, g=0.7, send=0)
-    c.ch('dark', [52, 55, 58, 59], 0, 32, 0.6, g=0.6); c.ch('dark', [52, 55, 59, 62], 32, 32, 0.6, g=0.6)
+    c.ch('dark', [52, 55, 58, 59], 0, 32, 0.6, g=0.3); c.ch('dark', [52, 55, 59, 62], 32, 32, 0.6, g=0.3)
     c.L = 1
     c.pat('isn', '....X..x.x..X.x.', 0, 16, g=0.6, send=0.4); c.pat('clank', 'x.....x...x.....', 0, 16, g=0.5, send=0.8)
     c.pat('anvil', '.......x.......x', 0, 16, g=0.3); c.pat('etom', '..........x..x.x', 1, 1, g=0.6)
@@ -240,15 +240,15 @@ def club():
 
 @cue
 def noir():
-    c = Cue('noir', 84, 12, rt=2.8, wet=0.38, lufs=-21, swing=0.12)
+    c = Cue('noir', 84, 12, rt=2.8, wet=0.38, lufs=-21, swing=0.12); c.meta['lift'] = 0
     P = ['Cm9', 'Cm9', 'AbM7', 'G7', 'Fm9', 'Fm9', 'Dhd', 'G7', 'Cm9', 'EbM7', 'AbM7', 'G7']
     for b, t, s, d in prog(c, P):
         r = root(s, 31); third = chord(s)[1][1]
-        for i, o in enumerate((0, third, 7, 6 if b % 2 else 10)): c.n('cb_p', r + o, t + i, 1, 0.75, g=1.3)
-        c.ch('epiano', voice(s, 55, 4), t + (0 if b % 2 else 1.5), 2.5, 0.45, g=0.8)
+        for i, o in enumerate((0, third, 7, 6 if b % 2 else 10)): c.n('cb_p', r + o, t + i, 1, 0.75, g=1.0)
+        c.ch('epiano', voice(s, 55, 4), t + (0 if b % 2 else 1.5), 2.5, 0.45, g=1.5)
         c.pat('ride', 'x...x.o.', b, 1, 0.5, vel=0.5, g=0.35); c.pat('snare_g', '..o...o.', b, 1, 0.5, vel=0.4, g=0.4)
         c.pat('shaker', 'x.o.x.o.', b, 1, 0.5, vel=0.5, g=0.3)
-    c.mel('tpt_m', 'r:2 G4:1 Bb4:1 | D5:3 C5:1 | r:4 | r:1 B4:.5 Ab4:.5 G4:2 | r:2 C5:1 Ab4:1 | G4:4 | r:4 | F4:1.5 Eb4:.5 D4:2 | r:4 | r:1 Bb4:1 D5:2 | C5:3 r:1 | B4:2 r:2', 0, 0.55, g=1.3, send=1.3)
+    c.mel('tpt_m', 'r:2 G4:1 Bb4:1 | D5:3 C5:1 | r:4 | r:1 B4:.5 Ab4:.5 G4:2 | r:2 C5:1 Ab4:1 | G4:4 | r:4 | F4:1.5 Eb4:.5 D4:2 | r:4 | r:1 Bb4:1 D5:2 | C5:3 r:1 | B4:2 r:2', 0, 0.55, g=2.0, send=1.3)
     c.L = 1
     for b, t, s, d in prog(c, P):
         c.strings(voice(s, 48, 4, True), t, d, 0.5, att=0.6)
@@ -268,7 +268,7 @@ def wonder():
         v = voice(s, 62, 6)
         c.seq('celesta', [v[j] for j in (0, 2, 4, 1, 3, 5, 2, 4)], b, 2, 0.5, vel=0.4, g=0.7, send=1.4)
         c.ch('harp', voice(s, 50, 6), t, 4, 0.5, roll=0.09)
-    c.h('belltree', 0, 0.6, g=0.25); c.h('chimes', 16, 0.6, g=0.2); c.h('belltree', 24, 0.6, g=0.25)
+    c.h('belltree', 0, 0.6, g=0.6); c.h('chimes', 16, 0.6, g=0.6); c.h('belltree', 24, 0.6, g=0.6)
     c.mel('fl', 'r:4 A5:3 F#5:1 | G#5:6 r:2 | F#5:3 E5:1 D5:4 | r:8 | E5:4 C#5:4', 0, 0.45, g=0.8, att=0.2)
     c.L = 1
     for b, t, s, d in prog(c, P, 2):
@@ -300,10 +300,10 @@ def ship():
     P = ['Am', 'F', 'C', 'G', 'Am', 'Em']
     for b, t, s, d in prog(c, P, 2):
         c.n('pad', root(s, 40), t, d, 0.5, g=0.6); c.ch('pad', voice(s, 55, 3), t, d, 0.45, g=0.7)
-        c.n('vc', root(s, 40), t, d, 0.45, att=1)
+        c.n('vc', root(s, 40), t, d, 0.45, att=1, g=0.6)
         v = voice(s, 60, 4)
-        c.seq('pno', [v[0], _, v[2], _, v[1], _, v[3], _], b, 1, 0.5, dur=2, vel=0.35, g=0.8)
-        c.seq('pno', [v[2], _, _, v[1], _, _, _, _], b + 1, 1, 0.5, dur=2, vel=0.3, g=0.8)
+        c.seq('pno', [v[0], _, v[2], _, v[1], _, v[3], _], b, 1, 0.5, dur=2, vel=0.35, g=1.3)
+        c.seq('pno', [v[2], _, _, v[1], _, _, _, _], b + 1, 1, 0.5, dur=2, vel=0.3, g=1.3)
         c.pat('clank', 'x..........o....', b, 1, vel=0.4, g=0.25, send=1.5)
         c.pat('tick', '..o...o...o...o.', b, 2, g=0.3)
     c.mel('vc', 'r:8 C4:4 B3:2 A3:2 | G3:8 | r:8 | E4:6 D4:2 | B3:8', 0, 0.5, att=0.4)
@@ -334,7 +334,7 @@ def dojo():
     c.pat('kick', 'x.....x.x.......', 0, 16, g=0.6, send=0.1)
     for b in range(16):
         r = 38 if (b // 4) % 2 == 0 else 39 if b % 4 == 3 else 43
-        c.seq('vc_s', [(r + o, 1.2 if i % 3 == 0 else .8) for i, o in enumerate((0, 0, 12, 0, 0, 7, 0, 12, 0, 0, 12, 0, 8, 7, 1, 0))], b, 1, vel=0.8)
+        c.seq('vc_s', [(r + o, 1.2 if i % 3 == 0 else .8) for i, o in enumerate((0, 0, 12, 0, 0, 7, 0, 12, 0, 0, 12, 0, 8, 7, 1, 0))], b, 1, vel=0.8, g=0.6)
         if b % 4 == 0: c.brass([r, r + 7, r + 12], b * 4, 3, 0.85); c.ch('vln_t', [74, 75, 81], b * 4, 14, 0.5, att=1, g=0.7); c.h('crash_m', b * 4, 0.7, g=0.5)
     for b in (3, 7, 11, 15): fill(c, b)
     return c
@@ -365,7 +365,7 @@ def training():
 
 @cue
 def oracle():
-    c = Cue('oracle', 78, 12, rt=2.2, wet=0.3, lufs=-22, swing=0.1)
+    c = Cue('oracle', 78, 12, rt=2.2, wet=0.3, lufs=-22, swing=0.1); c.meta['lift'] = 0
     P = ['FM9', 'Dm9', 'Gm9', 'C9', 'Am7', 'D7', 'Gm9', 'C9', 'FM9', 'BbM7', 'Bbm6', 'C9']
     for b, t, s, d in prog(c, P):
         r = root(s, 33)
@@ -411,9 +411,9 @@ def sorrow():
     c = Cue('sorrow', 60, 10, rt=3.6, wet=0.42, lufs=-22, layers=1)
     P = ['Am', 'F', 'C', 'Em', 'Dm', 'Am', 'F', 'E', 'Am', 'E']
     for b, t, s, d in prog(c, P):
-        c.n('vc', root(s, 40), t, d, 0.45, att=0.8, rel=1); c.ch('vla', voice(s, 55, 3), t, d, 0.35, att=1, rel=1)
+        c.n('vc', root(s, 40), t, d, 0.45, att=0.8, rel=1, g=0.7); c.ch('vla', voice(s, 55, 3), t, d, 0.35, att=1, rel=1)
         v = voice(s, 60, 3); c.seq('pno', [root(s, 45), v[0], v[1], v[2]], b, 1, 1, dur=3, vel=0.35, g=0.9)
-    c.mel('solo', 'E5:3 C5:1 | A4:4 | G4:2 C5:2 | B4:4 | r:2 D5:1 F5:1 | E5:3 C5:1 | A5:3 F5:1 | G#5:4 | E5:4 | r:4', 0, 0.5, g=1.0, att=0.3)
+    c.mel('solo', 'E5:3 C5:1 | A4:4 | G4:2 C5:2 | B4:4 | r:2 D5:1 F5:1 | E5:3 C5:1 | A5:3 F5:1 | G#5:4 | E5:4 | r:4', 0, 0.5, g=1.4, att=0.3)
     return c
 
 
@@ -442,14 +442,15 @@ def resolve():
 def lobby():
     c = Cue('lobby', 138, 16, rt=1.8, wet=0.22, lufs=-17)
     # breakbeat hybrid
+    c.meta['lift'] = 0.5; c.meta['tone'] = 2
     for b in range(16):
         r = (40, 40, 40, 41, 40, 40, 43, 42)[b % 8]
-        c.pat('ikick', 'x.x.......xx....' if b % 2 == 0 else 'x.x.......x..x..', b, 1, g=1.0, send=0.05)
-        c.pat('sn', '....X..o.o..X...' if b % 2 == 0 else '....X..o.o..X.oX', b, 1, g=0.8, send=0.3)
-        c.pat('hat', 'xoxoxoxoxoxoxoxo', b, 1, g=0.45, send=0.1)
-        c.seq('reese', [(r - 12, 1), _, _, (r - 12, .8), _, _, (r - 12, 1), (r, .7)], b, 1, 0.5, dur=0.9, vel=0.9, g=0.8, send=0.05)
-        c.seq('vc_s', [(r + o, 1.25 if i in (0, 3, 6, 10, 12) else .75) for i, o in enumerate((0, 0, 0, 12, 0, 0, 13, 0, 0, 0, 12, 0, 6, 0, 7, 6))], b, 1, vel=0.85)
-        if b % 2 == 0: c.ch('gtr', [r, r + 7, r + 12], b * 4, 0.75, 1.0, g=0.9); c.ch('gtr', [r, r + 7, r + 12], b * 4 + 1.5, 0.5, 1.0, g=0.9)
+        c.pat('ikick', 'x.x.......xx....' if b % 2 == 0 else 'x.x.......x..x..', b, 1, g=1.5, send=0.05)
+        c.pat('sn', '....X..o.o..X...' if b % 2 == 0 else '....X..o.o..X.oX', b, 1, g=1.2, send=0.3)
+        c.pat('hat', 'xoxoxoxoxoxoxoxo', b, 1, g=0.7, send=0.1)
+        c.seq('reese', [(r - 12, 1), _, _, (r - 12, .8), _, _, (r - 12, 1), (r, .7)], b, 1, 0.5, dur=0.9, vel=0.9, g=1.6, send=0.05)
+        c.seq('vc_s', [(r + o, 1.25 if i in (0, 3, 6, 10, 12) else .75) for i, o in enumerate((0, 0, 0, 12, 0, 0, 13, 0, 0, 0, 12, 0, 6, 0, 7, 6))], b, 1, vel=0.85, g=0.8)
+        if b % 2 == 0: c.ch('gtr', [r, r + 7, r + 12], b * 4, 0.75, 1.0, g=1.4); c.ch('gtr', [r, r + 7, r + 12], b * 4 + 1.5, 0.5, 1.0, g=1.4)
     c.L = 1
     for b in range(0, 16, 2):
         t = b * 4; r = 52 if b % 8 < 4 else 55
@@ -457,7 +458,7 @@ def lobby():
             c.brass([r - 12 + k, r + k, r + 1 + k, r + 7 + k, r + 12 + k], t + o, 0.5, 1.0, '_s', g=1.1)
         c.ch('vln_t', [r + 24, r + 25, r + 30], t, 8, 0.7, g=0.8)
         c.seq('vln_s', [r + 12 + o for o in (0, 1, 6, 7, 12, 7, 6, 1)], b, 2, 0.5, vel=0.8, g=0.7)
-        c.pat('taiko', 'X..X..X...X.X...', b, 2, g=0.9); c.h('crash', t, 0.9, g=0.6); c.h('clank', t + 3, 0.8, g=0.5)
+        c.pat('taiko', 'X..X..X...X.X...', b, 2, g=0.6); c.h('crash', t, 0.9, g=0.6); c.h('clank', t + 3, 0.8, g=0.5)
     cluster(c, 12, 4, 58, 0.9); cluster(c, 44, 4, 59, 0.9)
     cell(c, 'hn', 'E3', 16, 2, CELL2, vel=1.0, g=1.6); cell(c, 'tpt', 'E4', 48, 2, vel=0.9)
     c.riser(56, 8, 0.5); fill(c, 15, 1)
@@ -563,7 +564,7 @@ def rebirth():
         c.ch('vln', voice(s, 72, 3), t, d, 0.8, att=0.8)
         c.brass([root(s, 36), root(s, 48), root(s, 48) + 7] + voice(s, 57, 3), t, d, 0.75, att=0.6)
         c.n('timp_r', root(s, 40), t + 4, 4, 0.7, att=2.5, g=0.8); c.n('timp', root(s, 40), t, 2, 0.9); c.h('bd', t, 0.9)
-        c.swell(t, 0.5)
+        c.swell(t, 0.9)
     c.h('crash', 0, 0.8, g=0.6)
     return c
 
@@ -598,8 +599,8 @@ def stealth():
     P = ['E5', 'E5', 'F5', 'E5', 'G5', 'F5']
     for b, t, s, d in prog(c, P, 2):
         r = root(s, 40)
-        c.seq('cb_p', [(r - 12, 1.2), _, _, (r - 12, .7), _, _, (r - 11, .9), _], b, 2, 0.5, vel=0.7, g=1.4)
-        c.seq('vc_p', [_, _, r + 7, _, _, r + 6, _, r + 7], b, 2, 0.5, vel=0.5, g=0.8)
+        c.seq('cb_p', [(r - 12, 1.2), _, _, (r - 12, .7), _, _, (r - 11, .9), _], b, 2, 0.5, vel=0.7, g=1.1)
+        c.seq('vc_p', [_, _, r + 7, _, _, r + 6, _, r + 7], b, 2, 0.5, vel=0.5, g=1.3)
         c.n('dark', r - 12, t, d, 0.6, g=0.7); c.ch('vla_t', [r + 12, r + 13], t, d, 0.3, att=1.5, g=0.7)
         c.pat('tick', 'x..o..x...o..o..', b, 2, g=0.45); c.pat('log_l', '......x.......x.', b, 2, vel=0.5, g=0.35, pan=-0.3)
         c.pat('kick', 'x.........x.....', b, 2, vel=0.6, g=0.5, send=0.1)

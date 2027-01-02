@@ -45,7 +45,7 @@ export function createAudio(o = {}) {
   let slow = 0, scale = 1, duckUntil = 0, hitDuck = 0, hitAt = 0, duckKey = '', inSlow = false, slowAt = 0, spotT = 5;
   let space = { name: 'room', wet: 0.2 }, spaceKey = '', conv = 0;
   const irs = {}, lastVar = {}, lastAt = {}, streak = {};
-  let steps = new WeakMap(), seenStep = new WeakMap(), manualStepAt = -9, manualBullet = false, seenG = null, hooked = null, autoLevel = null;
+  let steps = new WeakMap(), seenStep = new WeakMap(), manualStepAt = -9, otherStepAt = -9, manualBullet = false, seenG = null, hooked = null, autoLevel = null;
   const loops = new Map(), beds = new Map();
   const stats = { played: 0, dropped: 0, missing: new Set(), errors: 0, resumes: 0 };
   const now = () => (ctx ? ctx.currentTime : 0);
@@ -568,10 +568,18 @@ export function createAudio(o = {}) {
   function footstep(a, pos, speed) {
     const g = seenG; if (!g || !a || !MIX.autoSteps || !ctx || paused || a.visible === false) return;
     if (now() - manualStepAt < MIX.manualStepHoldSec && a === g.player) return;
-    if (Math.hypot(pos[0] - L.ear[0], pos[2] - L.ear[2]) > MIX.stepRangeM) return;
+    const d = Math.hypot(pos[0] - L.ear[0], pos[2] - L.ear[2]);
+    if (d > MIX.stepRangeM || speed > 14) return;
+    let v = MIX.stepGain;
+    if (a !== g.player) {
+      // Bystanders stay in the background, and a crowd never turns into a clatter.
+      const extra = /^(civilian|reddress)/.test(a.cast || '');
+      if (d > (extra ? MIX.crowdStepRangeM : MIX.stepRangeM) || now() - otherStepAt < (extra ? 0.3 : 0.09)) return;
+      otherStepAt = now(); v = MIX.otherStepGain * (extra ? 0.6 : 1);
+    }
     const run = speed > MIX.runSpeed;
-    const v = (a === g.player ? MIX.stepGain : MIX.otherStepGain) * (a.crouch ? 0.4 : 1) * clamp(0.6 + speed * 0.15, 0.6, 1.3);
-    play(run ? 'step_run' : 'step', { pos, surface: a.surface, vol: v }, true);
+    v *= (a.crouch ? 0.4 : 1) * clamp(0.6 + speed * 0.15, 0.6, 1.3);
+    play(run ? 'step_run' : 'step', { pos, surface: a.surface === 'concrete' ? undefined : a.surface, vol: v }, true);   // 'concrete' is also the default of actors moved by script
   }
   function foley(g, dt) {
     if (!g?.actors || dt <= 0) return;

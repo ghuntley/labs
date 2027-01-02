@@ -48,7 +48,7 @@ export const MIX = {
   reverbGain: 1.0, reverbSwapSec: 0.6,
 
   // automatic foley
-  autoSteps: true, stepStrideM: 0.75, runStrideM: 1.3, runSpeed: 3.2, stepRangeM: 22, stepGain: 0.6, otherStepGain: 0.45,
+  autoSteps: true, stepStrideM: 0.75, runStrideM: 1.3, runSpeed: 3.2, stepRangeM: 18, crowdStepRangeM: 8, stepGain: 0.6, otherStepGain: 0.4,
   manualStepHoldSec: 0.4,
   autoSlowBullets: true, slowBulletGapSec: 0.4,
 
