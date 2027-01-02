@@ -7,4 +7,4 @@
 - `g.sfx(name, { at | pos, vol, rate, delay, surface })`. Loops: `{ loop: true, key }` and `{ stop: key }`. Loops end with the scene.
 - Footsteps follow each actor's surface and size. `data.silent` mutes them.
 - Extra effects: `owl hammer saw fireworks sword_fight` and `step_<surface>`.
-- Voices load per chapter. `speaking.viseme` carries the mouth shape.
+- Voices load per chapter. `speaking.viseme` carries the mouth shape. `speaking.lips` and `speaking.track` carry phoneme-aligned lip sync, emphasis and word timing (see `lips.js`).

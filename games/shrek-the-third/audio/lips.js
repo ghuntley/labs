@@ -9,7 +9,7 @@
 //   pitch   melody relative to the speaker, -1..1
 //   viseme  dominant shape as one of A E I O U M F (older rigs)   w  weight per shape in SHAPES
 // `line.track` gives the whole line ahead of time:
-//   { dur, words: [{ w, t0, t1, stress }], beats: [seconds of stressed syllables], at(t) -> lips, aligned, guessed }
+//   { dur, words: [{ w, t0, t1, stress }], beats: [seconds of stressed syllables], at(t) -> lips, word(t, ahead) -> word or null, aligned, guessed }
 // `guessed` tracks are spelled out from the text (no recording, or capture with `plain`). Headless runs have neither.
 export const SHAPES = ['rest', 'A', 'E', 'I', 'O', 'U', 'M', 'F', 'L', 'S', 'K', 'R'];
 const FPS = 25;
@@ -17,13 +17,47 @@ export const blankLips = () => ({ t: 0, open: 0, wide: 0, round: 0, press: 0, tu
 
 // [open, wide, round, press, tuck, tongue, teeth]
 export const SHAPE = {
-  rest: [0, 0, 0, 0, 0, 0, 0], A: [1, 0.2, 0, 0, 0, 0, 0], E: [0.55, 0.7, 0, 0, 0, 0.1, 0.1], I: [0.3, 1, 0, 0, 0, 0.2, 0.3], O: [0.7, 0, 0.8, 0, 0, 0, 0], U: [0.3, 0, 1, 0, 0, 0, 0],
-  M: [0, 0, 0, 1, 0, 0, 0], F: [0.12, 0.2, 0, 0, 1, 0, 0.2], L: [0.4, 0.2, 0, 0, 0, 1, 0], S: [0.15, 0.5, 0, 0, 0, 0.3, 1], K: [0.35, 0.2, 0, 0, 0, 0, 0], R: [0.3, 0, 0.55, 0, 0, 0.4, 0.1],
+  rest: [0, 0, 0, 0, 0, 0, 0], A: [1, 0.25, 0, 0, 0, 0, 0], E: [0.6, 0.7, 0, 0, 0, 0.1, 0.1], I: [0.32, 1, 0, 0, 0, 0.2, 0.3], O: [0.72, 0, 0.8, 0, 0, 0, 0], U: [0.3, 0, 1, 0, 0, 0, 0],
+  M: [0, 0, 0, 1, 0, 0, 0], F: [0.12, 0.2, 0, 0, 1, 0, 0.2], L: [0.42, 0.2, 0, 0, 0, 1, 0.1], S: [0.18, 0.5, 0, 0, 0, 0.3, 1], K: [0.45, 0.2, 0, 0, 0, 0, 0], R: [0.32, 0, 0.55, 0, 0, 0.4, 0.1],
 };
 const OLD = { rest: 'M', A: 'A', E: 'E', I: 'I', O: 'O', U: 'U', M: 'M', F: 'F', L: 'E', S: 'I', K: 'E', R: 'U' };
 const KEYS = ['open', 'wide', 'round', 'press', 'tuck', 'tongue', 'teeth'];
 const val = c => parseInt(c, 36) / 35;
 const sample = (s, x) => { if (!s) return 0; const i = Math.max(0, Math.min(s.length - 1, Math.floor(x))), j = Math.min(s.length - 1, i + 1), u = Math.max(0, Math.min(1, x - i)); return val(s[i]) * (1 - u) + val(s[j]) * u; };
+// How firmly each shape claims the lips (jaw and spread), and how firmly it claims rounding.
+const HOLD = { rest: 0.8, A: 1.6, E: 1.3, I: 1.2, O: 1.5, U: 1.4, M: 3, F: 2.4, L: 0.6, S: 1, K: 0.4, R: 1 };
+const HOLD_R = { ...HOLD, O: 2.4, U: 2.6, R: 1.6, M: 0.5, L: 0.25, K: 0.2, S: 0.5 };
+// Coarticulation per channel: [frames of anticipation, frames of carry-over, hold table].
+const BLEND = [[1.0, 1.1, HOLD], [1.5, 1.4, HOLD], [2.4, 1.5, HOLD_R], [0.6, 0.6, HOLD], [0.7, 0.7, HOLD], [0.8, 0.8, HOLD], [1.0, 1.0, HOLD]];
+const LEAD = 0.75; // frames the mouth moves ahead of the sound
+
+// Smooth, coarticulated curves for one line, computed once.
+function curves(code, mouth, x) {
+  const n = code.length, S = code.map(c => SHAPES[c] || 'rest'), loud = Float32Array.from({ length: n }, (_, i) => val(mouth[i] || '0'));
+  const soft = loud.map((_, i) => (loud[Math.max(0, i - 1)] + 2 * loud[i] + loud[Math.min(n - 1, i + 1)]) / 4);
+  const ch = KEYS.map((_, k) => {
+    const [pre, post, H] = BLEND[k], R = Math.ceil(Math.max(pre, post) * 2.2), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let acc = 0, tot = 0;
+      for (let d = -R; d <= R; d++) {
+        const s = S[i + d] || 'rest', g = Math.exp(-((d / (d > 0 ? pre : post)) ** 2)) * H[s];
+        let v = SHAPE[s][k];
+        if (k === 0 && s !== 'rest') v *= 0.5 + 0.5 * Math.max(soft[Math.min(n - 1, Math.max(0, i + d))], 0) + (x.s ? 0.15 * val(x.s[i] || '0') : 0);
+        acc += v * g; tot += g;
+      }
+      out[i] = Math.min(1, acc / tot);
+    }
+    return out;
+  });
+  for (let i = 0; i < n; i++) { // closures win outright
+    if (S[i] === 'M') { ch[3][i] = 1; ch[0][i] = 0; }
+    if (S[i] === 'F') ch[4][i] = Math.max(ch[4][i], 0.9);
+  }
+  const w = SHAPES.map((s, c) => Float32Array.from({ length: n }, (_, i) => { let a = 0; for (let d = -2; d <= 2; d++) if ((code[i + d] ?? 0) === c) a += Math.exp(-((d / 1.1) ** 2)) * (s === 'M' ? 2 : 1); return a; }));
+  for (let i = 0; i < n; i++) { let t = 0; for (const a of w) t += a[i]; for (const a of w) a[i] /= t || 1; }
+  return { ch, w, S };
+}
+const at1 = (a, x) => { const n = a.length; if (!n) return 0; const i = Math.max(0, Math.min(n - 1, Math.floor(x))), j = Math.min(n - 1, i + 1), u = Math.max(0, Math.min(1, x - i)); return a[i] + (a[j] - a[i]) * u; };
 
 // e: [offset, bytes, seconds, mouth, visemes, extra?]
 // extra: { v: one char per frame indexing SHAPES (base 36), s: stress, p: pitch (0..35, 18 level), w: [[word, t0, t1, stress], ...], b: [beats] }
@@ -31,25 +65,23 @@ export function makeTrack(e) {
   const [, , dur, mouth, vis, x = {}] = e, n = mouth.length;
   const code = x.v ? Array.from(x.v, c => parseInt(c, 36)) : Array.from(vis, c => Math.max(0, SHAPES.indexOf(c === 'M' ? 'rest' : c)));
   const words = (x.w || []).map(([w, t0, t1, stress]) => ({ w, t0, t1, stress }));
-  const out = blankLips();
+  const out = blankLips(); let C = null;
   const at = (t, o = out) => {
-    const f = t * FPS, live = f >= 0 && f < n;
-    for (const s of SHAPES) o.w[s] = 0;
+    const f = t * FPS, live = f >= -2 && f < n + 1;
     o.t = t; o.viseme = 'M';
-    if (!live) { for (const k of KEYS) o[k] = 0; o.stress = o.pitch = 0; o.w.rest = 1; return o; }
-    // Coarticulation: neighbours bleed in, and the mouth leads the sound slightly.
-    let tot = 0; const c = Math.round(f + 0.5);
-    for (let d = -2; d <= 2; d++) { const k = Math.max(0, Math.min(n - 1, c + d)), g = Math.exp(-(((k - f - 0.5) / 1.1) ** 2)) * (SHAPES[code[k]] === 'M' ? 2.2 : 1); o.w[SHAPES[code[k]] || 'rest'] += g; tot += g; }
-    for (const k of KEYS) o[k] = 0;
-    let best = 'rest', bw = 0;
-    for (const s of SHAPES) { const w = (o.w[s] /= tot || 1); if (!w) continue; if (w > bw) { bw = w; best = s; } for (let i = 0; i < 7; i++) o[KEYS[i]] += SHAPE[s][i] * w; }
-    const loud = sample(mouth, f);
-    o.open *= 0.45 + 0.55 * loud; o.press = Math.min(1, o.press * 1.4);
-    o.stress = x.s ? sample(x.s, f) : loud * loud; o.pitch = x.p ? sample(x.p, f) * 2 - 1 : 0;
-    o.viseme = loud < 0.05 && best !== 'M' ? 'M' : OLD[best];
+    if (!live || !n) { for (const k of KEYS) o[k] = 0; for (const s of SHAPES) o.w[s] = 0; o.stress = o.pitch = 0; o.w.rest = 1; return o; }
+    C ||= curves(code, mouth, x);
+    const g = f + LEAD - 0.5, edge = Math.max(0, Math.min(1, (f + 2) / 2, n + 1 - f));
+    for (let k = 0; k < 7; k++) o[KEYS[k]] = at1(C.ch[k], g) * edge;
+    for (let c = 0; c < SHAPES.length; c++) o.w[SHAPES[c]] = at1(C.w[c], g);
+    o.stress = (x.s ? sample(x.s, f) : sample(mouth, f) ** 2) * edge; o.pitch = x.p ? (sample(x.p, f) * 2 - 1) * edge : 0;
+    const now = C.S[Math.max(0, Math.min(n - 1, Math.floor(f + LEAD)))];
+    o.viseme = OLD[now];
     return o;
   };
-  return { dur, words, beats: x.b || [], at, aligned: !!x.v };
+  // The word being spoken at t, or the next one within `ahead` seconds.
+  const word = (t, ahead = 0) => words.find(w => t >= w.t0 - ahead && t <= w.t1) || null;
+  return { dur, words, beats: x.b || [], at, word, aligned: !!x.v };
 }
 
 // Rough spelling-to-shape rules, for lines without a recording.

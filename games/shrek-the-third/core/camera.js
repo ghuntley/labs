@@ -1,5 +1,6 @@
 // Camera state lives in the simulation so scripted shots and tests agree with the picture.
 import { T } from './tuning.js';
+import { cover, pick, axis, subjectOf } from './coverage.js';
 import { clamp, damp, damp3, dampAngle, lerp, mix3, easeInOut, dist, dist2, sub, norm, madd, local, yawTo, smooth, spline, wrap } from './math.js';
 
 // [distance, look offset, fov, angle] for a 1.8 m person.
@@ -12,9 +13,15 @@ export class Camera {
     this.dist = T.camDistM; this.trauma = 0; this.shake = [0, 0, 0]; this.handheld = 0; this.cuts = 0; this.idleLook = 9;
     this.reset();
   }
-  reset() { Object.assign(this, { opts: {}, assist: null, handheld: 0, trauma: 0, custom: null, s: null, mode: 'follow', target: null, group: null, zoom: 1, fovAdd: 0, blend: null, pivot: null, subject: null, light: undefined, kind: '' }); }
+  reset() { Object.assign(this, { opts: {}, assist: null, handheld: 0, trauma: 0, custom: null, s: null, mode: 'follow', target: null, group: null, zoom: 1, fovAdd: 0, blend: null, pivot: null, subject: null, light: undefined, kind: '', guess: false, _axis: null, _dir: null }); }
   // Who a shot is about and how to light them. `light` is free-form data for the renderer, or false.
-  aim(o, who, kind) { this.subject = (o.subject !== undefined ? (o.subject && this.g.actor(o.subject)) : who) || null; this.light = o.light; this.kind = kind; }
+  aim(o, who, kind) { this.subject = (o.subject !== undefined ? (o.subject && this.g.actor(o.subject)) : who) || null; this.light = o.light; this.kind = kind; this.guess = o.subject === undefined && !this.subject && kind !== 'follow'; }
+  // The actor a shot is about, named or inferred.
+  get star() { return this.subject || (this.guess && this.g.cine ? subjectOf(this.g, this) : null); }
+  // Film-style coverage; see coverage.js.
+  cover(subject, kind, o) { return cover(this, subject, kind, o); }
+  pick(line, a, other, o) { return pick(this, line, a, other, o); }
+  axis(a, b, prefer) { return axis(this, a, b, prefer); }
   get forward() { return norm(sub(this.look, this.pos)); }
   transition(sec) { if (sec > 0) this.blend = { from: { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }, t: 0, dur: sec }; else { this.blend = null; this.cuts++; } }
   pt(t, up) { const w = this.g.where(t); if (w.actor) return up === undefined ? w.actor.eye : [w.pos[0], w.pos[1] + up, w.pos[2]]; return [w.pos[0], w.pos[1] + (up || 0), w.pos[2]]; }
@@ -53,6 +60,7 @@ export class Camera {
   endShot() { const d = this.s?.done; if (d) { this.s.done = null; d(false); } }
   // Frame an actor: ecu close medium full wide low high ots two.
   frame(subject, kind = 'medium', o = {}) {
+    if (o.cover) return cover(this, subject, kind, o);
     const a = this.g.actor(subject); if (!a) return this.g.promise(r => r(false));
     const other = o.from ? this.g.actor(o.from) : null, eye = a.eye, k = a.frame, side = o.side ?? 1;
     const yaw = other && other !== a ? yawTo(a.pos, other.pos) : a.yaw;
