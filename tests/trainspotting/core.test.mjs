@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mod, play, Director, autopilot, layoutsFor, GAMES } from './harness.mjs';
+const { chapter, scene } = await mod('core/script.js');
+const { parseLine, parseLines, pick } = await mod('core/lines.js');
+const { Game } = await mod('core/director.js');
+const S = await mod('core/save.js');
+
+const lines = { a: 'renton!wry: One.\nspud!manic: Two.\nvo!calm: Three.', b: 'man(Punter)~!bored: Four.' };
+const mk = (run, o = {}) => chapter({ id: 't', lines, scenes: [scene({ id: 's', set: 'volley', cast: { spud: 'mid2' }, run, ...o })] });
+
+test('lines parse', () => {
+  const t = parseLines(lines);
+  assert.equal(t.a[2].who, 'renton'); assert.ok(t.a[2].vo); assert.equal(t.b[0].as, 'Punter');
+  assert.equal(pick(t, 'a.1-2').length, 2); assert.throws(() => parseLine('nobody: hi')); assert.throws(() => parseLine('spud!zzz: hi'));
+});
+
+test('every core verb completes under autopilot', async () => {
+  const seen = [];
+  const log = await play(mk(function* (g) {
+    yield g.say('a', { on: { 1: () => seen.push('on') } });
+    g.over('b'); yield 0.5;
+    seen.push(yield g.choose('?', ['x', { say: 'a.0', flag: 'f' }], { best: 1 }));
+    yield g.who('spud').walk('bar');
+    yield g.all(g.tween(0.3, () => {}), g.wait(0.2));
+    seen.push(yield g.any(g.wait(5), g.wait(0.1)));
+    yield g.goto('bar2', 'go');
+    yield g.tasks('do', [{ at: 'mid', label: 'a', take: true, prop: 'pint' }, { at: 'spud', label: 'b', say: 'a.1' }], { order: true });
+    yield g.freeze('SPUD', 'x', { on: 'spud', sec: 0.2 });
+    yield g.cut(() => g.me.place('start'));
+    const p = g.prop('pint', 'mid'); yield g.glide(p, 'bar', 0.2); p.remove();
+    g.crowd(4, [-4, -2, 4, 5]); g.control('spud');
+    for (const k of ['timing', 'hold', 'balance', 'rhythm', 'steady', 'tug', 'sequence']) yield g.play(k, {});
+    yield g.play('talk', { rounds: [{ ask: 'a.0', opts: [{ text: 'no', v: -0.3 }, { say: 'a.1', v: 0.4, reply: 'b' }] }] });
+    yield g.play('talk', { mode: 'rope', rounds: [{ opts: [{ text: 'a', v: 0.9 }, { text: 'b', v: 0.1 }] }] });
+    seen.push(g.flags.f);
+  }));
+  assert.deepEqual(seen, ['on', 1, 1, true]); assert.deepEqual(log.fails, []);
+});
+
+test('failure eases and retries, then can be passed', async () => {
+  class Hard extends Game { update() { if (this.t > 0.1) this.lose('no'); } }
+  let res; const ch = mk(function* (g) { res = yield g.play(Hard); });
+  const d = new Director(ch, {}, { layouts: await layoutsFor(ch) }); d.start();
+  for (let i = 0; i < 20; i++) d.update(1 / 30, {});
+  assert.equal(d.mode, 'fail'); d.retry(); assert.ok(d.game.ease > 0);
+  for (let i = 0; i < 20; i++) d.update(1 / 30, {});
+  d.pass(); d.update(1 / 30, {}); assert.ok(res.skipped); assert.equal(d.mode, 'end');
+});
+
+test('saves validate and round-trip', () => {
+  let d = S.blank(); assert.ok(S.validSave(d));
+  d = S.mark(d, 3, 2); assert.deepEqual(S.resumeAt(d), { ch: 3, sc: 2 });
+  d = S.record(d, 3, 900); assert.ok(S.isDone(d, 3)); assert.equal(d.ch, 4); assert.ok(S.validSave(d));
+  assert.ok(!S.validSave({ ...d, extra: 1 })); assert.ok(!S.validSave({ ...d, ch: -1 }));
+});

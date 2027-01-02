@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Trainspotting</title>
+<meta name="description" content="An unofficial, fully voiced playable adaptation of Trainspotting. Run from the store detectives, survive Begbie, and choose whether to walk away.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/app/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <div id="arrow" hidden></div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <div id="lookzone"></div>
+    <div id="pads">
+      <button data-act="run" type="button"><span>Run</span></button>
+      <button data-act="alt" type="button"><span>Alt</span></button>
+      <button data-act="act" type="button"><span>Act</span></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div id="where"></div>
+      <div id="goal"></div>
+      <div id="stats"><span id="count"></span><span id="clock"></span></div>
+      <div id="meters"></div>
+      <div id="toasts" aria-live="polite"></div>
+    </section>
+    <section id="tr">
+      <div id="buttons">
+        <button id="skipbtn" type="button" hidden>Skip</button>
+        <button id="aidbtn" type="button" hidden>Lend a hand</button>
+        <button id="pausebtn" type="button" aria-label="Pause">II</button>
+      </div>
+      <div id="net"></div>
+      <div id="score" hidden></div>
+    </section>
+    <div id="card" hidden><h2></h2><p></p></div>
+    <div id="bottom">
+      <div id="caption"></div>
+      <div id="hint"></div>
+      <div id="widget" hidden></div>
+      <div id="prompt" hidden><kbd></kbd><span></span></div>
+      <div id="sub" hidden aria-live="polite"><b></b><span></span></div>
+      <div id="keys"></div>
+    </div>
+    <div id="choices" hidden><p id="ask"></p><div id="askbar"><i></i></div><div id="opts"></div></div>
+    <div id="result" hidden>
+      <div class="kick" id="rkick"></div><h2 id="rtitle"></h2><p id="rtext"></p>
+      <div class="row"><button id="rgo" class="main" type="button">Continue</button><button id="ralt" type="button">Skip</button><button id="rmenu" type="button">Chapters</button></div>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="poster">
+      <h1>Train<span>spotting</span></h1>
+      <p class="tag">An unofficial playable adaptation</p>
+      <nav>
+        <button id="play" class="main" type="button"><span id="playlabel">Play</span><small id="playsub"></small></button>
+        <button id="select" type="button">Chapters</button>
+        <button id="live" type="button">Five-a-side <small>Live match</small></button>
+        <button id="crew" type="button" aria-pressed="true">Crew: on</button>
+        <button id="settings" type="button">Settings</button>
+        <button id="about" type="button">Controls &amp; credits</button>
+      </nav>
+      <div id="host"></div>
+      <p class="note">Contains strong language, addiction and loss. For mature players.</p>
+    </div>
+  </main>
+
+  <section id="chapters" class="screen panel" hidden>
+    <header><h2>Chapters</h2><button class="back" type="button">Back</button></header>
+    <div id="chaplist" class="scroll"></div>
+  </section>
+
+  <section id="pausemenu" class="screen side" hidden>
+    <div class="kick" id="pkick"></div><h2 id="ptitle">Paused</h2><p id="pgoal"></p>
+    <nav>
+      <button id="resume" class="main" type="button">Resume</button>
+      <button id="restart" type="button">Restart scene</button>
+      <button id="skipscene" type="button">Skip scene</button>
+      <div id="joinlist"></div>
+      <button id="pselect" type="button">Chapters</button>
+      <button id="psettings" type="button">Settings</button>
+      <button id="prec" type="button">What was said</button>
+      <button id="quit" type="button">Save and quit</button>
+    </nav>
+  </section>
+
+  <section id="opts-screen" class="screen panel" hidden>
+    <header><h2>Settings</h2><button class="back" type="button">Back</button></header>
+    <div id="optlist" class="scroll"></div>
+  </section>
+  <section id="info" class="screen panel" hidden>
+    <header><h2 id="infotitle"></h2><button class="back" type="button">Back</button></header>
+    <div id="infobody" class="scroll"></div>
+  </section>
+  <section id="ending" class="screen side" hidden>
+    <div class="kick">The end</div><h2>Choose life.</h2><p id="endtext"></p>
+    <nav><button id="endgo" class="main" type="button">Back to the start</button></nav>
+  </section>
+
+  <div id="loading"><div><div class="kick" id="lkick">Trainspotting</div><div id="ltext">Loading</div><div id="lbar"><i></i></div></div></div>
+  <div id="error" hidden><div><h2>Something went wrong</h2><p id="errmsg"></p><button id="reload" class="main" type="button">Reload</button></div></div>
+</div>
+</body>
+</html>

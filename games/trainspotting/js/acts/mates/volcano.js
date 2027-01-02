@@ -1,0 +1,8 @@
+import { chapter, scene } from '../../core/script.js';
+import lines from './lines/volcano.js';
+
+// Placeholder.
+export default chapter({ id: 'volcano', lines, scenes: [
+  scene({ id: 'one', title: 'Volcano', set: 'club', look: 'day', music: 'title', me: ['renton', 'start'], cast: { spud: 'mid2' },
+    *run(g) { yield g.say('open'); yield g.goto('mid', 'Walk over to Spud'); yield g.play('timing', { goal: 'Try your luck', n: 2 }); } }),
+] });
