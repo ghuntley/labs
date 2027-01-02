@@ -10,8 +10,8 @@ const more = i => { const r = NAVE.rows - 1 - ((i >> 1) % NAVE.rows); return [(i
 const walls = [];
 for (let i = 0; i < NAVE.rows; i++) for (const s of [-1, 1]) walls.push(low(s * NAVE.pewX, rowZ(i) - 0.05, NAVE.pewW, 0.6, 1));
 walls.push(low(-5.2, 10.3, 5.6, 0.2, 1), low(5.2, 10.3, 5.6, 0.2, 1), low(0, 16.6, 4, 1.2, 1.8), low(-9.3, 13.6, 1.2, 2.6, 2),
-  ...[-1, 1].flatMap(s => [cyl(s * 4.6, 15.8, 0.6, 3, { cam: false }), cyl(s * 6.8, 16.5, 0.3, 2, { cam: false }), cyl(s * 3.2, -19.3, 0.4, 2, { cam: false }), cyl(s * 7.5, -19, 0.5, 2.5, { cam: false })]),
-  low(-7.5, -14.5, 3, 0.8, 1), cyl(4.2, -14, 0.4, 2, { cam: false }), seatc(-8.1, 13.6));
+  ...[-1, 1].flatMap(s => [cyl(s * 4.6, 15.8, 0.6, 3, { cam: false }), cyl(s * 6.8, 16.5, 0.3, 2, { cam: false }), cyl(s * 3.2, -19.3, 0.4, 2, { cam: false }), cyl(s > 0 ? 8.6 : -7.5, -19, 0.5, 2.5, { cam: false })]),
+  low(-7.5, -14.5, 3, 0.8, 1), low(6.6, -18.9, 2.4, 0.8, 1), cyl(4.2, -14, 0.4, 2, { cam: false }), seatc(-8.1, 13.6));
 
 export const chapel = {
   look: { base: 'chapel', az: -1.9, el: 0.85, shadowR: 24 }, amb: 'chapel', bounds: [-10, -20, 10, 18], room: [-9.7, 0.2, -19.8, 9.7, 10, 17.7], cam: { dist: 4.5 },
