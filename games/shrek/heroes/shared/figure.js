@@ -67,10 +67,33 @@ export function loadModel(R, path) {
   }
   e.used = epoch; return e;
 }
+// Joins several unmorphed parts of one model into a single cached part, so optional pieces cost one draw call.
+function mergedPart(m, parts) {
+  const key = parts.map(p => p.name).join('|'); m.merged ||= new Map();
+  if (m.merged.has(key)) return m.merged.get(key);
+  const nv = parts.reduce((a, p) => a + p.nv, 0), nl = Math.max(...parts.map(p => p.lods.length));
+  const out = { name: 'merged', kind: 'body', nv, double: parts[0].double, lods: [], shapes: {},
+    pos: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), uv: new Float32Array(nv * 2), col: new Uint8Array(nv * 4), surf: new Uint8Array(nv * 4),
+    joints: parts[0].joints ? new Uint8Array(nv * 4) : null, weights: parts[0].joints ? new Uint8Array(nv * 4) : null };
+  const ranges = []; let total = 0;
+  for (let l = 0; l < nl; l++) { let c = 0; for (const p of parts) c += p.lods[Math.min(l, p.lods.length - 1)][1]; ranges.push([total, c]); total += c; }
+  out.index = nv > 65535 ? new Uint32Array(total) : new Uint16Array(total); out.lods = ranges;
+  const fill = ranges.map(r => r[0]); let o = 0;
+  for (const p of parts) {
+    out.pos.set(p.pos, o * 3); out.nrm.set(p.nrm, o * 3); out.uv.set(p.uv, o * 2); out.col.set(p.col, o * 4); out.surf.set(p.surf, o * 4);
+    if (out.joints) { out.joints.set(p.joints, o * 4); out.weights.set(p.weights, o * 4); }
+    for (let l = 0; l < nl; l++) { const [s0, c] = p.lods[Math.min(l, p.lods.length - 1)]; for (let i = 0; i < c; i++) out.index[fill[l]++] = p.index[s0 + i] + o; }
+    o += p.nv;
+  }
+  out.geo = geometry(out); m.merged.set(key, out); return out;
+}
+function dropPart(p) { (p.lv || []).slice(1).forEach(g => g && dropGeometry(g, p.geo)); p.geo.dispose(); }
+
 export function trimModels(prefix = '') {
   epoch++;
   for (const [k, e] of models) if (k.startsWith(prefix) && !e.refs && e.model && epoch - e.used > 1) {
-    for (const p of e.model.parts) { (p.lv || []).slice(1).forEach(g => g && dropGeometry(g, p.geo)); p.geo.dispose(); }
+    for (const p of e.model.parts) dropPart(p);
+    if (e.model.merged) for (const p of e.model.merged.values()) dropPart(p);
     e.model.atlas?.map.dispose(); e.model.atlas?.normal.dispose();
     models.delete(k);
   }
@@ -107,6 +130,7 @@ export class Figure {
     const M = this.meta = m.meta, def = this.def, R = this.R; this.model = m;
     // look
     const look = { ...M.look, ...def.look };
+    if (M.pal || def.pal) look.tints = palette({ ...M.pal, ...def.pal }, look.tints);
     const U2 = figureUniforms({ height: M.height || this.height, seed: this.U.uBody.value.w, ...look });
     for (const k of ['uTint', 'uScatter', 'uAccent', 'uBlush', 'uBody']) this.U[k].value = U2[k].value;
     if (M.height) { this.height = M.height; this.scale = M.height / 1.8; }
@@ -120,12 +144,16 @@ export class Figure {
     this.skeleton = new THREE.Skeleton(list, inv);
 
     const shapes = new Set(), lvl = R.q?.level ?? 3;
-    const hide = new Set(def.hide || []), show = def.show ? new Set(def.show) : null;
+    const hide = new Set(def.hide || []), pick = def.show || M.show, show = pick ? new Set(pick) : null;
     const body = bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes } }); this.mats.push(body); this.material = body;
     let two = null, atl = null;
-    for (const p of m.parts) {
-      if (p.tag && (hide.has(p.tag) || (p.opt && !(show?.has(p.tag))))) continue;
-      if (p.min !== undefined && lvl < p.min) continue;
+    let parts = m.parts.filter(p => !(p.tag && (hide.has(p.tag) || (p.opt && !show?.has(p.tag)))) && !(p.min !== undefined && lvl < p.min));
+    if (M.merge) {
+      const plain = p => p.kind === 'body' && !p.nmov && !p.double && !p.atlas && !p.near && !p.keep && !p.noshadow && !def.materials?.[p.kind];
+      const group = parts.filter(plain);
+      if (group.length > 1) parts = [...parts.filter(p => !plain(p)), mergedPart(m, group)];
+    }
+    for (const p of parts) {
       const morph = !!p.nmov;
       const g = morph ? instanceGeometry(p.geo, p, true) : p.geo;
       let mat = body;
@@ -212,6 +240,7 @@ export class Figure {
       if (F.has.has('nose')) F.extra.nose = this.fx.get('nose');
       const W = F.update(dt, ctx.actor);
       for (const m of this.morphers) m.apply(W);
+      if (this.meta.jaw) this.bones.jaw.rotation.x = (W.jawOpen || 0) * this.meta.jaw;
       if (this.eyeMat) { const u = this.eyeMat.userData.eye; u.uEye.value.x = (this.pupil0 ??= u.uEye.value.x) * (1 + 0.35 * clamp(F.ch.pupil, -1, 1)); u.uLid.value.set(Math.max(W.blinkL || 0, W.blinkR || 0) * 0.8, F.pitch); }
     }
     this.fx.update(dt, F.ch);
@@ -245,11 +274,20 @@ export class Figure {
 
 export const customKinds = {};
 
+// Recolour tint slots: colours authored on a neutral base (or the base skin for slot 1) become the given sRGB colours.
+const lin = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
+const NEUTRAL = lin('#b4b4b4'), SKINBASE = lin('#d8a488');
+export function palette(pal, tints = []) {
+  const out = [...tints];
+  for (const s in pal) { if (!pal[s]) continue; const c = lin(pal[s]), b = +s === 1 ? SKINBASE : NEUTRAL; out[s] = [c[0] / b[0], c[1] / b[1], c[2] / b[2], 1]; }
+  return out;
+}
+
 // Builds a module's createCast from a table: resolve(info, o) -> def | Figure | null
 export function castModule(R, prefix, resolve, extra = {}) {
   loadDetail(R);
   return {
-    async preload(ids) { await Promise.all([loadDetail(R), ...ids.map(id => { const c = castInfo(id); const d = c && resolve(c, {}); return d?.model ? loadModel(R, d.model).ready.catch(() => null) : d?.preload?.(); })]); },
+    async preload(ids) { await Promise.all([loadDetail(R), ...ids.map(id => { const c = castInfo(id); const d = c && resolve(c, {}); return d?.model ? Promise.all((d.models || [d.model]).map(f => loadModel(R, f).ready.catch(() => null))) : d?.preload?.(); })]); },
     create(id, o = {}) { const c = castInfo(id); if (!c) return null; const d = resolve(c, o); if (!d) return null; return d.make ? d.make(R, id, o) : new Figure(R, id, d, o); },
     ready: () => Promise.all([pending(), loadDetail(R), extra.ready?.()]),
     trim() { trimModels(prefix); extra.trim?.(); },

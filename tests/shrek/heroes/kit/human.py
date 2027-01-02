@@ -61,20 +61,20 @@ def sculpt_head(P, extra=None, pre=None):
     # forehead
     s.ell((0, 0.042, 0.030 * dp + P['fore']), (0.062 * w, 0.058, 0.060 * dp), k=0.04)
     # midface
-    s.ell((0, -0.020, 0.020 * dp), (0.068 * w * P['cheek'], 0.058, 0.068 * dp), back=0.07, k=0.035, e=2.2)
+    s.ell((0, -0.020, 0.020 * dp), (0.067 * w * P['cheek'], 0.06, 0.068 * dp), back=0.07, k=0.045, e=2.1)
     # jaw mass
     jw = 0.056 * w * P['jaw']; jy = (my + cy) / 2 + 0.012
-    s.ell((0, jy + 0.004, 0.022 * dp), (jw, (0.0 - cy) * 0.52, 0.062 * dp), back=0.06, k=0.03, e=2.0 + 0.8 * P['jawsq'], taper=0.18 * (1 - P['jawsq']))
+    s.ell((0, jy + 0.006, 0.022 * dp), (jw, (0.0 - cy) * 0.54, 0.062 * dp), back=0.06, k=0.04, e=2.0 + 0.6 * P['jawsq'], taper=0.2 * (1 - P['jawsq']))
     # mandible from angle to chin
     def side(_):
         ang = (jw * 0.86, my - 0.012 + 0.004 * (1 - P['jawsq']), -0.005)
-        s.cone(ang, (0.012 * P['chin'], cy + 0.012, fz - 0.026 + P['chinf']), 0.014 + 0.006 * P['jawsq'], 0.013, k=0.025)
-        s.cone(ang, (jw * 0.95, -0.01, -0.005), 0.014, 0.016, k=0.025)
+        s.cone(ang, (0.012 * P['chin'], cy + 0.013, fz - 0.026 + P['chinf']), 0.014 + 0.005 * P['jawsq'], 0.013, k=0.03)
+        s.cone(ang, (jw * 0.95, -0.01, -0.005), 0.014, 0.016, k=0.03)
         # cheekbone and apple
-        s.ell((0.044 * w * P['cheek'], -0.020, 0.048 * dp), (0.021, 0.015, 0.024), R=(0, 25, 10), k=0.03)
-        a = P['apple']
-        s.ell((0.033 * w, -0.036 * P['face'], 0.056 * dp), (0.022 * a, 0.021 * a, 0.021 * a), k=0.03)
-        s.ell((0.030 * w * P['jaw'], my - 0.004, 0.040 * dp), (0.020 * (0.8 + 0.2 * a), 0.022, 0.026), k=0.03)
+        s.ell((0.042 * w * P['cheek'], -0.020, 0.046 * dp), (0.021, 0.016, 0.024), R=(0, 25, 10), k=0.04)
+        a = 0.6 + 0.4 * P['apple']
+        s.ell((0.032 * w, -0.036 * P['face'], 0.052 * dp), (0.022 * a, 0.022 * a, 0.021 * a), k=0.04)
+        s.ell((0.030 * w * P['jaw'], my - 0.002, 0.042 * dp), (0.022 * (0.8 + 0.2 * a), 0.026, 0.028), k=0.04)
         if P['jowl']: s.ell((jw * 0.62, my - 0.018, 0.045 * dp), (0.026 * (0.6 + 0.5 * P['jowl']), 0.028 * (0.6 + 0.5 * P['jowl']), 0.03), k=0.025)
     s.sym(side)
     # chin
@@ -84,17 +84,17 @@ def sculpt_head(P, extra=None, pre=None):
     if P['dchin']: s.ell((0, cy + 0.004, 0.03), (jw * 0.85, 0.022 * (0.5 + P['dchin']), 0.045), k=0.025)
     # muzzle
     mz = P['muzzle']
-    s.ell((0, my + 0.004, fz - 0.030 + P['mouthf']), (P['mouthw'] * 1.4, 0.026 * mz, 0.034), k=0.028)
+    s.ell((0, my + 0.006, fz - 0.030 + P['mouthf']), (P['mouthw'] * 1.45, 0.028 * mz, 0.034), k=0.035)
     # neck
     s.cone((0, -0.05, P['neckz']), (0, -P['neckl'], P['neckz'] - 0.006), P['neck'] * 0.97, P['neck'] * 1.08, k=0.03)
     if pre: pre(s, P, L)
     # brow ridge
     b = P['brow']; ex, er = P['eyex'], P['eyer']
-    s.sym(lambda _: s.tube([(0.010, 0.020, fz - 0.012), (ex, 0.024 + P['browy'] * 0.5, fz - 0.014), (ex + 0.022, 0.016, fz - 0.032)], [0.008 * b + 0.002, 0.009 * b + 0.002, 0.007], k=0.024))
+    s.sym(lambda _: s.tube([(0.010, 0.020, fz - 0.012), (ex, 0.024 + P['browy'] * 0.5, fz - 0.014), (ex + 0.022, 0.016, fz - 0.032)], [0.007 * b + 0.002, 0.008 * b + 0.002, 0.006], k=0.03))
     # eye placement from the surface
     surf = s.front(ex, 0.0)[2]
     ez = surf - er * 0.95 + P['eyez']
-    s.sym(lambda _: s.ell((ex, 0.001, ez + er * 1.7), (er * 1.4, er * 1.05, er * 1.2), op='sub', k=0.016))
+    s.sym(lambda _: s.ell((ex, 0.001, ez + er * 1.8), (er * 1.35, er * 1.0, er * 1.2), op='sub', k=0.02))
     # nose
     nl, nw, npj, nt = P['nosel'], P['nosew'], P['nosep'], P['nosetip']
     base = s.front(0, ny)[2]; root = s.front(0, 0.004)[2]
@@ -111,7 +111,7 @@ def sculpt_head(P, extra=None, pre=None):
     s.sym(ala)
     # under-lip hollow
     mz0 = s.front(0, my - 0.018)[2]
-    s.ell((0, my - 0.019, mz0 + 0.007), (0.015, 0.005, 0.008), op='sub', k=0.014)
+    s.ell((0, my - 0.019, mz0 + 0.008), (0.016, 0.006, 0.008), op='sub', k=0.016)
     if P['age'] > 0:
         g = P['age']
         def folds(_):

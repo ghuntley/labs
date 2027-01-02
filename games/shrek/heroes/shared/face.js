@@ -168,7 +168,7 @@ export class FaceDriver {
       if (W[k] > 0.5) { const f = 1 - (W[k] - 0.5) * 2; for (const o of ['wide' + s, 'squint' + s]) if (W[o]) W[o] *= f; }
     }
     const shut = Math.max(W.blinkL, W.blinkR); if (shut > 0.3) for (const o of ['lookUp', 'lookDown', 'lookL', 'lookR']) if (W[o]) W[o] *= 1 - shut;
-    for (const k in W) W[k] = clamp(W[k], -0.5, k === 'jawOpen' ? 1.25 : 1.15);
+    for (const k in W) W[k] = clamp(W[k], -0.5, k === 'jawOpen' ? 1.25 : k === 'nose' || k === 'inflate' ? 3 : 1.15);
     if (W.jawOpen > 0.6) for (const k of ['lowerDown', 'stretch']) if (W[k]) W[k] *= 1 - (W.jawOpen - 0.6);
     if (this.manual) this.W = { ...this.manual };
     return this.W;

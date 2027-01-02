@@ -1,5 +1,5 @@
 // Shared character runtime, published as cast.shared. See ../README.md.
-export { Figure, castModule, loadModel, trimModels, pending, customKinds, socketFrame } from './figure.js';
+export { Figure, castModule, loadModel, trimModels, pending, customKinds, socketFrame, palette } from './figure.js';
 export { readGlb } from './glb.js';
 export { bodyMaterial, figureUniforms, loadDetail, patch, sharedUniforms, CLASSES, CLASS_NAMES } from './material.js';
 export { eyeMaterial } from './eye.js';

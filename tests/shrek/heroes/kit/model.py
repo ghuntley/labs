@@ -81,6 +81,31 @@ class Model:
         p = dict(mesh=mesh, kind=kind, name=name or f'{kind}{len(self.parts)}', lods=lods, **kw)
         self.parts.append(p); return p
 
+    def rescale(self, s, shift=(0, 0, 0)):
+        """Scale a finished model (and shift it) so tiny or huge characters can be authored at a convenient size."""
+        sh = A(shift); P = lambda v: A(v) * s + sh; D = lambda v: A(v) * s
+        self.J = {b: P(v) for b, v in self.J.items()}
+        for p in self.parts:
+            p['mesh'].tf(None, sh, s)
+            if 'lids' in p: p['lids'] = [[*P(l[:3]), l[3] * s] for l in p['lids']]
+        M = self.meta
+        for v in M.get('sockets', {}).values(): v['at'] = D(v['at'])
+        for c in M.get('springs', []):
+            c['tip'] = D(c['tip'])
+            if 'r' in c: c['r'] *= s
+        for c in M.get('jiggle', []):
+            if 'max' in c: c['max'] *= s
+        for c in M.get('colliders', []): c['a'], c['b'], c['r'] = P(c['a']), P(c['b']), c['r'] * s
+        if 'skirt' in M:
+            k = M['skirt']; k['tips'] = [D(t) for t in k['tips']]; k['legR'] *= s; k['r'] = k.get('r', 0.02) * s
+        for k in ('height', 'eyeR', 'faceR', 'headR', 'span'):
+            if k in M: M[k] *= s
+        if 'faceAt' in M: M['faceAt'] = P(M['faceAt'])
+        if 'body' in M:
+            b = M['body']; b['belly'] = list(D(b['belly'])); b['head'] *= s; b['mouth'] = D(b['mouth'])
+        look = M.setdefault('look', {}); look['detail'] = look.get('detail', 1) / s
+        return self
+
     # -- export
     def save(self, path, extras=None):
         out = path if os.path.isabs(path) else os.path.join(GAME, path)
@@ -133,7 +158,8 @@ class Model:
             m = m.take(order, inv[m.f]); nmov = int(mov.sum())
         else: nmov = 0
         n = m.n
-        q = np.zeros((nv, 4), np.uint16); q[:, :3] = np.round((m.v - lo) / ext * 65535)
+        bits = getattr(self, 'bits', 16); st = 1 << (16 - bits)
+        q = np.zeros((nv, 4), np.uint16); q[:, :3] = np.minimum(np.round((m.v - lo) / ext * 65535 / st) * st, 65535)
         at = {'POSITION': G.acc(q, 'VEC3', count3=True, minmax=True, norm=True)}
         nq = np.zeros((nv, 4), np.int8); nq[:, :3] = np.round(unit(n) * 127); at['NORMAL'] = G.acc(nq, 'VEC3', count3=True, norm=True)
         col = np.concatenate([np.clip(m.get('col', (0.6, 0.6, 0.6)), 0, 1), np.clip(m.get('ao', 1.0), 0, 1)[:, None]], 1)
@@ -141,7 +167,8 @@ class Model:
         uv = m.a.get('uv', m.a.get('duv'))
         auto = m.get('auto', 1.0 if uv is None else 0.0) > 0.5
         if uv is None: uv = np.zeros((nv, 2))
-        at['TEXCOORD_0'] = G.acc(uv.astype(np.float32), 'VEC2', exp=14)
+        if bits < 16: uv = np.where(auto[:, None], 0, uv)
+        at['TEXCOORD_0'] = G.acc(uv.astype(np.float32), 'VEC2', exp=14 if bits == 16 else 11)
         if 'uv1' in m.a: at['TEXCOORD_1'] = G.acc(np.round(np.clip(m.a['uv1'], 0, 1) * 65535).astype(np.uint16), 'VEC2', norm=True)
         surf = np.stack([m.get('mat', float(MAT['plain'])) + 64 * auto, np.clip(m.get('sss', 0.0), 0, 1) * 255, np.clip(m.get('mask', m.get('blush', 0.0)), 0, 1) * 255, m.get('slot', 0.0)], 1)
         at['_SURF'] = G.acc(np.round(surf).astype(np.uint8), 'VEC4')

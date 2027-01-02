@@ -288,7 +288,7 @@ def split_face(M, F, eye, rigid=None, n_eye=24, lods=(0.45, 0.18), extra=()):
 
 
 # ------------------------------------------------------------------ one-call assembly of a dressed biped
-def finish(M, B, G, F, at, hs, skin, eye=None, girth=0.2, style=None, headR=None, top=None, hair=(), hands=None, extra=(), neck=None, ao=True, helpers=True, res=1.0, look=None, classes=None, faceR=None, R=None):
+def finish(M, B, G, F, at, hs, skin, eye=None, girth=0.2, style=None, headR=None, top=None, hair=(), hands=None, extra=(), neck=None, ao=True, helpers=True, res=1.0, look=None, classes=None, faceR=None, R=None, opts=None, hopts=None, slot=0):
     """Mount face F at `at` (head origin in model space) scaled by hs, and pack body, clothes and head-space `hair`."""
     at = A(at); k = B.k
     body = G.bare() if G is not None else None
@@ -318,9 +318,19 @@ def finish(M, B, G, F, at, hs, skin, eye=None, girth=0.2, style=None, headR=None
             sk.v = (V - at) / hs
             seamw = (w, sc.n(V, 0.01 * k))
             sk.a['ao'] = mix(sk.get('ao', 1.0), 1.0, w)
-    if ao and parts: occlude(parts, 0.25 * k, 12 if res > 0.7 else 8, strength=0.85, floor=0.35)
+    opts = {n: [x for x in (v if isinstance(v, (list, tuple)) else [v]) if x is not None and len(x.f)] for n, v in (opts or {}).items()}
+    for n, v in (hopts or {}).items():
+        for h in (v if isinstance(v, (list, tuple)) else [v]):
+            if h is None or not len(h.f): continue
+            h = h.copy(); h.tf(R, at, hs)
+            if not h.w: h.bind('head')
+            opts.setdefault(n, []).append(h)
+    if ao and parts:
+        occlude(parts, 0.25 * k, 12 if res > 0.7 else 8, strength=0.85, floor=0.35)
+        for v in opts.values():
+            if v: occlude(v, 0.25 * k, 6, strength=0.85, floor=0.35, occluders=parts + v)
     if helpers:
-        for m in parts:
+        for m in parts + [x for v in opts.values() for x in v]:
             if not any(n.startswith('sk') for n in m.w): B.helpers(M, m)
     fm = add_head(M, F, at, hs, R, neck=neck if neck is not None else (hj + 0.01 * k, B.J['neck'][1] - 0.03 * k), eye=eye or {}, n_eye=24 if res > 0.7 else 16)
     if seamw is not None:
@@ -335,7 +345,14 @@ def finish(M, B, G, F, at, hs, skin, eye=None, girth=0.2, style=None, headR=None
         W = {n: x * (1 - keep) for n, x in tmp.w.items()}
         for n, x in fm.w.items(): W[n] = W.get(n, 0) + x * keep
         fm.w = W
+    if slot:
+        fm.a['slot'] = np.where((fm['mat'] == MAT['skin']) & (np.arange(len(fm)) < len(F.H.skin)), slot, fm.get('slot', 0.0))
+        for m in ([body] if body is not None else []) + ([hands] if hands is not False and hands is not None else []):
+            if len(m.f) and 'slot' not in m.a: m.a['slot'] = np.where(m.get('mat', -1.0) == MAT['skin'], slot, 0.0)
     M.add(merge(parts + hp + list(extra)), 'body', 'body')
+    for n, v in opts.items():
+        if v: M.add(merge(v), 'body', n, tag=n, opt=True)
+    if opts: M.meta['merge'] = True
     mouth = F.world(F.H.seam3[0])
     B.sockets(M, top=top if top is not None else (0, B.h, at[2]), mouth=mouth)
     B.measure(M, headR or 0.11 * hs, mouth, girth, style)

@@ -442,3 +442,17 @@ def edge_trim(G, o, w, col, mat='gold', pick=None, off=0.012, th=0.003, n=120, i
         C = G.sc.proj(C + X * sgn * w * inset, off, it=10); C = sm(C, 8); N = unit(sm(G.sc.n(C, 0.015 * G.k), 8))
         out.append(band_on(G, np.concatenate([C, C[:1]]), np.concatenate([N, N[:1]]), w, col, mat, th))
     return out
+
+
+def slot(m, n):
+    """Mark a mesh for runtime tinting in slot n (1..7)."""
+    if m is not None and len(m.f): m['slot'] = float(n)
+    return m
+
+
+def wear(m, amt=0.15, dirt='#4a3a28', low=0.0, seed=0, k=1.0):
+    """Grime and fading: mottling everywhere and dirt rising from the ground to height `low`."""
+    if m is None or not len(m.f): return m
+    nz = noise(m.v / k * 5 + seed, 3); m.shade(1 + amt * nz)
+    if low: m.tint(dirt, np.clip(sstep(low, 0, m.v[:, 1] + nz * low * 0.4) * 0.6, 0, 1))
+    return m
