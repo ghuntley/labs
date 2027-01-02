@@ -13,6 +13,7 @@ import { tier } from '../gfx/relief.js';
 import { dress } from './dress.js';
 import { lightSet } from './lighting.js';
 import { rng, hash } from '../util.js';
+import { settle } from '../gfx/exteriors_assets.js';
 
 const PI = Math.PI;
 const SOFT = new Set(['rug', 'canopy', 'door', 'keypad', 'wheat', 'husk', 'soldier', 'campfire', 'bird', 'sapling']);
@@ -255,6 +256,7 @@ export class Stage {
     if (!T.wear) for (const k of kits) for (const s of k.boxes) s.o = { ...s.o, flat: true };
     // in daylit rooms the walls keep the sun out, so that it falls through the windows
     this.sunlit = (this.mood === 'office' || this.inside && this.sunIn) && this.windows.length > 0 && this.rooms.length > 0 && (this.R.q.look || 0) >= 2;
+    if (this.k.ext) await settle(this);
     dress(this);
     await Promise.all([loadSurfs(kits.flatMap(k => [...k.need])), loadModels([...this.props.map(p => p.name), ...this.need, ...more]), loadEnv(envFor(this.mood, this.over)), loadDecals()]);
     const R = this.R;
