@@ -240,6 +240,43 @@ test('a pursuer closes in and hurts a player who stands still', async () => {
   hurt(h.g, 1e4); assert.equal(h.g.state, 'failed');
 });
 
+test('a held pursuer neither shoots nor strikes, and attacks again once released', async () => {
+  let C, shots = 0;
+  const h = await harness(async g => {
+    S.play(g); g.on('fx', e => { if (e.name === 'muzzle') shots++; });
+    C = pursuer(g, S.arm(S.npc(g, 'smith', 'smith', [0, 0, -2, Math.PI]), 'deagle')); C.hold = 99; await g.wait(1e6);
+  });
+  const p = h.out.hero, hp = p.hp;
+  await h.step(6); assert.equal(shots, 0); assert.equal(p.hp, hp);
+  C.a.place([0, 0, -9]); await h.step(4); assert.equal(p.hp, hp); assert.equal(C.hold > 80, true);
+  C.a.place([0, 0, 0]); C.trail = [[...p.pos]]; C.hold = 0; C.cool = 0;
+  await h.step(0.2); assert.equal(shots, 1);
+});
+
+test('chase damage stops at the health floor of a fight that cannot be lost', async () => {
+  const h = await harness(async g => { S.play(g); await g.wait(1e6); }), p = h.out.hero;
+  p.hpFloor = p.maxHp * 0.4; hurt(h.g, 1e4);
+  assert.equal(p.hp, p.hpFloor); assert.equal(h.g.state, 'play');
+  p.hp = p.maxHp * 0.3; hurt(h.g, 10); assert.equal(p.hp, p.maxHp * 0.3);
+  p.hpFloor = 0; hurt(h.g, 1e4); assert.equal(h.g.state, 'failed');
+});
+
+test('pursuers hold their fire while Neo duels Jones in the market', async () => {
+  const ch = await loadChapter('chase'), b = ch.beats.findIndex(x => x.id === 'market');
+  const g = new Game(makeEnv(), { headless: true, auto: true, quiet: true, autoSkip: true });
+  let shots = 0, before = 0, low = 1, fought = 0;
+  await g.start(ch, b);
+  const dueling = () => g.player?.hpFloor > 0;
+  g.on('fx', e => { if (e.name !== 'muzzle' || !e.o.actor?.data?.chaser) return; if (dueling()) shots++; else before++; });
+  while (g.state === 'play' && g.beat === b && g.realTime < 90) {
+    if (dueling()) { g.auto = false; fought += 1 / 30; low = Math.min(low, g.player.hp / g.player.maxHp); }
+    else if (fought) break;
+    g.step(1 / 30); await flush();
+  }
+  assert.ok(fought > 10, `duel lasted ${fought}`); assert.ok(before > 0, 'pursuers fire on the way in');
+  assert.equal(shots, 0); assert.ok(low >= 0.4 - 1e-6, `lowest health ${low}`);
+});
+
 test('sentinels steer to their goal and fall when killed', async () => {
   let p;
   const h = await harness(async g => { p = squid(g, [0, 20, 0], { wob: 0 }); p.sq.to = [0, 20, 30]; flock(g, [p]); });
@@ -271,4 +308,13 @@ test('flight reaches the end even with no input', async () => {
     g.step(1 / 30); await flush();
   }
   assert.equal(g.state, 'done'); assert.ok(t < 150, `took ${t}s`);
+});
+
+test('tight frontal close-ups are loosened and wider shots are left alone', () => {
+  const span = (o, f) => 2 * Math.tan(f * Math.PI / 360) * Math.hypot(o[0], o[2]);
+  const a = S.loosen([0.05, 0, 0.9], [0, -0.05, 0], 30), b = S.loosen([-0.1, 0, 1.1], [0, -0.05, 0], 30);
+  assert.ok(span(a.off, a.fov) > span([0.05, 0, 0.9], 30) * 1.1 && span(a.off, a.fov) <= T.closeMinSpanM);
+  assert.ok(Math.atan2(a.off[0], a.off[2]) > T.closeMinAngleRad * 0.8 && b.off[0] < 0);
+  assert.ok(span(a.off, a.fov) < span(b.off, b.fov));
+  assert.deepEqual(S.loosen([0.4, -0.3, 3.5], [0, 0, 0], 36), { off: [0.4, -0.3, 3.5], look: [0, 0, 0], fov: 36 });
 });

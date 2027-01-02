@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CHAPTERS } from '../../../games/the-matrix/core/chapters.js';
 import { loadChapter, SETS } from '../../../games/the-matrix/core/registry.js';
 import { autoplay, makeEnv } from '../../../games/the-matrix/core/headless.js';
-import { Game, flush } from '../../../games/the-matrix/core/game.js';
+import { Game, flush, lineSeconds } from '../../../games/the-matrix/core/game.js';
 import * as V from '../../../games/the-matrix/core/vocab.js';
 import { World } from '../../../games/the-matrix/core/world.js';
 import * as C from '../../../games/the-matrix/acts/rescue/common.js';
@@ -48,7 +48,7 @@ test('every line is reachable and every id used is in the vocabulary', async () 
   check(/g\.music\('(\w+)'/g, V.MUSIC, 'music');
   check(/g\.ambience\('(\w+)'/g, V.AMBIENCE, 'ambience');
   check(/\.emote\('(\w+)'/g, V.FACES, 'face');
-  check(/\.effect\('(\w+)'/g, [...V.BODY_FX, 'coatOpen'], 'body fx');   // coatOpen is a cast extra
+  check(/\.effect\('(\w+)'/g, [...V.BODY_FX, 'coatOpen', 'coatPart'], 'body fx');   // coatOpen and coatPart are cast extras
   check(/\.(?:anim|pose)\('(\w+)'/g, Object.keys(V.CLIPS), 'clip');
   for (const c of mine) { const ch = await loadChapter(c.id); for (const k of ch.clips || []) assert.ok(V.CLIPS[k], k); for (const k of ch.fx || []) assert.ok(V.FX.includes(k), k); }
 });
@@ -89,6 +89,26 @@ test('cutscenes can be skipped and every objective can be walked to', async () =
     assert.deepEqual(stuck, []);
     assert.ifError(r.error); assert.deepEqual(r.warnings, []);
     assert.equal(r.state, 'done', `${c.id} stopped in ${r.beat}: ${r.reason || JSON.stringify(r.stuck)}`);
+  }
+});
+
+test('lines voiced half again as long are never cut off', async () => {
+  for (const c of mine) {
+    const ch = await loadChapter(c.id), clipped = [];
+    let cur = null, beat = '';
+    const done = () => { if (cur && cur.t < cur.dur - 0.1) clipped.push(`${c.id}/${beat}: ${cur.id} cut at ${cur.t.toFixed(1)} of ${cur.dur.toFixed(1)} s`); cur = null; };
+    const event = Game.prototype.event;
+    Game.prototype.event = function (type, d) {
+      if (type === 'beat') beat = d.id;
+      else if (type === 'line' && !d.line.bark) { done(); cur = d.line; }
+      else if ((type === 'lineEnd' && d.line === cur) || type === 'lineStop') done();
+      return event.call(this, type, d);
+    };
+    try {
+      const r = await autoplay(ch, { env: { voice: (id, l) => (id === c.id && ch.lines[l] ? lineSeconds(ch.lines[l].text) * 1.5 : 0) } });
+      assert.equal(r.state, 'done', c.id);
+    } finally { Game.prototype.event = event; }
+    assert.deepEqual(clipped, []);
   }
 });
 

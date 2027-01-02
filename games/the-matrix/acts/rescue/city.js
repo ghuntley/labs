@@ -146,3 +146,20 @@ export function path(pts) {
   const yaw = s => { const a = at(Math.min(s, len - 2)), b = at(Math.min(s, len - 2) + 2); return Math.atan2(b[0] - a[0], b[2] - a[2]); };
   return { len, at, yaw };
 }
+
+// Distance in plan from a building's footprint to a polyline of [x, y, z] points.
+export function gapTo(b, pts) {
+  let best = 1e9;
+  const at = (x, z) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2));
+  if (pts.length === 1) return at(pts[0][0], pts[0][2]);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], c = pts[i], n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[2] - a[2]) / 20));
+    for (let k = 0; k <= n; k++) best = Math.min(best, at(a[0] + (c[0] - a[0]) * k / n, a[2] + (c[2] - a[2]) * k / n));
+  }
+  return best;
+}
+// Where the cameras of gov-air travel: the approach, the descent and the views from the landing roof.
+export const AIR_PATHS = [APPROACH, [...ROUTE, [AIR.glass.x, 0, AIR.glass.z]]];
+// How far from those paths towers get physically based facades, per quality tier.
+export const NEAR_FACADE_M = [100, 110, 130, 160, 200];
+export const nearFacade = (b, paths, detail) => paths.some(p => gapTo(b, p) < (NEAR_FACADE_M[detail] ?? 160));

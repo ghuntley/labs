@@ -1,9 +1,13 @@
-import { THREE, extras, load, take, group, rng, Puffs, Decals, cable, glow, light, bareFx, mergeGeometries, sprite, disposeTree } from './kit.js';
-import { makeCity, daylight, towers, TOWER } from './city.js';
+import { THREE, mapsFor, surface, extras, load, take, group, rng, Puffs, Decals, cable, glow, light, bareFx, mergeGeometries, sprite, disposeTree, beams } from './kit.js';
+import { dress } from './dress.js';
+import { makeCity, daylight, towers, glazing, TOWER } from './city.js';
 import { buildOffice } from './office.js';
 import { crashFacade } from './facade.js';
 import { AIR, OFFICE as O } from '../layout.js';
-import { AIR_ENV, GUN_LOOK } from '../looks.js';
+import { AIR_ENV, GUN_LOOK, GUN_DONE } from '../looks.js';
+import { pairDriver } from './pairs.js';
+import { officePlace } from '../rigs.js';
+import { AIR_PATHS } from '../city.js';
 
 
 // A column of smoke that is always full, so it survives cuts and cold starts.
@@ -31,7 +35,8 @@ function plume(n, o) {
 export async function build(ctx) {
   const { R, root, q, V } = ctx, r = rng(61), real = !bareFx(V);
   const L = AIR.land, PL = AIR.plant, G = AIR.glass, I = AIR.impact, CX = (L.x0 + L.x1) / 2, CZ = (L.z0 + L.z1) / 2;
-  const city = makeCity(R, { tower: 'hole', env: AIR_ENV, casters: [[G.x - G.w / 2, G.z - G.d, G.x + G.w / 2, G.z, G.top], [L.x0, L.z0, PL.x1, L.z1, L.y]] }); root.add(city);
+  const maps = await mapsFor(R, 'clad');
+  const city = makeCity(R, { tower: 'hole', env: AIR_ENV, near: { key: 'air', paths: AIR_PATHS, maps, quiet: [0, 1.5, -4, 45] }, casters: [[G.x - G.w / 2, G.z - G.d, G.x + G.w / 2, G.z, G.top], [L.x0, L.z0, PL.x1, L.z1, L.y]] }); root.add(city);
   const S = daylight(R, root, city, { key: 'air', at: [0, 0, -10], ext: 22 });
   const [M, off] = await Promise.all([load(R, 'air'), buildOffice(ctx, { outside: true, env: S.on ? R.scene.environment : null })]);
 
@@ -46,52 +51,66 @@ export async function build(ctx) {
     for (let i = 0; i < 40; i++) { const along = i < 24, x = along ? -10 + rr() * 80 : 16 + (i % 2) * 5, z = along ? -404 - (i % 3) * 6 : -420 - rr() * 90; A.solid(rr.pick([0x8a2a20, 0xc8c8c0, 0x202428, 0xc8a030, 0x40586a])); const big = rr() < 0.15; A.box(x, st, z, along ? (big ? 10 : 4.4) : 2, big ? 3 : 1.4, along ? 2 : (big ? 10 : 4.4)); }
     // landing building
     const bw = PL.x1 - L.x0, bx = (L.x0 + PL.x1) / 2, bd = L.z1 - L.z0;
-    A.style('sand', 0.21, 1e4); A.box(bx, st, CZ, bw, L.y - 0.05 - st - 29, bd);
+    A.clad = 1; A.style('sand', 0.21, 1e4); A.box(bx, st, CZ, bw, L.y - 0.05 - st - 29, bd);
     A.box(bx, L.y - 29.05, CZ + 0.4, bw - 0.02, 29, bd - 0.8, { v0: st, cap: false });
     A.style('sand', 0.5, 40); A.box(bx, st, CZ, bw + 14, 30, bd + 12);
+    // cornice under the modelled floors and piers down the flanks
+    A.trim(0xb8b0a0); A.box(bx, L.y - 30, CZ, bw + 0.8, 0.9, bd + 0.8, { under: true, nocast: true });
+    if (q.detail > 0) for (let z = L.z0; z <= L.z1 + 0.1; z += bd / 8) A.prism(K.chamfer(L.x0 - 0.15, z, 0.5, 0.7, 0.1), st + 30, L.y - 0.6, { nocast: true });
+    A.clad = 3;
     // glass tower around the breach
     const gz = G.z - G.d / 2;
     A.solid(0x9aa8a4); A.box(G.x, G.top - 0.5, gz, G.w + 0.6, 1.5, G.d + 0.6); A.box(G.x, G.top, gz, G.w - 8, 6, G.d - 8); A.box(G.x, G.top + 6, gz, G.w - 20, 5, G.d - 18); A.box(G.x + 6, G.top + 11, gz, 0.8, 24, 0.8);
     A.box(G.x, st, gz, G.w + 8, 10, G.d + 8);
     // crown and plant on the government tower
-    A.solid(0x4a5054); A.box(0, TOWER.top, 16, 30, 5, 22); A.box(0, TOWER.top + 5, 18, 16, 4, 12); A.box(8, TOWER.top + 9, 20, 0.7, 22, 0.7);
+    A.clad = 3; A.solid(0x4a5054); A.box(0, TOWER.top, 16, 30, 5, 22); A.box(0, TOWER.top + 5, 18, 16, 4, 12); A.box(8, TOWER.top + 9, 20, 0.7, 22, 0.7);
     A.solid(0x5a6064); A.box(0, TOWER.top - 1, 13.9, 45.6, 1.6, 41.8);
     // mechanical floors
-    for (const y of [-40, -95]) A.box(0, y, 13.9, 45.4, 4, 41.6);
+    for (const y of [-40, -95]) A.box(0, y, 13.9, 45.4, 4, 41.6, { under: true });
   }));
 
-  // The tower is unlit geometry, so a shadow-only shell keeps the sun out of the office.
+  // The tower casts no shadows of its own, so a shadow-only shell just behind its skin keeps the sun out of the office.
   if (q.shadows) {
     const gs = [], bx = (x0, y0, z0, x1, y1, z1) => gs.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
-    bx(-22, O.cove + 0.05, -7.6, 22, 12, 20); bx(-22, -12, -7.6, 22, -0.05, 20); bx(-22, 0, -6.2, O.x0 - 0.1, O.cove, 20); bx(O.corr.x1 + 0.1, 0, -6.2, 22, O.cove, 20);
+    const zf = city.userData.lit ? TOWER.z0 + 0.3 : -7.6;
+    bx(-22, O.cove + 0.05, zf, 22, 12, 20); bx(-22, -12, zf, 22, -0.05, 20);
+    if (zf > -7.6) { bx(-O.bay.fx, O.bay.top + 0.1, -7.45, O.bay.fx, 12, zf); bx(-O.bay.fx, -12, -7.45, O.bay.fx, -0.05, zf); } bx(-22, 0, -6.2, O.x0 - 0.1, O.cove, 20); bx(O.corr.x1 + 0.1, 0, -6.2, 22, O.cove, 20);
     bx(O.bay.x, 0, -6.2, O.corr.x0, O.cove, -6); bx(O.x0, 0, -6.2, -O.bay.x, O.cove, -6); bx(O.x0, 0, O.z1 + 0.1, O.x1, O.cove, 20);
-    const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.castShadow = true; m.userData.noAO = true; root.add(m);
+    const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.castShadow = true; m.userData.noAO = true; m.userData.noGI = true; root.add(m);
   }
-  // relief around the bay: floor bands and mullion caps that catch the light up close
+  // relief around the bay: moulded floor bands, stacked bays and mullion caps that catch the light up close
   {
-    const gs = [], bx = (w, h, d, x, y, z) => gs.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-    for (let f = -6; f <= 4; f++) {
-      const y = f * 3.8 - 0.6;
-      if (f === 0 || f === 1) { bx(TOWER.x1 - 8, 0.5, 0.5, (TOWER.x1 + 8) / 2, y, TOWER.z0 - 0.3); bx(TOWER.x1 - 5.5, 0.5, 0.5, -(TOWER.x1 + 5.5) / 2, y, TOWER.z0 - 0.3); }
-      else bx(44, 0.5, 0.5, 0, y, TOWER.z0 - 0.3);
-    }
-    const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshStandardMaterial({ color: 0x4a5054, roughness: 0.5, metalness: 0.4 })); m.receiveShadow = true; root.add(m);
-    // stacked bays above and below, echoing the office window
     const b = O.bay, fp = [[-b.x, TOWER.z0 + 0.2], [-b.fx, b.z], [b.fx, b.z], [b.x, TOWER.z0 + 0.2]];
     root.add(towers(city, (A, K) => {
-      for (const [y0, y1] of [[st + 14, -1.2], [b.top + 1, TOWER.top - 1]]) { A.style('gov', 0.4, 1e4); A.prism(fp, y0, y1, { v0: 0 }); }
-      A.solid(0x262b2e); for (let y = -1.2 - 3.8; y > -60; y -= 3.8) A.prism(fp.map(([x, z]) => [x * 1.03, z - 0.12]), y, y + 0.9);
-      for (let y = b.top + 1 + 3.8; y < TOWER.top - 2; y += 3.8) A.prism(fp.map(([x, z]) => [x * 1.03, z - 0.12]), y - 0.9, y);
+      A.clad = 3; A.trim(0x3c4246);
+      const mould = [[0, -0.25], [0.42, -0.25], [0.5, -0.17], [0.5, 0.17], [0.42, 0.25], [0, 0.3]];
+      for (let f = -6; f <= 4; f++) {
+        const y = f * 3.8 - 0.6, z = TOWER.z0 - 0.05;
+        if (f === 0 || f === 1) { A.mould([8, z], [TOWER.x1, z], y, mould); A.mould([TOWER.x0, z], [-5.5, z], y, mould); }
+        else A.mould([TOWER.x0, z], [TOWER.x1, z], y, mould);
+      }
+      for (const [y0, y1] of [[st + 14, -1.2], [b.top + 1, TOWER.top - 1]]) {
+        A.style('gov', 0.4, 1e4); A.prism(fp, y0, y1, { v0: 0 });
+        A.trim(0x30363a);
+        for (let i = 0; i <= b.panes; i++) A.prism(K.chamfer(-b.fx + i * 2 * b.fx / b.panes, b.z - 0.05, 0.12, 0.16, 0.03), y0, y1, { nocast: true });
+      }
+      A.solid(0x262b2e); const lip = fp.map(([x, z]) => [x * 1.03, z - 0.12]);
+      for (let y = -1.2 - 3.8; y > -60; y -= 3.8) A.prism(lip, y, y + 0.9, { under: true });
+      for (let y = b.top + 1 + 3.8; y < TOWER.top - 2; y += 3.8) A.prism(lip, y - 0.9, y, { under: true });
     }));
   }
 
   // ---- landing roof
   const deck = group(M.parts.static, M.parts.floor, M.parts.face); deck.position.set(CX, L.y, CZ); root.add(deck);
+  // glazing behind the modelled spandrels below the north edge (art/air.py)
+  { const base = L.y - 0.5 - 8 * 3.6; root.add(glazing(city, [L.x0, L.z0 + 0.05], [PL.x1, L.z0 + 0.05], base, L.y - 0.5, [0x8c9492, 0x1e3438, (PL.x1 - L.x0) / 12, 3.6, 0.98, 0.74, 0.8, 2], 0.43, base + 0.49)); }
+  deck.add(await dress(R, 'gov-air', ctx.g.setDef, { offset: [CX, L.y, CZ] }));
+  const rays = beams(R, 'gov-air');
   const props = { ...off.props }, crowd = extras(V, { keep: ['smith', 'brown', 'jones', 'morpheus', 'trinity', 'neo'] });
   if (q.detail < 2) {
     // The office sits in the tower's shade, so its contents need not cast sun shadows.
     for (const o of [off.group, ...Object.values(off.props)]) o.traverse(c => { c.castShadow = false; });
-    deck.traverse(c => { if (c.isMesh && !/concrete|grime/.test(c.material.name)) c.castShadow = false; });
+    deck.traverse(c => { if (c.isMesh && !/concrete|grime|galv/.test(c.material.name)) c.castShadow = false; });
   }
   const hinge = group(take(M, 'plantleaf')); hinge.position.x = -0.7; hinge.position.z = -0.15; props.plantdoor = group(hinge);
   props.harness = take(M, 'straps');
@@ -99,7 +118,7 @@ export async function build(ctx) {
   crack.add(11, [AIR.edgeX, L.y - 9.4, L.z0 + 0.03], [0, 0, -1], 2.4); crack.add(11, [AIR.edgeX + 0.3, L.y - 9.2, L.z0 + 0.02], [0, 0, -1], 1.8, 2);
 
   // ---- the glass tower
-  const fac = crashFacade(city.userData.U, G.w, FH, q.detail, { below: fy0 - st, above: G.top - fy1, depth: G.d }); fac.group.position.fromArray(I); root.add(fac.group);
+  const fac = crashFacade(city.userData.U, G.w, FH, q.detail, { below: fy0 - st, above: G.top - fy1, depth: G.d }, maps); fac.group.position.fromArray(I); root.add(fac.group);
   const guts = take(M, 'guts'); guts.position.set(I[0], I[1], I[2] - 1.5); guts.visible = false; root.add(guts);
   // Charred slabs read as silhouettes against the fire.
   const char = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.018, 0.012, 0.01) }); guts.traverse(c => { if (c.isMesh) c.material = char; });
@@ -116,7 +135,8 @@ export async function build(ctx) {
   const hot = new THREE.Color(1.8, 0.8, 0.2), warm = new THREE.Color(1.1, 0.3, 0.06);
 
   // ---- rope
-  const rope = cable(48, 0.022, 0x1c1c1a, 6); rope.visible = false; root.add(rope);
+  const ropeMat = await surface(R, 'rope', { color: 0x3a3a36, metalK: 0, roughK: 1.6 }); ropeMat.side = THREE.DoubleSide;
+  const rope = cable(48, 0.022, 0x1c1c1a, 6, ropeMat, 0.2); rope.visible = false; root.add(rope);
 
   // The office lamps are boosted to compete with daylight, which would make gun smoke and dust glow.
   // Near the office, tell the effects how bright that room really reads.
@@ -126,13 +146,14 @@ export async function build(ctx) {
     if (!V.fx?.setLighting || S.on) return;
     if (on && (!lit || (litT -= rdt) <= 0)) {
       litT = 0.25; const k = 0.14 / Math.max(0.2, R.exposure || 1);
-      [0.85, 1, 0.97].forEach((c, i) => { room.ambient[i] = c * k; room.ground[i] = c * k * 0.5; room.sunColor[i] = c * k * 0.6; });
+      [0.95, 1, 1].forEach((c, i) => { room.ambient[i] = c * k; room.ground[i] = c * k * 0.5; room.sunColor[i] = c * k * 0.6; });
       V.fx.setLighting(room);
     } else if (!on && lit) V.fx.setLighting(null);
     lit = on;
   };
 
   let live = false, t = 0, since = 99, gunning = false;
+  const pairs = pairDriver(V);
   const api = {
     cache: true, noPlaceholders: true, props,
     held: id => (id === 'harness' ? take(M, 'strapsheld') : null),
@@ -145,14 +166,15 @@ export async function build(ctx) {
     update(dt, rdt, g) {
       t += dt;
       const cam = R.camera.position, nearOffice = cam.z > -150;
-      crowd(dt, g);
+      crowd(dt, g); pairs(dt, rdt, g);
       if (q.detail < 2) deck.visible = cam.z < -120;
       off.group.visible = nearOffice;
       lightFx(cam.z > -32 && Math.abs(cam.x) < 20 && Math.abs(cam.y) < 12, rdt ?? dt);
-      off.dim(cam.z > O.bay.z - 0.3 && cam.z < O.corr.z1 && cam.x > O.x0 - 0.5 && cam.x < O.corr.x1 + 0.5 && Math.abs(cam.y - 1.5) < 3 ? 0.45 : 1);
+      off.place(officePlace(O, cam.x, cam.y, cam.z));
       if (off.group.visible) off.update(dt, rdt, g);
       const gun = g.ui.activity?.kind === 'minigun';
-      if (gun !== gunning && !S.on && R.setEnv) { gunning = gun; R.setEnv(gun ? GUN_LOOK : { key: AIR_ENV.key, ev: AIR_ENV.ev, fill: AIR_ENV.fill }, 0.6); }
+      // Both changes fall on a cut, so the exposure can jump with it.
+      if (gun !== gunning && !S.on && R.setEnv) { gunning = gun; R.setEnv(gun ? GUN_LOOK : GUN_DONE, 0); }
       city.userData.update(dt);
       if (S.sun) { const h = g.props.get('heli'); S.sun.userData.follow(cam.z < -300 ? [CX, L.y, CZ] : cam.z > -60 ? [0, 0, -10] : h?.visible ? h.pos : cam.toArray()); }
 
@@ -173,6 +195,7 @@ export async function build(ctx) {
       live = true; since += dt;
       const open = f >= 0.5; if (!open) since = 99;
       guts.visible = smokeCol.visible = flames.visible = open;
+      rays.set('after', open && cam.z < -300 ? Math.min(1, since / 4) : 0);
       if (open) { smokeCol.material.uniforms.t.value = flames.material.uniforms.t.value = t; smokeCol.material.uniforms.k.value = Math.min(0.9, 0.2 + since * 0.3); }
       core.visible = open && !real && since < 2.5; if (core.visible) { core.scale.setScalar(40 + since * 50); core.material.opacity = Math.max(0, 1 - since / 2.5); }
       fireLight?.set(open ? (0.5 + 0.1 * Math.sin(t * 13) + 0.08 * Math.sin(t * 7.3)) + Math.max(0, 3 - since * 1.5) : 0);

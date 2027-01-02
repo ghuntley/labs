@@ -165,10 +165,12 @@ export function search(g, o = {}) {
         const f = clamp(L.first + d * (rows === 1 ? L.across : L.vis), 0, top);
         s.first = f; s.i = s.picked = Math.min(n - 1, rows === 1 ? f : f * cols); g.sfx('ui_move');
       };
+      if (s.pick) s.pick.t -= dt;
       if (G.tap && s.grid) {
-        const i = H.searchCell(s.grid, s, G.tap.x, G.tap.y), ar = H.searchArrow(s.grid, G.tap.x, G.tap.y);
+        const { x, y } = G.tap, again = H.searchRetap(s, x, y), at = s.seen || s.grid; s.seen = null;
+        const i = again ? s.i : H.searchCell(at, s, x, y), ar = again ? 0 : H.searchArrow(at, x, y);
         if (ar) page(ar);
-        else if (i === s.i) load = true; else if (i >= 0) { s.i = s.picked = i; g.sfx('ui_move'); }
+        else if (i === s.i) load = true; else if (i >= 0) { s.i = s.picked = i; s.pick = { i, x, y, gx: at.gx, gy: at.gy, t: T.searchRetapSec }; g.sfx('ui_move'); }
       }
       const sw = flick(s, inp, dt); if (sw) move(sw[0], -sw[1]);
       // A free mouse picks cells directly.

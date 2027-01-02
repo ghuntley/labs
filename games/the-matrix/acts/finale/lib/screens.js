@@ -193,7 +193,7 @@ export const show = (g, paint, o = {}) => g.screen({ kind: 'fin', paint, diegeti
 // Touch button names, for previews where the input layer has not supplied its own.
 const TOUCH = { move: 'left stick', jump: 'Jump', attack: 'Act', heavy: 'Heavy', dodge: 'Dodge', counter: 'Parry', interact: 'Use', focus: 'Focus', special: 'Power', sprint: 'Run' };
 export const keyName = (g, a) => {
-  const I = g.input, l = (I.device === 'touch' && !I.namer && TOUCH[a]) || I.label?.(a) || a;
+  const I = g.input, l = (I.device === 'touch' && !I.namer && (g.ui?.labels?.[a] || TOUCH[a])) || I.label?.(a) || a;
   return l === 'LMB' || l === 'Mouse0' ? 'Click' : l === 'left stick' ? 'the left stick' : l === 'ShiftLeft' ? 'Shift' : l;
 };
 
