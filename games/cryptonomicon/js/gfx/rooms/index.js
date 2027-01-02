@@ -8,6 +8,8 @@ import { scheme, vaultScheme } from './schemes.js';
 import { fitOut } from './fitout.js';
 import { FURNISH } from './furniture.js';
 import { modelSize } from '../build.js';
+import * as Gr from './grand.js';
+import * as Cb from './cabins.js';
 
 export const INDOOR = new Set('study hut lab hotel house cabinwood office hospital hall tokyo church castle bar sub plane tunnel vault crypt jail hold'.split(' '));
 
@@ -80,5 +82,10 @@ export function prepare(S) {
 }
 export const SIZE = { painting: [1.3, 1, 0.07], mapboard: [2.5, 2.25, 0.11], papers: [0.3, 0.04, 0.37], deck: [0.32, 0.02, 0.11], shelfbooks: [1.66, 2.4, 0.41], globe: [0.65, 1.38, 0.56], crt: [0.45, 0.49, 0.74], servers: [0.7, 2.1, 1.03], gauges: [1.6, 2, 0.2] };
 
-export const DRESS = {};
+export const DRESS = {
+  hotel: S => { if (S.v.kind === 'lobby') Gr.lobby(S); },
+  hall: S => (S.v.kind === 'air' ? Gr.airport : S.v.kind === 'palace' ? Gr.palace : Gr.ballroom)(S),
+  church: Gr.church, castle: Gr.castle,
+  plane: S => { if (S.v.kind === 'air' || S.v.kind === 'first') Cb.airliner(S); },
+};
 export function build(S) { if (!S.rr) return; fitOut(S); DRESS[S.name]?.(S); }

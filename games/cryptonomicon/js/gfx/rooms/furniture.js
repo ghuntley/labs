@@ -256,7 +256,7 @@ export function bottles(S, b) {
 
 // ---- church
 export function pew(S, b) {
-  const w = S.v.kind === 'grand' ? M.walnut : F('veneer', { alb: 0.11, grime: 0.03, macro: 0.08, desat: 0.35, rough: 1.3 });
+  const w = F('veneer', { alb: S.v.kind === 'grand' ? 0.06 : 0.09, grime: 0.03, macro: 0.08, desat: 0.55, rough: 1.4 });
   b.box(w, 2.96, 0.05, 0.44, 0, 0.42, 0.02); b.box(w, 2.96, 0.5, 0.04, 0, 0.5, -0.2, { rx: -0.14 }); b.box(w, 3.0, 0.05, 0.08, 0, 0.99, -0.27);
   b.box(w, 2.9, 0.03, 0.12, 0, 0.68, -0.31, nb); // book rest behind
   const end = [[-0.32, 0], [0.26, 0], [0.26, 0.62], [0.2, 0.68], [0.02, 0.68], [-0.1, 0.74], [-0.16, 0.9], [-0.2, 1.06], [-0.3, 1.08], [-0.34, 1.0]];

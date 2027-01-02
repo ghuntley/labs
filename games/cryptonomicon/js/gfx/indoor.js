@@ -6,6 +6,7 @@ import { pic, lay } from './rooms/art.js';
 import * as A from './rooms/pictures.js';
 import { M as K, F, cloth, velvet, hide, paint } from './rooms/kit.js';
 import * as Fu from './rooms/furniture.js';
+import { column as column3 } from './rooms/arch.js';
 
 const PI = Math.PI, H = PI / 2;
 const WOOD = K.oak, DARKWOOD = K.walnut;
@@ -83,14 +84,7 @@ function chandelier(S, x, y, z, power = 30, range = 18) {
   S.far.add(new THREE.SphereGeometry(0.3, 10, 8).translate(x, y + 0.1, z), g);
   S.lamp(x, y - 0.5, z, 0xffc890, power, range);
 }
-function column(S, mat, x, z, h, r = 0.4, o = {}) {
-  S.b.cyl(mat, r, h, x, 0, z, { n: S.ornate ? 24 : 16, ...o }); S.b.box(mat, r * 2.8, 0.5, r * 2.8, x, 0, z, o); S.b.box(mat, r * 2.8, 0.4, r * 2.8, x, h - 0.4, z, o); S.post(x, z, r * 1.3);
-  if (S.ornate) { // moulded base and capital
-    const q = { n: 20, ...o };
-    S.b.cyl(mat, r * 1.3, 0.12, x, 0.5, z, q); S.b.cyl(mat, r * 1.25, 0.15, x, 0.62, z, { ...q, r2: r * 1.05 });
-    S.b.cyl(mat, r * 1.08, 0.08, x, h - 0.85, z, q); S.b.cyl(mat, r, 0.3, x, h - 0.7, z, { ...q, r2: r * 1.35 });
-  }
-}
+function column(S, mat, x, z, h, r = 0.4) { column3(S, mat, x, z, h, r); }
 function table(S, x, z, ry, items, n = 3, chair = 'chair40') {
   S.put('longtable', x, z, ry);
   const c = Math.cos(ry), s = Math.sin(ry);
@@ -99,13 +93,6 @@ function table(S, x, z, ry, items, n = 3, chair = 'chair40') {
     if (chair) S.put(chair, x + dx * c + dz * s, z - dx * s + dz * c, ry - side * H);
     if (items.length) S.on(items[(i + (side > 0 ? 1 : 0)) % items.length], 0.795, x, z, ry, side * 0.35, dz, { ry: -side * H, s: items[0] === 'laptop' ? 0.6 : 1 });
   }
-}
-function stained(S, x, y, z, ry, w, h, i = 0) {
-  const n = w > 2 ? 3 : 2, names = ['glass2', 'glass', 'glass3'];
-  S.b.at(x, y, z, ry, b => {
-    b.quad(plain(0x0c0c0c, 1), w, h, 0, 0, -0.01);
-    for (let j = 0; j < n; j++) pic(b, names[(i + (j === 1 && n === 3 ? 1 : 0)) % 3], w / n - 0.06, h, -w / 2 + (j + 0.5) * w / n, 0, 0.01, { mode: 'glow', k: 0.9, flip: j % 2 === 1 });
-  });
 }
 // a runner of carpet down the room
 function runner(S, w, len, x, z, name = 'runner') {
@@ -204,9 +191,7 @@ export const IN = {
     S.look = dark ? 'dim' : 'room'; S.amb = 'room'; if (dark) S.lookX = { light: 0.4, hemi: 0.15 };
     if (k === 'lobby') {
       S.look = 'hall'; S.room(20, 18, 7, { floor: MARBLE, wall: bright(0xf0e0c8), ceil: bright(), wains: DARKWOOD, trim: GOLD, win: ['w', 'e'], winH: 3.5, winW: 2.4, every: 6, sill: 1.2 });
-      S.put('barcounter', 0, -7); S.put('barcounter', 4.2, -7); S.put('barcounter', -4.2, -7); art(S, 0, 4, -8.95, 0, 2.5);
-      for (const x of [-5, 5]) for (const z of [-3, 4]) column(S, MARBLE, x, z, 7, 0.45);
-      runner(S, 3, 14, 0, 1.5);
+      if (S.place !== 'elevator') { S.put('barcounter', 0, -7); S.put('barcounter', 4.2, -7); S.put('barcounter', -4.2, -7); art(S, 0, 4.75, -8.9, 0, 2.2); runner(S, 3, 14, 0, 1.5); }
       for (const s of [-1, 1]) { S.put('sofa40', s * 8.5, 0.5, -s * H); S.put('rtable', s * 7, 0.5); S.put('armchair40', s * 7.5, 6, -s * 2.4); S.put('case', s * 2.2 + 0.2, -5.5, 0.3); }
       chandelier(S, 0, 5, -2); chandelier(S, 0, 5, 4);
       S.extras = ['suit', 'woman90', 'hacker']; return;
@@ -292,9 +277,9 @@ export const IN = {
     S.look = air ? 'office' : 'hall'; S.amb = air ? 'crowd' : 'room';
     if (air) {
       S.room(26, 30, 8, { floor: ['marble', { color: 0xd0d4d8, desat: 1, alb: 0.35, rough: 0.3 }], wall: bright(0xd8dce0, 1.8), ceil: bright(0xffffff, 1.6), wains: null, trim: null, win: ['n'], winW: 5.5, winH: 6, sill: 0.5, every: 6.5, frame: 0x707880, outside: dusk ? 0xff9060 : 0xa8c8f0, glow: 2, vista: 'air' });
-      for (let z = -12; z <= 12; z += 6) { S.b.box(STEEL, 26, 0.5, 0.4, 0, 7.4, z); for (const x of [-8, 8]) column(S, STEEL, x, z, 7.5, 0.35); }
+      
       for (let r = 0; r < 3; r++) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) S.put('seat', s * (3.5 + i * 1.6) + s * 1, -6 + r * 6, PI, { tint: 0x909090 });
-      for (let i = 0; i < 4; i++) { const z = -9 + i * 6; S.box(K.oak, 1, 1.05, 3.5, -12, 0, z); S.b.box(K.darkmarble, 1.1, 0.06, 3.6, -12, 1.05, z); A.screenbox(S.b, ['ad1', 'ad2', 'ad3', 'ad1'][i], 3.2, 2.3, -12.9, 3.6, z, H); A.screenbox(S.b, 'flights', 4, 2, 12.9, 3.8, z, -H); }
+      for (let i = 0; i < 4; i++) { const z = -9 + i * 6; S.box(K.oak, 1, 1.05, 3.5, -12, 0, z); S.b.box(K.darkmarble, 1.1, 0.06, 3.6, -12, 1.05, z); A.screenbox(S.b, ['ad1', 'ad2', 'ad3', 'ad1'][i], 3.2, 2.3, -12.9, 3.6, z, H); if (S.place !== 'kinakuta' || i === 0 || i === 3) A.screenbox(S.b, 'flights', 4, 2, 12.9, 4.8, z, -H); }
       S.put('case', 3, -4, 0.4); S.put('case', -4, 8, 1.2); S.put('case', 6, 2, 2);
       if (S.v.customs) for (let i = -2; i <= 2; i++) { S.box(K.walnut, 1.4, 1.2, 1.6, i * 4, 0, -11); S.b.box(plain(0x8090a0, 0.1, 0.6), 1.4, 1, 0.05, i * 4, 1.2, -10.3); }
       for (const z of [-9, 0, 9]) { strip(S, 0, z, 14, 0.4, 0xf4f8ff, 40); }
@@ -302,17 +287,15 @@ export const IN = {
     }
     const w = 22, d = 28, h = 9;
     S.room(w, d, h, { floor: palace ? MARBLE : PARQ, wall: palace ? MARBLE : bright(0xf0e0c0, 1.6), ceil: bright(0xf0e8d8, 1.5), wains: palace ? null : DARKWOOD, trim: GOLD, win: ['w', 'e'], winW: 2.6, winH: 5, sill: 1.5, every: 7, frame: 0x8a6a30, ...(palace ? {} : night) });
-    for (let z = -10.5; z <= 10.5; z += 7) for (const s of [-1, 1]) column(S, MARBLE, s * 8.5, z, h, 0.5);
     for (const z of [-8, 0, 8]) chandelier(S, 0, 6.2, z, 60, 24);
     S.camMax = 6;
     if (palace) {
       A.rug(S, 'swan', 0, -1, 0, 9, 13, { k: 0.75 });
       table(S, 0, -3.5, 0, ['papers', 'laptop', 'papers'], 3, 'armchair40'); table(S, 0, 1.5, 0, ['papers', 'note', 'papers'], 3, 'armchair40');
-      S.box(MARBLE, 6, 0.5, 3, 0, 0, -12); S.b.put('armchair40', 0, 0.5, -12, 0, 1.8, { tint: 0xffc040 });
-      for (const x of [-6, -3, 3, 6]) A.hanging(S.b, Math.abs(x) > 4 ? 'banner' : 'banner2', x, 5.4, -13.98, 0, 1.8, { rod: GOLD, r: 0.05, wave: 0.03 });
+      S.box(MARBLE, 6, 0.5, 3, 0, 0, -12);
       S.extras = ['suit', 'suit', 'suit'];
     } else {
-      S.box(DARKWOOD, 12, 0.8, 4, 0, 0, -12); drape(S, velvet(0x805048, 0.09), 14, 7, 0.2, 0, 0.8, -13.8);
+      S.box(DARKWOOD, 12, 0.8, 4, 0, 0, -12); drape(S, velvet(0x805048, 0.09), 13, 6.2, 0.2, 0, 0.8, -13.8);
       S.lamp(0, 4, -9, 0xff9060, 40, 14); S.lamp(-4, 4, -10, 0x8080ff, 30, 12);
       for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, z = -7 + (i >> 1) * 5.5; S.put('roundtable', s * 6.2, z); S.put('chair40', s * 6.2, z + 1.3, PI); S.put('chair40', s * 7.5, z, -s * H); }
       S.put('barcounter', -5, 12.5, PI); S.put('bottles', -5, 13.8, PI);
@@ -331,18 +314,15 @@ export const IN = {
     const k = S.v.kind, grand = k === 'grand', castle = !!S.v.castle;
     S.look = 'hall'; S.lookX = { light: 0.6, fog: 0.015, fogCol: [0.25, 0.2, 0.15], exposure: 1.3 }; S.amb = 'church'; S.weather = 'motes';
     const w = grand ? 16 : 12, d = grand ? 32 : 22, h = grand ? 13 : 8, wall = grand || castle ? STONE : bright(0xe0d8c8, 1.4);
-    S.room(w, d, h, { floor: grand || castle ? FLAGS : BOARDS, wall, ceil: grand || castle ? STONE : WOOD, wains: null, trim: grand || castle ? null : DARKWOOD, win: ['w'], winW: 1.8, winH: h * 0.45, sill: h * 0.3, every: 5.5, beams: grand || castle ? 0 : 3, glow: 3, outside: 0xffe8c0 });
+    S.room(w, d, h, { floor: grand || castle ? FLAGS : BOARDS, wall, ceil: grand || castle ? STONE : WOOD, wains: null, trim: grand || castle ? null : DARKWOOD, win: ['w'], winW: 1.8, winH: h * 0.45, sill: h * 0.3, every: 5.5, beams: 0, glow: 3, outside: 0xffe8c0 });
     S.camMax = 6;
-    S.windows.forEach((wn, i) => { stained(S, -w / 2 - 0.25, h * 0.3, wn.z, H, 1.8, h * 0.45, i); stained(S, w / 2 - 0.03, h * 0.3, wn.z, -H, 1.8, h * 0.45, i + 1); });
     shafts(S, S.windows.length, 0xffd8a0, { h: h * 0.9, r0: 0.8, r1: 1.8, tilt: 0.85, k: 0.08, at: S.windows.map(wn => [-w / 2 + h * 0.33, h * 0.33, wn.z]) });
-    for (let z = -d / 2 + 2.75; z < d / 2; z += 5.5) for (const s of [-1, 1]) if (grand || castle) column(S, STONE, s * (w / 2 - 0.4), z, h, 0.45);
-    if (grand) for (let z = -d / 2 + 4; z < d / 2; z += 6) vault(S, STONE, w, 3, 0.8, { y: h - 3.2, z, k: 0.8 });
     S.box(grand || castle ? STONE : WOOD, w - 2, 0.3, 5, 0, 0, -d / 2 + 2.5, { solid: false }); S.area(-w / 2 + 0.8, w / 2 - 0.8, -d / 2 + 5.2, d / 2 - 0.5);
     if (k === 'organ') S.b.put('organ', 0, 0.3, -d / 2 + 1.6, 0, 1.15);
     else {
       S.b.put('altar', 0, 0.3, -d / 2 + 3);
-      if (grand) { S.b.box(GOLD, 9, 10, 0.5, 0, 0.3, -d / 2 + 0.3); for (let i = -1; i <= 1; i++) for (let j = 0; j < 3; j++) { S.b.box(plain(0x2a1810, 0.8), 1.8, 2.4, 0.1, i * 2.8, 1.4 + j * 3, -d / 2 + 0.55); S.b.at(i * 2.8, 1.5 + j * 3, -d / 2 + 0.61, 0, b => pic(b, ['madonna', 'throne', 'virgin', 'nativity', 'adoration'][(i + 1 + j * 2) % 5], 1.6, 2.2, 0, 0, 0, { k: 1.3 })); } S.b.put('organ', w / 2 - 1.5, 0, d / 2 - 6, -H); S.solid(w / 2 - 1.5, d / 2 - 6, 2.8, 4.4); }
-      else { stained(S, 0, 3, -d / 2 + 0.03, 0, 2.4, 4); S.b.put('organ', -w / 2 + 2.6, 0.3, -d / 2 + 1.2, 0.3, 0.7); }
+      if (grand) { S.b.put('organ', w / 2 - 1.5, 0, d / 2 - 6, -H); S.solid(w / 2 - 1.5, d / 2 - 6, 2.8, 4.4); }
+      else S.b.put('organ', w / 2 - 2.6, 0.3, -d / 2 + 1.2, -0.3, 0.7);
     }
     if (k === 'safe') { S.put('safe', 2.5, -d / 2 + 6.5, -0.4, { s: 1.3 }); S.put('switchbox', -3, -d / 2 + 6.5, 0.4); S.cols.pop(); S.solid(-3, -d / 2 + 6.5, 1, 0.8); }
     if (k === 'huff') { S.put('radiopost', 3, -d / 2 + 6, -0.4); desk(S, -3, -d / 2 + 6.2, 0.3, ['papers', 'morsekey', 'desklamp']); }
@@ -355,7 +335,7 @@ export const IN = {
   castle(S) {
     S.look = 'dim'; S.lookX = { light: 0.5, hemi: 0.25 }; S.amb = 'church';
     S.room(14, 16, 6, { floor: FLAGS, wall: STONE, ceil: DARKWOOD, wains: null, trim: DARKWOOD, win: ['w'], winW: 1, winH: 2.6, sill: 2, every: 8, beams: 2.5, outside: 0x8090a0, glow: 1.2 });
-    S.b.put('fireplace', 0, 0, -7.4, 0, 2); S.solid(0, -7.4, 4.4, 1.4); S.emit('hearth', 0, 0.2, -7.3, 0.45); S.lamp(0, 1, -6, 0xff8030, 30, 14, { flicker: 0.2 }); S.b.box(STONE, 4, 3.2, 0.8, 0, 2.8, -7.6);
+    S.b.put('fireplace', 0, 0, -7.4, 0, 2); S.solid(0, -7.4, 4.4, 1.4); S.emit('hearth', 0, 0.2, -7.5, 0.35); S.lamp(0, 1, -6, 0xff8030, 30, 14, { flicker: 0.2 }); S.b.box(STONE, 4, 3.2, 0.8, 0, 2.8, -7.6);
     table(S, 0, 0, 0, ['bowl', 'papers', 'bowl'], 3); S.on('lantern', 0.795, 0, 0); S.lamp(0, 1.6, 0, 0xffa050, 8, 8);
     for (const z of [-4, 0, 4]) { A.hanging(S.b, z ? 'hunt' : 'verdure', 6.98, 3.4, z, -H, z ? 2.4 : 3.4); sconce(S, 6.97, 2.2, z + 2, -H, 10); sconce(S, -6.97, 2.2, z + 2, H, 10); }
     S.put('trunk', -6.3, 5, H); S.put('radiopost', 6.4, -6.5, -H); S.put('armchair40', -3.5, -5.5, 0.8); S.put('armchair40', 3.5, -5.5, -0.8); S.put('mapboard', 5.5, -7.8);
@@ -435,11 +415,9 @@ export const IN = {
       } else S.far.box(gm, 0.05, wh, ww, s * (w / 2 - 0.03), wy, z);
     }
     if (air) {
-      for (const s of [-1, 1]) { S.b.box(F('lining', { alb: 0.4 }), 1.3, 0.6, len - 4, s * 2.45, 1.95, 0); S.far.box(plain(0xfff0d8, 0.5, 0, 1.2), 0.06, 0.04, len - 4, s * 1.78, 2.2, 0); }
       const gap = k === 'first' ? 2.2 : 1.25;
       for (let z = -7; z < 6; z += gap) for (const s of [-1, 1]) S.put('seat', s * 2.1, z, PI, { solid: false, tint: k === 'first' ? 0xd0a080 : undefined });
       for (const s of [-1, 1]) S.solid(s * 2.1, -0.5, 1.6, 13.6);
-      drape(S, velvet(0x30406a, 0.1), 2, 2.4, 0.05, 0, 0, -9.6);
       for (const z of [-6, 0, 6]) S.lamp(0, 2.5, z, 0xfff0e0, 6, 9);
     } else if (tube) {
       for (let z = -7; z <= 7; z += 3.5) for (const s of [-1, 1]) { S.box(velvet(0x805048, 0.1), 0.6, 0.5, 2.6, s * 1.9, 0, z); S.b.box(velvet(0x805048, 0.1), 0.15, 0.8, 2.6, s * 2.2, 0.5, z); S.b.cyl(GOLD, 0.03, 2.6, s * 1.5, 0, z + 1.6, { n: 6 }); }

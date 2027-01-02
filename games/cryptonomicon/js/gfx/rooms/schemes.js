@@ -9,13 +9,13 @@ const n = (name, alb, o = {}) => F(name, { alb, ...W, ...(SATIN[name] ? { rough:
 const ceil = (c = 0xfff6e8, a = 0.5) => t('paint', c, a, { bump: 0.5 });
 const wood = (a = 0.08, o = {}) => n('veneer', a, o);
 const white = (a = 0.5) => t('paint', 0xfff8ee, a, { rough: 0.6, matte: 0.3 });
-const brass = () => t('brushed', 0xd8b078, 0.4, { metal: 0.9, rough: 1.1, wear: 0.2 });
+const brass = () => t('brushed', 0xc8a878, 0.3, { metal: 0.85, rough: 1.25, wear: 0.2, macro: 0.15 });
 const steel = (a = 0.3) => t('brushed', 0xd8e0e8, a);
 
 // Shared finishes for furniture and fittings.
 export const FIN = {
-  walnut: () => wood(0.09), ebony: () => wood(0.05), oak: () => n('oak', 0.14, { rough: 1.2, desat: 0.25 }),
-  marble: () => n('marble', 0.45), darkmarble: () => n('darkmarble', 0.05),
+  walnut: () => wood(0.08, { desat: 0.3 }), ebony: () => wood(0.045, { desat: 0.3 }), oak: () => n('oak', 0.14, { rough: 1.2, desat: 0.25 }),
+  marble: () => n('marble', 0.42, { rough: 1.6 }), darkmarble: () => n('darkmarble', 0.05),
   gilt: brass, steel, white,
   conc: (a = 0.2) => t('formed', 0xd8d4cc, a, { ...WORN, grime: 0.06 }),
   cloth: (c, a = 0.22) => t('linen', c, a, { scale: 0.6 }),
@@ -74,7 +74,7 @@ export function scheme(S) {
     case 'church':
       if (k === 'grand') return { floor: n('checker', 0.14, { scale: 3.2, age: 0.6, rough: 1.6 }) };
       if (S.v.castle) return {};
-      return { floor: n('oldfloor', 0.13), wall: t('oldpaint', 0xf0e8d8, 0.34, { age: 0.4 }), ceil: n('oldfloor', 0.12), trim: wood(0.07) };
+      return { floor: n('oldfloor', 0.13), wall: t('oldpaint', 0xf0e8d8, 0.34, { age: 0.4 }), ceil: n('oldfloor', 0.12), trim: wood(0.07), beams: 2.2 };
     case 'castle': return { ceil: n('oldfloor', 0.08, WORN), trim: wood(0.06, WORN) };
     case 'bar':
       if (k === 'japan') return { floor: n('tatami', 0.16), wall: t('oldpaint', 0xe0c8a0, 0.32), ceil: n('cedar', 0.12), trim: wood(0.06) };
@@ -94,7 +94,7 @@ export function vaultScheme(S) {
   const k = S.v.kind;
   if (S.name === 'sub' && k !== 'wreck') return { wall: t('hull', 0xc8ccb8, 0.22, { ...WORN, seam: 1.5 }), floor: n('deckplate', 0.12, WORN) };
   if (S.name === 'plane') {
-    if (k === 'air' || k === 'first') return { wall: n('lining', 0.45, { seam: 1.1, age: 0.05, macro: 0.02 }), floor: k === 'first' ? n('scroll', 0.1, { desat: 0.4, scale: 1.1 }) : n('aircarpet', 0.13) };
+    if (k === 'air' || k === 'first') return { wall: n('lining', 0.45, { age: 0.05, macro: 0.02 }), floor: k === 'first' ? n('scroll', 0.1, { desat: 0.4, scale: 1.1 }) : n('aircarpet', 0.13) };
     if (k === 'tube') return { wall: t('hull', 0xe0d0a8, 0.26, { ...WORN, seam: 1.2 }), floor: n('oldfloor', 0.12, WORN) };
     return { wall: t('hull', 0x9aa088, 0.16, { ...WORN, metal: 0.3, seam: 1.2 }), floor: n('deckplate', 0.12, WORN) };
   }
