@@ -17,7 +17,7 @@ const freeCanvas = c => { if (c) { c.width = c.height = 1; } };
 export class Textures {
   constructor(assets, q = {}, renderer = null) {
     this.assets = assets; this.q = q; this.cache = new Map(); this.pending = new Set(); this.arrays = []; this.epoch = 0;
-    this.flat = { white: solid(255, 255, 255), black: solid(0, 0, 0), normal: solid(128, 128, 255), grey: solid(128, 128, 128), mask: solid(255, 128, 128), clear: solid(0, 0, 0, 0) };
+    this.flat = { white: solid(255, 255, 255), black: solid(0, 0, 0), normal: solid(128, 128, 255), grey: solid(128, 128, 128), mask: solid(255, 128, 128), faceN: solid(128, 128, 255), faceM: solid(230, 140, 0), clear: solid(0, 0, 0, 0) };
     this.hasDOM = typeof document !== 'undefined' || typeof createImageBitmap !== 'undefined';
     this.own = this.hasDOM && typeof fetch !== 'undefined' && typeof Image !== 'undefined' && typeof assets?.url === 'function';
     this.gl = renderer?.isWebGLRenderer && renderer.copyTextureToTexture ? renderer : null;
@@ -31,19 +31,27 @@ export class Textures {
   }
   /** Slot for a cast texture at the size this tier allows. */
   get(path, lead = true) { return this.slot(path, texOpts(path, this.q.detail ?? 3, lead)); }
-  /** Bring a texture up to full size for a close-up, within this tier's allowance. */
+  /** The three maps of one person's face. */
+  face(name, lead = true, hero = false) {
+    const d = Math.min(4, this.q.detail ?? 3), [lo, hi] = FACE_CAPS[d], k = !lead ? 0.5 : hero || d < 3 ? 1 : 0.5, top = hero ? hi : Math.min(hi, 1024);
+    const o = (s, x) => ({ ...x, max: Math.max(128, lo * k * s), hi: top > lo * k ? top * s : 0, group: 'face:' + name, aniso: 8 });
+    return { alb: this.slot(`face/${name}.webp`, o(1, { srgb: true, fill: 'grey' })), n: this.slot(`face/${name}_n.webp`, o(d >= 3 ? 1 : 0.5, { fill: 'faceN' })), m: this.slot(`face/${name}_m.webp`, o(0.5, { fill: 'faceM' })) };
+  }
+  /** Bring a texture, with the others of its group, up to full size for a close-up, within this tier's allowance. */
   sharpen(u) {
     const e = u.e; if (!e || !e.hi) return;
     const now = performance.now();
     if (e.sharp) { e.sharp = now; return; }
     if (now < (e.wait || 0)) return;
-    const most = SHARP[this.q.detail ?? 3] || 0, live = [...this.cache.values()].filter(x => x.sharp);
-    if (live.length >= most) {
-      const old = live.reduce((a, b) => (a.sharp < b.sharp ? a : b));
-      if (now - old.sharp < 1500) { e.wait = now + 500; return; } // everything sharp is on screen
-      this.resize(old, 0);
+    const most = SHARP[this.q.detail ?? 3] || 0, id = x => x.o.group || x, live = new Map();
+    for (const x of this.cache.values()) if (x.sharp) { const l = live.get(id(x)); if (l) { l.push(x); l.t = Math.max(l.t, x.sharp); } else { const a = [x]; a.t = x.sharp; live.set(id(x), a); } }
+    if (!live.has(id(e)) && live.size >= most) {
+      const old = [...live.values()].reduce((a, b) => (a.t < b.t ? a : b));
+      if (now - old.t < 1500) { e.wait = now + 500; return; } // everything sharp is on screen
+      for (const x of old) this.resize(x, 0);
     }
-    this.resize(e, now);
+    if (e.o.group) { for (const x of this.cache.values()) if (x.o.group === e.o.group && x.hi) this.resize(x, now); }
+    else this.resize(e, now);
   }
   resize(e, sharp) {
     e.sharp = sharp; const want = sharp ? e.hi : e.lo;
@@ -261,7 +269,9 @@ export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/por
 
 // Longest side of per-character textures by tier: [lead, everyone else, lead in close-up], and how many may be sharp at once.
 const CAPS = [[256, 256, 0], [512, 512, 1280], [512, 512, 1280], [1280, 512, 0], [0, 0, 0]];
-const SHARP = [0, 4, 8, 0, 0];
+const SHARP = [0, 4, 6, 4, 8];
+// Per-person face maps by tier: [as loaded, in close-up].
+const FACE_CAPS = [[256, 0], [256, 1024], [512, 1024], [1024, 2048], [1024, 2048]];
 const SHARED = {
   'fx/noise.png': { repeat: true, fill: 'grey' }, 'skin/body.webp': { fill: 'grey' }, 'skin/body_n.webp': { fill: 'normal' },
   'skin/eye.webp': { fill: 'grey' }, 'skin/lash.webp': { fill: 'clear' }, 'skin/mouth.webp': { srgb: true, fill: 'grey' },

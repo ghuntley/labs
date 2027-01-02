@@ -27,7 +27,13 @@ def curves():
                 else:
                     front.append(ring[np.argmin(np.linalg.norm(V[ring] - p[j], axis=1))]); depth.append(0.0012)
             depth = np.clip(gaussian_filter1d(np.array(depth), 1.5, mode='nearest'), 0.001, 0.0017 if up > 0 else 0.0016)
-            out.append(dict(sg=sg, up=up, ring=ring, u=u, front=np.array(front), depth=depth, j=lids.eye_of(sg)))
+            # lashes grow from the front edge of the lid, where one sees the opening end
+            import features
+            R = features.rim(sg)[0 if up > 0 else 1]
+            root = lids.curve(R, u)
+            off = root - p
+            off = gaussian_filter1d(off, 1.0, axis=0, mode='nearest')
+            out.append(dict(sg=sg, up=up, ring=ring, u=u, front=np.array(front), depth=depth, off=off, j=lids.eye_of(sg)))
     return out
 
 
@@ -45,10 +51,10 @@ def place(V, J, scale=1.0, shut=0.0):
         up, u = cv['up'], cv['u']; c = J[cv['j']]
         p, t, r, away = frame_at(V, cv['ring'], c, up, u)
         mid = np.sin(np.pi * np.clip(u, 0, 1) ** 0.85)
-        L = ((0.0078 if up > 0 else 0.0038) * (0.45 + 0.55 * mid) * scale)[:, None]
-        root = p + r * cv['depth'][:, None] + away * 0.0001
+        L = ((0.0072 if up > 0 else 0.0034) * (0.45 + 0.55 * mid) * scale)[:, None]
+        root = p + cv['off'] - r * 0.0004 + away * 0.0002
         lean = np.tan(np.radians(-18 + 48 * u))[:, None]
-        a0, a1 = (np.radians(-10), np.radians(24)) if up > 0 else (np.radians(-8), np.radians(20))
+        a0, a1 = (np.radians(-14), np.radians(22)) if up > 0 else (np.radians(-4), np.radians(16))
         if up > 0:  # closed: the lashes hang down and forward over the lower lid
             a0, a1 = lerp(a0, np.radians(-45), shut), lerp(a1, np.radians(-30), shut); L = L * (1 - 0.2 * shut)
         else:
@@ -100,11 +106,11 @@ def texture():
             for k in range(13):
                 w = max(1, int(round(wmax * S * (1 - t[k] ** 2 * 0.85))))
                 cv2.line(img, (int(xs[k]), int(ys[k])), (int(xs[k + 1]), int(ys[k + 1])), float(alpha * (1 - 0.6 * t[k] ** 1.5)), w, cv2.LINE_AA)
-    row(Hh * S * 0.5, 4, 170, 3.4, 1.0, 9)
-    row(Hh * S * 0.75, Hh * S * 0.5 + 4, 50, 2.2, 0.5, 16)
+    row(Hh * S * 0.5, 4, 190, 2.8, 1.0, 10)
+    row(Hh * S * 0.75, Hh * S * 0.5 + 4, 64, 1.6, 0.45, 14)
     yy = np.arange(Hh * S)[:, None] / (Hh * S); xx = np.arange(W * S)[None] / (W * S)
     ends = ss(0.08, 0.25, xx) * ss(0.97, 0.88, xx)
-    img = np.maximum(img, (ss(0.43, 0.5, yy) * (yy < 0.5)) * 0.85) * ends
+    img = np.maximum(img, (ss(0.45, 0.5, yy) * (yy < 0.5)) * 0.7) * ends
     img[int(Hh * S * 0.78):] = 1.0
     a = cv2.resize(img, (W, Hh), interpolation=cv2.INTER_AREA)
     save_img(np.stack([a, a, a], -1), 'skin/lash.webp', 90)

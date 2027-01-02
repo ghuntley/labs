@@ -15,10 +15,10 @@ EXPR = {
     'fear':     ({'inner_brow_raiser': 0.95, 'outer_brow_raiser': 0.35, 'brow_lowerer': 0.35, 'upper_lid_raiser': 0.45, 'lip_stretcher': 0.45, 'lip_corner_depressor': 0.2, 'jaw_drop': 0.12, 'lower_lip_depressor': 0.15}, {}),
     'pain':     ({'brow_lowerer': 0.75, 'inner_brow_raiser': 0.65, 'eyes_closed': 0.5, 'lid_tightener': 0.7, 'cheek_raiser': 0.55, 'nose_wrinkler': 0.45, 'lip_stretcher': 0.5, 'upper_lip_raiser': 0.4, 'lower_lip_depressor': 0.35, 'jaw_drop': 0.12}, {'compress': 0.25}),
     'surprise': ({'inner_brow_raiser': 0.7, 'outer_brow_raiser': 0.9, 'upper_lid_raiser': 0.55, 'jaw_drop': 0.3, 'lip_funneler': 0.15}, {'surprise': 0.15}),
-    'sad':      ({'inner_brow_raiser': 0.9, 'brow_lowerer': 0.25, 'lip_corner_depressor': 0.65, 'chin_raiser_b': 0.4, 'eyes_closed': 0.18, 'eyes_look_down': 0.25}, {}),
+    'sad':      ({'inner_brow_raiser': 0.9, 'brow_lowerer': 0.25, 'lip_corner_depressor': 0.65, 'chin_raiser_b': 0.4, 'eyes_closed': 0.1, 'eyes_look_down': 0.2}, {}),
     'grief':    ({'inner_brow_raiser': 1.05, 'brow_lowerer': 0.45, 'lip_corner_depressor': 0.85, 'chin_raiser_b': 0.6, 'eyes_closed': 0.4, 'lid_tightener': 0.5, 'cheek_raiser': 0.45, 'lip_stretcher': 0.4, 'jaw_drop': 0.13, 'lower_lip_depressor': 0.25}, {}),
     'disgust':  ({'nose_wrinkler': 0.85, 'upper_lip_raiser': 0.5, 'brow_lowerer': 0.55, 'cheek_raiser': 0.45, 'lid_tightener': 0.35, 'lip_corner_depressor': 0.3}, {'disgust': 0.35}),
-    'focus':    ({'brow_lowerer': 0.5, 'lid_tightener': 0.4, 'lip_pressor': 0.3, 'eyes_closed': 0.1}, {}),
+    'focus':    ({'brow_lowerer': 0.5, 'lid_tightener': 0.25, 'upper_lid_raiser': 0.1, 'lip_pressor': 0.3}, {}),
     'awe':      ({'inner_brow_raiser': 0.7, 'outer_brow_raiser': 0.5, 'upper_lid_raiser': 0.35, 'jaw_drop': 0.18, 'lip_corner_puller': 0.15}, {}),
     'sleep':    ({'eyes_closed': 1.0, 'jaw_drop': 0.04, 'inner_brow_raiser': 0.1}, {}),
     'effort':   ({'brow_lowerer': 0.85, 'lid_tightener': 0.65, 'cheek_raiser': 0.55, 'nose_wrinkler': 0.45, 'upper_lip_raiser': 0.6, 'lower_lip_depressor': 0.5, 'lip_stretcher': 0.5, 'jaw_drop': 0.06}, {'platysma': 0.35}),
@@ -40,6 +40,44 @@ EXPR = {
     'lookLeft': ({'eyes_look_left': 1.0}, {}),
     'lookRight': ({'eyes_look_right': 1.0}, {}),
     'browUp': ({'inner_brow_raiser': 0.6, 'outer_brow_raiser': 0.7}, {}),
+}
+
+# Further expressions, beyond the shared vocabulary.
+EXPR.update({
+    'shout':    ({'jaw_drop': 0.55, 'brow_lowerer': 0.8, 'upper_lip_raiser': 0.6, 'lower_lip_depressor': 0.6, 'lip_stretcher': 0.5, 'nose_wrinkler': 0.4, 'lid_tightener': 0.5, 'cheek_raiser': 0.4}, {'platysma': 0.4}),
+    'strain':   ({'brow_lowerer': 0.9, 'lid_tightener': 0.9, 'cheek_raiser': 0.7, 'nose_wrinkler': 0.6, 'lip_stretcher': 0.8, 'upper_lip_raiser': 0.7, 'lower_lip_depressor': 0.6, 'eyes_closed': 0.35, 'jaw_drop': 0.05}, {'platysma': 0.6}),
+    'doubt':    ({'outer_brow_raiser_l': 0.8, 'brow_lowerer_r': 0.6, 'lid_tightener_r': 0.5, 'lip_pressor': 0.4, 'mouth_right': 0.25, 'chin_raiser_b': 0.3}, {}),
+    'contempt': ({'lip_corner_puller_r': 0.3, 'dimpler_r': 0.6, 'upper_lip_raiser_r': 0.25, 'brow_lowerer': 0.2, 'eyes_closed': 0.15, 'lip_pressor_l': 0.3}, {}),
+    'worry':    ({'inner_brow_raiser': 0.7, 'brow_lowerer': 0.3, 'lip_pressor': 0.35, 'lip_corner_depressor': 0.25, 'upper_lid_raiser': 0.15}, {}),
+    'relief':   ({'inner_brow_raiser': 0.35, 'lip_corner_puller': 0.3, 'cheek_raiser': 0.2, 'eyes_closed': 0.3, 'jaw_drop': 0.08}, {}),
+    'tired':    ({'eyes_closed': 0.35, 'inner_brow_raiser': 0.2, 'jaw_drop': 0.05, 'lip_corner_depressor': 0.15}, {}),
+    'laugh':    ({'lip_corner_puller': 0.6, 'cheek_raiser': 0.6, 'jaw_drop': 0.25, 'lid_tightener': 0.4, 'upper_lip_raiser': 0.3}, {'happy': 0.6}),
+    'wince':    ({'lid_tightener': 0.8, 'cheek_raiser': 0.6, 'brow_lowerer': 0.5, 'lip_stretcher': 0.5, 'eyes_closed': 0.4, 'nose_wrinkler': 0.3}, {}),
+    'resolve':  ({'brow_lowerer': 0.45, 'lid_tightener': 0.3, 'lip_pressor': 0.5, 'chin_raiser_b': 0.3, 'jaw_thrust': 0.3}, {}),
+})
+
+# Single actions layered over expressions. The runtime splits the paired ones into left and right.
+ACTIONS = {
+    'browDown': {'brow_lowerer': 1.0},
+    'browInner': {'inner_brow_raiser': 1.0},
+    'browOuter': {'outer_brow_raiser': 1.0},
+    'squint': {'lid_tightener': 0.8, 'cheek_raiser': 0.4},
+    'widen': {'upper_lid_raiser': 0.8},
+    'cheek': {'cheek_raiser': 1.0},
+    'sneer': {'nose_wrinkler': 0.8, 'upper_lip_raiser': 0.5},
+    'smileC': {'lip_corner_puller': 0.8, 'cheek_raiser': 0.3},
+    'frown': {'lip_corner_depressor': 0.9},
+    'press': {'lip_pressor': 0.8, 'lip_tightener': 0.4},
+    'pucker': {'lip_pucker': 0.8},
+    'stretch': {'lip_stretcher': 0.8},
+    'lipUp': {'upper_lip_raiser': 0.8},
+    'lipDown': {'lower_lip_depressor': 0.8},
+    'chin': {'chin_raiser_b': 0.9},
+    'puff': {'cheek_puff': 0.8},
+    'mouthLeft': {'mouth_left': 0.8},
+    'mouthRight': {'mouth_right': 0.8},
+    'jawFwd': {'jaw_thrust': 0.8},
+    'flare': {'nose_wrinkler': 0.25, 'upper_lip_raiser': 0.1},
 }
 
 
@@ -110,6 +148,9 @@ def morphs():
             d = smooth(d, A, 5, 0.5, mask=soft)  # no pinched creases
         d[H.g('eyes')] = 0
         out[name] = d
+    for name, xr in ACTIONS.items():
+        d = X.xr(xr); d[H.g('eyes')] = 0
+        out['a_' + name] = d
     out['blink'] = lids.close(H.V, H.J, X.xr({'eyes_closed': 1.0}))
     out['seal'] = seal()
     return out

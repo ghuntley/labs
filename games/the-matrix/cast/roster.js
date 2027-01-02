@@ -138,13 +138,13 @@ const kit = (c, vest, mark, hat) => [BOOT, ['bdupants', 'canvas:' + c, 'rubber:#
 
 const KIDS = {
   boy: [
-    { head: 'boy', skin: { tex: 'c_tan', tint: '#c8a890' }, hairColor: '#1a1410', wear: W(['kid_robe', 'linen:#8a6a48', 'linen:#6a4a30']) },
+    { head: 'boy', skin: { tex: 'c_tan', tint: '#c8a890' }, hairColor: '#1a1410', wear: W(['kid_robe', 'cotton:#8a6a48', 'cotton:#6a4a30']) },
     { head: 'boy', skin: { tex: 'c_tan', tint: '#b89880' }, hair: 'h_coils', hairColor: '#120e0c', wear: W(['kid_shoes', 'canvas:#3a4a6a', 'rubber:#c8c8c0'], ['kid_pants', 'denim:#34445c'], ['kid_tee', 'jersey:#8a3a30:#c8c0b0']) },
     { head: 'spoonboy', skin: { tex: 'c_fair' }, hair: 'h_shaggy', hairColor: '#6a4a2c', wear: W(['kid_shoes', 'canvas:#6a2a2a', 'rubber:#c8c8c0'], ['kid_pants', 'cotton:#6a5e48'], ['kid_sweater', 'knit:#3e5a48']) },
   ],
   girl: [
     { head: 'girl2', skin: { tex: 'c_tan' }, hair: 'h_bangs', hairColor: '#121010', wear: W(['kid_shoes', 'canvas:#5a4a6a', 'rubber:#c8c8c0'], ['kid_pants', 'denim:#3a4a64'], ['kid_tee', 'jersey:#c8c4b8:#7a8aa0']) },
-    { head: 'girl', skin: { tex: 'c_fair' }, hair: 'h_wavy', hairColor: '#7a5a3a', eyes: '#4a5a48', wear: W(['kid_shoes', 'canvas:#8a4a5a', 'rubber:#c8c8c0'], ['kid_dress', 'cotton:#5a6a8a:#c8c0b0']) },
+    { head: 'girl', skin: { tex: 'c_fair' }, hair: 'h_wavy', hairColor: '#7a5a3a', eyes: '#4a5a48', wear: W(['kid_shoes', 'canvas:#8a4a5a', 'rubber:#c8c8c0'], ['kid_pants', 'jersey:#3a4050'], ['kid_dress', 'cotton:#5a6a8a:#c8c0b0']) },
     { head: 'girl', skin: { tex: 'c_fair' }, hair: 'h_long', hairColor: '#6a4a30', eyes: '#4a6070', wear: W(['kid_shoes', 'canvas:#4a5a4a', 'rubber:#c8c8c0'], ['kid_pants', 'denim:#34445c'], ['kid_sweater', 'knit:#a8a8a4']) },
   ],
 };
@@ -160,7 +160,7 @@ export const ROSTER = {
       black: { glasses: 'neo', wear: W(NEO_LEGS, ['neo_jacket', 'heavywool:#17171a']) },
       ship: { hair: 'h_buzz', groom: { scalp: 0.7, beard: 0.15 }, skin: { grime: 0.15 }, wear: W(WORKBOOT, ['shippants', worn('#4a463e', 0.8, 'canvas')], ['rags', worn('#6e6658', 0.8)]) },
       dojo: { wear: W(['gipants', 'canvas:#c8b48c'], ['gi', 'canvas:#c8b48c', 'cotton:#1a1a1c', 'canvas:#1a1a1c']) },
-      pod: { hair: null, groom: { brow: 7, browK: 0.4 }, skin: { tint: '#f0e0e0', oil: 0.25, flush: 0.4, muscle: 0.3 }, wear: W(['briefs', 'skinlike:#c8a898'], JACKS) },
+      pod: { hair: null, groom: { brow: 7, browK: 0.4, shave: 0.7 }, skin: { tint: '#f0e0e0', ftint: '#f4e6e6', oil: 0.25, flush: 0.4, muscle: 0.3 }, wear: W(['briefs', 'skinlike:#c8a898'], JACKS) },
       shirtless: { hair: 'h_neo_loose', wear: W(SHOE, ['trousers', 'suiting:#34383a'], BELT) },
     } },
   trinity: { hero: 1, body: 'f_lean', head: 'trinity', skin: { tex: 'f_fair', tint: '#f8ece6', muscle: 0.3 }, eyes: '#4c6070', hairColor: '#0e0c0c', hair: 'h_pixie', hairP: { rough: 0.3, shine: 1.4 }, groom: { brow: 1, browColor: '#1e1614' }, makeup: { lip: '#7a3030', lipK: 0.55, eye: '#120c0c', eyeK: 0.55, shadow: '#4a3430', shadowK: 0.3, blush: 0.25 }, lashes: 1.5,
@@ -211,17 +211,17 @@ export const ROSTER = {
       ship: { hair: 'h_buzz', groom: { scalp: 0.7 }, makeup: {}, skin: { grime: 0.12 }, wear: W(FWORKBOOT, ['f_cargo', worn('#4a463e', 0.8, 'canvas')], ['f_rags2', worn('#56605e', 0.8, 'jersey')]) },
     } },
 
-  oracle: { body: 'f_heavy', head: 'oracle', skin: { tex: 'f_darkold', age: 0.5 }, eyes: '#24160e', hairColor: '#2a2624', hair: 'h_afro', hairP: { c2: '#6a6660', mix: 0.5, shine: 0.6 }, groom: { brow: 4 }, makeup: { lip: '#6a2a24', lipK: 0.5 },
+  oracle: { body: 'f_heavy', head: 'oracle', skin: { tex: 'f_darkold', age: 0.5 }, eyes: '#24160e', hairColor: '#2a2624', hair: 'h_afro', hairP: { c2: '#6a6660', mix: 0.5, shine: 0.6 }, groom: { brow: 4, scalp: 0.5 }, makeup: { lip: '#6a2a24', lipK: 0.5 },
     wear: { home: { glasses: { s: 'clear', w: 0.027, h: 0.021 }, wear: W(['f_flats', 'leather:#3a2a20'], ['oracle_dress', 'cotton:#2c5a48:#a8a070', 'cotton:#6a4a30', 'knit:#2e5a4c', 'rib:#284c40'], ['necklace', 'gold', 'plastic:#c8b890'], ['earrings', 'gold']) } } },
   priestess: { body: 'f_lean', head: 'priestess', skin: { tex: 'f_tan' }, eyes: '#2a1a10', hairColor: '#120e0c', hair: 'h_locks', groom: { brow: 1 }, makeup: { lip: '#7a4a40', lipK: 0.4 },
     wear: { white: { wear: W(['f_flats', 'linen:#b8b0a0'], ['robe', 'linen:#c8c4b8', 'linen:#b4ac9c']) } } },
-  spoonboy: { body: 'child', head: 'spoonboy', skin: { tex: 'c_fair', pores: 0.2 }, eyes: '#5a6a70', hairColor: '#6a5a48', groom: { brow: 7, browK: 0.5 },
-    wear: { robe: { wear: W(['kid_robe', 'linen:#b8ac94', 'linen:#a89a80']) } } },
-  child: { body: 'child', head: 'girl', skin: { tex: 'c_fair', pores: 0.2 },
+  spoonboy: { body: 'child', head: 'spoonboy', skin: { tex: 'c_fair', pores: 0.2, wrinkles: 0.3 }, eyes: '#5a6a70', hairColor: '#6a5a48', groom: { brow: 7, browK: 0.5 },
+    wear: { robe: { wear: W(['kid_robe', 'cotton:#b4aa90', 'cotton:#a69a80']) } } },
+  child: { body: 'child', head: 'girl', skin: { tex: 'c_fair', pores: 0.2, wrinkles: 0.3 },
     // seed 13 is the meditating novice in the Oracle's waiting room
     vary: (r, c, seed) => {
       const boy = c === 'boy', v = boy ? (seed === 13 ? 0 : 1 + (Math.abs(seed | 0) % 2)) : Math.abs(seed | 0) % 3, L = KIDS[boy ? 'boy' : 'girl'][v];
-      return { variant: v, eyes: '#3a2414', groom: { brow: 7, browK: 0.7 }, ...L, skin: { pores: 0.2, ...L.skin } };
+      return { variant: v, eyes: '#3a2414', groom: { brow: 7, browK: 0.7 }, ...L, skin: { pores: 0.2, wrinkles: 0.3, ...L.skin } };
     }, wear: { girl: {}, boy: {} } },
 
   choi: { body: 'm_slight', head: 'choi', skin: { tex: 'm_fair2' }, eyes: '#4a5a60', hairColor: '#7a5a3a', hair: 'h_crop', groom: { brow: 0, goatee: 0.9, tache: 0.7 },

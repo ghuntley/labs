@@ -9,7 +9,7 @@ def kit():
     bodies = {n: people.get_body(n) for n in people.BODIES}
     import faces, multiprocessing
     faces.morphs()
-    with multiprocessing.get_context('fork').Pool(4) as pool:
+    with multiprocessing.get_context('fork').Pool(int(os.environ.get('MX_JOBS', 4))) as pool:
         heads = dict(zip(people.HEADS, pool.map(people.make_head, list(people.HEADS))))
     pk = kit.build(bodies, heads)
     import skin
