@@ -13,7 +13,7 @@
 "beat": 5,
 "line": "police.6",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='john')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "22-john4-cu",
@@ -29,7 +29,7 @@
 "beat": 6,
 "line": "day.6",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='john')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "14-john3-cu",
@@ -44,7 +44,7 @@
 "beat": 2,
 "line": "confront.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='john')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "01-phone-cu",
@@ -60,7 +60,7 @@
 "beat": 10,
 "line": "call.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='john')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "03-schreber-cu",
@@ -76,7 +76,7 @@
 "beat": 6,
 "line": "warning.1",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='schreber')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "25-schreber5-cu",
@@ -92,7 +92,7 @@
 "beat": 9,
 "line": "you.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='schreber')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "14-schreber3-cu",
@@ -108,7 +108,7 @@
 "beat": 6,
 "line": "explain.3",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='schreber')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "24-schreber4-cu",
@@ -124,7 +124,7 @@
 "beat": 3,
 "line": "gun.2",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='schreber')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "03-emma-cu",
@@ -140,7 +140,7 @@
 "beat": 5,
 "line": "gone.2",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='emma')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "09-emma3-cu",
@@ -156,7 +156,7 @@
 "beat": 4,
 "line": "card.2",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='emma')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "22-bumstead2-cu",
@@ -172,7 +172,7 @@
 "beat": 1,
 "line": "pages.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='bumstead')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "04-bumstead-cu",
@@ -188,7 +188,7 @@
 "beat": 2,
 "line": "clerk2.2",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='bumstead')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "10-hand-cu",
@@ -204,7 +204,7 @@
 "beat": 7,
 "line": "stray.4",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='hand')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "15-hand2-cu",
@@ -219,7 +219,7 @@
 "beat": 1,
 "line": "plan.6",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='hand')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "08-book-cu",
@@ -235,7 +235,7 @@
 "beat": 1,
 "line": "book.4",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='book')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "12-book2-cu",
@@ -250,7 +250,7 @@
 "beat": 8,
 "line": "book.3",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='book')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "11-walenski-cu",
@@ -266,7 +266,7 @@
 "beat": 6,
 "line": "past.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='walenski')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "05-walenski1-cu",
@@ -281,7 +281,7 @@
 "beat": 2,
 "line": "walenski.3",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='walenski')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "20-karl2-cu",
@@ -296,7 +296,7 @@
 "beat": 2,
 "line": "clock.4",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='karl')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "18-karl-cu",
@@ -312,7 +312,7 @@
 "beat": 6,
 "line": "scar.3",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='karl')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+-0.4;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "05-may-cu",
@@ -327,7 +327,7 @@
 "beat": 7,
 "line": "may.1",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='may')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "02-clerk-cu",
@@ -342,7 +342,7 @@
 "beat": 4,
 "line": "clerk.2",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='clerk')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "23-chief-cu",
@@ -357,7 +357,7 @@
 "beat": 1,
 "line": "chief.1",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='chief')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "10-cabbie-cu",
@@ -373,7 +373,7 @@
 "beat": 0,
 "line": "cab.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='cabbie')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "29-anna-cu",
@@ -389,7 +389,7 @@
 "beat": 2,
 "line": "meet.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='anna')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "22-john4-body",
@@ -405,7 +405,7 @@
 "beat": 6,
 "line": "day.6",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.6;const at=[h.x,h.y-0.55,h.z];let pos=[at[0]+Math.sin(yaw)*3.2,at[1]+.03,at[2]+Math.cos(yaw)*3.2];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(30*Math.PI/360)*3.2/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='john')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.6;const at=[h.x,h.y-0.55,h.z];let pos=[at[0]+Math.sin(yaw)*3.2,at[1]+.03,at[2]+Math.cos(yaw)*3.2];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(30*Math.PI/360)*3.2/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "14-schreber3-body",
@@ -421,7 +421,7 @@
 "beat": 6,
 "line": "explain.3",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='schreber')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "24-bumstead3-body",
@@ -437,7 +437,7 @@
 "beat": 0,
 "line": "drive.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.3;const at=[h.x,h.y-0.2,h.z];let pos=[at[0]+Math.sin(yaw)*1.6,at[1]+.03,at[2]+Math.cos(yaw)*1.6];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(30*Math.PI/360)*1.6/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='bumstead')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.3;const at=[h.x,h.y-0.2,h.z];let pos=[at[0]+Math.sin(yaw)*1.6,at[1]+.03,at[2]+Math.cos(yaw)*1.6];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(30*Math.PI/360)*1.6/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "04-bumstead-body",
@@ -453,7 +453,7 @@
 "beat": 2,
 "line": "clerk2.2",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='bumstead')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "15-hand2-body",
@@ -468,7 +468,7 @@
 "beat": 1,
 "line": "plan.6",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='hand')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "17-emma4-body",
@@ -483,7 +483,7 @@
 "beat": 8,
 "line": "ferry.4",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='emma')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "25-schreber5-body",
@@ -499,7 +499,7 @@
 "beat": 9,
 "line": "you.5",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+1.2;const at=[h.x,h.y-0.4,h.z];let pos=[at[0]+Math.sin(yaw)*3.0,at[1]+.03,at[2]+Math.cos(yaw)*3.0];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(34*Math.PI/360)*3.0/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='schreber')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+1.2;const at=[h.x,h.y-0.4,h.z];let pos=[at[0]+Math.sin(yaw)*3.0,at[1]+.03,at[2]+Math.cos(yaw)*3.0];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(34*Math.PI/360)*3.0/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "08-book-body",
@@ -515,7 +515,7 @@
 "beat": 1,
 "line": "book.4",
 "at": 1.2,
-"eval": "const a=(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+"eval": "const a=[...A.stage.figs.values()].find(r=>r.fig&&r.a.show&&String(r.model).split('_')[0]==='book')?.a||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.5;const at=[h.x,h.y-0.7,h.z];let pos=[at[0]+Math.sin(yaw)*3.4,at[1]+.03,at[2]+Math.cos(yaw)*3.4];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(32*Math.PI/360)*3.4/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
 },
 {
 "id": "03-schreber",

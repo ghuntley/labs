@@ -10,6 +10,8 @@ export const TUNE = {
   // skin and eyes of the scanned heads
   skinCurveMm: [5, 1.1], skinScatter: 1, skinThrough: 0.8, skinSpec: 0.9, skinMicro: 0.22, skinRelief: 1, skinRim: 0.8, skinFill: 1, creaseGain: 1,
   irisGain: 1.9, eyeWhite: 0.8, mouthLight: 0.5, teethGain: 0.85,
+  // hair
+  hairFloor: 0.02, hairGlint: 0.8, hairSheen: 0.16, hairThrough: 0.3, strandWidth: 1, strandMinPx: 1.2, strandM: 2.2, strandSegM: 0.011, strandUnder: 0.75, strands: [0, 0, 0, 10000, 18000], strandMax: [0, 0, 0, 2, 3],
   // distance
   lodM: 14, lensDeg: 50, lensMin: 0.2, lensMax: 1, // through a longer lens than lensDeg, distances shrink as the picture grows
   farM: 45, shadowM: 30,
