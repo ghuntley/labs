@@ -258,9 +258,14 @@ const LITE = /* glsl */`
 mxWorldN = inverseTransformDirection(geometryNormal, viewMatrix);
 #if defined(RE_Direct)
 #ifdef STANDARD
-reflectedLight.directDiffuse += MX_SUNC.rgb * (saturate(dot(mxWorldN, MX_SUN.xyz)) * RECIPROCAL_PI) * (material.diffuseColor + material.specularColor * 0.5);
+#ifdef MX_SUNPATCH
+directLight.color = MX_SUNC.rgb; directLight.direction = mat3(viewMatrix) * MX_SUN.xyz; directLight.visible = true; /*mxsun*/
+reflectedLight.directDiffuse += directLight.color * (saturate(dot(mxWorldN, MX_SUN.xyz)) * RECIPROCAL_PI) * (material.diffuseColor + material.specularColor * 0.5);
 #else
-directLight.color = MX_SUNC.rgb; directLight.direction = mat3(viewMatrix) * MX_SUN.xyz; directLight.visible = true;
+reflectedLight.directDiffuse += MX_SUNC.rgb * (saturate(dot(mxWorldN, MX_SUN.xyz)) * RECIPROCAL_PI) * (material.diffuseColor + material.specularColor * 0.5);
+#endif
+#else
+directLight.color = MX_SUNC.rgb; directLight.direction = mat3(viewMatrix) * MX_SUN.xyz; directLight.visible = true; /*mxsun*/
 RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 #endif
 #if defined(MX_LLIGHTS)
@@ -324,7 +329,7 @@ mxLim = mxChar && mxObj.w < 1.5;
   if (MX_SUNC.r + MX_SUNC.g + MX_SUNC.b > 0.0) {
     directLight.color = MX_SUNC.rgb;
     directLight.direction = toView * MX_SUN.xyz;
-    directLight.visible = true;
+    directLight.visible = true; /*mxsun*/
     #ifdef MX_SHADOW
     float facing = dot(gNw, MX_SUN.xyz);
     #if defined(MX_SSS)

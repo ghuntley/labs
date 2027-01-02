@@ -114,6 +114,7 @@ test('exposure is published and character light is limited', { skip }, async () 
     R.setEnv({ exposure: 1 }); await L.step(1); const up = R.exposure;
     R.setLook('matrix-interior', { fill: false, vol: false, fog: false, bloom: 0, key: 0.02 }, 0); await L.step(2);
     const live = R.exposure, metered = R.sys.post.metered;
+    const fixedLights = [R.sys.lights.fixedExposure];
     R.setLook('matrix-interior', { autoExposure: false, fill: false, vol: false, fog: false, bloom: 0 }, 0);
     const cam = R.camera, f = cam.getWorldDirection(new T.Vector3()), at = cam.position.clone().addScaledVector(f, 1.5);
     const ball = new T.Mesh(new T.SphereGeometry(0.6, 32, 16), new T.MeshStandardMaterial({ color: 0x808080, roughness: 1 }));
@@ -121,14 +122,22 @@ test('exposure is published and character light is limited', { skip }, async () 
     const lamp = R.addLight({ pos: cam.position.clone().addScaledVector(f, 0.5).toArray(), intensity: 60, range: 6, only: 'chars', specular: 0 });
     const centre = () => { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(R.canvas, R.canvas.width * 0.45, R.canvas.height * 0.42, R.canvas.width * 0.1, R.canvas.height * 0.16, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i + 1] / 64; return s; };
     await L.step(2); const limited = centre(), limit = R.charLimits.light;
+    fixedLights.push(R.sys.lights.fixedExposure);
     R.setEnv({ charLimit: false }); await L.step(2); const free = centre(), off = R.charLimits.light;
+    const listed = () => R.fxLight.lights.some(l => l.range === 6 && Math.abs(l.pos[1] - lamp.position.y) < 1e-6);
+    const shared = [listed()];
+    lamp.fxShare = 0; await L.step(1); shared.push(listed());
+    lamp.fxShare = 1; lamp.fxOwned = true; await L.step(1); shared.push(listed());
+    lamp.fxOwned = false; R.setEnv({ fxShare: 0 }); await L.step(1); shared.push(R.fxLight.lights.length > 0);
     lamp.remove(); ball.removeFromParent();
-    return { fixed, up, live, metered, limited, free, limit, off };
+    return { fixed, up, live, metered, limited, free, limit, off, shared, fixedLights };
   });
   assert.deepEqual(r.fixed, [1, 1, 1, 1]);
   assert.equal(r.up, 2);
   if (r.metered) { assert.ok(Math.abs(r.live - r.metered) < 1e-6); assert.ok(r.live < 1, `low key darkens (${r.live})`); }
   assert.ok(r.limit > 0 && r.off === 0);
+  assert.deepEqual(r.shared, [true, false, false, false]);
+  assert.deepEqual(r.fixedLights, [false, true]);
   if ((process.env.MX_Q || 'low') !== 'min') assert.ok(r.free > r.limited + 8, `${r.limited} vs ${r.free}`);
 });
 
@@ -141,5 +150,57 @@ test('every material and look renders', { skip }, async () => {
     return dark;
   });
   assert.deepEqual(r, []);
+  assert.deepEqual(B.errors, []);
+});
+
+test('fire protection and grade edits reach the picture', { skip }, async () => {
+  const hasFx = existsSync(new URL('../../../games/the-matrix/fx/grade.js', import.meta.url));
+  const r = await run(async hasFx => {
+    const R = L.R, P = R.sys.post;
+    await L.load('bare', { look: 'matrix-rain', frames: 2 });
+    const out = { named: 'gradeColor' in R, has: 'lutB' in P, same: R.grade.spec === R.look.grade };
+    const sum = t => t.image.data.reduce((s, v) => s + v, 0), base = sum(P.lutB);
+    if (hasFx) {
+      const e = L.V.fx.emit('fire', { pos: [0, 0, 0], scale: 1.3, prewarm: true });
+      await L.step(12);
+      out.lit = sum(P.lutB) !== base;
+      e.stop?.(true); L.V.fx.clear(); await L.step(3);
+      out.out = sum(P.lutB) === base;
+    }
+    const was = mean();
+    const h = R.grade.edit((r, g, b, o) => { o[0] = 1; o[1] = 0; o[2] = 0; });
+    await L.step(1); out.red = mean();
+    h.remove(); await L.step(1); out.back = mean(); out.was = was;
+    return out;
+  }, hasFx);
+  assert.ok(!r.named && r.has && r.same, JSON.stringify(r));
+  if (hasFx) { assert.ok(r.lit, 'fx protected the fire colours'); assert.ok(r.out, 'and restored the table'); }
+  assert.ok(r.red[0] > 150 && r.red[1] < 60, JSON.stringify(r));
+  assert.ok(Math.abs(r.back[1] - r.was[1]) < 20, JSON.stringify(r));
+});
+
+test('authored sun shading applies and shadowless suns cost no shadow maps', { skip }, async () => {
+  const r = await run(async () => {
+    const R = L.R, T = R.THREE;
+    const centre = () => { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(R.canvas, R.canvas.width * 0.45, R.canvas.height * 0.42, R.canvas.width * 0.1, R.canvas.height * 0.16, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i + 1] / 64; return s; };
+    const ball = m => { const cam = R.camera, b = new T.Mesh(new T.SphereGeometry(0.6, 32, 16), m); b.position.copy(cam.position).addScaledVector(cam.getWorldDirection(new T.Vector3()), 1.5); R.scene.add(b); return b; };
+    const quiet = { autoExposure: false, fill: false, vol: false, fog: false, bloom: 0 };
+    let b;
+    await L.load('swatch', { env: { sun: { dir: [0, 0.5, 1], intensity: 3, shadow: false }, vol: false } });
+    const cascades = R.sys.shadows.sun.length;
+    R.setLook('neutral', quiet, 0);
+    const lit = new T.MeshStandardMaterial({ color: 0x808080, roughness: 1 });
+    b = ball(lit); await L.step(2); const sun = centre();
+    const shaded = new T.MeshStandardMaterial({ color: 0x808080, roughness: 1 });
+    shaded.onBeforeCompile = sh => { const dl = 'getDirectionalLightInfo( directionalLight, directLight );'; sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float shade = 0.0;\n' + T.ShaderChunk.lights_fragment_begin.replace(dl, dl + ' directLight.color *= shade;')); };
+    shaded.customProgramCacheKey = () => 'test-shade';
+    b.material = shaded; await L.step(2); const shade = centre();
+    b.removeFromParent();
+    R.setEnv({ sun: { shadow: 1 } }); await L.step(1);
+    return { cascades, sun, shade, later: R.sys.shadows.sun.length, shadows: R.q.shadows };
+  });
+  assert.ok(r.sun > r.shade + 8, JSON.stringify(r));
+  assert.equal(r.cascades, 0, 'no shadow maps for a sun without shadows');
+  if (r.shadows) assert.ok(r.later > 0, 'they appear once shadows are switched on');
   assert.deepEqual(B.errors, []);
 });

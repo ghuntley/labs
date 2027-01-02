@@ -195,7 +195,7 @@ export const LOOK_DEFS = {
     ambient: { sky: '#c03028', ground: '#300808', intensity: 0.45 },
     fog: { color: '#300808', density: 0.006, falloff: 0 },
     vol: { density: 0.03, aniso: 0.5, ambient: 0.2, lights: 1.5 },
-    key: 0.07, ev: [-2, 1.5], pulse: 1,
+    key: 0.07, ev: [-2, 2], pulse: 1,
     grade: { bands: [[1.5, 0.8], [1.5, 0.75], [1.45, 0.7], [1.3, 0.75], [1.1, 0.9]], strength: 0.7, contrast: 1.12, sat: 1.05, skin: 0.2 },
     fill: { key: 0.5, rim: 1.1, color: '#ffb0a0', rimColor: '#ff4030' },
     autoLight: { color: '#ff3020', intensity: 1.2, spacing: 6 }, bloom: 0.14, vignette: 0.5, practical: 0.6,
@@ -248,12 +248,17 @@ export function normalizeEnv(e = {}) {
   return o;
 }
 
+const HOME_KEEPS = ['exposure', 'key', 'grade', 'ev', 'levels', 'range', 'adapt'];
 export function resolveLook(id, env = {}, over = {}) {
   const def = LOOK_DEFS[id] || LOOK_DEFS.neutral;
   let l = merge(BASE, def);
   const e = normalizeEnv(env), ov = normalizeEnv(over || {});
   // A set's sun/sky/fog describe its home look; looks that replace the world ignore them.
-  if (id === 'code' || id === 'construct') for (const k of ['sun', 'fog', 'ambient', 'sky', 'skyParams', 'vol', 'exposure', 'key', 'grade', 'ev', 'levels', 'range', 'adapt']) { if (!(id === 'construct' && k === 'sun' && env.look === 'construct')) delete e[k]; }
+  // A set built for that look keeps the settings it chose for it.
+  if (id === 'code' || id === 'construct') for (const k of ['sun', 'fog', 'ambient', 'sky', 'skyParams', 'vol', 'exposure', 'key', 'grade', 'ev', 'levels', 'range', 'adapt']) {
+    if (env.look === id && (k === 'sun' ? id === 'construct' : HOME_KEEPS.includes(k))) continue;
+    delete e[k];
+  }
   if (id === 'alarm') for (const k of ['ambient', 'grade', 'autoLight']) delete e[k];
   if (id === 'alarm' && e.fog) e.fog = { density: e.fog.density, authored: e.fog.authored, exp2: e.fog.exp2, exact: e.fog.exact };
   l = merge(merge(l, e), ov);

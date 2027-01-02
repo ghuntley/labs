@@ -153,6 +153,21 @@ try {
     console.log('touch: scrolling, walk+look, cancel, interact, choices, skip, prompt, move+strike, settings, landscape, offline OK');
   }
 
+  // Recorded dialogue plays, holds while paused and carries on.
+  if (want('voice')) {
+    const v = await open(small, { offline: true });
+    await v.mouse.click(5, 5);
+    await go(v, 'red-pill', 1);
+    await ev(v, () => { __MX__.g.auto = true; });
+    await wait(v, () => __MX__.audio.state.speaking && __MX__.g.line?.dur > 1.5);
+    assert.ok(await ev(v, () => __MX__.audio.voiceDur('red-pill', __MX__.g.line.id) > 0));
+    await ev(v, () => __MX__.pause()); assert.equal(await ev(v, () => __MX__.audio.state.paused), true);
+    await ev(v, () => __MX__.resume()); await wait(v, () => __MX__.audio.state.speaking);
+    const s = await ev(v, () => __MX__.audio.state); assert.equal(s.ctx, 'running'); assert.ok(!s.errors, JSON.stringify(s.errors));
+    await v.context().close();
+    console.log('voice: dialogue plays, pauses and resumes OK');
+  }
+
   // Tablets in both orientations, and iPhone Safari through WebKit when it is installed.
   const handheld = async (b, opts, name) => {
     const ctx = await b.newContext(opts), p = await ctx.newPage(); p.setDefaultTimeout(+process.env.TMO || 90000);
