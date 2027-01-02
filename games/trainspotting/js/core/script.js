@@ -27,4 +27,7 @@ export { personOf };
 
 // Grave moments are left undisturbed by the crew and its chatter.
 const GRAVE = new Set(['overdose', 'withdrawal']);
+// Chapters that close without a tally.
+const MOURN = new Set(['relapse', 'overdose', 'withdrawal', 'funeral']);
+export const isMourning = g => !!g?.sc && (MOURN.has(g.ch?.id) || isSolemn(g));
 export const isSolemn = g => !!g?.sc && (g.sc.solemn ?? (GRAVE.has(g.ch?.id) || /^(grief|elegy)$/.test(g.musicName || '')));

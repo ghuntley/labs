@@ -3,7 +3,7 @@ import { T } from '../core/tuning.js';
 import { Director, autopilot } from '../core/director.js';
 import { clamp } from '../core/world.js';
 import { layoutsFor, layout } from '../core/layouts.js';
-import { chapter, scene, isSolemn } from '../core/script.js';
+import { chapter, scene, isSolemn, isMourning } from '../core/script.js';
 import { nameOf } from '../core/roster.js';
 import { asset } from '../core/rev.js';
 import * as Save from '../core/save.js';
@@ -209,7 +209,7 @@ function handle(e, x) {
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
       const score = Math.min(T.scoreMax, x.rating); voices.stop();
-      const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isSolemn(g) || !!sound.grave?.(true);
+      const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isMourning(g);
       if (!NOSAVE && score > was) store.set(BEST, { ...B, [id]: score });
       const versus = was && full && score ? (score > was ? ' · New best' : ` · Best ${fmt(was)}`) : '';
       if (!NOSAVE) store.set(MEMO, null);
