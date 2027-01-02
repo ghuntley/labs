@@ -195,7 +195,7 @@ class Set(Mesh):
         t = [kind, round(float(p[0]), 2), round(float(yy), 2), round(float(p[2]), 2), round(sc, 2), round(s.rng.uniform(0, 6.28) if ry is None else ry, 2)]
         if col: t.append(col)
         s.trees.append(t)
-        if solid and kind not in ('bush', 'fern', 'reeds', 'hedge', 'bramble', 'flowers', 'far'): s.post(x, z, .35 * sc)
+        if solid and kind not in ('bush', 'fern', 'reeds', 'hedge', 'bramble', 'flowers', 'far', 'scrub', 'agave', 'yucca', 'bougainvillea', 'birdofparadise', 'iceplant', 'oleander'): s.post(x, z, .35 * sc)
 
     @contextlib.contextmanager
     def part(s, tag):
@@ -412,8 +412,8 @@ class Land(Set):
         # ground occlusion from trees and buildings
         ao = np.ones_like(s.Hm)
         for t in s.trees:
-            if t[0] in ('fern', 'reeds', 'flowers', 'far'): continue
-            r = (1.5 if t[0] in ('bush', 'hedge', 'bramble') else 4) * t[4]; d = np.hypot(s.X - t[1], s.Z - t[3]); ao *= 1 - .35 * np.exp(-(d / r) ** 2)
+            if t[0] in ('fern', 'reeds', 'flowers', 'far', 'agave', 'yucca', 'birdofparadise', 'iceplant'): continue
+            r = (1.5 if t[0] in ('bush', 'hedge', 'bramble', 'scrub', 'bougainvillea', 'oleander', 'palm', 'fanpalm') else 4) * t[4]; d = np.hypot(s.X - t[1], s.Z - t[3]); ao *= 1 - .35 * np.exp(-(d / r) ** 2)
         for c in s.cols:
             if c[0] == 0 and c[6] > 2.5:
                 ca, sa = math.cos(c[5]), math.sin(c[5]); dx, dz = s.X - c[1], s.Z - c[2]

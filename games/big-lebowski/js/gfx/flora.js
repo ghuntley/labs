@@ -279,6 +279,10 @@ export function seasonColor(kind, season) {
 }
 const isBare = (sp, season) => sp.bare || (season === 'winter' && !sp.ever && !sp.keep);
 
+// Southern Californian planting. Stand-ins until each has a form of its own.
+for (const [k, from] of Object.entries({ palm: 'ash', fanpalm: 'ash', datepalm: 'oak', ficus: 'oak', jacaranda: 'blossom', eucalyptus: 'ash', cypress: 'fir', pine: 'fir',
+  scrub: 'bush', agave: 'fern', yucca: 'fern', joshua: 'dead', bougainvillea: 'roses', birdofparadise: 'fern', iceplant: 'flowers', oleander: 'bush' })) SPECIES[k] ||= { ...SPECIES[from], ever: 1 };
+
 const geoCache = new Map();
 export async function buildTrees(view, d, opts = {}) {
   const list = d.trees || []; const season = opts.season || d.season || 'summer';

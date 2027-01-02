@@ -51,7 +51,7 @@ export async function buildBackdrop(view, d, opts) {
   const haze = new THREE.Color(...(L.night ? [0.02, 0.028, 0.045] : info.hor.map(c => c * L.skyI)));
   const R = rng(d.name.length * 31);
   const season = opts.season || d.season || opts.out || (view.lookName === 'winter' ? 'winter' : 'summer');
-  const v = d.view, y0 = d.viewY ?? (v === 'oxford' ? -11 : v === 'upper' ? -4 : -0.3);
+  const v = { la: 'street', downtown: 'upper', valley: 'suburb', estate: 'garden', beach: 'sea', hills: 'park' }[d.view] || d.view, y0 = d.viewY ?? (v === 'oxford' ? -11 : v === 'upper' ? -4 : -0.3);
   const pos = [], col = [], nor = [], uvs = [], C = new THREE.Color(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const quad = (a, b, c, e, color, kind = PLAIN, w = 1, h = 1, u0 = 0) => {
     C.set(color); A.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); B.set(e[0] - a[0], e[1] - a[1], e[2] - a[2]); A.cross(B).normalize();
