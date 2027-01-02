@@ -49,7 +49,7 @@ def impound():
                 if side > 0 and row == 0 and 2 < z < 7: continue
                 if r.random() < .08: continue
                 ry = (E if (row + (side > 0)) % 2 else W_) + r.uniform(-.06, .06)
-                if (row == 0 and -40 < z < 36) or (row == 1 and -24 < z < 16 and side > 0): near.append((x, z, ry))
+                if (row == 0 and -24 < z < (14 if side > 0 else 2)) or (row == 1 and -16 < z < 0 and side > 0): near.append((x, z, ry))
                 else: lowcar(s, x, z, ry, r.choice(CARCOLS), r.randrange(4) if r.random() < .9 else 3, squash=.55 if r.random() < .04 else 1)
     s.solid(-40, -60, -4.3, 60, 1.3)
     # colliders with pockets on the east side
