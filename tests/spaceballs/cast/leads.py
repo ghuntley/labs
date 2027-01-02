@@ -388,38 +388,115 @@ def helmet():
 
 
 # ------------------------------------------------------------------ Vespa
-VHAIR = '#4a2c1c'
+VHAIR = '#4c3022'
 
 
 def frizz(f):
     """The scorched fright wig that `singed` swaps in."""
-    c, R = f.cranium(); b = f.bone('frizz', 'head', c); rng = np.random.default_rng(4)
+    c, R = f.skull(); b = f.bone('frizz', 'head', c); rng = np.random.default_rng(4)
     with f.on(b, ghost=True):
-        sc = geo.Sculpt(); sc.ball(c + [0, .02, -.01], R * 1.25, .02)
-        sc.ball(f.e0 + [0, -.05, .08], (.075, .11, .1), .02, sub=True)
+        sc = geo.Sculpt(); sc.ball(c + [0, .02, .005], R * [1.3, 1.2, 1.2], .02)
+        sc.ball(f.e0 + [0, -.06, .08], (.072, .115, .12), .02, sub=True)
         f.blob(sc, .012, 500, '#1c1816', 'hair', b, disp=lambda p: n3(p, 40, 1) * .012, amp=.02)
         ms = []
-        for i in range(46):
+        for i in range(70):
             d = norm(rng.normal(size=3) + [0, .5, -.4])
-            if d[2] > .5 and d[1] < .5: continue
+            if d[2] > .5 and d[1] < .6: continue
             o = c + d * R * 1.1; L = rng.uniform(.06, .14); k = norm(rng.normal(size=3)) * .03
             ms.append(geo.tube([o, o + d * L * .4 + k, o + d * L * .7 - k, o + d * L + k * .5], [.012, .009, .006, .001], 4))
         f.mesh(geo.merge(ms), ('#2a2420', 'hair'), b)
+
+
+def feathered(f, vol=1., length=1.):
+    """Big, feathered eighties hair: lift at the crown, a side-swept fringe, waves and flicked ends."""
+    c, R = f.skull(); e = f.e0; piv = e[1] - .02
+    def shape(P):
+        D = P - c; Q = P.copy(); h = P[:, 1] - e[1]
+        hz = np.hypot(D[:, 0], D[:, 2]) + 1e-6; ux, uz = D[:, 0] / hz, D[:, 2] / hz
+        # fullest beside the temples and cheeks, drawn in a little at the jaw, flicked out at the ends
+        prof = np.interp(h, [-.24, -.17, -.11, -.04, .03, .09, .14], [.04, .032, .012, .024, .028, .016, 0]) * vol
+        # the hairline stays where it grows
+        prof = prof * (.55 + .45 * np.abs(ux)) * np.maximum(sstep(.0, -.1, P[:, 2] - e[2]), sstep(-.02, -.1, h) * sstep(.05, .1, np.abs(D[:, 0])))
+        an = np.arctan2(D[:, 0], D[:, 2]); low = sstep(.03, -.08, h)
+        wv = np.sin(h * 70 + an * 2.5) * .007 * low * vol
+        Q[:, 0] += ux * (prof + wv); Q[:, 2] += uz * (prof + wv) * .8
+        Q[:, 0] += -uz * np.cos(h * 70 + an * 2.5) * .006 * low; Q[:, 2] += ux * np.cos(h * 70 + an * 2.5) * .006 * low
+        Q[:, 1] += sstep(.04, .13, h) * sstep(.02, -.06, P[:, 2] - e[2]) * .016 * vol
+        Q[:, 1] = np.where(h < -.02, piv + (h + .02) * length, Q[:, 1])
+        return Q
+    f.hair[0] = shape(f.hair[0])
+    loose = np.repeat(f.hisle == 3, 3)
+    f.hP = np.where(loose[:, None], shape(f.hP), f.hP)
+    # deeper shading between the waves
+    x, y, z = f.fx, f.fy, f.fz
+    an = np.arctan2(x, z + .075); band = np.sin(y * 70 + an * 2.5 + .8) * sstep(.05, -.06, y)
+    f.himg = np.where((f.hisle_map() == 3)[..., None], np.clip(f.himg * (1 + .15 * band)[..., None], 0, 1), f.himg).astype(np.float32)
+
+
+def fringe(f, seed=3):
+    """Loose locks over the styled mass, and a fringe swept across the brow."""
+    c, R = f.skull(); e = f.e0; rng = np.random.default_rng(seed)
+    mass = np.concatenate([f.hair[0], f.hP[np.repeat(f.hisle == 3, 3)]])
+    rb = radial(mass, c, 32, 16)
+    face = dense(f.hP[np.repeat(f.hisle == 0, 3)], 3); face = face[(face[:, 1] > e[1] - .02) & (face[:, 2] > c[2])]
+    ft = cKDTree(face[:, :2])
+    def onbrow(P, lift):
+        P = P.copy()
+        for i, p in enumerate(P):
+            ids = ft.query_ball_point(p[:2], .008)
+            if ids: P[i, 2] = max(p[2], face[ids, 2].max() + lift[i])
+        return P
+    def over_(P, lift):
+        D = P - c; r = np.linalg.norm(D, axis=1, keepdims=True); return c + D / r * (np.maximum(r[:, 0], rb(P)) + lift)[:, None]
+    paths, widths = [], []
+    # fringe from a parting on her right, across to her left
+    for i in range(20):
+        k = rng.uniform(0, 1); j = rng.normal(0, .005, (5, 3)); L_ = rng.uniform(.75, 1.1)
+        pts = np.array([[-.028, .11, -.045 - .02 * k], [-.01 + .012 * k, .092 - .008 * k, .0], [.03 + .012 * k, .076 - .022 * k, .0], [.062 + .012 * k, .05 - .025 * k, -.008], [.085 + .01 * k, .01 - .04 * k * L_, -.03 - .01 * k]]) + e + j
+        P = spline(pts, 10); t = np.linspace(0, 1, 10)
+        P = onbrow(P, .005 + .009 * np.sin(t * math.pi) * (1 - .5 * k) + rng.uniform(0, .005))
+        P[:3] = over_(P[:3], np.array([-.012, -.002, .004]))
+        paths.append(spline(P[::2].tolist() + [P[-1]], 10)); widths.append(rng.uniform(.016, .026))
+    for i in range(12):
+        k = rng.uniform(0, 1); j = rng.normal(0, .005, (4, 3))
+        P = spline(np.array([[-.032, .11, -.045 - .02 * k], [-.048, .088 - .01 * k, .0], [-.068 - .006 * k, .05 - .02 * k, -.005], [-.09 - .01 * k, .0 - .03 * k, -.03 - .01 * k]]) + e + j, 8)
+        P = onbrow(P, .006 + .01 * np.sin(np.linspace(0, 1, 8) * math.pi))
+        P[:3] = over_(P[:3], np.array([-.012, -.002, .004]))
+        paths.append(spline(P[::2].tolist() + [P[-1]], 8)); widths.append(rng.uniform(.016, .026))
+    # waves down the sides and back
+    low = mass[mass[:, 1] < e[1] + .1]; rel = low - c
+    for i in range(70):
+        a = rng.uniform(1.15, 2 * math.pi - 1.15); top = rng.uniform(-.02, .05); bot = rng.uniform(-.19, -.11)
+        hs = np.linspace(top, bot, 7); ph = rng.uniform(0, 6); rs, ds = [], []
+        for n, h in enumerate(hs):
+            aa = a + .1 * math.sin(h * 60 + ph)
+            d = V(math.sin(aa), 0, math.cos(aa)); ds.append(d)
+            sel = np.abs(low[:, 1] - (e[1] + h)) < .025
+            rr = rel[sel] @ d; rr = rr[np.abs(rel[sel] @ V(d[2], 0, -d[0])) < .03]
+            rs.append(np.percentile(rr, 85) if len(rr) > 3 else (rs[-1] if rs else .1))
+        rs = ndimage.gaussian_filter1d(np.array(rs), 1., mode='nearest') + np.linspace(-.012, .012, 7) + .005 * np.sin(hs * 60 + ph)
+        rs[-1] += rng.uniform(.0, .015)
+        P = [V(c[0], e[1] + h, c[2]) + d * r for h, d, r in zip(hs, ds, rs)]
+        paths.append(spline(P, 10)); widths.append(rng.uniform(.025, .04))
+    return paths, widths, c
 
 
 def vespa_head(f, hair=True):
     f.unjewel(); f.fair_hair()
     f.makeup('#b04a50', .6, .5, '#7a5a6a', .5)
     f.morph(cheek=.3, chin=-.2, eyes=.2, lips=.3)
-    f.dye_hair(VHAIR, 1, .9)
-    f.tease(.012, .012, 1.1, .006)
+    f.dye_hair(VHAIR, 1, 1.1)
+    feathered(f, 1., 1.15)
+    paths, widths, c = fringe(f)
+    b = 'head'
     if hair:
-        b = f.bone('locks', 'head', f.cranium()[0]); f.hairbone = b
+        b = f.bone('locks', 'head', c); f.hairbone = b
         loose = np.repeat(f.hisle == 3, 3)
         def fix(P, W):
             W = widen(W, nbones()).copy(); W[loose] = 0; W[loose, bidx(b)] = 1; return W
         f.headfix = fix
         frizz(f)
+    f.locks(paths, widths, shade(VHAIR, 1.08), 6, .15, b, .15, out=c, twist=.25, seed=5, contrast=.9)
     f.earrings('#f0ece4', .012, .006)
 
 

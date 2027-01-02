@@ -172,8 +172,8 @@ export const ACTS = {
   // ------------------------------------------------------------ slapstick
   groin: { in: 0.04, out: 0.35, f(p, u, c) {
     const k = K(u, [0, 0, c.h, 1, 'B', 0.85, 1, 1, 0.5]), hop = Math.abs(S(c.s * 9)) * ramp(u, 0.3, 0.4), sq = sat(k);
-    if (p.lower) { p.erect(0.8); p.hipAt(0.9 - 0.14 * sq + hop * 0.05, -0.08 * sq); p.foot('L', 0.1, 0, 0, { k: [-1, 0, 1], y: -0.4 }); p.foot('R', 0.1, hop * 0.06, 0.03, { k: [-1, 0, 1], y: -0.4 }); }
-    p.lean(0.6 * k, S(c.s * 4.5) * 0.1); p.shrug(0.25 * sq); p.head(-0.55 * k);
+    if (p.lower) { p.erect(0.8); p.hipAt(0.9 - 0.18 * sq + hop * 0.05, -0.14 * sq); p.tilt(0.4 * k); p.foot('L', 0.12, 0, 0, { k: [-1, 0, 1], y: -0.4 }); p.foot('R', 0.12, hop * 0.08, 0.03, { k: [-1, 0, 1], y: -0.4 }); }
+    p.lean((p.lower ? 0.8 : 0.6) * k, S(c.s * 4.5) * 0.12); p.shrug(0.25 * sq); p.head(-0.8 * k);
     coverGroin(p, sq); p.feel(u < 0.3 ? { wide: 1, oo: 1, brow: 1 } : { squint: 1, sad: 1, oo: 0.8, frown: 0.3 }); p.set('squash', 0.2 * bump(u, 0, 0.15));
   } },
   stomp: { full: 1, in: 0.06, f(p, u, c) { const k = K(u, [0, 0, c.h * 0.7, 1, 'o', c.h, 0, 'i', 1, 0]), im = bump(u, c.h, c.h + 0.3);

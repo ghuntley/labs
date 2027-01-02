@@ -8,7 +8,9 @@ const LIPS = ['aa', 'oo', 'ee', 'ff', 'mm', 'ch'];
 const INSTEAD = { grin: ['smile', 0.6], pout: ['oo', 0.8], brow: ['wide', 0.5], squint: ['blink', 0.4], ch: ['ee', 0.6], ff: ['ee', 0.5], jaw: ['aa', 1], smirk: ['smile', 0.5], sneer: ['frown', 0.6] };
 
 // Shapes authored stronger than most moods want.
-const TRIM = { grin: 0.55, jaw: 0.8 };
+const TRIM = { grin: 0.55, jaw: 0.8, frown: 0.8, smile: 0.92 };
+// Shapes that pull on the same features share a budget, so that stacked feelings stay on the face.
+const SHARE = [[['smile', 'smirk', 'grin'], 1.15], [['frown', 'sneer', 'squint', 'sad'], 1.35], [['wide', 'brow'], 1.4]];
 
 export class Face {
   constructor(def, out, rnd) {
@@ -66,6 +68,10 @@ export class Face {
     const gx = clamp(this.tx + (s.lookErr || 0) * 2.5, -1, 1), gy = clamp(this.ty + (s.up || b.up || 0) - (s.pitchErr || 0) * 2, -1, 1);
     this.gx = damp(this.gx, s.shut ? 0 : gx, A.dartPerS, dt); this.gy = damp(this.gy, s.shut ? 0 : gy, A.dartPerS, dt);
 
+    if (this.at.grin !== undefined) for (const [names, max] of SHARE) {
+      let sum = 0; for (const n of names) sum += Math.min(1.25, W[n]);
+      if (sum > max) for (const n of names) W[n] = Math.min(1.25, W[n]) * max / sum;
+    }
     const L = visemes(this.open * A.mouthK, this.tone, this.lips, this.close);
     const out = this.W; out.fill(0);
     const put = (n, v) => {

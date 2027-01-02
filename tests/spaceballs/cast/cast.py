@@ -37,7 +37,8 @@ MAT = {'plain': (0, .6, .4), 'cloth': (1, .88, .3), 'leather': (2, .5, .5), 'fur
        'flesh': (22, .45, .5),     # thick translucent skin
        'rubber': (23, .55, .4),
        'mouth': (24, .4, .5),      # glows with speech
-       'gold': (25, .24, .6)}      # polished metal
+       'gold': (25, .24, .6),      # polished metal
+       'lame': (26, .45, .6)}      # crinkled metallic cloth full of glitter
 TORSO = ('hips', 'spine', 'chest', 'chest2', 'clavL', 'clavR')
 ARMS = ('uaL', 'faL', 'uaR', 'faR')
 LEGS = ('thL', 'shL', 'thR', 'shR')
@@ -746,7 +747,7 @@ class Fig:
             hgt = n2 * .3; v = 1 + hgt * .03; bump = .08; gl = gl + n2 * .08
         elif kind in ('lamp', 'lamp2', 'glow', 'screen', 'mouth'):
             hgt = n2 * 0; v = 1 + hgt; bump = 0
-        elif kind == 'sparkle':
+        elif kind in ('sparkle', 'lame'):
             hgt = n1 + n3 * .5; v = 1 + hgt * .15; bump = 1.; gl = gl + n1 * .2
         elif kind == 'velvet':
             hgt = n2 * .8 + n3 * .4; v = 1 + hgt * .08; bump = .3

@@ -200,7 +200,7 @@ def valium():
     f = person(MAN, 'Male_Adult_02', morph=dict(chin=-.6, cheek=.5, nose=-.2, lips=.3), face=dict(tired=.6), style='valium')
     f.set_face(smile=.35)
     f.wig('toigo_curled_under_bob', '#d8b468', vol=1.3, length=1.0, hang=False)
-    cream, wine = '#e8e0cc', '#8a1c3a'
+    cream, wine = '#e8e0cc', '#7a2c48'
     t = f.cloth(.5)
     b = brocade(t.pu, t.pv, .07)
     t.put(t.top, mixc(cream, '#c8b080', b * .7), 'silk', h=b * .001)
@@ -214,9 +214,9 @@ def valium():
     puff_sleeves(f, (cream, 'silk'), .085)
     f.sleeve('ua', 'fa', .3, .9, (wine, 'silk'), .012, lambda u: 1 + .35 * math.sin(u * 3.14), 6, 16, mod=lambda u, a: 1 + .1 * np.cos(a * 8))
     cuffs(f, cream, 'silk', .25, .01, 1.3)
-    f.mantle(fabric(wine, 'velvet', .05, lambda q: q.creases(.003, 10)), 'velvet', .1, 1.0, .015, .1, trim=((GOLD, 'gold'), .006))
+    f.mantle(fabric(wine, 'velvet', .05, lambda q: q.creases(.003, 10)), 'velvet', .05, 1.0, .012, .1, trim=((GOLD, 'gold'), .005))
     f.ruff(WHITE, .025, .012, 20, .02)
-    beret(f, wine, k=1.7, roll=18, plume=WHITE)
+    beret(f, wine, k=1.3, roll=16)
     return f
 
 
@@ -391,7 +391,8 @@ def crewman():
     t.text('CREW', 0, t.sh_y - .12, .2, .07, '#202020', t.bk, x=-t.x)
     trousers(t, '#b8a888', crease=False); shoes(t, '#e0e0e0', .12, 'cloth')
     for sg in (1, -1): t.pocket(0, t.hy - .28, .12, .14, t.legs * (t.lx > .03) * (t.x * sg > 0), .3, x=t.z - f.J[B['shL'], 2])
-    vest_on(f, '#6a6a50', 'cloth', .2, .04, fn=lambda q: [q.pocket(sg * .11, f.hy + .15, .1, .1, q.z > 0, .3) for sg in (1, -1)])
+    v = vest(t, '#6a6a50')
+    for sg in (1, -1): t.pocket(sg * .11, t.hy + .2, .1, .1, v * t.fr, .3); t.pocket(sg * .11, t.sh_y - .14, .08, .08, v * t.fr, .3)
     waistband(t, '#202020', None)
     f.block(-.15, f.hy + .1, (.08, .12, .05), ('#202024', 'rubber'))
     headphones(f, '#303036', .05, True)
@@ -498,6 +499,33 @@ def patron():
     t = f.cloth(.6); spacer(t, '#7a7a78', '#6a6a48', '#3a6a9a')
     f.neckline('#6a6a48', -.02, .05)
     f.shirt_collar('#7a7a78', .5, .03, .035)
+    return f
+
+
+# Background customers, who take the place of courtiers when guests sit in the diner.
+@role('regular', .5, lod=.25, lean=1)
+def regular():
+    f = person(MAN, 'Male_Adult_17', morph=dict(jaw=.5, cheek=.4, nose=.3), build=dict(chest=1.08, waist=1.12, belly=.04, limbs=1.1))
+    t = f.cloth(.5)
+    shirt(t, DYE, depth=.08, under='#d8d4c8', buttons='#e0d8c8', pockets=True, dye=1)
+    p = plaid(t.pu, t.pv, .07) * t.top * (1 - vee(t, .08)); t.mul(p, .55)
+    trousers(t, '#34405a', crease=False); shoes(t, '#3a2a1c', .2); waistband(t, '#3a2a1c', '#b0a080')
+    f.neckline('#d8d4c8', -.01, .04)
+    f.shirt_collar('#6a5a50', .5, .03, .035)
+    f.fluff(.01, .006, .006)
+    return f
+
+
+@role('regularf', .5, lod=.25, lean=1)
+def regularf():
+    f = person('Female_Adult_15', 'Female_Adult_03', morph=dict(cheek=.3, chin=.2), style='woman')
+    f.makeup('#a04040', .4, .3)
+    t = f.cloth(.6)
+    shirt(t, DYE, depth=.1, under='#e8e0d0', buttons='#c8c8c8', pockets=True, dye=1)
+    trousers(t, '#4a4438', crease=False); shoes(t, '#2a2420', .2); waistband(t, '#2a2420')
+    f.neckline('#e8e0d0', -.02, .05)
+    v = vest(t, '#5a4a38', depth=.25); t.seam(((t.y / .06) % 1 - .5) * .06, v, .003, .002)
+    f.shirt_collar('#5a5048', .5, .03, .035)
     return f
 
 

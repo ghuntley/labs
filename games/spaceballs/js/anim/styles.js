@@ -1,6 +1,6 @@
 // Each character's own way of standing, walking, sitting and talking.
 //   idle, walk, run, sitClip: captured clips.  stride: scales step length (cadence follows).
-//   stand(p, c), go(p, c), sit(p, c), say(p, c, w): laid over the capture.  tics: idle business.  face: resting expression.
+//   stand(p, c), go(p, c), sit(p, c): laid over the capture.  acts: this character's own version of an action.  tics: idle business.  face: resting expression.
 //   out: how far the arms hang from the body.  gest: strength of conversational gestures.
 import { S, C, TAU, wob, win, sm, sat, K, bump, mix } from './puppet.js';
 import { O, onHips, hipsBoth, behind, clasp, crossed, pockets, onChest, onBelly, lap, march } from './poses.js';
@@ -38,7 +38,7 @@ export const STYLES = {
     go(p, c) { const h = p.P.h; h[1] += (0.985 - h[1]) * 0.7; h[0] *= 0.3; p.k.fk(); p.erect(0.7); p.lean(0.04); clasp(p, -0.36, 0.22, c.sp > 3 ? 0 : 1); if (c.sp > 3) p.both(0.25, 0.1, 0.3, { ...O.fwd, g: 'open' }); },
     sit(p, c) { p.erect(0.6); clasp(p, -0.34, 0.24); } },
   // A short man strutting like a tall one; sulks when crossed.
-  helmet: { idle: 'stand', walk: 'strut', stride: 0.85, out: 0.2, tics: ['huff', 'fistpump', 'look', 'brush'], gest: 1.2, sulk: 1,
+  helmet: { idle: 'stand', walk: 'strut', stride: 0.85, out: 0.2, tics: ['huff', 'fistpump', 'look', 'brush'], gest: 1.2,
     stand(p, c) { p.move(0, -0.01, 0); p.feet(0.17, 0, 0, { y: 0.3 }); p.lean(-0.1 + S(c.t * 1.8) * 0.015); p.head(-0.06);
       if (c.mood === 'sad' || c.mood === 'whine' || c.mood === 'annoy' || c.v % 4 === 3) { crossed(p); p.head(0.2, 0.4); } else if (c.v % 2) behind(p); else hipsBoth(p); },
     go(p, c) { const s = ph(c); p.lean(-0.1, s * 0.1, s * 0.28); p.head(-0.05, -s * 0.2); bounce(p, c, 0.05); swing(p, c, 0.42, 0.75, 0.35, 0.9, 'fist'); },
@@ -66,7 +66,7 @@ export const STYLES = {
   // Nodding off where he stands.
   valium: { idle: 'idle', walk: 'trudge', stride: 0.8, face: { blink: 0.55 }, tics: ['yawn'], gest: 0.3, sleepy: 1, sit(p, c) { doze(p, c, 0.8); },
     stand(p, c) { doze(p, c); }, go(p, c) { p.lean(0.12, ph(c) * 0.08); p.head(0.2); p.arms2(0.1, 0.05, 0.05, { w: 0.8 }); } },
-  dink: { idle: 'idle', walk: 'funny', stride: 1.1, tics: ['hop', 'look', 'tilt'], gest: 1.3, march: 1,
+  dink: { idle: 'idle', walk: 'funny', stride: 1.1, tics: ['hop', 'look', 'tilt'], gest: 1.3,
     stand(p, c) { p.move(0, Math.abs(S(c.t * 4)) * 0.03, 0); p.lean(0, S(c.t * 4) * 0.08); p.arms2(0.5, 0.2, 0.6, { w: 0.8 }); },
     go(p, c) { march(p, c, 1); bounce(p, c, 0.12); } },
   alien: { idle: 'idle', walk: 'funny', vaude: 1, face: { smile: 0.6 }, tics: ['twirl', 'present'], gest: 1.4,
@@ -75,14 +75,14 @@ export const STYLES = {
     // On stage every blow is a step of the routine.
     acts: {
       kick: { full: 1, in: 0.05, f(p, u, c) { const k = K(u, [0, 0, c.h, 1, 'o', 0.6, 0.9, 1, 0]), s = c.n % 2 ? 'L' : 'R', g = s === 'L' ? -1 : 1;
-        p.erect(1); p.free(); p.hipAt(0.88 + k * 0.04, 0); p.tilt(-0.2 * k, 0, g * 0.15 * k); p.leg(s, 1.7 * k, 0.35 * k, 0.1, 0.5 * k); p.leg(s === 'L' ? 'R' : 'L', 0, 0.05, 0.2 * (1 - k), 0);
+        p.erect(1); p.free(); p.hipAt(0.88 + k * 0.04, 0); p.lie(-0.2 * k, c.cheat || 0, g * 0.15 * k); p.leg(s, 1.7 * k, 0.35 * k, 0.1, 0.5 * k); p.leg(s === 'L' ? 'R' : 'L', 0, 0.05, 0.2 * (1 - k), 0);
         showArms(p, k, c); p.head(-0.15 * k); p.feel(SHOW); } },
       twirl: { full: 1, f(p, u, c) { const k = bump(u, 0, 1), a = u * TAU * 2;
-        p.erect(1); p.free(); p.hipAt(0.88 + k * 0.05, 0); p.lie(0, sm(u) * TAU); p.leg('L', 0, 0.03, 0, 0.5 * k); p.leg('R', 0.6 * k, 0.2, 1.3 * k, 0.5);
+        p.erect(1); p.free(); p.hipAt(0.88 + k * 0.05, 0); p.lie(0, (c.cheat || 0) + sm(u) * TAU); p.leg('L', 0, 0.03, 0, 0.5 * k); p.leg('R', 0.6 * k, 0.2, 1.3 * k, 0.5);
         p.hand('R', 0.35, 0.1, 0.3, { at: 'sh', up: [0, 0, 1], fw: [C(a), S(a), 0.2], g: 'hold' }); p.hand('L', 0.1, 0.12, 0.02, { at: 'head', f: [-0.5, 0.5, 0.5], n: [0, -1, 0], g: 'cup', e: [1, 0, 0] });
         p.feel(SHOW); p.set('propR', 'cane'); p.set('propL', 'hat'); p.nolook(); } },
       cheerOnce: { full: 1, f(p, u, c) { const k = K(u, [0, 0, 0.1, -0.2, c.h, 1, 'B', 0.8, 1, 1, 0]);
-        p.erect(1); p.hipAt(0.88 + k * 0.03, 0); p.lean(-0.2 * k, 0.1 * k); p.head(-0.2 * k); p.foot('L', 0.15, 0, 0.05); p.foot('R', 0.15 + 0.2 * sat(k), 0.02, 0.3 * sat(k), { p: -0.5 * sat(k) });
+        p.erect(1); p.free(); p.hipAt(0.88 + k * 0.03, 0); p.lie(0, c.cheat || 0); p.lean(-0.2 * k, 0.1 * k); p.head(-0.2 * k); p.leg('L', 0.05, 0.1, 0.05); p.leg('R', 0.45 * sat(k), 0.3 * sat(k), 0.05, -0.3 * sat(k));
         showArms(p, sat(k), c); p.feel({ ...SHOW, jaw: 0.5 }); } },
     } },
   trooper: { idle: 'stand', walk: 'formal', tics: ['look', 'scratch'], gest: 0.6, stand(p, c) { p.erect(0.5); p.lean(-0.04); if (c.v % 3 === 0) behind(p); } },
@@ -109,7 +109,7 @@ export const STYLES = {
   anchor: { idle: 'stand', walk: 'formal', tics: ['nod', 'brush'], gest: 0.9, face: { smile: 0.5, brow: 0.3 },
     stand(p, c) { p.erect(0.6); p.head(-0.04, 0, 0.05); clasp(p, -0.28, 0.26); }, sit(p, c) { p.erect(0.6); p.both(0.12, -0.3, 0.36, { ...O.down, g: 'relax' }); } },
   // A gangster with servos: thumbs in the lapels, head in clicks.
-  vinnie: { idle: 'stand', walk: 'cool', robot: 1, stiff: 1, gest: 1, tics: ['brush', 'tilt'], face: { smirk: 0.4 },
+  vinnie: { idle: 'stand', walk: 'cool', robot: 1, stiff: 1, mooch: 1, gest: 1, tics: ['brush', 'tilt'], face: { smirk: 0.4 },
     stand(p, c) { p.erect(0.7); p.lean(-0.06); const n = Math.floor(c.t / 2), f = sm((c.t / 2 - n) * 8); p.head(0.04, (wob(n, 3) + (wob(n + 1, 3) - wob(n, 3)) * f) * 0.25, 0.06); p.both(0.1, -0.14, 0.17, { f: [0, 1, 0], n: [-0.5, 0, -1], g: 'hold' }); },
     go(p, c) { p.erect(0.5); swing(p, c, 0.2, 0.5, 0.8, 0.8); } },
   man: { tics: ['look', 'scratch', 'shrug', 'brush'] },

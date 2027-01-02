@@ -561,8 +561,8 @@ def mirror(p):
 @prop
 def cane(p):
     # held by the crook, shaft running out along +z
-    p.zc(0, .88, .011, '#141416', 'gloss', r2=.009); p.zc(.86, .9, .011, CHROME, 'chrome')
-    p.tube([(0, 0, .02), (0, 0, -.03), (0, .03, -.055), (0, .07, -.05), (0, .09, -.02)], .012, '#e8e0d0', 'gloss', n=10); p.at('tip', 0, 0, .9)
+    p.zc(0, .88, .017, '#3a2a20', 'gloss', r2=.014); p.zc(.84, .9, .017, CHROME, 'chrome')
+    p.tube([(0, 0, .02), (0, 0, -.03), (0, .03, -.055), (0, .07, -.05), (0, .09, -.02)], .018, '#e8e0d0', 'gloss', n=10); p.at('tip', 0, 0, .9)
 
 
 @prop

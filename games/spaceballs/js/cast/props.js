@@ -112,7 +112,7 @@ export function heldProp(id, inHand = false) {
       const i = root.userData.inner, c = new THREE.Vector3(...d.lo.map((v, k) => (v + d.hi[k]) / 2));
       const turn = LOOSE[id]; if (turn) i.rotation.set(...turn);
       if (d.gem) { i.scale.setScalar(2); c.multiplyScalar(2); }
-      if (d.blade) u.blade.visible = false;
+      if (d.blade) root.userData.blade.visible = false;
       i.position.copy(c.applyEuler(i.rotation).negate());
     }
   };

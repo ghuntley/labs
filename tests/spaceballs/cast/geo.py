@@ -546,7 +546,7 @@ FONTS = {'sans': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 'serif'
          'plain': '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 'italic': '/usr/share/fonts/truetype/croscore/Tinos-BoldItalic.ttf',
          'mono': '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'}
 _G = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games'))
-for k, p in (('round', 'farty-bird/assets/lilita.ttf'), ('deco', 'golem-duel/assets/fonts/cinzel.ttf'), ('script', 'ghost-driver/assets/knewave.ttf'), ('cond', 'golem-duel/assets/fonts/barlow.ttf')):
+for k, p in (('round', 'farty-bird/assets/lilita.ttf'),):
     if os.path.exists(f'{_G}/{p}'): FONTS[k] = f'{_G}/{p}'
 
 
