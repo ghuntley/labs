@@ -1,6 +1,7 @@
 // The co-op tournament as one browser sees it. The referee in engine/wire.js runs on the hub,
 // or right here when playing alone.
 import { KINDS, ST, PH, OP, F, MAX, A, arenaInit, arenaPresence, arenaTick, arenaReduce, arenaScore, packBody, q } from '../engine/wire.js';
+import { voiceOf } from './sim.js';
 import { flat, heading, followAngle, follow } from '../engine/math.js';
 
 export const ARENA_HEROES = ['shrek', 'donkey', 'fiona', 'fiona:ogre'];
@@ -54,7 +55,7 @@ async function runArena(g, who, o) {
       if (w.ph === PH.FIGHT) g.title(`Round ${w.wave}`, 'Jump right in', 2);
     }
     if (w.ph === PH.FIGHT && w.wave !== R.wave) { if (w.wave > 1) S.heal(30); if (!p.up) S.revive(p, 0.6); R.wave = w.wave; g.title(`Round ${w.wave}`, w.wave % 5 === 0 ? 'Here comes the champion' : '', 1.8); g.sound('trumpet'); g.energy(Math.min(1, 0.6 + w.wave * 0.05)); }
-    if (w.ph === PH.WAIT && R.ph === PH.FIGHT) { g.sound('cheer'); g.toast(`Round ${w.wave} won!`); for (const a of R.allies) if (!a.up) S.revive(a); }
+    if (w.ph === PH.WAIT && R.ph === PH.FIGHT) { g.sound('cheer'); g.toast(`Round ${w.wave} won!`); if (p.up) g.bark(p, p.who + '_win', 0.6, true); for (const a of R.allies) if (!a.up) S.revive(a); }
     R.ph = w.ph;
     const cleared = Math.max(0, (w.ph === PH.WAIT || w.ph === PH.WON ? w.wave : w.wave - 1) - R.base);
     if (me) g.stats.score = arenaScore(me.k, me.d, cleared);
@@ -86,7 +87,7 @@ async function runArena(g, who, o) {
         const was = e.st; e.st = st; a.f.st = st === ST.WIND ? 'windup' : 'idle'; a.f.t = 0; a.f.dur = e.K[4] / 1000;
         if (was === ST.STUN) { a.fx('dizzy', 0); a.stance = 'brawl_idle'; }
         if (was === ST.DOWN && st !== ST.DEAD) a.play('get_up', { dur: 0.4 });
-        if (st === ST.WIND) { a.play('windup', { dur: a.f.dur }); if (tgt === p) g.sound('cloth', { pos: a.pos, vol: 0.7 }); }
+        if (st === ST.WIND) { a.play('windup', { dur: a.f.dur }); if (tgt === p) { g.sound('cloth', { pos: a.pos, vol: 0.7 }); g.bark(a, voiceOf(a) + '_hit', 0.25); } }
         else if (st === ST.REEL) a.play('hit', { dur: 0.35 });
         else if (st === ST.DOWN) a.play('knockdown', { dur: 0.7 });
         else if (st === ST.STUN) { a.halt(); a.stance = 'dizzy'; a.fx('dizzy', 1); }
@@ -97,7 +98,7 @@ async function runArena(g, who, o) {
         e.swing = swing; const D = a.f.def, clip = D.moves[swing % D.moves.length], c = g.clip(clip);
         a.play(clip, { rate: 1.2, from: c.hit * 0.5 });
         if (tgt === p && p.up) {
-          const dmg = D.dmg * (1 + 0.12 * w.wave);
+          const dmg = D.dmg * (0.8 + 0.08 * w.wave);
           if (D.ranged) S.shoot(a, p, dmg);
           else g.after(0.15, () => { if (a.up && p.up && flat(a.pos, p.pos) - p.r < D.reach + 0.7) S.hurt(p, dmg, a, { knock: 6, heavy: D.armor }); });
         }

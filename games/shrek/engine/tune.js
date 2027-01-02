@@ -14,7 +14,7 @@ export const TUNE = {
   camPitchMin: -1.15, camPitchMax: 0.75, camAutoTurnRate: 1.2, camAutoTurnDelaySec: 1.5,
   shakeDecayPerSec: 1.8, shakeMaxM: 0.14, shakeMaxRad: 0.03,
   // dialogue
-  charsPerSec: 14, lineMinSec: 1.3, linePadSec: 0.4, lineGapSec: 0.22,
+  charsPerSec: 14, lineMinSec: 1.3, linePadSec: 0.4, lineGapSec: 0.22, barkGapSec: 4,
   // prompts
   promptWindowSec: 1.8, promptPerfectSec: 0.22, mashCount: 8, holdSec: 1,
   hintAfterSec: 40, skipHoldSec: 0.6,
