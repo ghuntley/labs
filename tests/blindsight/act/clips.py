@@ -50,7 +50,7 @@ pair('walk', 'walk_neutral', kind='move'); pair('brisk', 'walk_fast_01', kind='m
 pair('swagger', 'walk_cool_01', 'walk_self-assured', kind='move'); pair('jog', 'run_slow_01', kind='move'); pair('run', 'run_neutral', kind='move')
 
 # CMU
-cmu('scared', '79_73', cut=(1.5, 6.2)); cmu('shiver', '79_68', cut=(1.8, 8.4))
+cmu('shiver', '79_68', cut=(1.8, 8.4))
 cmu('argue', '80_48', cut=(2.5, 7.5)); cmu('smoke', '80_28', cut=(1.2, 9.6), once=True)
 cmu('despair', '22_03', kind='sit', cut=(1.5, 6))
 cmu('cower', '77_09', kind='low', cut=(5.6, 7.2), speed=.5); cmu('duck', '77_09', kind='once', cut=(1.6, 4.2))

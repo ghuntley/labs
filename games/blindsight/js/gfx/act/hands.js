@@ -136,3 +136,44 @@ export function clear(S, M) {
   }
 }
 const _inv = new THREE.Quaternion();
+
+// Arms wrapped around the knees.
+export function hug(S, M, w, o) {
+  for (const [s, g, i] of SIDES) {
+    const L = S.limbs['leg' + s], O = S.limbs['leg' + (s === 'L' ? 'R' : 'L')];
+    _fw.subVectors(S.wp[L.e], S.wp[L.l]).normalize();
+    _out.subVectors(S.wp[L.l], S.getMid(c)); _out.addScaledVector(_fw, -_out.dot(_fw)).normalize();
+    c.lerpVectors(S.wp[L.l], S.wp[O.l], 0.55 + i * 0.2).addScaledVector(_fw, 0.07 * M.k + i * 0.06).addScaledVector(_out, M.thigh * 0.75 + 0.03 + i * 0.02);
+    a.subVectors(S.wp[O.l], S.wp[L.l]).normalize(); n.copy(_out).negate();
+    p.subVectors(S.wp[L.l], S.wp[O.l]).normalize().addScaledVector(_fw, 0.6);
+    place(S, M, s, c, a, n, p, w);
+    set(o.curl, i, [0.4, 0.45, 0.5, 0.55, 0.6], w);
+  }
+}
+const _out = V();
+
+// Limbs of a body on the floor come to rest on it.
+export function settle(S, M, floor, w) {
+  if (w <= 0.01) return;
+  for (const [s] of SIDES) {
+    for (const [kind, r] of [['arm', 0.04], ['leg', S.ankle * 0.8]]) {
+      const L = S.limbs[kind + s], end = S.wp[L.e], mid = S.wp[L.l];
+      const lift = end.y - floor - r;
+      if (kind === 'leg' && Math.abs(lift) < 0.01) continue;
+      if (kind === 'leg') { c.copy(end); c.y = floor + r; _fw.subVectors(mid, S.wp[L.u]); _fw.y = Math.max(_fw.y, 0.1); _fw.normalize(); S.reach('leg' + s, c, _fw, w, true); continue; }
+      c.copy(end); c.y = floor + r;
+      // keep the reach by sliding outward
+      _out.subVectors(c, S.wp[L.u]); const len = end.distanceTo(S.wp[L.u]); _out.y = 0;
+      const h = Math.sqrt(Math.max(0.01, len * len - (c.y - S.wp[L.u].y) ** 2)); _out.setLength(Math.max(h, 0.2)); c.x = S.wp[L.u].x + _out.x; c.z = S.wp[L.u].z + _out.z;
+      _fw.subVectors(mid, S.wp[L.u]); _fw.y = 0.05; _fw.normalize();
+      S.reach(kind + s, c, _fw, w, kind === 'leg');
+      if (kind === 'arm') { S.lq[L.e].slerp(_id, w); S.fk(L.e); }
+    }
+  }
+}
+const _id = new THREE.Quaternion();
+
+// How far a lying body must drop for its lowest parts to touch the floor.
+export function sink(S, M) {
+  return Math.min(S.getMid(c).y - M.depth * 0.8, S.wp[K.chest2].y - Math.max(M.back, 0.08) * 0.95);
+}

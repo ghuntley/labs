@@ -21,7 +21,7 @@ export const PEOPLE = {
   cruncher: { expr: 0.3, lips: 0.75, gesture: 0.1, tempo: 0.7, lean: 0.13, chin: 0.22, round: 0.14, shrug: 0.05, twist: -0.2, avert: 3, away: 0.45, blink: 0.6, head: 0.4,
     rest: 'cold', restK: 0.5, face: { browDownL: 0.2, browDownR: 0.2 }, hold: 'self', nod: 0, empathy: 0.1, idle: ['still'], sit: ['sit3'], listen: ['still'], fidget: [], sitFidget: [] },
   panic: { expr: 1.3, lips: 1.2, gesture: 1.2, tempo: 1.4, lean: 0.1, shrug: 0.1, round: 0.1, blink: 2, saccade: 2.5, avert: 2, breath: 2.5, tremor: 0.6,
-    rest: 'afraid', restK: 0.7, idle: ['scared'], sit: ['sitFret'], listen: ['listenNervous'], say: { neutral: ['sayNervous'], afraid: ['sayNervous'] }, fidget: [] },
+    rest: 'afraid', restK: 0.7, idle: ['fret'], sit: ['sitFret'], listen: ['listenNervous'], say: { neutral: ['sayNervous'], afraid: ['sayNervous'] }, fidget: [] },
 
   bates: { expr: 0.75, gesture: 0.45, tempo: 0.95, lean: -0.03, chin: 0.04, spread: 0.07, stance: 0.07, shrug: -0.02, avert: 0.4, blink: 0.7, saccade: 0.7, head: 0.7, asym: 0.2,
     rest: 'determined', restK: 0.25, hold: 'behind', prop: 'ball', nod: 0.7, empathy: 0.6, idle: ['still', 'idle'], sit: ['sit3', 'sit'], listen: ['listen'], walk: 'brisk',

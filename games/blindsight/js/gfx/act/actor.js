@@ -5,7 +5,7 @@ import { A } from './tuning.js';
 import { Skel, Frame, K, UPPER, X, Y, Z, writeHand, writeTwist, mask } from './skel.js';
 import { Inertia } from './clips.js';
 import { DEFS, OVER, build } from './poses.js';
-import { measure, place, rest, lap, clear, HOLDS, SEATED_HOLDS } from './hands.js';
+import { measure, place, rest, lap, clear, hug, settle, sink, HOLDS, SEATED_HOLDS } from './hands.js';
 import { persona, personOf, isFemale, SAY, LISTEN } from './persona.js';
 import { Face, HEARD } from './face.js';
 import { makeBall, makeCigarette, BALL_R } from './props.js';
@@ -183,7 +183,7 @@ export class Actor {
     if (state === 'float') return P.still >= 1 ? '#hover' : this.r() < 0.5 ? '#float' : '#float2';
     if (state === 'curl') return '#curl';
     if (state === 'adrift') return '#adrift';
-    if (state === 'brace') return 'scared';
+    if (state === 'brace') return '#brace';
     if (state === 'huddle') return '#huddle';
     if (this.scene?.cold && P.still < 0.5 && this.person !== 'bates') return 'shiver';
     if (this.scene?.work && !this.speaking && !s.lookAt) return 'work';
@@ -384,6 +384,13 @@ export class Actor {
     if (state === 'lie' || state === 'dead' || state === 'seize') {
       const lift = state === 'lie' ? (s.seat || 0) / scale : 0;
       S.wp[0].y += lift + (this.clip[0] === '#' ? (M.depth - 0.12 * k) * 0.8 : 0); S.fk();
+      if (state !== 'seize' && this.C) {
+        const w = this.C.loop ? 1 : smooth((this.ct - this.C.dur * 0.45) / (this.C.dur * 0.5));
+        if (w > 0) { S.wp[0].y -= clamp(sink(S, M) - lift, -0.1, 0.2) * w; S.fk(); settle(S, M, lift, w); }
+      }
+    } else if (this.shot?.c.k === 'floor') {
+      const w = 1 - smooth(this.shot.t / 0.5);
+      if (w > 0) { S.wp[0].y -= clamp(sink(S, M), -0.1, 0.2) * w; S.fk(); settle(S, M, 0, w); }
     }
 
     if (!limp) {
@@ -499,6 +506,7 @@ export class Actor {
       v2.copy(target).applyMatrix4(m1.copy(b.root.matrixWorld).invert()).sub(v1);
       ty = Math.atan2(v2.x, v2.z); tp = Math.atan2(v2.y, Math.hypot(v2.x, v2.z)); has = Math.abs(ty) < 2.3;
     } else if (!fixed && s.look !== undefined && !s.lookAt) { ty = s.look; tp = s.lookUp || 0; has = true; }
+    else if (state === 'float' && this.glide > 0.3) { ty = 0; tp = -0.1; has = true; }
     // where the clip itself looks
     S.dir(K.head, 0, 0, 1, v3);
     const cy = Math.atan2(v3.x, v3.z), cp = Math.asin(clamp(v3.y, -1, 1));
@@ -619,7 +627,7 @@ export class Actor {
         f.dyaw = wrap(f.yaw - wy);
       } else {
         // while walking, hold a planted foot where it landed
-        const down = want.y < S.ankle + A.footPlantM * k && this.move > 0.8;
+        const down = want.y < S.ankle + (f.lock ? A.footPlantM * 1.6 : A.footPlantM) * k && this.move > 0.8;
         if (down && !f.lock) { f.lock = true; f.p.copy(W).add(f.off); }
         if (f.lock) {
           const d = Math.hypot(f.p.x - W.x, f.p.z - W.z);
@@ -635,7 +643,16 @@ export class Actor {
         if (Math.abs(h) < 0.4) { f.goal.y += h; lowest = Math.min(lowest, h); }
       }
     }
-    this.drop = snap ? lowest : damp(this.drop, Math.max(-A.pelvisDropM, lowest), 10, dt);
+    if (!sit) {
+      // sink the pelvis rather than let a planted foot come loose
+      let need = 0;
+      for (const [sd, , i] of SIDES) {
+        const L = S.limbs['leg' + sd], h = S.wp[L.u], g = this.feet[i].goal, R = (L.L1 + L.L2) * 0.995, dx = Math.hypot(g.x - h.x, g.z - h.z);
+        if (dx < R) need = Math.min(need, g.y + Math.sqrt(R * R - dx * dx) - (h.y + Math.min(0, lowest)));
+      }
+      lowest = Math.min(0, lowest) + need;
+    }
+    this.drop = snap ? lowest : damp(this.drop, Math.max(-A.pelvisDropM, lowest), lowest < this.drop ? 25 : 10, dt);
     if (this.drop < -0.001 && !sit) { S.wp[0].y += this.drop; S.fk(); }
     for (const [sd, g, i] of SIDES) {
       const f = this.feet[i], L = S.limbs['leg' + sd];
@@ -689,6 +706,7 @@ export class Actor {
     }
     if (this.hold && this.holdW > 0.01) HOLDS[this.hold]?.(S, M, smooth(this.holdW), o);
     if (state === 'point') { this.curl[1].set([0.7, 0, 1, 1, 1]); }
+    if (state === 'huddle' || state === 'curl') hug(S, M, smooth(this.stateT * 2.5), o);
     if (state === 'pull' && this.ctx.reachFor) {
       const at = this.ctx.reachFor(this, s);
       if (at) { this.toLocal(at, v1); place(S, M, 'R', v1, v2.subVectors(v1, S.wp[K.uaR]).normalize(), v3.set(0.5, -1, 0), v4.set(-1, -1, 0), smooth(this.stateT * 3)); }
