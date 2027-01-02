@@ -4,19 +4,22 @@ import { createRenderer } from '../render/index.js';
 import { createPeople } from '../people/index.js';
 import { createProps } from '../props/index.js';
 import { createPlayView } from '../play/view.js';
+import { createBake } from '../bake/index.js';
+import { subjectOf } from '../core/subject.js';
+import { speakLips } from '../core/lips.js';
 import { assets } from './assets.js';
 import { MODELS } from '../core/registry.js';
 import { INDEX } from './index-data.js';
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { ...o, assets });
-  const [people, props] = await Promise.all([createPeople(R), createProps(R)]);
+  const [people, props, bake] = await Promise.all([createPeople(R), createProps(R), createBake(R)]);
   const world = new THREE.Group(); world.name = 'live'; R.scene.add(world);
   const figs = new Map(), objs = new Map(), loops = new Map(), factories = {};
   let hooks = [], cuts = -1, grey = null;
 
   const V = {
-    R, THREE, assets, people, props, figs, objs, root: world, place: null, g: null, faults: [], loads: 0,
+    R, THREE, assets, people, props, bake, figs, subject: null, objs, root: world, place: null, g: null, faults: [], loads: 0,
     get q() { return R.q; },
     // A shared model registered by any act: models[name] = () => import(...).then(m => m.make)
     async model(name, p = {}) {
@@ -56,7 +59,7 @@ export async function createView(canvas, o = {}) {
   // One place at a time, even when a game is dropped halfway through loading.
   let queue = Promise.resolve();
   const inTurn = fn => (queue = queue.catch(() => {}).then(fn));
-  V.unload = () => inTurn(() => { unload(); R.trim(); people.trim(); props.trim(); });
+  V.unload = () => inTurn(() => { unload(); R.trim(); people.trim(); props.trim(); bake.trim(); });
   V.load = (g, def) => inTurn(() => (g.state === 'idle' ? undefined : load(g, def)));
 
   async function load(g, def) {
@@ -72,6 +75,7 @@ export async function createView(canvas, o = {}) {
     V.place = { root, api, def };
     for (const t of g.things.values()) await bind(t);
     props.setPlace(def, g);
+    try { await bake.prepare(def, root, g); } catch (e) { console.error(e); V.faults.push(`bake ${def.id}: ${e.message}`); }
     await R.end(def, root);
     R.setLook(g.lookId, g.lookOver, 0);
   }
@@ -125,7 +129,16 @@ export async function createView(canvas, o = {}) {
     api.event?.(e, g); V.play.event(e, g);
   }
 
-  const ctx = { g: null, camera: R.camera, ground: (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y };
+  // What a figure can ask about its surroundings.
+  const ctx = {
+    g: null, camera: R.camera, ground: (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y,
+    subject: null, cut: false, view: V,
+    fig: a => figs.get(a)?.fig || null,          // another actor's figure
+    obj: t => objs.get(t)?.obj || null,          // the object drawn for a thing
+    thing: t => objs.get(t)?.h || null,          // its props handle, for vehicles and shared models
+    get set() { return V.place?.root || null; }, // the static place
+    get line() { return V.g.line; },             // whoever is speaking now
+  };
   V.frame = (g, events, dt, rdt = dt) => {
     V.g = ctx.g = g;
     for (const e of events) safe('event ' + e.type, () => handle(e, g));
@@ -138,6 +151,8 @@ export async function createView(canvas, o = {}) {
     if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
     const cut = c.cuts !== cuts; cuts = c.cuts;
+    if (g.line) safe('lips', () => speakLips(g.line, g.lipSource));
+    ctx.subject = V.subject = safe('subject', () => subjectOf(g)) || null; ctx.cut = cut;
 
     for (const [t, b] of objs) if (t.gone || g.things.get(t.id) !== t) { dropObj(b); objs.delete(t); }
     for (const t of g.things.values()) {
@@ -173,7 +188,7 @@ export async function createView(canvas, o = {}) {
     safe('play view', () => V.play.update(g, dt));
     safe('effects', () => props.update(dt, cam, g));
     if (V.skipDraw && (!cut || V.skipDraw === 'all')) { if (cut) cuts = -1; return; }
-    R.render({ dt: rdt, simDt: dt, time: g.clock, fx: g.fx, focus: c.focus, blur: c.blur, cut, g, figs });
+    R.render({ dt: rdt, simDt: dt, time: g.clock, fx: g.fx, focus: c.focus, blur: c.blur, cut, g, figs, subject: V.subject, still: !!V.still });
   };
   return V;
 }

@@ -24,13 +24,13 @@ export function route(sound, e, g) {
 
 export async function openSession(view, sound, id, o = {}) {
   const ch = typeof id === 'string' ? await loadChapter(id) : id;
-  await Promise.all([view.prepare(ch), sound?.load(ch.id)]);
+  await Promise.all([view.prepare(ch), sound?.load(ch.id), o.lips?.loadLips(ch.id)]);
   const g = new Game(makeHost({
     voice: (c, l) => o.lengths?.[c]?.[l] || (sound || o.lips)?.length(c, l) || 0,
     mouth: l => (sound || o.lips)?.mouth(l) ?? null,
     load: (g, def) => view.load(g, def),
   }), { aspect: innerWidth / innerHeight, ...o });
-  g.onEvent = o.onEvent;
+  g.onEvent = o.onEvent; g.lipSource = sound || o.lips || null;
   await g.start(ch, o.scene || 0);
   return g;
 }

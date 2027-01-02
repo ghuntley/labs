@@ -29,6 +29,7 @@ export const G = {
   hgLP: U(arr4(MAX_LIGHTS)),         // view position, range
   hgLC: U(arr4(MAX_LIGHTS)),         // colour, cos outer (-2 for point)
   hgLD: U(arr4(MAX_LIGHTS)),         // view direction the light travels, cos inner
+  hgLX: U(arr4(MAX_LIGHTS)),         // per lamp, for extensions: x is the lamp's `tag`
   hgVol: U(blank3),
   hgVolLo: U(v3()), hgVolK: U(v3(1, 1, 1)),
   hgVolP: U(v4(0, 1, 0.5, 0)),       // x: on, y: range, z: slab scale, w: half texel
@@ -43,6 +44,16 @@ export const G = {
 };
 
 export const state = { q: null, gen: 0 };
+
+// Lighting extensions from other modules (see R.extend). Each may supply GLSL for these points:
+//   uniforms  { name: { value } } shared by every lit material
+//   vhead, vmain   vertex declarations and code after projection
+//   head      fragment declarations. May define HG_EXT_LAMP(i, att, L) to adjust lamp i.
+//   pre       before direct light; may set hgAO, hgSelf and hgLampK
+//   indirect  after bounce light; may change E (irradiance), specK, radiance, up, hgAO. wP and wN are in world space.
+//   post      after all light; may change reflectedLight
+//   edit(v, f, material) -> { v, f }
+export const EXT = [];
 export const BLANK = blank2;
 
 const HEAD = `
@@ -51,12 +62,14 @@ uniform vec4 hgSkyK, hgRim, hgVolP, hgProbe, hgCasc;
 uniform vec3 hgVolLo, hgVolK, hgProbeLo, hgProbeHi;
 uniform highp sampler3D hgVol;
 uniform vec4 hgObj; // x rim, y scatter, z fill, w baked
-float hgAO = 1.0; float hgSunVis = 1.0; float hgSelf = 1.0; vec3 hgSSS = vec3(0.0); float hgTrans = 0.0; float hgRimK = 0.0;
+vec3 hgEnvE = vec3(0.0); float hgAO = 1.0; float hgSunVis = 1.0; float hgSelf = 1.0; vec3 hgSSS = vec3(0.0); float hgTrans = 0.0; float hgRimK = 0.0;
 vec3 hgWorld(vec3 vp){ return cameraPosition + vp * mat3(viewMatrix); }
 `;
 
 const LIGHTS = n => `
 uniform int hgCount; uniform vec4 hgLP[${n}]; uniform vec4 hgLC[${n}]; uniform vec4 hgLD[${n}];
+float hgLampK = 1.0;
+${EXT.length ? `uniform vec4 hgLX[${n}];` : ''}
 `;
 
 const DIRECT = `
@@ -66,11 +79,11 @@ void hgDirect(const in IncidentLight directLight, const in vec3 geometryPosition
   float nl = dot(geometryNormal, directLight.direction);
   vec3 w = hgSSS;
   vec3 wrap = max(saturate((vec3(nl) + w) / ((1.0 + w) * (1.0 + w))) - saturate(nl), 0.0);
-  reflectedLight.directDiffuse += directLight.color * wrap * material.diffuseColor * RECIPROCAL_PI;
+  reflectedLight.directDiffuse += directLight.color * wrap * material.diffuseContribution * RECIPROCAL_PI;
   if (hgTrans > 0.0) {
     vec3 H = normalize(directLight.direction + geometryNormal * 0.35);
     float tr = pow(saturate(dot(geometryViewDir, -H)), 3.0) * 0.9 + saturate(-nl) * 0.35;
-    reflectedLight.directDiffuse += directLight.color * tr * hgTrans * material.diffuseColor * (0.4 + hgSSS) * RECIPROCAL_PI;
+    reflectedLight.directDiffuse += directLight.color * tr * hgTrans * material.diffuseContribution * (0.4 + hgSSS) * RECIPROCAL_PI;
   }
   #endif
 }
@@ -88,7 +101,10 @@ for (int i = 0; i < ${n}; i++) {
   vec4 lc = hgLC[i];
   float win = saturate(1.0 - pow4(d / lp.w)); float att = win * win / (d2 + 0.35);
   if (lc.w > -1.5) { vec4 ld = hgLD[i]; att *= smoothstep(lc.w, ld.w, dot(-L, ld.xyz)); if (att <= 0.0) continue; }
-  directLight.direction = L; directLight.color = lc.rgb * att; directLight.visible = true;
+  #ifdef HG_EXT_LAMP
+  HG_EXT_LAMP(i, att, L);
+  #endif
+  directLight.direction = L; directLight.color = lc.rgb * att * hgLampK; directLight.visible = true;
   RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 }
 `;
@@ -96,20 +112,22 @@ for (int i = 0; i < ${n}; i++) {
 // Soft sun shadows: a rotated disc of taps, wider the further the blocker (on the upper tiers).
 const shadowFn = (n, soft) => `
 float hgIgn(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+float hgCmp(sampler2D map, vec2 uv, float z){ return step(z, textureLod(map, uv, 0.0).r); }
 float hgShadow(sampler2D map, vec2 size, float bias, float radius, vec4 sc){
   sc.xyz /= sc.w; sc.z += bias;
   if (sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0) return 1.0;
   vec2 tx = 1.0 / size; float a = hgIgn(gl_FragCoord.xy) * 6.2832; float r = radius;
   ${soft ? `float bs = 0.0, bn = 0.0;
   for (int i = 0; i < 6; i++) { float f = float(i) + 0.5; float t = a + f * 2.39996; vec2 o = vec2(cos(t), sin(t)) * sqrt(f / 6.0) * tx * radius * 3.0;
-    float z = unpackRGBAToDepth(texture2D(map, sc.xy + o)); if (z < sc.z) { bs += z; bn += 1.0; } }
-  if (bn < 0.5) return texture2DCompare(map, sc.xy, sc.z);
+    float z = textureLod(map, sc.xy + o, 0.0).r; if (z < sc.z) { bs += z; bn += 1.0; } }
+  if (bn < 0.5) return hgCmp(map, sc.xy, sc.z);
   r = clamp((sc.z - bs / bn) * hgCasc.y, radius * 0.6, radius * 3.5);` : ''}
   float s = 0.0;
   for (int i = 0; i < ${n}; i++) { float f = float(i) + 0.5; float t = a + f * 2.39996;
-    s += texture2DCompare(map, sc.xy + vec2(cos(t), sin(t)) * sqrt(f / ${n}.0) * tx * r, sc.z); }
+    s += hgCmp(map, sc.xy + vec2(cos(t), sin(t)) * sqrt(f / ${n}.0) * tx * r, sc.z); }
   return s / ${n}.0;
 }
+float hgSpotShadow(sampler2D map, vec2 size, float k, float bias, float radius, vec4 sc){ return mix(1.0, hgShadow(map, size, bias, radius, sc), k); }
 `;
 
 const SUN = `
@@ -148,26 +166,29 @@ for (int i = HG_NSUN; i < NUM_DIR_LIGHTS; i++) {
 `;
 
 const ENV = `
-#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)
 vec3 hgRadiance(vec3 P, vec3 V, vec3 N, float rough){
-  vec3 R = inverseTransformDirection(normalize(mix(reflect(-V, N), N, rough * rough)), viewMatrix);
+  vec3 R = transformDirectionByInverseViewMatrix(normalize(mix(reflect(-V, N), N, pow4(rough))), viewMatrix);
   if (hgProbe.w > 0.5) {
     vec3 Rs = R + vec3(equal(R, vec3(0.0))) * 1e-4;
     vec3 t3 = max((hgProbeHi - P) / Rs, (hgProbeLo - P) / Rs); float t = max(min(min(t3.x, t3.y), t3.z), 0.0);
     R = normalize(mix(P + R * t - hgProbe.xyz, R, rough * rough * 0.7));
   }
-  return textureCubeUV(envMap, envMapRotation * R, rough).rgb * envMapIntensity;
+  return textureLod(envMap, envMapRotation * R, roughnessToMip(rough)).rgb * envMapIntensity;
 }
 #endif
 `;
 
+// Owners adjust specularColor after the material is filled in; carry that into the blended reflectance.
+const SETTLE = 'material.specularColorBlended = mix(material.specularColor, material.diffuseColor, material.metalness);\n';
+
 const INDIRECT = `
 {
-  vec3 wN = inverseTransformDirection(geometryNormal, viewMatrix);
+  vec3 wN = transformNormalByInverseViewMatrix(geometryNormal, viewMatrix);
   vec3 wP = hgWorld(geometryPosition);
-  vec3 E = iblIrradiance * hgEnvK;
+  vec3 E = hgEnvE * hgEnvK;
   vec3 specK = hgSpecK;
-  #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV) && !defined(USE_ANISOTROPY)
+  #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM) && !defined(USE_ANISOTROPY)
   if (hgProbe.w > 0.5) {
     radiance = hgRadiance(wP, geometryViewDir, geometryNormal, material.roughness);
     #ifdef USE_CLEARCOAT
@@ -191,7 +212,8 @@ const INDIRECT = `
   }
   #endif
   vec3 up = hgBounce * saturate(0.5 - 0.5 * wN.y);
-  iblIrradiance = (E + up + hgFill) * hgAO;
+  HG_EXT_INDIRECT
+  irradiance += (E + up + hgFill) * hgAO;
   float so = hgAO < 0.999 ? computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), hgAO, material.roughness) : 1.0;
   radiance = radiance * specK * so + (up + hgFill) * RECIPROCAL_PI * 0.5 * so * material.roughness;
   clearcoatRadiance *= specK * so;
@@ -208,7 +230,7 @@ if (hgRimK > 0.0) {
   float side2 = saturate(dot(rn, vec3(-hgRimDir.x, hgRimDir.y * 0.3, hgRimDir.z)) * 0.7 + 0.3);
   vec3 alb = mix(vec3(1.0), diffuseColor.rgb * 2.0 + 0.15, 0.55);
   reflectedLight.indirectDiffuse += (hgRim.rgb * side + hgRim2 * side2) * fr * alb * hgRimK * hgAO;
-  reflectedLight.indirectDiffuse += hgCharFill * material.diffuseColor * (0.35 + 0.65 * nv) * hgRimK * RECIPROCAL_PI;
+  reflectedLight.indirectDiffuse += hgCharFill * material.diffuseContribution * (0.35 + 0.65 * nv) * hgRimK * RECIPROCAL_PI;
 }
 `;
 
@@ -295,6 +317,7 @@ const before = (s, n, code) => s.replace(inc(n), `${code}\n${inc(n)}`);
 function patch(m, L, sh) {
   const q = state.q;
   Object.assign(sh.uniforms, G, { hgObj: L.obj }, L.own?.uniforms);
+  for (const x of EXT) Object.assign(sh.uniforms, x.uniforms);
   let v = sh.vertexShader, f = sh.fragmentShader;
   if (v.includes(inc('fog_vertex')) && f.includes(inc('fog_fragment')) && f.includes(inc('fog_pars_fragment')) && v.includes(inc('fog_pars_vertex'))) {
     v = after(after(v, 'fog_pars_vertex', '#ifdef USE_FOG\nvarying vec3 vHgFog;\n#endif'), 'fog_vertex', '#ifdef USE_FOG\nvHgFog = mvPosition.xyz * mat3(viewMatrix);\n#endif');
@@ -304,18 +327,30 @@ function patch(m, L, sh) {
     let own = L.own; const n = Math.max(1, q.lights);
     if (own?.fits && !own.fits(v, f)) own = null;
     const defs = (own?.sss ? '#define HG_SSS\n' : '') + (q.volume ? '#define HG_VOLUME\n' : '') + `#define HG_NSUN ${q.cascades > 1 ? 2 : 1}\n`;
+    // Character code written against r180 reads the diffuse albedo as M.diffuseColor. Code that names
+    // M.diffuseContribution itself is left alone.
+    if (f.includes('void ppDirectLight(') && !f.includes('M.diffuseContribution')) f = f.replace(/\bM\.diffuseColor\b/g, 'M.diffuseContribution');
     const sh2 = q.pcf ? shadowFn(q.pcf, q.detail >= 3) + '#define HG_SH(M, S, C) hgShadow(M, S.shadowMapSize, S.shadowBias, S.shadowRadius, C)\n'
       : '#define HG_SH(M, S, C) getShadow(M, S.shadowMapSize, 1.0, S.shadowBias, S.shadowRadius, C)\n';
     f = defs + f;
-    f = after(f, 'lights_physical_pars_fragment', `${HEAD}\n${LIGHTS(n)}\n${ENV}\n${own?.sss ? DIRECT + '#undef RE_Direct\n#define RE_Direct hgDirect\n' : ''}`);
+    const X = k => EXT.map(x => x[k] || '').join('\n');
+    f = after(f, 'lights_physical_pars_fragment', `${HEAD}\n${LIGHTS(n)}\n${ENV}\n${X('head')}\n${own?.sss ? DIRECT + '#undef RE_Direct\n#define RE_Direct hgDirect\n' : ''}`);
     f = after(f, 'shadowmap_pars_fragment', `#ifdef USE_SHADOWMAP\n${sh2}#endif`);
     let chunk = THREE.ShaderChunk.lights_fragment_begin;
     const a = chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'), b = chunk.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
-    chunk = chunk.slice(0, a) + LOOP(n) + SUN + chunk.slice(b);
-    f = f.replace(inc('lights_fragment_begin'), `hgRimK = hgObj.x;\n${own?.pre || ''}\n${chunk}`);
-    f = before(f, 'lights_fragment_end', INDIRECT.replace('HG_REFLECT', own?.reflect || ''));
-    f = after(f, 'lights_fragment_end', AFTER + (own?.post || ''));
+    let head = chunk.slice(0, a).replace(/#if \( NUM_SUN_LIGHTS > 0 \|\|[^\n]*\)\n([\s\S]*?)#endif/, '$1');
+    if (q.pcf) head = head.replaceAll('getShadow( spotShadowMap', 'hgSpotShadow( spotShadowMap');
+    chunk = SETTLE + head + LOOP(n) + SUN + chunk.slice(b);
+    f = f.replace(inc('lights_fragment_begin'), `hgRimK = hgObj.x;\n${own?.pre || ''}\n${X('pre')}\n${chunk}`);
+    f = f.replace(inc('lights_fragment_maps'), THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', 'hgEnvE = getIBLIrradiance( geometryNormal );'));
+    f = before(f, 'lights_fragment_end', INDIRECT.replace('HG_REFLECT', own?.reflect || '').replace('HG_EXT_INDIRECT', X('indirect')));
+    f = after(f, 'lights_fragment_end', AFTER + (own?.post || '') + X('post'));
     if (own?.edit) ({ v, f } = own.edit(v, f));
+    for (const x of EXT) {
+      if (x.vhead) v = after(v, 'common', x.vhead);
+      if (x.vmain) v = after(v, 'project_vertex', x.vmain);
+      if (x.edit) ({ v, f } = x.edit(v, f, m));
+    }
   }
   sh.vertexShader = v; sh.fragmentShader = f;
 }

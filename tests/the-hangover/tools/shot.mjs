@@ -29,7 +29,7 @@ try {
   if (A.eval) await page.evaluate(src => { const c = window.__capture; new Function('g', 'view', 'c', src)(c.g, c.view, c); }, A.eval);
   let t = 0; const times = String(A.at || '1').split(',').map(Number);
   for (const at of times) {
-    const st = await page.evaluate(async ({ d, warm }) => { const c = window.__capture; if (d > 0.2) await c.skipTo(d - 0.2); return c.step(1 / 30, warm); }, { d: at - t, warm: +(A.warm || 6) });
+    const st = await page.evaluate(async ({ d, warm }) => { const c = window.__capture; if (d > 0.2) await c.skipTo(d - 0.2); const s = await c.step(1 / 30, warm); return c.view.R.settleFrames || c.view.R.grab ? c.still(1) : s; }, { d: at - t, warm: +(A.warm || 6) });
     t = at; const f = times.length > 1 ? `${out}-${at}.png` : `${out}.png`;
     await page.screenshot({ path: f, timeout: 180000 });
     console.log(f, JSON.stringify(st));

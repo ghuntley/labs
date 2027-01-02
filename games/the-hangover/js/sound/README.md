@@ -17,7 +17,7 @@ Lines with `~phone` or `~radio` are filtered. Music, effects and ambience dip un
 
 ## Mouths
 
-`mouth(line)` returns openness 0..1 and sets `line.viseme` to `rest`, `aa`, `oo` or `ee`.
+`mouth(line)` returns openness 0..1 and sets `line.viseme` to `rest`, `aa`, `oo` or `ee`. `lips(line)` returns the finer track aligned to the recording; the game samples it into `actor.line.lips` (see `js/core/lips.js`).
 
 ## Files
 

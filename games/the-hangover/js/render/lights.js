@@ -24,7 +24,7 @@ export class Lights {
 
   configure(q) {
     this.q = q; this.group.clear();
-    for (const l of [this.sun, this.far, ...this.spots]) { l.shadow.map?.dispose(); l.shadow.map = null; }
+    for (const l of [this.sun, this.far, ...this.spots]) { if (l.shadow.map) { l.shadow.map.depthTexture?.dispose(); l.shadow.map.dispose(); } l.shadow.map = null; }
     this.group.add(this.sun, this.sun.target);
     this.sun.castShadow = q.shadows > 0;
     this.sun.shadow.mapSize.set(q.shadows || 512, q.shadows || 512);
@@ -195,16 +195,17 @@ export class Lights {
   // Writes the active lamps in the view space of `camera`.
   upload(camera) {
     const V = camera.matrixWorldInverse, P = G.hgLP.value, C = G.hgLC.value, D = G.hgLD.value;
-    let n = 0;
+    let n = 0, tag = 0;
     const put = (wp, wd, c, k, r, spot, angle, pen) => {
       if (n >= MAX_LIGHTS || k <= 0) return;
       _v.copy(wp).applyMatrix4(V); P[n].set(_v.x, _v.y, _v.z, r);
       C[n].set(c.r * k, c.g * k, c.b * k, spot ? Math.cos(angle) : -2);
       if (spot) { _d.copy(wd).transformDirection(V); D[n].set(_d.x, _d.y, _d.z, Math.cos(angle * (1 - pen)) + 1e-4); }
+      G.hgLX.value[n].x = tag; tag = 0;
       n++;
     };
     for (const e of this.extra || []) put(e.wp, e.wd, e.c, e.k, e.r, false, 0, 0);
-    for (const l of this.active) { if (n >= this.q.lights) break; put(l.wp, l.wd, l.o.color, this.level(l) * l.fade, l.o.distance, l.spot, l.o.angle, l.o.penumbra); }
+    for (const l of this.active) { if (n >= this.q.lights) break; tag = l.tag || 0; put(l.wp, l.wd, l.o.color, this.level(l) * l.fade, l.o.distance, l.spot, l.o.angle, l.o.penumbra); }
     G.hgCount.value = n;
   }
 }

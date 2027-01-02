@@ -94,7 +94,7 @@ export function cover(g) {
     const d = sub(pos, look), l = length(d), hit = g.world.ray(look, unit(d), l);
     if (hit) pos = along(look, unit(d), Math.max(0.5, hit.t - 0.15));
     const push = p.push ?? (p.sec ? 0.06 : 0);
-    return cam.shot({ from: pos, at: look, fov: p.fov ?? fov, sec: p.sec, blend: p.blend, ease: 'linear', blur: p.blur ?? 0.55, to: push ? { from: mixV(pos, look, push) } : undefined });
+    return cam.shot({ subject: p.subject ?? a, light: p.light, from: pos, at: look, fov: p.fov ?? fov, sec: p.sec, blend: p.blend, ease: 'linear', blur: p.blur ?? 0.55, to: push ? { from: mixV(pos, look, push) } : undefined });
   };
 }
 // Loader wrapper: every scene of the chapter gets clear coverage and a composed gameplay camera.

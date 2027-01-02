@@ -108,8 +108,8 @@ void main(){
   }
 }`;
 
-const vol = (N, L) => HEAD + `#include <packing>
-uniform sampler2D tShadow, tNoise; uniform mat4 uShadowM, uCamW; uniform vec3 uSunCol, uSunDir, uLo, uHi; uniform vec4 uFog; uniform float uTime, uOut;
+const vol = (N, L) => HEAD + `
+uniform highp sampler2D tShadow; uniform sampler2D tNoise; uniform mat4 uShadowM, uCamW; uniform vec3 uSunCol, uSunDir, uLo, uHi; uniform vec4 uFog; uniform float uTime, uOut;
 uniform vec4 uLP[${L}]; uniform vec3 uLC[${L}]; uniform vec4 uLD[${L}];
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 void main(){
@@ -124,7 +124,7 @@ void main(){
         vec3 p = ro + rd * (t0 + st * (float(i) + j));
         float den = uFog.x * exp(-max(p.y - uFog.y, 0.0) * uFog.z) * (0.55 + 0.9 * texture2D(tNoise, p.xz * 0.05 + p.y * 0.03 + uTime * 0.006).r);
         vec4 sc = uShadowM * vec4(p, 1.0); sc.xyz /= sc.w; float vis = uOut;
-        if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = step(sc.z - 0.001, unpackRGBAToDepth(texture2D(tShadow, sc.xy)));
+        if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = step(sc.z - 0.001, textureLod(tShadow, sc.xy, 0.0).r);
         lit += vis * den * st;
       }
       acc = uSunCol * lit * ph;

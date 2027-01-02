@@ -6,6 +6,7 @@ import { BANK } from './bank.js';
 import { MIX, FLAT, LOOSE, SONGS, STEP, ROOMS, roomFor, SCATTER, FOLEY, IDLE, ENGINE } from './mix.js';
 import { TEMPO } from '../core/catalog.js';
 import { clamp, hash } from '../core/math.js';
+import { decodeTrack } from '../core/lips.js';
 
 const DIR = 'assets/sound/';
 const SHAPES = ['aa', 'oo', 'ee'];
@@ -239,6 +240,20 @@ export function createSound(o = {}) {
     // Never hold the game up for long; lines fall back to subtitles until the pack lands.
     return Promise.race([packs.get(ch).p, new Promise(r => setTimeout(r, 8000))]);
   }
+  const tracks = new Map();
+  function loadLips(ch) {
+    if (!VOICED[ch]) return Promise.resolve();
+    if (!tracks.has(ch)) {
+      const T = { d: null, made: {} }; tracks.set(ch, T);
+      T.p = get(`${DIR}lips/${ch}.json`).then(b => { T.d = JSON.parse(new TextDecoder().decode(b)); }).catch(() => {});
+      for (const k of tracks.keys()) if (tracks.size > 4 && k !== ch) tracks.delete(k);
+    }
+    return tracks.get(ch).p;
+  }
+  function lips(line) {
+    const ch = line.chapter || chapter, T = tracks.get(ch), d = T?.d?.[line.id]; if (!d) return null;
+    return (T.made[line.id] ||= decodeTrack(d, line.text, VOICED[ch]?.[line.id]?.[2]));
+  }
   function unload(ch) { packs.delete(ch); for (const k of said.keys()) if (k.startsWith(ch + '/')) said.delete(k); }
   function voiceClip(ch, id) {
     const e = VOICED[ch]?.[id], P = packs.get(ch); if (!e || !P || !ctx) return Promise.resolve(null);
@@ -387,7 +402,7 @@ export function createSound(o = {}) {
     get musicNow() { return want.music; },
     get speaking() { return !!cur?.s; },
     volume(v) { for (const k in vol) if (Number.isFinite(v[k])) vol[k] = v[k]; levels(); },
-    load(ch) { chapter = ch; const p = load(ch); if (ctx && VOICED[ch]) p.then(() => { for (const id of (packs.get(ch)?.ids || []).slice(0, 3)) voiceClip(ch, id); }); return p; },
+    load(ch) { chapter = ch; loadLips(ch); const p = load(ch); if (ctx && VOICED[ch]) p.then(() => { for (const id of (packs.get(ch)?.ids || []).slice(0, 3)) voiceClip(ch, id); }); return p; },
     unload,
     // Seconds of recorded speech, or 0 when the line has no recording.
     length(ch, id) { return VOICED[ch]?.[id]?.[2] || 0; },
@@ -395,6 +410,10 @@ export function createSound(o = {}) {
     audible(ch, id) { return !!VOICED[ch]?.[id] && ctx?.state === 'running' && !!packs.get(ch)?.buf && vol.voice > 0 && vol.master > 0; },
     // Mouth openness 0..1 for a playing line, or null if unknown. Sets line.viseme to 'rest' | 'aa' | 'oo' | 'ee'.
     mouth,
+    // The aligned lip sync track of a recorded line (see core/lips.js), once loadLips(chapter) has settled.
+    lips, loadLips,
+    // Seconds into the recording being heard, or 0.
+    heard: line => (cur?.line === line && cur.s ? Math.max(0, ctx.currentTime - cur.t0) : 0),
     speak(ch, line) { line.chapter = ch; chapter = ch; if (line.sec < 0.2 && this.length(ch, line.id) > 0.3) return; speak(ch, line); },
     hush,
     play(name, p = {}) { recent[name] = clock; play(name, p); },

@@ -18,6 +18,7 @@ Every line is performed by a synthetic cast. Voices are invented from written de
 | `direct.py`, `speak.py` | Turn direction into prompts for Fish Audio Drama 3. |
 | `setup.sh`, `studio.py` | Install the models and record queued jobs. Any number of machines can share one queue folder. |
 | `ears.py`, `judge.py` | Listen to each take (Parakeet, ReDimNet2+, UTMOS22, VoiceCLAP), reject wrong words, wrong voices and poor audio, and prefer the take that carries the feeling. |
+| `align.py` | Force-aligns each recording to its text (wav2vec2 CTC, CMU dictionary) and writes lip sync tracks: visemes, word times, stressed words and loudness. Read at runtime by `js/core/lips.js`. |
 | `record.py`, `finish.py`, `pack.py` | Plan jobs, review, retake, level and write `assets/sound/voice/<chapter>.mp3` and `js/sound/voices.js`. |
 
 ```sh
@@ -35,6 +36,8 @@ $PY record.py review $Q $Q/script.json --bad
 $PY record.py retake $Q $Q/script.json c1-again --round 1
 touch $Q/STOP
 $PY record.py finish $Q $Q/script.json $Q/parts
+uv pip install -p $PY cmudict
+$PY align.py $Q/script.json $Q/parts
 $PY pack.py $Q/script.json $Q/parts
 node ../../stamp.mjs
 ```

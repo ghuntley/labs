@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.js';
 import { TIERS, QUALITY, pickTier } from './tiers.js';
 import { RT } from './tuning.js';
-import { G, state, install, link, linkOf } from './shade.js';
+import { G, state, EXT, install, link, linkOf } from './shade.js';
 import { Textures } from './textures.js';
 import { Materials, color } from './materials.js';
 import { prepare } from './edges.js';
@@ -77,7 +77,7 @@ export async function createRenderer(canvas, o = {}) {
       tex.aniso = R.q.aniso;
       post?.dispose(); post = R.q.post ? new Post(renderer, R.q) : null;
       renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-      renderer.shadowMap.enabled = R.q.shadows > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.enabled = R.q.shadows > 0; renderer.shadowMap.type = THREE.BasicShadowMap; // raw depth; shade.js filters it
       lights.configure(R.q); lights.assignShadows();
       res = 1; R.resize(w, h);
       if (changed) {
@@ -205,7 +205,9 @@ export async function createRenderer(canvas, o = {}) {
       if (volume && p) { const s = sample(volume.v, p[0], p[1], p[2]); a = a.map((v, i) => v * (volume.floor + (1 - volume.floor) * s[3]) + s[i] * volume.gain); }
       const near = [0, 0, 0];
       if (p) for (const l of lights.active) { const dd = l.wp.distanceTo(_v.set(p[0], p[1], p[2])); if (dd < l.o.distance) { const k = l.o.intensity * (1 - (dd / l.o.distance) ** 4) ** 2 / Math.max(dd * dd, 0.5); near[0] += l.o.color.r * k; near[1] += l.o.color.g * k; near[2] += l.o.color.b * k; } }
-      return { sun: d.indoor ? d.sunE.map(v => v * 0.15) : d.sunE, dir: d.dir, ambient: a.map((v, i) => v + near[i] * 0.5 + d.bounce[i] * 0.5), night: look.night, indoor: d.indoor };
+      const out = { sun: d.indoor ? d.sunE.map(v => v * 0.15) : d.sunE, dir: d.dir, ambient: a.map((v, i) => v + near[i] * 0.5 + d.bounce[i] * 0.5), night: look.night, indoor: d.indoor };
+      if (p) for (const x of EXT) x.at?.(p, out, near);
+      return out;
     },
 
     async end(d, root) {
@@ -244,12 +246,23 @@ export async function createRenderer(canvas, o = {}) {
       for (const s of shafts.splice(0)) s.remove();
       for (const f of owned.splice(0)) f();
       decals.clear(); clutter.clear(); hazes.clear(); extraBlobs.clear();
+      for (const x of EXT) x.clear?.();
       dropProbe(); dropVolume(); modelProbes.length = 0; place = null; built = false; R.root = null; env = {}; def = {};
       G.hgProbe.value.w = 0;
     },
     setLook(id, over = {}, sec = 0) { setLook(id, over, sec); },
     // Re-solves bounce light and reflections after big changes to a place.
     relight: () => relight(),
+    // Lets another module take part in lighting (js/bake). Besides the shader points listed in shade.js:
+    //   light(ctx) -> Promise of true when it supplies the indirect light for this place, replacing the live volume
+    //   bound(ctx) after environment uniforms are set; at(pos, out) adjusts R.lightAt; clear()
+    extend(x) {
+      EXT.push(x); state.gen++;
+      scene.traverse(n => { if (n.material) for (const m of [].concat(n.material)) m.needsUpdate = true; });
+      return x;
+    },
+    // What the renderer knows about the light of the current place.
+    lighting: () => lighting(),
 
     render(f = {}) { frame(f); },
     before(fn) { hooks.add(fn); return () => hooks.delete(fn); },
@@ -386,6 +399,7 @@ export async function createRenderer(canvas, o = {}) {
     G.hgVolP.value.x = vol ? 1 : 0;
     G.hgCasc.value.w = Math.max(0.02, lum(d.amb) + (vol ? volume.mean : 0));
     G.hgProbe.value.w = useProbe && probe.box ? 1 : 0;
+    for (const x of EXT) x.bound?.(G, d, L);
   }
 
   // ------------------------------------------------------------------ place analysis
@@ -490,7 +504,7 @@ export async function createRenderer(canvas, o = {}) {
     const hid = hideLive(); lights.sun.shadow.needsUpdate = true;
     renderer.setRenderTarget(tiny); renderer.render(scene, cam); renderer.setRenderTarget(null); tiny.dispose(); hid();
     const sm = lights.sun.shadow.map; if (!sm) { rt.dispose(); return null; }
-    const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: sm.texture } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, v); }', depthTest: false });
+    const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: sm.depthTexture } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: '#include <packing>\nvarying vec2 v; uniform highp sampler2D t; void main(){ gl_FragColor = packDepthToRGBA(min(texture2D(t, v).r, 0.99999)); }', depthTest: false });
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const sc = new THREE.Scene(); sc.add(q);
     renderer.setRenderTarget(rt); renderer.render(sc, cam); const px = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); renderer.setRenderTarget(null);
     rt.dispose(); mat.dispose(); q.geometry.dispose();
@@ -511,7 +525,12 @@ export async function createRenderer(canvas, o = {}) {
     apply(L, true); litFor = LOOK[lookId].keep ? underId : lookId;
     const d = derived, P = place, q = R.q;
     dropProbe(); dropVolume(); bindEnv();
-    if (q.volume && env.bounce !== 0 && env.volume !== false && (!P.long || env.baked)) {
+    let taken = false;
+    if (EXT.length) {
+      for (const x of EXT) if (x.light) { try { taken = (await x.light(lighting())) || taken; } catch (e) { console.warn('render: extension', e); } }
+      if (place !== P) return;
+    }
+    if (!taken && q.volume && env.bounce !== 0 && env.volume !== false && (!P.long || env.baked)) {
       try {
         const lamps = lights.list.filter(l => !l.life && (!l.d.parent || l.fixed) && l.o.intensity > 0 && l.d.bake !== false);
         const over = lamps.length > q.lights;
@@ -544,6 +563,19 @@ export async function createRenderer(canvas, o = {}) {
     bindEnv();
     if (q.probe && RT.on.probe && d.indoor && env.probe !== false && env.reflections !== false) captureProbe();
     if (mixT < 1) { look = blend(from, to, mixT); apply(look); }
+  }
+  function lighting() {
+    const d = derived || derive(look);
+    const lamps = lights.list.filter(l => !l.life).map(l => {
+      lights.world(l);
+      return { lamp: l, p: l.wp.toArray(), c: [l.o.color.r, l.o.color.g, l.o.color.b], k: l.o.intensity, r: l.o.distance, d: l.spot ? l.wd.toArray() : null,
+        angle: l.o.angle, penumbra: l.o.penumbra, fixed: (!l.d.parent || !!l.fixed) && !l.d.dynamic, on: lights.visible(l), shadowed: !!l.slot, bake: l.d.bake !== false, auto: l.auto, flicker: l.flicker || 0 };
+    });
+    const S = sky.info(d.skyName || 'clear');
+    return { R, G, def, env, root: R.root, look: to, lookId: litFor || lookId, q: R.q, place, lamps, indoor: d.indoor, night: to.night,
+      sun: { dir: d.dir, c: d.sunE, power: d.sp, cast: lights.casting }, ambient: d.amb, bounce: d.bounce, ground: d.groundRad, sky: S, skyName: d.skyName, dome: sky.dome,
+      geometry: n => { const info = !Array.isArray(n.material) && linkOf(n.material)?.own?.info; return info && (!info.custom || (info.edges && n.geometry.attributes.uv)) ? prepare(n, n.geometry, info) : n.geometry; },
+      hideLive };
   }
   async function loadBaked(path) { try { return await assets.json(path); } catch (e) { console.warn('render: baked light', e.message); return null; } }
   function revive(b) {
@@ -677,7 +709,7 @@ export async function createRenderer(canvas, o = {}) {
     const V = post.vol.uniforms; let anyVol = false;
     const sm = lights.sun.shadow.map;
     if (RT.on.vol && R.q.vol && sm && lights.casting && L.haze > 0 && L.shafts > 0) {
-      V.tShadow.value = sm.texture; V.uShadowM.value.copy(lights.sun.shadow.matrix); V.uSunDir.value.fromArray(d.dir);
+      V.tShadow.value = sm.depthTexture; V.uShadowM.value.copy(lights.sun.shadow.matrix); V.uSunDir.value.fromArray(d.dir);
       V.uSunCol.value.fromArray(d.sunE).multiplyScalar(L.shafts * (d.indoor ? 0.8 : 1.0));
       V.uFog.value.set(L.haze, def.floor || 0, d.indoor ? 0 : 0.04, d.indoor ? 40 : Math.min(80, lights.extent.near * 5 || 60));
       if (d.indoor && place) { V.uLo.value.set(place.x0, place.floor, place.z0); V.uHi.value.set(place.x1, place.ceil, place.z1); V.uOut.value = 0; }

@@ -183,7 +183,7 @@ function age(o, q) {
   return `
 float sCoat = 1.0, sPud = 0.0; vec3 sBevel = vec3(0.0);
 {
-  vec3 wN = inverseTransformDirection(sN, viewMatrix);
+  vec3 wN = transformNormalByInverseViewMatrix(sN, viewMatrix);
   vec3 gp = hgM5.w > 0.5 ? vHgO : vHgW; vec3 gn = abs(hgM5.w > 0.5 ? vHgON : wN);
   vec2 g = (gn.y > gn.x && gn.y > gn.z ? gp.xz : gn.x > gn.z ? gp.zy : gp.xy) * hgM6.x;
   float near = 1.0 - smoothstep(20.0, 60.0, sDist);
@@ -303,7 +303,7 @@ if (hgMirrorK.x > 0.0 && material.roughness < 0.6) {
   float pd = abs(dot(wP, hgMirrorP.xyz) + hgMirrorP.w);
   if (pd < 0.06 && dot(wN, hgMirrorP.xyz) > 0.8) {
     vec4 mc = hgMirrorM * vec4(wP, 1.0); vec2 muv = mc.xy / mc.w;
-    vec3 pn = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
+    vec3 pn = transformNormalByInverseViewMatrix(nonPerturbedNormal, viewMatrix);
     muv += ((wN - pn) - hgMirrorP.xyz * dot(wN - pn, hgMirrorP.xyz)).xz * hgMirrorK.z + (wN - pn).xy * 0.02;
     float lod = material.roughness * 9.0;
     vec3 mr = textureLod(hgMirror, clamp(muv, 0.002, 0.998), lod).rgb;
@@ -529,7 +529,7 @@ export class Materials {
     const o = { lib: true, uniforms: u, pom: usePom, clip: usePom && q.clip && bool(p.clip, !!D.clip), anti: !!D.macro && q.detail >= 2 && !usePom && bool(p.antiTile, true), sss: scatter > 0 || trans > 0, sway: !!D.sway && q.detail >= 1 && bool(p.sway, true), flakes: kind === 'car' && q.detail >= 3, hchan: 'r', age: kind !== 'none' && !special, vdata: bool(p.vdata, false) };
     if (special === 'glass' || special === 'water') {
       premul(m); m.opacity = opacity; m.color.copy(base);
-      if (special === 'glass') { o.glass = true; o.sample = GLASS; o.out = GLASS_OUT; o.phys = 'material.diffuseColor *= 0.05;'; if (bool(p.double, true)) { m.side = THREE.DoubleSide; m.forceSinglePass = true; } }
+      if (special === 'glass') { o.glass = true; o.sample = GLASS; o.out = GLASS_OUT; o.phys = 'material.diffuseContribution *= 0.05;'; if (bool(p.double, true)) { m.side = THREE.DoubleSide; m.forceSinglePass = true; } }
       else { o.water = true; o.sample = 'vec3 sWater;' + WATER; o.out = WATER_OUT; o.phys = 'material.specularColor = vec3(0.02);'; o.uniforms.hgM1.value.w = 1; }
     } else if (opacity < 1) { m.transparent = true; m.opacity = opacity; m.depthWrite = bool(p.depthWrite, false); }
     if (special === 'emissive') { m.color.multiplyScalar(0.1); o.age = false; }
@@ -630,7 +630,7 @@ export class Materials {
     const edges = q.detail >= 1 && !isChar && ageOn && bool(p.edges, !hook && (usePom || wear > 0));
     const o = { lib: false, uniforms: u, pom: usePom, clip: usePom && q.clip && bool(p.clip, true), sss: scatter > 0 || trans > 0, flakes: kind === 'car' && q.detail >= 3, hchan, hasH: !!h, age: ageOn, uvSrc, sway: bool(p.sway, false), vdata: bool(p.vdata, false), hook,
       info: { mapping: 'uv', edges, prep: `uv|${edges}`, custom: true } };
-    if (p.kind === 'glass' || kind === 'glass') { premul(m); if (m.opacity >= 1) m.opacity = 0.15; o.glass = true; o.age = false; o.out = GLASS_OUT; o.phys = 'material.diffuseColor *= 0.05;'; }
+    if (p.kind === 'glass' || kind === 'glass') { premul(m); if (m.opacity >= 1) m.opacity = 0.15; o.glass = true; o.age = false; o.out = GLASS_OUT; o.phys = 'material.diffuseContribution *= 0.05;'; }
     if (!ageOn && !o.sss && !o.pom && !o.glass && !o.vdata && !hook && !p.reflect) { link(m); return m; }
     link(m, build(o));
     this.all.add(m); m.addEventListener('dispose', () => this.all.delete(m));

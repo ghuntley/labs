@@ -187,3 +187,11 @@ root.add(k.build());
 ## Tiers
 
 `min low medium high ultra`, chosen by `pickTier()`. Resolution adapts while playing. `R.tuning.on` switches single effects. Check a scene with `node tests/the-hangover/render/lookdev.mjs --q high`.
+
+## Extensions
+
+`R.extend({ uniforms, vhead, vmain, head, pre, indirect, post, edit, light, bound, at, clear })` lets `js/bake` take part in lighting. The shader points are listed at the top of `shade.js`. `light(ctx)` runs whenever a place is lit and returns true to replace the live bounce volume; `ctx` is what `R.lighting()` returns. Keep these points working when changing the shaders. `lamp.tag` reaches `HG_EXT_LAMP` as `hgLX[i].x`.
+
+## Frames
+
+`R.render(frame)` receives `{ dt, simDt, time, fx, focus, blur, cut, g, figs, subject, still }`. `subject` says who a composed shot is about (see `js/core/subject.js`) or is null during free play. `still` is true while a capture holds the world still to let temporal effects settle; set `R.settleFrames` to the number of frames that takes.

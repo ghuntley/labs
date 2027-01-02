@@ -58,6 +58,7 @@ export class Actor extends Placed {
     this.seat = o.seat ?? null;        // seat height for seated and lying poses
     this.path = null; this.trip = null; this.leader = null; this.drive = null;
     this.reach = {};                   // optional hand targets { L: [x,y,z], R: [x,y,z] }
+    this.ik = {};                      // richer hand targets, see grip()
     this.data = { ...(o.data || {}) };
     if (o.visible === false) this.visible = false;
   }
@@ -108,11 +109,20 @@ export class Actor extends Placed {
     const m = this.g.clip(clip, this);
     this.act?.end?.(false);
     const a = this.act = { clip, t: o.from || 0, sec: m.sec, rate: o.sec ? m.sec / o.sec : o.rate || 1, hold: o.hold ?? m.hold, loop: o.loop ?? false, upper: o.upper ?? m.upper, n: ++this.acts, done: false, end: null };
+    if (o.with) a.with = this.g.find(o.with, true);   // the partner or target of this action
     if (a.loop) return this.g.now(true);
     if (this.g.skipping) { a.t = a.sec; a.done = true; if (!a.hold) this.act = null; return this.g.now(true); }
     return this.g.promise(done => { a.end = done; });
   }
   rest() { this.act?.end?.(false); this.act = null; return this; }
+  // Put a hand on something until released with grip(hand, null).
+  // t: a world point, an actor or a thing. o: { part: 'shoulderL' | 'back' | 'wheel' | ..., off: [right, up, fwd], w, pose }
+  grip(hand, t, o = {}) {
+    if (t == null) { delete this.ik[hand]; return this; }
+    const w = this.g.where(t);
+    this.ik[hand] = { ...o, on: w.body || null, at: w.body ? null : [...w.pos] };
+    return this;
+  }
   // Sit on a seat whose floor point and heading are given.
   sit(t, o = {}) { this.leader = null; this.place(t, o.heading); this.fixed = true; this.solid = false; this.seat = o.seat ?? 0.45; return this.setPose(o.pose || 'sit'); }
   lie(t, o = {}) { return this.sit(t, { seat: 0.5, pose: 'lie', ...o }); }
