@@ -18,3 +18,20 @@ export function parsePack(buf) {
 }
 
 export const readPack = async buf => parsePack(await inflate(buf));
+
+// Builds a pack in the browser or in Node. arrays: { name: TypedArray | [TypedArray, stride] }.
+export async function writePack(meta, arrays = {}) {
+  const names = Object.fromEntries(Object.entries(TYPES).map(([k, T]) => [T.name, k]));
+  const table = {}, parts = []; let off = 0;
+  for (const [k, v] of Object.entries(arrays)) {
+    const [a, s] = Array.isArray(v) ? v : [v, 1];
+    table[k] = [names[a.constructor.name], off, a.length, s]; parts.push([off, new Uint8Array(a.buffer, a.byteOffset, a.byteLength)]);
+    off += Math.ceil(a.byteLength / 4) * 4;
+  }
+  let h = JSON.stringify({ meta, arrays: table }); let hb = new TextEncoder().encode(h);
+  if (hb.length % 4) { h += ' '.repeat(4 - (hb.length % 4)); hb = new TextEncoder().encode(h); }
+  const buf = new Uint8Array(8 + hb.length + off), dv = new DataView(buf.buffer);
+  dv.setUint32(0, 0x424b5431); dv.setUint32(4, hb.length, true); buf.set(hb, 8);
+  for (const [o, p] of parts) buf.set(p, 8 + hb.length + o);
+  return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+}
