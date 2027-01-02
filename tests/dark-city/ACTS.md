@@ -54,6 +54,8 @@ A replacement set must keep every mark, thing, shot, path and building id its sc
 - In `dress`: `k.ops` is the recorded list, `k.strip(op => bool)` removes drawn entries and keeps collision, `k.within(thing, (k, th) => {})` draws into an existing thing, `k.vary({ look, lookOpts, env, post })` changes set fields for this build.
 - Set fields: `look lookOpts env post weather amb music reverb interior surface bounds mats props`, `load(R, g)` (awaited before building) and `ready(ctx)` (awaited after building, before batching and baking). The `title` set may add `demo`, scene fields such as `init` and `cast` for the backdrop of the main menu; a `main` shot with an `fn` and `dur: 1e9` is never reversed.
 
+Surfaces of your own join the library with `registerSurface('act7/name', { path, avg, like, m })` from `js/gfx/registry.js` at module load ("Surfaces of your own" in `js/gfx/README.md`); `tests/dark-city/gfx/pack_surface.py` packs scanned maps.
+
 Helpers live in `js/sets/common.js` and `js/sets/pieces.js`. Read `js/gfx/README.md` and `js/fx/README.md` once overlaid.
 
 ## Pictures

@@ -8,6 +8,7 @@ import { CHAPTERS, lines } from '../../games/dark-city/js/story/index.js';
 import * as V from '../../games/dark-city/js/core/vocab.js';
 import { buildSet } from '../../games/dark-city/js/core/kit.js';
 import { PICTURES } from '../../games/dark-city/js/view/art.js';
+import { hasSurface } from '../../games/dark-city/js/gfx/registry.js';
 import { R } from '../../games/dark-city/js/core/rules.js';
 
 const make = () => new Game({ sets, lines, voice: { dur: () => 0.5, say() {}, stop() {} } });
@@ -83,7 +84,7 @@ test('the story uses only shared names', () => {
       const def = sets[s.set], k = buildSet(def, s.opts || {});
       need(V.LOOKS, def.look, s.set + ' look'); need(V.AMBIENCE, def.amb, s.set + ' amb'); need(V.MUSIC, def.music, s.set + ' music');
       for (const o of [...k.ops, ...Object.values(k.things).flatMap(t => t.ops)]) {
-        if (typeof o.mat === 'string') need(V.MATERIALS, o.mat, s.set + ' material');
+        if (typeof o.mat === 'string' && !(o.mat.includes('/') && hasSurface(o.mat))) need(V.MATERIALS, o.mat, s.set + ' material');
         if (o.t === 'prop') need(V.PROPS, o.id, s.set + ' prop');
         if (o.t === 'emit') need(V.EMITTERS, o.kind, s.set + ' emitter');
         if (o.t === 'decal') need(V.DECALS, o.kind, s.set + ' decal');
