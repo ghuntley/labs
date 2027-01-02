@@ -89,6 +89,12 @@ export class Mixer {
   get live() { return this.c?.state === 'running'; }
   sfx(n, o) { if (this.live && !this.prefs.muted) this.sound?.sfx(n, o); }
   music(id, o) { this.want.music = id; this.sound?.music(id, o); }
+  loop(e) {
+    const L = (this.loops ||= new Map()); let h = L.get(e.id);
+    if (e.stop) { h?.stop(); L.delete(e.id); return; }
+    if (!h) { if (!this.live || !this.sound?.loop) return; h = this.sound.loop(e.name, { vol: e.vol, rate: e.rate }); if (h) L.set(e.id, h); } else h.set?.(e.vol, e.rate);
+  }
+  stopLoops() { for (const h of this.loops?.values() || []) h.stop(); this.loops?.clear(); }
   ambience(id) { this.want.amb = id; this.sound?.ambience(id); }
 
   load(ch) {

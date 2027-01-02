@@ -125,6 +125,7 @@ export class View {
     const fail = e => { console.warn(`prop ${p.id}:`, e?.message || e); this.errors = (this.errors || 0) + 1; };
     try {
       if (p.o.build) Promise.resolve(p.o.build(this, p)).then(done, fail);
+      else if (p.o.item && cast.heldProp) Promise.resolve(cast.heldProp(p.o.item)).then(done, fail);
       else if (own && !p.temp) Promise.resolve(own(this, p)).then(done, fail);
       else if (fac) Promise.resolve(fac(this, p)).then(done, fail);
       else if (p.model?.includes('/')) model(p.model).then(md => done({ root: instance(md) }), fail);

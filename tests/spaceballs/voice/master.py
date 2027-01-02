@@ -6,7 +6,7 @@ from multiprocessing import Pool
 import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy import signal
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from direct import GROUP
+from direct import expand
 SR = 44100
 GAME = os.path.join(HERE, '../../../games/spaceballs')
 OUT = os.path.join(GAME, 'assets/voice')
@@ -165,7 +165,7 @@ def level(a): a = tidy(a); return a * 10 ** ((-20 - loud(a)) / 20)
 def render(arg):
     l, d, g = arg; seed = zlib.crc32(l['key'].encode()); r = np.random.default_rng(seed)
     a = load(f"{d}/{l['key']}.flac"); kind = kind_for(l)
-    others = [f"{d}/{l['key']}g{i}.flac" for i in range(len(GROUP.get(l['who'], [])))]
+    others = [f"{d}/{c['key']}.flac" for c in expand([l])[1:]]
     others = [level(load(p)) for p in others if os.path.exists(p)]
     if l['voice'] == 'dink':
         a = shift(level(a), 5)

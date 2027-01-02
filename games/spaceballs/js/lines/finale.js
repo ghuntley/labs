@@ -67,7 +67,7 @@ export default {
   {"id":"vows.7","who":"vespa","mood":"tender","k":2,"text":"And I love you, Captain.","key":"2f0f2cff68"},
   {"cue":"kiss","args":[]},
   {"cue":"applause","args":[]},
-  {"id":"vows.8","who":"dot","mood":"sad","k":2,"beat":1,"text":"So long, little alarm. You served with honor.","key":"4ee8cfe623"}
+  {"id":"vows.8","who":"dot","mood":"sad","k":2,"beat":1,"text":"So long, little alarm. You served with honor.","key":"dcf494cbe8"}
 ],
 "end": [
   {"id":"end.1","who":"narrator","mood":"pompous","k":2,"text":"And so they flew off into the stars, just married, slightly singed, and very nearly out of fuel.","key":"b3ad877fcf"},

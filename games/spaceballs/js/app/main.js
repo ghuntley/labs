@@ -56,7 +56,7 @@ async function startBackdrop() {
   const id = ++run;
   try { const s = await open(V, 'menu', { chapter: backdrop(), auto: true }); if (id !== run) return; bg = s; await s.start(0); } catch (e) { console.error(e); }
 }
-function stop() { run++; if (S) { S.close(); S = null; } if (bg) { bg.close(); bg = null; } mix.hush(); mix.pause(false); live?.leave(); }
+function stop() { run++; if (S) { S.close(); S = null; } if (bg) { bg.close(); bg = null; } mix.hush(); mix.stopLoops(); mix.pause(false); live?.leave(); }
 
 function sceneList() {
   const box = $('sceneList'), d = progress.data; box.textContent = '';
@@ -135,7 +135,7 @@ function autosave() { if (!S?.saving || S.g.done) return; const g = S.g; progres
 function onEvent(e, s) {
   const g = s.g; hud.event(e, g); live?.event(e, g); mix.sound?.event?.(e, g);
   switch (e.type) {
-    case 'scene': mix.hush(); autosave(); if (e.i === 0 && !DEV && !g.stats.fails) g.title(g.ch.title, `Chapter ${g.ch.i + 1}`, 3.5); break;
+    case 'scene': mix.hush(); mix.stopLoops(); autosave(); if (e.i === 0 && !DEV && !g.stats.fails) g.title(g.ch.title, `Chapter ${g.ch.i + 1}`, 3.5); break;
     case 'sfx': {
       let o = { vol: e.vol, rate: e.rate };
       if (e.x !== undefined) { const c = g.cam, dx = e.x - c.pos.x, dz = e.z - c.pos.z, d = Math.hypot(dx, e.y - c.pos.y, dz), yaw = Math.atan2(c.at.x - c.pos.x, c.at.z - c.pos.z); o.dist = g.set?.floor === null ? d / 20 : d; o.pan = Math.max(-1, Math.min(1, (-dx * Math.cos(yaw) + dz * Math.sin(yaw)) / (d || 1))); }
@@ -143,6 +143,8 @@ function onEvent(e, s) {
     }
     case 'music': mix.music(e.id, e); break;
     case 'amb': mix.ambience(e.id); break;
+    case 'loop': mix.loop(e); break;
+    case 'heat': mix.sound?.intensity?.(e.k); break;
     case 'say': {
       if (!g.quick) mix.say(e.line);
       const [grp, n] = String(e.line.L.id).split('.'), L = g.lines[grp]; if (L) { const i = L.indexOf(e.line.L); mix.warm(L.slice(i + 1).find(l => l.key)); } void n; break;
@@ -162,7 +164,7 @@ function results(s) {
   const g = s.g, st = g.stats, C = g.ch, n = st.perfect + st.good + st.ok + st.miss, k = n ? (st.perfect + st.good * 0.7 + st.ok * 0.35) / n : 1;
   const stars = k > 0.8 && st.fails < 2 ? 3 : k > 0.5 ? 2 : 1;
   if (s.saving) progress.finish(g.score > 0 ? Math.min(g.score, save.LIMITS.best) : null, save.finish(progress.data, C.i, g.score, st));
-  live?.cleared();
+  live?.cleared(); mix.stopLoops();
   $('rTitle').textContent = C.title || ''; $('rScore').textContent = fmt(g.score); $('rStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   const dl = $('rStats'); dl.textContent = '';
   for (const [a, b] of [['Nailed it', st.perfect], ['Got a laugh', st.good], ['Polite coughs', st.ok], ['Bombed', st.miss], ['Retakes', st.fails], ['Merch found', st.merch]]) dl.append(el('dt', '', a), el('dd', '', String(b)));

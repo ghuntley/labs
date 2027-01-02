@@ -13,7 +13,7 @@ export async function install({ V, hud, ctl, prefs, Q }) {
       S?.close(); V.cine = null; log.length = 0; clock = 0;
       const q = new URLSearchParams(o.query || '');
       S = await open(V, o.ch || 'dev', { auto: o.auto !== false, chapter: o.query ? devChapter(q) : undefined, seed: o.seed, diff: 1 });
-      S.onEvent = e => { hud.event(e, S.g); if (e.type === 'sfx') log.push({ t: clock, sfx: e.name, vol: e.vol, rate: e.rate }); else if (e.type === 'say') log.push({ t: clock, key: e.line.L.key, id: e.line.L.id, who: e.line.who, text: e.line.text, dur: e.line.dur }); else if (e.type === 'music') log.push({ t: clock, music: e.id }); };
+      S.onEvent = e => { hud.event(e, S.g); if (e.type === 'sfx') log.push({ t: clock, sfx: e.name, vol: e.vol, rate: e.rate }); else if (e.type === 'say') log.push({ t: clock, key: e.line.L.key, id: e.line.L.id, who: e.line.who, text: e.line.text, dur: e.line.dur }); else if (e.type === 'music') log.push({ t: clock, music: e.id }); else if (e.type === 'amb') log.push({ t: clock, amb: e.id }); else if (e.type === 'loop') log.push({ t: clock, loop: e.name, id: e.id, vol: e.vol, rate: e.rate, stop: e.stop }); };
       api.hud(!!o.hud);
       await S.start(o.scene || 0);
       if (o.at) await api.skip(o.at);

@@ -53,7 +53,7 @@ export function parse(src, file = '?') {
     if (!L.text) errs.push(`${at} empty line`);
     L.key = keyOf(V.v, L.fx || '', body);
     g.push(L);
-    lines.push({ key: L.key, ch: file, id: L.id, who, voice: V.v, mood, k: L.k, dir: (dir || '').trim(), body, text: L.text, fx: L.fx || '', beat: !!L.beat });
+    lines.push({ key: L.key, ch: file, id: L.id, who, voice: V.v, mood, k: L.k, dir: (dir || '').trim(), body, text: L.text, fx: L.fx || '', beat: !!L.beat, with: L.with || '' });
   });
   return { groups, lines, errs };
 }

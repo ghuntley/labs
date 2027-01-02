@@ -38,10 +38,10 @@ export class Camera {
   // o: { pos, at, fov, roll, to:{pos,at,fov,roll}, dur, ease, blend, dof, track, rel, hand, orbit }
   // With `rel`, pos and at are [right, up, forward] from that thing.
   shot(o, more) {
-    if (typeof o === 'string') { const S = this.g.set.shots?.[o]; if (!S) throw new Error(`unknown shot "${o}" in set ${this.g.setId}`); o = { ...S, ...more }; }
+    let name; if (typeof o === 'string') { const S = this.g.set.shots?.[o]; if (!S) throw new Error(`unknown shot "${o}" in set ${this.g.setId}`); name = o; o = { ...S, ...more }; }
     const rel = o.rel ? this.g.thing(o.rel) : null;
     const R = (v, isAt) => (rel && Array.isArray(v) ? () => rel.rel(v[0], v[1], v[2]) : typeof v === 'function' ? v : (isAt || o.track) && (v?.isActor || v?.isProp || (typeof v === 'string' && this.g.thing(v, true))) ? () => this.P(v) : (p => () => p)(this.P(v)));
-    const s = { o, t: 0, dur: o.dur || 0, p0: R(o.pos), a0: R(o.at, true), f0: o.fov ?? 40, r0: o.roll || 0, ease: EASE[o.ease || 'inOut'] };
+    const s = { o, name, t: 0, dur: o.dur || 0, p0: R(o.pos), a0: R(o.at, true), f0: o.fov ?? 40, r0: o.roll || 0, ease: EASE[o.ease || 'inOut'] };
     if (o.to) { s.p1 = o.to.pos ? R(o.to.pos) : s.p0; s.a1 = o.to.at ? R(o.to.at, true) : s.a0; s.f1 = o.to.fov ?? s.f0; s.r1 = o.to.roll ?? s.r0; }
     this.s = s; this.dof = o.dof ?? 0; this.hand = o.hand || 0;
     this.begin('shot', o.blend || 0); this.solve(0);
@@ -61,7 +61,9 @@ export class Camera {
     const a = this.g.thing(t); if (!a) return Promise.resolve();
     const other = o.from ? this.g.thing(o.from, true) : null;
     const eye = a.isActor ? a.eye : this.P(a), h = a.isActor ? a.h : 1.8, k = clamp(h / 1.8, 0.55, 1.3) * (a.def?.wide > 1.2 ? 1.15 : 1);
-    let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : a.yaw;
+    let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : a.yaw + (a.st?.backwards ? Math.PI : 0);
+    // seated people are covered from the front quarter
+    if (other && a.isActor && ['sit', 'drive', 'ride', 'type', 'eat'].includes(a.loop) && kind !== 'two') { const d = wrap(base - a.yaw); if (Math.abs(d) > 0.9) { if (kind === 'ots') kind = 'medium'; base = a.yaw + Math.sign(d) * 0.5; o = { ...o, angle: o.angle ?? 0.1 }; } }
     const side = o.side ?? this.side;
     let pos, at, fov;
     const tall = this.g.aspect < 1 ? 1.25 : 1;

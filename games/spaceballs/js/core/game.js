@@ -7,6 +7,7 @@ import { Actor, Prop, EASE } from './actor.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { clamp, rng, hashStr, damp } from './util.js';
+import { STAGING } from './staging.js';
 
 const NEVER = new Promise(() => {});
 export const GRADE0 = { fade: 0, flash: 0, blur: 0, hurt: 0, vhs: 0, ir: 0, desat: 0, white: 0, bars: 0, warp: 0, sepia: 0 };
@@ -73,6 +74,7 @@ export class Game {
     if (this.failed || this.leaving) return NEVER;
     this.failed = { why, t: 0 }; this.stats.fails++; this.streak = 0; this.control = 'none';
     this.emit('fail', { why }); this.sfx('clapper');
+    if (this.lines._cut && !this.quick) { this.hush(); this.cue = this.qte = null; const G = this.lines._cut, L = G[(this.stats.fails - 1) % G.length]; this.line = { L, a: null, t: 0, dur: this.durOf(L), who: L.who, name: VOICES[L.who]?.n, text: L.text, id: ++Game.uid }; this.failed.hold = Math.min(3.2, this.line.dur + 0.2); this.emit('say', { line: this.line }); }
     return NEVER;
   }
   skipScene() { if (this.done) return; this.clearState(); this.next(true); }
@@ -247,7 +249,10 @@ export class Game {
       const [c, m, opt] = Array.isArray(v) && typeof v[0] === 'string' ? v : [id, v, {}];
       const a = this.spawn(id, c, at(m), { ...(opt || {}), fixed: true, solid: false }); a.feed = F; F.actors[id] = a;
     }
-    F.end = () => { for (const a of Object.values(F.actors)) if (!a.gone) a.remove(); if (this.feeds.get(screen) === F) this.feeds.delete(screen); };
+    F.add = (id, c, m, opt = {}) => { const a = this.spawn(id, c, at(m), { ...opt, fixed: true, solid: false }); a.feed = F; F.actors[id] = a; return a; };
+    // Frame one caller in the booth.
+    F.close = (id, d = 1.6, fov = 36) => { const a = F.actors[id] || id, e = a.eye; F.cam = { pos: [e.x + Math.sin(a.yaw) * d, e.y, e.z + Math.cos(a.yaw) * d], at: [e.x, e.y - 0.12, e.z], fov }; return F; };
+    F.end = () => { this.emit('feed', { screen, on: false }); for (const a of Object.values(F.actors)) if (!a.gone) a.remove(); if (this.feeds.get(screen) === F) this.feeds.delete(screen); };
     this.feeds.set(screen, F); this.emit('feed', { screen, on: true });
     return F;
   }
@@ -349,6 +354,7 @@ export class Game {
       this.emit('said', { line: cur });
     };
     const run = this.until(dt => {
+      if (cur.ended) return true;
       cur.t += this.o.voiceClock && !this.quick ? (this.o.voiceClock(cur, dt) ?? dt) : dt;
       if (this.line !== cur) return true;
       if (!o.bg && cur.t > T.advanceLockS && this.cutscene && (this.input.take('n') || this.input.take('a'))) { cur.cutShort = true; this.emit('hush'); return true; }
@@ -376,10 +382,13 @@ export class Game {
   // Choose coverage for a line.
   cover(a, L, o, pre) {
     const C = this.cover_ || {}; if (C.off && !L.cam && !o.cam) return;
+    if (C.fn && !L.cam && !o.cam && C.fn(a, L, pre)) return;
     if (!a) { if (C.away) C.away(L); return; }
     if (a.feed) { const F = a.feed; if (F.o.cam === false) return; const sh = F.o.shot || this.set.shots?.[F.screen] || this.set.shots?.feed; if (sh && this.cam.s?.feed !== F) { this.cam.shot(sh); this.cam.s.auto = true; this.cam.s.feed = F; this.cam.s.on = a; } return; }
     let to = this.listener(L, a, o); if (to?.feed) to = null; if (to === 'cam') { this.cam.frame(a, o.cam || L.cam || 'close', { angle: 0, side: 1 }); a.lookAt = 'cam'; a.autoLook = true; return; }
     const kind = o.cam || L.cam;
+    if (kind === 'hold') return;
+    if (kind && this.set.shots?.[kind]) { if (this.cam.s?.name !== kind) { this.cam.shot(kind); Object.assign(this.cam.s, { auto: true, kind, on: a, name: kind }); } return; }
     const S = this.cam.s, held = S && this.cam.mode === 'shot' ? S.t : 9;
     if (!kind && !pre && S?.on === a && held < 6) return;
     if (!kind && !pre && held < T.shotMinS && S?.auto && this.durOf(L) < 1.4 && S.kind === 'two') return;
@@ -421,7 +430,7 @@ export class Game {
     const list = Array.isArray(group) ? group.map(i => this.lineOf(i)) : this.lines[group];
     if (!list) throw new Error(`unknown dialogue "${group}" in ${this.ch.id}`);
     const gen = this.gen, prevCover = this.cover_;
-    this.cover_ = { side: o.side, kind: o.kind, off: o.nocam, turn: o.turn, away: o.away };
+    this.cover_ = { side: o.side, kind: o.kind, off: o.nocam, turn: o.turn, away: o.away, fn: o.cover };
     this.talking++; this.covN = 0;
     let started = !o.from;
     try {
@@ -431,15 +440,16 @@ export class Game {
         if (L.wait) { await this.wait(L.wait); continue; }
         if (L.cue) { const f = o.cues?.[L.cue] || (typeof o[L.cue] === 'function' && !['each', 'away'].includes(L.cue) ? o[L.cue] : null) || this.cues?.[L.cue]; if (f) await f(...L.args, L); else this.defaultCue(L); if (gen !== this.gen) return NEVER; continue; }
         if (o.each) await o.each(L, i);
+        const cam = o.cams?.[L.id.split('.')[1]] || o.cam;
         const nx = list[i + 1];
         const a = this.speaker(L);
         if (nx?.cut && !this.skipping && !this.quick && !L.sting && !L.beat && !L.pre && !L.slow && !nx.beat) {
           // the next speaker tramples the end of this line
-          const p = this.say(L, { cam: o.cam }); const mine = this.line;
+          const p = this.say(L, { cam }); const mine = this.line;
           await this.until(() => !mine || this.line !== mine || mine.t >= mine.dur + T.cutGapS, Infinity, { skip: true });
           if (a) this.lastSpeaker = a; void p; continue;
         }
-        await this.say(L, { cam: o.cam });
+        await this.say(L, { cam });
         if (gen !== this.gen) return NEVER;
         if (a) this.lastSpeaker = a;
         if (o.upto && L.id === `${group}.${o.upto}`) break;
@@ -484,8 +494,8 @@ export class Game {
     return true;
   }
   // Several barks in order, in the background.
-  chatter(group, o = {}) { return this.bg(async h => { for (const L of this.lines[group] || []) { if (h.dead) return; if (L.wait) { await this.wait(L.wait); continue; } if (L.cue) { const f = o[L.cue]; if (f) f(...L.args); else this.defaultCue(L); continue; } await this.until(() => !this.line || h.dead); if (h.dead) return; await this.say(L, { bg: true, noBeat: true, nocam: true }); await this.wait(L.gap ?? 0.3); } }); }
-  hush() { if (this.line) { const c = this.line; if (c.a) c.a.talk = null; this.line = null; this.emit('hush'); } }
+  chatter(group, o = {}) { return this.bg(async h => { for (const L of this.lines[group] || []) { if (h.dead) return; if (L.wait) { await this.wait(L.wait); continue; } if (L.cue) { const f = o[L.cue] || this.cues?.[L.cue]; if (f) f(...L.args); else this.defaultCue(L); continue; } await this.until(() => !this.line || h.dead); if (h.dead) return; await this.say(L, { bg: true, noBeat: true, nocam: true }); await this.wait(L.gap ?? 0.3); } }); }
+  hush() { if (this.line) { const c = this.line; if (c.a) c.a.talk = null; for (const b of this.actors.values()) if (b.talk === c) b.talk = null; this.line = null; this.emit('hush'); } }
   unskip() { if (this.skipping) { this.skipping = false; this.emit('skipped'); } }
 
   // Offer replies. options: [{ text, line, value, best }]. Resolves with the value (or index).
@@ -593,14 +603,15 @@ export class Game {
     const r = await this.until(dt => {
       if (this.cutscene && !def.inCut) return;
       s.t += dt;
-      if (o.until?.()) return 'until';
+      if (typeof o.until === 'function' && o.until()) return 'until';
       const v = def.update(this, s, dt, this.input);
       if (v !== undefined && v !== null && v !== false) return v;
       if (o.max && s.t > o.max) return 'time';
     });
     if (gen !== this.gen) return NEVER;
     s.unview?.(); def.end?.(this, s, r);
-    this.activity = null; this.control = o.after || (prev === 'none' ? 'walk' : prev); this.goal(null); this.ui.hint = null; this.marks = [];
+    this.activity = null; this.control = o.after || (prev === 'none' ? 'walk' : prev);
+    if (this.player && this.control === 'walk' && this.cam.mode === 'drive' && !o.keepCam) this.cam.follow({ ...(this.heroCam || {}), blend: 0.5 }); this.goal(null); this.ui.hint = null; this.marks = [];
     if (this.player) { this.player.ctl = null; this.player.strafe = false; }
     this.emit('play', { id: def.id, on: false, r });
     return r;
@@ -615,7 +626,7 @@ export class Game {
     this.input.feed(raw || {}, dt);
     if (this.pend) { for (const b in this.pend) this.input.press(b); this.pend = null; }
     this.realT = (this.realT || 0) + dt;
-    if (this.failed) { this.failed.t += dt; if (this.failed.t > (this.quick ? 0.05 : T.retryS) || (this.failed.t > 0.6 && this.input.any)) this.retry(); return; }
+    if (this.failed) { this.failed.t += dt; if (this.failed.t > (this.quick ? 0.05 : Math.max(T.retryS, this.failed.hold || 0)) || (this.failed.t > 0.6 && this.input.any)) this.retry(); return; }
     // hold to skip
     if (this.cutscene && !this.choice && !this.qte) { if (raw?.skip) this.skip(); }
     if (this.skipping) { this.flushSkip(); }
@@ -649,7 +660,7 @@ export class Game {
     this.cam.solve(dt);
   }
   camYaw() { if (this.cam.mode === 'follow') return this.cam.yaw; const c = this.cam; return Math.atan2(c.at.x - c.pos.x, c.at.z - c.pos.z); }
-  collect(z) { if (z.got) return; z.got = true; this.found.add(z.key); this.stats.merch++; this.fx('confetti', { at: z.p }); this.sfx('kaching'); this.award(T.payMerch, 'merch'); this.emit('merch', { key: z.key, name: z.name }); this.toast(`Merch! ${z.name}`, 'merch'); z.p.remove(); }
+  collect(z) { if (z.got) return; z.got = true; this.found.add(z.key); this.stats.merch++; this.fx('confetti', { at: z.p }); this.sfx('kaching'); this.award(T.payMerch, 'merch'); this.emit('merch', { key: z.key, name: z.name }); this.toast(`Merch! ${z.name}`, 'merch'); z.p.remove(); if (this.lines._merch) this.bark('_merch'); }
   separate() {
     const L = [...this.actors.values()].filter(a => a.solid && a.visible && !a.fixed && !a.attach && !a.driven);
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
@@ -688,42 +699,4 @@ export class Game {
   }
 }
 Game.uid = 0;
-export { CAST, NEVER };
-
-// ---------------------------------------------------------------- staging helpers
-Object.assign(Game.prototype, {
-  // Everyone aboard the bridge, Winnebago and so on in one call: g.seat({ starr: 'pilot', barf: 'copilot' }, 'sit')
-  seat(map, pose = 'sit', o = {}) { const out = {}; for (const [id, m] of Object.entries(map)) { const [who, c] = id.includes('=') ? id.split('=') : [id, id]; out[who] = this.spawn(who, c, m, { pose, solid: false, ...o }); } return out; },
-  // A point offset from another: g.off('mid', dx, dz, yaw)
-  off(t, dx = 0, dz = 0, yaw, dy = 0) { const p = this.spot(t); return [p.x + dx, (this.set.terrain || dy === null ? this.world.ground(p.x + dx, p.z + dz) : p.y + dy), p.z + dz, yaw ?? p.yaw ?? 0]; },
-  // Several actors react at once.
-  react(list, act, o = {}) { for (const a of [].concat(list)) { const A = this.thing(a, true); if (!A) continue; const f = () => { if (A.gone) return; if (o.pose) A.pose(o.pose); if (act) A.do(act); if (o.face) A.face(o.face); if (o.look) A.look(o.look); if (o.mood) A.feel(o.mood, 2); }; const d = (o.spread ?? 0.2) * this.rand(); if (d > 0.02 && !this.skipping) this.after(d, f); else f(); } return this.wait(o.wait ?? 0.5); },
-  // Snap in on a face for a double take.
-  async punchIn(a, o = {}) { a = this.thing(a); this.cam.frame(a, o.from || 'medium', { angle: o.angle ?? 0.15, push: 0 }); if (o.act) a.do(o.act); await this.wait(o.pre ?? 0.15); this.sfx(o.sfx || 'whoosh', { vol: 0.5 }); await this.cam.zoomTo(o.fov || 20, 0.18); this.cam.s.auto = true; await this.wait(o.hold ?? 0.7); },
-  // Hold on a reaction.
-  async reactTo(a, act = 'doubletake', hold = 0.9, kind = 'close') { a = this.thing(a); this.cam.frame(a, kind); if (act) a.do(act); await this.wait(hold); },
-  // An insert shot of a prop or point.
-  insert(t, o = {}) { const p = this.cam.P(t), th = this.thing(t, true), yaw = (o.yaw ?? th?.yaw ?? 0) + (o.angle ?? 0.3), d = o.d ?? 1.2, y = p.y + (o.lift ?? 0); return this.cam.shot({ pos: [p.x + Math.sin(yaw) * d, y + (o.up ?? 0.15), p.z + Math.cos(yaw) * d], at: [p.x, y, p.z], fov: o.fov || 35, dof: 0.6, to: { pos: [p.x + Math.sin(yaw) * d * 0.85, y + (o.up ?? 0.15), p.z + Math.cos(yaw) * d * 0.85] }, dur: o.dur || 1.2 }).then(() => {}); },
-  // Establishing move between two camera positions.
-  establish(from, to, at, dur = 3, o = {}) { return this.cam.shot({ pos: from, at, to: { pos: to, at: o.at2 || at }, dur, fov: o.fov || 50, ease: o.ease || 'inOut' }); },
-  // Fire a bolt between two things.
-  bolt(a, b, o = {}) { const A = this.thing(a, true) || a, B = this.thing(b, true) || b; const p = A.isActor ? A.rel(0.25, A.h * 0.72, 0.5) : this.pos(A), q = B.isActor ? B.chest : this.pos(B); if (A.isActor) { A.face(q); A.do(o.act || 'shoot', { upper: true }); } this.fx(o.fx || 'laser', { at: p, to: q, color: o.color, scale: o.scale, dur: o.dur }); this.fx(o.hit || 'sparks', { at: q, scale: o.scale }); this.sfx(o.sfx || 'laser', { vol: o.vol ?? 0.7 }); return this.wait(o.wait ?? 0.25); },
-  // Knock someone flat.
-  async flatten(a, o = {}) { a = this.thing(a); a.do(o.act || 'knock'); if (o.by) { const b = this.pos(o.by), d = Math.hypot(a.x - b.x, a.z - b.z) || 1, k = (o.push ?? 1) / d; this.slide(a, [a.x + (a.x - b.x) * k, a.z + (a.z - b.z) * k], 0.5); } await this.wait(0.45); this.sfx(o.sfx || 'thud'); this.fx('dust', { at: a, feet: true }); this.shake(0.25); await this.wait(o.wait ?? 0.5); },
-  // Toss a prop from one actor to another.
-  async toss(item, from, to, o = {}) { const A = this.thing(from, true), B = this.thing(to, true); const p0 = A?.isActor ? A.rel(0.2, A.h * 0.7, 0.3) : this.pos(from), p1 = B?.isActor ? B.rel(0.2, B.h * 0.7, 0.3) : this.pos(to); A?.isActor && (A.hold(null), A.do('toss')); const pr = this.prop('toss' + (++Game.uid), { at: p0, shape: o.shape || 'box', model: o.model, size: o.size || [0.12, 0.12, 0.12], color: o.color ?? 0xd8b060, mid: true }); this.sfx('whoosh', { vol: 0.4 }); await pr.move({ to: p1, arc: o.arc ?? 0.6, roll: 6 }, o.dur || 0.6, 'linear'); pr.remove(); if (B?.isActor) { B.do('catch'); if (item) B.hold(item); } },
-  // A ship crossing frame.
-  flyPast(model, from, to, dur = 4, o = {}) { const p = this.prop(o.id || 'fly' + (++Game.uid), { model, at: from, scale: o.scale, st: o.st }); p.aimAt(to); const done = p.move({ to }, dur, o.ease || 'linear').then(() => { if (!o.keep) p.remove(); return p; }); p.done = done; return p; },
-  // Jump to light speed or arrive from it.
-  async warp(ship, out = true) { ship = this.thing(ship); const f = ship.fwd, d = 900; this.sfx('warp'); if (out) { ship.set('hyper', 1); await this.wait(0.3); this.fx('warpOut', { at: ship, scale: 4 }); await ship.move({ x: ship.x + f.x * d, y: ship.y + f.y * d, z: ship.z + f.z * d }, 0.5, 'in'); ship.hide(); } else { const e = { x: ship.x, y: ship.y, z: ship.z }; ship.place([e.x - f.x * d, e.y - f.y * d, e.z - f.z * d]); ship.show(); await ship.move({ to: e }, 0.6, 'out'); this.fx('warpIn', { at: ship, scale: 4 }); this.flash(0.3); } },
-  // Transporter shimmer.
-  async beam(a, on) { a = this.thing(a); this.sfx('teleport'); this.fx(on ? 'beamIn' : 'beamOut', { at: a }); if (on) { a.effect('dissolve', 1); a.show(); } await this.tween(1.2, u => a.effect('dissolve', on ? 1 - u : u)); if (!on) { a.hide(); a.effect('dissolve', 0); } },
-  // Let the player pick one of a group's lines; the first is canonical.
-  pick(group, o = {}) { const L = this.lines[group].filter(l => l.text); const order = o.order || L.map((_, i) => i); if (!o.order && L.length > 2) order.push(order.shift()); return this.choose(order.map(i => ({ line: L[i].id, value: i, best: o.free ? undefined : i === 0 })), o); },
-  // Walk somewhere while others chatter.
-  async goChat(t, text, group, o = {}) { const h = group ? this.chatter(group) : null; await (o.use ? this.use(t, o.use, { text, ...o }) : this.reach(t, text, o)); if (h) { if (o.finish) await h.done; else h.cancel(); } },
-  async door(id, open = 1, dur = 0.6) { const p = this.props.get(id); this.sfx(open ? 'door' : 'doorSlam', { vol: 0.7 }); if (p) await p.tween({ open: +open }, dur); },
-  // Rattle the set.
-  rumble(s = 1, k = 0.5) { this.sfx('rumble'); let t = 0; const stop = this.every(dt => { t += dt; this.trauma = Math.max(this.trauma, k * (1 - t / s)); if (t >= s) stop(); }); return this.wait(s); },
-  extras() { return [...this.actors.values()].filter(a => a.o.extra); },
-});
+for (const k in STAGING) { if (k in Game.prototype) throw new Error(`staging helper ${k} shadows Game.${k}`); Game.prototype[k] = STAGING[k]; }

@@ -166,7 +166,7 @@ export class Prop {
   rel(r = 0, u = 0, f = 0) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { x: this.x + s * f - c * r, y: this.y + u, z: this.z + c * f + s * r }; }
   // Forward, up and right in full 3D (yaw, then pitch up, then roll).
   get fwd() { const cp = Math.cos(this.pitch); return { x: Math.sin(this.yaw) * cp, y: Math.sin(this.pitch), z: Math.cos(this.yaw) * cp }; }
-  // A named point on the model, in the world.
+  // A named point on the model, in the world. Model +x is to the left.
   mark(n) { const m = this.def?.marks?.[n]; if (!m) return { x: this.x, y: this.y, z: this.z }; const s = this.scale; return this.rel(-m[0] * s, m[1] * s, m[2] * s); }
   tween(st, dur = 0.5, ease) { return this.move({ st }, dur, ease); }
   place(t, yaw) { const p = this.g.spot(t); this.x = p.x; this.y = p.y; this.z = p.z; if (yaw !== undefined) this.yaw = yaw; else if (p.yaw !== undefined) this.yaw = p.yaw; if (this.col) this.solidify(); this.cut = (this.cut || 0) + 1; return this; }

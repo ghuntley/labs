@@ -50,16 +50,17 @@ HOT = {'anger', 'outrage', 'panic', 'fear', 'pain', 'excite', 'triumph', 'manic'
 TINT = {'helmet': 'petty and self-important', 'sandurz': 'crisp and composed', 'starr': 'laid-back', 'barf': 'good-natured', 'vespa': 'haughty',
         'dot': 'brassy', 'skroob': 'blustering', 'yogurt': 'impish old sage', 'narrator': 'movie trailer narrator', 'computer': 'serene and polite',
         'pizza': 'wheezy mob boss', 'valium': 'drowsy', 'minister': 'sonorous clergyman'}
-SAY = {'Sandurz': 'Sanders', 'Druidia': 'Droo-idia', 'Druish': 'Droo-ish', 'Druids': 'Droo-ids', 'Skroob': 'Scroob', 'Schwartz': 'Shwarts',
-       'Barfolomew': 'Barf-olomew', 'Schlotkin': 'Shlotkin', 'Vespa': 'Vess-pa', 'Lone Starr': 'Lone Star', 'Starr': 'Star', 'Vacu-Suck': 'Vac-you-suck',
-       'Kafka': 'Kaff-ka', 'Ciao': 'Chow', 'Y\'ello': 'Yellow', 'mog': 'mogg', 'Mog': 'Mogg'}
+SAY = {'Sandurz': 'Sanders', 'Druidia': 'Drooidia', 'druidia': 'drooidia', 'Drui': 'Drooey', 'Druish': 'Drooish', 'Skroob': 'Scroob',
+       'Barfolomew': 'Barfolomyoo', 'Lone Starr': 'Lone Star', 'Starr': 'Star', 'Y\'ello': 'Yellow', 'mog': 'mogg', 'Mog': 'Mogg', 'mogs': 'moggs',
+       'Yeeeowch': 'Yeeeow', 'Hnnngh': 'Hnnng'}
 # Who joins in on lines spoken together.
 GROUP = {'both': ['barf'], 'pair': ['starr'], 'gang': ['starr', 'vespa', 'dot'], 'all': ['starr', 'vespa'], 'villains': ['helmet', 'sandurz'],
          'crowd': ['rico', 'trooper2', 'major'], 'duo': ['trooper2'], 'dinks': []}
 
 def spoken(t):
     for a, b in SAY.items(): t = re.sub(r'(?<![\w])' + re.escape(a) + r'(?![\w])', b, t)
-    return t.replace('...', ', ').replace(' ,', ',')
+    t = t.replace('...', ', ').replace(' ,', ',')
+    return t if t[-1] in '.?!]' else t + '...'
 
 def held(t): return t.replace('?!', '?').replace('!', '.')
 def expand(L):
@@ -67,11 +68,14 @@ def expand(L):
     out = []
     for l in L:
         out.append(l)
-        for i, v in enumerate(GROUP.get(l['who'], [])): out.append({**l, 'key': f"{l['key']}g{i}", 'voice': v, 'of': l['key']})
+        join = l['with'].split(',') if l.get('with') and l['who'] in GROUP else GROUP.get(l['who'], [])
+        for i, v in enumerate(v for v in join if v != l['voice']): out.append({**l, 'key': f"{l['key']}g{i}", 'voice': v, 'of': l['key']})
     return out
 
-CRY = r"\b\w*([a-z])\1\1\w*\b|\b(?:a+h+|o+h+|o+w+|whoa+|h?m+|gr+)\b"
+CRY = r"(?<![\w'])(?:\w*([a-z])\1\1\w*|a+h+|o+h+|o+w+|whoa+|h?mm+|hm|gr+|aw|arf|gah|feh|yipe|hoo|ho|aha|hup|kablooey|yoo-hoo|wha|hiya|schmouldn't)\b"
 def core(t): return re.sub(CRY, ' ', t, flags=re.I)
+# Voices put on for a gag, where drifting from the speaker's own is the point.
+def put_on(l): return bool(re.search(r'falsetto|villain voice|heroic voice|dopey voice|nasal voice|laser noises|cracking high|stretched|croak|howl|wail', l['dir'] or ''))
 def loose(l):
     """Cries, chants and mumbles that a transcriber will not spell our way."""
     return bool(re.search(r'muffled|nonverbal|raspberry', l['dir'])) or l['voice'] == 'dink' or len(re.findall(r'[a-z]+', core(l['text']).lower())) == 0
@@ -89,9 +93,23 @@ def aim_for(l):
     if avoid: aim['avoid'] = avoid
     return aim
 
+# Business for the stage that a voice cannot perform.
+STAGE = r"^(playing the \w+ doll|to \w+( \w+)?|aside to \w+|all together|in unison|into the phone|flipping switches|pointing it out|stepping forward|plopping down|upside down|peering.*|eyeing.*|watching.*|looking.*|strolling under|turning.*|spinning round|tugging.*|helping him up|lowering.*|circling|leaning.*|clinging|studying him|studying.*|spitting out the strap|swatted|jolting awake|shaken with the ship|wagging a finger|rubbing his hands|narrowing his eyes|presenting proudly|tasting|chewing|tasting thoughtfully|reading on and on|calling after her|closer|drifting nearer|catching herself|opening up slowly|yanked back by his seat belt|squeezed in|imitating a radio with his own mouth|same croak|same drone, not missing a beat|same drone|not missing a beat|making childish laser noises|doing his deep villain voice|faking interference|counting|nodding|shrugging.*|then collapsing|approving)$"
+REDO = {'nonverbal': 'wordless', 'nonverbal gasp then chirp': 'gasping then chirping', 'raspberry': 'blowing a raspberry', 'muttering to Sandurz': 'muttering aside', 'fussing over Vespa': 'fussing', 'ears perking up': 'perking up', 'still going': 'rambling on', 'catching herself': 'flustered', 'chanting ooh': 'in awe', 'tinny pull-string toy': 'stiff toy voice', 'peering': 'musing', 'stretched by acceleration': 'voice shaking violently', 'hurrying after her': 'out of breath', 'rising': 'rising anger', 'caught': 'caught off guard', 'doing his deep villain voice': 'deep villain voice', 'making childish laser noises': 'making playful sound effects', 'faking interference': 'faking static', 'imitating a radio with his own mouth': 'imitating radio static',
+        'tasting thoughtfully': 'thoughtful', 'tasting': 'savoring', 'chewing': 'mouth full', 'spitting out the strap': 'exasperated', 'swatted': 'startled', 'jolting awake': 'startled awake', 'shaken with the ship': 'voice shaking',
+        'same croak': 'parched croak', 'same drone': 'droning ceremony', 'not missing a beat': 'unfazed', 'reading on and on': 'droning on', 'calling after her': 'calling out', 'closer': 'intimate', 'drifting nearer': 'dreamy',
+        'approving': 'approving', 'then collapsing': 'fading out', 'circling': 'teasing', 'leaning back': 'cocky', 'leaning in': 'confidential', 'clinging': 'desperate', 'counting': 'calculating', 
+        'opening up slowly': 'opening up', 'squeezed in': 'strained', 'studying him': 'studying', 'peering down behind himself': 'aghast', 'peering closer': 'musing', 'shrugging it off': 'shrugging', 'shrugging': 'shrugging'}
+def vocal(d):
+    out = []
+    for p in (x.strip() for x in (d or '').split(',')):
+        if p in REDO: out.append(REDO[p])
+        elif p and not re.match(STAGE, p): out.append(p)
+    return ', '.join(out)
+
 def job(l, least, salt=0):
     mild, base, strong = M[l['mood']][:3]
-    k, d, v = l.get('k', 2), l['dir'] or '', l['voice']
+    k, d, v = l.get('k', 2), vocal(l['dir']), l['voice']
     lvl = (mild, base, strong)[k - 1]
     say, plain = spoken(l['body']), spoken(l['text'])
     tint = TINT.get(v, '')
@@ -102,6 +120,7 @@ def job(l, least, salt=0):
     comic = ', with comic timing' if l.get('beat') and v != 'computer' else ''
     T = lambda x, s=say: f'[{x}] {s}'
     hot = l['mood'] in HOT or ('!' in plain and k >= 2)
+    gag = (put_on(l) or 'singing' in d) and bool(d)
     whisper = 'whisper' in d
     if hot and v not in ('narrator', 'computer'):
         # Exclamation marks push this model very high, so one reading keeps them only at full force.
@@ -112,6 +131,9 @@ def job(l, least, salt=0):
     else:
         takes = [{'text': T(own + comic)}, {'text': T(alt)}, {'text': T(own), 'mild': T(base, plain)}, {'text': T(f'{strong}{", " + tint if tint else ""}'), 'mild': T(mild, plain)},
                  {'text': T(base, plain), 'mild': T('natural and engaged', plain), 'temp': .8, 'top_p': .8}, {'text': T(alt, plain), 'mild': T('natural and engaged', plain), 'temp': .8, 'top_p': .8}]
+    if gag and v not in ('narrator', 'computer'):
+        takes = [{'text': T(d)}, {'text': T(f'{d}, {base}')}, {'text': T(d, held(say))}, {'text': T(f'comedic, {d}', held(say))},
+                 {'text': T(d, held(plain)), 'temp': .8, 'top_p': .8}, {'text': T(own, held(plain)), 'temp': .8, 'top_p': .8}]
     seed = zlib.crc32(l['key'].encode()) % 90000 + salt * 1000
     for i, t in enumerate(takes): t['seed'] = seed + i
     words = len(l['text'].split())
@@ -124,20 +146,23 @@ def job(l, least, salt=0):
     if plain != l['text'] or re.search(r'(?<=[a-z,] )[A-Z][a-z]{3,}', l['text']): j.update(need=.6 if words <= 2 else .72 if words <= 4 else .8, edge=10, lost=14)
     if re.search(r'singing|chanting', d): j.update(need=.6, edge=14, lost=20, extra=2, hot=1, exp=round(j['exp'] * 1.3, 2))
     elif core(l['text']) != l['text'] and not loose(l): j['want'] = [core(plain), core(l['text'])]; j.update(extra=2, need=.7, edge=14, lost=16)
-    if loose(l): j.update(need=0, edge=99, lost=99, extra=3, soft=1, exp=max(j['exp'], 1.2)); j['least'] = max(least, 2)
+    if gag: j.update(hot=1, simmin=.05, mosmin=1.8, top=1.0)
+    if re.search(r'singing', d): j['simmin'] = .1
+    if loose(l): j.update(need=0, edge=99, lost=99, extra=3, hot=1, simmin=0, mosmin=1.2, top=1.0, exp=max(j['exp'], 1.2), rounds=1); j['least'] = max(least, 2)
+    if l.get('of'): j['least'] = 1; j['rounds'] = 1
     return j
 
 def drift(k, r): return 12 * math.log2(k['f0'] / r['f0']) if k.get('f0') and r.get('f0') else 0.0
 
 def wants_again(l, k, r):
-    if loose(l) or 'whisper' in l['dir']: return False
+    if loose(l) or put_on(l) or 'whisper' in l['dir'] or 'singing' in l['dir'] or l.get('of'): return False
     tiny = k['speech'] < 1.6
     if not k['ok'] and k['why'] != 'length': return True
     return not tiny and (k['mos'] < 2.7 or k['sim'] < .3 or k['feel'] < -.5)
 
 def again(l, k, r, least, salt):
     j = job(l, least, salt); mild, base, strong = M[l['mood']][:3]
-    say, plain, d = spoken(l['body']), spoken(l['text']), l['dir'] or ''
+    say, plain, d = spoken(l['body']), spoken(l['text']), vocal(l['dir'])
     T = lambda x, s=say: f'[{x}] {s}'
     if not k['ok'] or k['mos'] < 3 or k['sim'] < .35: reads = [T(f'{base}, clear and grounded', held(say)), T(f'{d or base}, steady voice', held(plain)), T(mild, held(plain)), T(f'{base}, natural', held(plain))]
     else: reads = [T(f'{strong}, {d}' if d else strong, held(say)), T(f'{strong}, with real feeling', held(say)), T(f'expressive comedic acting, {base}', held(say)), T(strong, held(plain))]
