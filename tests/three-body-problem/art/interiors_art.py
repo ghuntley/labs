@@ -156,7 +156,7 @@ CITIES = [(116.4, 39.9), (-74, 40.7), (-0.1, 51.5), (37.6, 55.7), (2.35, 48.85),
 
 
 # ---------------------------------------------------------------- window views
-for _v in ['city', 'citynight', 'compound', 'compoundnight', 'hutong', 'works', 'peak', 'camp', 'street', 'lake', 'dishes', 'ridges']:
+for _v in ['city', 'citynight', 'compound', 'compoundnight', 'hutong', 'works', 'peak', 'camp', 'street', 'lake', 'dishes', 'ridges', 'garden']:
     art('v_' + _v, q=80)((lambda v: lambda: fit(src('v_' + v), 1280, 720))(_v))
 
 
@@ -937,16 +937,137 @@ def _():
     return age(im, .8, 5)
 
 
+plain('grand0', 'a_grand', 1280, 720); plain('galley0', 'a_kitchen', 1024, 576); plain('hood0', 'a_lab', 768, 576)
+
+
+@art('prints0')
+def _():
+    """4x2 atlas of black and white landscape prints."""
+    im = Image.new('RGB', (1024, 384), '#eee')
+    for i, n in enumerate(['n1', 'n2', 'n3', 'v_compound', 'v_street', 'v_ridges', 'v_city', 'v_garden']):
+        g = ImageOps.autocontrast(fit(src(n), 232, 168).convert('L'), cutoff=1).convert('RGB'); im.paste(g, ((i % 4) * 256 + 12, (i // 4) * 192 + 12))
+    return im
+
+
+@art('cmb0')
+def _():
+    W, H = 1024, 640; im = Image.new('RGB', (W, H), '#0c1020'); n = noise(W, H, 60, 21, 5); n2 = noise(W, H, 14, 22, 2); v = np.clip((n - .5) * 3 + (n2 - .5) * 1.2 + .5, 0, 1)
+    stops = np.array([[0, .1, .5], [0, .6, .9], [.95, .9, .6], [.95, .5, .1], [.6, .1, .05]]); x = v * 4; i = np.minimum(x.astype(int), 3); f = (x - i)[..., None]
+    c = img(stops[i] * (1 - f) + stops[i + 1] * f); m = Image.new('L', (W, H)); ImageDraw.Draw(m).ellipse([62, 110, 962, 560], fill=255); im.paste(c, (0, 0), m); d = ImageDraw.Draw(im)
+    d.ellipse([62, 110, 962, 560], outline='#ccd', width=3)
+    for k in (1, 2, 3): d.ellipse([512 - k * 112, 110, 512 + k * 112, 560], outline=(255, 255, 255), width=1)
+    T(d, (512, 60), '宇宙微波背景辐射全天图', 'zhb', 44, '#e8ecf4', 'mm'); T(d, (512, 600), 'COSMIC MICROWAVE BACKGROUND   T = 2.725 K', 'mono', 24, '#9aa8c0', 'mm')
+    return im
+
+
+@art('gauges0')
+def _():
+    """Instrument panel of a 1960s helicopter."""
+    W, H = 1024, 512; im = Image.new('RGB', (W, H), '#3c4440'); d = ImageDraw.Draw(im); R = random.Random(6)
+    for i in range(6):
+        for j in range(2):
+            cx, cy, r = 100 + i * 165, 110 + j * 170, 68; d.ellipse([cx - r - 8, cy - r - 8, cx + r + 8, cy + r + 8], fill='#1c1e1e'); d.ellipse([cx - r, cy - r, cx + r, cy + r], fill='#0c0c0c')
+            if (i, j) == (1, 0): d.pieslice([cx - r, cy - r, cx + r, cy + r], 180, 360, fill='#4a6a8a'); d.pieslice([cx - r, cy - r, cx + r, cy + r], 0, 180, fill='#6a4a2a'); d.line([cx - 40, cy, cx + 40, cy], fill='#f0c040', width=6); continue
+            for k in range(28):
+                a = math.radians(135 + k * 10); l = 14 if k % 3 == 0 else 7; d.line([cx + (r - 4) * math.cos(a), cy + (r - 4) * math.sin(a), cx + (r - 4 - l) * math.cos(a), cy + (r - 4 - l) * math.sin(a)], fill='#e8e4d0', width=3 if l > 8 else 1)
+            d.arc([cx - r + 20, cy - r + 20, cx + r - 20, cy + r - 20], 200, 300, fill='#40a050', width=5); d.arc([cx - r + 20, cy - r + 20, cx + r - 20, cy + r - 20], 0, 40, fill='#c03020', width=5)
+            a = math.radians(R.uniform(180, 330)); d.line([cx, cy, cx + 56 * math.cos(a), cy + 56 * math.sin(a)], fill='#f4f0e0', width=5); d.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill='#888')
+    for i in range(16):
+        x = 50 + i * 60; d.rectangle([x, 400, x + 36, 470], fill='#24282a'); d.ellipse([x + 8, 410, x + 28, 430], fill=R.choice(['#c03020', '#40a050', '#d0a020', '#555'])); d.rectangle([x + 14, 440, x + 22, 464], fill='#bbb')
+    return grain(im, .05)
+
+
+@art('quilted0')
+def _():
+    S = 512; y, x = np.mgrid[0:S, 0:S] / S * 4; u, v = (x + y) % 1, (x - y) % 1; h = np.sin(u * np.pi) * np.sin(v * np.pi)
+    a = (.55 + .45 * h ** .5)[..., None] * np.array([.42, .46, .38]) * (.9 + .2 * noise(S, S, 60, 3))[..., None]; return grain(img(a), .06)
+
+
+@art('news0')
+def _():
+    """Old newspapers pasted over a wall."""
+    W, H = 1280, 1024; R = random.Random(3); im = Image.new('RGB', (W, H), '#a89878')
+    for i in range(5):
+        for j in range(4):
+            v = R.randint(-22, 12); s = Image.new('RGB', (270, 270), (206 + v, 192 + v, 162 + v)); d = ImageDraw.Draw(s); T(d, (135, 26), R.choice(['生产通讯', '林区简报', '学习资料', '建设报']), 'songb', 34, '#8a2a20' if R.random() < .5 else '#222', 'mm')
+            d.line([10, 50, 260, 50], fill='#333', width=2)
+            for c in range(4):
+                for y in range(62, 260, 9):
+                    if R.random() < .08: d.rectangle([12 + c * 63, y, 68 + c * 63, y + 6], fill='#444')
+                    else: d.line([12 + c * 63, y + 3, 68 + c * 63 - R.randint(0, 10), y + 3], fill='#777', width=3)
+            if R.random() < .55: s.paste(ImageOps.grayscale(fit(src(R.choice(['v_camp', 'v_ridges', 'v_peak', 'v_hutong', 'v_works'])), 120, 80)).convert('RGB'), (R.choice([12, 75, 138]), R.choice([70, 100, 170])))
+            im.paste(s.rotate(R.uniform(-2, 2), fillcolor='#a89878'), (i * 256 - 6 + R.randint(-4, 4), j * 256 - 6 + R.randint(-4, 4)))
+    return age(im, 1.0, 9)
+
+
+@art('safety0')
+def _():
+    W, H = 1024, 512; im = Image.new('RGB', (W, H), '#eef0f0'); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 90], fill='#1e5a9a'); T(d, (W / 2, 45), '实验室安全守则', 'zhb', 54, '#fff', 'mm')
+    for i, (c, t) in enumerate([('#e0b020', '注意安全'), ('#c02020', '严禁烟火'), ('#1e5a9a', '必须戴手套'), ('#e0b020', '当心高压')]):
+        x = 128 + i * 256
+        if c == '#e0b020': d.polygon([(x, 140), (x + 100, 320), (x - 100, 320)], fill=c, outline='#111', width=8); T(d, (x, 260), '!', 'sansb', 110, '#111', 'mm')
+        elif c == '#c02020': d.ellipse([x - 90, 140, x + 90, 320], outline=c, width=20); d.line([x - 60, 170, x + 60, 290], fill=c, width=20)
+        else: d.ellipse([x - 90, 140, x + 90, 320], fill=c); d.rounded_rectangle([x - 35, 190, x + 35, 290], 20, fill='#fff')
+        T(d, (x, 380), t, 'zhb', 40, '#222', 'mm')
+    for i in range(3): d.line([60, 440 + i * 20, W - 60 - i * 120, 440 + i * 20], fill='#999', width=6)
+    return im
+
+
+@art('couplet0')
+def _():
+    W, H = 256, 1280; im = cloth(W, H, (170, 26, 22), 8); d = ImageDraw.Draw(im); VT(d, W / 2, 60, '春回大地千山秀', 'brush', 150, '#1a1210', 1.1); return age(im, .6, 3)
+
+
+@art('couplet1')
+def _():
+    W, H = 256, 1280; im = cloth(W, H, (170, 26, 22), 9); d = ImageDraw.Draw(im); VT(d, W / 2, 60, '日照神州万木荣', 'brush', 150, '#1a1210', 1.1); return age(im, .6, 4)
+
+
+@art('fu0', alpha=1)
+def _():
+    S = 512; im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.polygon([(256, 4), (508, 256), (256, 508), (4, 256)], fill='#b01c18'); d.polygon([(256, 30), (482, 256), (256, 482), (30, 256)], outline='#e0b040', width=8)
+    T(d, (256, 256), '福', 'brush', 260, '#e8c050', 'mm'); return im
+
+
+@art('weave0')
+def _():
+    """A plain woven rug, to be tinted."""
+    W, H = 768, 512; y, x = np.mgrid[0:H, 0:W]; e = np.minimum(np.minimum(x, W - 1 - x), np.minimum(y, H - 1 - y))
+    a = .8 + .08 * np.sin(x * 1.6) * np.sin(y * 1.6) + .12 * (noise(W, H, 80, 4) - .5); a = np.where((e > 30) & (e < 44), .5, a); a = np.where((e > 52) & (e < 56), .6, a); a = np.where(e < 6, .6, a)
+    return grain(img(np.stack([a, a, a], -1)), .06)
+
+
+@art('spines0')
+def _():
+    """32 book spines, each 48 x 256."""
+    R = random.Random(17); im = Image.new('RGB', (1536, 256)); d = ImageDraw.Draw(im)
+    cols = [(104, 40, 34), (38, 62, 96), (44, 78, 58), (150, 120, 70), (58, 52, 48), (196, 184, 156), (214, 208, 192), (92, 70, 56), (120, 58, 44), (76, 88, 100), (60, 96, 104), (170, 150, 110)]
+    titles = '物理学 天文学 数学分析 光学 力学 化学 历史 地理 哲学 文学选集 宇宙 星空 辞海 红楼梦 史记 唐诗 宋词 几何 代数 热学 电学 量子论 相对论 自然 科学 世界 文集 诗选 传记 画册 手册 年鉴'.split()
+    for i in range(32):
+        x = i * 48; c = tuple(max(0, min(255, v + R.randint(-12, 12))) for v in cols[i % 12]); light = sum(c) > 420; ink = (40, 34, 30) if light else (214, 190, 130) if R.random() < .6 else (226, 222, 210)
+        d.rectangle([x, 0, x + 47, 255], fill=c)
+        k = R.random()
+        if k < .4:
+            for y in (14, 22, 232, 240): d.line([x + 3, y, x + 44, y], fill=ink, width=2)
+        elif k < .7: d.rectangle([x, 190, x + 47, 255], fill=tuple(int(v * .6) for v in c)); d.rectangle([x, 30, x + 47, 40], fill=ink)
+        else: d.rectangle([x + 8, 24, x + 40, 170], fill=(220, 212, 190)); ink = (40, 34, 30)
+        t = titles[i]; VT(d, x + 24, 50 if k >= .4 and k < .7 else 36, t, 'songb', 22 if len(t) < 4 else 20, ink, 1.15)
+        if R.random() < .5: d.rectangle([x + 12, 214, x + 36, 236], fill=(225, 222, 210)); d.line([x + 16, 224, x + 32, 224], fill=(60, 60, 60), width=2)
+    a = arr(im); u = (np.arange(1536) % 48) / 47; a *= (.62 + .45 * np.sin(u * np.pi) ** .7)[None, :, None]
+    v = np.arange(256) / 255; a *= (1 - .25 * (np.abs(v - .5) * 2) ** 6)[:, None, None]; a *= (.9 + .2 * noise(1536, 256, 30, 5))[..., None]
+    return grain(img(a), .05)
+
+
 # ---------------------------------------------------------------- build
 def main():
     idx = {}
     if os.path.exists(INDEX): idx = json.loads(open(INDEX).read().split('=', 1)[1].rstrip().rstrip(';'))
     for n, (f, o) in REG.items():
         if ONLY and not any(n.startswith(p) for p in ONLY): continue
-        im = f(); q = o.get('q', 78); cap = (150 if max(im.size) >= 1500 else 100) * 1024
+        im = f(); q = o.get('q', 78); cap = (130 if max(im.size) >= 1500 else 80) * 1024
         while True:
             b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6)
-            if b.tell() <= cap or q <= 50: break
+            if b.tell() <= cap or q <= 46: break
             q -= 8
         open(os.path.join(OUT, n + '.webp'), 'wb').write(b.getvalue())
         idx[n] = [im.width, im.height]; print(n, im.size, os.path.getsize(os.path.join(OUT, n + '.webp')) // 1024, 'KB', flush=True)

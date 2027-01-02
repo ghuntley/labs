@@ -239,15 +239,14 @@ function dressTops(S, R, sp, style) {
   for (const p of S.props) {
     const T = tops[p.name]; if (!T || p.layer || p.live || p.s !== 1 || p.rx || p.rz || budget <= 0) continue;
     if (Object.values(S.L.spots).some(q => q.a === undefined && Math.hypot(q.x - p.x, q.z - p.z) < 1.4)) continue;
-    if (S.id === 'diner' && R() < 0.6) continue;
+
     const co = Math.cos(p.ry), si = Math.sin(p.ry);
     for (let i = 0; i < 3; i++) {
       const lx = R.range(-T[1], T[1]) * 0.85, lz = R.range(-T[2], T[2]) * 0.7, x = p.x + lx * co + lz * si, z = p.z - lx * si + lz * co, y = p.y + T[0];
       const near = S.props.some(q => q !== p && Math.abs(q.y - y) < 0.2 && Math.hypot(q.x - x, q.z - z) < 0.32) || sp.boxes.some(b => b.b && x > b.lo[0] - 0.1 && x < b.hi[0] + 0.1 && z > b.lo[2] - 0.1 && z < b.hi[2] + 0.1 && y + 0.05 > b.lo[1] && y < b.hi[1]) || (sp.top || []).some(q => Math.hypot(q[0] - x, q[1] - z) < 0.3);
       if (near) continue; (sp.top ||= []).push([x, z]); budget--;
       const q = R();
-      if (S.id === 'diner') { if (q < 0.5) { k.cyl('gloss', 0xdddddd, x, y, z, 0.03, 0.1, { r2: 0.04, n: 10 }); } else { k.cyl('gloss', 0x8a1a14, x, y, z, 0.03, 0.16, { n: 8 }); k.cyl('gloss', 0xc8a020, x + 0.08, y, z, 0.03, 0.16, { n: 8 }); } }
-      else if (q < 0.3) { let h = 0; for (let j = 0, n = R.int(2, 4); j < n; j++) { const t = R.range(0.025, 0.045); k.box('matte', R.pick(BOOK), x, y + h, z, 0.22, t, 0.16, { ry: p.ry + R.range(-0.4, 0.4) }); h += t; } }
+      if (q < 0.3) { let h = 0; for (let j = 0, n = R.int(2, 4); j < n; j++) { const t = R.range(0.025, 0.045); k.box('matte', R.pick(BOOK), x, y + h, z, 0.22, t, 0.16, { ry: p.ry + R.range(-0.4, 0.4) }); h += t; } }
       else if (q < 0.5) { k.cyl('satin', 0x2a2c30, x, y, z, 0.035, 0.1, { n: 10 }); for (let j = 0; j < 4; j++) k.rod('satin', R.pick([0xc8a020, 0x2040a0, 0xa02020, 0x111111]), [x, y + 0.05, z], [x + R.range(-0.03, 0.03), y + 0.17, z + R.range(-0.03, 0.03)], 0.005, 4); }
       else if (q < 0.7) k.at(x, y, z, p.ry + R.range(-0.5, 0.5), () => { for (let j = 0; j < 4; j++) k.box('matte', R.pick([0xc8a868, 0xd8d4c8, 0x6a7a8a]), 0, j * 0.015, 0, 0.24, 0.014, 0.31, { ry: R.range(-0.15, 0.15) }); });
       else if (q < 0.85) { k.cyl('gloss', R.pick([0x3a6a4a, 0x6a4a2a, 0x8aa0b0]), x, y, z, 0.035, 0.18, { n: 10 }); k.cyl('gloss', 0x555555, x, y + 0.18, z, 0.035, 0.08, { r2: 0.013, n: 10 }); }
@@ -294,5 +293,6 @@ export function dress(S) {
     else dressOutside(S, R, sp, age, ITEMS, SCORCHED);
     S.k.quiet = false; S.k.occ = null;
   }
+  if (S.alcoves) S.rooms.push(...S.alcoves);
   if ((S.R.q.look || 0) >= 1) { const m = shafts(S).build(S.R.q.look === 1 ? 4 : S.R.q.look === 3 || S.R.q.look === 4 ? 10 : 6); if (m) S.group.add(m); }
 }
