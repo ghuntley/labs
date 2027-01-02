@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Shrek the Third · A playable fairy tale</title>
+<meta name="description" content="Play through Shrek the Third in 25 voiced chapters: hunt for an heir, brawl with pirates and break the princesses out of jail. Solo or with friends online.">
+<meta name="theme-color" content="#1d2a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/app/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/app/grenze.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="app/main.js"></script>
+</head>
+<body data-screen="boot">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <div id="bars"><i></i><i></i></div>
+  <canvas id="overlay"></canvas>
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"></div><div id="lookzone"></div>
+    <div id="stick"><i></i></div>
+    <div id="pads"></div>
+  </div>
+  <div id="hud" hidden>
+    <div id="markers"></div>
+    <div id="tl" class="stack">
+      <div id="where"></div><div id="objective" aria-live="polite"></div><div id="markinfo"></div><div id="counter"></div>
+      <div id="meter" hidden><span id="meterl"></span><div class="bar"><i id="meterb"></i></div></div>
+    </div>
+    <div id="tc" class="stack">
+      <div id="timer" hidden></div>
+      <div id="boss" hidden><span id="bossname"></span><div class="bar"><i id="bossb"></i></div></div>
+      <div id="banner" hidden><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="toast" aria-live="polite"></div>
+    </div>
+    <div id="tr" class="stack">
+      <div class="row"><span id="score">0</span><button id="emote" aria-label="Wave to friends" hidden>👋</button><button id="pause" aria-label="Pause">II</button></div>
+      <div id="cheer" hidden><span id="cheerl"></span><div class="bar"><i id="cheerb"></i></div></div>
+      <ul id="crew"></ul><ul id="feed" aria-live="polite"></ul>
+      <button id="skip" data-game-controls hidden><kbd id="skipk"></kbd><span>Hold to skip</span></button>
+    </div>
+    <div id="bl" class="stack">
+      <div id="vitals" hidden><div id="combo"></div><div class="bar hp"><i id="hplag"></i><i id="hpb"></i></div><div class="bar pow"><i id="powb"></i></div></div>
+    </div>
+    <div id="bc" class="stack">
+      <div id="hint"></div><div id="caption"></div>
+      <div id="prompt" hidden><kbd></kbd><span></span></div>
+      <button id="qte" data-game-controls hidden><span class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="qtering" cx="50" cy="50" r="44"/></svg><b></b></span><span></span></button>
+      <div id="sub" hidden aria-live="polite"><b></b><span></span></div>
+    </div>
+    <div id="keys"></div>
+    <div id="choices" hidden><p></p><div></div><i></i></div>
+  </div>
+</div>
+<main id="menu" hidden><div id="panel"></div><div id="foot"><span id="host"></span><span id="net"></span></div></main>
+<div id="loading"><div class="crest"></div><h2 id="ltitle">Shrek the Third</h2><p id="ltext">Opening the storybook…</p><div class="bar"><i id="lbar"></i></div><button id="lretry" hidden>Try again</button></div>
+<noscript><p>Shrek the Third needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
