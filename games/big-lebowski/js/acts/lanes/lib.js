@@ -47,13 +47,14 @@ const fovFor = (size, d) => 2 * Math.atan(size / 2 / Math.max(d, 0.1)) * 180 / P
 // Vertical fov that shows `h` metres tall and at least `w` wide at distance d.
 export const fitFov = (h, w, d, A) => clamp(Math.max(fovFor(h, d), fovFor(w / A, d)), 12, 88);
 const mark = f => Object.assign(f, { isCam: true, keepFov: true });
+const lit = o => f => Object.assign(mark(f), { light: o.light }); // o.light: shot lighting, see js/gfx/README.md
 export const isCam = c => !!(c && (c.isCam || (typeof c === 'object' && !Array.isArray(c) && (c.pos || c.on || c.chase))));
 
 // A fixed camera, optionally moving. o: { to, at2, sec, push, dof, w (metres to keep in frame), tall: another camera for portrait }
 export function cam(pos, look, fov = 45, o = {}) {
   let t = 0, n = -1;
   const to = o.to || (o.push ? mix3(pos, look, o.push) : null);
-  const f = mark((dt, g, St) => {
+  const f = lit(o)((dt, g, St) => {
     const A = aspectOf(g, St);
     if (o.tall && A < 1) return o.tall(dt, g, St);
     if (n !== g.camN) { n = g.camN; t = 0; } t += dt;
@@ -81,7 +82,7 @@ export function shot(who, o = {}) {
     for (const h of H) for (let i = 0; i < 3; i++) c[i] += h[i] / H.length;
     return { H, c };
   };
-  const f = mark((dt, g, St) => {
+  const f = lit(o)((dt, g, St) => {
     const A = aspectOf(g, St);
     if (A < 1 && list.length > 1 && o.solo !== false) {
       // on a tall screen favour whoever is speaking
@@ -143,7 +144,7 @@ function clearEye(g, c, eye) {
 // A camera that rides with someone: eye and aim in their frame [left, up, ahead], or in world offsets with o.world.
 export function track(who, eye, look, fov = 45, o = {}) {
   let c = null, n = -1;
-  const f = mark((dt, g, St) => {
+  const f = lit(o)((dt, g, St) => {
     const a = g.who(who) || g.props[who] || g.me, ry = o.yaw ?? (o.world ? 0 : a.ry), cs = Math.cos(ry), sn = Math.sin(ry);
     const P = v => [a.x + v[0] * cs + v[2] * sn, a.y + v[1], a.z - v[0] * sn + v[2] * cs];
     const p = P(eye), l = P(look);

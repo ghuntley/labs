@@ -48,7 +48,7 @@ function unclutter(S, g) {
 function keyLight(S, g, B, st, dt) {
   const K = g.vars.key;
   if (!K) { if (st.key) st.key.off = true; return; }
-  st.key ||= B.light([0, 0, 0], K.c || '#ffd8b0', 0, K.r || 7, 'fill');
+  st.key ||= B.light([0, 0, 0], K.c || '#ffd8b0', 0, K.r || 7, 'fill'); st.key.legacy = true; // the renderer's shot light takes this over
   const L = st.key, at = S.shot?.who && !g.cam ? S.headOf(S.shot.who) : S.at, p = S.pos;
   let dx = p.x - at.x, dz = p.z - at.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const d = Math.min(K.dist || 2, Math.max(0.8, l)), s = K.side ?? 0.9;
