@@ -9,3 +9,7 @@ export const chapters = {
   'the-one': () => import('./the-one.js'),
   'flight': () => import('./flight.js'),
 };
+export const models = {
+  neb: () => import('./models.js').then(m => m.neb),
+  sentinel: () => import('./models.js').then(m => m.sentinel),
+};
