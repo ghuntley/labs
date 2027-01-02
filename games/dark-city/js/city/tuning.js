@@ -80,6 +80,14 @@ export const TUNE = {
   churnRate: 1,
   skylineFog: 1,
 
+  // the world seen from outside
+  orbitTiltRad: 0.22,
+  sunBearing: -2.75, // yaw toward the star; 0 is +Z
+  sunSwing: -1.0, // how far round from the visible star its light seems to come
+  orbitLean: -1.3, // how far round from the star the face of the world leans
+  sunLowRad: -0.1,
+  sunHighRad: 0.08,
+
   // streets and traffic
   kerbM: 0.1,
   walkM: 3.2,

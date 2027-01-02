@@ -43,6 +43,16 @@ export default {
       cam([b.x + r * 0.6, b.h * 0.6 + r * 0.35, r], [b.x, b.h * 0.5, 0]); return step(3); };
     return { city, view, show, cam: [10, 6, 14], at: [0, 1, 0] };
   },
+  async vista({ R, C, P }) {
+    const kind = P.get('kind') || 'orbit';
+    if (kind === 'model') { R.world.add(R.box(20, 0.2, 20, 'concrete', { pos: [0, -1.1, 0] })); const t = R.box(4.4, 1, 4.4, 'iron'); t.position.y = -0.5; R.world.add(t); R.light({ pos: [0, 4, 0], target: [0, 0, 0], intensity: 80, range: 10, angle: 0.6, color: 0xc0d8ff }); }
+    const view = await C.createVista(R, kind, { stars: true, ...(P.has('init') ? JSON.parse(P.get('init')) : {}) });
+    const cams = { main: [[440, 220, 450], [0, -30, 0]], low: [[360, 75, 460], [0, 0, 0]], under: [[160, -210, 320], [0, -80, 0]], drift: [[2.5, 22.5, 268], [0, 21.5, 262]], reveal: [[300, 160, 640], [0, -40, 0]], top: [[0, 900, 300], [0, 0, 0]],
+      table: [[3, 3.5, 4.5], [0, 0.2, 0]], side: [[2.6, 1.0, 2.6], [0, 0.2, 0]], over: [[0, 5.5, 1.2], [0, 0, 0]] };
+    const show = (c, st = {}) => { view.set(st); cam(...cams[c], 50); step(10); return step(2); };
+    const c0 = cams[kind === 'model' ? 'table' : 'main'];
+    return { view, show, cam: c0[0], at: c0[1], fov: 50 };
+  },
   async grid({ R, C, City, look, P }) {
     const city = new City({ seed: +(P.get('seed') || 3), grid: { cols: 6, rows: 6, high: 70 } });
     const view = await C.createCityView(R, city, {});

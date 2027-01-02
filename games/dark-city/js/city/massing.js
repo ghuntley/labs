@@ -5,12 +5,12 @@ import { Mesher } from './mesh.js';
 
 // Profiles are folded out of one template: a stack of 4 tiers and a cap. Per-instance numbers shape them.
 // Vertex: x,z corner in -1..1; aT = (tier, part, u across the face, 0). Parts: 0 wall, 1-2 ledge, 3 cap.
-function template(sides) {
+function template(sides, tiers = 4) {
   const m = new Mesher();
   const ring = sides === 4 ? [[-1, 1], [1, 1], [1, -1], [-1, -1]] : Array.from({ length: sides }, (_, i) => { const a = (i + 0.5) / sides * Math.PI * 2; return [Math.sin(a), Math.cos(a)]; });
   const n = ring.length;
   const V = (c, y, tier, part, nx, ny, nz, u) => { m.slot = tier; m.ao = part; m.wear = u; return m.v(c[0], y, c[1], nx, ny, nz); };
-  for (let t = 0; t < 4; t++) {
+  for (let t = 0; t < tiers; t++) {
     for (let i = 0; i < n; i++) {
       const a = ring[i], b = ring[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l;
       let o = V(a, 0, t, 0, nx, 0, nz, 0); V(b, 0, t, 0, nx, 0, nz, 1); V(b, 1, t, 0, nx, 0, nz, 1); V(a, 1, t, 0, nx, 0, nz, 0); m.quadI(o, o + 1, o + 2, o + 3);
@@ -38,7 +38,9 @@ attribute vec4 aT; attribute vec4 m0; attribute vec4 m1; attribute vec4 m2; attr
 uniform float uT, uChurn, uChurnT, uGrow, uScale;
 uniform vec4 uSink; // centre x z, radius, depth  (towers inside sink away)
 uniform vec4 uWave;
-varying vec3 vL; varying vec3 vN; varying vec3 vWp; varying vec4 vI; varying vec4 vS;
+uniform vec4 uGap; // a b of a segment in xz; towers near it are kept down by uGapK
+uniform vec2 uGapK; // half width, amount
+varying vec3 vL; varying vec3 vN; varying vec3 vWp; varying vec4 vI; varying vec4 vS; varying vec3 vO; varying float vF;
 float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 void main(){
   float seed = m1.w, H = m1.y;
@@ -59,6 +61,8 @@ void main(){
   float sink = uSink.w > 0.0 ? 1.0 - smoothstep(uSink.z * 0.8, uSink.z + 1e-4, sd) : 0.0;
   if (uWave.w != 0.0) { float wd = length(m0.xz - uWave.xy) - uWave.z; H *= 1.0 + uWave.w * exp(-wd * wd / (uScale * uScale * 400.0 + 1e-6)); }
 
+  if (uGapK.y > 0.0) { vec2 pa = m0.xz - uGap.xy, ba = uGap.zw - uGap.xy; float gd = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+    H *= 1.0 - uGapK.y * (1.0 - smoothstep(uGapK.x * 0.7, uGapK.x, gd)); }
   float tier = aT.x, part = aT.y;
   float nt = m2.w;
   // tier extents
@@ -90,7 +94,8 @@ void main(){
   p.xz = vec2(p.x * cs + p.z * sn, p.z * cs - p.x * sn);
   n.xz = vec2(n.x * cs + n.z * sn, n.z * cs - n.x * sn);
   p.y -= sink * (H + m2.y) * uSink.w;
-  vec4 w = modelMatrix * vec4(p + m0.xyz, 1.0);
+  vO = p + m0.xyz; vF = floor(dot(normal, vec3(3.1, 0.0, 7.7)) * 2.0 + 0.5);
+  vec4 w = modelMatrix * vec4(vO, 1.0);
   vWp = w.xyz; vN = normalize(mat3(modelMatrix) * n);
   vI = vec4(m3.x, m3.y, seed, moving);
   vS.w = part + (m3.w > 1.5 ? 10.0 * floor(m3.w) : 0.0);
@@ -104,7 +109,10 @@ uniform vec3 uFogC, uFogLow, uKeyD, uKeyC, uAmb, uBounce, uWinC;
 uniform vec4 uMark; // xyz radius: highlight
 uniform vec3 uMarkC;
 uniform float uFlat;
-varying vec3 vL; varying vec3 vN; varying vec3 vWp; varying vec4 vI; varying vec4 vS;
+uniform vec3 uUp;      // up of the frame the towers stand in
+uniform vec4 uShade;   // xyz: direction of the key in that frame; w: how strongly low towers lie in shadow
+uniform vec4 uRim;     // rim light colour, strength
+varying vec3 vL; varying vec3 vN; varying vec3 vWp; varying vec4 vI; varying vec4 vS; varying vec3 vO; varying float vF;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main(){
   vec3 N = normalize(vN);
@@ -113,10 +121,27 @@ void main(){
   vec3 L = vL / uScale;           // in city metres, y down from the roof
   float H = vS.y / uScale, up = L.y + H;
   float seed = vI.z;
-  float u = abs(N.y) > 0.5 ? L.x : (vS.z * vS.x / uScale);
+  float u = part == 1.0 || part == 2.0 ? L.x : (vS.z * vS.x / uScale);
+  float ny = dot(N, uUp);
   vec3 alb = tint * (part == 3.0 ? 0.7 : 1.0);
   float dif = max(dot(N, uKeyD), 0.0);
-  vec3 col = alb * (uAmb * (0.65 + 0.35 * N.y) + uKeyC * dif);
+  if (uShade.w > 0.0) { // low sun: only the upper reaches and the near rim catch it
+    float reach = mix(15.0, 70.0, clamp(0.5 - dot(vO.xz, uShade.xz) / uShade.w, 0.0, 1.0));
+    dif *= mix(0.25, 1.0, smoothstep(0.0, reach, up + 15.0 * h2(vec2(seed, 9.0))));
+  }
+  vec3 col = alb * (uAmb * (0.65 + 0.35 * ny) + uKeyC * dif);
+  if (uFlat > 0.5) { // a miniature standing on a lit table
+    vec3 V = normalize(cameraPosition - vWp);
+    float fr = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    float e = min(min(vS.z, 1.0 - vS.z) * vS.x / uScale, -L.y);
+    float edge = part == 0.0 ? 1.0 - smoothstep(0.0, 0.8 + fwidth(e) * 1.5, e) : 0.0;
+    col += alb * uBounce * exp(-up / 25.0) * (1.0 - abs(ny));
+    col += uBounce * 0.04 * exp(-up / 10.0) * (1.0 - abs(ny));
+    col += uRim.rgb * uRim.w * (fr * 0.5 + edge * 0.35);
+    // engraved floor lines
+    float fl = abs(fract(up / 6.0) - 0.5); col *= 0.8 + 0.2 * smoothstep(0.0, 0.2, fl);
+    if (vI.y > 0.0) { vec2 g = vec2(u / 3.0, up / 6.0); col += uWinC * step(1.0 - vI.y, h2(floor(g) + seed)) * step(abs(fract(g.x) - 0.5), 0.25) * step(abs(fract(g.y) - 0.5), 0.2) * (part == 0.0 ? 1.0 : 0.0); }
+  } else {
   col *= 0.55 + 0.45 * smoothstep(0.0, 40.0, up);
   col += alb * uBounce * exp(-up / 14.0) * uNight;
   vec3 emit = vec3(0.0);
@@ -126,6 +151,7 @@ void main(){
     vec2 g = vec2(u, -L.y) / cs; vec2 id = floor(g), f = fract(g);
     vec2 fw = fwidth(g);
     float face = floor(dot(N, vec3(3.1, 0.0, 7.7)) * 2.0);
+    if (uRim.w > 0.0) face = vF; // independent of how the world is turned
     float r = h2(id + seed + face * 17.0);
     float grp = h2(vec2(floor(id.x / 4.0), id.y) + seed * 1.3 + face);
     float lit = vI.y;
@@ -152,6 +178,8 @@ void main(){
   emit *= uGlowK * uNight;
   emit += uWinC * vI.w * 0.02;
   col += emit;
+  if (uRim.w > 0.0) col += uRim.rgb * uRim.w * pow(1.0 - max(dot(N, normalize(cameraPosition - vWp)), 0.0), 4.0) * smoothstep(0.0, 60.0, up);
+  }
   if (uMark.w > 0.0) { float d = length(vWp - uMark.xyz); col += uMarkC * (1.0 - smoothstep(uMark.w * 0.6, uMark.w, d)) * (0.6 + 0.4 * sin(uT * 4.0)); }
   // air
   vec3 ray = vWp - cameraPosition; float d = length(ray);
@@ -165,8 +193,8 @@ void main(){
 }`;
 
 export class Massing {
-  constructor(count, { sides = 4, scale = 1, share = null } = {}) {
-    this.geo = template(sides); this.count = count;
+  constructor(count, { sides = 4, scale = 1, share = null, tiers = 4 } = {}) {
+    this.geo = template(sides, tiers); this.count = count;
     this.data = new Float32Array(count * MSTRIDE);
     this.buf = new THREE.InstancedInterleavedBuffer(this.data, MSTRIDE, 1);
     for (let i = 0; i < 4; i++) this.geo.setAttribute('m' + i, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4));
@@ -175,7 +203,8 @@ export class Massing {
     this.u = { uT: F(0), uChurn: F(0), uChurnT: F(0), uGrow: F(1), uScale: F(scale), uSink: { value: new THREE.Vector4(0, 0, 0, 0) }, uWave: { value: new THREE.Vector4(0, 0, 0, 0) },
       uNight: F(1), uGlowK: F(1.1), uFogD: F(0.002), uFogH: F(0.004), uFogMax: F(0.9), uBase: F(0), uFlat: F(0),
       uFogC: C(0.02, 0.026, 0.026), uFogLow: C(0.04, 0.04, 0.03), uKeyD: { value: new THREE.Vector3(0.4, 0.6, -0.6).normalize() }, uKeyC: C(0.10, 0.13, 0.15), uAmb: C(0.05, 0.06, 0.065), uBounce: C(0.5, 0.36, 0.2), uWinC: C(1.0, 0.68, 0.36),
-      uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkC: C(0.2, 0.8, 1.0) };
+      uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkC: C(0.2, 0.8, 1.0),
+      uUp: { value: new THREE.Vector3(0, 1, 0) }, uShade: { value: new THREE.Vector4() }, uRim: { value: new THREE.Vector4() }, uGap: { value: new THREE.Vector4(0, 0, 1, 0) }, uGapK: { value: new THREE.Vector2() } };
     if (share) this.u = share.u;
     this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: this.u });
     this.mesh = new THREE.Mesh(this.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.name = 'city:massing';

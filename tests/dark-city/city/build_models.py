@@ -1,4 +1,4 @@
-"""blender -b --python tests/dark-city/city/build_models.py -- [vehicles|props] [only,names]"""
+"""blender -b --python tests/dark-city/city/build_models.py -- [vehicles|props|vistas] [only,names]"""
 import sys, os, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
@@ -19,7 +19,7 @@ def run(modname, out):
         lib.add(fn(), **opt)
         if lo:
             bl.DETAIL = 0.45; bl.reset()
-            m = fn(); m.name = name + '_lo'; m.meta = {k: v for k, v in m.meta.items() if k in ('size', 'heads', 'tails', 'light', 'glow', 'face', 'span', 'storey')}
+            m = fn(); m.name = name + '_lo'; m.meta = {k: v for k, v in m.meta.items() if k in ('size', 'heads', 'tails', 'light', 'glow', 'face', 'span', 'storey', 'depth', 'radius', 'top')}
             lib.add(m, **{**opt, 'rays': 8})
     bl.DETAIL = 1.0
     lib.save(out)
@@ -27,3 +27,4 @@ def run(modname, out):
 
 if which in ('all', 'vehicles'): run('vehicles', 'vehicles')
 if which in ('all', 'props'): run('streetprops', 'streetprops')
+if which in ('all', 'vistas'): run('vistas', 'vistas')
