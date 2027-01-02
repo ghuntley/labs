@@ -12,20 +12,35 @@ export function once(k, f) {
   if (!cache.has(k)) cache.set(k, f().catch(e => { cache.delete(k); throw e; }));
   return cache.get(k);
 }
-export async function bytes(name) {
-  const r = await fetch(assetUrl(name));
-  if (!r.ok) throw new Error(`Could not load ${name}`);
-  return r.arrayBuffer();
+// A dropped or stalled connection is tried again before the place gives up.
+const STALL_MS = 30000, TRIES = 3;
+async function retry(name, attempt) {
+  for (let i = 0; ; i++) {
+    try { return await attempt(i ? assetUrl(name) + '&try=' + i : assetUrl(name)); }
+    catch (e) { if (e.final || i >= TRIES - 1) throw new Error(`Could not load ${name}`); await new Promise(r => setTimeout(r, 400 * (i + 1))); }
+  }
 }
+export const bytes = name => retry(name, async url => {
+  const ctl = new AbortController(); let timer;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), STALL_MS); };
+  alive();
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw Object.assign(new Error(name), { final: r.status === 404 });
+    if (!r.body?.getReader) return await r.arrayBuffer();
+    const rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { alive(); const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; }
+    const out = new Uint8Array(n); n = 0; for (const p of parts) { out.set(p, n); n += p.length; }
+    return out.buffer;
+  } finally { clearTimeout(timer); }
+});
 export const pack = name => once('p:' + name, async () => decode(await inflate(await bytes(name))));
 
-export function image(name) {
-  return new Promise((res, rej) => {
-    const im = new Image(); im.decoding = 'async';
-    im.onload = () => res(im); im.onerror = () => rej(new Error(`Could not load ${name}`));
-    im.src = assetUrl(name);
-  });
-}
+export const image = name => retry(name, url => new Promise((res, rej) => {
+  const im = new Image(); im.decoding = 'async';
+  im.onload = () => res(im); im.onerror = () => rej(new Error(name));
+  im.src = url;
+}));
 export function tex(name, { srgb = true, repeat = true, flip = true, clampV = false } = {}) {
   return once('t:' + name, async () => {
     let im = await image(name);

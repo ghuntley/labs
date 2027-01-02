@@ -233,3 +233,20 @@ test('every beast with a jaw can open it', async () => {
   }
   assert.ok(jaws > 15);
 });
+
+test('feathers and wing membranes get shape and their own coordinates', async () => {
+  const { decode } = await import('../../games/tomb-of-annihilation/js/pack.js');
+  const { dressPlumage, FEATHER, MEMBRANE } = await import('../../games/tomb-of-annihilation/js/gfx/plumage.js');
+  const seen = {};
+  for (const f of readdirSync(game('assets/cast')).filter(f => f.endsWith('.bin') && !/^f.\.bin$/.test(f))) {
+    const b = gunzipSync(readFileSync(game('assets/cast/' + f))), pk = decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    const v = dressPlumage(pk.v); if (!v.plumed) continue;
+    const n = v.kind.length;
+    assert.ok(v.pos.every(Number.isFinite) && v.tri.every(i => i < n), f);
+    for (let i = pk.v.kind.length; i < n; i++) {
+      seen[f] = v.kind[i];
+      assert.ok(Math.abs(v.sw[i * 4] + v.sw[i * 4 + 1] + v.sw[i * 4 + 2] + v.sw[i * 4 + 3] - 255) <= 2, `${f}: weights of ${i}`);
+    }
+  }
+  assert.equal(seen['kingfeathers.bin'], FEATHER); assert.equal(seen['dragon.bin'], MEMBRANE);
+});

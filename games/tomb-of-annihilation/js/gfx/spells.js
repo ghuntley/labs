@@ -118,9 +118,14 @@ export function setAlpha(o, a) { for (const c of o.children) if (c.material) c.m
 // A column of force where a strike lands.
 export function makeStrike(color, r) {
   const G = geo(), o = new THREE.Group();
-  const b = mesh(o, G.wall, mat(`void main(){ float a=nz(vec2(vUv.x*6.,vUv.y*1.5-uTime*3.)); float f=abs(dot(normalize(vN),normalize(vV)));
-    gl_FragColor=vec4(mix(uC,uC2,f*f)*(1.-vUv.y)*(.4+a)*(.3+f)*uA,1.); }`, color, 0xffc0b0, { side: THREE.DoubleSide }), 13, false);
-  b.scale.set(r * 0.7, 7, r * 0.7);
+  const c2 = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.5);
+  const b = mesh(o, G.wall, mat(`void main(){ float a=nz(vec2(vUv.x*6.,vUv.y*.8+uTime*2.5)), s=texture2D(tNoise,vec2(vUv.x*14.,vUv.y*.35+uTime*1.7)).g; float f=abs(dot(normalize(vN),normalize(vV)));
+    float streak=smoothstep(.45,.8,s)*.9+.12*a, h=(1.-vUv.y)*(1.-vUv.y)+exp(-vUv.y*12.)*.6;
+    gl_FragColor=vec4(mix(uC,uC2,f*f*.6)*h*streak*(.25+.75*f)*.8*uA,1.); }`, color, c2, { side: THREE.DoubleSide }), 13, false);
+  b.scale.set(Math.min(r, 1.6) * 0.7, 8, Math.min(r, 1.6) * 0.7);
+  const c = mesh(o, G.wall, mat(`void main(){ float a=nz(vec2(vUv.x*3.,vUv.y+uTime*3.)); float f=abs(dot(normalize(vN),normalize(vV)));
+    gl_FragColor=vec4(mix(uC,uC2,f)*(1.-vUv.y)*f*f*(.5+a)*.7*uA,1.); }`, color, c2, { side: THREE.DoubleSide }), 13, false);
+  c.scale.set(Math.min(r, 1.6) * 0.28, 10, Math.min(r, 1.6) * 0.28);
   return o;
 }
 

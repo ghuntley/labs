@@ -4,6 +4,7 @@ import * as THREE from './three.js';
 import { pack, tex } from './assets.js';
 import { lin, mendNormals } from './kit.js';
 import { freeJaw } from './jaw.js';
+import { dressPlumage, FEATHER, MEMBRANE } from './plumage.js';
 import { noiseTexture, settings, U, FHEAD, DIRECT, LIGHTS, INDIRECT, loadLayers } from './materials.js';
 import { Pose, AnimLib, TRACKS, UPPER, makePose } from '../anim.js';
 import { qaxis } from '../math.js';
@@ -12,9 +13,9 @@ import { clamp, lerp, damp, smooth } from '../util.js';
 export const look = { rim: { value: new THREE.Color(0.1, 0.1, 0.12) }, fill: { value: new THREE.Color(0.05, 0.05, 0.05) } };
 // roughness, metalness per surface kind
 // skin cloth hair eye gloss glow knit metal satin card lens fur stone wing flesh scale hide mail bone two
-const SURF = [[0.5, 0], [0.85, 0], [0.5, 0], [0.08, 0], [0.3, 0], [0.4, 0], [0.95, 0], [0.34, 1], [0.4, 0.05], [0.6, 0], [0.1, 0.6], [0.95, 0], [0.8, 0], [0.5, 0], [0.35, 0], [0.45, 0], [0.55, 0], [0.45, 0.9], [0.6, 0], [0.85, 0], [0.3, 0.8]];
+const SURF = [[0.5, 0], [0.85, 0], [0.5, 0], [0.08, 0], [0.3, 0], [0.4, 0], [0.95, 0], [0.34, 1], [0.4, 0.05], [0.6, 0], [0.1, 0.6], [0.95, 0], [0.8, 0], [0.5, 0], [0.35, 0], [0.45, 0], [0.55, 0], [0.45, 0.9], [0.6, 0], [0.85, 0], [0.3, 0.8], [0.55, 0], [0.6, 0]];
 const EXPR = ['blink', 'talk', 'smile', 'worry', 'frown'];
-const CUT = new Set([2, 9, 13, 19]);
+const CUT = new Set([2, 9, 13, 19, FEATHER, MEMBRANE]);
 let lib = null, POSES = null;
 const HELD = new Set(['ride', 'float', 'dead', 'soar', 'scale', 'balance', 'jump']);
 // The arm that bears a staff or bow stays out of the gestures of speech.
@@ -26,7 +27,7 @@ export async function loadClips() {
   if (lib) return lib;
   lib = new AnimLib(pk);
   const lie = makePose({ hips: [-90, 0, 0], root: [0, 0.13, 0], air: true, arms: [[0.3, -1, 0.05], [0.1, -1, 0.25]], legs: [[0.1, -1, 0.02], [0.08, -1, -0.02], 30] });
-  const ride = makePose({ spine: [12, 0, 0], root: [0, 0, 0], air: true, arms: [[0.25, -0.7, 0.6], [-0.2, -0.2, 1]], legs: [[0.75, -0.45, 0.5], [0.25, -1, -0.25], 20], fist: 0.6 });
+  const ride = makePose({ spine: [12, 0, 0], root: [0, 0, 0], air: true, arms: [[0.25, -0.7, 0.6], [-0.2, -0.2, 1]], legs: [[1, -0.3, 0.45], [0.3, -1, -0.25], 20], fist: 0.6 });
   const open = makePose({ spine: [-4, 0, 0], head: [-8, 0, 0], arms: [[0.8, -0.3, 0.5], [0.6, 0.1, 0.8], [0, 0.3, 1]], fist: 0.05 });
   const hug = makePose({ spine: [10, 0, 0], head: [10, 20, 0], arms: [[0.5, -0.35, 0.8], [-0.8, 0.1, 0.6]], fist: 0.3 });
   const cheer = makePose({ spine: [-6, 0, 0], head: [-12, 0, 0], arms: [[0.6, 0.8, 0.1], [0.3, 1, 0.15]], fist: 0.5 });
@@ -77,8 +78,8 @@ function finish(name, pk, map, v, extra = {}) {
 // A sculpted creature.
 export function loadBody(name) {
   return once(name, async () => {
-    const [pk] = await Promise.all([pack(`cast/${name}.bin`), common()]), v = freeJaw(pk);
-    return finish(name, pk, null, v, { grain: pk.grain, maw: v.maw });
+    const [pk] = await Promise.all([pack(`cast/${name}.bin`), common()]), v = dressPlumage(freeJaw(pk));
+    return finish(name, pk, null, v, { grain: pk.grain, maw: v.maw, plumed: !!v.plumed });
   });
 }
 
@@ -253,7 +254,7 @@ function coatGeometry(g, v, solid) {
 function skin(def, u, cut, coat) {
   const mat = new THREE.MeshStandardMaterial({ map: coat ? null : def.map, vertexColors: true, roughness: 1, metalness: 1 });
   if (cut) { mat.alphaTest = 0.4; mat.side = THREE.DoubleSide; }
-  const det = !!detailT && !coat;
+  const det = !!detailT && !coat, plumed = !!def.plumed && cut;
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, u, { uRim: look.rim, uFill: look.fill, uNoise: { value: noiseTexture() } });
     if (det) Object.assign(sh.uniforms, { tDet: { value: detailT }, tScale: { value: scaleT } });
@@ -263,12 +264,12 @@ function skin(def, u, cut, coat) {
       float cl = uCoat.x * shell.y * shell.x * (.7 + .6*texture2D(uNoise, position.xy*.9+position.z*.6).g);
       transformed += normal * cl; transformed.y -= cl * shell.x * uCoat.z;
       transformed.x += sin(uFx.w*1.7 + position.y*4.) * cl * shell.x * .12;` : '';
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rm; varying vec3 vRM; varying vec3 vRest; varying vec3 vRN; varying float vAO; varying vec3 vW; uniform sampler2D uNoise;' + CH)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rm; varying vec3 vRM; varying vec3 vRest; varying vec3 vRN; varying float vAO; varying vec3 vW; uniform sampler2D uNoise;' + CH + (plumed ? 'varying vec2 vSheet;' : ''))
       .replace('#include <color_vertex>', '#include <color_vertex>\nvAO = vColor.a; vColor.a = 1.;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm; vRest = position; vRN = normal; vW = position;' + CV);
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm; vRest = position; vRN = normal; vW = position;' + CV + (plumed ? 'vSheet = uv;' : ''));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `${FHEAD}
       ${coat ? 'uniform vec3 uCoat; uniform sampler2D tStrand; varying vec3 vShell;' : ''}
-      ${det ? 'uniform sampler2D tDet, tScale;' : ''}
+      ${det ? 'uniform sampler2D tDet, tScale;' : ''}${plumed ? 'varying vec2 vSheet;' : ''}
       varying vec3 vRM; varying vec3 vRest; varying vec3 vRN; uniform vec4 uFx; uniform vec4 uFx2; uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uAura;
       bool K(float k){ return abs(mod(vRM.z, 32.)-k)<.5; }
       // bump from a height sampled in rest space, so detail stays put on moving limbs
@@ -313,6 +314,27 @@ function skin(def, u, cut, coat) {
           rgh = (texture2D(uNoise, m * 6.).g - .5) * .15 + hole; bh = -saturate(line) - hole; bk = .0008;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.004), hole);
         }` : ''}
+        ${plumed ? `if (K(${FEATHER}.)) { // a feather: pale shaft, slanting barbs, a darker tip
+          float x = abs(vSheet.x * 2. - 1.), t = vSheet.y, s = vRest.x * 3.1 + vRest.z * 1.7;
+          float ph = t * 16. - x * 3.5, far = saturate(fwidth(ph) * 1.5);
+          float barb = mix(.5 + .5 * sin(ph * 6.2832), .5, far), split = texture2D(uNoise, vec2(ph * .05, s)).g;
+          float shaft = 1. - smoothstep(.03, .1 + fwidth(x), x);
+          float edge = 1. - x - (split - .5) * .5 * t - .25 * smoothstep(.7, 1., t) * barb;
+          if (edge < .04 && far < .9) discard;
+          diffuseColor.rgb *= (.8 + .4 * barb) * (.85 + .3 * split) * (1. - .35 * smoothstep(.75, .98, t)) * (.85 + .15 * (1. - x));
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.6 + .03, shaft * (1. - t * .6));
+          bh = barb * .5 + shaft; bk = .002; rgh = (barb - .5) * .2; gSSS = .5; gSSSCol = vec3(1., .9, .8);
+        } else if (K(${MEMBRANE}.)) { // skin stretched between the fingers of a wing
+          float u = vSheet.x * 4., t = vSheet.y, f = abs(fract(u) - .5) * 2.;
+          vec2 m = vec2(u * .35, t * .3);
+          float a = texture2D(uNoise, m).r, b = texture2D(uNoise, vec2(u * 1.2, t * .5) + .3).g;
+          float vein = (1. - smoothstep(0., .03, abs(texture2D(uNoise, vec2(u * .5, t * .22) + .6).b - .5))) * smoothstep(.15, .5, t);
+          float rib = smoothstep(.75, 1., f), fold = mix(.5 + .5 * sin(u * 50. + a * 6.), .5, saturate(fwidth(u) * 30.));
+          diffuseColor.rgb *= (.65 + .7 * a) * (.85 + .3 * b) * (.9 + .15 * fold) * (1. - .4 * vein) * (1. - .35 * rib) * (1. - .4 * smoothstep(.85, 1., t));
+          ${det ? 'float pore = texture2D(tDet, m * 8.).b; diffuseColor.rgb *= .85 + .25 * pore;' : 'float pore = .5;'}
+          bh = a + fold * .3 - vein * .5 + pore * .3; bk = ${(0.012 / (def.grain || 5)).toFixed(4)}; rgh = (b - .5) * .3;
+          gSSS = .9 * (1. - rib); gSSSCol = vec3(1., .6, .4);
+        }` : ''}
         if (!K(0.) && !K(3.)) diffuseColor.rgb *= uTint;
         if (K(0.)) { diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.8,.95,.8)+.02, uFx.y*.7); gSSS = .9; gSSSCol = vec3(1.,.45,.3); }
         if (K(14.)) { gSSS = 1.2; gSSSCol = vec3(1.,.35,.3); }
@@ -344,7 +366,7 @@ function skin(def, u, cut, coat) {
       }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'cast' + (def.map ? 'm' : '') + (det ? 'w' + (def.grain || 5) : '') + (cut ? 'c' : coat ? 'f' : def.fur ? 'u' : '');
+  mat.customProgramCacheKey = () => 'cast' + (def.map ? 'm' : '') + (det ? 'w' + (def.grain || 5) : '') + (cut ? (plumed ? 'p' : 'c') : coat ? 'f' : def.fur ? 'u' : '');
   return mat;
 }
 
