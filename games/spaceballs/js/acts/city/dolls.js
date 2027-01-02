@@ -1,5 +1,5 @@
 // 18. Knock Next Time.
-import { scene, pass, planet, pump } from '../../core/blocking.js';
+import { scene, pass, planet } from '../../core/blocking.js';
 
 const TOP = 0.78, K = 0.16;
 // Who Helmet is voicing on each line of `play`.
@@ -44,7 +44,7 @@ const playtime = scene('playtime', 'The dreaded Dark Helmet', 50, [3213, 3262], 
   const victims = [D.s, D.b, D.d];
   victims.forEach((a, n) => a.place([-0.3 - n * 0.2, TOP, 0.05 + (n % 2) * 0.25, 1.4]));
   g.bark('bop.1', { force: true });
-  await g.play(pump, { text: 'Defeat the heroes. Thoroughly.', label: 'Zap!', goalLabel: 'Villainy', color: '#60e070', need: 12, sfx: 'zap', decay: 0.05,
+  await g.play('mash', { text: 'Defeat the heroes. Thoroughly.', label: 'Zap!', goalLabel: 'Villainy', color: '#60e070', need: 12, sfx: 'zap', decay: 0.05,
     onPress: (g, s, n) => { const a = victims[i++ % 3]; D.h.do(n % 2 ? 'cast' : 'slash', { speed: 1.6 }); g.fx('zap', { at: D.h.chest, to: a.chest, scale: 0.12 }); a.do('hit'); helmet.do('press', { upper: true, speed: 1.5 }); if (n === 7) g.bark('bop.2'); } });
   await g.chat('play', { ...C, after: 7, upto: 8, zap: () => zap(g, D, 's') });
   D.b.place([-0.3, TOP, 0.15, 1.4]); g.cam.shot('toys');

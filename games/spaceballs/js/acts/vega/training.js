@@ -13,6 +13,14 @@ const riddle = scene('riddle', 'A frog in the throat', 44, [2883, 2925], 'temple
   await g.act('Hand over the medallion');
   await g.chat('riddle', { after: 2, take: async () => { await g.give('medallion', starr, yogurt); g.insert(yogurt.rel(0.15, 0.7, 0.3), { yaw: yogurt.yaw, d: 0.7 }); await g.wait(1); } });
   await g.cut(async () => { await g.give('medallion', yogurt, starr); starr.hold(null); await g.talk('lesson', { each: L => { if (L.id === 'lesson.1') { starr.hold('ring'); starr.face('statue'); } } }); });
+  // Warm up on something smaller.
+  g.possess(starr, { control: 'none' }); starr.place([0, 0, -2, 0]); starr.tween({ glow: 1 });
+  const urns = [[-3.5, 1.6, 5], [3.2, 2.4, 6], [-1.5, 3.6, 7], [1.8, 1.4, 4.5], [0.2, 2.8, 6.5], [-3, 3.4, 6.5]];
+  g.cam.shot({ pos: [1.2, 2.6, -6], at: [0, 2.5, 6], fov: 55 });
+  await g.play('aim', { text: 'Warm up: pop the floating urns with the Schwartz', hint: 'Yogurt is juggling the crockery. Zap it.', style: 'gold', shooter: starr, need: 6, scale: 1.2, gap: 0.35, soft: true, time: 40, boom: 'glass',
+    targets: urns.map((at, i) => ({ at, model: 'vega/urn', size: [0.8, 1, 0.8], r: 0.1, move: [0.8, 0.5, 0, 0.7 + i * 0.1] })),
+    onHit: () => { g.sfx('glass', { vol: 0.5 }); if (g.rand() < 0.4) yogurt.do('cheerOnce'); } });
+  starr.tween({ glow: 0 });
 });
 
 const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g => {
@@ -25,7 +33,7 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
   g.cam.shot({ pos: [6, 3, -5], at: [0, 4, 9], fov: 55 });
   const target = v3(idol.x, 3, idol.z - 2), nag = g.nag('liftBarks', 5, 2);
   let rumble = 0;
-  await g.play('focus', { text: 'Lift the statue with the Schwartz', dur: 7, drift: 1.1, beam: { from: starr, to: target },
+  await g.play('focus', { text: 'Lift the statue with the Schwartz', style: 'lift', pose: 'castHold', dur: 7, drift: 1.1, beam: { from: starr, to: target },
     onK: (g, s, k, on) => { idol.y = k * 2.2; idol.roll = Math.sin(s.t * 9) * 0.01 * k; if (on && (rumble -= 1 / 60) <= 0) { rumble = 1.5; g.sfx('rumble', { vol: 0.5 }); g.fx('dust', { at: [idol.x, 0, idol.z - 2], scale: 3 }); } g.trauma = Math.max(g.trauma, on ? 0.15 : 0); } });
   nag(); idol.y = 2.2; idol.roll = 0;
   const aura = g.emitter('schwartzGold', starr, { to: target, off: [0.2, 1.3, 0.5] });
@@ -48,4 +56,4 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
   });
 });
 
-export default { id: 'training', cast: ['starr', 'barf', 'yogurt'], models: ['statue'], scenes: [riddle, lift] };
+export default { id: 'training', cast: ['starr', 'barf', 'yogurt'], models: ['statue', 'vega/urn'], scenes: [riddle, lift] };

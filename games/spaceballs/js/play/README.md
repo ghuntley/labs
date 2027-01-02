@@ -123,5 +123,89 @@ await g.play('focus', { style: 'reverse', target: sw, channel: { thing: 'maid', 
 - Built-in payoffs: `lift: { thing, h, to }`, `slide: { thing, to }`, `channel: { thing, k, from, to }`.
 - `onK(g, s, k, on)`, `onStage(g, s, n)`, `onSlip`. Events: `stage slip surge done`.
 
-## balance, sneak, search, run, scrub, keypad, steps
-Still the baseline versions; their options are listed at the top of each in `skill.js`.
+## balance
+Keep a tipping load level.
+```js
+await g.play('balance', { style: 'luggage', path: ['hatch', 'aisle'], barks: { drop: 'haul' } });
+await g.play('balance', { style: 'march', path: ['trek1', 'trek2'], crew: ['barf', 'vespa'], rider: 'dot' });
+```
+- `dur` (10) or `path` with `speed`, `tip`, `drops` (fail after that many), `label`, `goalLabel`, `sfx`, `fx`, `button`, `steady: false`.
+- `style`: `luggage trunk tray grip march carry`. A named style poses the carrier, adds a load and, on a path, films from the front quarter (`keepCam` or `cam: false` to prevent, `cam: {...}` for a follow camera).
+- `who`, `pose`, `load` (`'stack' 'tray'`, a model, a prop spec or an existing thing), `loadAt` [r,u,f], `keepLoad`, `rider` (actor carried), `crew`, `crewPose`.
+- `onLean(g, s, v)`, `onDrop`, `onLeg(g, s, i)`, `onK`, `onGust(g, s, dir)`. Events: `drop gust wobble save steady`.
+
+## sneak
+```js
+await g.play('sneak', { preset: 'disguise', to: 'cells', crew: ['barf'], guards: [{ actor: 'patrol', path: ['a', 'b'] }, { at: 'post', sweep: 0.8 }], barks: { seen: 'spotted' } });
+```
+- `guards: [{ at | path, cast, actor, held, pose, face, range (9), fov (1.1), sweep, rate, speed, pause, turnEvery, asleep, safe }]`, `to`, `via` (checkpoints), `r`, `speedK`, `pose`, `rate`, `cast`, `held`.
+- `caught: 'fail' | 'reset'`, `lives`, `onCaught`. `freeze` (hold to act natural), `freezeLabel`, `freezePose`. `distract` (toss a noise), `takedown` (from behind; `onTake(g, s, actor)` replaces the knockout), `disguise` (hurrying looks guilty).
+- Presets `stealth disguise pinch`. `crew`, `cam`, `cones: false`, `curious: false`, `keep`.
+- Events: `seen lost caught fooled freeze distract takedown leg passed`.
+
+## search
+```js
+await g.play('search', { style: 'shelf', items: [{ at: 'a', decoy: true }, { at: 'b' }], barks: { decoy: 'shelf' } });
+await g.play('search', { style: 'sense', items: ['hatch'], barks: { warm: 'sense' } });
+```
+- `items`: point or `{ at | thing, label, model, shape, size, color, item, look, hidden, decoy, r, keep, text, bark, act, sfx, when, onFind }`. Without `items`, `n` finds and `decoys` are scattered around `center` within `spread`.
+- `need`, `r` (2), `auto`, `mark`, `label`, `act`, `sfx`, `fx`, `time`, `held`, `pose`, `wrong` (lines for decoys).
+- `scan` hot/cold meter, `scanR`, `scanLabel`, `beep`, `onHeat`. `clue` a sound or dialogue group heard from the target. `ping` button for a bearing. A marker appears after `hintAfter` (25 s) unless `help: false`.
+- `style`: `plain shelf comb sense cells pods shop`. `look`: `find vhs mound loot canister toys doll`.
+- `onFind(g, s, item)`. Events: `find decoy warm clue ping stuck`.
+
+## run
+```js
+await g.play('run', { preset: 'chase', path: ['a', 'b', 'c'], crew: ['barf'], chasers: ['g1', 'g2'], door: true });
+```
+- `path`, `speed` (6), `width` (2), `obstacles` (count, or list of 0..1 or `{ at, kind: 'low'|'hurdle'|'high'|'tall', x, look, model, size }`), `pickups`, `time`, `lives`, `label`.
+- `model` or `shape` with `size`, `color` replaces the dressing. `style`: `wedding palace base escape desert street`; presets `wedding escape chase desert`. `variety: false` keeps only side obstacles.
+- `door: true | at` ends with a dive under a closing blast door. `crew`, `chasers`, `blasts`, `jump`, `slide` (button names).
+- `onK`, `onLeg(g, s, i)`, `onAt: [{at, fn}]`, `onHit`. Events: `hit clear near coin jump slide door end`.
+
+## scrub
+```js
+await g.play('scrub', { style: 'tape', stops: [0.4, { at: 0.8, label: 'Now' }], vhs: true, onScrub: (g, s, v, dir) => …, onStop: (g, s, i) => … });
+```
+`stops` (0..1 or `{ at, label, tol, drift, fn }`), `start`, `tol`, `rate`, `blind`, `label`, `button`, `gap`, `auto` (locks by dwelling), `time`, `vhs`, `style` `tape dial safe signal`, `onMiss`. Events: `stop miss`.
+
+## keypad
+```js
+await g.play('keypad', { code: '12345', oneByOne: true, await: true, ask: (g, s, i) => g.say(`d${i + 1}.1`) });
+```
+`code`, `keys`, `cols`, `show: false` hides the code (help appears after misses), `oneByOne`, `guide`, `gap`, `lead`, `ask(g, s, i, key)` before each key, `onKey(g, s, i, key)` (`await: true` waits for a returned promise or number of seconds), `waitFor(g, s)`, `reset`, `sfx`, `act`, `time`. Events: `key miss done`.
+
+## steps
+```js
+await g.play('steps', { list: true, gap: 1, steps: [{ label: 'Unfold the hull', kind: 'hold', fn: … }, { label: 'Crank out the arms', kind: 'mash', button: 'b' }] });
+```
+- `steps: [{ label, short, at, r, button, kind: 'press'|'hold'|'mash'|'tap'|'wait', dur, need, limit, gap, fn, enter, onK, onMiss, sfx, fx, shake, act, who, bark, cam, await }]`.
+- `walk`, `any` (any order), `time`, `limit`, `gap`, `list` (checklist panel), `await` (wait for promises from `fn`), `onStep(g, s, i, step)`. Events: `step miss late`.
+
+## stash
+Hide the evidence before inspection.
+```js
+await g.play('stash', { style: 'dolls', n: 5, to: 'chest', watcher: { cast: 'sandurz', at: 'door' }, barks: { caught: 'caught' } });
+```
+`items` (point or `{ at | thing, look, item, model, hold, label, onPick, onDrop }`) or `n`, `to` (one or several hiding places), `carry` (2), `time` (0 for none), `hard`, `watcher: actor | { cast, at, every }`, `auto: false` (require a press), `toss: false`, `style` `contraband dolls tidy haul`, `onPick`, `onDrop`, `onPeek`. Events: `grab stash swish warn peek clear caught done`.
+
+## herd
+```js
+await g.play('herd', { style: 'dinks', n: 6, to: 'templeOut' });
+await g.play('herd', { style: 'guards', flock: ['g1', 'g2', 'g3'], to: 'cell' });
+```
+`flock` (actors or points) or `n` with `cast`, `to`, `r`, `center`, `spread`, `mode: 'lead'|'drive'`, `style` `dinks critters guards guests zoo`, `need`, `time`, `hard`, `keep`, `onHome(g, s, actor)`. Events: `call join home`.
+
+## scan
+Sweep a view and pick the right contact. Accepts the same shape as the core `scan`.
+```js
+await g.play('scan', { style: 'stars', from: 'starr', barks: { miss: 'starMiss' } });
+await g.play('scan', { style: 'scanner', from: camPos, spots: [{ yaw: 0.4, pitch: -0.1, ok: true }, { yaw: -0.3, pitch: 0.1, text: 'Laundry.' }] });
+```
+`from`, `yaw`, `pitch`, `toward`, `fov`, `range`, `dist`, `tol`, `speed`, `spots: [{ yaw, pitch } | { at | thing, mark }]` with `ok hidden prop look color text bark fn`, `need`, `n`, `decoys`, `meter`, `lock` (hold to scan), `ping`, `label`, `hide` (the hero), `keep`, `time`, `style` `stars scanner binoculars scope`, `onFind`, `onMiss`. Events: `hover found miss ping`.
+
+## mash
+```js
+await g.play('mash', { label: 'Bop!', need: 20, act: ['punch', 'slap'], onK: (g, s, k) => …, onPress: (g, s, n) => … });
+```
+`need`, `decay`, `hold`, `goalLabel`, `sfx`, `fx`, `at`, `act`, `pose`, `who`, `loop`, `stages`, `onStage`, `ratchet`, `limit`, `hard`, `par`. Events: `stage done`.

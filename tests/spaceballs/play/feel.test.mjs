@@ -82,7 +82,7 @@ test('fly: rolling avoids a collision', async () => {
 test('fly: original options and events', async () => {
   let at = 0; const r = await run('fly', { len: 900, speed: 60, foes: 2, onAt: [{ at: 0.5, fn: (g, s) => { at++; assert.ok(s.d > 0 && s.ship); } }] }, { set: 'space' });
   assert.equal(at, 1); assert.ok(r.events.includes('ring') && r.events.includes('kill'));
-  assert.equal([...r.g.props.values()].length, 0, 'cleans up');
+  assert.equal([...r.g.props.keys()].filter(k => !r.g.set.props?.[k]).length, 0, 'cleans up');
 });
 
 test('aim: hits, misses, warnings and timeouts', async () => {

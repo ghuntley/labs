@@ -6,14 +6,14 @@ import { v3, vadd } from '../../core/util.js';
 const descent = scene('descent', 'Nose up!', 32, [1860, 1898], 'space', async g => {
   g.music('action');
   planet(g, 'vega', [0, -1300, 1200]);
-  const e = g.ship('eagle', 'eagle5', [0, 0, 0], { pitch: -0.3 });
+  const e = g.ship('eagle', 'eagle5', [0, 0, 0], { pitch: -0.3, st: { damage: 1 } });
   g.emitter('smoke', e, { off: [0, 0, -4], scale: 2 });
   await g.cut(async () => { g.drift(e, 30); await g.shipShot(e, { a: 1.0, a2: 1.6, d: 2.2, d2: 1.8, h: 0.4, dur: 2.5 }); });
   await g.stage('desert', { cut: true });
   const L = g.mark('landing'), P = (d, y, x = 0) => { const px = L.x - Math.sin(L.yaw) * d + Math.cos(L.yaw) * x, pz = L.z - Math.cos(L.yaw) * d - Math.sin(L.yaw) * x; return [px, Math.max(L.y, g.world.ground(px, pz)) + y, pz]; };
-  const ship = g.ship('eagle', 'eagle5', P(900, 260));
+  const ship = g.ship('eagle', 'eagle5', P(900, 70), { st: { damage: 1 } });
   g.emitter('smoke', ship, { off: [0, 0, -4], scale: 1.5 });
-  await flight(g, { text: 'Bring Eagle 5 down in one piece', merch: 'Spaceballs: the emergency parachute', ship, path: [P(900, 260), P(650, 170, 60), P(420, 100, -40), P(220, 50, 20), P(90, 22)], speed: 60, rings: 9, hazards: 8, hazard: { color: 0xb08860, mat: 'rock' }, fire: false, soft: true, barks: { hit: 'descentBarks' },
+  await flight(g, { text: 'Bring Eagle 5 down in one piece', merch: 'Spaceballs: the emergency parachute', theme: 'descent', ship, path: [P(900, 70), P(650, 50, 60), P(420, 36, -40), P(220, 26, 20), P(90, 20)], speed: 60, rings: 9, hazards: 8, fire: false, soft: true, barks: { hit: 'descentBarks' },
     onAt: [{ at: 0.05, fn: () => g.bark('descent.1', { force: true }) }, { at: 0.5, fn: () => g.bark('descentBarks.3') }] });
   await g.cut(async () => {
     const h = rideOf(g), end = v3(L.x, L.y + h, L.z);
@@ -35,8 +35,13 @@ const landed = scene('landed', 'Captain Moron', 33, [1898, 1990], 'rv', async g 
       each: L => { if (L.id === 'landed.1') { vespa.pose('idle'); vespa.place(g.at('bunk', 0, 0.7)); } if (L.id === 'landed.7') { starr.pose('idle'); starr.place(g.at('pilot', 0.3, -0.8)); } if (L.id === 'landed.11') starr.go('doorway', { speed: 2, face: vespa }); },
       belt: async () => { g.cam.frame(barf, 'medium'); barf.pose('idle'); barf.place(g.at('copilot', 0, -0.3)); await g.wait(0.25); g.sfx('boing'); barf.place('copilot'); barf.pose('sit'); barf.do('bump', { upper: true }); g.shake(0.2); } });
   });
-  g.take(starr, { walk: true });
-  await g.reach(vespa, 'Go and give that princess a piece of your mind', { r: 1.8 });
+  g.take(starr, { walk: true, at: g.free('aisle') });
+  vespa.place(g.free('rear'));
+  // The crash threw her luggage all over the aisle.
+  const spill = [[0.2, 0.2], [-0.3, -0.6], [0.25, -1.4], [-0.2, -2.2]].map(([x, z], i) => ({ at: g.free([x, 0, z], 0.2), model: 'luggage', label: 'Shove aside' }));
+  await g.play('stash', { text: 'Clear a path through her luggage and give that princess a piece of your mind', hint: 'Grab the spilled bags and toss them out of the way.', style: 'haul', label: 'Grab', goalLabel: 'Cleared', items: spill, to: g.free(g.at('galley', 0, -0.6), 0.3), hideLook: null, carry: 2, r: 1.1, time: 0,
+    onDrop: () => g.sfx('thud', { vol: 0.5 }) });
+  await g.reach(vespa, 'Now go and tell her off', { r: 1.8 });
   await g.cut(async () => {
     g.music('romance');
     starr.place('hatch'); vespa.place(g.at('hatch', 0, -1.3)); g.pair(starr, vespa, true); dot.pose('idle'); dot.place(g.free(g.at('hatch', 0.5, -2.6))); dot.face(starr, true);
@@ -60,7 +65,7 @@ const dryer = scene('dryer', 'Survival gear only', 34, [1990, 2095], 'desert', a
   const legs = [0.25, 0.5, 0.75, 1].map(u => along(g, 'shipDoor', stop, u));
   lead(g, starr, { ahead: 6, side: 2.5, up: 2 });
   const nag = g.every(() => { barf.speed = starr.speed; });
-  await g.play('balance', { text: 'Haul the princess’s “bare necessities” across the dunes', path: legs, speed: 1.7, label: 'Trunk', barks: { drop: 'haul' }, onLeg: (g, s, i) => { if (i < 4) g.bark('haul.' + i); } });
+  await g.play('balance', { text: 'Haul the princess’s “bare necessities” across the dunes', style: 'trunk', pose: null, load: null, keepCam: true, path: legs, speed: 1.7, label: 'Trunk', barks: { drop: 'haul' }, onLeg: (g, s, i) => { if (i < 4) g.bark('haul.' + i); } });
   nag(); halt([vespa, dot]);
   await g.cut(async () => {
     barf.ride(null); trunk.ride(null); starr.pose('idle'); barf.pose('idle');
@@ -79,4 +84,4 @@ const dryer = scene('dryer', 'Survival gear only', 34, [1990, 2095], 'desert', a
   await g.cut(async () => { g.cam.shot({ pos: vadd(g.pos(stop), v3(-14, 5, -14)), at: g.pos(along(g, stop, 'camp', 0.4)), fov: 50 }); for (const a of [starr, barf]) a.go(along(g, stop, 'camp', 0.6)); await g.wait(2.5); });
 });
 
-export default { id: 'crash', cast: ['starr', 'barf', 'vespa', 'dot'], models: ['eagle5', 'vega', 'trunk', 'bigdryer'], scenes: [descent, landed, dryer] };
+export default { id: 'crash', cast: ['starr', 'barf', 'vespa', 'dot'], models: ['eagle5', 'vega', 'trunk', 'bigdryer', 'luggage'], scenes: [descent, landed, dryer] };

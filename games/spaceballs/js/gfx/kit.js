@@ -2,6 +2,7 @@
 import * as THREE from './three.js';
 import { pack } from '../app/assets.js';
 import { material, measured, tierKey } from './materials.js';
+import { LIB, canon, baseOf } from './library.js';
 import { measure } from './relief.js';
 import { undelta, interleave } from '../core/pack.js';
 
@@ -16,9 +17,13 @@ export function model(name) {
         const q = undelta(pk.i16(g.p), 3, Uint16Array), pos = new Float32Array(q.length);
         for (let i = 0; i < q.length; i++) pos[i] = m.lo[i % 3] + q[i] / 65535 * m.ext[i % 3];
         const nr = interleave(pk.i8(g.nr), 3), nrm = Float32Array.from(nr, v => v / 127);
-        const uv = Float32Array.from(undelta(pk.i16(g.uv), 2), v => v / 256);
+        // the Blender kit lays out surfaces it does not know at 2 m a repeat
+        const name = canon(g.m), uk = LIB[name]?.tile ? 2 / LIB[name].tile : 1;
+        const uv = Float32Array.from(undelta(pk.i16(g.uv), 2), v => v / 256 * uk);
         const c = interleave(pk.u8(g.c), 4), col = new Float32Array(c.length);
         for (let i = 0; i < c.length; i++) col[i] = (i & 3) === 3 ? c[i] / 255 : lin[c[i]];
+        const dflt = baseOf(name);
+        if (dflt !== undefined && c.every((v, i) => (i & 3) === 3 || v === 255)) { const t = new THREE.Color(dflt); for (let i = 0; i < c.length; i += 4) { col[i] = t.r; col[i + 1] = t.g; col[i + 2] = t.b; } }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
@@ -55,12 +60,13 @@ export function attach(geo, m) {
   return geo;
 }
 
-const noShadow = n => n === 'glow' || n === 'glass';
+const LIT = new Set(['glow', 'glass', 'glassClear', 'light', 'neon', 'blink', 'screen', 'holo']);
+export const noShadow = n => LIT.has(canon(n));
 export function instance(md, { shadow = true } = {}) {
   const g = new THREE.Group();
   for (const p of md.parts) {
     const mesh = new THREE.Mesh(p.geo, p.mat);
-    mesh.castShadow = shadow && !noShadow(p.name); mesh.receiveShadow = p.name !== 'glow' && p.name !== 'leaf';
+    mesh.castShadow = shadow && !noShadow(p.name); mesh.receiveShadow = !noShadow(p.name) && p.name !== 'leaf';
     g.add(mesh);
   }
   g.userData.model = md;
@@ -122,8 +128,8 @@ export class Batch {
       g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere();
       if (Ed) attach(g, { edge: Ed, surf: Sf });
       const mesh = new THREE.Mesh(g, b.p.mat);
-      mesh.castShadow = !noShadow(b.p.name); mesh.receiveShadow = b.p.name !== 'glow' && b.p.name !== 'leaf';
-      mesh.matrixAutoUpdate = false; mesh.userData.own = true;
+      mesh.castShadow = !noShadow(b.p.name); mesh.receiveShadow = !noShadow(b.p.name) && b.p.name !== 'leaf';
+      mesh.matrixAutoUpdate = false; mesh.userData.own = true; mesh.userData.surf = b.p.name;
       parent.add(mesh); out.push(mesh);
     }
     const white = new THREE.Color(1, 1, 1);
@@ -131,7 +137,7 @@ export class Batch {
       const im = new THREE.InstancedMesh(p.geo, p.mat, list.length);
       const tinted = list.some(l => l.tint);
       list.forEach((l, i) => { im.setMatrixAt(i, l.matrix); if (tinted) im.setColorAt(i, l.tint || white); });
-      im.castShadow = shadow && !noShadow(p.name); im.receiveShadow = p.name !== 'glow' && p.name !== 'leaf';
+      im.castShadow = shadow && !noShadow(p.name); im.receiveShadow = !noShadow(p.name) && p.name !== 'leaf';
       im.computeBoundingSphere(); parent.add(im); out.push(im);
     }
     this.items = []; this.inst.clear();

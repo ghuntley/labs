@@ -1,11 +1,13 @@
 // Terrain, water and wind-blown grass.
 import * as THREE from './three.js';
 import { tex } from '../app/assets.js';
-import { patch, U, settings, noiseTexture, RELIEF, MARCH, POM_TIERS, hasRelief, loadLayers } from './materials.js';
-import { ALBEDO, } from './baked.js';
+import { patch, U, settings, noiseTexture, RELIEF, MARCH, POM_TIERS, hasRelief, loadLayers, gainOf, mapsOf } from './materials.js';
+import { ALBEDO } from './baked.js';
+import { canon } from './library.js';
 import { rng } from '../core/util.js';
 
-const gain = n => { const a = ALBEDO[n], l = a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1; return Math.min(2.2, Math.max(0.8, Math.sqrt(0.22 / l))); };
+const known = (n, d) => (ALBEDO[canon(n)] ? canon(n) : d);
+const sandy = n => mapsOf(n) === 'dune';
 
 let flat = null;
 const flatH = () => { if (!flat) { flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); flat.needsUpdate = true; } return flat; };
@@ -27,13 +29,17 @@ export function terrainSurface({ height, cx = 0, cz = 0, size = 1600, inner = 12
 }
 
 // A grid that is dense near the focus path and sparse toward the horizon.
-export async function terrain({ height, cx = 0, cz = 0, size = 1600, inner = 120, innerZ = inner, n = 160, a = 'grass', b = 'dirt', rock = 'rock', tintA, tintB, tintR, scale = 1, mask, snow = 0 }) {
+export async function terrain({ height, cx = 0, cz = 0, size = 1600, inner = 120, innerZ = inner, n = 160, a = 'grass', b = 'dirt', rock = 'rock', tintA, tintB, tintR, scale = 1, mask, snow = 0, relief = 1, slope: slopeAt, shadow }) {
   const det = settings.detail, maps = settings.maps;
+  a = known(a, 'sand'); b = known(b, a); rock = known(rock, 'rock');
+  const dunes = sandy(a);
   const tier = hasRelief(a) || hasRelief(b) ? POM_TIERS[settings.pom] : null;
-  const hmap = n => (hasRelief(n) ? tex(`gfx/tex/${n}_h.webp`, { srgb: false }) : flatH());
+  const hmap = n => (hasRelief(n) ? tex(`gfx/tex/${mapsOf(n)}_h.webp`, { srgb: false }) : flatH());
   const [ha, hb] = tier ? await Promise.all([hmap(a), hmap(b), loadLayers()]) : [null, null];
-  const depth = tier ? Math.min(0.06, (Math.max(RELIEF[a] || 0, RELIEF[b] || 0) * 0.8) / (0.28 / scale)) : 0;
-  const [ta, tb, tr, na, nr] = await Promise.all([tex(`gfx/tex/${a}.webp`), tex(`gfx/tex/${b}.webp`), tex(`gfx/tex/${rock}.webp`), maps ? tex(`gfx/tex/${a}_n.webp`, { srgb: false }) : null, maps ? tex(`gfx/tex/${rock}_n.webp`, { srgb: false }) : null]);
+  const freq = (dunes ? 0.22 : 0.28) / scale;
+  const depth = tier ? Math.min(dunes ? 0.09 : 0.07, (Math.max(RELIEF[a] || 0, RELIEF[b] || 0) * (dunes ? 1.1 : 0.8) * relief) / freq) : 0;
+  const T = n => `gfx/tex/${mapsOf(n)}`;
+  const [ta, tb, tr, na, nr] = await Promise.all([tex(`${T(a)}.webp`), tex(`${T(b)}.webp`), tex(`${T(rock)}.webp`), maps ? tex(`${T(a)}_n.webp`, { srgb: false }) : null, maps ? tex(`${T(rock)}_n.webp`, { srgb: false }) : null]);
   const N = det ? n : Math.round(n * 0.6);
   const warp = (t, inn) => warpGrid(t, inn, size);
   const cnt = (N + 1) * (N + 1), P = new Float32Array(cnt * 3), Mk = new Float32Array(cnt);
@@ -46,15 +52,29 @@ export async function terrain({ height, cx = 0, cz = 0, size = 1600, inner = 120
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('mask', new THREE.BufferAttribute(Mk, 1)); g.setIndex(new THREE.BufferAttribute(I, 1));
   g.computeVertexNormals();
-  const c = (t, nme) => new THREE.Color(t ?? 0xffffff).multiplyScalar(gain(nme));
+  const c = (t, nme, soft = 0) => (Array.isArray(t) ? new THREE.Color(t[0], t[1], t[2]) : new THREE.Color(t ?? 0xffffff)).lerp(new THREE.Color(1, 1, 1), soft).multiply(new THREE.Color(...gainOf(nme)));
+  const same = dunes && mapsOf(a) === mapsOf(b) ? 0.6 : 0; // one sand, gently varied
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
-  patch(mat, 'terrain' + (det ? 'd' : '') + (maps ? 'm' : '') + (tier ? settings.pom : ''), {
+  const sl = slopeAt ?? (dunes ? 0.72 : 0.82);
+  patch(mat, 'terrain' + (det ? 'd' : '') + (maps ? 'm' : '') + (tier ? settings.pom : '') + (dunes ? 's' : ''), {
     sun: tier?.shade ? 'pomLit' : '',
-    light: tier ? 'reflectedLight.indirectDiffuse *= 1. - pomZ * .2;' : '',
-    uniforms: { tHA: { value: ha }, tHB: { value: hb }, uDepth: { value: depth }, tA: { value: ta }, tB: { value: tb }, tR: { value: tr }, tNA: { value: na }, tNR: { value: nr }, cA: { value: c(tintA, a) }, cB: { value: c(tintB, b) }, cR: { value: c(tintR, rock) }, uTS: { value: new THREE.Vector2(0.28 / scale, snow) } },
+    light: (tier ? 'reflectedLight.indirectDiffuse *= 1. - pomZ * .2;' : '') + (dunes ? `{
+      // sand throws light forward at grazing angles, and single grains glint
+      vec3 V = normalize(vViewPosition); float gr = 1. - saturate(dot(normal, V));
+      reflectedLight.directDiffuse *= 1. + gr * gr * gr * .35;
+      reflectedLight.directSpecular *= .4;
+      #if defined(TDET) && defined(TMAPS)
+      if (dist < 14.) { vec2 gc = floor(vW.xz * 140.); float gh = fract(sin(dot(gc, vec2(12.9898, 78.233))) * 43758.5453);
+        vec3 gn = normalize(normal + (fract(gh * vec3(13.1, 71.7, 39.3)) - .5) * 1.4);
+        reflectedLight.directSpecular += uSunC * step(.96, gh) * pow(saturate(dot(reflect(-V, gn), uSunV)), 80.) * 2. * (1. - smoothstep(5., 14., dist)) * pomLit; }
+      #endif
+    }` : ''),
+    uniforms: { tHA: { value: ha }, tHB: { value: hb }, uDepth: { value: depth }, tA: { value: ta }, tB: { value: tb }, tR: { value: tr }, tNA: { value: na }, tNR: { value: nr }, cA: { value: c(tintA, a) }, cB: { value: c(tintB, b, same) }, cR: { value: c(tintR, rock) }, uTS: { value: new THREE.Vector2(freq, snow) }, uSlope: { value: sl } },
     vhead: 'attribute float mask; varying float vMask; varying vec3 vWN;',
     vbegin: 'vMask = mask; vWN = normal;',
-    fhead: `uniform sampler2D tA,tB,tR,tNA,tNR; uniform vec3 cA,cB,cR; uniform vec2 uTS; varying float vMask; varying vec3 vWN; 
+    fhead: `uniform sampler2D tA,tB,tR,tNA,tNR; uniform vec3 cA,cB,cR; uniform vec2 uTS; uniform float uSlope; varying float vMask;
+varying vec3 vWN;
+${dunes ? '#define DUNES' : ''}
 ${det ? '#define TDET' : ''}
 ${maps ? '#define TMAPS' : ''}
 ${tier ? `#define POM
@@ -70,14 +90,17 @@ vec3 tap(sampler2D t, vec2 uv, float far){ vec3 a=texture2D(t,uv).rgb; vec3 b=te
       vec3 wn = normalize(vWN); float dist = length(vW - cameraPosition); float far = smoothstep(20., 160., dist);
       vec2 uv = vW.xz * uTS.x;
       float nz = texture2D(uNoise, vW.xz*.011).r, nz2 = texture2D(uNoise, vW.xz*.09).g;
+      #ifdef DUNES
+      uv += (vec2(nz, texture2D(uNoise, vW.xz*.007+.5).g) - .5) * 1.5; // ripples wander, hiding the repeat
+      #endif
       float mk = vMask < -.5 ? smoothstep(.42,.62,nz) : vMask;
       mk = smoothstep(.3,.7, mk + (nz2-.5)*.5);
-      float slope = smoothstep(.82,.62, wn.y + (nz2-.5)*.15);
+      float slope = smoothstep(uSlope, uSlope - .2, wn.y + (nz2-.5)*.15);
       float pomLit = 1., pomZ = 0.;
       #ifdef POM
       {
         vec2 dx = dFdx(uv), dy = dFdy(uv);
-        float reach = uPom.y * .7;
+        float reach = uPom.y * .8;
         float D = uDepth * (1. - smoothstep(reach * .5, reach, dist)) * (1. - slope);
         vec3 V = (cameraPosition - vW) / dist; float cs = dot(wn, V);
         if (D > 1e-3 && cs > .02 && uPom.x > 0.) {
@@ -90,14 +113,28 @@ vec3 tap(sampler2D t, vec2 uv, float far){ vec3 a=texture2D(t,uv).rgb; vec3 b=te
         }
       }
       #endif
+      #ifdef DUNES
+      vec3 avgA = textureLod(tA, uv, 10.).rgb;
+      vec3 gcol = mix(mix(texture2D(tA,uv).rgb, avgA, far*.85)*cA, mix(texture2D(tB,uv*1.13).rgb, textureLod(tB, uv, 10.).rgb, far*.85)*cB, mk);
+      // broad swells of wind-combed sand carry the eye to the horizon
+      float swell = texture2D(uNoise, vW.xz*vec2(.004,.012)).r;
+      gcol *= .93 + .14*swell;
+      #else
       vec3 gcol = mix(tap(tA,uv,far)*cA, tap(tB,uv*1.13,far)*cB, mk);
+      #endif
       vec2 ruv = (abs(wn.x) > abs(wn.z) ? vW.zy : vW.xy) * uTS.x * .35;
       if (slope > .01) gcol = mix(gcol, tap(tR,ruv,far)*cR, slope);
+      #ifdef DUNES
+      gcol *= .92 + .16*texture2D(uNoise, vW.xz*.0023).b;
+      #else
       gcol *= .8 + .4*texture2D(uNoise, vW.xz*.0023).b;
+      #endif
       if (uTS.y > 0.) gcol = mix(gcol, vec3(.85,.88,.95), smoothstep(uTS.y, uTS.y+60., vW.y + nz*80.) * smoothstep(.5,.8,wn.y));
       #ifdef POM
       float stain = texture2D(uWear, vW.xz * .09).r;
+      #ifndef DUNES
       gcol *= .9 + .2 * stain;
+      #endif
       #endif
       diffuseColor.rgb = gcol * (1.-uWet*.35);`,
     rough: `#ifdef TMAPS
@@ -108,12 +145,22 @@ vec3 tap(sampler2D t, vec2 uv, float far){ vec3 a=texture2D(t,uv).rgb; vec3 b=te
       #endif`,
     normal: `#ifdef TMAPS
       vec2 dn = (nT.xy*2.-1.) * (1.-far*.8);
+      #ifdef DUNES
+      // a second, larger train of ripples in the middle distance
+      float patchy = smoothstep(.35, .65, texture2D(uNoise, vW.xz*.02+.7).g);
+      vec2 dn2 = (texture2D(tNA, mat2(.8,.6,-.6,.8)*uv*.27+.3).xy*2.-1.) * smoothstep(10., 35., dist) * (1.-smoothstep(90., 260., dist)) * (1.-slope) * patchy;
+      dn = dn*(.7+.5*patchy)*(1.-.6*smoothstep(25., 90., dist)) + dn2*.35;
+      #endif
+      #ifdef DUNES
+      vec3 pw = slope > .5 ? (abs(wn.x)>abs(wn.z) ? vec3(0.,dn.y,dn.x) : vec3(dn.x,dn.y,0.)) : vec3(dn.x,0.,dn.y);
+      #else
       vec3 pw = slope > .5 ? (abs(wn.x)>abs(wn.z) ? vec3(0.,dn.y,dn.x) : vec3(dn.x,dn.y,0.)) : vec3(dn.x,0.,-dn.y);
+      #endif
       normal = normalize((viewMatrix*vec4(normalize(wn+pw*.9),0.)).xyz);
       #endif`,
   });
   mat.userData.relief = !!tier;
-  const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.userData.own = true; mesh.userData.ownMat = true;
+  const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = !!shadow; mesh.userData.own = true; mesh.userData.ownMat = true;
   return mesh;
 }
 

@@ -139,6 +139,8 @@ export const PANELS = {
     else if (P.label) text(c, P.label, w / 2, 9, 12);
   },
 };
+import { MORE } from './panels.js';
+Object.assign(PANELS, MORE);
 export const SIZES = { tug: [280, 56] };
 // Give a panel its custom drawing. Panels shrink on short screens.
 export function skin(P) {

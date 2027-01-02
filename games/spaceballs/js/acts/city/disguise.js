@@ -1,5 +1,5 @@
 // 20. No Parking.
-import { scene, cab, cabin, beside, rideOf, pump, flight } from '../../core/blocking.js';
+import { scene, cab, cabin, beside, rideOf, flight } from '../../core/blocking.js';
 import { camper, tag, halt, DISGUISE, blendIn } from './common.js';
 import { CELLS } from './sets.js';
 
@@ -16,7 +16,7 @@ const approach = scene('approach', 'Spaceball City', 53, [3503, 3521], 'rv', asy
     await s.move({ to: [m.x, h + 3, m.z], yaw: m.yaw, pitch: 0 }, 2.5, 'out');
     await s.move({ y: h }, 1, 'out'); g.fx('dust', { at: m, scale: 4 }); g.sfx('thud'); s.set('thrust', 0); await g.wait(0.6);
   });
-}, { stage: { variant: 'night' } });
+}, { stage: { variant: 'city' } });
 
 const parking = scene('parking', 'No parking', 54, [3521, 3555], 'yard', async g => {
   g.music('sneak');
@@ -35,7 +35,7 @@ const parking = scene('parking', 'No parking', 54, [3521, 3555], 'yard', async g
   await g.cut(async () => { g.cam.shot('park'); await g.all(guard.go(door, { speed: 3 }), guard2.go(door, { speed: 3 })); guard.hide(); guard2.hide(); ship.tween({ door: 0 }, 0.3); g.sfx('doorSlam'); });
   g.cam.shot('park'); g.music('action');
   const y0 = ship.y; let kick = 0;
-  await g.play(pump, { text: 'Overpower the guards', label: 'Brawl!', goalLabel: 'Borrowed uniforms', need: 18, decay: 0.1,
+  await g.play('mash', { text: 'Overpower the guards', label: 'Brawl!', goalLabel: 'Borrowed uniforms', need: 18, decay: 0.1,
     onPress: (g, s, n) => { kick = 1; g.sfx(['punch', 'bonk', 'thud', 'crash', 'slap', 'boing', 'dishes'][n % 7], { vol: 0.7 }); g.fx(n % 2 ? 'bonk' : 'stars', { at: ship.rel(g.rand.range(-1, 1), 2.2, g.rand.range(-2, 2)), scale: 1.5 }); g.shake(0.15); },
     onK: (g, s, k, dt) => { kick = Math.max(0, kick - dt * 4); ship.roll = Math.sin(s.t * 22) * 0.06 * kick; ship.y = y0 + Math.abs(Math.sin(s.t * 15)) * 0.12 * kick; } });
   ship.roll = 0; ship.y = y0; g.music('sneak');
