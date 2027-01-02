@@ -68,9 +68,23 @@ test('chapters play through using only known effects and sounds', async () => {
   assert.deepEqual([...bad], []);
 });
 
-test('cutscenes can be skipped', async () => {
+// Records every place the autopilot had to teleport because it could not walk there.
+function watchWalks(stuck) {
+  return g => {
+    if (g.walkWatched) return; g.walkWatched = true;
+    const walk = g.botWalk.bind(g);
+    g.botWalk = (target, t, run) => {
+      const a = g.player, before = a?.teleported; walk(target, t, run);
+      if (a && a.teleported !== before) stuck.push(`${g.chapter.id}/${g.chapter.beats[g.beat].id}: ${g.ui.objective || target?.id || target} (ctrl ${g.ctrl}, mode ${a.mode})`);
+    };
+  };
+}
+
+test('cutscenes can be skipped and every objective can be walked to', async () => {
   for (const c of mine) {
-    const r = await autoplay(c.id, { autoSkip: true, limit: 200 });
+    const stuck = [];
+    const r = await autoplay(c.id, { autoSkip: true, limit: 200, each: watchWalks(stuck) });
+    assert.deepEqual(stuck, []);
     assert.ifError(r.error); assert.deepEqual(r.warnings, []);
     assert.equal(r.state, 'done', `${c.id} stopped in ${r.beat}: ${r.reason || JSON.stringify(r.stuck)}`);
   }

@@ -250,6 +250,7 @@ export default {
       });
       g.arm(neo, 'fists'); arm(trinity, null); neo.look(null); neo.mode = 'ground';
       if (last.alive) { last.place([0.6, 0, -28.5]); fall(g, last); }
+      g.control('walk');
       trinity.follow(neo);
       await g.interact('liftcall', 'Call the elevator', { text: 'Call the elevator', r: 2 });
       await scene(g, async () => {
