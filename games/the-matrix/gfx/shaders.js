@@ -615,11 +615,24 @@ const INDIRECT = /* glsl */`
       float lvl = clamp(here, MX_KEY1.w, MX_KEY1.w * 6.0);
       float kd = saturate((dot(geometryNormal, MX_KEY0.xyz) + MX_KEY0.w) / (1.0 + MX_KEY0.w));
       reflectedLight.directDiffuse += MX_KEY1.rgb * lvl * kd * kd * material.diffuseColor * RECIPROCAL_PI;
-      float fr = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), MX_RIM.w);
-      float side = saturate(dot(geometryNormal, normalize(vec3(-MX_KEY0.x, 0.5, -0.6))) * 0.7 + 0.4);
-      vec3 rimC = MX_RIM.rgb * lvl * fr * side;
-      reflectedLight.directDiffuse += rimC * (material.diffuseColor * 0.6 + 0.04) * RECIPROCAL_PI * 2.0;
-      reflectedLight.directSpecular += rimC * 0.02 * (1.0 - material.roughness * 0.6);
+      // Rim: a back light opposite the key and a weaker kicker on the other side. Grazing light
+      // depends little on albedo, so dark coats separate from the background too.
+      vec3 rn = normalize(mix(nonPerturbedNormal, geometryNormal, 0.4));
+      float fr = pow(1.0 - saturate(dot(rn, geometryViewDir)), MX_RIM.w);
+      float side = saturate(dot(rn, normalize(vec3(-MX_KEY0.x * 1.4, 0.6, -0.35))) * 1.0 + 0.2);
+      float kick = saturate(dot(rn, normalize(vec3(MX_KEY0.x * 1.5, 0.25, -0.4))) * 1.0 + 0.1) * 0.4;
+      float rl = clamp(here, MX_KEY1.w * 1.2, MX_KEY1.w * 2.5);
+      // gentler in close-ups and on distant crowds
+      float nearK = (1.0 - 0.7 * smoothstep(8.0, 30.0, -geometryPosition.z)) * mix(0.75, 1.0, smoothstep(0.8, 2.5, -geometryPosition.z));
+      vec3 rimC = MX_RIM.rgb * (rl * fr * max(side, kick) * nearK * RECIPROCAL_PI);
+      // eyes and lenses of cast/ stay clear; its hair cards take less
+      #if defined(C_EYE) || defined(C_LENS)
+      rimC = vec3(0.0);
+      #elif defined(C_HAIR)
+      rimC *= 0.7;
+      #endif
+      reflectedLight.directDiffuse += rimC * material.diffuseColor * 0.6;
+      reflectedLight.directSpecular += rimC * (0.75 - material.roughness * 0.3);
     }
   #else
     irradiance += irr;

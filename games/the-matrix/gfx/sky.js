@@ -1,7 +1,7 @@
 // Skies. One dome shader covers every sky type; parameters blend smoothly. A photographed sky
 // (hdri.js) fitted to the same colours can take the place of the procedural clouds.
 import * as THREE from '../vendor/three.module.min.js';
-import { HDRI_GLSL, hdriUniforms, bindHdri } from './hdri.js';
+import { HDRI_GLSL, hdriUniforms, bindHdri, BANDS } from './hdri.js';
 
 // Colours are sRGB hex scaled by `gain` into scene radiance. `clouds` is coverage.
 export const SKIES = {
@@ -28,11 +28,23 @@ varying vec3 vDir;
 #if SKY_Q > 0
 ${HDRI_GLSL}
 float hdriLod;
+// The sky being left, while two looks blend.
+uniform sampler2D prevTex; uniform vec4 prevP, prevK; uniform vec4 prevB[${BANDS}]; uniform vec2 prevM; // contrast, share
+vec3 prevAt(vec3 d){
+  float u = fract(0.5 - atan(d.x, d.z + 1e-7) / 6.2831853 + prevP.x);
+  float v = clamp((asin(clamp(d.y, -1.0, 1.0)) / 3.14159265) * 2.0, 0.004, 0.998);
+  vec3 c = prevP.y * (exp2(textureLod(prevTex, vec2(u, v), hdriLod).rgb * prevP.z) - 1.0);
+  float f = clamp(sqrt(clamp(d.y, 0.0, 1.0)) * ${BANDS}.0 - 0.5, 0.0, ${BANDS - 1}.0);
+  int i = min(int(f), ${BANDS - 2});
+  vec4 b = mix(prevB[i], prevB[i + 1], f - float(i));
+  return c * b.rgb * pow(max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4) / b.a, prevM.x - 1.0) * prevK.rgb;
+}
 // Photographed sky with the look's sun, city glow and lightning laid over it.
 vec3 photo(vec3 d, float sd, vec3 city){
   vec3 c = hdriAt(d, hdriLod);
   float rel = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = (hdriP.w > 0.5 ? hdriFit(c, d.y) : c) * hdriK.rgb;
+  if (prevM.y > 0.0) c = mix(c, prevAt(d), prevM.y);
   float body = clamp(rel, 0.3, 2.5);
   // the fitted level already holds the broad glow; only the tight halo is added
   c += sunCol * sk.x * (pow(sd, 64.0) * 0.15 + pow(sd, 400.0) * 0.6) * (0.6 + 0.4 * body);
@@ -142,7 +154,9 @@ export function createSky(R) {
     boltDir: { value: new THREE.Vector3(0, 0.4, 1).normalize() }, boltCol: { value: new THREE.Color(0.6, 0.8, 1) },
     cl: { value: new THREE.Vector4() }, sk: { value: new THREE.Vector4() }, ex: { value: new THREE.Vector4() }, noiseTex: { value: null },
     ...hdriUniforms(),
+    prevTex: { value: null }, prevP: { value: new THREE.Vector4() }, prevK: { value: new THREE.Vector4() }, prevB: { value: Array.from({ length: BANDS }, () => new THREE.Vector4(1, 1, 1, 1)) }, prevM: { value: new THREE.Vector2(1, 0) },
   };
+  const prevU = { hdriTex: U.prevTex, hdriP: U.prevP, hdriK: U.prevK, hdriB: U.prevB, hdriCon: { value: 1 } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, defines: { SKY_Q: 1 } });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), mat);
   mesh.frustumCulled = false; mesh.renderOrder = 1e6; mesh.name = 'mx:sky'; mesh.userData.noGI = true; mesh.userData.noAO = true; mesh.matrixAutoUpdate = false;
@@ -169,8 +183,13 @@ export function createSky(R) {
     // fit: from fitSky, or {id, rot, tint} for a whole panorama. null returns to the procedural sky.
     photo: null,
     setPhoto(fit, tex, weight = 1) {
-      sky.photo = fit || null;
+      sky.photo = fit || null; U.prevM.value.y = 0; U.prevTex.value = null;
       if (!fit || !bindHdri(U, fit.id, tex, fit.rot, fit.tint || [1, 1, 1], weight, fit)) { U.hdriK.value.w = 0; U.hdriTex.value = null; }
+    },
+    // Lay `share` of another fitted sky over the current one.
+    blendFrom(fit, tex, share) {
+      if (!fit?.gains || !bindHdri(prevU, fit.id, tex, fit.rot, fit.tint || [1, 1, 1], 1, fit)) return;
+      U.prevM.value.set(prevU.hdriCon.value, share);
     },
     t: 0, bolt: 0, speed: 1,
     dispose() { mesh.geometry.dispose(); mat.dispose(); },

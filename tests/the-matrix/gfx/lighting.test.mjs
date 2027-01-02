@@ -1,4 +1,4 @@
-// Unit tests for photographed environments and contact shadows.
+// Unit tests for photographed environments, contact shadows, haze and depth of field.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -7,7 +7,11 @@ import { LOOK_DEFS, resolveLook } from '../../../games/the-matrix/gfx/looks.js';
 import { HDRIS, HDRI_IDS, SKY_HDRI, chooseHdri, gridOf, fitSky, fitTint, alignRot, uOf, ambientShape, meterOf, panorama, BANDS } from '../../../games/the-matrix/gfx/hdri.js';
 import { pickKeys, lampAt, castsContact, groundShare, findProps, createContact } from '../../../games/the-matrix/gfx/contact.js';
 import { Voxels, lightVoxels, envSH, lendShape } from '../../../games/the-matrix/gfx/gi.js';
-import { SKIES } from '../../../games/the-matrix/gfx/sky.js';
+import { SKIES, createSky } from '../../../games/the-matrix/gfx/sky.js';
+import { buildState, mixState, lumC } from '../../../games/the-matrix/gfx/lookstate.js';
+import { liftHaze } from '../../../games/the-matrix/gfx/exposure.js';
+import { lensBlur } from '../../../games/the-matrix/gfx/frame.js';
+import { TUNE } from '../../../games/the-matrix/gfx/tuning.js';
 import { qualityFor } from '../../../games/the-matrix/gfx/tiers.js';
 
 const GAME = new URL('../../../games/the-matrix/', import.meta.url);
@@ -35,7 +39,9 @@ test('looks choose a fitting panorama and env.hdri overrides it', () => {
     if (LOOK_DEFS[id].interior) assert.equal(c.kind, 'room', id); else if (id !== 'construct') assert.equal(c.kind, 'sky', id);
   }
   assert.equal(pick('matrix-day', { sky: 'dusk' }).id, 'dusk');
-  assert.equal(pick('matrix-day', { sky: '#102030' }), null);
+  assert.equal(pick('matrix-day', { sky: 'none' }), null);
+  const plain = pick('pod', { sky: '#102030' });
+  assert.deepEqual([plain.id, plain.background], ['storm', 0], 'a plain colour keeps its look and gains light');
   assert.equal(pick('pod', { interior: true }).kind, 'room');
   assert.equal(pick('matrix-day', { hdri: false }), null);
   assert.equal(pick('matrix-day', { hdri: 'nope' }), null);
@@ -122,4 +128,64 @@ test('bodies and props are gathered for grounding', () => {
   fig.fx.dissolve = 1; C.update(f); assert.equal(C.info.bodies, 1);
   C.update({ ...f, strength: 0, ground: 0 }); assert.equal(C.on, false);
   R.q = qualityFor('min'); C.update(f); assert.equal(C.on, false);
+});
+
+const sky = createSky({});
+const state = (id, env = {}) => buildState(resolveLook(id, env), sky, env);
+
+test('every look carries occlusion, bounce, rim, fog and bloom', () => {
+  for (const id of Object.keys(LOOK_DEFS)) {
+    if (id === 'code') continue;
+    const s = state(id);
+    assert.ok(s.ao > 0 && s.fogD > 0 && s.dof > 0 && lumC(s.fillRim) > 0, id);
+    if (id === 'construct') continue;
+    assert.ok(s.gi > 0 && s.bloom > 0, id);
+    if (s.interior && id !== 'interrogation') assert.ok(s.volD > 0, `${id} volumetrics`);
+  }
+});
+
+test('thin haze is lifted and what authors switched off stays off', () => {
+  let prev = 0;
+  for (let d = 0; d < 0.1; d += 0.0005) { const v = liftHaze(d, 2, 0.008); assert.ok(v >= prev && v >= d); prev = v; }
+  assert.equal(liftHaze(0, 2, 0.008), 0);
+  assert.ok(liftHaze(0.004, 1, 0.008) > 0.006 && liftHaze(0.05, 1, 0.008) < 0.052);
+  assert.equal(state('lobby', { fog: false }).fogD, 0);
+  assert.equal(state('lobby', { fog: { density: 0.004, exact: true } }).fogD, 0.004);
+  assert.equal(state('matrix-day', { fog: 0.002 }).fogD, 0.002, 'outdoors is untouched');
+  assert.equal(state('lobby').fogGlow > 0, true);
+  assert.equal(state('lobby', { fog: { color: '#203040', density: 0.004 } }).fogGlow, 0, 'an authored colour keeps its level');
+  assert.equal(state('lobby', { vol: false }).volD, 0);
+  assert.equal(lumC(state('lobby', { fill: false }).fillRim), 0);
+  assert.equal(state('lobby', { ao: 0 }).contact, 0);
+  assert.equal(state('lobby', { ao: 0, contact: 1 }).contact, 1);
+  assert.equal(state('lobby', { contactShadows: false }).grounding, 0);
+});
+
+test('blending looks remembers both panoramas', () => {
+  const a = state('matrix-day'), b = state('matrix-night');
+  a.hdri = { id: 'overcast' }; b.hdri = { id: 'night' };
+  const m = mixState(a, b, 0.25);
+  assert.equal(m.hdri, a.hdri); assert.deepEqual(m.hdriBlend, { from: a, to: b, t: 0.25 });
+  assert.equal(mixState(a, b, 1).hdriBlend, undefined);
+});
+
+test('depth of field follows the lens, and gameplay only softens the distance', () => {
+  const o = { aperture: 0.6, focus: 1.2, play: 0, inside: true, tanY: Math.tan((30 * Math.PI) / 360), h: 1080, T: TUNE };
+  const near = lensBlur(o);
+  assert.ok(near && near.far === 0 && near.scale > 1);
+  assert.ok(lensBlur({ ...o, h: 540 }).scale < near.scale);
+  assert.equal(lensBlur({ ...o, focus: 40 }), null, 'a distant subject needs none');
+  assert.equal(lensBlur({ ...o, aperture: 0 }), null);
+  const play = lensBlur({ ...o, aperture: 0, focus: 3.5, play: 1 });
+  assert.ok(play.far > 0 && play.focus >= 3.5 + TUNE.playDofStartInsideM);
+  assert.ok(play.max < near.max / 2, 'faint beside a cinematic shot');
+  assert.ok(lensBlur({ ...o, aperture: 0, focus: 3.5, play: 1, inside: false }).focus > play.focus);
+});
+
+test('cost of the new effects scales with the tier and on phones', () => {
+  const low = qualityFor('low'), med = qualityFor('medium'), high = qualityFor('high'), phone = qualityFor('medium', undefined, { mobile: true });
+  assert.ok(low.ao > 0 && low.dof > 0 && low.contact > 0 && low.aoDiv > 2);
+  assert.ok(low.contact < med.contact && med.contact < high.contact && phone.contact < med.contact);
+  assert.ok(phone.hdri < med.hdri && !phone.playDof && !low.playDof && med.playDof > 0);
+  assert.equal(qualityFor('min').hdri, 0);
 });

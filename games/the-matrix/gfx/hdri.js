@@ -30,21 +30,23 @@ export function chooseHdri(L, def = {}) {
   const type = L.background ?? L.sky, skyFor = SKY_HDRI[type] || null;
   let id = o.id !== undefined ? hdriId(o.id) : L.interior ? 'home' : skyFor;
   if (!id) return null;
+  let veiled = false;
   if (!chosen) {
     // defaults follow what the set made of the look
     if (L.interior) { if (HDRIS[id].kind === 'sky') id = 'industrial'; }
     else if (id === 'studio' && type === def.sky) { /* a white void keeps its studio */ }
+    else if (!skyFor && HDRIS[id].kind === 'sky' && (typeof type === 'number' || /^#|^rgb/.test(String(type)))) veiled = true; // a plain colour stays plain; the panorama only lights
     else if (!skyFor) return null;
     else if (HDRIS[id].kind !== 'sky' || type !== def.sky) id = skyFor;
   }
   const kind = HDRIS[id].kind;
   // a sky whose colours the set chose itself is followed more closely
-  const tuned = !chosen && !!L.skyParams && (L.skyParams.zenith !== undefined || L.skyParams.horizon !== undefined);
+  const tuned = veiled || (!chosen && !!L.skyParams && (L.skyParams.zenith !== undefined || L.skyParams.horizon !== undefined));
   const bg = o.background;
-  const background = bg === undefined || bg === null ? (kind === 'sky' || (L.interior && skyFor) ? 1 : 0) : clamp(+bg || 0, 0, 1);
+  const background = bg === undefined || bg === null ? (veiled ? 0 : kind === 'sky' || (L.interior && skyFor) ? 1 : 0) : clamp(+bg || 0, 0, 1);
   const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== undefined ? +v : d);
   return {
-    id, kind, chosen,
+    id, kind, chosen, veiled,
     sky: kind === 'sky' || (bg !== undefined && bg !== null && background > 0) ? id : skyFor,
     rot: o.rot === undefined || o.rot === null ? null : num(o.rot, 0),
     intensity: Math.max(0, num(o.intensity, 1)),

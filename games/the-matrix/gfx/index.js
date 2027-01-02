@@ -25,7 +25,7 @@ import { buildState, mixState, lumC } from './lookstate.js';
 import { FlashLimiter, Lightning, comfortPost, comfortOf } from './comfort.js';
 import { MATLIB } from './matlib.js';
 import { install as installRelief } from '../relief/index.js';
-import { autoEv, fogCap, expEquivalent } from './exposure.js';
+import { autoEv, fogCap, expEquivalent, liftHaze } from './exposure.js';
 
 export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES, HDRI_IDS };
 
@@ -138,7 +138,7 @@ export async function createRenderer(canvas, o = {}) {
     const ch = st.hdri; if (!ch?.sky) return null;
     if (ch.fit !== undefined) return ch.fit;
     if (HDRIS[ch.sky].kind === 'sky') {
-      if (st.sky.flat) return (ch.fit = null);
+      if (st.sky.flat && !(ch.veiled && lumC(st.sky.horizon) > 1e-4)) return (ch.fit = null);
       const f = fitSky(ch.sky, sky.drawn, { rot: ch.skyRot, match: ch.match, contrast: ch.contrast });
       f.tint = ch.sky === ch.id ? [ch.intensity, ch.intensity, ch.intensity] : [1, 1, 1];
       return (ch.fit = f);
@@ -147,6 +147,17 @@ export async function createRenderer(canvas, o = {}) {
     return (ch.fit = { id: ch.sky, rot: ch.skyRot, tint: [l * ch.intensity, l * ch.intensity, l * ch.intensity] });
   }
   function showPhoto(st) {
+    const B = st.hdriBlend;
+    if (B && R.q.hdri > 0) {
+      const a = B.from.hdri, b = B.to.hdri;
+      if ((a && a.fit === undefined && a.sky) || (b && b.fit === undefined && b.sky)) for (const s of [B.from, B.to, st]) { dome(s); if (s !== st) skyFit(s); }
+      const fa = a && skyFit(B.from), fb = b && skyFit(B.to);
+      const ta = fa && a.background > 0 ? hdri.get(fa.id) : null, tb = fb && b.background > 0 ? hdri.get(fb.id) : null;
+      hdri.current = st.hdri;
+      if (ta && tb && fa.gains && fb.gains) { sky.setPhoto(fb, tb, a.background + (b.background - a.background) * B.t); sky.blendFrom(fa, ta, 1 - B.t); return; }
+      if (ta && !tb) { sky.setPhoto(fa, ta, a.background * (1 - B.t)); return; }
+      if (tb && !ta) { sky.setPhoto(fb, tb, b.background * B.t); return; }
+    }
     const ch = st.hdri; hdri.current = ch;
     const f = ch && R.q.hdri > 0 ? skyFit(st) : null;
     if (!f) { sky.setPhoto(null); return; }
@@ -224,8 +235,9 @@ export async function createRenderer(canvas, o = {}) {
     }
   }
 
+  const dome = st => sky.apply(st.sky, st.sunDir, _c.copy(st.sunCol).multiplyScalar(Math.min(st.sunI, 4) * 0.5), st.fogCol, st.fogD > 0 ? clamp(st.fogD * (st.fogSq > 0.5 ? 250 : 150), 0, 0.85) : 0);
   function applyStatic(st) {
-    sky.apply(st.sky, st.sunDir, _c.copy(st.sunCol).multiplyScalar(Math.min(st.sunI, 4) * 0.5), st.fogCol, st.fogD > 0 ? clamp(st.fogD * (st.fogSq > 0.5 ? 250 : 150), 0, 0.85) : 0);
+    dome(st);
     showPhoto(st);
     vols.sunDir.copy(st.sunDir); vols.sunCol.copy(st.sunCol).multiplyScalar(st.sunI);
   }
@@ -305,7 +317,7 @@ export async function createRenderer(canvas, o = {}) {
     _v.set(-0.55, 0.6, 0.58).normalize();
     g.set(G.KEY0, _v.x, _v.y, _v.z, 0.4);
     g.setC(G.KEY1, st.fillKey, Math.max(0.02, (st.key / Math.max(est, 0.05)) * Math.PI * 1.4), fk);
-    g.setC(G.RIM, st.fillRim, 3, fk);
+    g.setC(G.RIM, st.fillRim, TUNE.rimPower, debug.norim ? 0 : fk * TUNE.rimGain * (st.interior ? 1 : 1 + (TUNE.rimDaylight - 1) * st.daylight));
     scene.environmentIntensity = st.envI * (probes.current?.intensity ?? 1);
     lights.dim = st.practical * pulse;
     const ev = (from && st === cur ? to : st).ev; lights.fixedExposure = !ev[0] && !ev[1];
@@ -496,6 +508,11 @@ export async function createRenderer(canvas, o = {}) {
     if (!(st.fogFit > 0) || !S.avg) return fogNow;
     const cap = fogCap(st.key, S.est, st.interior), l = lumC(fogNow);
     if (l > cap) fogNow.multiplyScalar(1 + (cap / l - 1) * st.fogFit);
+    // a look's own indoor haze takes the level of the light in the room
+    if (st.fogGlow > 0 && l > 1e-6) {
+      const now = lumC(fogNow), want = ((st.key * TUNE.fogGlowInside) / Math.max(S.est, 0.05)) * Math.max(st.dim, 0.3);
+      fogNow.multiplyScalar(1 + (clamp(want / now, 0.5, 12) - 1) * st.fogGlow * st.fogFit);
+    }
     return fogNow;
   }
 
@@ -945,7 +962,9 @@ export async function createRenderer(canvas, o = {}) {
     // post inputs
     volF.on = R.q.vol > 0 && st.volD > 0 && code < 0.5;
     if (volF.on) {
-      Object.assign(volF, { density: st.volD, aniso: st.volA, ambient: st.volAmb * TUNE.volGain, dist: st.volDist, near: st.interior ? 3 : 8, sun: shadows.intensity > 0 ? st.volSun * (st.interior ? 0.6 : 1.0) * TUNE.volGain : 0, lights: st.volL * TUNE.volGain, noise: st.volN, height: st.volH, falloff: st.volF });
+      // lamps glow more in thin haze; dense haze keeps its balance
+      const lift = liftHaze(st.volD, TUNE.volLift, TUNE.volLiftKnee) / st.volD - 1;
+      Object.assign(volF, { density: st.volD, aniso: st.volA, ambient: st.volAmb * TUNE.volGain, dist: st.volDist, near: st.interior ? 3 : 8, sun: shadows.intensity > 0 ? st.volSun * (st.interior ? 0.6 : 1.0) * TUNE.volGain : 0, lights: st.volL * TUNE.volGain * (1 + lift * TUNE.volLampGain), noise: st.volN, height: st.volH, falloff: st.volF });
       volF.sunC.copy(shadows.color).multiplyScalar(shadows.intensity); volF.ambC.copy(st.ambSky).multiplyScalar(1 / Math.PI); volF.tint.copy(st.volTint);
       volF.outside = st.interior ? 0 : 0.6;
       volF.spots = shadows.spots.slice(0, 3).filter(s => s.src && s.drawn && s.src.volumetric > 0).map(s => ({ i: s.i - SH_SPOT0, light: s.light, src: s.src, k: s.src.volumetric, dir: new THREE.Vector3().subVectors(s.light.target.position, s.light.position).normalize() }));

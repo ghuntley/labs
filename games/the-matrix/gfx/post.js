@@ -188,7 +188,7 @@ export function createPost(R, globals) {
             draw(m, useCS ? T.ao2 : T.ao);
           }
           if (useCS) {
-            const def = { CSTEPS: q.contact, CKEYS: q.contact >= 12 ? 2 : 1, COVER: TUNE.groundCover.toFixed(2), COVERN: q.contact >= 12 ? 8 : 5 };
+            const def = { CSTEPS: q.contact, CKEYS: q.contact >= 12 ? 2 : 1 };
             if (!useAO) def.NO_AO = '';
             const m = pass('contact', S.CONTACT, { tPrep: tx(), tAO: tx(), texel: v2(), camWorld: m4(), mxG: globals.U.mxG, mxGI: globals.U.mxGI, mxSh: globals.U.mxSh, mxShadow: globals.U.mxShadow, ...f.contact.U }, def);
             m.uniforms.tPrep.value = prep.texture; m.uniforms.tAO.value = useAO ? T.ao2.texture : black; m.uniforms.texel.value.set(1 / aw, 1 / ah); m.uniforms.camWorld.value.copy(camera.matrixWorld);
@@ -304,12 +304,15 @@ export function createPost(R, globals) {
         P.farDof = !!(B && B.far > 0);
 
         // bloom
-        const down = pass('down', S.DOWN, { tSrc: tx(), tExp: tx(), texel: v2(), bp: v4() });
+        const down = pass('down', S.DOWN, { tSrc: tx(), tExp: tx(), texel: v2(), bp: v4(), bs: v4() });
         const up = pass('up', S.UP, { tSrc: tx(), tBase: tx(), texel: v2(), spread: f1(0.6) });
         const dn = (from, to, first, th = 0) => { const U = down.uniforms; U.tSrc.value = from.texture; U.tExp.value = expTex; U.texel.value.set(1 / from.width, 1 / from.height); U.bp.value.set(th, th * 0.6 + 0.01, first, f.exposure); draw(down, to); };
         const upm = (from, base, to, s) => { const U = up.uniforms; U.tSrc.value = from.texture; U.tBase.value = base.texture; U.texel.value.set(1 / from.width, 1 / from.height); U.spread.value = s; draw(up, to); };
         if (T.down.length > 1 && !D.nobloom && (L.bloom > 0 || C.whiteoutBloom > 0)) {
           const th = L.bloomThreshold * (1 - C.whiteoutBloom * 0.8);
+          // an author's `bloomThreshold` moves the broad glow too; code vision keeps its crisp look
+          const soft = L.bloom > 0 && L.bloomThreshold < 5 && !(f.code > 0.5) && L.id !== 'code' ? (TUNE.bloomSoft * Math.sqrt(L.bloom / 0.08)) / (L.bloom * TUNE.bloomGain) : 0;
+          down.uniforms.bs.value.set(TUNE.bloomSoftAt * Math.min(2, Math.max(0.7, L.bloomThreshold / 1.4)), soft, f.key || 0.12, expTex === one ? 0 : 1);
           dn(src, T.down[0], 1, th);
           for (let i = 1; i < T.down.length; i++) dn(T.down[i - 1], T.down[i], 0);
           let cur = T.down[T.down.length - 1];
@@ -333,7 +336,7 @@ export function createPost(R, globals) {
       U.tColor.value = src.texture; U.tBloom.value = bloomTex; U.tExp.value = expTex; U.tBlur.value = blurTex;
       U.tLutB.value = luts.shown(P.lutB); U.tLutA.value = P.lutA === P.lutB ? U.tLutB.value : luts.shown(P.lutA); U.texel.value.set(1 / P.w, 1 / P.h);
       const exposure = f.exposure * (expTex === one ? f.estExposure : 1);
-      U.L0.value.set(exposure, L.bloom * 2.2, L.halation, P.lutMix);
+      U.L0.value.set(exposure, L.bloom * TUNE.bloomGain, L.halation, P.lutMix);
       const grain = D.nograin ? 0 : L.grain * (R.settings.grain ?? 1);
       U.L1.value.set(L.vignette, grain, L.aberration, L.distortion);
       U.L2.value.set(P.dofOn ? L.sharpen * 0.5 : L.sharpen, f.time, Math.floor(f.realTime * 24) % 64, P.w / P.h);

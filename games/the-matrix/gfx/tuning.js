@@ -48,21 +48,31 @@ export const TUNE = {
   dofMaxPx: 14,                // at 1080p
   dofFocusPerSec: 10,
   // Faint softening of the far background behind the gameplay camera.
-  playDofPx: 2.5,              // radius at 1080p
-  playDofStartM: 18, playDofRampM: 50,          // metres beyond the player kept sharp, then the ramp
-  playDofStartInsideM: 10, playDofRampInsideM: 25,
+  playDofPx: 3,                // radius at 1080p
+  playDofStartM: 14, playDofRampM: 40,          // metres beyond the player kept sharp, then the ramp
+  playDofStartInsideM: 8, playDofRampInsideM: 18,
   playDofPerSec: 4,
 
   fxaa: true,
+
+  // Bloom. Beside the glow of true highlights, a faint broad one starts nearer the frame's mean.
+  bloomGain: 2.4,
+  bloomSoftAt: 2,              // where the broad glow starts, in multiples of the mean
+  bloomSoft: 0.11,             // its strength at bloom 0.08
 
   // Atmosphere. Authored fog above the knee is compressed; its colour is held near the scene's level.
   fogKneeInside: 0.01, fogKneeOutside: 0.004,
   fogExcess: 0.5,              // share of the density above the knee that is kept
   fogStartInside: 3, fogStartOutside: 8,    // metres kept clear in front of the camera
   fogMaxInside: 0.85, fogMaxOutside: 0.95,
+  fogLiftInside: 1.3, fogLiftKnee: 0.008,   // thin indoor fog is lifted so depth reads across a room
+  fogGlowInside: 1.0,          // level of a look's own indoor fog, relative to the key
+  fogGlowMax: 0.6,             // opacity thin indoor fog stops at, so views out of windows survive
   fogLevelOutside: 4,          // brightest fog, relative to the look's key
   fogLevelInside: 1,
   volGain: 0.7,                // overall strength of the global volumetric pass
+  volLift: 1.0, volLiftKnee: 0.007,         // thin volumetric haze answers lamps more strongly
+  volLampGain: 4,
   volCeiling: 0.6,             // exposed brightness it rolls off toward
   volExtinction: 0.5,          // share of extinction applied, so haze adds light more than it greys
   shaftGain: 0.8,
@@ -99,6 +109,9 @@ export const TUNE = {
   // Character fill.
   charFill: true,
   charFillScale: 1,
+  rimGain: 2.4,                // strength of the rim light on characters
+  rimDaylight: 0.6,            // share of it kept in full daylight
+  rimPower: 2.8,               // higher keeps it closer to the silhouette
 
   // Characters in shadow maps and reflections on low and medium (figures.js).
   // Distances are metres as seen through a 50 degree lens.
@@ -131,17 +144,17 @@ export const TUNE = {
 
   // Contact shadows and grounding (contact.js).
   contactStrength: 1,
-  contactLengthM: 0.45,        // ray length where a shadow map already covers the light
-  contactLengthOpenM: 1.0,     // and where none does
+  contactLengthM: 0.4,         // ray length where a shadow map already covers the light
+  contactLengthOpenM: 0.6,     // and where none does
+  contactOpen: 0.7,            // strength under lamps without a shadow map
   contactReachM: 30,           // distance from the camera they fade out by
-  contactMax: 0.7,             // most light a contact shadow takes away
+  contactMax: 0.55,            // most light a contact shadow takes away
   contactMaxRadiusM: 1.2,      // broader lamps are fills and cast none
   contactFadeSec: 0.4,
   groundStrength: 1,
   groundMax: 0.6,
   groundInShadow: 0.35,        // share kept where a shadow map grounds the body already
   groundProps: 0.8,
-  groundCover: 0.35,           // grounding under anything overhead, found in the depth buffer
 
   // Lightning in storm skies.
   lightningMinGapSec: 5, lightningMaxGapSec: 13, lightningSec: 0.9,

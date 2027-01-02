@@ -36,8 +36,8 @@ const HANDHELD = {
   min: { texBudget: 16 },
   low: { texBudget: 56, texSqueeze: true },
   medium: { shadows: 1024, hdri: 1024, contact: 6, contactKeys: 2, contactBodies: 4, playDof: 0, texBudget: 80, texSqueeze: true, texSize: 768, dataSize: 512, probes: 2 },
-  high: { shadows: 1536, texBudget: 112, texSqueeze: true, dataSize: 768, probes: 3, keep: 1, msaa: 2 },
-  ultra: { shadows: 2048, texBudget: 160, texSqueeze: true, texSize: 1024, probes: 3, keep: 1, msaa: 2 },
+  high: { shadows: 1536, contact: 8, contactKeys: 3, contactBodies: 6, playDof: 6, texBudget: 112, texSqueeze: true, dataSize: 768, probes: 3, keep: 1, msaa: 2 },
+  ultra: { shadows: 2048, contact: 12, playDof: 8, texBudget: 160, texSqueeze: true, texSize: 1024, probes: 3, keep: 1, msaa: 2 },
 };
 
 // Settings for a tier on this device. `caps` comes from probeGpu, `dev` from readDevice.

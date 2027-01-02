@@ -73,7 +73,8 @@ function localBox(o) {
 }
 const propSized = (sx, sy, sz) => sy > 0.12 && sy < 3.5 && Math.max(sx, sz) > 0.2 && Math.max(sx, sz) < 6 && Math.min(sx, sz) > 0.08;
 
-// Separate objects in a set small enough to be props. Merged scenery is grounded from depth instead.
+// Separate objects in a set small enough to be props. Merged scenery is left to ambient occlusion.
+const MERGED = /static|merged|batch|combined/i;
 export function findProps(root) {
   const out = [];
   const visit = (o, depth) => {
@@ -83,7 +84,7 @@ export function findProps(root) {
       if (b) {
         const e = o.matrixWorld.elements, k = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])];
         const sx = (b.max.x - b.min.x) * k[0], sy = (b.max.y - b.min.y) * k[1], sz = (b.max.z - b.min.z) * k[2];
-        if (propSized(sx, sy, sz) && e[5] / (k[1] || 1) > 0.95) { out.push({ o, b }); return; }
+        if (propSized(sx, sy, sz) && e[5] / (k[1] || 1) > 0.95) { if (!(MERGED.test(o.name) && Math.max(sx, sz) > 2)) out.push({ o, b }); return; }
         if (o.isMesh && !o.children.length) return;
       } else return;
     }
@@ -96,7 +97,7 @@ export function findProps(root) {
 export function createContact(R, { lights, shadows, gi, figures }) {
   const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
   const U = {
-    cs0: { value: new THREE.Vector4() }, cs1: { value: new THREE.Vector4() }, cs2: { value: new THREE.Vector4() },
+    cs0: { value: new THREE.Vector4() }, cs1: { value: new THREE.Vector4() }, cs2: { value: new THREE.Vector4() }, cs3: { value: new THREE.Vector4() },
     kA: { value: v4s(MAX_KEYS) }, kB: { value: v4s(MAX_KEYS) }, kC: { value: v4s(MAX_KEYS) }, kD: { value: v4s(MAX_KEYS) },
     bA: { value: v4s(MAX_BODIES) }, bB: { value: v4s(MAX_BODIES) }, bC: { value: v4s(MAX_BODIES) }, bD: { value: v4s(MAX_BODIES) },
   };
@@ -183,8 +184,8 @@ export function createContact(R, { lights, shadows, gi, figures }) {
       const tile = l.flags >= 16 ? (l.flags >> 4) - 1 : -1;
       U.kA.value[i].set(l.x, l.y, l.z, l.r);
       U.kB.value[i].set(lum(l.c[0], l.c[1], l.c[2]), l.decay ?? 2, l.rad || 0, tile >= 0 && shadows.spots.some(s => s.i === tile && s.drawn) ? tile + 1 : 0);
-      // broad sources cast fainter shadows
-      const soft = clamp(1.15 - (l.rad || 0) * 0.6, 0.45, 1);
+      // broad sources cast fainter shadows, and so do the fills placed automatically
+      const soft = clamp(1.15 - (l.rad || 0) * 0.6, 0.45, 1) * (l.l.auto ? 0.5 : 1);
       U.kC.value[i].set(l.dx, l.dy, l.dz, l.co);
       U.kD.value[i].set(l.ci, k * soft, 0, 0);
       i++;
@@ -225,7 +226,7 @@ export function createContact(R, { lights, shadows, gi, figures }) {
         const base = y - hy;
         gy = groundAt(x, base, z) ?? base;
         // only what stands on the ground or hovers just above it
-        if (base - gy > 0.5) continue;
+        if (base - gy > 0.3) continue;
         gy = Math.min(gy, base);
         shadowed = shade(x, y, z, false);
         const k = groundShare(shadowed) * TUNE.groundProps * (1 - THREE.MathUtils.smoothstep(c.d / 1.5, reach * 0.55, reach * 0.8));
@@ -250,6 +251,12 @@ export function createContact(R, { lights, shadows, gi, figures }) {
       return clamp((mapped / Math.max(lit + a, 1e-5)) * 1.6, 0, 1);
     }
 
+    // light from lamps that cast nothing here dilutes the shadows of those that do
+    let rest = 0;
+    if (i) for (const l of lights.active) { if (was.has(l.l) || l.flags & 4) continue; for (const p of pts) rest += lampAt(l, p[0], p[1], p[2]); }
+    rest = (rest / pts.length) * 0.6;
+    C.rest = f.cut || !(f.rdt > 0) || C.rest === undefined ? rest : C.rest + (rest - C.rest) * Math.min(1, f.rdt * 4);
+    U.cs3.value.set(C.rest, TUNE.contactOpen, 0, 0);
     U.cs0.value.set(sunOn ? sunE : 0, f.strength, f.ground, reach);
     U.cs1.value.set(i, n, TUNE.contactLengthM, TUNE.contactLengthOpenM);
     U.cs2.value.set(TUNE.contactMax, TUNE.groundMax, f.st.interior ? 0 : 1, clamp(1 - (f.st.sunSoft - 1) * 0.15, 0.7, 1));

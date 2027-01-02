@@ -96,6 +96,7 @@ export const LOOK_DEFS = {
     hdri: 'office', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#b4d4cc', ground: '#3a4c48', intensity: 0.5 },
     fog: { color: '#2a4a46', density: 0.002, falloff: 0 },
+    vol: { density: 0.004, aniso: 0.5, ambient: 0.05, lights: 0.6 },
     key: 0.1, grade: mx('office', { strength: 0.42, sat: 0.9, teal: 0.8, skin: 0.6 }),
     fill: { key: 0.35, rim: 0.5, color: '#e8f4f0', rimColor: '#90f0e0' },
     autoLight: { color: '#e4fff6', intensity: 1.1, spacing: 4.5 },
@@ -103,7 +104,7 @@ export const LOOK_DEFS = {
   interrogation: L({
     hdri: 'office', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#e0e8d4', ground: '#707868', intensity: 0.9 },
-    fog: { color: '#80907a', density: 0, falloff: 0 },
+    fog: { color: '#80907a', density: 0.002, falloff: 0 },
     key: 0.26, ev: [-1.5, 1.5], grade: mx('interrogation', { strength: 0.5, sat: 0.8, contrast: 1.1 }),
     fill: { key: 0.3, rim: 0.3, color: '#f4f8e8', rimColor: '#e0ffd0' },
     autoLight: { color: '#f6fff0', intensity: 1.6, spacing: 4 }, vignette: 0.25, ao: 0.8,

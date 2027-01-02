@@ -24,6 +24,13 @@ export function fitFogDensity(d, interior) {
   return d <= k ? d : k + (d - k) * TUNE.fogExcess;
 }
 
+// Thin haze is lifted so that it reads; dense haze is left nearly as it is. Monotonic in `d`.
+export function liftHaze(d, lift, knee) {
+  if (!(d > 0)) return 0;
+  const x = d / knee;
+  return d + (lift * d) / (1 + x * x);
+}
+
 // Brightest a fog colour may be, in scene units. `exposure` is the set's steady exposure.
 export function fogCap(key, exposure, interior) {
   return (key * (interior ? TUNE.fogLevelInside : TUNE.fogLevelOutside)) / Math.max(exposure, 0.05);
