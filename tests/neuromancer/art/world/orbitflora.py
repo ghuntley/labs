@@ -178,14 +178,14 @@ def _tropic():
     return fin(out, 0.45, 0.85, 0.9)
 
 # ob_grass: 4x2 cells of 256x256 -> stored 1024x512
-@made('ob_grass', 2.0, v=5)
+@made('ob_grass', 2.0, v=7)
 def _grass():
     W = 256; out = np.zeros((W * 2, W * 4, 4), np.float32)
     wh, ye, pu, rd, bl_ = (0.95, 0.95, 0.9), (0.98, 0.8, 0.2), (0.6, 0.4, 0.85), (0.9, 0.25, 0.2), (0.4, 0.55, 0.95)
     cells = [grass(W, W, 1, 260, '#3e5422', '#7c9a48', 0.9, 2.4), grass(W, W, 2, 220, '#405424', '#8a9c50', 0.95, 2.2, heads=6),
              grass(W, W, 3, 150, '#3a5020', '#7a9a48', 0.8, 2.4, flowers=16, fcols=(wh, wh, ye)), grass(W, W, 4, 150, '#3a5020', '#7a9a48', 0.8, 2.4, flowers=14, fcols=(pu, bl_, wh)),
-             grass(W, W, 5, 140, '#3a5020', '#7a9a48', 0.8, 2.4, flowers=12, fcols=(rd, ye, (1, 0.6, 0.2))), grass(W, W, 6, 130, '#3a3a2a', '#9a9480', 0.95, 2.2, lean=0.5, heads=10, wide=0.25),
-             grass(W, W, 7, 160, '#34382a', '#8a8c78', 0.9, 2.4, lean=0.45), grass(W, W, 8, 60, '#24381a', '#5a7a3a', 0.98, 5, lean=0.2, wide=0.2)]
+             grass(W, W, 5, 140, '#3a5020', '#7a9a48', 0.8, 2.4, flowers=12, fcols=(rd, ye, (1, 0.6, 0.2))), grass(W, W, 6, 130, '#34342a', '#8a846c', 0.95, 2.2, lean=0.5, heads=10, wide=0.25),
+             grass(W, W, 7, 160, '#30342a', '#7a7c66', 0.9, 2.4, lean=0.45), grass(W, W, 8, 60, '#24381a', '#5a7a3a', 0.98, 5, lean=0.2, wide=0.2)]
     for i, c in enumerate(cells): out[(i // 4) * W:(i // 4 + 1) * W, (i % 4) * W:(i % 4 + 1) * W] = c
     return fin(out, 0.7, 0.9, 1.0)
 
@@ -206,17 +206,17 @@ def _turf():
     n = mix(a['n'][..., :2], b['n'][..., :2], t * 0.7) * 2 - 1
     return dict(c=c, n=n, r=0.9, h=mix(_h(a), _h(b), t), d=0.025, tile=True, size=3.0, q=65)
 
-@made('ob_raked', v=3)
+@made('ob_raked', v=4)
 def _raked():
     """Black gravel raked into long waves."""
     S = 1024; g = _scan('ph:gravel_floor', 512); g = {k: np.tile(v, (2, 2) + (1,) * (v.ndim - 2)) for k, v in g.items()}
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S
-    w = y * 20 + 0.7 * np.sin(x * math.tau)
-    r = 0.5 + 0.5 * np.sin(w * math.tau); r = r ** 0.8
-    gh = _h(g); h = np.clip(r * 0.75 + gh * 0.3, 0, 1).astype(np.float32)
+    w = y * 20 + 0.6 * np.sin(x * math.tau) + 0.25 * np.sin(x * math.tau * 3 + 1) + 0.5 * (pnoise(S, 3, 21, 3) - 0.5)
+    r = 0.5 + 0.5 * np.sin(w * math.tau); r = r ** 0.8; amp = 0.55 + 0.6 * pnoise(S, 4, 22, 3); r = np.clip(0.5 + (r - 0.5) * amp, 0, 1)
+    gh = _h(g); h = np.clip(r * 0.6 + gh * 0.45, 0, 1).astype(np.float32)
     l = lum(g['c']); l = l / l.mean()
-    c = (np.array([0.17, 0.17, 0.18], np.float32) * (0.82 + 0.25 * r[..., None]) * (0.35 + 0.65 * l[..., None]))
-    n = h2n(blur(r, 3), 7)[..., :2] * 2 - 1 + (g['n'][..., :2] * 2 - 1) * 0.8
+    c = (np.array([0.19, 0.19, 0.2], np.float32) * (0.86 + 0.2 * r[..., None]) * (0.25 + 0.75 * l[..., None]))
+    n = h2n(blur(r, 3), 5)[..., :2] * 2 - 1 + (g['n'][..., :2] * 2 - 1) * 1.0
     return dict(c=c, n=np.clip(n, -1, 1), r=0.85, h=h, d=0.015, tile=True, size=2.4)
 
 @made('ob_land', v=2)

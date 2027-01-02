@@ -217,7 +217,7 @@ def goods(s, kind, x, y, z, w, h, e=0.35):
 @api
 def openshop(s, x, w, kind, lit=1.0, d=2.2, h=2.8, light=5.0, wall=None, crowd=None, R=None):
     """A shop standing open to the street, with real depth behind the frontage."""
-    R = R or s.R; c = GOODS[kind][1]; wall = wall or Mat('concrete', '#6a6058'); fr = iron('#1e1e22')
+    R = R or s.R; c = GOODS[kind][1]; wall = wall or Mat('concrete', '#8a8078'); fr = iron('#1e1e22')
     s.alcove(x, w, h, d, wall, Mat('concrete', '#4a4a4a'), paint('#2a2624', 0.8), 0.0)
     s.box(Mat('concrete', '#55555a'), x - w / 2, 0, -d, x + w / 2, 0.1, 0, 0, skip='y')
     goods(s, kind, x, 1.55, -d + 0.02, w - 0.1, 2.3, 0.45)
@@ -241,9 +241,19 @@ def openshop(s, x, w, kind, lit=1.0, d=2.2, h=2.8, light=5.0, wall=None, crowd=N
     elif kind == 'stars':
         s.cb(cloth('#8a1010', 'fabric'), cx, 1.0, cz, cw - 0.2, 0.03, 0.45, 0)
         for i in range(8): s.put('shuriken', cx - cw / 2 + 0.3 + (i % 8) * (cw - 0.6) / 7, 1.04, cz + (0.1 if i % 2 else -0.1), i, 1.0, rx=-PI / 2, lod=1)
+    elif kind == 'carp':
+        for i in range(max(1, int(cw / 1.7))): s.put('ch_fishtank', cx - cw / 2 + 0.85 + i * 1.7, 1.0, cz, 0, 0.8, light=0.5 * lit)
+    elif kind == 'bar':
+        for i in range(int(cw / 1.1)): s.put(f'bottlerow{i % 3}', cx - cw / 2 + 0.55 + i * 1.1, 1.0, cz - 0.1, 0, 1, lod=1, lit='p')
+    elif kind == 'books':
+        for i in range(int(cw / 0.5)): s.put(f'books{i % 3}', cx - cw / 2 + 0.3 + i * 0.5, 1.0, cz, R.uniform(-0.2, 0.2), 1.2, lod=1)
     else:
-        for i in range(int(cw / 0.25)):
-            hh = R.uniform(0.08, 0.3); s.cb(plastic(R.choice(['#a03030', '#306090', '#c0a040', '#d0d0c8', '#408060'])), cx - cw / 2 + 0.15 + i * 0.25, 1.0, cz + R.uniform(-0.15, 0.15), 0.14, hh, 0.12, 0)
+        for i in range(int(cw / 0.3)):
+            hh = R.uniform(0.1, 0.28); px, pz = cx - cw / 2 + 0.2 + i * 0.3, cz + R.uniform(-0.12, 0.12); c = R.choice(['#a03030', '#306090', '#c0a040', '#d0d0c8', '#408060'])
+            if kind == 'mags':
+                with s.at(px, 1.0, pz, R.uniform(-0.2, 0.2), rx=-0.35): s.box(paint('#c8c4b8'), -0.12, 0, -0.03, 0.12, 0.32, 0, 0); u = (i % 4) * 0.25; s.panel(art.M('mags'), 0, 0.16, 0.003, 0.23, 0.31, 0, (u, 0.5, u + 0.25, 0.75))
+            elif i % 2: s.cyl(plastic(c, 0.3), px, 1.0, pz, 0.05, hh, 8, caps='t'); s.cyl(plastic('#e0e0e0'), px, 1.0 + hh, pz, 0.03, 0.04, 6, caps='t')
+            else: s.cb(plastic(c), px, 1.0, pz, 0.16, hh * 0.8, 0.08, 0); s.panel(paint('#e8e8e0'), px, 1.0 + hh * 0.4, pz + 0.043, 0.1, 0.05)
     # frame, half-raised shutter, tube lights
     s.box(fr, x - w / 2 - 0.05, h, -0.1, x + w / 2 + 0.05, h + 0.32, 0.25, 0.01, skip='z')
     for sx in (-1, 1): s.box(fr, x + sx * w / 2 - 0.06, 0, -0.15, x + sx * w / 2 + 0.06, h, 0.06, 0)
@@ -251,7 +261,7 @@ def openshop(s, x, w, kind, lit=1.0, d=2.2, h=2.8, light=5.0, wall=None, crowd=N
     if drop: s.quad(Mat('shutter', '#707478'), (x - w / 2, h - drop, -0.08), (w, 0, 0), (0, drop, 0))
     for zz in (-0.6, -d + 0.5): s.beam(lampglow(c, 5), (x - w / 2 + 0.4, h - 0.06, zz), (x + w / 2 - 0.4, h - 0.06, zz), 0.04, 0.04, 0)
     s.strip((x - w / 2 + 0.5, h - 0.3, -0.7), (x + w / 2 - 0.5, h - 0.3, -0.7), c, light * 0.6 * lit * LK, 10, key=False)
-    s.alight((x, 2.0, 0.4), w * 0.8, 1.4, (0, -0.35, 1), c, light * 2.2 * lit * LK / (w * 1.12), rng=16)
+    s.alight((x, 2.0, 0.4), w * 0.8, 1.4, (0, -0.35, 1), c, light * 2.6 * lit * LK / (w * 1.12), rng=16)
     if crowd is not None: crowd.append((*s.w(cx + R.uniform(-0.5, 0.5), 0.1, -d + 0.55), s.yaw()))
 
 

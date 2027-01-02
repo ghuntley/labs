@@ -50,3 +50,5 @@ export const people_and_craft_are_present = playing(u => u.loading || (u.world.s
 export const speaker_stays_framed_and_lit = playing(u => u.shot === 0 || u.shot === 1);
 // The follow camera has kept the player in frame while they walk.
 export const follow_camera_keeps_the_player_in_frame = playing(u => u.follow === 0 || u.follow === 1);
+// Every objective so far had its mark drawn in the world.
+export const objectives_are_marked_in_the_world = playing(u => u.cues === 0 || u.cues === 1);

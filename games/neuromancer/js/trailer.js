@@ -39,7 +39,7 @@ export async function installTrailer({ view, hud, prefs }) {
     Math.random = rng(seed); g = raid = hub = null; log = []; clock = 0; acc = 0; comboT = -9;
     Object.assign(api, { script: null, each: null, peers: null, hold: true, lips: null });
     Object.assign(view, { t: 20, tr: 0, fl: 0, k: {}, lastFlash: -9, fade: 0, fadeTo: 0, camHook: null, hideCraft: false, hideMarks: !h, frame: 0, lastWho: null, side: 1, dirty: true, g: null });
-    view.fx.seed = 1000 + seed; view.R.time = 20;
+    view.fx.seed = 1000 + seed; view.cues.seed = 1000 + seed; view.R.time = 20;
     showHud = !!h; hud.voice = null; hud.reset(); $('hud').hidden = !h;
   };
   const drain = (quiet) => {
