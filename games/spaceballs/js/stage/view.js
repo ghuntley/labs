@@ -1,6 +1,8 @@
 // Views for the rebuilt act sets and props.
 // `sets[id](B, def, original)` replaces a set builder; `original(B, def)` builds the first version.
-export const sets = {};
+import vault from './sets/vault.js';
+
+export const sets = { vault };
 // `models[id](V, prop)` replaces or adds a model factory, including 'act/name' ids.
 export const models = {};
 // `dress[id](B, def, out)` may add to any built set before B.finish(), and return { update, reset, dispose }.
