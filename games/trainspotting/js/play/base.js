@@ -216,3 +216,12 @@ export function freeAll(kit) { kit.root.traverse(o => { if (o.isMesh && !o.userD
 export { EXTRAS };
 // An option that may be a bare place or a record describing one.
 export const spec = (v, k = 'at') => (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Person) && !(k === 'at' && v.x !== undefined && v.at === undefined) ? { ...v } : { [k]: v });
+
+// Walk someone toward a moving target, finding a way round furniture.
+export function pursue(g, who, to, speed, dt) {
+  const b = who.b, n = who.chase ||= { t: -9, pts: null };
+  if (g.time - n.t > 0.6 || !n.pts) { n.t = g.time; n.pts = g.w.clear(b, to, 0.3) ? null : g.w.path(b, to); n.direct = !n.pts; if (!n.pts) n.pts = []; }
+  if (n.direct) return b.toward(g.w, to, speed, dt);
+  while (n.pts.length > 1 && dist2(b, n.pts[0]) < 0.35) n.pts.shift();
+  const p = n.pts[0] || to; b.toward(g.w, p, speed, dt, { ghost: true, near: 0.05 }); return false;
+}
