@@ -3,6 +3,7 @@
 import * as THREE from '../three.js';
 import { loadPack, loadImage, forget } from '../assets.js';
 import { imageTex, quality } from '../materials.js';
+import { loadShared } from './skin.js';
 
 const NB = 26, HEAD = 5;
 export const CAST = { parts: new Map(), figs: new Map(), tier: null };
@@ -25,7 +26,8 @@ export function decode(pk) {
 function part(name) {
   if (!CAST.parts.has(name)) {
     const p = `cast/${name}`, s = size();
-    const job = Promise.all([loadPack(`${p}.bin`), loadImage(`${p}.webp`, s), loadImage(`${p}_m.webp`), loadImage(`${p}_n.webp`, s ? s / 2 + 64 : 0)]).then(([pk, img, mask, nrm]) => {
+    // the faces of the leads carry larger maps
+    const job = loadPack(`${p}.bin`).then(pk => { const big = pk.meta.hero && s > 512; return Promise.all([pk, loadImage(`${p}.webp`, big ? 0 : s), loadImage(`${p}_m.webp`), loadImage(`${p}_n.webp`, big ? 0 : s ? s / 2 + 64 : 0)]); }).then(([pk, img, mask, nrm]) => {
       for (const e of ['.bin', '.webp', '_m.webp', '_n.webp']) forget(p + e);
       const d = decode(pk);
       Object.assign(d, { name, users: 0, map: imageTex(img, { repeat: false }), mask: imageTex(mask, { srgb: false, repeat: false }), nrm: imageTex(nrm, { srgb: false, repeat: false }) });
@@ -130,7 +132,7 @@ function morphTexture(d) {
 
 function assemble(b0, h0, fine, crop) {
   let b = b0, h = graft(b0, h0); h.solid = h.m.opaque;
-  if (fine) { b = subdivide(b0, b0.I.length); h = subdivide(h, h.solid); }
+  if (fine) { if (fine > 1) b = subdivide(b0, b0.I.length); h = subdivide(h, h.solid); }
   const n = b.n + h.n, cat = (k, s) => { const o = new b[k].constructor(n * s); o.set(b[k]); o.set(h[k], b.n * s); return o; };
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(cat('P', 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(cat('N', 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(cat('UV', 2), 2));
@@ -156,8 +158,10 @@ function assemble(b0, h0, fine, crop) {
 // -> a figure shared by everyone wearing this body and head. Call release() when done with it.
 export async function loadFigure(body, head, { fine = false, crop = false } = {}) {
   const tier = quality(); if (CAST.tier !== tier) { trim(0); CAST.parts.clear(); CAST.figs.clear(); CAST.tier = tier; }
+  if (!tier.lite) loadShared();
   const b = await part(body), h = await part('h_' + (head || b.m.head));
-  const key = `${body}|${h.name}|${fine ? 1 : 0}|${crop ? 1 : 0}`;
+  fine = fine === true ? 2 : +fine || 0;
+  const key = `${body}|${h.name}|${fine}|${crop ? 1 : 0}`;
   let f = CAST.figs.get(key);
   if (!f) { f = assemble(b, h, fine, crop); f.key = key; CAST.figs.set(key, f); b.users++; h.users++; }
   f.users++; f.used = performance.now();

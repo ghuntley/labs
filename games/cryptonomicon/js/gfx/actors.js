@@ -96,7 +96,7 @@ export class Actor {
     this.fade = 1; this.fadeT = 0.2; this.key = ''; this.move = 0; this.lookA = 0; this.lookT = 0; this.flinch = 0; this.flash = 0; this.aim = 0; this.ready = false;
     this.lookA = 0; this.lookT = 0; this.lookP = 0; this.lookPT = 0; this.line = null; this.heard = null; this.chatter = false; this.sway = new THREE.Vector3();
     const q = quality();
-    this.loaded = track(loadClips().then(() => loadFigure(look.body, look.head, { fine: !!q.fine && !look.extra, crop: !!look.hat })).then(def => this.attach(def)).catch(e => { this.lost = true; throw e; }));
+    this.loaded = track(loadClips().then(() => loadFigure(look.body, look.head, { fine: look.extra ? 0 : q.fine ? 2 : q.detail > 1 ? 1 : 0, crop: !!look.hat })).then(def => this.attach(def)).catch(e => { this.lost = true; throw e; }));
   }
   attach(def) {
     if (this.dead) { release(def); return; }

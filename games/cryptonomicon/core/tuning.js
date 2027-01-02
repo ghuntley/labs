@@ -25,6 +25,7 @@ export const T = {
   // land
 
   // cast
+  skinScatterK: 1, poreK: 1, skinSpecK: 1,
 
   // faces
   lipLeadS: 0.04, lipGain: 1.0, exprGain: 1, moodHoldS: 2.5, blinkS: 0.16, blinkGapS: 1.6, faceRangeM: 14, faceKeyK: 1,

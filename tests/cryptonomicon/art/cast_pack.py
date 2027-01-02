@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pack import Pack
 from roster import BODIES, HEADS
 from faces import SHAPES
+import cast_skin as SK
 
 
 def load(work, n):
@@ -22,6 +23,10 @@ def load(work, n):
 def tex(work, n, kind, what):
     g = sorted((f for f in glob.glob(f'{work}/tx2/{n}__*_{kind}_{what}*.png') if 'glasses' not in f), key=len)
     return Image.open(g[0]) if g else None
+
+def fine(work, n, kind, what):
+    g = sorted((f for f in glob.glob(f'{work}/tx3/{n}__*_{kind}_{what}*.png') if 'glasses' not in f), key=len)
+    return Image.open(g[0]) if g else tex(work, n, kind, what)
 
 def arr(im, S, mode='RGB'): return np.asarray(im.convert(mode).resize((S, S), Image.LANCZOS)).astype(np.float32) / 255
 def img(a): return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
@@ -318,6 +323,7 @@ def build_head(work, out, name):
     pb, ph, po = part(H, 'body'), part(H, 'head', keys), part(H, 'opacity', keys)
     q, _ = seam(pb, ph)
     col = arr(tex(work, src, 'head', 'color'), S); nrm = arr(tex(work, src, 'head', 'normal'), S)
+    col0, nrm0 = col.copy(), nrm.copy()
     sp = tex(work, src, 'head', 'specular'); spec = lum(arr(sp, S)) if sp else np.zeros((S, S), np.float32)
     eye, eyeR, lip, nose, jaw = H['lm']
     T = ph['T']; P = ph['P']
@@ -351,7 +357,7 @@ def build_head(work, out, name):
     cls = np.zeros(len(P), np.uint8); cls[T[extra]] = 5; cls[T[cap]] = 6; cls[T[mouth]] = 2; cls[T[iseye]] = 1
     ph['cls'] = cls
     M = 512
-    F, cov = texels(ph, M, np.c_[P, tv(iseye), tv(mouth), tv(extra), ph['EW'][:, 2], tv(cap)])
+    F, cov = texels(ph, M, np.c_[P, tv(iseye), tv(mouth), tv(extra), ph['EW'][:, 2], tv(cap), ph['N']])
     up = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((S, S), Image.BILINEAR))
     down = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((M, M), Image.BILINEAR))
     bl = lambda a, s: ndimage.gaussian_filter(np.asarray(a, np.float32), s)
@@ -409,7 +415,7 @@ def build_head(work, out, name):
         fill = ndimage.gaussian_filter(small * w[..., None], (7, 7, 0)) / (bw[..., None] + 1e-4); fill = np.where((bw < .05)[..., None], skin, fill)
         fill = np.dstack([up(fill[..., i]) for i in range(3)]); mm = up(bl(mark, 1.5))[..., None]
         col = col * (1 - mm) + fill * mm; nrm = nrm * (1 - mm) + .5 * mm
-    if o.get('age'):
+    if o.get('age') and name not in SK.LOOKS:
         l = lum(col); hp = l - bl(l, 5); sk = up((1 - hair) * ~inner)[..., None]
         col = np.clip(col + hp[..., None] * o['age'] * sk, 0, 1)
         spk = (ss(1.6, 2.4, noise(S, 3.5, 51)) * o['age'] * .5)[..., None] * sk
@@ -419,6 +425,17 @@ def build_head(work, out, name):
     deep = np.where(isM, ss(-.06, -.005, F[..., 2] - lip[2]), 1.)
     col = col * up(np.where(isM, .6 + .4 * deep, 1.))[..., None]
     col = bleed(col, ndimage.binary_dilation(up(cov) > .3, iterations=6))
+    curv, cav = SK.scatter_maps(np.dstack([F[..., :3], F[..., 8:11]]), cov & ~inner, ss(-.16, -.12, Y) * ss(-.12, -.07, Z))
+    if hero:
+        # the leads keep the full detail of the source, with every edit made above carried over
+        S2 = 2048; big = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((S2, S2), Image.BILINEAR))
+        c2 = arr(fine(work, src, 'head', 'color'), S2); n2 = arr(fine(work, src, 'head', 'normal'), S2)
+        dc = col - col0; dn = nrm - nrm0
+        c2 = np.clip(c2 + np.dstack([big(dc[..., i]) for i in range(3)]), 0, 1); n2 = np.clip(n2 + np.dstack([big(dn[..., i]) for i in range(3)]), 0, 1)
+        sk = big(bl((1 - hair) * valid, 1.5)); red_ = (small[..., 0] - small[..., 1]) - (skin[0] - skin[1])
+        lp = big(bl(ss(.04, .1, red_) * (np.abs(Y - (lip[1] - eye[1])) < .014) * (np.abs(X) < .03) * (Z > 0) * valid, 1.))
+        c2, n2, r2 = SK.complexion(name, c2, n2, big(rough), np.dstack([F[..., :3], F[..., 8:11]]), sk, lp, H['lm'], fem)
+        c2 = bleed(c2, ndimage.binary_dilation(big(cov) > .3, iterations=12))
 
     oc = tex(work, src, 'opacity', 'color') if po is not None else None
     if oc is None: po = None
@@ -439,6 +456,7 @@ def build_head(work, out, name):
     A = np.ones((AH, S, 4), np.float32); A[:S, :, :3] = col
     D = np.full((AH, S, 3), .5, np.float32); D[:S] = np.dstack([nrm[..., :2], rough])
     K = np.zeros((AH, S), np.float32); K[:S] = up(hairw)
+    K2 = np.zeros((AH, S, 2), np.float32); K2[...] = (.3, 1.); K2[:S] = np.dstack([up(curv), up(cav)])
     uv = np.clip(ph['UV'], 0, 1); ph['UV'] = np.c_[uv[:, 0], (1 - uv[:, 1]) * S / AH]
     if po is not None:
         oa = np.asarray(oc.convert('RGBA')).astype(np.float32) / 255
@@ -454,9 +472,20 @@ def build_head(work, out, name):
         parts.append(po)
     sz = lambda k: (int(S * k), int(AH * k))
     k = R / S
-    img(A if po is not None else A[..., :3]).resize(sz(k), Image.LANCZOS).save(f'{out}/h_{name}.webp', quality=80 if hero else 76, method=6, alpha_quality=80, exact=True)
-    img(D).resize(sz(.5 if hero else .375), Image.LANCZOS).save(f'{out}/h_{name}_n.webp', quality=74, method=6)
-    img(K).convert('L').resize(sz(.25), Image.BILINEAR).save(f'{out}/h_{name}_m.webp', quality=75)
+    if hero:
+        A2 = np.asarray(img(A).resize(sz(2), Image.LANCZOS)).astype(np.float32) / 255; A2[:S2, :, :3] = c2
+        if po is not None:
+            ob = np.asarray(fine(work, src, 'opacity', 'color').convert('RGBA')).astype(np.float32) / 255; h1, w1 = ob.shape[:2]
+            cr = ob[int((1 - hi[1]) * h1):int(math.ceil((1 - lo[1]) * h1)), int(lo[0] * w1):int(math.ceil(hi[0] * w1))]
+            A2[S2:] = np.asarray(img(np.dstack([bleed(cr[..., :3], cr[..., 3] > .4), cr[..., 3]])).resize((S2, strip * 2), Image.LANCZOS)).astype(np.float32) / 255
+        img(A2 if po is not None else A2[..., :3]).resize(sz(1.5), Image.LANCZOS).save(f'{out}/h_{name}.webp', quality=82, method=6, alpha_quality=85, exact=True)
+        D[:S] = np.asarray(img(np.dstack([n2[..., :2], r2])).resize((S, S), Image.LANCZOS)).astype(np.float32) / 255
+        img(D).save(f'{out}/h_{name}_n.webp', quality=82, method=6)
+    else:
+        img(A if po is not None else A[..., :3]).resize(sz(k), Image.LANCZOS).save(f'{out}/h_{name}.webp', quality=76, method=6, alpha_quality=80, exact=True)
+        img(D).resize(sz(.375), Image.LANCZOS).save(f'{out}/h_{name}_n.webp', quality=74, method=6)
+    # mask: red hair, green curvature, blue openness of creases
+    img(np.dstack([K, K2])).resize(sz(.5 if hero else .25), Image.BILINEAR).save(f'{out}/h_{name}_m.webp', quality=80)
 
     cat = lambda k: np.concatenate([p[k] for p in parts])
     offs = np.cumsum([0] + [len(p['P']) for p in parts])
@@ -466,9 +495,12 @@ def build_head(work, out, name):
     ao = np.where(C >= 3, .6 + .4 * ao, ao)
     # how strongly each vertex follows the seam, and which seam point
     d, j = cKDTree(q).query(PP); follow = (1 - ss(0, .08, d)) * (C == 0)
+    warp = SK.sculpt(name, H['lm'])
+    PP = np.where((C == 1)[:, None], PP, PP + (warp(PP) - PP) * (1 - follow[:, None])).astype(np.float32)
+    lipw = warp(lip[None].astype(np.float32))[0]
     hp = ph['P'][ph['cls'] == 0]; top = hp[hp[:, 1] > eye[1] + .03]
     lo3, hi3 = np.percentile(top, 1, 0), np.percentile(top, 99.5, 0)
-    pk = Pack(src=src, at=r4(H['J'][5]), eye=r4(eye), eyes=r4(eyes), lip=r4(lip), seam=r4(q), skin=r4(skin), hair=r4(hstat),
+    pk = Pack(src=src, at=r4(H['J'][5]), eye=r4(eye), eyes=r4(eyes), lip=r4(lipw), hero=int(bool(hero)), pores=SK.LOOKS.get(name, {}).get('pores', 1.), seam=r4(q), skin=r4(skin), hair=r4(hstat),
               skull=r4((min(hi3[0], .088), hi3[1], lo3[2], hi3[2])), cap=int(bool(o.get('cap'))),
               opaque=len(ph['T']) * 3, lash=nlash * 3, f=int(fem), asp=round(AH / S, 3))
     geometry(pk, PP, NN, cat('UV'), cat('JI'), cat('JW'), TT)
