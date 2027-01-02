@@ -111,9 +111,9 @@ export default {
       [look('bumstead', null), cuts([2.2, onFrank({ fov: 36 })], [6, backSeat()])],
     ],
   }, s => {
-    // the car stands at the kerb while he plays
-    s.init = [guest({ k: 0.9 }), shift('car', [-5.6, 0, 20], 0), ...s.init, { prop: ['car', { lights: 1 }] }, { ride: ['bumstead', 'car', [0.4, 0.08, 0.1, -0.5]], pose: 'sit' }, upper('bumstead', 'playAccordion'), look('me', 'bumstead')];
-    beat(s, 'rhythm', { cam: aboard([-3.5, 1.6, 6], [0, 1, 0], { to: [-2.6, 1.5, 4.5], fov: 40, ap: 0.2, dur: 5 }), cues: [[0.2, cam(screen({ to: [0.2, 1.42, 2.0] }))], [0.45, cam(bellows())], [0.7, cam(onEmma())]] });
+    // the car stands still while he plays, a little way down its own lane
+    s.init = [guest({ k: 0.9 }), g => g.exec(shift('car', rel(g, 'car', 50).slice(0, 3), 0)), ...s.init, { prop: ['car', { lights: 1, cabin: 1.5 }] }, { ride: ['bumstead', 'car', [0.4, 0.08, 0.1, -0.5]], pose: 'sit' }, upper('bumstead', 'playAccordion'), look('me', 'bumstead')];
+    beat(s, 'rhythm', { cam: aboard([3.5, 1.6, 6], [0, 1, 0], { to: [2.6, 1.5, 4.5], fov: 40, ap: 0.2, dur: 5 }), cues: [[0.2, cam(screen({ to: [0.2, 1.42, 2.0] }))], [0.45, cam(bellows())], [0.7, cam(onEmma())]] });
     nth(s, 1, c => { const L = said(c).map(l => ({ ...l, on: Object.fromEntries(Object.entries(l.on).map(([i, v]) => [i, v.filter(x => typeof x?.cam !== 'string')])) })); return [L[0], upper('bumstead'), hold('bumstead'), pick(c, 'music'), L[1], ...clueOf(c), cam(aboard([2.5, 2.2, -6], [0, 1, 2], { to: [3.5, 4, -10], fov: 45, ap: 0, dur: 3 })), 1.2, fadeOut(1)]; });
     return s;
   }),
