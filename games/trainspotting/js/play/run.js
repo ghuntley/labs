@@ -4,7 +4,7 @@ import { Play, Route, routeTo, P, clamp, damp, dampAngle, lerp, dist2, EXTRAS, r
 // model: [half width, half depth, can be vaulted]
 const HURDLES = { g_crates: [1.2, 0.3, 1], g_barrier: [1.1, 0.25, 1], g_bins: [1.25, 0.35, 1], g_bench: [0.9, 0.3, 1] };
 const BLOCKS = { g_stall: [1.1, 0.5, 0], g_aboard: [0.35, 0.3, 0], g_trolley: [0.35, 0.45, 0], g_keg: [0.3, 0.3, 0] };
-export const CARS = ['rover', 'renault', 'citizen', 'car2', 'car3', 'van', 'van2'];
+export const CARS = ['n_hatch', 'n_hatch2', 'n_saloon', 'n_estate', 'n_cab', 'van'];
 
 // chase: { route, chasers, buddy, lead, loot, traffic, crowd, pace, width, end, obstacles, barks, beats: [{ at: 0..1, fn }] }
 export class Chase extends Play {
