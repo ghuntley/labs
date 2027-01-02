@@ -7,7 +7,7 @@ export const lerp = (a, b, u) => a + (b - a) * u;
 
 // Feel and pacing for the bespoke moments in these acts.
 export const N = {
-  chasePace: 0.82, chaseCutSec: 2.4, chaseLeadM: 13,
+  chasePace: 0.82, chaseRoadPace: 0.92, chaseCutSec: 2.2, chaseCutEverySec: 7, chaseLeadM: 13, chaseFirstM: 20, chaseRush: 0.35, chaseCarrySec: 6, coldFeetSec: 2.4,
   trafficMps: 9, trafficSpanM: 160,
   chatterMinSec: 6, chatterMaxSec: 11,
   choiceSec: 8,
