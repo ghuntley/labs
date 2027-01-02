@@ -99,14 +99,14 @@ export function surfaceOf(s, fb = 'concrete') {
 }
 // Look of each surface: chip colour, dust colour, dust amount, sparks, chips.
 export const SURF = {
-  concrete: { chip: hex(0x8a8a84), dust: hex(0xa8a8a0), dusty: 1, spark: 0.15, chips: 1, hole: 'hole_concrete', hard: 1 },
-  stone: { chip: hex(0x9a9c98), dust: hex(0xc4c8c4), dusty: 1.3, spark: 0.2, chips: 1.5, hole: 'hole_stone', hard: 1 },
+  concrete: { chip: hex(0x8a8a84), dust: hex(0x9c9c96), dusty: 1, spark: 0.15, chips: 1, hole: 'hole_concrete', hard: 1 },
+  stone: { chip: hex(0x9a9c98), dust: hex(0xa6aaa6), dusty: 1.3, spark: 0.2, chips: 1.5, hole: 'hole_stone', hard: 1 },
   brick: { chip: hex(0x8a4a38), dust: hex(0xa08070), dusty: 1, spark: 0.1, chips: 1.1, hole: 'hole_concrete', hard: 1 },
-  plaster: { chip: hex(0xcfc8b8), dust: hex(0xd8d2c4), dusty: 1.6, spark: 0, chips: 1.3, hole: 'hole_plaster', hard: 0.5 },
+  plaster: { chip: hex(0xcfc8b8), dust: hex(0xbcb6aa), dusty: 1.6, spark: 0, chips: 1.3, hole: 'hole_plaster', hard: 0.5 },
   wood: { chip: hex(0x9a7048), dust: hex(0x8a7458), dusty: 0.5, spark: 0, chips: 1.2, hole: 'hole_wood', hard: 0.5 },
   metal: { chip: hex(0x55585c), dust: hex(0x707070), dusty: 0.25, spark: 1.4, chips: 0.2, hole: 'hole_metal', hard: 1 },
   glass: { chip: hex(0xb8d0d0), dust: hex(0xc0d0d0), dusty: 0.1, spark: 0.1, chips: 1, hole: 'hole_glass', hard: 0.6 },
-  tile: { chip: hex(0xd0d4cc), dust: hex(0xc8c8c0), dusty: 0.7, spark: 0.2, chips: 1.2, hole: 'hole_tile', hard: 1 },
+  tile: { chip: hex(0xd0d4cc), dust: hex(0xb0b0a8), dusty: 0.7, spark: 0.2, chips: 1.2, hole: 'hole_tile', hard: 1 },
   carpet: { chip: hex(0x5a4a44), dust: hex(0x8a8078), dusty: 0.6, spark: 0, chips: 0.3, hole: 'hole_soft', hard: 0 },
   dirt: { chip: hex(0x5a4a3a), dust: hex(0x8a7860), dusty: 1.5, spark: 0, chips: 1, hole: 'hole_dirt', hard: 0.2 },
   water: { chip: hex(0x8098a0), dust: hex(0xc0d0d8), dusty: 0.5, spark: 0, chips: 0, hole: null, hard: 0 },

@@ -25,6 +25,7 @@ export function kit(ctx) {
     p.erode = o.erode ?? 0.35; if (o.fin != null) p.fin = o.fin; if (o.fout != null) p.fout = o.fout; if (o.delay) p.age = -o.delay;
     if (o.floor != null) p.floor = o.floor; if (o.grow != null) p.grow = o.grow; if (o.spin != null) p.spin = o.spin; if (o.emis) p.emis = o.emis;
     if (o.aspect) p.aspect = o.aspect;
+    if (o.dust) p.dust = o.dust;
     return p;
   };
   // A baked fire element. Sizes are the radius of a free-floating body at its peak, or half the

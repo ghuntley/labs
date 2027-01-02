@@ -78,10 +78,16 @@ export async function createFx(R) {
   const marks = [], gates = new Map();
   ctx.mark = (k, p) => { marks.push({ k, p: [p[0], p[1], p[2]], f: ctx.frame }); if (marks.length > 64) marks.shift(); };
   ctx.seen = (k, p, r = 0.05) => marks.some(m => m.k === k && ctx.frame - m.f <= 1 && dist(m.p, p) < r);
+  // True while a staged blaze fills this spot.
+  ctx.blaze = null;
+  ctx.blazing = p => !!ctx.blaze && ctx.time < ctx.blaze.until && dist(ctx.blaze.p, p) < ctx.blaze.r;
   ctx.dup = (k, p, r) => { if (ctx.seen(k, p, r)) return true; ctx.mark(k, p); return false; };
   ctx.throttle = (k, s) => { const t = gates.get(k) ?? -1e9; if (ctx.realTime - t < s && ctx.realTime >= t) return false; gates.set(k, ctx.realTime); return true; };
   let heat = 0;
   ctx.crowd = () => { heat += 1; return clamp(1.25 - heat / 30, 0.35, 1); };
+  // Dust hangs for seconds, so it builds up under fire. Each new cloud gets thinner as the air fills.
+  let haze = 0;
+  ctx.haze = (w = 1) => { haze += w; return clamp(1 / (1 + Math.max(0, haze - 3) / TUNE.dustBuildup), 0.4, 1); };
 
   // fn(dt, t) runs every frame until it returns true or dur elapses; end() always runs once.
   ctx.task = (dur, fn, end) => { const t = { t: 0, dur, fn, end, done: false }; ctx.tasks.push(t); t.stop = () => finish(t); return t; };
@@ -288,7 +294,7 @@ export async function createFx(R) {
     if (R.q && R.q !== ctx.q) setQuality(R.q);
     readCam(cam || R.camera);
     ctx.time += dt; ctx.realTime += rdt; ctx.uTime.value = ctx.time % 1000; ctx.frame++; events = 0; ctx.freezeBudget = 6;
-    heat = Math.max(0, heat - rdt * 25);
+    heat = Math.max(0, heat - rdt * 25); haze *= Math.exp(-Math.max(dt, rdt * 0.3) / 2.5);
     ctx.uMotion.value = 0.25 + 0.75 * clamp(R.settings?.motion ?? 1);
     ctx.grab.beginFrame();
 
@@ -331,7 +337,7 @@ export async function createFx(R) {
   }
 
   function clearTransient() {
-    for (const t of ctx.tasks) finish(t); ctx.tasks = []; deferred.length = 0; marks.length = 0; gates.clear(); wear.clear(); heat = 0;
+    for (const t of ctx.tasks) finish(t); ctx.tasks = []; deferred.length = 0; marks.length = 0; gates.clear(); wear.clear(); heat = 0; haze = 0; ctx.blaze = null;
     ctx.vol.clear(); ctx.spr.clear(); ctx.dist.clear(); ctx.debris.clear(); ctx.bullets.clear(); ctx.blobs.clear(); ctx.screen.clear(); ctx.light.clear(); ctx.decals.clear(false);
     ctx.rib.begin(); ctx.rib.flush();
     for (const h of [...ctx.tracked]) if (!h.persist) drop(h);

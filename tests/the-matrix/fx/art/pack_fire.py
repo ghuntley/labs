@@ -207,8 +207,8 @@ def unity_blast(name, source, n, px, lref, nofire=None, target=1.0, glow=0.5, fo
     return Seq(name, frames, o, radius(A[ref] > 0.4), times(idx), px=px, even=0.7, tail=0.7, meta={'burn': round((45 - a0) / (a1 - a0), 3)})
 
 # ------------------------------------------------------------------ smoky ground blast
-def ground_blast(name, n, px):
-    idx = keyed([(7, 0), (30, round(n * 0.3)), (75, round(n * 0.45)), (140, round(n * 0.25))]); n = len(idx)
+def ground_blast(name, px):
+    idx = [7, 9, 11, 14, 17, 20, 23, 26, 30, 34, 39, 44, 49, 54, 59, 64, 70, 76, 83, 89, 95, 101, 107, 114, 121, 128, 135, 143, 150]; n = len(idx)
     fr = render('ground', idx, GROUND + ' ppv=2 pitch=6 yaw=20 ext=0.45 lext=0.3 amb=0.08 clear=0.85 clearAt=1.2 dcut=0.01')
     C, o = on_canvas(fr)
     g = expose([c[..., 0] for c in C], 1.1, 0.5, q=60, lim=(0.5, 2.5))
@@ -222,10 +222,10 @@ def ground_blast(name, n, px):
         frames.append(np.dstack([a, e, l]).astype(np.float32))
     ref = min(range(n), key=lambda k: abs(idx[k] - 40))
     b = extent((frames[ref][..., 0] > 0.3) | (frames[ref][..., 1] > 0.3))
-    return Seq(name, frames, o, (o[1] - b[1]) / 2, times(idx), anchor=True, px=px, even=0.7, tail=0.75, meta={'burn': round(55 / 133, 3)})
+    return Seq(name, frames, o, (o[1] - b[1]) / 2, times(idx), anchor=True, px=px, even=0.7, tail=0.75, meta={'burn': round((62 - idx[0]) / (idx[-1] - idx[0]), 3)})
 
 # ------------------------------------------------------------------ clean fire
-def gas_seq(name, view, a0, a1, n, px, anchor=False, target=0.95, curve=1.0, kind='gas', look=GAS, follow=0.6, refat=0.4, amt=0.45):
+def gas_seq(name, view, a0, a1, n, px, anchor=False, target=0.85, curve=1.0, kind='gas', look=GAS, follow=0.6, refat=0.4, amt=0.55):
     idx = spaced(a0, a1, n, curve)
     C, o = on_canvas(render(kind, idx, f'{look} ppv=2 {view}', FIREONLY), [0])
     E = [c[..., 0] for c in C]; g = expose(E, target, follow, lim=(0.6, 2.2))
@@ -261,7 +261,7 @@ def loop_fade(E, n):
         res[i] = m * (1 + 0.3 * 4 * w * (1 - w))
     return res
 
-def composite(name, srcs, inst, n, W, H, base, px, fps, target=0.85, occ=0.95, amt=0.5, unit=None):
+def composite(name, srcs, inst, n, W, H, base, px, fps, target=0.8, occ=0.9, amt=0.55, unit=None):
     """A seamless loop of staggered bursts, layered back to front in emission space."""
     frames = []
     for f in range(n):
@@ -270,10 +270,10 @@ def composite(name, srcs, inst, n, W, H, base, px, fps, target=0.85, occ=0.95, a
             S, (ax, ay) = srcs[si]; u = (f / n + ph) % 1.0
             i = (a0 + u * (a1 - a0)) * (len(S) - 1); i0 = int(i); t = i - i0
             img = S[i0] * (1 - t) + S[min(i0 + 1, len(S) - 1)] * t
-            grow = 0.75 + 0.25 * (1 - (1 - min(1, u / 0.4)) ** 2)
+            grow = 0.7 + 0.3 * (1 - (1 - min(1, u / 0.45)) ** 2)
             M = np.float32([[sx * grow, 0, x - ax * sx * grow], [0, sy * grow, y - rise * u - ay * sy * grow]])
             w = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR)
-            env_in = sstep(0, 0.12, u); die = sstep(0.6, 1.0, u)
+            env_in = sstep(0, 0.15, u); die = sstep(0.55, 1.0, u)
             e = np.maximum(w[..., 0] - die * 1.6, 0) * k * env_in * (1 - 0.5 * die)
             cov = np.clip(w[..., 1], 0, 1) * occ * env_in * (1 - die) * sstep(0.0, 0.5, e + 0.2 * (1 - die))
             C = C * (1 - cov) + e
@@ -281,44 +281,44 @@ def composite(name, srcs, inst, n, W, H, base, px, fps, target=0.85, occ=0.95, a
     g = target / np.median([level(c) for c in frames[::4]])
     yy = np.arange(H)[:, None].astype(np.float32); xx = np.arange(W)[None, :].astype(np.float32)
     edge = sstep(0, 24, np.minimum(xx, W - 1 - xx)) * sstep(0, 24, yy) * sstep(0, 10, H - 1 - yy)
-    frames = [clean(punch(c * g, amt, 10) * edge) for c in frames]
+    frames = [clean(punch(c * g, amt, 12) * edge) for c in frames]
     m = np.mean([f[..., 1] for f in frames], 0) > 0.25; b = extent(m)
     return Seq(name, frames, (W / 2, base), unit or (base - b[1]) / 2, anchor=True, loop=fps, px=px)
 
 def gas_source(view, a0=10, a1=58, step=2):
     idx = list(range(a0, a1 + 1, step))
-    C, o = on_canvas(render('gas', idx, f'{GAS} ppv=2 {view}', FIREONLY), [0, 4])
+    C, o = on_canvas(render('gas', idx, f'{GAS} ppv=1.6 {view}', FIREONLY), [0, 4])
     g = 1.0 / np.median([level(c[..., 0]) for c in C[::4]])
     for c in C: c[..., 0] *= g
     return C, o
 
 def pillar(name, n, px):
     srcs = [gas_source('pitch=8 yaw=0'), gas_source('pitch=8 yaw=140')]
-    W, H, base = 800, 1000, 950; r = np.random.default_rng(11); inst = []
+    W, H, base = 640, 760, 720; r = np.random.default_rng(11); inst = []
     # back to front: tall bursts behind, shorter ones in front keep the foot filled
-    for j in range(5):
-        back = j < 3; s = r.uniform(1.2, 1.4)
-        inst.append((j % 2, (j * 0.4 + 0.1) % 1, W / 2 + r.uniform(-50, 50), base, s * (1 if j % 2 else -1) * 1.05, s * (1.4 if back else 1.0),
-                     0.8 if back else 1.1, 0.15 if back else 0.1, 0.9 if back else 0.6, 60 if back else 10))
+    for j in range(6):
+        back = j < 3; s = r.uniform(1.05, 1.2)
+        inst.append((j % 2, (j / 3 + (0 if back else 0.17)) % 1, W / 2 + r.uniform(-30, 30), base, s * (1 if j % 2 else -1) * 1.1, s * (1.55 if back else 1.05),
+                     0.75 if back else 1.15, 0.2 if back else 0.0, 0.95 if back else 0.55, 50 if back else 10))
     return composite(name, srcs, inst, n, W, H, base, px, fps=18)
 
 def carpet(name, n, px):
     srcs = [gas_source('pitch=14 yaw=60'), gas_source('pitch=14 yaw=230')]
-    W, H, base = 1200, 640, 590; r = np.random.default_rng(4); inst = []
-    order = [2, 0, 4, 1, 3]
+    W, H, base = 1100, 520, 480; r = np.random.default_rng(4); inst = []
+    order = [3, 1, 5, 0, 6, 2, 4]
     for j, slot in enumerate(order):
-        x = (slot - 2) / 2; s = r.uniform(1.0, 1.2) * (1.2 - 0.4 * abs(x) ** 1.5)
-        inst.append((j % 2, (j * 0.4) % 1, W / 2 + x * 250 + r.uniform(-20, 20), base - 36 * (1 - j / 4), s * 1.3 * (1 if j % 2 else -1), s * 0.85,
-                     0.8 + 0.35 * j / 4, 0.12, 0.62, 10))
+        x = (slot - 3) / 3; s = r.uniform(0.9, 1.1) * (1.15 - 0.45 * abs(x) ** 1.5)
+        inst.append((j % 2, (slot * 3 % 7) / 7, W / 2 + x * 270 + r.uniform(-15, 15), base - 30 * (1 - j / 6), s * 1.35 * (1 if j % 2 else -1), s * 0.9,
+                     0.75 + 0.45 * j / 6, 0.05, 0.6, 10))
     return composite(name, srcs, inst, n, W, H, base, px, fps=18)
 
 def campfire(name, n, px):
-    X = n // 4; idx = [20 + i for i in range(n + X)]
+    X = n // 4; idx = [20 + 2 * i for i in range(n + X)]
     C, o = on_canvas(render('camp', idx, 'cx=78 cy=78 cz=6 ppv=3 pitch=6 yaw=30 fg=3 emit=0.15 pow=1.8 fext=0.05', 'flames'), [0])
     E = [c[..., 0] for c in C]; g = 1.0 / np.median([level(e) for e in E[::4]])
     E = loop_fade([punch(e * g, 0.3, 8) for e in E], n)
     b = extent(np.mean(E, 0) > 0.2)
-    return Seq(name, [clean(e) for e in E], ((b[0] + b[2]) / 2, b[3]), (b[3] - b[1]) / 2, anchor=True, loop=30, px=px, cover=0.8)
+    return Seq(name, [clean(e) for e in E], ((b[0] + b[2]) / 2, b[3]), (b[3] - b[1]) / 2, anchor=True, loop=24, px=px, cover=0.8)
 
 def tongue(name, n, px):
     X = n // 4; E = [exr('Flame03-hollow', 160 + i + i // 2)[..., 0] for i in range(n + X)]
@@ -334,14 +334,14 @@ SMOKY = {
     'blast1': lambda: unity_blast('blast1', 'Explosion02HD', 28, 150, 0.03),
     'blast2': lambda: unity_blast('blast2', 'Explosion01-light', 24, 115, 0.4, nofire='Explosion01-light-nofire'),
     'blast3': lambda: unity_blast('blast3', 'Explosion00', 20, 100, 0.03),
-    'ground': lambda: ground_blast('ground', 28, 140),
+    'ground': lambda: ground_blast('ground', 140),
 }
 CLEAN = {
     'roll1': lambda: recentre(gas_seq('roll1', 'pitch=72 yaw=0', 8, 74, 28, 150)),
-    'roll2': lambda: recentre(gas_seq('roll2', 'pitch=55 yaw=160 zclip=20 zclips=40', 10, 74, 24, 130)),
-    'column': lambda: gas_seq('column', 'pitch=8 yaw=100 sz=1.15', 6, 72, 28, 170, anchor=True),
-    'surge': lambda: gas_seq('surge', 'pitch=12 yaw=200 sx=1.2 sy=1.2 sz=0.8', 5, 56, 24, 150, anchor=True),
-    'burst': lambda: gas_seq('burst', 'pitch=10 yaw=300', 6, 70, 22, 130, anchor=True, kind='ground', look=GROUND, target=1.0),
+    'roll2': lambda: recentre(gas_seq('roll2', 'pitch=55 yaw=160 zclip=20 zclips=40', 10, 74, 28, 120)),
+    'column': lambda: gas_seq('column', 'pitch=8 yaw=100 sz=1.15', 6, 72, 30, 170, anchor=True),
+    'surge': lambda: gas_seq('surge', 'pitch=12 yaw=200 sx=1.2 sy=1.2 sz=0.8', 5, 56, 26, 150, anchor=True),
+    'burst': lambda: gas_seq('burst', 'pitch=10 yaw=300', 6, 70, 26, 120, anchor=True, kind='ground', look=GROUND, target=1.0),
     'pillar': lambda: pillar('pillar', 32, 200),
     'carpet': lambda: carpet('carpet', 32, 150),
     'flame': lambda: campfire('flame', 32, 110),
@@ -451,7 +451,7 @@ def preview(s, path, cols=8):
     n = len(s.frames); O = getattr(s, 'origins', [s.origin] * n)
     B = frame_boxes(s); R = max(max(abs(b[0] - o[0]), abs(b[2] - o[0]), abs(b[1] - o[1]) * (0.6 if s.anchor else 1), abs(b[3] - o[1])) / s.unit for b, o in zip(B, O)); S = 220; cells = []
     for i in np.linspace(0, n - 1, cols * 2).astype(int):
-        ox, oy = O[i]; cy = oy - (R * 0.75 if s.anchor else 0)
+        ox, oy = O[i]; cy = oy - (R * 0.85 * s.unit if s.anchor else 0)
         c = crop(np.dstack([s.frames[i][..., :2], s.frames[i][..., 2] * s.frames[i][..., 0]]), (ox - R * s.unit, cy - R * s.unit, ox + R * s.unit, cy + R * s.unit), S, S)
         a, e, l = c[..., 0:1], c[..., 1], c[..., 2:3]
         t = 1 - np.exp(-e); cov = sstep(0.02, 0.3, t)[..., None] * s.cover

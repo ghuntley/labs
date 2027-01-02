@@ -138,11 +138,13 @@ T(crown(4))
 def grit(seed, k=70, smax=.07):
     rr = np.random.default_rng(seed); a = np.zeros_like(x)
     for i in range(k):
-        d = abs(rr.normal(0, .38)); ang = rr.uniform(0, 6.3); s = rr.uniform(.015, smax)
+        d = abs(rr.normal(0, .38)); ang = rr.uniform(0, 6.3); s = .015 + (smax - .015) * rr.random() ** 2
         cx, cy = math.cos(ang) * d, math.sin(ang) * d
-        a = np.maximum(a, sstep(s, s * .4, np.maximum(abs(x - cx) * rr.uniform(.7, 1.5), abs(y - cy))) * rr.uniform(.5, 1))
+        t = rr.uniform(0, 6.3); st = rr.uniform(1, 1.8); dx, dy = x - cx, y - cy
+        u, v = (dx * math.cos(t) + dy * math.sin(t)) / st, dy * math.cos(t) - dx * math.sin(t)
+        a = np.maximum(a, sstep(s, s * .3, np.hypot(u, v) * (1 + .25 * np.sin(3 * np.arctan2(v, u) + t))) * rr.uniform(.4, 1))
     return a * edge
-T(grit(3))
+T(grit(3, 110, .045))
 # 16 chip
 def chip(seed):
     rr = np.random.default_rng(seed); a = np.ones_like(x)

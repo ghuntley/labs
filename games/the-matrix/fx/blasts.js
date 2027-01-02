@@ -113,34 +113,34 @@ export function blasts(ctx, K, E) {
     const around = (a, lift) => (B ? unit([B[0] * Math.cos(a) + B[3] * Math.sin(a) + nrm[0] * lift, B[1] * Math.cos(a) + B[4] * Math.sin(a) + nrm[1] * lift, B[2] * Math.cos(a) + B[5] * Math.sin(a) + nrm[2] * lift]) : R.dir());
     if (glass) glassCloud(c, rad, nrm, 1, { heat: 1.6, lag });
     const T = e.o.dur || TUNE.crashBurnSec; // seconds until smoke has the upper hand
-    const dark = e.o.smokeColor ? soot : [0.035, 0.034, 0.034], dark1 = e.o.smokeColor ? soot : [0.07, 0.07, 0.075];
+    const dark = e.o.smokeColor ? soot : [0.04, 0.04, 0.042], dark1 = e.o.smokeColor ? soot : [0.075, 0.078, 0.085];
 
-    // white-hot core
-    for (let i = 0; i < hero(4); i++) {
-      const d = around(i * 1.7 + R(), 0.8), q = add(c, d, rad * 0.12);
-      K.fire(q[0], q[1], q[2], { seq: 'roll', v: d, speed: rad * 1.0, drag: 2.5, life: T * R.range(0.7, 0.95), s0: rad * 0.3, s1: rad * R.range(0.6, 0.75), heat: 2.4, cool: 0.6, delay: lag + i * 0.04, grav: -rad * 0.1, grow: 5, bias: rad * 0.25 });
+    // white-hot core, blooming inside the glass
+    for (let i = 0; i < hero(3); i++) {
+      const d = around(i * 2.1 + R(), 0.8), q = add(c, d, rad * 0.15);
+      K.fire(q[0], q[1], q[2], { seq: 'roll', v: d, speed: rad * 1.0, drag: 2.5, life: T * R.range(0.6, 0.8), s0: rad * 0.35, s1: rad * R.range(0.6, 0.75), heat: 2.6, cool: 0.5, delay: lag + i * 0.04, grav: -rad * 0.1, grow: 5, bias: rad * 0.3, to: 0.85 });
     }
-    // main bodies
-    const body = (q, seq, s, o) => K.fire(q[0], q[1], q[2], { seq, s0: s * 0.8, s1: s, from: 0.04, color: dark, color1: dark1, grav: -rad * 0.06, grow: 4, spin: R.sym(0.08), fout: 0.4, erode: 0.15, cool: 0.2, ...o, burn: (o.burn || T) / o.life });
-    body(c, 'blast1', rad * 1.0, { life: 7, heat: 1.5, v: nrm || UP, speed: rad * 0.35, drag: 1.2, delay: lag + 0.05, rot: R.sym(0.4), spin: 0.03 });
-    const n = hero(8);
+    // A few large bodies rather than many small ones: one heart and a handful of lobes.
+    const body = (q, seq, s, o) => K.fire(q[0], q[1], q[2], { seq, s0: s * 0.8, s1: s, from: 0.05, color: dark, color1: dark1, grav: -rad * 0.06, grow: 4, spin: R.sym(0.06), fout: 0.4, erode: 0.12, cool: 0.3, ...o, burn: (o.burn || T) / o.life });
+    body(c, 'blast1', rad * 1.15, { life: 7, heat: 1.5, v: nrm || UP, speed: rad * 0.35, drag: 1.2, delay: lag + 0.05, rot: R.sym(0.4), spin: 0.03, bias: rad * 0.1 });
+    const n = hero(5), a0 = R() * 6.283;
     for (let i = 0; i < n; i++) {
-      const d = around((i / n) * 6.283 + R.sym(0.3), R.range(0.25, 0.9)), q = add(c, d, rad * 0.25);
-      body(q, ['blast2', 'blast3', 'blast1'][i % 3], rad * R.range(0.55, 0.75), { v: d, speed: rad * R.range(1.1, 1.9), drag: 2.4, life: R.range(5, 7), burn: T * R.range(0.8, 1.35), heat: R.range(1.2, 1.6), delay: lag + 0.05 + R() * 0.35, rot: R.sym(1.5) });
+      const d = around(a0 + (i / n) * 6.283 + R.sym(0.35), R.range(0.2, 0.7)), q = add(c, d, rad * 0.25);
+      body(q, ['blast1', 'blast2', 'blast3'][i % 3], rad * R.range(0.65, 0.85), { v: d, speed: rad * R.range(1.0, 1.6), drag: 2.4, life: R.range(5.5, 7), burn: T * R.range(0.85, 1.3), heat: R.range(1.15, 1.45), delay: lag + 0.08 + R() * 0.25, rot: R.sym(1.2) });
     }
-    // late pockets flaring through the smoke
-    for (let i = 0; i < hero(6); i++) {
-      const d = around(R() * 6.283, R.range(0.3, 1.0)), q = add(c, d, rad * R.range(0.5, 0.95));
-      body(q, i % 2 ? 'blast2' : 'blast3', rad * R.range(0.35, 0.5), { v: d, speed: rad * 0.4, drag: 1.5, life: R.range(3.5, 5), burn: T * R.range(0.7, 1.1), heat: 1.15, delay: lag + T * R.range(0.4, 1.1), from: 0.15, fin: 0.06, bias: rad * 0.3 });
+    // a couple of late pockets still glowing at the rim
+    for (let i = 0; i < hero(3); i++) {
+      const d = around(a0 + 1 + i * 2.3 + R.sym(0.5), R.range(0.3, 0.8)), q = add(c, d, rad * R.range(0.6, 0.9));
+      body(q, i % 2 ? 'blast2' : 'blast1', rad * R.range(0.45, 0.6), { v: d, speed: rad * 0.35, drag: 1.5, life: R.range(4, 5), burn: T * R.range(1.0, 1.5), heat: 1.0, cool: 0.5, delay: lag + T * R.range(0.5, 0.9), from: 0.2, fin: 0.08, bias: rad * 0.3 });
     }
     aftermath(c, rad * 1.1, kk, { n: 8, delay: lag + T * 1.3, life: 1.8, color: dark, color1: [0.1, 0.1, 0.11], dir: nrm, a: 0.6 });
     if (e.o.debris !== false) {
-      K.chips('flake', c, nrm || null, 30 * sk, [0.06, 0.06, 0.06], { speed: 16 * sk, size: 0.12 * sk, spread: 0.8, life: 6 });
-      for (let i = K.n(40); i > 0; i--) { const d = out(0.7), m = K.mote(SPR.chip, c[0], c[1], c[2], R.range(2, 3.5), R.range(0.08, 0.3) * sk * 0.6, 0.1 * sk * 0.6, [0.05, 0.05, 0.05], { v: d, speed: rad * R.range(1.2, 3), drag: 1.2, grav: 7, spin: R.sym(6), delay: lag * R() }); m.s1 = m.s0; m.aspect = R.range(0.3, 1); }
+      K.chips('flake', c, nrm || null, 24 * sk, [0.06, 0.06, 0.06], { speed: 16 * sk, size: 0.1 * sk, spread: 0.8, life: 6 });
+      for (let i = K.n(30); i > 0; i--) { const d = out(0.7), m = K.mote(SPR.chip, c[0], c[1], c[2], R.range(2, 3.5), R.range(0.08, 0.25) * sk * 0.6, 0.1 * sk * 0.6, [0.05, 0.05, 0.05], { v: d, speed: rad * R.range(1.2, 3), drag: 1.2, grav: 7, spin: R.sym(6), delay: lag * R() }); m.s1 = m.s0; m.aspect = R.range(0.3, 1); }
     }
-    K.sparks(c, nrm, 60, { speed: 22 * sk, spread: 0.8, life: 1.2, size: 0.02 * sk, stretch: 0.04, delay: lag });
-    for (let i = K.n(60); i > 0; i--) { const d = out(0.6), q = add(c, d, rad * 0.5); K.ember(q[0], q[1], q[2], d[0] * rad, d[1] * rad + 2, d[2] * rad, { size: R.range(0.03, 0.07) * sk, life: R.range(1.5, 4), delay: lag + R() * 1.5, turb: 6 }); }
-    if (ctx.detail >= 1) trails(c, Math.round(7 * ctx.qp), 14 * sk, sk * 1.3, nrm);
+    K.sparks(c, nrm, 40, { speed: 22 * sk, spread: 0.8, life: 1.0, size: 0.02 * sk, stretch: 0.04, delay: lag });
+    for (let i = K.n(40); i > 0; i--) { const d = out(0.6), q = add(c, d, rad * 0.5); K.ember(q[0], q[1], q[2], d[0] * rad, d[1] * rad + 2, d[2] * rad, { size: R.range(0.03, 0.06) * sk, life: R.range(1.5, 3.5), delay: lag + R() * 1.2, turb: 6 }); }
+    if (ctx.detail >= 1) trails(c, Math.round(5 * ctx.qp), 14 * sk, sk * 1.3, nrm);
   }
 
   // A shell of pulverised glass: pale billows wrapped in thousands of glinting specks.
@@ -149,15 +149,17 @@ export function blasts(ctx, K, E) {
     if (ctx.seen('glasscloud', c, rad * 1.5)) { if (o.heat && lastShell && !lastShell.dead) lastShell.heat = o.heat; return; }
     ctx.mark('glasscloud', c);
     const out = b => (nrm ? unit(add(R.dir(), nrm, b)) : R.dir());
-    lastShell = glitterShell(ctx, c, rad * 1.55, nrm, { amount: amt, heat: o.heat || 0, lag: o.lag || 0.3, life: 5 });
-    const B = nrm ? basis(nrm, [0, 0, 0, 0, 0, 0]) : null, n = K.n1(18 * amt);
+    lastShell = glitterShell(ctx, c, rad * 1.55, nrm, { amount: amt, heat: o.heat || 0, lag: o.lag || 0.3, life: 4.2 });
+    const B = nrm ? basis(nrm, [0, 0, 0, 0, 0, 0]) : null, n = K.n1(16 * amt);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.283 + R.sym(0.2), lift = R.range(0.1, 0.9);
+      const a = (i / n) * 6.283 + R.sym(0.2), lift = o.heat ? R.range(0.0, 0.45) : R.range(0.1, 0.9);
       const d = B ? unit(add([B[0] * Math.cos(a) + B[3] * Math.sin(a), B[1] * Math.cos(a) + B[4] * Math.sin(a), B[2] * Math.cos(a) + B[5] * Math.sin(a)], nrm, lift)) : out(0);
-      const g = R.range(0.55, 0.85), q = add(c, d, rad * 0.2);
-      K.puff(q[0], q[1], q[2], { v: d, speed: rad * R.range(2.4, 3.2), life: R.range(2.2, 3.6), s0: rad * 0.3, s1: rad * R.range(0.6, 0.85), color: [g * 0.85, g, g * 0.98], a: 0.32, drag: 2.6, grav: 0.5, grow: 3, fin: 0.04, erode: 0.5, seq: i % 2 ? 'smoke' : 'wisp' });
+      const g = R.range(0.6, 0.85), q = add(c, d, rad * 0.2);
+      // around a fire the billows stay at the rim and behind it, so they frame the flames
+      const f = K.puff(q[0], q[1], q[2], { v: d, speed: rad * R.range(2.6, 3.4), life: R.range(2.0, 3.2), s0: rad * 0.3, s1: rad * R.range(0.55, 0.75), color: [g * 0.85, g, g * 0.98], a: 0.4, drag: 2.6, grav: 0.5, grow: 3, fin: 0.04, erode: 0.3, seq: i % 3 ? 'wisp' : 'smoke', dust: 0.8 });
+      if (o.heat) f.bias = -rad * 0.8;
     }
-    for (let i = K.n(60 * amt); i > 0; i--) {
+    for (let i = K.n(30 * amt); i > 0; i--) {
       const d = out(0.5), q = add(c, d, rad * 0.2);
       const g = K.glow(q[0], q[1], q[2], rad * R.range(0.008, 0.02), [0.85, 1, 1], 2.5, R.range(1.2, 3), { tile: SPR.glint, fout: 0.5 });
       K.velv(g, d, rad * R.range(2.5, 4)); g.drag = 2.6; g.grav = 2; g.flick = 0.9; g.spin = R.sym(8);
@@ -177,70 +179,77 @@ export function blasts(ctx, K, E) {
     const wall = s => { const hit = ctx.col.ray(probe, mul(side, s), 12); return hit ? hit.t : 12; };
     const wl = wall(-1), wr = wall(1), half = Math.max(w * 0.5, Math.min(wl, wr));
     ctx.mark('elevator', base);
-    common(e, add(mouth, d, 1.5), rad, k, { lightDur: 2.2, light: 1.2, flash: 0.6 });
+    // Smoke and fire emitters started alongside wait for this blaze to pass.
+    const blaze = ctx.blaze = { p: add(base, d, reach * 0.3), r: Math.max(8, reach), until: ctx.time + dur * 0.8 };
+    common({ ...e, o: { ...e.o, wave: false } }, add(mouth, d, 1.5), rad, k, { lightDur: 1.6, light: 0.8, flash: 0.4 });
+    if (e.o.wave !== false) K.wave({ kind: 'sphere', pos: add(mouth, d, 1.5), r0: rad * 0.3, r1: rad * 2.5, life: 0.45, str: 1.2, param: 0.5, color: [1, 0.8, 0.6], glow: 0.02 });
     const L = ctx.light.hold(add(add(mouth, d, 3), UP, 0.3), FIRE, 0, rad * 8);
-    const L2 = ctx.detail >= 2 ? ctx.light.hold(add(add(mouth, d, reach * 0.6), UP, 0), FIRE, 0, rad * 6) : null;
+    const L2 = ctx.detail >= 2 ? ctx.light.hold(add(add(mouth, d, reach * 0.55), UP, 0), FIRE, 0, rad * 6) : null;
     let acc = 0, acc2 = 0, acc3 = 0;
     const sk = Math.sqrt(e.scale), q = clamp(ctx.qp, 0.4, 1.2);
     const at = (x, y, z) => [base[0] + side[0] * x + d[0] * z, fl + y, base[2] + side[2] * x + d[2] * z];
     const dirOf = (x, y) => unit([d[0] + side[0] * x, y, d[2] + side[2] * x]);
     const top = fl + room - 0.6;
+    // Keep the front short of a camera looking straight down the corridor.
+    const toCam = (ctx.camPos[0] - base[0]) * d[0] + (ctx.camPos[2] - base[2]) * d[2];
+    const far = toCam > 4 ? Math.min(reach, Math.max(reach * 0.6, toCam - 5)) : reach;
 
     // the door stays full of fire: a standing column with bursts climbing out of it
-    const tall = Math.min(h * 1.25, room * 0.95), wide = Math.max(w, 1.6);
-    const col = (life, delay, o = {}) => { const p0 = at(o.x || 0, 0, o.z ?? 0.6); return K.fire(p0[0], fl, p0[2], { seq: 'pillar', life, delay, s0: tall * 0.42, s1: tall * 0.52, grow: 3, heat: 1.15, cool: 0.25, fin: 0.1, fout: 0.35, ...o }); };
-    col(dur + 0.8, 0, { heat: 1.25 });
-    col(dur * 0.9, 0.1, { x: wide * 0.2, z: 1.1, s0: tall * 0.3, s1: tall * 0.4, heat: 1.0 });
-    K.fire(...at(0, 0, 0.8), { seq: 'column', life: 1.3, s0: tall * 0.45, s1: tall * 0.6, heat: 1.7, cool: 0.4, to: 0.75, bias: 0.3 });
+    const tall = Math.min(h * 1.3, room * 0.95), wide = Math.max(w, 1.6);
+    const col = (life, delay, o = {}) => { const p0 = at(o.x || 0, 0, o.z ?? 0.6); return K.fire(p0[0], fl, p0[2], { seq: 'pillar', life, delay, s0: tall * 0.45, s1: tall * 0.58, grow: 3, heat: 1.15, cool: 0.25, fin: 0.06, fout: 0.35, ...o }); };
+    col(dur + 1.0, 0, { heat: 1.3 });
+    col(dur * 0.95, 0.08, { x: wide * 0.25, z: 1.0, s0: tall * 0.35, s1: tall * 0.45, heat: 1.05 });
+    col(dur * 0.8, 0.2, { x: -wide * 0.3, z: 1.3, s0: tall * 0.3, s1: tall * 0.38, heat: 1.1 });
+    K.fire(...at(0, 0, 0.9), { seq: 'column', life: 1.3, s0: tall * 0.5, s1: tall * 0.62, heat: 1.6, cool: 0.4, to: 0.75, bias: 0.3 });
 
     // a body of fire thrown out along the floor; it travels about `dist` metres
     const throwOut = (seq, x, sx, dist, size, life, o = {}) => {
       const drag = o.drag || 2.4, p0 = at(x, o.y || 0, o.z ?? 0.5);
       // limit sideways travel to the free width
       const lim = Math.max(0, half - Math.abs(x) - size * (o.spread || 1.2)) / Math.max(dist, 0.1);
-      return K.fire(p0[0], p0[1], p0[2], { seq, v: dirOf(clamp(sx, -lim - 0.03, lim + 0.03), o.sy || 0), speed: dist * drag, drag, life, s0: size * (o.from0 || 0.6), s1: size, heat: o.heat ?? 1.15, cool: o.cool ?? 0.3, grav: o.grav ?? 0, grow: 3, from: o.from ?? 0.08, to: o.to ?? 0.9, fin: o.fin ?? 0.04, fout: o.fout ?? 0.3, delay: o.delay, aspect: o.aspect, bias: o.bias, ceil: top });
+      return K.fire(p0[0], p0[1], p0[2], { seq, v: dirOf(clamp(sx, -lim - 0.03, lim + 0.03), o.sy || 0), speed: dist * drag, drag, life, s0: size * (o.from0 || 0.6), s1: size, heat: o.heat ?? 1.1, cool: o.cool ?? 0.3, grav: o.grav ?? 0, grow: 3, from: o.from ?? 0.08, to: o.to ?? 0.9, fin: o.fin ?? 0.04, fout: o.fout ?? 0.3, delay: o.delay, aspect: o.aspect, bias: o.bias, ceil: top, fps: o.fps });
     };
     // Half-height of a carpet that spans `span` metres either side.
-    const carpetFor = span => span / 2.6;
+    const carpetFor = span => Math.min(span / 2.2, 0.85 * sk);
     const spanAt = z => Math.min(half * 0.95, wide * 0.7 + z * 0.4);
 
     // initial slug: a hot mass bursting from the doorway
-    for (let i = 0; i < hero(5); i++) {
-      const s = R.range(0.7, 1.0) * sk;
-      throwOut('roll', R.sym(w * 0.35), R.sym(0.3), reach * R.range(0.25, 0.6), s, R.range(0.9, 1.3), { y: R.range(0.8, h * 0.7), sy: R.range(-0.05, 0.08), heat: 1.6, drag: 3, delay: i * 0.03, grav: -0.4 });
+    for (let i = 0; i < hero(3); i++) {
+      const s = R.range(0.8, 1.05) * sk;
+      throwOut('roll', R.sym(w * 0.3), R.sym(0.25), far * R.range(0.2, 0.45), s, R.range(0.9, 1.2), { y: R.range(0.9, h * 0.65), sy: R.range(-0.05, 0.06), heat: 1.5, drag: 3, delay: i * 0.05, grav: -0.4 });
     }
     // the front that rolls down the floor, leaving burning ground behind it
-    const rows = hero(6);
+    const rows = hero(5);
     for (let i = 0; i < rows; i++) {
-      const u = (i + 1) / rows, z = reach * (0.12 + 0.8 * u), s = carpetFor(spanAt(z)) * R.range(0.85, 1.1);
-      throwOut('carpet', R.sym(0.2), R.sym(0.1), z, s, dur * R.range(0.85, 1.1) + 0.4, { drag: 2.2, spread: 2.2, from0: 0.45, heat: R.range(1.0, 1.2), cool: 0.35, fin: 0.08, fout: 0.4, delay: 0.05 + u * 0.5, aspect: 1.15 });
+      const u = (i + 1) / rows, z = far * (0.1 + 0.8 * u), s = carpetFor(spanAt(z)) * R.range(0.9, 1.1);
+      throwOut('carpet', R.sym(0.2), R.sym(0.08), z, s, dur * R.range(0.85, 1.05) + 0.3, { drag: 2.2, spread: 2.2, from0: 0.5, heat: R.range(1.15, 1.3), cool: 0.3, fin: 0.1, fout: 0.4, delay: 0.1 + u * 0.6, aspect: 1.1 - 0.2 * u, fps: R.range(16, 22) });
     }
-    for (let i = 0; i < hero(5); i++) throwOut(i % 2 ? 'surge' : 'burst', R.sym(w * 0.4), R.sym(0.5), reach * R.range(0.4, 1.0), R.range(0.7, 1.0) * sk, R.range(1.3, 1.9), { heat: 1.4, drag: 2.6, delay: i * 0.05, to: 0.85 });
+    for (let i = 0; i < hero(4); i++) throwOut(i % 2 ? 'surge' : 'burst', R.sym(w * 0.4), R.sym(0.4), far * R.range(0.35, 0.9), R.range(0.75, 1.0) * sk, R.range(1.3, 1.8), { heat: 1.3, drag: 2.6, delay: 0.05 + i * 0.08, to: 0.85 });
 
     ctx.task(dur, (dt, t) => {
       const u = t / dur, pw = (1 - smooth(0.55, 1, u)) * (0.88 + 0.12 * Math.sin(t * 23));
       const fl2 = 0.8 + 0.2 * Math.sin(t * 31) * Math.sin(t * 17);
-      L.I = 70 * pw * sk * fl2; if (L2) L2.I = 45 * pw * sk * smooth(0.05, 0.3, u) * (1.8 - fl2);
+      L.I = 55 * pw * sk * fl2; if (L2) L2.I = 35 * pw * sk * smooth(0.05, 0.3, u) * (1.8 - fl2);
       // fresh surges keep pouring out
-      acc += dt * 7 * pw * q;
+      acc += dt * 5 * pw * q;
       while (acc >= 1) {
-        acc--; const far = reach * R.range(0.3, 1.0) * (0.5 + 0.5 * pw);
-        if (R() < 0.7) throwOut(R() < 0.6 ? 'surge' : 'burst', R.sym(w * 0.5), R.sym(0.6), far, R.range(0.55, 0.9) * sk, R.range(1.1, 1.7), { heat: R.range(1.05, 1.4), drag: 2.2, to: 0.85 });
-        else throwOut('roll', R.sym(w * 0.4), R.sym(0.3), far * 0.6, R.range(0.5, 0.8) * sk, R.range(0.9, 1.3), { y: R.range(0.7, h * 0.75), sy: R.range(0, 0.12), heat: R.range(1.0, 1.3), grav: -0.8 });
+        acc--; const z = far * R.range(0.25, 0.95) * (0.5 + 0.5 * pw);
+        if (R() < 0.75) throwOut(R() < 0.6 ? 'surge' : 'burst', R.sym(w * 0.5), R.sym(0.5), z, R.range(0.6, 0.9) * sk, R.range(1.1, 1.6), { heat: R.range(1.1, 1.4), drag: 2.2, to: 0.85 });
+        else throwOut('roll', R.sym(w * 0.4), R.sym(0.3), z * 0.5, R.range(0.55, 0.8) * sk, R.range(0.9, 1.3), { y: R.range(0.8, h * 0.75), sy: R.range(0, 0.12), heat: R.range(1.0, 1.25), grav: -0.8 });
       }
-      // flames licking up off the burning floor
-      acc3 += dt * 12 * pw * q * smooth(0.05, 0.25, u);
+      // fuel flaring up off the burning floor
+      acc3 += dt * 6 * pw * q * smooth(0.1, 0.3, u);
       while (acc3 >= 1) {
-        acc3--; const z = reach * R.range(0.1, 0.9), s = R.range(0.45, 0.8) * sk, p0 = at(R.sym(Math.max(0.2, spanAt(z) * 0.8)), 0, z);
-        K.fire(p0[0], fl, p0[2], { seq: R() < 0.6 ? 'flame' : 'tongue', v: d, speed: 1.5, drag: 1.5, life: R.range(0.7, 1.2), s0: s, s1: s * 1.2, heat: 1.15, cool: 0.4, fin: 0.2, fout: 0.5, aspect: 1.2 });
+        acc3--; const z = far * R.range(0.15, 0.9), s = R.range(0.45, 0.7) * sk, p0 = at(R.sym(Math.max(0.2, spanAt(z) * 0.7)), 0, z);
+        K.fire(p0[0], fl, p0[2], { seq: R() < 0.5 ? 'burst' : 'surge', v: d, speed: 2, drag: 1.5, life: R.range(0.9, 1.4), s0: s * 0.8, s1: s, heat: 1.1, cool: 0.4, from: 0.1, to: 0.85, fin: 0.12, fout: 0.4 });
       }
-      acc2 += dt * 24 * pw * ctx.qp;
+      acc2 += dt * 20 * pw * ctx.qp;
       while (acc2 >= 1) { acc2--; const p0 = at(R.sym(w), R.range(0.3, h), R() * 3), v = dirOf(R.sym(0.5), R.range(0, 0.5)); K.ember(p0[0], p0[1], p0[2], v[0] * 10, v[1] * 10, v[2] * 10, { size: 0.03 }); }
-    }, () => { L.remove(); L2?.remove(); });
-    K.sparks(mouth, d, 60, { speed: 18, spread: 0.4, life: 1 });
-    aftermath(add(mouth, d, reach * 0.35), rad * 0.6, k, { n: 4, delay: dur * 0.85, dir: d, a: 0.4 });
-    if (ctx.detail >= 2) K.wave({ kind: 'haze', pos: add(add(mouth, d, reach * 0.4), UP, 1), r0: 3 * sk, r1: 4 * sk, life: dur + 1.5, str: 0.8 });
-    for (let i = 1; i <= 3; i++) if (e.o.decal !== false) ctx.decals.add('scorch', add(base, d, i * reach * 0.25), UP, { size: 3.5 * sk, opacity: 0.8 - i * 0.15 });
+    }, () => { L.remove(); L2?.remove(); if (ctx.blaze === blaze) ctx.blaze = null; });
+    K.sparks(mouth, d, 40, { speed: 16, spread: 0.4, life: 0.9 });
+    aftermath(add(mouth, d, far * 0.3), rad * 0.6, k, { n: 4, delay: dur * 0.85, dir: d, a: 0.4 });
+    if (ctx.detail >= 2) K.wave({ kind: 'haze', pos: add(add(mouth, d, far * 0.3), UP, 1.2), r0: 2.5 * sk, r1: 3.5 * sk, life: dur + 1.5, str: 0.5 });
+    for (let i = 1; i <= 3; i++) if (e.o.decal !== false) ctx.decals.add('scorch', add(base, d, i * far * 0.25), UP, { size: 3.5 * sk, opacity: 0.8 - i * 0.15 });
   }
 
   E.explosion = e => explode(e, { heli: 'crash', helicopter: 'crash', big: 'crash', lift: 'elevator', door: 'elevator' }[e.o.kind] || e.o.kind || 'default');
@@ -273,7 +282,9 @@ export function blasts(ctx, K, E) {
     const k = e.scale, rad = e.o.radius || TUNE.shockwaveRadiusM * k, life = e.o.dur || TUNE.shockwaveSec, p = e.pos;
     const fl = ctx.floorAt(p[0], p[1] + 0.3, p[2]);
     const kind = e.o.kind || (e.normal ? 'wall' : e.dir ? 'cone' : p[1] - fl < 0.4 ? 'ground' : 'air');
-    const c = e.color || [0.75, 0.88, 1], glow = e.o.glow ?? (e.color ? 0.6 : 0.06), str = (e.o.strength || 1) * 1.8;
+    // Seen from inside or right beside it, a pressure front would smear the whole frame.
+    const close = clamp(ctx.camDist(p) / (rad * 2.5), 0.4, 1);
+    const c = e.color || [0.75, 0.88, 1], glow = e.o.glow ?? (e.color ? 0.6 : 0.06), str = (e.o.strength || 1) * 1.8 * close;
     // With refraction the front shows by itself; a drawn ring is only for the fallback or tinted waves.
     const drawn = !!e.color || !ctx.refracts();
     if (kind === 'ground') {

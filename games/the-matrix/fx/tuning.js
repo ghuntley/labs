@@ -62,6 +62,7 @@ export const TUNE = {
 
   // bullet time
   bulletLengthM: 0.05,          // drawn larger than life so rounds read on screen
+  bulletShine: 0.6,             // brightness of the surroundings reflected in a round, in exposed light
   bulletMinPixels: 2.5,
   trailLengthM: 9,
   trailRadiusM: 0.07,
@@ -70,16 +71,19 @@ export const TUNE = {
   trailLingerSec: 0.25,
   trailSlowBelow: 0.75,         // time scale under which trails appear
   trailSlowSpeedMps: 25,        // or when a round moves slower than this in real time
-  frozenRingSec: 1.8,
-  frozenRingRadiusM: 0.28,
-  frozenCoilsMax: 8,
-  frozenCoilM: 3,             // length of the coil left behind a stopped round
+  frozenRingSec: 2.2,
+  frozenRingRadiusM: 0.23,
+  frozenCoilsMax: 7,
+  frozenCoilGain: 0.8, 
+  frozenCoilM: 2.4,           // length of the coil left behind a stopped round
   dropDelaySec: 0.25,
 
   // impacts
   impactSparks: 14,
   impactChips: 9,
-  impactDust: 4,
+  impactDust: 3,
+  impactDustOpacity: 0.75,
+  dustBuildup: 24,              // recent impacts' worth of dust in the air that halves each new cloud
   holeSizeM: 0.11,
   chipEvery: 3,                 // impacts on one breakable before a chunk breaks off
   bloodDrops: 14,
@@ -92,7 +96,7 @@ export const TUNE = {
   // explosions
   explosionRadiusM: 3.2,
   crashScale: 3.5,              // default size of a 'crash' explosion
-  crashBurnSec: 1.3,            // how long a crash burns before black smoke takes over
+  crashBurnSec: 1.15,            // how long a crash burns before black smoke takes over
   explosionLight: 50,
   explosionLightSec: 1.4,
   explosionSmokeSec: 5,

@@ -20,7 +20,7 @@ class P {
     this.rot = 0; this.spin = 0; this.seed = 0; this.floor = -Infinity; this.ceil = Infinity;
     // volume
     this.f0 = 0; this.fn = 1; this.fps = 0; this.heat = 0; this.cool = 0; this.erode = 0; this.aspect = 1; this.flip = 1; this.emis = 0; this.upright = 0;
-    this.fire = 0; this.seq = null; this.cover = 0; this.warp = 1; this.end = 1; this.bias = 0;
+    this.dust = 0; this.fire = 0; this.seq = null; this.cover = 0; this.warp = 1; this.end = 1; this.bias = 0;
     // sprite
     this.tile = 0; this.mode = 0; this.stretch = 0; this.add = 1; this.lit = 0; this.ax = 0; this.ay = 1; this.az = 0;
     this.bounce = -1; this.coll = 0; this.flick = 0; this.hot = 0; this.flutter = 0; this.hold = 0; this.die = null; this.soft = 0;
@@ -102,8 +102,9 @@ void main() {
     addL(vec3(dot(ld, T), dot(ld, U), dot(ld, fwd)), lc);
     vL0 = vec4(L[0], L[5].x); vL1 = vec4(L[1], L[5].y); vL2 = vec4(L[2], L[5].z); vL3 = vec4(L[3], 0.0); vL4 = vec4(L[4], 0.0);
   }
-  // near-camera fade
+  // near-camera fade; dust clears out sooner so it never walls off the view
   float nearK = smoothstep(0.15, 0.6 + iPos.w * (upright > 0.5 ? 0.5 : 0.8), -(viewMatrix * vec4(iPos.xyz, 1.0)).z);
+  if (!fire && iC.y > 0.0) nearK *= mix(1.0, smoothstep(0.5, 1.6 + iPos.w * 1.6, -(viewMatrix * vec4(iPos.xyz, 1.0)).z), iC.y);
   vCol = vec4(iCol.rgb, iCol.a * nearK);
   vP = vec4(fire ? iA.y : fract(iA.y), iA.z, iB.x, soft);
   vQ = vec4(qc, z, fxFogAt(iPos.xyz));
@@ -149,7 +150,7 @@ void main() {
     float sa = clamp((S.r - er) / max(1.0 - er, 0.05), 0.0, 1.0);
     float lit = min(S.b / max(S.r, 0.02), 1.2);
     vec3 smoke = (vL0.rgb * lit + vL1.rgb) * vCol.rgb;
-    float cover = smoothstep(0.02, 0.3, t) * vF.w;
+    float cover = (vF.x > 1.5 ? smoothstep(0.02, 0.32, t) : smoothstep(0.02, 0.3, t)) * vF.w;
     float fk = 1.0 - fogK * 0.7;
     vec3 em = fireRamp(t * mix(0.6, 1.0, k)) * gain * k * fk;
     smoke = mix(smoke, uFog.rgb, fogK);
@@ -176,6 +177,12 @@ void main() {
   float a = clamp((d - er) / max(1.0 - er, 0.05), 0.0, 1.0);
   float front = clamp(0.874 + 0.124 * B.b - 0.187 * d, 0.0, 1.0);
   vec3 L = vL0.rgb * A.r + vL2.rgb * A.g + vL4.rgb * front + vL1.rgb * B.r + vL3.rgb * B.g + vec3(vL0.a, vL1.a, vL2.a) * B.b;
+  if (vF.y > 0.0) { // airborne dust: thin, diffuse, with no hard rim
+    vec2 o = vQ.xy * 2.0 - 1.0; float fall = 1.0 - smoothstep(0.1, 1.0, length(o));
+    vec3 flatL = (vL0.rgb + vL1.rgb + vL2.rgb + vL3.rgb + vL4.rgb + vec3(vL0.a, vL1.a, vL2.a)) * 0.55;
+    a = mix(a, a * (0.4 + 0.6 * a) * (0.5 + 0.5 * fall) * 1.2, vF.y);
+    L = mix(L, flatL, vF.y * 0.45);
+  }
   vec3 col = L * vCol.rgb;
   float alpha = a * k;
   vec3 em = vec3(0.0);
@@ -273,7 +280,7 @@ export class Volumes {
         E[o] = (x0 + x1) / 2; E[o + 1] = (y0 + y1) / 2; E[o + 2] = (x1 - x0) / 2; E[o + 3] = (y1 - y0) / 2;
         let h = p.heat * Math.max(0, 1 - p.cool * u);
         // clean fire dies back into its hottest folds as it fades
-        if (p.fire === 2) { h *= 1 - 0.6 * fade; if (u < p.fin) h *= 0.5 + 0.5 * (u / p.fin); }
+        if (p.fire === 2) { h *= 1 - 0.85 * fade; if (u < p.fin) h *= 0.5 + 0.5 * (u / p.fin); C[o + 3] = p.a * Math.min(1, (1 - fade) * 3) * (u < p.fin ? Math.min(1, 2 * u / p.fin) : 1); }
         A[o + 1] = ff - i0; A[o + 2] = h; Bb[o + 1] = p.seq.flow;
         // flow is stored in element units with y down
         Cc[o + 1] = mp[q0]; Cc[o + 2] = -mp[q0 + 1]; Cc[o + 3] = p.cover;
@@ -281,7 +288,7 @@ export class Volumes {
         let f, f1;
         if (p.fps) { const ff = (p.hold + p.age * p.fps) % p.fn; const i0 = Math.floor(ff); f = p.f0 + ff; f1 = p.f0 + (i0 + 1) % p.fn; }
         else { const ff = Math.min(p.fn - 1.001, (p.hold + (p.end - p.hold) * u) * (p.fn - 1)); f = p.f0 + ff; f1 = Math.min(p.f0 + p.fn - 1, Math.floor(f) + 1); }
-        A[o + 1] = f; A[o + 2] = -p.emis; Bb[o + 1] = f1;
+        A[o + 1] = f; A[o + 2] = -p.emis; Bb[o + 1] = f1; Cc[o + 1] = p.dust;
       }
     }
     B.n = idx.length; B.flush();

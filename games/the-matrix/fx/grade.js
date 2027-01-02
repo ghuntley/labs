@@ -29,17 +29,23 @@ function decT(r) {
 // Share of a scene colour inside the corner that mostly fire occupies: strong red, some green, hardly any blue.
 export function fireWeight(r, g, b) {
   if (r <= 0.25) return 0;
-  const gr = g / r, br = b / r;
-  return (1 - sstep(0.04, 0.1, br)) * sstep(0.012, 0.035, gr) * (1 - sstep(0.45, 0.7, gr)) * sstep(0.25, 1.0, r);
+  // Haze and smoke laid over fire add neutral light; judge what is left once that is taken away.
+  const n = Math.min(b, g), rr = r - n;
+  if (rr <= 0.2) return 0;
+  const gr = (g - n) / rr, br = b / r;
+  const tol = sstep(1.0, 3.0, rr); // only bright flame reaches this far; warm lamplight stays out
+  return (1 - sstep(0.04 + 0.06 * tol, 0.1 + 0.12 * tol, br)) * sstep(0.012, 0.035, gr) * (1 - sstep(0.4, 0.6, gr)) * sstep(0.25, 1.0, rr);
 }
 const _c = [0, 0, 0];
 // Protected response for one scene colour; `o` holds the graded colour and is changed in place.
 export function protect(r, g, b, o, k = 1) {
   const w = fireWeight(r, g, b) * k; if (w <= 0) return o;
-  const t = decT(r), e = encAt(t), dev = Math.log(Math.max(g / r, 1e-3) / (e[1] / e[0]));
+  const n = Math.min(b, g), rr = r - n;
+  const t = decT(rr), e = encAt(t), dev = Math.log(Math.max((g - n) / rr, 1e-3) / (e[1] / e[0]));
   fireColor(t + clamp(dev * 0.06, -0.08, 0.08), _c);
-  const over = sstep(12, 60, r) * 0.6; // past the top of the ramp, run on toward white
-  for (let i = 0; i < 3; i++) o[i] += (_c[i] + (1 - _c[i]) * over - o[i]) * w;
+  const over = sstep(12, 60, rr) * 0.6; // past the top of the ramp, run on toward white
+  const veil = clamp(n / r * 2.5) * 0.6; // some of the haze stays visible over the flame
+  for (let i = 0; i < 3; i++) { const c = _c[i] + (1 - _c[i]) * over; o[i] += (c + (Math.max(o[i], c * 0.8) - c) * veil - o[i]) * w; }
   return o;
 }
 

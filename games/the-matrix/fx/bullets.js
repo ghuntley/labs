@@ -5,7 +5,7 @@ import { TUNE } from './tuning.js';
 import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
 import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL, AIR_GLSL } from './grab.js';
 import { SCENE_EXP_GLSL } from './exposure.js';
-import { latheZ, reflective, patch } from './materials.js';
+import { latheZ, patch } from './materials.js';
 import { DK } from './distort.js';
 import { Coils } from './coils.js';
 import { SPR } from './textures.js';
@@ -131,7 +131,9 @@ void main() {
   shade = clamp(shade, -1.0, 1.0);
   vec3 nv = mat3(uView) * off;
   float px = uProj * R / max(tm, 0.2);
-  vec2 d = nv.xy * min(px, 0.1) * 2.8 * str * uMotion; d.x /= uAspect;
+  // Bend the background by a fraction of the wake's own width, never far enough to smear silhouettes.
+  vec2 d = nv.xy * min(px, 0.06) * 1.8 * str * uMotion;
+  float lim = min(px * 0.45, 0.012) + 1e-5; d *= 1.0 / (1.0 + length(d) / lim); d.x /= uAspect;
   // very close fronts turn faint and glassy
   float close = smoothstep(0.03, 0.15, px);
   float amt = min(str, 1.0) * vTint.a * (1.0 - 0.5 * close);
@@ -145,7 +147,12 @@ void main() {
   // never drag something in front of the wake into it
   if (uGrab.w > 0.5) { vec3 fw = -vec3(uView[0][2], uView[1][2], uView[2][2]); if (fxSceneDepth(uv + d) < tm * dot(rd, fw) - R) d *= 0.0; }
   vec3 c = fxDec(vec3(texture2D(uSceneColor, uv + d * 1.1).r, texture2D(uSceneColor, uv + d).g, texture2D(uSceneColor, uv + d * 0.9).b)) * E;
-  c = airShade(c, shade * 0.35, body * 0.36, vTint.rgb, amt) / E;
+  // A hard edge dragged in from outside the wake is held back.
+  vec3 c0 = fxDec(texture2D(uSceneColor, uv).rgb) * E;
+  vec3 pc = airIn(c), p0 = airIn(c0);
+  float jump = abs(dot(pc - p0, vec3(0.3, 0.6, 0.1)));
+  c = airOut(mix(p0, pc, 1.0 / (1.0 + jump * jump * 14.0)));
+  c = airShade(c, shade * 0.4, body * 0.42, vTint.rgb, amt) / E;
   float k = clamp(body * 5.0, 0.0, 1.0) * min(1.0, str * 2.0);
   gl_FragColor = vec4(fxEnc(c) * k, k);
 }`;
@@ -161,15 +168,26 @@ export class Bullets {
     this.ctx = ctx; this.map = new Map(); this.list = []; this.falling = []; this.ghosts = []; this.seq = 0;
     const max = TUNE.maxBullets;
     // jacketed round, unit length along +Z, centred
-    const geo = latheZ([[0, -0.5], [0.17, -0.5], [0.2, -0.46], [0.2, -0.2], [0.19, -0.18], [0.2, -0.16], [0.2, 0.02], [0.185, 0.16], [0.15, 0.29], [0.1, 0.4], [0.05, 0.47], [0, 0.5]], ctx.detail >= 2 ? 16 : 8);
-    const mat = reflective(ctx, new THREE.MeshStandardMaterial({ color: 0xc8a070, metalness: 1, roughness: 0.22 }), 1.8);
+    const geo = latheZ([[0, -0.5], [0.15, -0.5], [0.18, -0.46], [0.18, -0.22], [0.17, -0.2], [0.18, -0.18], [0.18, -0.02], [0.172, 0.1], [0.152, 0.22], [0.12, 0.33], [0.08, 0.42], [0.035, 0.48], [0, 0.5]], ctx.detail >= 2 ? 20 : 10);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.25 });
     this.uRim = { value: new THREE.Vector3(0.3, 0.35, 0.35) };
+    // Polished metal on a few pixels of screen: a drawn studio of dark ground, bright sky and two
+    // hard highlights keeps the round reading as chrome in any room.
     patch(mat, 'bullet', sh => {
       sh.uniforms.uRim = this.uRim;
       sh.vertexShader = 'varying float vBz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBz = position.z;');
       sh.fragmentShader = 'uniform vec3 uRim; varying float vBz;\n' + sh.fragmentShader
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.75 + 0.25 * sin(vBz * 90.0) * 0.3 + 0.2;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float fr = pow(max(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0), 2.5); totalEmissiveRadiance += uRim * (0.15 + fr * 1.5); }');
+        .replace('#include <opaque_fragment>', `{
+          vec3 V = normalize(vViewPosition), N = normalize(normal), Rf = reflect(-V, N);
+          vec3 W = inverseTransformDirection(Rf, viewMatrix);
+          float sky = smoothstep(0.1, 0.3, W.y) * (0.25 + 0.35 * smoothstep(0.3, 0.9, W.y)) + smoothstep(-0.5, -0.9, W.y) * 0.15;
+          float hor = exp(-abs(W.y + 0.02) * 16.0) * 1.2;
+          float key = pow(max(dot(Rf, normalize(vec3(-0.4, 0.8, 0.45))), 0.0), 14.0) * 7.0 + pow(max(dot(Rf, normalize(vec3(0.8, 0.1, 0.3))), 0.0), 24.0) * 3.0;
+          float fr = pow(max(1.0 - abs(dot(N, V)), 0.0), 4.0);
+          float groove = 1.0 - 0.7 * (1.0 - smoothstep(0.01, 0.03, abs(vBz + 0.2)));
+          outgoingLight = min(outgoingLight, uRim) * 0.2 + uRim * diffuseColor.rgb * (0.05 + sky + hor + key + fr * 0.6) * groove;
+        }
+        #include <opaque_fragment>`);
     });
     this.mesh = new THREE.InstancedMesh(geo, mat, max * 2); this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 6), 3);
@@ -219,7 +237,7 @@ export class Bullets {
     const c = this.ctx, at = vec(s.b.stop?.to) || s.p;
     // Only some rounds of a volley carry coils, spread apart, or they would knot up.
     let n = 0, near = false;
-    for (const o of this.map.values()) if (o !== s && o.coil && o.isFrozen && o.ft < TUNE.frozenRingSec * 1.5) { n++; if (len(sub(o.coil, at)) < 0.25) near = true; }
+    for (const o of this.map.values()) if (o !== s && o.coil && o.isFrozen && o.ft < TUNE.frozenRingSec * 1.5) { n++; if (len(sub(o.coil, at)) < 0.35) near = true; }
     s.coil = n < TUNE.frozenCoilsMax && !near ? [...at] : null;
     if (c.freezeBudget <= 0) return; c.freezeBudget--;
     // a brief pressure pulse in the air where the round is caught
@@ -275,9 +293,13 @@ export class Bullets {
   }
 
   size(s, p) {
-    const base = TUNE.bulletLengthM * (s.b.scale || 1) * (/rifle|minigun/.test(s.b.weapon || '') ? 1.3 : /deagle/.test(s.b.weapon || '') ? 1.25 : 1);
+    // The base size is already exaggerated, so extra scale only nudges it.
+    const base = TUNE.bulletLengthM * Math.sqrt(clamp(s.b.scale || 1, 0.3, 4)) * (/rifle|minigun/.test(s.b.weapon || '') ? 1.2 : /deagle/.test(s.b.weapon || '') ? 1.1 : 1);
     const c = this.ctx.camPos, d = Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]);
-    return Math.max(base, Math.min(base * 3, d * this.ctx.uPx.value * TUNE.bulletMinPixels * 2.5));
+    const px = d * this.ctx.uPx.value;
+    // close to the lens a round shrinks back toward life size
+    const near = clamp(d / 2.2, 0.75, 1);
+    return Math.max(base * near, Math.min(base * 2.5, px * TUNE.bulletMinPixels * 2.5));
   }
 
   putRound(n, s, p, d, rot, tiltAxis) {
@@ -287,7 +309,7 @@ export class Bullets {
     if (rot) { _q2.setFromAxisAngle(_x, rot); _q.multiply(_q2); } else { _q2.setFromAxisAngle(_z, s.spin); _q.multiply(_q2); }
     _m.compose(_p.set(p[0], p[1], p[2]), _q, _s.set(L, L, L)); _m.toArray(this.mesh.instanceMatrix.array, n * 16);
     const c = this.mesh.instanceColor.array; const h = s.b.hostile !== false;
-    c[n * 3] = h ? 0.85 : 1.1; c[n * 3 + 1] = h ? 0.95 : 0.85; c[n * 3 + 2] = h ? 1.25 : 0.7; // silver for incoming fire, as in the film
+    c[n * 3] = h ? 0.8 : 1.0; c[n * 3 + 1] = h ? 0.88 : 0.68; c[n * 3 + 2] = h ? 0.92 : 0.38; // silver for incoming fire, as in the film
     return n + 1;
   }
   putWake(s, p, d, L, k) {
@@ -307,17 +329,19 @@ export class Bullets {
     const Lt = ctx.light; this.uFallback.value = (Lt.sky[1] + Lt.sun[1] * 0.5) / Math.max(Lt.exposure, 0.1) > 0.6 ? 1 : 0;
     let trails = 0; for (const s of this.map.values()) if (s.trail > 0.1) trails++;
     this.crowd = 1 / Math.sqrt(Math.max(1, trails / 6));
-    const sky = ctx.light.sky, e = ctx.light.exposure; this.uRim.value.set(0.12 * e + sky[0], 0.14 * e + sky[1], 0.15 * e + sky[2]);
+    const sky = Lt.sky, ex = Lt.managed && Lt.sceneExposure > 0 && (Lt.meter?.cpu || Lt.fireExp) ? 1 / (Lt.meter?.cpu || Lt.sceneExposure) : Lt.exposure;
+    const sl = Math.max(1e-4, sky[0] * 0.3 + sky[1] * 0.6 + sky[2] * 0.1), tint = v => (0.6 + 0.4 * clamp(v / sl, 0.5, 1.6)) * TUNE.bulletShine * ex;
+    this.uRim.value.set(tint(sky[0]), tint(sky[1]), tint(sky[2]));
     let arcs = 0; this.frozenN = 0; for (const s of this.map.values()) if (s.frozen > 0.01) this.frozenN++;
     const coiled = [];
     if (this.frozenN) for (const s of this.map.values()) if (s.coil && s.frozen > 0.01 && s.ft < TUNE.frozenRingSec * 2) coiled.push(s);
     for (const s of coiled) {
       const q = s.hold || s.p, u = s.ft / TUNE.frozenRingSec;
       // the coils blaze up as the round is caught and die away while it hangs
-      const k = s.frozen * (1 - smooth(0.7, 2.0, u)), share = 1 / Math.sqrt(Math.max(1, coiled.length / 5));
+      const k = s.frozen * (1 - smooth(0.7, 2.0, u)), share = 1 / Math.sqrt(Math.max(1, coiled.length / 4));
       if (!ctx.on('distortion')) break;
       arcs++;
-      this.coils.put(q, s.d, clamp(s.travelled, 1.2, TUNE.frozenCoilM), TUNE.frozenRingRadiusM * (s.b.scale || 1), k * share, s.ft, s.seed);
+      this.coils.put(q, s.d, clamp(s.travelled, 1.2, TUNE.frozenCoilM), TUNE.frozenRingRadiusM * Math.sqrt(clamp(s.b.scale || 1, 0.5, 2)), k * share * TUNE.frozenCoilGain, s.ft, s.seed);
       if (k > 0.02 && arcs <= 6) ctx.dist.put(DK.lens, q[0], q[1], q[2], TUNE.frozenRingRadiusM * 0.9, 0.5 * k);
     }
     for (const s of this.map.values()) {

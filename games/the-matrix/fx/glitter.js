@@ -27,21 +27,21 @@ void main() {
   vec3 p = uC + off;
   vec4 mv = viewMatrix * vec4(p, 1.0);
   float z = max(-mv.z, 0.1);
-  float big = step(0.93, aRnd.y);
-  float s = uB.z * (0.5 + aRnd.x * aRnd.x * 1.5 + big * 1.5);
+  float big = step(0.96, aRnd.y);
+  float s = uB.z * (0.45 + aRnd.x * aRnd.x * 1.2 + big * 0.8);
   float px = s / (uPx * z);
   // fewer specks on lighter tiers are drawn a little larger and brighter
-  float wpx = clamp(px * uGain, 1.5, 12.0);
+  float wpx = clamp(px * uGain, 1.5, 6.0);
   mv.xy += position.xy * 0.5 * wpx * uPx * z; vQ = position.xy;
   gl_Position = projectionMatrix * mv;
   float cov = clamp(px / 1.5, 0.35, 1.0) * min(uGain, 1.6);
-  float life = uA.z * (0.45 + 0.55 * aRnd.z);
-  float fade = (1.0 - smoothstep(life * 0.4, life, tt)) * step(0.0, t) * smoothstep(0.0, 0.06, tt);
+  float life = uA.z * (0.35 + 0.65 * aRnd.z * aRnd.z);
+  float fade = (1.0 - smoothstep(life * 0.35, life, tt)) * step(0.0, t) * smoothstep(0.0, 0.06, tt);
   // tumbling facets flash
   float tw = max(0.5 + 0.5 * sin(tt * (5.0 + aRnd.x * 13.0) + aRnd.y * 90.0), 0.0); tw *= tw * tw; tw *= tw;
   vec3 L = uSkyCol * 1.1 + uSunCol * 0.9;
   L = max(L, vec3(0.25) * uExposure);
-  vec3 c = uTint * L * (0.55 + 0.9 * aRnd.x) + uTint * (uSunCol + uSkyCol + 0.3 * uExposure) * tw * (1.5 + big * 4.0);
+  vec3 c = uTint * L * (0.55 + 0.9 * aRnd.x) + uTint * (uSunCol + uSkyCol + 0.3 * uExposure) * tw * (1.2 + big * 2.5);
   // lit from inside by the fire
   float inner = 1.0 - smoothstep(0.3, 1.25, aDir.w);
   c += uHot * uB.x * inner * inner * (0.5 + aRnd.y);
@@ -89,7 +89,7 @@ export function glitterShell(ctx, c, R, n, o = {}) {
   const geo = geometry(ctx, count);
   const life = o.life || 4.5, N = n || [0, 0, 1];
   const U = { ...shared(ctx), uPx: ctx.uPx, uC: { value: new THREE.Vector3(...c) }, uN: { value: new THREE.Vector3(...N) },
-    uA: { value: new THREE.Vector4(0, R, life, o.drag || 2.6) }, uB: { value: new THREE.Vector4(0, o.gravity ?? R * 0.012, R * 0.0045, n ? 0.45 : 0) },
+    uA: { value: new THREE.Vector4(0, R, life, o.drag || 2.6) }, uB: { value: new THREE.Vector4(0, o.gravity ?? R * 0.012, R * 0.0036, n ? 0.45 : 0) },
     uGain: { value: clamp(Math.sqrt(full / count), 0.9, 2) }, uHot: { value: new THREE.Vector3(1, 0.4, 0.1) }, uTint: { value: new THREE.Vector3(...(o.color || [0.82, 1.0, 0.98])) } };
   const mat = new THREE.ShaderMaterial({ ...PREMUL, vertexShader: VS, fragmentShader: FS, uniforms: U });
   const pts = fxFlags(new THREE.Mesh(geo, mat)); pts.frustumCulled = false; pts.renderOrder = 12; pts.name = 'fx:glitter';
