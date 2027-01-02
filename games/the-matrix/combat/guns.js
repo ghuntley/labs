@@ -2,20 +2,33 @@
 import { WEAPONS } from '../core/vocab.js';
 import { clamp, dist, dist2, norm, sub, madd, dot, len, yawTo, wrap } from '../core/util.js';
 import { TUNE, GUNS } from './tuning.js';
-import { live, isGun, gunOf, play, dirTo, surfaceOf, impactSfx, setState, clearSpot } from './body.js';
+import { live, isGun, gunOf, play, dirTo, surfaceOf, impactSfx, setState, clearSpot, authored } from './body.js';
 import { react, deathReact, hurtHero, perfectDodge, targetable } from './melee.js';
 
 const G = TUNE.gun;
 
 export const fireClip = w => { const k = gunOf(w).cls; return k === 'dual' ? 'dual_fire' : k === 'smg' ? 'smg_fire' : k === 'pistol' ? 'pistol_fire' : 'rifle_fire'; };
-export const aimClip = w => { const k = gunOf(w).cls; return k === 'dual' ? 'dual_aim' : k === 'smg' ? 'smg_aim' : k === 'pistol' ? 'pistol_aim' : 'rifle_aim'; };
-export const idleClip = w => { const k = gunOf(w).cls; return k === 'rifle' || k === 'heavy' ? 'rifle_idle' : 'pistol_idle'; };
+// Agents fire one-handed, arm locked out.
+const oneHanded = (w, a) => !!a && gunOf(w).cls === 'pistol' && (a.cast === 'smith' || a.cast === 'brown' || a.cast === 'jones') && !a.f?.hero && authored(a.g);
+export const aimClip = (w, a) => { const k = gunOf(w).cls; return k === 'dual' ? 'dual_aim' : k === 'smg' ? 'smg_aim' : k === 'pistol' ? (oneHanded(w, a) ? 'aim_hold' : 'pistol_aim') : 'rifle_aim'; };
+// `idle` lets the animator choose the carry pose made for that weapon.
+export const idleClip = (w, a) => { const k = gunOf(w).cls; if (a && authored(a.g) && (k === 'dual' || k === 'smg' || k === 'heavy')) return 'idle'; return k === 'rifle' || k === 'heavy' ? 'rifle_idle' : 'pistol_idle'; };
+export function reloadClip(a, dur) {
+  const k = gunOf(a.weapon).cls;
+  return play(a, k === 'rifle' || k === 'heavy' ? 'rifle_reload' : 'reload', { dur, upper: true, alt: k === 'dual' ? 'dual_reload' : undefined });
+}
+function fireAnim(a, w, fade) {
+  const k = gunOf(w).cls;
+  if (k === 'heavy' && authored(a.g)) { if (a.act?.clip !== 'minigun_fire') play(a, 'minigun_fire', { upper: true, fade: 0.08 }); return; }
+  const alt = oneHanded(w, a) ? 'aim_hold_fire' : w === 'deagle' ? 'deagle_fire' : w === 'shotgun' || w === 'lightning_rifle' ? 'shotgun_fire' : k === 'dual' && a.f.hand ? 'dual_fire2' : undefined;
+  play(a, fireClip(w), { upper: true, fade, alt });
+}
 
+// Grip position in the authored aim poses: [right, up, forward].
+const GRIP = { pistol: [0.06, 1.5, 0.55], dual: [0.2, 1.5, 0.55], smg: [0.1, 1.48, 0.36], rifle: [0.12, 1.53, 0.25], heavy: [0.18, 1.03, 0.15] };
 export function muzzle(a, hand = 0) {
-  const W = gunOf(a.weapon), k = a.height / 1.8, long = W.cls === 'rifle' || W.cls === 'heavy';
-  const side = W.cls === 'dual' ? (hand ? -0.24 : 0.24) : long ? 0.14 : 0.12;
-  const up = (W.cls === 'heavy' ? 1.05 : a.crouch ? 1.0 : 1.42) * k;
-  return a.at(side, up, (long ? 0.35 : 0.5) + W.muzzleM);
+  const W = gunOf(a.weapon), k = a.height / 1.8, [r, u, z] = GRIP[W.cls] || GRIP.pistol;
+  return a.at((hand ? -r : r) * k, (a.crouch && W.cls !== 'heavy' ? u - 0.45 : u) * k, z * k + W.muzzleM);
 }
 
 // Body hit test. Returns {t, head} or null. Segment o + d*max.
@@ -108,7 +121,7 @@ export function startReload(c, a) {
   const f = a.f, W = WEAPONS[a.weapon]; if (!isGun(a.weapon) || f.reload > 0 || f.ammo >= W.mag) return false;
   if (f.reserve <= 0) return false;
   const H = gunOf(a.weapon); f.reload = f.reloadDur = H.reloadSec * (f.perks?.reload || 1);
-  if (!f.mv && f.state !== 'dive') play(a, H.cls === 'rifle' || H.cls === 'heavy' ? 'rifle_reload' : 'reload', { dur: f.reloadDur, upper: true });
+  if (!f.mv && f.state !== 'dive') reloadClip(a, f.reloadDur);
   c.sfx('reload', a); c.g.event('reload', { actor: a, weapon: a.weapon });
   return true;
 }
@@ -170,7 +183,7 @@ export function fireHero(c, a) {
   f.bloom = Math.min(H.bloomMaxRad, (f.bloom || 0) + H.bloomRad);
   if (a === g.player) { c.recoil(H.recoilRad * (f.aiming ? 1 : 0.5)); c.shake(a, H.shake); }
   if (H.heavy && a.grounded && f.state === 'idle') f.kv = [-d[0] * 1.2, 0, -d[2] * 1.2];
-  if (f.state !== 'dive' && f.state !== 'slide' && (!W.auto || f.shots % 3 === 1 || !a.act)) play(a, fireClip(w), { upper: true, fade: 0.03 });
+  if (f.state !== 'dive' && f.state !== 'slide' && (!W.auto || f.shots % 3 === 1 || !a.act)) fireAnim(a, w, 0.03);
   g.event('shot', { actor: a, weapon: w, pos: o, dir: d, hand: f.hand, target: sol.target });
   c.emitAttack(a, 'fire:' + w, sol.target, d);
   c.alarm(a.pos);
@@ -246,6 +259,7 @@ export function bulletHit(c, e, dmg, src, r = {}) {
   const m = { tier: H.heavy ? 'heavy' : 'light', knock: H.knockMps, react: H.heavy && r.weapon === 'shotgun' ? 'down' : 'shot', kind: H.arc ? 'arc' : 'shot', clip: r.weapon };
   if (!e.alive) { deathReact(c, e, src, r.head && !H.heavy ? { ...m, react: 'gut' } : m, d2); if (H.heavy && hero) c.hitStop(0.05, e); return dealt; }
   if (dealt <= 0 && !(e.hpFloor > 0)) return dealt;
+  if (ef.pair && ef.state === 'held') return dealt;
   if (H.arc) { c.interrupt(e); setState(e, 'hurt', 1.2); play(e, 'electrocute'); return dealt; }
   // sustained fire should not stun-lock: flinch at intervals
   e.flinch = { dir: [...dir], k: H.heavy ? 1 : 0.5, seq: (e.flinch?.seq || 0) + 1 };
@@ -282,7 +296,7 @@ export function fireAt(c, a, t, o = {}) {
   const d = norm(sub(to, from));
   a.aim = { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(clamp(d[1], -1, 1)), w: 1 };
   shotFx(c, a, from, d, H, f.shots);
-  if (!f.mv && (!W.auto || f.shots % 3 === 1)) play(a, fireClip(w), { upper: true, fade: 0.04 });
+  if (!f.mv && (!W.auto || f.shots % 3 === 1)) fireAnim(a, w, 0.04);
   g.event('shot', { actor: a, weapon: w, pos: from, dir: d, hand: f.hand, target: t });
   const pellets = W.pellets ? 3 : 1;
   const base = W.dmg * (W.pellets ? 0.6 : 1) * (W.auto ? 0.75 : 1);

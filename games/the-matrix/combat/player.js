@@ -2,7 +2,7 @@
 import { WEAPONS } from '../core/vocab.js';
 import { clamp, damp, dampAngle, dist2, yawTo, wrap, approach, turnTo, lerp, smooth } from '../core/util.js';
 import { TUNE, MOVES } from './tuning.js';
-import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, knockback, wallAhead, wallAround, safeGround, isClip, surfaceOf, clearSpot } from './body.js';
+import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, knockback, wallAhead, wallAround, safeGround, isClip, surfaceOf, clearSpot, authored } from './body.js';
 import * as ML from './melee.js';
 import { updateTrigger, startReload, aimClip, idleClip, nearestPickup, assistTarget } from './guns.js';
 
@@ -114,7 +114,7 @@ function stance(c, a, dt, armed, fighting) {
   const f = a.f;
   let want = null;
   if (a.mode === 'fly') want = c.can(a, 'fly') ? (a.speed > 6 ? 'fly' : 'fly_hover') : null;
-  else if (armed) want = f.aiming || f.aimHold > 0 ? aimClip(a.weapon) : fighting ? idleClip(a.weapon) : null;
+  else if (armed) want = f.aiming || f.aimHold > 0 ? aimClip(a.weapon, a) : fighting ? idleClip(a.weapon, a) : null;
   else if (f.blocking) want = c.can(a, 'onehand') ? 'guard_one' : 'guard';
   else if (fighting && c.can(a, 'melee')) want = ML.styleOf(c, a).stance;
   if (want) { if (a.base !== want) { if (f.ownBase !== a.base) f.scriptBase = a.base; a.base = f.ownBase = want; } }
@@ -165,7 +165,7 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
   // on a gamepad the right trigger fires while armed, so an otherwise idle special press toggles bullet time
   let sp = has(inp, 'special');
   if (sp && main && armed && inp.device === 'pad' && can('focus') && (c.focusing || specialFor(c, a, dir)?.kind !== 'finisher')) { c.setFocus(!c.focusing); sp = false; }
-  if (sp && (can('melee') || can('stopbullets'))) { take(inp, 'special'); if (canAct(f) || (canDefend(f) && can('stopbullets'))) verb(c, a, 'special', dir); else queue(a, 'special'); }
+  if (sp && (can('melee') || can('stopbullets'))) { take(inp, 'special'); if (canAct(f) || ((canDefend(f) || f.state === 'stopping') && can('stopbullets'))) verb(c, a, 'special', dir); else queue(a, 'special'); }
 
   if (armed) {
     if (take(inp, 'reload') && !startReload(c, a) && f.ammo < WEAPONS[a.weapon].mag && f.reserve <= 0) c.sfx('dry_fire', a);
@@ -262,12 +262,12 @@ function attack(c, a, dir, heavy) {
     else id = nextInString(f, S, heavy);
     if (!heavy && !big) o.maxTravel = 0.3;
   } else if (heavy && e && dir && isAway(a, e, dir) && ML.canThrow(e)) { f.chain = 0; return ML.startThrow(c, a, e, dir); }
+  else if (heavy && e && isGun(e.weapon) && !e.f.holstered && d < M.disarmRangeM && f.chain === 0 && !e.f.arch?.bulletDodge && !e.f.arch?.noLaunch && !e.f.puppet && !e.f.hero && !e.f.arch?.relentless) { f.chainT = 0; f.chain = 1; return ML.startDisarm(c, a, e); }
   else if (heavy && e && f.chain === 0 && (f.wkCool || 0) < g.time && !duel) {
     const w = (f.combo >= 3 || d > 2) && g.rand() < 0.5 ? ML.findWallKick(c, a, e) : null;
     if (w) { f.wkCool = g.time + 6; f.chainT = 0; c.count('wallKick', a); return ML.startWallKick(c, a, e, w); }
     id = nextInString(f, S, heavy);
   } else if (!heavy && e && wasDodge && f.riposte > 0) id = 'elbow';
-  else if (heavy && e && isGun(e.weapon) && !e.f.holstered && d < M.disarmRangeM && f.chain === 0 && !e.f.arch?.bulletDodge && !e.f.arch?.noLaunch && !e.f.puppet && !e.f.hero && !e.f.arch?.relentless) { f.chainT = 0; f.chain = 1; return ML.startDisarm(c, a, e); }
   else id = nextInString(f, S, heavy);
 
   const m = ML.moveDef(id);
@@ -394,7 +394,13 @@ function startDive(c, a, dir) {
   setState(a, 'dive', G.diveSec); f.ddir = d; f.dodged = false; f.diveLanded = false;
   a.vel = [d[0] * G.diveMps, G.diveUpMps, d[2] * G.diveMps]; a.grounded = false; a.crouch = false; a.pos[1] += 0.05;
   f.inv = Math.max(f.inv, 0.25);
-  play(a, 'dive_shoot', { dur: G.diveSec + 0.3, hold: true, fade: 0.06 });
+  // the body travels one way while the guns stay on the target
+  const tgt = live(f.aimAt) ? f.aimAt : live(f.lock) ? f.lock : null;
+  if (tgt) a.yaw = yawTo(a.pos, tgt.pos); else if (a === g.player && !g.auto && g.cam.mode === 'follow') a.yaw = g.cam.yaw;
+  const fw = Math.sin(a.yaw) * d[0] + Math.cos(a.yaw) * d[2], rt = -Math.cos(a.yaw) * d[0] + Math.sin(a.yaw) * d[2];
+  const airT = 2 * G.diveUpMps / (grav() * G.diveGravityMul);
+  play(a, 'dive_shoot', { dur: authored(g) ? Math.min(airT, G.diveSec + 0.3) : G.diveSec + 0.3, hold: true, fade: 0.06, mirror: rt < -0.3,
+    alt: Math.abs(fw) > Math.abs(rt) * 1.2 ? (fw > 0 ? 'dive_shoot_f' : 'dive_shoot_b') : undefined });
   c.sfx('whoosh_heavy', a); c.sfx('jump', a);
   g.event('dive', { actor: a, dir: d }); c.emitAttack(a, 'dive', null, d);
   if (a === g.player) {
@@ -719,9 +725,9 @@ function wallJump(c, a, w) {
 
 // ---------------------------------------------------------------- flight
 export function takeoff(c, a) {
-  const f = a.f; c.interrupt(a); a.mode = 'fly'; a.grounded = false; f.leaping = false; f.flyT = 0; f.boomed = false;
+  const f = a.f, airborne = !a.grounded; c.interrupt(a); a.mode = 'fly'; a.grounded = false; f.leaping = false; f.flyT = 0; f.boomed = false;
   a.vel[1] = Math.max(a.vel[1], V.flyTakeoffMps);
-  play(a, 'takeoff', { dur: 0.7 }); c.sfx('takeoff', a); c.g.fx('land_dust', { pos: [...a.pos], scale: 2 }); c.g.fx('shockwave', { pos: [...a.pos], scale: 0.8 });
+  play(a, 'takeoff', { dur: 0.7, alt: airborne ? 'takeoff_air' : undefined }); c.sfx('takeoff', a); c.g.fx('land_dust', { pos: [...a.pos], scale: 2 }); c.g.fx('shockwave', { pos: [...a.pos], scale: 0.8 });
   c.shake(a, 0.3); c.g.event('takeoff', { actor: a });
 }
 export function endFlight(c, a) { a.mode = 'ground'; a.pitch = a.roll = 0; a.grounded = false; a.f.grav = grav(); a.f.airT = 0.3; a.f.jumping = false; }

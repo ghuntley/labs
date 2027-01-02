@@ -16,6 +16,9 @@ export function bot(c, inp) {
   if (f.state === 'grabbed') { tap('attack'); return; }
   const goal = w.goal || spec.goal || {}, hint = [].concat(w.bot || spec.bot || []);
   const need = k => !!enc && ((goal[k] || 0) > (enc.counts[k] || 0) - (w.goal ? enc.counts0?.[k] || 0 : 0) || hint.includes(k));
+  // with several acceptable answers, favour the first one named
+  const first = hint.find(k => ['counter', 'parry', 'block', 'perfectDodge', 'dodge'].includes(k));
+  const lead = k => (first && !goal[k] ? (first === k || (k === 'counter' && first === 'parry')) : need(k));
   const scripted = !!(spec.until || w.until || spec.goal || w.goal);
 
   // progress watchdog
@@ -67,7 +70,7 @@ export function bot(c, inp) {
     defend(c, p, inp, tap, need); return;
   }
 
-  if (defend(c, p, inp, tap, need, scripted)) return;
+  if (defend(c, p, inp, tap, lead, scripted)) return;
 
   // the One
   if (g.can('absorb') || g.can('stopbullets')) { const s = specialFor(c, p, null); if (s && (s.kind === 'absorb' || s.kind === 'stop') && tap('special')) return; }
@@ -104,7 +107,7 @@ export function bot(c, inp) {
 
   // melee
   if (d > (passive ? 2.6 : 4.5) || Math.abs(e.pos[1] - p.pos[1]) > 1.5 || (d > 2 && !g.world.clear(p.chest, e.chest, 'walk'))) { walkTo(c, p, e.pos, S, dt); if (d > 7) inp.down.sprint = true; return; }
-  if (passive) { if (need('block')) inp.down.counter = inp.down.aim = true; if (need('dodge') && !need('perfectDodge') && S.t % 2 < 0.05) tap('dodge'); if (d < 1.2) move(-to[0], -to[2], 0.5); return; }
+  if (passive) { if (lead('block')) inp.down.counter = inp.down.aim = true; if (lead('dodge') && !need('perfectDodge') && S.t % 2 < 0.05) tap('dodge'); if (d < 1.2) move(-to[0], -to[2], 0.5); return; }
   if (e.f?.state === 'phase') { if (d < 3) move(-to[0], -to[2], 0.7); return; }
   if (f.state !== 'idle' && !(f.state === 'attack' && f.mv && f.mv.t >= f.mv.cancel - 0.05)) return;
   move(to[0], to[2], 0.4);

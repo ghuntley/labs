@@ -2,9 +2,9 @@
 import { WEAPONS } from '../core/vocab.js';
 import { clamp, damp, dampAngle, dist, dist2, yawTo, wrap, approach, turnTo } from '../core/util.js';
 import { TUNE, SMITH_PHASES, ARCH } from './tuning.js';
-import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, fall, knockback, clearSpot, safeGround, wallAhead, clipInfo } from './body.js';
+import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, fall, knockback, clearSpot, safeGround, wallAhead, clipInfo, followRoot, authored } from './body.js';
 import { startMove, updateMove, endMove, foeMove, wallSlam, knockDown, targetable, react, isDuelist } from './melee.js';
-import { fireAt, aimClip, idleClip } from './guns.js';
+import { fireAt, aimClip, idleClip, reloadClip } from './guns.js';
 
 const AI = TUNE.ai, M = TUNE.melee;
 
@@ -139,7 +139,7 @@ export function updateFoe(c, a, dt) {
   if (f.arch.bulletDodge) updateStamina(c, a, dt);
 
   if (a.mode === 'ground') {
-    const hit = knockback(g, a, dt); if (hit) wallSlam(c, a, hit);
+    const hit = (f.root && followRoot(g, a, dt)) || knockback(g, a, dt); if (hit) wallSlam(c, a, hit);
     if (!a.alive) return true;
     if (f.thrownBy) thrownSplash(c, a);
     if (!f.mv?.lifted && f.state !== 'leap') {
@@ -153,8 +153,11 @@ export function updateFoe(c, a, dt) {
   switch (f.state) {
     case 'hurt': halt(a, dt); if (f.st >= f.dur) { toIdle(c, a, 0.25); if (isDuelist(f) && a.team === 'foe') f.t = Math.min(f.t, 0.5); } return true;
     case 'broken': halt(a, dt); if (f.st > 0.7 && !ownAct(a)) a.base = 'stunned'; if (f.st >= f.dur) { f.guard = f.guardMax; a.base = f.stance; toIdle(c, a, 0.3); } return true;
-    case 'held': halt(a, dt); if (f.st >= f.dur || !live(f.heldBy)) { f.heldBy = null; toIdle(c, a, 0.4); } return true;
-    case 'air': a.speed = 0; if (f.st > 4 || (a.grounded && f.st > 0.2)) landed(c, a, 5); return true;
+    case 'held': halt(a, dt); if (f.st >= f.dur || !live(f.heldBy)) { f.heldBy = null; f.ghost = false; if (f.pair) { if (a.act === f.pair.act) a.stopAnim(); f.pair = null; } toIdle(c, a, 0.4); } return true;
+    case 'air': a.speed = 0;
+      // hold the airborne part of the clip for as long as the juggle lasts
+      if (a.act?.clip === 'launched' && authored(g)) a.act.t = Math.min(a.act.t, f.spiked ? M.airPoseSec * 2.4 : M.airPoseSec + 0.04 * Math.sin(f.st * 5));
+      if (f.st > 4 || (a.grounded && f.st > 0.2)) landed(c, a, 5); return true;
     case 'down': halt(a, dt); if (f.st >= f.dur && a.grounded) { f.thrownBy = null; setState(a, 'getup', M.getUpSec); const quick = f.arch.role !== 'brawler' && f.arch.role !== 'gunner'; play(a, quick ? 'kip_up' : 'get_up', { dur: quick ? M.getUpSec : M.getUpSec * 1.5 }); if (!quick) f.dur = M.getUpSec * 1.5; } return true;
     case 'getup': halt(a, dt); if (f.st >= f.dur) { toIdle(c, a, 0.3); f.armor = f.arch.boss ? 0.8 : 0; if (isDuelist(f) && a.team === 'foe') rally(c, a); } return true;
     case 'evade': { const u = f.st / f.dur; if (f.evadeDir) safeMove(g, a, f.evadeDir[0] * 5 * (1 - u) * dt * 1.5, f.evadeDir[2] * 5 * (1 - u) * dt * 1.5); if (f.st >= f.dur) toIdle(c, a, 0.1); return true; }
@@ -199,12 +202,12 @@ function landed(c, a, v) {
   const f = a.f; c.sfx('body_fall', a); c.g.fx('land_dust', { pos: [...a.pos], scale: f.spiked ? 1.4 : 0.8 });
   if (f.spiked) { c.g.fx('ground_crack', { pos: [...a.pos], scale: 0.5 }); c.g.shake(0.25); }
   f.spiked = false; f.juggle = 0; setState(a, 'down', M.downSec * 0.8);
-  if (!ownAct(a) || a.act.clip !== 'launched') play(a, 'knockdown', { hold: true, from: 0.6 });
+  if (!ownAct(a) || a.act.clip !== 'launched' || authored(c.g)) play(a, 'knockdown', { hold: true, from: authored(c.g) ? 0.45 : 0.6 });
 }
 function thrownSplash(c, a) {
-  const f = a.f; if (Math.hypot(f.kv[0], f.kv[2]) < 2) { f.thrownBy = null; return; }
+  const f = a.f; if (f.root ? f.root.t > f.root.meta.dur * 0.8 : Math.hypot(f.kv[0], f.kv[2]) < 2) { f.thrownBy = null; return; }
   for (const e of c.foes(f.thrownBy)) if (e !== a && targetable(e) && !e.f.puppet && dist2(e.pos, a.pos) < M.throwSplashM * 0.7) {
-    const by = f.thrownBy, d = flat(f.kv[0], f.kv[2]); f.thrownBy = null;
+    const by = f.thrownBy, d = f.root ? [-Math.sin(a.yaw), 0, -Math.cos(a.yaw)] : flat(f.kv[0], f.kv[2]); f.thrownBy = null;
     c.damage(e, M.throwSplashDmg, by, { kind: 'melee', move: 'throw_hip', dir: d });
     if (live(e)) react(c, e, by, { react: 'down', knock: 6, tier: 'heavy', dmg: 20, breaks: false }, d, 30);
     c.sfx('punch_heavy', e); break;
@@ -216,7 +219,7 @@ export function updateDead(c, a, dt) {
   f.deadT = (f.deadT || 0) + dt; a.speed = 0;
   if (f.settled) return;
   if (a.mode === 'ground') {
-    const hit = knockback(g, a, dt); if (hit) wallSlam(c, a, hit);
+    const hit = (f.root && followRoot(g, a, dt)) || knockback(g, a, dt); if (hit) wallSlam(c, a, hit);
     if (f.thrownBy) thrownSplash(c, a);
     fall(g, a, dt);
   }
@@ -458,6 +461,7 @@ function evade(c, e, src) {
 }
 
 // ---------------------------------------------------------------- gunners
+const runClip = a => { const k = gunOf(a.weapon).cls; return k === 'rifle' ? 'rifle_run' : k === 'pistol' || !authored(a.g) ? 'pistol_run' : idleClip(a.weapon, a); };
 function updateGunner(c, a, t, dt) {
   const g = c.g, f = a.f, A = f.arch, d = dist2(a.pos, t.pos), face = yawTo(a.pos, t.pos), H = gunOf(a.weapon), W = WEAPONS[a.weapon];
   const [r0, r1] = f.range || A.range, speed = f.def.speed || A.mps;
@@ -470,7 +474,7 @@ function updateGunner(c, a, t, dt) {
 
   if (f.state === 'aim' || f.state === 'burst') {
     if (A.advance && d > r0 && !anchored) moveDir(c, a, dirTo(a.pos, t.pos), speed * 0.5, dt, face); else { halt(a, dt); a.yaw = dampAngle(a.yaw, face, 12, dt); }
-    a.base = aimClip(a.weapon); a.crouch = false;
+    a.base = aimClip(a.weapon, a); a.crouch = false;
     const dy = t.chest[1] - a.eye[1]; a.aim = { yaw: face, pitch: Math.atan2(dy, Math.max(d, 0.5)), w: 1 };
     if (f.state === 'aim') {
       if (f.tele) f.tele.left = Math.max(0, f.dur - f.st);
@@ -486,7 +490,7 @@ function updateGunner(c, a, t, dt) {
       c.dir.free(a); f.suppress = false;
       f.t = (f.def.gap ?? AI.burstGapSec * (A.role === 'agent' ? 0.8 : 1)) * c.diff.gapMul * g.rand.range(0.7, 1.4);
       setState(a, 'idle'); f.peek = 0;
-      if (f.mag <= 0 || (g.rand() < 0.15 && f.cover)) { f.mag = Math.min(W.mag, 12); setState(a, 'reload', 1.5); play(a, H.cls === 'rifle' ? 'rifle_reload' : 'reload', { upper: true, dur: 1.4 }); c.sfx('reload', a, { vol: 0.5 }); if (g.rand() < 0.5) c.bark(a, 'reload'); }
+      if (f.mag <= 0 || (g.rand() < 0.15 && f.cover)) { f.mag = Math.min(W.mag, 12); setState(a, 'reload', 1.5); reloadClip(a, 1.4); c.sfx('reload', a, { vol: 0.5 }); if (g.rand() < 0.5) c.bark(a, 'reload'); }
     }
     return;
   }
@@ -528,17 +532,17 @@ function updateGunner(c, a, t, dt) {
     else {
       moving = true; a.crouch = false;
       const run = gd > 4;
-      a.base = run ? (H.cls === 'rifle' ? 'rifle_run' : 'pistol_run') : aimClip(a.weapon);
+      a.base = run ? runClip(a) : aimClip(a.weapon, a);
       steer(c, a, goal, run ? speed : speed * 0.55, dt, run ? {} : { face });
       if ((f.stuck || 0) > 2) { f.stuck = 0; f.lastCover = f.cover; f.cover = null; f.spot = null; f.coverT = 2; }
     }
-  } else if (!f.cover && !anchored && (d > r1 * 1.2 || (!f.seen && !goal))) { moving = true; a.base = H.cls === 'rifle' ? 'rifle_run' : 'pistol_run'; steer(c, a, t.pos, speed, dt, { within: r0 }); if ((f.stuck || 0) > AI.stuckSec) unstick(c, a, t); }
+  } else if (!f.cover && !anchored && (d > r1 * 1.2 || (!f.seen && !goal))) { moving = true; a.base = runClip(a); steer(c, a, t.pos, speed, dt, { within: r0 }); if ((f.stuck || 0) > AI.stuckSec) unstick(c, a, t); }
   if (moving) { a.aim = null; if (!(A.advance && f.seen && d < r1)) return; }
   else { halt(a, dt); a.yaw = dampAngle(a.yaw, face, AI.turnK, dt); f.spot = null; }
 
   const inCover = f.cover && !moving;
-  if (inCover) { a.crouch = f.cover.low; a.base = f.cover.low ? 'cover_idle' : idleClip(a.weapon); }
-  else if (!moving) { a.crouch = false; a.base = aimClip(a.weapon); }
+  if (inCover) { a.crouch = f.cover.low; a.base = f.cover.low ? 'cover_idle' : idleClip(a.weapon, a); }
+  else if (!moving) { a.crouch = false; a.base = aimClip(a.weapon, a); }
   a.aim = inCover ? null : { yaw: face, pitch: 0, w: 0.8 };
 
   if (f.t <= 0 && d < Math.min(AI.sightM, Math.max(r1 * 2, 30))) {
@@ -671,7 +675,7 @@ function followLeader(c, a, dt) {
   a.lookAt = null;
   const d = dist2(a.pos, L.pos);
   if (d > 30) { a.place(clearSpot(c.g, L.at(1.2, 0, -1.5))); return; }
-  if (d > AI.allyFollowM) { a.base = isGun(a.weapon) ? idleClip(a.weapon) : 'idle'; steer(c, a, L.at((f.index % 2 ? 1.5 : -1.5), 0, -1.5), d > 8 ? 6.5 : Math.max(2, L.speed), dt, { within: 1 }); }
+  if (d > AI.allyFollowM) { a.base = isGun(a.weapon) ? idleClip(a.weapon, a) : 'idle'; steer(c, a, L.at((f.index % 2 ? 1.5 : -1.5), 0, -1.5), d > 8 ? 6.5 : Math.max(2, L.speed), dt, { within: 1 }); }
   else { halt(a, dt); a.base = f.stance; }
 }
 

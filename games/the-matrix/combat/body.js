@@ -26,11 +26,16 @@ export function makeFighter(o = {}) {
 export function setState(a, s, dur = 0) { const f = a.f; f.state = s; f.st = 0; f.dur = dur; }
 
 // Play a clip owned by combat. `root:false` tells the animator that combat moves the body.
+// `alt` names a preferred variant: used directly when the library lists it, otherwise offered to the view.
 export function play(a, clip, o = {}) {
-  a.anim(clip, { fade: 0.08, root: false, hold: false, ...o });
+  const listed = o.alt && a.g.env.clips?.[o.alt];
+  a.anim(listed ? o.alt : clip, { fade: 0.08, root: false, hold: false, ...o });
+  if (a.act) { if (o.mirror) a.act.mirror = true; if (o.alt && !listed) a.act.alt = o.alt; }
   if (a.f) a.f.seq = a.act?.seq;
   return a.act;
 }
+// True when the animation library supplies authored spacing and travel.
+export const authored = g => !!g.env.clips?.jab?.limb;
 export const ownAct = a => !!a.act && a.act.seq === a.f?.seq;
 export function stopOwn(a) { if (ownAct(a)) a.stopAnim(); }
 
@@ -39,6 +44,30 @@ export function clipInfo(g, clip) {
   const dur = m.dur > 0 ? m.dur : 0.5;
   const hits = m.hits && m.hits.length ? m.hits : [dur * 0.4];
   return { dur, hits, meta: m };
+}
+
+
+// Travel authored for a clip, in the actor's frame (x = left, z = forward).
+export function rootAt(m, t) {
+  const P = m?.path; if (!P || P.length < 3) return [0, 0, 0];
+  const n = P.length / 3, f = clamp(t / m.dur * n, 0, n), i = Math.min(n - 1, Math.floor(f)), u = f - i, o = [0, 0, 0];
+  for (let d = 0; d < 3; d++) { const a = i ? P[(i - 1) * 3 + d] : 0; o[d] = a + (P[i * 3 + d] - a) * u; }
+  return o;
+}
+// Carry a body along its current clip's authored travel. Returns the wall it met, if any.
+export function followRoot(g, a, dt) {
+  const r = a.f.root; if (!r) return null;
+  if (a.act !== r.act) { a.f.root = null; return null; }
+  const t = Math.min(r.act.t, r.act.dur), p0 = rootAt(r.meta, r.t), p1 = rootAt(r.meta, t); r.t = t;
+  if (t >= r.act.dur) a.f.root = null;
+  const x = (p1[0] - p0[0]) * r.k, z = (p1[2] - p0[2]) * r.k, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
+  const dx = x * c + z * s, dz = -x * s + z * c;
+  const hit = safeMove(g, a, dx, dz), l = Math.hypot(dx, dz);
+  if (!hit || hit.edge || l < 1e-5) return null;
+  if (hit.normal && -(hit.normal[0] * dx + hit.normal[2] * dz) / l < 0.4) return null;
+  const speed = l / Math.max(dt, 1e-3);
+  if (speed > 1.5) a.f.root = null;
+  return speed > 1.5 ? { ...hit, speed: Math.max(speed, r.slam || 0) } : null;
 }
 
 // ---------------------------------------------------------------- world queries

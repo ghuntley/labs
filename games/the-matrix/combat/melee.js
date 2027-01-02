@@ -1,7 +1,7 @@
 // Strikes, targeting, reactions, defence and paired moves. Shared by heroes and AI.
 import { clamp, dist2, yawTo, wrap, damp, lerp } from '../core/util.js';
 import { TUNE, MOVES, STYLES, FOE_MOVES } from './tuning.js';
-import { live, isGun, dirTo, flat, setState, play, stopOwn, clipInfo, safeMove, slideMove, wallAhead, wallAround, safeGround, surfaceOf, isClip, clearSpot } from './body.js';
+import { live, isGun, dirTo, flat, setState, play, stopOwn, clipInfo, safeMove, slideMove, wallAhead, wallAround, safeGround, surfaceOf, isClip, clearSpot, authored } from './body.js';
 
 const M = TUNE.melee, D = TUNE.defend, F = TUNE.feel;
 
@@ -46,13 +46,14 @@ export function startMove(c, a, id, o = {}) {
   let contact = o.contact ?? (hero ? (m.contact ?? (m.heavy ? M.heavyContactSec : m.tier === 'medium' ? M.lightContactSec * 1.35 : M.lightContactSec)) : info.hits[0]);
   const meta = info.meta, tgt = o.target || null;
   // honour spacing authored by the animation library when present
-  const reach = meta.pair?.dist || (meta.reach > 0.3 ? clamp(meta.reach + 0.22, 0.7, 1.6) : m.reach || M.reachM);
+  const reach = (meta.pair?.dist > 0 && meta.pair.dist) || (meta.reach > 0.3 ? clamp(meta.reach + M.reachPadM, 0.7, 1.6) : m.reach || M.reachM);
   let travel = 0;
   if (tgt && hero && !o.still) {
     const gap = dist2(a.pos, tgt.pos) - reach;
     if (gap > 0.6) { travel = Math.min(o.maxTravel ?? M.flowMaxSec, gap / (o.travelMps || M.flowMps)); contact = Math.max(contact, travel + 0.04); }
   }
   let speed = o.speed || clamp(info.hits[0] / contact, M.minClipSpeed, hero ? M.maxClipSpeed : 1.6);
+  if (o.synced) speed = info.hits[0] / contact;
   if (!hero && o.contact) speed = clamp(info.hits[0] / contact, 0.6, 2.4);
   let from = 0;
   if (o.fixed) from = Math.max(0, info.hits[0] - contact * speed);
@@ -64,11 +65,11 @@ export function startMove(c, a, id, o = {}) {
   const end = o.end ?? last + Math.max(0.12, tail * (hero ? M.recoverFrac : 1)) + (o.recover || 0);
   let cancel = last + Math.min(tail * 0.6, m.heavy ? M.cancelAfterSec * 1.8 : M.cancelAfterSec);
   if (hero && meta.cancel > info.hits[info.hits.length - 1]) cancel = clamp(last + (meta.cancel - info.hits[info.hits.length - 1]) / speed, last + 0.06, last + 0.3);
-  f.mv = { id, m, t: 0, hits, hi: 0, target: tgt, end, cancel, reach, from: [...a.pos], power: o.power || 1, o, landed: false, speed, clipFrom: from, air: o.air ?? m.air ?? 0, y0: a.pos[1], travelDur: contact };
+  f.mv = { id, m, t: 0, hits, hi: 0, target: tgt, end, cancel, reach, from: [...a.pos], power: o.power || 1, o, landed: false, speed, clipFrom: from, air: (o.air ?? m.air ?? 0) * (meta.limb ? M.bakedLiftMul : 1), y0: a.pos[1], travelDur: contact };
   if (tgt) { f.target = tgt; if (!o.noFace) a.yaw = yawTo(a.pos, tgt.pos); }
   setState(a, 'attack', end);
   a.crouch = false;
-  play(a, m.clip, { speed, from, fade: hero ? 0.05 : 0.08 });
+  play(a, m.clip, { speed, from, fade: hero ? 0.05 : 0.08, alt: m.alt || (m.oneAlt && c.can(a, 'onehand') ? m.oneAlt : undefined) });
   c.sfx(m.heavy || m.tier === 'heavy' ? 'whoosh_heavy' : 'whoosh', a, { vol: hero ? 0.7 : 0.5 });
   c.emitAttack(a, id, tgt);
   return f.mv;
@@ -79,6 +80,7 @@ export function endMove(c, a, interrupted = false) {
   f.mv = null; f.ghost = false;
   if (mv.lifted && a.mode === 'ground') { a.grounded = false; a.vel[1] = Math.min(a.vel[1], 0); }
   if (f.state === 'attack') setState(a, 'idle');
+  dropPair(mv);
   if (mv.held) releaseHeld(c, mv.held);
   mv.o.onEnd?.(mv, interrupted);
 }
@@ -105,6 +107,8 @@ export function updateMove(c, a, dt) {
   } else if (!tgt && f.hero && pre && !mv.o.still) {
     const s = M.whiffStepM / Math.max(0.08, mv.hits[0]) * dt; safeMove(g, a, Math.sin(a.yaw) * s, Math.cos(a.yaw) * s); a.speed = 0;
   } else a.speed = damp(a.speed, 0, 20, dt);
+
+  if (mv.pair && !mv.pair.done && tgt === mv.pair.e) alignPair(g, a, mv, dt, mv.t >= mv.hits[mv.hits.length - 1] - 1e-6 && dist2(a.pos, tgt.pos) < mv.reach + M.pairSnapM * 3);
 
   // wire-fu lift
   if (mv.air && !mv.o.path && a.mode === 'ground' && (mv.travelDur > 0.22 || mv.m.special)) {
@@ -193,7 +197,8 @@ export function strike(c, a, e, m, mv = {}) {
 }
 
 function contactPoint(a, e, m) {
-  const h = m.react === 'gut' || m.react === 'body' ? 0.6 : m.react === 'sweep' ? 0.2 : m.kind === 'kick' ? 0.75 : 0.86;
+  const at = m.clip && !m.finisher && a.g?.env.clips?.[m.clip]?.at;
+  const h = at ? clamp(at[1] / 1.8, 0.1, 0.95) : m.react === 'gut' || m.react === 'body' ? 0.6 : m.react === 'sweep' ? 0.2 : m.kind === 'kick' ? 0.75 : 0.86;
   const d = dirTo(e.pos, a.pos);
   return [e.pos[0] + d[0] * 0.22, e.pos[1] + e.height * h, e.pos[2] + d[2] * 0.22];
 }
@@ -253,6 +258,8 @@ export function guardBreak(c, e, src) {
 export function react(c, e, src, m, dir, dealt = m.dmg) {
   const g = c.g, ef = e.f, A = ef.arch || {};
   if (ef.puppet || ef.noReact || e.mode === 'fixed') return;
+  if (paired(c, e, src)) return;
+  if (ef.pair && ef.state === 'held') return;   // bystanders cannot break a paired move
   const w = A.weight || 1;
   let r = m.react || 'head';
   const tough = A.boss || A.role === 'agent' || A.role === 'duelist' || A.noLaunch;
@@ -319,12 +326,16 @@ export function knockDown(c, e, clip = 'knockdown', sec = M.downSec) {
 
 export function deathReact(c, e, src, m, dir) {
   const ef = e.f; if (!ef || ef.puppet) return;
+  if (paired(c, e, src)) return;
+  if (ef.def?.deathClip) return;
+  if (ef.wasDown) { ef.wasDown = false; ef.reacted = true; return; }
   const k = Math.max(m.knock ?? 2, m.tier === 'heavy' ? 7 : 3.5) / (ef.arch?.weight || 1);
   if (src?.pos) if (e.grounded && m.react !== 'thrown') e.yaw = yawTo(e.pos, src.pos);
   ef.kv = [dir[0] * k, 0, dir[2] * k]; ef.slamBy = k > 5 ? src : null; ef.deadT = 0;
   let clip = m.react === 'spin' || m.clip === 'kick_spin' ? 'death_spin' : m.kind === 'arc' ? 'death_knees' : m.react === 'gut' ? 'death_front' : m.react === 'thrown' ? 'thrown' : 'death_back';
   if (m.react === 'launch' || m.tier === 'heavy') { if (k > 6 || m.react === 'launch') { e.vel[1] = m.react === 'launch' ? 6 : 3.2; e.grounded = false; } }
   if (c.nonlethal(e)) clip = m.react === 'thrown' ? 'thrown' : 'knockdown';
+  else if (clip === 'death_back' && k > 6 && authored(c.g)) clip = 'knockdown';   // hurled backward
   if (TUNE.on.ragdoll && k > 6) e.ragdoll = { impulse: [dir[0] * k, 2.5, dir[2] * k], t: 0 };
   play(e, clip, { hold: true, fade: 0.05, speed: k > 6 ? 1.25 : 1 });
   ef.thud = 0.5; ef.reacted = true;
@@ -489,8 +500,9 @@ export function doCounter(c, h, list, perfect) {
   c.hitStop((perfect ? F.stopParryMs : F.stopMediumMs) / 1000, h, e);
   if (perfect && h === g.player) c.slow(0.35, 0.35);
   const dmg = perfect ? D.parryDmg : D.counterDmg;
+  const pair = !boss && !e.f.arch?.noLaunch && !e.f.arch?.relentless && dist2(h.pos, e.pos) < 2.5 ? pairTiming(g, id, h, e) : {};
   const mv = startMove(c, h, id, {
-    target: e, maxTravel: 0.2, force: true,
+    target: e, maxTravel: 0.2, force: true, ...pair,
     onHit: (mv, i, last, m) => {
       for (const x of list) {
         if (!live(x)) continue; releaseHeld(c, x);
@@ -500,10 +512,12 @@ export function doCounter(c, h, list, perfect) {
           if (live(x)) { x.f.guard -= perfect ? 55 : 30; x.f.guardT = 0; if (x.f.guard <= 0) guardBreak(c, x, h); else { x.f.open = 1.0; x.f.string = 0; if (perfect) x.f.throwable = g.time + 1; } }
         } else strike(c, h, x, { ...m, dmg }, mv);
       }
+      dropPair(mv);
       if (perfect) f.riposte = D.riposteSec;
     },
     onEnd: () => { for (const x of list) releaseHeld(c, x); },
   });
+  if (pair.speed) pairWith(c, h, e, mv);
   mv.cancel = mv.hits[0] + (boss ? 0.15 : 0.22);
   f.countering = true;
   return mv;
@@ -538,48 +552,110 @@ function oneHandBlock(c, h, src) {
 export function hold(c, e, by, sec = 2) { if (!live(e) || e.f.puppet) return; c.interrupt(e); setState(e, 'held', sec); e.f.heldBy = by; e.f.kv = [0, 0, 0]; e.speed = 0; }
 export function releaseHeld(c, e) { if (e?.f && e.f.state === 'held') { setState(e, 'idle'); e.f.heldBy = null; e.f.ghost = false; e.f.t = Math.max(e.f.t, 0.6); } }
 
+// Authored two-person moves: the victim plays the matching half on the same clock.
+const pairOf = (g, clip) => { const pr = TUNE.on.paired && g.env.clips?.[clip]?.pair; return pr && g.env.clips[pr.clip]?.kind === 'paired' ? pr : null; };
+const canPair = (h, e) => live(e) && e.f && !e.f.puppet && !e.f.hero && !e.f.noReact && !e.invulnerable && e.grounded && h.grounded && e.mode === 'ground' && h.mode === 'ground' && Math.abs(e.pos[1] - h.pos[1]) < 0.4;
+// Timing that lets both halves of a pair read clearly.
+function pairTiming(g, id, h, e) {
+  if (!pairOf(g, moveDef(id).clip) || !canPair(h, e)) return {};
+  const hit = clipInfo(g, moveDef(id).clip).hits[0], speed = Math.min(M.pairSpeedMax, hit / (moveDef(id).contact || hit));
+  return { speed, contact: hit / speed, synced: true };
+}
+function pairWith(c, h, e, mv) {
+  const g = c.g, pr = pairOf(g, mv.m.clip); if (!pr || !canPair(h, e)) return null;
+  const meta = g.env.clips[pr.clip];
+  const act = play(e, pr.clip, { speed: mv.speed, from: mv.clipFrom, hold: !!meta.hold, fade: 0.08 });
+  e.f.ghost = true; e.f.dur = Math.max(e.f.dur, mv.end * 4 + 0.5); e.f.root = null;
+  mv.pair = { e, act, own: h.act, meta, pr, by: h, done: false };
+  e.f.pair = mv.pair;
+  return mv.pair;
+}
+function alignPair(g, h, mv, dt, snap) {
+  const P = mv.pair, { e, pr } = P;
+  if (e.act !== P.act) { mv.pair = null; e.f.pair = null; return; }
+  if (h.act === P.own) { P.act.t = Math.min(P.act.dur, P.own.t); P.act.speed = P.own.speed * (h.timeScale || 1) / Math.max(0.05, e.timeScale || 1); }
+  const x = pr.x || 0, z = pr.dist, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw);
+  const dx = h.pos[0] + x * cs + z * sn - e.pos[0], dz = h.pos[2] - x * sn + z * cs - e.pos[2];
+  const k = snap ? 1 : Math.min(1, dt * M.pairAlignK);
+  safeMove(g, e, dx * k, dz * k);
+  e.yaw = h.yaw + (pr.yaw ?? Math.PI);
+}
+function dropPair(mv) {
+  const P = mv.pair; if (!P) return; mv.pair = null;
+  if (P.e.f?.pair === P) P.e.f.pair = null;
+  if (!P.done && P.e.act === P.act && P.e.alive) P.e.stopAnim();
+}
+// Called instead of a generic reaction while the victim is inside a paired move.
+function paired(c, e, src) {
+  const P = src?.f?.mv?.pair; if (!P || P.e !== e || P.done || e.act !== P.act) return false;
+  const ef = e.f; if (e.alive && (ef.state === 'phase' || ef.yielded)) return false;
+  P.done = true; ef.pair = null; P.act.speed = src.f.mv.speed;
+  const left = Math.max(0, P.act.dur - P.act.t) / Math.max(0.1, P.act.speed);
+  ef.kv = [0, 0, 0]; ef.ghost = false; ef.heldBy = null; ef.juggle = 0; ef.spiked = false;
+  const far = (P.meta.move || 0) * (P.k || 1);
+  ef.root = P.meta.path ? { act: P.act, meta: P.meta, t: P.act.t, k: P.k || 1, slam: P.k ? M.wallSlamMinMps : 0 } : null;
+  ef.slamBy = far > 1.5 ? src : null;
+  if (P.meta.hold) ef.thud = Math.max(0.1, Math.min(0.6, left * 0.6));
+  if (!e.alive) { ef.reacted = true; ef.deadT = 0; return true; }
+  if (ef.guardMax && ef.guard <= 0) ef.guard = ef.guardMax;
+  if (P.meta.hold) { setState(e, 'down', left + M.pairDownSec); c.g.event('knockdown', { actor: e }); }
+  else setState(e, 'hurt', Math.max(M.heavyStunSec, left));
+  return true;
+}
+
 export const canThrow = e => targetable(e) && !e.f.puppet && !e.f.hero && !e.f.arch?.noLaunch && !e.f.arch?.relentless && e.grounded && !['air', 'down', 'held', 'getup'].includes(e.f.state)
   && (!isDuelist(e.f) || e.f.state === 'broken' || (e.f.open > 0 && e.f.throwable > e.g.time));
 
 export function startThrow(c, h, e, dir) {
   const g = c.g, f = h.f; c.interrupt(h); hold(c, e, h, 2);
   // throw toward another foe, a wall, the stick, or past the hero
+  const pair = pairTiming(g, 'throw_hip', h, e), y0 = yawTo(h.pos, e.pos);
   let to = dir;
   const other = c.foes(h).filter(x => x !== e && targetable(x) && dist2(x.pos, e.pos) < 6).sort((x, y) => dist2(x.pos, e.pos) - dist2(y.pos, e.pos))[0];
   const wall = wallAround(g, e.pos, M.wallSlamM + 1, 8, 1, w => !isClip(w.col));
-  if (other && !dir) to = dirTo(e.pos, other.pos); else if (wall && (!dir || dir[0] * wall.dir[0] + dir[2] * wall.dir[2] > 0.3)) to = wall.dir; else if (!to) to = dirTo(e.pos, h.pos);
+  if (other && !dir) to = dirTo(e.pos, other.pos); else if (wall && (!dir || dir[0] * wall.dir[0] + dir[2] * wall.dir[2] > 0.3)) to = wall.dir; else if (!to) to = pair.speed ? dirTo(h.pos, e.pos) : dirTo(e.pos, h.pos);
+  // The authored throw carries the body on past the victim's side. Throws back over the shoulder stay free-form.
+  const turn = wrap(Math.atan2(to[0], to[2]) - y0), onward = pair.speed && Math.abs(turn) <= M.pairTurnMaxRad;
+  if (onward) { h.yaw = y0 + turn; to = [Math.sin(h.yaw), 0, Math.cos(h.yaw)]; }
   f.inv = Math.max(f.inv, 0.9);
   g.event('throw', { actor: h, target: e });
   const mv0 = startMove(c, h, 'throw_hip', {
-    target: e, maxTravel: 0.2,
+    target: e, maxTravel: 0.2, ...(onward ? { ...pair, noFace: true, path: () => { h.speed = 0; } } : {}),
     onHit: (mv, i, last, m) => {
       mv.held = null; if (!live(e)) return; releaseHeld(c, e);
       if (h === g.player) { c.count('throw'); c.callout('Throw', 'good'); }
-      e.yaw = Math.atan2(-to[0], -to[2]);
+      if (!mv.pair) e.yaw = Math.atan2(-to[0], -to[2]);
       c.damage(e, M.throwDmg * (c.can(h, 'onehand') ? 2 : 1), h, { kind: 'melee', move: 'throw_hip', dir: to, quiet: true });
       c.addCombo(h, m); impact(c, h, e, m, to, !e.alive);
+      if (e.alive && e.f.guardMax) e.f.guard = e.f.guardMax;
+      if (paired(c, e, h)) { e.f.thrownBy = h; e.f.slamBy = h; return; }
+      dropPair(mv);
+      if (e.alive && e.f.state === 'phase') return;
+      e.yaw = Math.atan2(-to[0], -to[2]);
       const tv = M.throwDistM * 2.8; e.f.kv = [to[0] * tv, 0, to[2] * tv]; e.f.slamBy = h; e.f.thrownBy = h; e.vel[1] = 3.5; e.grounded = false; e.pos[1] += 0.05;
-      if (e.alive) { if (e.f.guardMax) e.f.guard = e.f.guardMax; knockDown(c, e, 'thrown', M.downSec); } else { play(e, 'thrown', { hold: true }); e.f.thud = 0.4; e.f.reacted = true; }
+      if (e.alive) knockDown(c, e, 'thrown', M.downSec); else { play(e, 'thrown', { hold: true }); e.f.thud = 0.4; e.f.reacted = true; }
     },
   });
-  mv0.held = e; return mv0;
+  mv0.held = e;
+  if (onward) { const P = pairWith(c, h, e, mv0); if (P) P.k = M.throwDistM / Math.max(1, P.meta.move || 2); }
+  return mv0;
 }
 
 export function startDisarm(c, h, e) {
-  const g = c.g, f = h.f; c.interrupt(h); hold(c, e, h, 1.5); f.inv = Math.max(f.inv, 0.8);
+  const g = c.g, f = h.f, pair = e.f.state === 'down' || e.f.state === 'getup' ? {} : pairTiming(g, 'disarm', h, e); c.interrupt(h); hold(c, e, h, 1.5); f.inv = Math.max(f.inv, 0.8);
   e.yaw = yawTo(e.pos, h.pos);
   const mv = startMove(c, h, 'disarm', {
-    target: e, maxTravel: 0.25,
+    target: e, maxTravel: 0.25, ...pair,
     onHit: (mv, i, last, m) => {
       mv.held = null; if (!live(e)) return; releaseHeld(c, e);
       const w = e.weapon; c.arm(e, 'fists'); e.f.disarmed = true;
       g.event('disarm', { actor: h, target: e, weapon: w }); c.sfx('cock', h); c.sfx('bone', e, { vol: 0.5 });
       if (h === g.player) { c.count('disarm'); c.callout('Disarmed', 'good'); g.score(50, 'disarm'); }
       if (isGun(w)) { if (c.can(h, 'guns') && !isGun(h.weapon) && c.enc?.spec.disarmTake !== false) c.give(h, w, undefined, { equip: c.enc?.spec.disarmEquip ?? false }); else c.drop(w, e.chest, dirTo(h.pos, e.pos)); }
-      strike(c, h, e, { ...m, dmg: M.disarmDmg }, mv);
+      strike(c, h, e, { ...m, dmg: M.disarmDmg }, mv); dropPair(mv);
     },
   });
-  mv.held = e; return mv;
+  mv.held = e; if (pair.speed) pairWith(c, h, e, mv); return mv;
 }
 
 export function canFinish(c, h, e) {
@@ -592,7 +668,7 @@ export function canFinish(c, h, e) {
 }
 
 export function startFinisher(c, h, e, id) {
-  const g = c.g, f = h.f; c.interrupt(h); hold(c, e, h, 3);
+  const g = c.g, f = h.f, standing = e.f.state !== 'down' && e.f.state !== 'getup'; c.interrupt(h); hold(c, e, h, 3);
   f.finN = ((f.finN ?? -1) + 1) % 3; f.lastFin = f.combo || 0;
   id = id || (styleOf(c, h).special && f.finN === 0 ? 'crane_kick' : ['finisher_a', 'finisher_b', 'finisher_c'][f.finN]);
   const def = { ...moveDef(id), finisher: true, paired: true };
@@ -600,22 +676,24 @@ export function startFinisher(c, h, e, id) {
   const last = c.foes(h).length === 1;
   g.event('finisher', { actor: h, target: e, move: id });
   const mv = startMove(c, h, id, {
-    def, target: e, maxTravel: 0.25, force: true,
+    def, target: e, maxTravel: 0.25, force: true, ...(standing ? pairTiming(g, id, h, e) : {}),
     onHit: (mv, i, lastHit, m) => {
       if (!live(e)) return; const dir = dirTo(h.pos, e.pos);
-      if (!lastHit) { impact(c, h, e, { ...m, tier: 'medium' }, dir, false); play(e, i % 2 ? 'hit_gut' : 'hit_head_l', { fade: 0.04 }); c.addCombo(h, m); return; }
+      if (!lastHit) { impact(c, h, e, { ...m, tier: 'medium' }, dir, false); if (!mv.pair) play(e, i % 2 ? 'hit_gut' : 'hit_head_l', { fade: 0.04 }); c.addCombo(h, m); return; }
       mv.held = null; releaseHeld(c, e);
       const big = { ...m, tier: 'heavy', react: i % 2 || id === 'finisher_b' ? 'spin' : 'down', knock: 9 };
       c.damage(e, e.hp * 4 + 100, h, { kind: 'finisher', move: id, dir, quiet: true, execute: true });
       if (e.alive && c.enc?.spec.arena) c.kill(e, h, { kind: 'finisher' });
       c.addCombo(h, big); impact(c, h, e, big, dir, true);
       if (!e.alive) deathReact(c, e, h, big, dir); else react(c, e, h, { ...big, breaks: true }, dir);
+      dropPair(mv);
       c.addFocus(TUNE.focus.perFinisher, h);
       if (h === g.player) { c.count('finisher'); g.score(150, 'finisher'); c.callout('Finisher', 'perfect'); c.slow(0.3, 0.5); if (c.diff.regenPerSec > 0 || g.difficulty === 0) c.heal(h.maxHp * 0.08); }
     },
     onEnd: () => { f.inv = Math.min(f.inv, 0.3); f.finishing = false; },
   });
   mv.held = e; mv.cancel = mv.end = mv.hits[mv.hits.length - 1] + 0.35; f.finishing = true;
+  if (mv.o.speed) pairWith(c, h, e, mv);
   if (h === g.player) c.cine(h, e, { dur: Math.min(TUNE.cam.cineSec + 0.4, mv.end + 0.3), force: last || id === 'crane_kick' });
   return mv;
 }

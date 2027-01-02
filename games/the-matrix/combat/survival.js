@@ -10,7 +10,7 @@ export const LOADOUTS = [
   { id: 'gunslinger', text: 'Gunslinger · Neo with twin pistols', look: 'neo:coat', weapon: 'dual_pistol', perks: { gun: 1.15 } },
   { id: 'acrobat', text: 'Acrobat · Trinity with an SMG and faster focus', look: 'trinity:leather', weapon: 'smg', perks: { focus: 1.4 }, speed: 1.1 },
   { id: 'brawler', text: 'Brawler · Morpheus, bare hands, tougher and harder hitting', look: 'morpheus:coat', weapon: null, hp: 140, perks: { melee: 1.6, leech: 0.04 }, kit: KITS.hero.filter(k => k !== 'guns') },
-  { id: 'breacher', text: 'Breacher · Mouse with a shotgun', look: 'mouse:coat', weapon: 'shotgun', perks: { reload: 0.75 } },
+  { id: 'breacher', text: 'Breacher · Mouse with a hard-hitting shotgun', look: 'mouse:coat', weapon: 'shotgun', hp: 120, perks: { reload: 0.7, gun: 1.5 } },
 ];
 
 // Upgrades offered between waves. `max` caps stacking.
@@ -60,8 +60,8 @@ export const isBossWave = n => (n + 1) % M.bossEvery === 0;
 
 // The foes of wave n (0-based). Pure given a random source.
 export function waveFor(n, rand, o = {}) {
-  const boss = isBossWave(n), hpK = M.hpBase + n * M.hpPerWave, dmgMul = 1 + n * M.dmgPerWave;
-  let budget = (M.budgetBase + n * M.budgetPerWave) * (boss ? 0.35 : 1) * (o.budget || 1);
+  const boss = isBossWave(n), hpK = (M.hpBase + n * M.hpPerWave) * (o.armed ? M.armedHpMul : 1), dmgMul = 1 + n * M.dmgPerWave;
+  let budget = (M.budgetBase + n * M.budgetPerWave) * (boss ? 0.35 : 1) * (o.budget || 1) * (o.armed ? M.armedBudgetMul : 1);
   const open = Object.keys(ROSTER).filter(t => ROSTER[t][1] <= n);
   const themes = THEMES.filter(t => t.mix.filter(m => open.includes(m)).length >= 2);
   const theme = n === 0 ? THEMES[0] : themes[Math.floor(rand() * themes.length)];
@@ -131,7 +131,8 @@ async function run(g) {
   let cleared = 0, surge = 0;
 
   for (let n = 0; n < limit && p.alive; n++) {
-    const W = waveFor(n, g.rand, { budget: [0.8, 1, 1.2][g.difficulty] ?? 1 });
+    // guns kill far faster than fists, so armed runs face tougher and larger waves
+    const W = waveFor(n, g.rand, { budget: [0.8, 1, 1.2][g.difficulty] ?? 1, armed: s.guns });
     if (n > 0 && n % M.bossEvery === 0) {
       g.fx('glitch', { pos: p.chest, scale: 3 }); g.sfx('glitch'); g.post.glitch = 0.6; g.postTarget.glitch = 0;
       build(g, n / M.bossEvery); p.place(clearSpot(g, p.pos));

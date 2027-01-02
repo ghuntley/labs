@@ -25,19 +25,22 @@ await g.fight({
 | heavy | K / MMB | RB | Heavy strike. After 0–4 lights it picks a different ender (launcher, sweep, spin, flurry). Pull away from the target to throw. Near an armed foe it disarms |
 | counter | F / L | LB | Tap on a telegraph to counter (late = perfect parry). Hold to block |
 | aim | RMB | LT | Aim down sights. Unarmed: hold to block |
-| dodge | C / Alt | B | Dodge. Late = perfect dodge and slow motion. With a gun while firing: dive. Against incoming fire (hero kit): bullet-time evasion |
+| dodge | C / H | B | Dodge. Late = perfect dodge and slow motion. With a gun while firing: dive. Against incoming fire (hero kit): bullet-time evasion |
 | special | R | D-pad up | Finisher, signature move, disarm or throw. The One: stop bullets, enter an Agent, repel |
 | focus | Q | RT | Toggle bullet time |
 | interact | E | Y | Pick up a weapon; otherwise disarm or throw |
 | jump | Space | A | Jump, vault, mantle. Sprint-jump or jump at a gap to leap. Jump again in the air to fly (the One) |
-| crouch | Z / Ctrl | D-pad left | Crouch; slide while sprinting |
-| reload / swap / lock | X / G / T | D-down / D-right / R3 | Reload, cycle weapons and fists, lock on |
+| crouch | Z | D-pad left | Crouch; slide while sprinting |
+| reload / swap / lock | X / G or Tab / T | D-down / D-right / R3 | Reload, cycle weapons and fists, lock on |
 
+On a gamepad RT fires while armed and D-pad up then toggles bullet time. Touch gets wider aim assist and hold-to-combo.
 Sprint and jump alongside a wall to wall-run. In flight: move, Space up, C down, Shift boost.
 
 ## `g.hero(cast, at, o)` extras
 `weapons: [ids]` extra inventory, `floor` (0..1 hp floor), `style` (`neo|trinity|morpheus|agent|one`),
-`leapMode: 'always' | false`, `fly: true` start airborne, `flyCeil`, `noFallKill`.
+`leapMode: 'always' | false`, `fly: true` start airborne, `flyCeil`, `noFallKill`,
+`perks: {melee, gun, reload, focus, leech}` multipliers (reload below 1 is faster; leech is the fraction of hp restored per kill).
+`actor.invulnerable = true` on the player blocks damage, hit reactions and grabs.
 Calling `g.abilities()` again keeps health and ammunition.
 
 ## `g.fight(spec)` → `'done'`
@@ -62,7 +65,7 @@ Calling `g.abilities()` again keeps health and ammunition.
 | `pickups` | `[{weapon, at, ammo, auto}]` |
 | `playerFloor, regen, damageTaken, foeHp, focus, focusDrain` | Balance knobs |
 | `meleeTokens, rangedTokens` | Simultaneous attackers |
-| `drops, barks, hints, cam, cineCam, bulletTime, autoStop` | Set `false` to switch off |
+| `drops, barks, hints, cues, cam, cineCam, bulletTime, autoStop` | Set `false` to switch off |
 | `disarmEquip` | Equip disarmed guns immediately |
 | `fallKills: false`, `catchKills` | Falling is harmless; being caught by a chaser is fatal |
 | `external, pvp` | Multiplayer, see below |
@@ -96,7 +99,7 @@ Live switches on `actor.f`: `passive`, `inv` (seconds), `t` (seconds to next att
 | cop, guard | Close in or outshoot weak pistol fire |
 | soldier, swat | Flank cover users who suppress and flank back |
 | heavy | Break through armour; cannot be launched or disarmed |
-| sparring, master | Duel: guard breaks, parries, punishes mashing. Master has 2 phases and grabs |
+| sparring, master | Duel: guard breaks, parries, punishes mashing. Duelists break out of long strings and can be thrown only after a guard break, perfect parry or perfect dodge. Master has 2 phases and grabs |
 | agent, agent_boss | Dodge bullets in bursts. Wear them down with sustained fire, shoot point blank, or fight in melee |
 | boss_smith | Three phases: composure, contempt, fury |
 | ally, ally_gunner | Support |
@@ -108,7 +111,7 @@ Live switches on `actor.f`: `passive`, `inv` (seconds), `t` (seconds to next att
 `telegraph {actor, target, kind:'light'|'heavy'|'grab'|'shot', dur}` · `counter` · `parry` · `block` · `dodge` · `perfectDodge` · `guardBreak` · `launch` · `knockdown` · `wallSlam` · `wallKick` ·
 `throw` · `disarm` · `finisher` · `special` · `grabbed` · `breakFree` · `phase {actor, phase, name}` · `floor {target}` · `yield` · `bulletDodge` · `worn` · `evade` ·
 `focus {on}` · `bulletTime {phase}` · `nearMiss` · `dive` · `reload` · `pickup` · `arm` · `lock` · `revive` · `caught` · `panic` · `fled` ·
-`stopBullets` · `bulletStopped` · `bulletsDropped` · `absorb {phase}` · `jump` · `leap` · `land` · `vault` · `slide` · `wallrun` · `takeoff` · `propHit` · `explode` · `bark`.
+`callout {text, kind}` · `combo` · `comboEnd` · `checkpointRetry` · `refused` · `stopBullets` · `bulletStopped` · `bulletsDropped` · `absorb {phase}` · `jump` · `leap` · `land` · `vault` · `slide` · `wallrun` · `takeoff` · `propHit` · `explode` · `bark`.
 
 ## `g.combat`
 - `spawnFoe(def, i)`, `dismiss(actor)`, `enemies`, `nearest(a)`, `enc`, `fighters`
@@ -134,6 +137,15 @@ Anchors named `leap*` attract superhuman leaps. Props with `breakable: true, hp`
 ## HUD
 `g.combat.hud` = `{hp, focus, focusing, weapon, ammo, reserve, combo, foes}` plus `label, mag, armed, reloading, aiming, state, slots, guard, locked, target, boss, threats[{actor, kind, p, offscreen, angle}], prompts[{action, label, key, urgent}], touch[actions], callouts, hit, hurt, wave, waves`.
 
+`cues.js` draws the combat layer on a canvas inside `#hud`: shaped telegraphs (amber chevron = counterable, red burst = dodge, violet jaws = grab, crosshair = incoming fire), off-screen arrows, foe and boss bars with guard, reticle, hit markers, damage direction, prompts and callouts. `g.fight({cues: false})` or `TUNE.opts.cues = false` hides it.
+
+## Modes
+`modes.js` exports `MODES` and `HELP` for the shell. `?ch=ladder` is eight dojo bouts with four fighters, unlocking skills, optional feats and ranks. `?ch=survival` is twenty Construct waves with four loadouts, an upgrade after each wave, rearranging cover and a boss every fifth wave. `?ch=arena` is a hidden test fight. Best results persist in local storage (`the-matrix.combat-v1`).
+
+## Weapon models
+`V.combat.weapon(id)` returns a model with its origin at the grip, +Z along the barrel and +Y up. `userData.muzzle`, `eject` and `gripL` are Object3Ds; `userData.fire()` plays the recoil. `V.combat.muzzle(actor, hand)` gives the world position of a held muzzle. Slides, magazines, pumps and barrels move on their own.
+Rebuild `assets/combat/weapons.glb` with `tests/the-matrix/combat/build_weapons.py`.
+
 ## Multiplayer
 - `spawnFoe({...def, puppet: true})`: valid target, no AI, never moved by combat. `puppetReact: true` lets `kill` play a death clip.
 - `damage(t, n, src, {remote: true})` applies exactly `n`. At `hpFloor` a `hit` is still emitted with the nominal `dmg` and `pinned: true`.
@@ -145,6 +157,12 @@ Anchors named `leap*` attract superhuman leaps. Props with `breakable: true, hp`
 - `g.combat.net = e => send(e)` or `record = true` + `drainEvents()` gives `[kind, who, move, target, dx, dy, dz]`; `playAttack(a, e)` replays one.
 
 ## For other systems
-- anim: combat plays clips with `act.root = false` and moves the body itself. `CLIP_META[clip].pose` (0..1) may mark the held lean of `matrix_dodge`.
+- anim: combat plays clips with `act.root = false` and moves the body itself. It reads `reach`, `at`, `cancel`, `pose` and `pair` from `CLIP_META`. Counters, throws, disarms and finishers play the paired `<clip>_v` half on the victim and follow its `path`. `act.mirror` flips leftward dives. `act.alt` names a preferred variant (`one_palm`, `dive_shoot_f`, `deagle_fire`…), shown when the library has it.
 - fx: bullets may carry `frozen`, `dropped`, `rest`, `staged`, `trail`, `dir`, `weapon`.
 - audio: barks arrive as `line` events with `chapter: 'barks'`.
+
+## Options
+`TUNE.opts`: `shakeMul flashMul motionMul aimAssistMul toggleAim toggleSprint holdToCombo cinematic hints cues`. `TUNE.on` switches single feel patterns.
+
+## Tests
+`node --test tests/the-matrix/combat/*.test.mjs`. Stills: `node tests/the-matrix/combat/capture.mjs [scene|mode:beat:t1:t2]`.

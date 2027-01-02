@@ -16,7 +16,7 @@ export function createCues(V) {
   const host = typeof document !== 'undefined' ? document.getElementById('hud') : null;
   if (!host) return { event() {}, update() {}, clear() {}, canvas: null };
   const cv = document.createElement('canvas'); cv.id = 'combat-cues'; cv.setAttribute('aria-hidden', 'true');
-  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1';
+  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;visibility:hidden';
   host.prepend(cv);
   const ctx = cv.getContext('2d'), dom = id => document.getElementById(id);
   const reticle = dom('reticle');
@@ -204,7 +204,8 @@ export function createCues(V) {
     for (const b of pads.children) { if (b.dataset.act === hot) b.classList.remove('hot'); if (b.dataset.act === action) b.classList.add('hot'); }
     hot = action;
   }
-  function wipe() { if (painted) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); painted = false; } }
+  // Hidden outright: a canvas cleared while the HUD is off screen can keep showing its last frame.
+  function wipe() { if (painted) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); cv.style.visibility = 'hidden'; painted = false; } }
 
   function update(g, dt) {
     const c = g.combat, H = c?.hud, p = g?.player;
@@ -215,8 +216,8 @@ export function createCues(V) {
     w = host.clientWidth || innerWidth; h = host.clientHeight || innerHeight; k = Math.min(devicePixelRatio || 1, (V.q?.detail ?? 2) < 1 ? 1 : 1.5);
     if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
     const small = w <= 760 || h <= 520; u = (prefs().hud || 1) * (small ? 0.85 : clamp(h / 800, 1, 1.5));
-    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w, h); painted = true;
-    const f = p.f, insert = g.cam.mode !== 'follow';
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w, h); if (!painted) cv.style.visibility = ''; painted = true;
+    const f = p.f, insert = g.cam.mode !== 'follow' && (!!c.camera?.ins || !!c.staged || !g.free);
 
     // damage direction
     const R = Math.min(w, h) * W.edgeRadiusFrac;

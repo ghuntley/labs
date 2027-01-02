@@ -8,7 +8,7 @@ export const TUNE = {
     hitStop: true, shake: true, hitFlash: true, magnetism: true, aimAssist: true, autoTarget: true,
     firstShotMiss: true, lastSliver: true, offscreenMercy: true, adaptive: true, finisherCam: true,
     killSlowmo: true, speedFov: true, autoVault: true, coyote: true, barks: true, hints: true, drops: true,
-    ragdoll: false, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true,
+    ragdoll: false, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true,
   },
 
   // Player-facing options. The shell may write these.
@@ -50,7 +50,7 @@ export const TUNE = {
     duelMagnetM: 2.6, whiffStepM: 0.35,
     lightContactSec: 0.1, heavyContactSec: 0.2, maxClipSpeed: 2.2, minClipSpeed: 0.7,
     cancelAfterSec: 0.1, recoverFrac: 0.72, chainHoldSec: 0.32,
-    knockDecayK: 9, knockFastMps: 6, knockFastDecayK: 3.2, launchMps: 7.5, juggleGravityMul: 0.55, jugglePopMps: 3.2, juggleMaxHits: 6,
+    knockDecayK: 9, knockFastMps: 6, knockFastDecayK: 3.2, launchMps: 5.2, juggleGravityMul: 0.42, jugglePopMps: 2.6, juggleMaxHits: 6,
     downSec: 1.1, getUpSec: 0.6, stunSec: 0.42, heavyStunSec: 0.75, breakStunSec: 1.8,
     wallSlamM: 2.6, wallSlamDmg: 22, wallSlamMinMps: 5, propSlamDmg: 60,
     wallKickM: 3.5, wallKickRangeM: 7,
@@ -62,6 +62,8 @@ export const TUNE = {
     poiseDecayPerSec: 10,
     // duels: how many staggers in a row a skilled opponent accepts before breaking out
     duelStringMax: 3, duelStringMaxEasy: 4, duelGuardChipMul: 0.15, duelRiseArmorSec: 0.7, duelCounterGapSec: 0.15, duelFirstSec: 0.7, duelArmorMul: 0.5,
+    // fitting authored animation
+    reachPadM: 0.12, bakedLiftMul: 0.35, pairSpeedMax: 1.6, pairAlignK: 20, pairSnapM: 0.25, pairTurnMaxRad: 1.2, pairDownSec: 0.5, airPoseSec: 0.24,
   },
 
   defend: {
@@ -163,7 +165,7 @@ export const TUNE = {
     introSec: 2.2, outroSec: 2.6, challengeScore: 400, rankScore: 150, cleanFrac: 0.2, hurtFrac: 0.6,
     // survival
     arenaM: 17, spawnM: 14, waves: 20, botWaves: 6, quickWaves: 3, budgetBase: 7, budgetPerWave: 2, maxFoes: 22,
-    maxAlive: 6, maxAliveLate: 8, staggerSec: 0.7, hpBase: 1.5, hpPerWave: 0.08, dmgPerWave: 0.05, bossEvery: 5, dropEvery: 3,
+    maxAlive: 6, maxAliveLate: 8, staggerSec: 0.7, hpBase: 1.5, hpPerWave: 0.08, armedHpMul: 1.8, armedBudgetMul: 1.3, dmgPerWave: 0.05, bossEvery: 5, dropEvery: 3,
     healPerWaveFrac: 0.3, waveScore: 250, breakSec: 1.6, surgeSec: 12, surgeWarnSec: 3, surgeDmgMul: 2, surgeTakenMul: 0.3,
     stragglerSec: 25, crateHp: 30, crateRadiusM: 5.5, crateDmg: 110,
   },
@@ -198,8 +200,8 @@ const K = (clip, dmg, o = {}) => S(clip, dmg, { kind: 'kick', knock: 2.6, tier: 
 const H = { tier: 'heavy', knock: 7, react: 'down', heavy: true };
 
 export const MOVES = {
-  jab: S('jab', 8), jab2: S('jab2', 8, { side: 1 }), cross: S('cross', 11, { tier: 'medium', knock: 2.2, side: -1 }),
-  hook: S('hook', 12, { tier: 'medium', knock: 2.6, side: 1 }), backfist: S('backfist', 10, { side: -1 }),
+  jab: S('jab', 8), jab2: S('jab2', 8), cross: S('cross', 11, { tier: 'medium', knock: 2.2 }),
+  hook: S('hook', 12, { tier: 'medium', knock: 2.6, side: -1 }), backfist: S('backfist', 10, { side: 1 }),
   palm: S('palm', 11, { react: 'body', tier: 'medium', knock: 3.5, guard: 18 }), elbow: S('elbow', 13, { tier: 'medium', reach: 0.85, side: 1 }),
   knifehand: S('knifehand', 11, { side: -1, tier: 'medium' }), uppercut: S('uppercut', 14, { tier: 'medium', react: 'launch', knock: 0.8, guard: 20 }),
   hammer: S('hammer', 20, { ...H, knock: 3, guard: 40 }),
@@ -211,7 +213,7 @@ export const MOVES = {
   flurry: S('flurry', 5, { tier: 'flurry', knock: 0.5, guard: 6, last: { tier: 'heavy', react: 'down', knock: 8, dmg: 14 } }),
   combo3: S('combo3', 9, { tier: 'medium', knock: 1, last: { tier: 'heavy', react: 'down', knock: 8, dmg: 16 } }),
   charge_punch: S('charge_punch', 34, { ...H, knock: 13, guard: 80, contact: 0.3, breaks: true }),
-  one_inch: S('one_inch', 30, { ...H, knock: 14, guard: 70, reach: 0.8, contact: 0.22, breaks: true }),
+  one_inch: S('one_inch', 30, { ...H, knock: 14, guard: 70, reach: 0.8, contact: 0.22, breaks: true, oneAlt: 'one_inch1' }),
   // gap closers and aerials
   flying_kick: K('flying_kick', 18, { tier: 'heavy', react: 'heavy', knock: 6, guard: 30, air: 0.5 }),
   jump_kick: K('jump_kick', 16, { tier: 'medium', react: 'heavy', knock: 5, guard: 26, air: 0.6 }),
@@ -235,8 +237,8 @@ export const MOVES = {
   finisher_b: K('finisher_b', 12, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.36 }),
   finisher_c: S('finisher_c', 10, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.3 }),
   // the One
-  one_palm: S('kick_front', 30, { ...H, kind: 'kick', reach: 1.2, knock: 20, breaks: true }), one_flick: S('backfist', 18, { tier: 'medium', react: 'heavy', knock: 6 }),
-};
+  one_palm: S('palm', 30, { ...H, knock: 20, breaks: true, alt: 'one_palm' }), one_flick: S('backfist', 18, { tier: 'medium', react: 'heavy', knock: 6, alt: 'one_flick' }),
+  };
 
 // Light strings per style; the string advances with each press. Heavy enders depend on how many lights came before.
 export const STYLES = {
@@ -244,7 +246,7 @@ export const STYLES = {
   trinity: { light: ['jab2', 'knifehand', 'kick_low', 'kick_high'], alt: ['elbow', 'hook', 'kick_front', 'kick_spin'], heavy: ['kick_round', 'uppercut', 'sweep', 'kick_axe', 'combo3'], close: ['jump_kick', 'flying_kick'], stance: 'fight_idle_b', special: 'crane_kick' },
   morpheus: { light: ['palm', 'backfist', 'elbow', 'kick_front'], alt: ['knifehand', 'cross', 'palm', 'hammer'], heavy: ['kick_side', 'uppercut', 'one_inch', 'kick_spin', 'combo3'], close: ['superman', 'dash_palm'], stance: 'fight_idle' },
   agent: { light: ['jab', 'cross', 'hook', 'kick_front'], alt: ['elbow', 'cross', 'knee', 'hammer'], heavy: ['charge_punch', 'kick_side', 'uppercut', 'hammer', 'flurry'], close: ['superman', 'dash_palm'], stance: 'fight_idle_agent' },
-  one: { light: ['one_flick', 'one_palm'], alt: ['one_flick', 'one_palm'], heavy: ['one_inch', 'one_palm', 'one_palm', 'one_palm', 'one_palm'], close: ['dash_palm'], stance: 'guard_one' },
+  one: { light: ['one_flick', 'one_palm'], alt: ['one_flick', 'one_palm'], heavy: ['one_inch', 'one_palm', 'one_palm', 'one_palm', 'one_palm'], close: ['one_palm'], stance: 'guard_one' },
 };
 
 // Archetypes. role: brawler | gunner | duelist | agent | boss | ally | civilian | chaser

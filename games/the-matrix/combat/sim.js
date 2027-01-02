@@ -85,7 +85,7 @@ class Combat {
     for (const s of ['handR', 'handL']) if (WEAPONS[a.held[s]]) a.hold(null, s);
     if (W.kind === 'gun') { const m = w.replace('dual_', ''); a.hold(m, 'handR'); if (w.startsWith('dual_')) a.hold(m, 'handL'); }
     else if (f.arch && !f.hero) f.stance = f.def.stance || f.arch.stance || 'fight_idle';
-    if (f.arch && !f.hero && W.kind === 'gun') f.stance = idleClip(w);
+    if (f.arch && !f.hero && W.kind === 'gun') f.stance = idleClip(w, a);
     this.g.event('arm', { actor: a, weapon: w });
   }
   stash(a, w = a.weapon) { const s = a.f?.slots?.find(s => s.weapon === w); if (s) { s.ammo = a.f.ammo; s.reserve = a.f.reserve; } }
@@ -156,7 +156,7 @@ class Combat {
       if (f.state === 'grabbed') ML.endGrab(this, a, false);
       if (f.state === 'absorb' && f.ab) this.endAbsorb(a, false);
       if (f.mx) { for (const b of f.mx.list) b.alive = false; f.mx = null; this.endSlow(); }
-      if (f.state === 'stopping') { this.dropStopped(a); a.hands.R = null; }
+      if (f.state === 'stopping') { this.dropStopped(a); a.hands.R = null; f.stopAll = 0; }
       if (f.state === 'vault' || f.state === 'dive' || f.state === 'wallrun') { a.grounded = false; a.vel[1] = 0; }
       f.vault = f.wall = null; f.finishing = f.countering = false; f.inv = Math.min(f.inv, 0.5); f.leaping = false;
       if (f.state !== 'idle' && f.state !== 'cine') stopOwn(a);
@@ -168,7 +168,7 @@ class Combat {
       if (a.base === 'stunned' || a.base === 'choke') a.base = f.stance;
       if (f.state === 'broken') f.guard = f.guardMax;
       if (f.state === 'windup' || f.state === 'aim') stopOwn(a);
-      this.dir.free(a); f.pending = null; f.heldBy = null; a.crouch = false;
+      this.dir.free(a); f.pending = null; f.heldBy = null; f.pair = null; f.root = null; a.crouch = false;
     }
     f.tele = null; f.ghost = false; f.mv = null;
     setState(a, 'idle');
@@ -318,13 +318,17 @@ class Combat {
     const g = this.g; t = g.actor(t) || t; if (!t) return;
     if (!t.alive && t.f?.dead) return;
     const f = t.f;
+    const keep = f?.pair && f.pair.by === src && t.act === f.pair.act && f.pair.meta.hold && !f.def?.deathClip && !o.clip;
+    if (f) { f.wasDown = f.state === 'down' && t.grounded; f.pair = null; }
     if (f && !f.puppet) { this.interrupt(t); f.dead = true; f.deadT = 0; f.settled = false; f.tele = null; f.lock = null; f.queue = null; f.jbuf = 0; f.blocking = f.aiming = false; f.stop = 0; setState(t, 'dead'); if (f.scaled) { t.timeScale = 1; f.scaled = false; } }
     else if (f) f.dead = true;
     t.alive = false; t.hp = 0; t.aim = null;
     if (!f?.puppet || f.def.puppetReact) {
       t.speed = 0; if (f) t.lookAt = null;
       const clip = o.clip || f?.def?.deathClip || (this.nonlethal(t) && t !== g.player ? 'knockdown' : 'death_back');
-      if (f) { play(t, clip, { hold: true }); f.thud = 0.5; } else t.anim(clip, { hold: true });
+      if (keep) f.thud = 0.5;
+      else if (f?.wasDown && !o.clip && !f.def?.deathClip) { f.thud = 0; f.kv = [0, 0, 0]; play(t, 'knockdown', { hold: true, from: this.g.clip('knockdown').dur, fade: 0.1 }); }   // already on the floor
+      else if (f) { play(t, clip, { hold: true }); f.thud = 0.5; } else t.anim(clip, { hold: true });
     }
     for (const h of this.fighters) if (h.f?.lock === t) P.setLock(this, h, null);
     g.event('kill', { target: t, src, ...(o.kind ? { kind: o.kind } : {}), ...(o.remote ? { remote: true } : {}) });

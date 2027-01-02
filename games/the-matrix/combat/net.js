@@ -60,7 +60,7 @@ export const net = {
     a = this.g.actor(a); if (!a) return null;
     const s = { i: a.f?.netId ?? a.id, p: v2(a.pos), y: r2(a.yaw), s: r2(a.speed), h: Math.ceil(a.hp), m: a.maxHp, w: a.weapon, b: a.base, st: a.f?.state || '' };
     if (a.speed > 0.05) s.d = [r2(a.moveDir[0]), r2(a.moveDir[2])];
-    if (a.act) s.a = [a.act.clip, r2(a.act.t), r2(a.act.speed), a.act.seq, (a.act.hold ? 1 : 0) | (a.act.upper ? 2 : 0) | (a.act.loop ? 4 : 0)];
+    if (a.act) s.a = [a.act.clip, r2(a.act.t), r2(a.act.speed), a.act.seq, (a.act.hold ? 1 : 0) | (a.act.upper ? 2 : 0) | (a.act.loop ? 4 : 0) | (a.act.mirror ? 8 : 0)];
     if (!a.alive) s.x = 1; if (a.crouch) s.c = 1;
     return s;
   },
@@ -73,7 +73,7 @@ export const net = {
     if (s.w && s.w !== a.weapon) this.arm(a, s.w);
     if (s.b) a.base = s.b; a.crouch = !!s.c;
     if (s.x && a.alive) { a.alive = false; if (a.f) a.f.dead = true; } else if (!s.x && !a.alive) { a.alive = true; if (a.f) a.f.dead = false; }
-    if (s.a) { const [clip, t, speed, seq, fl] = s.a; if (a.f && a.f.netSeq !== seq) { a.f.netSeq = seq; a.anim(clip, { from: t, speed, hold: !!(fl & 1), upper: !!(fl & 2), loop: !!(fl & 4), root: false, fade: 0.06 }); } }
+    if (s.a) { const [clip, t, speed, seq, fl] = s.a; if (a.f && a.f.netSeq !== seq) { a.f.netSeq = seq; a.anim(clip, { from: t, speed, hold: !!(fl & 1), upper: !!(fl & 2), loop: !!(fl & 4), root: false, fade: 0.06 }); if (fl & 8) a.act.mirror = true; } }
     else if (a.act && a.alive && a.f?.netSeq !== undefined) { a.stopAnim(); a.f.netSeq = undefined; }
     return a;
   },

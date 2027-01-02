@@ -174,10 +174,29 @@ export async function createCombatView(V) {
     try { fx.spawn = wrapped; } catch { /* frozen */ }
   }
 
+  // Variants the animation library ships without listing them in its metadata (act.alt).
+  // The substitution lasts only for the animator's own update.
+  const lib = V.anim?.lib;
+  const hasClip = n => { try { return !!(lib && typeof lib.get === 'function' && lib.get(n)); } catch { return false; } };
+  function bridge(an) {
+    if (!lib || !an || an.combatBridge || typeof an.update !== 'function') return;
+    const up = an.update; an.combatBridge = true;
+    an.update = function (dt, a, ctx) {
+      const act = a?.act, base = a?.base;
+      let alt = act?.alt && hasClip(act.alt) ? act.alt : null, cover = null;
+      if (base === 'cover_idle' && a.f && !a.f.puppet) { const k = GUNS[a.weapon]?.cls, n = k === 'dual' ? 'cover_dual' : k === 'rifle' || k === 'smg' ? 'cover_rifle' : null; if (n && hasClip(n)) cover = n; }
+      if (!alt && !cover) return up.call(this, dt, a, ctx);
+      const clip = act?.clip, mirror = act?.mirror;
+      if (alt) { act.clip = alt; if (alt.startsWith('dive_')) act.mirror = false; }
+      if (cover) a.base = cover;
+      try { return up.call(this, dt, a, ctx); } finally { if (alt) { act.clip = clip; act.mirror = mirror; } if (cover) a.base = base; }
+    };
+  }
+
   // ------------------------------------------------------------ world markers
   const flat = (geo, color, opacity) => {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
-    m.rotation.x = -Math.PI / 2; m.renderOrder = 5; m.visible = false; m.userData.noAO = m.userData.noshadow = true; root.add(m); return m;
+    m.rotation.x = -Math.PI / 2; m.renderOrder = 5; m.visible = false; m.userData.noAO = m.userData.noShadow = m.userData.noDepth = m.userData.noshadow = true; root.add(m); return m;
   };
   const ringGeo = new THREE.RingGeometry(0.86, 1, 40), discGeo = new THREE.CircleGeometry(1, 40), segGeo = new THREE.RingGeometry(0.93, 1, 12, 1, 0, 1.0);
   const lock = new THREE.Group(); lock.visible = false; root.add(lock);
@@ -264,6 +283,7 @@ export async function createCombatView(V) {
       const cam = V.camera || R.camera;
       for (const [a, f] of V.figs) {
         if (!a.visible) continue;
+        if (a.f) bridge(f.an);
         for (const s in f.held) {
           const o = f.held[s].obj, S = o?.userData?.state; if (!S) continue;
           // scripted and replicated fire arrives only as an animation

@@ -106,7 +106,7 @@ export async function bulletTime(c, o = {}) {
   c.slowmo = null; c.ramp = null;
   if (p.f) { c.interrupt(p); setState(p, 'cine'); p.f.cineInv = true; }
   g.control('none'); p.turn(from, true); p.vel = [0, 0, 0]; p.speed = 0;
-  if (shooter) { if (shooter.f && !shooter.f.hero) { c.interrupt(shooter); } shooter.turn(p, true); if (isGun(shooter.weapon)) { shooter.hold(shooter.weapon.replace('dual_', ''), 'handR'); shooter.f && (shooter.f.holstered = false); shooter.base = aimClip(shooter.weapon); } }
+  if (shooter) { if (shooter.f && !shooter.f.hero) { c.interrupt(shooter); } shooter.turn(p, true); if (isGun(shooter.weapon)) { shooter.hold(shooter.weapon.replace('dual_', ''), 'handR'); shooter.f && (shooter.f.holstered = false); shooter.base = aimClip(shooter.weapon, shooter); } }
   const sPrevPassive = shooter?.f?.passive; if (shooter?.f && !shooter.f.hero) shooter.f.passive = true;
   g.event('bulletTime', { actor: p, from: shooter, phase: 'start' });
   const cleanup = () => {
@@ -267,7 +267,8 @@ export const powers = {
   },
   startStop(a, auto) {
     const f = a.f, g = this.g;
-    if (this.bullets.some(b => b.stop && b.stop.by === a) && f.state !== 'stopping') { this.dropStopped(a); return; }
+    if (f.state === 'stopping') { if (f.st > 0.3) { this.dropStopped(a); stopOwn(a); a.hands.R = null; setState(a, 'idle'); f.stopAll = 0; } return; }
+    if (this.bullets.some(b => b.stop && b.stop.by === a)) { this.dropStopped(a); return; }
     this.interrupt(a); setState(a, 'stopping', O.stopHoldSec); f.stopAll = 0.1; f.inv = 0.5;
     const src = this.bulletThreat(a, 2, true)?.src || this.foes(a).find(e => isGun(e.weapon));
     if (src) a.yaw = yawTo(a.pos, src.pos);
@@ -307,7 +308,7 @@ export const powers = {
 
   repel(a) {
     const g = this.g; this.interrupt(a); setState(a, 'recover', 0.45);
-    play(a, 'one_inch', { speed: 1.5 }); g.fx('shockwave', { pos: a.chest, scale: 1.6, kind: 'air' }); g.fx('sound_rings', { pos: a.chest, scale: 2 });
+    play(a, 'one_inch', { speed: 1.5, alt: 'one_inch1' }); g.fx('shockwave', { pos: a.chest, scale: 1.6, kind: 'air' }); g.fx('sound_rings', { pos: a.chest, scale: 2 });
     this.sfx('boom_low', a); this.shake(a, 0.5); g.event('repel', { actor: a });
     for (const e of this.foes(a)) if (targetable(e) && dist(e.pos, a.pos) < O.pushRadiusM) strike(this, a, e, { ...MOVES.one_palm, dmg: O.pushDmg, knock: O.pushMps, breaks: true }, { id: 'repel', o: { force: true } });
     for (const b of this.bullets) if (b.live && b.team !== a.team && dist(b.pos, a.chest) < O.pushRadiusM * 1.5) b.alive = false;
