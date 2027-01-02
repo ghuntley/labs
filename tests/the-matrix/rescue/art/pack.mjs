@@ -38,7 +38,8 @@ function view(data, count, stride, mode, filter, target) {
 const acc = (o) => accs.push(o) - 1;
 for (const m of J.meshes || []) for (const p of m.primitives) {
   const M = J.materials?.[p.material] || {}, mat = M.name || '';
-  const needUV = /^(lib_|tx_)/.test(mat), needC = true;
+  // Every lit material keeps its UVs: palette colours carry shared breakup maps.
+  const needUV = /^(lib_|tx_)/.test(mat) || /^pal_(matte|satin|gloss|metal|chrome|rough|cloth)/.test(mat), needC = true;
   const P = read(p.attributes.POSITION), N = read(p.attributes.NORMAL);
   const U = needUV && p.attributes.TEXCOORD_0 !== undefined ? read(p.attributes.TEXCOORD_0) : null;
   const C = needC && p.attributes.COLOR_0 !== undefined ? read(p.attributes.COLOR_0) : null;

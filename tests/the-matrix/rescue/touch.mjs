@@ -96,7 +96,7 @@ const runs = {
     const cell = i => A(`(() => { const G = s.grid, k = ${i} - G.start; if (k < 0 || k >= G.vis * G.across) return null; return [G.gx + (k % G.across + 0.5) * G.cw, G.gy + (Math.floor(k / G.across) + 0.5) * G.ch]; })()`);
     await T.tap(...await cell(1)); ok((await A('s.i')) === 1, 'tap picks');
     for (let n = 0; n < 8 && !(await cell(9)); n++) await T.tap(...await A('[s.grid.gx + s.grid.cw * s.grid.across + s.grid.arrow / 2, s.grid.gy + s.grid.ch / 2]'));
-    const c = await cell(9); await T.tap(...c); await T.tap(...c); ok(await A('s.found'), 'second tap loads');
+    await T.tap(...await cell(9)); await T.tap(...await cell(9)); ok(await A('s.found'), 'second tap loads');
   },
   async dodge() {
     await open('bullet-time', 1); await until(s => s.act === 'volley'); await sleep(300);

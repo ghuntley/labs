@@ -2,6 +2,7 @@
 import { room, block, pillar } from '../../../core/kit.js';
 import { OFFICE as O, bayPanes, N, S, E, W } from '../layout.js';
 import { OFFICE_ENV, OFFICE_WET } from '../looks.js';
+import { SHARED } from '../clutter.js';
 
 const wall = (min, max, o = {}) => ({ min, max, mat: 'plaster', ...o });
 
@@ -94,7 +95,7 @@ export default {
   anchors: officeAnchors,
   props: officeProps(),
   emitters: [{ fx: 'dust_motes', pos: [0, 1.6, -4.5], size: [5, 2.5, 3] }],
-  env: OFFICE_ENV,
+  env: { ...OFFICE_ENV, dress: SHARED['gov-office'] },
   variants: {
     seated: { props: { chair2: { ...officeProps({ chair2: true }).chair2 } } },
     wet: { ambience: 'sprinklers', floorMat: 'water', emitters: sprinklers(), props: { chair2: officeProps({ chair2: true }).chair2, wet: officeProps({ wet: 1 }).wet }, env: OFFICE_WET },
