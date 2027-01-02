@@ -1,7 +1,8 @@
 // Pre-recorded voices, one pack per chapter: 'VOX1', u32 index length, JSON index, then the clips.
-// index: { key: [offset, length, centiseconds, mood] }
+// index: { key: [offset, length, centiseconds, mood, trackOffset?, trackLength?] }  (tracks: core/speech.js)
 import { decodeAudio } from '../sound/index.js';
 import { lipTrack, lipsAt } from '../core/lips.js';
+import { decodeTrack, perform } from '../core/speech.js';
 
 const REV = 'dev';
 export const packUrl = id => new URL(`../../assets/voice/${id}.bin?v=${REV}`, import.meta.url).href;
@@ -9,7 +10,7 @@ export function parsePack(buf) {
   const dv = new DataView(buf);
   if (dv.getUint32(0) !== 0x564f5831) throw new Error('Not a voice pack');
   const n = dv.getUint32(4, true);
-  return { index: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base: 8 + n, buf, clips: new Map() };
+  return { index: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base: 8 + n, buf, clips: new Map(), tracks: new Map() };
 }
 
 export class Voices {
@@ -28,10 +29,23 @@ export class Voices {
   }
   entry(l) { return (l && this.pack?.index[l.key]) || null; }
   dur(l) { const e = this.entry(l); return e ? e[2] / 100 : 0; }
+  // The aligned mouth shapes of a line. Needs no audio device, so lips move even when muted.
+  track(l) {
+    const pk = this.pack, e = l && pk?.index[l.key]; if (!e || !e[5]) return null;
+    let t = pk.tracks.get(l.key);
+    if (t === undefined) { t = decodeTrack(new Uint8Array(pk.buf, pk.base + e[4], e[5])); if (t) perform(t); pk.tracks.set(l.key, t); }
+    return t;
+  }
+  // Seconds into the recording of speech `s`, or null when it is not sounding.
+  clock(s) {
+    if (!this.sound.c || this.sound.c.state !== 'running') return null;
+    const c = this.cur?.sp === s ? this.cur : this.tails.find(x => x.sp === s);
+    return c ? this.sound.c.currentTime - c.at : null;
+  }
   clip(key, ctx = this.sound.c) {
     const pk = this.pack, e = pk?.index[key]; if (!e || !ctx) return Promise.resolve(null);
     if (!pk.clips.has(key)) {
-      pk.clips.set(key, decodeAudio(ctx, pk.buf.slice(pk.base + e[0], pk.base + e[0] + e[1])).then(b => ({ b, env: lipTrack(b.getChannelData(0), b.sampleRate) })).catch(() => null));
+      pk.clips.set(key, decodeAudio(ctx, pk.buf.slice(pk.base + e[0], pk.base + e[0] + e[1])).then(b => ({ b, env: e[5] ? null : lipTrack(b.getChannelData(0), b.sampleRate) })).catch(() => null));
       if (pk.clips.size > 24) pk.clips.delete(pk.clips.keys().next().value);
     }
     return pk.clips.get(key);
@@ -64,7 +78,7 @@ export class Voices {
   }
   busy(s) { return this.cur?.sp === s && this.sound.c.state === 'running'; }
   get time() { return this.cur ? this.sound.c.currentTime - this.cur.at : 0; }
-  get level() { const c = this.cur; return c ? lipsAt(c.c.env, this.time, this.mouth) : null; }
+  get level() { const c = this.cur; return c?.c.env ? lipsAt(c.c.env, this.time, this.mouth) : null; }
   pause() { this.held = this.cur ? { s: this.cur.sp, from: this.time } : null; this.stop(); }
   resume() { const h = this.held; this.held = null; if (h) this.say(h.s, h.from); }
 }

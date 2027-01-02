@@ -13,7 +13,7 @@ import { loadClips } from './anim/clips.js';
 import { measure } from './anim/poser.js';
 import { BODY, NB, HC } from './anim/skeleton.js';
 import { FINGER_BONES, fingerPose } from './anim/hands.js';
-import { express, moodOf } from './anim/moods.js';
+import { Performer } from './fig/perform.js';
 import { measureProp, gripFor, fit, FREE } from './anim/grips.js';
 import { propNow } from './anim/holding.js';
 import { applyOver, applyReach } from './anim/legacy.js';
@@ -75,7 +75,7 @@ export function trimActors(keep, max = 16) {
   return gone;
 }
 
-const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _f = new Float32Array(60);
+const _v = new THREE.Vector3(), _f = new Float32Array(60);
 const noGround = () => -1e9;
 
 export class Actor {
@@ -93,12 +93,12 @@ export class Actor {
     this.list = BODY.map(n => fig.bones[n]); this.fingers = FINGER_BONES.map(l => l.map(n => fig.bones[n]));
     this.lastF = new Float32Array(HC * 2).fill(-1);
     this.speed = 0; this.gait = 'walk'; this.rate = 1; this.lean = 0; this.look = null; this.eyesShut = false; this.params = {};
-    this.talking = false; this.lips = null; this.jaw = 1; this.talk = 0; this.stress = 0;
-    this.moodIn = null; this.mood = {}; this.moodDirty = true; this.vis = { vA: 0, vO: 0, vE: 0, vI: 0, vU: 0, vM: 0, browUp: 0 };
-    fig.face.lips(this.vis); fig.face.lid = rec.lid || 0;
+    this.talking = false; this.lips = null; this.jaw = 1; this.stress = 0;
+    this.perf = null; this.scene = null; // set by the stage: see core/speech.js and app/stage.js
+    this.face = new Performer(this, rec);
     this.props = {}; this.held = null; this.gripOver = null; this.clasp = 0;
     this.ctx = { camera: null, dist: 0, ground: null, wind: null }; this.wind = new THREE.Vector3();
-    this.tgt = [0, 0, 0]; this.faceKey = '';
+    this.tgt = [0, 0, 0];
     this.play('idle', 0);
   }
 
@@ -120,30 +120,10 @@ export class Actor {
   move(fade = 0.25) { this.an.speed = this.speed; this.an.move(fade); }
   setOverlay(name) { this.an.setOverlay(name); }
 
-  setMood(m, k = 0.8) { this.moodIn = m; this.moodK = k; this.moodDirty = true; }
-  readMood() {
-    if (!this.moodDirty) return; this.moodDirty = false;
-    this.mood = express(this.moodIn, this.moodK, this.jaw);
-    this.moodName = moodOf(this.moodIn, this.jaw)?.name || null;
-    this.faceKey = null;
-  }
-  settleFace() { this.readMood(); this.applyFace(); this.fig.face.settle(); }
-
-  applyFace() {
-    const mv = this.an.face, rec = this.fig.rec;
-    let key = '';
-    if (mv) for (const k in mv) key += k + Math.round(mv[k] * 20);
-    if (key === this.faceKey) return; this.faceKey = key;
-    const out = {};
-    let tot = 0; for (const k in this.mood) { out[k] = this.mood[k] * TUNE.faceGain; tot += out[k]; }
-    if (rec.rest) for (const k in rec.rest) out[k] = Math.max(out[k] || 0, rec.rest[k] * (1 - Math.min(1, tot)));
-    if (mv) {
-      let s = 0; for (const k in mv) s = Math.max(s, mv[k]);
-      for (const k in out) out[k] *= 1 - 0.6 * Math.min(1, s);
-      for (const k in mv) out[k] = Math.max(out[k] || 0, mv[k]);
-    }
-    this.fig.face.set(out);
-  }
+  setMood(m, k = 0.8) { this.face.setMood(m, k); }
+  settleFace() { this.face.settle(); }
+  get moodName() { return this.face.name; }
+  get vis() { return this.face.vis; }
 
   // ------------------------------------------------------------ props
   hold(slot, obj, bone = 'handR', off = [0, 0, 0], rot = [0, 0, 0]) {
@@ -266,8 +246,8 @@ export class Actor {
     an.speed = this.speed; an.gait = this.gait; an.rate = this.rate ?? 1; an.lean = this.lean; an.params = p; an.talking = this.talking; an.eyesShut = this.eyesShut;
     if (this.look) { _v.copy(this.look); this.root.updateWorldMatrix(true, false); this.root.worldToLocal(_v); an.target = _v.toArray(this.tgt); } else an.target = null;
 
-    const beat = this.talking ? (this.lips ? this.lips.stress || 0 : Math.max(0, Math.sin(an.time * 4.3) * Math.sin(an.time * 1.7))) : 0;
-    this.stress = damp(this.stress, beat, 9, dt); an.nod = damp(an.nod, this.stress, 7, dt);
+    an.perf = this.perf; an.scene = this.scene;
+    this.stress = this.face.beat(dt); an.nod = damp(an.nod, this.stress, 7, dt);
 
     const pose = an.update(dt);
     for (let b = 0; b < NB; b++) this.list[b].quaternion.fromArray(pose.q, b * 4);
@@ -298,21 +278,5 @@ export class Actor {
     this.posed = true;
   }
 
-  faceUpdate(dt) {
-    const F = this.fig.face, V = this.vis, t = this.an.time, U = TUNE;
-    this.readMood(); this.applyFace();
-    this.talk = damp(this.talk, this.talking ? 1 : 0, 12, dt);
-    let open = 0, round = 0, wide = 0;
-    if (this.lips) ({ open, round, wide } = this.lips);
-    else if (this.talking) { open = Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 7.3 + 1) * 0.4 + 0.25); round = Math.max(0, Math.sin(t * 4.1)); wide = Math.max(0, Math.sin(t * 3.3 + 2)); }
-    const k = this.talk * this.jaw, o = clamp(open * k, 0, 1.2), r = round * this.talk, w = wide * this.talk * (1 - r), sh = Math.min(1, o * 1.6);
-    V.vA = o * U.jawOpen * 1.1 * (1 - 0.6 * r) * (1 - 0.5 * w);
-    V.vO = r * sh * U.lipRound * 1.1; V.vU = r * sh * 0.3;
-    V.vE = w * sh * U.lipWide; V.vI = w * sh * 0.4;
-    V.vM = this.talk * (1 - Math.min(1, o * 5)) * 0.5;
-    V.browUp = this.stress * U.browLift * (this.mood.angry ? 0.3 : 1);
-    F.blinkIn = this.eyesShut ? 1 : null;
-    _q.setFromEuler(_e.set(-clamp(this.an.gaze[1], -0.3, 0.3), clamp(this.an.gaze[0], -0.5, 0.5), 0, 'YXZ'));
-    this.fig.eyeBase[0].copy(_q); this.fig.eyeBase[1].copy(_q);
-  }
+  faceUpdate(dt) { this.face.update(dt); }
 }
