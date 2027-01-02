@@ -1,0 +1,193 @@
+## The Spell | Year 8, Crisis Era · Trisolaran fleet 4.20 light-years away
+
+# 11 | Broken Walls | Frederick Tyler | A shabby stranger in a bowler hat walks into Tyler's home and lays his secret bare.
+
+@ scan orrery kind=truescale | Study the true-scale battle map
+; 2.2
+> {tell: measured} Year eight of the Crisis Era. In the Space Force war room, a map of the solar system drawn to true scale.
+! sun | The Sun | Chang Weisi: {wistful: marveling} Who imagined we'd ever plan a war on a map like this?
+! void | The emptiness between worlds | {hush: vast} At this scale the planets vanish. There is almost nothing but darkness.
+! kuiper | The Kuiper Belt | Beihai: {grave: concerned} In two centuries, defeatism will have hollowed out the fleet. My recommendation is to send reinforcements.
+Chang Weisi: {curious: slowly understanding} Through hibernation. Our best officers, sent ahead into the future.
+
+@ talk study cast=breaker | Receive an unexpected visitor
+; 2.1 2.4
+> {dread: quiet menace} The world now worshipped the Wallfacers as saviors. One afternoon a shabby little man in a bowler hat was shown into Tyler's study.
+Wallbreaker: {cold: frail, deferential, chilling} Wallfacer Frederick Tyler. I am your Wallbreaker.
+Tyler: {fear: trying to stay calm} So soon?
+
+@ rig study kind=order look=deduce cast=breaker | Uncover Tyler's hidden plan
+; 2.4
+Wallbreaker: {wry: silky} You searched the world for devoted pilots and found none. Then you handed me the key. One word. Water.
+! a | Feign despair and drift toward the cult | Wallbreaker: {cold: methodical} You would slowly turn traitor, and recruit the cult's faithful to fly your swarm.
+! b | Turn the swarm on Earth's own fleet | Wallbreaker: {scorn: savoring it} A sneak attack on your own side, to prove your betrayal.
+! c | Carry a gift of ice to the Trisolaran fleet | Wallbreaker: {proud: admiring} Fresh water for a fleet parched after four centuries. The perfect offering.
+! d | Seize control and strike at point-blank range | Wallbreaker: {cold: final} Then you switch to drone mode and detonate everything.
+Tyler: {weary: hoarse} And if all that were true. So what?
+Wallbreaker: {cold: utterly indifferent} So nothing. The Lord does not care.
+
+@ walk eden time=sunset cast=tyler,yan,xia | Hear Tyler's confession in Eden
+; 2.3 2.5
+> {warm: golden calm} In the hidden valley, five happy years had passed. Luo Ji and Zhuang Yan now had a daughter, Xia Xia.
+! xia | Play with Xia Xia | Xia Xia: {joy: giggling} Daddy, catch me!
+! tyler | Sit with Tyler | Tyler: {weary: hollow} He was right about everything. I confessed to the council and begged to be tried. They only smiled that smile.
+Luo Ji: {sad: sighing} It's a trap none of us can escape.
+> {sad: restrained sorrow} Tyler walked down to the lake alone. He did not come back. That evening, the first Wallfacer's life ended there.
+! yan | Go back to Zhuang Yan | Zhuang Yan: {nervous: troubled} Can we really be happy while the whole world suffers?
+Luo Ji: {wistful: careless honesty} Everything ends, even the universe. Why should humanity expect to last forever? Enjoy the time that's left.
+Zhuang Yan: {hush: searching} Is that the Wallfacer talking?
+> {dread: uneasy} He said yes. Her eyes told him she had heard the truth.
+% Waiting for better computers | {tell: informative} Hines's brain imager and Rey Diaz's stellar model both needed far more computing power than existed. Both men entered hibernation to wait for it.
+
+# 12 | Waiting at Doomsday | Luo Ji | Luo Ji wakes to an empty house and learns why he, of all people, was chosen.
+
+@ walk villa time=rain props=empty | Search the empty house
+; 2.6
+> {tense: disoriented} He woke from a dream of the Louvre. The bed beside him was cold.
+! nursery | The nursery | {sad: hushed} His daughter's bed was neatly made. On it lay a nearly blank painting.
+Zhuang Yan: {sad: a remembered whisper} My love. We'll be waiting for you at doomsday.
+! hearth | The dying embers | {dread: low} Rain outside, just as on the night she arrived. Footsteps on the porch. Not hers.
+
+@ talk villa time=rain cast=say props=empty | Confront Say
+; 2.6
+Say: {calm: composed} They are safe in hibernation. The council decided it was time you went to work.
+Luo Ji: {angry: furious} This was your plan from the start! Was any of it real?
+Say: {warm: firm but kind} All of it was real. She is exactly who you knew, and her love for you was genuine. So was the sadness she carried.
+Luo Ji: {sad: anguished} I can't save humanity. I can only care about the people I love.
+Say: {stern: pressing} Then care about them. What will they see in your eyes when they wake at the end of the world?
+Say: {grave: revealing} Of all humankind, you are the only person Trisolaris wants dead. That car crash was meant for you.
+* {ask: tense} Luo Ji starts to mention cosmic sociology. What does he do?
++ Keep Ye Wenjie's name to himself. | > {hush: secretive} For the first time a voice inside him said, you are a Wallfacer. He held his tongue.
+- Tell Say everything. | > {no: warning} The sophons are listening. A Wallfacer keeps his secrets.
+Say: {firm: parting command} Be your own Wallbreaker. Find out why they fear you.
+Luo Ji: {wistful: inner vow} Wait for me at doomsday, my loves.
+
+@ fly ascent kind=ascent | Ride High Frontier into orbit
+; 2.7
+> {proud: rising} The same year, Zhang Beihai boarded the space plane High Frontier. His plan to reinforce the future had been shelved, but not rejected.
+~ 0.05 | Ding Yi: {wry: casual} Take your glasses off before the rockets light. Learned that the hard way.
+! a1 | Climb through the cloud deck | Ding Yi: {scorn: grumbling} The old rocket men still run everything. They think a space fleet is just bigger missiles.
+! a2 | Light the rocket engine | ^ launch // Beihai: {firm: intent} We agree, Dr Ding. Their thinking belongs to the last century.
+! a3 | Reach orbit | ^ orbit // Beihai: {awe: inward, moved} Dad. I've taken the first step.
+% Inside the light cone | {wonder: philosophical} Five dust clouds lay along the fleet's path. Fitzroy arrived four years early to watch the second crossing. Nothing outruns light, Ringier told him. Fate, the general mused, lies inside the light cone.
+
+# 13 | Beneath the Ice | Luo Ji | Alone through a frozen winter, Luo Ji turns two axioms over and over until the ice gives way.
+
+@ walk eden time=winter | Walk the frozen shore
+; 2.9
+> {hush: bleak and cold} Winter closed over the valley. For a month Luo Ji walked the shore, turning Ye Wenjie's words like prayer beads.
+! shore | The first axiom | Ye Wenjie: {hush: echoing memory} Above all else, a civilization must survive.
+! pier | The second axiom | Ye Wenjie: {hush: echoing memory} Civilizations keep growing, while the matter in the universe stays the same.
+* {ask: probing} What troubles him most about the night sky?
++ The galaxy looks empty, yet a civilization lives at the very nearest star. | > {curious: intrigued} That was the crack he needed. Darwin reasoned from life to law. He would have to reason from law to life.
+- The stars are too far apart to matter. | > {no: correcting} Distance was the premise, not the riddle.
+- Trisolaris is the only other civilization. | > {no: correcting} If one neighbor is so close, how could it be the only one?
+! ice | Walk out onto the ice | {tense: hushed suspense} To escape the clutter of the shore, he walked farther and farther out across the frozen lake.
+^ crack
+
+@ rig deep kind=order look=insight | Glimpse the truth in the black water
+; 2.9
+> {awe: overwhelming} The stars shattered into silver. In the freezing dark beneath them, he saw it.
+! a | Civilizations cannot know each other's intentions |
+! b | Suspicion multiplies across the light-years |
+! c | A weak neighbor may explode into power overnight |
+! d | So the safest course is silence, and the strike | ^ reveal // {dread: barely voiced} The universe was not empty. It was hiding.
+
+@ rig eden time=winter kind=pulse look=ice | Claw your way out of the lake
+; 2.9
+! e1 | Break toward thicker ice |
+! e2 | Spread your coat on the ice and pull | ^ gasp // {fear: shivering} He stood shaking on the ice. The cold seemed to come from space itself. He did not dare look up.
+Luo Ji: {cold: through chattering teeth} Wallfacer Luo Ji. I am your Wallbreaker.
+% The name of Eden | {wistful: quiet} He asked Kent for the safest place on Earth, in his own country. As he left, he finally asked the name of the valley.
+
+# 14 | The Spell | Luo Ji | From a bunker two hundred meters underground, Luo Ji casts a curse on a distant star.
+
+@ walk bunker props=modern cast=ringier | Consult an astronomer underground
+; 2.11
+> {wry: dry irony} The safest place in China turned out to be the same shelter where all this began, now refitted with lamps meant to imitate the sun.
+? lamp | The sun lamps | {wistful: flat} Their light was nothing like the sun.
+! ringier | Question Dr Ringier | Luo Ji: {curious: intent} Could an outsider pinpoint Earth from our old broadcasts? // Ringier: {firm: lecturing} No. Only our rough direction, and that we're four light-years from Trisolaris. One grain of sand shouting in the Sahara.
+Luo Ji: {tense: pressing} Then how would you mark one particular star for the whole galaxy?
+Ringier: {eager: warming up} By its neighbors. Map a star against about thirty others around it, and the pattern is unique. A fingerprint.
+
+@ scan stars kind=pick | Choose a target star
+; 2.11
+! near | A nearby system with an Earth-like world | Luo Ji: {stern: curt} Too close. And nothing that might harbor life.
+! mid | Another candidate | Luo Ji: {calm: considering} Farther. Around fifty light-years.
+! target | 187J3X1 | Ringier: {tell: reading off} 187J3X1. Forty-nine and a half light-years out. Four planets, none likely to hold life. // Luo Ji: {cold: decisive} That one.
+
+@ rig stars kind=align look=spell | Compose the spell
+; 2.11 2.13
+> {hush: secretive} Three flat pictures, thirty dots each. Combined, they fix one star in three dimensions.
+! p1 | Align the first projection |
+! p2 | Align the second projection |
+! p3 | Align the third and mark the star | ^ reveal // {dread: ominous} A curse written in the only language every civilization can read.
+% The second order | {dread: conspiratorial} By torchlight in the game world, the cult received a second order to kill Luo Ji. The Lord called the reason the most important secret in the universe.
+
+@ talk bunker props=modern cast=kent | Address the council by video
+; 2.13
+Kent: {weary: sniffing} Forgive me. A mild flu going around. Half the staff have it.
+Garanin: {scorn: bored} Your resources are sharply limited now, Dr Luo.
+Luo Ji: {calm: cool} My plan costs almost nothing. Use the sun to amplify a broadcast of these three images.
+Delegate: {curious: puzzled} What is this?
+Luo Ji: {cold: flat and certain} A spell.
+> {tense: stunned hush} The rustling of paper stopped dead.
+Delegate: {scorn: mocking} Wonderful. Now we have a sorcerer.
+* Garanin: {stern: challenging} If it's a spell, why not cast it at the enemy?
++ This is only a test. And Trisolaris is far too close. | Luo Ji: {grave: measured} The real use waits for the Doomsday Battle. Wake me when the effect is seen.
+- I don't know where Trisolaris is. | > {no: correcting} Everyone knew where Trisolaris was.
+Garanin: {wry: grudging} Well, Doctor, you've certainly managed to baffle us.
+
+@ rig sun kind=charge look=broadcast | Cast the spell through the sun
+; 2.14
+> {dread: grim} Before he could enter hibernation, the mild flu turned deadly in him alone. The cult had found a way through every wall. Doctors rushed him into the cold.
+> {hush: fading dream} As the frost took him, he saw Zhuang Yan in a red scarf, holding their child across an endless white field.
+! beam | Fire the transmission at the sun | ^ beam
+! amplify | Let the sun hurl it outward | ^ pulse // {awe: vast and solemn} Two days later the sun flung Luo Ji's spell toward the stars, amplified a hundred million times.
+
+## Reinforcements for the Future | Year 12, Crisis Era · Trisolaran fleet 4.18 light-years away
+
+# 15 | Shadows in Orbit | Zhang Beihai | Ten probes race ahead of the alien fleet, and one officer makes a ruthless choice to shape humanity's ships.
+
+@ scan stars kind=probes | Examine the second brush
+; 3.1
+> {tell: brisk} Year twelve. The Trisolaran fleet crossed a second cloud of dust.
+! fleet | The main body of wakes | Ringier: {tense: focused} A thousand and ten tracks now. Ten more than before.
+! probes | The ten longer bristles | Ringier: {alarm: alarmed} They're tiny, and much faster. Probes. They'll reach us at least half a century early.
+Fitzroy: {grave: slowly} When were they launched? [pause] I was at that hearing. It was the day Luo Ji proposed his spell.
+Fitzroy: {hush: awed} Everyone took him for a fraud. Everyone except Trisolaris.
+% Fitzroy's wager | {wry: thoughtful} The general suggested it was safer to believe. If some higher justice existed in the universe, perhaps it had chosen a spokesman.
+
+@ rig elevator kind=steady look=lift | Ride the space elevator
+; 3.2
+> {proud: expansive} From a floating island on the equator, the third space elevator climbed into the sky.
+! l1 | Ascend through the clouds | {wonder: marveling} The cable was invisible. The cabin seemed to rise on its own.
+! l2 | Reach the upper terminus |
+% Ration tickets | {wistful: bittersweet} Watching on television, three old neighbors held their new grain ration tickets. One planned to have his ashes shot into space, another to be buried deep in a mine. Tombstones, they agreed, would be pointless. No one would be left to read them.
+
+@ walk fusion time=day cast=ding | Meet Ding Yi among winter blossoms
+; 3.3
+> {wonder: gentle surprise} Around the fusion test base the snow had melted, and peach trees bloomed in the waste heat.
+! ding | Greet Ding Yi | Ding Yi: {joy: exuberant} Flowers for myself! From today, energy is free.
+Beihai: {grave: serious} Then the fight over engines begins now. The old guard wants ships that haul propellant. Giant rockets, chained to their bases.
+Ding Yi: {weary: sighing} The two camps are evenly split. Three or four old men tip the balance. Neither of us can change that.
+! road | Return to the snow line | {cold: chilling resolve} Beihai needed ships that could reach the stars. If every other road was closed, one remained.
+
+@ walk courtyard time=dusk cast=collector props=hutong | Visit a meteorite collector
+; 3.4 3.5
+! collector | Speak with the collector | Lao Yang/Collector: {curious: genial} A soldier, I can tell. What sort of specimen are you after? // Beihai: {calm: even} Iron. Dense and tough.
+! stones | Choose three iron meteorites | Beihai: {cold: quiet} I'll pay your price. Call it respect for those who'll receive them.
+
+@ eva station | Drift out from Yellow River Station
+; 3.6
+> {tense: hushed and cold} High above the elevator's end turned the wheel of Yellow River Station. Beihai slipped out alone, leaving his locator behind.
+! vantage | Take position in the dark | {dread: low} Five kilometers away, delegates from an aerospace conference floated out for a group photograph against the setting sun.
+! group | Watch the sun go down | ^ sunset // {grave: stark and restrained} In the silence that followed, three leaders of the old guard were killed. The inquiry blamed a stray shower of meteorites.
+! home | Return unseen to base | {cold: bleak} He flew back with a heart as cold as the vacuum. Far below, the cult that had watched it all decided to leave the supposed true believer alone.
+
+@ talk launch time=overcast cast=chang props=farewell | Take command of the reinforcements
+; 3.8
+Chang Weisi: {warm: moved but formal} Give this letter to my successor. You may not wake for fifty years, or far longer.
+Beihai: {wistful: rare openness} For the first time, Commander, I regret having no faith. Otherwise we might hope to meet again.
+Chang Weisi: {warm: gruff affection} Greet our future comrades for us.
+> {wistful: elegiac} A steadfast soldier walked away into the future. Where his faith came from, the general never learned.

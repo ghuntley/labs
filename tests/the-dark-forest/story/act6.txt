@@ -1,0 +1,183 @@
+## The Doomsday Battle | Year 205, Crisis Era · Trisolaran fleet 2.10 light-years away
+
+# 22 | Two Thousand Suns | Ensign Zhao Xin | Humanity celebrates a victory it believes is already won, and the combined fleet sails out to meet a single probe.
+
+@ walk village time=night cast=xiaoming,shi,hines props=festive | Join the celebration
+; 5.14
+> {joy: festive} Fireworks burst over the desert before dawn. One Trisolaran warship had broken from its ragged fleet and was racing ahead alone.
+! xiaoming | Find out what happened | Xiaoming: {joy: ecstatic} It's an envoy! They're coming to negotiate! The war is over!
+? tomatoes | Scattered tomatoes | {joke: amused} A legislator who proposed giving the defeated aliens a home was pelted with vegetables. His aides carefully collected the expensive produce.
+! shi | Find Da Shi | Da Shi: {wry: unimpressed} Too much joy turns sour fast. Somebody's got to keep an eye on things. That's the police chief's job now.
+! hines | Speak with the gaunt visitor | Hines: {sad: tormented} Keiko is gone. She ended her life in the Meditation Room, and cursed me first. [pause] Victory is agony for me. Two gladiators are tearing my mind apart.
+% Project Sunshine | {wry: ironic} The United Nations debated where to settle the defeated Trisolarans, from the moons of Neptune to Mars itself.
+
+@ fly jupiter kind=launch | Escort the combined fleet out of Jupiter
+; 5.14
+Reporter: {eager: breathless broadcast} Unprecedented news tonight. All three fleets will sail together. Two thousand and fifteen stellar-class warships, to intercept a single probe.
+^ ignite
+> {awe: thunderous awe} Two thousand suns blazed into being at once. Jupiter and its moons seemed to catch fire.
+~ 0.1 | Li Wei: {proud: over comms} Look at that, Zhao Xin. Two hundred years our people waited for this.
+~ 0.25 | Zhao Xin: {awe: hushed} A wall of light. Everyone back home can see it with the naked eye.
+! g1 | Form up on Beifang's wing |
+! g2 | Sweep along the battle line | Fleet Control: {firm: commanding} All squadrons, hold review formation. Interval twenty kilometers.
+! g3 | Take station ahead of the fleet | Zhao Xin: {curious: uneasy} Twenty kilometers? That's practically hull to hull. // Li Wei: {wry: dismissive} It's a parade. Every fleet wants a front-row seat.
+> {proud: swelling, then shadowed} Across the Earth people wept with pride. Never before had every human being felt so fortunate to be alive.
+
+@ talk sphere cast=dongfang props=glass | Hear Dongfang's verdict
+; 5.15
+Dongfang: {firm: cool} You've failed. Trisolaris wants peace, and the fleet has sailed to victory.
+Beihai: {calm: unperturbed} Your generation acts according to the likely outcome. Mine does its duty, win or lose. I had one chance, and I took it.
+> {hush: still} He went back to writing his account in pencil. Paper, he said, outlasts computers.
+
+@ eva sphere cast=xizi,captain props=holo | Examine the image of the probe
+; 5.16
+> {tell: measured} Aboard the flagship Quantum, eighty-three-year-old Ding Yi chewed an empty pipe. He had insisted on being the first human to touch the probe.
+! holo | Study the hologram | {wonder: enchanted} Three and a half meters long. A perfect teardrop of liquid silver, holding the whole Milky Way on its skin.
+Xizi: {wonder: softly} No seams. No engine port. It reflects everything.
+Old Ding Yi: {nervous: troubled murmur} I don't like it. It looks like a work of art, not a probe. When something is that far outside our understanding, it's never a good sign.
+! captain | Make your request | Old Ding Yi: {nervous: hesitant, grandfatherly} Indulge an old fool. While we're out there, could you put this ship into deep-sea state?
+Captain: {curious: puzzled} Why, Master Ding?
+Old Ding Yi: {wistful: sad, enigmatic smile} Do you know what I've done these years? Taught physics. [pause] Children, a man from two centuries ago can still teach physics today.
+> {grave: quiet} The captain approved. Quantum and neighboring Bronze Age would prepare for flight. The world, meanwhile, named the object the droplet, and called it a gift of peace.
+
+# 23 | The Droplet | Ding Yi | A mining drone takes hold of the most beautiful object humanity has ever seen, and four explorers go aboard to meet it.
+
+@ fly fleet kind=mantis | Guide Mantis to the droplet
+; 5.17
+> {hush: breathless suspense} A thousand kilometers off, the fleet cut its engines and drifted. One unmanned mining craft crept forward alone.
+~ 0.1 | Fleet Control: {flat: precise} Mantis crossing the five hundred kilometer line. Proceed in stages.
+! m1 | Advance by careful stages | {hush: reverent} Three billion people on Earth held their breath.
+! m2 | Halt fifty meters out | Xizi: {curious: over comms} Surface temperature near absolute zero. Colder than space itself.
+
+@ rig fleet kind=steady look=claw | Close the claw around the droplet
+; 5.17 5.18
+! reach | Extend the arm | {tense: delicate} Crude steel and exposed hydraulics reached toward flawless perfection.
+! grip | Close the six fingers | ^ grip // {awe: release of breath} For the first time, something made by human hands touched a thing from another star.
+! stow | Draw it inside | {warm: relieved} It did not self-destruct. Surely, the world concluded, this was proof of peace.
+% A gift from the stars | {wistful: ironic warmth} Overnight, fear turned to admiration for a people who had survived two hundred cataclysms. Delegations were drawn up to welcome them.
+% Command returned | {calm: quiet} On the far side of the sun, Beihai handed Natural Selection back to Dongfang on one condition. The ship must not slow down.
+
+@ fly fleet kind=shuttle | Fly the expedition shuttle to Mantis
+; 5.20
+> {hush: intimate} The shuttle slipped out of Quantum's shadow like a car leaving a city.
+~ 0.1 | Old Ding Yi: {wistful: fond reminiscence} If I love the laws of nature, what concern is that of theirs? That's how I've made my peace with physics.
+! s1 | Look back at the fleet | {awe: quiet grandeur} Behind them hung a grid of two thousand warships, a hundred wide and twenty deep, laid across the chaos of the stars.
+! s2 | Dock with Mantis | Xizi: {calm: gentle} We're here, Master Ding. Suits on.
+
+@ eva mantis cast=xizi,colonel | Approach the droplet
+; 5.20
+Xizi: {awe: tearful whisper} It's like a tear from heaven.
+> {warm: tender} Three hours later, billions would weep with her.
+Old Ding Yi: {cold: detached} I see something else. A thing that shuts out everything in order to contain everything.
+! touch | Lay a glove on its surface | Colonel: {surprise: amazed} No friction at all. It's impossibly smooth.
+Xizi: {hush: fearful tenderness} It looks so fragile.
+
+@ rig mantis kind=tune look=scope | Magnify the surface
+; 5.20
+! x100 | One hundred times | Xizi: {curious: puzzled} Still a perfect mirror.
+! visor | Check the instrument on a visor | {wry: dry} An ordinary visor looked like a rocky beach. The instrument worked.
+! x10k | Ten thousand times | Colonel: {nervous: uneasy} Still smooth.
+! x10m | Ten million times | ^ reveal // {dread: chilling} Where molecules should loom like boulders, there was only unbroken mirror.
+
+@ eva mantis cast=xizi,colonel props=late | Test what it is made of
+; 5.20
+! claw | Inspect where the claw gripped | Colonel: {tense: reporting} The clamp pressed with enormous force. Not a scratch.
+! pick | Strike it with the rock hammer | ^ clang // {dread: stark} A pure, ringing note passed through his body. The surface was untouched.
+* Xizi: {fear: frightened} What could hold matter together like that?
++ The strong nuclear force. | Old Ding Yi: {dread: shaking realization} Its molecules are nailed in place. They've done the impossible. This is a hundred times stronger than anything in our solar system.
+- Ordinary alloy, finely polished. | Old Ding Yi: {stern: sharp} No polish survives ten million times. Think deeper.
+- Frozen neutron star matter. | Old Ding Yi: {no: impatient} It weighs under ten tons. Think again.
+
+@ talk mantis cast=xizi,colonel,officer3 props=late | Sound the warning
+; 5.20
+Colonel: {fear: blurting} Then what did it come here to do?
+Old Ding Yi: {cold: hollow, terrible calm} Perhaps it is a messenger after all. And its message is this. [pause] If I destroy you, what does that matter to you?
+Old Ding Yi: {hush: barely a whisper} Run.
+Old Ding Yi: {alarm: hoarse, desperate roar} You fools! Run!
+Xizi: {fear: terrified} Run where?
+Colonel: {alarm: shouting} The fleet! Evacuate the fleet!
+^ jam
+> {dread: doom} Too late. A blue halo bloomed at the droplet's tail, swelling through gold to red.
+^ vaporize
+> {grave: heavy} Mantis glowed like a paper lantern and burst. The four inside were gone before the second halo appeared.
+
+# 24 | Doomsday | Ensign Zhao Xin | One sliver of silver turns toward the fleet. In the next half hour, two centuries of human pride burn away.
+
+@ scan fleet kind=track1 | Track the fragment that won't slow down
+; 5.20
+> {tense: clipped} From a thousand kilometers away, the fleet saw Mantis die and mourned. The droplet, everyone assumed, had destroyed itself.
+Fleet Control: {flat: indifferent} Level three alert. Debris fragment on a non-collision course.
+! frag | Find the accelerating fragment | Zhao Xin: {tense: sharp focus} Debris doesn't accelerate. That thing just passed escape velocity.
+! turn | Follow it through the turn | ^ swerve // Zhao Xin: {alarm: disbelief} It turned! A dead right angle at full speed, without slowing!
+Fleet Control: {flat: dismissive} Motion is physically impossible. Reclassifying as sensor error.
+! hit | Watch Infinite Frontier | ^ pierce // {grave: stunned} It struck the first warship in the rear third and passed through as if through a shadow.
+Zhao Xin: {fear: stunned} Infinite Frontier is venting fire. That was a stellar-class battleship!
+
+@ guard fleet kind=debris | Hold off the debris storm
+; 5.20
+> {urgent: relentless} Infinite Frontier. Yuanfang. Foghorn. Antarctica. Ultimate. Hull after hull glowed red, then burst into a fusion sun.
+~ 0.05 | Captain/Beifang Actual: {urgent: barking orders} All batteries, intercept incoming debris! Protect the second rank!
+~ 0.2 | Zhao Xin: {urgent: shouting over alarms} Wreckage from the first rank, coming in thick! Keep firing!
+! w1 | Break up the first wave of wreckage | {dread: grim momentum} In seventy-eight seconds the entire first row, a hundred ships, was a river of molten fire.
+! w2 | Cover the ships of the second rank | ^ swerve // Fleet Control: {urgent: strained} Ganges lost. Columbia lost. Justice lost. Masada lost.
+~ 0.6 | Commander/Fleet Command: {angry: frantic} Find the source! There must be an invisible enemy fleet out there!
+! w3 | Clear a corridor through the fire | {tense: driving} Every eye searched the empty dark for an armada that did not exist. No one watched the needle of death stitching down the line.
+> {tense: rapid} By the third row the ships had begun to scatter. The droplet simply zigzagged after them, each turn a razor edge, never once curving.
+% A formation of death | {grave: analytical} Packed for parade and blind to visible light, the fleet's defenses hunted on radar. The droplet was invisible to radar, and lost among a million shards of its own making.
+
+@ rig fleet kind=order look=vectors | Analyze the attack with Li Wei
+; 5.20
+Zhao Xin: {urgent: urgent over comms} Beifang targeting to Wannian Kunpeng! Li Wei, it's me. Are you alive?
+Li Wei: {tense: relieved, terse} Zhao Xin! Good to hear your voice. What have you got?
+! a | Ignore radar and pull the optical record | Zhao Xin: {urgent: rapid} Look at the vectors. Each ship hit launches something at the next, just before it blows.
+! b | Compare the speeds | Li Wei: {curious: concentrating} It comes out a little slower each time, then speeds back up.
+! c | Conclude it is a single body | Li Wei: {dread: dawning horror} That's drag. It isn't many weapons. It's one object, passing straight through them.
+! d | Match its shape | ^ reveal // Zhao Xin: {fear: whisper} The droplet. It's still out there.
+> {grave: weighty} Two junior officers from the old century saw the truth first. Command needed thirteen minutes. By then six hundred ships were gone.
+
+@ guard fleet kind=intercept | Throw everything at the droplet
+; 5.20
+> {stern: defiant} At last humanity understood its enemy. Not a fleet. A single probe, fighting with the oldest tactic of the sea. Ramming.
+! laser | Focus Nelson's gamma lasers | ^ glare // Captain/Nelson Actual: {alarm: shouting} It's brighter than the blasts! Our optics are burning out!
+> {dread: crushing} The droplet drank the beams and came on without a mark.
+! rail | Fire Green's railguns | ^ rail // Li Wei: {urgent: desperate} Direct hits! It barely slowed. It's recovering speed!
+! all | Every battery, fire at will | ^ pierce // {grave: finality} Humanity's mightiest weapons broke on it like surf on a reef. Nothing in the solar system could harm it.
+Li Wei: {sad: hollow despair} Every weapon we have. And it didn't even scratch.
+
+# 25 | The Silver Dragon | Ensign Zhao Xin | The fleet scatters too late. Only small craft and two forewarned warships have any hope of escape.
+
+@ command fleet kind=scatter | Break the fleet out of formation
+; 5.20
+> {urgent: chaos} Command collapsed. With no time to reach deep-sea state, the great ships could only crawl apart while the droplet herded them like a sheepdog.
+! c1 | Order the left wing to disperse | Li Wei: {urgent: over comms} Spread out! Don't bunch up, it picks off clusters!
+! c2 | Keep the evacuation lanes clear | ^ collide // Fleet Control: {alarm: strained} Collision warning. Himalaya and Thor have collided. Messenger has struck Genesis.
+~ 0.5 | Zhao Xin: {alarm: urgent} It's doubled its speed! Sixty kilometers a second and still climbing!
+! c3 | Push survivors toward the perimeter | {sad: grim} Two captains overrode their safeties and fled at full thrust with unprotected crews. The droplet ran them down all the same.
+
+@ fly fleet kind=quantum | Flee aboard Quantum at Ahead Four
+; 5.20
+> {tense: urgent hope} Only two ships were ready. On Ding Yi's advice, the crews of Quantum and Bronze Age already lay deep in acceleration fluid.
+Captain: {firm: commanding} Quantum, Ahead Four! Bronze Age, stay with us!
+~ 0.1 | Xizi: {hush: remembered echo} Just as the old man said. What harm could it do?
+! q1 | Punch clear of the formation | Captain: {stern: through the strain} Hold course. Don't look back.
+! q2 | Thread the expanding wreckage | Fleet Control: {urgent: urgent} Droplet adjusting course. Acceleration holding.
+! q3 | Escape into deep space | {awe: exhausted relief} With the whole dying fleet between them and the hunter, the two warships tore free into the dark.
+
+@ fly fleet kind=escape2 | Escape the metal cloud
+; 5.20
+Li Wei: {urgent: shouting} Beifang's gone! Zhao Xin, get to a fighter! Go for the pods!
+Zhao Xin: {firm: gritted} Launching now. I'm not leaving our people out here.
+> {dread: apocalyptic} The wreckage had become a metal cloud ten thousand kilometers across. Through it the droplet raced, trailing molten silver like a furious dragon.
+! r1 | Pull survivors from the first wreck | ^ rescue // Fleet Control/Lifeboat: {fear: panicked} We see you! Hurry, the hull's giving way!
+~ 0.3 | Li Wei: {alarm: warning} Dragon inbound! Get off its line!
+! r2 | Reach the drifting lifeboats | ^ rescue // Zhao Xin: {tense: breathless} Got them. It ignores the small craft. We're beneath its notice.
+! r3 | Cut through the dragon's wake | {awe: terrible} Where it passed, the cloud blazed. Along its body, dying ships flared like lanterns.
+! r4 | Break out into open space | Li Wei: {weary: breathless relief} We're clear. God help us, we're clear. // {sad: hushed} Behind them the last warship, Ark, flared alone in the wilderness and went out.
+
+@ scan fleet kind=aftermath | Witness the aftermath
+; 5.20
+! cloud | The cooling cloud | {grave: funereal} Thirty minutes. Humanity's entire space armada, destroyed. Sixty thousand survivors drifted in the wreckage.
+! away | The two fleeing lights | {wistful: faint hope} The droplet gave chase toward Quantum and Bronze Age, then abandoned it.
+! sunward | The droplet's new heading | ^ swerve // {dread: ominous} Then it turned inward, toward the sun.
+> {cold: slow and merciless} Nine more like it were three years away. And behind those came a thousand warships. [pause] If I destroy you, what does that matter to you?
+% A belt of the dead | {sad: elegiac} In years to come that cloud would stretch into a faint metal ring around the sun, where a million restless souls drifted through the long night.

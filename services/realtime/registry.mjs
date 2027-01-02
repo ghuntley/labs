@@ -24,6 +24,7 @@ import { spaceballs } from './spaceballs.mjs';
 import { redRising } from './red-rising.mjs';
 import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
 import { antimemetics } from './antimemetics.mjs';
+import { theDarkForest } from './the-dark-forest.mjs';
 import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
 import { templeos } from './templeos.mjs';
 import { endersGame } from './enders-game.mjs';
@@ -737,6 +738,7 @@ export const registry = new Map([
   ['red-rising', redRising(exact, integer)],
   ['left-hand-of-darkness', leftHandOfDarkness(exact, integer)],
   ['antimemetics', antimemetics(exact, integer)],
+  ['the-dark-forest', theDarkForest(exact, integer)],
   ['rendezvous-with-rama', rendezvousWithRama(exact, integer)],
   ['templeos', templeos(exact, integer)],
   ['enders-game', endersGame(exact, integer)],

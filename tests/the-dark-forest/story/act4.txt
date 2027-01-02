@@ -1,0 +1,81 @@
+## The Mental Seal | Year 20, Crisis Era · Trisolaran fleet 4.15 light-years away
+
+# 16 | The Mental Seal | Bill Hines | Woken early into an age of miraculous computers, Hines stumbles on a way to write belief directly into the mind.
+
+@ eva mind | Drift through a hundred billion neurons
+; 4.1 4.2
+> {wonder: dreamlike} Year twenty. Hines woke to find Keiko eight years older, waiting for him inside a hall filled with silver mist.
+Keiko: {warm: tender} Every point of light is a neuron. This is a living human brain.
+! neurons | Move closer to the stars of thought | Hines: {awe: breathless} Whose mind is this?
+Keiko: {warm: loving} Mine. I was thinking of you when it was recorded.
+! spark | Follow a cascade of thought | ^ cascade // {curious: intrigued} With machines ten thousand times faster, they hunted for the place where the mind decides what is true.
+
+@ rig lab kind=judge look=judge | Judge the propositions
+; 4.2
+Fleet Control/Imager: {flat: clinical} If the statement is true, press right. If false, press left.
+! t1 | Ice is frozen water |
+! f1 | The Moon is larger than the Sun |
+! t2 | Humans need air to breathe |
+! f2 | Water is toxic | ^ glitch // {tense: sudden unease} On that last statement, the scanner surged.
+
+@ talk hospital cast=keiko,subject | Examine Subject 104
+; 4.2
+Xiong Wen/Subject 104: {fear: hoarse and desperate} Water is poison. Everyone knows that. Why won't you believe me?
+Hines: {firm: resolute} Repeat the same scan. On me.
+> {dread: chilling} He judged the statement false, as anyone would. Then he lifted a glass of water and could not swallow.
+Hines: {fear: bewildered} I believe it, Keiko. I truly believe water is toxic.
+
+@ talk balcony time=night cast=chang | Offer the seal to General Chang
+; 4.3 4.4
+> {tell: sober} New stars now flared in the night sky, fusion reactors under test in orbit. The radiation drive had won. Yet hope was fading again.
+Hines: {eager: persuasive} We call it the mental seal. One belief, fixed beyond doubt. Your soldiers could have unshakable faith in victory.
+Chang Weisi: {stern: grave refusal} I would rather have a force that doubts and still thinks for itself.
+% The Faith Center | {tell: informative} The council erupted in outrage, then compromised. The seal would be voluntary, limited to space force personnel, and carry a single proposition. Humanity will win.
+
+@ walk plaza time=day cast=keiko,wu props=faith | Open the Faith Center
+; 4.6 4.7
+! monument | Read the Faith Monument | {grave: ceremonial} Carved in gold on black granite. In the war against Trisolaris, humanity will prevail.
+? wilson | A crumpled note | {wry: wry} The first visitor was a heartbroken drunk who wanted to believe his sweetheart was faithful.
+! wu | Receive Wu Yue | Wu Yue: {weary: hollow and aged} I served one month, sixteen years ago. I don't want faith in victory. I want peace. Let me believe in God.
+Hines: {cold: curt} That is forbidden here.
+> {wistful: melancholy} As Wu Yue left, Hines showed him the seal he had once meant for himself. It read, God is dead.
+! officers | Admit the first volunteers | ^ seal // Captain/Officer: {firm: solemn} We are officers of the space force. We have come for faith in victory.
+Hines: {calm: satisfied} We've pushed the wheel of history, Keiko. Let's sleep and wait for the future.
+> {fear: sudden horror} As the cold of hibernation closed over her, Keiko suddenly understood something. Her eyes filled with terror. It was too late to cry out.
+
+# 17 | The Cradle | Manuel Rey Diaz | A test blast gives Mercury a ring, and a second Wallbreaker arrives disguised as a psychiatrist.
+
+@ rig mercury kind=charge look=mercury | Conduct the test on Mercury
+; 4.8 4.9
+Rey Diaz: {stern: imperious} Bury the stellar bombs deep inside Mercury. I will need a million of them.
+Delegate: {scorn: jeering} The man who fears the sun wants to live next door to it!
+! shaft | Arm the charge in the deep shaft |
+! blast | Detonate at dawn | ^ quake // {awe: thunderous} The crust rippled like silk. A mountain heaved upward and burst, hurling billions of tons of rock into the black sky.
+> {wonder: eerie beauty} Ten hours later, Mercury wore a thin, glittering ring.
+
+@ talk basement cast=mozi props=den | Admit the psychiatrist
+; 4.10
+Wallbreaker/Mozi: {calm: smooth and assured} I can let you look at the sun again, Wallfacer Rey Diaz. I am your Wallbreaker.
+
+@ rig orrery kind=trace look=spiral | Trace the hidden strategy
+; 4.10
+Wallbreaker/Mozi: {cold: lecturing} Dr Cosmo once watched a planet fall into its star. That gave you the idea.
+! brake | Brake Mercury with a million blasts | Wallbreaker/Mozi: {tense: building} Your bombs would slow Mercury until it plunged into the sun.
+! spiral | Unleash the spiral of solar fire | ^ spiral // Wallbreaker/Mozi: {dread: grand and terrible} The sun's atmosphere would boil outward, dragging down Venus, Earth, Mars, even Jupiter.
+Wallbreaker/Mozi: {scorn: pitying} Mutual destruction. But all of Earth's industry couldn't build a tenth of the bombs you need. The Lord does not care.
+> {angry: violent} Rey Diaz lunged at his throat. The guards dragged them apart.
+
+@ rig hall kind=pulse look=cradle cast=garanin,delegate | Keep the cradle rocking
+; 4.10
+> {tense: taut} At the hearing, with agents waiting outside to arrest him, Rey Diaz raised his wrist.
+Rey Diaz: {cold: menacing calm} I call it the cradle. While it sends my heartbeat, the bomb sleeps. Stop the cradle, and the baby wakes.
+! beat1 | Hold the room hostage | Garanin: {nervous: shaken} It's true. The device is transmitting.
+! beat2 | Walk out with Garanin | Rey Diaz: {sad: voice breaking} I only want to go home. That is not part of the plan.
+
+@ walk plaza time=day | Step into the sunlight
+; 4.10 4.11
+! sun | Lift your face to the sun | ^ sunrise // Rey Diaz: {joy: exultant release} Ah, my sun! // {wry: quiet} The fear of twenty years was gone. There had never been any bomb.
+! home | Go home | Rey Diaz: {warm: tearful} My people! // {grave: heavy} They answered with stones. The second Wallfacer died at the hands of those he loved.
+> {wistful: elegiac} Time cut on. Chang Weisi died admitting he had never believed in victory. Say gathered humanity's memory for the stars. Garanin and Kent vanished into Eden.
+% What became of them | {sad: gentle} Wu Yue died lonely. Ringier and Fitzroy lived to glimpse Trisolaris itself. Lao Yang's ashes flew out of the solar system. And Ding Yi, in his seventies, went into hibernation.
+> {dread: closing an age} The last who remembered the Golden Age passed away, and humanity sailed on alone into the dark.

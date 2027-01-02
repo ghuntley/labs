@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Dark Forest</title>
+<meta name="description" content="Play Cixin Liu's The Dark Forest as a fully voiced 3D game. Scheme as the Wallfacers, fight the Doomsday Battle against the droplet and face down Trisolaris, alone or with a live fleet.">
+<meta name="theme-color" content="#06080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="js/vendor/three.core.js?v=92c55622">
+<link rel="modulepreload" href="js/vendor/three.module.js?v=2938dde5">
+<link rel="preload" href="assets/fonts/Barlow-Regular.woff2?v=778be83f" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=e99676e8">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/anim.js":"./js/anim.js?v=fcf1eab0",
+"./js/areas/cast/data.js":"./js/areas/cast/data.js?v=b6853b08",
+"./js/areas/cast/gfx.js":"./js/areas/cast/gfx.js?v=e277c817",
+"./js/areas/cast/models.js":"./js/areas/cast/models.js?v=f6ac7031",
+"./js/areas/gfx.js":"./js/areas/gfx.js?v=074d3a3a",
+"./js/areas/index.js":"./js/areas/index.js?v=a75c0962",
+"./js/areas/land/crawl.js":"./js/areas/land/crawl.js?v=001cc3a1",
+"./js/areas/land/data.js":"./js/areas/land/data.js?v=f3f88790",
+"./js/areas/land/forest.js":"./js/areas/land/forest.js?v=4319a3e1",
+"./js/areas/land/gfx.js":"./js/areas/land/gfx.js?v=4296d226",
+"./js/areas/land/models.js":"./js/areas/land/models.js?v=f6ac7031",
+"./js/areas/models.js":"./js/areas/models.js?v=e4f97e82",
+"./js/areas/motion/data.js":"./js/areas/motion/data.js?v=65750e21",
+"./js/areas/motion/gfx.js":"./js/areas/motion/gfx.js?v=b618252c",
+"./js/areas/motion/models.js":"./js/areas/motion/models.js?v=f6ac7031",
+"./js/areas/rooms/data.js":"./js/areas/rooms/data.js?v=e4b418f1",
+"./js/areas/rooms/gfx.js":"./js/areas/rooms/gfx.js?v=900d2cc3",
+"./js/areas/rooms/models.js":"./js/areas/rooms/models.js?v=f6ac7031",
+"./js/areas/space/data.js":"./js/areas/space/data.js?v=21e82549",
+"./js/areas/space/gfx.js":"./js/areas/space/gfx.js?v=aea982b9",
+"./js/areas/space/models.js":"./js/areas/space/models.js?v=f6ac7031",
+"./js/areas/town/data.js":"./js/areas/town/data.js?v=fb779f91",
+"./js/areas/town/drive.js":"./js/areas/town/drive.js?v=405e0910",
+"./js/areas/town/gfx.js":"./js/areas/town/gfx.js?v=e06e12d7",
+"./js/areas/town/models.js":"./js/areas/town/models.js?v=f6ac7031",
+"./js/audio.js":"./js/audio.js?v=3d14890f",
+"./js/bot.js":"./js/bot.js?v=877c163f",
+"./js/campaign.js":"./js/campaign.js?v=f7ca6380",
+"./js/cast.js":"./js/cast.js?v=1533e1b0",
+"./js/courses.js":"./js/courses.js?v=b290601f",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=a54c31f9",
+"./js/gfx/armada.js":"./js/gfx/armada.js?v=027209bd",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=323dfa7a",
+"./js/gfx/bake.js":"./js/gfx/bake.js?v=dd6b5434",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=6ad4829a",
+"./js/gfx/crowd.js":"./js/gfx/crowd.js?v=792b6054",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=269641aa",
+"./js/gfx/edges.js":"./js/gfx/edges.js?v=9a7c6d65",
+"./js/gfx/extras.js":"./js/gfx/extras.js?v=344ce5d4",
+"./js/gfx/face.js":"./js/gfx/face.js?v=4192a4f9",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=57f6164a",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=2bd9346c",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=6a7c2eaa",
+"./js/gfx/light.js":"./js/gfx/light.js?v=3d4f275b",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=7273e934",
+"./js/gfx/motion.js":"./js/gfx/motion.js?v=fad50aef",
+"./js/gfx/paint.js":"./js/gfx/paint.js?v=a96756ca",
+"./js/gfx/post.js":"./js/gfx/post.js?v=e0c85da1",
+"./js/gfx/props.js":"./js/gfx/props.js?v=6362cb17",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=3c0bcf80",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=7876dbd4",
+"./js/gfx/shapes.js":"./js/gfx/shapes.js?v=0e8a71a3",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=450381fe",
+"./js/gfx/space.js":"./js/gfx/space.js?v=79ba38af",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=86bbaef1",
+"./js/gfx/streaks.js":"./js/gfx/streaks.js?v=431e64fb",
+"./js/gfx/three.js":"./js/gfx/three.js?v=fb330f09",
+"./js/hud.js":"./js/hud.js?v=3a1a6e06",
+"./js/input.js":"./js/input.js?v=abe61e29",
+"./js/lines.js":"./js/lines.js?v=58b2aa44",
+"./js/live.js":"./js/live.js?v=17c1275b",
+"./js/looks.js":"./js/looks.js?v=dbb43735",
+"./js/main.js":"./js/main.js?v=d52bdd46",
+"./js/manifest.js":"./js/manifest.js?v=aa77a2b8",
+"./js/math.js":"./js/math.js?v=3b0bd3fa",
+"./js/modes/base.js":"./js/modes/base.js?v=1fae39ba",
+"./js/modes/command.js":"./js/modes/command.js?v=0c883123",
+"./js/modes/crawl.js":"./js/modes/crawl.js?v=b916f8b0",
+"./js/modes/drive.js":"./js/modes/drive.js?v=c31b5d3e",
+"./js/modes/fly.js":"./js/modes/fly.js?v=ee41fbe4",
+"./js/modes/forest.js":"./js/modes/forest.js?v=2d0d1ade",
+"./js/modes/guard.js":"./js/modes/guard.js?v=715a3779",
+"./js/modes/index.js":"./js/modes/index.js?v=c0a98c02",
+"./js/modes/rig.js":"./js/modes/rig.js?v=f59782e2",
+"./js/modes/scan.js":"./js/modes/scan.js?v=d29152bc",
+"./js/modes/walk.js":"./js/modes/walk.js?v=9e8f68e8",
+"./js/net.js":"./js/net.js?v=08bbb804",
+"./js/pack.js":"./js/pack.js?v=b72647bd",
+"./js/places.js":"./js/places.js?v=356ed20a",
+"./js/quality.js":"./js/quality.js?v=bfe8b4a1",
+"./js/rigui.js":"./js/rigui.js?v=30812a5c",
+"./js/sim.js":"./js/sim.js?v=dae2068d",
+"./js/skies.js":"./js/skies.js?v=d15c5033",
+"./js/story.js":"./js/story.js?v=a78da84b",
+"./js/subs.js":"./js/subs.js?v=b503674d",
+"./js/tracks.js":"./js/tracks.js?v=121aa812",
+"./js/trailer.js":"./js/trailer.js?v=919e76b3",
+"./js/tuning.js":"./js/tuning.js?v=4ca305b4",
+"./js/util.js":"./js/util.js?v=37b2d4d1",
+"./js/vendor/SunLight.js":"./js/vendor/SunLight.js?v=c6d42d17",
+"./js/vendor/SunLightShadow.js":"./js/vendor/SunLightShadow.js?v=2c698ad3",
+"./js/vendor/three.core.js":"./js/vendor/three.core.js?v=92c55622",
+"./js/vendor/three.module.js":"./js/vendor/three.module.js?v=2938dde5",
+"./js/view.js":"./js/view.js?v=ece09609",
+"./js/voice.js":"./js/voice.js?v=a2c2f020",
+"./js/voices.js":"./js/voices.js?v=b0f1a3b6",
+"./js/world.js":"./js/world.js?v=17c65e2f"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=d52bdd46"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="sink" aria-pressed="false"><span>Sink</span></button>
+      <button data-act="run" aria-pressed="false"><span>Run</span></button>
+      <button data-act="alt" aria-pressed="false"><span>Dodge</span></button>
+      <button data-act="act" id="t-act" aria-pressed="false"><span>Use</span></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="top">
+      <section id="tl">
+        <div id="obj">
+          <div id="chapter" class="lbl"></div>
+          <div id="scenename"></div>
+          <div id="goal"></div>
+          <div class="bar"><i id="goalbar"></i></div>
+          <ol id="tasks"></ol>
+        </div>
+      </section>
+      <section id="tc">
+        <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+        <div id="warn" role="alert"></div>
+        <div id="hint"></div>
+      </section>
+      <section id="tr">
+        <div class="row">
+          <span id="net" class="pill">Solo</span>
+          <button id="journalbtn" class="icon" aria-label="Archive" title="Archive (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+          <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        </div>
+        <div id="score">0</div>
+        <div id="party" hidden>
+          <div class="lbl">Fleet readiness</div>
+          <div class="bar chart" id="chartbar"><i id="chartfill"></i></div>
+          <ol id="roster" aria-label="Crew"></ol>
+          <div id="seen"></div>
+          <button id="flare" hidden>Relay signal</button>
+        </div>
+        <div id="feed" aria-live="polite"></div>
+      </section>
+    </div>
+    <section id="meters"></section>
+
+    <section id="rig" hidden aria-label="Instrument">
+      <div id="righead"><div class="lbl" id="rigkicker"></div><div id="rigtitle"></div></div>
+      <div id="rigpad" data-game-controls><canvas id="rigview" aria-hidden="true"></canvas></div>
+      <div id="cards"></div>
+      <div id="rigkeys"></div>
+    </section>
+
+    <div id="dock">
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span><i id="promptbar"></i></button>
+      <section id="talk" hidden aria-live="polite">
+        <div id="talkbox">
+          <div id="talkmain">
+            <div id="talkwho"></div>
+            <p id="talktext"></p>
+          </div>
+          <div id="choices"></div>
+          <div id="talkbar">
+            <button id="skiptalk">Skip</button>
+            <button id="next">Next</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="result" hidden>
+      <div class="panel">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnotes" class="scroll"></div>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Skip scene</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Cixin Liu</div>
+      <h1><span>The</span>Dark Forest</h1>
+      <div class="tag">Two thousand warships. One droplet. A universe that keeps silent.</div>
+      <div id="madewith">Built with Fish Audio</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin the story</b><small id="playsub"></small></button>
+      <button id="battle"><b>The Doomsday Battle</b><small>Humanity against the droplet</small></button>
+      <button id="survey"><b>Doomsday Run</b><small id="surveysub">Co-op rescue through the burning fleet</small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Live fleet</button>
+        <button id="m-solo" role="radio" aria-checked="false">Go alone</button>
+      </div>
+      <div class="row"><button id="journal">Archive</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapera" class="note"></p><p id="chapblurb"></p><p id="chapwho" class="note"></p></div>
+        <button id="chapgo" class="primary">Play chapter</button>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="row"><button id="restart">Restart</button><button id="skipscene">Skip scene</button></div>
+        <div class="row"><button id="journal2">Archive</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">Seeds of love</div>
+      <h2>The sun will rise again</h2>
+      <p>The sun sets over the antenna. Somewhere in the dark forest, a few seeds may yet take root.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Read the archive</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Archive</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Field guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>The Crisis Era</h3>
+      <ul>
+        <li><b>Listen.</b> The whole story is narrated and acted while you play. Lines keep flowing from scene to scene. Press Next to move on a line or Skip to clear the rest. Field notes are read aloud after each chapter, and any note can be heard again in the archive.</li>
+        <li><b>Explore</b> by following the amber markers. Blue rings are optional discoveries. When the ground glows red, get clear or dodge.</li>
+        <li><b>Observe</b> by holding the reticle on each subject. Hold the action button to be guided there.</li>
+        <li><b>Fly</b> through the waymarks. Boost to cover ground and roll to slip past danger. When the droplet's path lights up red, climb or dive off its line.</li>
+        <li><b>Gunnery:</b> break up incoming wreckage before it reaches the line. Watch your heat, and save the salvo for a crowd.</li>
+        <li><b>Command:</b> drive crowded warships apart. The droplet hunts clusters.</li>
+        <li><b>The forest:</b> stay out of the hunters' sight. Standing still or hiding behind a trunk keeps you unseen.</li>
+        <li><b>Instruments</b> can be worked with keys, mouse or touch. Wrong answers and wrong steps cost only the bonus.</li>
+        <li>Every chapter is open from the start and any scene can be skipped. Progress saves automatically, so Continue picks up where you stopped.</li>
+      </ul>
+      <h3>The shared fleet</h3>
+      <ul>
+        <li>Up to six players share a fleet. Each plays their own chapter. Crewmates in the same scene appear beside you and share objectives.</li>
+        <li>A <b>relayed signal</b> refreshes every crewmate for a few seconds and mends their hull. When Fleet Control calls the roll, answer together.</li>
+        <li>Everyone's work raises fleet readiness. Full readiness rewards the whole fleet.</li>
+        <li>In the <b>Doomsday Run</b> every lifeboat anyone reaches counts for all. Alone, AI wingmen help. Pause to join a crewmate's scene.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>The Dark Forest</i> by Cixin Liu (2008). The text is paraphrased and abridged. Ships, landmarks and props were built in Blender for this game. Characters built with MakeHuman and MPFB (CC0). Animation by Quaternius (CC0). Textures, scans and environment lighting from Poly Haven and ambientCG (CC0). Planet and star imagery from NASA. Voices are original synthetic performances, designed with Qwen3-TTS and performed by Fish Audio Drama 3. <b>Built with Fish Audio.</b> Fonts: Barlow and Instrument Serif (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">The Dark Forest</div><div id="loadtext">Entering the forest</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Signal lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Dark Forest needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

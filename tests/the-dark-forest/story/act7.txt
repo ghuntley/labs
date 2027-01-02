@@ -1,0 +1,77 @@
+## Starship Earth | Year 205, Crisis Era · Trisolaran fleet 2.10 light-years away
+
+# 26 | Starship Earth | Zhang Beihai | The deserter wakes to find himself the savior of all that remains, and five ships found a nation in the void.
+
+@ eva sphere cast=dongfang,captain,levine props=assembly | Face the assembled crews
+; 5.21 5.23
+> {hush: empty} Zhang Beihai woke after the longest sleep of his life and drifted through silent white corridors, ready to face judgment.
+! hall | Enter the great hangar | {awe: swelling} Five thousand figures filled the sphere. The crews of all five ships, most of them holograms, turned toward him as one.
+! captains | Receive their salute | ^ salute // Captain/Blue Space: {firm: ringing salute} Blue Space! // Commander/Enterprise: {firm: salute} Enterprise! // Li Wei/Deep Space: {firm: salute} Deep Space! // Colonel/Ultimate Law: {firm: salute} Ultimate Law!
+Dongfang: {proud: moved, formal} Natural Selection. Sir, these five warships are all that remains of Earth's fleet. Please accept command.
+Beihai: {grave: steady, fatherly} Comrades. We cannot go back.
+Dongfang: {wistful: quiet resolve} Then let us be Starship Earth.
+
+@ scan stars kind=voyage | Choose a destination
+; 5.23 5.24
+! home | The fading sun | {sad: mournful} Behind them, the solar system had become a death trap.
+! decoy | A promising world with no fuel | Beihai: {calm: prudent} Too risky. If that world proves barren, we die there.
+! cygnus | NH558J2, toward Cygnus | Beihai: {firm: decided} Two gas giants. Fuel, at least. Eighteen light-years. // {grave: heavy} At their speed, two thousand years.
+% No rendezvous | {tell: sober} Beihai refused even to gather the five ships together. Fuel, he said, must now be counted across centuries.
+
+@ walk village time=overcast cast=shi,hines,xiaoming | Hold the neighborhood together
+; 5.22
+! xiaoming | Hear news from below | Xiaoming: {fear: shaken} The underground city's gone mad. People smashing everything, fires in the trees.
+! shi | Back Da Shi | Da Shi: {stern: commanding calm} Quiet down. Until that thing punches through the Earth, we still have to live. We stock food, and we plan a route west.
+! hines | Check on Hines | Hines: {calm: eerie peace} For the first time, my mind and the world agree. I'm cured, Dr Luo. What a cure.
+
+@ talk sphere cast=dongfang,levine props=stars | Step aside
+; 5.25
+Dongfang: {eager: earnest} The citizens voted unanimously. They want you as supreme commander.
+Beihai: {weary: tired gentleness} No. I've done my part. Let me keep only the acting captain's post. I have a fondness for this ship.
+* {ask: searching} Why does Beihai refuse both harsh rule and pure democracy?
++ One smothers new thought, the other shatters in a crisis. | Beihai: {wry: a rare, shy smile} Humanity has never solved that. We won't solve it in one meeting.
+- He wants the throne for himself. | > {no: correcting} He had just turned it down.
+> {dread: low} Dongfang noticed he had stopped taking notes. Something else occupied his mind.
+
+# 27 | The Battle of Darkness | Dongfang Yanxu | In the second Eden, an unspoken arithmetic spreads from mind to mind.
+
+@ eva sphere cast=lanxi,dongfang props=dim | Trace the spreading silence
+; 5.26
+> {dread: creeping} The psychologists had braced for homesickness. What came instead was silence, starting with the senior officers.
+! lanxi | Hear Lan Xi's concern | Lan Xi: {nervous: careful} Captain, your officers won't meet my eyes. What's happening?
+Dongfang: {sad: hollow} We're the first humans ever truly to leave. Before, a thread always tied us to Earth. Now the hand holding it is gone.
+! shadow | The darkened cabins | Dongfang: {cold: distant} Out here, people become something else. [pause] It will reach you too.
+! call | Call the chaplain on Enterprise | Chaplain/Colonel Scott: {dread: weary whisper} Eden is going dark. Put down your work and think. You'll find it.
+> {grave: restrained} Soon after, Ultimate Law's captain stood on his stern deck, murmured that it was so dark, and took his own life.
+
+@ rig deep kind=order look=deduce props=five | Work through the arithmetic
+; 5.27
+> {hush: conspiratorial whisper} In the empty hangar, Dongfang and her two deputies dared not speak aloud. Their eyes said it all.
+! a | Fuel is short | Levine: {hush: inner voice} Fuel. Never enough fuel.
+! b | Spare parts will run out | Levine: {hush: inner voice} Parts. Engines, life support.
+! c | Only one or two ships can survive the voyage | Dongfang: {fear: inner voice, trembling} Some must die, or all will die.
+! d | The others are thinking the same | Levine: {cold: inner voice} Even if we hold back, they don't know that. And we don't know that they know.
+Dongfang: {fear: anguished whisper} We'll become monsters.
+Levine: {tense: aloud, urgent} Then let's at least lock the targets first.
+
+@ rig deep kind=align look=targets props=five | Open the weapons console
+; 5.27
+! lock | Bring up the four distant ships | ^ alert // {alarm: shock} Four red rings already circled them. Someone else had locked on.
+
+@ eva sphere cast=beihai props=glass | Race to Beihai's cabin
+; 5.27
+! door | Reach the sealed door | Beihai: {calm: fatherly sorrow} Let me do this, children.
+Dongfang: {sad: crying out} Let me in! We'll go to hell together!
+Beihai: {grave: serene} A new civilization makes its own morality. Looking back, they may find all this ordinary.
+> {tense: suspended} His hand hovered over the final switch. After two centuries of iron will, he hesitated.
+^ alarm
+> {urgent: frantic} Four seconds. Three suns burst around Natural Selection.
+Beihai: {warm: a last gentle smile} It doesn't matter. It's all the same.
+
+@ fly deep kind=dark | Survive aboard Blue Space
+; 5.27
+> {cold: stark} Ultimate Law had fired first. Only Blue Space had prepared, venting its air so the shock waves found nothing to carry them.
+! b1 | Weather the blasts | ^ boom
+! b2 | Return fire | ^ laser // Captain/Blue Space: {cold: flat} Counterattack. All batteries.
+! b3 | Gather what remains | {grave: bleak} On the far side of the sun, Bronze Age did the same to Quantum.
+% The tomb in the void | {sad: solemn} Blue Space raised a ring of wreckage as a tomb and lit one small lamp to burn for ten thousand years. Then, laden like a traveler, it sailed on. Earth cursed both ships. Neither answered.

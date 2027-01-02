@@ -1,0 +1,151 @@
+# 8 | Wallbreakers | The Wallfacers | While the enemy appoints hunters for each hidden mind, three Wallfacers set their plans in motion and the fourth goes fishing.
+
+@ walk wasteland time=stable cast=emperor,newton,mozi,aristotle | Gather before the First Emperor
+; 1.25
+> {dread: ominous} In the hidden game world, the survivors of the Earth-Trisolaris Organization assembled under a single steady sun.
+Emperor/Qin Shi Huang: {stern: imperial command} For every Wallfacer, we appoint a Wallbreaker. The sophons will show you all they do. You will expose what they think.
+! newton | Von Neumann | Emperor/Qin Shi Huang: {firm: ceremonial} Von Neumann. Frederick Tyler is yours.
+! mozi | Mozi | Wallbreaker/Mozi: {proud: haughty} I will break Rey Diaz, and I will be the first.
+! aristotle | Aristotle | Scientist/Aristotle: {cold: quiet certainty} Bill Hines. Only I can break his wall.
+Wen/King Wen: {nervous: hesitant} And who will break Luo Ji?
+Emperor/Qin Shi Huang: {grave: slow and heavy} Luo Ji is his own Wallbreaker. Of the four, he alone stands directly against the Lord.
+
+@ talk command cast=chang,officer1,officer2 | Raise your hand
+; 1.25
+Chang Weisi: {grave: candid, off the record} This stays in the room. Who here truly believes victory is possible?
+> {hush: tense stillness} One hand went up.
+* Chang Weisi: {curious: probing} Three paths lie before our research. Which do you choose, Comrade Zhang?
++ The high road. Five percent of light speed, and fusion without propellant. | Beihai: {firm: unshakeable} It's the only path with any hope of winning. We have four centuries. We should stop wasting them on dead ends.
+- The low road. Stay near Earth. | > {no: correcting} Twenty-four officers chose that. Beihai did not.
+- The middle road, out to Jupiter. | > {no: correcting} Seven chose the middle. Beihai stood alone.
+% Laughter in the ranks | {wry: dry} Someone joked that Beihai wanted to work in science fiction. He argued instead for leaping straight to radiation-drive fusion engines.
+
+@ walk lab cast=allen | Tour the weapons laboratory as Rey Diaz
+; 1.27
+Scientist/Dr Allen: {calm: polite, guarded} Welcome to Los Alamos, Mr President. I'm afraid it's mostly computers these days.
+! sim | Run the simulation | ^ paper // Scientist/Dr Allen: {wry: sheepish} A little tradition. Fermi tossed scraps of paper to measure the first blast.
+! allen | State your requirement | Rey Diaz: {stern: blunt and forceful} I want the largest bomb you can build. Two hundred megatons at the very least.
+Scientist/Dr Allen: {nervous: cautious} In space there's no shock wave. Such weapons are terribly inefficient.
+Rey Diaz: {cold: enigmatic} I have a feeling about them.
+
+@ walk bamboo time=night cast=hines | Find Hines in the bamboo grove
+; 1.28
+> {hush: serene night} Midnight in Japan. Keiko Yamasuki found her husband standing sleepless among the bamboo.
+! hines | Speak to him | Hines: {weary: despairing} I can't do it, Keiko. I can't think of anything.
+Keiko: {warm: soothing} No one can. So choose work that helps even if it fails.
+! moon | Look up through the leaves | Hines: {eager: sudden inspiration} Then I'll make humanity smarter. If we can lift the human mind itself, our descendants will find the way.
+Hines: {warm: tender murmur} Keiko. Will you walk with me all the way to the end of the world?
+
+@ fly orbit kind=swarm | Fly Tyler's mosquito swarm
+; 1.29
+Tyler: {firm: clipped briefing} A thousand single-seat fighters, each carrying one superbomb. Linked together, they travel as one body. I call it the mosquito swarm.
+~ 0.1 | Delegate: {scorn: dismissive} Mosquitoes against a warship? You won't raise a welt.
+! f1 | Form up with the swarm |
+! f2 | Hold formation through the debris | Rey Diaz: {scorn: sneering} And now you want my bombs as well? // Tyler: {wry: sardonic} Can a Wallfacer's plan really be copied?
+! f3 | Strike the mock target | ^ boom // {grave: sober} The pilots would sleep for years in flight, wake, and attack at point-blank range. Finding such pilots, Tyler admitted, was the hardest part.
+% Absent again | {wry: amused} Luo Ji skipped the hearing. His absence, he explained, was part of the plan. Afterwards the other three learned in silence that Wallbreakers had been named for them.
+
+@ walk desert time=dawn cast=allen props=obelisk | Watch the sunrise at Trinity
+; 1.33
+Scientist/Dr Allen: {eager: excited} A bomb that size burns like a star. We'll need an astrophysicist, William Cosmo, and a whole new model of stellar fusion.
+! obelisk | The black obelisk | {grave: hushed} They stood where the first atomic bomb had been tested.
+! sunrise | Face the sunrise | ^ sunrise // Scientist/Dr Allen: {awe: reverent} The same sun that rose that morning.
+> {fear: sudden dread} Rey Diaz dropped to his knees, gasping, shielding his eyes. From that day on he could not bear the sight of the sun.
+% Pilots for the swarm | {grave: restrained} Tyler searched the world for people willing to die in an attack. Everywhere he was refused. Even old hatreds, he found, had cooled with time.
+
+@ walk eden time=day cast=kent | Enjoy paradise
+; 1.26 1.31
+> {wonder: lush and serene} Snow peaks, a lake, forest and meadow. The place from his sketch existed, somewhere he was never told.
+Kent: {wry: dry} Don't be surprised. Sometimes people dream of real places.
+! pier | Walk out on the pier | Luo Ji: {joke: blissful, to himself} To hell with the Wallfacer Project.
+? hearth | The cold fireplace | {wistful: quiet} Even on rainy nights he left the fire unlit. It wasn't time.
+! cask | The cask from the shipwreck | Luo Ji: {proud: airy} Buy it. It's part of the plan. // Kent: {wry: long-suffering} Is this also part of the plan, Doctor?
+> {sad: melancholy} The ancient wine made him violently ill. Recovering alone, he understood that all this comfort was only the calm before a fall.
+% Part of the plan | {joke: light} The phrase spread around the world. Anything absurd that had to be done anyway was now part of the plan.
+% Father and son | {sad: gentle sorrow} In a detention cell, Shi Qiang told his jailed son that he shared the blame. They might meet again, he said, and by then the son would likely be the older man.
+% Tang puts to sea | {wistful: elegiac} After his father's funeral, Beihai watched the unfinished Tang towed out for scrap. Wu Yue thanked him for setting him free, and left the service for good.
+
+# 9 | The Garden of Eden | Luo Ji | Da Shi finds the woman from Luo Ji's imagination, and on a rainy evening she knocks at the door.
+
+@ rig villa kind=tune look=portrait cast=shi | Help Da Shi draw her portrait
+; 1.34 1.35
+Luo Ji: {nervous: embarrassed} Da Shi, I need you to find someone. A woman. The trouble is, I only imagined her.
+Da Shi: {calm: unfazed} You dreamed her up. Okay. Got any cigars in this place?
+! a | Describe her background | Da Shi: {wry: shrewd} University educated, but no doctorate. Loving family. Never had to fight for much.
+! b | Describe her manner | Da Shi: {calm: perceptive} Dresses simply. Sees beauty where other people see nothing.
+! c | Finish the portrait | ^ reveal // Luo Ji: {awe: stunned whisper} That's her. Da Shi, you're a devil.
+Da Shi: {joke: chuckling} Nothing magic about it. Most men's dreams look a lot alike.
+% Kent objects | {wry: dry} Kent protested that public money shouldn't fund a Wallfacer's romance. Da Shi replied that a man who could stay so carefree under such a burden might be exactly what the project needed.
+% Forward, not back | {grave: measured} Tyler asked Zhang Beihai whether the old spirit of sacrifice could be revived. Society can't return to its childhood, Beihai said. If we can't go back, we must go resolutely forward.
+
+@ walk villa time=rain cast=yan | Welcome the visitor
+; 1.37
+> {hush: expectant} Rain fell for the first time that evening. Then came a soft knock.
+! door | Open the door | Zhuang Yan: {warm: shy and polite} Hello. I'm Zhuang Yan. It's a little cold in here.
+! hearth | Light the fire at last | ^ fire // {awe: breathless wonder} In the rising firelight she took shape, exactly as he had dreamed her.
+Zhuang Yan: {curious: amused} I expected maps and generals. Where is this place?
+Luo Ji: {warm: gentle} Honestly, I don't know. I could call and ask.
+Zhuang Yan: {eager: quickly} Don't. It's nicer not knowing. Once you know, the world gets narrow.
+! wine | Pour the wine | Zhuang Yan: {wonder: delighted} Look how the fire shines through it. It looks like eyes. // Luo Ji: {hush: moved} The eyes of twilight.
+
+@ drive lake kind=sail time=day | Sail across the lake
+; 1.37
+> {warm: bright morning} By morning the rain had washed the whole valley clean.
+~ 0.1 | Zhuang Yan: {curious: earnest} They told me I was coming here to work. What is my work?
+~ 0.25 | Luo Ji: {wry: evasive} I'll tell you when we reach the mountain.
+! s1 | Catch the wind | Zhuang Yan: {wonder: thoughtful} In ink painting, the empty space is the eye of the picture. The landscape is only its frame. Look at that peak.
+! s2 | Cross to the far shore |
+
+@ drive forestroad kind=jeep time=day | Drive toward the snowline
+; 1.37
+~ 0.05 | Zhuang Yan: {curious: direct and sincere} Can you really defeat the aliens? Why did they choose you?
+! j1 | Through the misty forest | Luo Ji: {grave: quiet confession} Wallfacers are the greatest liars in history. But this is the truth. I don't know. I'm an ordinary man. // Zhuang Yan: {warm: simple kindness} That must be very hard.
+> {wistful: deeply moved} For the first time, someone believed him.
+! j2 | Out onto the meadow | Zhuang Yan: {joy: pointing up} Look, an eagle! // {wry: aside} It was a surveillance drone. That reminded him of Da Shi.
+^ call
+Da Shi: {calm: casual, over the phone} That was my last job, brother. Leukemia. I'm off to the future to get it cured. Look after the Shi family for me, will you?
+! j3 | Climb to the snowline | Zhuang Yan: {wistful: gentle plea} If we win, couldn't we share some land with them and live side by side?
+
+@ talk snowline time=sunset cast=yan | Tell her what her work is
+; 1.37
+Luo Ji: {warm: smiling} Now the painting is completely blank. Your work, Zhuang Yan, is to be the happiest person in the world. That's part of the plan.
+Zhuang Yan: {nervous: hesitant} If I ask for something, can it really happen? [pause] Could you take me to the Louvre?
+
+# 10 | A Language of the Eyes | Luo Ji | One night alone in the Louvre, and far away a telescope catches sight of the enemy fleet.
+
+@ walk gallery cast=yan | Wander the Louvre after dark
+; 1.40
+> {hush: reverent} Ten at night. The glass pyramid glowed gold, and the greatest museum on Earth stood empty for two visitors.
+! masters | The old masters | Zhuang Yan: {wistful: pensive} After doomsday, what will happen to all of this?
+! relics | Treasures taken from distant lands | Luo Ji: {cold: quiet and grim} Do you know the highest respect one civilization can pay another? Wiping it out. You only destroy what you truly fear.
+? mask | A golden mask | {wry: light} They traded jokes about an old ghost film to chase away the gloom.
+! mona | The Mona Lisa | Zhuang Yan: {curious: musing} She reminds me of you Wallfacers. Could people speak with their eyes alone, so the sophons could never understand?
+
+@ rig gallery kind=steady look=gaze cast=yan | Speak without words
+; 1.40
+Zhuang Yan: {eager: playful} Let's try. Each of us thinks of a message.
+! g1 | Hold her gaze | Luo Ji: {joke: laughing} I was inviting you to supper on the Champs-Elysees. // Zhuang Yan: {joke: bursting into laughter} And I was telling you to shave!
+! g2 | Try again, without laughing | {hush: tender and swelling} This time neither of them laughed. In front of that ancient smile, the walls he had built around his heart gave way.
+% Tyler's revisions | {tense: uneasy} Meanwhile Tyler asked for drone controls on his fighters, private surveys of icy moons and comets, and a gentler hand against the cult. Alone afterwards, he began to fear talking in his sleep.
+
+@ rig launch kind=charge look=launch time=night | Launch Hubble II
+; 1.21
+> {tell: shifting scene} Some time before, on the Florida coast, the last great rocket of its kind stood ready.
+! ignite | Ignite the boosters | ^ launch // Ringier: {joy: ecstatic, tearful} My Hubble! It's flying!
+Fitzroy: {stern: gruff} It's the military's now, Doctor. This is wartime.
+Ringier: {angry: indignant} Thieves! It could see the edge of the universe, and you want to stare at the nearest star. You won't even see their fleet. It's like spotting a mosquito on a distant lamp.
+
+@ rig stars kind=align look=scope | Aim Hubble II at Trisolaris
+; 1.41
+Fitzroy: {stern: impatient} Use Trisolaris as your test target, Doctor. Today.
+! aim | Slew the telescope | {tense: building} The giant cylinder turned slowly in orbit.
+! focus | Bring the three stars into focus | Ringier: {wry: smug} Three smudges. No planet, just as I told you.
+
+@ scan stars kind=brush | Examine the image
+; 1.41 1.42
+Scientist/Engineer: {curious: hesitant} Doctor, there's something else here.
+! smudge | Enlarge the faint smudge | ^ reveal // Fitzroy: {surprise: startled} It looks like a brush!
+! count | Count the bristles | Fitzroy: {grave: heavy} About a thousand of them.
+Ringier: {dread: shaken, quiet} Wakes in the interstellar dust. Each one twice the width of Jupiter. [pause] General, that is the Trisolaran fleet.
+Zhao Xin/Harris: {sad: weeping} I only wanted to live out my life in peace. Now I can't even have that.
+> {grave: closing an era} The last comforting doubt was gone. The hard years began, and five of them passed in a blur.

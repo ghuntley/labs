@@ -1,0 +1,106 @@
+The Dark Forest: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel The Dark Forest
+by Cixin Liu (2008; English translation by Joel Martinsen, 2015). All
+narration, dialogue and notes are paraphrased and abridged for this game.
+
+The fleet, spacecraft, vehicles, landmarks, props, effects, paintings, sound
+and score were made for this game. Everyday furniture, trees and stonework,
+and the rendering code, are shared with earlier games in this repository.
+The following freely licensed assets were adapted, recoloured, redressed or
+retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every voice is an original synthetic performance. None imitates a real
+person. The base voices were designed from written descriptions with
+Qwen3-TTS VoiceDesign (Alibaba Qwen, Apache License 2.0). The lines were
+performed by Fish Audio Drama 3 (drama3-small, a compressed derivative),
+run through audio.cpp (Apache License 2.0).
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved.
+https://huggingface.co/fishaudio/drama-3
+Takes were checked with NVIDIA Parakeet TDT 0.6B v2 (CC BY 4.0),
+WeSpeaker, UTMOS, emotion2vec and audEERING's wav2vec2 emotion model.
+
+CHARACTERS
+MakeHuman base mesh, targets, rig, skins and system assets, and the MPFB 2 data
+(https://static.makehumancommunity.org, https://github.com/makehumancommunity/mpfb2).
+CC0 1.0 Universal.
+Community assets from the MakeHuman CC0 packs by Margaret Toigo, Cortu
+Johnstone, Rehman Polanski and o4saken, and face units by Mika Suominen.
+cortu_shaggy_green_hair, cortu_short_messy_hair, o4saken_long01,
+rehmanpolanski_hair_bun_brown, toigo_ankle_boots_female,
+toigo_ankle_boots_male, toigo_blunt_bob_with_bangs, toigo_curled_under_bob,
+toigo_female_double-breasted_suit, toigo_female_suit, toigo_fisherman_sweater,
+toigo_flats, toigo_inverted_bob, toigo_male_double-breasted_suit,
+toigo_male_suit_3, toigo_male_suit_tie_and_jacket, toigo_wool_pants
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+TEXTURES, SKIES AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_rocks_02, bark_willow, beige_wall_001,
+belfast_sunset_puresky, blue_metal_plate, brown_leather, brown_mud_02,
+castle_brick_07, castle_wall_slates, castle_zavelstein_cellar, clean_asphalt,
+coast_sand_01, concrete_pavement, concrete_tile_facade, concrete_wall_008,
+dancing_hall, dikhololo_night, dirty_carpet, distressed_painted_planks,
+farm_soil, fireplace, floor_tiles_06, forest_ground_04, forest_leaves_04,
+granite_tile, grey_roof_01, hangar_interior, herringbone_parquet,
+hospital_room_2, industrial_pipe_and_valve_01,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+knitted_fleece, large_grey_tiles, leafy_grass, lebombo, long_white_tiles,
+marble_01, metal_plate, metro_vijzelgracht, moon_dusted_01, moon_lab,
+mud_cracked_dry_03, neon_photostudio, oak_veneer_01, old_hall, pine_bark,
+polar_fleece, qwantani_moonrise_puresky, red_brick_03, rock_face,
+rock_face_03, roof_09, rough_linen, rustic_stone_wall, rusty_metal_02,
+small_cave, smooth_concrete_floor, snow_02, studio_small_09, terrazzo_tiles,
+velour_velvet, weathered_brown_planks, white_planks_clean,
+white_sandstone_blocks_02, withered_grass, wood_floor_worn, wood_table_worn,
+worn_corrugated_iron, worn_plaster_wall
+
+SCANNED FURNITURE, ROCKS AND OBJECTS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Simplified and
+combined for this game.
+alarm_clock_01, ArmChair_01, baseball_01, book_encyclopedia_set_01,
+boulder_01, brass_pot_01, ceramic_vase_01, chemistry_set,
+ClassicNightstand_01, clipboard, dead_tree_trunk_02, dining_chair_02,
+fancy_picture_frame_01, fancy_picture_frame_02, food_apple_01,
+GothicCabinet_01, GreenChair_01, hanging_picture_frame_01, jug_01,
+mantel_clock_01, metal_office_desk, namaqualand_boulder_02,
+namaqualand_boulder_03, ornate_mirror_01, painted_wooden_cabinet,
+painted_wooden_chair_02, painted_wooden_nightstand, painted_wooden_stool,
+pot_enamel_01, rock_07, rock_moss_set_01, Rockingchair_01, SchoolChair_01,
+SchoolDesk_01, side_table_tall_01, small_wooden_table_01, sofa_03, tea_set_01,
+Television_01, tree_stump_01, vintage_electric_kettle,
+vintage_grandfather_clock_01, vintage_microscope, vintage_suitcase,
+vintage_wooden_drawer_01, wall_clock, wine_barrel_01, wooden_bookshelf_worn,
+wooden_bowl_01, wooden_bucket_01, wooden_crate_01, wooden_crate_02,
+wooden_table_02, WoodenTable_01
+
+FOLIAGE
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+LeafSet010, LeafSet014, LeafSet016, LeafSet019, LeafSet022, LeafSet024,
+LeafSet027, LeafSet028, LeafSet030
+
+PLANETS AND STARS
+Jupiter: Cassini cylindrical map PIA07782, NASA/JPL/Space Science Institute.
+Earth: NASA Blue Marble and Blue Marble cloud composite (public domain).
+Moon: CGI Moon Kit, NASA's Scientific Visualization Studio (public domain).
+Stars: NASA/Goddard Space Flight Center Scientific Visualization Studio,
+Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Barlow and Barlow Condensed (The Barlow Project Authors) and Instrument Serif
+(The Instrument Serif Project Authors), SIL Open Font License 1.1.
+See fonts/OFL.txt.
+
+ENGINE
+three.js r188, MIT License (js/vendor/LICENSE-three.txt).

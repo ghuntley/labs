@@ -1,0 +1,319 @@
+## Prologue | Before the Crisis Era
+
+# 1 | The Ant and the Axioms | Luo Ji | At a grave in the twilight, an old astrophysicist hands a drifting young lecturer two axioms and a riddle.
+
+@ crawl stone kind=ant | Climb the black cliff of the tombstone
+; 0.1
+> {hush: hushed and intimate, opening a vast story from something tiny} Twilight. A brown ant, which has long forgotten its home, comes to the foot of a black cliff. Hard, smooth, and climbable.
+! web | Pass the spider's web | {curious: quiet fascination} Below, a spider strings its web between the stone and the grass.
+! quake | Hold on as the ground trembles | ^ tremor // {tense: low and looming} The earth shakes. Something enormous has arrived and blotted out half the sky.
+! date | Follow the carved trenches | {wonder: gentle wonder} Long grooves run across the face of the cliff. To the ant they are only valleys. To anyone else, they are the years of a short life.
+Luo Ji: {wistful: kneeling, soft and rueful} Being alive at all is a miracle. If you can't see that, what else is there worth looking for?
+! name | Trace the maze of the name | {wistful: tender and sorrowful} Higher up lies a maze of strokes. The grave of Yang Dong, a physicist who left this world too soon.
+
+@ walk graveyard time=dusk cast=ye | Meet the stranger among the graves
+; 0.1
+> {tell: calm, measured storytelling} The young man with the flowers is Luo Ji. An old woman with white hair comes slowly up the path.
+? web | The broken web | {wry: lightly amused} He swept the web away with his bouquet. The spider will start again before nightfall.
+! ye | Greet Dr Ye | Luo Ji: {surprise: surprised and respectful} Dr Ye? Is that you? I'm Luo Ji. I went to school with your daughter.
+Ye Wenjie: {warm: frail, gentle recognition} Little Luo. I remember. She spoke of you often. You study the stars, don't you?
+Luo Ji: {wry: self-deprecating charm} I used to. These days I lecture in sociology. Astronomy is solid iron. Sociology is a plank, and there's always a soft spot to drill through.
+Ye Wenjie: {curious: thoughtful, planting a seed} Then why not join the two? Why not study cosmic sociology?
+
+@ scan graveyard time=dusk kind=sky cast=ye | Look up at the first stars
+; 0.1
+Ye Wenjie: {wonder: slow, visionary} Imagine civilizations scattered across the universe, as many as the stars we can see.
+! points | See the stars as points | Ye Wenjie: {calm: lucid and unhurried} From this far away, every star is only a point. Distance strips away all the noise. That makes them easy to reason about.
+! axioms | Hear the two axioms | Ye Wenjie: {grave: solemn, each word weighed} Begin with two axioms. One. Above all else, a civilization must survive. [pause] Two. Civilizations keep growing, while the matter in the universe stays the same.
+Luo Ji: {curious: intrigued and a little suspicious} You said that very quickly. As if you'd worked it out long ago.
+! riddle | Ask what else is needed | Ye Wenjie: {hush: quiet, almost secretive} To build the whole picture you will need two more ideas. Chains of suspicion. And the technological explosion.
+* Luo Ji: {eager: eager and curious} What do those mean? Will you explain them?
++ I'll work them out myself. | Ye Wenjie: {warm: a faint, knowing smile} You're clever enough. You might become the Euclid of this science.
+- Come back tomorrow and tell me. | Ye Wenjie: {sad: soft finality} I'm afraid there won't be a tomorrow for that.
+Ye Wenjie: {weary: weary acceptance} Or forget I ever spoke. Either way, my duty is done.
+> {dread: slow, ominous close} She walked off into the dusk, to her last meeting. Only an ant and a spider saw it happen. [pause] And four light-years away, another world held its breath and listened.
+% Cosmic sociology | {tell: thoughtful exposition} Ye Wenjie once sent humanity's first message to the stars. The reply came from Trisolaris, and an invasion fleet followed. Before she died, she left one last idea with an unlikely heir.
+
+# 2 | Think and Say | Mike Evans | On a darkened ship in the Pacific, a traitor to humanity teaches his alien masters what a lie is.
+
+@ walk deck time=night | Walk the deck of Judgment Day
+; 0.3
+> {dread: low, brooding} Night on the Pacific. Aboard the great ship Judgment Day, Mike Evans speaks with the masters of the Earth-Trisolaris Organization for the twenty-second time.
+Trisolaris: {flat: slow, alien, faintly puzzled} We have difficulty understanding your world. The trouble lies in a pair of synonyms. Think, and say.
+! bow | Stand at the bow | Evans: {curious: courteous bewilderment} My Lord, those aren't synonyms. May I ask what organs you use to communicate? // Trisolaris: {flat: matter-of-fact} We have none. Our thoughts radiate outward as waves. To think is to be heard.
+? sea | The heaving Pacific | {wonder: meditative} The black swell rose and fell under the stars, like the surface of a thinking brain.
+! rail | Find a story to tell | Evans: {calm: patient, like a teacher} Let me tell you a children's tale, my Lord. A wolf eats a grandmother, puts on her clothes, and knocks at the door of a house in the forest.
+
+@ rig deck time=night kind=order look=fable | Tell the fable of the wolf
+; 0.3
+! a | Grandmother leaves the children at home |
+! b | The wolf devours her on the road |
+! c | The wolf wears her clothes and claims to be her | Trisolaris: {curious: genuinely baffled} We do not understand. If the wolf spoke to the children, they would know it wished to eat them.
+! d | The children open the door | Evans: {awe: hushed revelation} So that's it. Your minds lie open to everyone. You cannot hide a single thought.
+Evans: {firm: growing confidence} My Lord, you cannot lie, and you cannot scheme. What you call our weakness is the one thing you lack.
+
+@ walk deck time=night | Wait for an answer
+; 0.3
+> {tense: quiet suspense} For twenty minutes the words before his eyes stayed dark.
+! fish | Watch the silver fish leap | {wonder: hushed beauty} A shoal of fish broke the surface in a glittering arc. Fishermen call it the passing of the dragon soldiers.
+! stern | Go to the stern | Trisolaris: {cold: slow and grave} You are right. Now we understand a little more.
+Evans: {eager: fervent devotion} My Lord, you need us.
+Trisolaris: {fear: quiet, chilling, almost a whisper} I am afraid of you.
+> {sad: hollow and final} It was the last message Evans ever received. The white hull of Judgment Day stretched away into the dark, like time running out.
+% Transparent minds | {tell: cool exposition} Trisolarans broadcast their thoughts as they form. Deception among them is crude and rare. Human strategy, to them, is a labyrinth with no exit.
+
+## The Crisis | Year 3, Crisis Era · Trisolaran fleet 4.21 light-years away
+
+# 3 | The Unfinished Carrier | Zhang Beihai | An aircraft carrier rusts in its dock, missile defenses turn skyward, and a space force is born with thirty-one members.
+
+@ walk shipyard time=dusk cast=wu | Inspect the carrier Tang
+; 1.1
+> {tell: sober, industrial grandeur} Year three of the Crisis Era. The Trisolaran fleet is four point two one light-years away. In dry dock, the carrier Tang glitters under a rain of welding sparks.
+Wu Yue: {wistful: troubled, half to himself} It looks so old already. Like a ruin we're digging up, not a ship we're building.
+! hull | Look over the hull | {tell: measured} For months the battle group has trained around an empty patch of sea where Tang ought to be.
+? sparks | Welding sparks | {wistful: poetic} Sparks spilled down the scaffolding like vines over an ancient wall.
+! wu | Speak with Captain Wu | Wu Yue: {warm: concerned but awkward} How is your father? And Beihai, we ought to talk more, you and I.
+Beihai: {calm: polite, unreadable, a slight smile} He's holding on. And I think we've always worked well together.
+> {hush: quietly perceptive} Wu Yue was an open book to his commissar. Zhang Beihai, to him, was a bottomless grey.
+! car | Answer the secure line | ^ call // Fleet Control/Headquarters: {urgent: clipped military urgency} Captain Wu, Commissar Zhang. Report to the General Staff at once.
+
+@ rig command kind=tune look=radar | Identify the target over Alaska
+; 1.2
+> {tense: brisk tension} Inside Cheyenne Mountain, America's missile shield has been turned toward space. An interceptor is already climbing out of the snow at Fort Greely.
+Fitzroy: {angry: gruff irritation} Then what exactly is the system shooting at?
+! track | Lock onto the track | Zhao Xin/Raeder: {nervous: flustered} Two more seconds and I'd have stopped the launch, sir.
+! match | Match it against the debris catalogue | Li Wei/Jones: {wry: sheepish} It's a sheet of reflective film. The space station lost it last year.
+Fitzroy: {scorn: contemptuous} Humanity's first planetary defense. And it's firing a warhead at a piece of foil.
+% Tomoko | {wry: dry irony} The news called it a successful test. On the mountaintop, waiting for the flash, one officer mentioned that in Chinese the sophon bears a woman's name. Tomoko.
+
+@ talk command cast=chang,wu,officer1,officer2 | Take your place in the Space Force
+; 1.6
+> {proud: ceremonial} Thirty officers face a new insignia. A silver star with four rays shaped like swords.
+Chang Weisi: {firm: commanding, warm underneath} Fifteen from the navy, nine from the air force, six from the army. Today, the thirty-one of us are the entire Space Force.
+Chang Weisi: {grave: weighty and stirring} Fifty years of research. A century to master the technology. Another century and a half to build the fleet. [pause] None of us will live to see it.
+> {awe: solemn awe} The road ahead ran three hundred years into the mist. Somewhere at its end waited the fire of the final battle.
+% A fleet built by sailors | {tell: informative} Planners expected war in space to resemble war at sea, so the new force was founded on the navy. Its first task was to invent a theory of space warfare from nothing.
+
+# 4 | Who Goes, Who Stays | Zhang Yuanchao | Retired neighbors argue over the end of the world, and the remnants of a cult receive a secret order.
+
+@ walk courtyard time=day cast=yang,miao | Visit your neighbors in Beijing
+; 1.3 1.7
+> {warm: homely, gently wry} Zhang Yuanchao retired yesterday after forty years at a chemical plant. For the first time in his life, he is worried about the state of the world.
+! yang | Call on Lao Yang | Lao Zhang: {nervous: anxious and indignant} You can't just ignore it! Humanity will be wiped out in four hundred years! // Lao Yang: {joke: chuckling} We'll both be dust long before then. Come in and have some tea.
+! tv | Watch the evening news | Reporter: {firm: crisp broadcast delivery} Missile defense officials report another successful interception test in low orbit. // Ding Yi: {scorn: exasperated, on television} A sophon is a single particle. It can wreck a physics experiment. It can't kill anybody.
+! miao | Greet Lao Miao | Miao: {angry: blustering} They froze my accounts! People were trampling each other at the banks.
+? balcony | The hazy sky over Beijing | {wistful: pensive} Over the glow of the city hung a sky that had suddenly become a place someone could come from.
+
+@ scan orrery kind=radar | Weigh the three roads of Escapism
+; 1.7
+> {tell: documentary tone} With science locked down by the sophons, a new doctrine spread across the world. Escapism. Leave, before the fleet arrives.
+! world | A new world | {wonder: hopeful} Find another living world among the stars. The best hope, and the least likely.
+! ark | A starship civilization | {wistful: lonely grandeur} Live aboard the ships forever, a civilization on an endless voyage.
+! refuge | A temporary refuge | {calm: pragmatic} Hide in nearby space until the invaders have settled, then bargain for a way home.
+% The price of a seat | {grave: sober} Escapists demanded that every nation share its technology. The great powers refused. Even facing extinction, humanity could not agree to act as one.
+
+@ talk flat cast=yang,miao | Settle the argument at dinner
+; 1.7
+Miao: {eager: conspiratorial} There's a fund. Private money for escape ships. The kid running it has a father inside planetary defense.
+Lao Yang: {angry: outraged} So the rich buy their way to the stars? If anyone goes, it should be the best of us!
+Miao: {angry: slamming the table} You mean your kind! I always knew you looked down on me.
+* {ask: pointed question} What is the true obstacle to humanity's escape?
++ Deciding who goes and who stays. | > {grave: grave} Not engines, and not borders. The oldest question of all. Who lives, and who is left behind.
+- Building ships fast enough. | > {no: gently correcting} Given centuries, even generation ships were possible. Something simpler stood in the way.
+- Rivalry between nations. | > {no: gently correcting} Nations can bargain. The deeper quarrel was between one person and the next.
+
+@ walk basement time=night | Answer the call in the basement
+; 1.4 1.8
+> {dread: cold and hushed} Elsewhere, in a basement lit only by the moon, a man whose real name no one ever learned had given up on living. Words appeared before his eyes.
+Trisolaris: {cold: flat and sudden} Do not do that. We need you.
+Wallbreaker: {weary: bitter disbelief} My Lord? I dreamed of this every night for a year. Prove it's you.
+! bowl | Check the fishbowl | Trisolaris: {flat: clinical} Your goldfish are dead. // Wallbreaker: {joy: tearful, ecstatic} It is you. My Lord, you've come back!
+! shelf | The book on the shelf | Trisolaris: {curious: alien curiosity} The book of the Three Kingdoms. Our sophons see all of your world. // Wallbreaker: {proud: sly pride} Except what's inside a human head.
+! laptop | Decrypt Evans's last letter | Trisolaris: {cold: blunt, without malice} Help us destroy humanity. Then we will destroy you.
+Wallbreaker: {wry: nervous amusement} My Lord, in our world one usually phrases that more delicately.
+Trisolaris: {cold: deliberate} Carry out the order in that letter. No one must know it was you. We will not tell you why.
+Wallbreaker: {joy: delighted, sinister} You've learned to keep a secret! That's progress.
+% The second Wallbreaker | {dread: ominous} The organization had been shattered. Now its hidden remnant had two tasks. Stop humanity from fleeing. And kill one unremarkable man, quietly.
+
+@ walk courtyard time=dusk cast=xiaoming | Hear out the young salesman
+; 1.9 1.12
+! xiaoming | Listen to Shi Xiaoming | Xiaoming: {eager: slick, fast sales pitch} Uncle Zhang, your grandson's grandson could be on that ship. A small investment now secures his place.
+Lao Zhang: {nervous: hesitant} Four hundred thousand. That's everything I have.
+! gate | See him out | {sad: heavy} Weeks later the United Nations outlawed Escapism. The fund vanished, and Lao Zhang's savings with it. That same hour, his grandson was born.
+% The end of the Golden Age | {wistful: elegiac} Later generations would call the careless decades before the crisis the Golden Age. It ended in ration lines and frozen accounts.
+
+@ walk wasteland time=chaos cast=newton | Search the abandoned game world
+; 1.5 1.10
+> {hush: eerie and desolate} Buried deep in the network, the old Three Body game still ran. A lone figure in rags wandered its frozen plain.
+Wen/King Wen: {fear: calling into emptiness} Is anyone here? Anyone at all?
+! suns | Watch the three suns | ^ chaos // {dread: strange and vast} Suns became shooting stars and stars became suns. He froze solid, and then he burned.
+! newton | Hail the rider | Wallbreaker/Newton: {scorn: impatient} Stop shouting. The Lord contacted me too. Is this place safe?
+Wen/King Wen: {eager: fervent} Perfectly safe. Only the Adventists are left now. The Lord needs us, and soon the others will gather.
+
+# 5 | An Accident | Luo Ji | A careless morning ends in a fatal crash, and Luo Ji finds himself ten floors underground with a rumpled ex-detective.
+
+@ walk street time=day cast=date | Say goodbye outside the hotel
+; 1.11
+> {wry: dry and amused} Luo Ji had known her for a week. He was fairly sure he had forgotten her name.
+! date | Finish breakfast talk | Girlfriend/Companion: {joke: teasing} And you call yourself a scholar? // Luo Ji: {proud: lazy boasting} A young scholar. I founded a whole field once. Cosmic sociology. The sociology of aliens.
+Girlfriend/Companion: {wry: unimpressed} Everyone studies aliens these days.
+! curb | Step to the curb | Luo Ji: {wistful: idle, squinting in the sun} I really ought to learn how to live. // Girlfriend/Companion: {wry: light farewell} Neither of us ever will. Goodbye.
+> {tense: sudden, quickening} She turned. Her bag swung at his face. He stepped back, caught his heel on a hydrant, and fell.
+^ crash
+> {grave: stark} That fall saved his life. A car swerving from a collision tore across the spot where he had stood. She was killed instantly.
+
+@ walk bunker cast=shi | Look around the cell ten floors down
+; 1.13 1.15
+> {tense: confined, uneasy} Hours later he sat in a bare room far below ground. A stocky, tired man came in and reached for his cigarettes.
+! fan | Pull the cord of the old fan | ^ fan // {wry: understated} An ancient ventilation fan rattled to life.
+? phone | The red rotary phone | {curious: intrigued} A red telephone with a dial. This place had been built for a different war.
+! shi | Face the detective | Da Shi: {calm: gruff, easygoing} Shi Qiang. Used to be a cop. Sit down, let's have a smoke.
+Luo Ji: {angry: panicked protest} It was an accident! I'd only known her a week. Why would you suspect me?
+Da Shi: {joke: chuckling} Who said anything about suspecting you? Relax, my boy. I'm here to help.
+! case | Put on the jacket from the suitcase | Da Shi: {firm: matter-of-fact} Bulletproof. Wear it. Plans have moved up, and we're leaving now.
+% Ten floors down | {tell: informative} The shelter under the Western Hills was dug to survive a nuclear war. The young officer guarding it worried aloud about Shi Qiang's health. The detective was ill, and overdue for hibernation.
+
+@ talk hospital time=sunset cast=father | Visit a dying father
+; 1.14
+> {hush: tender and still} Across the city, in the gold of sunset, Zhang Beihai sat beside his father's hospital bed.
+Beihai: {calm: restrained, respectful} Dad. I've joined the Space Force. [pause] What should I do?
+Father: {grave: weak but penetrating} Think some more.
+Beihai: {tense: strained, barely above a whisper} And after I've thought?
+Father: {grave: slow, final counsel} All I can tell you, Beihai, is to think long and hard before you act.
+> {wistful: elegiac} Three short sentences passed between them, and everything that mattered was said. Beyond the window he seemed to see a destroyer riding out a storm on a darkening sea.
+
+@ drive convoy kind=convoy time=dusk | Ride with the armored convoy
+; 1.15
+> {tense: driving momentum} An armored convoy pulled out of the mountain and raced for an airfield.
+~ 0.1 | Da Shi: {stern: barking into a radio} Keep the spacing tight. I want every checkpoint confirmed.
+! c1 | Clear the first checkpoint |
+! c2 | Cross the overpass | Luo Ji: {nervous: uneasy} This is more complicated than you let on. // Da Shi: {wry: distracted} Everything's complicated now.
+! c3 | Reach the unmarked jet | {dread: foreboding} On the runway waited a jet with no markings at all.
+
+@ talk shipyard time=dusk cast=wu | Hear two officers disagree
+; 1.16 1.18
+> {tell: sober} Far below the climbing jet, two officers stood once more before the hull of Tang. The project had been cancelled.
+Wu Yue: {weary: bitter honesty} You can read me anyway. I think this is a war we can't win.
+Beihai: {firm: quiet conviction} Wooden boats have sunk destroyers. On this battlefield we need only one exception.
+Wu Yue: {wry: rueful smile} You always did have an imagination.
+Beihai: {cold: unwavering} I have faith in our victory.
+> {grave: grave} That night, before the whole staff, Beihai named Wu Yue as an example of defeatism. Wu Yue calmly agreed, and accepted that he was unfit to serve.
+% Defeatism | {tell: analytical} Beihai listed its symptoms. Treating the war as an ordinary job. Waiting passively for scientists. Dreaming of hibernating straight to the final battle. And doubting the soldier's code itself.
+
+# 6 | The Woman in the Snow | Luo Ji | On a night flight escorted by fighters, Luo Ji remembers the one great love of his life, a woman who never existed.
+
+@ talk plane cast=shi | Learn a few tricks from Da Shi
+; 1.17
+Da Shi: {curious: leaning in} Tell me, Professor Luo. Can you bluff?
+Luo Ji: {nervous: wary} Am I going to need to?
+Da Shi: {eager: relishing the lesson} Let me teach you a couple of interrogation tricks. The List. Ask the same questions over and over until the lies stop matching.
+Da Shi: {wry: knowing} Then Black and White. A pack of bad cops, and one kind one. Works every time.
+* Da Shi: {firm: suddenly serious} Whatever's waiting at the other end, what's the smartest way to play it?
++ Stay quiet and give nothing away. | Da Shi: {joke: approving laugh} Be a broom in the corner. Nobody notices the broom.
+- Tell them everything at once. | Da Shi: {scorn: scoffing} And hand them the whole game? Think again.
+- Demand a lawyer. | Da Shi: {wry: chuckling} This isn't a police matter, my boy. Call me Da Shi.
+Da Shi: {calm: gruff respect} You're the calmest man I've ever met in a spot like this. Get some sleep.
+
+@ scan sky time=night kind=escort | Look out over the moonlit clouds
+; 1.17
+! clouds | The silver sea of clouds | {wonder: hushed} Moonlight lay across the clouds like a frozen silver ocean.
+! escort | Four contrails | {tense: low awe} Four fighter jets held station alongside, drawing straight silver lines through the dark.
+
+@ walk snowfield time=dream cast=dream props=memory | Remember her
+; 1.19
+> {wistful: soft, nostalgic} Sleep would not come. Instead came the memory he had spent five years avoiding.
+Bai Rong: {warm: intimate, remembered} Write me a novel for my birthday. About the most perfect woman you can imagine.
+! shelf | The library | {wonder: delicate} At first she was a puppet. Then one day, between the library shelves, she looked up from her book and smiled on her own.
+! hearth | The fireplace in the blizzard | ^ fire // Zhuang Yan/Dream: {warm: soft delight} It's so warm in here. Look at the candlelight through the wine. It's like the eyes of twilight.
+Luo Ji: {curious: gentle} Why twilight, and not dawn?
+Zhuang Yan/Dream: {wistful: dreamy} Because after twilight come the stars. After dawn there's only daylight.
+> {sad: quiet regret} On New Year's Eve, Bai Rong saw the second glass set out on the table, and understood, and left.
+
+@ drive snowroad kind=car time=day | Drive west and get lost
+; 1.19
+> {warm: light and free} The next morning he drove out of the city with no destination, and an empty passenger seat that did not feel empty.
+~ 0.05 | Luo Ji: {tell: casual} Those are the Taihang Mountains. They run along...
+~ 0.15 | Zhuang Yan/Dream: {eager: playful protest} No, don't tell me where we are! Once you know, the world shrinks to the size of a map.
+~ 0.3 | Luo Ji: {joke: laughing softly} All right. Then let's get properly lost.
+! r1 | Leave the highway |
+! r2 | Pass the snowy fields | Zhuang Yan/Dream: {wonder: delighted} I never knew land without any green could be so beautiful.
+! r3 | Climb into the hills | {wistful: gentle} They wandered until the sun went down. Then, on a lonely road, the car broke down.
+
+@ walk snowfield time=night cast=dream props=fire | Wait out the night by a fire
+; 1.19
+! stalks | Gather dry stalks |
+! fire | Build up the fire | ^ fire // Zhuang Yan/Dream: {curious: hopeful} Are there wolves out here?
+Luo Ji: {warm: indulgent} No. [pause] Well. Yes, there are wolves. But I'm here.
+! call | Answer the phone | ^ call // Bai Rong: {hush: soft, over the phone} Are you with her? // Luo Ji: {sad: barely audible} Yes.
+Bai Rong: {wistful: a sad, knowing smile} Now do you believe that the love in my books is real?
+> {wistful: reflective} A doctor later told him that most people love someone who lives only in their imagination. She faded with the years, but a quiet room in his heart stayed hers.
+^ jolt
+Da Shi: {calm: reassuring over the noise} Just a mix-up with the escort change. Go back to sleep.
+
+## The Wallfacers | Year 3, Crisis Era · Trisolaran fleet 4.21 light-years away
+
+# 7 | The Fourth Wallfacer | Luo Ji | In the General Assembly of the United Nations, humanity unveils its strangest weapon and names four people to wield it.
+
+@ walk plaza time=night cast=kent,shi | Arrive at the United Nations
+; 1.20
+Kent: {calm: polished and formal} Dr Luo. I am Kent. It is an honor. The session was waiting only for you.
+! knot | The knotted revolver | {curious: dawning recognition} A giant bronze revolver with its barrel tied in a knot. Now he knew where he was.
+! kent | Ask Kent what is happening | Kent: {nervous: guarded} You will attend an important meeting. Nothing is required of you. // Da Shi: {stern: immovable} And he keeps the vest on.
+? flags | The row of flags | {hush: solemn} The flags of every nation hung still in the night air.
+! door | Go inside | Da Shi: {warm: gruff reassurance} I'll be right out here waiting.
+
+@ scan hall kind=assembly cast=say,tyler,diaz,hines | Witness the naming of the Wallfacers
+; 1.20
+> {awe: hushed grandeur} The General Assembly Hall. A golden wall leaned over the rostrum like a cliff about to fall, beneath a dome scattered with stars.
+Say: {grave: formal address to the world} The sophons read every document and hear every word. Our defenses lie open to the enemy. Only one refuge remains. The human mind.
+Say: {firm: resolute} We will choose strategists who keep their plans entirely within their own thoughts. They will command great resources, and they will never have to explain themselves. We call them Wallfacers.
+! tyler | Frederick Tyler | Say: {firm: announcing} The first Wallfacer. Frederick Tyler. // {tell: crisp} A former American defense secretary, author of The Truth of Technology, who argued that small nations would master the weapons of giants.
+! diaz | Manuel Rey Diaz | Say: {firm: announcing} The second Wallfacer. Manuel Rey Diaz. // {proud: admiring} A South American president who had thrown back a superpower's invasion with cheap weapons and cunning.
+! hines | Bill Hines | Say: {firm: announcing} The third Wallfacer. Bill Hines. // {tell: impressed} Scientist and statesman. With his wife, Keiko Yamasuki, he discovered that thought itself works at the quantum level.
+> {tense: suspended breath} The hall waited. Say raised her hand, past the front row.
+Say: {grave: clear and momentous} The fourth Wallfacer. Luo Ji.
+% Alone against the universe | {grave: solemn} Wallfacers could hibernate across the centuries until the Doomsday Battle. Only the Planetary Defense Council could overrule them. For the rest of their lives, their only confidant would be themselves.
+
+@ talk hall cast=say props=empty | Refuse the appointment
+; 1.22
+Luo Ji: {nervous: dazed} There must be some mistake. I'm nobody.
+Say: {wry: gently amused} Doesn't your name mean logic? Then you see why no one could ask you beforehand.
+Luo Ji: {firm: defiant} I refuse. I give up the title, the power, all of it.
+Say: {calm: light and immediate} You may.
+> {curious: unsettled} She agreed far too easily.
+
+@ walk plaza time=night | Walk out alone
+; 1.22
+Da Shi: {flat: oddly formal} It could be dangerous out there. Do you want protection?
+Luo Ji: {angry: snapping} No. Get out of my way.
+! statue | Cross the lawn to the statue | {tense: dreamlike dread} He drifted across the lawn toward a bronze figure hammering a sword into a ploughshare.
+^ shot
+> {alarm: sharp shock} A blow like a hammer struck his chest, and the world went black.
+
+@ talk hospital cast=shi,assassin | Face the man who shot you
+; 1.22
+Da Shi: {wry: relieved} One cracked rib. That vest did its job. We caught the shooter.
+Wallbreaker/Assassin: {cold: smiling, polite menace} My apologies, Doctor. I'm sorry I failed to kill you.
+Luo Ji: {urgent: exasperated} I turned it down! I'm not a Wallfacer!
+Wallbreaker/Assassin: {joke: soft, mocking laugh} You're a very funny man.
+> {dread: creeping realization} That knowing smile. He would see it again on Kent, on the guards, on the Secretary General herself. It asked a single question. How can we know you haven't already begun?
+
+@ talk office cast=say | Demand an answer from Say
+; 1.22
+* {ask: grave question} Why can't Luo Ji resign?
++ Refusing looks exactly like part of a secret plan. | > {grave: heavy} The trap was perfect. Whatever he said, the world would read it as strategy.
+- The law forbids resignation. | > {no: correcting} The law allowed it. Something subtler held him.
+- Say refused to accept it. | > {no: correcting} She accepted at once, and that changed nothing.
+Luo Ji: {sad: broken, through his hands} Why me?
+Say: {grave: candid} Honestly, we don't know. Naming you was the biggest wager humanity has ever made. The reason is indirect, and you must find it yourself.
+
+@ rig office kind=trace look=sketch cast=garanin | Sketch your paradise for the council
+; 1.23
+> {wry: shifting to mischief} Lying on the cold iron block in the Meditation Room, Luo Ji reached a decision. If he was stuck with this power, he might as well use it.
+Garanin: {warm: hearty} Dr Luo! The others are assembling their staffs. What do you need?
+! peaks | Snow-capped peaks | Luo Ji: {wonder: dreamy} Snow peaks. But the land below them must be warm.
+! lake | A deep blue lake | Luo Ji: {warm: savoring} A lake bluer than the sky.
+! lodge | Forest, meadow and a house | Luo Ji: {proud: cheeky} And a comfortable house where I can live in peace. It's all part of the plan.
+Garanin: {joke: amused rumble} The world is big. I may even have seen such a place.
+Luo Ji: {hush: earnest} Two more things. Never tell me where it is. And the house must have a fireplace.
+% The cheapest Wallfacer | {wry: amused} Garanin was delighted. Of the four Wallfacers, Luo Ji promised to be by far the least expensive.

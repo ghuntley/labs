@@ -1,0 +1,157 @@
+# 28 | The Droplet Turns | Luo Ji | Certain the droplet is coming for him, Luo Ji drives alone into the desert to meet his end.
+
+@ walk city time=chaos cast=shi,mayor kind=hazard | Descend into the fallen city
+; 5.28
+Luo Ji: {joy: wild exhilaration} I knew it! I was right! Da Shi, I hold the key to humanity's victory!
+Da Shi: {wry: skeptical chuckle} Sure you do. Let's go find somebody important, then.
+> {dread: grim} Below ground the sky had gone blank white. Wrecked cars burned on the lawns.
+! dodge1 | Dodge the falling debris |
+! lift | Cross the rioting plaza | {tell: grim} Crowds besieged the spaceports, firing massed lasers at anything that tried to leave. Escape had become treason again.
+! mayor | Plead with the mayor | Mayor: {weary: exhausted} You're the fourth savior I've seen in two days, Doctor. And I can't even reach the province.
+Luo Ji: {urgent: insistent} I have to leave. That thing is coming for me.
+
+@ drive desertroad kind=car time=sunset | Drive west into the desert
+; 5.29
+~ 0.05 | Reporter: {urgent: tense broadcast} The droplet has passed lunar orbit without slowing. Impact in thirty minutes.
+! f1 | Stop and say goodbye | Luo Ji: {sad: holding back tears} Get out here, Da Shi. Thank you for everything, across two hundred years. // Da Shi: {warm: gruff refusal} Knock it off. I'll be waiting right here. Tonight we drink, and I laugh at you.
+! f2 | Follow the old road | Zhuang Yan/Dream: {hush: faint memory} Don't say where we are. Let's get lost.
+> {wistful: aching} He realized he was driving the same road he had taken with her, two centuries before, through real snow.
+! f3 | Stop in the empty valley | Reporter: {alarm: urgent} Projected impact point, northwest of the capital.
+
+@ scan desert time=dusk kind=droplet props=valley | Wait for the end
+; 5.29
+! past | Remember | {wistful: tender} His earliest memory surfaced. Digging holes in river sand at night, each one filling with water and a tiny moon.
+! light | Find the light in the sky | ^ meteor // Reporter: {surprise: astonished} It's turning! The droplet has changed course toward the sun!
+! halt | Watch where it stops | {tense: bewildered} It came to rest between the Earth and the sun.
+^ jam
+> {dread: crushing} Then came the flood of noise, drowning every frequency the sun could amplify.
+Luo Ji: {sad: broken laughter} Of course. I was never the target. The sun was. They've sealed it.
+Da Shi: {joke: arriving cheerfully} Told you nothing would happen! Should've bet on it.
+
+# 29 | The Dark Forest | Luo Ji | A star destroyed fifty years ago makes Luo Ji a god overnight. In the darkest place he can find, he tells one friend the truth.
+
+@ walk desert time=night cast=hines,jonathan,shi props=crowd | Walk into the waiting crowd
+; 5.30
+> {awe: hushed wonder} Near the village the desert glowed with thousands of people in luminous clothes. As he approached, they knelt in a wave.
+Citizen/Pilgrim: {awe: fervent} Lord, save us!
+! hines | Go to Hines | Hines: {grave: reverent} The Wallfacer Project is restored. You are its sole Wallfacer.
+Luo Ji: {nervous: hesitant} The spell worked?
+Hines: {awe: trembling} 187J3X1 is gone. Struck by something moving near light speed. A photoid, they call it.
+! jonathan | Hear the fleet | Jonathan: {firm: deferential} All fleets recognize your authority.
+! crowd | Address the people | Luo Ji: {calm: weary authority} Restore order in the cities. And go home. All of you. Thank you.
+
+@ walk forest time=night cast=shi | Walk to the darkest place
+; 5.30 5.31
+Da Shi: {wry: baffled} So enlighten me. What's this cosmic justice?
+Luo Ji: {grave: low} Come with me. Somewhere truly dark.
+! a1 | Cross the highway | Luo Ji: {calm: teaching} Two axioms. Survival comes first. Life expands, matter does not.
+! a2 | Sit in the dark sand | ^ ember // {hush: intimate} Two cigarette embers glowed a few meters apart. Two worlds in an empty universe.
+Da Shi: {curious: probing} Suppose I find you out there. Can't I just talk?
+* Luo Ji: {ask: probing} Even if I'm kind, can I be sure you think I'm kind?
++ No. The doubt goes on forever. | Luo Ji: {grave: inexorable} That's the chain of suspicion. On Earth, talk can break it. Across the stars, never.
+- Yes, if we explain ourselves. | Luo Ji: {no: patient} Words take centuries to cross. And any word might be a lie.
+! a3 | Weigh the weak | Da Shi: {wry: testing} What if you're far weaker than me? // Luo Ji: {firm: pressing} Then one day you leap ahead. A technological explosion. Any civilization can become a threat overnight.
+
+@ forest forest kind=hunt | Learn the law of the forest
+; 5.31
+Luo Ji: {dread: slow, iconic} Think of the cosmos as a forest at night. Each civilization stalks through it alone, a hunter with a weapon ready.
+! hide | Move unseen through the trees | {hush: whispered} He parts the branches without a sound. He barely breathes.
+! fire | Watch the one who lights a fire | ^ strike // Luo Ji: {cold: quiet} Whoever reveals himself is destroyed. That is why the sky is silent.
+! mark | Leave a mark for others to find | ^ strike // Luo Ji: {grave: explaining} My spell was such a mark. Of a million hunters, one will always fire.
+> {sad: mournful} And in this forest stood one foolish child called humanity, beside a blazing bonfire, shouting, here I am.
+Da Shi: {fear: shaken exhale} God. That's dark.
+Luo Ji: {weary: defeated} Exposing Trisolaris exposes us too. And now the sun is sealed. I was one step too late.
+% The child by the fire | {tell: somber} Humanity's broadcasts had betrayed only that two worlds existed four light-years apart. To name either one's exact place was to doom both.
+
+# 30 | The Snow Project | Luo Ji | Worshipped, then doubted, the last Wallfacer accepts a pointless task and buries himself in its details.
+
+@ talk flat cast=hines props=future | Face the revived commission
+; 5.32
+Chair: {stern: cool pressure} Tell us the secret of the spell, and your family will be woken.
+Luo Ji: {cold: flat refusal} Keeping that secret is my duty as a Wallfacer.
+> {sad: bleak} He drank through the following weeks. At the next hearing the terms had softened.
+Chair: {wry: pragmatic} Then at least do something the public can see.
+Commander/Fleet Chair: {firm: briefing} Lead the Snow Project. Wrap old stellar bombs in Neptune's oil film and scatter dust, so the nine dark probes leave tracks.
+Luo Ji: {wry: dry} A curtain of dust around the whole solar system? You must think I'm a god after all.
+
+@ rig orrery kind=align look=snow | Place the charges of the Snow Project
+; 5.33 6.2
+> {curious: intrigued} To everyone's surprise, Luo Ji threw himself into the work. He fitted each charge with a small engine and chose every orbit himself.
+! o1 | Set the first arc two units from the sun |
+! o2 | Space the second arc precisely | Scientist/Engineer: {curious: puzzled} Doctor, why fuss over the exact gaps? It's only an early warning screen.
+! o3 | Fix the final positions | Luo Ji: {calm: evasive} Call it an old astronomer's fussiness. // {tell: measured} Only three thousand six hundred and fourteen were placed. A fraction of the plan.
+% From savior to fraud | {wry: bitter} Astronomers declared the star's death a coincidence. Faith curdled into contempt. The world decided Luo Ji had only wanted his family back.
+
+## Deterrence | Year 208, Crisis Era · Trisolaran fleet 2.07 light-years away
+
+# 31 | The Showdown | Luo Ji | Cast out and despised, Luo Ji walks through the rain to the grave where it all began, carrying the fate of two worlds on his wrist.
+
+@ walk village time=rain cast=director | Leave the village in the rain
+; 6.1
+Woman/Director: {cold: curt} The council has voted. You have to leave. Tonight would be best.
+Luo Ji: {weary: hoarse humility} I'll go. If I've done wrong, forgive me.
+! bag | Pack the shovel | {hush: ominous} Behind him the walls still glowed with orbits. He packed little besides a short shovel.
+! road | Walk out to the highway | {sad: desolate} A family gave him a lift until their child recognized him. Then they put him out in the rain, just as an old song he loved began to play.
+? bus | The night bus | Citizen/Passenger: {scorn: jeering} Hey, Wallfacer! What's the shovel for? // Luo Ji: {weary: quiet} For my grave.
+
+@ walk graveyard time=rain props=future | Find the graves in the storm
+; 6.1
+> {hush: lonely} Half the cemetery lay under sand. His flashlight slid across wet stone.
+! search | Search the low markers |
+! grave | Find Yang Dong and her mother | {wistful: aching} Two plain stones side by side, as if they had been waiting two hundred and ten years.
+! dig | Dig beside them | ^ dig // {weary: exhausted} He dug until his strength failed, then slept against the stone and dreamed again of footprints crossing endless snow.
+^ dawn
+> {hush: fragile dawn} At first light he saw an ant climbing the inscription.
+Luo Ji: {sad: trembling whisper} If I've done wrong, I'm sorry.
+
+@ rig graveyard time=dawn kind=pulse look=cradle props=future | Confront Trisolaris
+; 6.2
+Luo Ji: {firm: quiet, absolute} I am speaking to Trisolaris.
+> {tense: taut} He raised his left wrist. On it, a small monitor counted his heartbeat.
+Luo Ji: {grave: deliberate} This is a cradle. If my life ends, every charge of the Snow Project detonates. Their dust will veil the sun, and its flicker will broadcast the position of Trisolaris to the galaxy.
+Luo Ji: {stern: rising} For two centuries you have ignored us. You have thirty seconds.
+! c1 | Count the heartbeats | ^ heartbeat
+! c2 | Hold steady to the end | ^ sophons // Trisolaris: {alarm: sudden, overwhelming} Stop!
+
+@ scan graveyard time=dawn kind=sophons props=future | Name your terms
+; 6.2
+> {awe: staggering} Three vast mirrored spheres hung over the cemetery, bending the dawn around them.
+Trisolaris: {cold: urgent} Stand down, and we can negotiate.
+Luo Ji: {cold: unyielding} These are not negotiations. Tell me only yes or no.
+! t1 | Silence the droplet | Trisolaris: {flat: instant} It is done.
+! t2 | Turn the nine probes away | Trisolaris: {flat: after a pause} It is done. They will shine so you can verify it.
+! t3 | Divert the fleet from the solar system | Trisolaris: {dread: heavy} To turn aside is death for them. [pause] The fleet will change course.
+> {warm: overwhelming relief} He sagged against the gravestone. Across the desert, light spilled over a living world.
+
+@ talk graveyard time=dawn props=future,sophon | Speak with the last sphere
+; 6.2
+Trisolaris: {wistful: subdued} In the end, it was strategy that defeated us. Your plan with the dust. We never looked closely.
+Luo Ji: {weary: faint smile} You had chances. I even asked physicists how sophons unfold. You scorned me like the others.
+Trisolaris: {nervous: oddly solicitous} You should sit. Shall we summon help for you?
+Luo Ji: {calm: peaceful} No. I'm no savior. I just want to go home.
+% The oldest trick | {wry: reflective} Hiding a signal in a star's flicker was an idea from the twentieth century. The cradle was Rey Diaz's. What mattered was that, for once, no one had cared to look.
+> {wonder: gentle close} At the summit of the stone, the ant lifted its antennae to the new sun. No other creature on Earth had seen what passed there.
+
+# 32 | Seeds of Love | Luo Ji | Five years later, beneath a colossal antenna, an old and distant voice asks a human question.
+
+@ walk meadow time=sunset cast=yan,xia | Visit the gravity antenna
+; 7.1
+> {warm: serene} Five years on. A mirrored cylinder half a league long floated above a green oasis in the desert.
+! xia | Follow Xia Xia | Xia Xia: {joy: delighted} The clouds look like an old giant's white hair!
+! under | Stand beneath the antenna | Xia Xia: {eager: straining} Can I make it spin? // Zhuang Yan: {warm: smiling} If you push long enough. // Luo Ji: {warm: tender} Given enough time, she could move the Earth.
+! yan | Meet Zhuang Yan's eyes | {wistful: loving} Their eyes spoke again in the language they had dreamed up before the Mona Lisa.
+
+@ talk meadow time=sunset cast=yan,xia props=sophon | Answer the voice from afar
+; 7.1
+^ sophon
+Listener: {curious: gentle wonder} Is this love?
+Luo Ji: {warm: smiling} I think so.
+Listener: {wistful: earnest} I must object. You said humanity alone knows love. Trisolaris had it too, though it was pressed down long ago.
+Luo Ji: {curious: surprised} Who are you?
+Listener: {calm: soft} The one who warned your world, two and a half centuries ago.
+Zhuang Yan: {surprise: amazed} And you're still alive?
+Listener: {wistful: peaceful} Not for much longer. But I have seen this, and I am content. I only hope seeds of love lie hidden elsewhere. We should help them grow.
+Luo Ji: {warm: hopeful} I dream that one day sunlight will fill the dark forest.
+^ dusk
+Listener: {curious: tender concern} The sun is setting. Isn't your child afraid?
+Luo Ji: {warm: serene, final} Of course not. She knows the sun will rise again tomorrow.

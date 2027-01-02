@@ -1,0 +1,160 @@
+## The Age of Confidence | Year 205, Crisis Era · Trisolaran fleet 2.10 light-years away
+
+# 18 | The Forest Underground | Luo Ji | After a hundred and eighty-five years asleep, Luo Ji wakes into a world that has forgotten to be afraid.
+
+@ walk ward cast=xiong,nurse | Wake in the year 205
+; 5.1
+> {hush: slowly emerging} Darkness. Then time, thawing. Then light. Luo Ji opened his eyes in the two hundred and fifth year of the Crisis Era.
+! xiong | Talk to the man in the next bed | Xiong Wen: {eager: bubbling over} You haven't heard? We've got two thousand warships! Twice theirs! Fifteen percent of light speed. Half their fleet is limping wreckage.
+Xiong Wen: {wry: offhand} One of their probes gets here this year. The rest in three. Nobody's worried.
+! cup | The self-heating cup | Nurse: {joke: amused} Batteries? What are batteries? // {wonder: moved} Power flowed invisibly through the air. To him the plain cup felt like a holy relic.
+! nurse | Ask about the cursed star | Nurse: {wry: giggling} Oh, that old story. The Wallfacer who cursed a star. Nothing happened, I think. People did silly things back then.
+Luo Ji: {joke: laughing with helpless relief} A joke. It's all just an ancient joke.
+
+@ scan city kind=vista | Look out over the new world
+; 5.1
+! trees | The giant trees | {awe: soaring wonder} A forest of colossal trees rose into a flawless blue sky. Buildings hung from their branches like glowing leaves.
+! traffic | Streams of flying cars | {wonder: delighted} Rivers of light flowed between the trunks.
+! sky | The sky itself | Nurse: {joke: laughing kindly} I forgot to tell you! We're a kilometer underground. That sky is a projection from orbit.
+> {warm: tearful joy} She unfolded a little rotor on her back and flew off between the trees. Watching her go, Luo Ji wept. The past had been a dream.
+
+@ talk ward cast=jonathan props=hearing | Attend the final hearing
+; 5.2
+Jonathan: {calm: cordial} Ben Jonathan, of the Solar Fleet Joint Conference. The three great fleets are sovereign powers now. They inherited the Wallfacer Project.
+Hines: {wry: teasing, over a link} Dr Luo. Sorry to hear your cursed star is still shining.
+Commander/Chair: {stern: formal verdict} History has judged the Wallfacer Project a naive failure. Proposition six forty-nine ends it, effective now.
+> {warm: immense relief} In a few minutes, a burden two centuries old was lifted. His wife and daughter still slept safely.
+Da Shi: {joke: booming entrance} So you're a commoner now, my boy! Cured and retired, that's me. Come on, I'm busting you out.
+
+@ rig hall kind=order look=deduce cast=keiko props=future | Hear the last Wallbreaker
+; 5.3
+Keiko: {cold: clear and cutting} Wallfacer Bill Hines. I am your Wallbreaker.
+Hines: {sad: trembling} I should have known, Keiko.
+! a | Hines always believed humanity would lose | Keiko: {cold: precise} You were a defeatist from the start. Your only goal was escape.
+! b | Four more seal devices were hidden away | Keiko: {stern: accusing} He gave them to the Imprinted, to carry on in secret.
+! c | One minus sign reversed the seal | ^ reveal // Keiko: {cold: devastating} A single inverted sign. Everyone who sought faith in victory received absolute certainty of defeat.
+Hines: {calm: eerie serenity} I sealed myself too. Whatever happens, I will always believe I was right.
+Captain/Asian Fleet: {dread: quiet} The most frightening thing is that we see no sign of the Imprinted at all.
+
+# 19 | Killer 5.2 | Luo Ji | An ordinary day in paradise turns into a running battle with a city that seems determined to kill him.
+
+@ walk city time=day cast=shi kind=hazard | Cross the city with Da Shi
+; 5.4
+! bank | The talking billboard | Fleet Control/Counselor: {calm: pleasant} Welcome to our era. Your savings have earned interest for a hundred and eighty-five years. // Da Shi: {joy: slapping his back} You're rich, my boy!
+? power | How the cars fly | Da Shi: {wry: shrugging} Wireless power. Cops used bugs like that back in our day. Nothing magic.
+! dodge1 | Dodge the falling car | ^ crash // Da Shi: {urgent: sharp} Down! [pause] No driver. I don't like it.
+! memorial | Take cover at the memorial | {dread: hushed} In a patch of desert sand, gaunt bronze arms clawed toward the sky. The Great Ravine Memorial.
+! dodge2 | Leap clear of the opening ground | ^ crack // Luo Ji: {nervous: shaken} Da Shi, is the whole world trying to kill me?
+! cafe | Stop for a drink | Da Shi: {warm: gruff happiness} Some good news. My boy's alive. He hibernated to come find me.
+! dodge3 | Evade the serving robot | ^ stab // Da Shi: {angry: growling} That's it. Back to my place. Now.
+
+@ rig ward kind=pulse look=struggle props=home | Break free of the sofa
+; 5.4
+> {tense: tightening} Even the medicine dispenser offered him poison. Then the shape-shifting sofa closed around his neck.
+! s1 | Struggle against the grip |
+! s2 | Tear loose | ^ gasp // Da Shi: {weary: panting} How many times is that today? // Luo Ji: {joke: gasping} Six, I think.
+
+@ talk ward cast=guo,shi props=home | Hear Officer Guo's explanation
+; 5.4
+Guo: {nervous: apologetic} My apologies. We haven't seen a case like this in fifty years. It's called Killer 5.2.
+Guo: {grave: explaining} A murder virus the cult released a century ago, written for you alone. It lay dormant until you woke.
+* Guo: {ask: polite} Until we purge it, where would you be safest?
++ On the surface, away from the machines. | Da Shi: {firm: decisive} Up top it is. Most hibernators live there anyway.
+- In this apartment. | Da Shi: {scorn: snorting} With that sofa? No thanks.
+
+# 20 | Natural Selection | Zhang Beihai | Two centuries on, the reinforcements wake at Jupiter, the only officers the fleet can still trust.
+
+@ talk fleetcmd cast=commander | Report to the Asian Fleet
+; 5.5
+> {awe: majestic} Beyond the window of Fleet Command, Jupiter rolled slowly past, flooding the room with amber light.
+Beihai: {firm: crisp salute} Zhang Beihai, commander of the Special Contingent of Future Reinforcements, reporting. General Chang Weisi sends his greetings.
+Commander: {warm: respectful} Welcome, predecessor. He was one of our founders.
+Commander: {grave: confiding} Our newest warships answer to their captain alone. If even one captain is Imprinted, every one of us is suspect. Myself included.
+Commander: {firm: decisive} But you slept before the seal existed. Your officers will serve as acting captains.
+> {hush: knowing} Two small flames kindled in Beihai's eyes.
+
+@ fly jupiter kind=approach | Fly out to Natural Selection
+; 5.6
+> {awe: grand} Four hundred warships lay moored in Jupiter's shadow, a mountain range of steel.
+~ 0.15 | Captain/Chief of Staff: {wry: wry} The three fleets are squabbling over who gets to intercept the probe. All glory, no risk.
+! n1 | Pass through the moored ranks |
+! n2 | Approach Natural Selection | {proud: swelling pride} A vast disc joined to a towering engine, its hull a flawless mirror. After two hundred years adrift, his spirit had found a home.
+! n3 | Enter the hangar |
+
+@ eva sphere cast=dongfang | Learn to command the ship
+; 5.6 5.8
+Dongfang: {proud: crisp, with a playful edge} Dongfang Yanxu, captain of Natural Selection. A gift from the crew, forbear. Use it on me if you find I'm a defeatist.
+! chart | Open the star chart | Dongfang: {calm: instructing} Any cabin can command the whole ship. Choose a heading, and she goes.
+! helm | Study the throttle | Dongfang: {wry: teasing} If I meant to flee, I'd go straight to Ahead Four. A hundred and twenty gees. Nothing could catch us.
+Beihai: {calm: careful} Only once every crew member is in deep-sea state, breathing fluid.
+Dongfang: {tell: casual} Unless you switch to remote mode. Then the ship assumes it's empty.
+? notebook | The paper notebook | {wry: fond} He noted it all down in pencil. She had never seen anyone do that.
+! stars | Dissolve the walls | ^ dissolve // {wonder: hushed} The white walls melted away, and the two of them hung alone before the Milky Way.
+Dongfang: {curious: softly} Do we seem like children to you?
+Beihai: {wistful: gentle} My kind came from the soil and the ocean. Yours was born among the stars.
+
+@ drive desertroad kind=car time=haze | Drive out across the surface
+; 5.7
+> {wistful: desolate} On the surface the sky was yellow, and sand buried the ruins of old Beijing.
+~ 0.05 | Da Shi: {joy: overjoyed} There's my boy! // Xiaoming: {joke: tearful laugh} Easy, Dad. I'm only five years younger than you now.
+! d1 | Leave the buried city | Xiaoming: {warm: chatty} We grow real food out here. That's the one thing the kids downstairs can't do.
+! d2 | Reach New Life Village | 
+
+@ walk village time=haze cast=xiaoming,zyan,shi | Hear the history of the Great Ravine
+; 5.7
+! zyan | Meet Lao Zhang's grandson | Citizen/Zhang Yan: {wry: chuckling} He paid back my grandfather's money, and we went into business together. Burials, high and deep.
+? walls | A bare wall | {joke: light} Locals called city folk walltappers, because they kept tapping the walls expecting them to light up.
+! xiaoming | Ask about the Great Ravine | Xiaoming: {grave: sobering} The world poured everything into defense. Then came famine. In fifty years, eight billion people became three and a half.
+Citizen/Zhang Yan: {sad: haunted} I saw the hunger marches. Millions, under a sky black with sand.
+! edge | Look out at the desert | {warm: hopeful turn} Then humanity stopped. It chose to live for the present, and in that peace, science leapt forward as never before.
+Luo Ji: {wistful: quoting softly} Give time to civilization, instead of civilization to time.
+% Immunity | {wry: thoughtful} They called it civilizational immunity. Having survived one fever of total mobilization, the world believed it would never catch another.
+
+# 21 | Ahead Four | Zhang Beihai | The probe goes dark beyond Neptune, and on the day he takes command, Zhang Beihai reveals two centuries of deception.
+
+@ rig deep kind=align look=lenses props=lenses | Realign the Ringier-Fitzroy telescope
+; 5.9
+> {tense: urgent} At the edge of the asteroid belt floated six colossal lenses. Through them, the probe's engine light had just gone out.
+Kuhn: {angry: exasperated} The fleets bickered over credit and pulled back their trackers. Now we've lost it!
+! l1 | Align the great lenses |
+! l2 | Project its last course | Kuhn: {eager: sudden idea} Spread Neptune's oil film across its path. If it passes through the dust, we'll see the wake.
+Fitzroy/General Robinson: {firm: gruff approval} Do it.
+
+@ fly neptune kind=racer | Chase the wake in Blue Shadow
+; 5.10
+> {hush: lonely} Beyond Neptune, a two-man racer waited beside an invisible cloud of dust two million kilometers wide.
+! w1 | Enter the dust cloud | Fleet Control: {flat: automated} Wake detected. Pursue and observe.
+! w2 | Follow the wake | Zhao Xin/Pilot: {surprise: startled} Commander, I can see it with my own eyes!
+! w3 | Close on the light | ^ reveal // {dread: uneasy} The probe had lit its engine again. It had never meant to hide, or to pass by.
+
+@ rig sphere kind=order look=helm | Seize Natural Selection
+; 5.11
+> {tense: coiled} The handover was brief. Left alone to set his new password, Zhang Beihai took far too long.
+! a | Switch the ship to remote control |
+! b | Cut outside communications |
+! c | Set a course out of the solar system | ^ alert // Dongfang: {alarm: gasping} No. What are you doing? Who are you?
+Beihai: {cold: immovable calm} A soldier, fighting for humanity's survival.
+! d | Order the crew into deep-sea state | ^ flood // Beihai: {stern: commanding} All hands to deep-sea state. Immediately. // Dongfang: {firm: steadying herself} Do as he says.
+> {hush: suspended} Spheres of fluid drifted together and swallowed him. He felt his father's presence settle over the ship.
+Beihai: {firm: the command of a lifetime} Natural Selection. Ahead Four!
+
+@ fly jupiter kind=escape | Break away from Jupiter
+; 5.12
+> {awe: explosive} A small sun ignited above Jupiter and dragged the great warship out of its berth.
+~ 0.1 | Fleet Control: {urgent: urgent} Natural Selection, respond. You are leaving without authorization.
+! e1 | Clear the fleet anchorage |
+! e2 | Cross the orbits of the moons | {tense: driving} Forty-five minutes behind, six more suns flared in pursuit.
+! e3 | Reach escape velocity | {grave: solemn} In the command center, the commander watched lightning crawl across Jupiter's night side in silence.
+
+@ talk sphere cast=dongfang props=stars | Answer the fleet commander
+; 5.13
+Beihai: {calm: level} The responsibility is mine alone.
+Commander: {angry: restrained fury} You've deserted!
+Beihai: {firm: unbowed} Deserted, yes. Betrayed, never. Humanity will lose this war. I mean to save one ship, one seed of our civilization.
+* Commander: {stern: incredulous} This ship can reach fifteen percent of light speed. How can you doubt it?
++ Ancient cavalry rode as fast as tanks. That never made them a match for tanks. | Beihai: {cold: cutting} Fundamental theory decides everything. You've been dazzled by borrowed glory.
+- Our fuel is running low. | > {no: correcting} Fuel limited his flight. It wasn't the root of his conviction.
+Beihai: {grave: confession} I planned this since the day I last saw my father. To get ships that could travel between the stars, I killed three men.
+Commander: {cold: flat} Your tanks are a fifth full.
+Beihai: {calm: resolute} Even so. I believe Natural Selection is on the right course.
+% Chang's letter | {wistful: rueful} The letter he had carried for two centuries held a warning. General Chang had nearly seen through him.
