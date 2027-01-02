@@ -39,7 +39,7 @@ export const LOBBY = {
   x: 8.5, z0: -24, z1: 24, h: 5.4, gate: 10, entryH: 8,
   pillarX: 4.3, pillarS: 1.3, pillarZ: [5, -1, -7, -13, -19],
   bank: { x: 2.5, z0: -38, h: 4.2, lifts: [-28, -33.5], end: -38 },
-  detector: { x: 0, z: 10, w: 1.3, h: 2.4 },
+  detector: { x: 0, z: 10, w: 1.3, h: 2.0 },
   xray: { x: -2.3, z: 10, sx: 1.3, sz: 3.0, h: 1.5 },
   desk: { x: 2.6, z: 9.4, sx: 2.2, sz: 0.9, h: 1.1 },
   rev: { x: 0, z: 24, r: 1.6 },

@@ -1,6 +1,6 @@
 // The lobby coming apart: cratered cladding, fields of broken stone and brass, and the dust that hangs
 // in the air afterwards. Everything persistent follows prop state, so it survives cuts and cold starts.
-import { THREE, load, take, batch, rng, Chips, Decals, Puffs, cached, canvasTex, surface, bare, rich, damp } from './kit.js';
+import { THREE, load, take, batch, rng, Chips, Decals, Puffs, cached, canvasTex, surface, bare, rich, damp, texture } from './kit.js';
 import { LOBBY as L } from '../layout.js';
 import { TUNE as T } from '../tuning.js';
 import { SCAR, stageOf, facing, worn, scars, wallScars, floorField, footField } from '../ruin.js';
@@ -52,6 +52,41 @@ function motes(n, box) {
   return pts;
 }
 
+// A bank of lit, billowing dust placed behind the subject of one staged shot: a few layered cards that
+// face the lens and slowly churn. Driven by the `cloud` prop: state is its strength, data {size, glow, spread}.
+async function cloud(R) {
+  const map = await texture(R, 'billow_c', false, true), n = 9, r = rng(8);
+  const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
+  g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv;
+  const c = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) c.set([r.range(-1, 1), r.range(-0.8, 0.8), r.range(-1, 1), i], i * 4);
+  g.setAttribute('c', new THREE.InstancedBufferAttribute(c, 4)); g.instanceCount = n;
+  const m = new THREE.ShaderMaterial({
+    uniforms: { map: { value: map }, at: { value: new THREE.Vector3() }, size: { value: 3 }, spread: { value: new THREE.Vector3(1, 1, 1) }, k: { value: 0 }, t: { value: 0 }, color: { value: new THREE.Color() }, lean: { value: new THREE.Vector3() } },
+    vertexShader: `attribute vec4 c; uniform vec3 at, spread, lean; varying float vL; uniform float size, t; varying vec2 vU; varying vec2 vC; varying float vA;
+      void main(){ float i = c.w, s = size*(0.7+0.5*fract(i*0.618));
+        vec3 p = at + c.xyz*spread*size*0.5 + vec3(sin(t*0.2+i)*0.15, t*0.03, cos(t*0.17+i*2.)*0.15);
+        vL = clamp(1. + dot(c.xyz, lean), 0., 2.);
+        vec4 mv = viewMatrix*vec4(p,1.);
+        float a = (fract(i*0.37)-0.5)*0.8 + sin(t*0.1+i)*0.08; vec2 q = mat2(cos(a),-sin(a),sin(a),cos(a))*position.xy;
+        mv.xy += q*s; vU = uv;
+        float cell = mod(i,4.); vC = vec2(mod(cell,2.), floor(cell/2.))*0.5;
+        vA = smoothstep(s*0.3, s*1.0, -mv.z); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 color; uniform float k, t; varying vec2 vU; varying vec2 vC; varying float vA; varying float vL;
+      void main(){ vec2 u = vec2(vU.x, 1.-vU.y);
+        float w = texture2D(map, vC + 0.25 + (u-0.5)*0.3 + vec2(t*0.01, 0.)).b;
+        vec3 s = texture2D(map, vC + clamp(u + (w-0.5)*0.06, 0.01, 0.99)*0.5).rgb;
+        gl_FragColor = vec4(color*(0.12+1.1*s.r*s.r)*vL, min(1., s.g*1.15)*k*vA*min(1., vL));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false,
+  });
+  m.userData.atmosphere = false;
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false; mesh.userData.noAO = true; mesh.userData.noReflect = true;
+  return mesh;
+}
+
 export async function ruin(ctx, o = {}) {
   const { R, root, q, g, V } = ctx, M = await load(R, 'ruin');
   const full = !bare(R), hi = rich(R), sfx = hi ? '' : 'lo', D = Math.max(0.25, q.debris), r = rng(31);
@@ -81,7 +116,7 @@ export async function ruin(ctx, o = {}) {
   const stone = await surface(R, 'rubble', { color: 0xd8dad2, pom: null }); stone.flatShading = true;
   const chips = new Chips(flakeGeo(5), stone, Math.round(1400 * D));
   const bg = q.detail < 2 ? new THREE.BoxGeometry(0.03, 0.011, 0.011) : new THREE.CylinderGeometry(0.0055, 0.006, 0.032, 6, 1, false).rotateZ(Math.PI / 2);
-  const brass = new Chips(bg, new THREE.MeshStandardMaterial({ color: 0xb08a48, roughness: 0.35, metalness: 1 }), Math.round(2200 * D), { bounce: 0.4 });
+  const brass = new Chips(bg, new THREE.MeshStandardMaterial({ color: 0xc89a50, roughness: 0.3, metalness: 1 }), Math.round(2200 * D), { bounce: 0.4 });
   const marks = await Decals.make(R, 520, { color: 0xd8dcd6 }, 'ruin'), floor = await Decals.make(R, 300, {}, 'ruin');
   group.add(chips.mesh, brass.mesh, marks.mesh, floor.mesh);
   for (const m of [chips.mesh, brass.mesh, marks.mesh, floor.mesh, DR.group, batches[1].group]) m.userData.noReflect = true;
@@ -91,7 +126,8 @@ export async function ruin(ctx, o = {}) {
   const dust = new Puffs(Math.round(220 * P), { drag: 1.6, grav: -0.04 }); dust.mat.uniforms.map.value = wisp();
   const grit = new Puffs(Math.round(500 * P), { kind: 'glow', drag: 0.6, grav: 5, gain: 3 });
   const air = motes(Math.round(900 * P), 12);
-  group.add(dust.mesh, grit.mesh, air);
+  const bank = await cloud(R); let bankT = 0, bankKey = '';
+  group.add(dust.mesh, grit.mesh, air, bank);
   for (const m of [dust.mesh, grit.mesh]) m.userData.noReflect = true;
   const tone = new THREE.Color(0.8, 0.95, 0.95), pale = new THREE.Color(1.6, 1.7, 1.65);
   const vols = full && R.addVolume ? [
@@ -111,11 +147,11 @@ export async function ruin(ctx, o = {}) {
   const mark = m => marks.add(m.cell, m.p, m.n, m.size, m.rot, m.aspect || 1);
   let laid = 0, walled = 0, level = 0, hazeNow = 0, live = false, stir = 0;
 
-  function burst(p, d, s = 1) {
+  function burst(p, d, s = 1, quiet = false) {
     const n = Math.round((6 + 10 * s) * D) + 2;
     chips.burst(p, n, { dir: [d[0], d[1] + 0.35, d[2]], speed: 2.6 + s * 1.6, size: 0.012 + s * 0.012, spread: 0.7, radius: 0.2 });
     grit.burst(p, Math.round(14 * s * P) + 3, { dir: [d[0], d[1] + 0.3, d[2]], speed: 3.5, spread: 0.6, size: 0.022, grow: 0.8, color: pale, alpha: 0.9, life: 1.1, radius: 0.25 });
-    dust.burst([p[0] + d[0] * 0.3, p[1], p[2] + d[2] * 0.3], Math.max(1, Math.round(2 * s * P)), { dir: d, speed: 1.3, spread: 0.6, size: 0.7 + s * 0.6, grow: 3, color: tone, alpha: 0.22, life: 5, radius: 0.5 });
+    dust.burst([p[0] + d[0] * 0.3, p[1], p[2] + d[2] * 0.3], Math.max(1, Math.round(2 * s * P)), { dir: d, speed: 1.3, spread: 0.6, size: 0.7 + s * 0.6, grow: 3, color: tone, alpha: quiet ? 0.08 : 0.16, life: quiet ? 2.5 : 5, radius: 0.5 });
     stir = Math.min(1, stir + 0.08 * s);
   }
 
@@ -132,14 +168,14 @@ export async function ruin(ctx, o = {}) {
     if (pillar) {
       s.B.set(s.i, k ? `skirt${k}${s.v}` : null, 1);
       if (k) for (const f of footField(s.pos, s.yaw, k)) lay(f, 0.003 + k * 0.001);
-      if (k === 2) { const b = banks.find(b => !b.id); if (b) { const [wx, wz] = worn(s.yaw); b.id = s.id; b.want = 1; b.v.set({ pos: [s.pos[0] + wx * 1.4, 1.6, s.pos[2] + wz * 1.2] }); if (!live) b.k = 1; } }
+      if (k === 2) { const b = banks.find(b => !b.id); if (b) { const [wx, wz] = worn(s.yaw); b.id = s.id; b.want = 1; b.v.set({ pos: [s.pos[0] + wx * 2.2, 1.8, s.pos[2] + wz * 1.8] }); if (!live) b.k = 1; } }
     } else if (k) lay({ cell: k > 1 ? SCAR.field : SCAR.scatter, x: s.pos[0] - Math.sign(s.pos[0]) * 0.7, z: s.pos[2], size: 1.6 + k * 0.6, rot: s.i }, 0.004);
     if (live && k > s.k && s.k >= 0) {
       const [wx, wz] = pillar ? worn(s.yaw) : [-Math.sign(s.pos[0]), 0];
       for (let i = 0; i < 3; i++) {
         const p = [s.pos[0] + wx * (pillar ? 0.85 : 0.1), 1 + i * 0.6, s.pos[2] + wz * 0.85 + (pillar ? 0 : i - 1)];
         burst(p, [wx, 0.1, wz], 1.6);
-        if (real) V.fx.spawn('dust', { pos: p, dir: [wx, 0, wz], surface: 'concrete', scale: 1.4, count: 3, dur: 4, opacity: 0.22 });
+        if (real) V.fx.spawn('dust', { pos: p, dir: [wx, 0, wz], surface: 'concrete', scale: 1.4, count: 3, dur: 4, opacity: 0.16 });
       }
     }
     s.k = k;
@@ -189,6 +225,16 @@ export async function ruin(ctx, o = {}) {
     dust.mat.uniforms.tint.value.setScalar(full ? ex * T.lobbyDustGlow : 0.6); grit.mat.uniforms.tint.value.setScalar(full ? ex * T.lobbyDustGlow : 0.6);
     const u = air.material.uniforms; u.t.value += dt; u.k.value = hazeNow * 0.7; u.color.value.setRGB(0.9, 1, 1).multiplyScalar(ex * T.lobbyDustGlow * 1.5);
     air.visible = hazeNow > 0.03 && eye.z < L.gate + 4;
+    const cl = G.props.get('cloud'), ck = cl?.state || 0;
+    bank.visible = ck > 0.01;
+    if (bank.visible) {
+      const B = bank.material.uniforms, d = cl.data || {}, key = cl.pos.join();
+      if (key !== bankKey) { bankKey = key; bankT = 0; }
+      bankT += dt; B.t.value = bankT; B.at.value.fromArray(cl.pos); B.size.value = d.size || 3; B.spread.value.fromArray(d.spread || [1, 1, 1]); B.lean.value.fromArray(d.lean || [0, 0, 0]);
+      B.k.value = ck * (d.alpha ?? 0.5);
+      // held at its brightness in the picture whatever the exposure does
+      B.color.value.setRGB(0.62, 1, 1).multiplyScalar((full ? 1 / Math.max(0.2, R.exposure || 1) : 1) * (d.glow ?? T.lobbyCloudGlow));
+    }
     chips.update(dt); brass.update(dt); dust.update(dt); grit.update(dt);
     live = true;
   }
@@ -201,16 +247,16 @@ export async function ruin(ctx, o = {}) {
     onFx(name, e) {
       if (name === 'debris' && (e.surface === 'stone' || e.surface === 'concrete' || !e.surface)) {
         const d = e.dir || e.normal || [0, 1, 0], s = e.scale || 1;
-        burst(e.pos, d, s);
+        burst(e.pos, d, s, e.quiet);
         // Fine chips and a thin veil in place of the library's heavy lumps.
-        if (real && !newer) { if (r() < 0.6) V.fx.spawn('debris', { ...e, surface: 'concrete', chunks: false, scale: s * 0.8 }); return true; }
+        if (real && !newer) { if (!e.quiet && r() < 0.6) V.fx.spawn('debris', { ...e, surface: 'concrete', chunks: false, scale: s * 0.8 }); return true; }
         return !real;
       }
-      if (name === 'dust' && e.surface === 'stone' && real && !newer) { V.fx.spawn('dust', { ...e, surface: 'concrete', count: 2, dur: 4, opacity: 0.2, scale: (e.scale || 1) * 1.5 }); return true; }
+      if (name === 'dust' && e.surface === 'stone' && real && !newer) { V.fx.spawn('dust', { ...e, surface: 'concrete', count: 2, dur: 4, opacity: e.opacity ?? 0.14, scale: (e.scale || 1) * 1.5 }); return true; }
       if (name === 'brass_rain') { for (let i = 0; i < 8 * D + 2; i++) brass.add([e.pos[0] + (r() - 0.5) * 0.6, Math.max(0.8, e.pos[1]), e.pos[2] + (r() - 0.5) * 0.6], [(r() - 0.5) * 3, 1 + r() * 2, (r() - 0.5) * 3], 1.4, { flat: true }); return !real; }
       if (name === 'impact' && e.surface === 'stone' && !real && r() < 0.3) dust.burst(e.pos, 1, { dir: e.normal || [0, 1, 0], speed: 0.8, size: 0.3, color: tone, alpha: 0.3, life: 1.2 });
       return false;
     },
-    dispose() { dust.dispose(); grit.dispose(); },
+    dispose() { dust.dispose(); grit.dispose(); bank.geometry.dispose(); bank.material.dispose(); },
   };
 }

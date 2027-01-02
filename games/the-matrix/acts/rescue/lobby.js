@@ -1,7 +1,7 @@
 // Chapter 22: the lobby shootout and the cable ride.
 import lines from './lines/lobby.js';
 import { chapter, tallOr, TUNE, q, pause, heard, unheard, scene, cut, cam, push, seat, captive, gripHead, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
-  single, two, insert, place, track, sayCut, narrow,
+  single, two, insert, place, track, sayCut, narrow, clipOr,
   LOADOUTS, EDGES, setLoadout, hasLoadout, loadout, remember, seatPilot, heliPoint, clamp, lerp, easeOut } from './common.js';
 import { timing, cableRide, strain } from './mech.js';
 import { assault, preWreck, wear, allyCartwheel } from './assault.js';
@@ -94,9 +94,9 @@ export default chapter({
         g.sfx('servo', { pos: bag.pos, vol: 0.5 });
         await bag.to({ pos: [L.xray.x, 0.78, L.gate + 0.2] }, q(g, 1.6), t => t);
         bag.set({ pos: [L.xray.x, 0.78, L.gate - 1.2] });
-        // Tight on the lamp bar as it runs red, then down to his face against the bright glazing.
-        neo.place([0, 0, L.gate + 1.2, N]); neo.walk([0, 0, 8.4, N], { speed: 1.3, direct: true });
-        insert(g, [0.05, L.detector.h + 0.14, L.gate - 0.33], 0.62, N + 0.12, { el: -0.08, fov: 22, dur: 2, k: 0.06, aperture: 0.6 });
+        // Tight on the lamp bar as it runs red, his brow rising into the frame beneath it; then his face against the bright glazing.
+        neo.place([0, 0, L.gate + 0.1, N]); neo.walk([0, 0, 8.4, N], { speed: 1.1, direct: true });
+        place(g, [-0.1, 1.6, L.gate - 4.6], [0, L.detector.h + 0.03, L.gate - 0.33], { h: 0.5, x: -0.08, y: 0.78, dur: 2, k: 0.05, aperture: 0.4, subject: neo, light: { side: 'right', angle: 55, key: 1.2 } });
         await pause(g, 0.5);
         g.prop('detector').set({ state: 1 }); g.sfx('metal_detector', { pos: [0, 2, L.gate] });
         await pause(g, 1.1);
@@ -213,25 +213,28 @@ export default chapter({
       g.music('lobby', { level: 1 });
       await scene(g, async () => {
         g.sfx('reload', { pos: trinity.pos });
-        const chips = (s, n) => { for (let i = 0; i < n; i++) g.after(i * 0.22, () => { const p = [s * (L.pillarX - 0.66), 1.2 + (i % 3) * 0.45, -1.2 + (i % 2) * 0.5]; g.fx('impact', { pos: p, normal: [-s, 0, 0], surface: 'stone' }); g.fx('debris', { pos: p, normal: [-s, 0, 0], dir: [-s, 0, 0], surface: 'stone', scale: 0.7 }); g.sfx('impact_concrete', { pos: p, vol: 0.6 }); }); };
-        // Side-on: she reloads in profile beside the chewed corner of her pillar.
-        trinity.place([-3.35, 0, 0.15, S + 0.25]); trinity.anim('reload');
-        place(g, [-0.4, 1.5, -0.25], trinity, { h: 0.85, x: -0.3, y: 0.42, dur: 2, k: 0.06, aperture: 0.6 });
-        chips(-1, 4);
-        g.fx('dust', { pos: [-3.4, 1.6, -1.2], dir: [1, 0, 0], surface: 'stone', scale: 1.2 });
-        await pause(g, 1.5);
-        // He leans out past a foreground of broken stone and hanging dust.
-        neo.place([3.2, 0, 0.5]); neo.turn([-1, 0, -1.2], true); neo.pose(k.weapon === 'dual_smg' ? 'dual_aim' : 'rifle_aim');
-        place(g, [0.2, 1.5, -2.6], neo, { h: 0.62, x: 0.3, y: 0.3, dur: 3, k: 0.08 });
-        chips(1, 3);
-        g.fx('dust', { pos: [3.3, 1.5, -1.6], dir: [-1, 0, 0], surface: 'stone', scale: 1.3 });
+        const chips = (s, n, z = -1.2) => { for (let i = 0; i < n; i++) g.after(i * 0.25, () => { const p = [s * (L.pillarX - 0.6), 1.3 + (i % 3) * 0.4, z + (i % 2) * 0.4]; g.fx('debris', { pos: p, normal: [-s, 0, 0], dir: [-s, 0, 0], surface: 'stone', scale: 0.6, quiet: true }); g.sfx('impact_concrete', { pos: p, vol: 0.6 }); }); };
+        const cloud = (pos, k, data = {}) => g.prop('cloud').set({ pos, state: k, data });
+        // Side-on: she reloads in profile beside the chewed face of her pillar, light raking down the broken core.
+        trinity.place([-3.4, 0, 0.05, S + 0.7]); trinity.anim(clipOr(g, 'dual_reload', 'reload'), { dur: q(g, 3.2) });
+        place(g, [-0.3, 1.5, -0.5], trinity, { h: 0.95, x: -0.4, y: 0.5, dur: 2, k: 0.06, aperture: 0.5, light: { side: 'left', angle: 60, elevation: 40, key: 1.4, pool: 0.7, poolAt: [-3.65, 1.7, -0.8], poolSize: 1.2 } });
+        cloud([-4.8, 1.6, -2.8], 1, { size: 3, glow: 0.3 });
+        chips(-1, 4, -1.5);
+        await pause(g, 1.6);
+        // He leans out past the broken edge of his pillar, a lit bank of dust rolling behind him.
+        trinity.stopAnim();
+        neo.place([3.35, 0, 0.1]); neo.turn([1.5, 0, -4], true); neo.pose('idle'); neo.look([1.4, 1.3, -3.6]);
+        place(g, [1.8, 1.72, -3.7], neo, { h: 0.55, x: 0.3, y: 0.15, dur: 3, k: 0.08, light: { side: 'left', angle: 60, elevation: 30, key: 2.2, rim: 1.5, pool: 0.6, poolAt: [3.65, 1.7, -1.4], poolSize: 1, grade: { ev: 0.4 } } });
+        cloud([5.9, 2.0, 2.1], 1, { size: 3.2, spread: [0.9, 1, 0.9], alpha: 0.9, glow: 1.1, lean: [0.8, 0.5, -0.5] });
+        chips(1, 4, -1.4);
         await g.say('wave.3');
-        neo.pose('idle'); neo.turn(N, true); trinity.turn(N + 0.35, true);
+        cloud([0, 0, 0], 0);
+        neo.look(null); neo.pose('idle'); neo.turn(N, true); trinity.turn(N + 0.35, true);
         // Over his shoulder, down the length of the hall.
         push(g, [1.9, 1.75, 3.2], [0.6, 1.4, -16], { fov: 40, dur: 1.2, k: 0.05, aperture: 0.2 });
         await pause(g, 0.9);
       }, { cam: { yaw: N }, blend: 0.5 });
-      neo.pose('idle'); trinity.turn(N + 0.35, true);
+      neo.pose('idle'); neo.look(null); trinity.turn(N + 0.35, true); g.prop('cloud').set({ state: 0 });
       await fight(g, k, {
         text: 'Push down the hall',
         waves: [
@@ -284,11 +287,11 @@ export default chapter({
         single(g, neo, 'cu', { ang: 0.7, up: -0.03, dur: 2 }); neo.look(neo.at(0, 0, 1.2));
         await pause(g, 1.2);
         // Boots crossing the brass, side-on, with the rubble banked along the pillars behind.
-        for (const a of g.actors.values()) if (!a.alive && a !== last && a.pos[2] < -14 && a.pos[2] > -23 && a.pos[0] > -6 && a.pos[0] < 2) a.show(false);
-        neo.look(null); neo.place([-1.6, 0, -15.6, N]); trinity.place([-2.0, 0, -16.4, N]);
-        neo.walk([-1.2, 0, -23, N], { speed: 1.5, direct: true }); trinity.walk([-1.4, 0, -23.5, N], { speed: 1.5, direct: true });
+        for (const a of g.actors.values()) if (!a.alive && a !== last && a.pos[2] < -12 && a.pos[2] > -23 && a.pos[0] > -8.5 && a.pos[0] < 1) a.show(false);
+        neo.look(null); neo.place([-2.1, 0, -13.6, N]); trinity.place([-2.6, 0, -15.0, N]);
+        neo.walk([-2.0, 0, -23, N], { speed: 1.5, direct: true }); trinity.walk([-2.6, 0, -23.5, N], { speed: 1.5, direct: true });
         g.sfx('shell', { pos: neo.pos }); g.after(0.5, () => g.sfx('shell', { pos: neo.pos, rate: 0.9 })); g.after(1.1, () => g.sfx('shell', { pos: neo.pos, rate: 1.1 }));
-        track(g, trinity, [2.3, 0.02, -0.3], 0.62, { up: 0.3, drift: [0, 0, 0.5], dur: 4, aperture: 0.7, light: false });
+        track(g, trinity, [2.4, -0.05, -0.3], 0.7, { up: 0.3, drift: [0, 0, 0.5], dur: 4, aperture: 0.6, light: { off: true, grade: { ev: 0.3, sat: 0.8 } } });
         await pause(g, 1.6);
         await g.say('clear.1');
         // The length of the ruined hall behind them.
@@ -548,10 +551,10 @@ export default chapter({
       g.prop('blackout').set({ state: 1 });
       await scene(g, async () => {
         // High and a little off axis, looking down the darkened bank at the one door.
-        cam(g, [1.3, 3.3, L.bank.z0 + 13.5], [-0.2, 1.1, L.bank.z0 + 2], { fov: tallOr(g, 50, 30), dur: q(g, 3.6), linear: true, to: { pos: [1.2, 3.2, L.bank.z0 + 14.5] }, aperture: 0.1, light: false });
+        cam(g, [1.5, 3.0, L.bank.z0 + 13.5], [-0.3, 1.2, L.bank.z0 + 3], { fov: tallOr(g, 55, 36), dur: q(g, 3.6), linear: true, to: { pos: [1.4, 2.9, L.bank.z0 + 14.5] }, aperture: 0.1, light: { off: true, grade: { ev: -0.3, contrast: 1.1 } } });
         await pause(g, 0.6);
         const b = g.prop('blast'), at = [0, 1.3, L.bank.z0 + 0.3];
-        g.fx('explosion', { pos: at, dir: [0, 0, 1], kind: 'elevator', scale: 2.5, reach: 12, size: [1.8, 2.6, 1], dur: 3 }); g.fx('fireball', { pos: [0, 1.5, L.bank.z0 + 4], dir: [0, 0, 1], scale: 2.5 });
+        g.fx('explosion', { pos: at, dir: [0, 0, 1], kind: 'elevator', scale: 2.5, reach: 9, size: [1.8, 2.6, 1], dur: 3, heat: 0.85 }); g.fx('fireball', { pos: [0, 1.5, L.bank.z0 + 4], dir: [0, 0, 1], scale: 2.5 });
         g.fx('debris', { pos: at, dir: [0, 0.2, 1], surface: 'metal', scale: 2 });
         g.sfx('explosion_big', { pos: at }); g.sfx('crash', { pos: at }); g.shake(TUNE.shakeBlast); g.flash(0.12);
         g.prop('lift').show(false);
@@ -561,21 +564,22 @@ export default chapter({
 
       await cut(g, 'gov-office', { variant: 'seated' });
       // Smith on one side of the prisoner, the other two facing him, the back wall behind them all.
-      const c = officeCast(g, { glasses: true, smith: [1.5, 0, -0.7, W - 0.35], brown: [-1.0, 0, -0.5, E + 0.3], jones: [-1.75, 0, -1.0, E + 0.35] });
+      const c = officeCast(g, { glasses: true, smith: [1.15, 0, -0.9, W - 0.3], brown: [-0.75, 0, -0.4, E + 0.5], jones: [-1.3, 0, -1.1, E + 0.4] });
       g.prop('chair2').show(false);
       await scene(g, async () => {
         if (narrow(g) > 0.4) place(g, [0.2, 1.5, -6.8], [0.1, 1.4, -0.5], { fov: 50, k: 0.03, dur: 3, aperture: 0.2 });
-        else place(g, [-0.1, 1.45, -6.9], [-0.1, 1.68, -0.6], { h: 1.75, y: 0.62, k: 0.03, dur: 3, aperture: 0.3, subject: c.smith, light: { group: true, with: c.brown, key: 0.9 } });
+        else place(g, [-0.1, 1.4, -6.9], [-0.08, 1.7, -0.8], { h: 1.8, y: 0.55, k: 0.03, dur: 3, aperture: 0.3, subject: c.smith, light: { group: true, with: c.brown, key: 1.1, angle: 55, grade: { sat: 0.7, tint: [1.15, 1, 1.08] } } });
         g.shake(0.4); g.sfx('rumble'); g.sfx('alarm', { vol: 0.5 });
         await pause(g, 0.8);
-        for (const e of sprinklers()) g.emit(e.fx, { ...e, rate: 0.2 });
-        g.ambience('sprinklers'); g.prop('wet').to({ state: 1 }, q(g, 2));
-        for (const a of Object.values(c)) { a.look([a.pos[0], 3.2, a.pos[2] - 1]); g.tween(q(g, 2), u => a.effect('wet', u)); }
+        // Only the heads around the prisoner: spray near the lens would read as streaks.
+        for (const e of sprinklers()) if (e.pos[0] < 4 && e.pos[2] > -2) g.emit(e.fx, { ...e, rate: 0.12 });
+        g.ambience('sprinklers'); g.prop('wet').to({ state: 0.7 }, q(g, 2));
+        for (const a of Object.values(c)) { a.look([a.pos[0], 2.3, a.pos[2] - 1.5]); g.tween(q(g, 2), u => a.effect('wet', u * 0.8)); }
         await pause(g, 2);
         for (const a of Object.values(c)) a.look(null);
         c.smith.look(c.brown); await pause(g, 0.5);
-        single(g, c.smith, 'cu', { from: c.brown, ang: -0.75, x: 0.25, y: 0.22, k: 0.08, dur: 3, light: { side: 'left', angle: 60 } });
-        g.after(q(g, 1.2), () => c.smith.anim('earpiece'));
+        single(g, c.smith, 0.36, { from: c.brown, ang: -0.5, x: 0.3, y: 0.25, fov: 18, k: 0.08, dur: 3, light: { side: 'right', angle: 55, elevation: 25, key: 1.2, color: '#f0ece0', grade: { sat: 0.75, tint: [1.15, 1, 1.05] } } });
+        g.after(q(g, 1.6), () => c.smith.anim('earpiece'));
         await g.say('destroy.1');
       }, { keepCamera: true });
 

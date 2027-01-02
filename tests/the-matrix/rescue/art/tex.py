@@ -250,19 +250,19 @@ def marble():
 
 @tex
 def rubble():
-    """Freshly broken concrete: fractured stone relief over rough cement with exposed aggregate."""
+    """Freshly broken concrete: the fractured facets of a scanned rock face over rough cement with exposed aggregate."""
     n = 1024
-    l1 = norm01(lum(ph('rock_boulder_dry', 'Diffuse', n))); h1 = norm01(g1(ph('rock_boulder_dry', 'Displacement', n)), 0.5, 99.5)
-    l2 = norm01(lum(ph('rough_concrete', 'Diffuse', n))); h2 = norm01(g1(ph('rough_concrete', 'Displacement', n)), 0.5, 99.5)
-    arm = ph('rock_boulder_dry', 'arm', n)
+    l1 = norm01(lum(ph('rock_face_03', 'Diffuse', n))); h1 = norm01(g1(ph('rock_face_03', 'Displacement', n)), 0.5, 99.5)
+    l2 = norm01(lum(ph('rock_boulder_dry', 'Diffuse', n))); h2 = norm01(g1(ph('rock_boulder_dry', 'Displacement', n)), 0.5, 99.5)
+    arm = ph('rock_face_03', 'arm', n)
     agg = np.tile(g1(acg('Concrete018', 'Displacement', 512)), (2, 2)); agg = norm01(agg)
-    where = ss(0.45, 0.7, noise(n, 4, 37, 4))
-    h = norm01(h1 * 0.65 + h2 * 0.35 + agg * 0.12 * where, 0.5, 99.5) ** 0.8
-    ao = np.clip(cavity(h, 10, 1.5) * (0.7 + 0.35 * arm[..., 0]), 0.4, 1)
-    t = np.clip(0.2 + l1 * 0.4 + l2 * 0.3 + (h - 0.5) * 0.35 - (1 - agg) * 0.15 * where, 0, 1)
-    c = ramp(t, '#55574f', '#a3a59c', '#dcdcd2')
+    where = ss(0.4, 0.7, noise(n, 4, 37, 4))
+    h = norm01(h1 * 0.75 + h2 * 0.25 + agg * 0.1 * where, 0.5, 99.5)
+    ao = np.clip(cavity(h, 8, 2.2) * (0.55 + 0.5 * arm[..., 0]), 0.3, 1)
+    t = np.clip(0.12 + l1 * 0.42 + l2 * 0.3 + (h - 0.5) * 0.4 - (1 - agg) * 0.18 * where, 0, 1)
+    c = ramp(t, '#3a3c38', '#80837b', '#bcbdb3') * (0.6 + 0.4 * ao[..., None])
     r = fit(arm[..., 1], 0.84, 0.97)
-    nm = blend(blend(ph('rock_boulder_dry', 'nor_gl', n), soften(ph('rough_concrete', 'nor_gl', n), 0.7)), soften(relief(agg * where, 0.004, 1.0), 0.6))
+    nm = blend(blend(ph('rock_face_03', 'nor_gl', n), soften(ph('rock_boulder_dry', 'nor_gl', n), 0.5)), soften(relief(agg * where, 0.004, 1.0), 0.6))
     surface('rubble', c, nm, ao, r, h=h, res=(1024, 768, 256), q=(78, 90, 78))
 
 
@@ -675,20 +675,20 @@ def decals():
 def ruin():
     """4x4 atlas of gunfire damage in stone: spalls, bullet scars, fields of chips and dust."""
     n = 384; D = Atlas(n); put = D.put; y, x, r = D.y, D.x, D.r
-    scan = norm01(lum(ph('rock_boulder_dry', 'Diffuse', n))); sh_ = norm01(g1(ph('rock_boulder_dry', 'Displacement', n)))
+    scan = norm01(lum(ph('rock_face_03', 'Diffuse', n))); sh_ = norm01(g1(ph('rock_face_03', 'Displacement', n)))
     def spall(seed, blobs, rad=0.5):
         nz = noise(n, 6, seed, 6); f = noise(n, 40, seed + 1, 3)
-        d1, d2, _, fr = cells(n, 260, seed + 2)
+        d1, d2, _, fr = cells(n, 120, seed + 2)
         m = np.zeros_like(r); hgt = np.zeros_like(r); core = np.zeros_like(r); halo = np.zeros_like(r)
         for (cx, cy, s, sy) in blobs:
-            q = np.hypot(x - cx, (y - cy) / sy) / (rad * s) + (nz - 0.5) * 0.9 + (fr - 0.5) * 0.18
+            q = np.hypot(x - cx, (y - cy) / sy) / (rad * s) + (nz - 0.5) * 0.7 + (fr - 0.5) * 0.4
             mm = 1 - ss(0.97, 1.03, q)
             m = np.maximum(m, mm); hgt = np.maximum(hgt, np.clip(1 - q, 0, 1) ** 0.7)
             core = np.maximum(core, 1 - ss(0.05, 0.32, q + (f - 0.5) * 0.35 + (fr - 0.5) * 0.2)); halo = np.maximum(halo, 1 - ss(0.9, 1.7, q))
-        shade = 0.7 + (scan - 0.5) * 0.7 + (sh_ - 0.5) * 0.4 + (f - 0.5) * 0.2 - hgt * 0.35
-        c = ramp(np.clip(shade, 0, 1), '#2c2f2c', '#8c8f87', '#d2d3c9') * (1 - core[..., None] * 0.65)
-        dust = halo ** 2 * 0.22 * (0.3 + f)
-        rgb = c * m[..., None] + col('#a4a69e') * (1 - m[..., None])
+        shade = 0.6 + (scan - 0.5) * 0.8 + (sh_ - 0.5) * 0.5 + (f - 0.5) * 0.2 - hgt * 0.4 + y * 0.15
+        c = ramp(np.clip(shade, 0, 1), '#1e201e', '#6a6d66', '#a8aaa0') * (1 - core[..., None] * 0.7)
+        dust = halo ** 2 * 0.18 * (0.3 + f)
+        rgb = c * m[..., None] + col('#80827a') * (1 - m[..., None])
         return rgb, np.maximum(m, dust), -m * (0.5 + hgt * 1.6 + (sh_ - 0.5) * 1.2) - core * 0.8
     put(0, *spall(300, [(0, 0, 1, 1)], 0.5), rough=0.93)
     put(1, *spall(310, [(0, 0, 1, 1.3)], 0.45), rough=0.93)
@@ -720,14 +720,17 @@ def ruin():
         keep = (pick < mean * 1.3 - 0.03).astype(np.float32)
         a = np.maximum(keep * stone, ss(0.75, 0.9, cover))
         a = ndi.gaussian_filter(a, 0.6)
-        c = ramp(np.clip(l * 0.8 + 0.2, 0, 1), '#34363a', '#a0a29c', '#e4e4dc') * (0.4 + 0.6 * ao[..., None])
-        sh = np.clip(ndi.gaussian_filter(ndi.shift(a, (3, 2), order=0), 2) - a, 0, 1) * 0.6
-        da = np.clip(cover * dust * (0.3 + nz) * (0.7 + 0.5 * f), 0, 0.7)
+        # most chips are grey cement; some are dark flakes of the cladding itself
+        tone = np.random.default_rng(seed + 1).random(cnt + 1).astype(np.float32)[ws]
+        c = ramp(np.clip(l * 0.7 + 0.15 + (tone - 0.5) * 0.5, 0, 1), '#26282a', '#7c7e78', '#b8b8b0') * (0.35 + 0.65 * ao[..., None])
+        c = np.where((tone < 0.25)[..., None], c * np.array([0.45, 0.52, 0.5], np.float32), c)
+        sh = np.clip(ndi.gaussian_filter(ndi.shift(a, (3, 2), order=0), 2) - a, 0, 1) * 0.8
+        da = np.clip(cover * dust * (0.3 + nz) * (0.7 + 0.5 * f), 0, 0.55)
         under = np.maximum(da, sh)
-        ucol = col('#a2a49c') * (1 - np.clip(sh * 2, 0, 1))[..., None] + col('#101110') * np.clip(sh * 2, 0, 1)[..., None]
+        ucol = col('#7e807a') * (1 - np.clip(sh * 2, 0, 1))[..., None] + col('#101110') * np.clip(sh * 2, 0, 1)[..., None]
         out = a + under * (1 - a)
         rgb = (c * a[..., None] + ucol * (under * (1 - a))[..., None]) / np.maximum(out, 1e-3)[..., None]
-        rgb = np.where(out[..., None] < 0.02, col('#a2a49c'), rgb)
+        rgb = np.where(out[..., None] < 0.02, col('#7e807a'), rgb)
         N = nm * a[..., None] + np.array([0.5, 0.5, 1.0], np.float32) * (1 - a[..., None])
         M = np.zeros_like(a)
         if brass:
@@ -751,17 +754,17 @@ def ruin():
         put(i, rgb, a, rough=rough, metal=metal, ao=ao)
         D.N[(i // 4) * n:(i // 4 + 1) * n, (i % 4) * n:(i % 4 + 1) * n] = N
     blob = lambda s, k=1.0: np.clip(k * (1.1 - r / s), 0, 1)
-    lay(6, *chips(400, 'Gravel043', 1.0, 0, blob(0.85, 1.5), 0.8))
-    lay(7, *chips(401, 'Gravel043', 0.9, 300, blob(0.9, 1.2) * 0.8, 0.5, 30))
-    lay(8, *chips(402, 'Gravel043', 0.9, 500, blob(0.95, 1.2) * 0.55, 0.3, 20))
-    lay(9, *chips(403, 'Gravel043', 1.1, 400, np.clip((1.0 - (y + 1) / 1.5) * 1.5, 0, 1) * np.clip((0.95 - abs(x)) * 3, 0, 1) * np.clip((y + 0.95) * 5, 0, 1), 0.7))
-    lay(10, *chips(404, 'Gravel043', 0.9, 600, blob(0.9, 1.0) * 0.5, 0.25, 150))
+    lay(6, *chips(400, 'Gravel043', 1.8, 0, blob(0.85, 1.5), 0.8))
+    lay(7, *chips(401, 'Gravel043', 1.7, 300, blob(0.9, 1.2) * 0.8, 0.5, 30))
+    lay(8, *chips(402, 'Gravel043', 1.5, 400, blob(0.95, 1.2) * 0.55, 0.3, 20))
+    lay(9, *chips(403, 'Gravel043', 1.8, 300, np.clip((1.0 - (y + 1) / 1.5) * 1.5, 0, 1) * np.clip((0.95 - abs(x)) * 3, 0, 1) * np.clip((y + 0.95) * 5, 0, 1), 0.7))
+    lay(10, *chips(404, 'Gravel043', 1.5, 400, blob(0.9, 1.0) * 0.5, 0.25, 150))
     # 11 fan of settled dust
     nz = noise(n, 5, 410, 7); f = noise(n, 60, 411, 2)
-    put(11, col('#a0a29a'), np.clip((1 - ss(0.0, 0.95, r + (nz - 0.5) * 0.8)) * 0.55 * (0.7 + 0.5 * f), 0, 1))
+    put(11, col('#80827a'), np.clip((1 - ss(0.0, 0.95, r + (nz - 0.5) * 0.8)) * 0.55 * (0.7 + 0.5 * f), 0, 1))
     # 12 dust run down a wall below an impact
     s = spec(n, 2, 412, (1, 12)); a = np.clip(s * 0.4 + 0.5, 0, 1) * (1 - ss(-0.8, 0.95, y)) * ss(-0.95, -0.7, y) * (1 - ss(0.1, 0.8, abs(x) / (0.6 + 0.4 * (y + 1) / 2)))
-    put(12, col('#a8aaa2'), a * 0.5)
+    put(12, col('#8a8c84'), a * 0.4)
     # 13 radiating cracks
     im = Image.new('L', (n, n)); d = ImageDraw.Draw(im); R = random.Random(413)
     def br(px, py, a, l, w):
@@ -778,6 +781,66 @@ def ruin():
     nz = noise(n, 5, 415, 6); s = spec(n, 2, 416, (1, 8))
     put(15, col('#0c0b0a'), np.clip((1 - ss(0.3, 0.95, np.hypot(x * 1.2, y * 0.9) + (nz - 0.5) * 0.6 + s * 0.1)) * 0.85, 0, 1))
     save('ruin_c', D.A, 75); save('ruin_n', small(D.N, 1024), 85); save('ruin_o', small(D.O, n * 2), 80)
+
+
+def spec3(shape, beta, seed):
+    R = np.random.default_rng(seed); w = R.standard_normal(shape).astype(np.float32)
+    f = np.meshgrid(*[np.fft.fftfreq(k) for k in shape], indexing='ij')
+    fr = np.sqrt(sum(a * a for a in f)).astype(np.float32); fr[0, 0, 0] = 1
+    o = np.real(np.fft.ifftn(np.fft.fftn(w) / fr ** (beta / 2))).astype(np.float32)
+    return (o - o.mean()) / o.std()
+
+
+def puffs3(shape, k, seed):
+    """Rounded lobes: 1 at the heart of each cell, 0 in the creases between them."""
+    R = np.random.default_rng(seed); S = np.array(shape, np.float32)
+    t = cKDTree(R.random((k, 3)) * S)
+    P = np.stack(np.meshgrid(*[np.arange(s, dtype=np.float32) for s in shape], indexing='ij'), -1).reshape(-1, 3)
+    d = t.query(P, workers=4)[0].reshape(shape) / (np.prod(S) / k) ** (1 / 3)
+    return np.sqrt(np.clip(1 - (d / 0.95) ** 2, 0, 1)).astype(np.float32)
+
+
+@tex
+def billow():
+    """A 2x2 sheet of billowing dust clouds, each marched through a small volume. R is the light each part catches
+    from above left, G the density, B a slow noise used to stir it."""
+    n, D, out = 192, 96, 384; A = np.zeros((out * 2, out * 2, 3), np.float32)
+    shape = (n, n, D)
+    y, x, zz = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n), np.linspace(-0.5, 0.5, D), indexing='ij')
+    y, x, zz = [a.astype(np.float32) for a in (y, x, zz)]
+    for i in range(4):
+        s = 700 + i * 20; R = np.random.default_rng(s)
+        body = np.full(shape, -1, np.float32)
+        for _ in range(22):
+            c = R.normal(0, [0.26, 0.26, 0.1]); c[:2] = np.clip(c[:2], -0.45, 0.45); r = R.uniform(0.2, 0.34)
+            body = np.maximum(body, 1 - np.sqrt((y - c[0]) ** 2 + (x - c[1]) ** 2 + (zz - c[2]) ** 2) / r)
+        body = ndi.gaussian_filter(np.maximum(body, -0.6), 4)
+        lobe = puffs3(shape, 120, s + 1) * 0.55 + puffs3(shape, 600, s + 2) * 0.3 + puffs3(shape, 2400, s + 8) * 0.15
+        warp = [spec3(shape, 3.6, s + 3 + k) * 6 for k in range(3)]
+        G = np.meshgrid(*[np.arange(k, dtype=np.float32) for k in shape], indexing='ij')
+        lobe = ndi.map_coordinates(lobe, [g + w for g, w in zip(G, warp)], order=1, mode='nearest')
+        fine = spec3(shape, 3.3, s + 7)
+        f = body + (lobe - 0.62) * 1.3 + fine * 0.1
+        edge = 1 - ss(0.72, 0.95, np.sqrt(x * x + y * y))
+        dens = (ss(-0.05, 0.45, f) * edge * (1 - ss(0.35, 0.5, abs(zz)))).astype(np.float32)
+        sig = dens * 0.16
+        # light from above, left and a little in front
+        tau = np.zeros(shape, np.float32); acc = np.zeros((n, D), np.float32)
+        for row in range(n):
+            acc = np.roll(np.roll(acc, 1, 0), 1 if row % 2 else 0, 1)
+            acc[0] = 0; acc[:, 0] = 0
+            acc = acc + sig[row]; tau[row] = acc
+        amb = np.exp(-ndi.gaussian_filter(sig, 8) * 14)
+        lit = 0.8 * np.exp(-tau * 1.1) + 0.2 * np.exp(-tau * 0.25) + 0.1 * amb
+        T = np.exp(-np.cumsum(sig, 2) + sig)
+        w = T * (1 - np.exp(-sig)); alpha = w.sum(2)
+        L = (w * lit).sum(2) / np.maximum(alpha, 1e-3)
+        L = np.where(alpha > 0.02, L, 0.9)
+        L = np.clip(L / np.percentile(L[alpha > 0.5], 95), 0, 1)
+        sl = (slice((i // 2) * out, (i // 2 + 1) * out), slice((i % 2) * out, (i % 2 + 1) * out))
+        up = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((out, out), Image.BICUBIC))
+        A[sl] = np.dstack([up(L), up(alpha), norm01(spec(out, 3.0, s + 9))])
+    save('billow_c', A, 88)
 
 
 def canvas(n, draw, mode='L', bg=0):

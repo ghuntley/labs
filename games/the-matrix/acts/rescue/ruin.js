@@ -62,11 +62,11 @@ export function wallScars(count = 90) {
 export function floorField(share = 1) {
   const r = rng(77), out = [], key = z => Math.min(1, Math.max(0.02, (8 - z) / 34 * 0.65 + r() * 0.35));
   const g = () => (r() + r() + r() - 1.5) / 1.5;
-  const lane = () => { const s = r() < 0.5 ? -1 : 1; return s * Math.min(8, Math.max(0.3, L.pillarX - 0.6 + g() * 3.2)); };
-  for (let i = 0; i < 150 * Math.max(0.5, share); i++) {
+  const lane = () => { const s = r() < 0.5 ? -1 : 1; return s * Math.min(8, Math.max(0.3, L.pillarX - 0.5 + g() * 2.4)); };
+  for (let i = 0; i < 130 * Math.max(0.5, share); i++) {
     const z = r.range(L.z0 + 1, 8), x = lane(), near = 1 - Math.min(1, Math.abs(Math.abs(x) - L.pillarX) / 3);
     const cell = near > 0.5 ? (r() < 0.5 ? SCAR.field : SCAR.heap) : near > 0.2 ? (r() < 0.5 ? SCAR.field : SCAR.scatter) : r() < 0.6 ? SCAR.scatter : r() < 0.6 ? SCAR.dust : SCAR.brass;
-    out.push({ key: key(z), kind: 'decal', cell, x, z, size: r.range(1.6, 2.8), rot: r() * 6.28 });
+    out.push({ key: key(z), kind: 'decal', cell, x, z, size: r.range(1.3, 2.2), rot: r() * 6.28 });
   }
   for (let i = 0; i < 30 * share; i++) {
     const z = r.range(L.z0 + 1, 7), x = lane();
@@ -79,6 +79,9 @@ export function floorField(share = 1) {
     for (let i = 0; i < 22 * share; i++) out.push({ key: Math.min(1, k + r() * 0.1), kind: 'brass', x: cx + g() * 1.3, z: cz + g() * 1.3, s: r() });
   }
   for (let i = 0; i < 500 * share; i++) { const z = r.range(L.z0 + 0.5, 8); out.push({ key: key(z), kind: 'chip', x: r() < 0.75 ? lane() : r.range(-8, 8), z, s: r() }); }
+  // The stretch the last walk crosses, thick with brass.
+  for (let i = 0; i < 6; i++) out.push({ key: 0.9, kind: 'decal', cell: i % 2 ? SCAR.brass : SCAR.scatter, x: -2.4 + r.range(-0.6, 0.6), z: -15 - i * 1.3, size: 1.8, rot: r() * 6.28 });
+  for (let i = 0; i < 160 * share; i++) out.push({ key: 0.95, kind: 'brass', x: r.range(-3.4, -1.2), z: r.range(-22, -14.5), s: r() });
   for (let i = 0; i < 12; i++) { const z = r.range(L.bank.z0 + 3, L.z0); out.push({ key: 0.8 + r() * 0.2, kind: 'decal', cell: i % 3 ? SCAR.scatter : SCAR.brass, x: r.range(-1.6, 1.6), z, size: 1.6, rot: r() * 6.28 }); }
   return out.sort((a, b) => a.key - b.key);
 }

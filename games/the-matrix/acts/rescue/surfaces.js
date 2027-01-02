@@ -34,6 +34,7 @@ export const SURFACES = {
   screens: { m: '', unlit: true },
   racks: { m: 'c', rough: 0.5, clamp: true },   // pictures of whole armoury bays
   rush: { m: 'c', rough: 0.5 },   // the same bays smeared along the row
+  billow: { m: 'c', rough: 1, clamp: true },   // light and density of dust clouds
 };
 
 // Flat palette colours: [roughness, metalness, shared breakup maps, normal strength, kind].

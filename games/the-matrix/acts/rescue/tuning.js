@@ -49,7 +49,7 @@ export const TUNE = {
   chipImpactScale: 1.2, chipDebrisScale: 0.45, chipDustScale: 0.8,   // sizes of the effects each stray hit throws
 
   // dust hanging in the wrecked hall (view/ruin.js)
-  lobbyHaze: 0.012, lobbyBankHaze: 0.035, lobbyHazeGlow: 0.03, lobbyDustGlow: 0.1,
+  lobbyHaze: 0.006, lobbyBankHaze: 0.012, lobbyHazeGlow: 0.02, lobbyDustGlow: 0.1, lobbyCloudGlow: 0.6,
 
   // detail in the crowded lobby on the medium tier (view/budget.js); distances through a 50 degree lens
   crowdHeroFullM: 2.2, crowdHeroCineM: 7, crowdNearM: 10, crowdNearCount: 2, crowdBodies: 6, crowdGunM: 5, crowdSkinM: 12,

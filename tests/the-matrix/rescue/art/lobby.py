@@ -12,7 +12,7 @@ PX, PS = L['pillarX'], L['pillarS']
 GR = T('granite', 1.1); GRD = T('granite', 1.1, '#a0a6a2'); MB = T('marble', 3.2, '#ffffff'); MBD = T('marble', 3.2, '#4c5450'); MBW = T('marble', 4.0, '#d0d8d2')
 GAP = P('#15181a', 'matte'); CEIL = T('panel', 3, '#7c8680'); STEEL = T('brushed', 1.2, '#8a908e'); DARK = P('#25292b', 'metal'); BLACK = P('#121414', 'satin')
 BRONZE = P('#2c2a24', 'metal'); GLOW = P('#cfe8dc', 'glow'); GLASS = P('#a8c0b8', 'glass'); GREY = P('#2e3232', 'satin'); LGREY = P('#454a48', 'satin')
-RUB = T('rubble', 1.0); CORE = T('concrete', 2, '#8a8c86'); SCREEN = T('screens', 1, ao=False); SIGN = T('signs', 1, ao=False)
+CORE = T('concrete', 2, '#8a8c86'); SCREEN = T('screens', 1, ao=False); SIGN = T('signs', 1, ao=False)
 
 
 def clad(a, c, y0, y1, m=GR, w=1.5, h=1.35, holes=(), depth=0.04, back=True):
@@ -321,18 +321,18 @@ DET = P('#1e2224', 'satin'); DET2 = P('#2c3133', 'satin')
 for s in (-1, 1):
     x = s * (dw / 2 + 0.08)
     b.blk(x, 0, 0, 0.13, dh, 0.6, DET, bev=0.015)
-    b.box(s * (dw / 2 + 0.012), 1.15, 0, 0.02, 2.05, 0.48, DET2, bev=0.006)
+    b.box(s * (dw / 2 + 0.012), dh / 2 - 0.05, 0, 0.02, dh - 0.35, 0.48, DET2, bev=0.006)
     b.blk(x, 0, 0, 0.22, 0.04, 0.72, DARK, bev=0.01)
     for yy in (0.5, 1.15, 1.8): b.box(s * (dw / 2 + 0.001), yy, 0, 0.004, 0.01, 0.44, BLACK)
-    for sz in (-1, 1): b.box(x, 1.15, sz * 0.302, 0.05, 2.1, 0.006, DET2)
+    for sz in (-1, 1): b.box(x, dh / 2 - 0.05, sz * 0.302, 0.05, dh - 0.3, 0.006, DET2)
     with b.fine():
-        for yy in (0.2, 2.1):
+        for yy in (0.2, dh - 0.3):
             for sz in (-0.2, 0.2): b.bolt(s * dw / 2, yy, sz, 0.008, TRIM, '-x' if s > 0 else '+x')
 b.blk(0, dh - 0.06, 0, dw + 0.34, 0.34, 0.64, DET, bev=0.02, skip='')
 for s in (-1, 1):
-    b.box(0, dh + 0.1, s * 0.322, 0.98, 0.15, 0.012, BLACK, bev=0.004)
-    b.box(0, dh + 0.1, s * 0.329, 0.92, 0.11, 0.004, P('#08090a', 'gloss'))
-    b.box(-0.66, dh + 0.1, s * 0.322, 0.16, 0.03, 0.006, TRIM)
+    b.box(0, dh + 0.03, s * 0.322, 0.98, 0.13, 0.012, BLACK, bev=0.004)
+    b.box(0, dh + 0.03, s * 0.329, 0.92, 0.1, 0.004, P('#08090a', 'gloss'))
+    b.box(-0.66, dh + 0.03, s * 0.322, 0.16, 0.03, 0.006, TRIM)
 b.cyl(0.15, dh + 0.28, 0, 0.075, 0.04, BLACK, 16, bev=0.008)
 b.lathe([(0.062, 0), (0.06, 0.08), (0.05, 0.12), (0.03, 0.14), (0, 0.145)], P('#5a0c0a', 'gloss'), 16, 0.15, dh + 0.32, 0)
 b.part('static')

@@ -115,7 +115,7 @@ export async function build(ctx) {
   // ---- props
   const props = {};
   const det = props.detector = take(M, 'detector');
-  const lampGeo = mergeGeometries(Array.from({ length: 11 }, (_, i) => i < 10 ? [0.333, -0.333].map(z => new THREE.BoxGeometry(0.074, 0.085, 0.008).translate(-0.38 + i * 0.0845, L.detector.h + 0.1, z)) : [new THREE.CylinderGeometry(0.05, 0.064, 0.13, 14).translate(0.15, L.detector.h + 0.385, 0)]).flat());
+  const lampGeo = mergeGeometries(Array.from({ length: 11 }, (_, i) => i < 10 ? [0.333, -0.333].map(z => new THREE.BoxGeometry(0.074, 0.075, 0.008).translate(-0.38 + i * 0.0845, L.detector.h + 0.03, z)) : [new THREE.CylinderGeometry(0.05, 0.064, 0.13, 14).translate(0.15, L.detector.h + 0.385, 0)]).flat());
   const lampCol = new THREE.BufferAttribute(new Float32Array(lampGeo.attributes.position.count * 3), 3); lampGeo.setAttribute('color', lampCol);
   det.add(new THREE.Mesh(lampGeo, new THREE.MeshBasicMaterial({ vertexColors: true })));
   const per = 48; let lampKey = '';
@@ -154,7 +154,7 @@ export async function build(ctx) {
 
   // ---- the blast out of the lift
   // The hall goes dark for it, so the fire is the only light. One buckled door tumbles out ahead of the flames.
-  const ownFire = typeof V.fx?.craters === 'function';
+  const ownFire = !!V.fx?.ctx?.vfx;
   const blastLight = n > 4 && !ownFire ? light(R, root, { pos: [0, 2, B.z0 + 3], color: 0xff8030, intensity: 90, range: 30, bounce: 0, noDim: true }) : null; blastLight?.set(0);
   const blown = take(wreck.model, 'blown'); blown.visible = false; blown.rotation.order = 'YXZ'; root.add(blown);
   blown.traverse(m => { m.castShadow = false; });
@@ -180,9 +180,10 @@ export async function build(ctx) {
     core.visible = v > 0 && !real;
     if (v > 0) {
       // thrown out end over end, then skidding flat
-      const u = Math.min(1, v / 0.75), e = 1 - (1 - u) ** 2, air = Math.min(1, u / 0.8);
-      blown.position.set(0.3 + e * 0.9, 1.25 * (1 - air) + Math.sin(air * Math.PI) * 0.9 + 0.12 * air, B.z0 + 0.4 + e * 11);
-      blown.rotation.set(air * Math.PI * 2.5, 0.5 * e + air * 1.2, Math.sin(air * Math.PI) * 0.7);
+      // carried out upright ahead of the flames, turning, then tipping flat
+      const u = Math.min(1, v / 0.8), e = 1 - (1 - u) ** 2, tip = Math.min(1, Math.max(0, (u - 0.45) / 0.4)) ** 2;
+      blown.position.set(0.2 + e * 0.7, 1.25 * (1 - tip) + Math.sin(Math.min(1, u / 0.85) * Math.PI) * 0.35 + 0.15 * tip, B.z0 + 0.6 + e * 8.5);
+      blown.rotation.set(0.15 * e + tip * (Math.PI / 2 - 0.15), 0.3 + e * 1.1, -0.25 * Math.sin(u * Math.PI));
       const k = Math.max(0.15, 1 - v) * (0.85 + 0.15 * Math.sin(t * 30));
       blastLight?.move([0, 2, B.z0 + 2 + e * 6]);
       blastLight?.set(k * (v < 0.05 ? v / 0.05 : 1)); core.scale.setScalar(4 + 10 * k); core.material.opacity = Math.min(1, k * 1.5);
@@ -219,7 +220,7 @@ export async function build(ctx) {
       const calm = (R.settings?.flash ?? 1) < 0.5, blink = calm || (t * 2.5) % 1 > 0.3, lit = Math.ceil(alarmK * 10), lk = lit + ':' + blink;
       if (lk !== lampKey) {
         lampKey = lk;
-        for (let i = 0; i < 10; i++) { const c = i < 2 ? [0.15, 2.2, 0.3] : i < lit ? [3.2, 0.12, 0.1] : [0.05, 0.05, 0.05]; for (let v = 0; v < per; v++) lampCol.setXYZ(i * per + v, ...c); }
+        for (let i = 0; i < 10; i++) { const c = i > 7 ? [0.15, 2.2, 0.3] : 9 - i < lit ? [2.6, 0.04, 0.12] : [0.05, 0.05, 0.05]; for (let v = 0; v < per; v++) lampCol.setXYZ(i * per + v, ...c); }
         const c = lit > 2 && blink ? [4, 0.2, 0.12] : [0.25, 0.02, 0.02]; for (let v = per * 10; v < lampCol.count; v++) lampCol.setXYZ(v, ...c);
         lampCol.needsUpdate = true;
       }

@@ -48,6 +48,7 @@ const props = {
   // 0 pristine .. 1 wrecked: rubble, brass and haze accumulate
   wreck: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },
   blast: { kind: 'marker', pos: [0, 0, B.z0], hidden3d: true },
+  cloud: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },   // a bank of lit dust staged behind one shot
   blackout: { kind: 'marker', pos: [0, 0, B.z0], hidden3d: true },   // the hall's lamps fail for the blast
 };
 const anchors = {
