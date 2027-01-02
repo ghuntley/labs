@@ -94,7 +94,8 @@ export class Swim extends Play {
     const ex = this.exit ? halo(kit, [0.8, 1.2, 1.4], 10) : null; if (ex) ex.position.set(this.exit.x, this.exit.y + 1, this.exit.z);
     // water of our own when the set brings none
     let undo = null, motes = null;
-    if (this.o.dress ?? !!view.set?.d?.bare) {
+    if ((this.o.dress ?? !!view.set?.d?.bare) && view.dive && !view.indoor) { if (!view.sea) { view.dive({ top: this.top, own: true }); undo = () => view.surface(); } }
+    else if (this.o.dress ?? !!view.set?.d?.bare) {
       const fog = view.scene.fog, was = { c: fog.color.clone(), d: fog.density, sky: view.sky.mesh.visible, bg: view.scene.background };
       const dome = kit.add(new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uT: kit.G.uTime },
         vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
