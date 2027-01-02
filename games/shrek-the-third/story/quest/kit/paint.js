@@ -72,9 +72,14 @@ export class Atlas {
     return grp;
   }
   // A standalone piece for moving props, centred, facing +Z.
-  piece(R, it, w, h, o = {}) { const y0 = o.base ? 0 : -h / 2; return this.group(R, [{ it, pts: [[-w / 2, y0, 0], [w / 2, y0, 0], [w / 2, y0 + h, 0], [-w / 2, y0 + h, 0]], ...o }]); }
+  piece(R, it, w, h, o = {}) {
+    const y0 = o.base ? 0 : -h / 2, q = [{ it, pts: [[-w / 2, y0, 0], [w / 2, y0, 0], [w / 2, y0 + h, 0], [-w / 2, y0 + h, 0]], ...o }];
+    if (this.packed) return this.group(R, q);
+    const holder = new THREE.Group(); (this.late ||= []).push(() => holder.add(this.group(R, q))); return holder;
+  }
   build(R) {
-    if (!this.quads.length) return null;
+    if (!this.quads.length && !this.late) return null;
+    if (!this.packed) this.pack(); for (const f of this.late || []) f();
     const g = this.group(R, this.quads), first = g.children[0];
     if (first) { const d = first.geometry.dispose.bind(first.geometry); first.geometry.dispose = () => { d(); for (const p of this.pages) { p.tex?.dispose(); for (const k of ['mflat', 'mlit', 'mdecal', 'mcloth']) p[k]?.dispose(); } }; }
     return g;

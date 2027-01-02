@@ -82,7 +82,7 @@ export class Scene {
   constructor(ctx, o = {}) {
     Object.assign(this, { ctx, V: ctx.V, R: ctx.R, root: ctx.root, def: ctx.def, variant: ctx.variant || '', g: ctx.g, q: ctx.q || ctx.R.q, world: ctx.world, fx: ctx.fx });
     this.lod = lodOf(this.q); this.r = rng(o.seed || 11);
-    this.geo = new Geo({ seed: o.seed || 11, lod: this.lod, sub: o.sub ?? (this.lod >= 0.5 ? 1.5 : 0) });
+    this.geo = new Geo({ seed: o.seed || 11, lod: this.lod, sub: o.sub ?? (this.lod >= 0.5 ? 2 : 0) });
     this.atlas = new Atlas(this.q.detail >= 2 ? 2048 : 1024);
     this.ticks = []; this.props = {}; this.hooks = {}; this.makers = {}; this.owned = []; this.lights = []; this.crowds = []; this.emitters = []; this.trash = [];
     this.kitOpts = o.kit || {}; this.t = 0; this.cache = new Map();
