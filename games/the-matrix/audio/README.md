@@ -92,7 +92,9 @@ bash opus-wasm.sh                                            # the decoder
 
 Lines are keyed by a hash of speaker, text and direction, so editing a line re-renders only that line. `voice/notes.py` holds hand-written direction for key lines. `voice/voices/` keeps each character's reference clip, which every rebuild needs to keep the same voices.
 
-`choose.py` scores takes on word accuracy, speaker similarity, predicted naturalness, pitch, pace and fit to the intended feeling. `hear.py` has Whisper check the transcript of every leading take; when the recognisers disagree, a third hearing decides. A lost negation, a wrong name, a disputed word in a short line or a clipped ending rules a take out. To force a take, map `"chapter/id"` to `["phase", index]` in `voice/picks.json`.
+`choose.py` scores takes on word accuracy, speaker similarity, predicted naturalness, pitch, pace and fit to the intended feeling. `hear.py` has Whisper check the transcript of every leading take; when the recognisers disagree, a third hearing decides. A lost negation, a wrong name, a disputed word in a short line or a clipped ending rules a take out. To force a take, map `"chapter/id"` to `["phase", index]` in `voice/picks.json`, or to `"keep"` to protect the shipped take.
+
+`voice/polish.py` runs a timed follow-up round on an existing queue. `polish.py hold` records the shipped takes in `held.json`, and `polish.py run --minutes 90` queues batches for the weakest lines first, with reworded direction from `again.py`. A new take replaces a shipped one only when it is clearly better and still plays through uncut in its chapter (`fits.mjs`).
 
 ## Tests
 
