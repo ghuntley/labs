@@ -4,22 +4,24 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, NOISE_GLSL, UNIFORMS_GLSL, FOG_GLSL } from '../gfx/shared.js';
 import { GRID, SPR } from './atlas.js';
 import { TUNE } from './tune.js';
-import { FIRE_GLSL } from './shared.js';
+import { FIRE_GLSL, CLEAR_GLSL, sightClear } from './shared.js';
 
 // shading
 export const LIT = 0, SMOKE = 1, FIRE = 2, GLOW = 3;
 // facing
 export const FACE = 0, STRETCH = 1, FLAT = 2, PLANE = 3, UPRIGHT = 4, TUMBLE = 5;
 
+const at = [0, 0, 0];
 const VERT = /* glsl */`
 ${NOISE_GLSL}${UNIFORMS_GLSL}${FOG_GLSL}
 attribute vec4 iP, iC, iA, iB, iD;
 uniform vec4 uLP[4], uLC[4];
 uniform float uExpo;
-varying vec4 vC; varying vec4 vUv; varying vec4 vK; varying vec3 vL0, vL1, vL2, vFogC; varying vec4 vS; varying vec2 vFloor;
+varying vec4 vC; varying vec4 vUv; varying vec4 vK; varying vec3 vL0, vL1, vL2, vFogC; varying vec4 vS; varying vec2 vFloor; varying vec4 vW;
 void main(){
   vec3 c = iP.xyz; float size = iP.w;
-  float code = floor(iA.w + .5), shade = floor(code / 8.), face = code - shade * 8.;
+  float code = floor(iA.w + .5), clr = step(31.5, code); code -= clr * 32.;
+  float shade = floor(code / 8.), face = code - shade * 8.;
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   vec3 toCam = normalize(cameraPosition - c);
@@ -39,7 +41,7 @@ void main(){
   }
   vec3 w = c + R * rq.x * ext.x * .5 + Up * rq.y * ext.y * .5;
   vec4 mv = viewMatrix * vec4(w, 1.);
-  gl_Position = projectionMatrix * mv;
+  gl_Position = projectionMatrix * mv; vW = vec4(w, clr);
 
   vec2 cell = vec2(1. / ${GRID}.);
   vec2 uv = vec2(q.x * .5 + .5, .5 - q.y * .5);
@@ -52,13 +54,16 @@ void main(){
   // lighting per particle
   vec3 amb = gAmb.rgb * 1.25 + gGnd.rgb * .35;
   vec3 sun = gSunCol.rgb * .3;
+  // in dim rooms the sun is shut out, and particles take the light the characters get
+  float dim = gRig2.w * gUnder2.z;
+  if (dim > 0.) { float lv = gRig2.z * .6; sun = mix(sun, gRig.rgb * lv * .3, dim); amb = mix(amb, gRig.rgb * lv * .12, dim); }
   vec3 lamp = vec3(0.); vec3 lampDir = vec3(0.);
   for (int i = 0; i < 4; i++) {
     vec3 d = uLP[i].xyz - c; float d2 = dot(d, d); float r = uLP[i].w;
     float k = clamp(1. - d2 / (r * r + 1e-4), 0., 1.); k = k * k / (d2 + 1.);
     lamp += uLC[i].rgb * k * .3; lampDir += d * inversesqrt(d2 + 1e-3) * k * uLC[i].a;
   }
-  if (gUnder.r + gUnder.g > 0.) amb += gUnder.rgb * exp(-max(c.y - gUnder.w, 0.) / gUnder2.x) * .6;
+  if (gUnder.r + gUnder.g > 0.) amb += gUnder.rgb * exp(-max(c.y - gUnder.w, 0.) / gUnder2.x) * .6 * (1. - .7 * dim);
   float lx = dot(gSun.xyz, right), ly = dot(gSun.xyz, up), lz = dot(gSun.xyz, toCam);
   // rotate the light into the sprite's frame
   vec2 l2 = vec2(lx * cs + ly * sn, -lx * sn + ly * cs);
@@ -80,8 +85,8 @@ void main(){
 
 const FRAG = /* glsl */`
 uniform sampler2D tAtlas, tDepth; uniform vec4 uSoft; uniform float uTime;
-varying vec4 vC; varying vec4 vUv; varying vec4 vK; varying vec3 vL0, vL1, vL2, vFogC; varying vec4 vS; varying vec2 vFloor;
-${FIRE_GLSL}
+varying vec4 vC; varying vec4 vUv; varying vec4 vK; varying vec3 vL0, vL1, vL2, vFogC; varying vec4 vS; varying vec2 vFloor; varying vec4 vW;
+${FIRE_GLSL}${CLEAR_GLSL}
 void main(){
   vec4 t = texture2D(tAtlas, vUv.xy); float sh = floor(vK.y + .5);
   if (vK.x > 0.) t = mix(t, texture2D(tAtlas, vUv.zw), vK.x);
@@ -94,6 +99,7 @@ void main(){
     if (vK.w > -9e3) a *= clamp((z - vFloor.x) / vFloor.y, 0., 1.);
   }
   #endif
+  if (vW.w > .5) a *= clearAt(vW.xyz);
   if (a < .003) discard;
   vec3 col; float add = vK.z;
   if (sh == 1.) col = vC.rgb * (vL0 * (.55 + .45 * t.g) + vL1 * t.r + vL2 * t.g + vS.rgb * t.b);
@@ -123,7 +129,7 @@ export class Particles {
     for (const k of ['iP', 'iC', 'iA', 'iB', 'iD']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); this.buf[k] = a; }
     g.instanceCount = 0;
     const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); blank.needsUpdate = true;
-    this.uni = { ...U, tAtlas: { value: blank }, tDepth: { value: blank }, uSoft: { value: new THREE.Vector4() }, uTime: { value: 0 }, uExpo: { value: 1 },
+    this.uni = { ...U, tAtlas: { value: blank }, tDepth: { value: blank }, uSoft: { value: new THREE.Vector4() }, uTime: { value: 0 }, uExpo: { value: 1 }, uClear: { value: new THREE.Vector4() }, uClear2: { value: new THREE.Vector4(TUNE.clearKeep, TUNE.clearNearM[0], TUNE.clearNearM[1], 0) },
       uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } };
     this.mat = new THREE.ShaderMaterial({
       uniforms: this.uni, defines: R.q.level >= 2 && TUNE.on.soft ? { SOFT: 1 } : {},
@@ -143,7 +149,7 @@ export class Particles {
     p.r = p.g = p.b = 1; p.r1 = p.g1 = p.b1 = -1; p.a = 1; p.fin = .1; p.fout = .5;
     p.rot = 0; p.spin = 0; p.drag = 0; p.grav = 0; p.wind = 0; p.turb = 0; p.seed = this.rand() * 100;
     p.f = SPR.glow; p.anim = 0; p.loop = 0; p.shade = GLOW; p.face = FACE; p.add = 1; p.asp = 1; p.bx = 0; p.by = 1; p.bz = 0; p.bspin = 0;
-    p.floor = -1e4; p.hit = 0; p.bounce = .3; p.fn = p.end = null; p.owner = null; p.keep = this.ending ? this.ending.keep : false; p.twinkle = 0; p.soft = true; p.delay = 0; p.pre = 0;
+    p.floor = -1e4; p.hit = 0; p.bounce = .3; p.fn = p.end = null; p.owner = null; p.keep = this.ending ? this.ending.keep : false; p.twinkle = 0; p.soft = true; p.clear = this.ending?.clear || false; p.delay = 0; p.pre = 0;
     this.list.push(p); return p;
   }
 
@@ -182,7 +188,7 @@ export class Particles {
     for (let i = 0; i < n; i++) { const p = L[i]; if (p.delay > 0) continue; p.d = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; O.push(p); }
     if (TUNE.on.sorting && this.R.q.level >= 1) O.sort(byDepth);
     const P = this.buf.iP.array, C = this.buf.iC.array, A = this.buf.iA.array, B = this.buf.iB.array, D = this.buf.iD.array;
-    const soft = !!this.softOn;
+    const soft = !!this.softOn, eye = [cam.position.x, cam.position.y, cam.position.z], S = this.sight;
     for (let i = 0; i < O.length; i++) {
       const p = O[i], u = p.t / p.life, o = i * 4;
       const k = p.ease === 1 ? u : p.ease === 2 ? 1 - (1 - u) * (1 - u) : p.ease === 3 ? Math.sin(u * Math.PI) : u * u;
@@ -190,10 +196,11 @@ export class Particles {
       if (p.twinkle) a *= .55 + .45 * Math.sin(time * p.twinkle + p.seed * 7);
       P[o] = p.x; P[o + 1] = p.y; P[o + 2] = p.z; P[o + 3] = p.s0 + (p.s1 - p.s0) * k;
       if (p.r1 >= 0) { C[o] = p.r + (p.r1 - p.r) * u; C[o + 1] = p.g + (p.g1 - p.g) * u; C[o + 2] = p.b + (p.b1 - p.b) * u; } else { C[o] = p.r; C[o + 1] = p.g; C[o + 2] = p.b; }
+      if (S && p.clear === 2) { at[0] = p.x; at[1] = p.y; at[2] = p.z; a *= sightClear(eye, S.at, S.r, at, P[o + 3], TUNE.clearFireKeep, S.k); }
       C[o + 3] = a;
       let f = p.f, bl = 0;
       if (p.anim) { const x = p.loop ? ((p.t * p.anim + p.seed) % 1) * 16 : Math.min(15, u * 15 * p.anim); const fi = Math.floor(x); f += fi; bl = fi < 15 || p.loop ? Math.max(.001, x - fi) : 0; }
-      A[o] = p.rot; A[o + 1] = f; A[o + 2] = bl; A[o + 3] = p.face + p.shade * 8;
+      A[o] = p.rot; A[o + 1] = f; A[o + 2] = bl; A[o + 3] = p.face + p.shade * 8 + (p.clear === true ? 32 : 0);
       if (p.face === STRETCH) { B[o] = p.vx; B[o + 1] = p.vy; B[o + 2] = p.vz; } else { B[o] = p.bx; B[o + 1] = p.by; B[o + 2] = p.bz; }
       B[o + 3] = p.asp;
       D[o] = p.add; D[o + 1] = soft || !p.soft ? -1e4 : p.floor; D[o + 2] = p.soft && p.face !== FLAT ? 0 : 1; D[o + 3] = p.loop;

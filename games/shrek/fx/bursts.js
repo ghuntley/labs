@@ -247,18 +247,22 @@ export const BURSTS = {
   fire_burst(K, e) {
     if (e.from && !e.o.landed) return e.F.jet(e.from, [e.x, e.y, e.z], .5, e.s, () => BURSTS.fire_burst(K, { ...e, o: { ...e.o, landed: true } }));
     if (e.to && !e.o.landed) return e.F.jet([e.x, e.y, e.z], e.to, .6, e.s, () => e.F.spawn('fire_burst', { pos: e.to, scale: e.s, landed: true }));
-    const s = e.s * 1.2, E = { ...e, s };
-    flashAt(K, e, 4, '#ffa040', 4, .25, 'glow'); e.F.light([e.x, e.y + 1, e.z], '#ff8020', 100 * s, .8, 16 * s);
-    for (let i = 0, N = K.n(18); i < N; i++) {
+    // where a jet is already burning, or another burst just went off, only a little more is added
+    const share = e.F.burstShare ? e.F.burstShare(e.x, e.y, e.z) : 1;
+    const s = e.s * TUNE.fireBurstK * (e.F.playing?.() ? TUNE.fireBurstPlayK : 1) * (.6 + .4 * share), E = { ...e, s };
+    const was = K.clear; K.clear = true;
+    if (share > .6) { flashAt(K, E, 3, '#ffa040', 2.5, .2, 'glow'); e.F.light([e.x, e.y + 1.2, e.z], '#ff8020', 50 * s, .6, 12 * s); }
+    for (let i = 0, N = K.n(14 * share); i < N; i++) {
       const a = K.r() * 6.283, up = i % 3 === 0;
-      const p = fire(K, e.x + Math.cos(a) * .3 * s, e.y + .4 * s, e.z + Math.sin(a) * .3 * s, K.rr(.6, 1.1), 1 * s, K.rr(2, 3) * s, 1.15, 1.1);
-      if (up) v(p, Math.cos(a), K.rr(3, 6) * s, Math.sin(a)); else v(p, Math.cos(a) * 5 * s, K.rr(.5, 1.5), Math.sin(a) * 5 * s);
-      p.drag = 3; p.grav = -2; p.delay = K.r() * .15; p.floor = e.gy;
+      const p = fire(K, e.x + Math.cos(a) * .3 * s, e.y + .4 * s, e.z + Math.sin(a) * .3 * s, K.rr(.45, .8), .9 * s, K.rr(1.6, 2.4) * s, 1.15, 1.05);
+      if (up) v(p, Math.cos(a), K.rr(3, 5) * s, Math.sin(a)); else v(p, Math.cos(a) * 4 * s, K.rr(.5, 1.2), Math.sin(a) * 4 * s);
+      p.drag = 3.5; p.grav = -2; p.delay = K.r() * .1; p.floor = e.gy;
     }
-    for (let i = 0, N = K.n(6); i < N; i++) { const p = smoke(K, e.x + K.rr(-1, 1) * s, e.y + 1.5 * s, e.z + K.rr(-1, 1) * s, K.rr(1.5, 2.5), 1.2 * s, 3.5 * s, '#2e2a28', .5); v(p, 0, 2 * s, 0); p.delay = .3 + K.r() * .3; p.drag = .8; }
-    embers(K, E, 24, 5, 1.6, .8);
-    ring(K, e.x, e.gy + .1, e.z, 1 * s, 6 * s, .45, '#ff9030', 2, .7, 'shock');
-    e.F.decal('scorch', [e.x, e.gy, e.z], UP, { size: 4 * s }); e.F.haze([e.x, e.y + 1.5, e.z], 2.5 * s, 1.5);
+    for (let i = 0, N = K.n(4 * share); i < N; i++) { const p = smoke(K, e.x + K.rr(-.8, .8) * s, e.y + 1.5 * s, e.z + K.rr(-.8, .8) * s, K.rr(1, 1.6), 1 * s, 2.6 * s, '#2e2a28', .32); v(p, 0, 2.2 * s, 0); p.delay = .25 + K.r() * .25; p.drag = .8; }
+    embers(K, E, 18 * share, 5, 1.2, .8);
+    if (share > .6) ring(K, e.x, e.gy + .1, e.z, 1 * s, 5 * s, .4, '#ff9030', 1.6, .6, 'shock');
+    K.clear = was;
+    e.F.decal('scorch', [e.x, e.gy, e.z], UP, { size: 3.5 * s }); e.F.haze([e.x, e.y + 1.5, e.z], 2 * s, 1.2);
   },
   explosion(K, e) { blast(K, e, 1.2); bits(K, { ...e, dir: null }, 16, 'chip', SURF.stone.bits, 9, .12, 1.6); },
   embers_burst(K, e) { embers(K, e, 40, 4, 2); flashAt(K, e, 1.5, '#ff7020', 2, .3, 'glow'); },

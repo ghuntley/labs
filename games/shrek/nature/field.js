@@ -75,12 +75,14 @@ export class Field {
     this.h = new Float32Array(N); this.path = new Float32Array(N).fill(99); this.wet = new Float32Array(N).fill(-99); this.block = new Float32Array(N); this.shade = new Float32Array(N);
     this.waters = (o.water || def.water || world?.water || []).filter(w => w.kind !== 'waterfall');
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) this.h[j * this.nx + i] = this.height(this.cx(i), this.cz(j));
-    this.paths = (T?.def.shapes || []).filter(s => s.path && s.paint !== false);
+    // a sunken path that carries a stream is its bed
+    const isBed = s => s.paint === undefined && (s.y !== undefined || s.path[0].length === 3) && this.waters.some(w => w.path && w.kind !== 'lava' && s.path.every(p => polyDist(w.path, p[0], p[p.length - 1]).d < (w.width || 4) / 2));
+    this.paths = (T?.def.shapes || []).filter(s => s.path && s.paint !== false && !isBed(s));
     for (const s of this.paths) this.stampPath(s.path, (s.width || 3) / 2, 6);
     for (const w of this.waters) this.each(regionBox(w, [this.x0, this.z0, this.x0 + this.w, this.z0 + this.d]), 8, (c, x, z) => {
       // wet = water level minus ground, extended a little past the shore for bank effects
       let y;
-      if (w.path) { const r = polyDist(w.path, x, z), e = r.d - (w.width || 4) / 2; if (e > 6) return; y = pathY(w, r, T) - Math.max(0, e) * .5; }
+      if (w.path) { const r = polyDist(w.path, x, z), hw = (w.width || 4) / 2, e = r.d - hw; if (e > 6 + hw) return; y = pathY(w, r, T); const spill = T && w.depth === undefined && this.h[c] < y ? Math.min(hw * .8, 6) : 0; y -= Math.max(0, e - spill) * .5; }
       else { const e = regionDist(w, x, z); if (e > 6) return; y = (w.y ?? 0) - Math.max(0, e) * .5; }
       this.wet[c] = Math.max(this.wet[c], y - this.h[c]);
     });
@@ -145,3 +147,18 @@ export function colDist(c, x, z) {
   return lx > 0 || lz > 0 ? Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) : Math.max(lx, lz);
 }
 export { fbm, noise };
+
+// Distance in metres from where play happens (marks, paths, clearings), on a coarse raster.
+export function roamDistance(field, regions = [], centre, clearR = 0, cell = 4) {
+  const nx = Math.max(2, Math.ceil(field.w / cell)), nz = Math.max(2, Math.ceil(field.d / cell)), D = new Float32Array(nx * nz);
+  const paths = (field.paths || []).map(s => ({ path: s.path.map(p => [p[0], p[p.length - 1]]), width: s.width || 3 }));
+  const all = [...regions, ...paths], keep = field.keep || [];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = field.x0 + (i + .5) * cell, z = field.z0 + (j + .5) * cell;
+    let d = centre ? Math.hypot(x - centre[0], z - centre[1]) - clearR : 1e9;
+    for (const k of keep) d = Math.min(d, Math.hypot(x - k[0], z - k[1]) - 4);
+    for (const r of all) if (d > 0) d = Math.min(d, regionDist(r, x, z));
+    D[j * nx + i] = Math.max(0, d);
+  }
+  return (x, z) => D[clamp(Math.floor((z - field.z0) / cell), 0, nz - 1) * nx + clamp(Math.floor((x - field.x0) / cell), 0, nx - 1)];
+}

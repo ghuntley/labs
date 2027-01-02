@@ -12,7 +12,9 @@ S = 1024  # painted at 2x, stored at 512
 CELLS = ['oak', 'oak2', 'birch', 'willow', 'pine', 'cypress', 'moss', 'fern',
          'grass', 'grass2', 'reeds', 'wheat', 'ivy', 'vine', 'broad', 'twig',
          'flowers', 'flowers2', 'sunflower', 'clover', 'litter', 'small', 'redleaf', 'cattail',
-         'corn', 'solid', 'seeds', 'bramble', 'lily', 'dandelion', 'canopy', 'canopy2']
+         'corn', 'solid', 'seeds', 'bramble', 'lily', 'dandelion', 'canopy', 'canopy2',
+         'sunwall', 'suntop', 'grove', 'grove2', 'firs', 'fir', 'marsh', 'leaves']
+ROWS = (len(CELLS) + 7) // 8
 
 
 def hexc(h): h = h.lstrip('#'); return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
@@ -131,6 +133,47 @@ def cluster(c, pal, count, L, W, shape, twigs=11, spread=400, layers=3):
                 la = a + r.choice([-1, 1]) * r.uniform(.2, 1.3)
                 col = c.jit(pal[r.integers(len(pal))]) * (.55 + .5 * depth)
                 c.leaf(p, la, L * r.uniform(.75, 1.25), W * r.uniform(.8, 1.2), col, shape, r.uniform(-.15, .15))
+
+
+def puff(c, p, R, pal, k=1., n=None, L=None, sq=.85):
+    """A rounded mass of distant foliage, lit from above."""
+    r = c.r; L = L or max(18, R * .32); n = n or int(R * R / (L * L) * 9) + 20
+    base = pal[r.integers(len(pal))]
+    c.disc(p, R * .8, base * .45 * k, .5, ry=R * .8 * sq, soft=False)
+    for j in range(n):
+        a = r.uniform(0, 6.283); d = R * math.sqrt(r.random()) * (.9 + .12 * math.sin(a * 4 + p[0]))
+        x, y = math.cos(a) * d, math.sin(a) * d * sq
+        lit = (.55 + .5 * np.clip(.5 - y / R * .6 - x / R * .15, 0, 1)) * (.75 + .35 * j / n) * k
+        c.leaf((p[0] + x, p[1] + y), r.uniform(0, 6.28), L * r.uniform(.7, 1.3), L * .36, c.jit(base if r.random() < .7 else pal[r.integers(len(pal))], .12) * lit, 'oval', vein=False, tr=.6, tilt=(x / R * .6, -y / R * .6))
+
+
+def fir(c, x, top, bot, W, pal, k=1.):
+    r = c.r; H = bot - top
+    c.line([(x, bot), (x, top + H * .1)], W * .1, 3, BARK * .7 * k)
+    c.poly([(x, top + 30), (x + W * .5, bot - H * .15), (x - W * .5, bot - H * .15)], pal[0] * .45 * k, (0, 0), .4)
+    n = int(H / 22)
+    for j in range(n):
+        u = 1 - (j + r.random() * .5) / n; y = top + u * H * .86
+        for sg in (-1, 1):
+            w = W * (u ** .85) * r.uniform(.7, 1.15) + 8
+            pts = curve((x, y), (0 if sg > 0 else 3.1416) + sg * r.uniform(.25, .5), w, -sg * .35, 8)
+            for q in range(int(6 + w / 5)):
+                t = r.random() * 8; m = min(7, int(t)); o = pts[m] + (pts[m + 1] - pts[m]) * (t - m)
+                col = c.jit(pal[r.integers(len(pal))]) * (.55 + .55 * t / 8 + (.1 if sg < 0 else 0)) * k
+                L = max(16, W * .16) * r.uniform(.7, 1.3)
+                c.leaf(o + [0, r.uniform(-4, 8)], (0 if sg > 0 else 3.1416) + sg * r.uniform(-.3, 1.3), L, L * .22, col, 'lance', vein=False, tr=.5, tilt=(sg * .6, .3))
+
+
+def sunhead(c, p, R, k=1., sq=1.):
+    r = c.r; a0 = r.uniform(0, 6)
+    for ring, (L, col) in enumerate([(1., '#e8960c'), (.85, '#f6bc1c')]):
+        for j in range(14):
+            a = a0 + j / 14 * 6.283 + ring * .2
+            d = np.array([math.cos(a), math.sin(a) * sq]); q = np.array([-d[1], d[0]]) * R * .13
+            o = np.array(p) + d * R * .3; e = np.array(p) + d * R * L; m = o * .45 + e * .55
+            c.poly([o, m + q, e, m - q], c.jit(hexc(col), .07, .03) * k, (d[0] * .3, -d[1] * .3), .9)
+    c.disc(p, R * .42, hexc('#6a4210') * k, .1, ry=R * .42 * sq)
+    c.disc(p, R * .26, hexc('#3e2810') * k, .1, ry=R * .26 * sq, soft=False)
 
 
 def paint(name, i):
@@ -315,6 +358,61 @@ def paint(name, i):
         c.poly(pts, hexc('#4e6e2a'), (0, 0), .4, lambda x, y: .8 + .35 * np.hypot(x - C, y - C) / 470)
         for b in np.linspace(.4, 5.9, 18): c.line([(C, C), (C + math.cos(b) * 440, C + math.sin(b) * 440)], 7, 2, hexc('#6a8a3a'), tr=.4)
         c.line(pts[1:], 14, 14, hexc('#6e6a2a'), tr=.3)
+    elif name == 'sunwall':
+        # a dense stand of sunflowers seen from the side; the cell spans about 2.6 m
+        G2 = [hexc(h) for h in ['#3e6420', '#4c7426', '#345a1c', '#5a7e2a']]
+        heads = [(130 + (j % 7) * 127 + r.uniform(-50, 50), 120 + (j // 7) * 115 + r.uniform(-40, 60)) for j in range(27)]
+        for layer in range(3):
+            k = .55 + .25 * layer
+            for x, y in heads[layer::3][::2]: c.line([(x + r.uniform(-20, 20), 1020), (x, y)], 16, 10, hexc('#4a6424') * k)
+            for j in range(60):
+                x, y = r.uniform(150, 874), r.uniform(220, 960)
+                c.leaf((x, y), (r.choice([.5, 2.6]) if 250 < x < 774 else (.5 if x < C else 2.6) if r.random() < .7 else r.choice([.5, 2.6])) + r.uniform(-.5, .5), r.uniform(110, 170), r.uniform(45, 65), c.jit(G2[r.integers(4)]) * k * (1.1 - y / 2200), 'heart', vein=layer == 2)
+            for x, y in heads[layer::3]: sunhead(c, (np.clip(x, 90, 934), y), r.uniform(70, 92), .72 + .16 * layer, r.uniform(.8, 1))
+    elif name == 'suntop':
+        G2 = [hexc(h) for h in ['#3e6420', '#4c7426', '#5a7e2a']]
+        for j in range(160):
+            a = r.uniform(0, 6.283); d = 380 * math.sqrt(r.random())
+            c.leaf((C + math.cos(a) * d, C + math.sin(a) * d), r.uniform(0, 6.28), 130, 55, c.jit(G2[r.integers(3)]) * (.6 + .5 * j / 160), 'heart', vein=False)
+        for j in range(22):
+            a = j * 2.4; d = 370 * math.sqrt((j + .5) / 22)
+            sunhead(c, (C + math.cos(a) * d, C + math.sin(a) * d), r.uniform(70, 95), 1, .75)
+    elif name in ('grove', 'grove2', 'marsh'):
+        # a stand of trees for distant treelines: overlapping crowns down to the undergrowth
+        pal = {'grove': G, 'grove2': [hexc(h) for h in ['#56702a', '#6b7f2c', '#48652a', '#7a8a34', '#4a6a2a']], 'marsh': [hexc(h) for h in ['#3a5424', '#46602a', '#56702e', '#34482a']]}[name]
+        crowns = [(C + dx + r.uniform(-40, 40), top + r.uniform(-50, 50), R) for dx, top, R in ([(-300, 520, 170), (290, 480, 180), (-120, 330, 210), (130, 380, 200)] if name != 'grove2' else [(-280, 450, 190), (250, 560, 170), (20, 300, 230), (330, 640, 130), (-330, 680, 130)])]
+        for x, y, R in crowns: c.line([(x, 1010), (x + r.uniform(-20, 20), y + R * .5), (x, y)], 46 if name == 'marsh' else 30, 14, BARK * .8)
+        for j in range(10): puff(c, (r.uniform(260, 760), r.uniform(520, 800)), r.uniform(110, 160), pal, .6, L=34)
+        for x, y, R in crowns:
+            for j in range(7):
+                a = r.uniform(0, 6.283); d = R * .55 * math.sqrt(r.random())
+                puff(c, (x + math.cos(a) * d, y + math.sin(a) * d * .8), R * r.uniform(.45, .65), pal, .8 + .3 * j / 7, L=34)
+        if name == 'marsh':
+            for j in range(14):
+                x, y, R = crowns[r.integers(len(crowns))]; px = x + r.uniform(-R, R) * .8; py = y + r.uniform(R * .2, R * .6)
+                for q in range(9):
+                    o = px + r.normal(0, 22); ln = r.uniform(60, 200)
+                    c.line(curve((o, py), 1.57, ln, r.uniform(-.3, .3), 5), 9, 3, c.jit(hexc('#5e6a40')) * r.uniform(.6, .9), tr=.6)
+        for j in range(16):
+            x = 150 + j * 48 + r.uniform(-20, 20); puff(c, (x, r.uniform(800, 950)), r.uniform(80, 130), pal, r.uniform(.65, .95), L=30)
+    elif name == 'firs':
+        pal = [hexc(h) for h in ['#2f4a26', '#3a5a2c', '#46662e', '#2a4024']]
+        for x, top, W, k in [(250, 260, 170, .75), (760, 200, 170, .75), (520, 60, 210, .9), (360, 420, 170, 1), (680, 450, 180, 1)]: fir(c, x, top, 1010, W, pal, k)
+        for j in range(8): puff(c, (180 + j * 95, 950), 80, pal, .8, L=26)
+    elif name == 'fir':
+        pal = [hexc(h) for h in ['#2f4a26', '#3a5a2c', '#46662e', '#2a4024']]
+        fir(c, C, 20, 1015, 420, pal)
+    elif name == 'leaves':
+        # an airy, irregular spray of leaves on branching twigs, for breaking up crown outlines
+        pal = [hexc(h) for h in ['#4a6c22', '#5c8028', '#3e6022', '#6c8a30']]
+        def br(p, a, L, w, d):
+            pts = curve(p, a, L, r.uniform(-.5, .5), 6); c.line(pts, w, w * .5, BARK)
+            if d:
+                for j in (2, 4, 6): br(pts[j], a + (0 if j == 6 else r.choice([-1, 1]) * r.uniform(.4, .9)), L * .62, w * .6, d - 1)
+            for j in range(9 if d == 0 else 4):
+                q = pts[r.integers(1, 7)]
+                c.leaf(q, a + r.uniform(-1.2, 1.2), r.uniform(70, 110), 30, c.jit(pal[r.integers(4)]) * r.uniform(.7, 1.1), 'oval', r.uniform(-.15, .15))
+        for k in range(5): br((C + r.uniform(-60, 60), 880), -1.57 + (k - 2) * .5, 290, 12, 2)
     elif name == 'solid':
         # left half: white for vertex-coloured parts; right: soft vertical gradient strip
         c.c[:] = 1; c.a[:] = 1; c.t[:] = .5
@@ -344,12 +442,12 @@ def one(i): return finish(paint(CELLS[i], i))
 if __name__ == '__main__':
     from multiprocessing import Pool
     with Pool(4) as p: res = p.map(one, range(len(CELLS)))
-    A = np.zeros((2048, 4096, 4), np.float32); N = np.zeros((1024, 2048, 3), np.float32)
+    A = np.zeros((512 * ROWS, 4096, 4), np.float32); N = np.zeros((256 * ROWS, 2048, 3), np.float32)
     for i, (a, n) in enumerate(res):
         x, y = i % 8, i // 8; A[y * 512:y * 512 + 512, x * 512:x * 512 + 512] = a; N[y * 256:y * 256 + 256, x * 256:x * 256 + 256] = n
     im = Image.fromarray((A.clip(0, 1) * 255 + .5).astype(np.uint8))
     im.save(out('assets/nature/foliage.webp'), 'WEBP', quality=86, alpha_quality=90, method=5, exact=True)
     Image.fromarray((N.clip(0, 1) * 255 + .5).astype(np.uint8)).save(out('assets/nature/foliage_n.webp'), 'WEBP', quality=80, method=5)
-    open(os.path.join(GAME, 'nature/atlas.js'), 'w').write('// Generated by tests/shrek/nature/atlas.py. 8 x 4 cells.\nexport const ATLAS = { cols: 8, rows: 4, cells: ' + json.dumps(CELLS) + ' };\n')
-    bg = Image.new('RGBA', im.size, (90, 110, 140, 255)); bg.alpha_composite(im); bg.convert('RGB').resize((2048, 1024)).save('/tmp/ov/atlas.jpg', quality=85)
+    open(os.path.join(GAME, 'nature/atlas.js'), 'w').write(f'// Generated by tests/shrek/nature/atlas.py. 8 x {ROWS} cells.\nexport const ATLAS = {{ cols: 8, rows: {ROWS}, cells: ' + json.dumps(CELLS) + ' };\n')
+    bg = Image.new('RGBA', im.size, (90, 110, 140, 255)); bg.alpha_composite(im); os.makedirs('/tmp/ov', exist_ok=True); bg.convert('RGB').resize((2048, 256 * ROWS)).save('/tmp/ov/atlas.jpg', quality=85)
     print(os.path.getsize(out('assets/nature/foliage.webp')) // 1024, 'KiB')

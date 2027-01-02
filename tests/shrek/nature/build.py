@@ -1,5 +1,5 @@
 """Builds every plant, tree and rock in Blender and packs them.
-    blender -b --python tests/shrek/nature/build.py [-- --preview scene.blend]"""
+    blender -b --python tests/shrek/nature/build.py [-- trees|plants|rocks] [-- --preview scene.blend]"""
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
@@ -8,6 +8,7 @@ from mathutils import Vector, noise
 from kit import Model, save, to_blender, from_blender, Part
 from trees import TREES
 from plants import PLANTS
+import crags
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
@@ -47,21 +48,6 @@ def clear():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 
 
-def spire(seed, H, R, lod=0):
-    """A jagged, leaning blade of volcanic rock with stepped ledges."""
-    r = random.Random(seed); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=7, radius1=R, radius2=R * .12, depth=H)
-    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1], cuts=14 if lod == 0 else 6)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    off = Vector((seed, 0, 0)); lean = r.uniform(.1, .3); sq = r.uniform(.45, .8); ph = r.uniform(0, 5)
-    for v in bm.verts:
-        u = max(0., min(1., (v.co.z + H / 2) / H)); p = v.co.copy()
-        k = 1 + .45 * noise.fractal(Vector((p.x, p.y, p.z * .6)) / R + off, 1, 2, 3)
-        k *= 1 + .12 * ((u * 5 + ph) % 1) + .25 * (1 - u) ** 3
-        v.co = Vector((p.x * k + lean * H * u ** 1.3, p.y * k * sq, p.z + H / 2 - .8))
-    me = bpy.data.meshes.new('spire'); bm.to_mesh(me); bm.free()
-    o = bpy.data.objects.new('spire', me); bpy.context.scene.collection.objects.link(o); return o
-
-
 def rocks():
     out = []
     for i, (sz, cuts, sharp) in enumerate([((1.6, 1.5, 1.3), 7, .4), ((2.2, 1.3, 1.5), 8, .5), ((1.3, 2.0, 1.2), 6, .6), ((1.8, 1.6, 1.7), 5, .2)]):
@@ -81,14 +67,8 @@ def rocks():
             s = r.uniform(.03, .1); a = r.uniform(0, 6.28); d = r.uniform(0, .8)
             add_rock(m, rock_mesh(k, (s, s * .6, s * .8), 4, 1, .1), at=(math.cos(a) * d, 0, math.sin(a) * d), yaw=a, h=s)
         out.append(m); clear()
-    for i in range(3):
-        for l in range(2):
-            m = Model(f'spire.{i}.{l}'); r = random.Random(70 + i); H = [9, 14, 6][i]; m.meta.update(r=H * .18, h=H)
-            for k in range(4 if l == 0 else 2):
-                h = H * (1 if k == 0 else r.uniform(.35, .7)); a = k * 2.1
-                o = spire(i * 10 + k, h, h * .3, l); o.rotation_euler = (r.uniform(-.2, .2) * (k > 0), r.uniform(-.25, .25) * (k > 0), a)
-                add_rock(m, o, 'basalt', at=(math.cos(a) * H * .15 * (k > 0), 0, math.sin(a) * H * .15 * (k > 0)), yaw=i + (a * .3 if k else 0), h=h)
-            out.append(m); clear()
+    for i, (H, n, lean) in enumerate([(10, 7, .25), (15, 8, .4), (6, 6, .5), (12, 5, .12)]):
+        for l in range(3): out.append(crags.spire(f'spire.{i}.{l}', 70 + i, H, l, n=n, lean=lean))
     for i in range(2):  # broad slabs for outcrops and stream banks
         for l, ratio in enumerate([1, .2]):
             m = Model(f'slab.{i}.{l}'); m.meta.update(r=3, h=1.5)
@@ -98,22 +78,24 @@ def rocks():
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    only = [a for a in args if a in ('trees', 'plants', 'rocks')] or ['trees', 'plants', 'rocks']
     trees, plants = [], []
-    for k, fs in TREES.items():
+    for k, fs in (TREES.items() if 'trees' in only else []):
         for i, f in enumerate(fs):
-            for l in range(3): trees.append(f(f'{k}.{i}.{l}', l))
-    for k, (f, n, lods, meta) in PLANTS.items():
+            for l in range(1 if k.startswith('grove') else 3): trees.append(f(f'{k}.{i}.{l}', l))
+    for k, (f, n, lods, meta) in (PLANTS.items() if 'plants' in only else []):
         for i in range(n):
             for l in range(lods):
                 m = Model(f'{k}.{i}.{l}'); m.meta.update(meta); f(m, random.Random(sum(map(ord, k)) + i * 31), i, l); plants.append(m)
-    rk = rocks()
+    rk = rocks() if 'rocks' in only else []
     if '--preview' in args:
         x = 0
         for m in trees[::3] + plants:
             for o in to_blender(m): o.location.x = x
             x += 12
         bpy.ops.wm.save_as_mainfile(filepath=args[args.index('--preview') + 1]); return
-    save(trees, 'assets/nature/trees.bin'); save(plants, 'assets/nature/plants.bin'); save(rk, 'assets/nature/rocks.bin')
+    for n, ms in (('trees', trees), ('plants', plants), ('rocks', rk)):
+        if ms: save(ms, f'assets/nature/{n}.bin')
 
 
 main()

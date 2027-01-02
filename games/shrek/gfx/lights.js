@@ -50,7 +50,8 @@ export function createLights(R) {
   const live = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === R.scene) return true; } return false; };
   const active = [], halos = [];
 
-  function update(dt, cam, focus, snap, haloK) {
+  function update(dt, cam, focus, snap, haloK, look) {
+    const gain = look?.lampK ?? 1, reach = look?.lampReach ?? 1, sat = look?.lampSat ?? 1;
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const fk = (R.settings.flash ?? 1) * .7 + .3;
     for (const e of list) {
@@ -66,13 +67,24 @@ export function createLights(R) {
     for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i].t += dt) >= flashes[i].dur) flashes.splice(i, 1);
     const nf = Math.min(flashes.length, Math.max(1, pool.length >> 1));
     const cand = list.filter(e => e.score > 0).sort((a, b) => b.score - a.score);
-    const S = cand.filter(e => e.spot).sort((a, b) => (b.d.shadow ? 1 : 0) - (a.d.shadow ? 1 : 0)).slice(0, spots.length);
+    // In pooled moods, strong lamps hung high throw their light down in a cone.
+    const down = look?.down || 0, floor = R.uniforms?.gGnd.value.w || 0;
+    const hangs = e => down > 0 && !e.spot && !e.d.dynamic && e.l.intensity >= 100 && e.pos.y - floor > 7;
+    const S = cand.filter(e => e.spot || hangs(e)).sort((a, b) => (b.d.shadow ? 1 : 0) - (a.d.shadow ? 1 : 0) || (b.spot ? 1 : 0) - (a.spot ? 1 : 0)).slice(0, spots.length);
     const Pn = cand.filter(e => !S.includes(e)).slice(0, pool.length - nf);
     const chosen = new Set([...S, ...Pn]);
     for (const e of list) { e.on = chosen.has(e); e.w = snap || !e.vis ? (e.on ? 1 : 0) : e.on ? Math.min(1, e.w + dt * TUNE.lightFadePerSec) : 0; }
     active.length = 0; halos.length = 0;
     const put = (L, e) => {
       const l = e.l; L.position.copy(e.pos); L.color.copy(l.color); L.intensity = l.intensity * e.k * e.w; L.distance = l.distance; L.decay = l.decay;
+      if (!e.d.dynamic) {
+        // deep red lamps (embers, cracks) can be held tighter than the rest
+        const hot = look && l.color.g < l.color.r * .15 && l.color.b < l.color.r * .15, rk = reach * (hot ? look.hotReach ?? 1 : 1);
+        L.intensity *= gain * (hot ? look.hotK ?? 1 : 1);
+        // shorter reach gathers the same lamp into a pool; small lamps keep their size
+        if (rk !== 1 && l.distance > 0) L.distance = Math.max(Math.min(l.distance, 6), l.distance * rk);
+        if (sat !== 1) { const c = L.color, g = c.r * .2126 + c.g * .7152 + c.b * .0722; c.setRGB(Math.max(0, g + (c.r - g) * sat), Math.max(0, g + (c.g - g) * sat), Math.max(0, g + (c.b - g) * sat)); }
+      }
       if (e.flicker && TUNE.on.flicker) L.position.x += flick(R.time * 5, e.seed + 3) * .03 * e.flicker;
       active.push(L);
       const h = (e.d.halo ?? (e.spot ? 0 : 1)) * haloK;
@@ -86,8 +98,10 @@ export function createLights(R) {
     spots.forEach((L, i) => {
       const e = S[i];
       if (!e) { L.intensity = 0; L.distance = .01; return; }
-      put(L, e); e.l.target.updateWorldMatrix(true, false); L.target.position.copy(wt.setFromMatrixPosition(e.l.target.matrixWorld)); L.target.updateMatrixWorld();
-      L.angle = e.l.angle; L.penumbra = e.l.penumbra;
+      put(L, e);
+      if (e.spot) { e.l.target.updateWorldMatrix(true, false); L.target.position.copy(wt.setFromMatrixPosition(e.l.target.matrixWorld)); L.angle = e.l.angle; L.penumbra = e.l.penumbra; }
+      else { L.target.position.set(e.pos.x, floor, e.pos.z); L.angle = down; L.penumbra = .8; L.distance = Math.max(L.distance, (e.pos.y - floor) * 2.2); }
+      L.target.updateMatrixWorld();
       if (L.castShadow) { L.shadow.autoUpdate = !!e.d.shadow; L.shadow.intensity = e.d.shadow ? 1 : 0; if (!L.shadow.map) L.shadow.needsUpdate = true; L.shadow.camera.far = L.distance || 30; }
     });
   }

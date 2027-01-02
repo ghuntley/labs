@@ -9,7 +9,7 @@
 - `surface` picks dust and debris for `dust land step chips debris shockwave`. When omitted it is read from the ground, and water under the point turns dust and landings into splashes.
 - Aimed at an actor without `up`, body effects (hits, stars, sparkles, notes…) move up to the body.
 - `dir` defaults to the facing of the nearest actor for `heart_smoke breath_mist spit tears roar_wave`.
-- `to` sends `fairy_dust`, `spit`, `zap` and `fire_burst` to a target. `fire_burst` with `from` arrives as a jet from there.
+- `to` sends `fairy_dust`, `spit`, `zap` and `fire_burst` to a target. `fire_burst` with `from` arrives as a jet from there. Bursts that land on a burning jet or on each other are reduced, and all are a little smaller during play.
 - `transform` wraps the actor in a golden vortex for `dur` (2.6 s). `kind: 'sunset' | 'sunrise'` (or `transform_sunset`, `transform_sunrise`). If the scene also runs its own `magic_swirl` on that actor, the scene's swirl is used alone.
 - `stars` circles the head of the actor at `pos`.
 - Extras beyond `FX`: `step hearts zzz transform_sunset transform_sunrise`.
@@ -23,7 +23,8 @@
 - Fires, `dragon_fire`, `magic_swirl` and `will_o_wisp` bring a light. `light: false` turns it off, a number scales it. A fire placed within about 2 m of an authored flickering light adds none of its own.
 - `color` on a fire gives blue or green flames.
 - `set({ on: false })` / `set({ on: true })` puts a fire out and relights it.
-- `dragon_fire`: `{ actor, socket: 'mouth', to | dir, range, scale }`. The jet splashes on whatever it hits and leaves scorch marks.
+- `dragon_fire`: `{ actor, socket: 'mouth', to | dir, range, scale }`. The jet splashes on whatever it hits and leaves scorch marks. One actor breathes one jet at a time.
+- During play, dragon fire, fire bursts and area fires (`size`) thin out between the camera and the hero and fade near the lens, and standing fires well in front of the hero dim. Cutscenes show them whole.
 - `magic_swirl`: `{ actor, kind: 'sunset' | 'sunrise', color, reverse }`.
 - `fountain`: `{ spread, floor }`. `ale_gush`: `{ dir }`. `will_o_wisp`: `{ range }`. `mirror_shimmer` (extra): `{ size: [w, h, .1], yaw }`.
 - `bubbles` with a `color` become mud bubbles on the surface.
@@ -79,7 +80,7 @@ The deck dips and sways a little around the resting curve, so walkers on `span()
 
 `def.water: [{ kind: 'lava', y, area | disc | poly | ellipse }]` or `fx.lava(spec)`.
 Options: `path: [[x,y,z]…], width` for a river or fall, `flow: [x, z]` m/s, `scale`, `crust` 0..1 (default .3), `glow`, `color`, `rim: true` (crust along the edge of an `area`), `light: false`, `intensity`, `under: false`, `fx: false`, `rate`.
-Large bodies light the scene from below. Handle: `set({ y, glow, crust, flow })`, `burst(pos, k)`, `levelAt(x, z)`, `remove()`.
+Large bodies light the scene from below and put an ember glow on nearby rock (`env.ember`). Bodies over 60 m across add no lamps of their own; `light: true` forces them. Handle: `set({ y, glow, crust, flow })`, `burst(pos, k)`, `levelAt(x, z)`, `remove()`.
 
 ## Lifetime
 

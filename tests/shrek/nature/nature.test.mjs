@@ -5,7 +5,7 @@ import { PLANTS, SCATTER, WATERS, THEMES as THEME_IDS, DECALS, PROPS, EMITTERS, 
 import { World } from '../../../games/shrek/engine/world.js';
 import { random } from '../../../games/shrek/engine/math.js';
 import { readPack, decodePart } from '../../../games/shrek/nature/pack.js';
-import { Field, regionDist, waterLevel } from '../../../games/shrek/nature/field.js';
+import { Field, regionDist, waterLevel, roamDistance } from '../../../games/shrek/nature/field.js';
 import { place, kindOf, infoOf, occupancy, KINDS } from '../../../games/shrek/nature/flora.js';
 import { groundOf, splat, terrainGeometry, GROUNDS, BACKDROPS } from '../../../games/shrek/nature/terrain.js';
 import { BIOMES, biomeOf, plotsOf } from '../../../games/shrek/nature/biomes.js';
@@ -31,7 +31,7 @@ test('every vocabulary id is provided', () => {
 test('tables refer to real things', () => {
   for (const [id, B] of Object.entries(BIOMES)) {
     assert.ok(GROUNDS[B.ground] && BACKDROPS[B.backdrop] && LIGHTS.includes(B.light), id);
-    for (const [k] of [...B.trees, ...B.plants, ...(B.crops || [])]) assert.ok(kindOf(k), `${id} ${k}`);
+    for (const [k] of [...B.trees, ...B.plants, ...(B.crops || []), ...(B.belt || [])]) assert.ok(kindOf(k), `${id} ${k}`);
     for (const k of B.far) assert.ok(kindOf(k), k);
     for (const f of [...B.fx.day, ...B.fx.night]) assert.ok(EMITTERS.includes(f), f);
     for (const [d] of B.decals || []) assert.ok(decalKind(d), d);
@@ -110,4 +110,10 @@ test('prop fitting', () => {
   assert.deepEqual(fit('crate', [1, 1, 1], { size: [2, 2, 2] }).toArray(), [2, 2, 2]);
   assert.deepEqual(fit('mug', [.1, .15, .1], { size: [.6, .6, .6] }).toArray(), [1, 1, 1]);
   assert.deepEqual(fit('table', [2, 1, 1], { size: [4, 1, 1], data: { fit: 'exact' } }).toArray(), [2, 1, 1]);
+});
+
+test('distance from walked ground', () => {
+  const d = roamDistance(field, [{ disc: [-30, 30, 5] }], [0, 0], 6);
+  assert.equal(d(0, 30), 0); assert.equal(d(10, 10), 0); assert.equal(d(-30, 30), 0);
+  assert.ok(d(40, -40) > 25);
 });
