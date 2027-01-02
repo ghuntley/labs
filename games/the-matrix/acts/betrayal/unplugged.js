@@ -631,17 +631,14 @@ export default chapter({
       await scene(g, async () => {
         await g.fadeOut(sec(g, 0.3));
         stand(T, spot); cy.ik = {}; cy.place(mark); T.turn(cy, true); cy.turn(yawTo(spot, mark) + 0.5, true);
-        T.hold('lightning_rifle'); T.pose('rifle_aim'); T.aim = { to: cy.chest, w: 1 }; T.effect('blood', 0.25);
+        T.hold('lightning_rifle'); T.pose('rifle_idle'); T.effect('blood', 0.25); T.emote('angry', 0.8); T.look(cy);
         g.fadeIn(sec(g, 0.4)); g.music('resolve', { level: 0.8 });
-        // Cypher in the foreground; the barrel rises into frame behind him.
-        const y = yawTo(spot, mark);
-        const rc = isTall(g) ? local(mark, y, 0.95, 1.7, 2.0) : local(mark, y, 0.75, 1.65, 1.4);
-        shot(g, rc, mix3(cy.eye, T.eye, 0.3), { fov: 38, focus: dist(rc, cy.eye), aperture: 0.6, to: { look: mix3(cy.eye, T.eye, 0.55) }, dur: 2, fit: [cy, T] });
-        g.sfx('cock', { rate: 0.7 }); await pause(g, 1.0);
-        rack(g, dist(rc, T.eye), 0.6);
-        cy.turn(T); await pause(g, 0.9);
-        frame(g, cy, 'close', { from: T }); await say(g, 'rise.1', { to: T });
-        T.aim = null; T.pose('rifle_idle'); frame(g, T, 'close', { from: cy, side: -1 }); await say(g, 'rise.2', { to: cy });
+        // Tank is back on his feet beside the core; Cypher hears the rifle and turns.
+        const y = yawTo(spot, mark), te = eyeOf(T);
+        drift(g, local(te, y, 0.75, -0.05, 1.8), local(te, y, 0.05, -0.26, 0.1), { fov: 34, aperture: 0.5, dur: 2.5, push: 0.15, fit: 0.9 });
+        await pause(g, 0.7); g.sfx('cock', { rate: 0.7 }); await pause(g, 0.8);
+        frame(g, cy, 'close', { from: T }); cy.turn(T); await pause(g, 0.6); await say(g, 'rise.1', { to: T });
+        frame(g, T, 'close', { from: cy, side: -1 }); await say(g, 'rise.2', { to: cy });
       }, { keepCamera: true });
       cy.turn(T, true); aimCam(g, T, cy, -1);
       await arcRifle(g, cy, { text: 'End it', sway: 1.5, x: 0.35, y: -0.35 });
