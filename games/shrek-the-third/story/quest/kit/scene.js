@@ -1,6 +1,7 @@
 // Browser side of the quest kit: turns Geo builds into meshes and gives set views a common frame.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { Geo, IDS, rgb } from './geo.js';
+import { Geo, IDS, rgb, remap } from './geo.js';
+import { plan, spare, FLAT } from './slots.js';
 import { MATS } from './mats.js';
 import { rng, damp, clamp } from '../../../core/math.js';
 import { Atlas } from './paint.js';
@@ -9,8 +10,51 @@ export { Geo, THREE };
 export const lodOf = q => [0.2, 0.5, 0.8, 1, 1][q?.detail ?? 3] ?? 1;
 
 // ------------------------------------------------------------------ meshes
-let remap = null;
-function indexMap(R) { if (!remap) remap = Uint8Array.from(IDS.map(id => R.kit.index(id))); return remap; }
+let table = null;
+function indexMap(R) { if (!table) table = Uint8Array.from(IDS.map(id => R.kit.index(id))); return table; }
+
+// ------------------------------------------------------------------ texture slots
+// The shared kit frees texture slots only between chapters, so a chapter that visits several sets
+// would run out. Each set starts a fresh round when the renderer allows it.
+let release = null, slots = null;
+export async function prepare(R) {
+  if (!R.kit) return;
+  if (R.kit.trim) { R.kit.trim(); return; }
+  release ||= import('../../../gfx/materials.js').then(m => m.kitTrim || (() => {}), () => () => {});
+  (await release)();
+  // Whatever outlives the last set keeps its textures.
+  R.kit.use([...usedIn(R.scene, R.kit)]);
+}
+export const abandon = () => { slots = null; };
+function usedIn(root, kit) {
+  const seen = new Uint8Array(256), done = new Set();
+  root?.traverse(n => { const a = n.material?.userData?.kit && n.geometry?.attributes?.s3m; if (!a || done.has(a) || !a.normalized) return; done.add(a); for (let i = 0; i < a.array.length; i += 4) seen[a.array[i]] = 1; });
+  return new Set(kit.ids.filter((id, i) => seen[i] && !FLAT.has(id)));
+}
+function dress(fold) {
+  const out = [];
+  for (const [id, to] of fold) out[MATS[id].i] = { c: MATS[id].mean.map(v => Math.round(v * 255)), glow: id === 'emissive' ? 96 : 0, k: (id === 'glass' || id === 'water') && to === 'gloss' ? 0.73 : 0 };
+  return out;
+}
+// Choose stand-ins so that `area` fits the slots of this tier.
+function fit(R, area, shared = new Set()) {
+  const n = [...FLAT].every(id => R.kit.ids?.includes(id)) ? R.q?.kit?.[1] : 0, fold = n ? plan(area, n, shared) : new Map();
+  return { n, fold, live: new Set([...shared, ...[...area.keys()].map(id => fold.get(id) || id)].filter(id => !FLAT.has(id))) };
+}
+// Map one build's surfaces onto the kit, claiming slots for them.
+function claim(R, ids) {
+  const S = slots || fit(R, new Map(ids.map(id => [id, 1])));
+  for (const id of ids) {
+    if (S.fold.has(id) || S.live.has(id)) continue;
+    if (S.n && S.live.size >= S.n - 3) { const to = spare(id, S.live); S.fold.set(id, S.fold.get(to) || to); } else S.live.add(id);
+  }
+  const index = indexMap(R).slice();
+  for (const [id, to] of S.fold) index[MATS[id].i] = R.kit.index(to);
+  const use = [...new Set(ids.map(id => S.fold.get(id) || id))].filter(id => !FLAT.has(id));
+  R.kit.use(use);
+  return { index, fold: S.fold.size ? dress(S.fold) : null, use, key: ids.map(id => S.fold.get(id) || '').join() };
+}
+export const claimSlots = (R, geo) => (R.kit && !slots?.wait ? claim(R, geo.used ||= geo.ids) : null);
 
 function fallbackMesh(R, part) {
   // Without the batched material (bare engine), split per library id.
@@ -26,8 +70,10 @@ function fallbackMesh(R, part) {
 // Geo -> Group of meshes. o: {chunk, shadow, kit:{moss,grime,wet,glow}, instances:[[x,y,z,ry,s]]}
 export function toObject(R, geo, o = {}) {
   const grp = new THREE.Group(); grp.name = o.name || 'geo';
-  const kit = R.kit; if (kit) kit.use(geo.ids);
-  for (const part of geo.geometries({ chunk: o.chunk, index: kit ? indexMap(R) : null })) {
+  const kit = R.kit, later = kit && slots?.wait, map = kit && !later ? o.map || claim(R, geo.ids) : null, parts = geo.geometries({ chunk: o.chunk });
+  const apply = m => { const done = new Set(); for (const p of parts) if (!done.has(p.M)) { done.add(p.M); remap(p.M, p.C, m.index, m.fold); } };
+  if (map) apply(map); else if (later) { geo.areas(later.area, o.instances?.length || 1); later.list.push(apply); }
+  for (const part of parts) {
     let meshes;
     if (!kit) meshes = fallbackMesh(R, part);
     else {
@@ -86,6 +132,7 @@ export class Scene {
     this.atlas = new Atlas(this.q.detail >= 2 ? 2048 : 1024);
     this.ticks = []; this.props = {}; this.hooks = {}; this.makers = {}; this.owned = []; this.lights = []; this.crowds = []; this.emitters = []; this.trash = [];
     this.kitOpts = o.kit || {}; this.t = 0; this.cache = new Map();
+    slots = this.R.kit ? { wait: { area: new Map(), list: [] } } : null;
     this.out = { props: this.props, hooks: this.hooks, scene: this };
   }
   get(id) { return this.g.props.get(id); }
@@ -147,6 +194,13 @@ export class Scene {
   // Finish static geometry and return the view object.
   async done(o = {}) {
     if (o.ao !== false && this.lod >= 0.5) this.geo.bakeAO({ ground: this.def.terrain || (this.def.floor ?? undefined), ...(o.ao || {}) });
+    if (slots?.wait) {
+      const W = slots.wait; this.geo.areas(W.area);
+      await this.R.ready?.();
+      slots = fit(this.R, W.area, this.R.kit.ids ? usedIn(this.root, this.R.kit) : undefined);
+      const m = claim(this.R, [...W.area].sort((a, b) => b[1] - a[1]).map(e => e[0]));
+      for (const f of W.list) f(m);
+    }
     const stat = this.object(this.geo, { chunk: o.chunk, name: 'static' }); this.root.add(stat); this.static = stat;
     for (const l of this.geo.lights) { if (l.fx) this.emit(l.fx, { pos: l.at || l.pos, scale: l.scale || 1, ...(l.o || {}) }); if (l.intensity !== 0) this.light(l.pos, l); }
     this.geo = null; this.cache.clear();
@@ -157,7 +211,7 @@ export class Scene {
       pickup: p => self.kitPickup(p),
       prop(p) { const mk = p.data?.make && self.makers[p.data.make]; return mk ? mk(p) : null; },
       update(dt, rdt, g) { self.g = g; const gap = self.gt === undefined ? 0 : g.time - self.gt; self.gt = g.time; if (gap > dt + 0.1) dt = Math.min(gap, 5); self.t += dt; for (const f of self.ticks) f(dt, g, rdt); for (const c of self.crowds) c.update?.(dt); o.update?.(dt, g, rdt); },
-      dispose() { o.dispose?.(); for (const pk of self.V?.pickups?.values() || []) pk.removeFromParent(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
+      dispose() { o.dispose?.(); slots = null; for (const pk of self.V?.pickups?.values() || []) pk.removeFromParent(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
       ...o.extra,
     });
   }

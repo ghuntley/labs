@@ -45,7 +45,8 @@ await Q.scene(g, async () => {
 });
 ```
 
-- `talk(g, lines, dir, o)` directs a conversation line by line. Each entry takes `cam`, `on`, `from`, `to`, `side`, `angle`, `zoom`, `front`, `shot: [pos, look, o]`, `all`, `anim`, `face`, `turn`, `react`, `pre`, `with`, `post`, `wait`. `frame()` swings round anyone in the way and stays on the face side.
+- `talk(g, lines, dir, o)` directs a conversation line by line. Each entry takes `cam`, `on`, `from`, `to`, `side`, `angle`, `zoom`, `front`, `shot: [pos, look, o]`, `all`, `anim`, `face`, `turn`, `react`, `pre`, `with`, `post`, `wait`. `frame()` swings round anyone in the way and stays on the face side, allowing for turns still under way.
+- `shot(g, pos, look, o)` backs off in portrait (`tall`), keeps a second subject in view there (`also`) and lifts play shots above the thumbs (`lift`).
 - `chat`, `over`, `drip`, `dripEvery` queue lines over play. `scene` waits for them first.
 - `win(g, n)` plays an `askN`/`yesN`/`noN` round and retries after a poor answer. `persuade` chains rounds; `pick` and `gentle` cover other choices.
 - `swapped(g, 'donkey', at)` and `swapHero` put Donkey's mind in the cat's body (and the reverse). The actor id stays with the mind.
@@ -82,12 +83,15 @@ Each resolves to `{ won, score }` like `g.game` and never blocks the story. Comm
 
 `Geo` (`kit/geo.js`) gathers bevelled, vertex-coloured geometry for the shared batched material `R.kit`, with edge data for silhouette carving and wear and baked occlusion. `Scene` (`kit/scene.js`) is the frame every view uses. `arch.js`, `props.js` and `things.js` hold building pieces and props, `paint.js` and `art.js` painted surfaces, `land.js` terrain and backdrops, `glow.js` flames, motes and smoke visions. `flora.js` uses the shared `world` trees and grass when present and its own otherwise; Merlin's umbrella trees are always its own.
 
+The batched material holds 32 textures on medium. `kit/slots.js` lends the plainest and least used surfaces a close neighbour or an untextured finish in their own colour when a set needs more. `prepare()` in `kit/scene.js` starts a fresh round of slots for every set, using `R.kit.trim` or, until that exists, `kitTrim` from `gfx/materials.js`.
+
 ## Tools
 
 ```
 node --test tests/shrek-the-third/quest/quest.test.mjs
 S3_ONLY=quest S3_STRICT=1 node --test tests/shrek-the-third/contract.test.mjs
 node tests/shrek-the-third/tools/play.mjs quest --diff 2
+node tests/shrek-the-third/quest/live.mjs   # real keys, mouse and touch in a browser
 node tests/shrek-the-third/quest/review.mjs ch pirates --lines 2 --sheet
 node tests/shrek-the-third/quest/review.mjs set q-theatre --variant rehearsal --sheet
 node tests/shrek-the-third/quest/compile.mjs

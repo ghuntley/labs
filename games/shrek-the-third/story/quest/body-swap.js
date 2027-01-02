@@ -32,7 +32,7 @@ export default {
         await talk(g, 'meditate', { 1: { cam: 'close', front: true, look: false }, 2: { cam: 'medium', to: merlin, anim: 'plead' }, 3: { cam: 'close', to: artie, pre: () => { merlin.emote('neutral'); Q.stand(merlin); } } });
         await Q.persuade(g, merlin, [
           { n: 1, onYes: () => { artie.pose('cry'); g.fx('tears', { pos: artie.eye }); } },
-          { n: 2, before: async () => { artie.pose('idle'); Q.go(shrek, G(-3.6, -60.6, -2.2)); await Q.go(merlin, G(-6, -62.5, 1.3)); await Q.go(artie, G(-4, -62.2)); Q.face(artie, merlin); }, onYes: () => { artie.pose('beg'); g.fx('tears', { pos: artie.eye }); } },
+          { n: 2, before: async () => { artie.pose('idle'); Q.go(shrek, G(-2.6, -59.6, -2.4)); await Q.go(merlin, G(-6, -62.5, 1.3)); await Q.go(artie, G(-4, -62.2)); Q.face(artie, merlin); }, onYes: () => { artie.pose('beg'); g.fx('tears', { pos: artie.eye }); } },
         ], { label: 'Melting Merlin' });
         artie.pose('idle');
         await talk(g, 'cave', { 1: { cam: 'medium', anim: 'sigh', post: () => { Q.go(merlin, 'door', { speed: 2.5 }); } }, 2: { cam: 'close', front: true, anim: 'thumbs_up' }, 3: { cam: 'medium', to: artie, pre: async () => { await Q.go(shrek, G(-2.4, -63.2), { timeout: 2 }); Q.face(shrek, artie); }, anim: 'laugh' } });
@@ -122,7 +122,7 @@ export default {
         await Q.pause(g, 0.8);
         await talk(g, span(g, 'fall', 1, 4), { 1: { cam: 'medium', front: true, anim: 'shake_off' }, 2: { cam: 'close', to: donkey }, 3: { cam: 'close', to: shrek, turn: true }, 4: { cam: 'full', anim: 'tantrum', push: 0.1 } });
         puss.show(true); await g.leap(puss, 'land2', 0.6, { arc: 0.5 }); Q.free(puss); puss.place('land2'); g.fx('land_dust', { pos: [...puss.pos] }); g.sfx('thud'); g.fx('leaves', { pos: puss.top });
-        await talk(g, span(g, 'fall', 5), { 5: { cam: 'medium', to: donkey, anim: 'disgusted' }, 6: { cam: 'full', to: puss, anim: 'shrug' } });
+        await talk(g, span(g, 'fall', 5), { 5: { cam: 'medium', to: donkey, anim: 'disgusted', turn: true }, 6: { cam: 'medium', to: puss, anim: 'shrug', turn: true, zoom: 1.5 } });
         shrek.pose('laugh_loop'); artie.pose('laugh_loop');
       });
       // Shake the last of the luggage (and lunch) out of the tree.
@@ -131,8 +131,9 @@ export default {
       await Q.act(g, [0.5, 0, 2.2], 'Kick the tree', { text: 'Try out those boots on the apple tree', anim: 'kick', r: 2.5 });
       g.fx('leaves', { pos: [0, 6, 2], scale: 2 }); g.sfx('thud');
       Q.arrange(g, { shrek: [-6, 0, 4, 1.2], artie: [6, 0, 4, -1.2], puss: [-5, 0, 7, 1.5] });
-      shot(g, [0, 2.4, 15], [0, 1.8, 7], { fov: 55, aperture: 0, tall: 1.3 });
-      await g.game('catch', { text: 'Catch the falling apples', at: [0, 0, 7], yaw: Q.N, width: 3.2, n: 12, need: 8, kind: 'apple', bad: 'log', height: 5, label: 'Apples', cam: false });
+      const tall = g.aspect < 1;
+      if (tall) shot(g, [0, 2.6, 16], [0, 1.6, 7], { fov: 55, aperture: 0, tall: 1 }); else shot(g, [0, 2.4, 15], [0, 1.8, 7], { fov: 55, aperture: 0 });
+      await g.game('catch', { text: 'Catch the falling apples', at: [0, 0, 7], yaw: Q.N, width: tall ? 2.6 : 3.2, n: 12, need: 8, kind: 'apple', bad: 'log', height: 5, label: 'Apples', cam: false });
       await scene(g, async () => {
         Q.arrange(g, { donkey: 'land1', puss: 'land2', artie: 'land3', shrek: 'land4' }); Q.turnAll([donkey, puss], artie, true); Q.turnAll([artie, shrek], donkey, true);
         await talk(g, 'laugh.1', { 1: { cam: 'medium', to: artie, anim: 'stomp' } });
@@ -163,7 +164,7 @@ export default {
       await Q.become(g, puss, { banner: 'Puss in Boots', sub: 'Four legs, no sword', cam: { dist: 5.5 } });
       shrek.stop(); artie.stop(); donkey.follow(null);
       chat(g, 'walk.2');
-      await g.game('ride', { text: 'Gallop ahead on four unfamiliar legs', path: [0.5, 0.58, 0.66, 0.74, 0.82, 0.9, 0.97].map(u => LANE.at(u)), speed: 8, width: 2.5, gates: 7, obstacles: 4, obstacle: 'haybale', anim: 'run', camDist: 6 });
+      await g.game('ride', { text: 'Gallop ahead on four unfamiliar legs', path: [0.5, 0.58, 0.66, 0.74, 0.82, 0.9, 0.97].map(u => LANE.at(u)), speed: 8, width: 2.5, gates: 7, obstacles: 4, obstacle: 'haybale', lowObstacle: 'haybale', anim: 'run', camDist: 6 });
       await scene(g, async () => {
         const p = LANE.at(0.95); puss.place(p); Q.arrange(g, { donkey: Q.rel(g, puss, 1.3, 0.5, -1.5), shrek: Q.rel(g, puss, -1.5, -3), artie: Q.rel(g, puss, 1.5, -3.5) });
         await talk(g, 'walk.3', { 3: { shot: [puss.at(0.6, 1.4, 4.2), puss.at(0.6, 0.8, 0.3), { fov: 45 }], to: puss, anim: 'laugh', pre: () => puss.turn(donkey, true) } });

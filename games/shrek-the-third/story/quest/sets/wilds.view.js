@@ -93,7 +93,7 @@ export async function build(ctx) {
   for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, z = 30 + (i >> 1) * 9, x = sd * (36 + (i >> 1) * 3 + rr() * 4); crag(g, x, H(x, z) - 6, z, rr.range(5, 9), rr.range(12, 22), { col: '#9a8670', mat: 'cliff', taper: 2.5 }); }
 
   // ------------------------------------------------------------ the wreck offshore
-  const wreck = S.make(w => { hull(w, { dark: true }); rig(w, { broken: true }); w.with({ mat: 'sailcloth', col: '#c8b8a0' }, () => w.grid(8, 8, (u, t) => [1 + u * 7 + t, 6.5 - t * 7 - u * 2, 2.5 + u * 5 + Math.sin(u * 9 + t * 4) * 0.4], { skip: (u, t) => noise2(u * 5, t * 5, 3) > 0.45 - t * 0.4 })); });
+  const wreck = S.make(w => { hull(w, { far: true }); rig(w, { broken: true }); w.with({ mat: 'sailcloth', col: '#c8b8a0' }, () => w.grid(8, 8, (u, t) => [1 + u * 7 + t, 6.5 - t * 7 - u * 2, 2.5 + u * 5 + Math.sin(u * 9 + t * 4) * 0.4], { skip: (u, t) => noise2(u * 5, t * 5, 3) > 0.45 - t * 0.4 })); }, { shadow: false });
   S.add(wreck, 16, 1.2, 104, 2.2); wreck.rotation.set(-0.12, 2.2, 0.32, 'YXZ');
   for (let i = 0; i < 9; i++) crag(g, 16 + Math.sin(i * 2.4) * (8 + i * 1.5), -6, 104 + Math.cos(i * 2.4) * (8 + i), 3 + (i % 3) * 1.5, 9 + (i * 5) % 9, { col: '#6e645c' });
 

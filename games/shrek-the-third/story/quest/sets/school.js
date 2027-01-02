@@ -37,7 +37,7 @@ export const RESERVED = ['jocks', 'jocks2', 'nerds', 'nerds2', 'gwen', 'tiff'].m
 export default {
   id: 'q-school', look: 'school', ambience: 'school', floor: 0, floorMat: (x, z) => (z < 20 ? 'wood' : 'stone'), bounds: [-16, -5, -22, 16, 20, 64],
   colliders: L.cols, marks: L.marks,
-  props: { lockerdoor: { kind: 'door', pos: [-2.5, 0, 38.97], yaw: E, size: [1.1, 2.3, 0.1] }, gymdoor: { kind: 'door_grand', pos: [0, 0, 20], size: [5, 5, 0.3] } },
+  props: { lockerdoor: { pos: [-2.5, 0, 38.97], yaw: E, size: [1.1, 2.3, 0.1] }, gymdoor: { pos: [0, 0, 20], size: [5, 5, 0.3] } },
   assets: ['assets/quest/academy.glb'], env: { interior: true, sun: { el: 40, az: 70, intensity: 1.6 }, shadowRange: 22, grade: { exposure: 1.0, vignette: 0.5 } },
   shots: [[1.5, 2.4, 60, -1, 2, 30], [0, 5, 17, 0, 3, -15], [6, 2.5, -4, -2, 2.5, -18], [-6, 3, -14, 8, 3, 8]],
   view: () => import('./school.view.js'),

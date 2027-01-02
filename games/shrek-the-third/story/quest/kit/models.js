@@ -1,6 +1,6 @@
 // Run-time models for props added by chapters: g.addProp(id, { model: 'q', data: { make, v } }).
 import * as THREE from '../../../vendor/three.module.min.js';
-import { toObject, sharedGeo, lodOf, SHARED, loadModels, hasModel } from './scene.js';
+import { toObject, claimSlots, sharedGeo, lodOf, SHARED, loadModels, hasModel } from './scene.js';
 import './props.js';
 import './things.js';
 
@@ -12,24 +12,45 @@ function ringMesh(p) {
   grp.userData.update = (dt, d) => { const u = Math.max(0.02, d.u ?? 1); fill.scale.set(u, 1, u); };
   return grp;
 }
-// A rope or chain between data.a and data.b (world points), or actors named in data.from / data.to.
+const LINES = { string: ['#e8e0d0', 0.008], hair: ['#e8c060', 0.05] };
+// A rope or chain between data.a and data.b: world points or actor ids, with offsets ao/bo or sockets as/bs.
 function ropeMesh(V, p) {
-  if (V.fx?.rope && V.R.kit) {
-    const d = p.data, end = (e, o, sock) => (typeof e === 'string' ? (sock ? () => V.g.actor(e) || [0, -100, 0] : () => { const a = V.g.actor(e); return a ? a.at(o?.[0] || 0, o?.[1] ?? a.height * 0.6, o?.[2] || 0) : [0, -100, 0]; }) : e);
-    const grp = new THREE.Group(); grp.userData.fixed = true;
-    const mk = k => (typeof d[k] === 'string' ? end(d[k], d[k + 'o'], d[k + 's']) : () => p.data[k]);
-    const h = V.fx.rope({ from: mk('a'), to: mk('b'), fromSocket: d.as, toSocket: d.bs, kind: d.kind || (d.chain ? 'chain' : 'rope'), width: d.w ? d.w * 2 : undefined, color: d.col, slack: d.sag ?? 0.1, taut: d.sag === 0, keep: true });
+  // Taut lines are drawn straight here; simulated ropes lag behind a fast swing.
+  if (V.fx?.rope && V.R.kit && p.data.sag !== 0) {
+    const d = p.data, grp = new THREE.Group(); grp.userData.fixed = true;
+    // Ends are read every frame, so a chapter may move or re-tie them.
+    const mk = k => () => {
+      const D = p.data, e = D[k]; if (typeof e !== 'string') return e;
+      const a = V.g.actor(e), o = D[k + 'o']; if (!a) return [0, -100, 0];
+      return D[k + 's'] ? a : a.at(o?.[0] || 0, o?.[1] ?? a.height * 0.6, o?.[2] || 0);
+    };
+    const h = V.fx.rope({ from: mk('a'), to: mk('b'), fromSocket: d.as, toSocket: d.bs, kind: d.kind || (d.chain ? 'chain' : 'rope'), width: d.w ? d.w * 2 : undefined, color: d.col, slack: d.sag ?? 0.1, keep: true });
     if (h?.remove) {
-      if (h.rope && d.sag !== 0) grp.userData.update = () => { const P = h.rope.P, n = P.length - 3; h.rope.len = Math.max(0.1, Math.hypot(P[n] - P[0], P[n + 1] - P[1], P[n + 2] - P[2]) * (1 + (d.sag ?? 0.1) * 0.3)); };
+      if (h.rope) grp.userData.update = () => { const P = h.rope.P, n = P.length - 3; h.rope.len = Math.max(0.1, Math.hypot(P[n] - P[0], P[n + 1] - P[1], P[n + 2] - P[2]) * (1 + (d.sag ?? 0.1) * 0.3)); };
       // add() detaches first, so only a real removal ends the rope.
       const rm = grp.removeFromParent.bind(grp); grp.removeFromParent = () => { if (grp.parent) h.remove(); return rm(); };
       return grp;
     }
   }
-  const n = 12, chain = p.data.chain, geo = new THREE.CylinderGeometry(1, 1, 1, 5, n, true).translate(0, 0.5, 0), base = geo.attributes.position.array.slice();
-  const mat = V.R.material(chain ? 'iron' : 'rope'), m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.castShadow = true;
-  const grp = new THREE.Group(); grp.add(m); grp.userData.fixed = true; const w = p.data.w || (chain ? 0.035 : 0.025);
-  const end = (e, o) => { if (typeof e === 'string') { const a = V.g.actor(e); return a ? a.at(o?.[0] || 0, o?.[1] ?? a.height * 0.6, o?.[2] || 0) : null; } return e; };
+  const taut = p.data.sag === 0, n = taut ? 1 : 12, chain = p.data.chain, geo = new THREE.CylinderGeometry(1, 1, 1, 6, n, true).translate(0, 0.5, 0), base = geo.attributes.position.array.slice();
+  const look = LINES[p.data.kind] || (chain ? ['#5a5a5e', 0.035] : ['#b89a68', 0.03]), col = p.data.col || look[0];
+  const mat = V.R.kit ? V.R.material(chain ? 'iron' : 'linen', { tint: col }) : V.R.material(chain ? 'iron' : 'rope'), m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.castShadow = true;
+  const grp = new THREE.Group(); grp.add(m); grp.userData.fixed = true; const w = p.data.w || look[1];
+  const end = (e, o, s) => {
+    if (typeof e !== 'string') return e; const a = V.g.actor(e); if (!a) return null;
+    const sock = s && V.figure?.(a)?.socket?.(s); if (sock) return sock.getWorldPosition(new THREE.Vector3()).toArray();
+    return a.at(o?.[0] || 0, o?.[1] ?? a.height * 0.6, o?.[2] || 0);
+  };
+  if (taut) {
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    grp.userData.update = (dt, d) => {
+      const a = end(d.a, d.ao, d.as), b = end(d.b, d.bo, d.bs); m.visible = !!(a && b); if (!m.visible) return;
+      A.fromArray(a); B.fromArray(b).sub(A); const l = B.length() || 1e-3;
+      m.position.copy(A); m.quaternion.setFromUnitVectors(Y, B.divideScalar(l)); m.scale.set(w, l, w);
+    };
+    grp.userData.update(0, p.data);
+    return grp;
+  }
   grp.userData.update = (dt, d) => {
     const a = end(d.a, d.ao), b = end(d.b, d.bo); m.visible = !!(a && b); if (!a) return; if (!b) return;
     const P = geo.attributes.position.array, sag = d.sag ?? 0.2;
@@ -44,9 +65,11 @@ export async function build(V, p) {
   const d = p.data || {};
   if (SPECIAL[d.make]) return SPECIAL[d.make](V, p);
   if (d.file && !hasModel(d.make)) await loadModels(V.R, d.file);
-  const lod = lodOf(V.q), key = d.make + JSON.stringify(d.v ?? '') + lod;
+  const lod = lodOf(V.q), g = sharedGeo(d.make, d, lod);
+  if (!g) { console.warn('no model', d.make); return new THREE.Group(); }
+  const map = claimSlots(V.R, g), key = d.make + JSON.stringify(d.v ?? '') + lod + (map?.key || '');
   let proto = geos.get(key);
-  if (!proto) { const g = sharedGeo(d.make, d, lod); if (!g) { console.warn('no model', d.make); return new THREE.Group(); } geos.set(key, proto = toObject(V.R, g)); }
+  if (!proto) geos.set(key, proto = toObject(V.R, g, { map }));
   const ob = proto.clone(); ob.traverse(n => { n.userData.own = false; });
   const grp = new THREE.Group(); grp.add(ob);
   if (d.off) ob.position.fromArray(d.off); if (d.rot) ob.rotation.set(...d.rot); if (d.s) Array.isArray(d.s) ? ob.scale.fromArray(d.s) : ob.scale.setScalar(d.s);

@@ -22,10 +22,10 @@ function flare(g, merlin, col) { merlin.anim('throw'); g.after(0.4, () => { g.fx
 
 // Gather the drifting smoke into a picture by following its wisp.
 async function shape(g, name, o = {}) {
-  see(g, name, 0.1, o.look); wide(g);
-  const R = g.aspect < 1 ? 0.45 : 0.3, ph = g.rand() * 6;
+  see(g, name, 0.1, o.look); wide(g, g.aspect < 1 ? { tall: 1 } : {});
+  const R = g.aspect < 1 ? 0.35 : 0.3, ph = g.rand() * 6;
   await trace(g, { text: o.text || 'Draw the shape out of the smoke', label: o.label || 'Focus', hint: 'Follow the wisp with {move} or by dragging to shape the smoke', fill: o.fill || 3.5, col: 'rgba(110,180,255,0.6)', quiet: true,
-    path: t => { const [cx, cy] = worldToCursor(g, VIS); return [cx + Math.cos(t * 1.1 + ph) * R, cy + Math.sin(t * 1.6 + ph) * 0.22]; },
+    path: t => { const [cx, cy] = worldToCursor(g, VIS); return [cx + Math.cos(t * 1.1 + ph) * R, cy + Math.sin(t * 1.6 + ph) * (g.aspect < 1 ? 0.14 : 0.22)]; },
     onTick: (g, s) => { ctl(g).form = 0.1 + s.v * 0.9; }, onStep: () => g.fx('sparkle', { pos: VIS, color: '#80c0ff' }) });
   see(g, name, 1, o.look); g.sfx('harp', { vol: 0.6 });
 }

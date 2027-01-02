@@ -38,7 +38,7 @@ async function flourish(g, shrek, ch, n) {
   // Seen from behind Shrek, so left and right on screen match.
   const c = at(1.5, 0.5, 0); shrek.place(c); shrek.pose('fight_idle');
   ch.place(at(1.5, 4, Q.N)); ch.pose('fight_idle');
-  shot(g, [1.5, 4.6, -5.5], [1.5, 1, 2.5], { fov: 55, aperture: 0 });
+  shot(g, [1.5, 4.6, -5.5], [1.5, 1, 2.5], { fov: 55, aperture: 0, tall: 1 });
   await dodge(g, { text: 'Shuffle out of the way of his flourishes', at: c, yaw: Q.S, n, gap: 1.2, warn: 1.2, warnSfx: 'sword_draw', good: 'Missed me!', bad: 'Poked!', count: 'Dodged', quiet: true,
     spawn: (g, h) => { h.x0 = ch.pos[0]; ch.anim('windup', { hold: true }); return Q.marker(g, h.pos, 0.7); },
     move: (g, h, u) => { h.obj.data.u = u; if (!h.hit) ch.pos = [Q.lerp(h.x0, h.pos[0], Q.smooth(Math.min(1, u * 1.6))), 0, 4.2 - Q.easeIn(u) * 2]; },
@@ -139,7 +139,7 @@ export default {
       const serpent = (o = {}) => ({ kind: 'slash', up: 4.2, ...o, make: (g, h) => { h.head = thing(g, 'stage/serpenthead', h.pos, { data: { s: 1.3 } }); return thing(g, 'stage/serpent', h.pos, { data: { s: 1.2 } }); },
         move: (g, h, dt) => { if (!h.v) h.head.pos = up(h.pos, 2.9, 1.45); else { h.v[1] -= 14 * dt; for (let j = 0; j < 3; j++) h.head.pos[j] += h.v[j] * dt; h.head.rot[2] += dt * 8; if (h.head.pos[1] < 0.3) { h.head.pos[1] = 0.3; h.v = [0, 0, 0]; } } h.head.visible = h.obj.visible; if (h.ahead < -13) h.head.remove(); },
         done: (g, h, ok) => { if (!ok) return; h.v = [3, 7, 2]; g.fx('confetti', { pos: [...h.head.pos] }); g.sfx('squeaky'); g.sfx('pop'); } });
-      if (g.aspect < 1) shot(g, [9, 4.5, 9], [-1, 1.5, 3], { fov: 55, aperture: 0, tall: 1 }); else shot(g, [0, 1.6, 12.5], [0, 0.9, 3], { fov: 48, aperture: 0 });
+      if (g.aspect < 1) shot(g, [10, 4.2, 8.5], [0.8, 1.2, 3.2], { fov: 55, aperture: 0, tall: 1 }); else shot(g, [0, 1.6, 12.5], [0, 0.9, 3], { fov: 48, aperture: 0 });
       g.sfx('gallop');
       await parade(g, { text: 'Gallop heroically through the scenery', body: horse, at: C, yaw: Q.W, label: 'Slash', jumpLabel: 'Leap', count: 'Heroics',
         scroll: (g, d, dd) => { roll(back, dd * 0.6, 0.9, f => -1.5 - (f.i % 2) * 0.6); roll(fore, dd * 0.85, 0.5, () => 0.5); },
@@ -187,11 +187,12 @@ export default {
       });
       await Q.act(g, at(-20.5, -1.2), 'Pump the bellows', { text: 'Fire up the smoke machine', r: 2.4 });
       rumple.hold(null); rumple.place(at(-20.5, -1, 0));
-      shot(g, [-17.5, 2.8, 4.5], [-20.5, 1, 0.3], { fov: 50 });
+      shot(g, [-17.5, 2.8, 4.5], [-20.5, 1, 0.3], { fov: 50, also: rumple, tall: 1 });
       await g.game('mash', { text: 'Pump the bellows', label: 'Pump', count: 12, sfx: 'wind_gust', anim: 'shove', quiet: true, onStep: (g, i) => { if (i % 3 === 0) { g.fx('smoke_puff', { pos: [-18.5, 1.1, 1], scale: 1.5 }); dwarf.anim('shove'); } } });
+      Q.unfollow(g);
       await Q.act(g, 'capstan', 'Turn the capstan', { text: 'Hoist the ogre up through the trapdoor', r: 2.4 });
       rumple.place('capstan'); rumple.pose('push');
-      shot(g, [-22.8, 3.4, -2.4], [-19.8, 1, -6], { fov: 55 });
+      shot(g, [-22.8, 3.4, -2.4], [-19.8, 1, -6], { fov: 55, tall: 1 });
       await crank(g, { text: 'Hoist the ogre', label: 'Hoist', sfx: 'chain', onStep: (g, i) => { if (i % 4 === 0) for (const w of witches) w.boing(0.3); } });
       rumple.pose('idle');
 

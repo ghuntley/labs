@@ -69,7 +69,7 @@ export default {
       await g.reach(P3(0, 40), { text: 'Cross the drawbridge', r: 2.5 });
       await scene(g, async () => {
         Q.arrange(g, { shrek: P3(0.5, 38, Q.N), donkey: P3(-1.6, 41, Q.W), puss: P3(-1.2, 42.8, -2.6) });
-        await talk(g, 'donkey', { 1: { shot: [[-0.4, 1.7, 38.6], [-1.8, 1.1, 41], { fov: 48 }], pre: () => { donkey.turn(-2.3, true); shrek.place(P3(1.6, 39.5, -1.2)); } }, 2: { cam: 'medium', to: donkey, anim: 'shrug' } });
+        await talk(g, 'donkey', { 1: { shot: [[-0.4, 1.7, 38.6], [-1.8, 1.1, 41], { fov: 48 }], pre: () => { donkey.turn(-2.9, true); shrek.place(P3(1.6, 39.5, -1.2)); } }, 2: { cam: 'medium', to: donkey, anim: 'shrug' } });
       });
     } },
 
@@ -82,6 +82,7 @@ export default {
       Q.shy(g, kids, { r: 6 });
       const gwen = g.spawn('gwen', 'gwen'), tiff = g.spawn('tiffany', Q.rel(g, gwen, 0, 1.4, Math.PI));
       const gary = Q.sit(g.spawn('gary', stool(0)), 0.45), xav = Q.sit(g.spawn('xavier', stool(1)), 0.45);
+      const onGary = [[15.2, 1.9, 14.2], Q.up(gary.pos, 1.15), { fov: 40 }];
       const car = coach(g, 'coach2', P3(-19, 14, Q.N), 2.9); car.h.pose('idle');
       const teacher = g.spawn('teacher', 'townsman:old', P3(-19, 14), { name: 'Instructor', visible: false, data: { voice: 'instructor' } }); teacher.attach(car.p, [0, 0.8, 0]);
 
@@ -117,8 +118,8 @@ export default {
         });
         else {
           await scene(g, async () => {
-            shrek.place(Q.rel(g, gwen, 2.8, 0.7, -Math.PI / 2)); Q.arrange(g, { donkey: Q.rel(g, shrek, 1.2, -2.2), puss: Q.rel(g, shrek, -1.2, -2) });
-            await talk(g, 'gwen', { 1: { shot: [gwen.at(-3, 1.5, 1.2), gwen.at(0, 1.3, 0.7), { fov: 45 }], to: tiff, anim: 'hair_flip' }, 2: { cam: 'medium', to: gwen, anim: 'wave', side: -1 }, 3: { cam: 'close', to: shrek, anim: 'disgusted', turn: true, pre: () => Q.turnAll([gwen, tiff], shrek, true) } });
+            shrek.place(Q.rel(g, gwen, 0.4, -3.4)); Q.arrange(g, { donkey: Q.rel(g, gwen, 1.8, -5), puss: Q.rel(g, gwen, -1, -4.6) });
+            await talk(g, 'gwen', { 1: { shot: [gwen.at(-3, 1.5, 1.2), gwen.at(0, 1.3, 0.7), { fov: 45 }], to: tiff, anim: 'hair_flip' }, 2: { cam: 'medium', to: gwen, anim: 'wave', side: -1, pre: () => { shrek.place(Q.rel(g, gwen, 2.6, 0.7, -Math.PI / 2)); Q.arrange(g, { donkey: Q.rel(g, gwen, 3.6, 3.4, -2), puss: Q.rel(g, gwen, 2.4, 3.6, -2.4) }); } }, 3: { cam: 'close', to: shrek, anim: 'disgusted', turn: true, pre: () => Q.turnAll([gwen, tiff], shrek, true) } });
             g.sfx('scream', { vol: 0.4 }); gwen.run(P3(-26, -26), { gait: 'panic_run' }); tiff.run(P3(-22, -26), { gait: 'panic_run' }); await Q.pause(g, 1.2);
           });
           gwen.remove(); tiff.remove();
@@ -130,17 +131,17 @@ export default {
       await Q.act(g, 'gamers', 'Ask the gamers', { text: 'Try the two gamers on the lawn', r: 3 });
       await scene(g, async () => {
         Q.arrange(g, { shrek: P3(16, 15, Q.N), donkey: P3(18.3, 15.5, -2.4), puss: P3(14, 15.6, 2.5) });
-        await talk(g, ['gary.1', 'gary.2', 'gary.3'], { 1: { cam: 'medium', to: xav, anim: 'fist_pump' }, 2: { cam: 'medium', to: shrek }, 3: { cam: 'low', to: gary } });
+        await talk(g, ['gary.1', 'gary.2', 'gary.3'], { 1: { cam: 'medium', to: xav, anim: 'fist_pump' }, 2: { shot: onGary, to: shrek }, 3: { cam: 'low', to: gary } });
       });
       // Gary only helps winners.
-      shot(g, [13.2, 2.6, 16.5], [16, 1, 12.3], { fov: 45 });
+      if (g.aspect < 1) shot(g, [13.8, 4.6, 9.6], [16.2, 1, 13.8], { fov: 50, tall: 1.5 }); else shot(g, [13.2, 2.6, 16.5], [16, 1, 12.3], { fov: 45 });
       g.toast('Gary demands a dice roll first.', 2.5);
       await timing(g, { text: 'Roll for directions', label: 'Roll', rounds: 2, good: 'Critical hit!', bad: 'Fumble!', sfx: 'clink', onStep: (g, i, ok) => {
         shrek.anim('throw', { dur: 0.4 });
         Q.lob(g, 'die', shrek.at(0.3, 1.6, 0.5), [16 + g.rand.range(-0.3, 0.3), 0.95, 12 + g.rand.range(-0.2, 0.2)], { dur: 0.5, arc: 0.6, keep: true }).then(d => { d.rot[0] = 0; if (ok) g.fx('sparkle', { pos: d.pos }); g.after(1, () => d.remove()); });
         if (!ok) xav.anim('laugh');
       } });
-      await scene(g, async () => { await talk(g, 'gary.4', { 4: { cam: 'medium', to: shrek, anim: 'point' } }); });
+      await scene(g, async () => { await talk(g, 'gary.4', { 4: { shot: onGary, to: shrek, anim: 'point' } }); });
       Q.heel([donkey, puss], shrek);
       await g.reach('passage', { text: 'Head for the jousting field', r: 3 });
     } },
@@ -175,7 +176,7 @@ export default {
       await Q.act(g, mine, 'Borrow a horse', { text: 'Borrow a horse and try the course', r: 3.5, anim: 'grab' });
       g.sfx('neigh'); mine.boing(-0.8); mount(shrek, mine); shrek.pose('ride_gallop'); shrek.hold('lance');
       const course = [[X - 26, 0, 14], [X - 24, 0, 26], [X - 14, 0, 30], [X - 10, 0, 14], [X - 14, 0, -4], [X - 10, 0, -22], [X - 18, 0, -30], [X - 26, 0, -20], [X - 25, 0, 0], [X - 20, 0, 18], [X - 12, 0, 22], [X - 4, 0, 14], [X - 4, 0, -10], [X - 4, 0, -30]];
-      const r = await g.game('ride', { text: 'Ride the jousting course', path: course, vehicle: mine, speed: 13, width: 2.6, gates: 12, obstacles: 6, obstacle: 'haybale', count: 'Rings', label: 'Jump', onStep: (g, i, ok) => { if (ok && i % 3 === 0) g.sfx('cheer', { vol: 0.3 }); } });
+      const r = await g.game('ride', { text: 'Ride the jousting course', path: course, vehicle: mine, speed: 13, width: 2.6, gates: 12, obstacles: 6, obstacle: 'haybale', lowObstacle: 'haybale', count: 'Rings', label: 'Jump', onStep: (g, i, ok) => { if (ok && i % 3 === 0) g.sfx('cheer', { vol: 0.3 }); } });
       g.vars.joust = r.score;
 
       // One clean strike on the quintain.

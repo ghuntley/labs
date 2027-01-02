@@ -37,7 +37,7 @@ function spire(g, x, y, z, r, h, roof = ROOFC) {
   for (let k = 8; k < h - 4; k += 8) g.lathe([[r, k], [r + 0.15, k + 0.1], [r + 0.15, k + 0.3], [r, k + 0.4]], x, y, z, { seg: 16 });
   g.use('stone', STONE).cyl(r * 0.8, r * 0.9, x, y + h + 0.4, z, { seg: 12 });
   for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; g.at(x + Math.sin(a) * r * 0.8, y + h + 0.6, z + Math.cos(a) * r * 0.8, a, () => g.use('lamp').poly(A.arch(r * 0.3, r * 0.65, 'pointed', 0, 0, 4), 0, 0, 0.03)); }
-  for (let k = 5; k < h - 4; k += 8) for (const a of [-0.6, 0.6]) g.at(x + Math.sin(a) * r * 0.97, y + k, z + Math.cos(a) * r * 0.97, a, () => A.win(g, 0, 0, r * 0.3, r * 0.7, { mull: 0, glow: 0.6 }));
+  for (let k = 5; k < h - 4; k += 8) for (const a of [-0.6, 0.6]) g.at(x + Math.sin(a) * r * 0.97, y + k, z + Math.cos(a) * r * 0.97, a, () => A.win(g, 0, 0, r * 0.3, r * 0.7, { mull: 0, glow: 0.6, far: z < -60 }));
   A.spire(g, x, y + h + 0.4 + r * 0.9, z, r * 0.95, r * 4.2, { mat: 'tile', col: roof, seg: 16 });
 }
 
@@ -102,7 +102,7 @@ export async function build(ctx) {
   for (const s of [-1, 1]) {
     g.at(s * 45, 0, -60, () => A.hall(g, 30, 24, { wcol: STONE, rcol: SLATE, floors: 4, fh: 5.5, glow: 0.4, chimneys: 2, dormers: 2, ww: 1.8, wh: 3.4 }));
     spire(g, s * 32, 0, -52, 4, 30); spire(g, s * 18, 0, -70, 5, 44); spire(g, s * 60, 0, -70, 5, 34, SLATE); spire(g, s * 9, 28, -66, 2.2, 14);
-    g.at(s * 40, 0, -100, () => A.hall(g, 30, 20, { wcol: STONE, rcol: ROOFC, roof: 'tile', floors: 6, fh: 6, sides: false, quoins: false, glow: 0.3 }));
+    g.at(s * 40, 0, -100, () => A.hall(g, 30, 20, { wcol: STONE, rcol: ROOFC, roof: 'tile', floors: 6, fh: 6, sides: false, quoins: false, glow: 0.3, far: true }));
   }
   spire(g, 0, 0, -84, 8, 62); spire(g, -26, 0, -96, 5, 54, SLATE); spire(g, 28, 0, -100, 6, 58); spire(g, 10, 0, -110, 4, 70, SLATE);
   // door at the end of the roof walk

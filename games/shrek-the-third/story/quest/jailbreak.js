@@ -105,8 +105,8 @@ export default {
         if (k === 'beauty') g.toast('She was enjoying that.', 1.8);
       } });
       await scene(g, async () => {
-        fiona.place(at(0, -2, 0.8)); lillian.place(at(-1, 1, Q.E));
-        await talk(g, 'wall.1', { 1: { cam: 'medium', to: fiona, anim: 'wave', track: true, with: () => lillian.walk(at(4, 0, Q.E), { speed: 1.8 }) } });
+        Q.arrange(g, { fiona: at(0, -2, 0.6), lillian: at(0.5, 0.6, Q.E), cinderella: at(1, 4.2, -2.6) });
+        await talk(g, 'wall.1', { 1: { shot: [[6.4, 1.6, -0.9], lillian, { fov: 40, to: [6.5, 1.6, -1.2] }], to: fiona, anim: 'wave', with: () => lillian.walk(at(4, 0, Q.E), { speed: 1.8 }) } });
       });
       lillian.place(at(4, 0, Q.E));
       await Q.become(g, lillian, { sub: 'Show them how it is done', cam: { dist: 4.5 }, follow: false });
@@ -125,7 +125,7 @@ export default {
       await smash('wall1', 7.3, 'wall.2');
       await scene(g, async () => {
         Q.startle(g, [snow, cin, beauty, doris, donkey, puss]); g.sfx('gasp');
-        lillian.place(at(5.6, -0.6, -1.9)); fiona.place(at(3.8, 0.4, 1.2)); Q.arrange(g, { snow: at(-1, -3, 1.2), cinderella: at(-2, 2, 1.4), beauty: at(0, -4.5, 0.8) });
+        lillian.place(at(5.6, -0.6, -1.9)); fiona.place(at(3.8, 0.4, 1.2)); Q.face(lillian, fiona); Q.arrange(g, { snow: at(-1, -3, 1.2), cinderella: at(-2, 2, 1.4), beauty: at(0, -4.5, 0.8) });
         await talk(g, span(g, 'wall', 3), { 3: { cam: 'close', to: lillian }, 4: { cam: 'medium', to: fiona, anim: 'hair_flip' } });
         await Q.blink(g, () => { Q.arrange(g, { lillian: at(11.5, 0, Q.E), fiona: at(10, 1.4, Q.E), snow: at(10.5, -1.3, Q.E), cinderella: at(8.8, 0.5, Q.E), beauty: at(9, -1.5, Q.E), doris: at(8.3, 1.8, Q.E), donkey: at(9.5, -0.3, Q.E), puss: at(6.5, 0, Q.E) }); });
         await talk(g, 'wall2.1', { 1: { shot: [[13.8, 1.9, 0.3], [10.5, 1.4, -0.8], { fov: 50 }], to: lillian, anim: 'point' } });

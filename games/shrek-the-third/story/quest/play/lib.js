@@ -2,6 +2,7 @@
 import { clamp, lerp, mix3, dist, dist2, local, yawTo, damp, damp3, spline, linear, wrap } from '../../../core/math.js';
 import { TUNE } from './tune.js';
 import { KNOWN } from '../../../core/known.js';
+import { viewFov } from '../../../core/layout.js';
 export * from '../../../core/math.js';
 export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
 
@@ -38,7 +39,7 @@ export const swapHero = (g, id, at, o = {}) => { const a = swapped(g, id, at, { 
 
 export function face(a, b, now = true) { a.turn(b, now); b.turn(a, now); }
 export function lookAll(list, t) { for (const a of list) if (a && a !== t) a.look(t); }
-export function turnAll(list, t, now) { for (const a of list) if (a && a !== t) a.turn(t, now); }
+export function turnAll(list, t, now) { for (const a of list) if (a && a !== t) a.turn(now || typeof t === 'number' ? t : yawTo(a.pos, a.g.where(t).pos), now); }
 export function react(list, clip, o = {}) { list.forEach((a, i) => { if (!a) return; const go = () => { if (a.removed) return; if (clip) a.anim(Array.isArray(clip) ? clip[i % clip.length] : clip); if (o.face) a.emote(o.face); if (o.base) a.pose(o.base); }; if (o.stagger) a.g.after(i * o.stagger, go); else go(); }); }
 export function sit(a, seat = 0.45, base = 'sit') { a.data.seat = seat; a.pose(base); return a; }
 export function lie(a, base = 'lie', seat = 0) { a.data.seat = seat; a.pose(base); return a; }
@@ -86,15 +87,21 @@ export async function note(g, title, text, dur = 4) { const s = g.screen({ kind:
 
 // ------------------------------------------------------------------ camera
 // Fixed or moving shot. In portrait the camera backs off so the subject survives, or widens its lens when a wall is in the way.
+// `also` names a second subject that a portrait frame should keep in view. Outside cutscenes a portrait shot
+// raises its subject into the clear band above the thumbs (`lift`, as a fraction of the screen).
 export function shot(g, p, look, o = {}) {
-  const L = Array.isArray(look) && look.length >= 3 ? look.slice(0, 3) : g.cam.pt(look);
-  const k = g.aspect < 1 ? (o.tall ?? 1.25) : 1; let got = k;
+  let L = Array.isArray(look) && look.length >= 3 ? look.slice(0, 3) : g.cam.pt(look);
+  if (o.also && g.aspect < 1) { L = mix3(L, g.where(o.also).actor?.chest || g.cam.pt(o.also), 0.6); look = L; }
+  const k = g.aspect < 1 ? (o.tall ?? (o.also ? 1.5 : 1.25)) : 1; let got = k;
   const back = (q, l) => {
     if (k === 1) return q; const d = dist(q, l) || 1, dir = [0, 1, 2].map(i => (q[i] - l[i]) / d), hit = g.world.raycast(q, dir, d * (k - 1) + 0.3, 'cam');
     const kk = hit ? Math.max(1, 1 + (hit.t - 0.3) / d) : k; got = Math.min(got, kk); return mix3(l, q, kk);
   };
   const P0 = back(p, L), to = o.to ? { pos: back(o.to, o.look2 || L), look: o.look2, fov: o.fov2 } : o.push ? { pos: mix3(P0, L, o.push) } : undefined;
-  return g.cam.shot({ pos: P0, look: Array.isArray(look) ? L : look, fov: Math.min(80, (o.fov || 45) * (k / got)), to, dur: o.dur || (to ? 5 : 0), blend: o.blend, linear: o.linear ?? !o.to, aperture: o.aperture ?? 0.25, roll: o.roll, track: o.track });
+  const fov = Math.min(80, (o.fov || 45) * (k / got)), lift = g.aspect < 1 && Array.isArray(look) ? o.lift ?? (g.cine ? 0 : TUNE.tallLiftFrac) : 0;
+  const aim = (q, l) => (lift ? [l[0], l[1] - lift * 2 * dist(q, l) * Math.tan(viewFov(fov, g.aspect) * Math.PI / 360), l[2]] : l);
+  if (lift && to?.look) to.look = aim(to.pos, to.look);
+  return g.cam.shot({ pos: P0, look: Array.isArray(look) ? aim(P0, L) : look, fov, to, dur: o.dur || (to ? 5 : 0), blend: o.blend, linear: o.linear ?? !o.to, aperture: o.aperture ?? 0.25, roll: o.roll, track: o.track });
 }
 // Shot placed in an actor's frame: right, up, forward.
 export const shotOn = (g, a, r, u, f, o = {}) => shot(g, a.at(r, u, f), o.look || a.at(0, o.h ?? a.height * 0.75, 0), { track: false, ...o });
@@ -109,6 +116,10 @@ function blocked(g, subj, skip) {
   }
   return false;
 }
+// Where an actor is facing, or will face once a turn under way ends.
+const heading = (g, a) => { const t = a.faceTarget; return t == null ? a.yaw : typeof t === 'number' ? t : yawTo(a.pos, g.where(t).pos); };
+// Finish a turn toward someone without staying tied to them after the scene.
+const settleTurn = (g, a) => { if (a.faceTarget != null && typeof a.faceTarget !== 'number') a.faceTarget = heading(g, a); };
 // Frame an actor, swinging round anyone in the way.
 export function frame(g, a, kind = 'medium', o = {}) {
   a = g.actor(a); if (!a) return;
@@ -128,16 +139,24 @@ function frame1(g, a, kind, o) {
   }
   if (kind === 'ots' && from && (from.frame > a.frame * 1.2 || from.mount)) kind = 'medium';
   if (base.zoom === undefined) base.zoom = kind === 'close' ? (a.body === 'quad' ? 1.6 : a.body === 'small' ? 1.5 : a.body === 'ogre' ? 1.3 : 1.15) : a.body === 'quad' && kind === 'medium' ? 1.25 : a.body === 'small' && kind === 'medium' ? 1.2 : undefined;
-  // Keep the lens on the face side when the listener stands behind the subject.
-  const ft = a.faceTarget, face = ft == null ? a.yaw : typeof ft === 'number' ? ft : yawTo(a.pos, g.where(ft).pos);
-  const off2 = from && from !== a ? wrap(yawTo(a.pos, from.pos) - face) : 0, lim = a.base.startsWith('sit') ? 1.3 : 1.0;
-  const bias = !a.goal && !a.path && Math.abs(off2) > lim && !a.base.startsWith('lie') ? clamp(off2, -lim * 0.6, lim * 0.6) - off2 : 0;
-  if (bias && kind === 'ots') kind = 'medium';
-  const one = (k, t = {}) => { const q = { ...base, ...t }; if (bias && k !== 'two' && k !== 'ots') q.angle = (q.angle ?? ({ close: 0.35, ecu: 0.25, wide: 0.6 }[k] ?? 0.5) * (q.side ?? 1)) + bias; return g.cam.frame(a, k, q); };
+  // Keep the lens on the face side, allowing for a turn still under way and for a listener standing behind the subject.
+  const still = !a.goal && !a.path, has = from && from !== a, face = still ? heading(g, a) : a.yaw;
+  const off2 = has ? wrap(yawTo(a.pos, from.pos) - face) : 0, lim = a.base.startsWith('sit') ? 1.3 : 1.0;
+  const free1 = still && !a.base.startsWith('lie'), behind = free1 && Math.abs(off2) > lim;
+  if (behind && kind === 'ots') kind = 'medium';
+  const one = (k, t = {}) => {
+    const q = { ...base, ...t };
+    if (free1 && k !== 'two' && k !== 'ots') {
+      const ang = q.angle ?? ({ close: 0.35, ecu: 0.25, wide: 0.6 }[k] ?? 0.5) * (q.side ?? 1), reach = Math.max(0.9, Math.abs(ang));
+      const rel = behind ? clamp(Math.sign(off2) * 0.25 + ang * 0.8, -reach, reach) : o.angle !== undefined ? off2 + ang : clamp(off2 + ang, -Math.max(1.05, reach), Math.max(1.05, reach));
+      q.angle = has ? rel - off2 : rel + wrap(face - a.yaw);
+    }
+    return g.cam.frame(a, k, q);
+  };
   let p = one(kind);
   const skip = kind === 'ots' || kind === 'two' ? from : null;
   if (o.angle !== undefined || !blocked(g, a, skip)) return p;
-  const tries = kind === 'ots' || kind === 'two' ? [[kind, { side: -side }], ['medium', { side }], ['medium', { side: -side }]] : [[kind, { side: -side }], [kind, { angle: 0.15 * side }], [kind, { angle: 1.0 * side }], [kind, { angle: -1.0 * side }], [kind, { angle: 1.4 * side }]];
+  const tries = kind === 'ots' || kind === 'two' ? [[kind, { side: -side }], ['medium', { side }], ['medium', { side: -side }]] : [[kind, { side: -side }], [kind, { angle: 0.15 * side }], [kind, { angle: 0.9 * side }], [kind, { angle: -0.9 * side }], [kind, { angle: 1.3 * side }]];
   for (const [k, t] of tries) { p = one(k, t); if (!blocked(g, a, k === 'ots' || k === 'two' ? from : null)) return p; }
   return one(kind);
 }
@@ -149,7 +168,7 @@ export const span = (g, group, a = 1, b = 99) => g.group(group).filter(id => { c
 // Directed conversation. `dir` maps a line id (or its number) to staging:
 //   'close' | ['ots', side] | {cam, on, side, angle, from, anim, to, turn, pre(), post(), with(), wait, face, shot:[pos,look,o], all:[actors], react:[[actor, clip, face]]}
 export async function talk(g, lines, dir = {}, o = {}) {
-  const list = ids(g, lines); let prev = null, n = o.n || 0;
+  const list = ids(g, lines), turned = new Set(); let prev = null, n = o.n || 0;
   const cast = [...new Set(list.map(i => { const l = g.lineDef(i); return l.vo ? null : g.speaker(l); }).filter(Boolean))];
   const kinds = o.kinds || ['medium', 'close', 'ots', 'medium', 'two', 'close'];
   for (const id of list) {
@@ -158,7 +177,7 @@ export async function talk(g, lines, dir = {}, o = {}) {
     const l = g.lineDef(id), a = l.vo ? null : g.speaker(l, d.actor ? { actor: d.actor } : {});
     if (d.pre) await d.pre(g, a);
     const other = g.actor(d.to) || (l.to && g.actor(l.to)) || (o.with && a && g.actor(o.with[a.id])) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a !== g.player ? g.player : null);
-    if (a && other && other !== a && o.look !== false && d.look !== false) { a.look(other); other.look(a); if (d.turn ?? o.turn) { if (!a.base.startsWith('sit') && !a.base.startsWith('lie')) a.turn(other); } }
+    if (a && other && other !== a && o.look !== false && d.look !== false) { a.look(other); other.look(a); if (d.turn ?? o.turn) { if (!a.base.startsWith('sit') && !a.base.startsWith('lie')) { a.turn(other); turned.add(a); } } }
     if (d.face && a) a.emote(d.face);
     const dur = g.lineDur(l) + 0.4;
     if ((o.cam ?? g.cine) && !g.skipping) {
@@ -168,7 +187,7 @@ export async function talk(g, lines, dir = {}, o = {}) {
       else if (subj && d.cam !== 'keep' && !(o.keep && !d.cam)) {
         let kind = d.cam || l.cam || kinds[n % kinds.length]; const from = g.actor(d.from) || (subj === a ? other : a);
         if ((kind === 'ots' || kind === 'two') && (!from || from === subj || dist(subj.pos, from.pos) > 7 || (!d.cam && Math.max(subj.frame, from.frame) / Math.min(subj.frame, from.frame) > 2.2))) kind = 'medium';
-        frame(g, subj, kind, { from: d.front ? null : from, side: d.side ?? o.side ?? 1, angle: d.angle, zoom: d.zoom, dur, push: d.push ?? 0.06, track: d.track });
+        frame(g, subj, kind, { from: d.front ? null : from, side: d.side ?? o.side ?? 1, angle: d.angle, zoom: d.zoom, dur, push: d.push ?? 0.06 });
       }
     }
     n++;
@@ -179,6 +198,7 @@ export async function talk(g, lines, dir = {}, o = {}) {
     if (d.wait) await g.wait(d.wait);
     if (a) prev = a;
   }
+  for (const c of turned) settleTurn(g, c);
   if (o.look !== false && !o.keepLook) for (const c of cast) c.look(null);
 }
 
@@ -205,8 +225,11 @@ export function drip(g, lines, o = {}) { const l = [...ids(g, lines)]; const f =
 // Drip on a clock while something runs.
 export function dripEvery(g, lines, sec, o = {}) { const f = drip(g, lines, o); let t = o.first ?? sec * 0.5; const stop = g.every(dt => { if ((t -= dt) <= 0) { t = sec; if (!f()) stop(); } }); return stop; }
 
-// A cutscene that also silences leftover chatter.
-export const scene = async (g, fn, o = {}) => { if (o.drop) hush(g); else await spoken(g); return g.scene(fn, o); };
+// A cutscene that also silences leftover chatter. The hero finishes any turn before control returns.
+export const scene = async (g, fn, o = {}) => {
+  if (o.drop) hush(g); else await spoken(g);
+  return g.scene(async () => { await fn(g); const p = g.player; if (p && p.faceTarget != null && !p.goal) p.turn(heading(g, p), true); }, o);
+};
 // Opening: narrator over a moving establishing shot.
 export async function opening(g, line, p, look, to, o = {}) {
   g.post.fade = 1; g.fadeIn(1.2);
@@ -252,7 +275,7 @@ export async function pick(g, good, bad, o = {}) {
 export async function become(g, a, o = {}) {
   a = g.actor(a); const old = g.player;
   if (o.fade !== false && old && old !== a && old.distTo(a) > 12) { await g.fadeOut(0.25); g.fadeIn(0.35); }
-  a.follow(null); a.stop(); stand(a); g.possess(a, o);
+  a.follow(null); a.stop(); a.turn(null); stand(a); g.possess(a, o);
   if (old && old !== a && o.follow !== false && old.distTo(a) < 30) old.follow(a);
   if (o.banner !== false) { g.banner(o.banner || a.name, o.sub || '', 1.8); g.sfx('whoosh_cine', { vol: 0.5 }); }
   return a;

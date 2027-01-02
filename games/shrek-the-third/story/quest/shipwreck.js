@@ -40,10 +40,10 @@ export default {
         });
       });
       // Bottle practice on toy ships bobbing alongside.
-      const boats = [[14, -2.8, 1], [17, -2.8, 6], [13, -2.8, 10], [19, -2.8, 11]].map((p, i) => thing(g, 'toyboat', p, { size: [1, 2, 2.5], breakable: true, yaw: i, data: { s: 1.6 } }));
+      const boats = (g.aspect < 1 ? [[13, -2.8, 4], [17, -2.8, 7.5], [20, -2.8, 3.5], [15, -2.8, 9]] : [[14, -2.8, 1], [17, -2.8, 6], [13, -2.8, 10], [19, -2.8, 11]]).map((p, i) => thing(g, 'toyboat', p, { size: [1, 2, 2.5], breakable: true, yaw: i, data: { s: 1.6 } }));
       const bob = g.every(() => boats.forEach((b, i) => { b.pos[1] = -2.9 + Math.sin(g.time * 1.5 + i) * 0.25; b.pos[2] += Math.sin(g.time * 0.6 + i * 2) * 0.01; b.rot[2] = Math.sin(g.time * 1.3 + i) * 0.12; }));
       shrek.place([2.6, 0, 5, Q.E]);
-      shot(g, [-1.5, 5.5, 5.5], [15, -1.5, 6], { fov: 55, blend: 0.6, aperture: 0, tall: 1.1 });
+      if (g.aspect < 1) shot(g, [-1, 6, 6], [16, -2.2, 6.2], { fov: 55, blend: 0.6, aperture: 0, tall: 1 }); else shot(g, [-1.5, 5.5, 5.5], [15, -1.5, 6], { fov: 55, blend: 0.6, aperture: 0 });
       const r = await g.game('aim', { text: 'Show Artie how to christen a ship', hint: 'Aim at the toy ships and throw with {attack}', label: 'Throw', kind: 'rock', targets: boats.map(b => ({ at: b, r: 0.09 })), need: 3, dur: 30, arc: 2.5, count: 'Ships christened',
         onStep: (g, i, ok) => { if (ok) { g.fx('splash', { pos: boats[i].pos, scale: 2 }); g.fx('confetti', { pos: up(boats[i].pos, 2) }); g.sfx('glass_break'); artie.anim('cheer_once'); } else { g.sfx('splash', { vol: 0.5 }); artie.anim('laugh'); } } });
       bob(); boats.forEach(b => b.remove()); g.vars.bottles = r.got;
@@ -174,7 +174,7 @@ export default {
         await talk(g, span(g, 'beach', 2), {
           2: { cam: 'ots', side: 1, anim: 'present' }, 3: { cam: 'ots', side: -1, anim: 'shrug' },
           4: { cam: 'low', anim: 'point', react: [[donkey, 'gasp', 'surprise', 2.2], [puss, 'gasp', 'surprise', 2.3]] },
-          5: { cam: 'medium', to: shrek }, 6: { cam: 'medium', anim: 'facepalm' },
+          5: { cam: 'medium', to: shrek }, 6: { cam: 'medium', to: artie, anim: 'facepalm' },
           7: { cam: 'medium', anim: 'shake_head', post: () => { artie.walk(['trailhead', 'trail1'], { speed: 3.2 }); } },
         });
         shot(g, up(B, 2.2, 2.5, 3), artie, { fov: 42 });

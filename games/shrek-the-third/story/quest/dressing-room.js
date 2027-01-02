@@ -162,7 +162,7 @@ export default {
         shot(g, [-2, 2.4, -10], [0.5, 1.3, -2], { fov: 45 });
         artie.walk(at(0, 6), { speed: 1.6, gait: 'walk' }); await Q.pause(g, 3);
         artie.remove(); shrek.emote('sad'); shrek.pose('idle_sad');
-        ch.place(at(1.3, -7, -1.4)); shrek.turn(ch, true);
+        ch.turn(null); ch.place(at(1.3, -7, -1.4)); shrek.turn(ch, true);
         await talk(g, 'end', { 1: { shot: [[0.6, 1.9, -2.8], [0.4, 1.6, -6.9], { fov: 42 }], to: shrek } });
         await g.fadeOut(0.8);
       });

@@ -13,6 +13,7 @@ const TRIM = '#94704c', DARK = '#5a4030';
 export function hull(g, o = {}) {
   g.stamp(model('hull'));
   g.put(model('figurehead'), 0, 0.9, 18.6, 0, 1.5);
+  if (o.far) return; // a wreck seen from the shore needs no fittings
   // carved panels inside and outside the bulwarks
   const knot = model('knot');
   for (const s of [1, -1]) {
@@ -22,14 +23,14 @@ export function hull(g, o = {}) {
     for (const z of [-8.6, -4, 6, 11]) {
       const x = s * (half(z) * 0.97 - 0.1), y = sheer(z) - 1.05;
       g.put(model('newel'), x, y, z);
-      if (z !== 6 || s > 0) { g.put(model('lantern'), x, y + 1.72, z, 0, 1.1); if (!o.dark && (z === -8.6 || z === 11 || (z === -4 && s < 0))) g.light(x - s * 0.4, y + 2.1, z, { color: '#ffb060', intensity: o.lamp ?? 9, range: 11, flicker: 'candle' }); }
+      if (z !== 6 || s > 0) { g.put(model('lantern'), x, y + 1.72, z, 0, 1.1); if ((z === -8.6 || z === 11 || (z === -4 && s < 0))) g.light(x - s * 0.4, y + 2.1, z, { color: '#ffb060', intensity: o.lamp ?? 9, range: 11, flicker: 'candle' }); }
     }
     g.put(model('bitt'), s * 3.45, 0, 9.2, -s * PI / 2);
     g.put(model('coil'), s * 3.2, 0, -2.6, s);
     g.put(model('coil'), s * 1.2, 0, 3.4, s * 2, 0.8);
   }
   for (const s of [1, -1]) { g.put(model('lantern'), s * 3.65, 7.13, -16.05, 0, 1.8); g.put(model('lantern'), s * 3.55, 4.68, -8.95, 0, 1.3); }
-  if (!o.dark) g.light(0, 5.2, -12, { color: '#ffb060', intensity: 10, range: 14, flicker: 'candle' });
+  g.light(0, 5.2, -12, { color: '#ffb060', intensity: 10, range: 14, flicker: 'candle' });
   // flat grating keeps the deck walkable
   g.put(model('hatch'), 0, -0.1, -1.6, 0, [1, 1, 0.9]);
   // cargo tucked in the corners

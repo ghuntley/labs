@@ -24,7 +24,7 @@ class Arr {
   out() { return this.a.slice(0, this.n); }
 }
 class Buf {
-  constructor(layer) { this.layer = layer; this.p = new Arr(); this.nr = new Arr(); this.uv = new Arr(); this.c = new Arr(Uint8Array); this.m = new Arr(Uint8Array); this.s = new Arr(); this.e = new Arr(); this.i = new Arr(Uint32Array); this.count = 0; this.ids = new Set(); }
+  constructor(layer) { this.layer = layer; this.p = new Arr(); this.nr = new Arr(); this.uv = new Arr(); this.c = new Arr(Uint8Array); this.m = new Arr(Uint8Array); this.s = new Arr(); this.e = new Arr(); this.i = new Arr(Uint32Array); this.count = 0; }
 }
 const b8 = v => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0);
 
@@ -45,7 +45,7 @@ export class Geo {
     this.matName = mat; this.def = d; this.color = color ? rgb(color) : d.col || null; this.bind();
     return this;
   }
-  bind() { const L = this.layer && this.def.layer === 'solid' ? this.layer : this.def.layer; let b = this.bufs.get(L); if (!b) this.bufs.set(L, b = new Buf(L)); this.b = b; b.ids.add(this.def.id); }
+  bind() { const L = this.layer && this.def.layer === 'solid' ? this.layer : this.def.layer; let b = this.bufs.get(L); if (!b) this.bufs.set(L, b = new Buf(L)); this.b = b; }
   col(c, k = 1) { const v = rgb(c) || this.def.mean; this.color = k === 1 ? v : shade(v, k); return this; }
   // Run fn with temporarily changed state.
   with(o, fn) {
@@ -495,7 +495,6 @@ export class Geo {
     const rc = {}; for (const k in o.recolor || {}) rc[MATS[k].i] = rgb(o.recolor[k]).map(b8);
     for (const [name, s] of g.bufs) {
       let b = this.bufs.get(name); if (!b) this.bufs.set(name, b = new Buf(name)); const i0 = b.count;
-      for (const id of s.ids) b.ids.add(id);
       b.p.grow(s.count * 3); b.nr.grow(s.count * 3); b.uv.grow(s.count * 2); b.c.grow(s.count * 4); b.m.grow(s.count * 4); b.s.grow(s.count * 4); b.e.grow(s.count * 4); b.i.grow(s.i.n);
       for (let i = 0; i < s.count; i++) {
         const q = i * 3, x = s.p.a[q], y = s.p.a[q + 1], z = s.p.a[q + 2], nx = s.nr.a[q], ny = s.nr.a[q + 1], nz = s.nr.a[q + 2];
@@ -516,7 +515,21 @@ export class Geo {
   }
   put(g, x, y, z, ry = 0, s = 1, o) { this.push(x, y, z, ry, s); this.stamp(g, o); return this.pop(); }
   get tris() { let n = 0; for (const b of this.bufs.values()) n += b.i.n / 3; return n; }
-  get ids() { const s = new Set(); for (const b of this.bufs.values()) for (const i of b.ids) s.add(i); return [...s]; }
+  // Square metres of each surface in use.
+  areas(into = new Map(), k = 1) {
+    const sum = new Float64Array(IDS.length);
+    for (const b of this.bufs.values()) {
+      const P = b.p.a, I = b.i.a, M = b.m.a;
+      for (let t = 0; t < b.i.n; t += 3) {
+        const a = I[t] * 3, c = I[t + 1] * 3, d = I[t + 2] * 3, ux = P[c] - P[a], uy = P[c + 1] - P[a + 1], uz = P[c + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
+        sum[M[I[t] * 4]] += 1e-6 + 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+      }
+    }
+    sum.forEach((v, i) => { if (v) into.set(IDS[i], (into.get(IDS[i]) || 0) + v * k); });
+    return into;
+  }
+  // Surfaces in use, largest first.
+  get ids() { return [...this.areas()].sort((a, b) => b[1] - a[1]).map(e => e[0]); }
 
   // Bake large-scale ambient occlusion into the vertices with a coarse voxel grid.
   // o: {cell, reach, k, ground: y | fn(x,z), bounds:[x0,y0,z0,x1,y1,z1]}
@@ -583,7 +596,6 @@ export class Geo {
     for (const b of this.bufs.values()) {
       if (!b.i.n) continue;
       const P = b.p.out(), N = b.nr.out(), UV = b.uv.out(), C = b.c.out(), M = b.m.out(), S = b.s.out(), E = b.e.out(), I = b.i.out();
-      if (o.index) for (let i = 0; i < M.length; i += 4) M[i] = o.index[M[i]];
       let windy = false; for (let i = 2; i < M.length; i += 4) if (M[i]) { windy = true; break; }
       const attrs = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 3), uv: new THREE.BufferAttribute(UV, 2), s3c: new THREE.BufferAttribute(C, 4, true), s3m: new THREE.BufferAttribute(M, 4, true), s3s: new THREE.BufferAttribute(S, 4), s3e: new THREE.BufferAttribute(E, 4) };
       const make = idx => {
@@ -591,7 +603,7 @@ export class Geo {
         g.setIndex(new THREE.BufferAttribute(b.count > 65535 ? idx : Uint16Array.from(idx), 1));
         const box = new THREE.Box3(); for (let i = 0; i < idx.length; i++) { const q = idx[i] * 3; box.expandByPoint(_v.set(P[q], P[q + 1], P[q + 2])); }
         g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-        out.push({ layer: b.layer, geometry: g, windy });
+        out.push({ layer: b.layer, geometry: g, windy, M, C });
       };
       if (o.chunk && I.length > 30000) {
         const cells = new Map();
@@ -603,6 +615,18 @@ export class Geo {
   }
 }
 const _v = new THREE.Vector3();
+// Translate surface indices for the shared kit. fold[i] = {c, glow, k} dresses vertices whose surface borrows another's.
+export function remap(M, C, index, fold) {
+  for (let i = 0; i < M.length; i += 4) {
+    const f = fold?.[M[i]];
+    if (f) {
+      if (!C[i + 3]) { C[i] = f.c[0]; C[i + 1] = f.c[1]; C[i + 2] = f.c[2]; C[i + 3] = 255; }
+      if (f.glow) M[i + 1] = Math.min(255, M[i + 1] + f.glow);
+      if (f.k) { C[i] *= f.k; C[i + 1] *= f.k; C[i + 2] *= f.k; }
+    }
+    M[i] = index[M[i]];
+  }
+}
 export { IDS };
 
 // ------------------------------------------------------------ 2D outlines

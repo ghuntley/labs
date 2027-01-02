@@ -37,7 +37,7 @@ export async function build(ctx) {
   g.at(-2.6, 0, 1, 1.9, () => g.rot(0.3, 0, 0, () => P.ladder(g, 4.5)));
   for (let i = 0; i < 40; i++) { const a = r() * 6.28, d = r.range(2, 6); g.at(Math.sin(a) * d, 0, Math.cos(a) * d, () => P.apple(g), 1.5); }
   for (let i = 0; i < 40; i++) { const p = LANE.at(r()), s = r() < 0.5 ? -1 : 1, d = r.range(2.5, 5) * s, x = p[0] + Math.cos(p[3]) * d, z = p[2] - Math.sin(p[3]) * d; g.at(x, H(x, z), z, i, () => (i % 4 ? P.rock(g, r.range(0.2, 0.6), { det: 1 }) : P.mushroom(g, { s: 1.3 }))); }
-  const bushes = []; for (let i = 0; i < 300 && bushes.length < 60; i++) { const x = r.range(-40, 40), z = r.range(-100, 40); if (Math.hypot(x, z) > 9 && LANE.near(x, z).d > 4) bushes.push([x, H(x, z) - 0.1, z, i, r.range(0.8, 1.7)]); }
+  const bushes = []; for (let i = 0; i < 300 && bushes.length < 60; i++) { const x = r.range(-40, 40), z = r.range(-100, 40); if (Math.hypot(x, z) > 9 && LANE.near(x, z).d > 4 && !(Math.abs(x) < 6 && z > 0 && z < 24)) bushes.push([x, H(x, z) - 0.1, z, i, r.range(0.8, 1.7)]); }
   forest(S, [tree(S, 'bush', { seed: 1 }), tree(S, 'bush', { seed: 2, pal: PAL.deep[0], flowers: '#f0f0e0' })], bushes);
   const mask = (x, z) => (1 - lane(x, z)) * smooth((Math.hypot(x, z) - 1.5) / 2);
   cover(S, { bounds: [-28, -95, 28, 30], n: 14000, mask: (x, z) => mask(x, z) * smooth((Math.hypot(x, z - 4) - 7) / 3), col: '#4e7a2a', col2: '#8aa03a', size: 0.5 });

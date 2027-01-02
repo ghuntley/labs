@@ -80,10 +80,10 @@ export default {
       const pivot = [-2.5, 11.5, 3], cherub = Q.hold(g.spawn('cherub', 'dwarf:cherub', [-2.5, 4, 3], { solid: false }), null, 'struggle');
       const rope = Q.rope(g, [-2.5, 20, 3], 'cherub', { bo: [0, 1.1, 0], sag: 0 });
       await g.leap(artie, [-3.8, 4.3, 3], 0.7, { arc: 0.8, clip: 'leap', stay: true });
-      const top = Q.rope(g, [-2.5, 20, 3], pivot, { sag: 0 }); rope.data.a = pivot; rope.data.b = 'artie'; rope.data.bo = [0, 1.9, 0];
+      const top = Q.rope(g, [-2.5, 20, 3], pivot, { sag: 0 }); rope.data.a = pivot; rope.data.b = 'artie'; rope.data.bo = [0, 1.9, 0]; rope.data.bs = 'handR';
       for (const q of pads) q.p.to({ pos: up(q.p.pos, 16) }, 2.5).then(() => q.p.remove());
       g.sfx('scream', { vol: 0.4, rate: 1.4 }); g.sfx('slide_up'); Q.glide(g, cherub, [[-2, 24, 3]], 1.2, { stay: true, face: false }).then(() => cherub.remove());
-      shot(g, [-2.5, 5.2, 13], [-2.5, 5.2, 3], { fov: 55, aperture: 0, blend: 0.4, tall: 1.1 });
+      if (g.aspect < 1) Q.chaseCam(g, () => [[artie.pos[0] * 0.8 - 0.5, 5.6, 10.5], [artie.pos[0] * 0.8 - 0.5, 5, 3], 55], { k: 8, blend: 0.4 }); else shot(g, [-2.5, 5.2, 13], [-2.5, 5.2, 3], { fov: 55, aperture: 0, blend: 0.4 });
       rush.forEach((m, i) => { m.place(Q.facing(g, at(-3.5 - (i % 2), 0 + i * 1.3), MID)); m.pose('fight_idle'); });
       await swing(g, { text: "Swing down on the cherub's rope", pivot, len: 5.5, yaw: Q.E, to: MID, dur: 0.9, arc: 1 });
       rope.remove(); top.remove(); artie.place(MID); spot(g, artie);

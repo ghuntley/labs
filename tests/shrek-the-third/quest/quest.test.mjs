@@ -145,3 +145,29 @@ test('wrong answers and skipped scenes still finish', async () => {
     assert.deepEqual(r.warnings, [], c.id);
   }
 });
+
+test('framing stays on the face side', async () => {
+  const { g } = await manual(() => 1), a = g.player, d = g.actor('donkey');
+  const off = yaw => Math.abs(Q.wrap(Q.yawTo(a.pos, g.cam.pos) - yaw));
+  for (const side of [1, -1]) for (const kind of ['close', 'medium', 'ots']) { Q.frame(g, a, kind, { from: d, side }); assert.ok(off(a.yaw) < 1, `${kind} ${side} with the listener behind`); }
+  a.turn(2.5); Q.frame(g, a, 'medium'); assert.ok(off(2.5) < 0.7, 'allows for a turn under way');
+});
+test('a hero keeps no leftover turn after a scene', async () => {
+  const { g } = await manual(g => Q.scene(g, async () => { g.player.turn(g.actor('donkey')); }));
+  await g.advance(5); assert.equal(g.player.faceTarget, null); assert.ok(Math.abs(Q.wrap(g.player.yaw - Math.PI)) < 0.01);
+});
+
+test('crowded sets fit the texture slots and keep their main surfaces', async () => {
+  const { plan, room, FLAT } = await import('../../../games/shrek-the-third/story/quest/kit/slots.js');
+  const { IDS } = await import('../../../games/shrek-the-third/story/quest/kit/mats.js');
+  const { Geo } = await import('../../../games/shrek-the-third/story/quest/kit/geo.js');
+  const area = new Map(IDS.slice(0, 50).map((id, i) => [id, 1000 / (i + 1)]));
+  assert.equal(plan(area, 0).size, 0);
+  for (const n of [32, 40]) {
+    const fold = plan(area, n, new Set(['bark'])), live = new Set(['bark', ...[...area.keys()].map(id => fold.get(id) || id)].filter(id => !FLAT.has(id)));
+    assert.ok(live.size <= room(n), `${live.size} of ${n}`);
+    assert.ok(!fold.has(IDS[0]) && !fold.has('bark'));
+  }
+  const geo = new Geo(); geo.use('gold').box(1, 1, 1); geo.use('brick').box(4, 4, 4);
+  assert.deepEqual(geo.ids, ['brick', 'gold']);
+});

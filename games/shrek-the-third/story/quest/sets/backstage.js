@@ -53,7 +53,7 @@ export const HIDES = [[-6, 46, 1.8], [5, 43.6, 1.8], [-7, 35.6, 2], [8, 35, 1.8]
 export default {
   id: 'q-backstage', look: 'theatre', ambience: 'backstage', floor: 0, floorMat: (x, z) => (z < 0 && x < 20 ? 'carpet' : 'wood'), bounds: [-14, -5, -15, 61, 12, 53],
   colliders: L.cols, marks: L.marks,
-  props: { door: { kind: 'door_grand', pos: [0, 0, 0], size: [3, 3.6, 0.2], state: 1 } },
+  props: { door: { pos: [0, 0, 0], size: [3, 3.6, 0.2], state: 1 } },
   assets: ['assets/quest/stage.glb'], env: { interior: true, shadowRange: 16 },
   shots: [[0, 3, 51, 0, 2, 20], [5, 2.6, -2, -1, 1.6, -12], [-3, 2.4, -11, 2, 1.8, -1], [56, 2.5, 6, 50, 1.5, 0]],
   view: () => import('./backstage.view.js'),

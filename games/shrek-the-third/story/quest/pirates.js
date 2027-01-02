@@ -76,7 +76,7 @@ export default {
       for (const a of [donkey, puss, artie]) Q.run(a, G(a.pos[0] * 0.5 + (a === donkey ? -5 : 5), -55));
       shot(g, [0, 19.5, -52], [0, 17.5, -62], { fov: 55, aperture: 0 });
       await dodge(g, { text: 'Dodge the swinging pirates!', at: G(0, -60), yaw: Q.N, n: 7, gap: 2.8, warn: 1.3, warnSfx: 'rope',
-        spawn: (g, h) => { const a = g.spawn('sw' + h.i, h.i % 2 ? 'pirate:burly' : 'pirate:deckhand', up(h.pos, 6, 0, -10), { mode: 'fixed', base: 'hang', held: 'cutlass' }); h.rope = Q.rope(g, up(h.pos, 12, 0, -4), a.id, { bo: [0, 2, 0], sag: 0 }); return a; },
+        spawn: (g, h) => { const a = g.spawn('sw' + h.i, h.i % 2 ? 'pirate:burly' : 'pirate:deckhand', up(h.pos, 6, 0, -10), { mode: 'fixed', base: 'hang', held: 'cutlass' }); h.rope = Q.rope(g, up(h.pos, 12, 0, -4), a.id, { bo: [0, 2, 0], bs: 'handL', sag: 0 }); return a; },
         move: (g, h, u) => { const a = -1 + u * 1.0 + Math.max(0, h.t - h.warn) * 1.5; h.obj.pos = up(h.pos, 10 - Math.cos(a) * 10, 0, -Math.sin(a) * 10); },
         strike: (g, h, hit) => { if (hit) g.fx('hit', { pos: shrek.chest }); },
         clear: (g, h) => { h.obj.remove(); h.rope.remove(); } });
@@ -185,7 +185,7 @@ export default {
       crew[0].remove(); crew[1].remove();
       await Q.act(g, G(5.8, -50.6), 'Grab the cannon', { text: 'Reach the cannon before it fires!', anim: 'grab', r: 2.5 });
       chat(g, 'chest.4');
-      shot(g, [10.5, 20.5, -50], [3.5, 16.5, -60], { fov: 58, aperture: 0 });
+      shot(g, [11, 20.5, -48], [4.5, 15.8, -55], { fov: 55, aperture: 0, also: cannon });
       const aim = Q.yawTo(cannon.pos, PIANO), y0 = Q.N;
       shrek.pose('push');
       await crank(g, { text: 'Swing the cannon toward the piano', label: 'Heave', onTick: (g, s) => { const y = Q.lerp(y0, aim < 0 ? aim + Q.TAU : aim, Q.clamp(s.v)); cannon.rot[1] = cannon.yaw = y; shrek.pos = Q.local(cannon.pos, y, 0, 0, -1.8); shrek.yaw = y; } });

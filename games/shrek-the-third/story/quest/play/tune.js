@@ -5,6 +5,7 @@ export const TUNE = {
   mercyAfterMisses: 3,               // widen windows after this many misses
   mercyWidenFrac: 0.35,
   bufferSec: 0.15,
+  tallLiftFrac: 0.07,                // how far portrait play shots raise their subject
 
   // timing bar
   sweepPerSec: 0.9, sweepZoneFrac: 0.2, sweepPerfectFrac: 0.35, sweepCoolSec: 0.35,

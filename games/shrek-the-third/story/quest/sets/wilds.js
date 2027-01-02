@@ -98,7 +98,7 @@ export default {
   id: 'q-wilds', look: 'golden', ambience: 'forest', terrain: H, water: 0, bounds: [-42, -10, -92, 42, 80, 72],
   floorMat: (x, z) => (z > 42 ? 'sand' : Math.hypot(x - cx, z - cz) < 11 || TRAIL.near(x, z).d < 2 ? 'dirt' : 'grass'),
   colliders: L.cols, marks: L.marks,
-  props: { hutdoor: { kind: 'door', pos: [-0.7, cy, HUT[2]], size: [1.4, 2.2, 0.1] } },
+  props: { hutdoor: { pos: [-0.7, cy, HUT[2]], size: [1.4, 2.2, 0.1] } },
   assets: ['assets/quest/wilds.glb', 'assets/quest/ship.glb'], env,
   emitters: [{ fx: 'falling_leaves', pos: [0, 24, -62], size: [36, 4, 36], color: '#d0601e' }],
   shots: [[8, 3.5, 44, 6, 2, 80], [-8, 20, -42, 0, 17.5, -76], [3, 17.6, -70, 0, 17.4, -80], [-14, 22, -74, 6, 16, -54], [-4, 5, 40, -8, 6, 20], [16, 14, 6, 0, 13, -16]],

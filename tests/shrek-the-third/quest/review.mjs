@@ -1,6 +1,6 @@
 // Review renders for the quest sets and chapters, several per browser session.
 //   node review.mjs set <id> [--variant v] [--look l] [--cams "x,y,z,lx,ly,lz;..."] [--cast shrek,donkey] [--at mark] [--setup file.js]
-//   node review.mjs ch <chapter> [--beats 0,2] [--at 3,10] [--play] [--lines n | --pick line.1,act:aim] [--hud full] [--touch]
+//   node review.mjs ch <chapter> [--beats 0,2] [--at 3,10] [--play] [--lines n | --pick line.1,act:aim,2/brawl] [--hud full] [--touch]
 //   node review.mjs model <file> [names]
 // Common: --q medium --size 960x540 --out /tmp/rev --sheet
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -63,11 +63,12 @@ try {
     const beats = a.beats !== undefined ? String(a.beats).split(',').map(Number) : [...Array(count).keys()];
     const times = String(a.at || '2.5,9').split(',').map(Number);
     for (const bt of beats) {
+      if (a.pick && String(a.pick).split(',').every(q => q.includes('/') && +q.split('/')[0] !== bt)) continue;
       await p.evaluate(([id, bt, hud]) => window.capture.load(id, { beat: bt, hud }), [id, bt, a.hud || 'full']);
       let now = 0;
       if (a.lines || a.pick) {
         // one picture per spoken line and per activity, in order
-        const seen = [], pick = a.pick ? String(a.pick).split(',') : null; let k = 0, left = pick ? pick.length : 0;
+        const seen = [], pick = a.pick ? String(a.pick).split(',').filter(q => !q.includes('/') || +q.split('/')[0] === bt).map(q => q.split('/').pop()) : null; let k = 0, left = pick ? pick.length : 0;
         for (;;) {
           const tag = await p.evaluate(async ([bt, seen, every]) => {
             const C = window.capture, key = g => (g.ui.activity ? 'act:' + g.ui.activity.kind + ':' + g.ui.objective : g.play.enc ? 'brawl' : g.line ? g.line.id : null);
