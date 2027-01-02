@@ -91,6 +91,7 @@ export class Hud {
     C.mode = { talk: !!g.cutscene && !ch, aim: !!A?.def.aim, tapNow: !!(q || c) || (!!A && !A.def.stick && !A.stick && !walk && A.def.id !== 'steps'), fight: !!A && walk && !!btns.a && A.def.id !== 'search' && A.def.id !== 'steps', look: walk, fly: A?.def.id === 'fly', nIsA: !!(q || pr || A),
       picks: ch ? d => +d - 1 : P?.kind === 'keys' ? d => P.keys.indexOf(d) : null };
     show(this.slate, g.failed); if (g.failed) set(this.slateWhy, g.failed.why);
+    document.body.classList.toggle('paneled', !!P); document.body.classList.toggle('keying', P?.kind === 'keys');
     this.drawPanel(P);
     this.drawScreen(g, V, dt);
     this.drawOver(g, V, A);

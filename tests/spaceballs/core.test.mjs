@@ -109,7 +109,7 @@ test('small shared activities can be won', async () => {
 
 test('every scene can be started on its own', async () => {
   for (const c of CHAPTERS) {
-    const { ch, lines } = await loadChapter(c.id); if (ch.stub) continue;
+    const { ch, lines } = await loadChapter(c.id);
     for (let i = 1; i < ch.scenes.length; i++) {
       const g = await autoplay(ch, { ...content, plays: { ...content.plays, ...(ch.plays || {}) }, lines, scene: i, stopAt: i });
       assert.deepEqual(g.errors.map(String), [], `${c.id}/${ch.scenes[i].id}`); assert.ok(g.done || g.sceneI > i, `${c.id}/${ch.scenes[i].id} stuck`);

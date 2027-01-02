@@ -5,7 +5,9 @@ import math
 
 
 def rest(r, k):
-    return r.get(k, {'aro': 0.48, 'val': 0.4}[k])
+    # Excitable references have less headroom, so pull extremes toward the middle.
+    mid = {'aro': 0.5, 'val': 0.45}[k]
+    return mid + (r.get(k, mid) - mid) * 0.6
 
 
 def landed(o, aim, r):

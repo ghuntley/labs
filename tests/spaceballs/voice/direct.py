@@ -48,7 +48,7 @@ M = {
 HOT = {'anger', 'outrage', 'panic', 'fear', 'pain', 'excite', 'triumph', 'manic'}
 # A steady note of character under every reading.
 TINT = {'helmet': 'petty and self-important', 'sandurz': 'crisp and composed', 'starr': 'laid-back', 'barf': 'good-natured', 'vespa': 'haughty',
-        'dot': 'brassy', 'skroob': 'blustering', 'yogurt': 'impish old sage', 'narrator': 'movie trailer narrator', 'computer': 'serene and polite',
+        'dot': 'brassy', 'skroob': 'self-satisfied', 'yogurt': 'impish old sage', 'narrator': 'movie trailer narrator', 'computer': 'serene and polite',
         'pizza': 'wheezy mob boss', 'valium': 'drowsy', 'minister': 'sonorous clergyman'}
 SAY = {'Sandurz': 'Sanders', 'Druidia': 'Drooidia', 'druidia': 'drooidia', 'Drui': 'Drooey', 'Druish': 'Drooish', 'Skroob': 'Scroob',
        'Barfolomew': 'Barfolomyoo', 'Lone Starr': 'Lone Star', 'Starr': 'Star', 'Y\'ello': 'Yellow', 'mog': 'mogg', 'Mog': 'Mogg', 'mogs': 'moggs',
@@ -56,6 +56,11 @@ SAY = {'Sandurz': 'Sanders', 'Druidia': 'Drooidia', 'druidia': 'drooidia', 'Drui
 # Who joins in on lines spoken together.
 GROUP = {'both': ['barf'], 'pair': ['starr'], 'gang': ['starr', 'vespa', 'dot'], 'all': ['starr', 'vespa'], 'villains': ['helmet', 'sandurz'],
          'crowd': ['rico', 'trooper2', 'major'], 'duo': ['trooper2'], 'dinks': []}
+
+# Voices that run hot already; their heated lines are directed a notch down.
+EXCITABLE = {'skroob', 'helmet', 'roland', 'schlotkin', 'radar', 'pizzaguy', 'alien'}
+TAME = {'anger': 'irritated', 'outrage': 'offended', 'panic': 'worried and flustered', 'fear': 'uneasy', 'pain': 'wincing',
+        'excite': 'eager', 'triumph': 'proud', 'manic': 'gleeful', 'command': 'firm', 'annoy': 'mildly annoyed'}
 
 def spoken(t):
     for a, b in SAY.items(): t = re.sub(r'(?<![\w])' + re.escape(a) + r'(?![\w])', b, t)
@@ -96,10 +101,10 @@ def aim_for(l):
 # Business for the stage that a voice cannot perform.
 STAGE = r"^(playing the \w+ doll|to \w+( \w+)?|aside to \w+|all together|in unison|into the phone|flipping switches|pointing it out|stepping forward|plopping down|upside down|peering.*|eyeing.*|watching.*|looking.*|strolling under|turning.*|spinning round|tugging.*|helping him up|lowering.*|circling|leaning.*|clinging|studying him|studying.*|spitting out the strap|swatted|jolting awake|shaken with the ship|wagging a finger|rubbing his hands|narrowing his eyes|presenting proudly|tasting|chewing|tasting thoughtfully|reading on and on|calling after her|closer|drifting nearer|catching herself|opening up slowly|yanked back by his seat belt|squeezed in|imitating a radio with his own mouth|same croak|same drone, not missing a beat|same drone|not missing a beat|making childish laser noises|doing his deep villain voice|faking interference|counting|nodding|shrugging.*|then collapsing|approving)$"
 REDO = {'nonverbal': 'wordless', 'nonverbal gasp then chirp': 'gasping then chirping', 'raspberry': 'blowing a raspberry', 'muttering to Sandurz': 'muttering aside', 'fussing over Vespa': 'fussing', 'ears perking up': 'perking up', 'still going': 'rambling on', 'catching herself': 'flustered', 'chanting ooh': 'in awe', 'tinny pull-string toy': 'stiff toy voice', 'peering': 'musing', 'stretched by acceleration': 'voice shaking violently', 'hurrying after her': 'out of breath', 'rising': 'rising anger', 'caught': 'caught off guard', 'doing his deep villain voice': 'deep villain voice', 'making childish laser noises': 'making playful sound effects', 'faking interference': 'faking static', 'imitating a radio with his own mouth': 'imitating radio static',
-        'tasting thoughtfully': 'thoughtful', 'tasting': 'savoring', 'chewing': 'mouth full', 'spitting out the strap': 'exasperated', 'swatted': 'startled', 'jolting awake': 'startled awake', 'shaken with the ship': 'voice shaking',
+        'tasting thoughtfully': 'thoughtful', 'tasting': 'savoring', 'chewing': 'savoring', 'mouth half full': 'grumbling', 'spitting out the strap': 'exasperated', 'swatted': 'startled', 'jolting awake': 'startled awake', 'shaken with the ship': 'voice shaking',
         'same croak': 'parched croak', 'same drone': 'droning ceremony', 'not missing a beat': 'unfazed', 'reading on and on': 'droning on', 'calling after her': 'calling out', 'closer': 'intimate', 'drifting nearer': 'dreamy',
         'approving': 'approving', 'then collapsing': 'fading out', 'circling': 'teasing', 'leaning back': 'cocky', 'leaning in': 'confidential', 'clinging': 'desperate', 'counting': 'calculating', 
-        'opening up slowly': 'opening up', 'squeezed in': 'strained', 'studying him': 'studying', 'peering down behind himself': 'aghast', 'peering closer': 'musing', 'shrugging it off': 'shrugging', 'shrugging': 'shrugging'}
+        'opening up slowly': 'opening up', 'squeezed in': 'strained', 'studying him': 'studying', 'peering down behind himself': 'dismayed', 'peering closer': 'musing', 'shrugging it off': 'shrugging', 'shrugging': 'shrugging'}
 def vocal(d):
     out = []
     for p in (x.strip() for x in (d or '').split(',')):
@@ -128,6 +133,12 @@ def job(l, least, salt=0):
         g1, g2, g3 = T(own + ', grounded', held(say)), T(alt + ', controlled intensity', held(say)), T(base + ', with some restraint', held(plain))
         takes = [{'text': first}, {'text': g2 if first != g1 else T(alt + comic, held(say))}, {'text': g1, 'mild': g3}, {'text': T(strong + ', low and forceful', held(say)), 'mild': g3},
                  {'text': g3, 'mild': T('intense but controlled', held(plain)), 'temp': .8, 'top_p': .8}, {'text': g1, 'mild': T('firm and engaged', held(plain)), 'temp': .8, 'top_p': .8}]
+        if v in EXCITABLE:
+            soft = TAME.get(l['mood'], mild); h, hp = held(say), held(plain)
+            calm = T(f'{soft}, conversational', hp)
+            takes = [{'text': T(f'{soft}, {d}, with restraint' if d else f'{soft}, with restraint', h)}, {'text': T(f'{mild}, intense but controlled', h)},
+                     {'text': calm, 'mild': calm}, {'text': T(f'{soft}, grounded', hp), 'mild': T('animated but conversational', hp)},
+                     {'text': T('animated but conversational', hp), 'temp': .8, 'top_p': .8}, {'text': T(f'{soft}, steady voice', hp), 'temp': .8, 'top_p': .8}]
     else:
         takes = [{'text': T(own + comic)}, {'text': T(alt)}, {'text': T(own), 'mild': T(base, plain)}, {'text': T(f'{strong}{", " + tint if tint else ""}'), 'mild': T(mild, plain)},
                  {'text': T(base, plain), 'mild': T('natural and engaged', plain), 'temp': .8, 'top_p': .8}, {'text': T(alt, plain), 'mild': T('natural and engaged', plain), 'temp': .8, 'top_p': .8}]
@@ -138,7 +149,7 @@ def job(l, least, salt=0):
     for i, t in enumerate(takes): t['seed'] = seed + i
     words = len(l['text'].split())
     j = {'id': l['key'], 'voice': v, 'mood': l['mood'], 'want': list(dict.fromkeys([plain, l['text']])), 'words': words, 'aim': aim_for(l), 'takes': takes,
-         'exp': round(.4 + len(plain) / 13.5 + .25 * len(re.findall(r'[.?!;:]', plain)), 2), 'least': least + (1 if l.get('beat') else 0), 'top': .9, 'floor': -.2, 'wide': 1}
+         'exp': round(.4 + len(plain) / 13.5 + .25 * len(re.findall(r'[.?!;:]', plain)), 2), 'least': max(least, 2) if l.get('beat') or k == 3 or (hot and (d or l['mood'] in HOT)) else least, 'top': .9, 'floor': -.1, 'wide': 1}
     if hot: j['hot'] = 1; j['top'] = .95
     if whisper: j['soft'] = 1
     if '[' in l['body']: j['extra'] = 1.8
@@ -164,7 +175,9 @@ def again(l, k, r, least, salt):
     j = job(l, least, salt); mild, base, strong = M[l['mood']][:3]
     say, plain, d = spoken(l['body']), spoken(l['text']), vocal(l['dir'])
     T = lambda x, s=say: f'[{x}] {s}'
-    if not k['ok'] or k['mos'] < 3 or k['sim'] < .35: reads = [T(f'{base}, clear and grounded', held(say)), T(f'{d or base}, steady voice', held(plain)), T(mild, held(plain)), T(f'{base}, natural', held(plain))]
+    if not k['ok'] or k['mos'] < 3 or k['sim'] < .35:
+        if l['mood'] in TAME: base = TAME[l['mood']]
+        reads = [T(f'{base}, clear and grounded', held(say)), T(f'{d or base}, steady voice', held(plain)), T(mild, held(plain)), T(f'{base}, natural', held(plain))]
     else: reads = [T(f'{strong}, {d}' if d else strong, held(say)), T(f'{strong}, with real feeling', held(say)), T(f'expressive comedic acting, {base}', held(say)), T(strong, held(plain))]
     j['takes'] = [{'text': t, 'seed': j['takes'][0]['seed'] + i} for i, t in enumerate(reads)]; j['least'] = least
     return j
@@ -173,7 +186,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('lines'); ap.add_argument('out')
     ap.add_argument('--least', type=int, default=2); ap.add_argument('--only'); ap.add_argument('--phase', default='b')
     ap.add_argument('--size', type=float, default=360); ap.add_argument('--salt', type=int, default=0); ap.add_argument('--skip')
-    ap.add_argument('--again'); ap.add_argument('--refs'); ap.add_argument('--queued', action='store_true')
+    ap.add_argument('--skipv', default=''); ap.add_argument('--onlyv', default=''); ap.add_argument('--again'); ap.add_argument('--refs'); ap.add_argument('--queued', action='store_true')
     a = ap.parse_args()
     L = expand(json.load(open(a.lines))); seen = set(open(a.skip).read().split()) if a.skip else set()
     os.makedirs(a.out, exist_ok=True)
@@ -185,6 +198,7 @@ if __name__ == '__main__':
     J = []
     for l in L:
         if l['key'] in seen or (only is not None and l['key'] not in only): continue
+        if l['voice'] in a.skipv.split(',') or (a.onlyv and l['voice'] not in a.onlyv.split(',')): continue
         seen.add(l['key'])
         if not a.again: J.append(job(l, a.least, a.salt)); continue
         k, r = best.get(l['key']), refs.get(l['voice'])
