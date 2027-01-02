@@ -84,7 +84,7 @@ class Solve extends Fixed {
     return false;
   }
   skip() { for (const r of this.b.rounds) { this.g.runNow(r.ask); this.g.runNow(r.opts[r.a].cmds); this.g.runNow(r.ok); } }
-  bot(inp) { if (this.sub) inp.next = true; else if (this.g.choice) inp.pick = this.shown.indexOf(this.r.a); }
+  bot(inp) { if (this.sub) inp.next = true; else if (this.g.choice) inp.pick = this.shown.indexOf(this.g.botThorough && !this.miss && this.r.opts.length > 1 ? (this.r.a ? 0 : 1) : this.r.a); }
 }
 
 // Guide a rat inward through a spiral maze. Rings with one gap each; some gaps shift.
@@ -241,17 +241,17 @@ class Duel extends Task {
       const r = this.grab; r.hold += dt; T.exert(dt, r.p, 1, 'tuneUp');
       const f = [Math.sin(g.cam.yaw), 0, Math.cos(g.cam.yaw)], want = [c[0] + f[0] * 3 - f[2] * 1.5, c[1] + 1.2, c[2] + f[2] * 3 + f[0] * 1.5];
       for (let i = 0; i < 3; i++) r.p[i] = damp(r.p[i], want[i], 8, dt);
-      if (!down || r.hold > 1.2) { r.held = false; r.foe = false; r.dmg = 45; r.t = 4; this.launch(r, this.center(this.foe), 40); this.grab = null; g.sfx('tunePush', r.p); g.emit('act', { a: this.me, name: 'tuneThrow' }); this.bonus += 20; }
+      if (!down || r.hold > 1.2) { r.held = false; r.foe = false; r.dmg = F.returnDamage; r.t = 4; this.launch(r, this.center(this.foe), 40); this.grab = null; g.sfx('tunePush', r.p); g.emit('act', { a: this.me, name: 'tuneThrow' }); this.bonus += 20; }
       return true;
     }
-    if (down && inc && dist3(inc.p, c) < (this.me.fly ? 22 : 12) && T.will > 10) { this.grab = inc; inc.held = true; inc.hold = 0; T.spend(15); g.sfx('tuneLift', inc.p); return true; }
+    if (down && inc && dist3(inc.p, c) < (this.me.fly ? 22 : 12) && T.will > 10) { this.grab = inc; inc.held = true; inc.hold = 0; T.spend(F.seizeCost); g.sfx('tuneLift', inc.p); return true; }
     if (down && T.will > 2) { if (!this.ward) g.sfx('tuneShield', c, 0.6); this.ward = 1; T.spend(F.shieldWillPerSec * dt); T.exert(dt, null, 0.7, 'tunePush'); } else this.ward = 0;
     return true;
   }
   launch(r, to, sp) { const L = dist3(r.p, to) || 1; r.v = r.p.map((c, i) => (to[i] - c) / L * sp); r.sp = sp; }
   throwRock(i, n) {
     const g = this.g, f = this.center(this.foe), a = (i / n) * 6.28 + this.t, R = this.me.fly ? 6 : 2.5;
-    const r = { p: [f[0] + Math.cos(a) * R, f[1] + 1 + Math.sin(a * 2), f[2] + Math.sin(a) * R], v: [0, 0, 0], foe: true, wait: 0.9 + i * 0.35, t: 6, size: this.me.fly ? 1.6 : 0.6, dmg: 12, id: ++this.n };
+    const r = { p: [f[0] + Math.cos(a) * R, f[1] + 1 + Math.sin(a * 2), f[2] + Math.sin(a) * R], v: [0, 0, 0], foe: true, wait: F.duelWindupSec + i * 0.35, t: 6, size: this.me.fly ? 1.6 : 0.6, dmg: F.duelRockDamage, id: ++this.n };
     this.rocks.push(r);
   }
   hurtFoe(n) {
@@ -273,25 +273,25 @@ class Duel extends Task {
       g.cam.pitch = damp(g.cam.pitch, clamp(0.15 - Math.atan2(foe.p[1] - me.p[1], dist2(me.p, foe.p)) * 0.7, -0.4, 0.7), 2, dt);
     }
     if (inp.useP && this.cool <= 0) {
-      this.cool = 0.55; const weak = g.tuner.will < 8; g.tuner.spend(7);
+      this.cool = F.hurlCooldownSec; const weak = g.tuner.will < F.hurlCost + 1; g.tuner.spend(F.hurlCost);
       if (!fly) me.yaw = yawTo(me.p, foe.p);
-      const r = { p: [c[0] + g.rand.range(-1.5, 1.5), c[1] - 1, c[2] + g.rand.range(-1.5, 1.5)], foe: false, t: 4, size: fly ? 0.9 : 0.35, dmg: weak ? 6 : 14, id: ++this.n };
-      this.launch(r, fc, fly ? 55 : 28); this.rocks.push(r);
+      const r = { p: [c[0] + g.rand.range(-1.5, 1.5), c[1] - 1, c[2] + g.rand.range(-1.5, 1.5)], foe: false, t: 4, size: fly ? 0.9 : 0.35, dmg: weak ? F.hurlDamage * 0.43 : F.hurlDamage, id: ++this.n };
+      this.launch(r, fc, F.hurlMps * (fly ? F.duelFlyMul : 1)); this.rocks.push(r);
       g.sfx('whoosh', c); g.emit('act', { a: me, name: 'tuneThrow' }); g.tuner.strain = 1;
     }
     if (this.cd <= 0 && this.hp > 0) {
-      const heat = 1 - this.hp / this.max; this.cd = (3.4 - heat * 1.3) * (1 + g.ease);
+      const heat = 1 - this.hp / this.max; this.cd = (F.duelGapSec - heat * 1.3) * (1 + g.ease);
       this.k = (this.k || 0) + 1;
       if (this.k % 3 === 0) { this.rings.push({ p: fc.slice(), r: 0, t: 0, warn: 1.0 }); g.sfx('tuneCharge', fc); g.note('A wave of force is gathering. Ward or move.', 2); }
       else { const n = 1 + Math.min(3, Math.floor(heat * 3) + (this.b.hard ? 1 : 0)); for (let i = 0; i < n; i++) this.throwRock(i, n); g.sfx('brickHit', fc); g.emit('act', { a: foe, name: 'tuneLift' }); }
     }
     for (let i = this.rocks.length - 1; i >= 0; i--) {
       const r = this.rocks[i]; if (r.held) continue;
-      if (r.wait > 0) { r.wait -= dt; r.p[1] += dt * 0.8; if (r.wait <= 0) { this.launch(r, c, (fly ? 26 : 14) * (1 - g.ease * 0.4)); g.sfx('whoosh', r.p); } continue; }
+      if (r.wait > 0) { r.wait -= dt; r.p[1] += dt * 0.8; if (r.wait <= 0) { this.launch(r, c, F.duelRockMps * (fly ? F.duelFlyMul : 1) * (1 - g.ease * 0.4)); g.sfx('whoosh', r.p); } continue; }
       r.t -= dt;
       if (!r.foe) this.launch(r, fc, r.sp);
       for (let k = 0; k < 3; k++) r.p[k] += r.v[k] * dt;
-      const tgt = r.foe ? c : fc, hitR = (r.foe ? (this.ward ? 1.8 : 0.8) : 1.4) + r.size * 0.6;
+      const tgt = r.foe ? c : fc, hitR = (r.foe ? (this.ward ? 1.8 : 0.8) : F.hurlRadiusM) + r.size * 0.6;
       if (dist3(r.p, tgt) < hitR) {
         if (r.foe) { if (this.ward) { g.tuner.spend(10); g.sfx('tuneShield', c); g.emit('fx', { name: 'tuneShieldHit', pos: r.p }); } else g.hurt(r.dmg); }
         else this.hurtFoe(r.dmg);
@@ -302,7 +302,7 @@ class Duel extends Task {
       const w = this.rings[i];
       if (w.warn > 0) { w.warn -= dt; w.p = fc.slice(); if (w.warn <= 0) { g.sfx('clash', fc); g.emit('fx', { name: 'shockwave', pos: fc, scale: fly ? 8 : 3 }); } continue; }
       const r0 = w.r; w.r += (fly ? 30 : 13) * dt; const d = fly ? dist3(w.p, c) : dist2(w.p, c);
-      if (!w.done && r0 < d && w.r >= d) { w.done = true; if (this.ward) { g.tuner.spend(15); g.sfx('tuneShield', c); } else if (fly ? me.speed < 9 : me.dodge <= 0) g.hurt(16); }
+      if (!w.done && r0 < d && w.r >= d) { w.done = true; if (this.ward) { g.tuner.spend(15); g.sfx('tuneShield', c); } else if (fly ? me.speed < 9 : me.dodge <= 0) g.hurt(F.duelWaveDamage); }
       if (w.r > (fly ? 90 : 30)) this.rings.splice(i, 1);
     }
     if (this.hp <= 0) { g.slow = F.slowMoSec; g.shake(0.7); return true; }

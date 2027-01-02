@@ -160,8 +160,9 @@ class Find extends Task {
   bot(inp) {
     if (this.sub) { inp.next = true; if (this.g.botSkip) { this.g.skipTalk = true; } return; }
     this.g.skipTalk = false;
-    if (this.cur && !this.cur.opt) { if (this.cur.focus) inp.tune = true; else press(inp); return; }
-    const c = this.items.filter(i => this.open(i) && !i.opt).sort((a, b) => dist2(this.spot(a), this.me.p) - dist2(this.spot(b), this.me.p))[0];
+    const all = this.g.botThorough, want = i => this.open(i) && (!i.opt || all);
+    const c = this.items.filter(want).sort((a, b) => (all ? !!b.opt - !!a.opt : 0) || dist2(this.spot(a), this.me.p) - dist2(this.spot(b), this.me.p))[0];
+    if (this.cur && (!this.cur.opt || all) && !(all && c?.opt && !this.cur.opt)) { if (this.cur.focus) inp.tune = true; else press(inp); return; }
     if (!c) return;
     const p = this.spot(c);
     if (c.hidden && !c.seen && dist2(p, this.me.p) < 8) { inp.tune = true; return; }

@@ -203,7 +203,7 @@ class Sneak extends Task {
     g.intensity = 0.5; this.grace = 1;
   }
   sees(gd) {
-    const a = gd.a, me = this.me, d = dist2(a.p, me.p), R = (gd.sight || this.b.sight || F.sightM) * (1 - this.g.ease * 0.5) * (this.loud ? 1.2 : 0.85);
+    const a = gd.a, me = this.me, d = dist2(a.p, me.p), R = (gd.sight || this.b.sight || F.sightM) * (1 - this.g.ease * 0.5) * (this.loud ? F.loudSightMul : F.sneakSightMul);
     if (d > R || !a.show) return 0;
     if (Math.abs(wrap(yawTo(a.p, me.p) - a.yaw)) > F.sightFovDeg * Math.PI / 360 && d > 1.5) return 0;
     if (!this.g.world.clear(a.head(), me.head())) return 0;

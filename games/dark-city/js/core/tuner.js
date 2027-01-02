@@ -109,6 +109,8 @@ export class Tuner {
     this.vel = damp(this.vel, dir * h.rate * (1 + this.extra * 0.5), 1 / F.shapeAccelSec * 1.5, dt);
     let v = h.get() + this.vel * dt;
     if ((s.guided || g.o.assist) && s.to !== undefined && Math.sign(s.to - v) !== Math.sign(s.to - h.get())) v = s.to;
+    // a handle with a goal catches there, so that pushing through cannot overshoot it
+    if (s.to !== undefined && !s.loose && (s.to - h.get()) * (s.to - v) <= 0) { v = s.to; this.vel = 0; }
     v = clamp(v, h.min, h.max);
     h.put(v);
     if (s.also) for (const [k, f] of Object.entries(s.also)) h.b[k] = f(v, h.b);

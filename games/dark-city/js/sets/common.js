@@ -94,10 +94,11 @@ export function street(k, o = {}) {
       if (hero) { const [id, p] = hero, d = p.d || 16; B.push({ id, x: side * (face + d / 2 + (p.back || 0)), z: (a + b) / 2, w: b - a, d, h: 24, yaw: side > 0 ? W : E, style: 'tenement', seed: r.int(1, 1e6), lit: 0.4, fixed: true, ...p }); }
       z = b;
     }
-    fill(z, z1 + 20);
+    fill(z, o.stop ?? z1 + 20);
     // pavement
     if (walk > 0) {
-      k.box(side * (half + walk / 2), 0, (z0 + z1) / 2, walk, 0.14, len + 40, o.pave || 'paving', { solid: true, cam: false });
+      const pz1 = o.stop ?? z1 + 20;
+      k.box(side * (half + walk / 2), 0, (z0 - 20 + pz1) / 2, walk, 0.14, pz1 - z0 + 20, o.pave || 'paving', { solid: true, cam: false });
       for (let zz = z0 + 6; zz < z1; zz += o.lampGap || 18) {
         const lx = side * (half + 0.5), lz = zz + (side > 0 ? 9 : 0);
         if (holes.some(([a, b, h]) => !h && lz > a - 1 && lz < b + 1)) continue;
