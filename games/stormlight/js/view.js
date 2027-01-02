@@ -141,7 +141,7 @@ export class View {
     await this.setMood(mood); if (gen !== this.gen) return false;
     this.loading = false; this.cam.snap = true; return true;
   }
-  async setMood(mood) { if (!this.W) return; const W = this.W; await applyMood(this.g, W, mood); if (W === this.W) { this.fx.setWeather(W); this.lampT = 0; } }
+  async setMood(mood) { if (!this.W) return; const W = this.W; await applyMood(this.g, W, mood); if (W === this.W) { this.fx.setWeather(W); this.lampT = 0; this.g.cut = true; } }
 
   attach(m) { this.m = m; this.ctx = lookCtx(m.C, m.isArena ? m.C.index.length - 1 : m.at, { era: m.ch.era }); this.cam.cx = this.cam.cy = 0; }
 
@@ -921,7 +921,8 @@ export class View {
     this.keyK = damp(this.keyK || 0, lit ? 1 : 0, 6, dt);
     LIGHT.uClear.value = this.m && this.cam.cine && !this.fixedCam ? Math.min(8, this.g.cam.position.distanceTo(this.cam.look) + 0.6) : 0;
     if (this.W) { const g = this.g, need = clamp(1.1 - g.sun.intensity * 0.22, 0.35, 0.9); LIGHT.uKeyC.value.copy(g.sun.color).lerp(WARM, 0.6).multiplyScalar(this.keyK * need * T.talkFill / Math.max(0.8, G.exposure)); }
-    if (draw) this.g.render(dt); else this.g.time += dt;
+    this.g.holdMeter = this.boltV > 0;
+    if (draw) this.g.render(dt); else { this.g.time += dt; this.g.cut = true; }
   }
   project(x, y, z, out = {}) { const v = tmp.set(x, y, z).project(this.g.cam); out.x = (v.x * 0.5 + 0.5) * this.g.w; out.y = (-v.y * 0.5 + 0.5) * this.g.h; out.on = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; out.behind = v.z > 1; return out; }
 }

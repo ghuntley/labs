@@ -8,6 +8,7 @@ import * as A from './arch.js';
 import * as Fu from './furnish.js';
 import * as Sets from './sets.js';
 import { relight, paneFor } from './bake.js';
+import { gradeFor } from './grading.js';
 import { rng, clamp } from '../core/util.js';
 import { fracture, weather, edgeOf } from '../core/fracture.js';
 
@@ -55,7 +56,7 @@ export async function applyMood(g, W, mood) {
   const sunC = C(...(M.bolt && M.storm ? M.bolt : M.sun));
   U.uSunCol.value.copy(sunC); U.uHor.value.copy(hor); U.uZen.value.copy(zen); U.uGround.value.copy(hor).multiplyScalar(0.5);
   g.scene.environment = env; g.scene.environmentRotation.set(0, az, 0);
-  const G = g.grade; Object.assign(G, { exposure: M.exp, sat: M.sat, contrast: M.con, bloom: M.bloom || 0.55, rays: M.rays ?? 0.25, vignette: 0.4 }); G.tint.setRGB(1, 1, 1); G.lift.setRGB(0, 0, 0);
+  const G = g.grade; Object.assign(G, { exposure: M.exp, sat: M.sat, contrast: M.con, bloom: M.bloom || 0.55, rays: M.rays ?? 0.25, vignette: 0.3 }); G.tint.setRGB(1, 1, 1); G.lift.setRGB(0, 0, 0);
   g.sun.color.setRGB(...M.sun); g.sun.intensity = M.I; g.scene.environmentIntensity = M.env * (S.amb || 1);
   g.hemi.color.copy(zen).lerp(C(1, 1, 1), 0.5); g.hemi.groundColor.setRGB(0.25, 0.2, 0.16); g.hemi.intensity = 0.35 * (S.amb || 1) ** 2;
   const fogC = M.fogC ? C(...M.fogC) : hor.clone().lerp(zen, 0.25).multiplyScalar(0.85); { const l = fogC.r * 0.3 + fogC.g * 0.6 + fogC.b * 0.1; if (l > 0.6) fogC.multiplyScalar(0.6 / l); } g.scene.fog.color.copy(fogC).multiplyScalar(S.fogK ?? 1); g.scene.fog.density = M.fog * (S.fog ?? 1); G.rays *= S.rays ?? 1;
@@ -85,7 +86,7 @@ export async function applyMood(g, W, mood) {
   U.uHaze.value.w = S.mode === 1 || S.indoor ? 0 : S.haze ?? 0.85;
   W.lampK = lamps; W.baseI = g.sun.intensity;
   lightScene(g, W, M, mood);
-  relight(g, W, mood);
+  relight(g, W, mood); gradeFor(g, W, mood);
   for (const w of W.water || []) { w.uniforms.uSky.value.copy(g.scene.fog.color); w.uniforms.uSunC.value.copy(g.sun.color).multiplyScalar(g.sun.intensity * 0.5); w.uniforms.uSunD.value.copy(g.lightDir); w.uniforms.uFogD.value = g.scene.fog.density; }
   for (const f of W.fogs || []) f.color.copy(g.scene.fog.color).multiplyScalar(f.k ?? 1.1);
   // windows and lamps shine out at night and rest by day
