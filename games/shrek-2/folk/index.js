@@ -117,7 +117,7 @@ export async function createFolk(R) {
     base: 'assets/folk/', sockets: SOCKETS, hook: hostHook(R),
     fallback(fig) { if (fig.dead) return; const s = standIn(`${fig.id}:${fig.look}`); fig.root.add(s.root); },
   });
-  const crowds = createCrowds(R);
+  const crowds = createCrowds(R, lib.common);
   return {
     lib, light: LIGHT, tuning: TUNE,
     has: ref => !!keyOf(ref),

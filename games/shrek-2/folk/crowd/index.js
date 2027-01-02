@@ -8,7 +8,8 @@ import { PEOPLE } from '../recipes.js';
 import { readCrowd } from './pack.js';
 import { decodeMotion, sample, turn, solve, STRIDE, B } from './rig.js';
 import { Batch } from './batch.js';
-import { KINDS, PALETTES, FOLK, ACTS, PACKED } from './kinds.js';
+import { KINDS, PALETTES, FOLK, ACTS, PACKED, TOOLS, TENSE } from './kinds.js';
+import { crewFor, JOBS } from './crews.js';
 import { survey, facing, arrange, wrap } from './layout.js';
 
 const C = TUNE.crowd, BASE = 'assets/folk/crowd/';
@@ -19,6 +20,7 @@ const mix32 = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.i
 const hash01 = (a, b) => mix32(a, b) / 4294967296;
 const strHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const MOVING = { walk: 1, panic: 1, run: 1, runcheer: 1 };
+const HIDE = new Uint8Array(32); HIDE[B.prop_r] = 1;
 const MOOD_ID = { idle: 1, walk: 2, cheer: 3, gasp: 4, dance: 5, panic: 6, applaud: 7, bow: 8, run: 9, runcheer: 10 };
 
 const colors = new Map();
@@ -36,14 +38,18 @@ function repertoire(M, hold, K, look) {
   };
   const any = (...names) => { for (const n of names) { const t = table(n); if (t) return t; } return null; };
   const R = {};
-  R.idle = (K.work ? any('work') : K.still ? any('guard') : null) || any(look.acts, 'idle');
+  if (TOOLS[hold] && M.clips[hold]) { const base = repertoire(M, null, K, look); return (M.rep[key] = { ...base, idle: { list: [[M.clips[hold], 1]], tot: 1 }, tool: M.clips[hold] }); }
+  R.idle = (look.acts && any(look.acts)) || (K.work ? any('work') : K.still ? any('guard') : null) || any('idle');
   if (!R.idle) { const c = Object.values(M.clips).find(c => (hold ? c.name.endsWith('@' + hold) : !c.name.includes('@'))) || Object.values(M.clips)[0]; R.idle = { list: [[c, 1]], tot: 1 }; }
+  const plain = !K.work && !K.still;
   R.chat = any('chat') || R.idle; R.listen = any('listen') || R.idle;
+  R.back = (plain && !hold && any('back')) || R.idle; R.uneasy = (plain && any('uneasy')) || R.idle;
   R.walk = any('walk') || R.idle;
   R.run = any('run', 'panic') || R.walk;
   R.runcheer = any('runcheer') || R.run;
   R.panic = any('panic') || R.run;
   R.cheer = (K.fine ? any('cheerFine') : K.rough || K.still ? any('cheerRough') : null) || any('cheer') || R.idle;
+  R.cheerFar = (plain && !K.rough && any('cheerFar')) || R.cheer;
   R.gasp = any('gasp') || R.idle;
   R.dance = any('dance') || R.cheer;
   R.applaud = any('applaud') || R.cheer;
@@ -75,7 +81,7 @@ const attached = (o, scene) => { while (o.parent) { if (!o.visible) return false
 export function canCrowd(R, kind) { return !!(R?.assets?.buffer && R.scene && R.camera && (R.q?.level ?? 3) >= C.minLevel && KINDS[kind]); }
 
 // fallback(n, o) makes the procedural crowd when assets fail.
-export function createPeople(R, { moodName, fallback }) {
+export function createPeople(R, { moodName, fallback, common }) {
   const packs = new Map(), live = new Set(), pending = new Set();
   let motion = null, sets = null, shadow = null, off = null, epoch = 0, frame = 0;
   const track = p => { pending.add(p); p.catch(() => {}).finally(() => pending.delete(p)); return p; };
@@ -90,8 +96,9 @@ export function createPeople(R, { moodName, fallback }) {
     let e = packs.get(name);
     if (!e) {
       e = { used: epoch, batch: null }; const aniso = level() >= 3 ? 8 : 2;
-      e.p = track(Promise.all([R.assets.buffer(BASE + name + '.bin').then(readCrowd), R.assets.texture(BASE + name + '_c.webp', { srgb: true, flipY: false, aniso }), R.assets.texture(BASE + name + '_m.webp', { srgb: false, flipY: false, aniso: 2 }), loadMotion()])
-        .then(([pack, c, m]) => (e.batch = new Batch(R, pack, c, m, C.caps[Math.max(1, level())], C.shadowMax[Math.max(1, level())]))));
+      const fine = !!common && level() >= C.fineLevel;
+      e.p = track(Promise.all([R.assets.buffer(BASE + name + '.bin').then(readCrowd), R.assets.texture(BASE + name + '_c.webp', { srgb: true, flipY: false, aniso }), R.assets.texture(BASE + name + '_m.webp', { srgb: false, flipY: false, aniso: 2 }), loadMotion(), fine ? common() : null])
+        .then(([pack, c, m]) => (e.batch = new Batch(R, pack, c, m, C.caps[Math.max(1, level())], C.shadowMax[Math.max(1, level())], fine))));
       e.p.catch(err => { console.warn('folk crowd ' + name, err); e.failed = true; });
       packs.set(name, e);
     }
@@ -121,12 +128,12 @@ export function createPeople(R, { moodName, fallback }) {
       let l = lists.get(st.batch); if (!l) lists.set(st.batch, (l = []));
       const X = st.xf, sight = st.sight;
       for (const M of st.members) {
-        if (M.off || !M.batch) continue;
+        if (M.off || M.gone || !M.batch) continue;
         const wx = X.x + X.c * M.x + X.s * M.z, wz = X.z - X.s * M.x + X.c * M.z, wy = X.y + M.y;
         M.wx = wx; M.wy = wy; M.wz = wz;
         const dx = wx - camPos.x, dy = wy + M.h * 0.5 - camPos.y, dz = wz - camPos.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d > C.farM[L]) continue;
-        sph.center.set(wx, wy + M.h * 0.55, wz); sph.radius = M.h * 0.75 + (M.hold === 'pole' || M.hold === 'parasol' ? 0.8 : 0);
+        sph.center.set(wx, wy + M.h * 0.55, wz); sph.radius = M.h * 0.75 + (M.hold === 'pole' || M.hold === 'parasol' || M.hold === 'ladle' || M.hold === 'flag' ? 0.8 : 0);
         let vis = frustum.intersectsSphere(sph);
         if (vis && !st.exact) {
           // keep the lens and the line to the subject clear
@@ -195,16 +202,24 @@ export function createPeople(R, { moodName, fallback }) {
 
     const mood0 = moodName(o.mood);
     const st = { g, K, kind, total, members: [], batch: null, laid: false, t: 0, mood: mood0, prev: mood0, moodT: -99, exact: !!o.exact, lod: o.lod,
-      xf: { x: 0, y: 0, z: 0, c: 1, s: 0, yaw: 0 }, carry: 0, carryV: 0, carryYaw: 0, carried: false, focus: null, sight: null, S: null, F: {}, near: [] };
+      xf: { x: 0, y: 0, z: 0, c: 1, s: 0, yaw: 0 }, tense: false, shaken: false, carry: 0, carryV: 0, carryYaw: 0, carried: false, focus: null, sight: null, S: null, F: {}, near: [] };
     const alongX = area[2] - area[0] > area[3] - area[1];
     const speedK = K.h < 1.5 ? 0.72 : 1;
+    // the first standing crew of workers on a stage also staffs its machinery
+    let crew = null;
+    if (K.work && g && n > 0 && mood0 === 'idle' && o.crew !== false && o.density === undefined && !o.exact && ![...live].some(c => c._st.g === g && c._st.crew)) {
+      crew = crewFor(o.stage || g.stageId, world, area, y0, g.chapter?.id);
+      if (crew) { const share = C.crewShare[L]; crew.posts = crew.posts.filter((p, i) => hash01(seed, i + 4000) < share); }
+    }
+    const base = total; if (crew) total += crew.posts.length;
     for (let i = 0; i < total; i++) {
       const s = mix32(seed, i + 1);
       st.members.push({ i, s, x: area[0] + rand() * (area[2] - area[0]), y: y0, z: area[1] + rand() * (area[3] - area[1]), yaw: 0, hx: 0, hy: y0, hz: 0, hyaw: 0,
         rate: 1 + (rand() - 0.5) * 2 * C.rateJitter, ph: rand(), v: 0.85 + rand() * 0.3, react: rand(), span: C.switchSec[0] + rand() * (C.switchSec[1] - C.switchSec[0]),
         dir: i % 2 ? 1 : -1, dist: rand() * 10, sp: 0, go: 0, turnT: 0, goal: 0, rank: 0, grp: -1, ly: 0, lp: 0, lw: 0, att: 0.55 + rand() * 0.45,
-        off: false, placed: false, h: K.h, lvl: 3, posed: 0, delay: 0, mate: null });
+        off: false, placed: false, h: K.h, lvl: 3, posed: 0, delay: 0, mate: null, calm: false, swT: -99, was: null, post: crew && i >= base ? crew.posts[i - base] : null });
     }
+    st.crew = crew;
     for (const M of st.members) { M.hx = M.x; M.hz = M.z; }
 
     const readXf = () => {
@@ -215,7 +230,9 @@ export function createPeople(R, { moodName, fallback }) {
 
     // Who the crowd is watching.
     const cx = (area[0] + area[2]) / 2, cz = (area[1] + area[3]) / 2, half = Math.hypot(area[2] - area[0], area[3] - area[1]) / 2;
-    const tmp = [0, 0, 0];
+    const tmp = [0, 0, 0], rolled = [0, 0, 0, 0];
+    // the ground the crowd covers now
+    const span = () => { const W_ = st.roll; if (!W_) return area; for (let i = 0; i < 4; i++) rolled[i] = area[i]; const i = W_.ax ? 1 : 0; rolled[i] = W_.lo; rolled[i + 2] = W_.lo + W_.len; return rolled; };
     function findFocus() {
       if (o.look) { const f = o.look; return [f.x ?? f[0], f.y ?? f[1], f.z ?? f[2]]; }
       if (!g?.actors) return null;
@@ -224,7 +241,7 @@ export function createPeople(R, { moodName, fallback }) {
       for (const a of g.actors.values()) {
         if (a.gone || (!a.visible && !a.mount)) continue;
         toL(a.pos, tmp);
-        const ex = Math.max(area[0] - tmp[0], 0, tmp[0] - area[2]), ez = Math.max(area[1] - tmp[2], 0, tmp[2] - area[3]), d = Math.hypot(ex, ez);
+        const A_ = span(), ex = Math.max(A_[0] - tmp[0], 0, tmp[0] - A_[2]), ez = Math.max(A_[1] - tmp[2], 0, tmp[2] - A_[3]), d = Math.hypot(ex, ez);
         if (d > C.lookRangeM * 1.5 || Math.abs(tmp[1] - y0) > 25) continue;
         const own = CHARACTERS[a.char]?.owner;
         let s = a === g.player ? 3 : own === 'cast' ? 2.2 : own === 'beasts' ? 1.2 : 0.4;
@@ -246,14 +263,25 @@ export function createPeople(R, { moodName, fallback }) {
       const X = st.xf; st.carried = Math.hypot(X.x, X.z) > 0.01 || Math.abs(X.yaw) > 0.01;
       st.last = [X.x, X.z];
       st.S = survey(st.carried ? null : world, g, area, y0, { ...X }, { loose: st.carried });
+      if (crew) for (const [x, z, r] of crew.avoid) st.S.blocks.push({ x, z, r });
       const placed = st.members.filter(M => M.placed);
+      // a caller that rolls a strip of onlookers along a route by whole lengths of the area
+      if (g && !o.exact && !st.carried && placed.length >= Math.min(n, 8) && placed.some(M => M.rolled && M.roll) && placed.every(M => M.rolled || M.roll === 0)) {
+        const ax = alongX ? 0 : 2, len = alongX ? area[2] - area[0] : area[3] - area[1];
+        const at = placed.map(M => (ax ? M.z : M.x));
+        if (placed.every(M => Math.abs(M.roll / len - Math.round(M.roll / len)) < 0.02) && Math.max(...at) - Math.min(...at) <= len + 0.5) {
+          st.roll = { ax, len, lo: Math.min(...at) - 0.25, at };
+          for (const M of placed) { M.placed = false; if (ax) M.z = M.z0; else M.x = M.x0; }
+        }
+      }
       // a caller that scattered everyone at random inside the area gets the better arrangement
       const scattered = g && !o.exact && placed.length >= Math.min(n, 8) && placed.length >= n * 0.9 && placed.every(M => M.x >= area[0] - 0.01 && M.x <= area[2] + 0.01 && M.z >= area[1] - 0.01 && M.z <= area[3] + 0.01 && Math.abs(M.y - y0) < 0.01);
-      if (scattered) for (const M of placed) M.placed = false;
+      if (scattered || st.roll) for (const M of placed) M.placed = false;
+      st.scattered = !!scattered;
       st.focus = findFocus();
       st.F = facing(st.S, area, face, st.mood, st.focus, K);
-      const free = st.members.filter(M => !M.placed);
-      if (placed.length && !scattered) for (const M of free) if (M.i >= n) M.off = true;
+      const free = st.members.filter(M => !M.placed && !M.post);
+      if (placed.length && !scattered && !st.roll) for (const M of free) if (M.i >= n) M.off = true;
       const want = free.filter(M => !M.off);
       const spots = arrange(want.length, area, st.S, st.carried ? {} : st.F, { rand: rng(seed ^ 0x51ed), gap: K.gap, h: K.h, mood: st.carried ? 'panic' : st.mood, K });
       // shuffle so that looks and the caller's indices spread over the whole area
@@ -264,6 +292,17 @@ export function createPeople(R, { moodName, fallback }) {
         [M.x, M.y, M.z, M.yaw, M.rank, M.grp] = p; M.hx = M.x; M.hy = M.y; M.hz = M.z; M.hyaw = M.yaw;
         if (st.mood === 'walk') M.dir = Math.cos(M.yaw - (alongX ? Math.PI / 2 : 0)) > 0 ? 1 : -1;
       });
+      if (crew) {
+        const taken = [];
+        for (const M of st.members) {
+          const p = M.post; if (!p) continue;
+          const y = st.S.ok ? st.S.ground(p.x, p.z) : null;
+          if (y === null || st.S.blocked(p.x, y, p.z, 0.25, K.h) || taken.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.6)) { M.off = true; continue; }
+          taken.push(p); M.x = M.hx = p.x; M.y = M.hy = y; M.z = M.hz = p.z; M.yaw = M.hyaw = p.yaw; M.rank = -1;
+          if (p.lane) { M.go = 1; M.lu = p.u; }
+        }
+      }
+      if (st.roll) for (const M of st.members) if (!M.off) { M.home = st.roll.ax ? M.z : M.x; rollTo(M); }
       // neighbours to talk to
       const on = st.members.filter(M => !M.off);
       for (const M of on) {
@@ -277,7 +316,37 @@ export function createPeople(R, { moodName, fallback }) {
       st.uneven = !!st.S.world && (!!st.S.world.terrain || on.some(M => Math.abs(M.y - y0) > 0.01));
       if (MOVING[st.mood]) for (const M of on) M.go = 1;
       st.shown = on.length;
+      if (st.batch) arrangeLooks();
     };
+
+    // Move a member to the copy of its spot inside the rolling window, clear of scenery there.
+    function rollTo(M) {
+      const W_ = st.roll, v = W_.lo + ((((M.home - W_.lo) % W_.len) + W_.len) % W_.len);
+      let x = W_.ax ? M.hx0 ?? (M.hx0 = M.hx) : v, z = W_.ax ? v : M.hz0 ?? (M.hz0 = M.hz);
+      M.gone = true;
+      for (let k = 0; k < 6; k++) {
+        const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.7, px = W_.ax ? x : x + s, pz = W_.ax ? z + s : z;
+        const y = st.S.ground(px, pz);
+        if (y !== null && !st.S.blocked(px, y, pz, 0.25, K.h)) { x = px; z = pz; M.y = M.hy = y; M.gone = false; break; }
+      }
+      M.x = M.hx = x; M.z = M.hz = z; M.yaw = M.hyaw; M.aside = false; M.posed = 0; M.swT = -99; M.snapCalm = true;
+    }
+
+    // Once both places and looks are known, children go to the front.
+    // Only appearance moves between members, so the simulation stays the same whenever assets arrive.
+    const LOOKF = ['parts', 'head', 'set', 'look', 'hold', 'rep', 'dyes', 'sy', 'sx_', 'h', 'wide', 'row', 'ni', 'batch', 'lvl', 'near', 'vbase'];
+    function swapLooks(a, b) {
+      for (const k of LOOKF) { const t = a[k]; a[k] = b[k]; b[k] = t; }
+      for (const M of [a, b]) { st.batch.members[M.row] = M; if (M.near) M.near.who = M; M.posed = 0; st.batch.paint(M); }
+      st.batch.sig = -1;
+    }
+    function arrangeLooks() {
+      if (st.arranged || st.exact || o.lineup) return; st.arranged = true;
+      const on = st.members.filter(M => !M.off && M.batch && !M.placed && !M.post);
+      const front = on.filter(M => M.rank === 0 && !M.look.front);
+      const kids = on.filter(M => M.look.front && M.rank > 0), room = Math.min(kids.length, Math.ceil(front.length / 5)), step = front.length / Math.max(1, room);
+      kids.slice(0, room).forEach((M, i) => swapLooks(M, front[Math.floor(i * step)]));
+    }
 
     // ------------------------------------------------------------ dressing
     function dress(batch) {
@@ -285,29 +354,36 @@ export function createPeople(R, { moodName, fallback }) {
       let looks = P.looks.map((l, i) => ({ ...l, i })).filter(l => (!l.k || l.k.includes(kind)) && sets[l.set]);
       if (o.only !== undefined) looks = looks.filter((l, i) => [].concat(o.only).includes(i));
       if (!looks.length) looks = P.looks.map((l, i) => ({ ...l, i })).filter(l => sets[l.set]);
+      const all = looks;
       const walking = mood0 === 'walk' || mood0 === 'panic';
       const weight = l => (l.w ?? 1) * (walking ? l.walk ?? 1 : (l.stand ?? 1) * (l.walk > 1 && mood0 !== 'idle' ? 0.3 : 1));
       looks = looks.filter(l => weight(l) > 0 || o.only !== undefined);
       const tot = looks.reduce((s, l) => s + Math.max(weight(l), 1e-3), 0);
       // deal looks in proportion, shuffled, so small crowds stay mixed
       const deck = []; let acc = r();
-      for (const l of looks) { acc += Math.max(weight(l), 1e-3) / tot * total; while (acc >= 1) { deck.push(l); acc -= 1; } }
-      while (deck.length < total) deck.push(looks[Math.floor(r() * looks.length)]);
+      for (const l of looks) { acc += Math.max(weight(l), 1e-3) / tot * base; while (acc >= 1) { deck.push(l); acc -= 1; } }
+      while (deck.length < base) deck.push(looks[Math.floor(r() * looks.length)]);
       for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
       const pick = a => a[Math.floor(r() * a.length)], turnOf = {};
       const next = (key, a) => { if (!a.length) return undefined; const k = (turnOf[key] ??= Math.floor(r() * 97)); turnOf[key]++; return a[k % a.length]; };
       if (batch.rows < batch.count + total) batch.growRows(batch.count + total + 32);
+      const carriers = all.filter(l => l.walk > 1), hands = all.filter(l => !l.crew && !(l.walk > 1));
+      const holding = name => { for (const l of all) for (const p of l.props) if (p >= 0 && P.parts[p].name === name) return [l, p]; return null; };
       st.members.forEach((M, i) => {
         if (batch.count >= 2000) { M.off = true; M.none = true; return; }
-        const l = o.lineup ? looks[i % looks.length] : deck[i], S = sets[l.set];
+        let l = o.lineup ? looks[i % looks.length] : deck[i], prop, job = null;
+        if (M.post) {
+          job = JOBS[M.post.job]; const h = job.prop && holding(job.prop);
+          if (h) [l, prop] = h; else if (job.carry && carriers.length) { l = pick(carriers); prop = pick(l.props); } else { l = pick(hands.length ? hands : looks); prop = -1; }
+        } else prop = o.props === false ? -1 : pick(l.props) ?? -1;
+        const S = sets[l.set];
         const head = next('h' + l.i, l.heads), wear = next('w' + l.i, l.wear) || [];
-        let prop = o.props === false ? -1 : pick(l.props) ?? -1;
         if (o.prop) { const held = l.props.filter(p => p >= 0 && (o.prop === true || o.prop === 'all' || P.parts[p].name === o.prop)); prop = held.length ? held[i % held.length] : -1; }
-        if (prop >= 0 && !Object.keys(S.clips).some(c => c.endsWith('@' + P.parts[prop].hold))) prop = -1;
+        if (prop >= 0) { const h = P.parts[prop].hold; if (TOOLS[h] ? !S.clips[h] || walking : !Object.keys(S.clips).some(c => c.endsWith('@' + h))) prop = -1; }
         M.parts = [...l.body, ...(head !== undefined ? [head] : []), ...wear, ...(prop >= 0 ? [prop] : [])];
         M.head = head !== undefined ? P.parts[head] : null; M.set = S; M.look = l;
         M.hold = prop >= 0 ? P.parts[prop].hold : null;
-        M.rep = repertoire(S, M.hold, K, l);
+        M.rep = repertoire(S, M.hold, K, job?.acts ? { acts: job.acts } : l);
         const refs = {}; for (const p of M.parts) Object.assign(refs, P.parts[p].refs || {});
         Object.assign(refs, P.parts[l.body[0]].refs || {});
         const folk = FOLK[l.folk] || PEOPLE[l.folk || K.folk] || PEOPLE.any, [skin, hair] = next('f' + (l.folk || K.folk), folk);
@@ -315,7 +391,7 @@ export function createPeople(R, { moodName, fallback }) {
         const dye = { skin, hair, a: '#8a3a3a', b: '#d8ccb0', c: '#4a5a7a', ...refs, ...pc, ...(l.dye || {}) };
         if (l.pal === 'own' && prop >= 0) Object.assign(dye, { ...pick(PALETTES.bright), ...refs, ...(l.dye || {}) });
         // cloth in a crowd is a little quieter and more varied than a hero's
-        const tone = 0.82 + r() * 0.3, sat = C.saturation * (0.85 + r() * 0.3);
+        const tone = 0.86 + r() * 0.3, sat = C.saturation * (0.85 + r() * 0.3);
         const cloth = c => { const y = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722; return c.map(v => Math.max(0, (y + (v - y) * sat) * tone)); };
         M.dyes = [[1, 1, 1], lin(dye.skin), lin(dye.hair), ...['a', 'b', 'c'].map(k => cloth(lin(dye[k])))];
         const sz = (l.s || 1) * (K.still ? 1 + (r() - 0.5) * 0.03 : 1 + (r() - 0.5) * 2 * C.sizeJitter), gi = 1 + (r() - 0.5) * 2 * C.girthJitter;
@@ -323,12 +399,14 @@ export function createPeople(R, { moodName, fallback }) {
         batch.add(M);
       });
       st.batch = batch;
+      if (st.laid) arrangeLooks();
     }
 
     // ------------------------------------------------------------ motion
     // The clip a member plays in a mood at time t, and how long it has played.
     const pickA = { c: null, u: 0, age: 0 }, pickB = { c: null, u: 0, age: 0 }, pickC = { c: null, u: 0, age: 0 };
     function clipAt(M, mood, t, out, back = 0) {
+      if (M.post) { if (MOVING[mood]) mood = 'idle'; if (M.post.lane && mood === 'idle') mood = 'walk'; }
       const act = mood;
       if (o.clip) { const c = M.set.clips[M.hold ? `${o.clip}@${M.hold}` : o.clip] || M.set.clips[o.clip]; if (c) { out.c = c; out.u = t / c.dur + (o.phase ?? M.ph); out.age = 99; return out; } }
       const id = MOOD_ID[mood] || 0;
@@ -336,8 +414,10 @@ export function createPeople(R, { moodName, fallback }) {
         const c = choose(M.rep[act], hash01(M.s, id));
         out.c = c; out.age = 99; out.u = c.speed ? M.dist / (c.speed * c.dur * M.sy) : t / c.dur + M.ph; return out;
       }
-            let T = M.rep[act], c;
-      if (mood === 'idle' && M.grp >= 0 && !K.work) {
+      let T = M.rep[act], c;
+      if (mood === 'idle' && !M.rep.tool) { if (st.tense) T = M.rep.uneasy; else if (M.rank >= 2) T = M.rep.back; }
+      if (mood === 'cheer' && M.calm) T = M.rep.cheerFar;
+      if (mood === 'idle' && M.grp >= 0 && !K.work && !st.tense) {
         // one speaks at a time in each knot
         const gt = t + M.grp * 3.1, now = Math.floor(gt / 5), ge = now - back;
         T = mix32(M.grp, ge) % M.gn === M.gi ? M.rep.chat : M.rep.listen;
@@ -376,7 +456,14 @@ export function createPeople(R, { moodName, fallback }) {
     st.pose = (M, b) => {
       const t = st.t, since = t - st.moodT - M.delay, bl = blendOf(st.mood);
       let clip;
-      if (since >= bl || st.prev === st.mood) clip = evalMood(M, st.mood, t, pose, 1);
+      const sw = t - M.swT;
+      if (since >= bl || st.prev === st.mood) {
+        if (sw < C.switchBlendSec && M.was) {
+          // excitement or wariness changed a moment ago
+          const keep = [M.calm, st.tense]; [M.calm, st.tense] = M.was; evalMood(M, st.mood, t, pose, 1); [M.calm, st.tense] = keep;
+          clip = evalMood(M, st.mood, t, pose, ease(sw / C.switchBlendSec));
+        } else clip = evalMood(M, st.mood, t, pose, 1);
+      }
       else if (since <= 0) clip = evalMood(M, st.prev, t, pose, 1);
       else { evalMood(M, st.prev, t, pose, 1); clip = evalMood(M, st.mood, t, pose, ease(since / bl)); }
       if (st.carry > 0.02 && !MOVING[st.mood]) {
@@ -389,10 +476,10 @@ export function createPeople(R, { moodName, fallback }) {
         const y = M.ly * lw, p = M.lp * lw;
         turn(pose, B.upperchest, y * 0.2, 0); turn(pose, B.neck, y * 0.35, p * 0.4); turn(pose, B.head, y * 0.45, p * 0.6);
       }
-      const X = st.xf, yaw = M.yaw + X.yaw;
-      const WP = solve(M.set, pose, b.data, b.at(M), M.wx, M.wy, M.wz, yaw, M.sx_, M.sy);
+      const X = st.xf, yaw = M.yaw + X.yaw, px = M.wx, pz = M.wz;
+      const WP = solve(M.set, pose, b.data, b.at(M), px, M.wy, pz, yaw, M.sx_, M.sy, M.rep.tool && clip !== M.rep.tool ? HIDE : null);
       const hx = WP[0] * M.sx_, hz = WP[2] * M.sx_, c = Math.cos(yaw), s = Math.sin(yaw);
-      M.sx = M.wx + c * hx + s * hz; M.sz = M.wz - s * hx + c * hz;
+      M.sx = px + c * hx + s * hz; M.sz = pz - s * hx + c * hz;
       M.lift = Math.max(0, Math.min(WP[B.foot_l * 3 + 1], WP[B.foot_r * 3 + 1]) - M.set.rest[B.foot_l * 3 + 1]) * 2;
       let blink = 0;
       if (M.lvl === 0 || M.want === 0) { const per = 3 + M.ph * 3, q = (t + M.ph * 17) % per; blink = q < 0.16 ? Math.sin(q / 0.16 * Math.PI) : 0; }
@@ -419,24 +506,41 @@ export function createPeople(R, { moodName, fallback }) {
         st.near.length = 0;
         if (g?.actors && !st.carried) for (const a of g.actors.values()) {
           if (!a.visible || a.gone || a.mount) continue; toL(a.pos, tmp);
-          if (Math.abs(tmp[1] - y0) > 2.5 || Math.hypot(tmp[0] - cx, tmp[2] - cz) > half + 4) continue;
-          if (tmp[0] < area[0] - 3 || tmp[0] > area[2] + 3 || tmp[2] < area[1] - 3 || tmp[2] > area[3] + 3) continue;
+          const A_ = span();
+          if (Math.abs(tmp[1] - y0) > 2.5 || (!st.roll && Math.hypot(tmp[0] - cx, tmp[2] - cz) > half + 4)) continue;
+          if (tmp[0] < A_[0] - 3 || tmp[0] > A_[2] + 3 || tmp[2] < A_[1] - 3 || tmp[2] > A_[3] + 3) continue;
           st.near.push(a);
         }
       }
       if (st.who && !st.who.gone && !o.look) { const a = st.who; st.focus = toL(a.visible ? a.eye : [a.pos[0], a.pos[1] + 1.8, a.pos[2]], st.focus || [0, 0, 0]); }
       else st.focus = st.goal;
       const snap = !st.seen; st.seen = true;
+      const wasTense = st.tense;
+      st.tense = o.tense ?? (!!g && !K.work && !K.still && (TENSE.test(g.musicId || '') || st.shaken));
+      // along a parade route, those far from the procession save their breath
+      const route = !!g && !st.carried && Math.max(area[2] - area[0], area[3] - area[1]) > C.routeM && !!st.focus;
       const mood = st.mood, walk = mood === 'walk', run = mood === 'panic';
+      if (st.roll) for (const M of st.members) { if (M.off || M.home === undefined) continue; const v = st.roll.ax ? M.hz : M.hx; if (v < st.roll.lo - 1.5 || v > st.roll.lo + st.roll.len + 1.5) rollTo(M); }
       const near = st.near.map(a => { toL(a.pos, tmp); return [tmp[0], tmp[2], (a.radius || 0.3) + C.avoidM * (a === g.player ? 1.3 : 1)]; });
       const watch = mood === 'walk' ? 0.5 : mood === 'panic' || mood === 'bow' ? 0 : mood === 'dance' ? 0.3 : K.work && mood === 'idle' ? 0.25 : mood === 'idle' ? 0.8 : 1;
       const kl = snap ? 1 : 1 - Math.exp(-C.lookRate * dt), kt = 1 - Math.exp(-C.turnRate * dt), kb = snap ? 1 : 1 - Math.exp(-C.bodyTurnRate * dt), ka = 1 - Math.exp(-C.avoidRate * dt);
       const lo = alongX ? area[0] : area[1], hi = alongX ? area[2] : area[3];
       for (const M of st.members) {
         if (M.off) continue;
+        let calm = false;
+        if (route && mood === 'cheer') { const d = Math.hypot(st.focus[0] - M.x, st.focus[2] - M.z) + M.ph * 8; calm = d > C.rouseM + (M.calm ? 0 : 4); }
+        if (calm !== M.calm || wasTense !== st.tense) { if (!snap && !M.snapCalm && (calm !== M.calm || mood === 'idle')) { M.was = [M.calm, wasTense]; M.swT = st.t + M.react * 0.5; } M.calm = calm; }
+        M.snapCalm = false;
         const active = st.t - st.moodT >= M.delay ? mood : st.prev;
         const mv = active === 'walk' ? 1 : active === 'panic' ? 2 : 0;
-        if (mv && dt >= 0) {
+        if (M.post?.lane && (active === 'idle' || MOVING[active])) {
+          // porters shuttle along their own lane
+          const [x0, z0, x1, z1] = M.post.lane, len = Math.hypot(x1 - x0, z1 - z0), goal = Math.atan2(x1 - x0, z1 - z0) + (M.dir < 0 ? Math.PI : 0);
+          const da = wrap(goal - M.yaw); M.yaw = wrap(M.yaw + da * (snap ? 1 : kt));
+          const d = C.walkMps * speedK * M.v * clamp(1.2 - Math.abs(da) * 0.6, 0.1, 1) * dt;
+          M.lu += d / len * M.dir; if (M.lu > 1 || M.lu < 0) { M.lu = clamp(M.lu, 0, 1); M.dir = -M.dir; }
+          M.x = M.hx = x0 + (x1 - x0) * M.lu; M.z = M.hz = z0 + (z1 - z0) * M.lu; M.dist += d;
+        } else if (mv && dt >= 0 && !M.post) {
           const sp = (mv === 2 ? C.runMps : C.walkMps) * speedK * M.v;
           M.go = Math.min(1, M.go + dt * 3);
           let goal;
@@ -470,7 +574,7 @@ export function createPeople(R, { moodName, fallback }) {
           if (st.carry > 0.02) { M.dist += Math.min(st.carryV, C.runMps * 1.35) * M.v * dt; M.yaw = wrap(M.yaw + wrap(st.carryYaw + (M.ph - 0.5) * 0.3 - M.yaw) * kt); M.moved = true; }
         }
         // make way for actors
-        if (near.length && !st.exact) {
+        if (near.length && !st.exact && !M.post) {
           for (const [ax, az, ar] of near) {
             let dx = M.x - ax, dz = M.z - az; const d = Math.hypot(dx, dz), rr = ar + 0.25;
             if (d < rr) { if (d < 1e-3) { dx = 1; dz = 0; } const k = (rr - d) / Math.max(d, 1e-3) * (snap ? 1 : ka); M.x += dx * k; M.z += dz * k; if (!mv) M.aside = true; }
@@ -483,7 +587,7 @@ export function createPeople(R, { moodName, fallback }) {
         // attention
         let ty = 0, tp = 0, tw = 0, body = M.hyaw;
         const F = st.focus;
-        if (F && watch > 0) {
+        if (F && watch > 0 && !M.post) {
           const dx = F[0] - M.x, dz = F[2] - M.z, d = Math.hypot(dx, dz);
           if (d < C.lookRangeM && d > 0.5) {
             const to = Math.atan2(dx, dz);
@@ -495,12 +599,12 @@ export function createPeople(R, { moodName, fallback }) {
               const rel = wrap(to - M.hyaw), lim = st.F.guessed || (st.F.yaw === undefined && !st.F.at) ? 3.2 : C.bodyTurnRad;
               if (!(mood === 'idle' && M.grp >= 0)) body = M.hyaw + clamp(rel, -lim, lim) * (mood === 'idle' ? 0.5 : 0.8) * clamp(w * 1.5, 0, 1);
             }
-            ty = wrap(to - M.yaw); tp = clamp(-Math.atan2(F[1] - (M.y + M.h * 0.92), d), -C.lookMaxPitch, C.lookMaxPitch);
+            ty = wrap(to - M.yaw); tp = clamp(-Math.atan2(F[1] - (M.y + K.h * 0.92), d), -C.lookMaxPitch, C.lookMaxPitch);
             if (Math.abs(ty) > 2.2) w = 0;
             ty = clamp(ty, -C.lookMaxYaw, C.lookMaxYaw); tw = w;
           }
         }
-        if (!mv && st.carry < 0.1) {
+        if (!mv && st.carry < 0.1 && !(M.post?.lane && (active === 'idle' || MOVING[active]))) {
           if (active === 'dance') body = M.hyaw + Math.sin(st.t * 0.7 + M.ph * 6.28) * 0.5;
           if (M.moved && !snap) { M.yaw = wrap(M.yaw + wrap(body - M.yaw) * kt * 0.7); if (Math.abs(wrap(body - M.yaw)) < 0.02) { M.moved = false; M.hx = M.x; M.hz = M.z; } }
           else M.yaw = wrap(M.yaw + wrap(body - M.yaw) * kb);
@@ -537,6 +641,26 @@ export function createPeople(R, { moodName, fallback }) {
         const M = st.members[i]; if (!M || !pos) return;
         const x = pos.x ?? pos[0], y = pos.y ?? pos[1], z = pos.z ?? pos[2]; if (!Number.isFinite(x + y + z)) return;
         if (fresh) calls.push([i, [x, y, z], yaw]);
+        if (st.roll) {
+          const W_ = st.roll; W_.at[i] = W_.ax ? z : x;
+          // the window trails the furthest member
+          let hi = -Infinity, lo = Infinity; for (const a of W_.at) { if (a > hi) hi = a; if (a < lo) lo = a; }
+          W_.lo = clamp(W_.lo, hi - W_.len, lo); return;
+        }
+        if (!fresh && st.scattered && !st.driven && M.x0 !== undefined) {
+          // the same, begun after the crowd was laid out
+          const d = alongX ? x - M.x0 : z - M.z0, e = alongX ? z - M.z0 : x - M.x0, len = alongX ? area[2] - area[0] : area[3] - area[1];
+          if (Math.abs(e) < 0.01 && Math.abs(d) > 1 && Math.abs(d / len - Math.round(d / len)) < 0.02) {
+            const v = alongX ? x : z;
+            st.roll = { ax: alongX ? 0 : 2, len, lo: 0, at: st.members.slice(0, n).map(Q2 => (alongX ? Q2.x0 : Q2.z0) ?? v) };
+            st.roll.at[i] = v;
+            let hi = -Infinity, mn = Infinity; for (const a of st.roll.at) { if (a > hi) hi = a; if (a < mn) mn = a; }
+            st.roll.lo = d < 0 ? mn : hi - len;
+            for (const Q2 of st.members) if (!Q2.off) { Q2.home = alongX ? Q2.hx : Q2.hz; rollTo(Q2); }
+            return;
+          }
+        }
+        if (fresh) { if (M.x0 === undefined) { M.x0 = x; M.z0 = z; M.roll = 0; } else { const d = alongX ? x - M.x0 : z - M.z0, e = alongX ? z - M.z0 : x - M.x0; M.rolled = Math.abs(e) < 0.01; M.roll = M.rolled ? d : 0.5; } }
         M.x = M.hx = x; M.y = M.hy = y; M.z = M.hz = z; M.yaw = M.hyaw = +yaw || 0; M.placed = true; M.off = !!M.none; M.moved = false; M.grp = -1;
         if (st.laid && !st.driven) { st.driven = true; for (const Q2 of st.members) if (Q2.i >= n && !Q2.placed) Q2.off = true; }
       },
@@ -544,6 +668,7 @@ export function createPeople(R, { moodName, fallback }) {
         const m = moodName(name); if (old) old.mood(name);
         if (m === st.mood) return;
         if (fresh || !st.seen) { st.prev = st.mood = m; st.moodT = -99; if (st.laid && MOVING[m]) for (const M of st.members) M.go = 1; return; }
+        if (st.mood === 'gasp' && m === 'idle') st.shaken = true; else if (m !== 'idle') st.shaken = false;
         st.prev = st.t - st.moodT < 0.15 ? st.prev : st.mood; st.mood = m; st.moodT = st.t;
         const F = st.focus, quick = m === 'gasp' || m === 'panic' ? 0.5 : 1;
         for (const M of st.members) M.delay = (M.react * C.reactSec + (F ? Math.min(0.5, Math.hypot(F[0] - M.x, F[2] - M.z) * C.reactPerM) : 0)) * quick;

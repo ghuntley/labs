@@ -27,13 +27,14 @@ for (const j of jobs) {
     if (A.only) o.only = String(A.only).split(',').map(Number);
     if (A.noprops) o.props = false;
     if (A.prop) o.prop = A.prop;
+    if (A.o) Object.assign(o, JSON.parse(A.o));
     o.area = A.area ? A.area.split(',').map(Number) : [-4, -2.5, 4, 2.5]; if (!A.noface) o.face = 0;
     const c = await S.people(n, o, 0);
     if (A.lineup) for (let i = 0; i < n; i++) c.set(i, [(i - (n - 1) / 2) * gap, 0, 0], 0);
     for (let i = 0; i < Math.round(j.t * 30); i++) c.update(1 / 30);
     c.update(0);
     const small = kind === 'elves' || kind === 'workers';
-    S.cam({ at: [+(A.x || 0), +(A.y || (small ? 0.65 : 0.95)), 0], d: +(A.d || (A.lineup ? Math.max(4.2, n * gap * 0.95 + 0.5) : 9)) }, j.yaw, +(A.pitch || 0.08));
+    S.cam({ at: [+(A.x || 0), +(A.y || (small ? 0.65 : 0.95)), 0], d: +(A.d || (A.lineup ? Math.max(small ? 3 : 4.2, (n * gap + 0.4) / (innerWidth / innerHeight) / 0.536) : 9)) }, j.yaw, +(A.pitch || 0.08));
     const url = S.shot(); return { url, stats: S.cast.crowds.stats() };
   }, { kind, j, A });
   console.log(j.m, JSON.stringify(r.stats));

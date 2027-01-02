@@ -2,6 +2,7 @@
 // 28 bones as 3x4 matrices, then dyes and face data.
 import * as THREE from '../../vendor/three.module.min.js';
 import { NB } from './rig.js';
+import { detail } from '../runtime/shade.js';
 
 export const ROW = 96, DYE = NB * 3, FACE = DYE + 6;
 // DYE+0..5 rgb of each slot (slot 0 unused). w: 0 mouth open, 1 blink, 2 unused, 3 ground y, 4 unused, 5 shade from neighbours
@@ -14,7 +15,7 @@ const SKIN = /* glsl */`
 attribute vec2 crI;
 uniform highp sampler2D crRows; uniform highp sampler2D crGeo;
 vec4 crF(int i, int r) { return texelFetch(crRows, ivec2(i, r), 0); }
-vec3 crRest, crPos, crNrm; int crRow, crJ, crW; ivec2 crAt;
+vec3 crRest, crPos, crNrm, crDown, crRestN; int crRow, crJ, crW; ivec2 crAt;
 void crSkin(bool withN) {
   int vi = int(crI.x + 0.5); crRow = int(crI.y + 0.5);
   crAt = ivec2((vi % ${GEO_W}) * 3, vi / ${GEO_W});
@@ -29,7 +30,7 @@ void crSkin(bool withN) {
     if (w2 > 0.01) { j = ((crJ >> 10) & 31) * 3; a += crF(j, crRow) * w2; b += crF(j + 1, crRow) * w2; c += crF(j + 2, crRow) * w2; }
   }
   crPos = vec3(dot(a, p), dot(b, p), dot(c, p));
-  if (withN) crNrm = normalize(vec3(dot(a.xyz, g1.xyz), dot(b.xyz, g1.xyz), dot(c.xyz, g1.xyz)) + 1e-6);
+  if (withN) { crNrm = normalize(vec3(dot(a.xyz, g1.xyz), dot(b.xyz, g1.xyz), dot(c.xyz, g1.xyz)) + 1e-6); crRestN = g1.xyz; crDown = normalize(-vec3(a.y, b.y, c.y) + 1e-6); }
 }
 `;
 
@@ -39,12 +40,18 @@ varying vec4 crV;   // occlusion, roughness, metal, glow
 varying vec4 crM;   // position about the mouth in half widths, openness
 varying vec4 crE;   // position about the eyes in radii, eye offset, blink
 flat varying vec3 crK; // kind, material in the mask, shade from neighbours
+#ifdef CR_FINE
+varying vec3 crR; varying vec3 crRN; varying vec3 crT;
+#endif
 `;
 const VMAIN = /* glsl */`
 crSkin(true);
 {
   vec4 g2 = texelFetch(crGeo, crAt + ivec2(2, 0), 0);
   vMapUv = g2.xy;
+  #ifdef CR_FINE
+  crR = crRest; crRN = crRestN; crT = mat3(viewMatrix) * crDown;
+  #endif
   int S = int(g2.z), Q = int(g2.w), kind = crJ >> 15, s2 = (S >> 6) & 7;
   float rg = float(Q & 255);
   vec4 s0 = crF(${DYE}, crRow);
@@ -66,6 +73,10 @@ crSkin(true);
 const FPARS = /* glsl */`
 uniform sampler2D crMask;
 varying vec3 crD0; varying vec3 crD1; varying vec3 crD2; varying vec4 crV; varying vec4 crM; varying vec4 crE; flat varying vec3 crK;
+#ifdef CR_FINE
+precision highp sampler2DArray;
+uniform sampler2DArray crDetail; varying vec3 crR; varying vec3 crRN; varying vec3 crT;
+#endif
 `;
 const FCOL = /* glsl */`
 vec3 crAlb = diffuseColor.rgb;
@@ -78,10 +89,22 @@ if (crK.y > 0.5) {
   crGlow *= 1.0 - smoothstep(0.02, 0.06, abs(m - 0.40));
 }
 crMk /= max(1.0, crMk.r + crMk.g + crMk.b);
+float crDyed = crMk.r + crMk.g + crMk.b, crEye = 0.0, crGrain = 0.5; vec2 crBump = vec2(0.0), crUv = vec2(0.0);
 crAlb = crAlb * (1.0 - crMk.r - crMk.g - crMk.b) + crAlb * 2.0 * (crD0 * crMk.r + crD1 * crMk.g + crD2 * crMk.b);
 float crKind = crK.x;
 bool crSkinK = crKind < 0.5 || crKind > 5.5, crHairK = crKind > 0.5 && crKind < 1.5;
 float crIn = 0.0, crPx = length(fwidth(crM.xy));
+#ifdef CR_FINE
+{
+  // weave, strands and pores from the shared detail layers, laid over the rest pose
+  vec3 an = abs(crRN);
+  crUv = crHairK ? vec2(atan(crR.x, crR.z + 0.02) * 0.09, -crR.y + length(crR.xz) * 0.5) : an.x > an.z && an.x > an.y ? crR.zy : an.y > an.z ? crR.xz : crR.xy;
+  vec4 lay = crSkinK ? vec4(0.0, 10.0, 0.2, 0.05) : crHairK ? vec4(3.0, 6.0, 0.6, 0.4) : crMet > 0.5 ? vec4(5.0, 5.0, 0.3, 0.12) : crKind > 4.5 ? vec4(11.0, 10.0, 0.25, 0.08) : vec4(1.0, 9.0, 0.5, 0.2);
+  crUv *= lay.y;
+  vec4 dt = texture(crDetail, vec3(crUv, lay.x));
+  crAlb *= 1.0 + (dt.b - 0.5) * 2.0 * lay.w; crBump = (dt.xy * 2.0 - 1.0) * lay.z; crGrain = dt.b;
+}
+#endif
 if (crKind > 5.5 && crM.z > -1.6) {
   if (crM.w > 0.03) {
     // an open mouth painted over the lips
@@ -94,29 +117,43 @@ if (crKind > 5.5 && crM.z > -1.6) {
     inner = mix(inner, vec3(0.62, 0.56, 0.5), smoothstep(0.35, 0.6, q.y) * (1.0 - smoothstep(0.6, 0.85, abs(q.x))) * smoothstep(0.2, 0.5, o));
     crAlb = mix(crAlb, inner, crIn);
   }
+  vec2 q = vec2((abs(crE.x) - crE.z) / 1.15, crE.y / 0.75);
+  float d = length(q);
+  crEye = (1.0 - smoothstep(0.8, 1.1, d)) * (1.0 - smoothstep(0.2, 0.6, crDyed)) * (1.0 - crE.w);
   if (crE.w > 0.02) {
-    vec2 q = vec2((abs(crE.x) - crE.z) / 1.15, crE.y / 0.75);
-    float d = length(q);
     float lid = (1.0 - smoothstep(0.85, 1.15, d)) * smoothstep(1.0 - crE.w * 2.2 - 0.2, 1.0 - crE.w * 2.2 + 0.2, q.y);
     crAlb = mix(crAlb, crD0 * vec3(0.82, 0.7, 0.66), lid * smoothstep(0.02, 0.2, crE.w));
   }
 }
-if (crSkinK) crRgh = mix(clamp(crRgh, 0.45, 0.7), 0.5, crIn);
+if (crSkinK) crRgh = mix(mix(clamp(crRgh, 0.45, 0.7) + (crGrain - 0.5) * 0.12, 0.5, crIn), 0.15, crEye);
 else if (crHairK) crRgh = max(crRgh, 0.55);
-else if (crMet < 0.5 && crKind < 4.5) crRgh = max(crRgh, 0.6);
+else if (crMet < 0.5 && crKind < 4.5) crRgh = max(crRgh, 0.6) + (crGrain - 0.5) * 0.15;
 crAo *= 1.0 - crK.z * 0.35;
 diffuseColor.rgb = crAlb;
+`;
+const FNRM = /* glsl */`
+#ifdef CR_FINE
+{
+  vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); vec2 dux = dFdx(crUv), duy = dFdy(crUv);
+  vec3 px = cross(dpy, normal), py = cross(normal, dpx);
+  vec3 T = px * dux.x + py * duy.x, B = px * dux.y + py * duy.y;
+  float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+  normal = normalize(normal + (T * crBump.x + B * crBump.y) * inv * 0.8 * (1.0 - crEye));
+}
+#endif
 `;
 const FROUGH = 'float roughnessFactor = clamp(max(crRgh, crMet * 0.3), 0.12, 1.0);';
 const FMETAL = 'float metalnessFactor = crMet * 0.9;';
 const FMAT = /* glsl */`
-{ float sp = crSkinK ? 0.55 : crHairK ? 0.4 : crKind > 4.5 ? 0.9 : 0.4;
+{ float sp = crEye > 0.5 ? 1.0 : crSkinK ? 0.55 : crHairK ? 0.4 : crKind > 4.5 ? 0.9 : 0.4;
   material.specularColor = mix(vec3(0.04) * sp, diffuseColor.rgb, metalnessFactor);
   material.specularF90 = mix(sp, 1.0, metalnessFactor); }
 `;
 const FAO = /* glsl */`
-reflectedLight.indirectDiffuse *= crAo;
-reflectedLight.directDiffuse *= mix(1.0, crAo, 0.5);
+// light that has passed through skin keeps its creases warm
+vec3 crAoc = crSkinK ? pow(vec3(crAo), vec3(0.6, 0.9, 1.0)) : vec3(crAo);
+reflectedLight.indirectDiffuse *= crAoc;
+reflectedLight.directDiffuse *= mix(vec3(1.0), crAoc, 0.5);
 reflectedLight.directSpecular *= mix(1.0, crAo, 0.7);
 reflectedLight.indirectSpecular *= crAo;
 totalEmissiveRadiance += crAlb * crGlow * 1.6;
@@ -127,24 +164,34 @@ s2Sheen = crSkinK || crMet > 0.5 ? 0.0 : crHairK ? 0.1 : crKind > 4.5 ? 0.55 : 0
 s2Occ = mix(1.0, crAo, 0.6);
 s2RimK *= crSkinK ? 0.8 : 1.0;
 `;
+const FHOST2 = /* glsl */`
+s2ScatterC = crSkinK ? vec3(1.0, 0.42, 0.28) : vec3(1.0, 0.75, 0.6);
+s2Thin = crSkinK ? 0.25 : 0.0;
+s2Coat = crEye;
+if (crHairK) { s2Aniso = 0.7 * (0.6 + 0.8 * crGrain); vec3 T = crT - normal * dot(normal, crT); s2Tan = normalize(T + normal * (crGrain - 0.5) * 0.4 + vec3(0.0, 1e-4, 0.0)); }
+else if (crKind > 4.5 && crKind < 5.5 && crMet < 0.5) s2Aniso = 0.3;
+`;
 
-export function crowdMaterials(R, map, mask, geo) {
+export function crowdMaterials(R, map, mask, geo, fine = false) {
   const U = { crRows: { value: null }, crGeo: { value: geo }, crMask: { value: mask } };
+  if (fine) U.crDetail = { value: detail() };
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
   m.name = 'folk_crowd2';
+  if (fine) m.defines = { ...(m.defines || {}), CR_FINE: '' };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS)
       .replace('#include <beginnormal_vertex>', VMAIN + '\nvec3 objectNormal = crNrm;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = crPos;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + FCOL)
       .replace('#include <roughnessmap_fragment>', FROUGH).replace('#include <metalnessmap_fragment>', FMETAL)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FNRM)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + FMAT)
       .replace('#include <aomap_fragment>', FAO + '\n#include <aomap_fragment>');
   };
-  m.customProgramCacheKey = () => 'folkcrowd2';
+  m.customProgramCacheKey = () => (fine ? 'folkcrowd3' : 'folkcrowd2');
   if (R?.shade && R.extend && R.uniforms?.s2Rim) {
     R.shade(m, { character: true, kind: 'character', rim: 0.7, fill: 0.6 });
-    R.extend(m, { emit: FHOST });
+    R.extend(m, { emit: fine ? FHOST + FHOST2 : FHOST });
   }
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = sh => {

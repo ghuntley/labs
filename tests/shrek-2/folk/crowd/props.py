@@ -101,7 +101,7 @@ def pitchfork(k=1):
 
 def torch(k=1):
     p = Prop(k); p.rod(-0.2, 0.4, 0.018, WOOD, 6, 0.03); p.lathe([(0.03, 0.32), (0.045, 0.36), (0.04, 0.44), (0.001, 0.45)], flat('#3a2a20'), 6)
-    return p.lathe([(0.03, 0.43), (0.05, 0.5), (0.03, 0.58), (0.001, 0.68)], flat('#ffa030', emit=1.0), 6)
+    return p.lathe([(0.03, 0.43), (0.05, 0.5), (0.03, 0.58), (0.001, 0.68)], flat('#ff8a20', emit=1.0), 6)
 
 
 def tankard(k=1):
@@ -171,11 +171,19 @@ def bottles(k=1):
 
 
 def flask(k=1):
-    return Prop(k).lathe([(0.001, -0.08), (0.06, -0.07), (0.065, -0.02), (0.02, 0.05), (0.02, 0.11), (0.001, 0.11)], flat('#70f090', rough=0.2, emit=0.8), 8)
+    return Prop(k).lathe([(0.001, -0.08), (0.06, -0.07), (0.065, -0.02), (0.02, 0.05), (0.02, 0.11), (0.001, 0.11)], flat('#50c878', rough=0.2, emit=0.8), 8)
 
 
-def paddle(k=1):
-    p = Prop(k); p.rod(-1.0, 0.5, 0.018, WOOD, 6); return p.box((0, -1.05, 0), (0.07, 0.15, 0.012), WOOD)
+def ladle(k=1):
+    """Long paddle hooked over the rim of a vat taller than its user. The shaft leans forward in use."""
+    p = Prop(k); lean = math.atan2(0.3, 1.0); R = rot_axis((1, 0, 0), -lean)
+    W = lambda up, fw: R @ np.array([0, up, fw])
+    p.rod(-0.5, 0.95, 0.03, WOOD, 6)
+    top = R.T @ np.array([0, 0.9, 0])
+    path = [W(top[1] + u, top[2] + f) for u, f in ((0, 0), (0.2, 0.08), (0.32, 0.25), (0.32, 0.5), (0.15, 0.75), (-0.4, 1.0))]
+    p.add(sweep(np.array(path), 0.032, 5, cap=(False, False)), WOOD)
+    p.box(W(top[1] - 0.52, top[2] + 1.05), (0.11, 0.18, 0.02), WOOD, rot=R @ rot_axis((1, 0, 0), -0.42))
+    return p
 
 
 def mallet(k=1):
@@ -196,6 +204,33 @@ def scroll(k=1):
     return Prop(k).rod(-0.12, 0.16, 0.025, flat('#d8c8a0', fn=lambda P, N, b, s, t: (b, np.where(np.abs(P[:, 1] - 0.02) < 0.015, SI['a'], 0), t)), 6)
 
 
-PROPS = dict(pennant=(pennant, 'flag'), banner=(banner, 'pole'), spear=(spear, 'pole'), pitchfork=(pitchfork, 'pole'), torch=(torch, 'flag'), tankard=(tankard, 'cup'), goblet=(goblet, 'cup'),
+def broom(k=1):
+    p = Prop(k); p.rod(-0.62, 0.6, 0.018, WOOD, 5); return p.lathe([(0.15, -0.86), (0.05, -0.6), (0.02, -0.58)], flat('#b89a58', rough=0.9), 6, s=(1, 1, 0.5))
+
+
+def balloons(k=1):
+    p = Prop(k)
+    for i, (x, y, z, c) in enumerate(((0, 1.0, 0, '#d83a4a'), (0.16, 0.88, 0.05, '#e8b830'), (-0.15, 0.9, -0.04, '#3a7ad0'))):
+        p.add(sweep(np.array([(0, 0, 0), (x, y - 0.14, z)]), 0.004, 3, cap=(False, False)), flat('#e0e0e0'))
+        p.ball((x, y, z), (0.13, 0.16, 0.13), flat(c, rough=0.25, kind=C_SHINE), 8, 6)
+    return p
+
+
+def sign(k=1):
+    p = Prop(k); p.rod(-0.15, 0.5, 0.012, WOOD, 5)
+    def fn(P, N, b, s, t):
+        x, y = P[:, 0] / 0.09, (P[:, 1] - 0.6) / 0.09
+        heart = ((x * x + (y * 1.1 - np.sqrt(np.abs(x)) * 0.6) ** 2) < 1.0)
+        return np.where(heart[:, None], lin('#c8283a'), b), s, t
+    return p.box((0, 0.6, 0), (0.2, 0.14, 0.01), flat('#e4d8bc', fn=fn))
+
+
+def tray(k=1):
+    p = Prop(k); p.lathe([(0.001, 0.02), (0.2, 0.02), (0.22, 0.04), (0.001, 0.035)], IRON, 10)
+    for a in (0, 2.1, 4.2): p.lathe([(0.008, 0.04), (0.008, 0.1), (0.03, 0.13), (0.035, 0.19), (0.001, 0.17)], GOLD, 6, c=(0.1 * math.cos(a), 0, 0.1 * math.sin(a)))
+    return p
+
+
+PROPS = dict(broom=(broom, 'stir'), balloons=(balloons, 'flag'), sign=(sign, 'flag'), tray=(tray, 'tray'), ladle=(ladle, 'ladle'), pennant=(pennant, 'flag'), banner=(banner, 'pole'), spear=(spear, 'pole'), pitchfork=(pitchfork, 'pole'), torch=(torch, 'flag'), tankard=(tankard, 'cup'), goblet=(goblet, 'cup'),
              fan=(fan, 'fan'), bouquet=(bouquet, 'flag'), kerchief=(kerchief, 'flag'), parasol=(parasol, 'parasol'), cane=(cane, 'cane'), basket=(basket, 'basket'),
-             crate=(crate, 'load'), bottles=(bottles, 'load'), flask=(flask, 'cup'), paddle=(paddle, 'pole'), mallet=(mallet, 'flag'), sack=(sack, 'load'), bread=(bread, 'load'), scroll=(scroll, 'flag'))
+             crate=(crate, 'load'), bottles=(bottles, 'load'), flask=(flask, 'cup'), mallet=(mallet, 'hammer'), sack=(sack, 'load'), bread=(bread, 'load'), scroll=(scroll, 'flag'))

@@ -128,7 +128,8 @@ test('crowds fill their area, move and change mood', () => {
 
 // ---------------------------------------------------------------- skinned crowds
 import { readCrowd } from '../../../games/shrek-2/folk/crowd/pack.js';
-import { KINDS } from '../../../games/shrek-2/folk/crowd/kinds.js';
+import { KINDS, TOOLS, ACTS } from '../../../games/shrek-2/folk/crowd/kinds.js';
+import { crewFor, JOBS } from '../../../games/shrek-2/folk/crowd/crews.js';
 import { decodeMotion, NB, STRIDE } from '../../../games/shrek-2/folk/crowd/rig.js';
 import { Collide } from '../../../games/shrek-2/core/collide.js';
 
@@ -167,7 +168,7 @@ test('crowd packs hold sound geometry for every kind', async () => {
       assert.ok(sets[l.set], l.set);
       const ids = [...l.body, ...l.heads.slice(0, 1), ...l.wear[0]], t = [0, 1, 2].map(v => ids.reduce((s, i) => s + P.parts[i].lod[v][1] / 3, 0));
       assert.ok(t[0] > 800 && t[0] < 4000 && t[1] < t[0] * 0.7 && t[2] < 900, `${P.parts[l.body[0]].name}: ${t}`);
-      for (const p of l.props) if (p >= 0) assert.ok(Object.keys(sets[l.set].clips).some(c => c.endsWith('@' + P.parts[p].hold)), `${l.set} cannot hold ${P.parts[p].name}`);
+      for (const p of l.props) if (p >= 0) { const h = P.parts[p].hold, C = sets[l.set].clips; assert.ok(TOOLS[h] ? C[h] : Object.keys(C).some(c => c.endsWith('@' + h)), `${l.set} cannot hold ${P.parts[p].name}`); }
     }
   }
 });
@@ -188,6 +189,8 @@ test('skinned crowds load, pose, cull and clean up', async () => {
     c.dispose(); c.update(0.1); R2.draw(); assert.equal(folk2.crowds.stats().drawn, 0);
   }
   for (const [n, o] of [[0, {}], [1, undefined], [50, { kind: 'nope', mood: 'nope', face: [3, 0, 9] }]]) { const c = folk2.crowd(n, o); R2.scene.add(c.object); await folk2.ready(); c.mood(undefined); c.update(0.1); R2.draw(); c.dispose(); }
+  // a pack kept across a stage change draws again
+  for (let i = 0; i < 2; i++) { const c = folk2.crowd(20, { kind: 'town' }); R2.scene.add(c.object); await folk2.ready(); c.update(0.1); R2.draw(); assert.ok(folk2.crowds.stats().drawn > 5 && R2.scene.children.some(o => o.name === 'crowd_batch:town')); c.dispose(); folk2.trim(); }
   folk2.trim(); folk2.trim(); folk2.trim();
   assert.equal(R2.scene.children.filter(o => o.name.startsWith('crowd_batch')).length, 0);
   assert.deepEqual(warnings, []);
@@ -210,4 +213,50 @@ test('crowds avoid scenery and actors, repeat exactly and fall back', async () =
   const c = f3.crowd(10, { kind: 'town' }); c.set(0, [1, 0, 1]); await f3.ready(); c.mood('walk'); c.update(0.1); assert.ok(c.loaded && c.object.children.length === 1); c.dispose();
   warnings.length = 0;
   const f0 = await createFolk(stage(0)); const d = f0.crowd(10, {}); assert.ok(!d._st && d.object.children.length); d.dispose();
+});
+
+test('crowds put children in front, grow wary and staff the factory', async () => {
+  const actor = { id: 'a', char: 'shrek', pos: [0, 0, 14], visible: true, radius: 0.4, height: 2, eye: [0, 1.8, 14], chest: [0, 1.4, 14] };
+  const world = new Collide({ solids: [] });
+  const g = { world, actors: new Map([['a', actor]]), props: new Map(), player: actor, chapter: { id: 'arrival' }, cam: { subject: null, mode: 'follow' }, musicId: 'kingdom' };
+  const c = folk2.crowd(60, { kind: 'town', area: [-14, -3, 14, 3], mood: 'idle', face: 0, g, world, stage: 'x' }); R2.scene.add(c.object);
+  c.update(1 / 30); await folk2.ready();
+  const on = c._st.members.filter(M => !M.off), kids = on.filter(M => M.look.front);
+  assert.ok(kids.length > 2 && kids.filter(M => M.rank === 0).length >= kids.length * 0.6, 'children in front ' + kids.map(M => M.rank));
+  for (const M of on) assert.equal(c._st.batch.members[M.row], M);
+  assert.ok(new Set(on.map(M => M.look.set)).size >= 4, 'several builds');
+  assert.equal(c._st.tense, false); g.musicId = 'awkward'; c.update(0.1); R2.draw(); assert.equal(c._st.tense, true);
+  c.update(0.25); R2.draw(); g.musicId = 'none'; c.mood('gasp'); c.update(0.25); c.mood('idle'); c.update(0.25); assert.equal(c._st.tense, true, 'wary after a gasp');
+  c.dispose();
+  for (const [k, T] of Object.entries(ACTS)) assert.ok(T.some(([n]) => Object.values(sets).some(S => S.clips[n])), k);
+
+  const hall = (await import('../../../games/shrek-2/acts/potion/stages/factory.js')).default, W = new Collide(hall);
+  const area = [-9, -30, -7.2, 28], plan = crewFor('pot-factory', W, area, 0, 'factory');
+  assert.ok(plan.posts.length > 40);
+  const g2 = { ...g, world: W, actors: new Map(), player: null, chapter: { id: 'factory' } };
+  const e = folk2.crowd(40, { kind: 'elves', area, mood: 'idle', face: Math.PI / 2, g: g2, world: W, stage: 'pot-factory' }); R2.scene.add(e.object);
+  e.update(1 / 30); await folk2.ready();
+  const crew = e._st.members.filter(M => M.post && !M.off); assert.ok(crew.length > plan.posts.length * 0.7, `${crew.length} of ${plan.posts.length}`);
+  for (const M of crew) { const J = JOBS[M.post.job]; if (J.prop) assert.equal(e._st.batch.parts[M.parts.at(-1)].name, J.prop); if (J.carry) assert.equal(M.hold, 'load'); }
+  const porter = crew.find(M => M.post.lane), d0 = porter.dist;
+  for (let i = 0; i < 20; i++) e.update(0.1);
+  assert.ok(porter.dist - d0 > 0.8);
+  R2.camera.position.set(-4, 11, 18); R2.camera.lookAt(-10, 1, -8); R2.draw(); assert.ok(folk2.crowds.stats().drawn > 30);
+  assert.ok(e._st.batch.data.every(Number.isFinite));
+  const e2 = folk2.crowd(10, { kind: 'elves', area, mood: 'idle', g: g2, world: W, stage: 'pot-factory' }); assert.ok(!e2._st.crew, 'one crew per stage');
+  e2.dispose(); e.dispose(); R2.camera.position.set(0, 2, 12); R2.camera.lookAt(0, 1, 0);
+});
+
+test('a strip of onlookers rolled along a route keeps its arrangement', async () => {
+  const world = new Collide({ solids: [{ box: [9, 1, -40, 1, 2, 1] }], bounds: [-50, -5, -200, 50, 50, 200] });
+  const g = { world, actors: new Map(), props: new Map(), player: null, chapter: { id: 'arrival' }, cam: {} };
+  const c = folk2.crowd(60, { kind: 'town', area: [7, 0, 10, 60], mood: 'cheer', face: -Math.PI / 2, g, world, stage: 'x' }); R2.scene.add(c.object);
+  const spots = Array.from({ length: 60 }, (_, i) => [7 + (i * 0.37) % 3, (i * 7.3) % 60]);
+  for (let i = 0; i < 60; i++) c.set(i, [spots[i][0], 0, spots[i][1]], -Math.PI / 2);
+  const roll = t => spots.forEach(([x, z], i) => { const rel = (((t + 16 - z) % 60) + 60) % 60; c.set(i, [x, 0, t + 16 - rel], -Math.PI / 2); });
+  roll(30); c.update(1 / 30); await folk2.ready();
+  assert.ok(c._st.roll && c.total > 60);
+  for (let t = 30; t > -60; t -= 2) { roll(t); c.update(0.1); }
+  for (const M of c._st.members) if (!M.off) { assert.ok(M.z > -60 - 50 && M.z < -60 + 22, `${M.z}`); assert.ok(M.gone || Math.abs(M.x - 9) > 0.5 || Math.abs(M.z + 40) > 0.5); }
+  c.dispose();
 });

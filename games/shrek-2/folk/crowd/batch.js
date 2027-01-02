@@ -7,7 +7,7 @@ const dataTex = (data, w, h) => { const t = new THREE.DataTexture(data, w, h, TH
 
 export class Batch {
   // caps: members drawn at each level at once.
-  constructor(R, pack, map, mask, caps, casters = 400) {
+  constructor(R, pack, map, mask, caps, casters = 400, fine = false) {
     this.casters = casters;
     this.R = R; this.pack = pack; this.caps = caps; this.name = pack.name; this.top = caps[0] ? 0 : 1;
     const { pos, nrm, uv, j, w, s, idx } = pack.data, n = pos.length / 4, q = pack.q;
@@ -24,7 +24,7 @@ export class Batch {
     }
     this.geoTex = dataTex(G, GEO_W * 3, H);
     for (const p of this.parts) p.vc ||= [p.v[1], p.v[1], p.v[1]];
-    const { m, d, U } = crowdMaterials(R, map, mask, this.geoTex);
+    const { m, d, U } = crowdMaterials(R, map, mask, this.geoTex, fine);
     this.mat = m; this.depth = d; this.U = U; this.map = map; this.mask = mask;
     this.members = []; this.free = []; this.rows = 0; this.geo = null; this.mesh = null; this.sig = -1; this.tris = 0; this.drawn = 0; this.stale = true;
   }
@@ -89,6 +89,7 @@ export class Batch {
     this.R.scene?.add(mesh);
   }
   free_() {
+    this.stale = true;
     if (!this.mesh) return;
     this.mesh.removeFromParent(); this.geo.dispose(); this.mesh = this.geo = null;
   }

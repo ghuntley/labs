@@ -10,8 +10,8 @@ import roster
 DEST = os.environ.get('CROWD_OUT', os.path.join(ASSETS, 'crowd'))
 MOTION = os.path.join(CW, 'motion')
 SET_BASE = dict(man='man', woman='woman', stout='stout', small='small', kid='small', dwarf='dwarf')
-BUDGET = dict(body=1500, head=460, wear=260, hands=150, yoke=70)
-LOD = (0.42, 0.16)
+BUDGET = dict(body=1400, head=420, wear=240, hands=150, yoke=70)
+LOD = (0.42, 0.15)
 
 
 def role_of(ref):
@@ -72,7 +72,6 @@ def make_part(job):
         info.update(mouth=[round(float(x), 4) for x in S.mouth], mw=round(S.mw, 4), eye=[round(e[0], 4), round(e[1], 4), round(e[2], 4), round(S.eyes[0]['r'], 4)])
     else:
         o = dict(opt)
-        if role == 'hands': o.update(dens=0.5, layer=0, keepall=True)
         if role == 'yoke': o.update(dens=0.6)
         if role == 'wear': o.setdefault('dens', 1.1); o.setdefault('bands', True); o.setdefault('thin', 0.012); o.setdefault('minA', 0.0015); o.setdefault('reach', 0.3)
         occ = None
@@ -82,7 +81,7 @@ def make_part(job):
             occ = sphere(hp + A(0, fs * 0.33, 0.01), (fs * 0.24, fs * 0.33, fs * 0.3), 12, 8)
         if role == 'yoke' and opt.get('under'):
             U = Source(opt['under'], rig); occ = Mesh(U.m.v, U.m.f, U.m.n); o['reach'] = 0.15; o['vis'] = 0.2
-        ps = body_pieces(S, budget, occ, o)
+        ps = mitten(S) if role == 'hands' else body_pieces(S, budget, occ, o)
     for p in ps:
         if p.src is not None: p.src.morphs = None; p.src.dense = None; p.src.pack = p.src.pack if isinstance(p.src.pack, str) else p.src.pack.name
         if 'brows' in p.extra and p.extra['brows'] is not None: p.extra['brows'] = p.extra['brows'].m
@@ -113,6 +112,8 @@ def build(name):
         role = role or role_of(ref) or 'body'
         o = dict(spec.get('opts', {}).get(ref, {})); o.update(opt)
         if spec.get('q'): o['q'] = spec['q']
+        if spec.get('dens') and role == 'body': o.setdefault('dens', spec['dens'])
+        if spec.get('fdens') and role == 'head': o.setdefault('dens', spec['fdens'])
         key = f'{mset}:{ref}' + (':' + json.dumps(o, sort_keys=True) if o else '')
         jobs[key] = (key, ref, mset, role, o); return key
     looks = []
@@ -155,7 +156,7 @@ def build(name):
         if role == 'prop':
             l1 = lower(ps, 0.5, 8); l2 = lower(ps, 0.25, 4, 0.004)
         elif role == 'hands':
-            l1 = lower(ps, 0.4, 8); l2 = lower(ps, 0.15, 8, 0, ['Permissive'])
+            l1 = lower(ps, 0.35, 12, 0, ['Permissive']); l2 = lower(ps, 0.12, 12, 0, ['Permissive'])
         elif role == 'wear':
             l1 = lower(ps, LOD[0], 8, 0.0015 * kk * kk); l2 = lower(ps, LOD[1], 8, 0.006 * kk * kk, ['Permissive'])
             if not any(len(f) for f in l2): l2 = l1
