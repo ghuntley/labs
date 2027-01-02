@@ -30,11 +30,17 @@ export function direct(g) {
       }
       if (a && a.visible) {
         let k = l.shot || shots[n % shots.length];
+        // Left to itself, the coverage follows the feeling of the line.
+        const feel = FEEL[l.mood] || '', power = l.power ?? 0.5;
+        if (!o.shots && !l.shot) {
+          if (feel === 'near' && (k === 'medium' || k === 'two') && n > 0) k = 'close';
+          else if (feel === 'big' && (k === 'medium' || k === 'ots') && power >= 0.7) k = 'low';
+        }
         if ((k === 'ots' || k === 'two') && (!b || dist(a.pos, b.pos) > 6)) k = 'medium';
         // The same speaker carrying on in the same framing holds the shot.
         if (!(held && held.a === a && held.k === k && g.cam.shotState === held.s)) {
           if (o.keep && b) sideFor(g, a, b, o.side ?? 1, true);
-          cover(g, a, k, { from: b, side: o.keep ? 1 : o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.05 });
+          cover(g, a, k, { from: b, side: o.keep ? 1 : o.side ?? 1, dur: g.lineDur(l) + 0.5, push: feel === 'near' ? 0.1 : power >= 0.8 ? 0.08 : 0.05, tight: feel === 'near' || power >= 0.8, light: o.light ?? (power >= 0.8 ? SHOTLIGHT[feel] : undefined) });
           held = { a, k, s: g.cam.shotState };
         }
       }
@@ -58,10 +64,12 @@ export function direct(g) {
 export function cover(g, a, kind = 'medium', o = {}) {
   const B = build(a), x = { ...o };
   if (x.zoom === undefined) {
-    if (B.quad && (kind === 'close' || kind === 'ots')) x.zoom = 1.15;
-    else if (a.char === 'shrek' && !a.look.startsWith('human') && kind === 'close') x.zoom = 1.2;
+    const t = (x.tight ? 0.94 : 1) * (kind === 'close' && isSeated(a) ? 1.12 : 1);
+    if (B.quad && (kind === 'close' || kind === 'ots')) x.zoom = 1.1 * t;
+    else if (a.char === 'shrek' && !a.look.startsWith('human') && kind === 'close') x.zoom = 1.1 * t;
     // Crowns and tall hair need headroom.
-    else if (kind === 'close' && /^(harold|lillian|fiona)$/.test(a.char)) x.zoom = 1.15;
+    else if (kind === 'close' && /^(harold|lillian|fiona)$/.test(a.char)) x.zoom = 1.1 * t;
+    else if (x.tight && kind === 'close' && g.aspect >= 1) x.zoom = 0.95;
   }
   if (kind === 'two') {
     const b = o.from && g.actor(o.from);
@@ -72,10 +80,16 @@ export function cover(g, a, kind = 'medium', o = {}) {
       if (g.cam.shotState) g.cam.shotState.subject = a;
       return r;
     }
-    x.angle = lean(g, x.angle ?? 0.3);
+    x.angle = lean(g, x.angle ?? 0.4);
   }
   return g.cam.frame(a, kind, x);
 }
+
+const FEEL = {};
+for (const m of 'sad tender pleading desperate grieving whisper afraid pained weary anxious embarrassed'.split(' ')) FEEL[m] = 'near';
+for (const m of 'grandiose triumphant commanding furious menacing determined shouting'.split(' ')) FEEL[m] = 'big';
+// Per-shot lighting (see gfx) for the strongest beats.
+const SHOTLIGHT = { near: 'soft', big: 'drama' };
 
 // Two-shot leaning `angle` radians toward a's face.
 export function duo(g, a, b, o = {}) {
@@ -85,7 +99,7 @@ export function duo(g, a, b, o = {}) {
     if (g.cam.shotState) g.cam.shotState.subject = a;
     return r;
   }
-  return twoShot(g, a, b, { ...o, angle: lean(g, o.angle ?? 0.25) });
+  return twoShot(g, a, b, { ...o, angle: lean(g, o.angle ?? 0.35) });
 }
 
 // core/director.js adds its own lean and may apply it the other way round, so measure it once.

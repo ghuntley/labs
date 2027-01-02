@@ -4,8 +4,12 @@
 # Usage: sh tests/shrek-2/potion/art/build.sh [textures] [module...]
 set -e
 cd "$(dirname "$0")"
-if [ "$1" = textures ]; then shift; python3 fetch.py; python3 textures.py; python3 foliage.py; python3 deco.py; fi
+if [ "$1" = textures ]; then shift; python3 fetch.py; python3 textures.py; python3 textures2.py; python3 foliage.py; python3 foliage2.py; python3 scanpack.py; python3 deco.py; fi
 python3 mats.py
 node layout.mjs
 [ $# -eq 0 ] && set -- nature props forest hall garden works reception factory study vault farm barn chamber
-for m in "$@"; do blender -b --python-exit-code 1 --python build.py -- "$m" 2>&1 | grep -vE '^(Blender|$|Read prefs)' ; done
+for m in "$@"; do
+  rc=0; blender -b --python-exit-code 1 --python build.py -- "$m" > /tmp/pot_build.log 2>&1 || rc=$?
+  grep -vE '^(Blender|$|Read prefs|prune:)|\| INFO:' /tmp/pot_build.log || true
+  [ $rc -eq 0 ] || exit $rc
+done

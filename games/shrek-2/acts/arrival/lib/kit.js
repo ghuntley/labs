@@ -1,9 +1,12 @@
 // Directing helpers shared by the act's scenes. Pure simulation.
-import { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth } from '../../../core/math.js';
+import { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth, dist, sub, norm, cross, dot } from '../../../core/math.js';
+import { build, eyes as guessEyes, fitting } from '../../../core/director.js';
 import { viewFov } from '../../../core/layout.js';
 import { T } from './tuning.js';
 import { route } from './geo.js';
 export { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth, T };
+// Where the eyes are. Someone carried in the arms reclines, head to the carrier's left.
+export const eyes = (a, B) => (a.mount && a.pose === 'carried' ? a.at(-a.height * 0.22, a.height * 0.52, a.height * 0.07) : guessEyes(a, B));
 
 export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
 export const P = (g, t) => [...g.locate(t).pos];
@@ -13,8 +16,6 @@ export const ids = (g, group, a = 1, b = 99) => g.group(group).slice(a - 1, b);
 
 // An act model as a temporary prop.
 export const prop = (g, id, model, where, o = {}) => g.addProp(id, { model: 'arr-' + model, at: where, ...o });
-// A shared fx model.
-export const fxProp = (g, id, model, where, o = {}) => g.addProp(id, { model, at: where, ...o });
 
 export const say = (g, id, o) => g.say(id, { gap: g.quick ? 0 : 0.2, ...o });
 export const bark = (g, id, o) => { if (!g.line) g.say(id, { wait: false, ...o }); };
@@ -29,36 +30,65 @@ export function banter(g) {
   return f;
 }
 
-// Camera shorthand. shot(g, pos, look, {to, dur, fov})
-export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 42, ...o });
-export const push = (g, pos, look, dur = 3, k = 0.15, o = {}) => g.cam.shot({ pos, look, fov: 42, dur, ease: 'linear', to: { pos: mix(pos, g.cam.point(look), k) }, ...o });
 // Field of view that keeps `width` metres in frame at `dist` metres, widening on narrow screens.
 export function fit(g, fov, width, dist) {
   const a = g.aspect || 16 / 9, need = (2 * Math.atan(width / 2 / dist / a) * 180) / Math.PI;
   return need <= viewFov(fov, a) ? fov : Math.min(90, (fov * need) / viewFov(fov, a));
 }
 export const narrow = g => (g.aspect || 16 / 9) < 1;
-// A shot placed relative to an actor: r right, u up, f forward.
-export const rel = (g, a, r, u, f, o = {}) => g.cam.shot({ pos: a.at(r, u, f), look: a, fov: 40, ...o });
 export const frame = (g, a, kind = 'medium', o = {}) => g.cam.frame(a, kind, o);
+
+const RAD = Math.PI / 180;
+// An authored angle from `pos` onto one or more faces. The lens opens as far as the faces need and the view settles onto them.
+// o: { fov, size (frame height in metres), zoom, drop (share of the frame below the eyes), push, dur, blend, to, blur, roll, kind }
+export function aim(g, who, pos, o = {}) {
+  const list = [].concat(who).map(w => g.actor(w)).filter(a => a && a.visible && !a.gone);
+  if (!list.length) return g.cam.shot({ pos, look: o.look || g.cam.look, fov: o.fov || 40 });
+  const B = list.map(a => build(a)), E = list.map((a, i) => eyes(a, B[i]));
+  const mid = [0, 1, 2].map(i => (Math.min(...E.map(e => e[i])) + Math.max(...E.map(e => e[i]))) / 2);
+  const d = Math.max(0.2, dist(pos, mid)), fov0 = o.fov || 40, asp = g.aspect || 16 / 9;
+  const across = (Math.tan((viewFov(fov0, asp) * RAD) / 2) / Math.tan((fov0 * RAD) / 2)) * asp;
+  const face = Math.max(...B.map(b => b.face)), crown = Math.max(...B.map((b, i) => b.crown || b.face * (b.quad || list[i].look === 'nightshirt' ? 0.45 : 0.12)));
+  let size = o.size ?? 2 * d * Math.tan((fov0 * RAD) / 2), look;
+  if (list.length === 1) {
+    const b = B[0];
+    size = Math.max(size * (o.zoom ?? 1), b.face * 1.8 + crown, (b.face * 1.6) / across);
+    const drop = o.drop ?? clamp(0.2 - (crown / size) * 0.5, 0.08, 0.2) * clamp(size / (face * 3), 0.75, 1);
+    look = up(mid, -size * drop);
+  } else {
+    const f = norm(sub(mid, pos)), r = norm(cross(f, [0, 1, 0]));
+    const xs = E.map(e => dot(sub(e, mid), r)), ys = E.map(e => e[1]);
+    const w = Math.max(...xs) - Math.min(...xs) + face * 2.7, h = Math.max(...ys) - Math.min(...ys) + face * 3.1 + crown;
+    size = Math.max(size * (o.zoom ?? 1), h, w / across);
+    look = up(mid, -size * (o.drop ?? 0.14));
+    // Keep the highest head inside the letterbox.
+    look[1] = Math.max(look[1], Math.max(...ys) + crown * 0.6 - size * 0.24);
+  }
+  const fov = clamp((2 * Math.atan(size / 2 / d)) / RAD, 14, 80), k = o.push ?? (o.dur ? 0.05 : 0);
+  const to = o.to ? { pos: o.to } : k ? { pos: mix(pos, look, k) } : undefined;
+  const kind = o.kind || (list.length > 1 ? 'two' : size < face * 2.4 ? 'close' : 'medium');
+  const F = fitting(list, kind);
+  list.forEach((a, i) => { if (a.mount && a.pose === 'carried') { const e = sub(E[i], a.pos); F.list[i].at = () => [a.pos[0] + e[0], a.pos[1] + e[1], a.pos[2] + e[2]]; } });
+  const r = g.cam.shot({ pos, look, fov, to, dur: o.dur, blend: o.blend, ease: o.ease || 'linear', roll: o.roll, blur: o.blur ?? (list.length > 1 ? 0.35 : 0.5), subject: list[0], fit: F });
+  // Drift along with a subject that moves during the shot.
+  if (o.drift !== false) {
+    const s = g.cam.shotState, anchor = () => [0, 1, 2].map(i => list.reduce((t, a) => t + a.pos[i], 0) / list.length);
+    s.drift = { a: list[0], anchor, a0: anchor(), cur: [0, 0, 0], max: 6, A: { pos: [...s.A.pos], look: [...s.A.look] }, B: { pos: [...s.B.pos], look: [...s.B.look] } };
+  }
+  return r;
+}
+// Whether an authored angle is a single on `a`.
+const single = (g, a, s) => {
+  if (!a || s.fit) return false;
+  if (!Array.isArray(s.look)) return g.actor(s.look) === a;
+  const e = eyes(a), d = dist(s.pos, s.look), size = 2 * d * Math.tan(((s.fov || 40) * RAD) / 2);
+  return size < a.height * 1.4 && dist(e, s.look) < Math.max(0.5, a.height * 0.4);
+};
 // Speak one line on a chosen framing.
 export async function line(g, id, kind = 'medium', o = {}) {
   const l = g.lineDef(id), a = g.speaker(l, o);
   if (a && kind) frame(g, a, kind, { dur: g.lineDur(l) + 0.4, push: 0.05, ...o });
   return say(g, id, o);
-}
-// g.talk with the same care over blocked angles.
-export async function chatOver(g, list, o = {}) {
-  if (typeof list === 'string') list = g.group(list);
-  const cast = [...new Set(list.map(i => g.speaker(g.lineDef(i))).filter(Boolean))], shots = o.shots || ['medium', 'ots', 'close', 'two'];
-  let prev = null;
-  for (let n = 0; n < list.length; n++) {
-    const l = g.lineDef(list[n]), a = g.speaker(l);
-    const b = (l.to && g.actor(l.to)) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a !== g.player ? g.player : null);
-    if (a && b) { a.lookAt(b); b.lookAt(a); }
-    if (a) frame(g, a, shots[n % shots.length], { from: b, side: o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.06 });
-    await say(g, list[n]); prev = a;
-  }
 }
 // Conversation with a fixed set of authored angles: map who -> () => shot, or a list cycled.
 export async function converse(g, list, angles, o = {}) {
@@ -70,22 +100,26 @@ export async function converse(g, list, angles, o = {}) {
     const l = g.lineDef(id), a = g.speaker(l), dur = g.lineDur(l) + 0.4;
     const f = angles[id] || angles[l.actor || l.who] || angles['*'];
     const pick = Array.isArray(f) ? f[(prev[l.who] = (prev[l.who] ?? -1) + 1) % f.length] : f;
+    if (o.look !== false && a) { const b = g.actor(l.to) || g.actor(o.from?.[a.id]); if (b) a.lookAt(b); }
     if (typeof pick === 'function') pick(a, dur, n);
+    else if (pick && pick.pos && (pick.on || single(g, a, pick))) aim(g, pick.on || a, pick.pos, { ...pick, to: pick.to?.pos, dur });
     else if (pick && pick.pos) g.cam.shot({ fov: 40, dur, ease: 'linear', ...pick, ...(pick.fit ? { fov: fit(g, pick.fov || 40, pick.fit, Math.hypot(...g.cam.point(pick.look).map((v, i) => v - pick.pos[i]))) } : {}), to: pick.to || { pos: mix(pick.pos, g.cam.point(pick.look), 0.05) } });
     else if (a) frame(g, a, typeof pick === 'string' ? pick : 'medium', { dur, push: 0.05, side: o.side ?? 1, from: o.from?.[a.id] });
-    if (o.look !== false && a) { const b = g.actor(l.to) || g.actor(o.from?.[a.id]); if (b) a.lookAt(b); }
     n++; await say(g, id, o.gap !== undefined ? { gap: o.gap } : {});
   }
 }
 
 export function sit(a, where, seat = 0.5, pose = 'sit') { if (where) a.place(where); a.data.seat = seat; a.idle(pose); return a; }
 export function stand(a, where) { delete a.data.seat; a.idle('idle'); a.stopMove(); if (where) a.place(where); return a; }
-// Carry someone in the arms. Until the animation module describes the carried pose, seat the rider sideways instead.
-export function cradle(sh, fi) {
-  if (Object.keys(sh.g.env.moves || {}).length) fi.ride(sh, 'carry', { pose: 'carried' });
-  else fi.ride(sh, [0.3, 0.5, 0.75], { pose: 'sit', yaw: -1.4 });
-  sh.play('carry_person', { loop: true, upper: true });
+// The animator holds whoever rides the `carry` socket.
+export function cradle(sh, fi) { fi.ride(sh, 'carry', { pose: 'carried' }); }
+// Play a move and run `fn` as it lands.
+export function act(a, name, fn, o = {}) {
+  const m = a.g.moveInfo(name), dur = o.dur || m.dur, k = o.hitAt ?? (m.hits?.[0] !== undefined ? m.hits[0] / m.dur : 0.5);
+  const p = a.play(name, { ...o, dur }); a.g.after(dur * k, fn); return p;
 }
+// Layer an upper-body pose over a seat, or clear it.
+export const over = (a, pose) => { if (pose) a.play(pose, { loop: true, upper: true }); else a.stopMove(); return a; };
 export function face(a, b) { a.turn(b, true); b.turn(a, true); }
 export function hover(a, amp = 0.12, rate = 1.6) {
   a.mode = 'fly'; let base = a.pos[1], last = base, t = a.uid;
@@ -105,7 +139,7 @@ export const opened = (g, id) => { const p = g.prop(id); p.data.manual = true; p
 
 export function poof(g, where, o = {}) { g.fx(o.fx || 'poof', { at: where, scale: o.scale || 1, color: o.color }); g.sound(o.sound || 'poof', { at: where }); }
 export function appear(g, thing, o = {}) {
-  thing.show(true); g.fx(o.fx || 'conjure', { pos: up(thing.pos, 1), color: o.color }); g.sound(o.sound || 'magic', { at: thing.pos });
+  thing.show(true); g.fx(o.fx || 'conjure', thing.to ? { pos: up(thing.pos, 1), color: o.color } : { actor: thing, color: o.color }); g.sound(o.sound || 'magic', { at: thing.pos });
   if (thing.to) { thing.set({ scale: 0.05 }); return thing.to({ scale: o.scale || 1 }, 0.5, 'back'); }
   return g.wait(0.3);
 }
@@ -114,7 +148,12 @@ export async function vanish(g, thing, o = {}) {
   if (thing.to) await thing.to({ scale: 0.05 }, 0.3, 'in'); else await g.wait(0.2);
   thing.show(false); if (thing.to) thing.set({ scale: 1 });
 }
-export function zap(g, from, to, o = {}) { from.play?.('cast'); g.sound('wand', { at: from.pos }); g.fx(o.fx || 'wand_bolt', { pos: from.chest ? up(from.chest, 0.4) : from, to: to.chest || up(to.pos || to, 1), color: o.color }); return g.wait(o.wait ?? 0.5); }
+// The bolt leaves the tip of the wand as the cast lands.
+export async function zap(g, from, to, o = {}) {
+  const cast = !Array.isArray(from); if (cast) { from.play('cast', { dur: 0.6, hitAt: 0.3 }); await g.wait(0.18); }
+  g.sound('wand', { at: cast ? from.pos : from }); g.fx(o.fx || 'wand_bolt', { ...(cast ? { actor: from } : { pos: from }), to: to.chest || up(to.pos || to, 1), color: o.color });
+  return g.wait(o.wait ?? 0.45);
+}
 
 // Optional secret.
 export const secret = (g, where, label, name, lines, fn) => g.extras({ s: { at: where, label, secret: name, run: async g => { await fn?.(g); if (lines) await g.talk(lines.includes('.') ? [lines] : lines, { cam: false }); } } });
@@ -129,8 +168,8 @@ export function crowd(g, id, n, o) {
 
 // Vehicles with fixed seats [r,u,f].
 export const SEATS = {
-  onion: { size: [2.8, 3.4, 3.6], seats: { driver: [0, 1.5, 1.9], a: [0.5, 1.05, -0.4], b: [-0.5, 1.05, -0.4], back: [0, 1.5, -1.95] } },
-  fairy: { size: [2.6, 3.2, 5], seats: { driver: [0, 1.5, 2.05], a: [0.45, 1.3, -1.35], b: [-0.45, 1.3, -1.35], c: [0, 1.3, 0.75] } },
+  onion: { size: [2.8, 3.4, 3.6], seats: { driver: [0, 1.5, 1.9], a: [0.5, 1.05, -0.4], b: [-0.5, 1.05, -0.4], back: [0, 1.5, -2.1] } },
+  fairy: { size: [2.6, 3.2, 5], seats: { driver: [0, 1.5, 2.05], a: [0.45, 1.3, -1.3], b: [-0.45, 1.3, -1.3], c: [0, 1.3, 0.7] } },
 };
 export function vehicle(g, id, kind, where, o = {}) {
   const v = prop(g, id, kind, where, { size: SEATS[kind].size, seats: SEATS[kind].seats, ...o });
@@ -142,6 +181,8 @@ export function vehicle(g, id, kind, where, o = {}) {
   }
   return v;
 }
+// Donkey rides the rear perch of the onion, looking back down the road.
+export const perch = (d, v) => d.ride(v, 'back', { pose: 'sit_floor', yaw: Math.PI });
 // Smooth travel along a list of points.
 export async function travel(g, v, pts, speed = 8, o = {}) {
   const R = route([[...v.pos], ...pts.map(p => P(g, p))], 1);

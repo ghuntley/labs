@@ -113,7 +113,7 @@ test('body effects scale with height', () => {
 test('transform covers the swap', () => {
   const E = engine(), a = actor('fiona');
   E.spawn('transform', { actor: a, pos: a.pos, onActor: true, dur: 2 });
-  const cover = () => { let c = 0; const D = E.sprites.data; for (let i = 0; i < E.sprites.drawn * 24; i += 24) if (D[i + 17] < 0.5 && D[i + 3] > 0.5) c += D[i + 7]; return c; };
+  const cover = () => { let c = 0; const D = E.sprites.data; for (let i = 0; i < E.sprites.drawn * 24; i += 24) if (D[i + 10] >= 56 && D[i + 10] < 64 && D[i + 17] < 0.5 && D[i + 3] > 0.5) c += D[i + 7] * (1 - D[i + 11]); return c; };
   step(E, 0.3); const early = cover(); step(E, 0.7); const mid = cover(); step(E, 0.8); const late = cover();
   assert.ok(mid > 1.2 && early < mid / 4 && late < mid / 4, `${early} ${mid} ${late}`);
   step(E, 0.3); assert.equal(E.runs.length, 0);
@@ -148,4 +148,44 @@ test('props break into pieces', () => {
   step(E, 3); assert.ok(W.bodies.every(b => Number.isFinite(b.x + b.y + b.z) && b.y > -0.5));
   assert.ok(W.bodies.some(b => Math.hypot(b.x - 5, b.z - 5) > 3), 'pieces fly');
   E.wrecks.remove(g); assert.equal(E.wrecks.live, 0);
+});
+
+test('small effects fit a close-up', () => {
+  const E = engine(), far = E.context('coins', { pos: [0, 1, 0] }).s;
+  E.R.camera.position.set(0, 1, 0.8); E.R.camera.updateMatrixWorld(); E.update(0, 0, E.R.camera);
+  const near = E.context('coins', { pos: [0, 1, 0] }).s;
+  assert.ok(near < 0.6 && far >= 1, `${near} vs ${far}`);
+  assert.equal(E.context('hit', { pos: [0, 1, 0] }).s, 1, 'impacts keep their size');
+});
+
+test('breath follows a breather on the move', () => {
+  const E = engine(), a = actor('shrek');
+  E.spawn('fire_breath', { actor: a, pos: a.pos, onActor: true, dur: 1 }); step(E, 0.3);
+  for (let i = 0; i < 10; i++) { a.pos[0] += 0.3; step(E, 1 / 30); }
+  const xs = E.sprites.live.map(p => p.x);
+  assert.ok(xs.length && Math.min(...xs) > 1.5, `left behind at ${Math.min(...xs)}`);
+});
+
+test('breakable props are cut ahead of time', () => {
+  const E = engine(), g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial())); E.R.scene.add(g);
+  g.visible = false; E.view = { props: new Map([['p', { obj: g, pr: { breakable: true }, broken: false }]]) };
+  step(E, 0.1); assert.equal(E.wrecks.cache.size, 0, 'hidden props wait');
+  g.visible = true; step(E, 2.5, 0.25); assert.ok([...E.wrecks.cache.values()][0]?.pieces.length);
+});
+
+test('the veil follows the drawn body', async () => {
+  const { Body } = await import(G + 'fx/body.js');
+  // a torso with one arm held out to the side
+  const geo = new THREE.BoxGeometry(0.4, 1.8, 0.3, 6, 20, 4).translate(0, 0.9, 0), arm = new THREE.BoxGeometry(1, 0.12, 0.12, 12, 2, 2).translate(0.7, 1.4, 0);
+  const root = new THREE.Group(), bone = new THREE.Bone(); root.add(bone); new THREE.Scene().add(root);
+  const meshes = [geo, arm].map(g => {
+    const n = g.attributes.position.count, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+    const m = new THREE.SkinnedMesh(g, new THREE.MeshBasicMaterial()); root.add(m); m.bind(new THREE.Skeleton([bone])); return m;
+  });
+  const a = actor('fiona'), b = new Body(a, () => ({ root, meshes, height: 1.8, bones: {} }));
+  const { lobes } = b.cover([0, 0.9, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0.9, 6]);
+  const hidden = (x, y) => lobes.some(l => Math.hypot((x - l[0]) / l[2], (y - 0.9 - l[1]) / l[3]) <= 1.001);
+  for (const [x, y] of [[0, 0.02], [0, 1.78], [1.19, 1.4], [0.6, 1.4]]) assert.ok(hidden(x, y), `${x},${y} shows`);
+  assert.ok(!hidden(1, 0.3), 'empty space under the arm stays clear');
 });

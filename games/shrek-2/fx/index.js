@@ -6,7 +6,7 @@ import { COMBAT_FX, dustOf } from './combat.js';
 import { LIQUID_FX } from './liquid.js';
 import { WORLD_FX } from './world.js';
 import { EMITTER_FX } from './emitters.js';
-import { C, UP, clamp, mix, mul, up, vec, norm, color } from './kit.js';
+import { C, T, UP, GOLD, clamp, mix, mul, add, up, vec, norm } from './kit.js';
 
 export const EFFECTS = { ...COMBAT_FX, ...MAGIC_FX, ...LIQUID_FX, ...WORLD_FX };
 export const EMITTERS = EMITTER_FX;
@@ -36,23 +36,42 @@ function fallback() {
 
 // Dust and chips thrown up when a prop breaks.
 function smashFx(E, W, o) {
-  const K = E.kit, r = E.rand, s = clamp(W.size / 3, 0.4, 4), heavy = (o.force ?? 6) > 10;
+  const K = E.kit, r = E.rand, s = clamp(W.size / 3, 0.4, 4), heavy = (o.force ?? 6) > T.heavyForce;
   const cols = W.bodies.map(b => b.c), avg = mul(cols.reduce((a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]], [0, 0, 0]), 1 / cols.length);
   const g = [W.mid[0], E.floorAt(W.mid[0], W.mid[1], W.mid[2]) ?? W.base, W.mid[2]];
   E.smashed = { p: W.mid, t: E.time, r: W.size };
   const dust = mix(dustOf(K, { p: g, surface: o.surface === 'wood' ? null : o.surface }), avg, 0.2), dir = vec(o.dir);
-  K.dustRing(g, dust, heavy ? 12 : 6, W.size * (heavy ? 1.1 : 0.7), 0.35 * s + 0.25, { life: heavy ? 1.6 : 1, drag: heavy ? 2.4 : 3, a: 0.4 });
-  K.cloud(W.mid, dust, heavy ? 4 : 3, 0.4 * s + 0.25, 2 + s * 1.5, { dust: true, a: 0.35, life: heavy ? 1.3 : 0.9, rad: W.size * 0.3 });
   const kind = o.surface === 'glass' ? 'shard' : !o.surface || o.surface === 'wood' ? 'plank' : 'rock';
-  K.chunks(kind, W.mid, cols, heavy ? 16 : 6, heavy ? 10 : 5, 0.12 + 0.12 * s, { rad: W.size * 0.3, dir: dir ? norm([dir[0] * 0.5, 1, dir[2] * 0.5]) : UP, spread: 1.2, life: heavy ? 5 : 2.5, g: heavy ? 1.2 : 1 });
-  if (heavy) {
-    K.ring(up(g, 0.15), mix(dust, [1, 1, 1], 0.5), W.size * 0.3, W.size * 1.6, 0.5, { n: UP, cell: C.shock, a: 0.5, gain: 1.4, add: 0.6 });
-    K.glow(W.mid, [1, 0.85, 0.6], W.size * 0.6, 0.25, { a: 0.5, gain: 2, fin: 0 });
-    // bright scraps from stalls and parade floats
-    const bright = cols.filter(c => Math.max(...c) - Math.min(...c) > 0.12);
-    if (bright.length > 2) K.flutter([C.confetti, C.paper], W.mid, bright, 30, 11, 0.16, { floor: g[1], rad: W.size * 0.3, grav: 5, drag: 1.8, spread: 1.2, life: 3.5, sway: 1.5 });
-    for (let i = 0; i < 3; i++) K.puff(up(g, 0.5 + r() * W.size * 0.3), [r.sym(3), r.range(2, 4), r.sym(3)], dust, W.size * 0.25, 1.5, { dust: true, a: 0.3, drag: 1.5, delay: 0.1 + i * 0.05 });
+  if (!heavy) {
+    K.dustRing(g, dust, 6, W.size * 0.7, 0.35 * s + 0.25, { life: 1, drag: 3, a: 0.4 });
+    K.cloud(W.mid, dust, 3, 0.4 * s + 0.25, 2 + s * 1.5, { dust: true, a: 0.35, life: 0.9, rad: W.size * 0.3 });
+    K.chunks(kind, W.mid, cols, 6, 5, 0.12 + 0.12 * s, { rad: W.size * 0.3, dir: dir ? norm([dir[0] * 0.5, 1, dir[2] * 0.5]) : UP, spread: 1.2, life: 2.5 });
+    return;
   }
+  // flattened by a giant: everything bursts out sideways and high, sized to read from far off
+  const f = dir ? norm([dir[0], 0, dir[2]], [0, 0, 1]) : [0, 0, 1], side = [f[2], 0, -f[0]], Z = Math.max(W.size, 3);
+  const out = (i, lift = 1) => norm(add(add(mul(side, i % 2 ? 1 : -1), f, r.sym(0.6)), UP, lift));
+  K.dustRing(g, dust, 12, Z * 1.6, Z * 0.32, { life: 1.4, drag: 2.2, a: 0.35, r0: Z * 0.5 });
+  for (let i = 0, n = K.n(6); i < n; i++) K.puff(up(g, Z * 0.3), mul(out(i, 0.4), r.range(8, 14)), dust, Z * 0.4, 1.2, { dust: true, a: 0.35, drag: 2, grav: -1 });
+  const lit = cols.map(c => mix(c, [1, 0.9, 0.75], 0.25));
+  for (let i = 0; i < 2; i++) {
+    K.chunks(kind, W.mid, lit, 12, 26, Z * 0.16, { rad: Z * 0.3, dir: out(i, 1.3), spread: 0.55, life: 5, g: 1.5 });
+    // splinters that catch the light
+    for (let j = 0, n = K.n(14); j < n; j++) K.shape(C.splinter, W.mid, mul(r.cone(out(i, 1.2), 0.6), r.range(14, 26)), r.pick(lit), Z * r.range(0.1, 0.18), r.range(1.2, 1.8), { lit: 0.5, gain: 1.2, grav: 21, drag: 0.3, rot: r() * 6, spin: r.sym(12), floor: g[1] + 0.1 });
+  }
+  K.ring(up(g, 0.2), mix(dust, [1, 1, 1], 0.5), Z * 0.4, Z * 2.4, 0.45, { n: UP, cell: C.shock, a: 0.5, gain: 1.4, add: 0.7 });
+  // a crunch on either flank
+  const B = Math.min(Z, K.room(g) * 0.22);
+  for (let i = 0; i < 2; i++) {
+    const p = add(up(g, Z * 0.4), side, (i ? 1 : -1) * Z * 1.1);
+    K.shape(C.burst2, p, [0, 0, 0], GOLD, B * 0.4, 0.25, { lit: 0, gain: 1.6, add: 0.3, k: 0.8, fin: 0, fout: 0.6, rot: r() * 6, to: B * 0.55, grow: 3, pop: 0.06, push: Z * 0.5 });
+    K.sparks(p, [1, 0.85, 0.55], 8, 22, { dir: out(i, 0.8), spread: 0.7, size: Z * 0.025, life: 0.5, grav: 15, drag: 2, str: 0.06 });
+    for (let j = 0, n = K.n(2); j < n; j++) K.shape(C.star, p, mul(out(i, 1.2), r.range(12, 18)), GOLD, B * 0.12, 0.8, { lit: 0.2, gain: 1.6, drag: 1.5, grav: 10, spin: r.sym(10), pop: 0.1, push: Z * 0.5 });
+  }
+  K.light(up(g, Z), [1, 0.8, 0.5], 80, 0.3, Z * 5);
+  // bright scraps from stalls and parade floats
+  const bright = cols.filter(c => Math.max(...c) - Math.min(...c) > 0.12);
+  if (bright.length > 2) K.flutter([C.confetti, C.paper], W.mid, bright, 40, 18, Z * 0.06, { floor: g[1], rad: Z * 0.3, grav: 6, drag: 1.6, spread: 1.2, life: 3.5, sway: 1.5 });
 }
 
 export async function createFx(R) {

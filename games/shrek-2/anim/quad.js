@@ -142,7 +142,7 @@ export class Quad {
   update(dt, a, ctx, lod = 0) {
     const L = this.life, F = this.F, c = this.c, P = this.P, g = ctx.g || a.g, C = QC;
     this.a = c.a = a; L.a = a; L.drift = a.mode === 'ground';
-    L.sense(dt, a); L.t += dt; L.speak(dt, a);
+    L.sense(dt, a); L.t += dt; L.speak(dt, a, g, lod);
     const fresh = L.fresh;
 
     let pose = a.pose || 'idle', mv = a.move;
@@ -202,6 +202,11 @@ export class Quad {
       v[C.earL] += Math.max(0, b * (L.beatSide || 1)) * 0.3; v[C.earR] += Math.max(0, -b * (L.beatSide || 1)) * 0.3;
       if (!D.lock) { v[C.hy] += b * 0.03 * (1 - this.moving); if (e > 1 && L.gest % 3 === 0 && this.moving < 0.1) { const o = Q0 + QN; v[o + 1] += (0.15 + L.beat * 0.1) * w; v[o + 2] += 0.1 * w; v[o + QL.fold] += 0.5 * w; } }
       v[C.tail] += sin(t * 4) * 0.2 * w * e;
+    }
+
+    if (L.listen > 0.01 && !D.down) {
+      const w = L.listen * (1 - L.talk), r = L.react || 0;
+      v[C.nod] += r * 0.12 * w; v[C.tilt] += (0.08 + r * 0.06) * w * (L.heardN % 2 ? 1 : -1); v[C.earL] -= r * 0.2 * w; v[C.earR] -= r * 0.2 * w;
     }
 
     // one-shot
