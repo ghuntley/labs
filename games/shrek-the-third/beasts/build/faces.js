@@ -62,10 +62,10 @@ export function skinPaint(P, base) {
     o = shade(o, 1 + v * 0.08);
     const ch = gauss(Math.hypot(ax - P.ckw * 0.95, p[1] - (P.cky - 0.12)), 0.2) * ss(0.1, 0.5, p[2]);
     o = mix(o, blush, ch * bk);
-    if (P._tip) o = mix(o, blush, gauss(dist(p, P._tip), P.ntip * 1.6) * bk * (P.noseRed ?? 0.9));
+    if (P._tip) o = mix(o, blush, gauss(dist(p, P._tip), P.ntip * 1.6) * bk * (P.noseRed ?? 0.6));
     // eye socket warmth / shadow
     const so = gauss(Math.hypot(ax - P.ex, (p[1] - P.ey) * 1.2), P.er * 1.7) * ss(0.2, 0.5, p[2]);
-    o = mix(o, P.socketCol ? col(P.socketCol) : shade(mix(c, blush, 0.4), 0.7), so * (P.socketK ?? 0.22));
+    o = mix(o, P.socketCol ? col(P.socketCol) : shade(mix(c, blush, 0.25), 0.72), so * (P.socketK ?? 0.22));
     if (P.stubble) { const sb = ss(P.ny - 0.02, P.ny - 0.15, p[1]) * ss(-0.1, 0.25, p[2]) * (1 - gauss(Math.hypot(p[0] * 0.8, p[1] - P.my), P.mw * 0.9) * 0.7); const sb2 = Math.max(sb, ss(0.1, -0.2, p[1]) * ss(P.jw * 0.8, P.jw * 1.2, ax) * ss(0.0, 0.2, p[2]) * ss(0.6, 0.3, p[2])); o = mix(o, col(P.stubble), clamp(sb2) * (P.stubbleK ?? 0.35)); }
     if (P.paint) o = P.paint(p, n, o) || o;
     return o;

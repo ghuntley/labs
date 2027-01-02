@@ -125,7 +125,7 @@ if (kind == ${KIND.eye}) {
     else if (pat == 9) { float f = abs(fract(q.y) - 0.5); m = smoothstep(0.25 + w, 0.25 - w, f); cAlb = mix(cAlb, vM1.rgb, m) * (0.9 + 0.2 * dt.a); }
   }
   if (kind == ${KIND.hair} || kind == ${KIND.card}) cHair = 1.0;
-  if (kind == ${KIND.skin}) { cAlb *= mix(vec3(1.0), vec3(1.06, 0.95, 0.93), (nz.a - 0.5) * 1.5 + 0.5); cRough += (nz.b - 0.5) * 0.25; }
+  if (kind == ${KIND.skin}) { cAlb *= mix(vec3(1.0), vec3(1.04, 0.97, 0.96), (nz.a - 0.5) * 1.5 + 0.5); cRough += (nz.b - 0.5) * 0.25; }
   // wear: grime in cavities and toward the ground, rubbed edges
   float wear = vM1.a;
   if (wear > 0.0) {
@@ -148,6 +148,9 @@ if (uFx1.z > 0.0) { // ghost: dithered translucency
   if (dth < uFx1.z * 0.55) discard;
   cAlb = mix(cAlb, vec3(0.55, 0.75, 0.9), uFx1.z * 0.7);
 }
+#ifdef CAST_S3
+if (kind == ${KIND.skin}) cAlb = mix(cAlb, vec3(dot(cAlb, vec3(0.3, 0.59, 0.11))), 0.12);
+#endif
 diffuseColor.rgb = cAlb;
 cSssCol = kind == ${KIND.skin} ? mix(cAlb, uSss, 0.5) : cAlb;
 `;
@@ -228,9 +231,11 @@ const FRAG_END = /* glsl */`
 
 // Hand per-surface values to the shared lighting (gfx/shade.js).
 const FRAG_S3 = /* glsl */`
-gSss = cSss; gSheen = cSheen * 1.2; gSkin = kind == ${KIND.skin} ? 1.0 : 0.0;
+gSss = cSss * (kind == ${KIND.skin} ? 0.5 : 1.0); gSheen = cSheen * 1.2; gSkin = kind == ${KIND.skin} ? 0.6 : 0.0;
 gSssC = kind == ${KIND.skin} ? uSss : cAlb / max(max(cAlb.r, cAlb.g), max(cAlb.b, 0.05)) * 0.6 + 0.4;
-gThin = (kind == ${KIND.skin} || kind == ${KIND.leaf}) ? 0.15 + vAux.x * 0.8 : 0.15;
+// thin transmission ignores the shadow map, so keep it to ears and leaves or shadow acne shows through
+gThin = kind == ${KIND.skin} ? smoothstep(0.5, 1.0, vAux.x) * 0.5 : kind == ${KIND.leaf} ? 0.3 : 0.0;
+if (kind == ${KIND.skin}) { gBounce = 0.55; gRim *= 0.8; }
 if (kind == ${KIND.fur} || kind == ${KIND.tabby} || cHair > 0.5) gRim *= 1.25;
 if (cEye > 0.5) { gRim = 0.1; gCoat = 0.6; }
 if (kind == ${KIND.gem}) gCoat = 0.8;
@@ -243,7 +248,7 @@ export function castUniforms(table, info = {}) {
     uTable: { value: table }, uDetail: { value: detailTexture() },
     uFx0: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx1: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx2: { value: new THREE.Vector4(0, 0, 0, info.height || 1.8) }, uFx3: { value: new THREE.Vector4(0, 0, 0, 0) },
     uEye: { value: new THREE.Vector4(...(info.eye || [0.56, 0.45, 0, 1])) },
-    uGlowCol: { value: new THREE.Color(info.glow || '#ffd890') }, uSss: { value: new THREE.Color(info.sss || '#ff6040') },
+    uGlowCol: { value: new THREE.Color(info.glow || '#ffd890') }, uSss: { value: new THREE.Color(info.sss || '#ffc8b4') },
     uTint: { value: [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)] },
   };
 }

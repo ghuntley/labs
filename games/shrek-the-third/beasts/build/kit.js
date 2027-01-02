@@ -134,7 +134,7 @@ export function skirtPanel(B, S, m, o = {}) {
   if (o.edge) for (const k of [1, -1]) { Mo.use(G(o.edge, 'trim')); Mo.tube(t => at(k, lerp(Math.max(0.03, t0), t1, t)).p, (o.edgeR ?? 0.005) * B.H, { nu: 5, nv, w: (t, _, p) => { const tt = lerp(Math.max(0.03, t0), t1, t); return S.wf(p, tt, c + k * w(tt)); } }); }
 }
 
-const SHAPES = {
+export const SHAPES = {
   shield: [[-0.8, 0.9], [0.8, 0.9], [0.8, 0.1], [0.6, -0.45], [0, -1], [-0.6, -0.45], [-0.8, 0.1]],
   disc: Array.from({ length: 14 }, (_, i) => [Math.cos(i / 14 * TAU), Math.sin(i / 14 * TAU)]),
   diamond: [[0, 1], [0.7, 0], [0, -1], [-0.7, 0]],

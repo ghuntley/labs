@@ -310,7 +310,7 @@ export class Model {
 
   // Extruded flat outline [[x,y],...] in local XY, thickness along Z, with a bevel.
   slab(outline, th, o = {}) {
-    const c = o.c || [0, 0, 0], n = outline.length, b = Math.min(o.b ?? th * 0.4, th);
+    const c = o.at || [0, 0, 0], n = outline.length, b = Math.min(o.b ?? th * 0.4, th);
     let cx = 0, cy = 0; for (const p of outline) { cx += p[0] / n; cy += p[1] / n; }
     let area = 0; for (let i = 0; i < n; i++) { const p = outline[i], q = outline[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }
     const O = area < 0 ? outline.slice().reverse() : outline;

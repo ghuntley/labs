@@ -188,10 +188,66 @@ function bun(X, at, r, o = {}) {
   M.ball(A.W(at), [r * A.S, r * (o.sy ?? 0.9) * A.S, r * A.S], { nu: M.seg(14, 8), nv: M.seg(10, 6), k: d => 1 + 0.06 * Math.sin(Math.atan2(d[0], d[2]) * 7 + d[1] * 5), c: (p, d) => shade(c, 0.8 + 0.3 * (d[1] * 0.5 + 0.5) + 0.08 * Math.sin(Math.atan2(d[0], d[2]) * 7 + d[1] * 5)) });
 }
 
+// o: {len (hang below the ears), vol, part, swoop (front lift), flick, wave, a0, front, side, back, n, gather, sweepBack, fringe, mass}
+function mane(X, o = {}) {
+  const { A, K, M, R, lc, c, hb } = X;
+  const L = o.len ?? 0.6, vol = o.vol ?? 0.12, part = o.part ?? 0, swoop = o.swoop ?? 0.08, a0 = o.a0 ?? 1.15, flick = o.flick ?? 0.05, wave = o.wave ?? 0.03;
+  const line = o.line || hairline({ front: o.front ?? 0.55, side: o.side ?? 0.0, back: o.back ?? -0.6, temple: o.temple ?? 0.05, peak: o.peak });
+  const V = (a, b) => { const x = Math.abs(a); return vol * (0.75 + 0.35 * ss(0.2, 1.2, x) * gauss(b - 0.3, 0.7)) + swoop * gauss(Math.abs(a - part) - 0.35, 0.45) * gauss(b - 0.8, 0.35) + (o.top || 0) * ss(0.6, 1.5, b) - 0.025 * gauss(a - part, 0.1) * ss(0.4, 0.8, b) * (o.sweepBack ? 0 : 1); };
+  cap(A, { line, vol: (a, b, t) => Math.max(0.03, V(a, b)) * (0.45 + 0.55 * ss(0, 0.3, t)), clump: 0.08 });
+  // hanging path for azimuth a
+  const push = o.push;
+  const hang = (a, len_, lift = 0, j = 0) => {
+    const e = K.at(a, -0.15, V(a, -0.15) + lift), r0 = Math.hypot(e[0], e[2] - K.C[2]), dx = e[0] / r0, dz = (e[2] - K.C[2]) / r0, pts = [];
+    const N = len_ > 1.2 ? 5 : 3;
+    for (let i = 1; i <= N; i++) { const t = i / N, rr = r0 * (1 + (o.flare ?? 0.04) * t - 0.06 * Math.sin(t * PI) * (len_ < 1.3 ? 1 : 0.5)) * lerp(1, o.gather ?? 1, t) + flick * ss(0.65, 1, t) * (o.tuck ? -1 : 1) + wave * Math.sin(t * (4 + len_ * 4) + j * 6) * t;
+      let q = [dx * rr, e[1] - len_ * t, K.C[2] + dz * rr - (o.back_ ?? 0.05) * t]; if (push && len_ > 0.8) q = push(q, t, a); pts.push(q); }
+    return pts;
+  };
+  const lenAt = a => L * lerp(o.sideLen ?? 0.85, 1, ss(1.2, 2.6, Math.abs(a)));
+  let wf = () => [hb, 1];
+  if (L > 0.9) {
+    const chains = [['hairB', PI], ['hairL', 1.7], ['hairR', -1.7]].map(([n, a]) => { const h = hang(a, lenAt(a)), pts = [K.at(a, -0.15, 0.1), h[Math.floor(h.length / 2)], h[h.length - 1]].map(A.W); const ids = springChain(M, n, 'head', pts, { k: 50, d: 6, g: 0.6, lim: 0.6 }); return { a, f: alongW(ids, pts, hb, 0.6) }; });
+    const y0 = K.at(PI, -0.15, 0)[1];
+    wf = (p, a) => { if (p[1] > y0 + 0.1) return [hb, 1]; const w = wsum(chains.map(ch => { const d = Math.abs(((a - ch.a) % TAU + TAU + PI) % TAU - PI); return [ch.f(A.W(p)), Math.exp(-d * d * 2.5) + 1e-3]; })); return wmix([hb, 1], w, ss(y0 + 0.1, y0 - 0.4, p[1])); };
+  }
+  // solid under-mass
+  if (L > 0.1) {
+    const nu = M.seg(20, 10), cols = [];
+    for (let i = 0; i <= nu; i++) { const a = a0 + (TAU - 2 * a0) * i / nu, aa = a > PI ? a - TAU : a, edge = ss(0, 0.12, Math.min(i, nu - i) / nu); cols.push({ a: aa, pts: [K.at(aa, 0.5, V(aa, 0.5) * 0.6), K.at(aa, -0.1, V(aa, -0.1) * 0.8), ...hang(aa, lenAt(aa) * 0.92 * (0.5 + 0.5 * edge), -0.04 - (1 - edge) * 0.05)] }); }
+    for (const side of [1, -1]) M.grid(nu, M.seg(8, 4), (u, v, i) => { const cl = cols[i], p = spline(cl.pts, v), q = side > 0 ? p : [p[0] * 0.93, p[1], K.C[2] + (p[2] - K.C[2]) * 0.93]; return { p: A.W(q), w: wf(p, cl.a), c: shade(c, side > 0 ? lerp(0.75, 0.95, v) * (1 + 0.08 * Math.sin(u * 60)) : 0.5), uv: [u * A.S * 5, v * (L + 0.6) * A.S], ao: side > 0 ? 0.85 : 0.5 }; }, { flip: side > 0 });
+  }
+  // combed locks
+  const n = o.n || M.seg(9, 4), w = o.w ?? 0.24;
+  for (const k of [1, -1]) for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), j = R(), lift = 0.015 + 0.02 * (i % 2);
+    const aE = k * lerp(a0 + 0.05, PI - 0.12, t);
+    let pts;
+    const at = (a, b, e = lift) => K.at(a, b, Math.max(0.03, V(a, b)) + e);
+    if (o.sweepBack) { const aS = k * lerp(0.05, 1.2, t) + part, bS = lerp(line(aS) + 0.05, 0.15, t);
+      pts = [at(aS, bS, -0.03), at(aS + k * 0.1, bS + 0.25, lift + swoop * (1 - t)), at(k * lerp(1.0, 1.6, t), lerp(1.3, 0.4, t)), at(k * lerp(2.2, 1.9, t), lerp(0.8, 0.1, t)), at(k * lerp(3.0, 1.9, t), -0.15)];
+      if (L > 0.1) pts.push(...hang(k * lerp(3.0, 1.9, t), lenAt(k * lerp(3.0, 1.9, t)) * (0.9 + 0.2 * j), lift, j));
+      const aa = k * lerp(3.0, 1.9, t);
+      lock(A, pts, { w: w * (0.85 + 0.3 * R()), th: 0.08, ...lc(0.93 + 0.14 * R()), hold: 0.75, n: M.seg(12, 6), soft: 0.75, wf: p => wf(p, aa), wave: o.ripple });
+      continue; }
+    // start along the parting from front hairline over the crown
+    const s = t * 1.6, aS = s < 1 ? part + k * 0.04 : k * (PI - 0.04), bS = s < 1 ? lerp((o.front ?? 0.55) + 0.05, 1.52, s) : lerp(1.52, 0.9, (s - 1) / 0.6);
+    const aM = lerp(aS, aE, 0.55);
+    pts = [at(aS, bS, -0.04), at(lerp(aS, aE, 0.22), Math.min(1.5, bS + 0.1 * (1 - t)), lift + swoop * 0.3 * (1 - t)), at(aM, lerp(bS, 0.1, 0.4)), at(lerp(aS, aE, 0.88), 0.2)];
+    if (L > 0.1) { pts.push(at(aE, -0.15)); pts.push(...hang(aE, lenAt(aE) * (0.9 + 0.2 * j), lift, j)); } else pts.push(at(aE, line(aE) + 0.02, -0.01));
+    lock(A, pts, { w: w * (0.85 + 0.3 * R()), th: 0.07, ...lc(0.94 + 0.12 * R()), hold: 0.7, n: M.seg(L > 1.2 ? 14 : 10, 6), soft: 0.75, wf: p => wf(p, aE), wave: o.ripple });
+  }
+  if (o.fr) fringe(X, { puff: 0.06, ...o.fr });
+  for (const f of o.strands || []) lock(A, f.map(([a, b, e]) => K.at(a, b, e)), { w: o.sw ?? 0.1, th: 0.045, ...lc(1.05), hold: 0.5 });
+  return { wf, V, hang };
+}
+
 const STYLES = {
   short(X) { const { A, st, vol } = X; cap(A, { ...st, vol }); if (X.det > 0.4) crop(X, { n: st.n || 18, len: 0.4, ...st.crop }); if (st.fringe !== false) fringe(X, { n: 6, low: (st.front ?? 0.52) - 0.1, sweep: st.sweep ?? 0.35, puff: 0.02, w: 0.16, ...(st.fr || {}) }); },
   crop(X) { cap(X.A, { vol: 0.04, ...X.st }); },
   messy(X) { const { A, st } = X; cap(A, { front: 0.48, side: 0.0, back: -0.6, ...st, vol: st.vol ?? 0.12 }); crop(X, { n: 30, len: 0.55, puff: 0.08, over: 0.15, flick: 0.07, w: 0.17, flow: 0.4, line: hairline({ front: 0.48, side: 0.0, back: -0.6, ...st }), ...st.crop }); fringe(X, { n: 8, low: 0.22, sweep: st.sweep ?? 0.3, puff: 0.1, w: 0.17, jit: 0.2, span: 1.0, out: 0.1, ...(st.fr || {}) }); },
+  // Smooth layered hair: a solid mass with broad locks combed from a parting. Covers most human styles.
+  mane(X) { mane(X, X.st); },
   // Prince Charming: big swept golden mane
   charming(X) {
     const { A, K, st, M, R, lc } = X;
@@ -287,7 +343,7 @@ const STYLES = {
 };
 const R1 = i => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
 const pick = st => { const o = {}; for (const k of ['len', 'a0', 'flare', 'wave', 'ripple', 'curl', 'w', 'th', 'sideLen', 'gather', 'back', 'hold', 'n', 'push']) if (st[k] !== undefined) o[k] = st[k]; return o; };
-export const LIB = { curtain, swept, fringe, crop, braid, bun, cap, lock, hairline, skull };
+export const LIB = { mane, curtain, swept, fringe, crop, braid, bun, cap, lock, hairline, skull };
 
 // ---------------------------------------------------------------- facial hair
 export function beard(A, st = {}) {
