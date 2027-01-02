@@ -114,8 +114,13 @@ const runs = {
   },
   async resist() {
     await open('plan', 6); await until(s => s.act === 'resist'); await sleep(300);
-    const mv = await stick(); for (let i = 0; i < 30; i++) { const e = await A('s.band - s.x - s.v * 0.15'); await mv(Math.max(-1, Math.min(1, e * 5)), 0); await sleep(100); }
-    await shot('resist'); ok((await A('s.will')) > 0.7, 'stick resists'); await T.up(1);
+    await shot('resist');
+    const mv = await stick(), t0 = await A('s.t'); let inside = 0, n = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = await A('({ e: (s.band - s.x) * 6 - s.v * 0.8, t: s.t, inside: s.inside })'); if (!r || r.t - t0 > 2.5) break;
+      n++; if (r.inside) inside++; await mv(Math.max(-1, Math.min(1, r.e)), 0); await sleep(30);
+    }
+    await T.up(1); ok(n > 0 && inside / n > 0.6, `stick resists (${inside}/${n} in the band)`);
   },
   async arm() {
     await open('lobby', 4);
