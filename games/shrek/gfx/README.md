@@ -35,6 +35,7 @@ env: {
   lamps: 0.8 | { intensity, reach, sat },           // scales every fixed lamp of the set
   glint: 1, sheen: 0.3,   // sparkle and sheen on metal (treasure)
   emit: 1,       // scales emissive surfaces such as windows
+  adapt: false,  // see "Dark stone" below
   rays: 0.5, halo: 1, glow: 1, wet: 0.5,
   rim: 1.5 | { color, intensity }, fill: 1 | { color, intensity },   // character lighting
   charLight: 0.8,                                   // scales all light on characters
@@ -61,7 +62,7 @@ Moods (`LIGHTS`): see `moods.js`.
 `lava`, `keep_dark`, `tower_room`, `lair`, `hearth`, `dungeon`, `bedchamber`, `windmill_night`, `cathedral`, `cathedral_dusk`, `moonlit` and `sunset` are lit for deep shade and pools of light. Leave `ambient`, `sun.intensity`, `exposure` and `key` unset in them unless the result needs adjusting.
 
 - **Character rig.** Characters keep their own exposure, so faces read without glowing. `level` sets their brightness (1 is normal), `tint` the colour of their light and `clean` (0..1) how far scene light is pulled toward it. `lamps` and `under` scale what they take from lamps and from glow below, `key` is a soft key from the camera's side, `flat` holds back pale cloth. `rig: false` lights them like the set.
-- **Dark stone.** `lava`, `keep_dark`, `tower_room` and `lair` measure the set's albedo at load and lift very dark surfaces, so a set built from near-black stone still reads.
+- **Dark stone.** `lava`, `keep_dark`, `tower_room` and `lair` measure the set's albedo at load and lift very dark surfaces, so a set built from near-black stone still reads. `adapt: false` turns that off for a set whose materials are already balanced; a number sets the albedo it aims for (default 0.08).
 - **Pools.** Lamps reach less far, and in `lair` strong lamps hung high (100+, over 7 m up) throw a cone downward. Each shaft lights what it lands on and spills a little around it; `light: 0` on a shaft turns that off.
 - **Pits.** On sets without terrain, floor colliders standing over the `under` height keep the glow off what stands on them, and walls beside those floors shut it out. `under: { ..., cover: false }` disables this.
 
@@ -109,6 +110,7 @@ Outdoors, a shaft without a fixed `color` opens a pool in the canopy shade where
 | `pom` | multiplier of the default relief (0 off). `depth` sets relief in metres. `carve: false` keeps outlines straight |
 | `strata`, `strataScale` | layered rock on steep faces (on by default for `basalt` and `lava_crust`) |
 | `ember` | 0..1 share of crater glow the surface catches |
+| `facet` | 0..1 blend toward flat face normals, so smooth-shaded meshes with shared vertices still look chiselled |
 | `emissive`, `glow` | emission; `glow` alone makes the albedo glow |
 | `side: 'double'`, `opacity`, `vertexColors`, `finish: false` | |
 

@@ -23,3 +23,5 @@ export function span(o) {
   }
   return { from: a, to: b, len, sag, width, dir: [fx, 0, fz], left: [fz, 0, -fx], yaw, heightAt, pointAt, project, colliders };
 }
+// Share of a heave centred on `c` felt at `u`; `w` is its reach as a share of the span.
+export const heaveK = (u, c, w) => { const d = (u - c) / w; return Math.exp(-d * d) * Math.min(1, 12 * u * (1 - u)); };

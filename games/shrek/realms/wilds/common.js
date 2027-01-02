@@ -13,6 +13,7 @@ export function planks(g) {
   const at = (u, x = 0) => { const p = S.at(clamp(u)); return [x, p[1], p[2]]; };
   at.path = (u0, u1, x = 0, n = 8) => Array.from({ length: n + 1 }, (_, i) => at(u0 + (u1 - u0) * i / n, x));
   at.u = p => clamp((p[2] - B.z0) / (B.z1 - B.z0));
+  at.len = S.len; at.m = m => m / S.len; at.z0 = B.z0; at.z1 = B.z1;
   return at;
 }
 

@@ -171,34 +171,34 @@ export default chapter('escape', lines, 'shrek:helmet donkey fiona dragon:chaine
   }),
 
   scene('bridge', 'The Burning Bridge', [2406, 2450], 'wilds-crater', async g => {
-    const B = planks(g);
-    const s = g.hero('shrek:helmet', at(0, -36, 0)), f = g.add('fiona', at(1.5, -32, 0)), d = g.add('donkey', at(-1.2, -31, 0));
-    const D = dragon(g, [0, 30, -70, 0], { pose: 'fly' });
+    const B = planks(g), Z = B.z1 + 26;   // offsets from the far end of the bridge
+    const s = g.hero('shrek:helmet', at(0, Z - 36, 0)), f = g.add('fiona', at(1.5, Z - 32, 0)), d = g.add('donkey', at(-1.2, Z - 31, 0));
+    const D = dragon(g, [0, 30, Z - 70, 0], { pose: 'fly' });
     g.prop('plank').show(false);
     g.music('escape', { energy: 1 });
-    const way = [at(0, -36), at(0, -26), ...B.path(1, 0, 0, 12), at(0, 32)];
+    const way = [at(0, Z - 36), at(0, Z - 26), ...B.path(1, 0, 0, 12), at(0, 32)];
     let stop = convoy(g, way, [d, f], { ahead: true, gap: 4 });
     await film(g, async () => {
-      g.cam.shot({ from: [6, 3, -22], at: [0, 12, -50], fov: 55 });
-      g.sound('wings'); await prowl(g, D, [0, 16, -52], { dur: 1.5, pose: 'fly' });
+      g.cam.shot({ from: [6, 3, Z - 22], at: [0, 12, Z - 50], fov: 55 });
+      g.sound('wings'); await prowl(g, D, [0, 16, Z - 52], { dur: 1.5, pose: 'fly' });
       await bellow(g, D, { dur: 1.4, open: true });
     });
     await g.reach(B(0.8), { text: 'Get across the bridge!', r: 3 });
     await film(g, async () => {
-      g.cam.shot({ from: [14, 6, -6], at: [0, 2, -24], fov: 55 });
+      g.cam.shot({ from: [14, 6, Z - 6], at: [0, 2, Z - 24], fov: 55 });
       await breathe(g, D, B(0.97), 1.2, { scale: 1.5 });
       bridge(g, 'burn', 0.97, { speed: 1.6, r: 2 }); g.sound('ignite');
       g.cam.frame(d, 'medium'); await g.say('bridge.1');
     });
     stop();
-    await dodgeRun(g, B.path(0.8, 0.42), { kind: 'fire', count: 6, lane: 0.8, gap: 1.1, size: [0.6, 1.2, 0.6], text: 'Outrun the flames! Dodge with {move}', label: 'Across', warnSound: 'fire_whoosh',
+    await dodgeRun(g, B.path(0.8, 0.8 - B.m(20)), { kind: 'fire', count: 6, lane: 0.6, gap: 1.1, size: [0.6, 1.2, 0.6], text: 'Outrun the flames! Dodge with {move}', label: 'Across', warnSound: 'fire_whoosh',
       cam: () => chase(g, s, { back: 5, up: 3.2, ahead: 4, side: 1 }),
-      onUpdate: (st, g) => { const u = B.u(s.pos); d.pos = B(u - 0.1, -0.5); f.pos = B(u - 0.07, 0.5); d.speed = f.speed = s.speed; d.yaw = f.yaw = 0; } });
+      onUpdate: (st, g) => { const u = B.u(s.pos); d.pos = B(u - B.m(5), -0.4); f.pos = B(u - B.m(3.5), 0.4); d.speed = f.speed = s.speed; d.yaw = f.yaw = 0; } });
     await film(g, async () => {
       laden(s, f, d);
       sideCam(g, s, s, { d: 6, up: 1.8, z: 3, blend: 0 });
       await g.say('bridge.2');
-      g.sound('wood_crack'); g.sound('chain'); bridge(g, 'drop', 0.6); g.world.toggle('bridge', false);
+      g.sound('wood_crack'); g.sound('chain'); bridge(g, 'drop', 0.4, { shed: 0.1, wall: 2.5 }); g.world.toggle('bridge', false);
       // The near half swings down against the cliff with everyone clinging on.
       const rope = tether(g, 'hang', [0, 0, 24], s.eye, { r: 0.08, sag: 0 }), L = 16;
       s.mode = 'fixed'; s.yaw = 0; g.sound('whoosh_big');
@@ -216,17 +216,17 @@ export default chapter('escape', lines, 'shrek:helmet donkey fiona dragon:chaine
       g.cam.shot({ from: [5, 2, 34], at: [0, 1, 26], fov: 50 });
       await g.arc(s, at(0, 28), 0.8, { height: 1.5, walk: true }); thud(g, s); unload(g, s, f, d);
       // Dragon lunges and is jerked back by her chain.
-      const chain = tether(g, 'leash', [0, 4, -44], D.chest, { kind: 'chain', r: 0.2, sag: 1 });
+      const chain = tether(g, 'leash', [0, 4, Z - 44], D.chest, { kind: 'chain', r: 0.2, sag: 1 });
       const follow_ = g.every(() => { chain.pos = D.at(0, 4.5, 2); });
       g.cam.shot({ from: [8, 4, 34], at: [0, 12, -20], fov: 55 });
       g.sound('dragon_roar'); g.sound('wings');
       await prowl(g, D, [0, 12, -8], { dur: 1.6, pose: 'fly', ease: 'in' });
       g.sound('chain'); g.sound('clang'); g.shake(0.5); D.play('hit_big');
-      await prowl(g, D, [0, 0, -34], { dur: 1.4, pose: 'fall' });
+      await prowl(g, D, [0, 0, Z - 34], { dur: 1.4, pose: 'fall' });
       D.pose(null); D.play('touchdown'); impact(g, D, { sound: 'crash_body', fx: 'dust', scale: 5, shake: 0.4 });
       g.music('tender', { energy: 0.3 });
       D.look(d); D.play('whimper'); g.sound('dragon_whimper');
-      await g.cam.shot({ from: [10, 6, -14], at: [0, 6, -30], fov: 45, dur: 2.5, to: { from: [8, 6, -18] } });
+      await g.cam.shot({ from: [10, 6, Z - 14], at: [0, 6, Z - 30], fov: 45, dur: 2.5, to: { from: [8, 6, Z - 18] } });
       d.turn(D, true); g.cam.frame(d, 'medium');
       await g.say('after.1');
       follow_();

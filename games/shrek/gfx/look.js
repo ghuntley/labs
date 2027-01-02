@@ -153,6 +153,7 @@ function apply(L, o) {
   else if (o.canopy) { L.canopy = o.canopy.shade ?? .8; if (o.canopy.open !== undefined) L.canopyOpen = .7 - o.canopy.open * .4; if (o.canopy.size) L.canopyScale = .25 / o.canopy.size; }
   if (o.ember && typeof o.ember === 'object') { L.ember = o.ember.intensity ?? 1; if (o.ember.dir) L.emberDir = norm(o.ember.dir); }
   if (o.ember === false) L.ember = 0;
+  if (o.adapt === false || o.adapt === 0) L.adapt = 0; else if (typeof o.adapt === 'number') { L.adapt = o.adapt; }
   if (typeof o.gaps === 'number') { L.leaf = o.gaps > 0 ? 1 : 0; L.leafOpen = .7 - o.gaps * .4; }
   if (typeof o.charLight === 'number') L.charK = o.charLight;
   if (o.rim !== undefined) L.rim = typeof o.rim === 'number' ? mul(L.rim, o.rim) : mul(rgb(o.rim.color ?? '#ffffff'), o.rim.intensity ?? .6);

@@ -122,6 +122,10 @@ test('bridge', async () => {
   b.drop(); run(1.5); assert.ok(b.heightAt(.6) < 3);
   fx.clear(); assert.equal(b.dropped, false); assert.equal(lights.size, 0);
   b.remove();
+  const f = fx.bridge({ ...spec, flimsy: 1 }); f.heave(.5, { y: -1, w: 6 }); run(.1);
+  assert.ok(f.heightAt(.5) < 3.2 && f.heightAt(.05) > S.heightAt(.05) - .2, 'heave is local');
+  f.heave(.5); f.drop(.5, { shed: 0, wall: 2 }); run(4);
+  const low = f.pointAt(.4); assert.ok(low[1] < 0 && low[2] - spec.from[2] > 1.9, 'hangs off the wall'); f.remove();
 });
 
 test('lava', async () => {
