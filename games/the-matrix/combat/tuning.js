@@ -124,6 +124,7 @@ export const TUNE = {
   one: {
     stopRangeM: 30, stopDistM: 1.3, stopConeRad: 1.3, stopHoldSec: 1.6, stopDecelK: 7, dropLifeSec: 2.5, dropGravity: 9.8,
     dmgMul: 2.2, takenMul: 0.25, absorbRangeM: 14, absorbSec: 0.45, absorbHoldSec: 1.1, absorbHpFrac: 0.6,
+    absorbFlash: 0.1,      // kept faint so the shattering body stays visible
     pushRadiusM: 7, pushDmg: 60, pushMps: 14, pushCoolSec: 5, autoStop: true,
     // against a boss: most blows stagger, every few send him flying, and he keeps coming back for more
     bossTakenMul: 0.45, bossFloorEvery: 8, bossStaggerMps: 4, bossGapSec: 0.4,
