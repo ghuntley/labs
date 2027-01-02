@@ -138,7 +138,7 @@ export class Game {
   win(score = 1, extra = {}) { if (this.over) return; this.over = true; this.result = { score: clamp(score, 0, 1), won: true, ...extra }; }
   lose(why = 'That went wrong') { if (this.over) return; if (this.o.soft) { this.over = true; this.result = { score: 0.2, won: false, why }; return; } this.over = true; this.why = why; }
   own(thing) { this.owned.push(thing); return thing; }
-  cleanup() { this.stop(); for (const t of this.owned) t.remove?.(); this.owned = []; }
+  cleanup() { this.stop(); for (const t of this.owned) { if (t.remove) t.remove(); else t.cancel?.(); } this.owned = []; }
   // Kinder numbers as the player struggles.
   easier(v, k = 1) { return v * (1 + this.ease * k); }
   harder(v, k = 1) { return v * (1 - this.ease * k); }
@@ -208,6 +208,10 @@ export class Director {
       for (const f of this.tickers.slice()) f(wdt);
     }
     const live = !this.talk && !this.choice;
+    // presses made during a hit stop are kept for the next live step
+    if (wdt <= 0 && live && !this.frozen && (inp.act || inp.alt || inp.up)) { const k = this.kept ||= {}; for (const e of ['act', 'alt', 'up']) if (inp[e]) k[e] = true; }
+    else if (wdt > 0 && this.kept) { if (live) inp = { ...inp, ...this.kept }; this.kept = null; }
+    if (!live) this.kept = null;
     if (this.game && !this.game.over && live && wdt > 0) { const G = this.game; G.t += wdt; G.update(wdt, this.input(inp)); }
     else if (this.roam && live && wdt > 0) this.walkAbout(wdt, this.input(inp));
     if (this.game?.over) this.settle();
@@ -458,9 +462,11 @@ export class Director {
   }
   begin() {
     const { C, o, name } = this.pending;
-    this.me.halt(); if (isSeated(this.me) && !o.seated) this.me.anim = 'idle';
+    this.me.halt(); this.kept = null;
+    const was = this.me.anim;
+    if (isSeated(this.me) && !o.seated && !C.seated) this.me.anim = 'idle';
     this.cam({ mode: 'follow' });
-    const G = this.game = new C(this, o); G.name = name; G.tries = this.fails;
+    const G = this.game = new C(this, o); G.name = name; G.tries = this.fails; G.was = was;
     G.start(); if (o.goal) this.goal(o.goal);
     this.emit('game', G);
   }
@@ -554,11 +560,12 @@ export class Director {
   // The film's signature: hold the frame and stamp a name on it.
   *freeze(title, sub = '', o = {}) {
     this.frozen = true; this.sfx('freeze'); this.flash(0.25); this.grade({ freeze: 1 }, 0);
+    const before = this.camState;
     if (o.on) this.frame(o.on, o.kind || 'mid', { side: o.side, snap: true });
     this.emit('card', { title, sub, sec: o.sec || 2.2, stamp: true });
     if (o.say) yield this.say(o.say, { cam: false }); else yield this.wait(o.sec || 2.2);
     this.frozen = false; this.grade({ freeze: 0 }, 0); this.emit('card', null);
-    if (o.on) this.cam(o.then || { mode: this.game || this.roam ? 'follow' : 'auto' });
+    if (o.on) this.cam(o.then || (this.game ? before : { mode: this.roam ? 'follow' : 'auto' }));
   }
   // Cut through black to a new arrangement.
   *cut(fn, sec = 0.3) { yield this.fade(1, sec); fn?.(this); this.camN++; yield this.fade(0, sec); }
@@ -584,6 +591,7 @@ export function walkTo(d, t, who = d.me) {
   const b = who.b; let n = who.nav;
   if (!n || Math.hypot(n.t.x - t.x, n.t.z - t.z) > 1 || d.time - n.at > 2) n = who.nav = { t: { x: t.x, z: t.z }, at: d.time, pts: d.w.path(b, t) };
   while (n.pts.length > 1 && dist2(b, n.pts[0]) < 0.4) n.pts.shift();
+  if (n.pts.length === 1 && dist2(b, n.pts[0]) < 0.3) n.pts[0] = { x: t.x, z: t.z };
   const p = n.pts[0] || t, l = dist2(b, p) || 1;
   return { mx: (p.x - b.x) / l, mz: (p.z - b.z) / l, x: 0, y: 1 };
 }
