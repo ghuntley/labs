@@ -9,7 +9,7 @@ const ALIAS = { city: 'street', road: 'street', backalley: 'alley', work: 'offic
 
 export const LAYERS = ['base', 'corner', 'litter', 'open', 'kerb', 'kerbLitter', 'top', 'wall', 'ceil', 'runs'];
 export const DECAL_LAYERS = ['floor', 'road', 'fixtures', 'kerb', 'lines', 'edge', 'base', 'upper', 'mid', 'wallFix', 'ceil', 'path'];
-const LISTS = ['keepOut', 'place', 'avoid', 'zones', 'skip', 'dynamic', 'static', 'seeds'];
+const LISTS = ['keepOut', 'place', 'avoid', 'zones', 'skip', 'dynamic', 'static', 'seeds', 'lanes'];
 
 export function themeName(n) {
   if (n === false || n == null) return n;
@@ -46,7 +46,7 @@ function amount(v, d = 1) { return v === false ? 0 : v === true || v == null ? d
 export function editTheme(t, c) {
   if (!t) return null;
   const T = { ...t, decals: { ...(t.decals || {}) } };
-  if (typeof c.theme === 'object' && c.theme) { Object.assign(T, c.theme, { decals: { ...T.decals, ...(c.theme.decals || {}) } }); }
+  if (typeof c.theme === 'object' && c.theme) { const { from, ...rest } = c.theme; if (typeof rest.base === 'string') delete rest.base; Object.assign(T, rest, { decals: { ...T.decals, ...(c.theme.decals || {}) } }); }
   const slot = k => (k.startsWith('decals.') ? [T.decals, k.slice(7)] : [T, k]);
   for (const [k, v] of Object.entries(c.layers || {})) {
     const [o, n] = slot(k), cur = o[n];
@@ -81,14 +81,19 @@ export function resolve(def = {}, variant = '', calls = [], o = {}) {
     const g = guessTheme(def);
     cfg = merge(g ? { theme: g, guessed: true } : {}, user || {});
   } else if (table === false) cfg = user ? { ...user } : null;
-  else cfg = merge(table, user);
+  else {
+    cfg = merge(table, user);
+    // an author's own density or theme replaces the table's balance
+    if (user && (user.density !== undefined || (user.theme && themeName(user.theme) !== themeName(table.theme)))) for (const k of ['clutter', 'decals']) if (!(k in user)) delete cfg[k];
+    if (user?.theme && themeName(user.theme) !== themeName(table.theme) && !('outside' in user)) delete cfg.outside;
+  }
   if (!cfg) return null;
-  const tn = typeof cfg.theme === 'object' && cfg.theme ? cfg.theme.base || cfg.theme.from || 'street' : cfg.theme;
+  const tn = typeof cfg.theme === 'object' && cfg.theme ? cfg.theme.from || (typeof cfg.theme.base === 'string' ? cfg.theme.base : 'street') : cfg.theme;
   const auto = cfg.auto !== false && tn !== undefined && tn !== null && themeName(tn) !== false;
   const theme = auto ? editTheme(themeOf(tn) || (typeof cfg.theme === 'object' ? { name: 'custom', decals: {} } : null), cfg) : null;
   const density = amount(cfg.density, 1);
   const zones = arr(cfg.zones).map(z => {
-    const zt = editTheme(themeOf(z.theme) || theme, z); if (!zt) return null;
+    const zt = editTheme(typeof z.theme === 'object' && z.theme ? themeOf(z.theme.from || z.theme.base) || { name: 'custom', decals: {} } : themeOf(z.theme) || theme, z); if (!zt) return null;
     const d = amount(z.density, density);
     return { ...z, recipe: zt, k: { clutter: d * amount(z.clutter, amount(cfg.clutter)), decals: d * amount(z.decals, amount(cfg.decals)) } };
   }).filter(Boolean);

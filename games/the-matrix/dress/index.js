@@ -7,14 +7,14 @@ import { PAGES, DECALS, PROPS, DECAL_GROUPS, PROP_TAGS, decalIds, propIds, pickP
 import { resolve, THEME_NAMES, STYLE_NAMES } from './config.js';
 import { SETS } from './sets.js';
 import { plan, seedsFor, regionFor, placeManual, resolvePos } from './plan.js';
-import { collect } from './collect.js';
+import { collect, crowds, eachPerson } from './collect.js';
 import { useRelief } from './surface.js';
 import { createResources } from './resources.js';
 import { prepareShaders, kitMaterial, kitDepth, decalMaterial } from './shaders.js';
 import { kitBatch, decalBatch, kitGeometry, setShown } from './batch.js';
 import { decodeTrace } from './trace.js';
 import { geo } from './geo.js';
-import { clamp, rng, hash, trs, boxDist, segBox, boxHit, srgb, toLin, dist } from './util.js';
+import { clamp, rng, hash, trs, boxDist, segBox, boxHit, srgb, toLin, dist, propBox, roamer } from './util.js';
 import { keepOut } from './safety.js';
 
 export { geo, TUNE };
@@ -167,13 +167,14 @@ export function createDress(R) {
       const plist = C.props.filter(p => p.box);
       const bound = new Set(C.props.map(p => p.id));
       if (g?.props) for (const pr of g.props.values()) {
-        if (bound.has(pr.id) || pr.kind === 'marker' || !pr.size) continue;
-        const [sx, sy, sz] = pr.size, r = Math.max(sx, sz) / 2;
-        plist.push({ id: pr.id, kind: pr.kind, moving: true, box: [pr.pos[0] - r, pr.pos[1], pr.pos[2] - r, pr.pos[0] + r, pr.pos[1] + sy, pr.pos[2] + r] });
+        if (bound.has(pr.id) || roamer(pr) || !pr.size) continue;
+        plist.push({ id: pr.id, kind: pr.kind, moving: true, box: propBox(pr) });
       }
       const st = R.sys?.state;
       const wet = Math.max(st?.wet || 0, +def.env?.wet || 0);
-      const out = plan({ soup: C.soup, box, def, cfg: { ...cfg, place: manual }, level: lv, trace, seeds, world: g?.world, props: plist, wet, warn });
+      this.crowd = crowds(root); const people = [];
+      eachPerson(this.crowd, (x, y, z) => people.push([x, y, z]));
+      const out = plan({ soup: C.soup, box, def, cfg: { ...cfg, place: manual }, level: lv, trace, seeds, world: g?.world, props: plist, people, wet, warn });
       this.out = out;
       const n0 = cfg.place.length;
       handles.forEach((h, i) => { h.owner = this; h.items = out.made[n0 + i] || []; for (const it of h.items) { it.gone = h.removed; it.hidden = h.hidden; } });
@@ -240,7 +241,7 @@ export function createDress(R) {
         }
         if (cast.length) this.attach(kitBatch(cast, this.kitMat, 'dress:clutter', this.depth));
         if (rest.length) this.attach(kitBatch(rest, this.kitMat, 'dress:small'));
-        for (const it of props) it.src = null;
+        for (const it of props) { it.src = null; if (!flags.debug) it.wall = null; }
       }
       pages.forEach((i, k) => {
         if (!pm[k]) return;
@@ -330,29 +331,47 @@ export function createDress(R) {
       let end = null;
       if (shot) { const d = dist(cam.pos, cam.look), l = Math.min(d, 12); end = d > 0.01 ? [0, 1, 2].map(i => cam.pos[i] + (cam.look[i] - cam.pos[i]) / d * l) : null; }
       const temp = [];
-      if (g.props) for (const pr of g.props.values()) if (pr.temp && pr.visible && pr.size && pr.kind !== 'marker') { const r = Math.max(pr.size[0], pr.size[2]) / 2; temp.push([pr.pos[0] - r, pr.pos[1], pr.pos[2] - r, pr.pos[0] + r, pr.pos[1] + pr.size[1], pr.pos[2] + r]); }
+      if (g.props) for (const pr of g.props.values()) if (pr.temp && pr.visible && pr.size && !roamer(pr)) temp.push(propBox(pr));
       for (const it of this.items) {
         if (it.isDecal || it.manual || it.blocked || it.gone) continue;
-        const b = it.box, h = b[4] - b[1];
-        if (it.flat && h < TUNE.flatM) continue;
-        const thin = it.on === 'wall' && Math.min(b[3] - b[0], b[5] - b[2]) < 0.12;
+        if (it.thin) continue;
+        const b0 = it.box;
+        if (it.flat && b0[4] - b0[1] < TUNE.flatM) continue;
+        const thin = it.on === 'wall' && (it.gen || Math.min(b0[3] - b0[0], b0[5] - b0[2]) < 0.15 || (it.p?.size && it.p.size[2] < 0.15));
+        if (thin) continue;
         let hit = false;
-        if (!thin) for (const a of actors) {
-          const p = a.pos;
-          if (Math.abs(p[0] - it.c[0]) > it.rad + 1.5 || Math.abs(p[2] - it.c[2]) > it.rad + 1.5) continue;
-          const lying = !a.alive || a.ragdoll || LYING.test(a.base || '');
-          const top = p[1] + (lying ? 0.5 : a.mode === 'fixed' ? 1.3 : (a.height || 1.8) * 0.95);
-          if (b[1] > top || b[4] < p[1] + 0.05) continue;
-          const r = lying ? 0.8 : it.flat ? 0.15 : TUNE.guardActorM;
-          const dx = Math.max(b[0] - p[0], 0, p[0] - b[3]), dz = Math.max(b[2] - p[2], 0, p[2] - b[5]);
-          if (dx * dx + dz * dz < r * r) { hit = true; break; }
+        for (const b of it.parts || [b0]) {
+          const h = b[4] - b[1];
+          for (const a of actors) {
+            const p = a.pos;
+            if (Math.abs(p[0] - it.c[0]) > it.rad + 1.5 || Math.abs(p[2] - it.c[2]) > it.rad + 1.5) continue;
+            const lying = !a.alive || a.ragdoll || LYING.test(a.base || '');
+            const top = p[1] + (lying ? 0.5 : a.mode === 'fixed' ? 1.3 : (a.height || 1.8) * 0.95);
+            if (b[1] > top || b[4] < p[1] + 0.05) continue;
+            const r = lying ? 0.8 : it.flat ? 0.15 : TUNE.guardActorM;
+            const dx = Math.max(b[0] - p[0], 0, p[0] - b[3]), dz = Math.max(b[2] - p[2], 0, p[2] - b[5]);
+            if (dx * dx + dz * dz < r * r) { hit = true; break; }
+          }
+          if (!hit && shot && !it.flat) {
+            if (boxDist(cam.pos, b) < TUNE.guardCamM) hit = true;
+            else if (end && h > 0.25 && segBox(cam.pos, end, b, TUNE.guardSightM)) hit = true;
+          }
+          if (!hit && !it.flat) for (const t of temp) if (boxHit(b, t)) { hit = true; break; }
+          if (hit) break;
         }
-        if (!hit && shot && !it.flat && !thin) {
-          if (boxDist(cam.pos, b) < TUNE.guardCamM) hit = true;
-          else if (end && h > 0.25 && segBox(cam.pos, end, b, TUNE.guardSightM)) hit = true;
-        }
-        if (!hit && !it.flat) for (const t of temp) if (boxHit(b, t)) { hit = true; break; }
         if (hit) block(it);
+      }
+      // background people walking into something
+      if (this.crowd?.length && (this.crowdT = (this.crowdT || 0) - 1) < 0) {
+        this.crowdT = 5;
+        const cand = this.items.filter(it => !it.isDecal && !it.manual && !it.blocked && !it.flat && !it.gen && it.on === 'floor' && it.box[4] - it.box[1] > 0.2);
+        if (cand.length) eachPerson(this.crowd, (x, y, z) => {
+          for (const it of cand) {
+            if (it.blocked || Math.abs(x - it.c[0]) > it.rad + 0.3 || Math.abs(z - it.c[2]) > it.rad + 0.3) continue;
+            const b = it.box; if (b[1] > y + 1.6 || b[4] < y + 0.1) continue;
+            if (x > b[0] - 0.15 && x < b[3] + 0.15 && z > b[2] - 0.15 && z < b[5] + 0.15) block(it);
+          }
+        });
       }
       if (changed) this.refresh();
     }
@@ -373,7 +392,7 @@ export function createDress(R) {
       this.bevelled?.undo();
       this.group.removeFromParent();
       this.lease.release();
-      this.batches = []; this.mats = []; this.items = []; this.out = null; this.models = null; this.kitMat = this.depth = null; this.pages.clear();
+      this.batches = []; this.mats = []; this.items = []; this.out = null; this.models = null; this.crowd = null; this.kitMat = this.depth = null; this.pages.clear();
       live.delete(this);
     }
   }

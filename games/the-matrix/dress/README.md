@@ -24,7 +24,7 @@ export async function build({ root, dress }) {
 
 | field | meaning |
 | --- | --- |
-| `theme` | `street alley office home hotel industrial ship subway roof ruin`. Styles built on them: `lobby tidy den club tenement market workshop waste cavity deck plaza fine faint`. An object `{base: 'alley', ...layers}` edits a recipe inline. |
+| `theme` | `street alley office home hotel industrial ship subway roof ruin`. Styles built on them: `lobby tidy den club tenement market workshop waste cavity deck plaza fine faint`. An object `{from: 'alley', ...layers}` edits a recipe inline; `{from: 'custom', ...}` starts empty. |
 | `density` | Overall amount, 1 is normal. `clutter` and `decals` scale one half; `false` turns that half off. |
 | `auto: false` | Only your own placements. |
 | `seed` | Any string or number. Defaults to the set id, so variants share a layout. |

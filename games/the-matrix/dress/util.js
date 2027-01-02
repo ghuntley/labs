@@ -150,3 +150,12 @@ export function areaBox(a) {
   if (p) { const r = a.r ?? a.radius ?? 1, h = a.h ?? a.height ?? 2.5; return [p[0] - r, p[1] - 0.5, p[2] - r, p[0] + r, p[1] + h, p[2] + r]; }
   return null;
 }
+
+// World bounds of a simulation prop ({pos, size, rot}).
+export function propBox(p) {
+  const s = p.size || [0.5, 0.5, 0.5], a = p.rot?.[1] ?? p.yaw ?? 0, c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a));
+  const ex = (c * s[0] + n * s[2]) / 2, ez = (n * s[0] + c * s[2]) / 2;
+  return [p.pos[0] - ex, p.pos[1], p.pos[2] - ez, p.pos[0] + ex, p.pos[1] + s[1], p.pos[2] + ez];
+}
+// Things that fly through a scene for a moment. Clearing their whole path would empty the set.
+export const roamer = p => /sentinel|squid|swarm|marker|debris|spark|bullet|fx/.test(`${p.kind || ''} ${p.model || ''}`);

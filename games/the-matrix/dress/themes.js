@@ -9,7 +9,8 @@
 //   ceil    hung from ceilings (per 100 m2)
 //   kerb    along kerbs and steps
 //   runs    generated pipes, conduits and cables along walls and ceilings
-// Decal layers use the same idea: floor, edge, road, path, base, upper, mid, ceil, under.
+// Decal layers: floor, road, fixtures, kerb, lines, path, edge, base, upper, mid, wallFix, ceil.
+// `op` scales a layer's opacity and `scale` its size. `max` caps copies per item.
 // A mix is 'name*weight name ...'.
 
 const LITTER = 'can1_down*2 can2_down*2 can3_down cup_down*3 paper_ball*2 news_ball newspaper*2 news_folded flyer_ground*2 wrapper*3 butts*2 chips bottle_down pet_down can_crushed takeaway';
@@ -19,10 +20,10 @@ const BAGS = 'trash_bag*3 trash_bag2*3 trash_bag3*2 bag_lying*2';
 export const THEMES = {
   street: {
     outdoor: true, grime: 0.3, wear: 0.6,
-    base: { rate: 1.1, mix: 'news_bundle*2 litter_bin*2 news_box*1.5 a_board planter trash_bag*2 trash_bag2 box_m milk_crate cone*0.5 cart*0.4', max: { litter_bin: 4, news_box: 3, a_board: 2, planter: 3, cart: 1 } },
+    base: { rate: 1.1, mix: 'news_bundle*1.5 litter_bin*2 news_box*1.5 a_board planter trash_bag*2 trash_bag2*1.5 box_m milk_crate cone*0.4 cart*0.4', max: { litter_bin: 4, news_box: 3, a_board: 2, planter: 3, cart: 1, news_bundle: 5, cone: 2 } },
     corner: { rate: 0.35, mix: 'trash_bag*2 bag_heap news_bundle box_m' },
     litter: { rate: 5, mix: LITTER + ' leaves*2', clump: 3 },
-    kerb: { rate: 0.7, mix: 'hydrant*2 litter_bin*2 mailbox bollard*2 news_bundle trash_bag*2 trash_bag2 cone*0.6', max: { hydrant: 2, mailbox: 1, litter_bin: 3 } },
+    kerb: { rate: 0.7, mix: 'hydrant*2 litter_bin*2 mailbox bollard*2 news_bundle trash_bag*2 trash_bag2*2 cone*0.5', max: { hydrant: 2, mailbox: 1, litter_bin: 5, bollard: 6, cone: 3 } },
     kerbLitter: { rate: 5, mix: 'leaves*4 leaf_pile can1_down cup_down newspaper wrapper*2 weeds' },
     top: { rate: 0.15, mix: 'cup*3 can1 bottle news_folded', max: 6 },
     wall: { rate: 0.5, list: [['meter', 1, 1.4, 1.6], ['junction_box', 1, 1.8, 2.4], ['wall_vent', 1.5, 2.4, 3.4], ['exhaust_hood', 1, 2.6, 3.6], ['ac_wall', 1.5, 3.2, 5.5], ['alarm_bell', 0.7, 3, 4], ['cctv', 0.6, 3, 3.8], ['gas_riser', 0.6, 0.85, 0.9]] },
@@ -34,8 +35,8 @@ export const THEMES = {
       kerb: { rate: 0.6, mix: 'drain1*3 grate2' },
       edge: { rate: 2.5, mix: 'grime_edge*3 leaves*2 grit' },
       base: { rate: 2.5, mix: 'damp*4 scuff*2 moss2*0.5' },
-      upper: { rate: 2, mix: 'leak*4 leak_salt rust*0.7' },
-      mid: { rate: 1.6, mix: 'poster*3 flyers*2 flyer*2 poster_torn*2 tag*2 buff*1.2 stencil*0.5 crack*2 peel*0.8 spall' },
+      upper: { rate: 1.4, mix: 'leak*4 leak_salt*0.6 rust*0.7' },
+      mid: { rate: 1.6, mix: 'poster*3 flyers*2 flyer*2 poster_torn*2 tag1 tag2 tag4 buff*0.6 stencil*0.3 crack*1.5 peel*0.8 spall' },
       path: { rate: 2, mix: 'gum*3 scuff' },
     },
   },
@@ -53,9 +54,9 @@ export const THEMES = {
       road: { rate: 8, mix: 'oil*3 patch*2 pothole*2 crack*3 puddle*2' },
       fixtures: { rate: 0.7, mix: 'drain2*2 manhole cover_plate' },
       edge: { rate: 4, mix: 'grime_edge*4 grit*2 scraps*2' },
-      base: { rate: 4, mix: 'damp*5 moss2*1.5 grime' },
-      upper: { rate: 3.5, mix: 'leak*5 leak_drip*2 rust*2 leak_salt leak_wet' },
-      mid: { rate: 3.5, mix: 'tag*5 graffiti*2 poster*2 posters*1.5 poster_torn*3 flyers stencil*0.7 buff*1.5 crack*2 peel*1.5 peel3*0.7 spall mould' },
+      base: { rate: 4, mix: 'damp*5 moss2 grime' },
+      upper: { rate: 3.5, mix: 'leak*5 leak_drip rust*2 leak_salt leak_wet' },
+      mid: { rate: 3.2, mix: 'tag*5 graffiti*1.5 poster*2 posters*1.5 poster_torn*2.5 flyers stencil*0.5 buff crack*2 peel*1.5 peel3*0.7 spall mould' },
       wallFix: { rate: 0.4, mix: 'vent1*2 vent3 hatch1 sign_voltage*0.5' },
     },
   },
@@ -70,8 +71,8 @@ export const THEMES = {
     ceil: { rate: 3, mix: 'sprinkler*4' },
     decals: {
       floor: { rate: 1.5, mix: 'scuff*3 stain*1.5' },
-      edge: { rate: 1, mix: 'grime_edge', op: 0.5 },
-      base: { rate: 1.5, mix: 'scuff*3', op: 0.6 },
+      edge: { rate: 0.7, mix: 'grime_edge', op: 0.5 },
+      base: { rate: 0.6, mix: 'scuff*3', op: 0.6 },
       mid: { rate: 0.5, mix: 'memo*3 notice flyer*0.5' },
       ceil: { rate: 2.5, mix: 'diffuser*4 stain*1 access*0.7' },
       wallFix: { rate: 0.25, mix: 'vent2*2 access sign_exit*0.4 sign_nosmoking*0.5' },
@@ -90,7 +91,7 @@ export const THEMES = {
       floor: { rate: 2.5, mix: 'stain*3 scuff*2 dust*2 spill*0.7' },
       edge: { rate: 2, mix: 'grime_edge', op: 0.7 },
       base: { rate: 2, mix: 'scuff*3 damp*0.7', op: 0.7 },
-      upper: { rate: 1, mix: 'leak*2 leak_drip', op: 0.7 },
+      upper: { rate: 1, mix: 'leak*2 leak_drip*0.5', op: 0.7 },
       mid: { rate: 1.2, mix: 'crack*3 peel*1.5 smear*2 stain poster*0.4' },
       ceil: { rate: 2, mix: 'stain*3 crack*2 mould*0.5' },
       wallFix: { rate: 0.2, mix: 'vent2 access' },
@@ -99,21 +100,21 @@ export const THEMES = {
 
   hotel: {
     grime: 0.3, wear: 0.5,
-    base: { rate: 0.9, mix: 'radiator*3 suitcase*1.2 extinguisher*0.6 mop_bucket*0.6 wet_floor*0.4 wastebasket box_m*0.6 folding_chair*0.4 frame_lean*0.5', max: { mop_bucket: 1, wet_floor: 1, extinguisher: 2, suitcase: 2 } },
+    base: { rate: 1, mix: 'radiator*3 suitcase*1.2 extinguisher*0.6 mop_bucket*0.6 wet_floor*0.4 wastebasket box_m*0.6 folding_chair*0.4 frame_lean*0.5', max: { radiator: 4, mop_bucket: 1, wet_floor: 1, extinguisher: 2, suitcase: 2, folding_chair: 1 } },
     corner: { rate: 0.4, mix: 'plant_tall*1.5 umbrella_stand wastebasket box_m' },
-    litter: { rate: 2.5, mix: 'plaster_debris*2 paper_ball*2 flyer_ground sheet news_folded butts*0.6', clump: 2 },
+    litter: { rate: 4, mix: 'plaster_debris*1.5 paper_ball*2 flyer_ground sheet news_folded butts*0.6', clump: 2 },
     top: { rate: 0.8, mix: 'ashtray*3 vase*2 glass_tumbler*2 towel_stack*2 magazines*2 books alarm_clock table_lamp desk_phone tissue_box', max: 16 },
     wall: { rate: 0.8, list: [['picture', 3, 1.55, 1.7], ['fire_ext', 1, 1.0, 1.1], ['socket', 2, 0.3, 0.35], ['wall_vent', 0.6, 2.3, 2.6], ['alarm_bell', 0.4, 2.4, 2.6], ['switch_box', 0.4, 1.3, 1.4]] },
     ceil: { rate: 1.5, mix: 'sprinkler' },
     decals: {
       floor: { rate: 4, mix: 'stain*4 scuff*3 grime*2 dust*2' },
       edge: { rate: 3, mix: 'grime_edge' },
-      base: { rate: 3, mix: 'scuff*3 damp*2' },
-      upper: { rate: 2.5, mix: 'leak*4 leak_drip*2' },
+      base: { rate: 2.5, mix: 'scuff*2 damp*3' },
+      upper: { rate: 2.5, mix: 'leak*4 leak_drip' },
       mid: { rate: 2.5, mix: 'peel*4 peel3*0.6 crack*3 smear*2 stain*2 mould*0.8 notice*0.5' },
       ceil: { rate: 3, mix: 'stain*4 crack*3 mould' },
       wallFix: { rate: 0.3, mix: 'vent2*2 vent3 access sign_exit*0.6' },
-      path: { rate: 2, mix: 'scuff*2 stain' },
+      path: { rate: 1.5, mix: 'scuff stain*2 grime' },
     },
   },
 
@@ -125,15 +126,15 @@ export const THEMES = {
     open: { rate: 0.5, mix: 'pallet_loaded*2 cable_spool cone*2 worklight*0.5 barrier*0.5', max: 4 },
     top: { rate: 0.6, mix: 'toolbox*3 paint_tin*3 scrap_parts*3 hard_case tin_mug jerrycan*0.5', max: 14 },
     wall: { rate: 1.8, list: [['junction_box', 3, 1.4, 2.2], ['fuse_board', 1.5, 1.5, 1.7], ['switch_box', 2, 1.3, 1.5], ['pipe_valve', 2, 1.05, 1.2], ['wall_vent', 2, 2.4, 3.6], ['wall_vent_round', 1, 2.5, 3.6], ['hose_reel', 1, 1.4, 1.5], ['fire_ext', 1, 1.0, 1.1], ['control_box', 0.8, 1.4, 1.5]] },
-    ceil: { rate: 2.5, mix: 'ceil_pipes*3 duct*1.5 cable_tray*2 hanging_cables*0.6' },
-    runs: { rate: 1.5, kinds: ['pipe', 'conduit', 'cable', 'ceilpipe'] },
+    ceil: { rate: 0.8, mix: 'hanging_cables' },
+    runs: { rate: 1.8, kinds: ['pipe', 'conduit', 'cable', 'ceilpipe', 'ceilpipe'] },
     decals: {
       floor: { rate: 7, mix: 'oil*4 tyre*2 stain*3 grime*3 crack*3 grit*2 scuff*2' },
       fixtures: { rate: 0.8, mix: 'grate1*2 grate2*2 drain2 cover_plate hatch2*0.5' },
       lines: { rate: 0.5, mix: 'tape_line*3 hazard keep_clear*0.4' },
       edge: { rate: 3, mix: 'grime_edge' },
       base: { rate: 3, mix: 'damp*3 scuff*3' },
-      upper: { rate: 3, mix: 'leak*3 rust*3 leak_drip*2' },
+      upper: { rate: 3, mix: 'leak*3 rust*3 leak_drip' },
       mid: { rate: 2, mix: 'st_danger*1.5 st_bay crack*2 corrode*2 scratches*2 grime*2 spall soot1*0.5 panel*1.5' },
       wallFix: { rate: 1, mix: 'vent*3 hatch1*1.5 hatch3 sign_voltage*1.5 sign_restricted sign_nosmoking*0.5' },
       ceil: { rate: 1, mix: 'stain*2 grate1*0.5' },
@@ -141,13 +142,13 @@ export const THEMES = {
   },
 
   ship: {
-    grime: 0.4, wear: 0.8, tint: [0.86, 0.93, 0.96],
-    base: { rate: 1.6, mix: 'cargo_case*4 hard_case*3 gas_cylinder*1.2 cable_coil*2.5 jerrycan*0.8 bedroll*0.6 power_unit*0.6 cargo_cases*0.8 extinguisher*0.5', max: { power_unit: 1, gas_cylinder: 2, cargo_cases: 1, extinguisher: 1, bedroll: 1 } },
+    grime: 0.4, wear: 0.8, tint: [0.86, 0.93, 0.96], slack: 0.08,
+    base: { rate: 2, mix: 'cargo_case*4 hard_case*3 gas_cylinder*1.2 cable_coil*2.5 jerrycan*0.8 bedroll*0.6 power_unit*0.6 cargo_cases*0.8 extinguisher*0.5', max: { power_unit: 1, gas_cylinder: 2, cargo_cases: 1, extinguisher: 1, bedroll: 1 } },
     corner: { rate: 0.6, mix: 'cargo_case*3 gas_cylinder cable_coil*2 cargo_cases' },
-    litter: { rate: 3, mix: 'cable_floor*2 scrap_parts*2', clump: 1 },
+    litter: { rate: 5, mix: 'cable_floor*2 scrap_parts*2', clump: 1 },
     top: { rate: 0.8, mix: 'tin_mug*4 scrap_parts*4 ration_packs*2 toolbox*1.5', max: 10 },
-    wall: { rate: 3, list: [['greeble1', 3, 0.8, 2.2], ['greeble2', 3, 0.9, 2.0], ['greeble3', 2, 1.8, 2.4], ['greeble_s', 4, 0.6, 2.3], ['control_box', 1.2, 1.35, 1.5], ['breaker_rack', 1.2, 1.3, 1.6], ['ship_hatch', 0.8, 1.1, 1.4], ['wall_tank', 0.8, 1.2, 1.5], ['pipe_valve', 1.2, 1.05, 1.1], ['junction_box', 1, 1.5, 2]] },
-    ceil: { rate: 6, mix: 'hanging_cables*4 ceil_pipes*3 cable_tray*2' },
+    wall: { rate: 2.4, list: [['greeble1', 3, 0.8, 2.2], ['greeble2', 3, 0.9, 2.0], ['greeble3', 2, 1.8, 2.4], ['greeble_s', 4, 0.6, 2.3], ['control_box', 1.2, 1.35, 1.5], ['breaker_rack', 1.2, 1.3, 1.6], ['ship_hatch', 0.8, 1.1, 1.4], ['wall_tank', 0.8, 1.2, 1.5], ['pipe_valve', 1.2, 1.05, 1.1], ['junction_box', 1, 1.5, 2]] },
+    ceil: { rate: 4, mix: 'hanging_cables', clear: 2.05 },
     runs: { rate: 2.5, kinds: ['pipe', 'cable', 'conduit', 'ceilpipe', 'droop'] },
     decals: {
       floor: { rate: 6, mix: 'oil*3 grime*3 stain*2 scratches*2 scuff*2 corrode' },
@@ -155,7 +156,7 @@ export const THEMES = {
       lines: { rate: 0.4, mix: 'hazard*2 st_nostep' },
       edge: { rate: 3, mix: 'grime_edge' },
       base: { rate: 3, mix: 'grime*2 scuff*2 damp' },
-      upper: { rate: 3, mix: 'rust*4 leak_drip*2 leak*2' },
+      upper: { rate: 3, mix: 'rust*4 leak_drip leak*2' },
       mid: { rate: 3, mix: 'stencil_ship*3 corrode*3 scratches*2 panel*3 seam_rivet*2 weld*2 grime*2' },
       wallFix: { rate: 1.5, mix: 'hatch2*2 hatch4*1.5 vent1*2 fan*1.5 sign_plate*2 sign_voltage' },
       ceil: { rate: 2, mix: 'grate1*2 panel*2 corrode' },
@@ -164,23 +165,23 @@ export const THEMES = {
 
   subway: {
     grime: 0.45, wear: 0.7,
-    base: { rate: 0.7, mix: 'litter_bin*2 trash_bag*2 trash_bag2 news_bundle*1.5 box_m wet_floor*0.5 cone*0.5 cardboard_lean*0.6', max: { litter_bin: 3, wet_floor: 1, cone: 2 } },
+    base: { rate: 1, mix: 'litter_bin*2 trash_bag*2 trash_bag2*2 news_bundle*1.5 box_m wet_floor*0.5 cone*0.5 cardboard_lean*0.6', max: { litter_bin: 4, wet_floor: 1, cone: 2, news_bundle: 3 } },
     corner: { rate: 0.6, mix: 'trash_bag*3 bag_heap litter_bin news_bundle' },
     litter: { rate: 12, mix: LITTER + ' newspaper*3 news_folded*2', clump: 3 },
     top: { rate: 0.3, mix: 'cup*3 news_folded*2 can1', max: 5 },
     wall: { rate: 0.8, list: [['junction_box', 2, 1.8, 2.6], ['fuse_board', 0.7, 1.6, 1.8], ['wall_vent', 1.5, 2.4, 3.2], ['fire_ext', 0.8, 1.1, 1.2], ['cctv', 0.6, 2.8, 3.2], ['hose_reel', 0.4, 1.4, 1.5]] },
-    ceil: { rate: 1.2, mix: 'cable_tray*3 ceil_pipes*2 duct' },
-    runs: { rate: 1, kinds: ['conduit', 'cable', 'pipe', 'ceilpipe'] },
+    
+    runs: { rate: 1.3, kinds: ['conduit', 'cable', 'pipe', 'ceilpipe', 'ceilpipe'] },
     decals: {
       floor: { rate: 9, mix: 'gum*6 stain*4 grime*3 scraps*3 crack*1.5 spill*1.5 puddle*0.6' },
       fixtures: { rate: 0.5, mix: 'drain2*2 grate2*2 cover_plate' },
       edge: { rate: 4, mix: 'grime_edge*4 scraps*2' },
-      base: { rate: 4, mix: 'damp*4 scuff*3' },
-      upper: { rate: 3.5, mix: 'leak*5 leak_drip*2 rust*1.5 leak_wet leak_salt' },
+      base: { rate: 3.5, mix: 'damp*4 scuff*1.5' },
+      upper: { rate: 3, mix: 'leak*5 leak_drip rust*1.5 leak_wet leak_salt' },
       mid: { rate: 3, mix: 'posters*3 poster*4 tag*4 poster_torn*3 flyers*1.5 graffiti*0.8 grime*2 crack smear*2' },
       wallFix: { rate: 0.4, mix: 'vent1*2 vent3*2 hatch1 sign_nosmoking sign_exit*0.5' },
       ceil: { rate: 2.5, mix: 'stain*3 grime*2 soot1 crack' },
-      path: { rate: 3, mix: 'gum*3 scuff*2' },
+      path: { rate: 3, mix: 'gum*4 scuff' },
     },
   },
 
@@ -194,10 +195,10 @@ export const THEMES = {
     wall: { rate: 1, list: [['junction_box', 2, 1.2, 1.8], ['wall_vent', 2, 1.0, 2.4], ['exhaust_hood', 1.5, 1.2, 2.4], ['ac_wall', 1.5, 1.4, 2.4], ['pipe_valve', 1, 1.05, 1.1]] },
     runs: { rate: 0.8, kinds: ['conduit', 'pipe', 'floorpipe'] },
     decals: {
-      floor: { rate: 7, mix: 'patch*4 tar*3 stain*4 puddle*3 crack*2 grime*3 leaves*1.5 grit moss1*0.6' },
+      floor: { rate: 9, mix: 'patch*4 tar*3 stain*4 puddle*3 crack*2 grime*3 leaves*1.5 grit moss1*0.6' },
       fixtures: { rate: 0.6, mix: 'drain2*4 hatch2*0.5' },
       edge: { rate: 3.5, mix: 'grime_edge*4 leaves*2 moss1' },
-      base: { rate: 3.5, mix: 'damp*4 moss2*1.5' },
+      base: { rate: 2.2, mix: 'damp*4 moss2' },
       upper: { rate: 3, mix: 'leak*4 rust*2 leak_salt' },
       mid: { rate: 1.5, mix: 'crack*3 tag*1.5 spall*2 peel corrode' },
     },
@@ -211,13 +212,13 @@ export const THEMES = {
     open: { rate: 1.2, mix: 'rubble_m*3 bricks*3 planks*2 beam_fallen rebar scrap_metal*1.5', max: 10 },
     top: { rate: 0.5, mix: 'brick*3 rubble_s*2 bottle paint_tin', max: 10 },
     wall: { rate: 0.6, list: [['junction_box', 2, 1.4, 2.2], ['pipe_valve', 1, 1.05, 1.1], ['wall_vent', 1, 2, 3]] },
-    ceil: { rate: 3, mix: 'hanging_cables*4 ceil_pipes' },
+    ceil: { rate: 3, mix: 'hanging_cables' },
     runs: { rate: 0.6, kinds: ['droop', 'pipe'] },
     decals: {
       floor: { rate: 12, mix: 'crack*5 grit*5 dust*4 grime*3 soot1*2 crack_impact*0.7 leaves*1.5 moss1 puddle*0.7' },
       edge: { rate: 4, mix: 'grime_edge*3 grit*3' },
       base: { rate: 4, mix: 'damp*4 moss2*2 soot2' },
-      upper: { rate: 4, mix: 'leak*5 leak_drip*2 rust*2' },
+      upper: { rate: 4, mix: 'leak*5 leak_drip rust*2' },
       mid: { rate: 5, mix: 'crack*4 crack_impact*1.5 peel*3 peel3*2 spall*3 soot1*2 soot2 mould*2 tag*0.8' },
       ceil: { rate: 4, mix: 'crack*4 stain*3 soot1*2 spall' },
     },
@@ -237,21 +238,21 @@ export const STYLES = {
     decals: { floor: { rate: 1, mix: 'scuff stain', op: 0.6 }, base: { rate: 1, mix: 'scuff', op: 0.5 }, upper: null, mid: { rate: 0.4, mix: 'crack smear', op: 0.6 }, ceil: { rate: 0.8, mix: 'stain crack', op: 0.6 } } }),
   // hacker's bedsit
   den: V('home', { grime: 0.25, base: { rate: 3, mix: 'pizza_stack*2 box_m*2 box_open*2 box_s*2 pc_tower*1.5 shoes*2 backpack wastebasket*1.5 news_bundle duffel laundry_basket*0.6', max: { pc_tower: 2, laundry_basket: 1, backpack: 1 } },
-    litter: { rate: 8, mix: 'sheet*4 sheets paper_ball*4 clothes_pile*2 can1_down*2 can2_down takeaway news_folded cable_floor*0.4', clump: 2 },
-    top: { rate: 2.6, mix: 'mug*4 floppies*4 books*4 can1*3 can2*2 paper_stack*3 takeaway*2 ashtray cup*2 bottle*1.5 folders*2', max: 40 },
+    litter: { rate: 30, mix: 'sheet*4 sheets paper_ball*4 clothes_pile*2 can1_down*2 can2_down takeaway news_folded cable_floor*0.4', clump: 2 },
+    top: { rate: 4, mix: 'mug*4 floppies*4 books*4 can1*3 can2*2 paper_stack*3 takeaway*2 ashtray cup*2 bottle*1.5 folders*2', max: 40 },
     decals: { mid: { rate: 1.6, mix: 'crack*3 peel*2 smear*2 poster*1.5 flyer notice*0.5' } } }),
   // nightclub in an old warehouse
   club: V('industrial', { grime: 0.35, base: { rate: 1, mix: 'milk_crates*2 milk_crate*2 drum*1.5 crate*1.5 cable_coil*1.5 cargo_case hard_case', cluster: 1.5 }, corner: { rate: 0.5, mix: 'milk_crates drum crate' },
     litter: { rate: 8, mix: 'cup_down*4 bottle_down*3 can1_down*2 butts*3 flyer_ground*3', clump: 3 }, open: null,
     top: { rate: 1, mix: 'bottle*4 bottle_green*3 glass_tumbler*3 can1*2 ashtray*2 cup', max: 24 },
     wall: { rate: 0.8, list: [['junction_box', 2, 1.8, 2.6], ['fuse_board', 0.6, 1.6, 1.8], ['wall_vent', 1.5, 2.6, 3.6], ['fire_ext', 0.6, 1.1, 1.2]] },
-    decals: { floor: { rate: 7, mix: 'spill*4 stain*4 gum*2 scuff*3 grime*2' }, lines: null, road: null, fixtures: { rate: 0.3, mix: 'drain2 grate2' }, mid: { rate: 3, mix: 'poster*5 posters*3 tag*3 flyers*2 poster_torn*2 graffiti' }, wallFix: { rate: 0.3, mix: 'vent1 vent3' } } }),
+    decals: { floor: { rate: 7, mix: 'spill*4 stain*4 gum*2 scuff*1.5 grime*2' }, base: { rate: 2, mix: 'damp*3 scuff' }, lines: null, road: null, fixtures: { rate: 0.3, mix: 'drain2 grate2' }, mid: { rate: 3, mix: 'poster*5 posters*3 tag*3 flyers*2 poster_torn*2 graffiti' }, wallFix: { rate: 0.3, mix: 'vent1 vent3' } } }),
   // tenement hallway
-  tenement: V('hotel', { grime: 0.4, base: { rate: 1.2, mix: 'radiator*2 trash_bag*1.5 trash_bag2 box_m*1.5 shoes*0.7 news_bundle milk_crate*0.7 extinguisher*0.4 carrier_bag*0.7', max: { extinguisher: 1 } },
+  tenement: V('hotel', { grime: 0.45, base: { rate: 1.2, mix: 'radiator*1.5 trash_bag*1.5 trash_bag2 box_m*1.5 shoes*0.7 news_bundle*0.7 milk_crate*0.7 extinguisher*0.4 carrier_bag*0.7 broom*0.4', max: { extinguisher: 1, radiator: 3, news_bundle: 2, broom: 1 } },
     corner: { rate: 0.6, mix: 'trash_bag*2 box_stack wastebasket' }, litter: { rate: 5, mix: 'flyer_ground*3 paper_ball*2 plaster_debris*2 news_folded can1_down butts wrapper', clump: 2 },
     wall: { rate: 0.8, list: [['meter', 1, 1.4, 1.5], ['junction_box', 1.5, 1.6, 2.1], ['fuse_board', 0.5, 1.5, 1.6], ['fire_ext', 0.8, 1.0, 1.1], ['switch_box', 1, 1.3, 1.4]] },
-    ceil: { rate: 0.8, mix: 'ceil_pipes' }, runs: { rate: 0.6, kinds: ['conduit', 'pipe'] },
-    decals: { mid: { rate: 3.5, mix: 'tag*4 peel*3 crack*3 notice*1.5 flyer*2 smear*2 peel3 mould' } } }),
+    ceil: null, runs: { rate: 0.7, kinds: ['conduit', 'pipe', 'ceilpipe'] },
+    decals: { mid: { rate: 3, mix: 'tag1*1.5 tag2 tag4*1.5 peel*3 crack*2.5 notice*1.2 flyer*1.5 smear*2 peel3 mould' } } }),
   // street market
   market: V('street', { grime: 0.3, base: { rate: 2.5, mix: 'market_stack*2 fruit_crate_full*3 veg_crate_full*3 fruit_crate*3 milk_crates*1.5 box_m*2 box_open crate_s a_board*0.6 carrier_bag', cluster: 2, max: { a_board: 2 } },
     corner: { rate: 0.7, mix: 'market_stack*2 milk_crates box_stack' }, litter: { rate: 10, mix: 'leaves*4 flyer_ground*2 wrapper*3 cardboard_flat*1.5 cup_down paper_ball news_ball', clump: 3 },
@@ -269,7 +270,11 @@ export const STYLES = {
   // service void inside walls
   cavity: V('ruin', { base: { rate: 1.5, mix: 'rubble_m*3 bricks*3 planks*2 bucket' }, corner: { rate: 0.5, mix: 'rubble_m bricks' }, litter: { rate: 14, mix: 'plaster_debris*5 rubble_s*3 brick*2', clump: 4 }, open: null, top: null,
     wall: { rate: 1, list: [['pipe_valve', 2, 1.05, 1.2], ['junction_box', 1.5, 1.4, 2.2]] }, runs: { rate: 1.5, kinds: ['pipe', 'conduit', 'cable'] },
-    decals: { mid: { rate: 4, mix: 'crack*4 spall*3 mould*3 peel*2 grime*2' } } }),
+    decals: { floor: { rate: 8, mix: 'crack*3 grit*4 grime*4 puddle*2 dust*2' }, base: { rate: 4, mix: 'damp*4 moss2' }, mid: { rate: 4, mix: 'crack*4 spall*3 mould*3 peel*2 grime*2' }, ceil: { rate: 2, mix: 'crack*3 stain*3' } } }),
+  // aftermath of a gunfight indoors
+  wreck: V('ruin', { grime: 0.4, damage: true, base: { rate: 1.5, mix: 'rubble_m*3 rubble_s*2', cluster: 2 }, corner: { rate: 0.5, mix: 'rubble_m' },
+    litter: { rate: 30, mix: 'rubble_s*5 plaster_debris*4 glass_shards*4 sheet*2 sheets ceiling_tile*0.5', clump: 5 }, open: { rate: 0.8, mix: 'rubble_m', max: 6 }, top: null, wall: null, ceil: { rate: 0.8, mix: 'hanging_cables' }, runs: null,
+    decals: { floor: { rate: 12, mix: 'grit*5 dust*4 crack*3 crack_impact*1.5 grime*2 soot1 scraps' }, base: { rate: 2, mix: 'scuff*2 grime' }, upper: null, mid: { rate: 5, mix: 'crack_impact*3 crack*3 spall*3 soot1' }, ceil: { rate: 2, mix: 'crack*3 spall soot1' } } }),
   // clean modern rooftop
   deck: V('roof', { grime: 0.15, wear: 0.4, open: { rate: 1.2, mix: 'ac_unit*3 roof_vent*3 vent_stack*2 hvac*0.6 duct_run*0.6 antenna*0.5', max: { hvac: 1, duct_run: 1, antenna: 1 }, align: true },
     base: { rate: 0.4, mix: 'ac_unit*2 cable_coil hard_case' }, corner: { rate: 0.2, mix: 'ac_unit' }, litter: { rate: 0.6, mix: 'leaves', clump: 2 }, top: null,
@@ -277,7 +282,7 @@ export const STYLES = {
   // business district pavement
   plaza: V('street', { grime: 0.15, base: { rate: 0.5, mix: 'litter_bin*3 planter*2 news_box news_bundle', max: { litter_bin: 4, planter: 4, news_box: 2 } }, corner: null, litter: { rate: 1.2, mix: 'cup_down flyer_ground paper_ball leaves*2', clump: 1 },
     kerb: { rate: 0.5, mix: 'bollard*3 hydrant litter_bin*2 mailbox', max: { hydrant: 1, mailbox: 1 } }, kerbLitter: { rate: 1.5, mix: 'leaves*3' }, top: null, wall: { rate: 0.15, list: [['cctv', 1, 3, 3.6]] }, runs: null,
-    decals: { floor: { rate: 2.5, mix: 'gum*4 stain crack', op: 0.8 }, mid: { rate: 0.3, mix: 'crack' }, base: { rate: 1.2, mix: 'damp scuff', op: 0.7 } } }),
+    decals: { floor: { rate: 2.5, mix: 'gum*4 stain crack', op: 0.8 }, road: { rate: 3, mix: 'oil*3 tyre*2 patch*2 crack*2', op: 0.8 }, upper: { rate: 0.6, mix: 'leak', op: 0.6 }, edge: { rate: 1.2, mix: 'grime_edge*2 leaves', op: 0.7 }, path: { rate: 1.5, mix: 'gum' }, mid: { rate: 0.3, mix: 'crack' }, base: { rate: 1.2, mix: 'damp scuff', op: 0.7 } } }),
   // bare minimum: faint wear only
   faint: { grime: 0.1, wear: 0.2, decals: { floor: { rate: 1, mix: 'scuff*2 stain', op: 0.5 }, edge: { rate: 1, mix: 'grime_edge', op: 0.5 }, base: { rate: 1, mix: 'scuff', op: 0.5 } } },
 };

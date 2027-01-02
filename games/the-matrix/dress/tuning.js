@@ -4,11 +4,11 @@
 // density scales how much is placed; tris and decals cap a set; reachM is how far from play
 // dressing extends; viewM is the draw distance of a one-metre item; tex is the scale of atlases.
 export const LEVELS = [
-  { on: false, density: 0, decalDensity: 0, tris: 0, decals: 0, reachM: 0, viewM: 0, tex: 0.25, dataTex: 0.25, shadows: false, lod: 1, cells: 0, contact: false, runs: false },
-  { on: true, density: 0.45, decalDensity: 0.6, tris: 14000, decals: 90, reachM: 14, viewM: 26, tex: 0.5, dataTex: 0.5, shadows: false, lod: 1, cells: 24000, contact: true, runs: false },
-  { on: true, density: 0.8, decalDensity: 0.9, tris: 34000, decals: 220, reachM: 20, viewM: 38, tex: 1, dataTex: 1, shadows: true, lod: 0.5, cells: 40000, contact: true, runs: true },
-  { on: true, density: 1, decalDensity: 1, tris: 80000, decals: 360, reachM: 26, viewM: 55, tex: 1, dataTex: 1, shadows: true, lod: 0, cells: 60000, contact: true, runs: true },
-  { on: true, density: 1.15, decalDensity: 1.15, tris: 130000, decals: 500, reachM: 32, viewM: 75, tex: 1, dataTex: 1, shadows: true, lod: 0, cells: 80000, contact: true, runs: true },
+  { on: false, density: 0, decalDensity: 0, tris: 0, decals: 0, dtris: 0, reachM: 0, viewM: 0, tex: 0.25, dataTex: 0.25, shadows: false, lod: 1, cells: 0, contact: false, runs: false },
+  { on: true, density: 0.45, decalDensity: 0.6, tris: 14000, decals: 90, dtris: 2500, reachM: 14, viewM: 26, tex: 0.5, dataTex: 0.5, shadows: false, lod: 1, cells: 24000, contact: true, runs: false },
+  { on: true, density: 0.8, decalDensity: 0.9, tris: 34000, decals: 220, dtris: 6000, reachM: 20, viewM: 38, tex: 1, dataTex: 1, shadows: true, lod: 0.5, cells: 40000, contact: true, runs: true },
+  { on: true, density: 1, decalDensity: 1, tris: 80000, decals: 360, dtris: 14000, reachM: 26, viewM: 55, tex: 1, dataTex: 1, shadows: true, lod: 0, cells: 60000, contact: true, runs: true },
+  { on: true, density: 1.15, decalDensity: 1.15, tris: 130000, decals: 500, dtris: 22000, reachM: 32, viewM: 75, tex: 1, dataTex: 1, shadows: true, lod: 0, cells: 80000, contact: true, runs: true },
 ];
 
 export function levelFor(q = {}) {
@@ -36,6 +36,9 @@ export const TUNE = {
   minWallM: 1.9,            // shorter obstacles are furniture or parapets
 
   // clearances
+  crampedK: 0.7,            // margins shrink to this in small rooms
+  coreClearM: 0.3,          // gap between a low item and the middle of a route
+  lowM: 0.3,                // items below this height count as low
   walkClearM: 0.55,         // around recorded walking
   routeClearM: 0.6,         // around routes between anchors
   anchorClearM: 0.9,
@@ -48,6 +51,7 @@ export const TUNE = {
   vaultClearM: 0.8,
   propClearM: 0.35,
   movingClearM: 0.6,
+  crowdClearM: 0.6,         // around background people
   camClearM: 0.6,           // around a scripted camera
   sightClearM: 0.35,        // around its line of sight
   sightSpread: 0.12,        // extra clearance per metre along the sight line, capped
@@ -55,6 +59,7 @@ export const TUNE = {
   flatM: 0.07,              // items this low may lie on routes
   gapM: 0.02,               // between an item and the wall behind it
   passageM: 1.3,            // free width that must remain beside an item
+  repeatGapM: 7,            // between two copies of a distinctive item
   ceilClearM: 2.15,         // lowest point of anything hung from a ceiling
 
   // decals
@@ -66,6 +71,7 @@ export const TUNE = {
   pomFadeM: [0, 7, 12, 22, 32],
   pomReachPerM: 900,
   contactOpacity: 0.75,
+  decalMaxTris: 48,         // above this a nearly flat decal becomes one quad
 
   // runtime guard
   guardEveryS: 0.1,

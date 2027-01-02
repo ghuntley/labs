@@ -36,7 +36,7 @@ def seamless(a, n=N, crop=0.5, off=(0, 0)):
     return mix(r, t, w)
 
 
-def surf(name, size, c, n, r, ao=None, h=None, contrast=1.0, chroma=0.3, bump=1.0, rvar=1.0, lib_=None, flat=0.5):
+def surf(name, size, c, n, r, ao=None, h=None, contrast=1.0, chroma=0.3, bump=1.0, rvar=1.0, lib_=None, flat=0.5, spread=None, aok=1.0):
     """Register a tiling surface. size: metres per repeat."""
     c = resize(c, N); n = resize(n, N) if n is not None else flatn(N, N); r = resize(np.broadcast_to(r, (N, N)) if np.ndim(r) == 0 else r, N)
     l = to_lin(c)
@@ -46,10 +46,12 @@ def surf(name, size, c, n, r, ao=None, h=None, contrast=1.0, chroma=0.3, bump=1.
     rel = l / m; y = luma(l)[..., None] / max(float(luma(m)), 1e-4)
     rel = y + (rel - y) * chroma
     rel = np.maximum(rel, 0.02) ** contrast
+    if spread:  # hold the variation to a set strength whatever the scan
+        lg = np.log(rel); lg -= lg.mean((0, 1)); rel = np.exp(np.clip(lg * (spread / max(float(lg.std()), 1e-3)), -1.2, 0.9))
     rel /= rel.mean((0, 1))
     h = norm01(resize(h, N)) if h is not None else norm01(luma(l))
     ao = resize(ao, N) if ao is not None else cavity(h, 3, 1.5, True)
-    ao = np.clip(ao / max(np.percentile(ao, 95), 0.3), 0, 1)
+    ao = 1 - (1 - np.clip(ao / max(np.percentile(ao, 95), 0.3), 0, 1)) * aok
     rv = np.clip(0.5 + (r - r.mean()) * rvar, 0, 1)
     SURF.append(dict(name=name, size=size, c=to_srgb(np.clip(rel / 4, 0, 1)), n=nscale(n, bump), h=h, o=np.dstack([ao, rv, np.ones_like(rv)]), lib=lib_, mean=to_srgb(m)))
 
@@ -68,16 +70,16 @@ def surfaces():
     g = fbm(N, N, 1, 4, 6, 0.6); f = fbm(N, N, 2, 32, 3)
     # 0 plain: faint mottling for painted and moulded things
     surf('plain', 0.5, grey(0.6 + 0.025 * g + 0.015 * f), nrm(f * 0.4 + g * 0.5, 0.5, True), 0.5 + 0.08 * g, np.ones_like(g), g, lib_='plastic')
-    from_scan('paint', 'lib:metal_painted', 0.8, 0.6, contrast=0.8, bump=1.5, rvar=1.0, lib_='metal_painted')
+    from_scan('paint', 'lib:metal_painted', 0.8, 0.6, contrast=0.8, bump=1.2, rvar=1.0, aok=0.7, lib_='metal_painted')
     from_scan('steel', 'lib:metal_dark', 0.8, 0.5, contrast=0.8, bump=1.5, lib_='metal_dark')
     from_scan('brushed', 'lib:metal_brushed', 0.5, 1.0, contrast=1.0, bump=2, rvar=1.5, lib_='metal_brushed')
-    from_scan('rust', 'lib:metal_rust', 0.8, 0.5, contrast=0.7, chroma=0.5, bump=1.5, lib_='metal_rust')
+    from_scan('rust', 'lib:metal_rust', 0.6, 0.5, spread=0.3, chroma=0.5, bump=1.2, aok=0.6, flat=0.8, lib_='metal_rust')
     from_scan('galv', 'acg:Metal032', 0.6, 0.6, contrast=1.0, bump=1.5, rvar=1.5, lib_='metal_brushed')
     from_scan('card', 'lib:cardboard', 0.5, 1.0, contrast=1.4, bump=4, lib_='cardboard')
-    from_scan('wood', 'ph:rough_wood', 0.7, 0.6, contrast=0.75, chroma=0.3, bump=1.2, lib_='wood_worn')
+    from_scan('wood', 'ph:rough_wood', 0.9, 0.8, spread=0.24, chroma=0.3, bump=0.9, aok=0.5, flat=0.9, lib_='wood_worn')
     from_scan('ply', 'ph:plywood', 0.8, 0.8, contrast=1.2, chroma=0.5, bump=2, lib_='wood_light')
     from_scan('veneer', 'lib:wood_dark', 0.6, 0.6, contrast=1.0, chroma=0.5, bump=1.5, lib_='wood_dark')
-    from_scan('concrete', 'lib:concrete_rough', 0.8, 0.4, contrast=0.6, bump=1.8, lib_='concrete_rough')
+    from_scan('concrete', 'lib:concrete_rough', 0.8, 0.4, spread=0.16, bump=1.2, aok=0.6, flat=0.8, lib_='concrete_rough')
     from_scan('plaster', 'lib:plaster_dirty', 0.8, 0.4, contrast=0.7, bump=1.5, lib_='plaster_dirty')
     from_scan('fabric', 'lib:fabric', 0.25, 0.6, contrast=1.2, bump=3, lib_='fabric')
     from_scan('leather', 'lib:leather', 0.3, 0.6, contrast=1.2, bump=2, lib_='leather_black')
@@ -99,7 +101,7 @@ def surfaces():
     surf('mesh', 0.25, grey(0.7 - 0.6 * hole + 0.05 * g), nrm(blur(1 - hole, 0.8, True), 3, True), 0.5 + 0.4 * hole, 1 - 0.8 * hole, 1 - hole, lib_='metal_grate', flat=0)
     from_scan('tread', 'lib:metal_diamond', 0.5, 1.0, contrast=1.0, bump=1.2, lib_='metal_diamond', flat=0)
     # chipped paint over metal
-    from_scan('worn', 'ph:rusty_painted_metal', 0.8, 0.6, contrast=0.5, chroma=0.25, bump=1.0, lib_='metal_painted')
+    from_scan('worn', 'ph:rusty_painted_metal', 0.8, 0.6, spread=0.22, chroma=0.25, bump=0.8, aok=0.6, flat=0.8, lib_='metal_painted')
     # foliage mass
     from_scan('leafy', 'lib:foliage', 0.5, 0.5, contrast=1.0, chroma=0.6, bump=1.5, lib_='foliage')
     # soil / dirt

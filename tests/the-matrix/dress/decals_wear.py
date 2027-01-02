@@ -141,7 +141,9 @@ def leaks():
     # single drip run
     s = acg('Leaking006'); a = s['a']; h, w = a.shape
     l = norm01(luma(s['c']))
-    add('leak_drip', D(stain_col((0.5, 0.42, 0.3), 0.7 + 0.5 * l), np.clip(a * 1.3, 0, 1) * edge(h, w, 0.04), s['n'], 0.45), 'wear', 0.45, 'wall', 'stain', 384, group='drip', anchor='top')
+    x, y = grid(h, w); g = fbm(h, w, 77, 6, 5, 0.6, aniso=(1, 5))
+    a = np.clip(blur(a, 2) * (0.35 + 0.9 * g), 0, 1) * (1 - 0.6 * sstep(0.3, 1, y))
+    add('leak_drip', D(stain_col((0.5, 0.45, 0.36), 0.8 + 0.3 * l), a * edge(h, w, 0.04), s['n'], 0.45), 'wear', 0.45, 'wall', 'stain', 384, group='drip', anchor='top')
     # wet streaks: glossy
     s = acg('Leaking013C'); g = norm01(1 - luma(s['c']), 50, 99.7)
     g = resize(g[:700, 100:612], 384, 280); h, w = g.shape
@@ -231,16 +233,18 @@ def scuffs():
     h, w = 160, 384
     for i in range(2):
         cv = Canvas(w, h, ss=2)
-        for _ in range(14 + i * 10):
-            x, y = rng.uniform(30, w - 120), rng.uniform(30, h - 30); L = rng.uniform(30, 130); a = rng.normal(0, 0.18 if i == 0 else 0.5)
-            bend = rng.normal(0, 12)
-            pts = [(x + math.cos(a) * L * t, y + math.sin(a) * L * t + bend * math.sin(t * 3.1)) for t in np.linspace(0, 1, 8)]
-            for j in range(rng.integers(1, 5)):
-                o = j * rng.uniform(1.5, 3)
-                cv.line([(px, py + o) for px, py in pts], rng.uniform(0.3, 1), rng.uniform(0.8, 3))
-        m = np.clip(cv.out() * (0.7 + 0.9 * fbm(h, w, 301 + i, 20, 4)), 0, 1)
-        m = np.clip(m + blur(m, 6) * 0.8, 0, 1) * edge(h, w, 0.1)
-        add(f'scuff{i + 1}', D(stain_col((0.25, 0.24, 0.23)), m, None, 0.7), 'wear', 1.2, 'any', 'stain', 320)
+        for _ in range(9 + i * 6):
+            x, y = rng.uniform(40, w - 130), rng.uniform(40, h - 40); L = rng.uniform(25, 100); a = rng.normal(0, 0.15 if i == 0 else 0.4)
+            bend = rng.normal(0, 8); k = rng.uniform(0.25, 0.8)
+            pts = [(x + math.cos(a) * L * t, y + math.sin(a) * L * t + bend * math.sin(t * 3.1)) for t in np.linspace(0, 1, 10)]
+            for j in range(rng.integers(2, 7)):
+                o = j * rng.uniform(1.2, 2.6); t0 = int(rng.integers(0, 3)); t1 = 10 - int(rng.integers(0, 4))
+                cv.line([(px, py + o) for px, py in pts[t0:t1]], k * rng.uniform(0.4, 1), rng.uniform(0.7, 2.2))
+        m = blur(cv.out(), 0.7)
+        brk = sstep(0.3, 0.7, fbm(h, w, 301 + i, 12, 4, 0.6, aniso=(3, 1)))
+        m = np.clip(m * (0.3 + 1.1 * brk), 0, 1)
+        m = np.clip(m + blur(m, 8) * 1.2, 0, 0.9) * edge(h, w, 0.12)
+        add(f'scuff{i + 1}', D(stain_col((0.3, 0.29, 0.27)), m, None, 0.7), 'wear', 1.2, 'any', 'stain', 320)
     s = acg('Smear005'); a = resize(s['a'], 256, 256)
     a = norm01(a, 5, 99.5) * sstep(-0.2, 0.3, blob(256, 310, 0.7, 0.3)) * edge(256)
     add('smear', D(stain_col((0.38, 0.36, 0.32)), a, None, 0.5), 'wear', 1.2, 'any', 'stain', 224, group='scuff')
@@ -296,14 +300,14 @@ def rust():
             t = (y - y0) / L
             prof = np.exp(-(((x - cx + wob) / (wd * (1 + t * 0.8))) ** 2)) * sstep(-0.02, 0.03, t) * (1 - sstep(0.3, 1.0, t))
             a = np.maximum(a, prof * rng.uniform(0.5, 1))
+        g = fbm(h, w, 610 + i, 10, 5, aniso=(1, 4)); g2 = fbm(h, w, 615 + i, 8, 4)
         if i == 0:
-            a = np.maximum(a, 1 - sstep(0.02, 0.12, np.hypot((x - 0.5) * 0.5, (y - 0.07))))
+            a = np.maximum(a, (1 - sstep(0.0, 0.1, np.hypot((x - 0.5) * 0.5, (y - 0.08)) + (g2 - 0.5) * 0.08)) * 0.8)
         else:
-            a = np.maximum(a, (1 - sstep(0.0, 0.12, np.abs(y - 0.08))) * sstep(0.05, 0.3, x) * sstep(0.05, 0.3, 1 - x) * 0.8)
-        g = fbm(h, w, 610 + i, 10, 5, aniso=(1, 4))
-        a = np.clip(a * (0.55 + 0.7 * g), 0, 1) * edge(h, w, 0.03)
+            a = np.maximum(a, (1 - sstep(0.0, 0.1, np.abs(y - 0.09) + (g2 - 0.5) * 0.08)) * sstep(0.05, 0.3, x) * sstep(0.05, 0.3, 1 - x) * 0.6)
+        a = np.clip(a * (0.3 + 1.0 * g), 0, 1) * edge(h, w, 0.03)
         rc = tile(s['c'], h, w, 1.5)
-        c = mix(hexc('#55301c'), hexc('#74452a'), g) * (0.7 + 0.6 * norm01(luma(rc)))[..., None]
+        c = mix(hexc('#4a3324'), hexc('#6a4a32'), g) * (0.7 + 0.6 * norm01(luma(rc)))[..., None]
         add(f'rust{i + 1}', D(c, a * 0.9, None, 0.85), 'wear', 0.6 if i == 0 else 0.9, 'wall', 'over', 320, anchor='top')
     S = 256
     f = blob(S, 620, 0.55, 0.55, 4); g = fbm(S, S, 621, 20, 4)

@@ -17,6 +17,7 @@ import { makeEnv } from '../../../games/the-matrix/core/headless.js';
 import { loadChapter } from '../../../games/the-matrix/core/registry.js';
 import { CHAPTERS } from '../../../games/the-matrix/core/chapters.js';
 import { encodeInts, CELL, FIGHT_CELL } from '../../../games/the-matrix/dress/trace.js';
+import { propBox, roamer } from '../../../games/the-matrix/dress/util.js';
 
 const av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf('--' + k); return i < 0 ? d : av[i + 1]; };
 const out = opt('out', resolve(import.meta.dirname, '../../../games/the-matrix/dress/traces.js'));
@@ -41,11 +42,11 @@ function line(map, a, b, s, ys) {
 const LYING = /^(lie|dead|down|sit_floor|meditate|crawl|sleep|prone|fall|knock)/;
 
 function sweep(T, key, p) {
-  if (!ok(p.pos)) return;
-  const s = p.size || [0.5, 0.5, 0.5], r = Math.max(s[0], s[2]) / 2;
+  if (!ok(p.pos) || roamer(p) || p.hidden3d) return;
   // split long sweeps into 4 m pieces
   const k = `${key}:${Math.floor(p.pos[0] / 4)},${Math.floor(p.pos[1] / 4)},${Math.floor(p.pos[2] / 4)}`;
-  const b = [p.pos[0] - r, p.pos[1], p.pos[2] - r, p.pos[0] + r, p.pos[1] + s[1], p.pos[2] + r];
+  const b = propBox(p);
+  if (!b.every(Number.isFinite)) return;
   const o = T.p.get(k);
   if (!o) T.p.set(k, b); else for (let i = 0; i < 3; i++) { o[i] = Math.min(o[i], b[i]); o[i + 3] = Math.max(o[i + 3], b[i + 3]); }
 }

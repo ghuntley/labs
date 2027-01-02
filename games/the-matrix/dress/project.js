@@ -86,6 +86,18 @@ export function project(soup, c, fr, w, h, o = {}) {
   let surf = ref.s, best = 0; for (const [s, a] of byS) if (a > best) { best = a; surf = s; }
   const pos = [], nor = [], uv = [], alpha = [];
   const fade = o.soft !== false;
+  if (o.maxTris && keep.length > o.maxTris / 2) {
+    let nt = 0; for (const p of keep) nt += p.poly.length - 2;
+    if (nt > o.maxTris) {
+      const info = { cover: Math.min(1, cover / full), blocked: blocked / full, marked: marked / full, spread: hi - lo, surf, share: best / cover, offset: ref.zc };
+      // Dense tessellation of a nearly flat surface: one quad over it looks the same.
+      let top = -Infinity, flat = 0;
+      for (const p of keep) if (p.f > 0.97 && Math.abs(p.zc - ref.zc) < 0.012) { flat += p.area; for (const q of p.poly) top = Math.max(top, q[2]); }
+      if (flat > full * 0.93 && hi - lo < 0.02) return { ...quad(madd(c, n, top), fr, w, h, { flip: o.flip, lift: lift + 0.0005 }), ...info };
+      // Modelled relief: drape a coarse grid over the foremost surface.
+      return { ...drape(keep, c, fr, w, h, hd, ref.zc, o, lift, fade), ...info };
+    }
+  }
   for (const p of keep) {
     const fa = fade ? clamp((p.f - facing) / 0.25) : 1;
     for (let i = 1; i + 1 < p.poly.length; i++) for (const q of [p.poly[0], p.poly[i], p.poly[i + 1]]) {
@@ -95,6 +107,55 @@ export function project(soup, c, fr, w, h, o = {}) {
     }
   }
   return { pos, nor, uv, alpha, cover: Math.min(1, cover / full), blocked: blocked / full, marked: marked / full, spread: hi - lo, surf, share: best / cover, offset: ref.zc };
+}
+
+function drape(keep, c, fr, w, h, hd, z0, o, lift, fade) {
+  const { t, b, n } = fr;
+  const cells = Math.max(4, Math.round((o.maxTris || 48) / 2)), asp = clamp(w / h, 0.33, 3);
+  const nx = clamp(Math.round(Math.sqrt(cells * asp)), 2, 10), ny = clamp(Math.round(cells / nx), 2, 10);
+  // sample at twice the grid density
+  const sx = nx * 2, sy = ny * 2, D = new Float32Array(sx * sy).fill(-Infinity);
+  for (const p of keep) for (let i = 1; i + 1 < p.poly.length; i++) {
+    const A = p.poly[0], B = p.poly[i], C = p.poly[i + 1];
+    const gx = v => (v / w + 0.5) * sx, gy = v => (v / h + 0.5) * sy;
+    const ax = gx(A[0]), ay = gy(A[1]), bx = gx(B[0]), by = gy(B[1]), cx = gx(C[0]), cy = gy(C[1]);
+    const i0 = clamp(Math.floor(Math.min(ax, bx, cx)), 0, sx - 1), i1 = clamp(Math.floor(Math.max(ax, bx, cx)), 0, sx - 1);
+    const j0 = clamp(Math.floor(Math.min(ay, by, cy)), 0, sy - 1), j1 = clamp(Math.floor(Math.max(ay, by, cy)), 0, sy - 1);
+    const det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(det) < 1e-9) continue;
+    const zmax = Math.max(A[2], B[2], C[2]);
+    for (let j = j0; j <= j1; j++) for (let q = i0; q <= i1; q++) {
+      const px = q + 0.5, py = j + 0.5, u = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / det, v = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / det;
+      const k = j * sx + q;
+      let z;
+      if (u >= -0.02 && v >= -0.02 && u + v <= 1.02) z = A[2] + u * (B[2] - A[2]) + v * (C[2] - A[2]);
+      else if (i0 === i1 && j0 === j1) z = zmax; else continue;
+      if (z > D[k]) D[k] = z;
+    }
+  }
+  const Z = new Float32Array((nx + 1) * (ny + 1)), Al = new Float32Array(Z.length);
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    let z = -Infinity, hit = 0, tot = 0;
+    for (let v = j * 2 - 1; v <= j * 2; v++) for (let u = i * 2 - 1; u <= i * 2; u++) {
+      if (u < 0 || v < 0 || u >= sx || v >= sy) continue;
+      tot++; const d = D[v * sx + u]; if (d > -Infinity) { hit++; if (d > z) z = d; }
+    }
+    const k = j * (nx + 1) + i;
+    Z[k] = hit ? z : z0;
+    Al[k] = hit ? (fade ? Math.min(1, hit / tot * 1.5) * clamp((hd - Math.abs(z - z0)) / (hd * 0.35)) : 1) : 0;
+  }
+  const pos = [], nor = [], uv = [], alpha = [];
+  const put = (i, j) => {
+    const k = j * (nx + 1) + i, u = i / nx, v = j / ny, x = (u - 0.5) * w, y = (v - 0.5) * h, z = Z[k] + lift + 0.001;
+    for (let a = 0; a < 3; a++) { pos.push(c[a] + t[a] * x + b[a] * y + n[a] * z); nor.push(n[a]); }
+    uv.push(o.flip ? 1 - u : u, v); alpha.push(Al[k]);
+  };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    let hit = 0; for (const k of [j * 2 * sx + i * 2, j * 2 * sx + i * 2 + 1, (j * 2 + 1) * sx + i * 2, (j * 2 + 1) * sx + i * 2 + 1]) if (D[k] > -Infinity) hit++;
+    if (hit < 2) continue;
+    put(i, j); put(i + 1, j); put(i + 1, j + 1); put(i, j); put(i + 1, j + 1); put(i, j + 1);
+  }
+  if (!pos.length) return quad(madd(c, n, z0), fr, w, h, { flip: o.flip, lift });
+  return { pos, nor, uv, alpha };
 }
 
 // A plain quad, for marks with nothing to conform to.
@@ -109,7 +170,7 @@ export function quad(c, fr, w, h, o = {}) {
 
 // Find the surface near a point. With a normal, look along it; without, try the likely directions.
 export function snap(soup, p, n, reach = 0.6, mask = F.SOLID | F.DECAL) {
-  const tryDir = (d, back, fwd) => soup.cast(madd(p, d, back), d, back + fwd, mask);
+  const tryDir = (d, back, fwd) => soup.cast(madd(p, d, -back), d, back + fwd, mask);
   if (n) { const d = norm(n); return tryDir([-d[0], -d[1], -d[2]], reach, reach); }
   let best = null;
   for (const d of [[0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) {

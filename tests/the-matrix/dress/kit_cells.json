@@ -30,7 +30,7 @@
 {
 "i": 4,
 "name": "rust",
-"size": 0.8,
+"size": 0.6,
 "lib": "metal_rust"
 },
 {
@@ -48,7 +48,7 @@
 {
 "i": 7,
 "name": "wood",
-"size": 0.7,
+"size": 0.9,
 "lib": "wood_worn"
 },
 {

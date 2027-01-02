@@ -95,6 +95,11 @@ vec3 drN; float drH;
   } else {
     alb = vDrCol.rgb * tc; rgh = to.g * vDrSurf.y; met = to.b * vDrSurf.z;
   }
+  // in grimy places clean whites and loud colours are dulled
+  float age = clamp(drLook.x * 1.6, 0.0, 0.8);
+  float lumA = dot(alb, vec3(0.2126, 0.7152, 0.0722));
+  alb = mix(alb, vec3(lumA), age * 0.35 * (1.0 - met));
+  alb *= 1.0 - age * 0.5 * smoothstep(0.1, 0.6, lumA) * (1.0 - met);
   float ao = mix(1.0, vDrCol.a, drLook.w) * to.r;
   // grime gathers in creases and recesses
   float g = clamp(drLook.x * ((1.0 - ao) * 1.1 + (tile ? (0.5 - drH) * 0.6 : 0.0) + 0.15), 0.0, 0.7);

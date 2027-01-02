@@ -35,38 +35,59 @@ function views([n, fixed]) {
   const dbg = D?.debug;
   if (!dbg || !D.items.length) { const a = anchors[0] || [0, 0, 0, 0]; return [[a[0], a[1] + 1.6, a[2], a[0] + Math.sin(a[3] || 0) * 5, a[1] + 1.2, a[2] + Math.cos(a[3] || 0) * 5, 60]]; }
   const { L } = dbg, soup = L.soup;
-  const items = D.items.filter(i => !i.owner).map(i => ({ c: i.c, w: (i.isDecal ? 0.5 : 1) * Math.min(2, 0.4 + i.size), n: i.n }));
-  // cluster centres
+  const items = D.items.filter(i => !i.owner).map(i => {
+    const loud = i.isDecal && (i.d.hard >= 0.7 || /tag|graffiti|poster|bills|peel|exposed/.test(i.d.group));
+    const w = i.isDecal ? (loud ? 1 : 0.25) : i.gen ? 0.5 : i.flat ? 0.35 : i.on === 'ceil' ? 0.4 : 0.8 + Math.min(1.5, i.size);
+    return { c: i.c, w, n: i.n, floor: i.isDecal ? (Math.abs(i.n[1]) > 0.7 ? i.c[1] : i.c[1] - 1.2) : i.on === 'floor' ? i.box[1] : i.c[1] - 1.2 };
+  });
   const score = c => items.reduce((s, i) => s + (Math.hypot(i.c[0] - c[0], i.c[1] - c[1], i.c[2] - c[2]) < 3.5 ? i.w : 0), 0);
-  const step = Math.max(1, Math.floor(items.length / 150));
-  const cands = items.filter((_, i) => i % step === 0).map(i => ({ c: i.c, s: score(i.c) })).sort((a, b) => b.s - a.s);
+  const step = Math.max(1, Math.floor(items.length / 200));
+  // stay near where play happens; far corners are often unlit
+  const away = c => (anchors.length ? Math.min(...anchors.map(a => Math.hypot(a[0] - c[0], (a[1] - c[1]) * 2, a[2] - c[2]))) : 0);
+  const cands = items.filter((_, i) => i % step === 0).map(i => ({ c: i.c, s: score(i.c) / (1 + away(i.c) / 10) })).sort((a, b) => b.s - a.s);
   const res = [], used = [];
-  const indoor = !!g.setDef.env?.interior;
+  const stride = Math.max(1, Math.floor(L.nodes.length / 2500));
+  let tries = 0;
   for (const k of cands) {
-    if (res.length >= n) break;
-    if (used.some(u => Math.hypot(u[0] - k.c[0], u[2] - k.c[2]) < 6 && Math.abs(u[1] - k.c[1]) < 3)) continue;
+    if (res.length >= n || tries > 30) break;
+    if (used.some(u => Math.hypot(u[0] - k.c[0], u[2] - k.c[2]) < 7 && Math.abs(u[1] - k.c[1]) < 3)) continue;
+    tries++;
+    const near = items.filter(i => Math.hypot(i.c[0] - k.c[0], i.c[1] - k.c[1], i.c[2] - k.c[2]) < 3.5).sort((a, b) => b.w - a.w);
+    const W = near.reduce((s, i) => s + i.w, 0); let c = [0, 1, 2].map(j => near.reduce((s, i) => s + i.c[j] * i.w, 0) / W);
+    const fy = near.reduce((s, i) => s + i.floor * i.w, 0) / W;
+    const look = near.slice(0, 14);
+    // aim at a real item when the centroid falls inside something
+    if (!L.near(c[0], fy, c[2], 0.6, 1.5)) c = near[0].c.slice();
     let best = null;
-    const near = items.filter(i => Math.hypot(i.c[0] - k.c[0], i.c[1] - k.c[1], i.c[2] - k.c[2]) < 3.5);
-    const W = near.reduce((s, i) => s + i.w, 0), c = [0, 1, 2].map(j => near.reduce((s, i) => s + i.c[j] * i.w, 0) / W);
-    const stride = Math.max(1, Math.floor(L.nodes.length / 1500));
     for (let q = 0; q < L.nodes.length; q += stride) {
       const nd = L.nodes[q], d = Math.hypot(nd.x - c[0], nd.z - c[2]);
-      const want = indoor ? 3.6 : 6;
-      if (d < want * 0.6 || d > want * 1.6 || Math.abs(nd.y - c[1]) > 3.5) continue;
-      const e = [nd.x, nd.y + 1.65, nd.z], dir = [c[0] - e[0], c[1] - e[1], c[2] - e[2]], l = Math.hypot(...dir);
+      const indoor = nd.ceil - nd.y < 10, want = indoor ? 3.4 : 5.5;
+      if (d < want * 0.55 || d > want * 1.6 || Math.abs(nd.y - fy) > 1.5 || nd.clear < 0.5) continue;
+      const e = [nd.x, nd.y + 1.6, nd.z], dir = [c[0] - e[0], c[1] - e[1], c[2] - e[2]], l = Math.hypot(...dir);
       const dn = dir.map(v => v / l);
-      let s = -Math.abs(d - want) + Math.min(nd.clear, 2) * 0.5 + (nd.k & 7 ? 0.6 : 0);
-      if (best && s + 3 < best.s) continue;
-      if (soup.cast(e, dn, l - 0.6)) continue;
+      let s = -Math.abs(d - want) * 0.7 + Math.min(nd.clear, 2) * 0.6 + (nd.k & 7 ? 0.8 : 0);
+      if (best && s + 8 < best.s) continue;
+      if (soup.cast(e, dn, l - 0.8)) continue;
+      // nothing looming in the foreground
+      const side = [-dn[2], 0, dn[0]];
+      let open = 0; for (const o of [-0.5, 0.5]) { const v = [dn[0] + side[0] * o, 0, dn[2] + side[2] * o], m = Math.hypot(...v); if (!soup.cast(e, v.map(x => x / m), 1.8)) open++; }
+      s += open * 0.8;
       let vis = 0;
-      for (const i of near.slice(0, 12)) { const v = [i.c[0] - e[0], i.c[1] - e[1], i.c[2] - e[2]], m = Math.hypot(...v); if (!soup.cast(e, v.map(x => x / m), m - 0.4)) vis += i.w; }
-      s += vis * 0.5;
-      if (!best || s > best.s) best = { s, e };
+      for (const i of look) {
+        const p = i.n ? i.c.map((v, j) => v + i.n[j] * 0.1) : [i.c[0], i.c[1] + 0.1, i.c[2]];
+        const v = [p[0] - e[0], p[1] - e[1], p[2] - e[2]], m = Math.hypot(...v), u = v.map(x => x / m);
+        if (u[0] * dn[0] + u[1] * dn[1] + u[2] * dn[2] < 0.8) continue;
+        if (i.n && -(u[0] * i.n[0] + u[1] * i.n[1] + u[2] * i.n[2]) < 0.25) continue;
+        if (!soup.cast(e, u, m - 0.3)) vis += i.w;
+      }
+      s += vis * 1.5;
+      if (!best || s > best.s) best = { s, e, indoor, vis };
     }
-    if (!best) continue;
+    if (!best || best.vis < 0.8) { used.push(k.c); continue; }
     used.push(k.c);
-    res.push([...best.e, c[0], Math.max(c[1], best.e[1] - 1.3) + 0.1, c[2], indoor ? 68 : 62]);
+    res.push([...best.e, c[0], Math.min(best.e[1] + 0.3, Math.max(c[1], best.e[1] - 1.1)) + 0.1, c[2], best.indoor ? 68 : 62]);
   }
+  if (!res.length) { const a = anchors[0] || [0, 0, 0, 0]; res.push([a[0], a[1] + 1.6, a[2], a[0] + Math.sin(a[3] || 0) * 5, a[1] + 1.2, a[2] + Math.cos(a[3] || 0) * 5, 60]); }
   return res;
 }
 
@@ -78,6 +99,9 @@ for (const key of A._.flatMap(s => s.split(','))) {
   await H.page.evaluate(async ([id, variant, look]) => {
     const T = window.__TRAILER__; await T.sandbox(id, { cast: '', variant });
     if (look) T.app.g.look(look, {}, 0);
+    // background people only get in the way of a comparison
+    const { crowds } = await import('./dress/collect.js');
+    for (const m of crowds(T.V.root)) m.layers.disableAll();
     await T.skip(1.0, 0.1);
   }, [id, variant, A.look || null]);
   const st = await H.page.evaluate(() => { const s = window.__TRAILER__.V.dressed?.stats; return s && `${s.theme} props=${s.props} decals=${s.decals} tris=${s.tris} calls=${s.batches} ${s.totalMs}ms`; });

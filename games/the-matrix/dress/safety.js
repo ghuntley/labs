@@ -6,6 +6,8 @@ import { areaBox, vec, segBox, boxHit, boxDist, dist, clamp } from './util.js';
 // Bits that forbid anything with height, and bits that forbid even flat litter.
 export const NO_SOLID = K.ROUTE | K.WALK | K.ANCHOR | K.USE | K.FIGHT | K.LIE | K.DOOR | K.STAIR | K.COVER | K.PROP | K.KEEP | K.HARD;
 export const NO_FLAT = K.LIE | K.USE | K.PROP | K.KEEP | K.HARD | K.STAIR;
+// Low things tucked against a wall may sit at the edge of a route.
+export const NO_LOW = NO_SOLID & ~(K.ROUTE | K.WALK);
 
 // Keep-out in any accepted form -> {box, r, c, what}
 export function keepOut(k, anchors = {}) {
@@ -32,6 +34,15 @@ export class Safety {
     this.spots = [];  // {c, r, what} 3D keep-outs
     this.k = o.clearance ?? 1;
     this.routes = [];
+    this.cores = new Map();
+  }
+  addCore(x, y, z) { const k = Math.floor(x) * 65536 + Math.floor(z); let a = this.cores.get(k); if (!a) this.cores.set(k, a = []); a.push([x, y, z]); }
+  core(x, y, z, r) {
+    const lim = (TUNE.coreClearM + r) ** 2, R = Math.ceil(TUNE.coreClearM + r);
+    for (let i = Math.floor(x) - R; i <= Math.floor(x) + R; i++) for (let j = Math.floor(z) - R; j <= Math.floor(z) + R; j++) {
+      const a = this.cores.get(i * 65536 + j); if (a) for (const c of a) if (Math.abs(c[1] - y) < 1 && (c[0] - x) ** 2 + (c[2] - z) ** 2 < lim) return true;
+    }
+    return false;
   }
   mark(x, y, z, r, bit, tol = 1.2) {
     const L = this.L; r = Math.max(r, L.cell * 0.75);
@@ -59,7 +70,10 @@ export class Safety {
   // Fill from everything known about play in this set.
   // src: {anchors, colliders, props:[{box,moving,kind}], trace, keepOut, emitters}
   gather(src) {
-    const T = this.T, k = this.k, L = this.L, tr = src.trace;
+    const T = this.T, L = this.L, tr = src.trace;
+    // cramped rooms get tighter margins, or nothing would fit at all
+    const area = L.nodes.length * L.cell * L.cell;
+    const k = this.k *= src.adapt === false ? 1 : clamp(T.crampedK + (1 - T.crampedK) * (area - 40) / 260, T.crampedK, 1);
     const anchors = Object.entries(src.anchors || {}).filter(([, a]) => Array.isArray(a) && a.length >= 3);
     for (const [name, a] of anchors) {
       const door = /door|gate|entry|entrance|exit|lift|hatch/i.test(name);
@@ -67,13 +81,25 @@ export class Safety {
       this.spots.push({ c: [a[0], a[1], a[2]], r: 0.5 * k, h: 2, what: 'clutter', soft: true });
     }
     if (src.routes !== false) this.route(anchors.map(a => a[1]), T.routeClearM * k);
+    // chase lines declared by the set itself
+    for (const path of src.paths || []) {
+      const pts = path.map(p => vec(p)).filter(Boolean);
+      for (let i = 1; i < pts.length; i++) if (dist(pts[i - 1], pts[i]) < 60) this.markLine(pts[i - 1], pts[i], Math.max(src.wide || 0, T.routeClearM * k), K.ROUTE);
+    }
     if (tr) {
-      for (const p of tr.walk) this.mark(p[0], p[1], p[2], T.walkClearM * k, K.WALK, 1.0);
+      if (src.wide) for (const p of tr.walk) this.mark(p[0], p[1], p[2], src.wide, K.COVER, 1.5);
+      for (const p of tr.walk) { this.mark(p[0], p[1], p[2], T.walkClearM * k, K.WALK, 1.0); this.addCore(p[0], p[1], p[2]); }
       for (const p of tr.lie) this.mark(p[0], p[1], p[2], T.lieClearM * k, K.LIE, 1.0);
       for (const p of tr.fight) this.mark(p[0], p[1], p[2], T.fightClearM * k, K.FIGHT, 1.5);
       for (const u of tr.use) { this.mark(u.pos[0], u.pos[1], u.pos[2], Math.max(u.r, T.useClearM * 0.6) * k, K.USE, 2); this.spots.push({ c: u.pos, r: 0.6 * k, h: 2.2, what: 'clutter' }); }
-      for (const b of tr.props) { this.markBox(b, 0.3, K.PROP); this.vols.push({ box: b, pad: 0.15 }); }
+      for (const b of tr.props) { if ((b[3] - b[0]) * (b[5] - b[2]) > 400) continue; this.markBox(b, 0.3, K.PROP); this.vols.push({ box: b, pad: 0.15 }); }
       for (const c of tr.cams) this.camera(c.pos, c.look);
+    }
+    for (const p of src.people || []) this.mark(p[0], p[1], p[2], T.crowdClearM, K.WALK, 1.0);
+    for (const l of [].concat(src.lanes || [])) {
+      const a = vec(l.a || l[0]), b = vec(l.b || l[1]); if (!a || !b) continue;
+      const r = (l.w ?? l[2] ?? 2) / 2 + 0.3; this.markLine(a, b, r, K.WALK);
+      const n = Math.ceil(dist(a, b) / 0.5); for (let i = 0; i <= n; i++) this.addCore(a[0] + (b[0] - a[0]) * i / n, a[1], a[2] + (b[2] - a[2]) * i / n);
     }
     for (const e of src.emitters || []) {
       const p = vec(e.pos); if (!p || /motes|rain|fog|mist|dust|leaves|ash|snow|ember/.test(e.fx || '')) continue;
@@ -82,11 +108,11 @@ export class Safety {
     for (const c of src.colliders || []) this.collider(c);
     for (const p of src.props || []) {
       if (!p.box) continue;
-      const b = p.box, big = b[3] - b[0] > 40 || b[5] - b[2] > 40; if (big) continue;
+      const b = p.box, big = (b[3] - b[0]) * (b[5] - b[2]) > 400; if (big) continue;
       const door = /door|gate|lift|hatch|elevator/i.test(p.kind + ' ' + p.id);
       const pad = (door ? T.doorClearM : p.moving ? T.movingClearM : T.propClearM) * k;
       this.markBox(b, pad, door ? K.DOOR : K.PROP);
-      this.vols.push({ box: b, pad: door ? Math.max(0.5, Math.min(1.1, Math.max(b[3] - b[0], b[5] - b[2]))) : p.moving ? 0.3 : 0.08 });
+      this.vols.push({ box: b, pad: door ? Math.max(0.4, Math.min(0.9, Math.max(b[3] - b[0], b[5] - b[2]) * 0.8)) : p.moving ? 0.3 : 0.08 });
     }
     for (const d of L.doors) this.mark(d.x, d.y, d.z, Math.max(T.doorClearM, d.w * 0.6) * k, K.DOOR);
     const stairs = L.nodes.filter(n => n.k & K.STAIR);
@@ -98,9 +124,9 @@ export class Safety {
 
   keep(z) {
     if (!z) return;
-    const bit = z.what === 'decals' ? K.NODECAL : z.what === 'all' ? K.KEEP | K.NODECAL : z.what === 'solid' ? K.ROUTE : K.KEEP;
+    const bit = z.what === 'decals' ? K.NODECAL : z.what === 'all' ? K.KEEP | K.NODECAL : z.what === 'solid' ? K.COVER : K.KEEP;
     if (z.box) { this.markBox(z.box, 0, bit); if (z.what !== 'solid') this.vols.push({ box: z.box, pad: 0, what: z.what }); }
-    else if (z.path) for (let i = 1; i < z.path.length; i++) this.markLine(z.path[i - 1], z.path[i], z.r, bit);
+    else if (z.path) for (let i = 1; i < z.path.length; i++) this.markLine(z.path[i - 1], z.path[i], z.r, bit === K.ROUTE ? K.COVER : bit);
     else { this.mark(z.c[0], z.c[1], z.c[2], z.r, bit, Math.max(1.2, z.h)); if (z.what !== 'solid') this.spots.push({ c: z.c, r: z.r, h: z.h, what: z.what }); }
   }
 
@@ -131,7 +157,7 @@ export class Safety {
         if (d <= pad) n.k |= c.type === 'ramp' && d > 0.05 ? K.COVER : bit;
       }
     }
-    if (tag === 'wallrun' || tag === 'climb' || tag === 'vault') this.vols.push({ box: [c.x - ex, c.y0, c.z - ez, c.x + ex, c.y1 + (tag === 'vault' ? 1 : 0), c.z + ez], pad: 0.25, what: 'clutter' });
+    if (tag === 'wallrun' || tag === 'climb' || tag === 'vault') this.vols.push({ box: [c.x - ex, c.y0, c.z - ez, c.x + ex, c.y1 + (tag === 'vault' ? 1 : 0), c.z + ez], pad: 0.25, what: 'clutter', run: tag === 'wallrun' });
   }
 
   camera(a, b) {
@@ -153,15 +179,21 @@ export class Safety {
     while (rest.length) {
       let bi = 0; for (let i = 1; i < rest.length; i++) if (best[i][0] < best[bi][0]) bi = i;
       const [n] = rest.splice(bi, 1), [d, from] = best.splice(bi, 1)[0];
-      if (d < 80) pairs.push([from, n]);
+      if (d < 80) pairs.push([from, n, d]);
       for (let i = 0; i < rest.length; i++) { const e = gap(rest[i], n); if (e < best[i][0]) best[i] = [e, n]; }
     }
-    for (const [a, b] of pairs) {
-      const path = gridPath(L, a, b);
-      if (!path) continue;
+    let isl = 0;
+    for (const n of list) if (n.isl === undefined) { const q = [n]; n.isl = ++isl; for (let i = 0; i < q.length; i++) for (const m of q[i].nb) if (m && m.isl === undefined) { m.isl = isl; q.push(m); } }
+    for (const [a, b, d] of pairs) {
+      const path = a.isl === b.isl ? gridPath(L, a, b) : null;
+      if (!path) {
+        // separate islands, such as rooftops: keep the line of the jump clear
+        if (d < 60 && Math.abs(a.y - b.y) < 12) { const p = [a.x, a.y, a.z], q = [b.x, b.y, b.z]; this.markLine(p, q, r * 1.6, K.ROUTE); this.routes.push([a, b]); }
+        continue;
+      }
       this.routes.push(path);
       const st = Math.max(1, Math.floor(r / L.cell / 2));
-      for (let i = 0; i < path.length; i += st) this.mark(path[i].x, path[i].y, path[i].z, r, K.ROUTE, 0.6);
+      for (let i = 0; i < path.length; i += st) { this.mark(path[i].x, path[i].y, path[i].z, r, K.ROUTE, 0.6); this.addCore(path[i].x, path[i].y, path[i].z); }
     }
   }
 
@@ -185,6 +217,7 @@ export class Safety {
     for (const v of this.vols) {
       const w = v.what || 'clutter';
       if (w !== 'all' && w !== what) continue;
+      if (v.run && (o.flat || o.mounted)) continue; // flush fittings do not spoil a wall run
       if (boxHit(b, v.box, v.pad)) return false;
     }
     const cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, rad = Math.hypot(b[3] - b[0], b[5] - b[2]) / 2;

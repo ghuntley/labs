@@ -43,6 +43,20 @@ export function analyse(soup, o) {
     }
     return best;
   };
+  // The floor beneath a point, looking a little sideways for points on walls.
+  L.under = (x, y, z) => {
+    const i0 = Math.floor((x - L.x0) / cell), j0 = Math.floor((z - L.z0) / cell);
+    for (let R = 0; R <= 3; R++) {
+      let best = null;
+      for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) {
+        if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== R) continue;
+        const c = L.cols.get(colKey(i, j)); if (!c) continue;
+        for (const n of c) if (n.y < y + 0.4 && n.y > y - 10 && (!best || n.y > best.y)) best = n;
+      }
+      if (best) return best;
+    }
+    return null;
+  };
   L.around = (x, y, z, r, fn, tol = 1.2) => {
     const i0 = Math.max(0, Math.floor((x - r - L.x0) / cell)), i1 = Math.min(W - 1, Math.floor((x + r - L.x0) / cell));
     const j0 = Math.max(0, Math.floor((z - r - L.z0) / cell)), j1 = Math.min(H - 1, Math.floor((z + r - L.z0) / cell));
@@ -100,6 +114,21 @@ export function analyse(soup, o) {
       if (up) continue;
       f = h; fi = a; fj = b; break;
     }
+    if (f && world?.ground) {
+      // a seed on a bed, desk or seat: start from the floor beside it
+      const gr = world.ground(cx(fi), f.y, cz(fj), 0.1);
+      const soft = soup.flags[f.t] & F.SOFT;
+      if ((gr && f.y - gr.y > 0.35 && f.y - gr.y < 1.6) || (soft && (!gr || f.y - gr.y > 0.2))) {
+        const gy = gr && f.y - gr.y > 0.2 ? gr.y : f.y - 0.5;
+        let alt = null;
+        for (let R = 1; R <= Math.ceil(1.6 / cell) && !alt; R++) for (const [di, dj] of D8) {
+          const a = fi + di * R, b = fj + dj * R; if (a < 0 || b < 0 || a >= W || b >= H) continue;
+          const h = soup.below(cx(a), f.y - 0.25, cz(b), 1.4);
+          if (h && Math.abs(h.y - gy) < 0.4 && !(soup.flags[h.t] & F.SOFT) && !soup.above(cx(a), h.y + 0.3, cz(b), 1.2)) { alt = h; fi = a; fj = b; break; }
+        }
+        if (alt) f = alt; else if (soft) f = null;
+      }
+    }
     if (!f || find(fi, fj, f.y, 0.8)) continue;
     queue.push(addNode(fi, fj, f.y, f.t, 0));
   }
@@ -120,6 +149,7 @@ export function analyse(soup, o) {
         const f = floorAt(cx(i), n.y, cz(j), step, step);
         if (!f) continue;
         y = f.y; t = f.t;
+        if (y - n.y > 0.12 && soup.flags[t] & (F.SOFT | F.NOSTAND)) continue; // bedding and clutter
         if (soup.above(cx(i), y + 0.25, cz(j), TUNE.headroomM - 0.45, F.SOLID)) continue;
         if (colBlocked(cx(i), y, cz(j))) continue;
       }
@@ -160,16 +190,24 @@ export function analyse(soup, o) {
   }
 
   // stairs and drops
+  const narrow = r => Math.min(r.x1 - r.x0, r.z1 - r.z0) < 0.9 || r.area < 3;
+  // which way each narrow region connects: a tread has a step up on one side and down on the other
+  for (const R of L.regions) { R.up = false; R.down = false; }
+  for (const n of L.nodes) for (const m of n.nb) if (m && m.region !== n.region && Math.abs(m.y - n.y) > 0.08) { if (m.y > n.y) L.regions[n.region].up = true; else L.regions[n.region].down = true; }
+  const tread = r => narrow(r) && r.up && r.down && r.area > 0.12 && Math.max(r.x1 - r.x0, r.z1 - r.z0) >= 0.45;
   for (const n of L.nodes) {
     for (const m of n.nb) if (m && Math.abs(m.y - n.y) > 0.08) {
       const ra = L.regions[n.region], rb = L.regions[m.region];
-      // a kerb joins two broad areas; stair treads are narrow
-      const narrow = r => Math.min(r.x1 - r.x0, r.z1 - r.z0) < 0.9 || r.area < 3;
-      if (narrow(ra) || narrow(rb)) { n.k |= K.STAIR; m.k |= K.STAIR; }
-      else { n.kerb = m; }
+      // a kerb joins two broad areas; stair treads are narrow and climb
+      if (tread(ra) || tread(rb)) { n.k |= K.STAIR; m.k |= K.STAIR; }
+      else if (!narrow(ra) && !narrow(rb)) n.kerb = m;
     }
-    if (Math.abs(soup.N[n.t * 3 + 1]) < 0.97) n.k |= K.STAIR;
+    if (Math.abs(soup.N[n.t * 3 + 1]) < 0.97 && !/ground|rock/.test(n.s.kind) && !(n.fl & F.SOFT)) n.k |= K.STAIR;
   }
+  for (const R of L.regions) if (tread(R)) for (const n of R.nodes) n.k |= K.STAIR;
+  // small landings at the head of a flight belong to the stairs
+  for (const R of L.regions) if (tread(R)) for (const n of R.nodes) for (const m of n.nb) if (m && m.y > n.y + 0.08) { const Q = L.regions[m.region]; if (!tread(Q) && Q.area < 8) Q.landing = true; }
+  for (const R of L.regions) if (R.landing) for (const n of R.nodes) n.k |= K.STAIR;
 
   findWalls(L);
   findDoors(L);
@@ -197,8 +235,9 @@ function findWalls(L) {
       const nx = h.n[0] / l, nz = h.n[2] / l;
       // only the probe most aligned with the wall speaks for it
       if (Math.abs(nx * dx + nz * dz) < 0.7) continue;
-      const base = lo && Math.abs(lo.d - h.d) < 0.25 ? lo : h;
-      hits.push({ n, e, h: base, mid, lo, hi, nx, nz, off: base.p[0] * nx + base.p[2] * nz, u: base.p[0] * nz - base.p[2] * nx });
+      // the face at chest height is the wall; a plinth or skirting below it only pushes things out
+      const base = h, foot = lo && mid && Math.abs(lo.d - mid.d) < 0.3 ? lo : h;
+      hits.push({ n, e, h: base, foot, mid, lo, hi, nx, nz, off: base.p[0] * nx + base.p[2] * nz, u: base.p[0] * nz - base.p[2] * nx });
     }
   }
   // group by plane
@@ -221,7 +260,7 @@ function findWalls(L) {
     const flush = () => { if (run.length) makeWall(L, run); run = []; };
     for (let i = 1; i < p.length; i++) {
       const a = p[i - 1], b = p[i], gap = b.u - a.u;
-      if (gap > cell * 2.2) flush();
+      if (gap > cell * 2.2 || Math.abs(b.n.y - run[0].n.y) > 0.3) flush();
       else if (gap > cell * 0.5) {
         // a partition between the two probes splits the wall
         const dx = b.n.x - a.n.x, dz = b.n.z - a.n.z, l = Math.hypot(dx, dz);
@@ -261,12 +300,15 @@ function findWalls(L) {
 
 function makeWall(L, run) {
   const { soup, cell } = L;
-  let nx = 0, nz = 0, y = 0; for (const h of run) { nx += h.nx; nz += h.nz; y += h.n.y; }
-  const l = Math.hypot(nx, nz); nx /= l; nz /= l; y /= run.length;
+  let nx = 0, nz = 0; for (const h of run) { nx += h.nx; nz += h.nz; }
+  const l = Math.hypot(nx, nz); nx /= l; nz /= l;
+  const ys = run.map(h => h.n.y).sort((a, b) => a - b), y = ys[ys.length >> 1];
   // snap near-axial walls
   if (Math.abs(nx) > 0.9995) { nx = Math.sign(nx); nz = 0; } else if (Math.abs(nz) > 0.9995) { nz = Math.sign(nz); nx = 0; }
   const offs = run.map(h => h.h.p[0] * nx + h.h.p[2] * nz).sort((a, b) => a - b);
-  const off = offs[offs.length >> 1], front = offs[offs.length - 1];
+  const off = offs[offs.length >> 1];
+  const feet = run.map(h => h.foot.p[0] * nx + h.foot.p[2] * nz).sort((a, b) => a - b);
+  const front = Math.max(offs[Math.floor((offs.length - 1) * 0.9)], feet[Math.floor((feet.length - 1) * 0.8)]);
   // tangent: to the right when facing the wall
   const tx = nz, tz = -nx;
   const us = run.map(h => h.h.p[0] * tx + h.h.p[2] * tz);
@@ -288,22 +330,44 @@ function makeWall(L, run) {
   u0 = refine(u0, -1); u1 = refine(u1, 1);
   const len = u1 - u0; if (len < 0.3) return;
   // height profile
-  const samples = Math.max(1, Math.min(8, Math.round(len / 1.5)));
+  const samples = Math.max(2, Math.min(8, Math.round(len / 1.5)));
   const hs = [];
   for (let s = 0; s < samples; s++) {
-    const u = u0 + (s + 0.5) / samples * len;
+    const u = u0 + (s + 0.37) / samples * len;
     let h = 0.3, miss = 0, top = 0;
     const lim = Math.min(8, (run[0].n.ceil - y) + 0.2);
-    while (h < lim) { if (onWall(u, h, 0.2)) { top = h; miss = 0; } else if (++miss > 2 && top > 0) break; else if (miss > 5) break; h += h < 3 ? 0.25 : 0.5; }
-    hs.push(top >= lim - 0.3 ? Math.max(top, lim - 0.2) : top);
+    let st = 0.25;
+    while (h < lim) { if (onWall(u, h, 0.25)) { top = h; miss = 0; } else if (++miss > 2 && top > 0) break; else if (miss > 5) break; st = h < 3 ? 0.25 : 0.5; h += st; }
+    if (top > 0) {
+      if (top + st >= lim - 0.25 && lim < 8 && onWall(u, lim - 0.25, 0.2)) top = lim - 0.2;
+      else { let a = top, b = Math.min(top + st, lim); for (let i = 0; i < 3; i++) { const m = (a + b) / 2; if (onWall(u, m, 0.2)) a = m; else b = m; } top = a; }
+    }
+    hs.push(top);
   }
   hs.sort((a, b) => a - b);
-  const height = hs[hs.length >> 1];
+  let height = hs[hs.length >> 1];
+  // railings, bars and shelving are mostly holes: find where the solid part ends
+  let solid = 1;
+  if (height > 0.5) {
+    const cols = Math.max(5, Math.min(13, Math.round(len / 0.2))), rows = Math.max(3, Math.min(10, Math.round(height / 0.3)));
+    let hit = 0, tot = 0, open = -1;
+    for (let j = 0; j < rows; j++) {
+      const h = 0.2 + (j + 0.5) / rows * (height - 0.3); let k = 0;
+      for (let i = 0; i < cols; i++) if (onWall(u0 + (i + 0.5 + ((i * 7 + j * 3) % 5) * 0.11 - 0.2) / cols * len, h + ((i % 3) - 1) * 0.04, 0.25)) k++;
+      hit += k; tot += cols;
+      if (open < 0 && k < cols * 0.5) open = h; else if (k >= cols * 0.7) open = -1;
+    }
+    solid = hit / tot;
+    if (solid < 0.6 && open > 0) height = Math.max(0, open - (height - 0.3) / rows / 2);
+  }
   const kinds = new Map(); for (const h of run) { const s = (h.mid || h.h).s; kinds.set(s, (kinds.get(s) || 0) + 1); }
   const s = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0][0];
   const c = P((u0 + u1) / 2);
+  // a free-standing block, such as a speaker stack or a cabinet, has floor or air close behind it
+  const mid = P((u0 + u1) / 2, -1.6, 1.2), back = L.find(mid[0], y, mid[2], 0.5);
+  const block = !!back && len < 3.5 && !soup.ray(mid[0], mid[1], mid[2], nx, 0, nz, 0.3);
   const w = {
-    id: 0, nx, nz, tx, tz, off, front: front - off, u0, len, y, h: height, x: c[0], z: c[2], s, kind: s.kind, yaw: Math.atan2(nx, nz),
+    id: 0, nx, nz, tx, tz, off, solid, block, front: front - off, u0, len, y, h: height, x: c[0], z: c[2], s, kind: s.kind, yaw: Math.atan2(nx, nz),
     tall: height >= TUNE.minWallM, nodes: run.map(h => h.n), ends: [null, null], indoor: run[0].n.ceil - y < 12,
     at: (u, d = 0, h = 0) => P(u0 + u, d, h),
     hit: (u, h, tol) => onWall(u0 + u, h, tol),

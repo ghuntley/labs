@@ -7,11 +7,11 @@ export { PAGES, DECALS, PROPS, KIT, CELLS };
 
 // Strength and tone of automatically placed marks, by group or id: [opacity, tint, repeat gap in metres].
 const TONE = {
-  stain: [0.7], grime: [0.6], spill: [0.7], leak: [0.75], drip: [0.7], damp: [0.8], edge: [0.8], scuff: [0.7], mould: [0.7], soot: [0.75],
-  crack: [0.9], impact: [0.9, null, 8], moss: [0.8, '#e8f0d8'], rust: [0.8], corrode: [0.8], oil: [0.8], tyre: [0.7], gum: [0.85],
+  stain: [0.65], grime: [0.6], spill: [0.7], leak: [0.7], drip: [0.65], damp: [0.75], edge: [0.8], scuff: [0.5], mould: [0.65], soot: [0.7], salt: [0.6, '#c8c4b8'],
+  crack: [0.9], impact: [0.9, null, 8], moss: [0.75, '#d8d8c8'], rust: [0.7], corrode: [0.8], oil: [0.8], tyre: [0.7], gum: [0.85],
   peel: [0.95, '#d8d4cc', 3], exposed: [1, '#c8c0b8', 8], spall: [0.95, '#d0ccc4', 3],
-  scraps: [0.9, '#a8a49c', 5], grit: [0.8, '#c8c8c8'], leaves: [0.95, '#d8d0c8'],
-  tag: [0.75, '#c8c8c8', 10], tag3: [0.6, '#b0b0b0', 12], graffiti: [0.85, '#c0c0c0', 20], stencil: [0.8, null, 20], buff: [0.8, null, 8],
+  scraps: [0.85, '#9a968e', 5], grit: [0.8, '#c8c8c8'], leaves: [0.95, '#d8d0c8'],
+  tag: [0.75, '#c8c8c8', 10], tag3: [0.6, '#b0b0b0', 12], scrawl: [0.7, '#c0c0c0', 30], graffiti: [0.85, '#c0c0c0', 20], stencil: [0.8, null, 20], buff: [0.6, null, 12],
   poster: [1, '#d0ccc4', 8], bills: [1, '#d0ccc4', 12], torn: [0.85, '#a8a49c', 6], flyer: [1, '#d4d0c8', 4], notice: [1, '#d4d0c8', 8], memo: [1, '#dcdcd8', 5],
   stencil_ind: [0.8, '#c8c8c8', 12], stencil_ship: [0.75, '#c0c0c0', 8], sign: [1, '#c8c8c8', 10], plate: [1, '#c8c8c8', 5],
   manhole: [1, null, 10], cover: [1, null, 8], drain: [1, null, 6], grate: [1, null, 5], vent: [1, null, 4], hatch: [1, null, 5], access: [1, null, 5],

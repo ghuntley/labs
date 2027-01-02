@@ -175,8 +175,10 @@ const SUITS = {
 const SUIT = Object.fromEntries(Object.entries(SUITS).map(([k, v]) => [k, v === '*' ? null : new Set(v.split(' '))]));
 const POLISHED_OK = new Set(['scuff', 'stain', 'spill', 'contact', 'edge', 'grime', 'litter', 'leaves', 'dust', 'soot']);
 const SOFT_OK = new Set(['stain', 'spill', 'grime', 'contact', 'edge', 'litter', 'leaves', 'dust', 'soot', 'scuff']);
-export function suits(group, kind) {
+const DAMAGE = new Set(['crack', 'impact', 'spall']);
+export function suits(group, kind, damage) {
   if (group === 'contact') return true;
+  if (damage && DAMAGE.has(group) && (kind === 'polished' || kind === 'tile' || kind === 'brick')) return true;
   if (kind === 'polished') return POLISHED_OK.has(group);
   if (kind === 'carpet') return SOFT_OK.has(group);
   if (kind === 'ground' || kind === 'rock') return SOFT_OK.has(group) || group === 'moss' || group === 'puddle' || (kind === 'rock' && group === 'crack');

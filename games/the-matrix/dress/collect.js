@@ -71,6 +71,7 @@ export function collect(root, o = {}) {
   const walk = (n, vis, owner) => {
     const u = n.userData || {};
     if (u.dress === true || u.fx === true || u.sky || u.character === true || u.mxChar || n.isSkinnedMesh || n.isBone) return;
+    if (n.isInstancedMesh && n.geometry?.attributes?.part && n.geometry.attributes.seed) return;
     if (n !== root && (skip(n) || (n.name && SKIP.test(n.name) && !stat(n)))) return;
     if (u.dress === 'skip') return;
     const pr = o.props?.get(n);
@@ -212,4 +213,26 @@ export function collect(root, o = {}) {
   }
   soup.build([x0, z0, x1, z1]);
   return { soup, props, owners, source: total };
+}
+
+// Instanced background people under root.
+export function crowds(root) {
+  const out = [];
+  root.traverse(n => {
+    if (!n.isInstancedMesh || !n.instanceMatrix) return;
+    const a = n.geometry?.attributes || {};
+    if (n.parent?.userData?.character === true || n.userData.character === true || a.iAnim || (a.part && a.seed) || /crowd/i.test(n.name)) out.push(n);
+  });
+  return out;
+}
+export function eachPerson(list, fn) {
+  for (const n of list) {
+    if (!n.visible || n.parent?.visible === false) continue;
+    const A = n.instanceMatrix.array, e = n.matrixWorld.elements;
+    for (let i = 0; i < n.count; i++) {
+      const o = i * 16; if (A[o + 5] === 0) continue;
+      const x = A[o + 12], y = A[o + 13], z = A[o + 14]; if (y < -900) continue;
+      fn(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+    }
+  }
 }

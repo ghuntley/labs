@@ -1,5 +1,6 @@
 // The whole placement pipeline over a triangle soup, free of rendering. Pure.
 import { analyse } from './layout.js';
+import { themeOf, editTheme } from './config.js';
 import { Safety } from './safety.js';
 import { Placer, manualDecal, manualProp, manualScatter, manualRun } from './place.js';
 import { pickDecal, pickProp } from './catalog.js';
@@ -35,7 +36,7 @@ export function regionFor(def, seeds, cfg, lv, manual = []) {
   const reach = cfg.reach ?? lv.reachM ?? 20;
   const auto = cfg.k && (cfg.k.clutter > 0 || cfg.k.decals > 0) || cfg.zones?.length;
   if (auto) {
-    if (A.length) for (const a of A) { const y0 = a[1] < -9e3 ? Math.min(...seeds.map(s => s[1])) - 2 : a[1], y1 = a[4] > 9e3 ? Math.max(...seeds.map(s => s[1])) + 10 : a[4]; grow([a[0], y0, a[2]], 1, 1, 0); grow([a[3], y1, a[5]], 1, 0, 1); }
+    if (A.length && (areas(cfg.area).length || !cfg.recipe)) for (const a of A) { const y0 = a[1] < -9e3 ? Math.min(...seeds.map(s => s[1])) - 2 : a[1], y1 = a[4] > 9e3 ? Math.max(...seeds.map(s => s[1])) + 10 : a[4]; grow([a[0], y0, a[2]], 1, 1, 0); grow([a[3], y1, a[5]], 1, 0, 1); }
     if (!areas(cfg.area).length) {
       // ignore far outliers such as a street far below a rooftop
       let S = seeds;
@@ -55,7 +56,7 @@ export function regionFor(def, seeds, cfg, lv, manual = []) {
 function manualPoints(m, anchors) {
   const out = [];
   const s = m.scatter || (m.type === 'scatter' ? m : null);
-  if (s) { const a = areaBox(s.area || s.box || (s.at || s.pos ? { at: resolvePos(s.at || s.pos, anchors), r: s.r ?? s.radius ?? 2 } : s)); if (a) { const y0 = a[1] < -9e3 ? (s.y ?? 0) - 2 : a[1], y1 = a[4] > 9e3 ? (s.y ?? 0) + 4 : a[4]; out.push([a[0], y0, a[2]], [a[3], y1, a[5]]); } return out; }
+  if (s) { const a = areaBox(s.area || s.box || (s.at || s.pos ? { at: resolvePos(s.at || s.pos, anchors), r: s.r ?? s.radius ?? 2 } : s)); if (a) { const fy = s.y ?? vec(Object.values(anchors || {})[0])?.[1] ?? 0, y0 = a[1] < -9e3 ? fy - 2 : a[1], y1 = a[4] > 9e3 ? fy + 4 : a[4]; out.push([a[0], y0, a[2]], [a[3], y1, a[5]]); } return out; }
   const r = m.cable || m.pipe;
   const src = r && typeof r === 'object' ? (Array.isArray(r) ? { path: r } : r) : m;
   for (const p of [src.pos, src.at, src.to, src.from, src.a, src.b, ...(src.path || src.points || [])]) { const v = resolvePos(p, anchors); if (v) out.push(v); }
@@ -110,9 +111,10 @@ export function plan(src) {
     : analyse(soup, { box: src.box, seeds: [], maxCells: 1 });
   times.analyse = now() - t0;
   const safe = new Safety(L, { tune: cfg.tune, clearance: cfg.clearance });
-  if (auto) safe.gather({ anchors: def.anchors, colliders: src.colliders || src.world?.cols || [], props: src.props || [], trace: cfg.traces === false ? null : trace, keepOut: cfg.keepOut, emitters: def.emitters, routes: cfg.routes });
+  if (auto) safe.gather({ anchors: def.anchors, colliders: src.colliders || src.world?.cols || [], props: src.props || [], trace: cfg.traces === false ? null : trace, keepOut: cfg.keepOut, emitters: def.emitters, routes: cfg.routes, adapt: cfg.adapt, people: src.people, lanes: cfg.lanes, wide: cfg.corridor, paths: [def.route, def.climb].filter(Array.isArray) });
   times.safety = now() - t0 - times.analyse;
   const P = new Placer({ L, safety: safe, level: lv, seed: cfg.seed, cfg, wet: src.wet || 0, budget: cfg.budget ? Math.min(cfg.budget, lv.tris * 1.5) : lv.tris, maxDecals: cfg.maxDecals ?? lv.decals });
+  P.floorY = def.floor ?? seeds[0]?.[1] ?? vec(Object.values(def.anchors || {})[0])?.[1] ?? 0;
   const r = rng(hash(cfg.seed) ^ 0x51ed);
   const made = (cfg.place || []).map(e => { try { return placeManual(P, e, def.anchors || {}, r, src.warn); } catch (err) { src.warn?.('placement failed: ' + err.message); return []; } });
   if (auto) {
@@ -128,11 +130,41 @@ export function plan(src) {
       [P.avoidP, P.avoidD] = keep;
     });
     if (cfg.recipe && (cfg.k.clutter > 0 || cfg.k.decals > 0)) {
-      const zone = A.length || zs.length ? (x, y, zz) => (!A.length || inAny(A, x, y, zz)) && !zs.some(z => inAny(z.boxes, x, y, zz)) : null;
+      let zone = A.length || zs.length ? (x, y, zz) => (!A.length || inAny(A, x, y, zz)) && !zs.some(z => inAny(z.boxes, x, y, zz)) : null;
+      // open ground outside an indoor set gets an outdoor theme of its own
+      const out = outsideOf(L, cfg);
+      if (out) {
+        const inner = zone || (() => true);
+        const isOut = (x, y, zz) => { const n = L.find(x, y, zz, 0.3) || L.under(x, y, zz); return !!n && out.has(n.region); };
+        if (out.recipe) {
+          const o = typeof cfg.outside === 'object' ? cfg.outside : {};
+          const d = o.density ?? 0.7;
+          P.dress(out.recipe, { ...scale({ clutter: cfg.k.clutter > 0 ? d * (o.clutter ?? 1) : 0, decals: cfg.k.decals > 0 ? d * (o.decals ?? 1) : 0 }), share: clamp(out.share, 0.2, 0.6) }, (x, y, zz) => inner(x, y, zz) && isOut(x, y, zz), 'outside');
+        }
+        zone = (x, y, zz) => inner(x, y, zz) && !isOut(x, y, zz);
+      }
       P.dress(cfg.recipe, scale(cfg.k), zone, 'main');
     }
   }
   times.place = now() - t0 - times.analyse - times.safety;
   return { L, safe, P, made, times };
+}
+const INDOOR = new Set(['office', 'home', 'hotel']), OPEN = /asphalt|paving|roof|ground/;
+function outsideOf(L, cfg) {
+  const o = cfg.outside;
+  if (o === false || (o === undefined && !INDOOR.has(cfg.recipe.family))) return null;
+  const has = new Set(); let n = 0, roof = 0;
+  for (const R of L.regions) {
+    if (R.area < 6) continue;
+    let open = 0, kind = 0, st = Math.max(1, Math.floor(R.nodes.length / 60)), tot = 0;
+    for (let i = 0; i < R.nodes.length; i += st) { const q = R.nodes[i]; tot++; if (q.ceil - q.y > 12) open++; if (OPEN.test(q.s.kind)) kind++; }
+    if (open > tot * 0.6 && (kind > tot * 0.5 || (o && o !== true))) { has.add(R.id); n += R.nodes.length; if (R.kind === 'roof') roof += R.nodes.length; }
+  }
+  if (n * L.cell * L.cell < 12) return null;
+  // covered strips beside open ground, such as under a fire escape, belong outside too
+  for (const R of L.regions) if (!has.has(R.id) && R.area < 30 && R.nodes.some(q => q.nb.some(m => m && has.has(m.region))) && !/carpet|lino|wood|tile/.test(R.kind)) has.add(R.id);
+  const name = o === 'none' ? null : typeof o === 'string' ? o : o?.theme || (roof > n / 2 ? 'roof' : 'alley');
+  const recipe = name && editTheme(themeOf(name), typeof o === 'object' ? o : {});
+  return { has: id => has.has(id), share: n / L.nodes.length, recipe };
 }
 const now = () => (globalThis.performance ? performance.now() : Date.now());

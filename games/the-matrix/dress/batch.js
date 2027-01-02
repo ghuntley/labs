@@ -22,7 +22,7 @@ class Batch {
     Object.assign(this.mesh.userData, { dress: true, noGI: true, pom: false });
     this.shown = total; this.total = total;
     geo.computeBoundingSphere(); geo.computeBoundingBox();
-    for (const it of items) { it.batch = this; it.on = true; }
+    for (const it of items) { it.batch = this; it.shown = true; }
   }
   get tris() { return this.shown / 3; }
   flush() {
@@ -30,7 +30,7 @@ class Batch {
     this.dirty = false;
     let n = 0;
     for (const it of this.items) {
-      if (!it.on) continue;
+      if (!it.shown) continue;
       this.live.set(this.full.subarray(it.start, it.start + it.count), n); n += it.count;
     }
     this.shown = n;
@@ -43,8 +43,8 @@ class Batch {
 }
 
 export function setShown(it, on) {
-  if (it.on === on || !it.batch) return;
-  it.on = on; it.batch.dirty = true;
+  if (it.shown === on || !it.batch) return;
+  it.shown = on; it.batch.dirty = true;
 }
 
 // list: [{src, m, tint, shade, pivot, range}] where src is unpacked kit geometry.
@@ -122,7 +122,7 @@ export function decalGeometry(list) {
     const relief = d.relief ? 1 : kind === 1 ? 0.5 : 0;
     it.start = v; it.count = n;
     for (let i = 0; i < n; i++, v++) {
-      for (let k = 0; k < 3; k++) { P[v * 3 + k] = M.pos[i * 3 + k]; N[v * 4 + k] = s8(M.nor[i * 3 + k]); T[v * 4 + k] = s8(it.t[k]); }
+      for (let k = 0; k < 3; k++) { P[v * 3 + k] = M.pos[i * 3 + k]; N[v * 4 + k] = s8(M.nor[i * 3 + k]); T[v * 4 + k] = s8(it.hand < 0 ? -it.t[k] : it.t[k]); }
       T[v * 4 + 3] = it.hand < 0 ? -127 : 127;
       UV[v * 2] = u0 + (u1 - u0) * M.uv[i * 2]; UV[v * 2 + 1] = v1 + (v0 - v1) * M.uv[i * 2 + 1];
       C[v * 4] = tint[0]; C[v * 4 + 1] = tint[1]; C[v * 4 + 2] = tint[2]; C[v * 4 + 3] = b8(op * (M.alpha ? M.alpha[i] : 1));
