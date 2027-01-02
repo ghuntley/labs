@@ -10,7 +10,7 @@ All files here are modified derivatives built by `tests/the-matrix/cast/build/`.
 - **Google GNM v4** (head, body and OpenXR expression models), Copyright 2026 Google LLC, Apache-2.0. https://github.com/google/GNM. Meshes were decimated, re-rigged and reshaped. Licence text: `LICENSE-APACHE-2.0.txt`.
 - **GNM Head Prediction** (google/glr-v4 and google/gmr-v4), Copyright 2026 Google LLC, Apache-2.0. Used to fit head shapes to portraits.
 - **CharMorph Vitruvian** by Sean Buckley and Olaf Delgado-Friedrichs, CC0. https://github.com/Upliner/CharMorph-Vitruvian. Skin relief, roughness, eye detail and the unseen parts of heads were transferred from its maps.
-- **Faces** in `face/` come from original portraits of invented adults, made for this game with an image generator from written descriptions. No actor or other real person was depicted.
+- **Faces** in `face/` come from original portraits of invented adults, made for this game with the Grok Imagine image generator from written descriptions. No actor or other real person was depicted.
 - **TrueGaze** `skin_transfer.npz` (UV lookup used to move skin textures), Apache-2.0. https://github.com/akshat333-debug/TrueGaze
 - **MakeHuman / MPFB2** base mesh, targets and system assets, CC0. https://static.makehumancommunity.org/assets/assetpacks.html
 """

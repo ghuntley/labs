@@ -273,7 +273,7 @@ def photo_head(name):
     o = portrait.CAST[name]; V, J = portrait.head_shape(name)
     op = [lids.opening(V, J[2], 1), lids.opening(V, J[3], -1)]
     out = dict(V=V, J=J, N=shading_normals(V, o.get('even', 0.3)), lash=o.get('lash', 1.1 if o['fem'] else 0.9),
-               meta={'lids': r4(op, 3), 'face': {'tone': r4(hexc(o['tone']), 3), **({'hero': 1} if o.get('hero') else {})}})
+               meta={'lids': r4(op, 3), 'face': {'tone': r4(hexc(o['tone']), 3), 'age': o['age'], **({'hero': 1} if o.get('hero') else {}), **({'iris': r4(hexc(o['iris']), 3)} if o.get('iris') else {})}})
     out['blink'] = lids.close(V, J, gnm.xr().xr({'eyes_closed': 1.0})) - faces.morphs()['blink']
     return out
 

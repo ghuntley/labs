@@ -36,8 +36,12 @@ for t in 1001 1002 1003 1004; do
 done
 for n in Iris_Color.1007 Iris_Height.1007 Sclera_Color.1005 Sclera_Height.1005; do get vit/textures/4K/$n.exr $V/textures/4K/$n.exr; done
 
-# Portraits of invented adults live in $MX_PORTRAITS (default $SRC/gen/<name>/{front,l40,r40}.jpg).
+# Portraits of invented adults live in $MX_PORTRAITS (default $SRC/gen/<name>/{front,l40,r40,zoom}.jpg).
 # photo/portraits.md describes how they were made. Fitted identities are kept in photo/ids.npz.
+# MX_PORTRAIT_ARCHIVE names a portraits.tar (path or URL) holding gen/ and fits/.
+if [ -n "$MX_PORTRAIT_ARCHIVE" ] && [ ! -d "$SRC/gen" ]; then
+  case $MX_PORTRAIT_ARCHIVE in http*) get portraits.tar "$MX_PORTRAIT_ARCHIVE"; tar xf portraits.tar;; *) tar xf "$MX_PORTRAIT_ARCHIVE";; esac
+fi
 
 if [ "$1" = fit ]; then
   E=${MX_FITENV:-$SRC/fitenv}

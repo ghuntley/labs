@@ -167,7 +167,9 @@ export class Figure {
     this.skinP = skinP;
     const g = rec.groom || {}, hairC = g.color || rec.hairColor || '#1a1410';
     const bi = g.brow ?? 0, brow = [0, 0, 0, 0]; if (bi >= 0 && !own) brow[bi % 4] = g.browK ?? 0.9;
-    const mk = rec.makeup || {};
+    let mk = rec.makeup || {};
+    // a photographed face already carries colour in its lips and lids, so makeup goes on lighter
+    if (own && !mk.keep) mk = { ...mk, lipK: (mk.lipK ?? (mk.lip ? 0.8 : 0)) * 0.6, eyeK: (mk.eyeK ?? (mk.eye ? 0.6 : 0)) * 0.6, shadowK: (mk.shadowK ?? (mk.shadow ? 0.5 : mk.eye ? 0.25 : 0)) * 0.5, blush: (mk.blush ?? 0) * 0.5 };
     const sc = this.asm.scalp;
     this.headU = {
       tAlb: own ? maps.alb : tx.get(`skin/${sk.tex || 'm_fair'}.webp`, lead), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
@@ -200,21 +202,24 @@ export class Figure {
     }
     // eyes
     const ec = this.eyesB.map(e => e.clone().multiplyScalar(this.k));
-    const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.headMin ? 12 : 20, this.headMin ? 6 : 10); this.own.push(eg);
+    const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.headMin ? 12 : 28, this.headMin ? 6 : 14); this.own.push(eg);
     const L2 = this.headDef.lids || [[-0.73, 0.87, 0.22, -0.36], [-0.73, 0.87, 0.22, -0.36]];
     this.opening = [0, 1, 2, 3].map(i => (L2[0][i] + L2[1][i]) / 2);
-    const iris = new THREE.Color(rec.eyes || '#4a2c18'), il = 0.2126 * iris.r + 0.7152 * iris.g + 0.0722 * iris.b;
+    const iris = own?.iris ? new THREE.Color().setRGB(...own.iris, THREE.SRGBColorSpace) : new THREE.Color(rec.eyes || '#4a2c18'), il = 0.2126 * iris.r + 0.7152 * iris.g + 0.0722 * iris.b;
     // cool irises read as glass under green and blue grades, so they are muted further
-    iris.lerp(new THREE.Color(il, il, il), iris.b > iris.r ? Math.min(1, T.irisMute * 1.5) : T.irisMute);
+    const cool = iris.b > iris.r;
+    iris.lerp(new THREE.Color(il, il, il), cool ? Math.min(1, T.irisMute * 2) : T.irisMute);
     // keep every iris inside the narrow range real ones span
-    iris.multiplyScalar((0.024 + 0.06 * (1 - Math.exp(-il / 0.09))) / Math.max(il, 0.004));
+    iris.multiplyScalar((0.032 + 0.066 * (1 - Math.exp(-il / 0.09))) / Math.max(il, 0.004));
     // the white of the eye sits near the brightness of the skin around it
     const sl = 0.2126 * this.tone.r + 0.7152 * this.tone.g + 0.0722 * this.tone.b;
     const o = this.opening;
     // the iris rests with its lower edge on the lower lid and its top under the upper one
-    const drop = Math.max(-0.1, Math.min(0.03, 0.6 * (o[3] + 0.38) + 0.4 * (o[2] - 0.25)));
-    this.eyeU = { tEye: tx.get('skin/eye.webp'), uIris: { value: iris }, uEyeP: v4(0.36, 0, Math.min(1, Math.max(0.6, 0.45 + sl * 1.5)), drop),
-      uLids: v4(...this.opening), uLidsR: v4(...this.opening), uEyeQ: v4(0, 0, 0, 0), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
+    const size = Math.min(1.06, Math.max(1, (o[2] - o[3]) / 0.62)), ir = 0.415 * size;
+    const drop = Math.max(-0.12, Math.min(0.03, 0.8 * (o[3] + ir - 0.07) + 0.2 * (o[2] - ir * 0.7)));
+    const age = own?.age ?? sk.age ?? 0;
+    this.eyeU = { tEye: tx.get('skin/eye.webp'), uIris: { value: iris }, uEyeP: v4(0.34, 0, Math.min(0.95, Math.max(0.6, 0.48 + sl * 1.35)), drop),
+      uLids: v4(...this.opening), uLidsR: v4(...this.opening), uEyeQ: v4(0, Math.min(1, 0.15 + age * 0.8 + Math.min(0.6, Math.max(0, (0.25 - sl) * 4))), (cool ? 1.15 : 0.8) * (1 - 0.4 * age), size), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
     this.eyeMesh = this.mesh(eg, this.mat('eye', this.eyeU), 'eyes', { shadow: false });
     // lashes
     if (this.headMin < 1 && rec.lashes !== 0) {
@@ -373,7 +378,7 @@ export class Figure {
     }
     if (!changed) return;
     this.bones.jaw.rotation.x = f.jaw * 0.35;
-    const W6 = f.wrS; this.headU.uWr.value.set(W6[0], W6[1], W6[2]); this.headU.uWrR.value.set(W6[3], W6[4], W6[5]); this.headU.uMake2.value.y = f.lidS[0]; this.headU.uGroom2.value.z = f.lidS[1];
+    const W6 = f.wrS, wk = this.rec.skin?.wrinkles ?? 1; this.headU.uWr.value.set(W6[0] * wk, W6[1] * wk, W6[2] * wk); this.headU.uWrR.value.set(W6[3] * wk, W6[4] * wk, W6[5] * wk); this.headU.uMake2.value.y = f.lidS[0]; this.headU.uGroom2.value.z = f.lidS[1];
     this.eyeU.uEyeP.value.y = f.lidS[0]; this.eyeU.uEyeQ.value.x = f.lidS[1];
     for (let s = 0; s < 2; s++) {
       const o = this.opening, c = f.lidS[s], bot = o[3] + f.lidMove[s * 2 + 1], top = o[2] + f.lidMove[s * 2], meet = bot + (top - bot) * 0.2;

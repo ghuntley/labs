@@ -223,7 +223,7 @@ export class Face {
       if (sp.kind < 0.7) both('browUp', beat * 0.55 * (1 - hard), a); else both('browInner', beat * 0.5 * (1 - hard), a);
       both('browDown', (beat * 0.4 + sp.on * 0.08 * live) * hard + (sp.kind > 0.85 ? beat * 0.25 : 0), a);
       both('cheek', sp.cheek * 0.35 * live, a);
-      put('squint', (Math.max(0, -sp.lid) * 0.5 + sp.cheek * 0.12) * live);
+      put('squint', (Math.max(0, -sp.lid) * 0.35 + sp.cheek * 0.06) * live);
       put('widen', (Math.max(0, sp.lid) * 0.35 + sp.beat * 0.12) * live * (1 - hard * 0.5));
       put('flare', sp.fast * 0.5 * live); fold = 1;
     } else if (emph > 0) both('browUp', emph * 0.5, this.lean * 0.3);
@@ -233,7 +233,7 @@ export class Face {
     if (Math.abs(S[0] - S[1]) < 0.004) { if (S[0] > 0.003) { this.add(M.blink, S[0]); this.add(this.head.blink, S[0]); } }
     else for (let s = 0; s < 2; s++) if (S[s] > 0.003) { this.add(half(K, M.blink, s), S[s]); this.add(half(K, this.head.blink, s), S[s]); }
     const b = (S[0] + S[1]) / 2, open = Math.max(0, 1 - b), gx = this._gx, gy = this._gy;
-    if (gy < 0) put('lookDown', Math.min(1, -gy * 2.5) * open); else if (gy > 0) put('lookUp', Math.min(1, gy * 2.5) * open);
+    if (gy < 0) put('lookDown', Math.min(1, -gy * T.lidFollow) * open); else if (gy > 0) put('lookUp', Math.min(1, gy * 2.5) * open);
     if (gx > 0) this.add(M.lookLeft, Math.min(0.8, gx * 1.5) * open); else if (gx < 0) this.add(M.lookRight, Math.min(0.8, -gx * 1.5) * open);
     if (this.seal > 0) this.add(M.seal, this.seal);
     for (let i = 0; i < 3; i++) this.wr[i] = (W6[i] + W6[i + 3]) / 2;

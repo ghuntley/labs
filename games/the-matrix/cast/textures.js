@@ -33,7 +33,7 @@ export class Textures {
   get(path, lead = true) { return this.slot(path, texOpts(path, this.q.detail ?? 3, lead)); }
   /** The three maps of one person's face. */
   face(name, lead = true, hero = false) {
-    const d = Math.min(4, this.q.detail ?? 3), [lo, hi] = FACE_CAPS[d], k = lead ? 1 : 0.5, top = hero ? hi : Math.min(hi, 1024);
+    const d = Math.min(4, this.q.detail ?? 3), [lo, hi] = FACE_CAPS[d], k = !lead ? 0.5 : hero || d < 3 ? 1 : 0.5, top = hero ? hi : Math.min(hi, 1024);
     const o = (s, x) => ({ ...x, max: Math.max(128, lo * k * s), hi: top > lo * k ? top * s : 0, group: 'face:' + name, aniso: 8 });
     return { alb: this.slot(`face/${name}.webp`, o(1, { srgb: true, fill: 'grey' })), n: this.slot(`face/${name}_n.webp`, o(d >= 3 ? 1 : 0.5, { fill: 'faceN' })), m: this.slot(`face/${name}_m.webp`, o(0.5, { fill: 'faceM' })) };
   }
@@ -269,7 +269,7 @@ export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/por
 
 // Longest side of per-character textures by tier: [lead, everyone else, lead in close-up], and how many may be sharp at once.
 const CAPS = [[256, 256, 0], [512, 512, 1280], [512, 512, 1280], [1280, 512, 0], [0, 0, 0]];
-const SHARP = [0, 4, 8, 6, 10];
+const SHARP = [0, 4, 6, 4, 8];
 // Per-person face maps by tier: [as loaded, in close-up].
 const FACE_CAPS = [[256, 0], [256, 1024], [512, 1024], [1024, 2048], [1024, 2048]];
 const SHARED = {

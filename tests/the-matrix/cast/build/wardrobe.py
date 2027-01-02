@@ -573,20 +573,132 @@ acc('harness', 'm_lean', harness)
 
 
 # ------------------------------------------------------------------ children
+def soft_roll(F, g, slot=0, n=40):
+    """A soft roll of cloth finishing the neckline of g, tucked in toward the neck."""
+    nk = F.nk; up = nk['up']; S = surf(g)
+    f = norm(np.array([0, 0, 1.]) - up * up[2])
+    T = (np.linspace(0, 2 * np.pi, n, endpoint=False) + np.pi) % (2 * np.pi) - np.pi
+    D = np.sin(T)[:, None] * np.array([1, 0, 0.]) + np.cos(T)[:, None] * f
+    l = loop_near(g, nk['c']); _, th, _, _ = F.neck_coords(g.V[l]); o = np.argsort(th)
+    base = np.stack([np.interp(T, th[o], g.V[l][o, i], period=2 * np.pi) for i in range(3)], 1)
+    base = ndimage.gaussian_filter1d(base, 2.0, axis=0, mode='wrap')
+    fr = np.maximum(np.cos(T), 0)[:, None]
+    # (out, up) around the roll; it lies a little fuller in front
+    prof = [(-0.010, -0.004), (-0.010, 0.004), (-0.007, 0.009), (-0.002, 0.010), (0.004, 0.007), (0.008, 0.002), (0.010, -0.004), (0.009, -0.009)]
+    Q = np.array([base + D * (a * (1 + 0.3 * fr * (a > 0))) + up * (b - 0.003 * fr * (a > 0)) for a, b in prof])
+    Q[5:] = S.push_out(Q[5:].reshape(-1, 3), 0.003).reshape(Q[5:].shape)
+    c = grid(Q, True, slot=slot)
+    cen = base + D * 0.002
+    if (c.N.reshape(Q.shape) * (Q - cen)).sum() < 0: c.flip()
+    ti, bw, _ = S.closest(c.V)
+    c.W = smooth(S.interp(g.W, ti, bw), c.A, 3)
+    return c
+
+
+def sleeve_end(F, g, sd, t, width=0.03, n=24):
+    """Trim a sleeve square to the forearm at t and finish it with a turned cuff lined inside."""
+    a, b = F.J['foreArm' + sd], F.J['hand' + sd]; ax = norm(b - a); L = np.linalg.norm(b - a)
+    p = a + ax * (t - 1) * L; sg = 1 if sd == 'L' else -1
+    C = coords(g, F); on = (g.V[:, 0] * sg > 0) & (C['arm'] > 0.5)
+    g2 = cut(g, np.where(on, (p - g.V) @ ax, 1.0))
+    l = loop_near(g2, p); E = g2.V[l]; E = E - np.outer((E - p) @ ax, ax); g2.V[l] = E
+    cen = E.mean(0); f1 = norm(np.cross(ax, [0, 0, 1.])); f2 = np.cross(ax, f1)
+    R = E - cen; th = np.arctan2(R @ f2, R @ f1); o = np.argsort(th)
+    T = np.linspace(-np.pi, np.pi, n, endpoint=False)
+    r = ndimage.gaussian_filter1d(np.interp(T, th[o], np.linalg.norm(R, axis=1)[o], period=2 * np.pi), 1.5, mode='wrap')
+    D = np.cos(T)[:, None] * f1 + np.sin(T)[:, None] * f2
+    prof = [(-width, 0.001), (-width * 0.9, 0.004), (-0.004, 0.004), (0.002, 0.002), (0.003, -0.002), (0.0, -0.005), (-0.03, -0.008)]
+    Q = np.array([cen + ax * d + D * (r + k)[:, None] for d, k in prof])
+    c = grid(Q, True)
+    mid = (cen + ax * -0.01 + D * r[:, None])
+    if (c.N.reshape(Q.shape)[:5] * (Q[:5] - mid)).sum() < 0: c.flip()
+    S = surf(g2); ti, bw, _ = S.closest(c.V); c.W = smooth(S.interp(g2.W, ti, bw), c.A, 2)
+    return g2, c
+
+
+def split_skirt(F, up, top_y, bot, ease=0.022, flare=0.02, rows=20, cols=28, seed=0):
+    """A skirt in two halves that meet down the middle and each follow one leg, for sitters on the floor."""
+    y0, y1 = F.y(top_y), F.y(bot); z0 = zc(F)
+    v = np.linspace(0, 1, rows); ys = lerp(y0, y1, v)
+    ang, R = profile(F, ys, 72, z0)
+    Q = torso_pts(up, F); Q = Q[np.abs(Q[:, 1] - y0) < 0.02]
+    qt = np.arctan2(Q[:, 0], Q[:, 2] - z0); o = np.argsort(qt)
+    jr = ndimage.gaussian_filter1d(np.interp(ang, qt[o], np.hypot(Q[o, 0], Q[o, 2] - z0), period=2 * np.pi), 1.0, mode='wrap')
+    R = R + ease
+    for i in range(rows): R[i] = np.maximum(lerp(jr - 0.004, R[i], ss(0.0, 0.2, v[i])), (R[i - 1] if i else 0))
+    R = ndimage.gaussian_filter(R, (1, 2), mode=('nearest', 'wrap')) + (flare * F.s * v ** 1.3)[:, None]
+    hull = lambda th, i: np.interp(th, ang, R[i], period=2 * np.pi)
+    rng = np.random.default_rng(seed); ph = rng.uniform(0, 6.28, 6)
+    kt = cKDTree(up.V); out = []
+    crotch = F.mV[(F.C['ax'] < 0.01) & (F.C['arm'] < 0.3), 1].min()
+    for k, (sd, sg) in enumerate((('L', 1.0), ('R', -1.0))):
+        a, b, c = F.J['thigh' + sd], F.J['shin' + sd], F.J['foot' + sd]
+        cx = abs(a[0]) * 0.95
+        phi = np.linspace(0, 2 * np.pi, cols, endpoint=False)   # around this leg, 0 outward, pi inward
+        dx, dz = np.cos(phi), np.sin(phi)
+        P = np.zeros((rows, cols, 3))
+        for i, y in enumerate(ys):
+            # march outward from the leg's axis to the outline of the whole skirt, stopping at the middle
+            t = np.linspace(0, 0.5, 200)[None, :]
+            X = cx + dx[:, None] * t; Z = dz[:, None] * t
+            inside = (np.hypot(X, Z) < hull(np.arctan2(X * sg, Z), i)) & (X > 0.002)
+            L = t[0, np.argmin(inside, 1)]
+            # below the crotch the inner corners round off
+            rnd = ss(crotch + 0.06, crotch - 0.12, y)
+            L = lerp(L, np.minimum(L, cx * (1.05 + 1.2 * np.abs(dz) ** 2) + (1 - ss(0.2, -0.6, dx)) * 1.0), rnd)
+            L = ndimage.gaussian_filter1d(L, 1.2, mode='wrap')
+            outer = ss(-0.7, 0.0, dx)
+            L = L + outer * 0.008 * v[i] ** 1.2 * (np.sin(phi * 6 + ph[k] + v[i] * 1.5) * 0.7 + np.sin(phi * 4 + ph[k + 2]) * 0.5)
+            P[i] = np.stack([sg * np.maximum(cx + dx * L, 0.002), np.full(cols, y), z0 + dz * L], 1)
+        g = orient(grid(P, True), np.stack([np.full(rows * cols, sg * cx), P[..., 1].ravel(), np.full(rows * cols, z0)], 1))
+        y = g.V[:, 1]
+        lw = ss(a[1] + 0.07, a[1] - 0.10, y)
+        shin = ss(b[1] + 0.09, b[1] - 0.09, y)
+        W = np.zeros((len(y), NBONE)); W[:, BI['thigh' + sd]] = lw * (1 - shin); W[:, BI['shin' + sd]] = lw * shin
+        g.W = W + up.W[kt.query(g.V)[1]] * (1 - lw)[:, None]
+        out.append(g)
+    m = merge(out); m.meta['nohem'] = False
+    return m
+
+
 def kid_robe(F, n):
-    """Sleeveless wrap robe with a soft cowl."""
-    s = F.s
-    def cowl(g, F):
-        return collar(F, g, 0.02, 0.01, 0.008, 0.06, 0.0, thick=0.005, spread=0.9, hug=0.4, slot=1, front_drop=0.012)
+    """Plain closed robe: a high round neck finished with a soft roll, loose sleeves to the wrists, a cloth sash.
+    The children who wear it sit on the floor, so below the sash each half of the skirt follows its leg."""
+    s = F.s; waist, bot, sleeve = 1.06, 0.13, 1.84
+    arm = lambda C: ss(0.3, 0.7, C['arm'])
+    ez = ease_fn(0.015, 0.013, extra=lambda C: 0.010 * ss(0.5, sleeve, C['ta']) * arm(C))
+    up = top(F, waist, 2.2, ez, 1.0, 0.7, 0.8, 91, 3600, fall=0.1, front=0.0, rise=0.02)
+    level_hem(up, F, waist)
+    up, c1 = sleeve_end(F, up, 'L', sleeve); up, c2 = sleeve_end(F, up, 'R', sleeve)
+    l = loop_near(up, F.nk['c']); E = up.V[l]
+    for _ in range(10): E = 0.5 * E + 0.25 * (np.roll(E, 1, 0) + np.roll(E, -1, 0))
+    up.V[l] = E
+    roll = soft_roll(F, up)
+    sk = split_skirt(F, up, waist, bot, seed=91)
+    # a closer layer of the same cloth over the legs, seen inside the hem
+    lin = legs(F, 0.95, 1.95, 0.005, 0.3, 0.1, 0.2, 0.0, 92, 1400); lin.meta['fold'] = 0.6
+    sash = belt(F, waist, 0.055 * s, 0.006, merge([up, sk]), False, 1)
+    S = surf(up); ti, bw, _ = S.closest(sash.V); sash.W = S.interp(up.W, ti, bw)
+    nk = F.nk['c']
     def wrap(B):
         x, y, z = B.P.T; m = frontm(B, F)
-        d = (x - (y - F.y(1.25)) * 0.6) / s
-        B.seam(np.where(m, d * s, 1.0), max(0.0015, B.texel), 0.002, 0.0)
-        B.h += m * 0.002 * ss(0.0, 0.01, d) * ss(0.05, 0.03, d)
-    return dress(F, n, 0.14, 1.05, -0.005, 0.016, 0.10, True, 91, folds=1.2, famp=0.01, skease=0.022, drape=1.0, front=0.03, v=0.1, extra=[cowl], paint=wrap)
+        d = (x - (nk[1] - y) * 0.45 + 0.03 * s)
+        B.seam(np.where(m, d, 1.0), max(0.0015, B.texel), 0.002, 0.0)
+        B.h += m * 0.002 * ss(0.0, 0.008, d) * ss(0.035, 0.02, d)
+        skirt_paint(B, F, B.pid == 2, F.y(waist) - F.y(bot), 91, 1.0, False, ())
+        sh = B.pid == 3; B.h += sh * 0.0012 * np.sin(y * 500 + np.sin(x * 40))
+    return finish(F, n, [up, roll, sk, sash, lin, c1, c2], wrap, 91, 1.1, 512, 0.004, 'top')
 
 
-add('kid_robe', 'child', kid_robe, hide=no_skirt)
+def kid_covered(F):
+    """Skin under the robe: everything between neck, wrists and ankles."""
+    import topo
+    bt = topo.body_topo(); P = F.V[bt.vid]; W = F.W[bt.vid]; C = F.coords(P, W)
+    h = F.neck_coords(P)[0]
+    return ((C['arm'] < 0.5) & (h < -0.03) & (P[:, 1] > F.y(0.2))) | ((C['arm'] >= 0.5) & (C['ta'] < 1.78))
+
+
+add('kid_robe', 'child', kid_robe, hide=kid_covered)
 add('kid_tee', 'child', lambda F, n: basic_top(F, n, 0.92, 0.55, 0.01, 1.0, 0.6, 0.6, 92, 3000, front=0.02, paint=p_stripes(F, 0.05)))
 add('kid_sweater', 'child', lambda F, n: basic_top(F, n, 0.92, 1.93, 0.014, 1.0, 0.7, 0.8, 93, 3500, front=0.02, paint=paints(p_cuffs(F), p_hem(F, 0.92, 0.07))))
 add('kid_pants', 'child', lambda F, n: pants(F, n, 1.02, 1.95, 0.012, 0.9, 0.05, 0.5, 0.7, 94, 2500))

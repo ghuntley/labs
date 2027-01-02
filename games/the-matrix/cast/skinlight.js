@@ -239,6 +239,9 @@ const PROBE_MAIN = /* glsl */`
   vec3 bal = mix(vec3(1.0), cBalance(ref), keep.x);
   float x = cLum(ref) * ${f(REF)} * uExp.x;
   float lv = pow(max(cLevel(x), 1e-3), keep.y);
+  #if defined(MX_SHOTRIG) && defined(MX_SKIN2)
+  if (lv > 1.0) lv = pow(lv, 1.0 - clamp(MX_SKIN2.z, 0.0, 1.0)); // faces follow a lowered key down
+  #endif
   // darker skin is given a little more light, as a cinematographer would
   float tone = max(cLum(uTone.rgb), 0.03);
   float even = clamp(pow(${f(REF)} / tone, ${f(T.skinEven)}), 0.9, 2.2);
@@ -329,8 +332,9 @@ export const SKIN_LIGHT = /* glsl */`
     #if defined(C_EYE)
     // eyes sit in the shade of the brow and take an even share of the light on the face
     vec3 tot = amb + fill;
-    ind = tot * mix(0.85, 0.6 + 0.4 * min(live, 1.6), 0.5);
-    dir *= 0.9;
+    ind = tot * mix(0.95, 0.7 + 0.4 * min(live, 1.6), 0.5);
+    // and some of the light on the face always finds its way in, as from an eye light
+    ind += max(vec3(0.0), here * 0.45 * (tot + dir + 1e-5) / max(cLum(tot + dir + 1e-5), 1e-5) - (ind + dir) * 0.8);
     #elif defined(C_MOUTH)
     // inside the mouth the light is soft and even, a share of what falls on the face
     vec3 hueM = (amb + fill + dir) / max(cLum(amb + fill + dir), 1e-5);
@@ -345,6 +349,10 @@ export const SKIN_LIGHT = /* glsl */`
     vec3 wm = cWarm(m);
     ind = mix(bInd, mix(ind, amb * wm, shapeK) + fill * mix(vec3(1.0), wm, max(shapeK, 0.6)), cFaceK);
     dir *= mix(vec3(1.0), cWarm(min(m, 1.8)), shapeK * ${f(T.skinShapeDir)} * cFaceK);
+    if (cIn > 0.0 && vHead.y < 0.252) { // the lining of the mouth shares the even light on the teeth
+      vec3 hueI = (amb + fill + dir + 1e-5) / max(cLum(amb + fill + dir + 1e-5), 1e-5);
+      ind = mix(ind, max(ind, here * hueI * ${f(T.mouthLight)} * 1.6), cIn);
+    }
     #endif
     #endif
     #ifdef C_SKIN
@@ -360,7 +368,7 @@ export const SKIN_LIGHT = /* glsl */`
     dir += rimL;
     vec3 hue = cAlb / max(cLum(cAlb), 1e-3);
     float toneK = clamp(sqrt(cLum(cAlb) / ${f(REF)}), 0.7, 1.1);
-    reflectedLight.directSpecular += cRimS * mix(vec3(1.0), hue, 0.3) * rimK * toneK * mix(0.7, 1.25, edgeK * edgeK) / (1.0 + rimX / rimMax);
+    reflectedLight.directSpecular += cRimS * mix(vec3(1.0), hue, 0.3) * rimK * toneK * cCav * mix(0.6, 1.0, saturate(cSpec)) * mix(0.7, 1.25, edgeK * edgeK) / (1.0 + rimX / rimMax);
     #else
     float fr = pow(1.0 - saturate(dot(cNg, V)), 3.0);
     vec3 rimD = normalize(vec3(-cKeyV.x, 0.5, -0.6));
@@ -382,7 +390,7 @@ export const SKIN_LIGHT = /* glsl */`
     // a soft sheen from the key, so skin lit by ambient light alone still has a surface
     float rg = material.roughness;
     // the same two lobes, widened for a source this broad
-    float sp = cSkinSpec(cKeyV, V, N, max(rg, 0.42)) * 9.0;
+    float sp = cSkinSpec(cKeyV, V, N, max(rg, 0.40)) * 9.0;
     reflectedLight.directSpecular += (amb + fill) * min(sp, 4.0) * cSpec * ${f(T.skinSheen)} * shapeK * smoothstep(0.6, 1.5, m) * cAO * (1.0 - cIn);
     float fz = 1.0 - saturate(dot(cNg, V)); fz *= fz;
     ind += (amb + fill) * fz * fz * cFuzz * 1.5;

@@ -26,10 +26,19 @@ def eye_tex(n=1024):
     broad = prof[bins]; fine = lum - broad
     hh = h - np.array([h[inside & (bins == b)].mean() for b in range(32)])[bins]
     det = 0.6 * fine / fine[inside].std() + 0.6 * hh / hh[inside].std()
-    shade = np.exp(0.30 * np.tanh(det / 1.5) * 1.5 + 0.35 * (broad - prof[8:24].mean()))
-    shade = np.clip(shade * (1 - 0.5 * ss(0.8, 1.0, t)), 0.05, 2.0) * 0.5
+    # the donor's crypts are coarse; fine radial fibres are drawn over them
+    rng = np.random.default_rng(5); th = np.arctan2(v, u)
+    def polar(nr, nt, br, bt):
+        g = ndimage.gaussian_filter(rng.standard_normal((nr, nt)), (br, bt), mode=('nearest', 'wrap')); g /= g.std()
+        g = np.concatenate([g, g[:, :1]], 1)
+        return ndimage.map_coordinates(g, [t * (nr - 1), ((th + np.pi) / (2 * np.pi) % 1) * nt], order=1, mode='nearest')
+    fib = 0.6 * polar(24, 700, 6, 1.0) + 0.5 * polar(12, 220, 4, 1.2)
+    det = 0.65 * det + 0.6 * fib
+    shade = np.exp(0.26 * np.tanh(det / 1.5) * 1.5 + 0.3 * (broad - prof[8:24].mean()))
+    shade = np.clip(shade * (1 - 0.35 * ss(0.8, 1.0, t)), 0.05, 2.0)
+    shade = np.where(r < PR, 1.0, shade) * 0.5
     warm = col[..., 0] / (col[..., 1] + 1e-3)
-    inner = 1 - ss(0.25, 0.6, t + 0.08 * det)
+    inner = 1 - ss(0.15, 0.55, t + 0.08 * det)
     inner = np.clip(inner * 0.8 + 0.2 * ss(np.percentile(warm[inside], 30), np.percentile(warm[inside], 90), warm), 0, 1)
     # sclera: our map is an orthographic view of the eyeball, the donor's is angular
     ang = np.arcsin(np.clip(r * 2, 0, 1))
@@ -152,5 +161,50 @@ def wrinkles(n=1024):
     return out
 
 
+def mouth_tex(n=1024):
+    """Teeth, gums and tongue. Each tooth keeps its own form: warmer at the neck, greyer and thinner at the edge,
+    shaded where it meets its neighbours. The row fades toward the corners of the mouth."""
+    import teeth as T_
+    H = gnm.head(); V = H.V
+    k = H.faces(H.g('upper_teeth_and_gums', 'lower_teeth_and_gums')); kt = H.faces(H.g('tongue'))
+    T = np.concatenate([H.T[k], H.T[kt]]); uv = np.concatenate([H.TUV[k] * [1, 0.75] + [0, 0.25], H.TUV[kt] * [0.5, 0.25]])
+    src, uv, TT = split_uv(T, uv); m = UVMap(uv, TT, n)
+    A = adjacency(T, len(V))
+    ist = H.G['teeth'] > 0.5
+    teeth = smooth(ist.astype(float), A, 1)
+    Nn = vnormals(V, T); idx = np.unique(T)
+    ao = np.ones(len(V)); ao[idx] = ao_points(V[idx], Nn[idx], V, T, 48, 0.008, 768, 0.0003)
+    ao = smooth(ao, A, 1)
+    across, crown, tone, outw = np.zeros(len(V)), np.full(len(V), 0.5), np.ones(len(V)), np.ones(len(V))
+    rng = np.random.default_rng(7)
+    for i, o, out, tan, up in T_.each_tooth():
+        P = V[i]
+        a = (P - o) @ tan; across[i] = a / max(np.abs(a).max(), 1e-4)
+        h = (P[:, 1] - P[:, 1].min()) / max(np.ptp(P[:, 1]), 1e-4)
+        crown[i] = 1 - h if up else h
+        tone[i] = rng.uniform(0.95, 1.04)
+        outw[i] = Nn[i] @ out
+    P = m.get(V, T); t = ss(0.3, 0.7, m.get(teeth, T)); oc = m.get(ao, T)
+    ac, cr, tn, ow = m.get(across, T), m.get(crown, T), m.get(tone, T), m.get(outw, T)
+    low = m.get(H.g('lower_teeth_and_gums').astype(float), T) > 0.5; tongue = m.get(H.g('tongue').astype(float), T) > 0.5
+    enamel = lerp(np.array([0.60, 0.49, 0.38]), np.array([0.68, 0.62, 0.54]), ss(0.15, 0.6, cr)[:, None])
+    enamel = lerp(enamel, np.array([0.56, 0.55, 0.54]), (ss(0.78, 1.0, cr) * 0.7)[:, None])
+    gap = ss(0.55, 1.0, np.abs(ac))
+    form = (1 - 0.32 * gap) * (0.8 + 0.2 * ss(-0.2, 0.8, ow)) * (0.85 + 0.15 * ss(0.1, 0.5, cr))
+    streak = 1 + 0.03 * (noise3(P * [1, 0.15, 1], 2500, 3) - 0.5)
+    enamel = enamel * (tn * form * streak)[:, None] * lerp(np.ones(3), [1.0, 0.93, 0.88], gap[:, None])
+    gum = np.array([0.50, 0.24, 0.22]) * (0.9 + 0.2 * fbm3(P, 400, 2, 5))[:, None]
+    col = lerp(gum, enamel, t[:, None])
+    pap = fbm3(P, 1800, 2, 9)
+    groove = 1 - 0.15 * np.exp(-(P[:, 0] / 0.002) ** 2)
+    col[tongue] = (np.array([0.55, 0.28, 0.26]) * ((0.85 + 0.3 * pap) * groove)[:, None])[tongue]
+    depth = ss(0.085, 0.122, P[:, 2])
+    side = 1 - 0.4 * ss(0.010, 0.028, np.abs(P[:, 0]))
+    lip = np.where(low, 0.8 * (0.85 + 0.15 * ss(0.0, 0.7, cr)), 0.8 + 0.2 * ss(0.1, 0.8, cr))
+    lip = np.where(tongue, 0.85, lip)
+    col = col * ((0.7 + 0.3 * oc) * (0.3 + 0.7 * depth) * side * lip)[:, None]
+    save_img(m.img(col), 'skin/mouth.webp', 92)
+
+
 if __name__ == '__main__':
-    for a in sys.argv[1:] or ['eye_tex', 'pore_tile', 'wrinkles']: globals()[a]()
+    for a in sys.argv[1:] or ['eye_tex', 'pore_tile', 'wrinkles', 'mouth_tex']: globals()[a]()

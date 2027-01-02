@@ -99,6 +99,8 @@ export function followExposure(R) {
     }
     c.set(gs[0], gs[1], gs[2], T.skinShape); e4.set(ge[0], ge[1], ge[2], T.skinLiftMax);
   };
+  // skin sets its own resting balance; the renderer need not relax it further by default
+  if (R.skinLight) R.skinLight.managed = true;
   sync();
   const off = R.onBeforeRender(sync);
   return () => { if (typeof off === 'function') off(); reset(); };
