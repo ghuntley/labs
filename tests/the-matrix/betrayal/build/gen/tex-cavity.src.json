@@ -1,0 +1,86 @@
+{
+"cavity_china": [
+[
+"Poly Haven",
+"cracked_concrete_wall",
+"CC0 1.0",
+"https://polyhaven.com/a/cracked_concrete_wall"
+]
+],
+"cavity_floor": [
+[
+"Poly Haven",
+"concrete_debris",
+"CC0 1.0",
+"https://polyhaven.com/a/concrete_debris"
+],
+[
+"Poly Haven",
+"damaged_concrete_floor",
+"CC0 1.0",
+"https://polyhaven.com/a/damaged_concrete_floor"
+],
+[
+"ambientCG",
+"Tiles012",
+"CC0 1.0",
+"https://ambientcg.com/view?id=Tiles012"
+]
+],
+"cavity_iron": [
+[
+"Poly Haven",
+"rusty_metal_04",
+"CC0 1.0",
+"https://polyhaven.com/a/rusty_metal_04"
+]
+],
+"cavity_lath": [
+[
+"Poly Haven",
+"rough_wood",
+"CC0 1.0",
+"https://polyhaven.com/a/rough_wood"
+],
+[
+"Poly Haven",
+"rubble",
+"CC0 1.0",
+"https://polyhaven.com/a/rubble"
+],
+[
+"Poly Haven",
+"white_rough_plaster",
+"CC0 1.0",
+"https://polyhaven.com/a/white_rough_plaster"
+]
+],
+"cavity_tile": [
+[
+"Poly Haven",
+"worn_mossy_plasterwall",
+"CC0 1.0",
+"https://polyhaven.com/a/worn_mossy_plasterwall"
+],
+[
+"ambientCG",
+"Tiles133B",
+"CC0 1.0",
+"https://ambientcg.com/view?id=Tiles133B"
+],
+[
+"ambientCG",
+"Tiles133C",
+"CC0 1.0",
+"https://ambientcg.com/view?id=Tiles133C"
+]
+],
+"cavity_timber": [
+[
+"Poly Haven",
+"rough_wood",
+"CC0 1.0",
+"https://polyhaven.com/a/rough_wood"
+]
+]
+}

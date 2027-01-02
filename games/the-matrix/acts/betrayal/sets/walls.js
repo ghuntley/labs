@@ -22,7 +22,7 @@ for (const b of BARS) P.item('crosspipe', 0, b.z, [1.4, 0.2, 1.6], 0, { y: b.y, 
 
 // Bathroom 608, widened for the duel.
 P.base = BATH_Y;
-P.room('bath', 0.85, -3.8, 8.4, 3.8, 3.6, { y: BATH_Y, wall: 'tile_dirty', floor: 'checker', ceil: 'plaster_dirty', style: 'bath608',
+P.room('bath', 0.85, -3.8, 8.4, 3.8, 3.6, { y: BATH_Y, wall: 'cavity_tile', floor: 'cavity_floor', ceil: 'hotel_wall', style: 'bath608', trim: 'cwood',
   gaps: [{ side: 'w', at: 0, w: 4.0, h: 3.6, kind: 'open', raw: 1 }, { side: 'e', at: 0, w: 1.6, h: 2.7, kind: 'door', open: 1 }, { side: 'n', at: 4.6, w: 1.6, h: 3.1, sill: 1.4, kind: 'window', frosted: 1 }] });
 P.room('bathhall', 8.6, -1.6, 14, 1.6, 3.4, { y: BATH_Y, wall: 'panel_old', floor: 'carpet_dirty', ceil: 'plaster_dirty', skip: 'w', style: 'grand' });
 P.clip(9.6, BATH_Y, -1.6, 9.7, BATH_Y + 3, 1.6, { id: 'bathgate' });
@@ -30,15 +30,14 @@ P.slab('brickpier', 3.0, BATH_Y, 3.2, 4.0, BATH_Y + 3.6, 3.8, { mat: 'brick' });
 P.slab('brickpier', 6.0, BATH_Y, 3.2, 7.0, BATH_Y + 3.6, 3.8, { mat: 'brick' });
 P.slab('brickpier', 2.0, BATH_Y, -3.8, 3.0, BATH_Y + 3.6, -3.2, { mat: 'brick' });
 P.item('tub', 7.4, -3.3, [1.8, 0.6, 0.8], S, { mat: 'tile' });
-P.item('stall', 7.6, 3.0, [1.4, 2.0, 1.4], N, { mat: 'wood' });
-P.item('rubble', 1.6, 2.9, [1.2, 0.3, 1.0], 0.4, { solid: false });
-P.item('rubble', 5.0, 3.4, [1.4, 0.25, 0.6], 0, { solid: false });
+P.item('stall', 7.7, 3.1, [1.2, 2.0, 1.3], N, { mat: 'wood' });
+P.item('rubble', 1.5, 2.9, [1.0, 0.25, 0.9], 0.4, { solid: false });
 P.item('debrisfield', 4.5, 0, [7, 0.05, 7], 0, { solid: false, n: 60 });
-P.item('frame', 8.37, -2.0, [0.6, 0.8, 0.04], W, { y: BATH_Y + 1.5, art: 6 });
 // Lights are grouped by `zone`; only the part of the set the camera is in stays lit (view/set.js).
 const ZB = { zone: 'bath', fxShare: 0.2 }, ZS = { zone: 'shaft', fxShare: 0, only: 'world' }, ZD = { zone: 'base', fxShare: 0.2 };
 P.light([4.8, BATH_Y + 2.9, -3.4], '#f4f2dc', 40, 11, { ...ZB, target: [4.2, BATH_Y + 0.4, 1.5], angle: 0.75, penumbra: 0.5, shadow: true, volumetric: 0.15, fxShare: 0 });
-P.light([5, BATH_Y + 3.2, 1.0], '#d8e0c8', 5, 8, { ...ZB, volumetric: 0 });
+P.light([5, BATH_Y + 3.0, 0.6], '#e8e0c4', 7, 8, { ...ZB, volumetric: 0 });
+P.light([2.2, BATH_Y + 2.5, 3.3], '#ffd8a0', 3, 4.5, { ...ZB, volumetric: 0, chars: 0.5 });   // the caged lamp over the closet
 P.light([12, BATH_Y + 3, 0], '#a8b8a8', 6, 7, { ...ZB, volumetric: 0 });
 for (const [y, z, c] of [[16, -1.2, '#d8c8a0'], [19.5, 1.0, '#c8d8c0'], [23, -0.8, '#c8d8c0'], [12, 0.8, '#c8d8c0'], [8, -0.6, '#c8d8c0']]) P.light([0.3, y, z], c, 3, 5, { ...ZS, volumetric: 0, radius: 0.4, specular: 0.6 });
 

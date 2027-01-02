@@ -6,7 +6,7 @@ const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion();
 const S0 = v(), E0 = v(), W0 = v(), T = v(), D = v(), N = v(), E1 = v(), F = v(), X = v(), Y = v(), Z = v(), A = v(), B0 = v(), C0 = v(), P0 = v(), O = v();
 const qa = q(), qb = q(), qh = q(), qp = q(), qt = q(), ID = q(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(0, 0, 1);
 const FINGERS = ['index', 'middle', 'ring', 'pinky'];
-const R = 0.021, SKIN = 0.009;   // pipe radius and half the thickness of a finger
+const PIPE = 0.021, R = PIPE, SKIN = 0.009;   // pipe radius and half the thickness of a finger
 
 /** Turn a bone so that the world direction `from` becomes `to`. */
 function swing(b, from, to) {
@@ -17,7 +17,7 @@ function swing(b, from, to) {
 }
 
 /** Where the pipe sits in the hand's frame, and the curl of each finger joint that lays it around the pipe. */
-function wrapOf(B, s, side) {
+function wrapOf(B, s, side, R = PIPE) {
   const m = B['middle1' + s].position, c = new THREE.Vector3(m.x - side * 0.012, m.y - R - SKIN - 0.004, 0), rr = R + SKIN, curls = [];
   for (const f of FINGERS) {
     const j = [1, 2, 3].map(i => B[f + i + s]); if (j.some(b => !b)) continue;
@@ -27,7 +27,7 @@ function wrapOf(B, s, side) {
       // Turn the joint until its far end rests on the pipe.
       let a = 0;
       for (; a < 1.9; a += 0.03) { const t = ang + a; if (Math.hypot(x + Math.cos(t) * len[i] - cx, y - Math.sin(t) * len[i] - cy) <= rr) break; }
-      a = a >= 1.9 ? 1.2 : Math.max(a, i ? 0.4 : 0.15);
+      a = a >= 1.9 ? (R > 0.04 ? 0.3 : 1.2) : Math.max(a, R > 0.04 ? 0.1 : i ? 0.4 : 0.15);
       ang += a; x += Math.cos(ang) * len[i]; y -= Math.sin(ang) * len[i];
       curls.push({ b: j[i], c: q().setFromAxisAngle(AX, -a * side), base: j[i].quaternion.clone(), out: new THREE.Quaternion(0, 0, 0, 0) });
     }
@@ -38,7 +38,7 @@ function wrapOf(B, s, side) {
 /** Returns update(g, {actorId: [rightPoint, leftPoint]}, dt). A point whose fourth entry is 1 lies on a cross pipe. */
 export function grips(S) {
   const src = S.node('fg_riser'); let mat = null, iron = null;
-  if (src) { src.visible = false; src.traverse(o => { if (o.isMesh) { if (/rust/.test(o.material.name)) mat = o.material; else iron = o.material; } }); }
+  if (src) { src.visible = false; src.traverse(o => { if (o.isMesh) { if (/rust|iron/.test(o.material.name)) mat = o.material; else iron = o.material; } }); }
   const own = (m, c, k) => { const o = m ? m.clone() : new THREE.MeshStandardMaterial({ color: c }); Object.assign(o, o.roughnessMap ? { vertexColors: false, roughness: 1.15 } : { vertexColors: false, roughness: 0.62, metalness: 0.2 }); if (o.map) o.color.setRGB(k * 0.92, k, k * 0.95); return o; };
   const pipeMat = own(mat, 0x6a5a48, 0.85), ringMat = own(iron, 0x3a3a38, 0.3);
   // Pipe along Y, centred on the origin, with texture coordinates to scale.
@@ -63,7 +63,7 @@ export function grips(S) {
     const B = f.bones, up = B['upperArm' + s], lo = B['foreArm' + s], hand = B['hand' + s];
     if (!up || !lo || !hand || !B['middle3' + s]) return;
     const bones = [up, lo, hand], side = s === 'L' ? 1 : -1;
-    if (h.bones !== B) { release(h); h.bones = B; h.wrap = wrapOf(B, s, side); }
+    if (h.bones !== B) { release(h); h.bones = B; h.wrap = wrapOf(B, s, side, h.r); }
     // Start from the animated pose, even when the animator skipped this frame.
     bones.forEach((b, i) => { if (b.quaternion.equals(h.out[i])) b.quaternion.copy(h.base[i]); else h.base[i].copy(b.quaternion); });
     for (const k of h.wrap.curls) { if (!k.b.quaternion.equals(k.out)) k.base.copy(k.b.quaternion); k.b.quaternion.slerpQuaternions(k.base, k.c, w); k.out.copy(k.b.quaternion); }
@@ -73,7 +73,7 @@ export function grips(S) {
     const l1 = S0.distanceTo(E0), l2 = E0.distanceTo(W0);
     const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); O.set(fz * side, 0, -fx * side);   // outward from the body
     // The fingers carry on from the forearm, square to the pipe, with the thumb along `axis`.
-    F.subVectors(P0, S0).addScaledVector(O, -0.12);
+    F.subVectors(P0, S0).addScaledVector(O, -0.12); if (h.fwd) F.copy(h.fwd);
     for (let it = 0; it < 3; it++) {
       F.addScaledVector(axis, -F.dot(axis));
       if (F.lengthSq() < 1e-4) { F.set(fx, 0, fz).addScaledVector(O, -0.5); F.addScaledVector(axis, -F.dot(axis)); }
@@ -89,7 +89,7 @@ export function grips(S) {
       const k0 = (l1 * l1 - l2 * l2 + d * d) / (2 * d), k = Math.sqrt(Math.max(0, l1 * l1 - k0 * k0));
       E1.copy(S0).addScaledVector(D, k0).addScaledVector(N, k); T.copy(S0).addScaledVector(D, d);
       F.subVectors(T, E1).normalize();
-      if (h.cross) F.set(F.x + fx * 0.35, F.y + 0.3, F.z + fz * 0.35); else F.addScaledVector(O, -0.25).add(C0.set(fx * 0.3, 0, fz * 0.3));
+      if (h.fwd) F.copy(h.fwd); else if (h.cross) F.set(F.x + fx * 0.35, F.y + 0.3, F.z + fz * 0.35); else F.addScaledVector(O, -0.25).add(C0.set(fx * 0.3, 0, fz * 0.3));
     }
     swing(up, B0.subVectors(E0, S0).normalize(), C0.subVectors(E1, S0).normalize());
     hand.getWorldPosition(W0);
@@ -122,6 +122,28 @@ export function grips(S) {
       });
     }
     for (const h of pool.values()) if (!h.g.visible && h.wrap) release(h);
+  };
+  // Hands closed around another body: `by` holds `on` by the throat and `on` clutches the wrists.
+  const body = [0, 1, 2, 3].map(i => ({ r: i < 2 ? 0.062 : 0.03, fwd: v(), base: [q(), q(), q()], out: [0, 1, 2].map(() => new THREE.Quaternion(0, 0, 0, 0)), bones: null, wrap: null }));
+  const n0 = v(), n1 = v(), ax = v(), fw = v(), sd = v(), pt = v(), w0 = v(), w1 = v(), ax2 = v(), P3 = [0, 0, 0];
+  update.hold = (g, o) => {
+    const a = o && g.actors.get(o.by), b = o && g.actors.get(o.on), fa = a && S.V.figure(a), fb = b && S.V.figure(b);
+    if (!fa?.bones?.neck || !fb?.bones?.neck) { for (const h of body) if (h.wrap) { h.base.forEach((k, i) => { const bn = h.bones[['upperArm', 'foreArm', 'hand'][i] + h.s]; if (bn.quaternion.equals(h.out[i])) bn.quaternion.copy(k); }); release(h); } return; }
+    fb.bones.neck.getWorldPosition(n0); fb.bones.head.getWorldPosition(n1);
+    ax.subVectors(n1, n0).normalize(); fw.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); sd.set(fw.z, 0, -fw.x);   // sd: the holder's left
+    for (let i = 0; i < 2; i++) {
+      const h = body[i], k = i ? 1 : -1; h.s = i ? 'L' : 'R';
+      pt.lerpVectors(n0, n1, o.up ?? 0.45).addScaledVector(sd, k * (o.apart ?? 0.012)).addScaledVector(fw, o.fwd ?? 0);
+      h.fwd.copy(fw).multiplyScalar(o.reach ?? 0.9).addScaledVector(sd, k * (o.out ?? 0.45)).normalize();
+      fit(h, fa, a, h.s, pt.toArray(P3), ax, 1);
+    }
+    for (let i = 0; i < 2; i++) {
+      const h = body[2 + i], other = i ? 'R' : 'L'; h.s = i ? 'L' : 'R';
+      fa.bones['foreArm' + other].getWorldPosition(w0); fa.bones['hand' + other].getWorldPosition(w1);
+      ax2.subVectors(w1, w0).normalize(); pt.lerpVectors(w0, w1, 0.62);
+      h.fwd.set(0, 1, 0).addScaledVector(sd, i ? -0.8 : 0.8).normalize();
+      fit(h, fb, b, h.s, pt.toArray(P3), ax2, 1);
+    }
   };
   update.mats = [pipeMat, ringMat];
   update.dispose = () => { for (const o of [run, cross, stub, ring, elbow, pipeMat, ringMat]) o.dispose(); };

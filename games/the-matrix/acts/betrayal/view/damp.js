@@ -60,7 +60,9 @@ const SURF = /* glsl */`
 export function weather(m, U) {
   if (!m?.isMeshStandardMaterial || m.userData.btrDamp) return m;
   m.userData.btrDamp = true;
+  const own = m.userData.hook, key = own ? 'btr-damp|' + m.customProgramCacheKey() : 'btr-damp';
   m.onBeforeCompile = sh => {
+    own?.(sh);
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vBtrW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvBtrW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = SURF_PARS + sh.fragmentShader
@@ -69,7 +71,7 @@ export function weather(m, U) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + vec3(btrRun * 0.35 * btrWet, 0.0));')
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, btrHaze, btrDamp.w * (1.0 - exp(-max(length(vViewPosition) - 0.8, 0.0) * 0.22)));\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'btr-damp';
+  m.customProgramCacheKey = () => key;
   m.needsUpdate = true;
   return m;
 }
@@ -79,7 +81,7 @@ export const dampUniforms = () => ({ btrNoise: { value: noiseTex() }, btrDamp: {
 export function weatherModel(root, U) {
   const mine = new Map();
   root.traverse(o => {
-    const m = o.material; if (!o.isMesh || m?.userData.kind !== 'std') return;
+    const m = o.material; if (!o.isMesh || m?.userData.kind !== 'std' || m.userData.blend || m.userData.glow) return;
     if (!mine.has(m)) mine.set(m, weather(m.clone(), U));
     o.material = mine.get(m);
   });
@@ -228,7 +230,7 @@ void main(){
   vec2 ax = B.xy - A.xy; float l = length(ax); ax = l > 1e-5 ? ax / l : vec2(0.0, 1.0);
   float s = max(uP.z * (0.4 + fract(seed.w * 17.0)), -A.z * 0.0011);
   // Short streaks: glints of water, not rain.
-  B.xy = A.xy + ax * min(l, s * 5.0);
+  B.xy = A.xy + ax * min(l * ${(o.streak ? 2 : 1).toFixed(1)}, s * ${(o.streak || 5).toFixed(1)});
   vec4 mv = mix(A, B, position.y * 0.5 + 0.5);
   mv.xy += vec2(-ax.y, ax.x) * position.x * s + ax * position.y * s;
   vQ = position.xy; vS = 0.0;

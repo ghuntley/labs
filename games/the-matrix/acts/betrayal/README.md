@@ -52,7 +52,7 @@ Lines started over play are heard out: `say`, `talk` and the end of every beat w
 - `clearOf(g, ...actors)` keeps actors out of the current shot, for clean singles.
 - `actor.data.torch` draws a flashlight beam; `data.sweep`, `data.pitch` and `data.alert` steer and tint it.
 - `actor.data.wear = 'btr-headset'` adds an operator's headset in shared sets.
-- `actor.data.grime` (0..1) soils an actor in `btr-walls`. The plaster prop's `data.spray` runs the burst pipe.
+- `actor.data.grime` (0..1) soils an actor in `btr-walls`. The plaster prop's `data.spray` runs the burst pipes, `data.burst` hangs shards behind Smith, `data.hold` closes one actor's hands on another's throat, and `data.shadows` opens the lath in front of troopers standing beyond it.
 - The spoon prop's `data.stage` composes it in front of the lens for one camera cut; see `view/spoon.js`.
 - `g.carry` keeps `btrMemories`, `btrAnswer`, `btrSpoon`, `btrHand` and `btr_<secret>` flags. Nothing later depends on them.
 

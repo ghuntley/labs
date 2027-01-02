@@ -79,7 +79,7 @@ def torn(G, w, h, back='lath', lip='plaster_dirty', col=None, seed=0, depth=0.02
     O = I * (1.12 + 0.1 * g.random((n, 1))) + np.stack([np.cos(a), np.sin(a)], 1) * 0.03
     Z = lambda P, z: np.column_stack([P, np.full(n, z)])
     c = np.zeros(3) + [0, 0, 0.004]; i = np.arange(n)
-    V = np.concatenate([[c], Z(I, 0.004)]); G.add(back, V, np.tile([0, 0, 1.0], (n + 1, 1)), V[:, :2], np.stack([np.zeros(n, int), i + 1, (i + 1) % n + 1], 1), 0.75)
+    V = np.concatenate([[c], Z(I, 0.004)]); G.add(back, V, np.tile([0, 0, 1.0], (n + 1, 1)), V[:, :2], np.stack([np.zeros(n, int), i + 1, (i + 1) % n + 1], 1), 0.75 if back == 'lath' or back == 'void' else 1.0)
     M = I * 0.6 + O * 0.4
     G.loft(lip, [Z(O, 0.0), Z(M, depth)], col); G.loft(lip, [Z(M, depth), Z(I, depth * 0.8)], col); G.loft(lip, [Z(I, depth * 0.8), Z(I, 0.004)], 0.6)
     if studs:

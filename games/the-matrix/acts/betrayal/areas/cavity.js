@@ -20,7 +20,7 @@ export const dressing = {
   'btr-walls': {
     avoid: ['suitcase', 'extinguisher', 'fire_ext'],
     // Nodes that the script hides, shows or moves.
-    dynamic: ['cutaway', 'section', 'breach', 'lathmid', 'fg_pipes', 'fg_wall'],
+    dynamic: ['cutaway', 'section', 'breach', 'lathmid', 'fg_pipes', 'fg_wall', 'fg_back'],
     keepOut: [
       [-1.1, 4.6, -2.4, 0.7, 27.2, 2.4],           // climbers fill the shaft
       all([0.5, 13.9, -2.1, 1.1, 17.7, 2.1]),      // the plaster that breaks

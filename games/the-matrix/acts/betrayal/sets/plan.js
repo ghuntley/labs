@@ -5,7 +5,7 @@ import { N, S, E, W } from '../../../core/kit.js';
 import { DRESSING, AREA_OF } from '../areas/index.js';
 export { N, S, E, W };
 
-const SURF = m => /brick/.test(m) ? 'brick' : /wood/.test(m) ? 'wood' : /tile|checker|mosaic/.test(m) ? 'tile' : /metal|corrug/.test(m) ? 'metal' : /carpet|rug/.test(m) ? 'carpet' : /plaster|wall|paint|block/.test(m) ? 'plaster' : /marble|terrazzo/.test(m) ? 'stone' : /glass/.test(m) ? 'glass' : 'concrete';
+const SURF = m => /brick/.test(m) ? 'brick' : /wood/.test(m) ? 'wood' : /tile|checker|mosaic|cavity_floor/.test(m) ? 'tile' : /metal|corrug/.test(m) ? 'metal' : /carpet|rug/.test(m) ? 'carpet' : /plaster|wall|paint|block/.test(m) ? 'plaster' : /marble|terrazzo/.test(m) ? 'stone' : /glass/.test(m) ? 'glass' : 'concrete';
 export const surf = SURF;
 const r3 = v => Math.round(v * 1000) / 1000;
 
