@@ -33,6 +33,7 @@ class Geo:
         s.groups = {}; s.group = 'static'; s.M = np.eye(3); s.T = np.zeros(3); s.rng = random.Random(seed)
         s.meta = {}; s.detail = 1.0
         s.micro = 0.0; s.near = None   # automatic chamfer width, and an optional test of where it applies
+        s.tier_ = ''; s.tint_ = None; s.done = []; s.lodk = {}   # device class being built for; callbacks run before export
 
     # ------------------------------------------------------------ frames
     @contextmanager
@@ -51,11 +52,41 @@ class Geo:
         try: yield
         finally: s.group, s.M, s.T = g0, M0, T0
 
+    @contextmanager
+    def tier(s, t):
+        """Geometry built inside is drawn only on desktop high and ultra ('hi') or only elsewhere ('lo').
+        It stays part of the current node. Build the costly version under 'hi' and a cheap stand-in under 'lo'."""
+        o = s.tier_; s.tier_ = t or ''
+        try: yield
+        finally: s.tier_ = o
+
+    @contextmanager
+    def into(s, name, **meta):
+        """Draw into another group without disturbing the current frame."""
+        g0 = s.group; s.group = name
+        if meta or name not in s.meta: s.meta[name] = {**s.meta.get(name, {}), **meta}
+        try: yield
+        finally: s.group = g0
+
+    @contextmanager
+    def tint(s, col):
+        """Multiply the colour of everything built inside."""
+        o = s.tint_; c = np.array(hexc(col)); s.tint_ = c if o is None else o * c
+        try: yield
+        finally: s.tint_ = o
+
+    @contextmanager
+    def frame(s, M, T=(0, 0, 0)):
+        """Arbitrary transform inside the current frame."""
+        M0, T0 = s.M, s.T; s.T = T0 + M0 @ np.array(T, float); s.M = M0 @ np.asarray(M, float)
+        try: yield
+        finally: s.M, s.T = M0, T0
+
     def r(s, a=0.0, b=1.0): return s.rng.uniform(a, b)
     def pick(s, l): return s.rng.choice(l)
 
     def buf(s, m):
-        return s.groups.setdefault(s.group, {}).setdefault(m, Buf())
+        return s.groups.setdefault(s.group + '@' + s.tier_ if s.tier_ else s.group, {}).setdefault(m, Buf())
 
     def world(s, p): return s.T + s.M @ np.array(p, float)
 
@@ -69,7 +100,9 @@ class Geo:
         F = np.asarray(F, int).reshape(-1, 3)
         if np.linalg.det(s.M) < 0: F = F[:, ::-1]
         c = np.asarray(col if isinstance(col, np.ndarray) else hexc(col), float)
-        if t['k'] != 'e': c = c * np.array(hexc(t['tint']))
+        if t['k'] != 'e':
+            c = c * np.array(hexc(t['tint']))
+            if s.tint_ is not None: c = c * s.tint_
         if c.ndim == 1: c = np.tile(c, (len(V), 1))
         b.v.append(W); b.n.append(Nw); b.uv.append(UV); b.c.append(c); b.f.append(F + b.k); b.k += len(V)
 
@@ -145,7 +178,7 @@ class Geo:
     def _micro(s, m, lo, hi, col, skip):
         """Small chamfer on the exposed edges of an ordinary box. Returns False when the box is left hard."""
         t = mats.T[m]
-        if t['k'] not in mats.CLASS or t['tex'] in ('fabric', 'carpet', 'carpet2', 'brocade') or (t['tex'] or '').startswith('fac'): return False
+        if t['k'] not in mats.CLASS or t.get('nobevel') or t['tex'] in ('fabric', 'carpet', 'carpet2', 'brocade') or (t['tex'] or '').startswith('fac'): return False
         sc = float(np.linalg.norm(s.M[:, 0])); d = (hi - lo) * sc; a, b, c = sorted(d)
         if a < 0.012 or b < 0.035 or c > 30: return False
         if s.near is not None and not s.near(s.T + s.M @ ((lo + hi) / 2), c): return False
@@ -274,7 +307,7 @@ class Geo:
     # ------------------------------------------------------------ round things
     def lathe(s, m, x, y, z, prof, col=None, n=16, cap=True, a0=0.0, a1=TAU, sharp=50):
         """Revolve [(r, h), ...] bottom to top around the Y axis."""
-        n = max(5, int(n * (0.6 + 0.4 * s.detail)))
+        n = max(5, int(n * (0.6 + 0.4 * s.detail) * (s.lodk.get(s.tier_, 1.0))))
         P = np.array(prof, float); ang = np.linspace(a0, a1, n + 1); ca, sa = np.cos(ang), np.sin(ang)
         seg = np.diff(P, axis=0); L = np.linalg.norm(seg, axis=1); sn = np.stack([seg[:, 1], -seg[:, 0]], 1) / np.maximum(L, 1e-9)[:, None]
         vacc = np.concatenate([[0], np.cumsum(L)]); circ = max(P[:, 0].max(), 0.01) * (a1 - a0)
@@ -307,6 +340,7 @@ class Geo:
 
     def tube(s, m, pts, r, col=None, n=8, cap=True, closed=False):
         """Sweep a circle along a polyline. r may be a list."""
+        if s.tier_ in s.lodk: n = max(3, round(n * s.lodk[s.tier_]))
         P = np.array(pts, float)
         if closed: P = np.concatenate([P, P[:1]])
         keep = [0] + [i for i in range(1, len(P)) if np.linalg.norm(P[i] - P[i - 1]) > 1e-6]; P = P[keep]

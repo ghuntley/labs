@@ -69,13 +69,14 @@ export async function build(ctx) {
       if (fxStub(V)) { rn = rain(q.detail ? 2500 : 500); root.add(rn); }
     } else {
       L = lights(ctx, [
-        { pos: [-3.4, 3.3, 8.6], color: 0x40e8e0, intensity: 12, range: 14 },
+        { pos: [-3.4, 3.3, 8.6], color: 0x40e8e0, intensity: 14, range: 14 },
         { pos: [-6, 2.6, 4.4], color: 0xff2010, intensity: 16, range: 16, contact: false }, { pos: [10, 2.6, 3.5], color: 0x2050ff, intensity: 16, range: 16, contact: false },
         { pos: [0, 2.7, 9], color: 0xffd8a0, intensity: 6, range: 9 },
-        { pos: [-2, 6, 2], target: [1, 1, 7.4], color: 0xbfe8d8, intensity: 40, range: 20, angle: 0.6, shadow: true, beam: false, volumetric: 0.3 },
-        { pos: [3.5, 9, 7.5], color: 0xffd890, intensity: 12, range: 14 },
+        { pos: [-1.5, 5.5, 4.5], target: [1.5, 1.2, 7.6], color: 0xd0e8c8, intensity: 30, range: 16, angle: 0.36, penumbra: 0.7, shadow: true, beam: false, volumetric: 0.3 },
+        { pos: [3.5, 9, 7.5], color: 0xd8e8b0, intensity: 6, range: 12 },
+        { pos: [6, 4.5, 5], target: [2, 1.5, 8], color: 0x60d8d0, intensity: 30, range: 14, angle: 0.4, penumbra: 0.7, beam: false, volumetric: 0, only: 'chars' },
       ]);
-      G.push([-3.4, 3.3, 9.5, 2.4, 0x40e8e0, 0.4], [5, 9, 8.6, 4.5, 0xffd890, 0.15], [2, 2.75, 9.6, 0.6, 0xffd890, 0.6], [-2, 2.75, 9.6, 0.6, 0xffd890, 0.6]);
+      G.push([-3.4, 3.3, 9.5, 2.4, 0x40e8e0, 0.4], [5, 9, 8.6, 4.5, 0xd8e8b0, 0.1], [2, 2.75, 9.6, 0.6, 0xffd890, 0.6], [-2, 2.75, 9.6, 0.6, 0xffd890, 0.6]);
       P.push([-3.4, 0.03, 8, 7, 6, 0x40e8e0, 0.25]);
       if (gfxStub(R)) { hz = haze(q.detail ? 10 : 0, [-25, 1, -5, 25, 4, 6], 0x60807a, 0.3, 10); root.add(hz); }
     }

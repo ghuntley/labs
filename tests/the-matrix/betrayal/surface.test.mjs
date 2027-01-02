@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sets } from '../../../games/the-matrix/acts/betrayal/index.js';
 import { KIND, RELIEF, surface, texCap } from '../../../games/the-matrix/acts/betrayal/view/surface.js';
+import { AREAS } from '../../../games/the-matrix/acts/betrayal/areas/index.js';
 import { SHAFTS } from '../../../games/the-matrix/acts/betrayal/view/shafts.js';
 
 const DIR = fileURLToPath(new URL('../../../games/the-matrix/assets/betrayal/', import.meta.url));
@@ -15,12 +16,16 @@ const names = Object.keys(sets).map(id => id.replace('btr-', ''));
 const KINDS = 'stone concrete brick plaster wood metal painted tile fabric leather plastic glass ground organic'.split(' ');
 
 test('every built surface has colour, normal and roughness maps and a known finish', () => {
-  for (const name of [...names, 'kit']) {
+  for (const name of [...names, ...Object.keys(AREAS).map(a => 'kit-' + a)]) {
     for (const m of gltf(name).materials) {
       if (!['std', 'marks'].includes(m.extras?.kind)) continue;
-      const s = surface(m.name);
+      const s = surface(m.name, m.extras.surf);
       for (const f of [s.map, s.normal, s.orm]) if (f) assert.ok(files.has(f), `${name}: ${m.name} needs ${f}.webp`);
-      if (s.map && m.name !== 'marks') assert.ok(KIND[s.tex], `${m.name} has no kind`);
+      if (s.map && m.name !== 'marks' && !s.own) assert.ok(KIND[s.tex], `${m.name} has no kind`);
+      if (s.own && s.pom) {
+        assert.ok(s.pom.depth >= 0.002 && s.pom.depth <= 0.05, `${m.name}: ${s.pom.depth} m`);
+        assert.ok(readFileSync(`${DIR}tex/${s.normal}.webp`).includes('VP8L'), `${s.normal}.webp is lossy`);
+      }
       assert.ok(KINDS.includes(s.finish.kind), `${m.name}: ${s.finish.kind}`);
       for (const [k, v] of Object.entries(s.finish)) if (k !== 'kind') assert.ok(v >= 0 && v <= 1, `${m.name}: ${k}`);
     }
@@ -41,9 +46,9 @@ test('parallax relief is asked for exactly where height is packed', () => {
 
 test('every set carries decals, relief and a finish scale, and keeps fog and volumetrics', () => {
   for (const name of names) {
-    const mats = gltf(name).materials.map(m => m.name), env = sets['btr-' + name].env;
+    const all = gltf(name).materials, mats = all.map(m => m.name), env = sets['btr-' + name].env;
     assert.ok(mats.includes('marks'), `${name} has no decals`);
-    assert.ok(mats.some(m => surface(m).pom), `${name} has no relief`);
+    assert.ok(all.some(m => surface(m.name, m.extras?.surf).pom), `${name} has no relief`);
     assert.ok(env.finish, `${name} has no finish scale`);
     for (const k of ['vol', 'fog', 'fill', 'ao']) assert.notEqual(env[k], false, `${name} turns ${k} off`);
   }

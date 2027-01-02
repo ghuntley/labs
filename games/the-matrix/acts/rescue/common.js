@@ -3,7 +3,9 @@ import { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, mad
 import { TUNE } from './tuning.js';
 import { B212 } from './layout.js';
 import * as FR from './framing.js';
-import { GRIP } from './pairs.js';
+import { GRIP, OVER, INJECT } from './pairs.js';
+import { lightHint } from './coverage.js';
+export { single, two, insert, place, converse, eyesOf, lightFor } from './coverage.js';
 
 export const narrow = FR.narrow;
 export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, madd, smooth, easeOut, easeInOut, wrap, TUNE };
@@ -78,29 +80,42 @@ export async function cut(g, set, o = {}) {
   await heard(g);
   if (o.fade) await g.fadeOut(o.fade);
   g.endLine();
+  g.shotLight = null;
   await g.stage(set, { fadeIn: o.fade || 0.2, ...o });
+  operator(g);
+}
+// View-side help for composed shots. Hooks end with the beat and with each change of set.
+let crewView = null;
+function operator(g) {
+  if (!g.keepEvents) return;
+  g.view(V => {
+    let run = crewView?.(V);
+    if (!run) { const p = import('./view/operator.js').then(m => { crewView = m.operate; run = crewView(V); }).catch(e => console.error(e)).finally(() => V.pending.delete(p)); V.pending.add(p); }
+    return (dt, rdt, g2) => run?.(dt, rdt, g2);
+  });
 }
 // Every beat of a rescue chapter starts with framing that adapts to the screen.
 export function chapter(def) {
-  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { FR.install(g, headOf); await b.run(g); await heard(g); } })) };
+  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { FR.install(g, headOf); g.shotLight = null; operator(g); await b.run(g); await heard(g); } })) };
 }
 // Pick the portrait version of a value on tall screens.
 export const tallOr = (g, tall, wide) => (FR.narrow(g) > 0.4 ? tall : wide);
 const note = (g, o) => {
   if (!o.keep && !o.fixed && o.focus === undefined && o.lens === undefined && !o.ride) return;
-  FR.mark(g, { keep: o.keep, fixed: o.fixed, focus: o.focus, lens: o.lens, ride: o.ride });
+  FR.mark(g, { keep: o.keep, fixed: o.fixed, focus: o.focus, lens: o.lens, ride: o.ride, on: o.on });
   g.cam.rescuePull?.();   // the shot was set before it was marked
 };
+// Whom a shot is about, for the renderer's shot lighting.
+const subjectOf = o => o.subject ?? (o.focus?.pos && o.focus.cast ? o.focus : o.keep?.find?.(k => k?.cast));
 
 // A shot that starts moving and does not block.
-export const cam = (g, pos, look, o = {}) => { const { keep, fixed, focus, lens, ...rest } = o; const p = g.cam.shot({ pos, look, fov: 40, ...rest }); note(g, { keep, fixed, focus, lens }); return p; };
+export const cam = (g, pos, look, o = {}) => { const { keep, fixed, focus, lens, on, ...rest } = o; const p = g.cam.shot({ pos, look, fov: 40, ...rest, light: lightHint(g, o.light), subject: subjectOf(o) }); note(g, { keep, fixed, focus, lens, on }); return p; };
 // Slow push toward the subject.
 export function push(g, pos, look, o = {}) {
   const L = g.cam.pt(look), k = o.k ?? 0.12;
-  g.cam.shot({ pos, look: o.track ? look : L, fov: o.fov ?? 38, dur: o.dur ?? 5, linear: true, to: { pos: o.to || mix3(pos, L, k), look: o.look2, fov: o.fov2 }, aperture: o.aperture ?? 0.5, roll: o.roll });
+  g.cam.shot({ pos, look: o.track ? look : L, fov: o.fov ?? 38, dur: o.dur ?? 5, linear: true, to: { pos: o.to || mix3(pos, L, k), look: o.look2, fov: o.fov2, roll: o.roll2 }, aperture: o.aperture ?? 0.5, roll: o.roll, light: lightHint(g, o.light), subject: subjectOf(o) });
   note(g, o);
 }
-export const frame = (g, a, kind = 'close', o = {}) => { g.cam.frame(a, kind, { dur: 5, push: 0.06, ...o }); };
 
 // Speak lines with hand-picked coverage: [[id, fn?], ...]
 export async function cover(g, list, o = {}) {
@@ -142,11 +157,22 @@ export function gripHead(a, m) {
   return a;
 }
 
+// Other posed moments at the prisoner's chair: 'over' (speaking beside his ear) and 'inject'. `attend(a)` lets go.
+export function attend(a, kind, m) {
+  if (!m) { if (a.data.pair) { delete a.data.pair; a.mode = 'ground'; lean(a, 0); } return a; }
+  const p = m.at(...(kind === 'over' ? OVER : INJECT).stand);
+  a.mode = 'fixed'; a.stop(); a.place([p[0], p[1], p[2], kind === 'over' ? yawTo(p, m.at(...OVER.look)) : yawTo(p, m.at(...INJECT.neck))]); a.pose('idle');
+  lean(a, 0.7);
+  a.data.pair = { kind, with: m.id, t: 0, clock: true };
+  return a;
+}
+
 // Head position for an actor in any pose, measured from the animation library.
 const HEADS = { sit_brace: [0.86, -0.18], sit_floor: [0.85, 0.03], kneel: [1.3, 0.12], kneel_both: [1.19, 0.13], sit_bound: [1.3, 0.12], sit: [1.3, -0.03], sit_drive: [1.3, 0.02],
   operate: [1.68, 0.16], crouch_idle: [1.24, 0.3], down: [0.24, -0.74], dead_back: [0.24, -0.74], dead_front: [0.22, 0.72], hang: [1.72, 0] };
 export function headOf(a) {
   if (a.data.pair?.kind === 'grip') { const m = a.g?.actor?.(a.data.pair.with); if (m) return m.at(...GRIP.smith); }
+  if (a.data.pair?.kind === 'over') { const m = a.g?.actor?.(a.data.pair.with); if (m) return m.at(...OVER.smith); }
   if (a.act?.hold && a.act.t > a.act.dur * 0.6 && /death|knockdown|collapse|launched/.test(a.act.clip)) return a.at(0, 0.25, a.act.clip === 'death_front' ? 0.7 : -0.7);
   const k = a.height / 1.8;
   if (a.base === 'lie_chair') return a.at(0, (a.data.seat ?? 0.6) + 0.48 * k, -0.66 * k);
@@ -370,7 +396,7 @@ export function ride(g, fn, o = {}) {
     if (!sm || !o.k || !rdt) sm = { pos: s.pos, look: s.look, fov: s.fov ?? 45 };
     else { const k = 1 - Math.exp(-o.k * rdt); sm = { pos: mix3(sm.pos, s.pos, k), look: mix3(sm.look, s.look, k), fov: lerp(sm.fov, s.fov ?? 45, k) }; }
     c.pos = sm.pos; c.look = sm.look; c.fov = sm.fov; c.roll = s.roll || 0;
-  }, o);
+  }, { ...o, light: lightHint(g, o.light), subject: subjectOf(o) });
   note(g, { ...o, ride: true });
   return g.cam;
 }
@@ -382,3 +408,12 @@ export function glide(g, a, fn, dur, ease = t => t) {
 
 // Reset per-beat data on a persistent prop (core keeps prop.data across beats).
 export function fresh(g, id, data = {}) { const p = g.prop(id); p.data = { ...(g.setDef.props[id]?.data || {}), ...data }; return p; }
+
+// Speak a line and cut to another shot partway through it. `at` is a share of the line.
+export async function sayCut(g, id, at, fn, o = {}) {
+  const d = g.lineDur(g.lineDef(id));
+  let live = true;
+  if (!g.quick && !g.skipping) g.after(d * at, () => { if (live && !g.skipping) fn(); });
+  await g.say(id, o);
+  live = false;
+}
