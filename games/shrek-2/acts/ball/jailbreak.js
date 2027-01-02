@@ -202,7 +202,7 @@ export default {
       gi.roll = 0; gi.speed = 0; gi.idle('idle'); await B.done(3);
       await g.cinema(async () => {
         await K.hop(g, gi, [lock[0], lock[1] + 0.5, lock[2] + 0.1], { dur: 0.4, height: 0.3, stay: true });
-        shot(g, [lock[0] - 0.8, lock[1] + 0.9, lock[2] + 1.6], up(lock, 0.4), { fov: 40 });
+        gi.turn([lock[0] - 0.8, 0, lock[2] + 1.2], true); shot(g, [lock[0] - 0.8, lock[1] + 0.9, lock[2] + 1.6], up(lock, 0.4), { fov: 40 });
         await say(g, 'free.1'); g.sound('unlock'); g.prop('lockbox').set({ state: 1 }); gi.hold(null);
       }, { keepCamera: true });
       await g.timing({ label: 'Turn the key!', window: 1.8 });

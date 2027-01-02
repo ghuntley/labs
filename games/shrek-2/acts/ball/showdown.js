@@ -193,7 +193,7 @@ export default {
         shot(g, [2, 3, -4], [-4, 3, 8], { fov: 55 });
         d.run([-4, 0, 9], { speed: 9 }); p.run([-4.5, 0, 9.5], { speed: 9 });
         await g.arc(w3, [-4, 4, 9], 1.2, { height: 4 });
-        d.place([-4, 0, 9, 2.6]); p.ride(d, 'head', { pose: 'idle' }); w3.remove(); p.hold('wand');
+        d.place([-4, 0, 9, 2.6]); s.place([1.5, 0, 4.5]); gm.place([3, 0, 5.5]); s.turn(d, true); gm.turn(d, true); p.ride(d, 'head', { pose: 'idle' }); w3.remove(); p.hold('wand');
         g.music('swashbuckle', { level: 0.8 }); g.sound('sting');
         shot(g, d.at(1.8, 1.2, 4.5), d.at(0, 2.2, 0.6), { fov: 45 });
         await say(g, 'pass.5'); await say(g, 'pass.6', { move: 'flourish' });

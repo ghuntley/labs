@@ -200,6 +200,8 @@ try {
       assert.deepEqual(await strays(p), [], `choices ${w}x${h}`);
       await ev(p, () => __S2__.g.next()); await mode(p, 'fight'); await p.waitForTimeout(300);
       assert.deepEqual(await strays(p), [], `fight ${w}x${h}`);
+      await ev(p, () => { __S2__.g.say({ who: 'donkey', text: 'Hold on now, nobody told me there would be this many of them waiting for us out here!', dur: 30 }, { wait: false }); });
+      await p.waitForTimeout(100); assert.deepEqual(await strays(p), [], `fight talk ${w}x${h}`);
       if (t) for (const b of await p.locator('#touch button').all()) { const q = await b.boundingBox(); assert.ok(q.x >= 0 && q.y >= 0 && q.x + q.width <= w && q.y + q.height <= h, `pad at ${w}x${h}`); }
       await ev(p, () => __S2__.pause()); await p.waitForTimeout(300); await fits('#pausemenu button'); await ev(p, () => __S2__.resume());
       await win(p); await screen(p, 'result'); await p.waitForTimeout(300); await fits('#result button');

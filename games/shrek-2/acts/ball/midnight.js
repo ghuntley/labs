@@ -48,9 +48,9 @@ export default {
       f.place([6, 0, -4, -0.8]);
       await g.reach([0.8, 0, 0.8], { text: 'Run to your father', r: 1.4 });
       await g.cinema(async () => {
-        kneel(f, [0.9, 0, 1.2]); g.cam.frame(f, 'close', { angle: 0.5 }); f.idle('cry'); g.fx('tears', { actor: f });
+        kneel(f, [0.9, 0, 1.2]); f.play('cry', { loop: true, upper: true }); g.cam.frame(f, 'close', { angle: 0.5 }); g.fx('tears', { actor: f });
         await say(g, 'grief.1');
-        kneel(s, [0.6, 0, 0.2], f.pos); two(g, s, f, { dist: 3.5 }); await say(g, 'grief2.2');
+        f.stopMove(); kneel(s, [0.6, 0, 0.2], f.pos); two(g, s, f, { dist: 3.5 }); await say(g, 'grief2.2');
         q.walk([-1.5, 0, 1.5], { speed: 2.5 }); await line(g, 'grief2.1', 'medium');
       }, { keepCamera: true });
       g.setControl('none');

@@ -35,7 +35,7 @@ export function layout(w, h, g) {
   const clear = clearZone(w, h, thumbs), y0 = safe.t + pad + used.top, y1 = h - safe.b - pad - used.bottom;
   let top, bottom, left = null, right = null;
   if (tall) {
-    const x = safe.l + pad, bw = w - safe.l - safe.r - 2 * pad, floor = thumbs ? Math.min(y1, h - safe.b - ((u.buttons?.length ?? 9) <= 1 && u.game?.noStick ? 125 : thumbsHeight(h)) - used.bottom) : y1;
+    const x = safe.l + pad, bw = w - safe.l - safe.r - 2 * pad, floor = thumbs ? Math.min(y1, h - safe.b - (live?.pad || ((u.buttons?.length ?? 9) <= 1 && u.game?.noStick ? 125 : thumbsHeight(h))) - used.bottom) : y1;
     top = box(x, y0, bw, clear.y - y0); bottom = box(x, clear.b, bw, floor - clear.b);
   } else {
     const inset = thumbs ? Math.min(250, w * 0.3) : Math.max(pad, w * 0.2), bw = Math.min(w - 2 * inset, 760), tw = Math.min(w * 0.5, 640), sh = thumbs ? Math.min(clear.h, h - thumbsHeight(h) - clear.y) : clear.h;

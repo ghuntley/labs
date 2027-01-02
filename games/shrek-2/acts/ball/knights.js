@@ -132,7 +132,7 @@ export default {
       const dh = [0, 1].map(i => npc(g, 'dh' + i, 'guard', donkey.at(i ? 1 : -1, 0, 0.3), { pose: 'pull' })); dh.forEach(a => a.turn(donkey, true));
       const cop = npc(g, 'guard', 'guard', [0.8, 0, -24.8, N + 0.3], { held: { hand_r: 'pepper' } });
       g.fadeIn(0.2);
-      await g.cinema(async () => { shot(g, [1.5, 1.7, -23.8], shrek, { fov: 45, roll: 0.08 }); await say(g, 'arrest.1'); rel(g, donkey, 2.5, 1.8, 3.5, { roll: -0.1 }); await say(g, 'arrest.2'); });
+      await g.cinema(async () => { shot(g, [-1, 1.7, -24.2], shrek, { fov: 45, roll: 0.08 }); await say(g, 'arrest.1'); rel(g, donkey, 2.5, 1.8, 3.5, { roll: -0.1 }); await say(g, 'arrest.2'); });
       shot(g, [-1.2, 1.6, -24], shrek, { fov: 45, roll: -0.06 });
       say(g, 'arrest.3');
       await struggle(g, { text: 'Break free! Mash {act}', label: 'Struggle', bar: 'Ogre strength (missing)', dur: 5, onPush: n => { if (n % 4 === 0) hold[(n / 4) % 2].play('hit', { dur: 0.3 }); } });
