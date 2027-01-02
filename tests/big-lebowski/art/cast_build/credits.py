@@ -5,7 +5,7 @@ from geo import HERE, SRC, OUT
 
 HEAD = """# Cast credits
 
-The files in `assets/cast/` and `assets/anims.bin` are modified derivatives built by `tests/big-lebowski/art/cast_build/` and `tests/big-lebowski/art/build_anims.py`. Garments, hair and skins were refitted, decimated and retextured; motion was retargeted and trimmed. Faces are original: statistical faces, or faces fitted to generated portraits of invented people.
+The files in `assets/cast/` and `assets/anims.bin` are modified derivatives built by `tests/big-lebowski/art/cast_build/` and `tests/big-lebowski/art/build_anims.py`. Garments, hair and skins were refitted, decimated and retextured; motion was retargeted and trimmed. Faces are original: statistical faces, or faces fitted to generated portraits of invented people. The hand textures (`skin/hand*.hi.webp`) derive from a generated photograph of an adult hand. Strand grooms (`groom/`) are grown procedurally.
 
 - **Google GNM v4** (head, body and OpenXR expression models), Copyright 2026 Google LLC, Apache-2.0. https://github.com/google/GNM. Meshes were decimated, re-rigged and reshaped. Licence text: `assets/cast/LICENSE-APACHE-2.0.txt`.
 - **GNM Prediction** (GLR and GMR models and fitter), Copyright 2026 Google LLC, Apache-2.0. https://github.com/google/GNM/tree/main/gnm/prediction. Used offline to fit head shapes to generated portraits of invented adults, from which the individual face textures (`skin/dude*`, `skin/walter*`) were projected and de-lit.

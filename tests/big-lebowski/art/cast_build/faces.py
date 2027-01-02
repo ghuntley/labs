@@ -81,6 +81,7 @@ EXPR = {
     'doubt': ({'inner_brow_raiser_l': 0.6, 'brow_lowerer_r': 0.5, 'lip_corner_depressor_l': 0.4, 'chin_raiser_b': 0.4, 'mouth_right': 0.2}, {}),
     'wince': ({'brow_lowerer': 0.6, 'lid_tightener_l': 0.8, 'lid_tightener_r': 0.4, 'cheek_raiser_l': 0.6, 'lip_stretcher_l': 0.5, 'upper_lip_raiser_l': 0.3, 'eyes_closed': 0.25}, {}),
     'relief': ({'inner_brow_raiser': 0.5, 'eyes_closed': 0.3, 'lip_corner_puller': 0.25, 'jaw_drop': 0.06}, {}),
+    'mellow': ({'eyes_closed': 0.22, 'lip_corner_puller': 0.15, 'lip_corner_puller_l': 0.08, 'cheek_raiser': 0.2, 'jaw_drop': 0.03, 'lower_lip_depressor': 0.06}, {'happy': 0.12}),
     'resolve': ({'brow_lowerer': 0.6, 'lid_tightener': 0.4, 'lip_pressor': 0.6, 'chin_raiser_b': 0.4, 'jaw_thrust': 0.3}, {}),
 }
 

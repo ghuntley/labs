@@ -11,11 +11,11 @@ const WR = { surprise: [0.8, 0, 0], fear: [0.6, 0, 0.2], awe: [0.5, 0, 0], sad: 
   laugh: [0.1, 1, 0.5], grin: [0, 0.8, 0.4], shout: [0.3, 0.5, 0.9], skeptic: [0.5, 0.2, 0.4], confused: [0.6, 0.2, 0.4], weary: [0.2, 0, 0.1], squint: [0, 0.9, 0.4], wide: [0.5, 0, 0],
   frown: [0, 0, 0.3], sneer: [0, 0.3, 0.8], pout: [0.3, 0, 0.1], grimace: [0.3, 0.4, 0.5], gasp: [0.8, 0, 0], browDown: [0, 0.1, 0.7], browSad: [0.7, 0, 0.1], browUp: [0.8, 0, 0],
   browUpL: [0.5, 0, 0], browUpR: [0.5, 0, 0], browDownL: [0, 0.1, 0.5], browDownR: [0, 0.1, 0.5], cheek: [0, 0.8, 0.3], smileL: [0, 0.3, 0.2], smileR: [0, 0.3, 0.2],
-  wrinkle: [0, 0.3, 0.9], doubt: [0.4, 0, 0.3], wince: [0.1, 0.8, 0.7], relief: [0.4, 0.1, 0], resolve: [0, 0.2, 0.6], press: [0, 0, 0.1], chinUp: [0, 0, 0.15], stretch: [0, 0, 0.2] };
-const JAW = { rage: 0.4, surprise: 0.35, fear: 0.12, awe: 0.18, grief: 0.13, pain: 0.12, smile: 0.08, effort: 0.06, vA: 0.28, vE: 0.18, vI: 0.08, vO: 0.18, vU: 0.04, vL: 0.13, vC: 0.04, vUh: 0.17, vTh: 0.1, vR: 0.06, vK: 0.12, lipsApart: 0.06, jaw: 0.6,
+  wrinkle: [0, 0.3, 0.9], doubt: [0.4, 0, 0.3], wince: [0.1, 0.8, 0.7], relief: [0.4, 0.1, 0], mellow: [0, 0.3, 0.1], resolve: [0, 0.2, 0.6], press: [0, 0, 0.1], chinUp: [0, 0, 0.15], stretch: [0, 0, 0.2] };
+const JAW = { rage: 0.4, surprise: 0.35, fear: 0.12, awe: 0.18, grief: 0.13, pain: 0.12, smile: 0.08, effort: 0.06, vA: 0.28, vE: 0.18, vI: 0.08, vO: 0.18, vU: 0.04, vL: 0.13, vC: 0.04, vUh: 0.17, vTh: 0.1, vR: 0.06, vK: 0.12, lipsApart: 0.06, mellow: 0.03, jaw: 0.6,
   laugh: 0.3, grin: 0.06, shout: 0.55, confused: 0.08, weary: 0.05, grimace: 0.05, gasp: 0.4, tongue: 0.3 };
 // Expressions that mostly live in the mouth give way while speaking.
-const MOUTHY = { smile: 0.35, smirk: 0.45, effort: 0.4, disgust: 0.3, grin: 0.5, frown: 0.6, sneer: 0.4, pout: 0.7, grimace: 0.6, puff: 1, skeptic: 0.2, angry: 0.25, focus: 0.2, resolve: 0.5, doubt: 0.3, wince: 0.4 };
+const MOUTHY = { smile: 0.35, smirk: 0.45, effort: 0.4, disgust: 0.3, grin: 0.5, frown: 0.6, sneer: 0.4, pout: 0.7, grimace: 0.6, puff: 1, skeptic: 0.2, angry: 0.25, focus: 0.2, resolve: 0.5, doubt: 0.3, wince: 0.4, mellow: 0.4 };
 // Actions that belong to the mouth alone and stop while the lips are shut.
 const LOWER = { smileL: 1, smileR: 1, press: 1, lipsApart: 1, mouthL: 1, mouthR: 1, chinUp: 1, jawFwd: 1, stretch: 1, jaw: 1 };
 
@@ -140,10 +140,11 @@ export class Face {
     const crease = (k, w) => { const q = WR[k]; if (q) { wr[0] += q[0] * w; wr[1] += q[1] * w; wr[2] += q[2] * w; } };
     let total = 0, open0 = 0, narrow = 0; for (const k in this.cur) { total += this.cur[k]; open0 += (JAW[k] || 0) * this.cur[k]; const l = LM[k]; if (l && l[0] < 0.99) narrow += Math.max(0, l[2] - l[1] + l[0] * 0.5) * this.cur[k]; }
     const norm = total > 1.3 ? 1.3 / total : 1;
+    let more = 0; for (const k in this.actS) { const l = LM[k]; if (l && l[0] < 0.99) more += Math.max(0, l[2] - l[1] + l[0] * 0.5) * this.actS[k]; }
     // several open-mouthed expressions at once share one jaw
     const hold = open0 * norm > T.jawMost ? T.jawMost / (open0 * norm) : 1;
     // and expressions that narrow the eyes share one pair of lids
-    const most = this.narrowMost ?? T.narrowMost, ease_ = narrow * norm > most ? most / (narrow * norm) : 1;
+    const most = this.narrowMost ?? T.narrowMost, all = narrow * norm + more, ease_ = all > most ? most / all : 1;
     for (const k in this.cur) {
       let w = this.cur[k] * norm * (k === 'sleep' ? 1 : this.gain);
       const lidK = ease_ < 1 && LM[k] && LM[k][0] < 0.99 && LM[k][2] - LM[k][1] + LM[k][0] * 0.5 > 0.02 ? ease_ : 1;
@@ -160,8 +161,10 @@ export class Face {
     for (const k in this.vis) { const w = this.vis[k] * (CLOSED[k] ? free : vn); this.add(M[k], w); jaw += (JAW[k] || 0) * w; }
     for (const k in this.actS) {
       let w = this.actS[k]; if (LOWER[k]) w *= free * (1 - shutM);
-      put(k, w); jaw += (JAW[k] || 0) * w; crease(k, w);
-      if (LM[k]) lids += LM[k][0] * Math.min(1, w);
+      const l = LM[k], lidK = ease_ < 1 && l && l[0] < 0.99 && l[2] - l[1] + l[0] * 0.5 > 0.02 ? ease_ : 1;
+      if (lidK < 1) { this.add(M[k], w, lidK); top += l[1] * w * lidK; bot += l[2] * w * lidK; } else put(k, w);
+      jaw += (JAW[k] || 0) * w; crease(k, w);
+      if (l) lids += l[0] * Math.min(1, w) * lidK;
     }
     for (const k in this.extra) put(k, this.extra[k]);
     // every closure goes through the blink fitted to this head

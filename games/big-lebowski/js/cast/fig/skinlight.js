@@ -131,7 +131,11 @@ vec3 cSkinAO(float a){ return max(vec3(a), ((a * (2.0404 * vec3(0.9, 0.5, 0.4) -
 vec3 cWarm(float m){
   if (m >= 1.0) return vec3(m);
   float b = (m - 0.62) / 0.25;
+  #ifdef C_OWN
+  return pow(vec3(max(m, 0.0)), mix(vec3(0.9, 1.02, 1.05), vec3(1.0), cFuzz)) + vec3(1.0, 0.3, 0.15) * exp(-b * b) * ${f(T.skinBleed)} * 0.5 * cSSS * cWrap;
+  #else
   return pow(vec3(max(m, 0.0)), vec3(0.82, 1.04, 1.1)) + vec3(1.0, 0.3, 0.15) * exp(-b * b) * ${f(T.skinBleed)} * cSSS;
+  #endif
 }
 #ifdef C_PROBE
 ${VARY}
@@ -220,10 +224,21 @@ export const SKIN_LIGHT = /* glsl */`
     reflectedLight.directSpecular += (amb + fill) * sp * cSpec * ${f(T.skinSheen)} * shapeK * smoothstep(0.6, 1.5, m) * cAO * (1.0 - cIn);
     #endif
     #endif
+    #ifdef C_OWN
+    // shade under hair stays neutral
+    vec3 sao = mix(cSkinAO(cAO), vec3(cAO), 0.4 + 0.6 * cFuzz);
+    ind *= sao; dir *= mix(vec3(1.0), sao, 0.5);
+    #else
     ind *= cSkinAO(cAO);
     dir *= mix(vec3(1.0), cSkinAO(cAO), 0.5);
+    #endif
     thru = cThru * ${f(T.skinThrough)} * mix(0.6, 1.0, cAO) * (1.0 - cIn);
+    #ifdef C_OWN
+    thru = mix(thru, vec3(thru.r) * vec3(1.0, 0.5, 0.35), 0.4);
+    thru /= 1.0 + thru.r / max(here * 0.8, 1e-4);
+    #else
     thru /= 1.0 + thru.r / max(here * 2.5, 1e-4);
+    #endif
     // blood and the like keep more of the scene's colour
     float gl = cLum(g);
     g = mix(vec3(gl), g, cGuard);

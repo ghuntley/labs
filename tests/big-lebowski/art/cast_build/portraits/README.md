@@ -13,3 +13,6 @@ To add a face:
    ```
 3. Give the head a `P_('<name>', ...)` recipe in `people.py` and an entry in `LOOKS` in `portrait.py`.
 4. `python portrait.py <name> && python build.py kit`, then set `skin.tex` to `<name>` and `groom.brow` to -1 in `roster.js`.
+5. For hair and a beard of their own, add a groom to `GROOMS` in `grooms.py`, set `groom=1` in `LOOKS`, run `python grooms.py <name>` and set `strands: '<name>'` in `roster.js`.
+
+`hands.jpg` is a generated photograph of the back and palm of an adult hand, used by `hands.py`.

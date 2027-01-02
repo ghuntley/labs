@@ -65,6 +65,30 @@ export const EXPRESS = {
   groan: { pain: 0.45, grief: 0.35, weary: 0.3 },
 };
 
+// How one person wears the moods differently. `moods` replace entries of EXPRESS, `gain` scales single expressions
+// wherever they come from, and `keep` is the share of the resting face that shows through every mood.
+export const TEMPERS = {
+  // easygoing: tiredness and puzzlement stay loose and half amused
+  easy: {
+    keep: 0.5,
+    gain: { browSad: 0.55, chinUp: 0.4, press: 0.5, squint: 0.5, cheek: 0.7, browDown: 0.7, wince: 0.7, sad: 0.8, frown: 0.6 },
+    moods: {
+      mellow: { mellow: 0.8, smile: 0.2, smileL: 0.15 },
+      weary: { mellow: 0.6, weary: 0.4, lipsApart: 0.2 },
+      flat: { mellow: 0.4 },
+      deadpan: { mellow: 0.5, browUpL: 0.25 },
+      bored: { mellow: 0.6, weary: 0.3, mouthL: 0.2 },
+      dazed: { mellow: 0.6, awe: 0.35, lipsApart: 0.4 },
+      confused: { confused: 0.55, browUpL: 0.3, mellow: 0.3, lipsApart: 0.3 },
+      smug: { smirk: 0.6, smile: 0.25, mellow: 0.3 },
+      wry: { smirk: 0.6, smile: 0.2, mellow: 0.25 },
+      wistful: { sad: 0.2, smileL: 0.35, mellow: 0.3 },
+      earnest: { browSad: 0.35, wide: 0.15, mellow: 0.25 },
+      amused: { smile: 0.65, mellow: 0.3, smileL: 0.15, browUpL: 0.2 },
+    },
+  },
+};
+
 const SWAP = { browUpL: 'browUpR', browUpR: 'browUpL', browDownL: 'browDownR', browDownR: 'browDownL', smileL: 'smileR', smileR: 'smileL', mouthL: 'mouthR', mouthR: 'mouthL' };
 /** The same expression with its one-sided actions on the other side. */
 export function mirror(w) { const o = {}; for (const k in w) o[SWAP[k] || k] = w[k]; return o; }
@@ -89,31 +113,31 @@ export const familyOf = mood => OF[mood] || FAMILY.even;
 // What the direction of a line adds to its face. `rise` grows through the line, `fall` fades; `look` sends the eyes somewhere.
 const NOTES = [
   [/squint|peer|scrutin|inspect|examin|eyeing|eying|suspic/, { act: { cheek: 0.4, browDown: 0.35 } }],
-  [/stare|staring|glar|fix(ed|ing)|unblink|level/, { act: { browDown: 0.2 }, avert: 0.2, blink: 0.4 }],
+  [/stare|staring|glar|fix(ed|ing) (on|him|her)|unblink|level (stare|look|gaze)/, { act: { browDown: 0.2 }, avert: 0.2, blink: 0.4 }],
   [/blink/, { blink: 2.5 }],
   [/roll(s|ing)? (his|her|their|an)? ?eyes|eyes? roll/, { look: [0.5, 1.2], act: { browUp: 0.3 } }],
   [/look(s|ing)? (away|off|aside|out|around)|glanc|avert|aside|evasive|drift/, { avert: 1.8 }],
   [/look(s|ing)? down|down at|reading|to himself|to herself|mutter|mumbl|under (his|her) breath/, { look: [0.2, -1], gain: 0.8 }],
   [/look(s|ing)? up|upward|to the (sky|ceiling)|heaven/, { look: [0, 1] }],
-  [/think|consider|ponder|mull|recall|remember|search|calculat|work(s|ing)? it out|puzzl/, { look: [0.9, 0.7], act: { doubt: 0.35 } }],
-  [/smil|grin|beam|pleas|delight|amused|relish|savou?r|fond|friendly|cheerful|genial/, { act: { smileL: 0.4, smileR: 0.3, cheek: 0.3 } }],
-  [/smirk|sly|knowing|wry|teas|arch/, { act: { smileL: 0.5, browUpR: 0.4 } }],
+  [/think|consider|ponder|mull|recall|remember|searching|calculat|work(s|ing)? it out|puzzl/, { look: [0.9, 0.7], act: { doubt: 0.35 } }],
+  [/smil|\bgrin|\bbeam|pleas|delight|amused|relish|savou?r|\bfond|friendly|cheerful|genial/, { act: { smileL: 0.4, smileR: 0.3, cheek: 0.3 } }],
+  [/smirk|\bsly|knowing|\bwry|teas|\barch\b/, { act: { smileL: 0.5, browUpR: 0.4 } }],
   [/frown|scowl|grim|stern|disapprov/, { act: { browDown: 0.45, chinUp: 0.3 } }],
   [/winc|grimac|cring|awkward|embarrass|sheepish|apolog/, { act: { wince: 0.45 } }],
   [/disgust|distaste|sneer|disdain|contempt|sour/, { act: { wrinkle: 0.45, sneer: 0.3 } }],
   [/disbelief|incredul|doubt|skeptic|sceptic|dubious|unconvinced|baffl|bewilder|confus/, { act: { doubt: 0.5, browUpL: 0.3 } }],
   [/dismiss|shrug|conced|whatever|offhand|casual|nonchal/, { act: { chinUp: 0.35, browUp: 0.3 } }],
-  [/clench|through (his|her|their|gritted) teeth|gritt|tight|clipped|terse|curt/, { act: { press: 0.3, stretch: 0.3, browDown: 0.3 }, gain: 0.8 }],
-  [/determin|resolute|insist|firm|emphat|jab|precise|each word|every word|correct/, { act: { resolve: 0.35 }, beat: 1.4 }],
-  [/sincere|genuine|earnest|heartfelt|gentle|tender|kind/, { act: { browSad: 0.3 } }],
-  [/build|rising|escalat|working (himself|herself|up)|gathering|mounting|louder|winding up/, { rise: 1 }],
-  [/trail|fad|defl|subsid|quieter|giving up|losing|petering|wilt/, { fall: 1 }],
+  [/clench|through (his|her|their|gritted) teeth|gritt|\btight|clipped|terse|\bcurt\b/, { act: { press: 0.3, stretch: 0.3, browDown: 0.3 }, gain: 0.8 }],
+  [/determin|resolute|insist|\bfirm|emphat|jab|precise|each word|every word|correcting/, { act: { resolve: 0.35 }, beat: 1.4 }],
+  [/sincere|genuine|earnest|heartfelt|gentle|tender|\bkind/, { act: { browSad: 0.3 } }],
+  [/build|\brising|escalat|working (himself|herself|up)|gathering|mounting|louder|winding up/, { rise: 1 }],
+  [/trail|\bfad|defl|subsid|quieter|giving up|losing|petering|wilt/, { fall: 1 }],
   [/sudden|snap|blurt|burst|explod|erupt/, { snap: 1 }],
-  [/tired|weary|exhaust|heavy|drows|sleepy|hungover|long-suffering|resign/, { act: { weary: 0.35 }, blink: 0.8 }],
+  [/tired|weary|exhaust|\bheavy|drows|sleepy|hungover|long-suffering|resign/, { act: { weary: 0.35 }, blink: 0.8 }],
   [/nervous|anxious|fidget|uneasy|rattl|shak|fluster|panick/, { act: { stretch: 0.2 }, blink: 1.6, avert: 1.5 }],
   [/reliev|exhal|breath/, { act: { relief: 0.35 } }],
   [/stunn|shock|startl|astonish|amaz|wide-eyed|aghast/, { act: { wide: 0.4, browUp: 0.4 } }],
-  [/flat|deadpan|blank|impassive|monoton|bored|dry/, { beat: 0.4, gain: 0.85 }],
+  [/\bflat|deadpan|blank|impassive|monoton|bored|\bdry/, { beat: 0.4, gain: 0.85 }],
 ];
 const noted = new Map();
 export function readNote(note) {
@@ -166,10 +190,10 @@ export function moodOf(m, jaw) {
   return best;
 }
 
-export function express(m, k = 1, jaw) {
+export function express(m, k = 1, jaw, temper) {
   if (!m) return {};
   const r = moodOf(m, jaw), out = {};
-  if (r && EXPRESS[r.name]) { const g = typeof m === 'string' ? k : r.k; for (const e in EXPRESS[r.name]) out[e] = EXPRESS[r.name][e] * g; return out; }
+  if (r && EXPRESS[r.name]) { const g = typeof m === 'string' ? k : r.k, E = temper?.moods[r.name] || EXPRESS[r.name]; for (const e in E) out[e] = E[e] * g * (temper?.gain[e] ?? 1); return out; }
   for (const e in m) out[PLAIN[e] || e] = m[e];
   return out;
 }

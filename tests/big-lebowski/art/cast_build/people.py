@@ -113,9 +113,9 @@ def sculpt(*bumps):
     return f
 
 
-def flesh(jaw=0, jowl=0, chin=0, neck=0, under=0, bags=0, hood=0, longer=0, narrow=0, hollow=0, nose=0, brow=0, asym=0.0):
+def flesh(jaw=0, jowl=0, chin=0, neck=0, under=0, bags=0, hood=0, longer=0, narrow=0, hollow=0, nose=0, brow=0, asym=0.0, full=0):
     """Direct shaping of a fitted head, in millimetres: a squarer jaw, jowls, a broader chin, a thicker neck, flesh under the chin,
-    bags beneath the eyes, hooded lids, a longer or narrower lower face, hollow cheeks, a heavier nose and brow."""
+    bags beneath the eyes, hooded lids, a longer or narrower lower face, hollow or full cheeks, a heavier nose and brow."""
     def f(V, J):
         H = gnm.head(); T = H.V; x, y, z = T.T; D = np.zeros_like(T)
         g = lambda c, r: shape.gauss(T, c, r)[:, None]
@@ -129,6 +129,7 @@ def flesh(jaw=0, jowl=0, chin=0, neck=0, under=0, bags=0, hood=0, longer=0, narr
             D += G([0.034, 0.278, 0.112], [0.013, 0.004, 0.02]) * m * [0, 0, -0.5 * bags]
             D += G([0.038, 0.311, 0.115], [0.012, 0.005, 0.02]) * m * [0.2 * hood, -0.8 * hood, 0.6 * hood]
             D += G([0.048, 0.248, 0.095], [0.014, 0.014, 0.025]) * m * [-hollow, 0, -0.5 * hollow]
+            D += G([0.046, 0.258, 0.098], [0.02, 0.022, 0.03]) * m * [0.7 * full, 0, 0.8 * full]
             D += G([0.035, 0.322, 0.118], [0.02, 0.008, 0.02]) * m * [0, -0.3 * brow, brow]
         D += g([0, 0.180, 0.085], [0.035, 0.02, 0.03]) * [0, -0.0007 * under, 0.0007 * under]
         D += g([0, 0.266, 0.145], [0.012, 0.012, 0.02]) * [0, -0.0005 * nose, 0.001 * nose]
@@ -181,7 +182,7 @@ def P_(name, gain=1.0, expr=0.6, post=None, rest=None, lash=0.85, eyes=(0.18, -0
 # name: (coefficients fn, extras)
 HEADS = {
     # leads
-    'dude':     P_('dude', 1.1, post=chainf(aged(0.4), flesh(bags=1.8, hood=1.5, longer=4, narrow=1, hollow=1.5, nose=1.0, asym=0.15)), eyes=(0.17, -0.37), fit=0.8, socket=0.15, even=0.3, wide=0.5, tuck=0.4, rest={'lip_corner_puller': 0.05}),
+    'dude':     P_('dude', 1.1, post=chainf(aged(0.2), flesh(bags=1.0, hood=1.6, full=2.5, jowl=1.5, jaw=1.5, under=2, nose=0.6, asym=0.15)), eyes=(0.13, -0.35), fit=0.85, socket=0.15, even=0.4, wide=0.5, tuck=0.6, cheek=0.3, rest={'lip_corner_puller': 0.08, 'cheek_raiser': 0.1, 'inner_brow_raiser': -0.1}),
     'walter':   P_('walter', 1.15, post=chainf(aged(0.4), flesh(jaw=6, jowl=4, chin=3, neck=6, under=5, bags=1.2, brow=1.5, nose=0.8, asym=0.1)), eyes=(0.21, -0.37), fit=0.8, even=0.3, wide=0.5, tuck=0.7, width=0.3, jaw=0.6, chinw=0.4, jowl=0.4, corner=-0.2),
     'donny':    H_(1, WH, 517, 0.7, 1.2, width=-0.7, length=0.8, jaw=-0.5, chin=-0.3, chinw=-0.6, chinout=-0.7, cheek=-0.6, noseout=0.9, nosel=0.5, browh=0.6, eyeh=0.6, eyew=0.4, ears=0.4, corner=0.2, eyes=(0.27, -0.38)),
     'stranger': H_(1, WH, 623, 0.7, 1.3, post=aged(0.8), width=-0.2, length=0.9, jaw=0.6, cheek=-1.0, cheekb=1.0, noseout=0.8, nosel=0.6, hump=0.5, browh=-0.5, browout=0.7, philtrum=0.5, eyes=(0.17, -0.35)),

@@ -3,7 +3,7 @@
 import * as THREE from '../../gfx/three.js';
 import { T as TUNE } from '../../core/tuning.js';
 import { TUNING as T } from './tuning.js';
-import { express, moodOf, mirror, familyOf, readNote, LEADS, EXPRESS } from './express.js';
+import { express, moodOf, mirror, familyOf, readNote, LEADS, EXPRESS, TEMPERS } from './express.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -21,7 +21,7 @@ export class Performer {
     this.vis = { browUp: 0 }; for (const k of KEYS) this.vis[k] = 0;
     this.fig.face.lips(this.vis); this.fig.face.lid = rec.lid || 0;
     // each person favours one side of the face and has a manner of their own
-    this.side = hash(rec.id || '') & 1; this.manner = { life: 1, avert: 1, blink: 1, listen: 1, ...rec.manner };
+    this.side = hash(rec.id || '') & 1; this.manner = { life: 1, avert: 1, blink: 1, listen: 1, ...rec.manner }; this.temper = TEMPERS[rec.temper] || null;
     this.level = 1; this.n = -1; this.seed = 1; this.away = 0; this.awayFor = 0; this.phrase = -1; this.beatAt = -1; this.beatK = 1; this.beatSide = 0;
     this.fidget = null; this.fidgetT = 0; this.fidgetIn = 2 + this.rand() * 4; this.gazeWas = [0, 0]; this.clock = 0; this.heardBeat = 0; this.nod = 0;
     this.flip = {}; for (const k of ['browUpL', 'browUpR', 'browDownL', 'browDownR', 'smileL', 'smileR', 'mouthL', 'mouthR']) this.flip[k] = Object.keys(mirror({ [k]: 1 }))[0];
@@ -33,8 +33,8 @@ export class Performer {
     if (P && (P.mood !== this.pm || P.k !== this.pk)) { this.pm = P.mood; this.pk = P.k; this.dirty = true; }
     if (!this.dirty) return; this.dirty = false;
     // the stage names the mood outright; otherwise it is recognised from its weights
-    if (P?.mood && EXPRESS[P.mood] && this.moodIn && typeof this.moodIn === 'object') { this.mood = express(P.mood, P.k ?? 1); this.name = P.mood; }
-    else { this.mood = express(this.moodIn, this.moodK, this.a.jaw); this.name = moodOf(this.moodIn, this.a.jaw)?.name || null; }
+    if (P?.mood && EXPRESS[P.mood] && this.moodIn && typeof this.moodIn === 'object') { this.mood = express(P.mood, P.k ?? 1, undefined, this.temper); this.name = P.mood; }
+    else { this.mood = express(this.moodIn, this.moodK, this.a.jaw, this.temper); this.name = moodOf(this.moodIn, this.a.jaw)?.name || null; }
     if (this.side) this.mood = mirror(this.mood);
     this.fam = familyOf(this.name);
     this.key = null;
@@ -47,7 +47,7 @@ export class Performer {
     if (key === this.key) return; this.key = key;
     const out = {};
     let tot = 0; for (const k in this.mood) { out[k] = this.mood[k] * TUNE.faceGain * this.level; tot += out[k]; }
-    if (rec.rest) for (const k in rec.rest) out[k] = Math.max(out[k] || 0, rec.rest[k] * (1 - Math.min(1, tot)));
+    if (rec.rest) { const left = 1 - (1 - (this.temper?.keep || 0)) * Math.min(1, tot); for (const k in rec.rest) out[k] = Math.max(out[k] || 0, rec.rest[k] * left); }
     if (mv) {
       let s = 0; for (const k in mv) s = Math.max(s, mv[k]);
       for (const k in out) out[k] *= 1 - 0.6 * Math.min(1, s);
@@ -62,7 +62,7 @@ export class Performer {
     if (A.perf?.state === 'listen') beat = this.nod;
     return (this.stress = damp(this.stress, beat, 9, dt));
   }
-  add(k, w) { if (w <= 0.003) return; if (this.side && this.flip[k]) k = this.flip[k]; const A = this.fig.face.act; A[k] = Math.max(A[k] || 0, w); }
+  add(k, w) { if (this.temper) w *= this.temper.gain[k] ?? 1; if (w <= 0.003) return; if (this.side && this.flip[k]) k = this.flip[k]; const A = this.fig.face.act; A[k] = Math.max(A[k] || 0, w); }
   lay(set, g) { for (const k in set) this.add(k, set[k] * g); }
 
   /** Let the eyes leave the listener for a while. */
@@ -121,7 +121,7 @@ export class Performer {
       // a new line or a change of part
       const was = this.state; this.n = P.n; this.state = P.state;
       this.seed = hash((line?.key || P.heard?.key || '') + (this.fig.rec.id || '')) || 1;
-      this.phrase = -1; this.beatAt = -1; this.away = 0; this.react = 0.6 + 0.6 * this.rand(); this.delay = T.listenDelay * (0.6 + 0.8 * this.rand());
+      this.phrase = -1; this.beatAt = -1; this.away = 0; this.trailed = false; this.ack = 0; this.react = 0.6 + 0.6 * this.rand(); this.delay = T.listenDelay * (0.6 + 0.8 * this.rand());
       if (was && was !== P.state && this.rand() < 0.6) F.blinkNow();
       if (was === 'speak' && P.state !== 'speak') { this.fidget = this.rand() < 0.6 ? 'press' : 'chinUp'; this.fidgetT = 0; this.fidgetK = 0.35; }
     }
@@ -143,11 +143,13 @@ export class Performer {
         this.beatAt = bi; this.beatK = (0.5 + 0.8 * this.rand()) * (this.rand() < 0.2 ? 0.3 : 1); this.beatSide = this.rand();
         if (this.rand() < 0.18 * F.blinkRate) F.blinkNow();
       }
-      const b = (P.beat || 0) * this.beatK * note.beat * (0.5 + 0.8 * energy);
+      // the brows rise just before the stress and take longer to come down than the voice does
+      const since = bi >= 0 ? t - beats[bi] : 9, held = ease(-0.12, 0.05, since) * (1 - ease(0.15, 0.7, since));
+      const b = Math.max(P.beat || 0, held * 0.8) * this.beatK * note.beat * (0.6 + 0.7 * energy);
       level += 0.12 * b;
       for (const k in fam.brow) {
         let key = k; if (key === 'browUp' && this.beatSide < 0.35) key = this.beatSide < 0.17 ? 'browUpL' : 'browUpR';
-        this.add(key, fam.brow[k] * b * TUNE.browLift * 1.3 * life);
+        this.add(key, fam.brow[k] * b * TUNE.browLift * 1.5 * T.beatLift * life);
       }
       // cheeks and the corners of the mouth join in
       const open = A.lips?.open || 0, wide = A.lips?.wide || 0;
@@ -169,7 +171,6 @@ export class Performer {
       const end = ease(dur - 0.7, dur - 0.1, t);
       if (line.ask) { this.add(fam.name === 'hot' || fam.name === 'arch' ? 'browUpL' : 'browUp', 0.5 * end * life); if (end > 0.3) this.away = 0; }
       if (line.trail) { level *= 1 - 0.3 * end; this.add('lipsApart', 0.4 * end); if (end > 0.2 && this.away <= 0 && !this.trailed) { this.trailed = true; this.avert(fam, note, 1); } }
-      else this.trailed = false;
       if (line.cut) this.add('wide', 0.3 * end);
       // a sound before the words
       const L = LEADS[line.lead];
@@ -182,7 +183,7 @@ export class Performer {
     } else if (P.state === 'ready' && line) {
       // gathering to speak: a breath, the lips part, the coming mood shows
       const e = ease(-0.6, 0, P.t), since = ease(0, 0.25, P.since);
-      this.lay(EXPRESS[line.mood] || {}, 0.35 * e * life);
+      this.lay(this.temper?.moods[line.mood] || EXPRESS[line.mood] || {}, 0.35 * e * life);
       this.add('lipsApart', 0.6 * e * since); this.add('browUp', 0.15 * e * energy);
       if (this.phrase < 0) { this.phrase = 0; if (this.rand() < chance * 0.8) this.avert(fam, note, 0.6); }
     } else if (P.state === 'listen' && P.heard) {
@@ -190,12 +191,12 @@ export class Performer {
       const t = H.t - this.delay, e = ease(0, 0.6, t) * (1 - 0.4 * ease(2.5, 6, t));
       // someone already showing a strong feeling of their own shows less of the speaker's
       let own = 0; for (const k in this.mood) own += this.mood[k];
-      this.lay(hf.react, g * e * (1 - 0.5 * Math.min(1, own)));
+      this.lay(hf.react, g * e * (1 - 0.35 * Math.min(1, own)));
       if (H.ask) this.add('browUpL', 0.4 * g * ease((H.dur || 2) - 0.6, H.dur || 2, H.t));
       // small acknowledgements of the speaker's stresses
       if (H.beat > 0.6 && this.heardBeat <= 0.6) { this.ack = this.rand() < 0.4 ? 1 : 0; if (this.ack && this.rand() < 0.3) F.blinkNow(); }
       this.heardBeat = H.beat || 0;
-      if (this.ack) { this.add('browUp', 0.25 * this.heardBeat * g); this.nod = 0.5 * this.heardBeat * Math.min(1, g * 1.5); }
+      if (this.ack) { this.add('browUp', 0.35 * this.heardBeat * g); this.nod = 0.5 * this.heardBeat * Math.min(1, g * 1.5); }
       if (this.rand() < dt * 0.12 * chance) this.avert(fam, note, 0.6);
       level = 0.9;
     } else {

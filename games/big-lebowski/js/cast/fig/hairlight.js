@@ -14,7 +14,10 @@ aTan
 
 // tHair: depth in the lock, strand id, lean across the card, coverage. vHair: occlusion, random, tint, opacity. vHair2: along, across, lod.
 export const STRAND_PARS = `varying vec4 vHair; varying vec4 vHair2; varying vec3 vTan; uniform sampler2D tHair; uniform vec3 uHairC; uniform vec3 uHairC2; uniform vec4 uHairP; uniform vec4 uHairQ;
-float cSid = 0.5; float cDepth = 0.5; float cEdge = 0.0;`;
+float cSid = 0.5; float cDepth = 0.5; float cEdge = 0.0;
+#ifdef C_PROBE
+uniform vec3 uHostSun;
+#endif`;
 
 export const STRAND_SURF = `
 vec4 ht = texture2D(tHair, vCUv);
@@ -51,10 +54,10 @@ vec3 hc = mix(uHairC, uHairC2, pick);
 hc += vec3(0.006, 0.005, 0.0045);
 float vary = (fract(cSid * 7.13) - 0.5) * 0.4 * uHairQ.z + (vHair.y - 0.5) * 0.2 * uHairQ.z;
 hc *= max(0.3, 1.0 + vary) * mix(1.0 - uHairQ.x, 1.08, smoothstep(0.0, 0.6, along));
-float ao = vHair.x * mix(0.7, 1.15, cDepth) * (1.0 - 0.25 * under);
+float ao = vHair.x * mix(0.7, 1.15, mix(cDepth, 0.45, under * 0.7)) * (1.0 - 0.1 * under);
 cAO = clamp(ao, 0.0, 1.0);
 // light that has bounced among many strands comes out deeper in colour
-diffuseColor.rgb = hc * mix(0.8, 1.15, cDepth);
+diffuseColor.rgb = hc * mix(0.8, 1.15, mix(cDepth, 0.5, under * 0.7));
 cEdge = 1.0 - smoothstep(0.3, 0.95, ht.a);
 roughnessFactor = uHairP.x;
 cSpecMax = ${f(T.hairSpecMax)};
@@ -71,6 +74,10 @@ cShift = (fract(cSid * 3.71) - 0.5) * 0.22 + (vHair.y - 0.5) * 0.06;
 export const STRAND_DIRECT = `
   vec3 T = cSafe(cTan, vec3(0.0, 1.0, 0.0));
   vec3 H = cSafe(L + V, N);
+  #if defined(C_BEARD) && defined(C_PROBE) && NUM_DIR_LIGHT_SHADOWS > 0
+  // the sun's shadow is looked up clear of the head, so the side of the face turned away is shaded here
+  if (dot(L, normalize((viewMatrix * vec4(uHostSun, 0.0)).xyz)) > 0.98) Lc *= mix(0.15, 1.0, smoothstep(-0.3, 0.2, nl));
+  #endif
   vec3 alb = material.diffuseColor;
   float tl = dot(T, L), sinTL = sqrt(max(0.0, 1.0 - tl * tl));
   // diffuse: each fibre is a cylinder, and the mass as a whole turns from the light

@@ -2,25 +2,26 @@
 export const TUNING = {
   faceEase: 9,             // 1/s rate at which an expression comes on
   faceFall: 5,             // 1/s rate at which it lets go
-  mouthEase: 32,           // 1/s viseme blend rate
+  mouthEase: 40,           // 1/s viseme blend rate
   closeEase: 60,           // 1/s the same when the lips meet
   mouthGain: 1.0,
   mouthMost: 1.15,         // most the visemes may add up to
   jawMost: 0.45,           // most that expressions together may open the jaw
   narrowMost: 0.3,         // most that expressions together may narrow the eyes (eyeball radii)
   talkYield: 0.6,          // share of an open-mouthed expression given up while speaking
+  beatLift: 1.0,           // strength of the brow movement on stressed beats
   actEase: 14,             // 1/s blend rate of the small actions laid over an expression
   lookEase: 22,            // 1/s speed of a glance away and back
   blinkGap: 1.2,           // least time between a blink and one asked for by the performance
   // Performance of a line (perform.js).
-  speechGain: 1.05,        // scale on every viseme
+  speechGain: 1.35,        // scale on every viseme
   speechLife: 1,           // 0..1 how much cheeks, brows and eyes join in speech
   moodOnset: 0.35,         // seconds for the mood of a line to arrive
   moodSettle: 0.75,        // share of it held through the middle of a line
   moodPeak: 1.1,           // and at its start
   avertChance: 0.6,        // chance the eyes leave the listener as a phrase begins
   avertRad: 0.16,          // how far they go
-  listenGain: 0.6,         // strength of a listener's reaction
+  listenGain: 1.4,         // strength of a listener's reaction
   listenDelay: 0.45,       // seconds before it shows
   blinkEvery: [2.2, 6],
   blinkDur: 0.16,
@@ -121,9 +122,9 @@ export const TUNING = {
   hairCut: 0.75,           // coverage above which strands are drawn opaque; the rest is blended over
   hairCutHard: 0.4,        // cut-off when there is no blended pass
   hairEdge: 0.35,          // opacity left in a card seen edge on
-  hairDiffuse: 1.3,        // gain on diffuse light
+  hairDiffuse: 1.15,       // gain on diffuse light
   hairAmbient: 1.25,       // gain on ambient light
-  hairSpec: 0.5,           // white highlight off the surface of the fibres
+  hairSpec: 0.42,          // white highlight off the surface of the fibres
   hairSpec2: 0.35,         // tinted highlight from inside them
   hairSpecMax: 0.6,
   hairThrough: 0.5,        // light shining through from behind

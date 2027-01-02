@@ -65,3 +65,83 @@ test('faces of their own load the maps that were preloaded, on every tier', asyn
     C.dispose();
   }
 });
+
+test('strand grooms load on every tier, single fibres only on desktop', async () => {
+  const fs = await import('node:fs'), { GAME } = await import('./harness.mjs');
+  const { createCast, ROSTER } = await mod('cast/fig/index.js');
+  const { TUNING } = await mod('cast/fig/tuning.js');
+  for (const r of Object.values(ROSTER)) if (r.strands) for (const f of [`${r.strands}.bin`, `${r.strands}.hi.bin`]) assert.ok(fs.existsSync(`${GAME}/assets/cast/groom/${f}`), f);
+  for (const detail of [0, 1, 2, 3]) {
+    const C = await createCast({ assets: K.ctx.assets, q: { detail } });
+    await C.preload('walter');
+    const f = C.create('walter');
+    assert.equal(f.asm.groom, 'walter');
+    assert.ok(f.meshes.some(m => m.name === 'hair'), 'the poser finds the hair');
+    f.update(0.016, { dist: 0.5 });
+    const hi = [...C.ctx.tex.cache.keys()].filter(k => k.includes('.hi.'));
+    if (detail < 3) {
+      assert.deepEqual(hi, [], `detail ${detail} fetches no desktop files`);
+      assert.ok(!f.fibres && !f.asm.hairs.some(h => h.grow));
+      if (TUNING.cardMost[detail]) for (const h of f.asm.hairs) assert.ok(h.lods[0].count / 3 <= TUNING.cardMost[detail] * 1.3, `${h.strands} within budget`);
+    } else {
+      assert.ok(f.fibresOn && f.fibres.length >= 4, 'hair, beard, brows and lashes');
+      for (const b of f.fibres) for (const p of b.parts) { assert.ok(p.mesh.visible); assert.ok(p.mesh.geometry.attributes.position.array.every(Number.isFinite)); }
+      // fibres are shaded by the surface they grow from: on the crown the normals point up
+      const G = f.fibres[0].F.geo.attributes, P = G.position.array, N = G.normal.array; let top = 0;
+      for (let i = 1; i < P.length / 3; i++) if (P[i * 3 + 1] > P[top * 3 + 1]) top = i;
+      assert.ok(N[top * 4 + 1] > 60, 'fibre normals are stored in step with their vertices');
+      f.update(0.016, { dist: 6 });
+      assert.ok(!f.fibresOn && f.hairMesh.visible, 'cards take over at a distance');
+      assert.ok(f.bodyMesh.material.defines.C_HANDS);
+    }
+    f.dispose(); C.dispose();
+  }
+});
+
+test('every expression and action names a morph of the kit', async () => {
+  const E = await mod('cast/fig/express.js'), S = await mod('core/speech.js');
+  const { ROSTER } = await mod('cast/fig/index.js');
+  const sets = [...Object.values(E.EXPRESS), ...Object.values(E.LEADS).map(l => l[1]), ...Object.values(ROSTER).map(r => r.rest || {})];
+  for (const m of Object.keys(E.EXPRESS)) sets.push(E.familyOf(m).brow, E.familyOf(m).react);
+  for (const r of Object.values(ROSTER)) if (r.temper) assert.ok(E.TEMPERS[r.temper], r.temper);
+  for (const t of Object.values(E.TEMPERS)) { sets.push(t.gain, ...Object.values(t.moods)); for (const m in t.moods) assert.ok(E.EXPRESS[m], m); }
+  for (const n of ['squinting', 'smiling', 'frowning', 'wincing', 'disgusted', 'in disbelief', 'dismissive', 'through gritted teeth', 'determined', 'sincere', 'tired', 'nervous', 'relieved', 'stunned', 'thinking']) {
+    const r = E.readNote(n); assert.ok(Object.keys(r.act).length, n); sets.push(r.act);
+  }
+  for (const s of sets) for (const k in s) assert.ok(K.K.morphs[k], k);
+  for (const e of S.EVENTS) if (e) assert.ok(E.LEADS[e], e);
+});
+
+test('speech moves the mouth and closes it on M, and listeners react', async () => {
+  const S = await mod('core/speech.js');
+  const kit = K.K, P = kit.face.pos, jaw = kit.morphs.jaw, D = new Float32Array(kit.face.n);
+  jaw.idx.forEach((i, j) => { D[i] = jaw.d[j * 3 + 1]; });
+  let up = -1, lo = -1;
+  for (let i = 0; i < kit.face.nskin; i++) {
+    if (Math.abs(P[i * 3]) > 0.001 || Math.abs(P[i * 3 + 1] - 0.232) > 0.012 || P[i * 3 + 2] < 0.118) continue;
+    if (D[i] > -0.004) { if (up < 0 || P[i * 3 + 1] < P[up * 3 + 1]) up = i; } else if (D[i] < -0.012 && (lo < 0 || P[i * 3 + 1] > P[lo * 3 + 1])) lo = i;
+  }
+  const f = await make('walter'), F = f.fig.face;
+  const gap = () => ((F.P[up * 3 + 1] - F.P[lo * 3 + 1]) - (F.base[up * 3 + 1] - F.base[lo * 3 + 1])) * 1000;
+  for (const mood of ['calm', 'angry', 'surprise', 'amused']) {
+    const l = { text: 'My mother bought me a big bowl, and maybe more?', mood, note: '' }, m = S.manner(l), tr = S.perform(S.textTrack(l.text, 3, m));
+    f.perf ||= S.blankPerf();
+    Object.assign(f.perf, { state: 'speak', mood, k: 1, energy: tr.energy, n: f.perf.n + 1, line: { key: l.text, ...l, ...m, dur: 3, beats: tr.beats, phrases: tr.phrases, leadEnd: 0 } });
+    f.setMood(mood, 1); f.settleFace(); f.talking = true; f.lips = {};
+    let most = 0, shut = 0, held = 0, life = 0;
+    for (let t = 0; t < 3; t += 1 / 60) {
+      f.perf.t = t; S.mouthAt(tr, t, f.lips); f.perf.beat = f.lips.stress; f.update(1 / 60);
+      const g = gap(); most = Math.max(most, g);
+      held = f.lips.vis.mm > 0.95 ? held + 1 : 0; if (held > 3) shut = Math.max(shut, g);
+      life = Math.max(life, ...Object.values(F.actS), 0);
+    }
+    assert.ok(most > 5 && most < 25, `${mood} opens ${most} mm`);
+    assert.ok(shut < 3, `${mood} closes to ${shut} mm`);
+    assert.ok(life > 0.15, `${mood} has life in the face`);
+  }
+  f.talking = false; f.lips = null; f.setMood('calm', 1);
+  Object.assign(f.perf, { state: 'listen', mood: 'calm', line: null, n: f.perf.n + 1, heard: { mood: 'sad', energy: 0.5, t: 0, dur: 3, beat: 0, key: 'k', ask: false, toMe: true } });
+  for (let t = 0; t < 1.5; t += 1 / 30) { f.perf.heard.t = t; f.update(1 / 30); }
+  assert.ok(F.actS.browSad > 0.1, 'a listener reacts');
+  f.dispose();
+});

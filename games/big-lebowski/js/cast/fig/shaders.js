@@ -54,7 +54,7 @@ float cAO = 1.0; float cCoat = 0.0; float cCoatR = 0.1; vec3 cSheen = vec3(0.0);
 float cSSS = 0.0; float cSpec = 1.0; vec3 cN = vec3(0.0, 0.0, 1.0); vec3 cEmit = vec3(0.0); float cAniso = 0.0; vec3 cTan = vec3(0.0, 1.0, 0.0);
 float cShift = 0.0; vec3 cNg = vec3(0.0, 0.0, 1.0); float cRefl = 0.0; float cAlphaCut = 0.0; vec3 cBump = vec3(0.0); float cSpecMax = 1.0;
 vec3 cNs = vec3(0.0, 0.0, 1.0); vec3 cNd = vec3(0.0, 0.0, 1.0); float cCurv = 0.3; vec3 cIrisN = vec3(0.0, 0.0, 1.0); float cCaus = 0.0;
-vec4 cHandN = vec4(0.0); vec2 cHandUv = vec2(0.0);
+vec4 cHandN = vec4(0.0); vec2 cHandUv = vec2(0.0); float cWrap = 1.0; float cFuzz = 0.0;
 float cLip = 0.0; float cTear = 0.0; float cOcc = 1.0; float cIris = 0.0; float cGain = 1.0; vec3 cGlint = vec3(0.0);
 ${EXPOSURE_PARS}
 ${SKIN_PARS}
@@ -318,7 +318,10 @@ cSheen = avg * 0.12 * (1.0 - hairM) * (1.0 - inMouth); cSheenR = 0.5;
 #ifdef C_OWN
 // pores and creases hold back the highlight; hair in the picture scatters nothing
 cSpec = ${T.skinSpec.toFixed(2)} * (1.0 - 0.6 * hairM) * (1.0 - 0.75 * fuzz) * smoothstep(0.3, 0.8, mk.r) * (1.0 - inMouth) * cav * cav * mcav;
-cSSS *= 1.0 - 0.7 * fuzz;
+cSSS *= 1.0 - 0.7 * fuzz; cFuzz = fuzz;
+// skin shaded by hair, and the folds round the eyes, let little light through
+cThin *= (1.0 - fuzz) * smoothstep(0.45, 0.85, mk.r) * (1.0 - sockZ) * 0.7;
+cCurv *= 1.0 - 0.6 * sockZ;
 // the fine down on skin catches light at grazing angles
 cSheen = mix(avg, vec3(0.6), 0.4) * 0.14 * (1.0 - hairM) * (1.0 - inMouth) * (1.0 - lipM) * (1.0 - fuzz); cSheenR = 0.4;
 #endif
@@ -361,14 +364,14 @@ cSheen = uTint * 0.12; cSheenR = 0.5;
   float nail = smoothstep(0.6, 0.95, hb.z) * back;
   float hr = mix(hp.z, min(hb.z, 0.5), back) * 2.0;
   vec4 m1 = texture(tPore, vec3(vHand.xy * vec2(7.0, 9.3), 2.0));
-  vec2 hn = mix(hp.xy, hb.xy, back) * 2.0 - 1.0 + (m1.xy * 2.0 - 1.0) * 0.35 * (1.0 - nail);
-  // nails are paler and less like the skin around them
-  vec3 skinC = uTint * hc;
-  vec3 nailC = mix(skinC, vec3(cLum(uTint)) * vec3(1.25, 0.95, 0.92), 0.45);
+  vec2 hn = mix(hp.xy, hb.xy, back) * 2.0 - 1.0 + (m1.xy * 2.0 - 1.0) * 0.15 * (1.0 - nail);
+  // the same tone as the arm it joins; nails are a little paler than the skin around them
+  vec3 skinC = uTint * hc * mix(vec3(1.0), vec3(1.06, 0.86, 0.84), 0.3);
+  vec3 nailC = mix(skinC, vec3(cLum(uTint)) * vec3(1.35, 1.0, 1.0), 0.35);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(skinC, nailC, nail) * mix(1.0, m1.z, 0.2), hk);
-  roughnessFactor = mix(roughnessFactor, clamp(mix(hr + (m1.a - 0.5) * 0.08, 0.3, nail) + uSkinP.x, 0.15, 1.0), hk);
+  roughnessFactor = mix(roughnessFactor, clamp(mix(hr + (m1.a - 0.5) * 0.08, 0.32, nail) + uSkinP.x, 0.15, 1.0), hk);
   cHandN = vec4(hn, hk, 0.0); cHandUv = vHand.xy;
-  cSpec = mix(cSpec, mix(0.9, 1.3, nail), hk); cSSS *= 1.0 - 0.6 * nail * hk; cThin *= 1.0 - 0.5 * nail * hk;
+  cSpec = mix(cSpec, mix(0.85, 1.2, nail), hk); cSSS *= 1.0 - 0.6 * nail * hk; cThin *= 1.0 - 0.5 * nail * hk;
   cSheen *= 1.0 - nail * hk;
 }
 #endif
@@ -558,12 +561,12 @@ void cDirect(vec3 L, vec3 Lc, vec3 N, vec3 V, PhysicalMaterial material, inout R
   float ng = dot(cNg, L), nd = dot(cNd, L);
   // Pre-integrated scattering: light diffuses further round a tight curve, and red furthest.
   // Each channel sees the relief blurred by as much as that colour travels.
-  vec3 w = vec3(0.30, 0.13, 0.08) * (0.45 + 1.5 * cCurv) * (0.5 + 0.8 * cSSS) * ${T.skinScatter.toFixed(2)};
+  vec3 w = vec3(0.20, 0.11, 0.08) * (0.5 + 0.9 * cCurv) * (0.5 + 0.7 * cSSS) * ${T.skinScatter.toFixed(2)} * cWrap;
   vec3 nn = vec3(mix(nd, ng, 0.5), nd, mix(nl, nd, 0.4));
   vec3 sc = cDiffuse(nn, w);
-  // keep the lit side from dimming
-  sc *= 1.0 + w * 0.25;
-  reflectedLight.directDiffuse += Lc * mix(vec3(saturate(nl)), sc + cBleed(ng, ${T.skinBleed.toFixed(3)} * 0.6 * cSSS), step(0.01, cSSS)) * BRDF_Lambert(material.diffuseColor);
+  // keep the lit side from dimming, and let the tail die away well inside the shadow
+  sc *= (1.0 + w * 0.2) * smoothstep(-0.6, -0.1, ng);
+  reflectedLight.directDiffuse += Lc * mix(vec3(saturate(nl)), sc + cBleed(ng, ${T.skinBleed.toFixed(3)} * 0.3 * cSSS * cWrap), step(0.01, cSSS)) * BRDF_Lambert(material.diffuseColor);
   #ifndef C_PROBE
   if (cThin > 0.01) cThru += Lc * 0.3183 * cThrough(L, V, cNg, cThin);
   #endif
@@ -677,7 +680,7 @@ export function castMaterial(kind, o = {}) {
     if (defs.C_STRAND) v = inject(v, '#include <worldpos_vertex>', `#ifdef USE_SHADOWMAP
 worldPosition.xyz += inverseTransformDirection(transformedNormal, viewMatrix) * ${defs.C_BEARD ? '0.03' : '0.06'};
 #ifdef C_PROBE
-worldPosition.xyz += uHostSun * ${defs.C_BEARD ? '0.08' : '0.25'};
+worldPosition.xyz += uHostSun * ${defs.C_BEARD ? '0.12' : '0.2'};
 #endif
 #endif`);
     f = inject(f, '#include <common>', COMMON + NOISE + FALLBACK_ENV + FRAG_HEAD + LIMIT + (K.fpars || '') + `

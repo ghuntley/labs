@@ -24,7 +24,7 @@ const NAVY = '#1e2434';
 const PEOPLE = {
   // ------------------------------------------------------------ leads
   dude: { hero: 1, body: 'm_dude', head: 'dude', height: 1.84, skin: { tex: 'dude', muscle: 0.3, pores: 0.35 }, eyes: '#5a4a2c', hairColor: '#6a5034', hair: 'h_dude', strands: 'dude',
-    beard: 'h_fullbeard', groom: { brow: -1, beardColor: '#6e5a46', browColor: '#5a4632' }, lid: 0.04, rest: { weary: 0.1 }, narrow: 0.13, manner: { life: 0.9, avert: 1.2, blink: 0.85, listen: 1.2 }, aged: 0.35, lashes: 1.0,
+    beard: 'h_fullbeard', groom: { brow: -1, beardColor: '#705a44', browColor: '#5a4632' }, lid: 0, rest: { mellow: 0.4, smile: 0.1 }, temper: 'easy', narrow: 0.14, manner: { life: 0.9, avert: 1.2, blink: 0.85, listen: 1.2 }, aged: 0.35, lashes: 1.0,
     wear: {
       '': dHoodie,
       shades: { glasses: 'wayfarer', wear: dHoodie },

@@ -21,7 +21,7 @@ N = 2048
 # calm: how far the harsh fine contrast of a generated picture is eased.
 # stubble: share of the beard shadow kept. rough: base roughness. hairline: metres the usable forehead is lowered.
 LOOKS = {
-    'dude':   dict(tone='#b48a72', keep=0.3, detail=1.1, relief=1.0, rough=0.49, stubble=1.0, chroma=1.05, groom=1, calm=0.3),
+    'dude':   dict(tone='#b48a72', keep=0.3, detail=1.15, relief=1.0, rough=0.49, stubble=1.0, chroma=1.05, groom=1, calm=0.3),
     'walter': dict(tone='#bd8e7c', keep=0.3, detail=1.25, relief=1.15, rough=0.48, stubble=1.0, chroma=1.15, groom=1, calm=0.2),
 }
 DEF = dict(tone='#bb927c', keep=0.5, light=0.75, flat=0.55, detail=1.0, relief=1.0, rough=0.48, stubble=1.0, chroma=1.0, hairline=0.0, brow=1.0, fem=False, bald=False, calm=0.5)
