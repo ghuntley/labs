@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as THREE from '../../games/snow-crash/js/gfx/three.js';
 import { SURF, PLAIN, RELIEF, LOOK, U, TEX, surf, patch } from '../../games/snow-crash/js/gfx/mats.js';
 import { MOODS, SKIES } from '../../games/snow-crash/js/gfx/sky.js';
@@ -10,6 +10,8 @@ import { Decals, DECALS, Contacts } from '../../games/snow-crash/js/gfx/decals.j
 import { Governor } from '../../games/snow-crash/js/gfx/governor.js';
 import { lensFor, pullFocus } from '../../games/snow-crash/js/gfx/lens.js';
 import { texOpts } from '../../games/snow-crash/js/gfx/assets.js';
+import { Trail } from '../../games/snow-crash/js/gfx/trail.js';
+import { loadModels, model } from '../../games/snow-crash/js/gfx/models.js';
 import { Stage } from '../../games/snow-crash/js/world/stage.js';
 import { dress, STYLES, STYLE_OF } from '../../games/snow-crash/js/world/dress.js';
 import { SETS } from '../../games/snow-crash/js/world/sets.js';
@@ -142,4 +144,42 @@ test('slow frames cost resolution first, then a quality level', () => {
   feed(G, 20, 4, T.adaptFloor); assert.equal(G.next('high'), 'high', 'a brief dip is forgiven');
   feed(G, 20, 10, T.adaptFloor); assert.equal(G.next('high'), 'medium'); assert.equal(G.next('low'), 'low'); assert.equal(G.next('min'), 'min');
   G.reset(); assert.equal(G.next('medium'), 'medium'); assert.equal(feed(G, 60, 120, T.adaptFloor), 1);
+});
+
+test('sword trails follow fast cuts, stay on the blade and fade on time', () => {
+  const c = new THREE.Vector3(0, 1.3, 0), at = (ang, r) => new THREE.Vector3(Math.sin(ang) * r, 1.3, Math.cos(ang) * r);
+  // swings through `turn` radians over `s` seconds
+  const swing = (tr, hz, turn, s, on = true, from = 0) => { const n = Math.max(1, Math.round(hz * s)); for (let i = 1; i <= n; i++) { const g = from + turn * i / n; tr.track(at(g, 0.8), at(g, 1.3), c, s / n, on); } return from + turn; };
+  const start = () => { const tr = new Trail(0xffffff); tr.track(at(0, 0.8), at(0, 1.3), c, 1 / 60, false); return tr; };
+  const length = tr => tr.pts.slice(1).reduce((l, p, i) => l + p.b.distanceTo(tr.pts[i].b), 0);
+  for (const hz of [30, 60, 144]) {
+    const tr = start(), g = swing(tr, hz, 2.5, 0.06);
+    assert.ok(tr.mesh.visible, `${hz} Hz`);
+    assert.ok(Math.abs(length(tr) - 2.5 * 1.3) < 0.2, `arc length ${length(tr)} at ${hz} Hz`);
+    for (const p of tr.pts) assert.ok(Math.abs(p.b.distanceTo(c) - 1.3) < 1e-6, 'the streak bends with the swing');
+    const e = swing(tr, hz, 0.2, 0.05, false, g);
+    assert.ok(tr.pts[0].b.distanceTo(at(e, 1.3)) < 1e-6, 'its head stays on the blade');
+    assert.ok(tr.pos.every(Number.isFinite));
+    swing(tr, hz, 0, T.trailLifeMs / 1000 + 0.04, false, e);
+    assert.ok(!tr.mesh.visible && !tr.pts.length, 'gone after its life');
+  }
+  const slow = start(); swing(slow, 60, 0.5, 0.5); assert.ok(!slow.mesh.visible, 'slow movement leaves none');
+  const held = start(); swing(held, 60, 2, 0.05); const n = held.pts.length; held.track(at(2, 0.8), at(2, 1.3), c, 0, true); assert.equal(held.pts.length, n, 'paused');
+  held.reset(); assert.ok(!held.mesh.visible);
+  FEEL.swordTrails = false; const off = start(); swing(off, 60, 2, 0.05); assert.ok(!off.mesh.visible); FEEL.swordTrails = true;
+});
+
+test('steel blades keep a sheen of their own', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async u => new Response(readFileSync(new URL(u)));
+  try { await loadModels(['props']); } finally { globalThis.fetch = real; }
+  for (const l of ['high', 'min']) {
+    level(l);
+    const sheen = n => model(n).userData.mat.userData.u.uGlow.value.w;
+    assert.ok(sheen('katana') > 0 && sheen('machete') > 0); assert.equal(sheen('bat'), 0); assert.equal(sheen('sheath'), 0);
+    assert.match(compile(model('katana').userData.mat).fragmentShader, /uGlow\.w/);
+  }
+  const g = model('katana').userData.parts.body.geometry.attributes;
+  let steel = 0; for (let i = 0; i < g.position.count; i++) if (g.aSurf.getY(i) > 0.5 && Math.abs(g.aCol.getX(i) - g.aCol.getZ(i)) < 0.12) steel++;
+  assert.ok(steel > 50);
 });

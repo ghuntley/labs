@@ -149,7 +149,7 @@ export class RideView {
       case 'poon': { const q = this.handTarget(); fx.sparks(q.x, q.y, q.z, 10, 0x80c0ff, 5); } break;
     }
   }
-  handTarget() { const c = this.g.tow; if (!c) return _w.copy(this.me.root.position); return c === this.g.gunship ? _w.copy(this.gunship.position) : this.at(c.s - c.hl, c.x, 0.7, _w); }
+  handTarget() { const c = this.g.tow; if (!c) return _w.copy(this.me.root.position); return c === this.g.gunship ? _w.copy(this.gunship.position) : this.at(c.s - c.hl - 0.15, c.x, 0.7, _w); }
   knock(o) {
     if (this.flying.length > 20 || o.v !== undefined) return;
     const q = this.at(o.s, o.x, 0, new THREE.Vector3()), f = this.tr.at(o.s).h, v = this.g.me.v;
@@ -162,7 +162,7 @@ export class RideView {
     const far = this.V.R.q.detail ? 320 : 200;
     this.drive(this.me, me.s, me.x, me.y, me.v, me.lean, dt, { air: me.air, tow: !!g.tow, reel: g.reeling, pushing: g.pushT > 0 || (!g.tow && !g.free && me.v < 12), duck: g.duck > 0, heat: g.boosting ? 1 : 0.2, crouch: g.free ? 0.3 : 0 });
     const mp = this.me.root.position;
-    if (this.me.rig instanceof Skater && g.tow) { const h = this.me.rig.handPos(new THREE.Vector3()), e = this.handTarget(); fx.beam(h.x, h.y, h.z, e.x, e.y, e.z, 0.018, 0x60c0ff, 3, 0); fx.sprite(e.x, e.y, e.z, 0.5, 0x60c0ff, 2); }
+    if (this.me.rig instanceof Skater && g.tow) { const h = this.me.rig.handPos(new THREE.Vector3()), e = this.handTarget(); fx.beam(h.x, h.y, h.z, e.x, e.y, e.z, 0.018, 0x60c0ff, 3, 0); fx.sprite(e.x, e.y, e.z, 0.16, 0x60c0ff, 2.5); fx.sprite(e.x, e.y, e.z, 0.4, 0x60c0ff, 0.5); }
     if (g.kind === 'skate' && g.target && !g.tow && g.target !== g.gunship && !g.over) { const c = g.target, q = this.at(c.s - c.hl - 0.2, c.x, 0.8); fx.sprite(q.x, q.y, q.z, 0.9 + Math.sin(t * 10) * 0.15, 0x40c0ff, 2, 2); }
     if (g.kind === 'skate' && !me.air && Math.abs(me.lean) > 0.6 && me.v > 12 && Math.random() < 0.5) fx.emit({ x: mp.x, y: 0.05, z: mp.z, vx: (Math.random() - 0.5) * 3, vy: 2, vz: (Math.random() - 0.5) * 3, life: 0.3, size: 0.02, col: 0xffa040, gain: 5, grav: 9, stretch: 0.03 });
 
