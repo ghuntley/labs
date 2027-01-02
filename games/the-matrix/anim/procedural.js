@@ -11,7 +11,12 @@ const _q = new Float64Array(4), _q2 = new Float64Array(4), _q3 = new Float64Arra
 const _feet = [new Float64Array(7), new Float64Array(7)], _pin = [new Float64Array(8), new Float64Array(8)];
 // spring slots
 const LEAN_X = 0, LEAN_Z = 2, DIP = 4, FL_X = 6, FL_Y = 8, FL_Z = 10, HD_X = 12, HD_Y = 14, LOOK_Y = 16, LOOK_P = 18, EYE_Y = 20, EYE_P = 22, AIM_Y = 24, AIM_P = 26, REC = 28, NOD = 30;
+const MOOD_P = 32, MOOD_S = 34, MOOD_H = 36, ATTN = 38;
 const IKN = ['handL', 'handR', 'footL', 'footR'];
+// How a feeling sits in the body: [lean forward, shoulders up, chin down].
+const MOOD = { sad: [1, -0.6, 1.2], grief: [1.5, -0.8, 1.8], fear: [-0.8, 1.5, 0.3], angry: [0.8, 0.6, 0.8], rage: [1.2, 1, 1], surprise: [-1, 0.8, -0.8], awe: [-0.6, 0, -1],
+  disgust: [-0.8, 0.3, -0.3], pain: [1, 1, 0.8], smirk: [-0.5, 0, -0.5], smile: [-0.2, 0, -0.2], focus: [0.4, 0, 0.3] };
+const WARM = /^(warm|tender|amused|joking|calm|neutral|reverent|awed|determined)$/;
 const REF_SK = new Skel();
 
 // Rotate bone b by a model-space rotation vector, then refresh its descendants.
@@ -60,7 +65,8 @@ export const procedural = {
     this.standing = standing;
 
     // ---- turning in place: the body trails the actor's yaw, then steps round
-    if (Math.abs(this.dyaw) > T.turnSnapRad) {
+    if (a.f && this.easeTurn(a, dt)) { /* eased */ }
+    else if (Math.abs(this.dyaw) > T.turnSnapRad) {
       // an instant about-face is a cut: take the feet along
       this.lag = 0; this.turning = false; for (const f of this.feet) { f.planted = false; f.lock = false; f.w = 0; f.step = -1; }
     } else if (T.turnSteps && standing && this.lod < 2) {
@@ -69,7 +75,8 @@ export const procedural = {
       if (this.turning) { this.lag = damp(this.lag, 0, 9, dt); if (Math.abs(this.lag) < 0.03) this.turning = false; }
       else this.lag = damp(this.lag, 0, Math.abs(this.yawRate || 0) < 0.2 ? 1.5 : 0, dt);
     } else { this.lag = this.fresh ? 0 : damp(this.lag, 0, 14, dt); this.turning = false; }
-    if (Math.abs(this.lag) > 1e-3) { qaxis(_q, 0, 0, 1, 0, this.lag); qmul(P.q, 0, _q, 0, P.q, 0); qrot(P.p, 0, _q, 0, P.p[0], P.p[1], P.p[2]); }
+    const turnBy = this.lag + (this.whirl || this.whirlTo || m.whirl ? this.whirlNow(a, dt) : 0);
+    if (Math.abs(turnBy) > 1e-3) { qaxis(_q, 0, 0, 1, 0, turnBy); qmul(P.q, 0, _q, 0, P.q, 0); qrot(P.p, 0, _q, 0, P.p[0], P.p[1], P.p[2]); }
 
     // ---- lean into acceleration and turns
     if (T.lean && this.lod < 2) {
@@ -138,6 +145,8 @@ export const procedural = {
       if (this.lod < 2) { qeuler(_q, 0, sp[NOD], noise(this.time * 0.9, this.seed) * sp[NOD] * 1.5, noise(this.time * 0.7, this.seed + 3) * sp[NOD]); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0); sk.fk(P, HEAD, 6); }
     }
 
+    if (T.bearing && this.lod < 2) this.bearing(dt, a, P, dead);
+
     if (this.refit && this.lod < 2 && !this.gun) this.fitHands(P);
 
     // ---- aim or look
@@ -161,12 +170,45 @@ export const procedural = {
     if (T.handIK) this.handIK(dt, a, P, ctx);
   },
 
+  // Feeling carried in the posture, and the small answers of someone listening.
+  bearing(dt, a, P, dead) {
+    const sk = this.sk, sp = this.sp, g = this.ctx.g;
+    const open = !dead && !this.gun && this.actW < 0.5 && !this.auto?.shift && (this.posture === 'stand' || this.posture === 'sit') && !/type|operate|drive|bound|carry|slump|search|cry/.test(this.baseName || '');
+    const M = open && MOOD[a.face], w = M ? (a.faceW ?? 1) * T.moodRad * clamp(this.style.gesture + 0.3, 0.4, 1.1) : 0;
+    const L = g?.line, who = L?.actorRef;
+    const hears = open && who && who !== a && !a.speaking && who.pos && a.pos && (a.lookAt === who || this.glance === who) && Math.hypot(who.pos[0] - a.pos[0], who.pos[2] - a.pos[2]) < T.glanceRangeM;
+    const k = Math.max(0.3, this.style.gesture);
+    if (this.fresh) { sp[MOOD_P] = M ? M[0] * w : 0; sp[MOOD_S] = M ? M[1] * w : 0; sp[MOOD_H] = M ? M[2] * w : 0; }
+    spring(sp, MOOD_P, M ? M[0] * w : 0, 0.4, dt); spring(sp, MOOD_S, M ? M[1] * w : 0, 0.3, dt); spring(sp, MOOD_H, M ? M[2] * w : 0, 0.4, dt);
+    spring(sp, ATTN, hears ? 1 : 0, 0.6, dt);
+    // an occasional nod of assent
+    if (hears) {
+      this.nodIn = (this.nodIn ?? 1 + this.rand() * T.listenEverySec) - dt;
+      if (this.nodIn <= 0) { this.nodIn = T.listenEverySec * (0.6 + this.rand()); if (WARM.test(L.emo || 'neutral') && this.rand() < 0.4 + k * 0.5) this.nodT = 0; }
+    }
+    let nod = 0;
+    if (this.nodT >= 0 && this.nodT !== undefined) { this.nodT += dt; const u = this.nodT / 0.9; if (u >= 1) this.nodT = -1; else nod = Math.sin(u * Math.PI * 2) ** 2 * (1 - u * 0.5) * T.listenNodRad * k * (open ? 1 : 0); }
+    this.nodNow = nod;
+    const att = sp[ATTN] * k, lean = sp[MOOD_P] + att * 0.03, sh = sp[MOOD_S] * 1.5, chin = sp[MOOD_H] + nod;
+    if (Math.abs(lean) + Math.abs(sh) + Math.abs(chin) + att < 1e-3) return;
+    qaxis(_q, 0, 1, 0, 0, lean * 0.5); qmul(P.q, CHEST * 4, P.q, CHEST * 4, _q, 0); qmul(P.q, UCHEST * 4, P.q, UCHEST * 4, _q, 0);
+    qaxis(_q, 0, 0, 0, 1, sh); qmul(P.q, B.shoulderL * 4, _q, 0, P.q, B.shoulderL * 4);
+    qaxis(_q, 0, 0, 0, 1, -sh); qmul(P.q, B.shoulderR * 4, _q, 0, P.q, B.shoulderR * 4);
+    qeuler(_q, 0, chin, 0, att * 0.05 * (this.seed & 1 ? 1 : -1)); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0);
+    sk.fk(P, CHEST, 14);
+  },
+
   // Whole-body offsets: lift given back to a carrier, flight attitude, closing the gap to a partner.
   place(dt, a, P, c, m) {
     // baked height yields to height a script supplies; combat adds only a little of its own on top
     let lift = 0;
     const mv = a.f?.mv, own = mv && this.act?.seq === a.f.seq && this.ctx.g?.combat?.tune?.melee?.bakedLiftMul < 1 && !mv.o?.hover && !mv.o?.path;
-    if (T.liftComp && m.lift && c === this.actClip && !own) {
+    if (this.carry && c === this.actClip && T.liftComp) {
+      // height the script gives a hurled body stands in for the height baked into the fall
+      const C = this.carry;
+      if (C.on || C.done) lift = Math.min(Math.max(0, this.rp[1] - C.y), Math.max(0, P.p[1] - 0.95)) * this.k;
+    }
+    else if (T.liftComp && m.lift && c === this.actClip && !own) {
       const g = this.ctx.world?.ground?.(this.rp[0], this.rp[1], this.rp[2], 0.1);
       const up = Math.max(0, g ? this.rp[1] - g.y : this.rp[1] - this.y0);
       const baked = Math.max(0, P.p[1] - 0.9);
@@ -426,6 +468,8 @@ export const procedural = {
       } else { qrot(_v, 0, sk.wq, HEAD * 4, 0, 0, 1); qirot(_v, 0, sk.wq, UCHEST * 4, _v[0], _v[1], _v[2]); }
       const hy = Math.atan2(_v[0], _v[2]), hp = Math.asin(clamp(_v[1], -1, 1));
       yaw = clamp(yaw, -T.lookYawMaxRad, T.lookYawMaxRad) - hy; pitch = clamp(pitch, -T.lookPitchMaxRad, T.lookPitchMaxRad) - hp;
+      // listening nods and a lowered chin ride on the gaze
+      if (T.bearing && !this.addOn && this.lod < 2) pitch -= (this.nodNow || 0) + sp[MOOD_H] * 0.5;
       if (this.fresh) { sp[LOOK_Y] = yaw; sp[LOOK_P] = pitch; sp[EYE_Y] = yaw; sp[EYE_P] = pitch; }
       if (Math.abs(yaw - sp[EYE_Y]) > 0.5) this.face.blink();
     }

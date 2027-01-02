@@ -5,6 +5,7 @@ import { PACKS } from './clips.gen.js';
 import { CLIP_META } from './meta.js';
 import { Animator } from './animator.js';
 import { TUNE } from './tuning.js';
+import { noteBlow } from './react.js';
 import { Pose } from './skeleton.js';
 
 // Stand-ins for clip names the library does not have.
@@ -15,7 +16,7 @@ const FALLBACK = [[/kick|knee|sweep/, 'kick_front'], [/death|die/, 'death_back']
 export async function createAnim(R = {}) {
   let assets = R.assets;
   const lib = {
-    clips: {}, live: new Map(), loaded: {}, lastHit: new WeakMap(), onStep: null, low: false,
+    clips: {}, live: new Map(), loaded: {}, lastHit: new WeakMap(), blows: new WeakMap(), onStep: null, low: false,
     get(n) { return this.clips[n] || null; },
     fallback(n) { for (const [re, c] of FALLBACK) if (re.test(n) && this.clips[c]) return this.clips[c]; return null; },
     load(name) {
@@ -35,6 +36,7 @@ export async function createAnim(R = {}) {
     unhook?.(); hooked = g; lib.gen = g.gen;
     unhook = g.on('hit', e => {
       const t = e.target; if (!t?.pos) return;
+      noteBlow(lib, g, e);
       let d = e.dir;
       if (!d && e.src?.pos) d = [t.pos[0] - e.src.pos[0], 0, t.pos[2] - e.src.pos[2]];
       if (d) lib.lastHit.set(t, [d[0], d[1] || 0, d[2]]);

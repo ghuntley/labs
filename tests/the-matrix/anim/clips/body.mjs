@@ -74,8 +74,8 @@ export const FLOOR = P(STAND, { hip: [0, 0.13, -0.08], rot: [-10, 0, 0], spine: 
   fL: { at: [0.17, 0, 0.5], yaw: 10, pole: [0.3, 1, 0.3] }, fR: { at: [-0.17, 0, 0.46], yaw: -10, pole: [-0.3, 1, 0.3] } });
 // Cross-legged.
 export const LOTUS = P(STAND, { hip: [0, 0.13, -0.05], rot: [-4, 0, 0], spine: [8, 0, 0], look: [0, 0.8, 4], lookW: 0.9, fit: false,
-  fL: Air([-0.06, 0.09, 0.3], { dir: [-1, 0.05, 0.1], up: [0.2, 0.5, -0.8], pole: [1, 0.15, 0.4] }),
-  fR: Air([0.06, 0.13, 0.38], { dir: [1, 0.05, 0.0], up: [-0.2, 0.6, -0.8], pole: [-1, 0.2, 0.4] }),
+  fL: Air([-0.06, 0.09, 0.3], { ank: [45, 0, 20], pole: [1, 0.15, 0.4] }),
+  fR: Air([0.06, 0.13, 0.38], { ank: [45, 0, 20], pole: [-1, 0.2, 0.4] }),
   ...w2([-0.3, 0.26, 0.2], { dir: [-0.4, -0.1, 1], palm: UP, f: 'cup', pole: [-0.6, -0.3, -1] }) });
 export const KNEEL1 = P(KNEEL, { look: [0, 1.15, 4], lookW: 0.9 });
 // On both knees, upright.

@@ -207,6 +207,25 @@ variant('dive_shoot_r', m => diveClip(m, DSIDE, { drift: [0, 0, -8], land: false
 def('dive_shoot_f', m => diveClip(m, DFWD, { drift: [8, 0, 0], land: false, travel: [0, 0, 4] }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 def('dive_shoot_b', m => diveClip(m, DBACK, { drift: [-8, 0, 0], land: false, travel: [0, 0, -4] }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 
+// Getting back up after each dive, guns still forward.
+{
+  const R_ = (name, fn) => variant(name, fn, { dur: 0.6, gun: 'aim', noik: 1, face: 'focus', fade: 0.05 });
+  const drift = (pose, d) => { const s = st({ hip: add(pose.hip, [0, -0.08, 0]), rot: add(pose.rot, d) }, pose); for (const h of ['L', 'R']) s[h] = { ...pose[h], at: add(pose[h].at, [0, -0.08, 0]) }; return s; };
+  const low = (o = {}) => st({ hip: [0, 0.62, 0], rot: [18, -8, 0], spine: [10, 8, 0], ...gunsAt([0, 1.12, 0.55]), fL: { at: [0.18, 0, 0.25], yaw: -5 }, fR: { at: [-0.2, 0, -0.3], yaw: -35, pitch: 40 }, ...o }, DAIM);
+  // Forward: catch the weight on the lead knee and push up.
+  R_('dive_up_f', m => K(m, [[0, drift(DFWD, [8, 0, 0])],
+    [0.14, dAir({ hip: [0, 0.5, -0.05], rot: [40, -8, 0], spine: [-15, 8, 0], ...gunsAt([0, 0.95, 0.65]), fL: { at: [0.16, 0, 0.25], yaw: -5, pole: [0.1, 0.3, 1] }, fR: Air([-0.18, 0.13, -0.5], { pitch: 70, pole: [-0.1, -1, 0.6], toe: -50 }) }), 'in'],
+    [0.3, low({ hip: [0, 0.55, 0] })], [m.dur, DAIM]], NOLAG));
+  // Sideways: land on the hip and swing the legs under.
+  R_('dive_up_r', m => K(m, [[0, drift(DSIDE, [0, 0, -8])],
+    [0.14, dAir({ hip: [0, 0.3, 0], rot: [0, 10, -45], spine: [15, -5, 25], ...gunsAt([-0.15, 0.75, 0.5]), fL: Air([0.5, 0.15, 0.4], { ank: [20, 0, 0], pole: [0.3, 1, 0.3] }), fR: Air([0.2, 0.1, 0.45], { ank: [20, 0, 0], pole: [-0.2, 1, 0.3] }) }), 'in'],
+    [0.34, low({ hip: [0, 0.55, 0], rot: [15, 0, -8], spine: [12, 5, 6], fL: { at: [0.3, 0, 0.2], yaw: 10 }, fR: { at: [-0.2, 0, -0.15], yaw: -30, pitch: 30 } })], [m.dur, DAIM]], NOLAG));
+  // Backward: touch down on the back, rock forward and spring up.
+  R_('dive_up_b', m => K(m, [[0, drift(DBACK, [-8, 0, 0])],
+    [0.12, dAir({ hip: [0, 0.25, -0.05], rot: [-60, 0, 0], spine: [30, 0, 0], ...gunsAt([0, 0.75, 0.3]), fL: Air([0.16, 0.3, 0.5], { ank: [20, 0, 0], pole: [0.2, 1, 0.3] }), fR: Air([-0.16, 0.2, 0.55], { ank: [20, 0, 0], pole: [-0.2, 1, 0.3] }) }), 'in'],
+    [0.34, low({ hip: [0, 0.55, 0.05], rot: [22, -8, 0] })], [m.dur, DAIM]], NOLAG));
+}
+
 // Shoot-dodge: drop into a low sideways slide and come back up firing.
 def('shoot_dodge', m => {
   const low = st({ hip: [0, 0.4, 0], rot: [-25, 20, -25], spine: [20, -15, 15], look: [0, 1.3, 10], lookW: 1, fit: false, ...gunsAt([-0.1, 0.85, 0.5]),

@@ -9,6 +9,7 @@ import { encode } from './lib/encode.mjs';
 import { weight } from './lib/weight.mjs';
 import { feelFor } from './lib/feel.mjs';
 import { Seq, Pose, SRC, pos, B, despike } from './lib/motion.mjs';
+import { RATE } from './lib/key.mjs';
 
 const here = import.meta.dirname, game = resolve(here, '../../../games/the-matrix');
 const ORDER = ['loco', 'fight', 'strikes', 'react', 'pairs', 'stunts', 'guns', 'act', 'gesture'];
@@ -35,6 +36,7 @@ for (const [n, d] of Object.entries(DEFS)) {
   if (!r) {
     const m = structuredClone(d.m); m.info = {};
     let seq;
+    RATE.min = PACKS[d.group] === 'combat' ? 60 : 0; // fast motion needs the samples
     try { seq = d.build(m); } catch (e) { console.error('FAILED', n); throw e; }
     if (Math.abs(seq.dur - m.dur) > 1e-3) { if (m.free) m.dur = r3(seq.dur); seq = seq.retime(m.dur, m.fps || Math.min(60, Math.max(15, Math.round(seq.fps)))); }
     seq.loop = !!m.loop;
@@ -42,7 +44,7 @@ for (const [n, d] of Object.entries(DEFS)) {
     const feel = seq.src === 'keyed' && !process.env.NOFEEL && feelFor(n, d.group, m);
     if (feel) weight(seq, feel);
     if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
-    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip', 'up', 'dir']) if (m[k] !== undefined) m.info[k] = m[k];
+    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip', 'up', 'dir', 'thud', 'whirl']) if (m[k] !== undefined) m.info[k] = m[k];
     if (m.hits.length) m.info.hits = m.hits;
     // where each blow lands, for the runtime to steer it onto its target: [limb, x, y, z]
     if (m.hits.length && m.limb && !m.pair && !/^(ground_pound|kick_door|throw)$/.test(n) && d.group !== 'gesture') {

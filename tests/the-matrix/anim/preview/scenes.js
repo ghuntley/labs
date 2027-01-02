@@ -7,10 +7,10 @@ const drive = (a, v, dir = [0, 0, 1]) => { a.ctrl = (x, dt) => { x.speed = v; x.
 const once = (S, k, c, f) => { if (c && !S[k]) { S[k] = 1; f(); } };
 const stairs = Array.from({ length: 6 }, (_, i) => ({ box: [0, 0.09 * (i + 1), 1 + i * 0.35, 3, 0.18 * (i + 1), 0.35] }));
 const fight = (o = {}) => ({
-  view: 'side', dist: 7, at: [0.6, 0.75, 0.9, 1.05, 1.2, 1.4, 1.7, 2.2], follow: 1,
+  view: o.view || 'side', dist: o.dist || 7, at: o.at || [0.6, 0.75, 0.9, 1.05, 1.2, 1.4, 1.7, 2.2], follow: 1,
   setup(g, S) {
     S.a = g.hero(o.cast || 'neo', [0, 0, 0, 0], { kit: o.kit || 'hero', weapon: o.weapon });
-    g.fight({ foes: [{ type: o.foe || 'thug', at: [0, 0, o.d || 1.2], hp: o.hp || 400 }], until: () => false, noFail: true });
+    g.fight({ foes: [{ type: o.foe || 'thug', at: o.at3 || [0, 0, o.d || 1.2], hp: o.hp || 400 }], until: () => false, noFail: true });
     return S.a;
   },
   async tick(g, t, S) {
@@ -70,6 +70,19 @@ export const SCENES = {
     S.a = g.spawn('a', 'smith', [0, 0, 0, 0], { mode: 'fixed', base: 'choke' }); S.b = g.spawn('b', 'neo', [0, 0, rear ? 0.45 : 1.0, rear ? 0 : PI], { mode: 'fixed', base: 'choked' }); return S.a;
   }, tick(g, t, S) { once(S, 1, t > 1.1, () => S.b.anim('struggle', { dur: 0.4, upper: true })); } },
   grab: fight({ foe: 'agent', go: (g, S, ML) => ML.startGrab(g.combat, S.e, S.a) }),
+  // how a blow is taken: hit:<move> on a tough opponent, knock:<move> on a weak one, kill:<move>
+  hit: fight({ foe: 'master', dist: 5.5, at: [0.6, 0.68, 0.74, 0.8, 0.9, 1.0, 1.15, 1.4], go: (g, S, ML) => { S.e.f.arch = { ...S.e.f.arch, poise: 0 }; ML.startMove(g.combat, S.a, S.arg || 'kick_round', { target: S.e, force: true }); } }),
+  knock: fight({ at: [0.7, 0.85, 0.95, 1.05, 1.2, 1.4, 1.8, 2.6], go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'kick_round', { target: S.e, force: true }) }),
+  kill: fight({ hp: 5, at: [0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.8, 2.4], go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'cross', { target: S.e, force: true }) }),
+  windup: fight({ d: 1.6, dist: 6, at: [0.55, 0.65, 0.75, 0.9, 1.05, 1.15, 1.25, 1.4], go: async (g, S) => { const AI = await import('../../../../games/the-matrix/combat/ai.js'); S.e.f.target = S.a; AI.beginAttack(g.combat, S.e, S.a, S.arg || 'kick_round'); } }),
+  // striking someone off to the side
+  snap: fight({ view: 'q', at3: [1.4, 0, -0.4], dist: 6, at: [0.5, 0.54, 0.57, 0.6, 0.64, 0.7, 0.8, 1.0], go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'cross', { target: S.e, force: true }) }),
+  // a body hurled by a script
+  hurl: { view: 'side', dist: 8, follow: 1, at: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.95, 1.3], setup(g, S) { return (S.a = g.spawn('a', 'smith', [0, 0, 2, 0], { base: 'fight_idle_agent' })); },
+    tick(g, t, S) { once(S, 1, t > 0.3, () => { S.a.anim('launched', { hold: true }); g.leap(S.a, [0, 0, -2], +(S.arg || 0.45), { arc: 0.5, face: false }); }); } },
+  // switching posture directly
+  shift: { view: 'q', dist: 5.5, at: [0.3, 0.5, 0.7, 0.9, 1.2, 1.7, 2.0, 2.4, 2.9], setup(g, S) { return (S.a = g.spawn('a', 'trinity', [0, 0, 0, 0])); },
+    tick(g, t, S) { once(S, 1, t > 0.3, () => S.a.pose(S.arg || 'kneel')); once(S, 2, t > 1.6, () => S.a.pose(null)); } },
 };
 
 // Build a game for one scene. Returns { g, S, focus, step() }.

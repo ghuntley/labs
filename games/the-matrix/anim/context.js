@@ -27,7 +27,66 @@ export const isSeated = p => p === 'sit' || p === 'sitbound';
 export const isLow = p => p !== 'stand' && p !== 'fight' && p !== 'bound';
 const altFor = (alt, p) => alt[p] || (p === 'sitbound' || p === 'floor' ? alt.sit : p === 'down' ? alt.lie : null);
 
+// The move that carries a body between two postures when a script switches directly: [clip, rate].
+function shiftFor(from, to) {
+  const p = postureOf(from), q = postureOf(to), up = s => s === 'stand' || s === 'fight';
+  if (up(p) && to.name === 'kneel') return ['kneel_down', 1];
+  if (up(p) && to.name === 'down') return ['knockdown', 1.3];
+  if (up(p) && q === 'sit' && /^sit(_2|_f|_talk|_talk_f|_type|_table)?$/.test(to.name)) return ['sit_down', 1.2];
+  if (!up(q)) return null;
+  if (from.name === 'kneel' || from.name === 'kneel_both') return ['kneel_up', 1.2];
+  if (p === 'down') return /front/.test(from.name) ? ['get_up_front', 1.3] : q === 'fight' ? ['get_up_f', 1.1] : ['get_up', 1.3];
+  if (from.name === 'sit_floor' || from.name === 'meditate') return ['floor_up', 1.2];
+  if (p === 'sit' && !/drive|ride/.test(from.name)) return ['stand_up', 1.2];
+  return null;
+}
+
+// Interchangeable loops, so a crowd does not move as one.
+const CROWD = {
+  sit: ['sit', 'sit_3', 'sit_4', 'sit_2'], sit_f: ['sit_f', 'sit_f2'],
+  sit_eat: ['sit_eat', 'sit_eat2'],
+  dance: ['dance', 'dance3', 'dance2_m'], dance2_m: ['dance2_m', 'dance3', 'dance'], dance_f: ['dance_f', 'dance3_f', 'dance2'], dance2: ['dance2', 'dance3_f', 'dance_f'],
+  dead_back: ['dead_back', 'dead_back2', 'dead_back3', 'dead_back4'], dead_front: ['dead_front', 'dead_front2'],
+};
+const EXTRAS = /^(civilian|cop|bigcop|guard|soldier|pilot|child)/;
+// Loops each body plays at its own pace.
+export const AMBIENT = /^(idle|sit|lie|kneel|meditate|arms_crossed|hands_hips|lean_wall|dance|type|operate|hang|fight_idle|listen|phone_talk|smoke|cower|stunned|dead)/;
+const FIDGETS = {
+  m: ['fid_look', 'fid_neck', 'fid_head', 'fid_face', 'fid_arms'], f: ['fid_hair', 'fid_look_f', 'fid_face'],
+  sm: ['fid_sit_look', 'fid_sit_head', 'fid_sit_face', 'fid_sit_think', 'fid_sit_neck'], sf: ['fid_sit_look_f', 'fid_sit_face_f', 'fid_sit_think_f'],
+  // quieter ones for reserved characters and for anyone in a conversation
+  qm: ['fid_look'], qf: ['fid_look_f'], qsm: ['fid_sit_look', 'fid_sit_think'], qsf: ['fid_sit_look_f', 'fid_sit_think_f'],
+};
+
 export const context = {
+  crowdFor(a, name) {
+    const l = CROWD[name];
+    if (!l || !T.variety || a.data?.vary === false) return name;
+    // diners of any cast eat out of step; otherwise only extras change
+    if (name !== 'sit_eat' && !EXTRAS.test(a.cast || 'civilian')) return name;
+    if (a === this.ctx.g?.player) return name;
+    const v = l[(this.seed + name.length) % l.length];
+    return this.clip(v) ? v : name;
+  },
+  fidgetsFor(a, baseName) {
+    const g = this.build === 'f' ? 'f' : 'm';
+    const seated = /^sit(_[234]|_f2?)?$/.test(baseName);
+    if (!seated && baseName !== this.style.idle) return null;
+    if (a.held && (a.held.handR || a.held.handL)) return null;
+    const quiet = this.style.fidget < 0.6 || !!a.lookAt || !!this.ctx.g?.line;
+    return FIDGETS[(quiet ? 'q' : '') + (seated ? 's' : '') + g];
+  },
+  // Play the move between postures instead of melting from one into the other.
+  autoShift(a, from, to, act) {
+    const g = this.ctx.g;
+    if (!T.autoShift || act || !from || !to || this.fresh || this.lod > 1 || this.moving || a.data?.shift === false) return false;
+    if (g && (g.skipping || this.cutT < 0.15)) return false;
+    if (from.m.air || to.m.air || this.wasAir || this.seatOver || a.mode === 'fly' || a.ragdoll) return false;
+    // a one-shot that just ended, or was cut short, has already moved the body
+    if (this.actClip && this.actMode === 'full') return false;
+    const s = shiftFor(from, to); if (!s) return false;
+    return this.play(s[0], 0.15, { rate: s[1], shift: true, base: to.name });
+  },
   // Which hand holds a phone: 0 left, 1 right, -1 none.
   phoneHand(a) { const h = a.held; if (!h) return -1; return PHONES.test(h.handR || '') ? 1 : PHONES.test(h.handL || '') ? 0 : -1; },
 
@@ -55,8 +114,14 @@ export const context = {
         if (gun.grip) return 'cover_rifle';
       }
     }
-    if (name === 'dance' && this.build === 'f') return 'dance_f';
-    if (name === 'dance2' && this.build !== 'f') return 'dance2_m';
+    if (a.f && !gun) name = this.stanceFor(a, name);
+    if (name === 'dance' && this.build === 'f') name = 'dance_f';
+    if (name === 'dance2' && this.build !== 'f') name = 'dance2_m';
+    if (CROWD[name]) {
+      // decided once per stay; a body that fell in view keeps the pose it fell in
+      if (this.crowdOf !== name || this.fresh) { this.crowdOf = name; this.crowdAs = !this.fresh && this.actClip?.m.end === name ? name : this.crowdFor(a, name); }
+      name = this.crowdAs;
+    } else this.crowdOf = null;
     if (name === 'phone_talk' && this.phoneHand(a) === 0) this.baseFlip = true;
     return name;
   },
@@ -109,6 +174,8 @@ export const context = {
     if (name === 'takeoff' && (a.mode === 'fly' || a.grounded === false) && act?.root === false) c = this.pick('takeoff_air', name);
     if (ONEHAND[name] && (this.baseName === 'guard_one' || (a.f && this.ctx.g?.combat?.can?.(a, 'onehand')))) c = this.pick(ONEHAND[name], name);
 
+    this.whirlTo = 0; this.fallFrom = 0;
+    if (a.f && !pref) { const r = this.reactFor(name, c, a); if (r !== c) return r; }
     if (name === 'struggle' && /^choked/.test(this.baseName)) return this.pick(this.baseName === 'choked_rear' ? 'struggle_rear' : 'struggle_choked', name);
     // posture
     const p = this.postureNow(a);

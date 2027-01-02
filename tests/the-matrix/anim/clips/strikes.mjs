@@ -1,6 +1,6 @@
 // Strikes. Every strike starts and ends in the guard and lands exactly on its contact time.
 import { def, section, P, mir, GUARD, GUARD_B, O, W, H, Mv, Bd, Air, AirP, UP, DN, FW, BK, LF, RT, K, add, solve, live, S } from './common.mjs';
-import { G, g, fist, palmS, knife, chamber, chin, open, kickF, pushF, foot, strike, sh } from './moves.mjs';
+import { G, g, fist, palmS, knife, chamber, chin, open, kickF, pushF, foot, shin, strike, sh } from './moves.mjs';
 section('strikes');
 const st = (name, limb, fn, o = {}) => def(name, fn, { limb, face: 'effort', ...o });
 
@@ -65,22 +65,22 @@ export const FK = g({ hip: [0.04, 0.93, 0.16], rot: [-14, -10, 0], spine: [12, 6
 st('kick_front', 'footR', m => strike(m, { wind: FK_CH, windT: 0.1, hit: FK, hold: 0.07, mid: FK_CH }));
 
 // Side kick off the lead leg, as in the dojo exchange.
-const SK_CH = g({ hip: [-0.04, 0.92, -0.02], rot: [0, -80, -12], spine: [4, 30, 10], fR: { at: [-0.1, 0, -0.08], yaw: -100 }, fL: foot([0.02, 0.7, 0.25], [0.3, -0.6, 0.6], [0, 0.8, -0.5], [0, 1, 0.5]), ...guardArms });
+const SK_CH = g({ hip: [-0.04, 0.92, -0.02], rot: [0, -80, -12], spine: [4, 30, 10], fR: { at: [-0.1, 0, -0.08], yaw: -100 }, fL: shin([0.0, 0.72, 0.22], [0.3, 1, 0.6], 10), ...guardArms });
 export const SK = g({ hip: [-0.02, 0.95, 0.08], rot: [0, -92, -38], spine: [6, 40, 22], fR: { at: [-0.08, 0, 0.0], yaw: -130 },
-  fL: foot([0, 1.3, 0.98], [0.6, -0.7, 0.1], [0, 0.1, -1], [0.3, 1, 0]),
+  fL: shin([0, 1.3, 0.98], [1, 0.15, 0], -15, { tilt: 15 }),
   L: O([0.12, 1.2, 0.35], { f: 'knife', pole: [0.5, -1, 0] }), R: O([-0.1, 1.45, 0.05], { f: 'fist', pole: [-0.5, -1, -0.3] }) });
 st('kick_side', 'footL', m => strike(m, { wind: SK_CH, windT: 0.12, hit: SK, hold: 0.09, mid: SK_CH }));
 
 // Roundhouse with the rear leg.
 const round = (h, o = {}) => {
-  const ch = g({ hip: [0.05, 0.92, 0.1], rot: [0, 30, 15], spine: [6, -20, -6], fL: supL({ yaw: 70 }), fR: foot([-0.4, h * 0.6, 0.05], [-0.3, -0.5, -0.8], [0, 0.6, 0.8], [0.2, 0.6, 1]), ...guardArms });
+  const ch = g({ hip: [0.05, 0.92, 0.1], rot: [0, 30, 15], spine: [6, -20, -6], fL: supL({ yaw: 70 }), fR: shin([-0.42, h * 0.62, 0.08], [0.6, 0.5, 1], 55), ...guardArms });
   const hit = g({ hip: [0.06, 0.94, 0.16], rot: [0, 85, 30 + (h - 1.2) * 25], spine: [8, -40, -18], fL: supL({ yaw: 120 }),
-    fR: foot([0.02, h, 1.0], [0.8, 0.1, 0.6], [-0.3, 0.1, -1], [-0.6, 0.8, 0.2]),
+    fR: shin([0.02, h, 1.0], [1, 0.35, 0], 60),
     L: O([0.15, 1.4, 0.2], { f: 'fist' }), R: O([-0.45, 1.15, -0.35], { f: 'fist', pole: [-0.5, 0.5, -1] }), ...o });
   const after = g({ rot: [0, 100, hit.rot[2]], fR: { at: [0.2, h - 0.03, 0.95] } }, hit);
   return { ch, hit, after };
 };
-const RK = round(1.2), HK = round(1.6), LK = round(0.5, { hip: [0.06, 0.88, 0.22], rot: [5, 60, 14], spine: [10, -30, -6], fR: foot([0.02, 0.5, 0.98], [0.8, -0.2, 0.6], [-0.3, 0.5, -1], [-0.6, 0.8, 0.2]) });
+const RK = round(1.2), HK = round(1.6), LK = round(0.5, { hip: [0.06, 0.88, 0.22], rot: [5, 60, 14], spine: [10, -30, -6], fR: shin([0.02, 0.5, 0.98], [1, 0.5, 0], 55) });
 export const ROUND = RK.hit, HIGH = HK.hit;
 st('kick_round', 'footR', m => strike(m, { wind: RK.ch, windT: 0.13, hit: RK.hit, after: RK.after, hold: 0.07, mid: RK.ch }));
 st('kick_high', 'footR', m => strike(m, { wind: HK.ch, windT: 0.14, hit: HK.hit, after: HK.after, hold: 0.09, mid: HK.ch }));
@@ -90,17 +90,17 @@ st('kick_low', 'footR', m => strike(m, { wind: LK.ch, windT: 0.08, hit: LK.hit, 
 const spinArms = { L: H([0.15, 1.4, 0.25], { f: 'fist' }), R: H([-0.15, 1.4, 0.25], { f: 'fist' }) };
 const spinAt = (yaw, o) => g({ hip: [0.03, 0.92, 0.1], rot: [10, yaw, 0], spine: [5, -20, 0], lookW: 0, ...spinArms, fL: supL({ yaw: yaw + 20, step: 0 }), fR: AirP([-0.15, 0.35, 0.1], { pitch: 40, pole: [0, 0, 1] }), ...o });
 export const SPIN = spinAt(-270, { hip: [0.03, 0.95, 0.14], rot: [20, -265, -20], spine: [10, 30, 10], lookW: 1, fL: supL({ yaw: -230, step: 0 }),
-  fR: foot([0.05, 1.45, 1.0], [0.7, 0.3, 0.6], [-0.2, 0.2, -1], [0.5, 0.8, 0]), L: O([0.3, 1.3, -0.3], { f: 'fist' }), R: O([-0.2, 1.4, 0.25], { f: 'fist' }) });
+  fR: shin([0.05, 1.45, 1.0], [1, 0.4, 0], 0, { turn: 10 }), L: O([0.3, 1.3, -0.3], { f: 'fist' }), R: O([-0.2, 1.4, 0.25], { f: 'fist' }) });
 st('kick_spin', 'footR', m => K(m, [
   [0, G], [0.14, spinAt(-130, { fR: { at: [-0.1, 0, -0.05], yaw: -150 } }), 'in'],
-  [0.28, spinAt(-215, { rot: [25, -215, 0], lookW: 0.6, fR: foot([0.2, 0.8, 0.4], [0, -0.5, 1], [0, 1, 0.3], [0, 1, 0.3]) }), 'lin'],
+  [0.28, spinAt(-215, { rot: [25, -215, 0], lookW: 0.6, fR: shin([0.2, 0.8, 0.4], [0.6, 0.6, 0.5], 20) }), 'lin'],
   [m.hit, SPIN, 'lin'], [m.hit + 0.08, g({ rot: [18, -290, -18], fR: { at: [-0.3, 1.38, 0.9] }, fL: { yaw: -260, step: 0 } }, SPIN), 'out'],
   [0.66, spinAt(-360, { lookW: 1, fR: { at: [-0.2, 0, -0.2], yaw: -400 } })],
   [m.dur, g({ rot: [4, -398, 0], fL: { yaw: -372 }, fR: { yaw: -422 } })],
 ]));
 
 // Axe kick.
-const AX_UP = g({ hip: [0.05, 0.96, 0.12], rot: [-18, -10, 8], spine: [14, 5, 0], fL: supL({ pitch: 10 }), fR: foot([-0.2, 1.85, 0.5], [0, 0.3, -1], [0, -1, -0.3], [0, 0.5, -1]),
+const AX_UP = g({ hip: [0.05, 0.96, 0.12], rot: [-18, -10, 8], spine: [14, 5, 0], fL: supL({ pitch: 10 }), fR: shin([-0.2, 1.85, 0.5], [0, 0.5, -1], -10),
   L: O([0.4, 1.3, 0.1], { f: 'knife' }), R: O([-0.4, 1.2, -0.1], { f: 'knife' }) });
 export const AXE = g({ hip: [0.05, 0.92, 0.16], rot: [-8, -10, 0], spine: [18, 5, 0], fL: supL(), fR: pushF([0, 1.3, 0.95]), L: O([0.3, 1.35, 0.2], { f: 'fist' }), R: O([-0.3, 1.3, 0.1], { f: 'fist' }) });
 st('kick_axe', 'footR', m => strike(m, { pre: [[0.12, g({ fR: kickF([-0.4, 0.8, 0.5]) }, FK_CH), 'out'], [0.27, AX_UP, 'out']], hit: AXE, hold: 0.06,
@@ -114,8 +114,9 @@ st('knee', 'shinR', m => strike(m, { wind: g({ hip: [0, 0.86, 0.12], spine: [14,
 const SW0 = g({ hip: [0, 0.45, 0.05], rot: [30, -60, 0], spine: [20, 10, 0], fL: { at: [0.15, 0, 0.2], yaw: -40 }, fR: { at: [-0.3, 0, -0.2], yaw: -80, pitch: 40 },
   L: W([0.3, 0.12, 0.4], { f: 'flat', dir: FW, palm: DN, pole: [1, 0.5, 0] }), R: W([-0.1, 0.15, 0.45], { f: 'flat', dir: FW, palm: DN, pole: [-1, 0.5, 0] }) });
 const swAt = (a, o = {}) => { const r = a * Math.PI / 180, c = Math.cos(r), n = Math.sin(r); return g({ hip: [0.08, 0.4, 0.12], rot: [25, a * 0.8 - 20, 12], spine: [15, 10, -8], lookW: 1, fL: { at: [0.15, 0, 0.1], yaw: 20 + a * 0.5, pitch: 30, step: 0 },
-  fR: foot([0.08 + n * 0.86, 0.14, 0.12 + c * 0.86], [n + c * 0.5, 0.5, c - n * 0.5], [-n, 0.7, -c], [0, 1, 0]),
+  fR: shin([0.08 + n * 0.86, 0.14, 0.12 + c * 0.86], [c * 0.7, 1, -n * 0.7], 30),
   L: W([0.42, 0.1, 0.25], { f: 'flat', dir: FW, palm: DN, pole: [1, 0.5, -0.3] }), R: H([-0.5, 1.3, 0.1], { f: 'knife', pole: [-0.5, -1, -0.3] }), ...o }, SW0); };
 // Drop onto the lead leg and scythe the rear leg across the front.
 st('sweep', 'footR', m => K(m, [[0, G], [0.15, swAt(-110, { hip: [0.05, 0.5, 0.05] }), 'out'], [0.25, swAt(-60), 'in'], [m.hit, swAt(0), 'lin'], [m.hit + 0.12, swAt(50), 'out'],
-  [0.6, g({ hip: [0, 0.62, 0.05], rot: [15, -20, 0] })], [m.dur, G]]));
+  [0.54, g({ hip: [0.03, 0.55, 0.08], rot: [20, 0, 5], spine: [15, 5, 0], fL: { at: [0.15, 0, 0.15], yaw: 20 }, fR: shin([-0.3, 0.25, 0.2], [-0.3, 0.6, 1], 30), L: O([0.3, 0.7, 0.4], { f: 'knife' }), R: O([-0.35, 0.8, 0.2], { f: 'knife' }) })],
+  [0.64, g({ hip: [0, 0.66, 0.05], rot: [15, -20, 0] })], [m.dur, G]]));

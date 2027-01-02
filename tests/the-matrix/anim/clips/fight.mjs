@@ -4,20 +4,34 @@ section('fight');
 
 const TEXB = [B.spine, B.chest, B.upperChest, B.neck, B.head];
 // Flowing guard: weight rocks between the feet and the hands circle.
+// Several cycles per loop, each a little different, so the rhythm does not tick like a clock.
 function stance(base, o = {}) {
   return m => planted(live(m.dur, base, (s, u) => {
-    const a = S(u), b = S(u, 1, 0.25), k = o.k ?? 1;
-    s.hip = add(s.hip, [0.012 * b * k, -0.018 * (0.5 + 0.5 * a) * k, 0.025 * b * k]);
-    s.rot = add(s.rot, [1.5 * a * k, 4 * b * k, 0]);
-    s.spine = add(s.spine, [2 * a * k, -3 * b * k, 1.5 * a * k]);
-    if (!o.stillL) nudge(s.L, [0.03 * b * k, 0.035 * a * k, 0.04 * b * k]);
-    if (!o.stillR) nudge(s.R, [-0.02 * a * k, 0.025 * S(u, 1, 0.4) * k, 0.03 * a * k]);
-    breathe(s, u, 1.5);
+    const n = o.n || 1, vary = n > 1 ? 0.85 + 0.25 * S(u, 1, 0.1) : 1, sway = n > 1 ? S(u, 1, 0.35) : 0;
+    const a = S(u, n), b = S(u, n, 0.25), k = (o.k ?? 1) * vary;
+    s.hip = add(s.hip, [0.012 * b * k + 0.012 * sway * (o.k ?? 1), -0.018 * (0.5 + 0.5 * a) * k, 0.025 * b * k]);
+    s.rot = add(s.rot, [1.5 * a * k, 4 * b * k + 3 * sway, 0]);
+    s.spine = add(s.spine, [2 * a * k, -3 * b * k - 2 * sway, 1.5 * a * k]);
+    if (!o.stillL) nudge(s.L, [0.03 * b * k, 0.035 * a * k + 0.02 * sway * (o.k ?? 1), 0.04 * b * k]);
+    if (!o.stillR) nudge(s.R, [-0.02 * a * k, 0.025 * S(u, n, 0.4) * k, 0.03 * a * k]);
+    breathe(s, u, 1.5, n);
   }, { fps: 20, tex: 'am2_E8_Bounce', texAt: 1, texK: 0.5, texBones: TEXB }));
 }
-def('fight_idle', stance(GUARD));
-def('fight_idle_b', stance(GUARD_B, { k: 1.2 }));
-def('fight_idle_agent', stance(GUARD_A, { k: 0.45 }));
+const LONG = { dur: 6.4 };
+def('fight_idle', stance(GUARD, { n: 4 }), LONG);
+def('fight_idle_b', stance(GUARD_B, { k: 1.2, n: 4 }), LONG);
+def('fight_idle_agent', stance(GUARD_A, { k: 0.45, n: 4 }), LONG);
+// Street brawlers: square, hunched, fists up by the cheeks.
+export const BRAWL = P(GUARD, { hip: [0, 0.88, -0.02], rot: [8, -25, 0], spine: [12, 12, 0], head: [8, 0, 0], sh: [6, 8, 6, 8],
+  L: O([0.14, 1.4, 0.36], { pole: [0.4, -1, 0], dir: [-0.1, 1, 0.4], palm: [-1, 0, -0.2], f: 'fist' }),
+  R: O([-0.14, 1.4, 0.2], { pole: [-0.4, -1, -0.2], dir: [0.1, 1, 0.3], palm: [1, 0, -0.3], f: 'fist' }),
+  fL: { at: [0.16, 0, 0.24], yaw: -8 }, fR: { at: [-0.2, 0, -0.24], yaw: -50 } });
+variant('fight_idle_brawl', stance(BRAWL, { k: 1.3, n: 4 }), { dur: 4.8, loop: true });
+// A looser, wider brawler with the hands low and open.
+variant('fight_idle_brawl2', stance(P(BRAWL, { hip: [0, 0.84, 0], rot: [12, -15, 0], spine: [14, 8, 0], head: [0, 0, 0],
+  L: O([0.32, 1.15, 0.36], { pole: [1, -0.6, -0.4], dir: [-0.2, 0.3, 1], palm: [-1, -0.3, 0], f: 'claw' }),
+  R: O([-0.32, 1.12, 0.28], { pole: [-1, -0.6, -0.4], dir: [0.2, 0.3, 1], palm: [1, -0.3, 0], f: 'claw' }),
+  fL: { at: [0.24, 0, 0.2], yaw: 5 }, fR: { at: [-0.26, 0, -0.2], yaw: -35 } }), { k: 1.1, n: 3 }), { dur: 6, loop: true });
 export const BLOCK = P(GUARD, { hip: [0, 0.82, -0.06], rot: [8, -25, 0], spine: [12, 10, 0], head: [10, 0, 0], sh: [8, 8, 8, 8],
   L: O([0.07, 1.42, 0.3], { pole: [0.2, -1, 0.3], dir: [-0.25, 1, 0.1], palm: [-0.6, 0, -0.8], f: 'fist' }),
   R: O([-0.07, 1.4, 0.27], { pole: [-0.2, -1, 0.3], dir: [0.25, 1, 0.1], palm: [0.6, 0, -0.8], f: 'fist' }) });

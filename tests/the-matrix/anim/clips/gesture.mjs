@@ -1,9 +1,9 @@
 // One-shot acting: conversational gestures, handling objects, transitions and physical beats.
 import { def, variant, section, P, mir, STAND, GUARD, GUARD_B, DOWN, DOWNED, PRONE, CROUCH, O, W, H, Hd, Mv, Pv, Air, AirP, UP, DN, FW, BK, LF, RT,
   K, anim, add, sub, mul, mix, solve, mocap, take, live, S, env, bump, smooth, clamp, lerp, gen, concat, hold, sym, legs, mx, xf, fwd, at, jit, over, life, texture, built, Q, B, CH,
-  nudge, breathe, planted, gest, keep, moved, hand, pairH, grab, specFrom, spaceAt, add4, HAND_POSES, cutOf, busiest, pos, Seq, CLIPS } from './common.mjs';
+  nudge, breathe, planted, gest, keep, moved, hand, pairH, grab, specFrom, spaceAt, add4, HAND_POSES, cutOf, busiest, pos, Seq, CLIPS, bridge, rest, join } from './common.mjs';
 import { G, g, fist, palmS, chin, pushF, kickF, strike, NOLAG, RIGID, arm, leg, arms, bothLegs, fly } from './moves.mjs';
-import { DEAD_F } from './react.mjs';
+import { topple } from './react.mjs';
 import { convulse } from './stunts.mjs';
 import * as Bd from './body.mjs';
 const { st, cR, cL, c2, hR, hL, h2, wR, wL, w2, gR, gL, g2, feet, NOLOOK, seat: sit, SEAT, BED } = Bd;
@@ -211,7 +211,7 @@ const LIEM = { seat: BED, kind: 'lie', noik: 1, full: 1 }, CHM = { seat: 0.6, ki
   }, { ...SITM, start: 'sit' });
   def('kneel_down', m => K(m, [[0, STAND], [0.3, st({ hip: [0, 0.85, 0], rot: [10, 0, 0], spine: [8, 0, 0], fL: { at: [0.15, 0, 0.3], yaw: 5 }, fR: { at: [-0.13, 0, -0.2], pitch: 30 } })], [0.65, P(Bd.KNEEL1, { hip: [0, 0.54, -0.02], spine: [12, 0, 0] }), 'out'], [m.dur, Bd.KNEEL1]], NOLAG), { end: 'kneel', noik: 1, full: 1 });
   variant('kneel_up', m => K(m, [[0, Bd.KNEEL1], [0.35, P(Bd.KNEEL1, { hip: [0, 0.6, 0.05], rot: [20, 0, 0], spine: [15, 0, 0] })], [0.8, st({ hip: [0, 0.88, 0.05], rot: [8, 0, 0], fL: { at: [0.14, 0, 0.2] }, fR: { at: [-0.13, 0, -0.1] } })], [m.dur, STAND]], NOLAG), { dur: 1.2, start: 'kneel', noik: 1, full: 1 });
-  variant('floor_up', m => K(m, [[0, Bd.FLOOR], [0.4, st({ hip: [0, 0.4, 0.05], rot: [35, -20, 0], spine: [20, 10, 0], L: wL([-0.2, 0.5, 0.35]), R: wR([-0.25, 0.2, 0.15]), fL: { at: [0.16, 0, 0.35] }, fR: { at: [-0.16, 0, -0.05], pitch: 40 } })], [0.8, st({ hip: [0, 0.75, 0.08], rot: [18, 0, 0], spine: [10, 0, 0], fL: { at: [0.15, 0, 0.25] } })], [m.dur, STAND]], NOLAG), { dur: 1.2, start: 'sit_floor', noik: 1, full: 1 });
+  variant('floor_up', m => bridge('c140_09', 2.5, 4.75, solve(Bd.FLOOR), solve(STAND), { dur: m.dur, mirror: 'auto', settle: 1, warp: [[0, 2.5], [0.7, 4.15], [1, 4.75]], fin: 0.3, fout: 0.4 }), { dur: 1.2, start: 'sit_floor', noik: 1, full: 1 });
 }
 {
   // Bed: sit on the edge, swing the legs up, lie back.
@@ -301,12 +301,13 @@ const LIEM = { seat: BED, kind: 'lie', noik: 1, full: 1 }, CHM = { seat: 0.6, ki
 
 // ================================================================ collapse, sickness, emergence
 {
-  // Knees give, then the body folds forward and rolls onto its side.
-  const sag = st({ hip: [0, 0.9, 0], rot: [5, 0, 4], spine: [15, 5, 6], ...NOLOOK, head: [25, 10, 8], ...c2([-0.24, 0.96, 0.1]) });
-  const knees = P(Bd.KNEEL2, { hip: [0, 0.5, 0], rot: [8, 0, 6], spine: [25, 5, 8], ...NOLOOK, head: [30, 10, 8], ...c2([-0.25, 0.98, 0.15]) });
-  const end = P(DEAD_F, { ch: { look: 0 } });
-  def('collapse', m => K(m, [[0, STAND], [0.3, sag], [0.7, knees, 'in'], [0.85, P(knees, { hip: [0, 0.47, 0], spine: [30, 5, 10] }), 'out'],
-    [1.25, P(end, { rot: [84, 0, 0], spine: [-8, 0, 0] }), 'in'], [1.4, P(end, { hip: [0, 0.16, 0], spine: [-10, 0, 0] }), 'out'], [m.dur, end]], NOLAG).floor(), { end: 'dead_front', noik: 1, full: 1, face: 'pain' });
+  // Knees give one after the other, then the body folds forward.
+  const sag = st({ hip: [0.02, 0.9, 0], rot: [5, 4, 5], spine: [15, 5, 6], ...NOLOOK, head: [25, 10, 8], ...c2([-0.24, 0.96, 0.1]), fR: { at: [-0.12, 0, -0.05], pitch: 20, pole: [0.3, 0, 1] } });
+  const give = st({ hip: [0.02, 0.72, -0.04], rot: [8, 4, 8], spine: [22, 5, 8], fL: { at: [0.14, 0, -0.08], pitch: 30 }, fR: { at: [-0.13, 0, -0.18], pitch: 45 } }, sag);
+  const knees = P(Bd.KNEEL2, { hip: [0, 0.52, -0.05], rot: [8, 0, 6], spine: [25, 5, 8], ...NOLOOK, head: [30, 10, 8], ...c2([-0.25, 0.98, 0.15]),
+    fL: Air([0.15, 0.13, -0.45], { pitch: 75, pole: [0.1, -1, 0.6], toe: -50 }), fR: Air([-0.15, 0.13, -0.42], { pitch: 75, pole: [-0.1, -1, 0.6], toe: -50 }) });
+  def('collapse', m => rest(K(m, [[0, STAND], [0.25, sag], [0.48, give, 'in'], [0.68, knees, 'lin'], [0.82, P(knees, { hip: [0.02, 0.49, -0.05], rot: [14, 4, 6], spine: [28, 5, 10] }), 'out'],
+    ...topple(0.82, 1.25, m.dur)], { lag: { hip: 0, spine: 0.03, head: 0.06, arm: 0.05 } })), { end: 'dead_front', noik: 1, full: 1, face: 'pain' });
 }
 {
   const F = Bd.FOURS;
@@ -345,8 +346,12 @@ const LIEM = { seat: BED, kind: 'lie', noik: 1, full: 1 }, CHM = { seat: 0.6, ki
   // Same burst, finishing on one knee.
   variant('emerge_kneel', m => {
     const gather = P(Bd.KNEEL1, { hip: [0, 0.42, -0.08], rot: [20, 0, 0], spine: [22, 0, 0], ...w2([-0.3, 0.3, 0.2], { dir: [-0.2, -0.5, 1], palm: DN, f: 'claw' }) });
-    const s = K(m, [[0, under], [0.5, P(under, { head: [10, 15, 0] })], [1.1, push], [1.5, up, 'out3'], [1.9, P(up, { head: [-15, 0, 0], spine: [8, 0, 0] })], [2.45, gather], [m.dur, Bd.KNEEL1]], NOLAG);
-    return over(s, t => env(t, 1.5, 1.7, 2.6, 3), (e, k, t) => e.bend([4 * Math.sin(t * 9) * k, 0, 0]), { L: 1, R: 1, fL: 1, fR: 1 });
+    // draw the feet in, roll over onto the right hip and tuck that leg under
+    const tuck = P(up, { hip: [-0.03, 0.2, -0.1], rot: [0, -15, -10], spine: [25, 0, 0], head: [0, 0, 0], ch: { look: 0, mouth: 0.4 },
+      fL: { at: [0.16, 0, 0.4], yaw: 5, pole: [0.2, 1, 0.3] }, fR: Air([-0.2, 0.1, 0.3], { ank: [30, 0, 0], pole: [-1, 0.5, 0.5] }) });
+    const s = K(m, [[0, under], [0.5, P(under, { head: [10, 15, 0] })], [1.1, push], [1.5, up, 'out3'], [1.85, P(up, { head: [-15, 0, 0], spine: [8, 0, 0] })], [2.15, tuck],
+      [2.5, P(gather, { fR: { ...gather.fR, via: [-0.3, 0.05, 0] } })], [m.dur, Bd.KNEEL1]], NOLAG);
+    return rest(over(s, t => env(t, 1.5, 1.7, 2.6, 3), (e, k, t) => e.bend([4 * Math.sin(t * 9) * k, 0, 0]), { L: 1, R: 1, fL: 1, fR: 1 }));
   }, { dur: 3, noik: 1, full: 1, face: 'fear', end: 'kneel' });
 }
 // Reach behind a reclining head, grip the plug and draw it out.

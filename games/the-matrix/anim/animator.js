@@ -5,7 +5,7 @@ import { rng } from '../core/util.js';
 import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qrot, qirot, qaxis, qeuler } from './math.js';
 import { BODY, NB, B, CH, HC, Pose, Skel, REF, SPINE, CHEST, UCHEST, NECK } from './skeleton.js';
 import { Inertia, MASKS, layer, additive, flipMask } from './blend.js';
-import { context, FIGHT, GUNBASE, postureOf, isSeated, isLow } from './context.js';
+import { context, FIGHT, GUNBASE, AMBIENT, postureOf, isSeated, isLow } from './context.js';
 import { HAND_POSES, FINGER_BONES } from './hands.js';
 import { Face } from './face.js';
 import { styleFor, EMO_TALK } from './style.js';
@@ -13,6 +13,7 @@ import { TUNE as T } from './tuning.js';
 import { procedural } from './procedural.js';
 import { props, faceMarks } from './props.js';
 import { fight, SPENT } from './fight.js';
+import { react } from './react.js';
 
 const _q = new Float64Array(4);
 const SPINES = [SPINE, CHEST, UCHEST];
@@ -26,6 +27,7 @@ const SETS = {
   sneak: { f: ['sneak'], omni: true },
   limp: { f: ['limp', 'run_hurt'], omni: true },
 };
+const HELD = /^(attack|hurt|down|getup|broken|held|windup|recover|land|air|dodge|dive)$/;
 const STANDING = /^(idle|talk|listen|arms_crossed|hands_hips|phone_talk|smoke|search|carry|hands_up|hands_head|bound|offer_hands|cry)/;
 
 // Base clips whose upper body rides on locomotion when the actor moves.
@@ -56,6 +58,7 @@ export class Animator {
     this.lib = lib; this.fig = fig; this.actor = actor;
     const seed = (actor?.seed ?? 1) * 7919 + 13;
     this.rand = rng(seed); this.seed = seed % 97;
+    this.pace = 1 + (((seed * 2654435761) >>> 8) % 1000 / 500 - 1) * T.paceJitter;
     // skeleton from the figure's rest offsets
     const off = new Float32Array(NB * 3);
     this.bones = BODY.map(n => fig.bones[n] || null);
@@ -106,7 +109,7 @@ export class Animator {
     this.vic = null; this.partner = null; this.seatOver = null; this.baseFlip = this.actFlip = false; this.upFlip = false;
     this.phoneT = this.phoneT || 0; this.addOn = false; this.liftOff = 0; this.shift = [0, 0, 0]; this.shiftYaw = 0; this.held3 = [0, 0, 0, 0]; this.staged = false; this.link = null; this.spent = null; this.flyPitch = 0; this.flyBank = 0; this.juggle = 0;
     this.fresh = true; this.time = this.rand() * 10; this.inert.on = false;
-    this.baseKey = ''; this.baseT = this.rand() * 5; this.phase = this.rand(); this.moveW = 0; this.speed = 0; this.dir = 0; this.moving = false;
+    this.baseKey = ''; this.baseT = this.rand() * 12; this.phase = this.rand(); this.moveW = 0; this.speed = 0; this.dir = 0; this.moving = false;
     this.actSeq = -1; this.act = null; this.actClip = null; this.actT = 0; this.actMode = '';
     this.auto = null; // self-driven one-shot (landing, fidget)
     this.upW = 0; this.upClip = null; this.upT = 0; this.upPrev = null; this.upMix = 1;
@@ -120,6 +123,7 @@ export class Animator {
     this.hp = this.actor?.hp; this.flinchSeq = undefined; this.flinchK = 0;
     if (this.ragdoll) this.ragdoll.on = false; this.ragSrc = null; this.ragW = 0;
     this.acc_dt = 0; this.skip = 0; this.face.reset(); this.talkHold = 0; this.stanceHold = 0; this.recoil = 0;
+    this.whirl = this.whirl0 = this.whirlTo = 0; this.snapT = 0; this.lead = this.leadTo = this.sync = 0; this.carry = null; this.fallFrom = 0; this.prevClip = null; this.rawV = 0; this.rdt = 0;
   }
   dispose() { this.disposed = true; if (this.lib.live.get(this.actor) === this) this.lib.live.delete(this.actor); }
 
@@ -147,6 +151,8 @@ export class Animator {
       dt = Math.min(this.acc_dt, 0.25); this.acc_dt = 0; this.skip = 0;
     } else { this.acc_dt = 0; this.skip = this.seed % 2; }
     this.ctx = ctx;
+    // unscaled time, for the little that still moves through hit stop
+    this.rdt = a.f?.stop > 0 ? Math.min(0.05, Math.max(dt, ctx.g?.dt || 0)) : dt;
     const root = this.fig.root;
     if (root) { const o = this.rp ||= [0, 0, 0], rp = root.position; o[0] = rp.x; o[1] = rp.y; o[2] = rp.z; const q = root.quaternion; this.rootQ[0] = q.x; this.rootQ[1] = q.y; this.rootQ[2] = q.z; this.rootQ[3] = q.w; }
     else { this.rp = a.pos || [0, 0, 0]; qeuler(this.rootQ, 0, a.pitch || 0, a.yaw || 0, a.roll || 0); }
@@ -168,13 +174,17 @@ export class Animator {
     if (dt > 0) {
       const vx = (p[0] - this.lastPos[0]) / dt, vy = (p[1] - this.lastPos[1]) / dt, vz = (p[2] - this.lastPos[2]) / dt;
       const jump = Math.hypot(vx, vy, vz) * dt;
+      this.rawV = jump / dt;
       if (jump > 3) { this.fresh = true; this.vel = [0, 0, 0]; dyaw = 0; this.lag = 0; for (const f of this.feet) { f.lock = false; f.w = 0; f.step = -1; f.planted = false; } }
       else { const k = 1 - Math.exp(-15 * dt); this.vel[0] += (vx - this.vel[0]) * k; this.vel[1] += (vy - this.vel[1]) * k; this.vel[2] += (vz - this.vel[2]) * k; }
       this.yawRate = damp(this.yawRate || 0, clamp(dyaw / dt, -12, 12), 10, dt);
       this.lastPos[0] = p[0]; this.lastPos[1] = p[1]; this.lastPos[2] = p[2]; this.lastYaw = yaw;
       this.dyaw = dyaw;
     } else this.dyaw = 0;
-    const sp = Math.max(0, a.speed || 0);
+    let sp = Math.max(0, a.speed || 0);
+    // combat carries fighters through strikes and halts them when struck; that travel is not footwork
+    const fs = a.f?.state;
+    if (fs && fs !== 'idle' && HELD.test(fs) && a.act && a.act.seq === a.f.seq && !a.act.upper) sp = 0;
     const prev = this.speed;
     this.rawSpeed = sp;
     this.speed = this.fresh ? sp : damp(this.speed, sp, T.speedDampK, dt);
@@ -242,7 +252,14 @@ export class Animator {
     if (FIGHT.test(base)) return fem ? (SETS.fightF ||= { ...SETS.fight, f: ['fight_walk', 'jog_f', 'run_f', 'sprint'] }) : SETS.fight;
     const c = this.clip(base);
     if (c?.m.v && !/^(walk|jog|run|sprint)$/.test(base)) return (c.set ||= { f: [base], omni: true });
-    if (this.style.walk && this.clip(this.style.walk)) return (this.styled ||= { ...(fem ? SETS.f : SETS.m), f: [this.style.walk, ...(fem ? SETS.f : SETS.m).f.slice(2)] });
+    if (this.style.walk && this.clip(this.style.walk)) {
+      if (!this.styled) {
+        // a slow signature walk hands over to the plain walk before breaking into a jog
+        const S = fem ? SETS.f : SETS.m, v = this.clip(this.style.walk).m.v, plain = this.clip(S.f[1]);
+        this.styled = { ...S, f: [this.style.walk, ...(plain && plain.m.v > v * 1.25 ? [S.f[1]] : []), ...S.f.slice(2)] };
+      }
+      return this.styled;
+    }
     return fem ? SETS.f : SETS.m;
   }
 
@@ -319,15 +336,19 @@ export class Animator {
     const free = a.mode === 'fly' && base && !base.m.air;
     const canMove = (a.mode !== 'fly' || free) && !this.seatOver && (STANDING.test(baseName) || FIGHT.test(baseName) || GUNBASE.test(baseName) || /crouch/.test(baseName) || !!base?.m.v || baseName === 'idle' || !this.clip(baseName));
     const key = base ? base.name : '';
+    const cuts = this.ctx.g?.cam?.cuts;
+    if (cuts !== this.cuts) { this.cutT = this.cuts === undefined ? 9 : 0; this.cuts = cuts; } else this.cutT += dt;
     if (key !== this.baseKey) {
       if (!this.fresh && this.baseKey) fade = Math.max(fade, GUNBASE.test(key) && GUNBASE.test(this.baseKey) ? 0.15 : T.baseFadeSec);
+      if (this.auto?.shift) this.auto = null;
+      if (!this.fresh && this.baseKey && this.autoShift(a, this.base, base, act)) { fade = this.cut; this.cut = undefined; if (this.auto.clip.m.end === key) this.baseT = -this.auto.clip.dur / this.auto.rate; }
       // continue seamlessly from a transition clip that ended in this pose
       if (this.lastEnd === key || this.lastEnd === baseName) { this.baseT = 0; fade = Math.min(fade, 0.12); }
       else if (base && !base.loop) this.baseT = 0;
-      this.baseKey = key;
+      this.baseKey = key; this.ambient = AMBIENT.test(key);
     }
     this.base = base; this.baseName = baseName;
-    let rateB = a.baseSpeed || 1;
+    let rateB = a.baseSpeed || (this.ambient ? this.pace : 1);
     if (baseName === 'climb' || baseName === 'shimmy') {
       // pace the climb to how fast the body actually travels
       const v = baseName === 'climb' ? this.vel[1] : this.vel[0] * Math.cos(a.yaw || 0) - this.vel[2] * Math.sin(a.yaw || 0);
@@ -383,17 +404,24 @@ export class Animator {
 
     // ---- self-driven one-shots
     if (this.auto) {
-      const A = this.auto; A.t += dt;
-      const cancel = act || (A.fidget && (this.moving || a.speaking || baseName !== A.base)) || (A.clip.name === 'land' && this.moving && A.t > 0.12);
-      if (cancel || A.t >= A.clip.dur) { if (cancel || !A.fidget) fade = Math.max(fade, cancel ? 0.15 : 0.2); this.auto = null; if (cancel && A.fidget) fade = 0.25; }
+      const A = this.auto; A.t += dt * (A.rate || 1);
+      const cancel = act || (A.fidget && (this.moving || a.speaking || baseName !== A.base)) || (A.shift && this.moving && A.t > 0.2) || (A.clip.name === 'land' && this.moving && A.t > 0.12);
+      if (cancel || A.t >= A.clip.dur) {
+        if (cancel || !A.fidget) fade = Math.max(fade, cancel ? 0.15 : 0.2); this.auto = null; if (cancel && A.fidget) fade = 0.25;
+        if (!cancel && A.shift) fade = -1;
+      }
       else if (A.fidget) { A.clip.sample(A.t, this.tmp); const w = smooth(A.t / 0.5) * smooth((A.clip.dur - A.t) / 0.6); layer(P, this.tmp, w * 0.9, MASKS.upper); }
-      else A.clip.sample(A.t, P);
+      else if (A.shift) {
+        // settle into the pose actually asked for over the last stretch
+        A.clip.sample(A.t, this.tmp); P.blend(this.tmp, 1 - smooth(1 - (A.clip.dur - A.t) / 0.35));
+      } else A.clip.sample(A.t, P);
     }
 
     // ---- action
     const seq = act ? act.seq ?? 0 : -1;
     if (seq !== this.actSeq || (act && act !== this.act)) {
       const prev = this.actClip, prevMode = this.actMode;
+      this.prevClip = prev; this.prevFlip = this.actFlip;
       this.lastEnd = prev?.m.end;
       if (prev && prevMode === 'full' && prev.m.end) { const e = postureOf(this.clip(prev.m.end)); if (isLow(e)) { this.lastLow = e; this.lastLowC = prev.m.end; this.lastLowT = 0; this.lastLowAt = [this.rp[0], this.rp[2]]; } }
       this.actSeq = seq; this.act = act; this.actClip = act ? this.resolveAct(act.clip, a) : null;
@@ -401,6 +429,7 @@ export class Animator {
       this.runOn = this.actClip && this.actClip === prev && /^struggle/.test(this.actClip.name) ? this.actT : 0;
       this.juggle = 0; this.airFor = act?.t || 0; this.holdT = 0; this.y0 = this.rp[1];
       if (!act) this.partner = null;
+      this.startReact(a, act, this.actClip);
       if (this.actClip) {
         const c = this.actClip, m = c.m;
         const still = !this.moving && this.moveW < 0.3;
@@ -414,7 +443,7 @@ export class Animator {
           if (m.add) mode = 'add';
           else if (mask) mode = mask;
           else mode = still && !seated && !this.gun && STANDING.test(baseName) && !CARRY.test(baseName) && !m.gun ? 'most' : 'upper';
-        } else if (m.add && (!still || low || this.gun)) mode = 'add';
+        } else if (m.add && ((!still && !(a.f?.state === 'hurt' && act.seq === a.f.seq)) || low || this.gun)) mode = 'add';
         else if (low && !m.noik && !m.air && !m.hits && !CLIPS[c.name]?.root) mode = mask || 'upper';
         else if (low && m.gun && m.gun !== 'melee') mode = 'upper';
         if (lying && mode !== 'full' && mode !== 'add' && !m.gun) mode = 'loose';
@@ -429,6 +458,7 @@ export class Animator {
         if (((mode !== 'add' && mode !== 'kick') || prevMode === 'full') && !this.runOn) fade = f;
         if (m.gun === 'fire' && prev && prev.m.gun === 'fire') fade = -1;
         if (mode === 'add') c.frame(0, this.ref);
+        if (mode === 'full' && a.f && act.seq === a.f.seq && HELD.test(a.f.state)) { this.moveW = 0; this.speed = 0; this.acc = 0; this.moving = false; this.stopV = 0; this.peakV = 0; }
         this.auto = null;
       } else if (prev && prevMode !== 'add' && prevMode !== 'kick') {
         fade = prev.m.fadeOut ?? (prev.m.hits ? 0.18 : T.fadeOutSec);
@@ -462,6 +492,7 @@ export class Animator {
         if (this.juggle === 2) { this.landT += dt * 1.3; t = Math.min(c.dur, this.landT); }
       }
       if (this.runOn && c.loop) t += this.runOn;
+      if (this.sync || this.leadTo || this.carry) t = this.reactTime(a, act, c, t, dt);
       this.actT = t;
       const S = this.tmp;
       c.sample(t, S, this.lod < 2);
@@ -499,15 +530,15 @@ export class Animator {
     // ---- transitions
     if (fade >= 0 && !this.fresh) this.inert.start(this.out, P, fade * (sharp ? 1.6 : 1.3), sharp);
     if (this.fresh) this.inert.on = false;
-    this.inert.apply(P, dt);
+    this.inert.apply(P, this.leadTo ? this.rdt : dt);
     this.out.copy(P);
 
     // fidgets
-    const calm = !this.moving && !act && !a.speaking && !this.gun && baseName === this.style.idle && this.lod < 2;
-    this.idleT = calm ? this.idleT + dt : 0;
-    if (T.fidgets && calm && !this.auto && this.style.fidget > 0 && this.idleT > this.fidgetAt / this.style.fidget) {
-      const l = this.build === 'f' ? ['fid_hair', 'fid_look_f', 'fid_face'] : ['fid_look', 'fid_neck', 'fid_head', 'fid_face', 'fid_arms'];
-      this.play(l[Math.floor(this.rand() * l.length)], 0, { fidget: true, base: baseName }); this.cut = undefined;
+    const calm = !this.moving && !act && !a.speaking && !this.gun && this.lod < 2 && this.style.fidget > 0 && !this.seatOver && a.data?.fidget !== false;
+    const l = calm && this.fidgetsFor(a, baseName);
+    this.idleT = l ? this.idleT + dt : 0;
+    if (T.fidgets && l && !this.auto && this.idleT > this.fidgetAt / this.style.fidget) {
+      this.play(this.vary('fid', l), 0, { fidget: true, base: baseName }); this.cut = undefined;
       this.idleT = 0; this.fidgetAt = T.fidgetAfterSec + this.rand() * T.fidgetJitterSec;
     }
   }
@@ -556,14 +587,16 @@ export class Animator {
   }
 
   talkFor(L, baseName) {
-    if (/^sit/.test(baseName)) return this.pick(this.build === 'f' ? 'sit_talk_f' : 'sit_talk', 'sit_talk');
     let fam = EMO_TALK[L.emo] ?? '';
     if (!fam && this.style.talk) fam = this.style.talk;
     if (fam === 'calm' && this.style.talk === 'sure') fam = 'sure';
     if ((L.int ?? 0.6) < 0.35 && fam !== 'sad') fam = 'calm';
     const alt = { sure: 'calm', cool: '', nervous: 'intense', sad: 'calm' }[fam] ?? '';
+    const pre = this.build === 'f' ? 'talk_f' : 'talk';
+    if (/^sit/.test(baseName)) return this.pick(fam && `sit_${pre}_${fam}`, fam && alt && `sit_${pre}_${alt}`, 'sit_' + pre, 'sit_talk');
     if (this.build === 'f') return this.pick(fam && 'talk_f_' + fam, fam && alt && 'talk_f_' + alt, fam === 'angry' || fam === 'intense' ? 'talk_' + fam : null, 'talk_f', 'talk');
-    return this.pick(fam && 'talk_' + fam, fam && alt && 'talk_' + alt, this.rand() < 0.5 ? 'talk_2' : 'talk', 'talk');
+    const two = fam && this.clip('talk_' + fam + '2') && this.rand() < 0.5;
+    return this.pick(two && 'talk_' + fam + '2', fam && 'talk_' + fam, fam && alt && 'talk_' + alt, this.rand() < 0.5 ? 'talk_2' : 'talk', 'talk');
   }
 }
-Object.assign(Animator.prototype, procedural, context, props, fight);
+Object.assign(Animator.prototype, procedural, context, props, fight, react);

@@ -240,33 +240,103 @@ export function turned(s, deg) {
 
 // Heading of a body whether upright or lying: where it would face standing up.
 export function bearing(p) {
-  const q = lq(p, 0), f = Q.rot(q, [0, 0, 1]), u = Q.rot(q, [0, 1, 0]);
+  sk.fk(p);
+  const f = Q.rot(wq(0), [0, 0, 1]), u = norm(sub(wp(B.neck), wp(0))), l = Q.rot(wq(0), [1, 0, 0]);
   // on the back the feet point the way; face down the head does
-  const s = f[1] > 0 ? -1 : 1, w = Math.abs(f[1]);
-  return Math.atan2(f[0] * (1 - w) + u[0] * s * w, f[2] * (1 - w) + u[2] * s * w);
+  const w = smooth((0.85 - u[1]) / 0.5), s = f[1] > 0 ? -1 : 1;
+  const hx = -l[2], hz = l[0];
+  return Math.atan2(hx * (1 - w) + u[0] * s * w, hz * (1 - w) + u[2] * s * w);
 }
-// Fit a mocap slice between two fixed poses. The slice is turned and moved to start on `a`,
-// and whatever is left over at the end is spread across the clip.
+
+// Keep a body resting on the floor: the trunk is lifted clear and stray hands and feet are set on it.
+export function rest(s, o = {}) {
+  const T = [[0, 0.11], [B.spine, 0.1], [B.chest, 0.11], [B.upperChest, 0.11], [B.neck, 0.07], [B.head, 0.1], [B.upperArmL, 0.07], [B.upperArmR, 0.07], [B.thighL, 0.08], [B.thighR, 0.08], [B.shinL, 0.05], [B.shinR, 0.05]];
+  const low = p => { sk.fk(p); let lo = 9; for (const [b, r] of T) lo = Math.min(lo, sk.wp[b * 3 + 1] - r); return lo; };
+  const lows = s.f.map(low);
+  // o.settle pulls a body that floats (captured on a mat) down onto the floor
+  const all = s.f.map((p, i) => { sk.fk(p); return Math.min(lows[i], L.soleY(0), L.soleY(1), wp(B.handL)[1] - 0.035, wp(B.handR)[1] - 0.035); });
+  let lift = lows.map((v, i) => {
+    if (v < 0) return -v;
+    const k = o.settle ? (typeof o.settle === 'function' ? o.settle(s.t(i)) : o.settle) : 0;
+    return -clamp(all[i], 0, 0.15) * k;
+  });
+  lift = gauss(lift, Math.max(1, s.fps * 0.05));
+  s.f.forEach((p, i) => { p.p[1] += Math.max(lift[i], -lows[i] - 0.03); });
+  const need = [0, 1, 2, 3].map(i => s.f.map(p => {
+    sk.fk(p); const Lm = sk.limbs[i];
+    const y = i < 2 ? Math.min(wp(Lm.e)[1] - 0.035, wp(Lm.l)[1] - 0.04, sk.point([0, 0, 0], 0, Lm.e, 0.1 * Lm.s, 0, 0)[1] - 0.02) : L.soleY(i - 2) + 0.01;
+    return Math.max(0, -y);
+  }));
+  const sm = need.map(a => gauss(a.map((v, i) => Math.max(...a.slice(Math.max(0, i - 2), i + 3))), 1.5));
+  s.f.forEach((p, i) => {
+    sk.fk(p);
+    for (let k = 0; k < 4; k++) { const d = Math.max(sm[k][i], need[k][i] * 0.8); if (d < 1e-3) continue; const e = wp(sk.limbs[k].e); sk.ikSwing(p, k, e[0], e[1] + d, e[2]); }
+  });
+  return s;
+}
+
+// Join a sequence to fixed poses by fading out the difference, so its own motion carries on underneath.
+export function join(s, pose, sec, end = false) {
+  const ref = s.f[end ? s.n - 1 : 0].clone();
+  const err = Array.from({ length: L.NB }, (_, b) => Q.mul(lq(pose, b), Q.inv(lq(ref, b))));
+  const dp = sub(pose.p, ref.p);
+  return s.each((p, t) => {
+    const r = end ? s.dur - t : t; if (r >= sec) return;
+    const w = 1 - smooth(r / sec);
+    for (let b = 0; b < L.NB; b++) setL(p, b, Q.mul(Q.scale(err[b], w), lq(p, b)));
+    for (let d = 0; d < 3; d++) p.p[d] += dp[d] * w;
+    for (let d = 0; d < L.NCH; d++) p.c[d] = clamp(p.c[d] + (pose.c[d] - ref.c[d]) * w, 0, 1);
+  });
+}
+
+// Fit a mocap slice between two fixed poses. The slice is turned and moved to start on `a`;
+// whatever is left over at the end is taken up while the body is moving.
+// o: { dur, warp: [[u, srcT]], mirror, yaw, align: 'start'|'end', spread, fin, fout, hands, settle, edit, lift, look }
+// How far apart two poses are, ignoring where they stand and which way they face.
+export function apart(p, q) {
+  const rel = x => { const y = -bearing(x), h = wp(0); return ['handL', 'handR', 'footL', 'footR', 'shinL', 'shinR', 'foreArmL', 'foreArmR', 'head'].map(b => L.rotY(sub(wp(B[b]), h), y)); };
+  const A = rel(p), Z = rel(q); return A.reduce((e, v, i) => e + len(sub(v, Z[i])), 0);
+}
 export function bridge(src, t0, t1, a, b, o = {}) {
-  let s = mocap(src); if (o.mirror) s = s.mirror();
+  let s = typeof src === 'string' ? mocap(src) : src.clone();
+  if (o.mirror === 'auto') {
+    const cost = x => (a ? apart(x.at(t0), a) : 0) + (b ? apart(x.at(t1), b) : 0), m = s.mirror();
+    if (cost(m) < cost(s)) s = m;
+  } else if (o.mirror) s = s.mirror();
   s = s.cut(t0, t1);
   if (o.smooth !== 0) s.smooth(o.smooth ?? 1);
-  s.yaw(bearing(a) - bearing(s.f[0]) + (o.yaw || 0));
-  s.center(0, a.p[0], a.p[2]);
+  const A = a || s.f[0].clone(), Z = b || s.f[s.n - 1].clone();
+  if (o.heading !== undefined) s.yaw(o.heading - bearing(s.f[o.headingAt ? s.i(o.headingAt - t0) : 0]));
+  else if (o.align === 'end') s.yaw(bearing(Z) - bearing(s.f[s.n - 1]));
+  else if (a) s.yaw(bearing(a) - bearing(s.f[0]));
+  if (o.yaw) s.yaw(o.yaw);
+  if (a) s.center(0, a.p[0], a.p[2]); else s.center(b ? -1 : 0, b ? b.p[0] : 0, b ? b.p[2] : 0);
   if (o.lift) s.shift(0, o.lift, 0);
-  s = o.warp ? s.warp(o.warp.map(([u, t]) => [u * o.dur, t - t0]), o.fps || 30) : s.retime(o.dur, o.fps || 30);
-  const z = s.f[s.n - 1], turn = L.M.wrap(bearing(b) - bearing(z)) * (o.turn ?? 1), c0 = [z.p[0], z.p[2]];
-  const [w0, w1] = o.spread || [0, 1];
-  s.each((p, t, i, u) => {
-    const w = smooth((u - w0) / (w1 - w0)), r = L.rotY([p.p[0] - c0[0], 0, p.p[2] - c0[1]], turn * w);
-    p.p[0] = c0[0] + r[0] + (b.p[0] - c0[0]) * w; p.p[2] = c0[1] + r[2] + (b.p[2] - c0[1]) * w;
-    setL(p, 0, Q.mul(Q.y(turn * w), lq(p, 0)));
-  });
+  const fps = o.fps || (o.dur < 1.3 ? 60 : 30);
+  s = o.warp ? s.warp(o.warp.map(([u, t]) => [u * o.dur, t - t0]), fps) : s.retime(o.dur, fps);
+  if (a && b) {
+    const z = s.f[s.n - 1], turn = L.M.wrap(bearing(b) - bearing(z)) * (o.turn ?? 1), c0 = [z.p[0], z.p[2]];
+    // progress measured by how far the hips have moved
+    const acc = [0]; for (let i = 1; i < s.n; i++) acc.push(acc[i - 1] + len(sub(s.f[i].p, s.f[i - 1].p)) + 0.002);
+    const [w0, w1] = o.spread || [0, 1];
+    s.each((p, t, i, u) => {
+      const w = smooth(((o.spread ? u : acc[i] / acc[s.n - 1]) - w0) / (w1 - w0)), r = L.rotY([p.p[0] - c0[0], 0, p.p[2] - c0[1]], turn * w);
+      p.p[0] = c0[0] + r[0] + (b.p[0] - c0[0]) * w; p.p[2] = c0[1] + r[2] + (b.p[2] - c0[1]) * w;
+      setL(p, 0, Q.mul(Q.y(turn * w), lq(p, 0)));
+    });
+  }
   s.hands(...[].concat(o.hands || 'relaxed'));
+  s.ch('look', o.look ?? 0);
   o.edit?.(s);
-  s.floor();
-  s.from(a, o.fin ?? 0.3).to(b, o.fout ?? 0.35);
-  s.f[0] = a.clone(); s.f[s.n - 1] = b.clone();
-  if (o.look !== undefined) s.ch('look', o.look);
+  if (o.rest !== false) rest(s, o);
+  if (a) { if (o.soft) s.from(a, o.fin ?? 0.3); else join(s, a, o.fin ?? 0.3); s.f[0] = a.clone(); }
+  if (b) { join(s, b, o.fout ?? 0.35, true); s.f[s.n - 1] = b.clone(); }
   return s;
+}
+
+// Replace everything in `s` after t with `tail`, which should begin on the pose at t.
+export function splice(s, t, tail) {
+  const i0 = s.i(t), out = s.clone();
+  for (let i = i0; i < s.n; i++) tail.at(Math.min(tail.dur, (i - i0) * s.dt), out.f[i]);
+  return out;
 }

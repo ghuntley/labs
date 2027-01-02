@@ -1,7 +1,7 @@
 // Traversal, acrobatics, wire-fu and the powers of the One.
 import { def, variant, section, P, mir, STAND, GUARD, GUARD_B, GUARD_A, GUARD_ONE, DOWN, DOWNED, CROUCH, KNEEL, O, W, H, Hd, Mv, Bd, Pv, Air, AirP, UP, DN, FW, BK, LF, RT,
   K, anim, add, sub, mul, mix, solve, mocap, take, live, S, env, bump, smooth, clamp, lerp, gen, concat, hold, path, sym, legs, mx, xf, fwd, at, jit, over, life, texture, built, Q, lq, setL, B, CH, rotY, procGait, nudge, breathe, planted, gest, DEFS } from './common.mjs';
-import { G, g, fist, palmS, knife, chamber, chin, open, kickF, pushF, foot, strike, sh, NOLAG, RIGID, arm, leg, arms, bothLegs, fly, TUCK, AIRB } from './moves.mjs';
+import { G, g, fist, palmS, knife, chamber, chin, open, kickF, pushF, shin, strike, sh, NOLAG, RIGID, arm, leg, arms, bothLegs, fly, TUCK, AIRB } from './moves.mjs';
 import { JAB, JAB2, CROSS, HOOK, UPPER, PALM, ELBOW, BACKF, KNIFE, HAMMER, FK, SK, ROUND, HIGH, KNEE, SPIN, AXE } from './strikes.mjs';
 import { fallBack, HIT_FACE, HIT_BODY, HIT_GUT, HIT_HEAVY, DEAD_B } from './react.mjs';
 section('stunts');
@@ -136,15 +136,16 @@ def('stop', m => {
   const s = take('rm_run_stop', 0.1, 1.0, { face: false, dur: m.dur, fps: 60, to: solve(STAND), fout: 0.15 });
   return s.extract(0.1).scaleTravel(0.6);
 }, { fade: 0.08 });
+// Stumble: pitch forward, catch the weight on a long step, and gather back over the feet.
 def('stumble', m => {
-  const a = st({ hip: [0.03, 0.8, 0.1], rot: [35, 10, 5], spine: [20, -10, 5], look: [0, 0.3, 2], lookW: 0.6,
-    L: O([0.35, 0.75, 0.6], { f: 'open', pole: [1, 0, 0] }), R: O([-0.45, 1.0, 0.4], { f: 'open', pole: [-1, 0, 0] }),
-    fL: { at: [0.15, 0, 0.4] }, fR: Air([-0.15, 0.3, -0.5], { pitch: 60 }) });
-  const b = st({ hip: [-0.03, 0.82, 0.08], rot: [25, -10, -5], spine: [15, 10, -5], look: [0, 0.8, 3],
-    L: O([0.5, 1.1, 0.2], { f: 'open' }), R: O([-0.4, 0.9, 0.5], { f: 'open' }), fL: { at: [0.15, 0, -0.2], pitch: 40, step: 0 }, fR: { at: [-0.15, 0, 0.4] } });
-  return K(m, [[0, PUSH], [0.18, a, 'out'], [0.42, b], [0.62, st({ hip: [0, 0.9, 0.03], rot: [10, 0, 0], spine: [8, 0, 0], fR: { at: [-0.14, 0, 0.15], step: 0 } })], [m.dur, STAND]], NOLAG)
-    .setTravel([0, 0, 1.6], u => 1 - (1 - u) ** 1.5);
-}, { face: 'surprise', fade: 0.06, noik: 1 });
+  const a = st({ hip: [0.03, 0.82, 0.12], rot: [32, 10, 5], spine: [18, -10, 5], look: [0, 0.3, 2], lookW: 0.6,
+    L: H([0.35, 1.15, 0.45], { f: 'open', pole: [1, -0.5, 0] }), R: H([-0.45, 1.2, 0.2], { f: 'open', pole: [-1, -0.5, 0] }),
+    fL: { at: [0.15, 0, 0.42] }, fR: { at: [-0.14, 0, -0.25], pitch: 45 } });
+  const b = st({ hip: [-0.03, 0.84, 0.14], rot: [22, -10, -5], spine: [14, 10, -5], look: [0, 0.8, 3],
+    L: H([0.48, 1.25, 0.15], { f: 'open', pole: [1, -0.5, 0] }), R: H([-0.38, 1.15, 0.4], { f: 'open', pole: [-1, -0.5, 0] }), fL: { at: [0.15, 0, 0.0], pitch: 30 }, fR: { at: [-0.15, 0, 0.45] } });
+  return K(m, [[0, PUSH], [0.2, a, 'out'], [0.44, b], [0.62, st({ hip: [0, 0.91, 0.06], rot: [8, 0, 0], spine: [8, 0, 0], fR: { at: [-0.14, 0, 0.15] } })], [m.dur, STAND]], { lag: { hip: 0, spine: 0, head: 0.03, arm: 0.03 } })
+    .setTravel([0, 0, 1.2], u => 1 - (1 - u) ** 1.5);
+}, { face: 'surprise', fade: 0.06 });
 
 // ---------------------------------------------------------------- wall run
 // Wall on the left. The body leans away from the wall and the feet drive off it.
@@ -179,7 +180,13 @@ const HANG = fly({ hip: [0, 1.02, 0], rot: [-4, 0, 0], spine: [-4, 0, 0], look: 
   ...sym(W([0.25, 2.03, 0.27], { f: 'grip', dir: [0, 1, 0.3], palm: [0, -0.3, 1], pole: [1, -0.3, -0.2] })),
   fL: leg([0.12, 0.16, 0.06], { pitch: 45 }), fR: leg([-0.12, 0.2, 0.12], { pitch: 45 }) });
 const HANGM = { ...AIR, abs: 1.12, face: 'effort' };
-def('hang', m => live(m.dur, HANG, (s, u) => { const a = S(u); s.hip = add(s.hip, [0.01 * a, 0.01 * S(u, 1, 0.25), 0.02 * a]); s.rot[0] += 2 * a; nudge(s.fL, [0, 0, 0.05 * a]); nudge(s.fR, [0, 0, -0.04 * a]); }, { fps: 20, life: 0 }), HANGM);
+// Hanging on: the body swings slowly, the legs search, and now and then the arms haul against the weight.
+def('hang', m => live(m.dur, HANG, (s, u) => {
+  const a = S(u, 3), b = S(u, 2, 0.3), haul = bump(u, 0.4, 0.7);
+  s.hip = add(s.hip, [0.015 * b, 0.01 * S(u, 3, 0.25) + 0.05 * haul, 0.025 * a]); s.rot[0] += 2.5 * a - 3 * haul; s.rot[2] += 1.5 * b; s.rot[1] += 4 * S(u);
+  nudge(s.fL, [0.01 * b, 0.08 * haul, 0.06 * a + 0.08 * haul]); nudge(s.fR, [0.01 * b, 0.03 * haul, -0.05 * a]);
+  s.look = [1.2 * S(u, 1, 0.2), 2.4 - 1.2 * env(u, 0.75, 0.82, 0.9, 0.97), 2];
+}, { fps: 15, life: 0 }), { ...HANGM, dur: 7 });
 // Hand-over-hand climb. Each limb holds while the body rises past it.
 const climbPh = (u, span) => { u = ((u % 1) + 1) % 1; return u < 0.6 ? [span * (0.5 - u / 0.6), 0] : [span * (-0.5 + smooth((u - 0.6) / 0.4)), Math.sin(Math.PI * (u - 0.6) / 0.4)]; };
 def('climb', m => gen(m.dur, (t, u) => {
@@ -225,16 +232,17 @@ mv('combo3', 'handL', m => {
   const sp = (yaw, o) => g({ hip: [0.03, 0.92, 0.15], rot: [10, yaw, 0], spine: [5, -20, 0], lookW: 0, ...spinArms, fL: { at: [0.1, 0, 0.2], yaw: yaw + 20, step: 0 }, fR: AirP([-0.15, 0.35, 0.1], { pitch: 40, pole: [0, 0, 1] }), ...o });
   return K(m, [[0, G], [a, JAB, 'hit'], [a + 0.06, JAB, 'out'],
     [b - 0.08, g({ hip: [0, 0.82, 0.18], rot: [8, -30, 0], spine: [8, 0, 0], fL: { at: [0.14, 0, 0.48] }, R: chamber('R'), L: chin('L') })],
-    [b, ELBOW, 'hit'], [b + 0.05, g({ spine: [6, 42, 8] }, ELBOW), 'out'],
-    [b + 0.14, sp(-130, { fR: { at: [-0.1, 0, 0.0], yaw: -150, step: 0 } }), 'in'],
-    [c - 0.07, sp(-215, { rot: [25, -215, 0], lookW: 0.6, fR: foot([0.2, 0.8, 0.4], [0, -0.5, 1], [0, 1, 0.3], [0, 1, 0.3]) }), 'lin'],
+    [b, ELBOW, 'hit'], [b + 0.03, g({ spine: [6, 42, 8] }, ELBOW), 'out'],
+    [b + 0.12, sp(-110, { fR: AirP([-0.2, 0.3, -0.05], { pitch: 40, pole: [0, 0, 1] }) }), 'lin'],
+    [c - 0.06, sp(-215, { rot: [25, -215, 0], lookW: 0.6, fR: shin([0.2, 0.8, 0.4], [0.6, 0.6, 0.5], 20) }), 'lin'],
     [c, SPIN, 'lin'], [c + 0.07, g({ rot: [18, -290, -18], fR: { at: [-0.3, 1.38, 0.9] }, fL: { yaw: -260, step: 0 } }, SPIN), 'out'],
+    [c + 0.2, sp(-360, { lookW: 1, fR: { at: [-0.2, 0, -0.2], yaw: -400 } })],
     [m.dur, g({ rot: [4, -398, 0], fL: { yaw: -372 }, fR: { yaw: -422 } })]], { lag: { hip: -0.02, spine: -0.01, head: 0.02 } });
 }, { limbs: ['handL', 'foreArmR', 'footR'] });
 
 // ---------------------------------------------------------------- wire-fu
 // `lift` = [t0, t1, metres] of baked height. The runtime gives it back when a script lifts the actor.
-const LOAD = g({ hip: [0, 0.68, 0.05], rot: [20, -25, 0], spine: [12, 10, 0], L: O([0.3, 1.0, 0.1], { f: 'fist' }), R: O([-0.3, 1.0, -0.2], { f: 'fist' }), fR: { pitch: 30 } });
+const LOAD = g({ hip: [0, 0.68, 0.05], rot: [20, -25, 0], spine: [12, 10, 0], L: H([0.32, 1.05, 0.0], { f: 'fist', pole: [0.6, -0.3, -1] }), R: H([-0.32, 1.05, -0.1], { f: 'fist', pole: [-0.6, -0.3, -1] }), fR: { pitch: 30 } });
 const LANDG = g({ hip: [0, 0.7, 0], rot: [14, -30, 0], spine: [14, 12, 0] });
 const airG = o => fly({ look: [0, 1.5, 5], lookW: 1, ch: { look: 0.5 }, ...o });
 
@@ -242,7 +250,7 @@ const airG = o => fly({ look: [0, 1.5, 5], lookW: 1, ch: { look: 0.5 }, ...o });
 {
   const y = 1.45;
   const JK = airG({ hip: [0, y, 0.1], rot: [-18, 5, 0], spine: [14, 0, 0], fR: pushF([-0.03, y + 0.05, 1.0]), fL: kickF([0.14, y - 0.5, 0.05], { dir: [0, -0.7, 0.7], up: [0, 0.7, 0.7], pole: [0, 0.5, 1] }),
-    L: O([0.3, y + 0.45, 0.3], { f: 'fist' }), R: O([-0.45, y + 0.3, -0.3], { f: 'knife', pole: [-0.5, 0.3, -1] }) });
+    L: O([0.3, y + 0.45, 0.3], { f: 'fist' }), R: O([-0.45, y + 0.25, -0.25], { f: 'knife', pole: [-0.6, -0.6, -0.6] }) });
   mv('jump_kick', 'footR', m => K(m, [[0, G], [0.1, LOAD, 'out'],
     [0.28, airG({ hip: [0, y - 0.1, 0.05], rot: [0, -15, 0], spine: [8, 8, 0], fL: kickF([0.12, y - 0.4, 0.35], { dir: [0, -0.6, 0.8], up: [0, 0.8, 0.6], pole: [0, 1, 1] }), fR: kickF([-0.12, y - 0.6, -0.15], { dir: [0, -0.8, 0.5], up: [0, 0.5, 0.8], pole: [0, 0.3, 1] }),
       L: O([0.25, y + 0.5, 0.3], { f: 'fist' }), R: O([-0.3, y + 0.6, 0.1], { f: 'fist' }) }), 'out'],
@@ -254,11 +262,11 @@ const airG = o => fly({ look: [0, 1.5, 5], lookW: 1, ch: { look: 0.5 }, ...o });
 {
   const y = 1.5;
   const FLYK = airG({ hip: [0, y, 0.1], rot: [0, -90, -62], spine: [8, 40, 22],
-    fL: foot([0, y + 0.05, 1.02], [0.6, -0.7, 0.1], [0, 0.1, -1], [0.3, 1, 0]),
-    fR: foot([-0.05, y - 0.22, 0.02], [0.3, -0.4, -0.8], [0, 0.9, 0.3], [0.1, 0.1, 1]),
+    fL: shin([0, y + 0.05, 1.02], [1, 0.15, 0], -15, { tilt: 15 }),
+    fR: shin([-0.05, y - 0.22, 0.02], [0.3, -0.2, 1], 50),
     L: O([0.15, y + 0.15, 0.35], { f: 'knife', pole: [0.5, -1, 0] }), R: O([-0.25, y + 0.4, -0.75], { f: 'knife', pole: [-0.5, -0.5, -0.5] }) });
   mv('flying_kick', 'footL', m => K(m, [[0, G], [0.1, LOAD, 'out'],
-    [0.3, airG({ hip: [0, y - 0.08, 0.05], rot: [0, -70, -20], spine: [6, 30, 10], fL: foot([0.02, y - 0.3, 0.35], [0.3, -0.6, 0.6], [0, 0.8, -0.5], [0, 1, 0.5]), fR: foot([-0.08, y - 0.55, -0.1], [0.3, -0.6, -0.5], [0, 0.8, 0.4], [0.2, 0.3, 1]),
+    [0.3, airG({ hip: [0, y - 0.08, 0.05], rot: [0, -70, -20], spine: [6, 30, 10], fL: shin([0.02, y - 0.3, 0.35], [0.6, 0.6, 0.6], 0), fR: shin([-0.08, y - 0.55, -0.1], [0.4, 0.1, 1], 50),
       L: O([0.15, y + 0.4, 0.35], { f: 'knife' }), R: O([-0.2, y + 0.5, -0.1], { f: 'fist' }) }), 'out'],
     [m.hit, FLYK, 'hit'], [m.hit + 0.14, g({ hip: [0, y - 0.05, 0.12] }, FLYK), 'out'],
     [0.8, airG({ hip: [0, 1.15, 0.05], rot: [0, -50, -8], spine: [10, 20, 5], fL: Air([0.13, 0.45, 0.35], { pitch: 20 }), fR: Air([-0.18, 0.35, -0.2], { pitch: 30 }), ...chins })],
@@ -339,6 +347,32 @@ const WH = g({ hip: [-0.05, 0.72, -0.15], rot: [-4, -70, -6], spine: [-10, -25, 
   L: O([0.15, 1.4, 0.55], { f: 'claw', dir: [0, 0.5, 1], palm: [-0.3, -0.5, 1], pole: [0.5, -1, 0] }), fL: { at: [0.15, 0, 0.35] }, fR: { at: [-0.28, 0, -0.4], yaw: -80 } });
 def('windup_heavy', m => over(K(m, [[0, G], [0.35, WH, 'back'], [m.dur, g({ rot: [-6, -78, -8], spine: [-14, -30, -12], hip: [-0.05, 0.7, -0.18] }, WH)]], NOLAG),
   t => env(t, 0.3, 0.4), (e, k, t) => e.bend([2 * jit(t, 16) * k, 2 * jit(t, 13, 1) * k, 0])), { face: 'rage' });
+// Telegraphs matched to the blow that follows. The runtime picks one from the pending move.
+const WU = (name, like, pose, more, o = {}) => variant(name, m => {
+  const heavy = like === 'windup_heavy', t = heavy ? 0.35 : 0.25;
+  const s = K(m, [[0, G], [t, pose, heavy ? 'back' : 'out'], [m.dur, g(more, pose)]], NOLAG);
+  return heavy ? over(s, tt => env(tt, 0.3, 0.4), (e, k, tt) => e.bend([1.5 * jit(tt, 16) * k, 1.5 * jit(tt, 13, 1) * k, 0]), o.pin) : s;
+}, { dur: like === 'windup_heavy' ? 0.7 : 0.45, face: like === 'windup_heavy' ? 'rage' : 'angry' });
+// Lead hand drawn back for a hook or jab.
+WU('windup_l', 'windup_light', g({ hip: [0.03, 0.82, -0.06], rot: [4, -15, 3], spine: [4, 35, 6], L: fist('L', [0.48, 1.42, 0.05], { dir: [-0.3, 0.2, 1], palm: RT, pole: [1, 0.1, -0.5] }), R: chin('R') }), { rot: [4, -10, 3], spine: [4, 42, 7] });
+WU('windup_l_h', 'windup_heavy', g({ hip: [0.05, 0.74, -0.12], rot: [0, 15, 6], spine: [-6, 40, 10], L: fist('L', [0.55, 1.6, -0.3], { dir: [0, 1, -0.2], palm: RT, pole: [1, 0, -0.5] }),
+  R: O([-0.12, 1.4, 0.5], { f: 'claw', dir: [0, 0.5, 1], palm: [0.3, -0.5, 1], pole: [-0.5, -1, 0] }), fL: { at: [0.25, 0, 0.25], yaw: 30 }, fR: { at: [-0.22, 0, -0.3], yaw: -20 } }), { rot: [0, 22, 8], spine: [-8, 46, 12], hip: [0.05, 0.72, -0.14] });
+// Sinking for an uppercut.
+WU('windup_low', 'windup_light', g({ hip: [-0.04, 0.7, -0.05], rot: [14, -50, -6], spine: [14, -10, -10], R: fist('R', [-0.3, 0.85, 0.0], { palm: UP, pole: [-0.4, -0.6, -1] }), L: O([0.12, 1.3, 0.45], { f: 'fist' }) }), { hip: [-0.05, 0.67, -0.06] });
+// Raised for a hammer blow.
+WU('windup_high', 'windup_light', g({ hip: [0, 0.88, -0.04], rot: [-4, -35, 0], spine: [-8, -8, -6], R: fist('R', [-0.2, 1.9, -0.05], { dir: [0, 0.6, -0.8], palm: LF, pole: [-0.4, 0.5, 1] }), L: O([0.12, 1.4, 0.5], { f: 'fist' }) }), { spine: [-10, -10, -6] });
+// Rear knee chambered.
+const kickLoad = (o = {}) => g({ hip: [0.05, 0.9, -0.05], rot: [-6, -15, 3], spine: [8, 8, -2], ...chins, fL: { at: [0.12, 0, 0.05], yaw: 15 }, fR: shin([-0.1, 0.5, 0.15], [0, 1, 0.6], 25), ...o });
+WU('windup_kick', 'windup_light', kickLoad(), { rot: [-8, -15, 3], fR: { at: [-0.1, 0.56, 0.18] } });
+WU('windup_kick_h', 'windup_heavy', kickLoad({ hip: [0.05, 0.88, -0.05], rot: [0, 25, 14], spine: [8, -25, -8], L: O([0.15, 1.45, 0.5], { f: 'fist' }), R: O([-0.5, 1.2, -0.35], { f: 'fist', pole: [-0.6, -0.4, -1] }),
+  fL: { at: [0.12, 0, 0.05], yaw: 65 }, fR: shin([-0.45, 0.62, -0.05], [0.6, 0.5, 1], 50) }), { rot: [0, 30, 16], fR: { at: [-0.45, 0.68, -0.02] } });
+WU('windup_side', 'windup_heavy', g({ hip: [-0.05, 0.88, -0.12], rot: [0, -80, -12], spine: [6, 32, 10], ...chins, fR: { at: [-0.1, 0, -0.15], yaw: -100 }, fL: shin([0.0, 0.62, 0.1], [0.3, 1, 0.6], 10) }), { rot: [0, -85, -16], fL: { at: [0.0, 0.68, 0.12] } });
+// Turning away over the rear shoulder.
+WU('windup_spin', 'windup_heavy', g({ hip: [0, 0.8, -0.05], rot: [10, -95, 0], spine: [8, -20, 0], lookW: 1, ...chins, fL: { at: [0.12, 0, 0.15], yaw: -90, pitch: 25 }, fR: { at: [-0.15, 0, -0.2], yaw: -130 } }), { rot: [12, -105, 0] });
+WU('windup_sweep', 'windup_heavy', g({ hip: [0.03, 0.52, -0.02], rot: [25, -90, 8], spine: [18, 15, -5], L: W([0.4, 0.12, 0.2], { f: 'flat', dir: FW, palm: DN, pole: [1, 0.5, -0.3] }), R: H([-0.5, 1.3, 0.1], { f: 'knife', pole: [-0.5, -1, -0.3] }),
+  fL: { at: [0.15, 0, 0.1], yaw: -40, pitch: 25 }, fR: { at: [-0.5, 0, -0.3], yaw: -110, pitch: 30 } }), { hip: [0.03, 0.48, -0.02], rot: [25, -100, 8] }, { pin: { fL: 1, fR: 1, L: 1 } });
+WU('windup_rush', 'windup_heavy', g({ hip: [0, 0.7, -0.1], rot: [28, -15, 0], spine: [12, 8, 0], L: O([0.3, 0.95, 0.45], { f: 'open', pole: [1, -0.5, -0.3] }), R: O([-0.3, 0.95, 0.4], { f: 'open', pole: [-1, -0.5, -0.3] }), fL: { at: [0.2, 0, 0.3] }, fR: { at: [-0.22, 0, -0.45], yaw: -40, pitch: 30 } }), { hip: [0, 0.67, -0.14], rot: [32, -15, 0] });
+WU('windup_grab', 'windup_heavy', g({ hip: [0, 0.8, -0.08], rot: [12, -10, 0], spine: [8, 5, 0], L: O([0.45, 1.4, 0.3], { f: 'claw', dir: [0, 0.5, 1], palm: [-0.5, 0, 1] }), R: O([-0.45, 1.4, 0.3], { f: 'claw', dir: [0, 0.5, 1], palm: [0.5, 0, 1] }) }), { L: { at: [0.5, 1.45, 0.3], keep: 1 }, R: { at: [-0.5, 1.45, 0.3], keep: 1 } });
 // Taunt: roll the neck, drop the guard and spread the arms.
 def('taunt', m => {
   const T0 = g({ hip: [0, 0.92, -0.03], rot: [-3, -20, 0], spine: [-6, 12, 0], head: [-8, 0, 0], ...sym(O([0.55, 1.15, 0.2], { f: 'open', dir: [0.6, 0.2, 0.6], palm: [0, 1, 0.2], pole: [0.5, -1, -0.3] })) });
@@ -371,23 +405,22 @@ def('agent_dodge', m => {
 const flail = { L: arm([0.55, 1.6, 0.3], { f: 'open', pole: [1, -0.5, 0] }), R: arm([-0.55, 1.5, 0.35], { f: 'open', pole: [-1, -0.5, 0] }) };
 const splay = { fL: leg([0.18, 0.35, 0.4], { pole: [0.1, 0.5, 1] }), fR: leg([-0.18, 0.22, 0.2], { pole: [-0.1, 0.5, 1] }) };
 // Thrown: hurled backward through the air, twisting, onto the back.
-export function thrownKeys(d, t0 = 0, start = G, end = DOWNED) {
-  const T = u => t0 + (d - t0) * u;
-  return [[t0, start],
-    [T(0.12), fly({ hip: [0, 1.0, -0.1], rot: [-30, -30, 15], spine: [-10, -15, 0], head: [10, 0, 0], ...flail, ...splay }), 'snap'],
-    [T(0.35), fly({ hip: [0, 1.15, -0.1], rot: [-70, -50, 25], spine: [10, -10, 0], head: [20, 0, 0], ...flail, ...splay }), 'out'],
-    [T(0.6), P(end, { rot: [-92, 0, 5], spine: [0, 0, 0], head: [15, 0, 0], ...splay, L: W([0.5, 0.25, -0.3], { f: 'open' }), R: W([-0.5, 0.25, -0.3], { f: 'open' }) }), 'in'],
-    [T(0.75), P(end, { hip: [0, 0.2, 0], spine: [14, 0, 0], head: [28, 10, 0] }), 'out'], [d, end]];
-}
-def('thrown', m => K(m, thrownKeys(m.dur), NOLAG).setTravel([0, 0, -2.5], u => 1 - (1 - clamp(u / 0.75, 0, 1)) ** 2), { face: 'pain', fade: 0.05, end: 'down', noik: 1 });
-// Slammed back into a wall, pinned for a beat, then peeling off.
-def('wall_slam', m => {
+def('thrown', m => fallBack(m, { h: 0.4, drop: 0.1, land: 0.7, roll: 35, spin: -60, travel: 2.5, mirror: false }), { face: 'pain', fade: 0.05, end: 'down', noik: 1, thud: 0.7 });
+// Slammed back into a wall, pinned for a beat, sagging, then peeling off.
+{
   const WS = st({ hip: [0, 0.95, -0.15], rot: [-6, 0, 0], spine: [-8, 0, 0], look: null, lookW: 0, head: [-15, 10, 5], ch: { look: 0 },
-    L: W([0.6, 1.45, -0.22], { f: 'open', pole: [0.5, -1, 0] }), R: W([-0.6, 1.35, -0.22], { f: 'open', pole: [-0.5, -1, 0] }),
+    L: W([0.55, 1.45, -0.2], { f: 'open', pole: [0.5, -1, 0] }), R: W([-0.55, 1.32, -0.2], { f: 'open', pole: [-0.5, -1, 0] }),
     fL: Air([0.18, 0.14, 0.05], { pitch: 30 }), fR: Air([-0.18, 0.12, -0.05], { pitch: 30 }) });
-  const off = st({ hip: [0, 0.78, -0.08], rot: [15, -10, 0], spine: [28, 5, 0], look: null, lookW: 0, head: [15, 0, 0], ...sym(O([0.25, 0.85, 0.3], { f: 'loose' })), fL: { at: [0.16, 0, 0.15] }, fR: { at: [-0.18, 0, -0.2] } });
-  return K(m, [[0, G], [0.07, WS, 'snap'], [0.18, st({ head: [20, 5, 0], spine: [5, 0, 0] }, WS), 'out'], [0.35, st({ hip: [0, 0.9, -0.15], head: [15, 5, 0], spine: [5, 0, 0] }, WS)], [0.6, off], [m.dur, G]], NOLAG);
-}, { face: 'pain', fade: 0.04 });
+  const sag = st({ hip: [0, 0.8, -0.14], rot: [4, 0, 3], spine: [14, 0, 4], head: [22, 8, 5], L: W([0.45, 1.05, -0.18], { f: 'open', pole: [0.5, -1, 0] }), R: W([-0.42, 0.98, -0.15], { f: 'open', pole: [-0.5, -1, 0] }),
+    fL: { at: [0.18, 0, 0.15] }, fR: { at: [-0.18, 0, 0.05] } }, WS);
+  const off = st({ hip: [0, 0.76, -0.06], rot: [16, -12, 0], spine: [26, 5, 0], look: null, lookW: 0, head: [12, 0, 0], L: H([0.25, 1.05, 0.3], { f: 'loose' }), R: H([-0.22, 1.08, 0.28], { f: 'loose' }), fL: { at: [0.16, 0, 0.22] }, fR: { at: [-0.18, 0, -0.2] } });
+  const lag = { lag: { hip: 0, spine: 0, head: 0.02, arm: 0.02 } };
+  def('wall_slam', m => K(m, [[0, G], [0.07, WS, 'snap'], [0.17, st({ head: [22, 5, 0], spine: [6, 0, 0] }, WS), 'out'], [0.4, sag, 'in'], [0.62, off], [m.dur, G]], lag), { face: 'pain', fade: 0.04 });
+  // Shoulder first, twisted against the wall.
+  const WT = st({ rot: [-4, -35, 4], spine: [-6, -25, 6], head: [-10, -35, 8], L: W([0.2, 1.35, 0.05], { f: 'open', pole: [0.5, -1, 0] }), R: W([-0.45, 1.5, -0.22], { f: 'open', pole: [-0.5, -1, 0] }) }, WS);
+  variant('wall_slam2', m => K(m, [[0, G], [0.07, WT, 'snap'], [0.17, st({ head: [18, -25, 5], spine: [8, -20, 6] }, WT), 'out'],
+    [0.42, st({ rot: [8, -30, 4], spine: [18, -10, 4], head: [20, -10, 5], L: H([0.2, 1.1, 0.25], { f: 'loose' }) }, sag), 'in'], [0.64, off], [m.dur, G]], lag), { dur: 1, face: 'pain', fade: 0.04 });
+}
 // Convulsions.
 export function convulse(m, base, o = {}) {
   const k = o.k ?? 1, w = o.w || (t => env(t, 0, 0.08, m.dur - 0.35, m.dur));

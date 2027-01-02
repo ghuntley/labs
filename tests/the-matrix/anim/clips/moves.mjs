@@ -20,6 +20,8 @@ export const open = (s, at, o = {}) => W(at, { f: 'open', pole: [0.6 * sg(s), -1
 export const kickF = (at, o = {}) => Air(at, { dir: [0, 0.5, 1], up: [0, 0.8, -0.6], pole: [0, 1, 0.3], ...o }); // instep / ball
 export const pushF = (at, o = {}) => Air(at, { dir: [0, 1, 0.25], up: [0, 0.2, -1], pole: [0, 1, 0.3], ...o }); // sole forward
 export const foot = (at, dir, up, pole, o = {}) => Air(at, { dir, up, pole, ...o }); // dir: toes, up: toward the shin
+// A foot posed from the shin: `point` degrees of extension, knee toward `pole`.
+export const shin = (at, pole, point = 50, o = {}) => Air(at, { pole, ank: [point, o.turn || 0, o.tilt || 0], ...o });
 
 // A strike timeline: guard -> [wind] -> hit -> hold -> [follow] -> guard.
 // Player strikes leave the guard immediately; the weight lives in the hold and recovery.
@@ -28,7 +30,7 @@ export function strike(m, o) {
   const keys = [[0, o.start || base]];
   if (o.wind) keys.push([o.windT ?? t * 0.45, o.wind, o.windE || 'out']);
   if (o.pre) keys.push(...o.pre);
-  keys.push([t, o.hit, o.hitE || 'hit']);
+  keys.push([t, o.hit, o.hitE || (o.wind || o.pre ? 'hit' : 'drive')]);
   const from = keys[keys.length - 2][1];
   keys.push([t + hold, o.after || through(from, o.hit), 'out']);
   const rest = m.dur - t - hold;

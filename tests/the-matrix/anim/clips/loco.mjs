@@ -1,5 +1,5 @@
 // Locomotion cycles and standing idles.
-import { def, variant, section, cycle, finishGait, stride, posture, procGait, auto, loopOf, live, planted, breathe, nudge, S, P, STAND, CROUCH, H, W, O, Mv, Air, AirP, UP, DN, FW, BK, LF, RT, B, UPPER, add, mul, mocap, texture, over, upper, solve, gauss, CH, smooth, clamp, lerp } from './common.mjs';
+import { def, variant, section, cycle, sideways, finishGait, stride, posture, procGait, auto, loopOf, live, planted, breathe, nudge, S, P, STAND, CROUCH, H, W, O, Mv, Air, AirP, UP, DN, FW, BK, LF, RT, B, UPPER, add, mul, mocap, texture, over, upper, solve, gauss, CH, smooth, clamp, lerp } from './common.mjs';
 section('loco');
 
 const ARMS = [B.upperArmL, B.upperArmR, B.foreArmL, B.foreArmR];
@@ -11,7 +11,7 @@ const gait = (name, src, o = {}) => (o.hidden ? variant : def)(name, m => {
   if (o.post) posture(s, o.post);
   if (o.hands) s.hands(o.hands);
   if (o.fn) o.fn(s);
-  return finishGait(m, s, { keepDur: o.hidden || o.keep });
+  return finishGait(m, s, { keepDur: !!(o.hidden || o.keep) });
 }, o.hidden ? { loop: true, dur: 1 } : {});
 
 // ---- forward gaits. Durations follow core/vocab.js; ground speed is recorded per clip.
@@ -43,6 +43,11 @@ const strafe = (m, g, v = 1.7, base = READY) => {
 };
 def('strafe_l', m => strafe(m, 1));
 def('strafe_r', m => strafe(m, -1));
+// Faster strafing: the hips turn into the run and the shoulders stay square.
+for (const [n, g] of [['strafe_run_l', 1], ['strafe_run_r', -1]]) variant(n, m => {
+  const s = cycle('rm_run_neutral'); s.hands('loose');
+  return finishGait(m, sideways(s, g * Math.PI / 2, 0.7), { keepDur: true });
+}, { loop: true, dur: 1 });
 
 // ---- crouch and sneak
 def('crouch_idle', m => live(m.dur, CROUCH, (s, u) => { breathe(s, u, 1.5); s.hip[1] += 0.008 * S(u); s.head = [0, 10 * S(u), 0]; }, { tex: 'rm_idle_breathe_03', texK: 1.5 }));

@@ -125,7 +125,7 @@ export function stride(s, k, drop = 0) {
 
 // Finish a cycle for the registry: retime to dur (keeping ground speed honest) and record speed.
 export function finishGait(m, s, o = {}) {
-  if (o.keepDur !== true && m.dur && Math.abs(m.dur - s.dur) > 1e-3) {
+  if (!o.keepDur && m.dur && Math.abs(m.dur - s.dur) > 1e-3) {
     const v = s.v, dir = s.dir, k = s.dur / m.dur;
     const r = s.retime(m.dur, o.fps || 30); r.v = v * k; r.dir = dir; r.loop = true; s = r;
   } else if (o.keepDur) m.dur = Math.round(s.dur * 1000) / 1000;
@@ -187,4 +187,22 @@ export function procGait(o) {
   const seq = new Seq(fr, dur, { loop: true }); seq.v = v; seq.dir = dir;
   for (const f of [0, 1]) { const w = gauss(fr.map(p => p.c[CH.plantL + f]), 0.8, false, true); fr.forEach((p, i) => (p.c[CH.plantL + f] = w[i])); }
   return seq;
+}
+
+// Turn a forward cycle into a sideways one: the legs run along `dir` while the chest stays mostly square.
+export function sideways(s, dir, share = 0.75, o = {}) {
+  const a = dir * share;
+  s.yaw(a); s.center('mean');
+  const ax = [Math.sin(dir), 0, Math.cos(dir)], was = [Math.sin(a), 0, Math.cos(a)];
+  s.each(p => edit(p, e => {
+    e.bend([0, (-a * (o.counter ?? 0.85)) / M.DEG, 0]);
+    e.local('neck', [0, (-a * 0.1) / M.DEG, 0]); e.local('head', [0, (-a * 0.15) / M.DEG, 0]);
+    for (const k of ['fL', 'fR']) {
+      const f = e.saved[k].at, r = sub(f, [p.p[0], 0, p.p[2]]), al = r[0] * was[0] + r[2] * was[2];
+      const off = sub(r, mul(was, al)); off[1] = 0;
+      const at = add(add([p.p[0], f[1], p.p[2]], mul(off, o.wide ?? 1)), mul(ax, al));
+      e.reach(k, at, null, e.saved[k].q);
+    }
+  }));
+  s.dir = dir; return s;
 }
