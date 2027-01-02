@@ -46,3 +46,17 @@ test('levelling brings a field to its target and leaves no bad values', () => {
   const dark = level(trace(settle(room()), grid), { target: 1, floor: [0.1, 0.1, 0.1] });
   assert.ok(dark.sh.every(Number.isFinite)); assert.ok(Math.abs(meanOf(dark) - 0.1) < 1e-3);
 });
+
+test('open ground sees the whole sky and ground beside a wall sees less', async () => {
+  const { openField, evalField, skyOver } = await import('../../games/stormlight/core/bake.js');
+  const sky = (x, y, z, o) => { o[0] = o[1] = o[2] = y > 0 ? 1 : 0; };
+  const ref = openField(sky); assert.ok(Math.abs(evalField(ref, 0, 1, 0)[0] - Math.PI) < 0.3);
+  const G = voxels([-10, -1, -10], [10, 12, 10], 1);
+  fillBox(G, [-10, -1, -10], [9.9, -0.1, 9.9], [0.5, 0.5, 0.5], [0, 1, 0]); fillBox(G, [5, 0, -10], [6.9, 9.9, 9.9], [0.5, 0.5, 0.5], [-1, 0, 0]); settle(G);
+  const P = trace(G, { sky, probes: [10, 2, 4], lo: [-10, 0, -10], hi: [10, 4, 10], rays: 48 });
+  const open = sample(P, -8, 1, 0, 0, 1, 0)[0], near = sample(P, 4, 1, 0, 0, 1, 0)[0];
+  assert.ok(open > 2.6 && near < open * 0.85, `${open} ${near}`);
+  const again = trace(G, { sky, probes: [10, 2, 4], lo: [-10, 0, -10], hi: [10, 4, 10], rays: 48, hits: P.hits });
+  assert.deepEqual(again.sh, P.sh);
+  const { n, v } = skyOver(G, () => 0); assert.ok(v[10 * n[0] + 14] < v[10 * n[0] + 2] * 0.8);
+});

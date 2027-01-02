@@ -19,7 +19,7 @@ export const cellOf = (G, x, y, z) => {
  * for all or a per-vertex array with `stride` floats, scaled by `tint`. `m` is an optional
  * column-major 4x4 transform. `weight` thins out foliage.
  */
-export function addMesh(G, pos, idx, { tint = [1, 1, 1], col = null, stride = 3, m = null, weight = 1 } = {}) {
+export function addMesh(G, pos, idx, { tint = [1, 1, 1], col = null, stride = 3, m = null, weight = 1, most = 400, thru = 0 } = {}) {
   const { nx, ny, nz, cell, area, alb, nor } = G, inv = 1 / cell, ox = G.min[0], oy = G.min[1], oz = G.min[2];
   const X1 = ox + nx * cell, Y1 = oy + ny * cell, Z1 = oz + nz * cell, count = idx ? idx.length : pos.length / 3, P = new Float64Array(9);
   for (let t = 0; t + 2 < count; t += 3) {
@@ -35,14 +35,14 @@ export function addMesh(G, pos, idx, { tint = [1, 1, 1], col = null, stride = 3,
     cx /= l; cy /= l; cz /= l;
     const A = l * 0.5 * weight, r = tint[0] * (col ? col[a * stride] : 1), g = tint[1] * (col ? col[a * stride + 1] : 1), bl = tint[2] * (col ? col[a * stride + 2] : 1);
     const e = Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2));
-    const s = Math.min(400, Math.max(1, Math.ceil(e * inv * 1.5))), w = A / ((s * (s + 1)) / 2);
+    const s = Math.min(most, Math.max(1, Math.ceil(e * inv * 1.5))), w = A / ((s * (s + 1)) / 2);
     for (let i = 0; i < s; i++) for (let j = 0; j < s - i; j++) {
       const fu = (i + 0.33) / s, fv = (j + 0.33) / s;
       // step just behind the face, so that a floor fills the cells under it
       const gi = Math.floor((P[0] + ux * fu + vx * fv - cx * cell * 0.25 - ox) * inv), gj = Math.floor((P[1] + uy * fu + vy * fv - cy * cell * 0.25 - oy) * inv), gk = Math.floor((P[2] + uz * fu + vz * fv - cz * cell * 0.25 - oz) * inv);
       if (gi < 0 || gj < 0 || gk < 0 || gi >= nx || gj >= ny || gk >= nz) continue;
       const o = (gk * ny + gj) * nx + gi, o3 = o * 3;
-      area[o] += w; alb[o3] += r * w; alb[o3 + 1] += g * w; alb[o3 + 2] += bl * w; nor[o3] += cx * w; nor[o3 + 1] += cy * w; nor[o3 + 2] += cz * w;
+      area[o] += w; if (thru) G.thru[o] += thru * w; alb[o3] += r * w; alb[o3 + 1] += g * w; alb[o3 + 2] += bl * w; nor[o3] += cx * w; nor[o3 + 1] += cy * w; nor[o3 + 2] += cz * w;
     }
   }
 }
@@ -59,7 +59,8 @@ export function fillBox(G, lo, hi, alb, n = [0, 0, 0]) {
 export function settle(G, fill = 0.45) {
   const { nx, ny, nz, cell, area, alb, nor, solid } = G, need = cell * cell * fill;
   for (let o = 0; o < G.N; o++) {
-    const A = area[o]; if (A < need) { solid[o] = 0; continue; }
+    const A = area[o]; if (A < need) { solid[o] = 0; if (G.thru) G.thru[o] = 0; continue; }
+    if (G.thru) G.thru[o] /= A;
     solid[o] = 1; const o3 = o * 3;
     for (let c = 0; c < 3; c++) alb[o3 + c] = clamp(alb[o3 + c] / A, 0.02, 0.85);
     const l = Math.hypot(nor[o3], nor[o3 + 1], nor[o3 + 2]);
@@ -169,8 +170,8 @@ export function trace(G, o) {
   const ROT = 8, sets = [];
   for (let s = 0; s < ROT; s++) { const a = (s * 2.399963) % 6.2832, ca = Math.cos(a), sa = Math.sin(a), T = new Float32Array(R * 3); for (let r = 0; r < R; r++) { T[r * 3] = D[r * 3] * ca - D[r * 3 + 2] * sa; T[r * 3 + 1] = D[r * 3 + 1]; T[r * 3 + 2] = D[r * 3] * sa + D[r * 3 + 2] * ca; } sets.push(T); }
   const setOf = p => ((p * 2654435761) >>> 7) % ROT;
-  const hits = new Int32Array(NP * R).fill(-1), reach = o.reach || 1e9;
-  for (let p = 0; p < NP; p++) { if (!live[p]) continue; const T = sets[setOf(p)]; for (let r = 0; r < R; r++) hits[p * R + r] = march(G, at[p * 3], at[p * 3 + 1], at[p * 3 + 2], T[r * 3], T[r * 3 + 1], T[r * 3 + 2], reach); }
+  const hits = o.hits || new Int32Array(NP * R).fill(-1), reach = o.reach || 1e9;
+  if (!o.hits) for (let p = 0; p < NP; p++) { if (!live[p]) continue; const T = sets[setOf(p)]; for (let r = 0; r < R; r++) hits[p * R + r] = march(G, at[p * 3], at[p * 3 + 1], at[p * 3 + 2], T[r * 3], T[r * 3 + 1], T[r * 3 + 2], reach); }
   const skyOf = sets.map(T => { const S = new Float32Array(R * 3); for (let r = 0; r < R; r++) { tmp[0] = tmp[1] = tmp[2] = 0; o.sky?.(T[r * 3], T[r * 3 + 1], T[r * 3 + 2], tmp); S.set(tmp, r * 3); } return S; });
   // lamplight arriving straight at each probe
   const direct = new Float32Array(NP * 12);
@@ -184,7 +185,7 @@ export function trace(G, o) {
     }
   }
   let sh = new Float32Array(NP * 12); const vis = new Float32Array(NP);
-  const out = { n: [px, py, pz], lo: [...lo], hi: [...hi], sh, vis };
+  const out = { n: [px, py, pz], lo: [...lo], hi: [...hi], sh, vis, hits, live };
   const gather = () => {
     sh = new Float32Array(NP * 12); const k0 = Math.PI / R, k1 = (2 * Math.PI) / R;
     for (let p = 0; p < NP; p++) {
@@ -205,7 +206,8 @@ export function trace(G, o) {
     for (const c of open) {
       const c3 = c * 3; e3[0] = e3[1] = e3[2] = 0;
       if (b > 0) { centre(c, C); sample(out, min[0] + (C[0] + nor[c3]) * cell, min[1] + (C[1] + nor[c3 + 1]) * cell, min[2] + (C[2] + nor[c3 + 2]) * cell, nor[c3], nor[c3 + 1], nor[c3 + 2], e3); }
-      for (let q = 0; q < 3; q++) Lr[c3 + q] = (alb[c3 + q] * (E[c3 + q] * gain + e3[q])) / Math.PI + (glow ? glow[c3 + q] : 0);
+      const thru = G.thru ? G.thru[c] : 0;
+      for (let q = 0; q < 3; q++) Lr[c3 + q] = (alb[c3 + q] * (E[c3 + q] * gain + e3[q])) / Math.PI + (glow ? glow[c3 + q] : 0) + (thru ? thru * o.thru[q] : 0);
     }
     gather();
   }
@@ -266,4 +268,41 @@ export function level(P, { target, contrast = 0.6, floor = [0, 0, 0], sat = 1, y
     }
   }
   return P;
+}
+
+/** The harmonics a probe would gather with nothing around it, from `sky(dx, dy, dz, out)`. */
+export function openField(sky, R = 64) {
+  const D = sphere(R), sh = new Float32Array(12), c = [0, 0, 0];
+  for (let r = 0; r < R; r++) {
+    c[0] = c[1] = c[2] = 0; sky(D[r * 3], D[r * 3 + 1], D[r * 3 + 2], c);
+    for (let q = 0; q < 3; q++) { sh[q * 4] += c[q]; for (let i = 0; i < 3; i++) sh[q * 4 + 1 + i] += c[q] * D[r * 3 + i]; }
+  }
+  for (let q = 0; q < 12; q++) sh[q] *= ((q & 3 ? 2 : 1) * Math.PI) / R;
+  return sh;
+}
+export const evalField = (sh, nx, ny, nz) => [0, 4, 8].map(a => Math.max(0, sh[a] + sh[a + 1] * nx + sh[a + 2] * ny + sh[a + 3] * nz));
+
+/**
+ * How much of the sky each column of a grid sees from just above its ground, 0..1.
+ * `floor(x, z)` gives the ground height. Returns { n: [nx, nz], v }.
+ */
+export function skyOver(G, floor, R = 24, reach = 16) {
+  const { nx, ny, nz, cell, min } = G, D = sphere(R * 2), v = new Float32Array(nx * nz); let tot = 0;
+  for (let r = 0; r < R; r++) tot += D[r * 3 + 1];
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+    const x = min[0] + (i + 0.5) * cell, z = min[2] + (k + 0.5) * cell; let y = (floor(x, z) - min[1]) / cell + 0.6;
+    let j = Math.floor(y); const at = jj => (k * ny + jj) * nx + i;
+    for (let s = 0; s < 2 && j < ny - 1 && G.solid[at(j)]; s++) { j++; y = j + 0.5; }
+    if (j >= ny || G.solid[at(j)]) { v[k * nx + i] = 0.15; continue; }
+    let seen = 0; const a = ((i * 7 + k * 13) % 16) * 0.3927, ca = Math.cos(a), sa = Math.sin(a);
+    for (let r = 0; r < R; r++) {
+      const dx = D[r * 3] * ca - D[r * 3 + 2] * sa, dz = D[r * 3] * sa + D[r * 3 + 2] * ca, dy = D[r * 3 + 1];
+      const h = march(G, i + 0.5, y, k + 0.5, dx, dy, dz, reach);
+      seen += dy * (h < 0 ? 1 : G.thru ? G.thru[h] : 0);
+    }
+    v[k * nx + i] = seen / tot;
+  }
+  const o = new Float32Array(v.length);
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { let s = 0, w = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, K = k + b; if (I < 0 || K < 0 || I >= nx || K >= nz) continue; const q = a || b ? 1 : 2; s += v[K * nx + I] * q; w += q; } o[k * nx + i] = s / w; }
+  return { n: [nx, nz], v: o };
 }

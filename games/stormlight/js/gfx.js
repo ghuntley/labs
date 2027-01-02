@@ -129,14 +129,18 @@ export class Gfx {
   async envTex(k, tint = [1, 1, 1], gain = 1) {
     const key = k + tint.join() + gain; if (this.envCache[key]) return this.envCache[key];
     const raw = new Uint8Array(await inflate(Uint8Array.from(atob(this.skies[k].env), c => c.charCodeAt(0)), 'deflate'));
-    const W = 128, H = 64, f = new Uint16Array(W * H * 4);
+    const W = 128, H = 64, f = new Uint16Array(W * H * 4), up = [0, 0, 0], down = [0, 0, 0]; let wu = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const s = (y * W + x) * 3, d = ((H - 1 - y) * W + x) * 4;
-      for (let c = 0; c < 3; c++) { const v = (raw[s + c] / 255) ** 2; f[d + c] = THREE.DataUtils.toHalfFloat(Math.min(8, (v / Math.max(1 - v, 0.03)) * tint[c] * gain)); }
+      const s = (y * W + x) * 3, d = ((H - 1 - y) * W + x) * 4, el = (0.5 - (y + 0.5) / H) * Math.PI, w = Math.cos(el) * Math.abs(Math.sin(el));
+      if (y < H / 2) wu += w;
+      for (let c = 0; c < 3; c++) { const v = (raw[s + c] / 255) ** 2, e = Math.min(8, (v / Math.max(1 - v, 0.03)) * tint[c] * gain); f[d + c] = THREE.DataUtils.toHalfFloat(e); (y < H / 2 ? up : down)[c] += e * w; }
       f[d + 3] = THREE.DataUtils.toHalfFloat(1);
     }
     const t = new THREE.DataTexture(f, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.LinearSRGBColorSpace; t.needsUpdate = true;
-    const rt = this.pmrem.fromEquirectangular(t); t.dispose(); return (this.envCache[key] = rt.texture);
+    const rt = this.pmrem.fromEquirectangular(t); t.dispose();
+    // mean radiance above and below, weighted as flat ground and a ceiling receive it
+    rt.texture.userData.mean = { up: up.map(v => v / wu), down: down.map(v => v / wu) };
+    return (this.envCache[key] = rt.texture);
   }
   setTier(t) { if (!QUALITY[t] || t === this.tier) return; this.tier = t; this.q = QUALITY[t]; this.scale = 1; this.applyTier(); this.resize(this.w, this.h); }
   applyTier() {

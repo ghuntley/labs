@@ -26,9 +26,9 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 // ------------------------------------------------------------------ moods
 const C = (r, g, b) => new THREE.Color(r, g, b);
 export const MOODS = {
-  day: { vol: 0.003, sky: 'day', sun: [1, 0.95, 0.86], I: 3.2, env: 0.9, exp: 0.95, fog: 0.0016, elev: 38, sat: 1.05, con: 1.06 },
-  dawn: { vol: 0.004, sky: 'dawn', sun: [1, 0.7, 0.5], I: 2.4, env: 0.7, exp: 1.0, fog: 0.0024, elev: 14, sat: 1.05, con: 1.08, skyExp: 0.6, rays: 0.12, hold: 0.8, warm: 0.35 },
-  dusk: { vol: 0.0035, sky: 'dusk', sun: [1, 0.64, 0.4], I: 3.0, env: 0.8, exp: 1.0, fog: 0.0018, elev: 15, sat: 1.06, con: 1.1, tint: [1.0, 0.9, 0.88], skyExp: 0.68, rays: 0.12, hold: 0.8, warm: 0.85, fogC: [0.55, 0.37, 0.3] },
+  day: { vol: 0.003, sky: 'day', sun: [1, 0.94, 0.84], I: 3.2, env: 0.9, exp: 0.95, fog: 0.0016, elev: 32, sat: 1.05, con: 1.06 },
+  dawn: { vol: 0.004, sky: 'dawn', sun: [1, 0.7, 0.5], I: 2.4, env: 0.7, exp: 1.0, fog: 0.0024, elev: 14, sat: 1.05, con: 1.08, skyExp: 0.6, envTint: [1.08, 0.96, 0.9], rays: 0.12, hold: 0.8, warm: 0.35 },
+  dusk: { vol: 0.0035, sky: 'dusk', sun: [1, 0.64, 0.4], I: 3.0, env: 0.8, exp: 1.0, fog: 0.0018, elev: 15, sat: 1.06, con: 1.1, tint: [1.0, 0.9, 0.88], envTint: [1.15, 0.92, 0.8], skyExp: 0.68, rays: 0.12, hold: 0.8, warm: 0.85, fogC: [0.55, 0.37, 0.3] },
   night: { vol: 0.006, sky: 'night', sun: [0.55, 0.68, 1], I: 0.9, env: 0.35, exp: 1.25, fog: 0.004, elev: 35, sat: 0.85, con: 1.08, tint: [0.35, 0.45, 0.8], skyExp: 0.16, lamps: 1, rays: 0.1 },
   overcast: { vol: 0.002, sky: 'overcast', sun: [0.9, 0.93, 1], I: 1.3, env: 1.3, exp: 1.05, fog: 0.004, elev: 50, sat: 0.9, con: 1.05, skyExp: 1.6, rays: 0 },
   rain: { vol: 0.003, sky: 'storm', sun: [0.75, 0.82, 0.95], I: 0.9, env: 1.1, exp: 1.1, fog: 0.009, elev: 50, sat: 0.8, con: 1.05, skyExp: 1.3, tint: [0.8, 0.88, 1], rain: 1, wet: 0.8, rays: 0 },
@@ -45,7 +45,7 @@ export async function applyMood(g, W, mood) {
   const az = W.sunAz ?? 0.8, el = THREE.MathUtils.degToRad(Math.max(M.elev, S.elev || 0));
   const dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), -Math.sin(az) * Math.cos(el));
   const tint = M.tint || [1, 1, 1], se = M.skyExp ?? 1;
-  const [sky, env] = await Promise.all([g.skyTex(M.sky), S.indoor ? g.envTex(S.envTex || 'hall', S.envTint || [1, 1, 1]) : S.mode ? g.envTex('night', S.envTint || [0.6, 0.6, 1]) : g.envTex(M.sky, tint)]);
+  const [sky, env] = await Promise.all([g.skyTex(M.sky), S.indoor ? g.envTex(S.envTex || 'hall', S.envTint || [1, 1, 1]) : S.mode ? g.envTex('night', S.envTint || [0.6, 0.6, 1]) : g.envTex(M.sky, M.envTint || tint)]);
   if (W.dead) return;
   W.mood = mood; W.M = M;
   const hor = M.hor ? C(...M.hor) : C(...meta.hor).multiply(C(...tint)).multiplyScalar(se), zen = M.zen ? C(...M.zen) : C(...meta.zen).multiply(C(...tint)).multiplyScalar(se);
@@ -91,7 +91,7 @@ export async function applyMood(g, W, mood) {
   for (const f of W.fogs || []) f.color.copy(g.scene.fog.color).multiplyScalar(f.k ?? 1.1);
   // windows and lamps shine out at night and rest by day
   if (lib.mats.crystal) { lib.mats.crystal.color.set(S.mode === 1 ? '#4a5070' : '#8a8a9a'); lib.mats.crystal.userData.u.uGlow.value = S.mode === 1 ? 0.35 : 0.22; }
-  if (lib.mats.glow) lib.mats.glow.color.setScalar(S.indoor || S.mode ? 3.5 : 0.9 + 2.6 * clamp((lamps - 0.25) / 0.75, 0, 1));
+  if (lib.mats.glow) lib.mats.glow.color.setScalar(S.indoor || S.mode ? 3.5 : 0.4 + 3.1 * clamp((lamps - 0.25) / 0.75, 0, 1));
 }
 
 /** Bounce, rim, weathering and haze for the place and mood. */

@@ -32,6 +32,8 @@ export const LIGHT = {
   uMask: U(new THREE.Vector4(0, 0, 1, -1)), uHole: U(Array.from({ length: HOLES }, () => new THREE.Vector4())), uBars: U(new THREE.Vector4(1, 1, 0, 0)),
   // the box a captured reflection is projected onto: centre and half size; w of uReflC is its strength
   uBodyK: U(1),
+  // outdoors: what an unobstructed probe would gather, as mean and upward slope per colour
+  uOpenA: U(new THREE.Vector3(1, 1, 1)), uOpenB: U(new THREE.Vector3()),
   uReflC: U(new THREE.Vector4()), uReflLo: U(new THREE.Vector3()), uReflHi: U(new THREE.Vector3()),
 };
 
@@ -62,14 +64,14 @@ export const LIGHT_PARS = `
 uniform vec3 uSunW, uBounce, uFill, uFillW, uRimC, uGrimeC, uDustC, uGrowC;
 uniform float uShut; uniform vec4 uAge, uField, uRoom; uniform sampler2D tField;
 vec3 gScatter = vec3(0.0); float gThrough = 0.0; float gSunVis = 1.0;
-uniform highp sampler3D tProbe; uniform vec3 uProbeLo, uProbeK; uniform vec4 uProbeN, uProbeG, uReflC; uniform vec3 uReflLo, uReflHi; uniform float uBodyK;
-vec3 gWP = vec3(0.0); float gProbe = 0.0; vec3 gAmb = vec3(0.0);
+uniform highp sampler3D tProbe; uniform vec3 uProbeLo, uProbeK; uniform vec4 uProbeN, uProbeG, uReflC; uniform vec3 uReflLo, uReflHi; uniform float uBodyK; uniform vec3 uOpenA, uOpenB;
+vec3 gWP = vec3(0.0); float gProbe = 0.0; vec3 gAmb = vec3(0.0); vec3 gRatio = vec3(1.0);
 ${MASK}
 // Irradiance arriving at w on a surface facing n, and how much of the field applies there.
 vec3 probeAt(vec3 w, vec3 n){
   vec3 q = (w + n*uProbeG.y - uProbeLo)*uProbeK;
   vec3 e = min(q, 1.0 - q);
-  gProbe = uProbeN.w > 1.5 ? smoothstep(0.0, 0.12, min(e.x, e.z)) : (min(min(e.x, e.z), e.y) > -0.08 ? 1.0 : 0.0);
+  gProbe = uProbeN.w > 1.5 ? smoothstep(0.0, 0.1, min(e.x, e.z))*(1.0 - smoothstep(0.0, 0.6, -e.y)) : (min(min(e.x, e.z), e.y) > -0.08 ? 1.0 : 0.0);
   if (gProbe <= 0.0) return vec3(0.0);
   vec3 h = 0.5/uProbeN.xyz; q = clamp(q, h, 1.0 - h); q.z /= 3.0;
   vec4 r = texture(tProbe, q), g = texture(tProbe, q + vec3(0.0, 0.0, 1.0/3.0)), b = texture(tProbe, q + vec3(0.0, 0.0, 2.0/3.0));
@@ -123,13 +125,24 @@ if (uProbeN.w > 0.5) {
     float here = dot(gAmb, vec3(0.3, 0.6, 0.1))/max(uProbeG.w, 1e-3);
     radiance *= mix(1.0, uReflC.w > 0.0 ? clamp(0.35 + 0.65*here, 0.3, 1.4) : 0.0, gProbe);
     if (uReflC.w <= 0.0) radiance += tr*RECIPROCAL_PI*gProbe;
-  } else irradiance = mix(irradiance, irradiance*uProbeG.z + tr, gProbe);
+  } else gRatio = tr;
 }
-if (gProbe < 1.0) { float down = clamp(0.55 - 0.6*wN.y, 0.0, 1.0), keep = 1.0 - gProbe;
+if (uProbeN.w < 0.5 || uProbeN.w > 1.5 || gProbe < 1.0) { float down = clamp(0.55 - 0.6*wN.y, 0.0, 1.0), keep = uProbeN.w > 1.5 ? 1.0 : 1.0 - gProbe;
   float nearG = 1.0 - smoothstep(0.0, 9.0, wP.y)*0.6;
   irradiance += keep*uBounce*down*nearG;
   irradiance += keep*uFill*clamp(dot(wN, uFillW)*0.6 + 0.4, 0.0, 1.0);
-  irradiance += keep*fld.rgb*(1.0 - smoothstep(0.5, 6.0, wP.y))*(0.65 - 0.35*wN.y)*uField.w; }
+  irradiance += keep*fld.rgb*(1.0 - smoothstep(0.5, 6.0, wP.y))*(0.65 - 0.35*wN.y)*uField.w*(1.0 - gProbe*0.7); }
+if (uProbeN.w > 1.5 && gProbe > 0.0) {
+  // outdoors the field says how this spot compares with open ground
+  vec3 ref = max(uOpenA + uOpenB*wN.y, uOpenA*0.4);
+  vec3 ratio = gRatio/ref; float rl = dot(ratio, vec3(0.3, 0.6, 0.1));
+  ratio = mix(vec3(rl), ratio, 0.75);
+  vec3 shaped = mix(vec3(1.0), clamp(pow(max(ratio, 0.0), vec3(uProbeG.w)), uProbeG.z, 1.6), gProbe);
+  // light from lamps beyond what the sky gives is added outright
+  vec3 extra = max(gRatio - ref*1.6, 0.0)*gProbe*0.8;
+  irradiance = irradiance*shaped + min(extra, vec3(3.0));
+  radiance *= mix(1.0, clamp(rl, 0.25, 1.0), gProbe*0.85);
+}
 `;
 
 /** Fill for faces near the camera, from above and to one side of the lens. */
