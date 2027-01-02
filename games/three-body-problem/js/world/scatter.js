@@ -1,7 +1,9 @@
 // Loose stones, sticks, leaves and marks of wear scattered over outdoor sets. Purely visual.
 import { floorMark, wallMark } from '../gfx/marks.js';
 import { rockGeo, tuft } from '../gfx/nature.js';
-import { clamp } from '../util.js';
+import { clamp, smooth } from '../util.js';
+import { growNow, CELL } from '../gfx/exteriors_flora.js';
+import { fbm } from '../gfx/exteriors_land.js';
 
 export // ---------------------------------------------------------------- outdoors
 function dressOutside(S, R, sp, age, ITEMS, SCORCHED) {
@@ -14,10 +16,11 @@ function dressOutside(S, R, sp, age, ITEMS, SCORCHED) {
     const l = k.landAt(x, z); return isFinite(l) && Math.abs(l - S.L.ground(x, z)) < 0.3 ? { y: l, mat: k.lands[0].mat, flat: Math.abs(k.landAt(x + 1, z) - l) < 0.02 && Math.abs(k.landAt(x, z + 1) - l) < 0.02 } : null;
   };
   const ribbons = []; for (const b of k.b.values()) if (b.g && ['path', 'asphalt', 'gravel', 'dirt'].includes(b.mat) && k.lands.length) ribbons.push(b);
-  const onPath = (x, z) => ribbons.some(b => { for (let i = 0; i < b.p.length; i += 3) if (Math.abs(b.p[i] - x) < 3 && Math.abs(b.p[i + 2] - z) < 3) return true; return false; });
+  const G = S.land;
+  const onPath = (x, z) => (G?.sample && G.sample(x, z, 1) > 0.3) || ribbons.some(b => { for (let i = 0; i < b.p.length; i += 3) if (Math.abs(b.p[i] - x) < 3 && Math.abs(b.p[i + 2] - z) < 3) return true; return false; });
   const ruin = SCORCHED.includes(S.mood) || !!S.barren, wet = S.water ? (S.water.y || 0) + 0.3 : -1e9;
   let area = 0; for (const q of Z) area += (q.x1 - q.x0) * (q.z1 - q.z0);
-  const n = Math.round(clamp(area / 12, 10, 160) * S.dens);
+  const n = Math.round(clamp(area / 12, 10, 160) * S.dens * (G && !G.shared ? 0.5 : 1));
   const pickZone = () => { let a = R() * area; for (const q of Z) { a -= (q.x1 - q.x0) * (q.z1 - q.z0); if (a <= 0) return q; } return Z[0]; };
   for (let i = 0; i < n; i++) {
     const q = pickZone(), x = R.range(q.x0 - 6, q.x1 + 6), z = R.range(q.z0 - 6, q.z1 + 6), u = under(x, z);
@@ -37,6 +40,20 @@ function dressOutside(S, R, sp, age, ITEMS, SCORCHED) {
       else if (free && roll < 0.75) { const a = R() * 6.28, L = R.range(0.6, 1.6), ex = x + Math.cos(a) * L, ez = z + Math.sin(a) * L, g = k.landAt(ex, ez); if (isFinite(g)) { k.rod('bark', 0x8a7a6a, [x, u.y + 0.03, z], [ex, g + 0.05, ez], R.range(0.02, 0.05), 5); k.rod('bark', 0x8a7a6a, [(x + ex) / 2, u.y + 0.04, (z + ez) / 2], [(x + ex) / 2 + Math.cos(a + 0.7) * 0.5, u.y + 0.08, (z + ez) / 2 + Math.sin(a + 0.7) * 0.5], 0.015, 4); } }
       else if (free && u.mat === 'grass' && !ruin) tuft(k, R, x, z, R.range(0.4, 0.7), u.y);
     }
+  }
+  // grass gathers around the walkable ground of any natural hillside
+  if (G?.shared && !ruin && !S.noGrass && G.core && Math.max(G.core[2] - G.core[0], G.core[3] - G.core[1]) < 400) {
+    const lush = ['grass', 'forest'].includes(G.o.like), [x0, z0, x1, z1] = G.core;
+    const blocked = boxes.filter(b => b.hi[0] - b.lo[0] < 200 && b.hi[2] - b.lo[2] < 200).concat(slabs.filter(b => b.hi[0] - b.lo[0] < 300));
+    const open = (x, z) => { for (const b of blocked) if (x > b.lo[0] - 0.3 && x < b.hi[0] + 0.3 && z > b.lo[2] - 0.3 && z < b.hi[2] + 0.3) return false; return true; };
+    const at = (x, z) => {
+      const w = G.sample(x, z, 1); if (w > 0.4) return 0;
+      const y = G.h(x, z); if (y < wet || Math.abs(G.h(x + 1, z) - y) + Math.abs(G.h(x, z + 1) - y) > 0.8) return 0;
+      const p = lush ? 0.4 + 0.6 * smooth(0.35, 0.6, fbm(x * 0.1, z * 0.1, 3)) : G.sample(x, z, 2) * 0.9 + 0.06;
+      return p > 0.05 && open(x, z) ? p : 0;
+    };
+    const cnt = Math.min(24000, (x1 - x0) * (z1 - z0) * 5);
+    growNow(S, { box: G.core, n: cnt, h: [0.2, 0.5], wide: 1.3, at, ground: G.h, c0: [0.95, 1, 0.85], c1: [1.3, 1.15, 0.8], cell: lush ? CELL.grass : CELL.dry });
   }
   // streaks and moss on the walls of buildings nearby
   let left = Math.round(50 * S.dens);
