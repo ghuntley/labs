@@ -1,7 +1,160 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dark City</title>
+<meta name="description" content="Wake without a name in a city that rebuilds itself every midnight. A fully voiced, playable retelling of Dark City, where your will can bend the buildings back. Alone or with other strays.">
+<meta name="theme-color" content="#0b0e0c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../touch-lock.css">
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-</head><body></body></html>
+<script data-cfasync="false" type="module" src="js/app/main.js"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="spiral" viewBox="0 0 64 64"><path d="M32 32c2 0 3 2 2 4-2 3-7 2-8-2-2-6 4-11 10-9 8 2 11 12 6 18-6 8-19 7-25-1-7-10-3-24 8-29 14-6 30 2 34 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol></svg>
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div id="banner"><div class="lbl" id="bkick"></div><h2 id="btitle"></h2><p id="bsub"></p></div>
+      <div id="where" class="lbl"></div>
+      <div id="goal" aria-live="polite"></div>
+      <div id="meter" hidden><div class="mrow"><span id="mlabel"></span><span id="mtext"></span></div><div class="bar"><b id="mlag"></b><i id="mbar"></i></div></div>
+      <div id="vitals" hidden>
+        <div class="bar thin hp"><i id="hpbar"></i></div>
+        <div class="bar thin will"><i id="willbar"></i></div>
+      </div>
+      <div id="clue" hidden><div class="lbl">Noted</div><b id="cluet"></b><span id="cluex"></span></div>
+    </section>
+    <section id="tr">
+      <div class="trrow">
+        <span id="net">Solo</span>
+        <button id="bookbtn" class="icon" aria-label="Notebook"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 3v18M12 8h4M12 12h4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3"/></svg></button>
+      </div>
+      <div id="party" hidden><div class="lbl">Shared will</div><div class="bar thin"><i id="partybar"></i></div><ul id="roster"></ul><button id="aid">Lend will</button></div>
+      <ul id="feed" aria-live="polite"></ul>
+    </section>
+
+    <div id="touch" data-game-controls hidden>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="lookzone"></div>
+      <div id="pads">
+        <button data-act="jump" id="t-jump"><span>Jump</span></button>
+        <button data-act="use" id="t-use"><span>Use</span></button>
+        <button data-act="tune" id="t-tune"><svg><use href="#spiral"/></svg><span>Tune</span></button>
+      </div>
+    </div>
+
+    <div id="dock">
+      <div id="caption"></div>
+      <div id="track" hidden><i id="zone"></i><b id="needle"></b><div id="notes"></div></div>
+      <canvas id="maze" width="220" height="220" hidden></canvas>
+      <div id="prompt" hidden><kbd id="pkey">E</kbd><span id="ptext"></span><span id="palt"></span></div>
+      <div id="hint"></div>
+      <div id="subs" hidden aria-live="polite"><b id="who"></b><span id="line"></span></div>
+    </div>
+    <div id="talkbar" hidden><button id="skip">Skip</button><button id="next">Next</button></div>
+    <section id="choice" hidden><p id="ask"></p><div id="opts-list"></div></section>
+    <div id="failed" hidden><b id="why"></b><span>Trying again</span></div>
+  </div>
+
+  <section id="result" class="screen side" hidden>
+    <div class="panel scroll">
+      <div class="lbl" id="rkick"></div><h2 id="rtitle"></h2><div id="rscore">0</div><dl id="rstats"></dl><p id="rnext"></p>
+      <nav class="menu"><button id="rgo" class="primary">Continue</button><button id="rquit">Chapters</button></nav>
+    </div>
+  </section>
+
+  <section id="title" class="screen" hidden aria-label="Main menu">
+    <div class="titlebox scroll">
+      <svg class="sig"><use href="#spiral"/></svg>
+      <h1>Dark City</h1>
+      <p class="tag">Every midnight the city is remade. Tonight you stayed awake.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+        <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+        <button id="shift"><b>Midnight Shift</b><small>Hold a district against the machines, together</small></button>
+      </nav>
+      <div id="modes" role="radiogroup" aria-label="Company"><button id="m-live" role="radio">With other strays</button><button id="m-solo" role="radio">Alone</button></div>
+      <div class="row small"><button id="book">Notebook</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <div id="record"></div>
+      <div id="host"></div>
+      <p id="built">Built with Fish Audio</p>
+    </div>
+  </section>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back">Back</button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="chaplist" class="scroll"></div>
+  </section>
+
+  <section id="pausemenu" class="screen side" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pkick"></div><h2>Paused</h2><p id="pnote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <div class="row"><button id="restart">Restart scene</button><button id="skipstep">Skip ahead</button></div>
+        <div class="row"><button id="book2">Notebook</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen side" hidden aria-label="The end">
+    <div class="panel scroll">
+      <svg class="sig"><use href="#spiral"/></svg>
+      <div class="lbl">Shell Beach</div><h2>Morning</h2><p id="etext"></p><dl id="estats"></dl>
+      <nav class="menu"><button id="eshift" class="primary">Play Midnight Shift</button><button id="ehome">Main menu</button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-book" aria-labelledby="h-book">
+    <header><h2 id="h-book">Notebook</h2><select id="bchap" aria-label="Chapter"></select><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="bbody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-set">
+    <header><h2 id="h-set">Settings</h2><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Guide</h2><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Tuning</h3>
+      <ul>
+        <li>John's gift grows through the story. At first it only answers fear. Later he can hold back the machines, reshape buildings and finally remake the world.</li>
+        <li><b>Hold Tune</b> on anything marked with a spiral. To reshape a building, keep holding and push forward or back until it meets the golden outline. On a touch screen you can slide your thumb up or down on the Tune button.</li>
+        <li>When the machines seize a building, hold Tune against them until their grip breaks.</li>
+        <li>In a fight, <b>Interact</b> throws force, holding <b>Tune</b> wards off blows or springs a trap in the surroundings, and <b>Jump</b> dodges. Ward just as a blow lands to turn it back.</li>
+      </ul>
+      <h3>Other lives</h3>
+      <ul>
+        <li>As Inspector Bumstead the same button is <b>Scrutinise</b>, as Emma it is <b>Remember</b>, and as Dr. Schreber it is <b>Compound</b>. Hold it to uncover hidden clues and stray memories.</li>
+        <li>In scenes no one could witness, you are an unseen watcher. Choose where to look.</li>
+        <li>Kindness and cruelty are remembered. The ending takes note.</li>
+        <li>Every chapter is open, any step can be skipped from the pause menu, and your place is saved as you play. Each failure makes the next try gentler.</li>
+      </ul>
+      <h3>Other strays</h3>
+      <ul>
+        <li>Up to six players share the city. Strays in your scene walk beside you and share what they find. Their presence strengthens your tuning.</li>
+        <li><b>Lend will</b> restores every stray. When the machines stir, answer together.</li>
+        <li><b>Midnight Shift</b> is a co-operative stand. Hold seized buildings until the clocks start; two minds on one building push harder. Lose four and the district falls. Drive off Strangers and gather drifting memories to restore your will.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Dark City</i> (1998, Director's Cut 2008), directed by Alex Proyas and written by Alex Proyas, Lem Dobbs and David S. Goyer. All dialogue is paraphrased and some material is abridged or left out. The score is original. All voices are synthetic. <b>Built with Fish Audio</b>: performed with Fish Audio Drama 3 under the Fish Audio Community License, in original voices designed with Qwen3-TTS VoiceDesign (Apache 2.0). <span id="credits"></span> <a href="assets/CREDITS.md" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><svg class="sig spin"><use href="#spiral"/></svg><div class="lbl" id="lkick">Dark City</div><div id="ltext">The clock is stopping</div></div>
+  <div id="error" hidden><h2>The city will not rise</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p style="color:#ccc;padding:2em">Dark City needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
