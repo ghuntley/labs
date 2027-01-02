@@ -7,7 +7,7 @@ import { collect, SetTextures } from './residency.js';
 import { G, SH_SPOT0 } from './shaders.js';
 import { createGlobals, installHook } from './hook.js';
 import { createMaterials } from './materials.js';
-import { createLights, toColor, toVec } from './lights.js';
+import { createLights, toColor, toVec, fxLamps } from './lights.js';
 import { createShadows } from './shadows.js';
 import { createGI, decodeGI, encodeGI } from './gi.js';
 import { createSky, SKIES } from './sky.js';
@@ -142,7 +142,7 @@ export async function createRenderer(canvas, o = {}) {
 
   // Lighting changed inside a live set.
   function relight(next, instant) {
-    const needSun = next.sunI > 0 || next.lightning > 0 && !next.interior;
+    const needSun = castsSun(next);
     if (needSun && !shadows.on) { S.rigCfg = { ...S.rigCfg, sun: true }; configureRig(); }
     const sig = lightSig(next);
     if (sig !== S.solved) {
@@ -200,6 +200,7 @@ export async function createRenderer(canvas, o = {}) {
     g.setC(G.RIM, st.fillRim, 3, fk);
     scene.environmentIntensity = st.envI * (probes.current?.intensity ?? 1);
     lights.dim = st.practical * pulse;
+    const ev = (from && st === cur ? to : st).ev; lights.fixedExposure = !ev[0] && !ev[1];
     refl.gain = debug.norefl ? 0 : st.refl;
     vols.ambient.copy(st.ambSky).multiplyScalar(0.5);
     if (useGI && gi.vol.mean) vols.ambient.setScalar(gi.vol.mean / Math.PI * 1.2).lerp(_c2.copy(st.ambSky).multiplyScalar(gi.vol.mean / Math.PI / Math.max(lumC(st.ambSky), 1e-3)), 0.5);
@@ -460,6 +461,8 @@ export async function createRenderer(canvas, o = {}) {
     });
   };
 
+  // A sun whose shadows are switched off needs no shadow maps, unless haze is marched through them.
+  const castsSun = st => (st.sunI > 0 || (st.lightning > 0 && !st.interior)) && (st.sunShadow > 0 || (st.volD > 0 && st.volSun > 0));
   function configureRig() { shadows.configure(S.rigCfg || { sun: false, cascades: 3, spots: 0 }); }
 
   // Draw the scene for a probe face or a reflection. Software rasterisers compile a separate
@@ -528,6 +531,7 @@ export async function createRenderer(canvas, o = {}) {
     if (lib.pending) await lib.settle();
     if (me !== S) return;
     lib.fit(liveRoots());
+    if (lib.pending) { await lib.settle(); if (me !== S) return; }
     adoptPending();
     for (const d of S.env.lights || []) R.addLight(d);
     for (const d of S.env.volumes || []) R.addVolume(d);
@@ -560,7 +564,7 @@ export async function createRenderer(canvas, o = {}) {
     }
     const spots = lights.list.filter(l => l.castShadow && !l.baked && (l.kind === 'spot' || l.castShadow === 'down')).length;
     const size = S.box.getSize(new THREE.Vector3());
-    S.rigCfg = { sun: st.sunI > 0 || (st.lightning > 0 && !st.interior) || !!S.env.sunRig, cascades: S.env.cascades ?? 3, spots: Math.max(spots, S.env.spotShadows || 0), fixed: st.interior && Math.max(size.x, size.z) < 70, bounds: S.box, range: S.env.shadowRange ?? clamp(Math.max(size.x, size.z) * 0.8, 30, 120) };
+    S.rigCfg = { sun: castsSun(st) || !!S.env.sunRig, cascades: S.env.cascades ?? 3, spots: Math.max(spots, S.env.spotShadows || 0), fixed: st.interior && Math.max(size.x, size.z) < 70, bounds: S.box, range: S.env.shadowRange ?? clamp(Math.max(size.x, size.z) * 0.8, 30, 120) };
     configureRig();
     applyStatic(st); pushGlobals(st, 0);
 
@@ -820,17 +824,7 @@ export async function createRenderer(canvas, o = {}) {
     const useGI = globals.get(G.GI1)[3] > 0.5;
     if (useGI) { gi.sample(at, [0, 1, 0], _e1); gi.sample(at, [0, -1, 0], _e2); }
     // clustered lights are invisible to a scene scan, so fold their local average in
-    const loc = [0, 0, 0]; let best = null, bw = 0;
-    F.lights.length = 0;
-    for (const l of lights.active) {
-      if (!l.l || l.l.fxOwned) continue;
-      const dx = l.x - at[0], dy = l.y - at[1], dz = l.z - at[2], d2 = dx * dx + dy * dy + dz * dz, rr = l.r * l.r * 1.5;
-      if (d2 > rr) continue;
-      const w = (1 - d2 / rr) / Math.pow(Math.max(d2, 4), (l.decay ?? 2) / 2) * 0.5;
-      for (let i = 0; i < 3; i++) loc[i] += l.c[i] * w;
-      const sc = w * (l.c[0] + l.c[1] + l.c[2]); if (sc > bw) { bw = sc; best = l; }
-      if (F.lights.length < 8) F.lights.push({ pos: [l.x, l.y, l.z], color: l.c, range: l.r });
-    }
+    const { loc, best, bw } = fxLamps(lights.active, at, F.lights, st.raw?.fxShare);
     const amb = globals.get(G.AMB0), gnd = globals.get(G.AMB1), floorV = 0.02 / total;
     for (let i = 0; i < 3; i++) {
       const up = useGI ? _e1[i] * st.gi + amb[i] * st.ambFill : amb[i], dn = useGI ? _e2[i] * st.gi + gnd[i] * st.ambFill : gnd[i];
