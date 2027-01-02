@@ -5,6 +5,7 @@ import * as THREE from '../../games/neuromancer/js/gfx/three.js';
 import { Sight } from '../../games/neuromancer/js/gfx/world/sight.js';
 import { Director, findPlace, sizeFor, facing, swivel, SIZES } from '../../games/neuromancer/js/gfx/director.js';
 import { shapeFigure, makeLight } from '../../games/neuromancer/js/gfx/world/light.js';
+import { TONE, correct, remap } from '../../games/neuromancer/js/gfx/tone.js';
 import { T } from '../../games/neuromancer/core/tuning.js';
 
 const box = (x, y, z, w, h, d, kind = 'opaque') => { const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z); g.computeBoundingBox(); const m = new THREE.Mesh(g); m.userData.kind = kind; return m; };
@@ -70,4 +71,15 @@ test('close-ups get one key from the side the face turns to, in any room', () =>
     const c = L.keys[0].col; assert.ok(Math.min(...c) / Math.max(...c) > 0.4);
     assert.ok([...L.sh].every(Number.isFinite));
   }
+});
+
+test('metering leaves a well exposed view alone and rescues poor ones within limits', () => {
+  const good = correct(-3, -5.5, -1);
+  assert.deepEqual([good.ev, good.low, good.high], [0, 1, 1]); assert.ok(Math.abs(remap(-4, good) + 4) < 1e-9);
+  const dark = correct(-6, -8, -4); assert.equal(dark.ev, TONE.up); assert.ok(dark.low < 1);
+  const bright = correct(0, -2, 1); assert.equal(bright.ev, -TONE.down);
+  const flat = correct(-3, -3.8, -2.2);
+  assert.ok(remap(-3.8, flat) < -4 && remap(-2.2, flat) > -2.1);
+  for (let s = -12; s < 4; s += 0.1) assert.ok(remap(s + 0.1, flat) > remap(s, flat));
+  const off = correct(-6, -6.5, -5.5, 0); assert.deepEqual([off.ev, off.low, off.high], [0, 1, 1]);
 });
