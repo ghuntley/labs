@@ -204,7 +204,7 @@ export default {
     },
     {
       id: 'doctor', title: 'A thorough check-up', set: 'doctor', look: 'day', inside: 'fluor', amb: 'room', gfx,
-      cams: { knee: { pos: [1.15, 1.25, 1.75], at: [0.2, 1.0, 0.25], fov: 46, dof: 0.4 } },
+      cams: { close: { pos: [0.95, 1.52, 1.15], at: [0.42, 1.5, -0.2], fov: 23, dof: 0.9 }, knee: { pos: [1.15, 1.25, 1.75], at: [0.2, 1.0, 0.25], fov: 46, dof: 0.4 } },
       opts: { ins: { bake: [0.8, 0.92, 1.1], lamp: [0.85, 0.95, 1.05] }, look: { sat: 0.8, tint: [0.96, 1, 1.06] } },
       me: ['dude_cardigan', 'patient', 'sitExam', { hold: 'phones', eyes: true }], cast: { doctor: ['doc', 'idle'] }, need: ['late_reflex', 'clipboard'],
       *run(g) {
@@ -233,9 +233,9 @@ export default {
         doc.hold('clipboard').walk('doc'); g.camera('close'); yield 1.2;
         g.mark('complete');
         yield talk(g, 'doc3', {
-          0: 'close', 1: [named(g, 'close', { fov: 26 }), () => { me.shut(false).hold(null); me.act('point', 1.4); }],
+          0: 'close', 1: [named(g, 'close', { fov: 21 }), () => { me.shut(false).hold(null); me.act('point', 1.4); }],
           *snap() { doc.place('doc2').face(me, true); doc.hold(null).pose('hands'); g.camera(single('doctor', { from: 'me', a: 0.3, d: 1.6, h: -0.3 })); yield 0.5; g.sfx('slap', 0.9, 1.5); g.shake(0.15); yield 0.5; },
-          2: [named(g, 'close', { fov: [30, 20], sec: 3 }), () => { me.feel('fear'); }],
+          2: [named(g, 'close', { fov: [24, 17], sec: 3 }), () => { me.feel('fear'); }],
         });
         me.feel('fear'); g.sfx('dun', 0.6); yield 0.7; g.fadeV = 1; g.sfx('scratch', 0.6); yield 0.6;
       },

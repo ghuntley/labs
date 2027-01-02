@@ -133,17 +133,20 @@ def gutterballs():
     with s.part('stair'):
         for i in range(n):
             y, z = i * rise, -i * run
-            cq(s, [(x - w / 2, y + rise, z), (x + w / 2, y + rise, z), (x + w / 2, y + rise, z - run), (x - w / 2, y + rise, z - run)], ox=x)
-            cq(s, [(x - w / 2, y, z), (x + w / 2, y, z), (x + w / 2, y + rise, z), (x - w / 2, y + rise, z)], ox=x)
+            # one row of squares to a step, folded down over the riser
+            u0, u1, v = -w / 2 / .84, w / 2 / .84, i * .5
+            s.m('late_checker')
+            s.quad((x - w / 2, y + rise, z), (x + w / 2, y + rise, z), (x + w / 2, y + rise, z - run), (x - w / 2, y + rise, z - run), uv=[(u0, v + .01), (u1, v + .01), (u1, v + .49), (u0, v + .49)], sub=0)
+            s.quad((x - w / 2, y, z), (x + w / 2, y, z), (x + w / 2, y + rise, z), (x - w / 2, y + rise, z), uv=[(u0, v + .2), (u1, v + .2), (u1, v + .01), (u0, v + .01)], sub=0)
             for sg in (-1, 1):
                 bx(s, 'glow', '#c8c8d0', x + sg * w / 2, y - .1, z - run, x + sg * (w / 2 + .3), y + rise + .05, z, skip='db')
                 s.m('matte', '#050506'); s.face([(x + sg * (w / 2 + .3), y - .1, z), (x + sg * (w / 2 + .3), y - .1, z - run), (x + sg * (w / 2 + .3), y - 1.2, z - run), (x + sg * (w / 2 + .3), y - 1.2, z)], (sg, 0, 0))
-        cq(s, [(x - w / 2, 0, 10), (x + w / 2, 0, 10), (x + w / 2, 0, 0), (x - w / 2, 0, 0)], ox=x)
+        cq(s, [(x - w / 2, 0, 10), (x + w / 2, 0, 10), (x + w / 2, 0, 0), (x - w / 2, 0, 0)], .84, False, ox=x)
         # the stair goes on for ever beyond reach
         y, z = n * rise, -n * run
         for i in range(40):
             L = 5; y1, z1 = y + L * rise / run, z - L; w0 = w / 2 * (1 - i / 42); w1 = w / 2 * (1 - (i + 1) / 42)
-            cq(s, [(x - w0, y, z), (x + w0, y, z), (x + w1, y1, z1), (x - w1, y1, z1)], ox=x)
+            cq(s, [(x - w0, y, z), (x + w0, y, z), (x + w1, y1, z1), (x - w1, y1, z1)], .84, False, ox=x)
             for sg in (-1, 1): s.m('glow', '#c8c8d0'); s.beam((x + sg * (w0 + .15), y + .05, z), (x + sg * (w1 + .15), y1 + .05, z1), .3)
             y, z = y1, z1
     s.floor(x - w / 2, 0, x + w / 2, -n * run, 0, n * rise)

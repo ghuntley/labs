@@ -12,7 +12,7 @@ const STEPS = [
   { q: 'What has the old man never done?', a: 'ask', say: 'd3', opts: [['allow', 'Complained about money'], ['ferret', 'Taken a bath'], ['ask', 'Asked for his briefcase back']] },
   { q: 'So what was in the case?', a: 'empty', say: 'd4', opts: [['toe', 'A spare toe'], ['empty', 'Nothing. It was empty all along'], ['car', 'The keys to my car']] },
 ];
-const NOTES = ['Fake grief', 'Her money', 'Never asked for it back', 'Empty case'];
+const NOTES = ['The grief was an act.', 'The fortune was his late wife’s.', 'He never asked for the case back.', 'The case was empty all along.'];
 
 function board(done) {
   return panel(`case${done}`, 'The case', (c, w, h) => {
@@ -22,13 +22,12 @@ function board(done) {
     P.forEach(([x, y], i) => {
       const on = i < done; c.save(); c.translate(x, y); c.rotate((i % 2 ? 1 : -1) * 0.04);
       c.fillStyle = on ? '#f4ecd8' : 'rgba(244,236,216,.25)'; c.fillRect(-100, -58, 200, 116);
-      if (on) { const k = STEPS[i].a; c.fillStyle = art.CLUES[k][1]; c.fillRect(-90, -48, 60, 60); art.clueIcon(c, k, -60, -18, 0.8); c.fillStyle = '#2a2018'; c.font = 'bold 24px Georgia, serif'; c.textAlign = 'left'; wrapText(c, NOTES[i], -24, -18, 116, 27); }
+      if (on) { const k = STEPS[i].a; c.fillStyle = art.CLUES[k][1]; c.fillRect(-90, -48, 60, 60); art.clueIcon(c, k, -60, -18, 0.8); c.fillStyle = '#2a2018'; c.font = 'bold 64px Georgia, serif'; c.textAlign = 'center'; c.fillText(String(i + 1), 32, 6); }
       else { c.fillStyle = 'rgba(255,255,255,.6)'; c.font = 'bold 48px Georgia, serif'; c.textAlign = 'center'; c.fillText('?', 0, 16); }
       c.fillStyle = '#d02020'; c.beginPath(); c.arc(0, -54, 7, 0, 7); c.fill(); c.restore();
     });
-  });
+  }, { text: NOTES[done - 1] });
 }
-function wrapText(c, s, x, y, w, lh) { let l = ''; for (const word of s.split(' ')) { if (c.measureText(l + word).width > w && l) { c.fillText(l, x, y); l = ''; y += lh; } l += word + ' '; } c.fillText(l, x, y); }
 
 // Choose the piece of evidence that answers the question. The engine's own list takes clicks, taps and keys alike.
 function* deduce(g, i) {
@@ -266,7 +265,7 @@ export default {
         g.mark('restrain');
         const from = at(-0.3, 2.1), to = at(-0.1, 1.0);
         w.place(from, 'angry'); me.place(g.rel(from, 0.1, -0.36), 'late_restrain');
-        g.camera(C([2.2, 1.5, 1.3], [-0.1, 1.25, 1.7], 48, { dof: 0.2 }));
+        g.camera(C([2.0, 1.5, 1.2], [-0.2, 1.3, 1.9], 42, { dof: 0.3 }));
         yield restrain(g, w, from, to);
         me.pose('idle'); w.walk(w0s, { speed: 1.5, face: w0s.ry }); me.walk(d0, { speed: 1.5, face: d0.ry }); yield 0.8;
         w.place(w0s, 'angry'); me.place(d0);
@@ -314,8 +313,8 @@ export default {
         w.place(at(-0.9, 1.2), 'idle').face(down, true).feel('guilty'); me.place(at(1.6, 1.2)).face(down, true).feel('sad');
         g.camera(over(50));
         yield 3.5;
-        g.camera(single('walter', { from: down, a: 0.3, d: 1.8, h: -0.3 })); yield 2.2;
-        g.camera(single('me', { from: down, a: -0.3, d: 1.8, h: -0.3 }));
+        g.camera(single('walter', { from: down, a: 0.3, d: 1.6, h: -0.3, fov: 30 })); yield 2.2;
+        g.camera(single('me', { from: down, a: -0.3, d: 1.6, h: -0.3, fov: 30 }));
         yield talk(g, 'help');
         g.mark('help');
         me.place({ ...g.rel(down, 0.85, 0.1, -PI / 2) }, 'kneelReach'); w.place({ ...g.rel(down, -0.85, -0.3, PI / 2) }, 'kneelReach');

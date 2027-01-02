@@ -5,7 +5,7 @@ import { RECORDS, record } from '../art.js';
 
 export default function (S, g) {
   const { THREE, lit, mesh, card, propMesh, carMesh } = S.kit, B = bag(S);
-  let rack = null, sleeves = [], traffic = [];
+  let rack = null, sleeves = [], traffic = [], mirror = null;
   return {
     async load() {
       if (g.sc.id === 'doctor') await loadPoses(S);
@@ -24,6 +24,15 @@ export default function (S, g) {
         });
       }
       if (g.props.car) {
+        // the surround of a rear-view mirror, laid over the backward glance
+        const t = S.kit.canvasTex(512, 288, (c, w, h) => {
+          const path = (m) => { c.beginPath(); c.roundRect ? c.roundRect(m, m * 1.4, w - 2 * m, h - 2.8 * m, 60) : c.rect(m, m, w - 2 * m, h - 2 * m); };
+          c.fillStyle = 'rgba(12,10,10,.93)'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; path(26); c.fill(); c.globalCompositeOperation = 'source-over';
+          c.strokeStyle = '#1c1a1a'; c.lineWidth = 14; path(26); c.stroke(); c.strokeStyle = 'rgba(200,200,200,.5)'; c.lineWidth = 2; path(19); c.stroke();
+        });
+        mirror = B.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: t } }, transparent: true, depthTest: false, depthWrite: false,
+          vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = texture2D(t, v); }' })));
+        mirror.frustumCulled = false; mirror.renderOrder = 50; mirror.visible = false;
         ['taxi', 'sedan', 'wvan', 'sedan2'].forEach((m, i) => { const c = carMesh(m); c.visible = false; B.add(c); traffic.push({ c, x: i % 2 ? 150 : -150, z: (i < 2 ? 150 : -60) + (i % 2 ? -2.5 : 2.5), d: i % 2 ? -1 : 1, on: false }); });
       }
     },
@@ -46,6 +55,7 @@ export default function (S, g) {
         if (on) sleeves.forEach((s, i) => { s.a += ((i < g.vars.flip ? 0.95 : -0.3) - s.a) * Math.min(1, dt * 14); s.piv.rotation.x = s.a; });
       }
       const car = g.props.car;
+      if (mirror) mirror.visible = !!g.vars.mirror;
       for (const t of traffic) {
         if (!t.on && g.vars.traffic && car.z - t.z < 130 && car.z - t.z > 100) { t.on = true; t.x = -t.d * (t.d > 0 ? 22 : 34); }
         if (t.on) { t.x += t.d * (car.z - t.z < 45 && Math.abs(t.x) < 14 ? 30 : 14) * dt; t.c.visible = Math.abs(t.x) < 160; t.c.position.set(t.x, 0, t.z); t.c.rotation.y = t.d * Math.PI / 2; }

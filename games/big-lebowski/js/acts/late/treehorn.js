@@ -197,9 +197,9 @@ export default {
       opts: { ins: { lampI: 0.75, bakeI: 0.35, amb: 0.06, exp: 1.05, haze: 0.008, glow: 0.0015, bloom: 0.2 } },
       me: ['dude_cardigan', 'enter2'],
       cams: {
-        dude: { pos: [-2.3, 1.25, -3.7], at: [-3.2, 1.05, -5.9], fov: 32, dof: 0.6 },
+        dude: { pos: [-2.3, 1.25, -3.7], at: [-3.2, 1.1, -5.9], fov: 26, dof: 0.6 },
         dudeclose: { pos: [-2.75, 1.2, -4.5], at: [-3.2, 1.15, -5.95], fov: 28, dof: 0.8 },
-        dudeside: { pos: [-4.6, 1.15, -4.3], at: [-3.2, 1.05, -5.9], fov: 32, dof: 0.6 },
+        dudeside: { pos: [-4.6, 1.15, -4.3], at: [-3.2, 1.1, -5.9], fov: 27, dof: 0.6 },
         host: { pos: [-3.0, 1.15, -5.3], at: [-1.6, 1.5, -3.0], fov: 32, dof: 0.6 },
         host2: { pos: [-3.3, 1.15, -5.3], at: [-4.6, 1.5, -2.6], fov: 30, dof: 0.6 },
         over: { pos: [-3.75, 1.45, -6.3], at: [-1.7, 1.35, -3.0], fov: 40, dof: 0.5 },
@@ -212,7 +212,7 @@ export default {
       props: { pad: ['notepad', 'pad'] }, need: ['drink', 'handset', 'pencil', 'sheet', 'bottle_v'],
       *run(g) {
         const me = g.me, th = g.a('treehorn'), woo = g.a('woo'), blond = g.a('blond');
-        g.camera(cam([-7.5, 2.6, 8.7], [-1.5, 0.4, -3], 58, { to: [-5, 2.3, 8.6], sec: 12, dof: 0 }));
+        g.camera(cam([-6.5, 1.5, 8.7], [-1.5, 1.0, -3], 58, { to: [-4.5, 1.4, 8.6], sec: 12, dof: 0 }));
         th.walk([[6, 0], 'way1'], { speed: 1.4 }); me.walk([[6.5, 1], [3.5, -0.5]], { speed: 1.3 });
         fadeIn(g, 1); yield 4;
         yield cutaway(g, () => { th.place('bar', 'pour').hold('bottle_v'); me.place('pit'); g.camera('two'); });

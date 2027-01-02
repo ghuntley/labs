@@ -269,7 +269,7 @@ export const bar = (x, X, Y, W, H, c, r = 5) => { x.fillStyle = c; x.beginPath()
 export const dot = (x, X, Y, R, c) => { x.fillStyle = c; x.beginPath(); x.arc(X, Y, Math.max(0, R), 0, 7); x.fill(); };
 
 // A side panel painted on a canvas. `key` changes whenever it should repaint.
-export const panel = (key, title, draw, o = {}) => ({ kind: 'draw', key, title, wide: true, draw(el) { el.style.width = `min(${o.px || 320}px, 40vw, 62vh)`; const c = document.createElement('canvas'); c.width = o.w || 480; c.height = o.h || 320; draw(c.getContext('2d'), c.width, c.height); el.append(c); if (o.text) { const t = document.createElement('div'); t.textContent = o.text; el.append(t); } } });
+export const panel = (key, title, draw, o = {}) => ({ kind: 'draw', key, title, wide: true, draw(el) { el.style.width = `min(${o.px || 320}px, 40vw, 62vh)`; const c = document.createElement('canvas'); c.width = o.w || 480; c.height = o.h || 320; draw(c.getContext('2d'), c.width, c.height); el.append(c); if (o.text) { const t = document.createElement('div'); t.textContent = o.text; t.style.fontSize = '1.15em'; el.append(t); } } });
 
 // Hold your nerve, or any short reaction: one prompt with a window. Returns 2, 1 or 0.
 export function react(g, label, o = {}) {

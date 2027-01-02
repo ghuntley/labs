@@ -271,7 +271,7 @@ export default {
         g.say('stairs');
         yield steps(g, M, {
           kind: 'climb', lanes: 1, verb: 'Step', label: 'Step in time', goal: 'Come down the endless stair', chart: Array.from({ length: K.climbSteps }, (_, i) => [i * 2]),
-          cam: shot(() => ({ pos: [S.x, me.y + 0.4, me.z + 4], at: [S.x, me.y + 1.5, me.z - 2], fov: 55 })),
+          cam: shot(() => ({ pos: [S.x - 0.5, me.y + 1.5, me.z + 3.4], at: [S.x - 0.2, me.y + 1.3, me.z - 1], fov: 52 })),
           onStep(g, i, q) {
             tz += q ? 1.3 : 0.8; if (q === 2) g.burst('glint', [me.x, me.y + 0.1, me.z], { n: 5 });
             if (i === 4) g.camera(shot(() => ({ pos: [S.x + 1.2, me.y + 0.9, me.z + 2.6], at: [S.x, me.y + 1.3, me.z], fov: 50 })));
@@ -281,7 +281,7 @@ export default {
         walk(); me.b.speed = 0;
         yield fadeOut(g, 0.5);
         g.vars.isle = 'stage'; me.place('stage');
-        g.camera(cam([X, 6, 14], [X, 1.5, -6], 50, { to: [X, 2.2, 7.5], at2: [X, 1.8, -8], sec: 6, dof: 0 })); g.fade(0, 0.6); yield 5;
+        g.camera(cam([X, 6, 12], [X, 1.5, -6], 48, { to: [X, 3.0, 6.5], at2: [X, 1.4, -7], sec: 6, dof: 0 })); g.fade(0, 0.6); yield 5;
         g.mark('maude');
         yield talk(g, 'maude', {
           0: cam([X + 0.6, 1.7, -6.6], [X, 1.85, -9.9], 40, { dof: 0.5, to: [X + 0.4, 1.75, -7.3], sec: 4 }),
@@ -297,7 +297,7 @@ export default {
           shot(() => { const a = Math.sin(g.time * 0.4) * 0.9; return { pos: [X + Math.sin(a) * 4, 1.3, Math.cos(a) * 4], at: [X, 1.3, -0.5], fov: 55 }; }),
           cam([X - 2.5, 3.6, 5.5], [X, 0.8, -0.5], 55, { dof: 0 }),
         ];
-        const top = shot((dt, g, St) => { const a = (g.vars.beat || 0) * 0.03 * (St ? St.opts.motion : 1); return { pos: [X + Math.sin(a) * 0.8, 14, Math.cos(a) * 0.8], at: [X, 0, 0], fov: 60 }; });
+        const top = shot((dt, g, St) => { const a = (g.vars.beat || 0) * 0.03 * (St ? St.opts.motion : 1); return { pos: [X + Math.sin(a) * 0.8, 14, Math.cos(a) * 0.8], at: [X, 0, 0], fov: 52 }; });
         const react = (g, i, q, l, G) => {
           if (q) { if (i % 2 === 0 && !g.vars.over) me.pose(moves[l]); if (q === 2 && i % 4 === 0) g.burst('glint', [me.x, 1.8, me.z], { n: 8 }); }
           else if (i % 3 === 0) me.act('stumble', 0.6);
@@ -345,7 +345,7 @@ export default {
       *run(g) {
         const me = g.me, M = clock(g), L = g.x.lane;
         me.b.air = true;
-        g.camera(shot(() => ({ pos: [L.x + 2.3, 0.45, me.z - 0.6], at: [me.x, 0.4, me.z - 0.2], fov: 55, dof: 0.3 })));
+        g.camera(shot(() => ({ pos: [L.x + 1.8, 0.75, me.z - 1.3], at: [me.x, 0.4, me.z - 0.3], fov: 50, dof: 0.3 })));
         me.b.z = 4; const pre = g.tick(dt => { me.b.z -= 5 * dt; });
         fadeIn(g, 0.8); yield 0.8; yield g.say('glide'); pre();
         g.mark('glide');

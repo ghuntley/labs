@@ -67,7 +67,7 @@ export default {
         yield wt.walk([-0.2, -2.9, 0.2], { speed: 2.2, direct: true });
         wt.face(0.1).pose('hips'); walter.face(PI); walter.look('waitress'); me.look('waitress');
         g.mark('waitress');
-        const wcam = cam([1.3, 1.75, -0.5], [-0.2, 1.5, -2.9], 38, { dof: 0.5 }), wrev = cam([-0.9, 1.7, -3.4], [0.4, 1.5, -1.2], 38, { dof: 0.5 });
+        const wcam = cam([-1.2, 1.65, -1.0], [-0.15, 1.52, -2.9], 26, { dof: 0.6 }), wrev = cam([-0.9, 1.7, -3.4], [0.4, 1.5, -1.2], 38, { dof: 0.5 });
         yield talk(g, 'waitress', { 0: wcam, 1: [wrev, act('walter', 'point')] });
         yield pick(g, [['calm1', 2, { 0: ['counter', act('me', 'shrug')] }], ['calm2', 1, { 0: ['dude', act('me', 'shrug')] }]], { who: 'walter', sec: 8 });
         g.camera('counter');
@@ -92,7 +92,7 @@ export default {
     },
     {
       id: 'bath', title: 'A relaxing bath', set: 'bungalow', look: 'night', inside: 'candle', amb: 'bath', tags: ['candles', 'bubbles', 'holes'], gfx,
-      opts: { ins: { bake: [0.3, 0.36, 0.6], bakeI: 0.15, lampI: 0.3, lamp: [1.0, 0.55, 0.25], amb: 0.03, exp: 0.95, con: 1.15 } },
+      opts: { ins: { bake: [0.3, 0.36, 0.6], bakeI: 0.15, lampI: 0.26, lamp: [1.0, 0.62, 0.36], amb: 0.03, exp: 0.85, con: 1.18, sat: 0.85 } },
       me: ['dude_bath', 'tub', 'bath', { eyes: true, fixed: true }],
       cast: { uli: ['mid', 'idle', { hidden: true }], kiefer: ['mid', 'idle', { hidden: true }], franz: ['mid', 'idle', { hidden: true }], ferret: ['mid', 'held', { hidden: true }] },
       need: ['late_deck', 'late_candles'],
@@ -113,11 +113,11 @@ export default {
         }
         g.effect('steam', 'steam', T(0, 0.5, 0.8), { s: 0.35 });
         bed(g, 'whale', 0.5);
-        const face = cam(T(0.6, 1.0, 1.0), T(0, 0.68, -0.25), 40, { dof: 0.6 });
+        const face = cam(T(0.6, 1.0, 1.0), T(0, 0.7, -0.25), 32, { dof: 0.6 });
         const high = cam(T(0.75, 2.0, 1.25), T(0, 0.45, 0.1), 55);
         g.camera(real ? cam(T(0.95, 0.7, 1.2), T(0.42, 0.48, 0.95), 40, { dof: 0.7, to: T(1.0, 0.85, 1.0), sec: 4 }) : cam(T(0.25, 0.75, 0.45), T(-0.1, 0.55, 1.05), 40, { dof: 0.8, to: T(0.3, 0.8, 0.3), sec: 4 }));
         fadeIn(g, 1.5); yield 3;
-        g.camera(cam(T(0.7, 1.0, 1.3), T(0, 0.65, -0.1), 42, { to: T(0.55, 0.95, 0.95), sec: 14, dof: 0.5 }));
+        g.camera(cam(T(0.7, 1.0, 1.3), T(0, 0.68, -0.15), 34, { to: T(0.55, 0.95, 0.95), sec: 14, dof: 0.5 }));
         yield 1.5; g.sfx('beep', 0.5);
         g.mark('message');
         yield talk(g, 'message', { 1: () => { me.shut(false); }, 2: [face, act('me', 'nod')], 3: () => { me.shut(true); g.after(3.5, () => { if (g.talking) g.skipTalk = true; }); } });
@@ -199,7 +199,7 @@ export default {
       props: { car: ['torino_wreck', 'car', { solid: [1, 2.6, 1.3] }] }, need: ['late_mirror'],
       *run(g) {
         const me = g.me, cop = g.a('lotcop'), car = g.p('car');
-        g.camera(named(g, 'high', { to: [-10, 8, 8], sec: 7 }));
+        g.camera(cam([-6, 7, 10], [6, 0, -8], 45, { to: [-3, 5.5, 5], sec: 7 }));
         cop.walk([0, 12, PI], { speed: 1.3 }); me.walk([1.2, 13, PI], { speed: 1.3 });
         const t = g.say('lot');
         yield 5;
@@ -224,7 +224,7 @@ export default {
         g.sfx('cardoor'); me.board('car', 0); cop.place(g.rel(car, 1.75, -0.3, -PI / 2 + 0.5));
         // the driver's side: look in through the window
         const inCar = rel(g, car, [1.7, 1.2, 0.75], [0.4, 1.1, -0.3], { fov: 40, dof: 0.5 });
-        const upAt = rel(g, car, [1.02, 0.95, 0.75], [1.75, 1.5, -0.3], { fov: 48, dof: 0.4 });
+        const upAt = rel(g, car, [1.02, 1.05, 0.75], [1.75, 1.52, -0.3], { fov: 34, dof: 0.5 });
         const screen = rel(g, car, [0.75, 1.3, 2.2], [0.42, 1.12, -0.3], { fov: 26, dof: 0.5 });
         g.camera(screen); yield 0.8;
         yield talk(g, 'smell', { 0: [screen, () => { me.act('recoil', 1); g.cue('stink'); }], 1: [upAt, act('lotcop', 'shrug')] });

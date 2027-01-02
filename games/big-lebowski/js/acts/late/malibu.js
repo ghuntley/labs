@@ -35,7 +35,7 @@ export default {
       me: ['dude_cardigan', 'door', 'idle', { mood: 'dazed' }], cast: { chief: ['chief', 'sitRead', { mood: 'contempt' }], cop2: ['cop', 'push'] },
       props: { mug: ['late_mug', [0.4, 0.775, -0.7, 0.5]] }, need: ['late_card', 'sheet'],
       cams: {
-        dude: { pos: [-0.5, 1.25, -1.3], at: [0.1, 1.08, 0.25], fov: 36, dof: 0.6 },
+        dude: { pos: [-0.5, 1.25, -1.3], at: [0.1, 1.1, 0.25], fov: 31, dof: 0.6 },
         chief: { pos: [-0.3, 1.3, -0.1], at: [0.05, 1.18, -1.55], fov: 38, dof: 0.6 },
         chiefclose: { pos: [-0.15, 1.25, -0.1], at: [0, 1.2, -1.55], fov: 28, dof: 0.8 },
       },
@@ -85,7 +85,7 @@ export default {
         me.stand([0.0, 1.1]); yield me.move('floor', { sec: 0.5, ease: 'in' }); me.place('floor', 'lie'); g.sfx('thud'); g.shake(0.3);
         ch.stand('chiefstand'); g.camera('down');
         ch.walk([[1.3, 0.3], 'loom'], { speed: 2.5 }); yield 1.3; ch.place('loom', 'lean');
-        yield talk(g, 'out', { 0: [cam([-0.5, 0.4, 1.7], [0.7, 1.45, 1.2], 55, { dof: 0.3 }), act('chief', 'point', 2)] });
+        yield talk(g, 'out', { 0: [cam([-0.6, 0.6, 1.9], [0.7, 1.5, 1.2], 44, { dof: 0.4 }), act('chief', 'point', 2)] });
         g.camera('down'); yield 1.2; yield fadeOut(g, 0.5);
       },
     },
@@ -144,7 +144,7 @@ export default {
         car.x = -22; g.camera(shot(() => ({ pos: [27, 0.9, 9.5], at: [car.x, 0.7, 5.6], fov: 14 })));
         yield 2.5; g.sfx('passby');
         v = 6; bunny.v.wind = [-5, 0, 0]; bunny.feel('joy');
-        g.camera(ride('car', [-0.9, 1.35, 1.5], [0.35, 1.0, -0.4], 30, { dof: 0.5 }));
+        g.camera(ride('car', [-0.9, 1.35, 1.5], [0.35, 1.02, -0.4], 24, { dof: 0.5 }));
         g.vars.key.i = 0;
         g.effect('dash', 'light', g.up(car, 0, 1.9, 1.2), { c: '#ffc890', i: 0.3, r: 5, kind: 'fill' });
         g.tick(() => { if (g.fx.dash) g.fx.dash.p = g.up(car, Math.sin(g.time) * 0.6, 1.9, 1.2); });
