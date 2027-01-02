@@ -1,0 +1,105 @@
+= tense
+# Over the Pass
+> explain
+~ wry
+& resolve
+* The seventh draft | {cord:warm} Just tell her how you feel. {tender} By the campfire beside a mountain tarn you finally write Ala something short and simple.
+* Patriotism for a planet | awe
+* Ecba | {intrigue} At a truck stop near Norslof, Sammann matches your phototype in seconds. {@:eager} The pit lies on the island of Ecba. A math has been digging down to the Temple of Orithena. Sunlight falls almost straight down into the pit, so it lies near the equator.
+* Over the pole | {tense} Orolo bought the warmest gear in Norslof and kept going. {@:excited} Without papers an avout cannot fly or sail. He'll cross the pole, where the two continents are one!
+* The analemma | wonder
+* Filters | {sammann:explain} My filters rank sources by repute. {@:angry} Ranked by whom? Is that how you hide the Teglon? {resolve} No one turns back.
++ Ten continents or seven | wry
++ The rocket | awe
+? stern curious stern
+! resolve
+
+# Yulassetar Crade
+~ warm
+& excited
+* Suitsacks | {yul:proud} Orange coveralls that zip into sleeping bags, warmed by a catalytic cell. I can outfit you from hardware and grocery stores for a tenth of the price.
+* The rocks that never fell | {yul:think} Five years rafting canyons strewn with fallen boulders, and I never saw one fall. If the world were five thousand years old I should have. That's why I left Samble.
+* Unmanned | {@:sly} The rocket carried a capsule built for eight people. Officially it is an empty test.
+* A stove you can fix | {wry} You lament four-thousand-year-old stoves. {cord:earnest} Yul built his own from salvage. Praxis only avout understand makes everyone else dependent.
+* The Deep Ruins | grave
++ Story | think
++ No address | sad
++ Cord and Yul | wry
+? curious warm
+! dread
+
+# The Parking Ramp
+> mystery
+~ intrigue
+& grave
+* Group A and Group B | {@:curious} Three months before the Third Sack, near Saunt Muncoster, right? {erasmas:whisper} One group began it and another ended it. Folklore names them Rhetors and Incanters.
+* Bones in new concrete | dread
+* All-night chanting | mystery
+* Ripples without the splash | grave
++ Muncoster, 2780 | intrigue
++ Forbidden talk | whisper
+? curious curious curious
+! hope
+
+# The Sledge Train
+~ awe
+& urgent
+* Eight in white | {@:whisper} An asamocra vetted my reputation. I got ten blurry seconds from a janitor's dash camera. Eight people boarded the rocket. Their leader wears the rope of the Warden of Heaven.
+* The way avout walk | {@:excited} The rear four are avout. Look at that contained gait! The tall one at the back is Jesry! {erasmas:jokey} He gets to go meet aliens. I get to ride on a junk train.
+* Brumasian | {@:scorn} The Warden of Heaven split from my faith. He preaches that Bly proved God exists and a mathic conspiracy hides it. To him the Cousins are a visitation and the lasers an invitation.
+* Bly's notebooks | {@:earnest} We Samblites keep Bly's notebooks and honor his struggle, though he was no believer. Truths not therein we feel but we don't know. {@:sad} Our towns are dying as the Warden's simpler creed spreads.
+* Timing | intrigue
++ Asamocra | wry
++ Sammann's rules | {sammann:stern} Never let your feet touch the ice. Never board a sledge without a sonic to find crevasses.
+? stern stern
+! urgent
+
+# The Crevasse
+> sly
+~ nervous
+& tense
+* Ten miles of army | {dread} Below the pass a military column fills the valley. {brajj:surprise} You'd think a war was starting. {tense} The drivers unhitch your sledge and leave to beg fuel.
+* Save yourselves | {@:cold} They get two hours. {urgent} You cut snowshoes from tent poles and his suitcase, dump his smuggled vials, and rope together.
+* Allswell | dread
+* The fall | fear
+* Bolt, chord and sphere | {triumph} You swell your sphere to clear the snow, ratchet it up the widening crack, and ride it out. {brajj:surprise} You're avout? {cold} Brajj cut the rope. He helps because you may keep him alive.
+* Laro | {grief} Dag is lost. {@:grief} My leg's broken. Don't leave me. {resolve} You cocoon him in sphere and bolt and tow him down. On safe ground Brajj vanishes.
++ Saunt Ablavan's Ratchet | explain
++ How a sphere works | explain
++ Icebreakers | explain
++ The pick | nervous
+? cold cold cold
+! weary
+
+# The Magistrate's Court
+> explain
+~ warm
+& urgent
+* The triad | {@:solemn} In a truer world a Condemned Man pleads that every soul can create a world. To prove it he narrates ours, day after day, before the Magistrate. The memory of the Innocent inspires him. Doing good keeps our world alive. {alwash:warm} I clothed you to help spare him.
+* One story at a time | {@:explain} The Condemned Man tells simultaneous lives in sequence, so the Magistrate watches one tale at a time. What have you done? {erasmas:grief} Dag died. {sark:flat} Neutral.
+* Cast out in wrath | {@:command} The Magistrate, or his bailiff, has been sighted in the heavens. The Warden of Heaven has gone before him and been cast out in wrath!
+* The witness | {fear} In crowded Old Mahsht you are ambushed and stripped of bolt, chord and sphere. Cornered in a tidal canal, you face Laro. {@:angry} He used vout sorcery to save himself but left Dag for dead!
+* The Scream | {urgent} A shaven-headed man in red shields you under his sphere. {@:command} Stay beneath it! {triumph} His companions feign retreat and spring an ambush on the mob. Yul and Gnel arrive to finish it.
+* Emergence | {@:calm} I lead twenty-five Evoked avout of the Ringing Vale. An emergence is the moment training must become action. With no time to plan, I named an old battle we all knew.
++ Recursive salvation | hope
++ Lost possessions | sad
++ The famous Jesry | surprise
++ Mahsht | wonder
++ Who sent the Valers | warm
++ Aftershock | weary
+? calm calm calm
+! {resolve} Offered a seat to Tredegarh, you refuse. {osa:respect} A Thousander sent you? Then you had best finish the task.
+
+# Out of Fuel
+> scorn
+~ tense
+& think
+* Plate forward | dread
+* A checklist | {@:stern} Note precautions against infection. Count orifices. Look for symmetries and breathing rhythms. {wry} Jesry coaches the queasy Warden of Heaven. The Convox calls them Geometers.
+* Send one | tense
+* Cast out | dread
+* Expensive plane changes | {think} Armies mass at the poles, outside the Hedron's ground track. That only makes sense if it cannot afford to change orbit again. {erasmas:excited} They're out of fuel!
+* The message | {@:urgent} The drive charges are its fuel. The lasers marked the three stockpiles it came for. And that same night Orolo set out for Ecba.
++ Breathable air | intrigue
+? dry dry dry
+! intrigue

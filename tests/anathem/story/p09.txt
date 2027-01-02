@@ -1,0 +1,46 @@
+= 9 | Inbrase | Quarantined beneath the Precipice of Tredegarh, you are inducted into the Convox and handed to its most dangerous Procian.
+
+> Convox | A gathering of avout from across the world, held at each millennium, after a Sack, or in rare emergencies.
+# The Wrong Color | tredegarh | day | weigh | jesry
+~ You arrive at Tredegarh in a bubble suit and are sealed into a trailer. Through its clouded windows your friends come one by one.
+* ring | New Orithena | On the survivors' beach Gnel joined the Orithenans, Cord found the Kelx, and Yul proposed with a ring hammered from the alien parachute's rigging.
+* arsibalt | Undying | "They are far too busy to fit your Anathem into their schedules." Jesry and Ala, Evoked early, had begun new lives and then had to undie.
+* jesry | All newmatter | The red laser matched no natural spectral line. Every nucleus in the Geometer and her craft is built differently. Their germs cannot infect us. Jesry calls him Saunt Orolo.
+* jesry | News through the mesh | After their Voco, Jesry and Ala became a couple. He chose to tell you with steel between you.
+* maroa | Smell | Suur Maroa, a Fifth Sconic, removes her helmet and asks how the Geometers smelled. You recall an unknown odor: their molecules do touch our senses.
+* lio | Messals | Tredegarh dines in groups of seven. Each senior doyn is served by a junior servitor who listens from the wall. The Valers are training Lio to fight. Why keep the Convox here as a target? "Hostages!" Seven is the most who can share one conversation.
++ Reading list | The books left for you all concern parallel worlds.
++ A thousand years | No Anathem has been held at Tredegarh in nearly a millennium. Its many chapters absorb misfits.
++ A fresh bolt | Dressing again in bolt and chord, you find the whole journey since the Day Gate suddenly dreamlike.
+? Why can't Geometer germs infect Arbrans? | Their nuclei differ, so their complex biochemistry cannot mesh with ours | The Convox has a vaccine | Germs cannot survive reentry | Simple bonds form, but not the machinery of infection.
+? What first revealed that difference? | A laser wavelength matching no natural spectral line | The weight of the parachute | The shape of the ship | A cosmographer at Rambalf recorded it.
+? Why limit a messal to seven? | It is the most who can share one conversation | Seven is sacred to Cartas | Kitchens hold only seven plates | Fourteen servings are cooked, counting servitors.
+! At dawn Tulia bursts in unsuited. They are holding Inbrase for you.
+
+> Tredegarh | One of the Big Three, named for the Praxic theor who founded thermodynamics.
+# The Chant | tredegarh | day | bells | tulia
+~ You race barefoot through forests of page trees toward a three-thousand-foot granite cliff carved into a clock.
+* tulia | Theater | "It's all theater. Just tell the truth. Don't try to be tricky. It's not in you."
+* precipice | The Precipice | Dial upon dial climbs the sheared face of the dome, each larger than the last. All of them say you are late.
+* matarrhite | Strangers | Contingents arrive in turbans and jewels. Gaunt men wear bolts frayed over millennia to loincloths. Veiled Matarrhites, the god-believing remnant of a math gone Hundred, sing a dirge.
+* choir | Computational chant | Each group must sing. Alone, you offer an Orithenan chant that permutes notes by the rules of cellular automata, a way of computing invented when the avout lost their machines.
+* screen | A murmur | Astonishment ripples behind the Thousanders' screen. Varax confers with other hierarchs. The gaunt men turn to watch you and answer with a computation running for 3,600 years.
++ Inbrase | The aut that ends a Peregrin and restores the mathic frame of mind.
+? What is computational chant? | Permuting melodies by fixed rules to carry out calculations | Singing multiplication tables | A code for ordering meals | It arose after the Second Sack banned syntactic devices.
+? Who reacted most strongly to your chant? | The Thousanders | The Saecular visitors | The Matarrhites | You think you heard a phrase sung back.
+! Two seconds of freedom later, someone calls your name.
+
+# The Rhetor | chancel | stage | duel | lodoghir
+~ On a scaffold stage before thousands, your interlocutor is Fraa Lodoghir, head of the Centenarian Procians of Muncoster.
+* lodoghir | Shoes and manners | He mocks "Savant Edhar" and recites your desertion. Every fact is true, so you concede it. "Yet here I am." Quibbling would spring his trap.
+* lodoghir | Who induced you? | He wants Fraa Jad's name. Remembering Mahsht steadies you. "I did it on my own."
+* crowd | The old war | Pressed, you describe Orolo's study of consciousness. The nave falls silent: Procians and Halikaarnians alike hope the Geometers will settle their ancient quarrel.
+* lodoghir | Three mysteries | Why Orithena, why the sacrifice, why the analemma? Lodoghir weaves them into one tale: Orolo signaled the Geometers with an analemma and accepted the blame. It feels like a Rhetor rewriting the past, and you fear he is right. One cause for three puzzles, he argues, is the simpler hypothesis.
+* analemma | I stand by it | "You have no evidence, only a good story." Even if true, you read Orolo's last act as defiance: I stand by what I did.
+* emman | Your doyn | Lodoghir, banished to the Plurality of Worlds Messal, is now your doyn. Emman Beldo will serve there too, for Madame Secretary Ignetha Foral.
++ Silence | Asked whether Orolo should have deferred to the Saecular Power, you let the crowd remember the Warden of Heaven on its own.
++ The Plenary | The hearing is a Plenary on what the Convox calls the Visitation of Orithena. When Lodoghir baits the Ita, you insist on naming Sammann.
+? Why concede Lodoghir's opening charges? | They were factually true and quibbling was his trap | You had forgotten the facts | Tulia told you to confess | Admitting them disarmed the gambit.
+? How does Lodoghir turn the Steelyard against you? | A hypothesis that explains several mysteries can be the simpler one | He rejects the Steelyard entirely | He cites a measurement | One cause for three puzzles.
+? What did Lodoghir first hope to extract? | That Fraa Jad sent you | The location of the tablet | An apology to the Ita | You took the blame yourself.
+! "That depends on how it all comes out in the end."

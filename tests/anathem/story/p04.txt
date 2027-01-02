@@ -1,0 +1,77 @@
+= 4 | Anathem | Winter settles on the concent. Orolo leaves a trail of hints, and then the bells ring an aut unheard for two hundred years.
+
+> Gardan's Steelyard | Weigh two hypotheses on a balance and prefer the one that rises higher: the lighter, simpler one.
+# Above the Pole | grove | winter | orbit | jesry
+~ Six weeks an Edharian and stuck on tangent hypersurfaces, you cross the frozen river into the grove of page trees.
+* tree | Page trees | One leaf in ten is fit for a book. Harvested leaves dry on lines and age a century under flat stones.
+* arsibalt | Shuf's Dowment | In the restored ruin of a broken lineage's estate, Arsibalt turns ancient pages with tongs. His order backs his project of reconciling avout and Deolaters. He is considering beekeeping. You fear "falling back" into manual work for life.
+* vista | Aimed north | The great telescope still points where Orolo left it: above the pole. Asteroids mostly keep near the ecliptic, so your rock hypothesis fails the Steelyard.
+* orolo | Bly's Butte | At lunch Orolo wonders about the seeing atop Bly's Butte, where his teacher Estemard built a telescope after renouncing his vow. His other teacher, Paphlagon, went up to the Hundreders.
+* orolo | Many things converge | You confess your climb as a joke. Orolo presses it. "Don't be too dismissive of the poles. Many things converge there."
+* barb | Polar orbits | "Polar orbits," Barb announces to the whole Refectory. With Corlandin listening, you tug his bolt and spill his tray. "My arm was acted on by a force of unknown origin!"
++ Autipete | Orolo's nickname for Trestanas, after the mythic daughter who blinded her sleeping father.
++ Saunt Alvar's Syndrome | Named for the sole survivor of a concent in the Third Sack, held captive thirty years.
+? Why does a northward-pointing telescope argue against an asteroid? | Most asteroids orbit near the plane of the ecliptic | Asteroids are invisible in winter | The telescope cannot see asteroids | Arsibalt notes that real things sometimes fail the Steelyard.
+? What converges at the poles that a telescope might watch? | Satellites in polar orbit | Lines of longitude | The planets | Every polar orbit crosses both poles each revolution.
+? Who were Orolo's two teachers? | Estemard and Paphlagon | Haligastreme and Spelikon | Bly and Gardan | One left the concent; the other went deeper in.
+! You fetch a bucket while Jesry distracts Barb with conic sections.
+
+> Calca | A calculation, or a technical lesson set aside from the main dialog so as not to divert it.
+# How to Worry | cloister | winter | orbit | arsibalt
+~ Scrubbing the kitchen drain, you teach Barb a better way to think about orbits. Later you ask Orolo whether he means to leave.
+* barb | Six numbers | Position and velocity in Saunt Lesper's coordinates hide the shape of an orbit. Six orbital elements reveal it at a glance. You give Barb the calca on Hemn space, where each possible configuration is a single point.
+* orolo | Teach me to worry | "Pretend I'm someone who has never worried." A bad future is not enough, or you would fear a pink dragon. What filters the futures worth fearing?
+* jesry | The profusion | Admit one incoherent dragon and millions of striped, spotted and plaid monsters follow. Jesry sees the theorics in the numbers: the mind rejects them all alike.
+* lio | A convincing story | Lio suggests telling people shooting stars are dragon fire, so every meteor seems to confirm the tale. A persuasive story must cohere with itself and with what listeners know.
+* arsibalt | Evenedric | You connect it to Hemn space: an action principle is a coherent story joining one moment to the next. Arsibalt hints that Evenedric meant consciousness literally does this. Jesry tells him not to go Hundred.
+* orolo | A sustainable project | Orolo enjoyed Apert until a bright stranger insisted the sun circles Arbre. People need to belong to something that outlasts them. He promises to give you as much warning as he can if he ever leaves.
++ Going Hundred | At the Apert of 300 some Centenarian maths were found empty, others transformed. One produced the Matarrhites.
++ Estemard's letters | A decade of yearly letters from Bly's Butte waited for Orolo at Apert.
++ Fraa Tavener | Barb's avout name. Sitting beside him and asking every question, you learn more in six weeks than in six months.
+? What is an action principle, in your plain words? | A coherent story joining one moment to the next | A rule for choosing an avocation | The shortest path between two stars | It confines the world's path through Hemn space.
+? Why prefer orbital elements to raw coordinates? | They show the orbit's stable shape at a glance | They use fewer than six numbers | They are required by the Discipline | Both sets hold the same information.
+? What need does Orolo call as basic as food and shelter? | Belonging to a project that will go on without you | Seeing a new place each year | Being remembered in stained glass | Slines, burgers and avout each find stability differently.
+! Orolo changes the subject and sends you off to a lecture.
+
+# Document Eleven | meadow | winter | scribe | spelikon
+~ From the Fendant's ledge Lio unveils his chosen avocation: re-enacting the Battle of Trantae with weeds.
+* lio | The weed war | The meadow is the Plains of Thrania. Starblossom vines ride as Sarthian cavalry, slashberry holds ground as infantry. You agree, partly because so absurd a project proves you are not falling back.
+* frame | The drawing frame | You build a gridded frame so that sketches from the ledge line up week after week. It gives you a standing excuse to climb the Mynster.
+* spelikon | Document Eleven | Fraa Spelikon summons you to Saunt Zenla's chalk hall. On the table lies your journal, taken from its niche. "The subject admits that Document Eleven is his."
+* rotha | The discrepancy | Rotha records every word in shorthand. Spelikon compares your transcript with your journal. Anyone versed in cosmography could infer what Flec's speelycaptor could do. Why did Orolo stop your hand and not your ears?
+* spelikon | The ninth night | "Where were you on the ninth night of Apert?" Your cellmates from that night are waiting outside.
++ Trantae | In -1472 General Oxas chased a feigned Sarthian retreat into a pincer. Three months later Baz burned.
++ Off the record | A flick of Spelikon's hand stops Rotha's pen whenever he pleases.
+? What does Spelikon establish with your "educated guess"? | That a cosmographer like Orolo would grasp the device's capabilities | That you invented the whole interview | That Quin was an Ita | Zoom, stabilization and faint-image detection are an astronomer's tools.
+? What is odd about Orolo stopping your hand? | It kept the information off the record but not out of his ears | He is left-handed | The ink was already dry | "People don't always think clearly. Except when they do."
+! You dismiss the inquiry as petty harassment.
+
+> Anathem | Once the hymn to Hylaea. Now the aut that casts out an incorrigible avout and sequesters their work.
+# Thrown Back | starhenge | winter | stealth | trestanas
+~ Orolo eats alone. "Thanks to the hierarchs, I shall soon be making observations again."
+* orolo | Or perhaps not | He mentions a tablet in the great telescope and says a commercial speelycaptor would do. Tulia's team has unusual changes to ring. "I am proud of you. Proud, but not surprised. Do keep at it." He means he will soon be cast out, and wants that tablet saved.
+* lio | Opportunities | "I created opportunities, in case we might need them." Lio shoves you into a munitions locker in the Fendant's muster room. His absurd weed war gave you a standing reason to be up here before the bells.
+* gears | The word | Halfway up behind the dials you hear it: Anathem. The fragments of the winter reassemble into a mirror.
+* well | Orolo | Statho calls the name without its title. Orolo steps out at once, casts off sphere, chord and bolt, and looks up. You open the door. He sees the light and bows his head.
+* eye | Retrieved | Blind with grief, you draw your tablet from Clesthyra's Eye.
+* telescope | Empty | The slot in the great telescope is empty. Someone took Orolo's tablet first.
+* vista | Through the Day Gate | Wrapped in sacking and orange foil, Orolo walks away without looking back and disappears behind the fountain spray.
++ Two centuries | Anathem had not been performed at Saunt Edhar in two hundred years.
++ Hidden | You wrap the tablet in drawing paper and stow it behind a crate for Lio.
+? What was Orolo really telling you at lunch? | That he was about to be cast out and wanted his tablet saved | That the starhenge would reopen | That you would be Evoked | He kept his promise to warn you as far as he could.
+? Why was Lio's weed war useful? | It gave you a reason to be high in the Mynster before the bells | The weeds hid the tablet | It distracted Spelikon | Trestanas saw your drawing frame and thought nothing of it.
+! No one remarks on your absence.
+
+# For Saunt Orolo | grove | fire | weigh | arsibalt
+~ Over the following weeks the story is pieced together like a shattered skull. One raw spring night you burn the old tangle stalks and pass around Orolo's sour wine.
+* mount | The vineyard observatory | On the ninth night Orolo stole mead and traded it for a speelycaptor. In his hidden vineyard he mounted it on a pivoting pole and crosspiece.
+* jesry | Made, not born | Jesry's confiscated calculations concerned something orbiting Arbre. Captured rocks are unstable and polar orbits unnatural. "It is not a natural object."
+* lio | Plane changes | Tulia asks if one object changed orbit. Lio cites an old book on space warfare: changing planes costs nearly as much as launching.
+* arsibalt | Not a spy satellite | Orolo respected the Discipline. An Arbran spy satellite would be a purely Saecular affair beneath his notice. So it was not launched from Arbre.
+* barb | The remainder | "Therefore it must be an alien ship." You send Jesry off to show him the literature, and to everyone's surprise Jesry obeys.
+* tulia | The vow | Arsibalt warns that your vow itself is at stake. You answer that you trust Orolo. "I will do this for Saunt Orolo."
++ Libration points | Faint clouds of rock and dust lead and follow Arbre's single moon.
++ The cellar | Arsibalt knows a dark room under Shuf's Dowment. Lio will bring the tablet down.
+? Why does Arsibalt reject the spy-satellite theory? | A loyal avout like Orolo would have ignored a Saecular satellite | Satellites cannot use polar orbits | The Saecular Power has no rockets | Whatever he saw mattered to the avout.
+? Why is a natural moon in that orbit unlikely? | Captured asteroids have unstable orbits and rarely pass over the poles | Arbre has no moon | Rocks cannot be photographed | Arbre has only one permanent moon.
+! It is time to look at the tablet.

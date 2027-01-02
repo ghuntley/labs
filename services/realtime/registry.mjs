@@ -31,6 +31,7 @@ import { howlingDark } from './howling-dark.mjs';
 import { playerOfGames } from './player-of-games.mjs';
 import { slaughterhouseFive } from './slaughterhouse-five.mjs';
 import { eisenhorn } from './eisenhorn.mjs';
+import { anathem } from './anathem.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
@@ -720,6 +721,7 @@ export const registry = new Map([
   ['player-of-games', playerOfGames(exact, integer)],
   ['slaughterhouse-five', slaughterhouseFive(exact, integer)],
   ['eisenhorn', eisenhorn()],
+  ['anathem', anathem(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],

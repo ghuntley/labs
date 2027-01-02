@@ -1,0 +1,97 @@
+= warm
+# The Amanuensis
+> explain
+~ wry
+& earnest
+* The old questionnaire | {intrigue} Orolo reads from a leaf brown with age. {@:curious} Do your neighbors burn one another alive? Do your shamans walk around on stilts? {wry} He watches the artisan as if he were a new-found nebula. Embarrassment settles on your scalp like sun-warmed mud.
+* Speel in | {wry} Artisan Flec, who was sharpening a dull blade on a flat rock, finally speaks. {@:scorn} Why don't you just speel in? {explain} Ten years ago, before you were Collected, it was called cruising the speely. Thirty years ago Orolo knew it as Farspark.
+* Chalk, ink and stone | explain
+* Attention surplus | {@:earnest} A speelycaptor cannot catch what matters to me. I want a person who takes it all in with every sense, turns it over in the mind, and puts it into words.
+* The jeejah | {@:nervous} Quin's coming tomorrow. I have to counter-strafe the clanex recompensators. {wry} Flec checks the time on his jeejah, ignoring the clock five hundred feet high outside the window. The bells chime Provener.
+* The silver tube | {intrigue} Flec draws a finger-sized silver speelycaptor from his toolbox. {flec:hope} Mind if I record Provener? {tense} Orolo averts his gaze and sends him to the Ita, who will show him where to stand.
++ The rotted rafter | explain
++ Farspark | {flec:defiant} Farspark is completely different! Its content has to be up-converted and re-parsed before a speely can play it.
+? smug dry smug
+! {wry} The chimes sound. {erasmas:nervous} That's me. Apologies, I must go wind the clock.
+
+# Ant Vlor
+> calm
+~ urgent
+& excited
+* Memory in the stone | wonder
+* Thistlehead | {wry} Lio squats on his sphere beneath an apple tree, his bolt rolled into a bedroll of his own invention. You flick a slashberry cane across his stubbly scalp and he tumbles back into a fighting stance. {@:excited} Thistlehead! You found me. Nice approach.
+* Two colors of ants | {lio:sheepish} They're having a war. I regret to say I caused it. {lio:curious} Can ants truly flank without a commander? {think} It recalls Saunt Taunga's Question: can a sufficiently large field of cellular automata think?
+* The Hundred and Sixty-four | wry
+* Fire vlor | jokey
+* The Seven Stairs | awe
++ The raisin | {lio:earnest} Ants pushing one raisin communicate through the raisin itself. A lone ant on a battlefield has no such link.
++ Honey | jokey
++ Jesry's sphere | tender
+? curious stern smug
+! wry
+
+# Winding the Clock
+> solemn
+~ awe
+& solemn
+* Eight screens | wonder
+* The heart of Arbre | awe
+* Four solids | solemn
+* The hierarchs | {solemn} A purple-robed aide stands in for the Primate. {@:solemn} Fraa Delrakhones, Warden Fendant, sits at the left. Suur Trestanas, Warden Regulant, at the right. Let the fifteen Unarians lead the chant.
+* Saunt Bly | {@:solemn} Today's Ordinal liturgy recalls Saunt Bly, Thrown Back thirteen centuries ago for his work in finite group theorics. {@:sad} He lived on a butte among slines who worshipped him, until they turned on him.
+* The Hylaean Anathem | awe
++ The sixth weight | intrigue
++ The empty east nave | wry
++ Gargoyles | mystery
++ Where the energy goes | explain
++ Melancholy | sad
+? smug proud smug
+! wonder
+
+# Causal Domain Shear
+> scorn
+~ wry
+& think
+* The physician's eye | {@:grave} Forty-eight times since the Reconstitution the world outside changed radically within a decade, and twice it ended in a Sack. {@:think} The man who looks at a mole on his brow every day may not see it changing.
+* Causal Domain Shear | {orolo:sly} My real reason is a routine check for Causal Domain Shear. If two universes share only a single photon, must their clocks stay in lockstep? Loosely linked causal domains might slip. {orolo:intrigue} It is what you don't expect that most needs looking for.
+* Kinagrams | {@:proud} See the moving pictures on my jacket tag? Kinagrams. They replaced Logotype so their makers could gain market share. {orolo:scorn} Bulshytt. {wry} An ancient Orth word for speech that says nothing.
+* Three systems of justice | {@:explain} Magistrate Doctors roam in sealed purple boxes at the new moon. The Powers That Be clamp devices to criminals' spines. {@:nervous} And heresy, well, that falls to the Warden of Heaven.
+* The Warden of Heaven | {@:cold} This new power claims to come from the concent. It does not. {surprise} You realize Flec follows its casts and wanted to film Provener to borrow the math's magnificence.
+* Too good a speelycaptor | {quin:whisper} Flec was forbidden to film. His device could see through the screens. {urgent} Orolo clamps your wrist before you can write down anything learned from the Ita. The Discipline forbids taking in anything learned from them.
++ The wandering Ten-thousanders | mystery
++ The upper labyrinth | hope
++ Quin's son | {quin:proud} Eleven years old and always reading. {quin:jokey} And he hasn't been burned at the stake yet.
+? curious wry curious
+! wry
+
+# Planed in the Kitchen
+> scorn
+~ wry
+& warm
+* Bottle Shakers | {@:grave} A Throwback-turned-Mystagogue is angry and wants revenge. {@:jokey} A Bottle Shaker merely waves a washed-up bottle on a stick and is too easily impressed to be dangerous. {@:stern} Expect more precautions at Apert.
+* Reform or change? | {erasmas:earnest} Each Sack was followed by a reform. {orolo:stern} Say only that there were changes in the maths. {wry} The other fids gather to watch you get planed.
+* Words mean things | {@:jokey} May I call them carrots or floor-tiles? {explain} No one defends Saunt Proc's hypothesis that symbols mean nothing. {erasmas:sheepish} Reform implies the maths deserved correction. {explain} For Proc's Circle, discourse was a game of syntax.
+* The Saeculum of Saunt Cartas | {orolo:stern} Read Cartas in the original Old Orth. She founded the mathic world as a counterbalance to the Saeculum, never as something the Saecular Power could reform.
+* Polite nothings | {sly} At dinner Fraa Corlandin, First Among Equals of the New Circle, sounds you out before Eliger. {@:smug} Who could have guessed that our cosmographer was an enthusiast for dead languages?
++ Panjandrums | wry
++ Sandals from tires | warm
++ Saunt Tancred's Nebula | sheepish
+? curious think curious
+! tense
+
+# The Iconographies
+> mystery
+~ nervous
+& stern
+* Iconographies | {@:stern} Saeculars carry simplified caricatures of the avout. {erasmas:eager} Like attractors in a chaotic system. {@:scorn} Spare me the poetry. Knowing which one a stranger holds tells you how they will react.
+* Temnestrian | {@:eager} It comes from Temnestra's comedy The Cloud-weaver, used as evidence against Thelenes. Avout appear first as clowns, then as corrupters. {lio:flat} Danger eight. Mobs are worse than courts.
+* Doxan | {@:explain} From a Praxic serial about a stranded starship and its cold theorician Dox. Avout are useful but crippled by the very gifts that make them useful. {@:wry} Believers are curious and patronizing. They admire avout but are sure such minds need common-sense leaders.
+* Yorran | {@:scorn} Yorr, green from chemicals with a tentacle on his skull, always plots to rule the world. And the Baudan iconography calls avout cynical frauds living in luxury.
+* The Rhetor conspiracy | {@:dread} Rhetors twist words and steer Saeculars without their knowing, planting agents through the Unarian maths. {tamura:stern} Outsiders ignore the differences between orders, so all avout share the danger. {intrigue} You recall that the word enthusiast once named the unrigorous thinkers Diax drove from Orithena.
+* Moshianic | dread
++ Muncostran and Pendarthan | jokey
++ Saunt Grod's window | dread
++ Rotating cells | calm
++ Regred | intrigue
+? stern curious curious
+! think

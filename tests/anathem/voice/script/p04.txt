@@ -1,0 +1,74 @@
+= dread
+# Above the Pole
+> explain
+~ weary
+& curious
+* Page trees | calm
+* Shuf's Dowment | {calm} In the restored ruin of a broken lineage's estate, Arsibalt turns ancient pages with tongs. {@:hope} My order backs my project of reconciling avout and Deolaters. I'm considering beekeeping. {nervous} You fear falling back into manual work for life.
+* Aimed north | intrigue
+* Bly's Butte | {@:think} I wonder how the seeing is atop Bly's Butte. My teacher Estemard built a telescope there after renouncing his vow. My other teacher, Paphlagon, went up to the Hundreders.
+* Many things converge | {nervous} You confess your climb as a joke. Orolo presses it. {@:sly} Don't be too dismissive of the poles. Many things converge there.
+* Polar orbits | {@:excited} Polar orbits! {fear} Barb announces it to the whole Refectory. With Corlandin listening, you tug his bolt and spill his tray. {@:defiant} My arm was acted on by a force of unknown origin!
++ Autipete | sly
++ Saunt Alvar's Syndrome | dread
+? smug curious smug
+! jokey
+
+# How to Worry
+> explain
+~ nervous
+& eager
+* Six numbers | {erasmas:explain} Position and velocity in Saunt Lesper's coordinates hide the shape of an orbit. Six orbital elements reveal it at a glance. {@:eager} And in Hemn space each possible configuration is a single point? Give me that calca.
+* Teach me to worry | {@:jokey} Pretend I'm someone who has never worried. {@:curious} A bad future is not enough, or you would fear a pink dragon. What filters the futures worth fearing?
+* The profusion | {@:smug} Admit one incoherent dragon and millions of striped, spotted and plaid monsters follow. The theorics is in the numbers. The mind rejects them all alike.
+* A convincing story | {@:sly} Tell people shooting stars are dragon fire, and every meteor seems to confirm the tale. A persuasive story must cohere with itself and with what listeners know.
+* Evenedric | {erasmas:excited} It's Hemn space! An action principle is a coherent story joining one moment to the next. {@:whisper} Evenedric may have meant consciousness literally does this. {jesry:scorn} Don't go Hundred on us.
+* A sustainable project | {@:wry} I enjoyed Apert until a bright stranger insisted the sun circles Arbre. {@:tender} People need to belong to something that outlasts them. If I ever leave, I will give you as much warning as I can.
++ Going Hundred | mystery
++ Estemard's letters | tender
++ Fraa Tavener | warm
+? curious explain curious
+! wry
+
+# Document Eleven
+~ jokey
+& jokey
+* The weed war | {@:excited} The meadow is the Plains of Thrania. Starblossom vines ride as Sarthian cavalry, slashberry holds ground as infantry. {wry} You agree, partly because so absurd a project proves you are not falling back.
+* The drawing frame | sly
+* Document Eleven | {dread} Fraa Spelikon summons you to Saunt Zenla's chalk hall. On the table lies your journal, taken from its niche. {@:cold} The subject admits that Document Eleven is his.
+* The discrepancy | {@:flat} Every word is being recorded. {spelikon:cold} Anyone versed in cosmography could infer what Flec's speelycaptor could do. Why did Orolo stop your hand and not your ears?
+* The ninth night | {@:cold} Where were you on the ninth night of Apert? {dread} Your cellmates from that night are waiting outside.
++ Trantae | grave
++ Off the record | sly
+? cold sly
+! scorn
+
+# Thrown Back
+> grave
+~ {sad} Orolo eats alone. {orolo:wry} Thanks to the hierarchs, I shall soon be making observations again.
+& whisper
+* Or perhaps not | {@:whisper} There is a tablet in the great telescope. A commercial speelycaptor would do. Tulia's team has unusual changes to ring. {@:tender} I am proud of you. Proud, but not surprised. Do keep at it. {dread} He means he will soon be cast out, and wants that tablet saved.
+* Opportunities | {@:whisper} I created opportunities, in case we might need them. {urgent} Lio shoves you into a munitions locker in the Fendant's muster room. His absurd weed war gave you a standing reason to be up here before the bells.
+* The word | dread
+* Orolo | grief
+* Retrieved | grief
+* Empty | fear
+* Through the Day Gate | grief
++ Two centuries | grave
++ Hidden | whisper
+? cold cold
+! flat
+
+# For Saunt Orolo
+~ sad
+& think
+* The vineyard observatory | intrigue
+* Made, not born | {@:grave} My confiscated calculations concerned something orbiting Arbre. Captured rocks are unstable and polar orbits unnatural. {@:resolve} It is not a natural object.
+* Plane changes | {tulia:curious} Could one object have changed orbit? {@:explain} An old book on space warfare says changing planes costs nearly as much as launching.
+* Not a spy satellite | {@:earnest} Orolo respected the Discipline. An Arbran spy satellite would be a purely Saecular affair beneath his notice. {@:awe} So it was not launched from Arbre.
+* The remainder | {@:flat} Therefore it must be an alien ship. {wry} You send Jesry off to show him the literature, and to everyone's surprise Jesry obeys.
+* The vow | {arsibalt:nervous} Our vow itself is at stake. {erasmas:earnest} I trust Orolo. {@:command} Say it! {erasmas:resolve} I will do this for Saunt Orolo.
++ Libration points | wonder
++ The cellar | whisper
+? nervous curious
+! resolve

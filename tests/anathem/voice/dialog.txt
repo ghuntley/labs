@@ -1,0 +1,37 @@
+# Dialog questions and explanations put into the speaker's own voice.
+# chapter.question | question (blank keeps it) | explanation (blank keeps it)
+1.0 | | My ant war is a living version of it.
+1.2 | What did I call my plan to stop the meadow fire? | Vlor is Vale-lore. I study it from old books.
+3.1 | Why do I call the Kinagram distinction bulshytt? |
+3.2 | Why did I stop you writing about the speelycaptor? |
+4.0 | Why do I object to the word "reform"? |
+4.2 | | I insist this is plain in the Old Orth original.
+7.1 | Why did I conclude Orolo is tracking something nearby? |
+7.2 | What do I fear becoming? | I want a stained-glass window of my own.
+9.0 | In that glib account you gave me, how do Rhetors and Incanters differ? | And Incanters are forced to act by what Rhetors have done.
+10.0 | Where do I say beauty originates? | Beware those who call it subjective.
+10.1 | How did you know Trestanas was not assigning me penance? |
+12.2 | How did I contrast Orolo with Corlandin? | I expect most of the crop to choose the Edharians.
+13.0 | Why did your remark enrage me? | I cannot believe your meetings with Varax were accidents.
+19.0 | What did I establish with your "educated guess"? |
+20.1 | | I saw your drawing frame and thought nothing of it.
+21.0 | Why do I reject the spy-satellite theory? |
+22.2 | Why do I think Paphlagon was Evoked for his metatheorics? |
+26.1 | How do I hope to communicate with the visitors? |
+27.0 | Why do I think the Three Inviolates were lit? |
+32.0 | How did I figure out the world's great age? |
+35.0 | Why did I spare you? | I roped up for rescue and cut free when it cost me.
+36.2 | How did I coordinate the ambush so quickly? |
+39.0 | In my polycosmic account, where do counterfactual scenarios live? |
+39.1 | What, in my view, makes the brain exceptional? |
+39.2 | How do I explain the Lineage's coordination? | Like meteorologists watching the same cloud.
+40.1 | What do I believe the Thousanders have done? | I think Jad sent you to learn whether I knew.
+43.0 | Why concede my opening charges? | Admitting them disarmed my gambit.
+43.1 | How did I turn the Steelyard against you? |
+43.2 | What did I first hope to extract? |
+44.2 | What do I say gives symbols meaning? | Hence my plan to build a shared culture.
+49.0 | How did you unmask me? |
+49.2 | What was I sent to discover? |
+50.2 | How do you know I did not copy the old solution? |
+52.2 | Why did I destroy the link? |
+53.1 | As I understand it, what does disciplined foresight do? |

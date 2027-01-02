@@ -1,0 +1,31 @@
+= warm
+# Calca 1: Cutting the Cake
+> explain
+~ warm
+& warm
+* Twice as long | {erasmas:explain} A square two spatula-widths wide feeds four. {@:eager} So doubling the side feeds eight? {erasmas:warm} Count them. {@:surprise} Sixteen!
+* Knowing you don't know | {@:think} Three on a side gives nine. {erasmas:warm} Now an important thing has changed. You know you don't know.
+* Fair shares | {@:stern} The slices must be equal, so each quarter must be halved along its diagonal.
+* The tilted square | triumph
+? curious curious
+! proud
+
+# Calca 2: Hemn Space
+~ jokey
+& eager
+* A third column | {erasmas:explain} Mark the origin with a potato. Add the bottle's angle as a third column. {@:surprise} Then the chart stops being ordinary space!
+* Six numbers | {erasmas:explain} Position in three directions plus three rotations fixes any rigid body. Bottle and potato together need twelve columns.
+* The collision line | {erasmas:explain} Plot bottle position against potato position. Where they meet, the trajectory makes a hairpin turn. Closer points mean lost energy.
+* Six orbital elements | {@:eager} An orbit also takes six numbers, such as eccentricity and inclination, which say more than raw coordinates.
+? eager eager
+! {erasmas:earnest} This is simpler. It is closer to the truth.
+
+# Calca 3: Complex Versus Simple Protism
+~ warm
+& curious
+* Halikaarn's Arrow | {@:explain} Simple Protism. Two boxes, one arrow. Givens about cnoöns travel by the Hylaean Flow to a faculty Halikaarn called an organ. {@:stern} The graph must never loop, or events here could alter the changeless cnoöns.
+* Why exactly two? | {@:wry} One world is plausible. Many worlds are plausible. Exactly two smells of crankery. Erasmas and Uthentine generalized the graph.
+* Trains and deltas | {@:explain} The Freight Train chains worlds in degrees. The Firing Squad keeps sources separate. The Reverse Delta combines both. The Strider feeds several inhabited cosmi.
+* The Wick | {criscan:explain} In the Wick every world is alike and Arbre itself feeds others. {@:jokey} A down-Wick world might mistake ours for heaven.
+? curious curious
+! {erasmas:intrigue} It makes you wonder about the Cousins.

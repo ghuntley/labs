@@ -1,0 +1,125 @@
+= intrigue
+# The Gates Open
+> mystery
+~ mystery
+& joy
+* The formal wrap | {warm} You, Holbane and Arsibalt stretch each other's bolts and orbit one another like planets to wind the formal wrap. {@:weary} Yes, yes, I always go last. A portly frame and a beard that refuses to grow are burden enough. {proud} Your spheres glow scarlet to mark you as Tenners.
+* Cube and octahedron fall | awe
+* Water power | wonder
+* Barb | {wry} Quin's son ignores your greeting. {@:eager} That bridge is built on the arch principle. The shaft is eight straight pieces joined by universal joints hidden in the statues' plinths. {@:smug} It must be old matter, since Edhar was founded after the First Sack banned newmatter. {wry} He strides in first.
+* Visitors | {warm} A burger family brings a sapling of the one hundred and sixty-four for Grandsuur Ylma. A Deolater's helper hands out unreadable Kinagram leaflets. {@:sheepish} Haligastreme. Geologist, and head of the Edharians. {wry} A priest in a gaudy imitation chord has engaged him.
++ Ringing changes | intrigue
++ Footwear | jokey
++ The crowd outside | wry
+? curious explain grave
+! joy
+
+# The Fauxburbs
+> scorn
+~ weary
+& warm
+* Orbital mechanics | {@:think} I've been computing for Orolo's group. Purely praxic orbital mechanics. It must be something near. An asteroid. {@:wry} Not the Big Nugget, or Orolo would be more excited. {@:smug} Finding a planet of another star would need data from other observatories, and none has come in ten years.
+* Raised expectations | {wry} A fifty-foot prophet holds a lantern and a shovel before a megastore ark. Casinos glow in windowless cubes. {erasmas:sad} It's disappointing. {jesry:scorn} The wait for each Apert is a retention strategy.
+* Blithe in the median | think
+* Knee-huggers | {@:urgent} Something to happen. I almost don't care what. {@:dread} I won't be one of those nameless little helpers kneeling at a Saunt's feet in the stained glass. I want a window of my own. {warm} This is a peregrin dialog: two equals working something out as they walk.
+* Vit | {nervous} At the two joined shelter modules where you grew up, a stranger answers. {erasmas:nervous} I used to be named Vit. {stranger:flat} The boy who went to the clock. {sad} Your mother has moved farther than you can walk. Your sib Cord works all the time on stuff.
+* Jesry's house | sad
++ The Big Nugget | wry
++ Stabils | sad
++ Dravicular | {jesry:think} She doesn't hold the Dravicular iconography. She said you went to the clock, not that you were taken.
++ Ten days | {erasmas:jokey} Allswell takes two weeks to work. That's why Apert lasts ten days.
+? smug smug dry
+! hope
+
+# The Machine Hall
+~ intrigue
+& curious
+* Hills of iron | wonder
+* The red curtain | intrigue
+* Five axes | awe
+* The Ita | {tense} Cord's customer wears black and a skullcap. Seeing two fraas, he masters the drilled reflex to flee and glares. {@:cold} Fraas. Here. {tense} Then he draws his cap out into the tall stovepipe hat Ita wear in public.
+* A part for the clock | {wonder} The arc has turned unwanted metal to plasma, leaving a flowing silver form like an antler. The Ita inspects it and wheels it away. {jesry:excited} Something must have broken down in the cellar!
+* Cord | {warm} Short hair, a harness hung with tools, a stance solid enough to sleep standing. {@:wry} I brought part of that old fetch here to be machined and never left. {erasmas:hope} Come to Provener with us?
+? curious think smug
+! joy
+
+# Up the Praesidium
+~ tense
+& excited
+* Useless vlor | {@:angry} Useless. All of the Vale-lore I have ever studied. {tense} Lio yanks Jesry's hood over his face to show how the formal wrap trapped him. {wry} Cord patches Arsibalt up, and she and Ala size each other up like rival scientists.
+* A meta-gang | {cord:scorn} I know them. A gang that idolizes fictional gangs from old speelys. {@:stern} And which iconography do they hold? {wry} You and Cord suspect they simply found it entertaining.
+* The Master of the Keys | mystery
+* The chronochasm | {cord:angry} This just isn't the way to build a clock! {wry} Cord despairs of every chain and bearing. {erasmas:explain} The designers assumed avout would always be here to tend it. {cord:nervous} Sammann. That's the Ita's name.
+* Tancred's Star | wonder
+* Rhetors and Incanters | {erasmas:smug} Rhetors could change the past, and were glad to do it, but Incanters could change the future, and were reluctant. {@:curious} And the Thousanders on the crag? {erasmas:think} All Edharians of Halikaarn's line, so they'd be on the Incanter side. {wry} The Lorites, who insist every idea is old, at least spare others the waste of rediscovery.
+* Clesthyra's Eye | intrigue
++ Voco | mystery
++ Saunt Patagar's Assertion | sly
++ Saunt Lora's Proposition | jokey
++ Cord's chain | proud
++ Hygiene | wry
+? curious curious wry
+! wry
+
+# Light on the Mountain
+> explain
+~ weary
+& tender
+* Lio's experiments | {@:proud} I've devised a wrap no foe can pull over my face. I tested my bolt and sphere at a quarry. The sphere stretches without limit. {sad} Meanwhile Arsibalt's father refuses to see him unless he repents.
+* An unwritten tradition | {@:tender} Questioning the Discipline is what Apert is for, so that you need not carry the doubts for ten years. Missing Cord, your only family, is natural.
+* The ray | {awe} A shaft of late sun climbs the mountainside and sets the Thousanders' walls aglow. {orolo:tender} Seeing and loving the beauty before you matters above all. Without it, you have no defense against ugliness.
+* From another world | {@:wonder} This light is not born of the mountains or the towers. Your mind knows it shines in from another world. {hope} The heaviness you carried lifts.
+* Every portcullis shut | {tense} Fraa Gredick slams the grid down. All the portcullises are closed. {@:cold} Leave us, Fraa Erasmas. {tense} She delivers a prepared speech to Orolo. His reply is tight and angry. This is no penance. No one argues back over penance.
+* Arsibalt's bridge | {sad} Arsibalt broods on a boulder left from the Mynster's quarrying. {@:hope} I hope to reconcile my father's faith with the mathic world. Forgive me, it comes out better in Middle Orth.
++ The unwritten resolution | resolve
++ Tulia's arrival | tender
++ The crag | solemn
+? curious think curious
+! tense
+
+# The Hylaean Way
+> explain
+~ nervous
+& calm
+* The wedge | solemn
+* Cnoüs | {awe} Six thousand years old, the marble stonemason recoils beneath a triangular oculus, ruler and compass at his feet. {@:wonder} Seven millennia ago, puzzling over a stone for my king's temple, I had a vision by a river.
+* Two daughters | {solemn} Deät kneels, shielding her face: her father saw a kingdom of heaven, and idols must not be worshipped. {@:triumph} He glimpsed a pure triangle in the Hylaean Theoric World! {solemn} Hylaea stands and points into the light. Two doors mark the fork.
+* Diax's Rake | resolve
+* The spine clamp | {dread} One of the slines has his arm in a sling and a clamp along his spine. {@:scorn} Nice tour, clock boy. {fear} These are the men who attacked Lio and Arsibalt.
+* Ethras and Baz | {explain} Thelenes strides the Plane while two followers conspire behind him. {@:wry} Suvin means under the vines. Mind who stands behind you. {solemn} In the hall of Baz, priests replace theors beside the emperors, until Saunt Cartas carries singed books into a bare stone room.
+* The latecomers | {tense} Two strangers with hidden badges press you. {@:sly} And what do the two sisters share? {erasmas:earnest} Both warned against confusing the symbol with the thing symbolized. Halikaarnians seek truth in pure theorics. Procians doubt absolute truth. {grave} After the Third Sack two-thirds of the Edharians were scattered.
++ Tantus and the sculptor | mystery
++ Fossils before Cnoüs | wry
++ The stolen mead | intrigue
+? sly curious curious
+! surprise
+
+# Tenth Night
+> jokey
+~ joy
+& warm
+* The Inquisition | {@:explain} Inquisitors keep standards uniform across concents and can depose hierarchs. {@:wry} Corlandin recruits, which is why we don't trust him. Orolo simply talks.
+* Why walls? | {@:curious} Why are there walls at all? {orolo:think} Imagine a pinprick math. One avout alone with a clock and books. {erasmas:earnest} The avout have caught a vision of another world.
+* The tensor dance | {@:joy} Twelve of us, dancing a calculation on the curvature of a four-dimensional manifold! {wry} Haligastreme fumbles his speech but ends well. {haligastreme:warm} If ambiguity brings relief, you might consider staying.
+* Aunt Prin's pie | {@:sly} The cuts in a pie crust are a ritual. In the concent too, nothing is only what it seems. {orolo:weary} I spent Apert watching speelys with explosions.
+* Cutting the cake | {warm} You guide Dath through the proof Orolo taught you on your first homesick night. {dath:curious} Why should a proof for cake hold for land? {cord:explain} Because geometry is pure. {wonder} Rosk has felt a shared model existing in some third place. The same truth holds for anyone in any age.
+* Eight Tetrarchs | {solemn} Thirty-six youngsters, Barb among them, pass into mathic jurisdiction. {@:sly} How dearly we cherish our friends within these walls. {dread} The rope-draped mayor praises the concent so sweetly it feels like a threat. {orolo:jokey} If there are eight of them, why are they called Tetrarchs?
++ Fraa Bolo's table | jokey
++ The tangle | warm
++ Knights of Saunt Halikaarn | jokey
++ Foundlings | tender
+? curious curious wry
+! tense
+
+# Thrown the Book
+~ tense
+& urgent
+* Vlor redeemed | {excited} Lio drapes one man in his bolt and drops him with a flying kick, snares a second by the knees, trips a third and flips him, pulling the final blow. {@:triumph} Now that is vlor!
+* Number 1 | {fear} The man in the sling pulls a weapon from a fallen friend. {@:angry} You're dead! {surprise} His spine clamp flares red and blue and he collapses.
+* Think bigger | {mystery} The lone applauding spectator is Inquisitor Varax. {@:grave} Larger matters are at stake. {mystery} He glances up at the Praesidium. {@:sly} Raise your sights. Think bigger.
+* The top of the wall | {@:explain} Usually the wall divides the two Wardens' jurisdictions. During Apert it blurs. I call Lio's offense overlookable. {trestanas:cold} I would throw him back.
+* Chapters One through Five | {erasmas:earnest} Ask Varax first. The Inquisition has the power to replace hierarchs. {@:angry} You dare taunt me? I am throwing the Book at you!
+* Have to and want to | {@:cold} You have to go to the Mynster. You want to say goodbye to your family. {dread} Go to them and never return, or walk to the Mynster now.
++ Probation | dread
+? cold cold
+! sad

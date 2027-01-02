@@ -1,0 +1,104 @@
+= 1 | Provener | Two days before the Decennial Apert of A.R. 3690, you are Fraa Erasmas, an eighteen-year-old fid in the Concent of Saunt Edhar.
+
+> Extramuros | Literally "outside the walls." In New Orth, the settlements just beyond a math, usually prosperous and stable.
+# The Amanuensis | library | day | scribe | jesry
+~ Fraa Orolo has asked you to serve as his amanuensis. It was an impressive word, so you said yes. An artisan from extramuros has been let into the New Library to mend a rotted rafter.
+* orolo | The old questionnaire | Orolo reads from a leaf brown with age. "Do your neighbors burn one another alive? Do your shamans walk around on stilts?" He watches the artisan as if he were a new-found nebula. Embarrassment settles on your scalp like sun-warmed mud.
+* flec | Speel in | Artisan Flec, who was sharpening a dull blade on a flat rock, finally speaks. "Why don't you just speel in?" Ten years ago, before you were Collected, it was called cruising the speely. Thirty years ago Orolo knew it as Farspark.
+* book | Chalk, ink and stone | Orolo keeps to the Praxic Orth phrase "moving picture" so that he can still talk with the Hundreders beyond the wall. Under the Cartasian Discipline the avout own no devices. Their only media are chalk, ink and stone.
+* orolo | Attention surplus | A speelycaptor, Orolo says, cannot catch what matters to him. He wants a person who takes it all in with every sense, turns it over in the mind, and puts it into words.
+* flec | The jeejah | Flec announces that Quin will come tomorrow, since he must counter-strafe the clanex recompensators. He checks the time on his jeejah, ignoring the clock five hundred feet high outside the window. The bells chime Provener.
+* scaffold | The silver tube | Flec draws a finger-sized silver speelycaptor from his toolbox and asks to record Provener. Orolo averts his gaze and sends him to the Ita, who will show him where to stand.
++ The rotted rafter | The rafter sits above the reach of every ladder in the math, and there was no time to raise scaffolding before Apert.
++ Farspark | Flec insists Farspark is completely different: its content must be up-converted and re-parsed before a speely can play it.
+? Why does Orolo say "moving picture" instead of "speel in"? | So avout from different decades and centuries can still understand one another | Because he has never heard the word Farspark | Because the Discipline forbids all Fluccish words | Slang changes every decade. The Hundreders would know yet another name.
+? What does Orolo want from an informant that a speelycaptor cannot give? | Experience gathered by the senses and made over into words | A sharper image of the outside world | A cheaper way to watch Farspark | He wants meaning, filtered through a mind.
+? Which media may the avout use under the Discipline? | Chalk, ink and stone | Jeejahs with their radios disabled | Chalk, ink and the Farspark resonator | The Cartasian Discipline allows only chalk, ink and stone.
+! "That's me," you say as the chimes sound. "Apologies, I must go wind the clock."
+
+> Cloister | Once any locked space, such as the cell that held Thelenes. Later, the garden court at the heart of a math, and now any quiet place sheltered from distraction.
+# Ant Vlor | cloister | day | race | lio
+~ You shrink your sphere with a counterclockwise stroke and run through the ink-scented Scriptorium and the worn floor of the Old Library. Ten minutes remain before Provener, and Fraa Lio is missing again.
+* floor | Memory in the stone | The Old Library's floor is 2,300 years older than the New Library's, worn so smooth that your bare feet could find the way blind. Carved bookcases show the Deolater, the Physiologer, the Burger and the Sline. One day you will be able to explain them all.
+* lio | Thistlehead | Lio squats on his sphere beneath an apple tree, his bolt rolled into a bedroll of his own invention. You flick a slashberry cane across his stubbly scalp and he tumbles back into a fighting stance.
+* ants | Two colors of ants | "They're having a war. I regret to say I caused it." Lio wonders whether ants can truly flank without a commander. It recalls Saunt Taunga's Question: can a sufficiently large field of cellular automata think?
+* herbs | The Hundred and Sixty-four | The Second New Revised Book of Discipline permits 164 cultivated plants. Slashberry is not among them, nor among the forbidden Eleven that must be burned on sight and entered in the Chronicle. Lio is weeding as penance from Suur Trestanas for missing Provener.
+* wall | Fire vlor | Years ago Lio and Jesry burned a patch of blithe in this meadow. Lio fought the spreading fire with counterfires, then counter-counterfires. The meadow is now clover and bees, split by a sixteen-foot wall from the Hundreders' pasture.
+* stairs | The Seven Stairs | A roofed gallery of seven staircases climbs a quarter mile to the Mynster, which rises from the planed stump of a mountain. The Thousanders' crag looms to the east. You take the shortcut through the meadow door.
++ The raisin | Lio argues that ants pushing one raisin communicate through the raisin itself. A lone ant on a battlefield has no such link.
++ Honey | When there is an economy extramuros the math sells honey at the Day Gate. When conditions outside are post-apocalyptic, the avout eat it.
++ Jesry's sphere | Jesry abandoned his sphere dragging Lio from the fire. It is still stiff in one place and never turns fully clear.
+? What is Saunt Taunga's Question? | Can a sufficiently large field of cellular automata think? | Can ants be taught to flank on command? | Is slashberry one of the Eleven? | Lio's ant war is a living version of it.
+? What must be done with one of the Eleven? | Burn it on sight and record it in the Chronicle | Leave it until after Provener | Sell it to burgers at the Day Gate | The Eleven are forbidden plants. Slashberry is merely unlisted.
+? What did Lio call his plan to stop the meadow fire? | Fire vlor: fighting fire with fire | Diax's Rake | A bucket line to the river | Vlor is Vale-lore, the martial art Lio studies from old books.
+! Lio catches the sphere you throw at his head without looking. You cross the clover, careful of the bees, and slip in by the meadow door.
+
+> Aut | Originally any deliberate act. Now a formal rite by which a whole math acts together, solemnized with chant and coded gesture.
+# Winding the Clock | chancel | noon | wind | jesry
+~ In the crowded southwest corner you pull on a scarlet robe. Grandfraa Mentaxenes opens the little door in the screen. You step through powdered rosin and dissolve into the light of the chancel.
+* screen | Eight screens | The chancel has the symmetry of the eighth roots of unity. Its screens are dark outside and bright within, so each nave seems to own it alone: guests north, Hundreders south, Unarians west, the empty formal nave east. Tenners crowd the southwest, hierarchs the northwest, Thousanders the southeast, Ita the northeast.
+* meteorite | The heart of Arbre | A pitted nickel-iron meteorite four billion years old hangs on the central chain. Its slow fall drives the clock. At sunrise and sunset it drops fast to work the Day Gate.
+* weights | Four solids | Cube, octahedron, dodecahedron and icosahedron of black stone from the Cliffs of Ecba ride the pillars. They open the Year, Decade, Century and Millennium Gates. From their heights alone you can read the year: about 3689.
+* hierarch | The hierarchs | A purple-robed aide stands in for the Primate. Fraa Delrakhones, Warden Fendant, sits at the left; Suur Trestanas, Warden Regulant, at the right. Fifteen green-robed Unarians lead the chant.
+* arsibalt | Saunt Bly | Today's Ordinal liturgy recalls Saunt Bly, Thrown Back thirteen centuries ago for his work in finite group theorics. He lived on a butte among slines who worshipped him, until they turned on him.
+* capstan | The Hylaean Anathem | Static friction holds the capstan fast. The polyphonic Anathem tangles like the Kaos before Cnoüs, then collapses into one pure tone. The vibration frees the shaft, and the four of you walk it counterclockwise while the chant splits into the strains of Deät and Hylaea.
++ The sixth weight | High in the chronochasm a sealed sphere on a jack screw keeps time during winding and can carry the clock in hibernation for perhaps a century.
++ The empty east nave | A pipe organ stood there until the Second Sack. Orolo once claimed it was reserved for Ten-thousanders, pending a reply from the Thousanders in 311 years.
++ Gargoyles | On the Warden Fendant's ledge, half the gargoyles watch outward and half, the Regulant gargoyles, peer down into the concent.
++ Where the energy goes | Little of the work runs the clock itself. Most drives bells, gates, the Great Orrery and the polar axes of the telescopes.
++ Melancholy | While winding, your thoughts turn heavy. Food outside carries the Allswell sequence that dulls such moods. The avout eat nothing of the kind.
+? Which weight opens the Decade Gate? | The octahedron | The cube | The icosahedron | Cube for the year, octahedron for the decade, dodecahedron for the century, icosahedron for the millennium.
+? How does Saunt Edhar break the capstan's static friction? | With the resonance of the Anathem collapsing to one tone | With a counterweight dropped by the Ita | By adding four more winders | The single pure tone shakes the shaft free.
+? Why can each nave see the chancel but not the others? | The screens are dark on the nave side and bright on the chancel side | Curtains are drawn between naves | The Ita dim the far naves | Light on the inner faces makes the screens opaque from within.
+! Twenty beats after the shaft turns, dust rains down from the heights. For twenty minutes the meteorite climbs two inches a second.
+
+> Mystagogue | Once a teacher of unsolved problems. Later, one of the school that held nothing more could be solved and locked the libraries. Now an insult.
+# Causal Domain Shear | library | dusk | weigh | orolo
+~ The next day Artisan Quin takes Flec's place. You have already challenged Orolo over his questionnaire, which turns out to be an eight-hundred-year-old copy of an eleven-hundred-year-old original.
+* orolo | The physician's eye | Forty-eight times since the Reconstitution the world outside changed radically within a decade, and twice it ended in a Sack. "The man who looks at a mole on his brow every day may not see it changing."
+* book | Causal Domain Shear | Orolo's real reason, he claims, is a routine check for CDS. If two universes share only a single photon, must their clocks stay in lockstep? Loosely linked causal domains might slip. "It is what you don't expect that most needs looking for."
+* quin | Kinagrams | Quin shows the moving pictures on his jacket tag. Kinagrams replaced Logotype so their makers could gain market share. Orolo calls this bulshytt, an ancient Orth word for speech that says nothing.
+* quin | Three systems of justice | Magistrate Doctors roam in sealed purple boxes at the new moon. The Powers That Be clamp devices to criminals' spines. And heresy, Quin lets slip, falls to the Warden of Heaven.
+* orolo | The Warden of Heaven | This new power claims to come from the concent. Orolo says it does not. You realize Flec follows its casts and wanted to film Provener to borrow the math's magnificence.
+* window | Too good a speelycaptor | Quin reveals that Flec was forbidden to film: his device could see through the screens. Orolo clamps your wrist before you can write down anything learned from the Ita. The Discipline forbids taking in anything learned from them.
++ The wandering Ten-thousanders | Orolo once told of avout emerging from a gate claiming to be Ten-thousanders. You accused him of granting them Incanter-like powers.
++ The upper labyrinth | Orolo hopes to cross into the Centenarian math in ten years. Before then he expects to be questioned through a grate in the dark labyrinth between the maths.
++ Quin's son | Eleven years old and always reading. "And he hasn't been burned at the stake yet."
+? What is Causal Domain Shear? | Slippage of time between loosely linked causal domains | The severing of trade between math and town | A flaw in the clock's escapement | A causal domain is a set of things linked by cause and effect.
+? Why does Orolo call the Kinagram distinction bulshytt? | There is no real difference between Kinagrams and Logotype | Quin is lying about being able to read | The word is a Fluccish curse | Kinagrams won by making Logotype harder to use.
+? Why does Orolo stop you writing about the speelycaptor? | The Discipline forbids receiving information from the Ita | He has run out of ink | Speelycaptors are sacred to the Warden of Heaven | Flec learned it from the Ita.
+! Orolo wants only to know whether the Warden of Heaven is a Throwback-turned-Mystagogue or a Bottle Shaker.
+
+> Kefedokhles | A smug, pedantic survivor of Orithena whose long interruption in the Uraloabus let Thelenes recover. Now any such interlocutor.
+# Planed in the Kitchen | refectory | dusk | harvest | orolo
+~ You chop carrots in the Refectory kitchen while Orolo eats them. He has spent the afternoon with the Warden Fendant.
+* orolo | Bottle Shakers | A Throwback-turned-Mystagogue is angry and wants revenge. A Bottle Shaker merely waves a washed-up bottle on a stick and is too easily impressed to be dangerous. "Expect more precautions at Apert."
+* carrot | Reform or change? | You say each Sack was followed by a reform. Orolo rakes the sentence down to "changes in the maths." The other fids gather to watch you get planed.
+* orolo | Words mean things | "May I call them carrots or floor-tiles?" No one defends Saunt Proc's hypothesis that symbols mean nothing. You concede that "reform" implies the maths deserved correction. For Proc's Circle, discourse was a game of syntax.
+* book | The Saeculum of Saunt Cartas | Orolo tells you to read Cartas in the original Old Orth. She founded the mathic world as a counterbalance to the Saeculum, never as something the Saecular Power could reform.
+* corlandin | Polite nothings | At dinner Fraa Corlandin, First Among Equals of the New Circle, sounds you out before Eliger. "Who could have guessed that our cosmographer was an enthusiast for dead languages?"
++ Panjandrums | Orolo's private name for the Saecular Power. Before Apert the most precious things are moved into the labyrinths in case of roughhousing on Tenth Night.
++ Sandals from tires | Outside the south window Suur Tulia and Suur Ala cut old tires into sandals.
++ Saunt Tancred's Nebula | Orolo set you a problem on heavy nuclei in stellar cores, using a photomnemonic tablet you have neglected for days.
+? Why does Orolo object to the word "reform"? | It implies the maths were at fault and needed mending | It is a Fluccish loanword | It is too long for a Diaxan sentence | "Changes" is raked clean of judgment.
+? What did Saunt Proc's Circle claim? | That symbols have no meaning and discourse is a game of syntax | That geometry reveals eternal truths | That the maths should rule the Saeculum | Proc is patron of the Syntactic Faculty; Halikaarn of the Semantic.
+? How did Cartas describe the mathic world's relation to the Saeculum? | As a counterbalance in opposition to it | As an accommodation to it | As its servant | Orolo insists this is plain in the Old Orth original.
+! Grandsuur Tamura stands at the exit with folded arms. The fids of your crop hurry to clear their bowls.
+
+> Incanter | A legendary figure said to alter physical reality by chanting coded words. Folklore ties Incanters to the Halikaarnians and sets them against the Procian Rhetors.
+# The Iconographies | chalkhall | night | sort | ala
+~ All thirty-two fids of your crop are packed into Saunt Grod's chalk hall, built for eighteen. It is the last time you will gather as a crop. Tamura will test whether you may go extramuros.
+* tamura | Iconographies | Saeculars carry simplified caricatures of the avout. You compare them to attractors in a chaotic system. "Spare me the poetry." Knowing which one a stranger holds tells you how they will react.
+* fid | Temnestrian | From Temnestra's comedy The Cloud-weaver, used as evidence against Thelenes. Avout appear first as clowns, then as corrupters. Danger 8, since Lio notes mobs are worse than courts.
+* tulia | Doxan | From a Praxic serial about a stranded starship and its cold theorician Dox. Avout are useful but crippled by the very gifts that make them useful. Believers are curious and patronizing. They admire avout but are sure such minds need common-sense leaders.
+* ala | Yorran | Yorr, green from chemicals with a tentacle on his skull, always plots to rule the world. The Baudan iconography calls avout cynical frauds living in luxury.
+* arsibalt | The Rhetor conspiracy | Rhetors twist words and steer Saeculars without their knowing, planting agents through the Unarian maths. Tamura warns that outsiders ignore the differences between orders, so all avout share the danger. You recall that "enthusiast" once named the unrigorous thinkers Diax drove from Orithena.
+* slate | Moshianic | The most dangerous blends the all-wise Klevan elder with the Penthabrian guardian of Cnoüs's secrets: avout will emerge to usher in a new age. It is ascendant now in the Warden of Heaven.
++ Muncostran and Pendarthan | The lovable absent-minded theorician, and the nervous know-it-all who loses to bolder Saeculars.
++ Saunt Grod's window | The stained glass shows Saunt Grod and his assistants tormented in a Praxic spy bureau's dungeon.
++ Rotating cells | No avout sleeps two nights running in the same cell. Assignments are chalked in the Refectory each evening.
++ Regred | Last year the old Warden Regulant retired in the aut of Regred and Primate Statho named the young Suur Trestanas, once close to Corlandin.
+? Which iconography did the crop judge most dangerous? | Moshianic | Yorran | Doxan | It inflates expectations to delirium and draws pilgrims.
+? What marks a believer in the Doxan iconography? | Admiration mixed with certainty that avout need common-sense leaders | Hostility whenever abstractions come up | Belief that avout hoard mystical secrets | Dox was brilliant but had to serve an intuitive captain.
+? In Proto-Orth, what is the sting in Corlandin's word "enthusiast"? | It names the unrigorous thinkers Diax drove out | It praises devotion to study | It means a translator of Old Orth | Corlandin scores a point without proving it.
+! Lying awake, you turn over Corlandin's slippery sentence. Orolo's words never keep you up like this. You would rather join the Edharians, if they will have you.

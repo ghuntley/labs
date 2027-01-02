@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Anathem · Rhetors and Incanters</title>
+<meta name="description" content="Race to learn your way through the world of Anathem, from the clock of Saunt Edhar to the Daban Urnud, and take a side when Rhetors and Incanters clash. Solo campaign and live arena.">
+<meta name="theme-color" content="#0d0b09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=6a2e0aec">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/acts.js":"./core/acts.js?v=db26f3f4",
+"./core/arena.js":"./core/arena.js?v=1d17a5d8",
+"./core/cast.js":"./core/cast.js?v=fea0b59e",
+"./core/chapter.js":"./core/chapter.js?v=186c1716",
+"./core/codex.js":"./core/codex.js?v=934d8346",
+"./core/deck.js":"./core/deck.js?v=0ed7f53a",
+"./core/device.js":"./core/device.js?v=196a265c",
+"./core/dress.js":"./core/dress.js?v=afe137c8",
+"./core/field.js":"./core/field.js?v=a9ea4701",
+"./core/inflate.js":"./core/inflate.js?v=04f8d201",
+"./core/layouts.js":"./core/layouts.js?v=dfb02e53",
+"./core/match.js":"./core/match.js?v=fef041f3",
+"./core/move.js":"./core/move.js?v=5b1090c2",
+"./core/net.js":"./core/net.js?v=d6e407bf",
+"./core/powers.js":"./core/powers.js?v=5c1fd3c8",
+"./core/praxis.js":"./core/praxis.js?v=e88b7cb1",
+"./core/relief.js":"./core/relief.js?v=bf2eb7f1",
+"./core/save.js":"./core/save.js?v=b88fcbd5",
+"./core/script.js":"./core/script.js?v=20284f44",
+"./core/story.js":"./core/story.js?v=ead15e83",
+"./core/tuning.js":"./core/tuning.js?v=56466bb8",
+"./core/util.js":"./core/util.js?v=446effdf",
+"./core/voices.js":"./core/voices.js?v=8757bb1c",
+"./js/audio.js":"./js/audio.js?v=db1bad20",
+"./js/board.js":"./js/board.js?v=509412e1",
+"./js/cues.js":"./js/cues.js?v=f5367308",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=7591129c",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=42dff60f",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=01255e55",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=a243fee7",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=72da40f0",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=af5ddf4e",
+"./js/gfx/post.js":"./js/gfx/post.js?v=85f319de",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=e2c72895",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=aa5b73c0",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=b6df322b",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/world.js":"./js/gfx/world.js?v=c0e910c5",
+"./js/hud.js":"./js/hud.js?v=c030a0d5",
+"./js/input.js":"./js/input.js?v=c826776f",
+"./js/live.js":"./js/live.js?v=23d232c8",
+"./js/main.js":"./js/main.js?v=6c8d60fc",
+"./js/music.js":"./js/music.js?v=beaf20d1",
+"./js/synth.js":"./js/synth.js?v=14501548",
+"./js/trailer.js":"./js/trailer.js?v=29a59967",
+"./js/view.js":"./js/view.js?v=2030e79c",
+"./js/voice.js":"./js/voice.js?v=b3756199"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=6c8d60fc"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="lookzone" aria-label="Look"></div>
+    <div id="pads">
+      <button data-act="sprint" id="t-sneak" aria-label="Sneak" hidden>Sneak</button>
+      <button data-act="dash" aria-label="Dash">Dash</button>
+      <button data-act="act" id="t-act" aria-label="Study">Study</button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <canvas id="marks" aria-hidden="true"></canvas>
+    <!-- Every word shown in play lives along an edge: the head, the foot or the dock. -->
+    <div id="head">
+      <div id="colL">
+        <section id="tl">
+          <div class="lbl" id="kicker"></div>
+          <div id="ctitle"></div>
+          <div id="objective"></div>
+          <div class="bar"><i id="objbar"></i></div>
+          <div id="timer"></div>
+          <div id="aim" hidden><i></i><span></span><small></small></div>
+        </section>
+        <div id="feed" aria-live="polite"></div>
+      </div>
+      <div id="colC">
+        <section id="versus">
+          <div class="side me"><span id="myname">You</span><b id="score">0</b></div>
+          <div class="tug"><i id="tug"></i></div>
+          <div class="side them"><b id="rscore">0</b><span id="rname"></span></div>
+          <div id="pops" aria-hidden="true"></div>
+        </section>
+        <div id="alert"><i></i><span>Seen</span></div>
+        <div id="banner"><div class="lbl" id="bkicker"></div><div id="btitle"></div><div id="bsub"></div></div>
+        <div id="slotC" class="slot"></div>
+      </div>
+      <div id="colR">
+        <section id="tr">
+          <div class="row"><span id="net" class="pill">Solo</span>
+        <button id="b-emote" class="icon" aria-label="Signal travellers" title="Signal (G)" hidden><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></button>
+        <button id="b-voice" class="icon" aria-label="Stop or replay voice" title="Stop or replay voice (V)" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
+        <button id="b-journal" class="icon" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24"><path d="M11 6C9 4.5 6 4 2 4v14c4 0 7 .5 9 2zm2 0c2-1.5 5-2 9-2v14c-4 0-7 .5-9 2z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+          <ol id="roster"></ol>
+          <div id="tally"></div>
+        </section>
+        <div id="toast" aria-live="polite"><div class="lbl" id="tkicker"></div><b id="ttitle"></b><p id="ttext"></p></div>
+      </div>
+    </div>
+    <div id="emotes" hidden></div>
+
+    <div id="foot">
+      <div id="hint"></div>
+      <button id="prompt" hidden><kbd></kbd><span></span></button>
+      <div id="subs" hidden><div><b id="subwho"></b><span id="subtext"></span></div></div>
+      <div id="vlor" hidden><button data-side="-1" aria-label="Counter left">◀</button><div id="vmid"><div id="vring"><i></i></div><b id="vtext"></b></div><button data-side="1" aria-label="Counter right">▶</button></div>
+      <section id="powers"><div id="insight" title="Insight"></div><div id="pbtns"></div><div class="bar stam"><i id="stam"></i></div></section>
+    </div>
+
+    <div id="dock">
+      <section id="card" class="sheet" hidden></section>
+      <section id="reader" class="sheet" hidden aria-live="polite">
+        <div class="lbl" id="rwho"></div><h2 id="rtitle"></h2><div class="scroll"><p id="rtext"></p></div>
+        <div class="row"><span id="rtag"></span><button id="rnext" class="primary">Continue</button></div>
+      </section>
+      <section id="ask" class="sheet" hidden>
+        <header><span class="lbl" id="qwho"></span><span id="qstate"></span></header>
+        <div class="bar"><i id="qbar"></i></div>
+        <div class="scroll" id="qbody">
+          <h2 id="qtext"></h2>
+          <div id="qopts"></div>
+          <div id="qwhy" hidden><p></p></div>
+        </div>
+        <button id="qnext" class="primary" hidden>Continue</button>
+      </section>
+      <section id="board" class="sheet" hidden>
+        <div id="prail">
+          <header><div><div class="lbl" id="pkind"></div><h2 id="ptitle"></h2></div><div id="pstat"></div></header>
+          <p id="pbrief"></p>
+          <div id="pextra"></div>
+          <div id="pmsg" aria-live="polite"></div>
+        </div>
+        <div id="pbody"></div>
+        <div id="pfoot"></div>
+      </section>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <svg class="sigil" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="38"/><path d="M50 12 83 69H17z"/><path d="M50 30c14 0 14 20 0 20s-14 20 0 20 14-20 0-20-14-20 0-20z"/></svg>
+      <h1>Anathem</h1>
+      <div class="kicker"><span class="rh">◆ Rhetors</span> · <span class="in">▲ Incanters</span></div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b>Begin</b><small id="playsub"></small></button>
+      <button id="arena"><b>The Periklyne</b><small>Live arena · Rhetors against Incanters</small></button>
+      <div class="row"><button id="chapters">Chapters</button><button id="codex">Codex</button></div>
+      <div class="row"><button id="settings">Settings</button><button id="help">How to play</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="skip"><b>Skip this praxis</b></button>
+        <button id="restart"><b>Restart chapter</b></button>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">How to play</button></div>
+        <button id="quit"><b>Leave to title</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" class="wide" aria-labelledby="h-chapters">
+    <header><h2 id="h-chapters">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="chlist"></div>
+  </dialog>
+  <dialog id="dlg-side" aria-labelledby="h-side">
+    <header><h2 id="h-side">The Periklyne</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll"><p>The old marketplace of Ethras. Race the other tendency to five sources, then answer for what your side has learned. Up to eight players; scholars fill empty seats.</p><button id="offline" aria-pressed="false">Practise offline</button>
+      <div id="sides" class="sides"></div></div>
+  </dialog>
+  <dialog id="dlg-codex" class="wide" aria-labelledby="h-codex">
+    <header><h2 id="h-codex">Codex</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <nav id="tabs" role="tablist"></nav>
+    <div class="scroll" id="codexbody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <h3>Each chapter</h3>
+      <ol>
+        <li><b>Study.</b> Race your rival to the people and things marked in gold. Arriving first earns 100 and a point of insight; arriving second earns 40. Time stops while you read.</li>
+        <li><b>Praxis.</b> Put what you learned to work: run, sneak, spar, keep time, observe or solve.</li>
+        <li><b>Dialog.</b> Answer your interlocutor. Quick, correct answers in a row score more.</li>
+      </ol>
+      <p>The story is fully voiced. Press Continue while a voice is still speaking and it carries on, with subtitles, as you walk. The speaker button stops a line or plays it again. Voice volume and subtitles are in Settings.</p>
+      <p>Gather motes of light for insight. Faint green glimmers hide extra lore. Every chapter can be chosen from the start. Your place is saved automatically, even partway through a chapter.</p>
+      <h3>Controls</h3>
+      <table id="helptable"></table>
+      <p>Drag to look around and scroll to zoom. Click or tap a marked source to walk to it. On touch, push the stick far to sprint.</p>
+      <h3>Rhetors and Incanters</h3>
+      <p>Partway through the story, at the Parking Ramp, you choose a tendency. From then on an echo of the other side contests every source.</p>
+      <div id="helppowers"></div>
+      <h3>Together</h3>
+      <p>In the campaign you meet other travellers. Those in your chapter appear beside you and compete for first claims, and everything learned adds to a shared tally. In the Periklyne two teams share what they read: a source any teammate studied can be recalled during the questions.</p>
+      <h3>Credits</h3>
+      <div id="credits" class="note"></div>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Anathem</div><div id="loadtext">Winding the clock</div><div class="spin"></div></div>
+  <div id="error" hidden><h2>The clock has stopped</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Anathem needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,71 @@
+= 6 | Peregrin | Evoked and on foot, you turn aside from the road to Tredegarh to find Orolo.
+
+> Peregrin | A theor who wandered after the fall of Orithena. Now an avout traveling the Saecular world, keeping the spirit of the Discipline.
+# The Three Inviolates | town | dawn | navigate | jad
+~ There have been only eight Convoxes. Unlike a lone Evocation, a Peregrin group keeps the Discipline together and may one day return.
+* barb | Peregrin ends at a math | Arsibalt calms Barb: at Tredegarh you will celebrate Inbrase, and afterward travel home.
+* jad | First principles | Jad studies a razor wrapper. "Is the Dynaglide lubri-strip permanent or ablative?" Told by Barb that reading it breaks the Discipline, he replies, "Shut up."
+* screen | Three red lights | Over a free casino breakfast the news shows the same red glow on Saunt Rambalf and Saunt Tredegarh. The Three Inviolates. Jad explains they are where the Saecular Power stored its nuclear waste.
+* cartabla | No fix | Every navigation satellite failed at three in the morning. An ark's broadcast calls the lights a mathic festival. Jad proposes designing a sextant from first principles. You buy him a protractor.
+* cord | Give me an adventure | Your uninvited gathering has cost Cord her job. "Our opponent is an alien starship. We have a protractor."
++ The Olde Market | The old market was demolished and rebuilt to sell souvenirs of itself.
++ Temple of Adrakhones | Jad takes the stationery shop for a shrine to geometry.
+? Why does Jad think the Three Inviolates were lit? | They hold the Saecular Power's nuclear waste | They have the largest telescopes | They are the oldest maths | The visitors are signaling what they have learned.
+? How does a Convox differ from an ordinary Voco? | Many go together, keep the Discipline, and can return | Only Thousanders attend | It is held every decade | Peregrin begins and ends at a math.
+! You ask Cord one favor: send for Sammann.
+
+# Orolo's Image | foundry | day | align | crade
+~ A volunteer driver asks if you are the leader. You say yes, and somehow it sticks.
+* arsibalt | Bly's relic | Arsibalt took an old drawing of the butte, expecting never to return. Now that this is a Convox he urges going straight to Tredegarh.
+* ferman | Ferman Beller | A genial Bazian Orthodox volunteer. Most drivers come from arks, the only groups ready to help at short notice.
+* sammann | The copy | You pull Sammann up beside you. Ordered to fetch Orolo's tablet, he was never told not to copy it. It holds one image Orolo never saw.
+* crade | Ganelial Crade | A counter-Bazian who claims to know the way and demands you follow. You refuse. Out here, admitting ignorance invites others to seize control.
+* tablet | The icosahedron | Three miles across: thirty shock-absorber edges, twelve ball joints, faces of gravel shielding and hiding the core. One rigid face bears the pusher plate. Flat faces cannot hold pressure, which needs rounded vessels.
+* proof | The emblem | Glyphs like mirrored Bazian letters mark the hull. Near the bow a mosaic proves the Adrakhonic Theorem, bypassing language. The Hundreders call them the Cousins.
+* sammann | I told him | The Saecular Power secretly had the Ita tip off a cosmographer. Once the pictures showed that proof, they had armed the last people they wanted informed. Sammann kept the copy as leverage. Their radar had found it, but they needed telescope images quickly and quietly.
++ Two roads | Tulia leads the direct party to find Ala. Twelve of you head for the butte.
++ Spin gravity | A wheel a mile in radius turning once every eighty seconds would give Arbre's gravity.
++ Creepy | Jad's gloss: "An intuition of the numenous, combined with a sense of dread."
++ Three candidate buttes | Arsibalt's drawing, the Chronicles and Sammann's super-jeejah narrow Bly's Butte to three isolated peaks.
++ An agenda | Sammann warns that Crade is not the only traveler with an agenda of his own.
+? Why put a geometric proof on the hull? | To be understood without a shared language | To strengthen the gravel | To mark the pusher plate | They knew in advance someone would read it.
+? Why can't the flat-faced shell be a pressure hull? | Pressurized vessels must be rounded | Gravel is too heavy | Icosahedra cannot hold air | The living quarters must hang inside.
+? In Jad's raked account, why was Orolo approached? | The Power had radar but needed telescope images quickly and quietly | To frame him from the start | Because he asked | Seeing the proof made them regret it.
+! Ferman puts the mobe in gear. You wave to Tulia and roll northeast.
+
+> Counter-Bazian | Faiths sharing Bazian scripture and prophets but rejecting the authority of Bazian Orthodoxy.
+# The Fly, the Bat and the Worm | desert | dusk | align | arsibalt
+~ Broken pavement gives way to high desert. Ferman offers a night's shelter at a Bazian monastery built around a spring.
+* arsibalt | Sconic thought | Named for the cakes at Lady Baritoe's salon. The mind handles only givens from the senses, so questions beyond all experience, such as God, are set aside. Theors object that proofs touch things outside space and time.
+* lio | Four disks | Lio distrusts the comforting reading. He spots phased arrays on the hull and four painted planets near the bow, like kill marks on a warplane.
+* jad | The thatcher | Jad's avocation is thatching roofs over the waste cylinders in the cavern. Some were laid by his fid a century ago. Lio concludes the slip was deliberate: Jad has chosen you both. So long a life implies forbidden repair of the body's cells.
+* candle | Fly, bat, worm | Creatures with only sight, only hearing or only touch can share nothing but geometry and time. Our brains are such creatures joined, and consciousness is their common model.
+* arsibalt | Wrong size | The ship is too big for a shuttle and too small to cross between stars. "I think it is from another cosmos, and that is why they Evoked Paphlagon."
+* jad | The slow chant | Before dawn Jad sits on a pillar chanting notes longer than a breath. You suspect that in such a state a mind can think what it otherwise cannot. He is doing something.
++ Shared chant | The monks answer your Invocation of Cartas with an Old Orth prayer from before the two traditions parted.
++ Everything Killers | Fendant lore long suspected the Inviolates were spared to guard Praxic leftovers.
++ One song in ten | On the car radio, one song in ten holds a turn of real beauty.
++ Retreats | Ferman used to send his children to the monastery for retreats. You realize that is how you have lived your whole life.
+? What language alone can the fly, bat and worm share? | Geometry and time | Color | The feel of crawling | Every other description is private to one sense.
+? What does the Sconic Discipline hold about God? | The question lies beyond what minds can usefully think | God has been disproved | God is identical with nature | It is abstention, not denial.
+? Why does Lio take Jad's remark about his age seriously? | Living so long implies forbidden repair of one's cells | Jad is known to lie | Thatchers keep poor records | Entrusting you with it binds you to him.
+! At breakfast the monks give you books, and you set off for the butte.
+
+> Erasmas | A fourteenth-century fraa of Saunt Baritoe who, with Suur Uthentine, founded Complex Protism.
+# Bly's Butte | desert | day | graph | criscan
+~ The town of Samble is shut inside its ark, and Crade's fetch blocks the road up. You, Lio and Fraa Criscan climb on foot.
+* criscan | Why only two? | Simple Protism draws one arrow from the Hylaean world to ours. Suur Uthentine saw in your namesake's diagram a directed acyclic graph and asked why stop at two.
+* graph | The Wick | In Complex Protism information seeps one way through a web of cosmi like oil through a wick. Worlds up-Wick inform us; we may inform worlds down-Wick.
+* lio | The Teglon | An Orithenan tiling problem that has consumed minds for six millennia. Metekoranes was pondering it when the ash took him. The Old Lineage is said to carry it on, older than any math. Rumor makes the Edharians its front, putting truth above the Discipline.
+* kiln | Thousands of tiles | Estemard's scrap-built telescope holds a flawless hand-ground mirror. Beside his kiln lie years of tiles. His patio stays bare because the Teglon is unsolved.
+* wall | Orolo's pinprick math | Cold ashes, a precise digital clock, streaks of the ship, pictures of a vast pit, and a tree running from Adrakhones through Metekoranes down the centuries.
+* estemard | Estemard | He bursts in and Lio floors him. Orolo's old teacher now has a family and attends the ark. "You must be Erasmas."
+* jad | Go north | "Orolo has gone north." Jad burns the Lineage papers and hands you the pictures of the pit. He has reached Chapter Nine himself. "Keep going north until you understand it."
++ Samble | Perhaps a worn-down form of "Savant Bly."
++ Measurable triangles | If ideas flow in from elsewhere, they change physical brains, which is a measurable effect.
++ Rabemekes and Charla | One was speared on a beach while working the Teglon; the other lost her solution under a marching army.
++ Fraa Carmolathu | A Hundreder and likely friend of Paphlagon, he volunteered for the detour and theorizes that Samble exists for religion alone.
+? What distinguishes Complex from Simple Protism? | Many causally linked cosmi in an acyclic web | A denial of any higher world | Arrows that loop back on themselves | Information flows only down-Wick.
+? Why does the Old Lineage trouble Edharians? | Rumor casts their order as a front that puts truth above the Discipline | It owns Saunt Edhar | It forbids geometry | Arriving late at Tredegarh will feed that rumor.
+? What does Jad do with Orolo's Lineage diagram? | Burns it | Mails it to Tredegarh | Gives it to Estemard | He keeps only the images of the excavation.
+! Below, the picnic spreads across the green. Your road now runs north.

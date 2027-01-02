@@ -1,0 +1,32 @@
+= 14 | Calca | Three lessons set aside from the main account, playable on their own.
+
+> Calca | A lesson instrumental to a larger theme, moved aside into an appendix.
+# Calca 1: Cutting the Cake | refectory | dusk | cake | dath
+~ Tenth Night. Dath, a pan of cake, and the oldest geometry lesson in the world.
+* dath | Twice as long | A square two spatula-widths wide feeds four. Dath guesses doubling the side feeds eight. He counts sixteen.
+* dath | Knowing you don't know | Three on a side gives nine. "Now an important thing has changed: you know you don't know."
+* arsibalt | Fair shares | Arsibalt insists on equal slices, so each quarter must be halved along its diagonal.
+* cake | The tilted square | Four half-squares of two servings each make a tilted square of exactly eight.
+? How many servings in a square four units on a side? | Sixteen | Eight | Twelve | Area grows with the square of the side.
+? How do you get exactly eight servings? | Join the diagonal halves of four 2-by-2 squares | Cut a 3-by-3 square | Cut a 2-by-2 square | Each diagonal half holds two servings.
+! Not an approximate answer, but one that is perfectly correct.
+
+# Calca 2: Hemn Space | refectory | day | graph | barb
+~ A kicked-over bottle on the kitchen floor becomes a lesson in configuration space.
+* barb | A third column | Mark the origin with a potato. Add the bottle's angle as a third column and the chart stops being ordinary space.
+* bottle | Six numbers | Position in three directions plus three rotations fixes any rigid body. Bottle and potato together need twelve columns.
+* slate | The collision line | Plot bottle position against potato position. Where they meet, the trajectory makes a hairpin turn. Closer points mean lost energy.
+* barb | Six orbital elements | An orbit also takes six numbers, such as eccentricity and inclination, which say more than raw coordinates.
+? How many numbers fix a free rigid body's position and orientation? | Six | Three | Four | Three of position and three of rotation.
+? What does the hairpin turn in the plot mark? | The collision | A mistake on the slate | The origin | The trajectory reverses at the line of equal positions.
+! "This is simpler. It is closer to the truth."
+
+# Calca 3: Complex Versus Simple Protism | wilds | day | graph | criscan
+~ On the road to the Convox, Criscan scratches the history of Protism into the dust.
+* criscan | Halikaarn's Arrow | Simple Protism: two boxes, one arrow. Givens about cnoöns travel by the Hylaean Flow to a faculty Halikaarn called an organ. The graph must never loop, or events here could alter the changeless cnoöns.
+* criscan | Why exactly two? | One world is plausible. Many worlds are plausible. Exactly two smells of crankery. Erasmas and Uthentine generalized the graph.
+* criscan | Trains and deltas | The Freight Train chains worlds in degrees. The Firing Squad keeps sources separate. The Reverse Delta combines both. The Strider feeds several inhabited cosmi.
+* lio | The Wick | In the Wick every world is alike and Arbre itself feeds others. Lio notes a down-Wick world might mistake ours for heaven.
+? Why must the graph be acyclic? | So events here cannot alter the changeless cnoöns | To save chalk | Because time runs backward | Loops would let our world change its source.
+? What does the Wick introduce? | Our world may be the source of Flow for another | There is only one world | Arrows run both ways | Arbre becomes up-Wick of someone.
+! "It makes you wonder about the Cousins."

@@ -1,0 +1,67 @@
+= resolve
+# The Three Inviolates
+> explain
+~ solemn
+& urgent
+* Peregrin ends at a math | {@:fear} Peregrin ends at a math! {arsibalt:tender} At Tredegarh we will celebrate Inbrase, and afterward travel home.
+* First principles | {wry} Jad studies a razor wrapper. {@:curious} Is the Dynaglide lubri-strip permanent or ablative? {barb:stern} Reading that breaks the Discipline. {@:flat} Shut up.
+* Three red lights | {dread} Over a free casino breakfast the news shows the same red glow on Saunt Rambalf and Saunt Tredegarh. The Three Inviolates. {jad:grave} They are where the Saecular Power stored its nuclear waste.
+* No fix | {tense} Every navigation satellite failed at three in the morning. An ark's broadcast calls the lights a mathic festival. {jad:calm} We shall design a sextant from first principles. {jokey} You buy him a protractor.
+* Give me an adventure | {weary} Your uninvited gathering has cost Cord her job. {@:eager} Do you need transportation? Tools? {erasmas:jokey} Our opponent is an alien starship. We have a protractor.
++ The Olde Market | jokey
++ Temple of Adrakhones | jokey
+? calm calm
+! resolve
+
+# Orolo's Image
+~ wry
+& curious
+* Bly's relic | {@:nervous} I took an old drawing of the butte, expecting never to return. Now that this is a Convox, we should go straight to Tredegarh.
+* Ferman Beller | {@:warm} Ferman Beller, Bazian Orthodox. Most of us drivers come from arks. We're the only groups ready to help at short notice.
+* The copy | {tense} You pull Sammann up beside you. {@:sly} I was ordered to fetch Orolo's tablet. I was never told not to copy it. It holds one image Orolo never saw.
+* Ganelial Crade | {@:command} I know the way. You will follow me. {erasmas:defiant} No. {wry} Out here, admitting ignorance invites others to seize control.
+* The icosahedron | awe
+* The emblem | wonder
+* I told him | {@:whisper} The Saecular Power secretly had the Ita tip off a cosmographer. Their radar had found it, but they needed telescope images quickly and quietly. {@:wry} Once the pictures showed that proof, they had armed the last people they wanted informed. I kept the copy as leverage.
++ Two roads | resolve
++ Spin gravity | explain
++ Creepy | {jad:calm} An intuition of the numenous, combined with a sense of dread.
++ Three candidate buttes | think
++ An agenda | {sammann:whisper} Crade is not the only traveler with an agenda of his own.
+? stern stern stern
+! hope
+
+# The Fly, the Bat and the Worm
+> explain
+~ calm
+& think
+* Sconic thought | {@:explain} Sconic thought is named for the cakes at Lady Baritoe's salon. The mind handles only givens from the senses, so questions beyond all experience, such as God, are set aside. {@:resolve} Theors object that proofs touch things outside space and time.
+* Four disks | {@:cold} I distrust the comforting reading. There are phased arrays on the hull and four painted planets near the bow, like kill marks on a warplane.
+* The thatcher | {@:calm} My avocation is thatching roofs over the waste cylinders in the cavern. Some were laid by my fid a century ago. {lio:whisper} That slip was deliberate. He has chosen us both. So long a life implies forbidden repair of the body's cells.
+* Fly, bat, worm | wonder
+* Wrong size | {@:think} The ship is too big for a shuttle and too small to cross between stars. {@:awe} I think it is from another cosmos, and that is why they Evoked Paphlagon.
+* The slow chant | {mystery} Before dawn Jad sits on a pillar chanting notes longer than a breath. {@:mystery} In such a state a mind can think what it otherwise cannot. {intrigue} He is doing something.
++ Shared chant | tender
++ Everything Killers | dread
++ One song in ten | warm
++ Retreats | wry
+? curious explain nervous
+! warm
+
+# Bly's Butte
+> explain
+~ tense
+& curious
+* Why only two? | {@:explain} Simple Protism draws one arrow from the Hylaean world to ours. Suur Uthentine saw in your namesake's diagram a directed acyclic graph and asked why stop at two.
+* The Wick | wonder
+* The Teglon | {@:intrigue} An Orithenan tiling problem that has consumed minds for six millennia. Metekoranes was pondering it when the ash took him. {@:whisper} The Old Lineage is said to carry it on, older than any math. Rumor makes the Edharians its front, putting truth above the Discipline.
+* Thousands of tiles | wonder
+* Orolo's pinprick math | mystery
+* Estemard | {surprise} He bursts in and Lio floors him. {wry} Orolo's old teacher now has a family and attends the ark. {@:weary} You must be Erasmas.
+* Go north | {@:calm} Orolo has gone north. {surprise} Jad burns the Lineage papers and hands you the pictures of the pit. He has reached Chapter Nine himself. {@:command} Keep going north until you understand it!
++ Samble | wry
++ Measurable triangles | think
++ Rabemekes and Charla | wry
++ Fraa Carmolathu | think
+? curious think curious
+! resolve

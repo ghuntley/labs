@@ -335,6 +335,17 @@ buildNpmPackage {
     # Freeflow's referee for live duels and co-op waves.
     mkdir -p $out/games/freeflow/js
     cp ${../games/freeflow/js/referee.js} $out/games/freeflow/js/referee.js
+    # Anathem's Periklyne referee, answer key and checkpoint format.
+    an=$out/games/anathem/core
+    mkdir -p "$an"
+    cp ${../games/anathem/core/net.js} "$an/net.js"
+    cp ${../games/anathem/core/arena.js} "$an/arena.js"
+    cp ${../games/anathem/core/deck.js} "$an/deck.js"
+    cp ${../games/anathem/core/field.js} "$an/field.js"
+    cp ${../games/anathem/core/powers.js} "$an/powers.js"
+    cp ${../games/anathem/core/save.js} "$an/save.js"
+    cp ${../games/anathem/core/tuning.js} "$an/tuning.js"
+    cp ${../games/anathem/core/util.js} "$an/util.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

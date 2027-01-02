@@ -1,0 +1,54 @@
+= 8 | Orithena | On the volcanic island of Ecba you find Orolo among the keepers of the oldest tradition on Arbre.
+
+> Semantic Faculties | Heirs of Halikaarn who hold that symbols can carry real meaning, opposed to the Syntactic Faculties.
+# Not a Math | orithena | day | teglon | spry
+~ Harrowed and healing, you camp in a cove on Ecba beneath a dangerously steep volcano.
+* sammann | The Aboutness Problem | Can a syntactic device think about things? Faan called Aboutness an illusion any advanced machine makes for itself. Halikaarn and Evenedric held that minds do what machines cannot.
+* sammann | One owner | A private foundation has owned all of Ecba for nine hundred years. Sammann suggests avout created it. "I know more than I'm saying."
+* gate | The riddle at the gate | No Throwback may enter a math, and no Evoked fraa may wander here. You answer: "This is not a math. It is the cloister of a lineage born a thousand years before Cartas." The door opens.
+* orolo | It all flows back | You lift Orolo off his feet. Everything you meant to say has flowed back in time and no longer needs saying. He leads you up through orchards to trees older than any on Arbre.
+* spry | The Decagon | Suur Spry guides you down the spiral ramp to the stones Adrakhones walked. A cast of Metekoranes was found upright, head bowed over the tiles.
+* teglon | The Teglon | Seven aperiodic tile shapes, each grooved. Pave the whole Decagon so one unbroken curve crosses every tile from one vertex to its opposite. Metekoranes believed only one who sees the Hylaean world could solve it.
++ Steep volcanoes | Thick lava builds steep cones that release pressure explosively.
++ Night digging | The pit is too hot by day. Walls are cast from fused ash.
++ No vow | Orithena wears the Discipline as a cover. No one asked you to swear.
++ The gatekeeper's formula | A voice warns that none may enter without a solemn vow never to leave. Gatekeepers have recited such words since the days of Cartas.
+? What is the goal of the Teglon? | Fill the Decagon so a single curve crosses every tile between opposite vertices | Build the tallest stack of tiles | Repeat one pattern ten times | Filling the space and continuing the curve soon conflict.
+? What did Faan hold about Aboutness? | It is an illusion produced by sufficiently advanced machines | Only humans possess it | It flows from the Hylaean world | The Semantic side disagreed.
+? Why can Orolo live at Orithena? | It is not truly a math under the Discipline | His Anathem was revoked | He entered in disguise | It belongs to a lineage older than Cartas.
+! You look up to find you have laid fifty feet of tiles.
+
+> Sconic | One of the Praxic thinkers of Lady Baritoe's circle, who held that we perceive the world only through our senses.
+# Crosstalk | orithena | dusk | tracks | orolo
+~ On the high meadow Orolo tells you that, robbed of his telescope, he studied the only thing left to observe: himself.
+* orolo | Evenedrician datonomy | The study of what is given to the mind. Any conscious Geometer must weave its givens onto a frame of space and time. Orolo never even saw the proof on the hull.
+* tree | Watching the same cloud | There is no conspiracy. Minds studying the same truths converge like distant weather-watchers. Prune the fanatics from the family tree of Hylaean thought and it becomes a single rod through Metekoranes, Protas and Evenedric.
+* orolo | Who are you talking to? | You see one side of Orolo and infer the rest by running small counterfactual worlds forward. Imagining another's viewpoint is built into consciousness.
+* contrail | Radar tracks | When two blips cross, a tracker must choose the most plausible worldtrack. A child catching a ball does the same without theorics.
+* orolo | Saunt Grod's Machines | Quantum devices that sift every route of the Lazy Peregrin at once. Insight feels like that collapse.
+* orolo | No model needed | In the polycosmic view the alternatives are real. Your brain need not simulate them. Crosstalk knits together versions of you across neighboring cosmi. All things span cosmi; the brain alone has learned to use it.
++ Guests | Landasher invites your four companions inside. The island's owner turns out to be a dull foundation set up by a rich enthusiast.
++ The beacon | Orolo likens his inquiry to treading water, glimpsing a shore light only from the crest of a wave.
+? In Orolo's polycosmic account, where do counterfactual scenarios live? | In the polycosm itself | In a detailed simulation inside one brain | In the Hylaean world only | The brain perceives them through crosstalk.
+? What makes the brain exceptional, according to Orolo? | It has found a way to use its extension across cosmi | It alone exists in more than one cosmos | It is exempt from quantum effects | All things extend across cosmi.
+? How does Orolo explain the Lineage's coordination? | Independent minds studying the same phenomena reach the same thoughts | Coded messages through the Ita | Secret tunnels | "Meteorologists watching the same cloud."
+! One of the first stars is moving.
+
+> Dialog | Formal discourse between theors, spoken live or recorded. The cornerstone of mathic literature.
+# The Analemma | orithena | eruption | escape | orolo
+~ A falling star swells overhead. "They deciphered my analemma!" A capsule on legs of blue fire settles onto the Decagon.
+* landasher | Learn | Orolo expects the Panjandrums within the hour. What will he do with the time? "Learn."
+* chute | Canopy | A hundred Orithenans haul the alien parachute over the pit so no helicopter can land inside.
+* cord | Counterclockwise | On a scaffold of ladders Cord reads stenciled instructions and loosens four bolts. The crowd cheers: the Geometers are right-handed. Sammann streams it to a billion people.
+* capsule | The passenger | Inside lies a young woman, nearly human, shot in the back and dead only minutes.
+* vials | Four worlds | Her box holds four vials of blood, each labeled with a word and the image of a different planet.
+* soldier | Collars | Suited troops clamp tracking collars on everyone and ignore the body until their radios crackle. Evacuate.
+* orolo | They do experiments | One orbit has passed. Factions aboard the Hedron are at war. Running up the ramp, Orolo says Jad's kind have known his theory for a thousand years and built a praxis from it.
+* orolo | On the analemma | A metal rod pierces the caldera. As the last aircraft lift, Orolo carries the Geometer's body to one and gives up his place. Alone before the gates he draws an analemma in the dust and stands at its center. A strike there sets off an eruption that buries everything without a precise hit.
++ Yul's collar | Yul pulls his collar off over his head to prove he can, then puts it back.
++ Glad I came | "I don't know how this is going to come out, but I sure am glad I came with you."
++ Suur Maltha | Orithena's physician examines the Geometer on the tailgate of Gnel's fetch and pronounces her dead.
+? What does the murdered passenger imply? | Rival factions aboard the Hedron, one seeking contact and one killing to stop it | An accident on landing | That the capsule was unmanned | The second strike confirms it.
+? What does Orolo believe the Thousanders have done? | Turned polycosmic consciousness into a working praxis | Contacted the Geometers centuries ago | Built their own starship | He thinks Jad sent you to learn whether he knew.
+? Why strike the caldera? | Triggering an eruption destroys the site without a precise hit | To mine fuel | To signal the Convox | A dense rod and some geology suffice.
+! For an instant he is a blossom of flame in the torrent, and then he is one with it.
