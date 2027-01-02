@@ -112,7 +112,7 @@ function handsOf(f, c) {
 function girth(f) {
   if (f._girth) return f._girth;
   const k = f.height / 1.8, G = { k, back: 0.14 * k, belly: 0.13 * k, thigh: 0.09 * k, shin: 0.06 * k, seat: 0.105 * (f.hip / f.anims.hip) * f.scale, proxy: null };
-  let P = null; try { P = f.proxy; } catch { P = null; }
+  let P = null; if (!f.asset.shared) try { P = f.proxy; } catch { P = null; } // extras in the crowd make do with the usual build
   if (P?.by?.chest) {
     const s = f.scale, by = P.by;
     G.proxy = P;

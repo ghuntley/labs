@@ -53,6 +53,9 @@ export async function createPerform(R, { cast } = {}) {
       // bodies placed by the set itself are fitted too
       if (fits && c.root) c.root.traverse(o => { const f = o.userData.figure; if (f?.asset?.shared && f.cur?.seat) extras.push(f); });
       if (fits && T.autoFit && c.stage?.figs) {
+        // measure bodies while the scene loads, so that sitting down later costs no frame
+        const t0 = performance.now(), all = [...c.stage.figs.values()].map(r => r.fig).filter(f => f?.asset && !f.asset.shared).sort((a, b) => !!b.hero - !!a.hero);
+        for (const f of all) { if (f.asset.proxy) continue; if (performance.now() - t0 > T.measureMs) break; try { void f.proxy; } catch { break; } }
         for (const r of c.stage.figs.values()) if (r.fig?.cur) { r.fig.world = surfaces(); r.fig.update(0, r.fig.state); }
         // after the set's own hooks, which may draw a body elsewhere than it stands
         const st = c.stage, late = () => { if (ctx !== c) return; for (const r of st.figs.values()) { const f = r.fig; if (f?.seatfit && f.root.visible) try { f.fitDrawn(); } catch (e) { st.fault?.('perform', e); } } };
