@@ -56,6 +56,9 @@ export default async ({ params }) => {
     if (fl) { l.fit = { kind: 'fire', x: fl[0] + (l.x - fl[0]) * 0.4, y: fl[1] + 0.35, z: fl[2] + (l.z - fl[2]) * 0.4 }; continue; }
     const G = glazed.find(G => { const d = (l.x - G.x) * G.n[0] + (l.z - G.z) * G.n[2]; return d > -0.5 && d < 2.2; });
     if (G) { const E = l.i * bake * gain / (1 + 9 * (l.f ?? 0.35)); G.E += E; G.c = G.c.map((v, k) => v + l.c[k] * E); l.fit = { kind: 'glazed' }; continue; }
+    // a loose lamp right under a pendant belongs to that pendant
+    const hang = K.lamps.find(q => q.fit?.kind === 'hang' && Math.hypot(q.fit.x - l.x, q.fit.z - l.z) < 0.6);
+    if (hang) { hang.extra = (hang.extra || 0) + l.i; l.fit = { kind: 'glazed' }; continue; }
     const M = models.find(q => Math.hypot(q.x - l.x, q.z - l.z) < 0.4);
     if (M) l.fit = { kind: 'small', x: l.x, y: l.y, z: l.z };
   }
@@ -80,7 +83,7 @@ export default async ({ params }) => {
     } else if (F?.kind === 'glazed') {
       return;
     } else if (F?.kind === 'fire') {
-      lights.push({ id, type: 'point', pos: [F.x, F.y, F.z], color, intensity: I * 1.3, near: 0.7, range, radius: 0.2, clear: 0.5, group: 'lamps' });
+      lights.push({ id, type: 'point', pos: [F.x, F.y, F.z], color, intensity: I * 1.3, near: 0.7, range, radius: 0.2, clear: 0.5, group: 'fire', flicker: 'fire' });
     } else if (F?.kind === 'neon') {
       const ax = [Math.cos(F.ry) * F.w / 2, 0, -Math.sin(F.ry) * F.w / 2];
       lights.push({ id, type: 'tube', pos: [F.x - ax[0], F.y, F.z - ax[2]], to: [F.x + ax[0], F.y, F.z + ax[2]], color, intensity: I, near: 0.4, range, radius: 0.05, group: 'lamps' });
@@ -92,8 +95,9 @@ export default async ({ params }) => {
       // spill around the fitting
       lights.push({ id: id + 'f', type: 'point', pos: [F.x, F.y - 0.6, F.z], color, intensity: I * 0.25, near: 1.2, range, radius: 0.4, key: false, group: 'lamps' });
     } else if (F?.kind === 'hang') {
-      lights.push({ id, type: 'spot', pos: [F.x, F.y - 0.1, F.z], dir: [0, -1, 0], angle: 1.3, penumbra: 0.6, color, intensity: I * 1.2, near, range, radius: 0.1, group: 'lamps' });
-      lights.push({ id: id + 'f', type: 'point', pos: [F.x, F.y - 0.4, F.z], color, intensity: I * 0.15, near: 1, range, radius: 0.3, key: false, group: 'lamps' });
+      const J = I * (1 + 0.6 * (l.extra || 0) / l.i);
+      lights.push({ id, type: 'spot', pos: [F.x, F.y - 0.1, F.z], dir: [0, -1, 0], angle: 1.3, penumbra: 0.6, color, intensity: J * 1.2, near, range, radius: 0.1, clear: 0.3, group: 'lamps' });
+      lights.push({ id: id + 'f', type: 'point', pos: [F.x, F.y - 0.4, F.z], color, intensity: J * 0.25, near: 1, range, radius: 0.3, clear: 0.8, key: false, group: 'lamps' });
     } else if (F?.kind === 'shade') {
       const pos = [F.x, F.y, F.z];
       lights.push({ id, type: 'point', pos, color, intensity: I * 0.7, near, range, radius: 0.12, clear: 0.45, group: 'lamps' });

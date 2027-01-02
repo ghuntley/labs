@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 import { luminance } from '../core/lighting.js';
 import { describe, hostLights, skipReason, readAttr, readIndex } from './capture.js';
-import { Field } from './volume.js';
+import { Field, linearSH } from './volume.js';
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -10,7 +10,7 @@ export function voxelise(root, b, res, filter) {
   const ext = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], cs = Math.max(...ext) / res;
   const [nx, ny, nz] = ext.map(e => Math.max(2, Math.ceil(e / cs))), n = nx * ny * nz;
   const alb = new Float32Array(n * 3), nrm = new Float32Array(n * 3), emi = new Float32Array(n * 3), cnt = new Float32Array(n);
-  const M = new THREE.Matrix4(), cache = new Map();
+  const M = new THREE.Matrix4(), cache = new Map(), B = new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])), Q = new THREE.Box3();
   root.updateMatrixWorld(true);
   const splat = (g, mw, d, colors) => {
     const P = readAttr(g.attributes.position, 3), I = readIndex(g), e = mw.elements, C = colors && g.attributes.color ? readAttr(g.attributes.color, 3) : null;
@@ -40,7 +40,7 @@ export function voxelise(root, b, res, filter) {
     if (!cache.has(m)) cache.set(m, describe(m));
     const d = cache.get(m); if (!d || d.kind === 'glass' || d.kind === 'decal') return;
     if (o.isInstancedMesh) for (let i = 0; i < Math.min(o.count, 500); i++) { o.getMatrixAt(i, M); splat(o.geometry, M.premultiply(o.matrixWorld), d, m.vertexColors); }
-    else splat(o.geometry, o.matrixWorld, d, m.vertexColors);
+    else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (Q.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(B)) splat(o.geometry, o.matrixWorld, d, m.vertexColors); }
   });
   for (let k = 0; k < n; k++) if (cnt[k]) { for (let c = 0; c < 3; c++) { alb[k * 3 + c] /= cnt[k]; emi[k * 3 + c] /= cnt[k]; } const l = Math.hypot(nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2]) || 1; for (let c = 0; c < 3; c++) nrm[k * 3 + c] /= l; }
   return { b, cs, nx, ny, nz, n, alb, nrm, emi, cnt };
@@ -63,7 +63,8 @@ export async function solveVolume(root, o = {}) {
   if (!b) { const B = new THREE.Box3().setFromObject(root); b = [...B.min.toArray(), ...B.max.toArray()]; }
   else if (b.isBox3) b = [...b.min.toArray(), ...b.max.toArray()];
   const G = voxelise(root, b, o.res || 64, o.filter);
-  const lights = (o.lights || H.lights).slice(0, 64), sun = o.sun === undefined ? H.sun : o.sun;
+  const near = l => { const r = l.range || 20; return l.pos[0] > b[0] - r && l.pos[0] < b[3] + r && l.pos[2] > b[2] - r && l.pos[2] < b[5] + r; };
+  const lights = (o.lights || H.lights).filter(near).slice(0, o.maxLights || 64), sun = o.sun === undefined ? H.sun : o.sun;
   const skyUp = o.sky?.up || o.skyUp || (H.sky ? H.sky.zenith.map(v => v * Math.PI) : [0.6, 0.7, 0.9]), skyDn = o.sky?.down || o.skyDown || (H.sky ? H.sky.ground.map(v => v * Math.PI) : [0.2, 0.18, 0.16]);
   const sd = sun ? new THREE.Vector3(...sun.dir).normalize() : null, sc = sun ? (sun.color || [1, 1, 1]).map(v => v * sun.intensity) : [0, 0, 0];
   const D = { t: 0 }, far = G.nx + G.ny + G.nz, rad = new Float32Array(G.n * 3);
@@ -95,7 +96,7 @@ export async function solveVolume(root, o = {}) {
   }
   // probes
   const ext = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
-  let cell = o.cell || Math.max(...ext) / 16; const cap = o.max || 2048;
+  let cell = o.cell || Math.min(Math.max(...ext), Math.sqrt(ext[0] * ext[2]) * 1.5 || Math.max(...ext)) / 16; const cap = o.max || 2048;
   while (ext.reduce((s, e) => s * Math.max(2, Math.round(e / cell)), 1) > cap) cell *= 1.15;
   const dims = ext.map(e => Math.max(2, Math.round(e / cell))), step = ext.map((e, i) => e / dims[i]), n = dims[0] * dims[1] * dims[2];
   const V = { min: [0, 1, 2].map(i => b[i] + step[i] / 2), step, dims, n, sh: new Float32Array(n * 12), ind: new Float32Array(n * 12), dir: new Float32Array(n * 12), sky: new Float32Array(n), sun: new Float32Array(n), occ: new Uint8Array(n * 6), K: 3, kid: new Uint16Array(n * 3).fill(65535), kval: new Float32Array(n * 3), hasDir: true };
@@ -144,26 +145,87 @@ export async function solveVolume(root, o = {}) {
   return { volume: V, keys, avg: Math.max(avg / n, 1e-3), bounds: b, sun, lights };
 }
 
+const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
+
+// Splits a path [[x,z] | [x,y,z], ...] into boxes that cover a corridor of the given width.
+export function corridor(path, width = 40, length = 80, y0 = 0, y1 = 16) {
+  const P = path.map(p => p.length > 2 ? [p[0], p[2], p[1]] : [p[0], p[1], null]), out = [];
+  for (let i = 0; i + 1 < P.length; i++) {
+    const [ax, az, ay] = P[i], [bx, bz, by] = P[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / length));
+    for (let k = 0; k < n; k++) {
+      const t0 = k / n, t1 = (k + 1) / n, x0 = ax + (bx - ax) * t0, x1 = ax + (bx - ax) * t1, z0 = az + (bz - az) * t0, z1 = az + (bz - az) * t1;
+      const ya = ay === null ? 0 : ay + (by - ay) * t0, yb = ay === null ? 0 : ay + (by - ay) * t1, r = width / 2;
+      out.push([Math.min(x0, x1) - r, Math.min(ya, yb) + y0, Math.min(z0, z1) - r, Math.max(x0, x1) + r, Math.max(ya, yb) + y1, Math.max(z0, z1) + r]);
+    }
+  }
+  return out;
+}
+
+/**
+ * o: bounds, cell, res, rays, max, lights, sun, sky, direct 'keep'|'replace', apply, filter.
+ * Long worlds: `path` [[x,z]..] with `width` and `segment` solves a corridor in tiles around the camera;
+ * `follow: size` keeps one tile of that size around the camera anywhere.
+ */
 export async function solve(api, root, o = {}) {
-  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-  const S = await solveVolume(root, { res: api.tier.dir ? 64 : 40, ...o });
-  const field = new Field({ volumes: [S.volume], keys: S.keys, avg: S.avg, ref: o.ref || 1, hasSun: !!S.sun });
-  const b = S.bounds, engine = api.engine, V = field.volumes[0];
+  const t0 = now();
+  const engine = api.engine, res = api.tier.dir ? 64 : 40, direct = o.direct === 'replace';
+  const eye = () => engine.camera.getWorldPosition(new THREE.Vector3());
+  let tiles = null;
+  if (o.path) tiles = corridor(o.path, o.width || 40, o.segment || 80, o.floor ?? -1, o.height || 16);
+  const follow = o.follow ? (o.follow === true ? 80 : o.follow) : 0;
+  const around = c => { const s = follow / 2, q = follow / 4, x = Math.round(c.x / q) * q, z = Math.round(c.z / q) * q; return [x - s, (o.floor ?? c.y - 6), z - s, x + s, (o.floor ?? c.y - 6) + (o.height || 24), z + s]; };
+  const dist = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[3]), Math.max(b[2] - c.z, 0, c.z - b[5]));
+  const nearest = c => tiles.reduce((best, b, i) => dist(b, c) < dist(tiles[best], c) ? i : best, 0);
+  const done = new Map();
+  const run = async (key, b) => {
+    if (!done.has(key)) done.set(key, solveVolume(root, { res, ...(tiles || follow ? { max: 1024 } : {}), ...o, ...(b ? { bounds: b } : {}) }).then(S => {
+      S.field = new Field({ volumes: [S.volume], keys: S.keys, avg: S.avg, ref: o.ref || 1, hasSun: !!S.sun });
+      S.field.gain = h?.intensity ?? 1;
+      return S;
+    }));
+    return done.get(key);
+  };
+  let h = null, cur = tiles ? nearest(eye()) : 0;
+  let S = await run(cur, tiles ? tiles[cur] : follow ? around(eye()) : null);
+  const box = b => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5]));
+  const all = new THREE.Box3(); for (const b of tiles || [S.bounds]) all.union(box(b));
+  let on = o.active !== false, busy = false, tick_ = 0;
+  const mine = [];
   // live lights keep their direct term; the solve adds bounce and sky
-  const h = { id: 'solve', variant: 'default', variants: ['default'], root, moved: false, L: { field, meta: { sun: S.sun ? { ...S.sun, color: S.sun.color || [1, 1, 1] } : null, avg: S.avg }, hasSun: !!S.sun },
-    bounds: new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])), marks: {}, lights: S.lights, colliders: [], cameras: {}, portals: [], data: {}, exposure: 1, ms: 0 };
-  const direct = o.direct === 'replace';
-  if (api.own && api.gl) {
-    h.shading = new api.gl.Shading(engine, api.tier, { direct: direct ? 0 : 1, localSpec: direct ? 0 : 1, volumeDirect: direct ? 1 : 0, chunks: o.three?.ShaderChunk, sun: o.sunMask || 'auto' });
-    h.shading.setField(field, V, { sun: S.sun?.dir, level: S.avg });
-    if (o.apply !== false) root.traverse(m => { if (m.isMesh && !skipReason(m)) for (const x of [].concat(m.material)) if (api.gl.patchable(x) && !api.gl.isPatched(x)) h.shading.bind(x, null); });
-  } else engine.impl?.setIrradiance?.({ min: V.min, step: V.step, dims: V.dims, sh: direct ? V.sh : V.ind, vis: V.sky, sun: V.sun, occ: V.occ, intensity: 1, fade: 2 });
-  h.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
+  h = { id: 'solve', variant: 'default', variants: ['default'], root, o, moved: false, L: null, intensity: 1,
+    bounds: follow ? new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6)) : all, marks: {}, lights: S.lights, colliders: [], cameras: {}, portals: [], data: {}, exposure: 1, ms: 0 };
+  if (api.own && api.gl) h.shading = new api.gl.Shading(engine, api.tier, { direct: direct ? 0 : 1, localSpec: direct ? 0 : 1, volumeDirect: direct ? 1 : 0, chunks: o.three?.ShaderChunk, sun: o.sunMask || 'auto' });
+  const bindAll = () => { if (h.shading && o.apply !== false) root.traverse(m => { if (m.isMesh && !skipReason(m)) for (const x of [].concat(m.material)) if (api.gl.patchable(x) && !api.gl.isPatched(x)) { h.shading.bind(x, null); mine.push(x); } }); };
+  const install = () => {
+    const V = S.field.volumes[0];
+    h.L = { field: S.field, meta: { sun: S.sun ? { ...S.sun, color: S.sun.color || [1, 1, 1] } : null, avg: S.avg }, hasSun: !!S.sun };
+    h.lights = S.lights;
+    if (h.shading) { h.shading.setField(S.field, V, { sun: S.sun?.dir, level: S.avg }); h.shading.setGain(h.intensity); }
+    else if (on && api.owner === h) engine.impl?.setIrradiance?.({ min: V.min, step: V.step, dims: V.dims, sh: linearSH(V, direct), vis: V.sky, sun: V.sun, occ: V.occ, intensity: h.intensity, fade: 2 });
+  };
+  const enter = () => { if (!h.shading) api.claim(h); install(); bindAll(); };
+  const leave = () => { for (const m of mine.splice(0)) h.shading.release(m); if (!h.shading) api.release(h); };
+  if (on) enter(); else install();
+  h.ms = now() - t0;
+  const go = (key, b) => {
+    busy = true; cur = key;
+    run(key, b).then(N => { busy = false; if (h.dead) return; S = N; install(); api.touch(); if (follow) for (const k of done.keys()) if (k !== key) done.delete(k); }, e => { busy = false; console.warn('light: solve', e); });
+  };
+  Object.defineProperty(h, 'active', { get: () => on, set: v => { if (v) h.resume(); else h.suspend(); }, enumerable: true });
   Object.assign(h, {
+    reclaim: install,
     sample: (p, out, opts) => api.sampleIn(h, p, out, opts), mark: () => null, object: () => null, show() {}, async setVariant() { return h; }, setGroup() {},
-    setIntensity(k) { field.gain = k; h.shading?.setGain(k); },
-    stats: () => ({ calls: 0, tris: 0, texMB: +(V.n * 40 / 1048576).toFixed(2), probes: V.n, ms: Math.round(h.ms) }),
-    dispose() { if (h.dead) return; h.dead = true; if (h.shading) h.shading.dispose(); else engine.impl?.setIrradiance?.(null); api.drop(h); },
+    setIntensity(k) { h.intensity = k; S.field.gain = k; if (h.shading) h.shading.setGain(k); else install(); },
+    suspend() { if (on && !h.dead) { on = false; leave(); api.park(h); } return h; },
+    resume() { if (!on && !h.dead) { on = true; api.unpark(h); enter(); } return h; },
+    update(dt) {
+      if ((!tiles && !follow) || busy || (tick_ += dt) < 0.25) return;
+      tick_ = 0; const c = eye();
+      if (tiles) { const i = nearest(c); if (i !== cur && dist(tiles[cur], c) > 2) go(i, tiles[i]); else if (!done.has(i + 1) && tiles[i + 1]) { busy = true; run(i + 1, tiles[i + 1]).finally(() => { busy = false; }); } }
+      else { const b = S.bounds; if (Math.hypot(c.x - (b[0] + b[3]) / 2, c.z - (b[2] + b[5]) / 2) > follow * 0.25) go(cur + 1, around(c)); }
+    },
+    stats: () => ({ calls: 0, tris: 0, texMB: +(S.volume.n * 40 / 1048576).toFixed(2), probes: S.volume.n, ms: Math.round(h.ms), tiles: tiles ? tiles.length : 1 }),
+    dispose() { if (h.dead) return; h.dead = true; if (on) leave(); h.shading?.dispose(); api.drop(h); },
   });
   return api.adopt(h);
 }

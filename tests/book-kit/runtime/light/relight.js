@@ -2,8 +2,10 @@
 import * as THREE from '../three.js';
 import { meshKeys, skipReason, readAttr } from './capture.js';
 import { decodeBind, decodeRefs } from './format.js';
-import { loadManifest, loadLighting, fetchPack } from './set.js';
-import { evalSH } from '../core/lighting.js';
+import { loadManifest, loadLighting, fetchPack, facts, kitBake } from './set.js';
+import { Mixer, texelPositions, lerp3, flickers, stepFlicker } from './mix.js';
+import { TUNING } from './tuning.js';
+import { evalField as evalSH, linearSH } from './volume.js';
 
 const UV = 'klUv';
 
@@ -43,26 +45,56 @@ function vertexLight(T, g, e, vl) {
   a.needsUpdate = d.needsUpdate = true;
 }
 
+
 /**
  * opts: variant, intensity, direct 'replace'|'keep'|k, ambient 'replace'|'add'|k, reflections, specular, localSpec,
  *       sun 'auto'|'baked'|'off', key, filter(obj), three (host THREE namespace), patch(shader, material), early,
  *       into { attr, scale } write irradiance into the host's own vertex attribute instead of patching shaders,
- *       volume (true: also light unmatched meshes from the volume), inPlace (patch shared materials instead of copies)
+ *       volume (true: also light unmatched meshes from the volume), inPlace (patch shared materials instead of copies),
+ *       mode 'auto'|'full'|'volume' ('volume' ignores geometry keys and lights every mesh from the volume; also keys:false),
+ *       active (false: load suspended), watch (volume mode: pick up meshes added later)
  */
 export async function relight(api, dir, root, o = {}) {
   const man = await loadManifest(dir), engine = api.engine, gl = api.gl;
-  let variant = o.variant || man.default;
-  if (!man.variants[variant]) throw new Error(`light: ${man.id} has no variant ${variant}`);
+  const check = v => { if (!man.variants[v]) throw new Error(`light: ${man.id} has no variant ${v}; it has ${Object.keys(man.variants).join(', ')}`); };
+  const variant = o.variant || man.default; check(variant);
   const T = o.three || THREE;
-  const bindPk = await fetchPack(dir + man.variants[variant].geo), refs = decodeRefs(bindPk);
-  const L0 = await loadLighting(dir, man.variants[variant].light, api.tier, refs);
-  const bind = decodeBind(bindPk);
+  let volOnly = o.mode === 'volume' || o.keys === false || o.volumeOnly === true || !!man.volumeOnly;
+  let bindPk = volOnly ? null : await fetchPack(dir + man.variants[variant].geo);
+  let refs = bindPk && decodeRefs(bindPk);
+  const bindFor = v => bindPk ? decodeBind(bindPk, v) : new Map();
+  let bind = bindFor(variant);
+  const scoped = !!bindPk?.meta.entries.some(e => e.variants);
+
+  const find = (keys, table) => {
+    const out = new Map(), found = new Set(), loose = new Map();
+    // a mesh that moved slightly or was renamed in its parents still matches on its fingerprint when unique
+    for (const k of table.keys()) { const f = k.split('#')[1]; if (f) loose.set(f, loose.has(f) ? null : k); }
+    for (const [mesh, key] of keys) {
+      let e = table.get(key), k = key;
+      if (!e) { const f = loose.get(key.split('#')[1]); if (f && !found.has(f)) { e = table.get(f); k = f; } }
+      if (!e || found.has(k)) continue;
+      const g = mesh.geometry, n = g.attributes.position.count;
+      if (e.n !== n) continue;
+      if (e.lit === 'lightmap' && e.ni !== (g.index ? g.index.count : n - n % 3)) continue;
+      found.add(k); out.set(mesh, e);
+    }
+    return out;
+  };
+  // geometry that no longer matches (another detail tier) falls back to the volume without downloading lightmaps
+  if (!volOnly && (o.mode || 'auto') === 'auto' && bind.size && !find(meshKeys(root, o.key), bind).size) {
+    console.warn(`light: none of the ${bind.size} baked meshes of ${man.id} match this geometry; lighting from the volume`);
+    volOnly = true; bindPk = refs = null; bind = new Map();
+  }
+  const load = v => loadLighting(dir, man.variants[v].light, api.tier, refs, { surfaces: !volOnly, probes: o.probes === true });
+  const L0 = await load(variant);
   const b = man.bounds;
+  let on = o.active !== false, ticket = 0, dirty = false, vi = 0, flick = [], time = 0, watchT = 0, grid, vparts = [];
+  const groups = {};
   const h = {
-    id: man.id, variant, variants: Object.keys(man.variants), root, man, L: L0, moved: false, intensity: o.intensity ?? 1,
+    id: man.id, variant, variants: Object.keys(man.variants), root, man, L: L0, o, dir, moved: false, intensity: o.intensity ?? 1, mode: volOnly ? 'volume' : 'full',
     bounds: new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])),
-    marks: man.marks || {}, colliders: man.colliders || [], cameras: man.cameras || {}, portals: man.portals || [], data: man.data || {}, lights: [],
-    exposure: L0.meta.ref || 1, bound: [], report: { lightmap: 0, hybrid: 0, vertex: 0, volume: 0, missing: 0, skipped: 0 },
+    lights: [], exposure: L0.meta.ref || 1, bound: [], report: {},
   };
   const useOwn = !!gl && (api.own || o.shading !== 'engine');
   const mats = new Map();
@@ -77,117 +109,216 @@ export async function relight(api, dir, root, o = {}) {
       volumeDirect: o.direct === 'keep' ? 0 : 1,
     });
   }
-  const field = () => {
-    const L = h.L; L.field.gain = h.intensity; h.lights = (L.meta.lights || []).map(l => ({ ...l, handle: null })); h.exposure = L.meta.ref || 1;
-    const c = engine.camera.getWorldPosition(new THREE.Vector3()), V = L.field.volumeAt(c.x, c.y, c.z);
-    if (h.shading) { h.shading.setField(L.field, V, { sun: L.hasSun ? L.meta.sun.dir : null, level: L.meta.avg }); h.shading.setGain(h.intensity); }
-    else if (!useOwn && V) engine.impl?.setIrradiance?.({ min: V.min, step: V.step, dims: V.dims, sh: o.direct === 'keep' ? V.ind : V.sh, vis: V.sky, sun: L.hasSun ? V.sun : undefined, occ: V.occ, intensity: h.intensity, fade: 2 });
+  const bakeOf = (mode, L = h.L, map = mixer.shown) => mode === 'volume' ? null : mode === 'vertex' ? (L.vlight ? { vertex: true, hasSun: L.vlight.hasSun || !!mixer.fade?.from.vlight?.hasSun } : null) : map;
+  const showVolume = (V, i, hasSun) => {
+    if (h.shading) h.shading.setVolume(V, hasSun);
+    else if (!useOwn && on && api.owner === h) engine.impl?.setIrradiance?.({ min: V.min, step: V.step, dims: V.dims, sh: linearSH(V, o.direct !== 'keep'), vis: V.sky, sun: hasSun ? V.sun : undefined, occ: V.occ, intensity: h.intensity, fade: o.volumeFade ?? 2 });
   };
-  field();
+  const mixer = new Mixer({
+    grid: () => grid !== undefined ? grid : (grid = (ps => ps.length ? texelPositions(ps) : null)(h.bound.filter(r => r.e?.lit === 'lightmap').map(r => ({ pos: readAttr(r.own.attributes.position, 3), uv: r.own.attributes[UV].array, index: r.own.index.array, matrix: r.mesh.matrixWorld })))),
+    vertices: () => vparts,
+    show: map => { for (const m of mats.values()) if (m.mode === 'lightmap' || m.mode === 'hybrid') { if (h.shading) h.shading.bind(m.c, map, map ? m.x : {}); else kitBake(m.c, map); } },
+    showVolume, split: o.direct === 'keep',
+    volumeIndex: () => Math.max(0, Math.min(vi, h.L.field.volumes.length - 1)),
+  });
+
+  const pickVolume = () => { const c = engine.camera.getWorldPosition(new THREE.Vector3()), vs = h.L.field.volumes; return Math.max(0, vs.indexOf(h.L.field.volumeAt(c.x, c.y, c.z))); };
+  const field = (sun = h.L.hasSun ? h.L.meta.sun.dir : null) => {
+    const L = h.L; L.field.gain = h.intensity; L.field.groups = groups;
+    vi = pickVolume();
+    if (h.shading) { h.shading.setField(L.field, L.field.volumes[vi], { sun, level: L.meta.avg }); h.shading.setGain(h.intensity); }
+  };
+  const facts_ = () => {
+    const F = facts(man, h.L, h.variant);
+    Object.assign(h, { marks: F.marks, colliders: F.colliders, cameras: F.cameras, portals: F.portals, data: F.data, exposure: h.L.meta.ref || 1 });
+    h.lights = (h.L.meta.lights || []).map(l => ({ ...l, handle: null }));
+    flick = o.flicker === false ? [] : flickers(h.L);
+  };
+  field(); facts_();
+  mixer.L = L0; mixer.shown = L0.maps[0] || null;
+  const enter = () => { if (!useOwn && !o.into) { api.claim(h); mixer.volume(); } };
+  const leave = () => { if (!useOwn && !o.into) api.release(h); };
 
   const matFor = (m, mode) => {
     if (!gl.patchable(m) || m.userData?.kitSkip) return null;
     const k = m.uuid + mode;
     if (!mats.has(k)) {
-      const c = o.inPlace ? m : gl.cloneMaterial(m);
-      const bake = mode === 'volume' ? null : mode === 'vertex' ? { vertex: true, hasSun: h.L.vlight.hasSun } : h.L.maps[0];
+      const c = o.inPlace ? m : gl.cloneMaterial(m), bake = bakeOf(mode);
       const x = mode === 'volume' || mode === 'vertex' ? {} : { uv: UV, hybrid: mode === 'hybrid' };
-      h.shading.bind(c, bake, x); mats.set(k, { src: m, c, mode, x });
+      h.shading.bind(c, bake, bake ? x : {}); mats.set(k, { src: m, c, mode, x });
     }
     return mats.get(k).c;
   };
 
   // Writes baked irradiance into an attribute the host shader already reads.
-  const writeInto = rec => {
-    const { attr, scale = 1 } = o.into, g = rec.mesh.geometry, n = g.attributes.position.count, vl = h.L.vlight;
-    const d = new Float32Array(n * 3), k = scale * h.intensity;
-    if (rec.e?.lit === 'vertex' && vl) for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) d[i * 3 + c] = vl.light[(rec.e.v0 + i) * 4 + c] * k;
-    else {
-      const P = readAttr(g.attributes.position, 3), N = g.attributes.normal ? readAttr(g.attributes.normal, 3) : null, sh = new Float32Array(12), p = new THREE.Vector3(), q = new THREE.Vector3(), out = [0, 0, 0];
-      const nm = new THREE.Matrix3().getNormalMatrix(rec.mesh.matrixWorld);
-      for (let i = 0; i < n; i++) {
-        p.fromArray(P, i * 3).applyMatrix4(rec.mesh.matrixWorld); if (N) q.fromArray(N, i * 3).applyMatrix3(nm).normalize(); else q.set(0, 1, 0);
-        p.addScaledVector(q, 0.2);
-        const V = h.L.field.volumeAt(p.x, p.y, p.z); if (!V) break;
-        V.locate(p.x, p.y, p.z).gather(V.sh, sh); evalSH(sh, q.x, q.y, q.z, out);
-        for (let c = 0; c < 3; c++) d[i * 3 + c] = out[c] * k;
-      }
+  const writeInto = (rec, L = h.L, target = null) => {
+    const { attr, scale = 1 } = o.into, g = rec.mesh.geometry, n = g.attributes.position.count, vl = L.vlight;
+    const d = target || new Float32Array(n * 3), k = scale * h.intensity, F = L.field, grouped = F.grouped;
+    const P = readAttr(g.attributes.position, 3), N = g.attributes.normal ? readAttr(g.attributes.normal, 3) : null, sh = new Float32Array(12), p = new THREE.Vector3(), q = new THREE.Vector3(), out = [0, 0, 0];
+    const nm = new THREE.Matrix3().getNormalMatrix(rec.mesh.matrixWorld), own = rec.e?.lit === 'vertex' && vl;
+    for (let i = 0; i < n; i++) {
+      if (own && !grouped) { for (let c = 0; c < 3; c++) d[i * 3 + c] = vl.light[(rec.e.v0 + i) * 4 + c] * k; continue; }
+      p.fromArray(P, i * 3).applyMatrix4(rec.mesh.matrixWorld); if (N) q.fromArray(N, i * 3).applyMatrix3(nm).normalize(); else q.set(0, 1, 0);
+      p.addScaledVector(q, 0.2);
+      const f = k * (grouped ? F.groupGain(p.x, p.y, p.z) : 1);
+      if (own) { for (let c = 0; c < 3; c++) d[i * 3 + c] = vl.light[(rec.e.v0 + i) * 4 + c] * f; continue; }
+      const V = F.volumeAt(p.x, p.y, p.z); if (!V) break;
+      V.locate(p.x, p.y, p.z).gather(V.sh, sh); evalSH(sh, q.x, q.y, q.z, out);
+      for (let c = 0; c < 3; c++) d[i * 3 + c] = out[c] * f;
     }
-    g.setAttribute(attr, new T.BufferAttribute(d, 3));
+    if (!target) { rec.mine = new T.BufferAttribute(d, 3); if (on) g.setAttribute(attr, rec.mine); }
+    return d;
   };
 
-  const keys = meshKeys(root, o.key), found = new Set();
-  // a mesh that moved slightly or was renamed in its parents still matches on its fingerprint when unique
-  const loose = new Map();
-  for (const k of bind.keys()) { const f = k.split('#')[1]; if (f) loose.set(f, loose.has(f) ? null : k); }
-
   const hiddenUp = m => { for (let p = m; p && p !== root.parent; p = p.parent) if (!p.visible) return true; return false; };
-  for (const [mesh, key] of keys) {
-    let e = bind.get(key);
-    if (!e) { const f = loose.get(key.split('#')[1]); if (f && !found.has(f)) e = bind.get(f); }
-    const g = mesh.geometry;
-    if (e && e.n !== g.attributes.position.count) e = null;
-    if (e?.lit === 'lightmap' && e.ni !== (g.index ? g.index.count : g.attributes.position.count - g.attributes.position.count % 3)) e = null;
-    const how = o.filter?.(mesh);
-    if (how === false || how === 'skip') continue;
-    if (!e && (skipReason(mesh) || (!o.hidden && hiddenUp(mesh)) || o.volume === false)) { h.report.skipped++; continue; }
+  const seen = new Set();
+  const attach = (mesh, e) => {
+    seen.add(mesh);
+    const g = mesh.geometry, how = o.filter?.(mesh);
+    if (how === false || how === 'skip') return;
+    if (!e && (skipReason(mesh) || (!o.hidden && !volOnly && hiddenUp(mesh)) || o.volume === false)) { h.report.skipped++; return; }
     const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     const rec = { mesh, e, geometry: g, material: mesh.material };
-    if (e) found.add(e.key);
     if (o.into) {
-      if (!g.attributes[o.into.attr]) continue;
-      rec.attr = g.attributes[o.into.attr]; writeInto(rec); h.bound.push(rec); h.report[e ? 'vertex' : 'volume']++; continue;
+      if (!g.attributes[o.into.attr]) return;
+      rec.attr = g.attributes[o.into.attr]; writeInto(rec); h.bound.push(rec); h.report[e ? 'vertex' : 'volume']++; return;
     }
     const mode = !e ? 'volume' : e.lit === 'vertex' ? 'vertex' : e.split !== undefined ? 'hybrid' : 'lightmap';
+    const vl = h.L.vlight || (e?.v0 !== undefined ? { light: new Float32Array((e.v0 + (e.vn ?? e.n)) * 4), dir: new Float32Array((e.v0 + (e.vn ?? e.n)) * 3) } : null);
     if (h.shading) {
-      if (mode === 'volume' && list.every(m => !m || (m.transparent && m.opacity < 0.5) || m.blending === 2)) { h.report.skipped++; continue; }
+      if (mode === 'volume' && list.every(m => !m || (m.transparent && m.opacity < 0.5) || m.blending === 2)) { h.report.skipped++; return; }
       const next = list.map(m => matFor(m, mode));
-      if (next.every(m => !m)) { h.report.skipped++; continue; }
-      if (e?.lit === 'lightmap') { mesh.geometry = rec.own = rebind(T, g, e); }
-      else if (e) { mesh.geometry = rec.own = g.clone(); }
-      if (e && e.v0 !== undefined && h.L.vlight) vertexLight(T, mesh.geometry, e, h.L.vlight);
-      mesh.material = Array.isArray(mesh.material) ? next.map((m, i) => m || list[i]) : next[0];
+      if (next.every(m => !m)) { h.report.skipped++; return; }
+      if (e?.lit === 'lightmap') mesh.geometry = rec.own = rebind(T, g, e);
+      else if (e) mesh.geometry = rec.own = g.clone();
+      rec.lit = Array.isArray(mesh.material) ? next.map((m, i) => m || list[i]) : next[0];
+      mesh.material = rec.lit;
     } else {
       // engine path: only materials that accept a bake descriptor
       const kit = list.filter(m => m?.userData.kit?.setBake);
-      if (!e || !kit.length || mode === 'hybrid') { h.report.volume++; continue; }
+      if (!e || !kit.length || mode === 'hybrid') { h.report.volume++; return; }
       if (mode === 'lightmap') { mesh.geometry = rec.own = rebind(T, g, e); rec.own.setAttribute('uv1', rec.own.attributes[UV]); }
-      else { mesh.geometry = rec.own = g.clone(); vertexLight(T, rec.own, e, h.L.vlight); }
-      for (const m of kit) m.userData.kit.setBake(mode === 'lightmap' ? h.L.maps[0] : { vertex: true, hasSun: h.L.vlight.hasSun });
+      else mesh.geometry = rec.own = g.clone();
+      rec.kit = kit; rec.mode = mode;
+      for (const m of kit) { mats.set(m.uuid + mode, { src: m, c: m, mode }); kitBake(m, bakeOf(mode)); }
+    }
+    if (e && e.v0 !== undefined && vl) {
+      vertexLight(T, mesh.geometry, e, vl);
+      const G = mesh.geometry, at = e.split ?? 0, count = e.vn ?? e.n, P = readAttr(G.attributes.position, 3), M = mesh.matrixWorld, v = new THREE.Vector3();
+      vparts.push({ light: G.attributes.bakeLight, dir: G.attributes.bakeDir, v0: e.v0, at, count, pos: (i, out) => { v.fromArray(P, (at + i) * 3).applyMatrix4(M); out[0] = v.x; out[1] = v.y; out[2] = v.z; return out; } });
     }
     h.report[mode]++; h.bound.push(rec);
-  }
-  h.report.missing = bind.size - found.size;
-  if (h.report.missing) console.warn(`light: ${h.report.missing} of ${bind.size} baked meshes of ${man.id} were not found; they fall back to the volume`);
+  };
+  const put = (r, lit) => {
+    if (r.attr) { r.mesh.geometry.setAttribute(o.into.attr, lit ? r.mine : r.attr); return; }
+    if (r.own) r.mesh.geometry = lit ? r.own : r.geometry;
+    if (r.lit && o.inPlace) { for (const m of mats.values()) if ([].concat(r.lit).includes(m.c)) { if (lit) { const bk = bakeOf(m.mode); h.shading.bind(m.c, bk, bk ? m.x : {}); } else h.shading.release(m.c); } }
+    else if (r.lit) r.mesh.material = lit ? r.lit : r.material;
+    if (r.kit) for (const m of r.kit) kitBake(m, lit ? bakeOf(r.mode) : null);
+  };
+  const unbind = () => {
+    for (const r of h.bound) { put(r, false); r.own?.dispose(); }
+    h.bound = []; vparts = []; grid = undefined; seen.clear();
+  };
+  const walk = fn => { const go = m => { if (m.isMesh && m.geometry?.attributes?.position && !seen.has(m)) fn(m); for (const c of m.children) go(c); }; go(root); };
+  const bindAll = (quiet = false) => {
+    h.report = { lightmap: 0, hybrid: 0, vertex: 0, volume: 0, missing: 0, skipped: 0 };
+    root.updateMatrixWorld(true);
+    if (volOnly) walk(m => attach(m, null));
+    else {
+      const keys = meshKeys(root, o.key), hit = find(keys, bind);
+      for (const mesh of keys.keys()) attach(mesh, hit.get(mesh) || null);
+      h.report.missing = bind.size - hit.size;
+      if (h.report.missing && !quiet) console.warn(`light: ${h.report.missing} of ${bind.size} baked meshes of ${man.id} were not found; they fall back to the volume`);
+    }
+    if (h.L.field.grouped) mixer.settle(h.L);
+    if (!on) for (const r of h.bound) put(r, false);
+  };
+  bindAll(); enter();
 
+  const rebindVertex = (L, hasSun) => { for (const m of mats.values()) if (m.mode === 'vertex') { const bk = L.vlight ? { vertex: true, hasSun } : null; if (h.shading) h.shading.bind(m.c, bk, m.x); else kitBake(m.c, bk); } };
+  const rescope = (name, fading) => {
+    if (!scoped) return;
+    const next = bindFor(name), same = next.size === bind.size && [...next].every(([k, e]) => bind.get(k)?.key === e.key);
+    bind = next;
+    // meshes the host has not swapped yet read the volume until refresh()
+    if (!same) { unbind(); bindAll(fading); }
+  };
+
+  Object.defineProperties(h, {
+    active: { get: () => on, set: v => { if (v) h.resume(); else h.suspend(); }, enumerable: true },
+    fading: { get: () => !!mixer.fade || flick.length > 0 },
+    liveGroups: { get: () => h.L.field.live },
+  });
   Object.assign(h, {
+    groups,
+    reclaim: () => mixer.volume(),
     sample: (p, out, opts) => api.sampleIn(h, p, out, opts),
-    mark: n => man.marks?.[n] ? { ...man.marks[n], position: new THREE.Vector3().fromArray(man.marks[n].pos) } : null,
+    mark: n => h.marks[n] ? { ...h.marks[n], position: new THREE.Vector3().fromArray(h.marks[n].pos) } : null,
     object: () => null, show() {},
-    setIntensity(k) { h.intensity = k; h.L.field.gain = k; if (h.shading) h.shading.setGain(k); else if (o.into) h.bound.forEach(writeInto); else field(); },
+    setIntensity(k) {
+      h.intensity = k; h.L.field.gain = k;
+      if (h.shading) h.shading.setGain(k); else if (o.into) h.bound.forEach(r => writeInto(r));
+      else { mixer.volume(); for (const m of mats.values()) { const bk = bakeOf(m.mode); if (bk) kitBake(m.c, { ...bk, intensity: k }); } }
+    },
     setMix(k) { h.shading?.setMix(k); },
-    setGroup(n, k) { h.L.field.groups[n] = k; },
-    async setVariant(name) {
-      if (name === h.variant) return h;
-      const L = await loadLighting(dir, man.variants[name].light, api.tier, refs), old = h.L;
-      h.L = L; h.variant = name; field();
-      for (const r of h.bound) { if (o.into) writeInto(r); else if (r.e && r.e.v0 !== undefined && L.vlight && r.own) vertexLight(T, r.own, r.e, L.vlight); }
-      for (const m of mats.values()) if (m.mode !== 'volume') h.shading.bind(m.c, m.mode === 'vertex' ? { vertex: true, hasSun: L.vlight.hasSun } : L.maps[0], m.x);
-      old.dispose(); return h;
+    setGroup(n, k) { groups[n] = Math.max(0, +k || 0); if (h.L.field.live.includes(n)) dirty = true; api.touch(); },
+    // Re-reads the host meshes, after the host rebuilt or added geometry.
+    refresh() { mixer.finish(); unbind(); bindAll(); return h; },
+    suspend() { if (!on || h.dead) return h; mixer.finish(); on = false; for (const r of h.bound) put(r, false); leave(); api.park(h); return h; },
+    resume() { if (on || h.dead) return h; on = true; for (const r of h.bound) put(r, true); api.unpark(h); enter(); return h; },
+    async setVariant(name, opt = {}) {
+      check(name);
+      const fade = Math.max(0, +(typeof opt === 'number' ? opt : opt?.fade) || 0), my = ++ticket;
+      if (name === h.variant) { if (mixer.fade) { if (fade) await mixer.fade.done; else mixer.finish(); } return h; }
+      const L = await load(name);
+      if (h.dead || my !== ticket) { L.dispose(); return h; }
+      mixer.finish();
+      const A = h.L;
+      L.field.gain = h.intensity; L.field.groups = groups;
+      h.L = L; h.variant = name;
+      rescope(name, fade > 0 && on); facts_();
+      if (fade > 0 && on) {
+        const sa = A.hasSun ? A.meta.sun.dir : null, sb = L.hasSun ? L.meta.sun.dir : null;
+        field(sb || sa);
+        rebindVertex(L, !!(A.vlight?.hasSun || L.vlight?.hasSun));
+        if (o.into) for (const r of h.bound) { r.a0 = r.mine.array.slice(); r.b0 = writeInto(r, L, new Float32Array(r.a0.length)); }
+        const done = mixer.start(A, L, fade, (t, heavy) => {
+          if (h.shading && sa && sb) { const u = h.shading.u.klSun.value, d = new THREE.Vector3(...lerp3(sa, sb, t)).normalize(); u.x = d.x; u.y = d.y; u.z = d.z; }
+          if (!heavy) return;
+          h.exposure = (A.meta.ref || 1) + ((L.meta.ref || 1) - (A.meta.ref || 1)) * t;
+          if (h.shading) h.shading.u.klK2.value.x = Math.max(A.meta.avg + (L.meta.avg - A.meta.avg) * t, 1e-3);
+          if (o.into) for (const r of h.bound) { const d = r.mine.array; for (let i = 0; i < d.length; i++) d[i] = r.a0[i] + (r.b0[i] - r.a0[i]) * t; r.mine.needsUpdate = true; }
+        });
+        mixer.fade.end = () => {
+          field(); rebindVertex(L, !!L.vlight?.hasSun); h.exposure = L.meta.ref || 1;
+          if (L.field.grouped) mixer.volume();
+          if (o.into) for (const r of h.bound) { r.mine.array.set(r.b0); r.mine.needsUpdate = true; r.a0 = r.b0 = null; }
+          api.touch(); A.dispose();
+        };
+        await done;
+        return h;
+      }
+      field(); rebindVertex(L, !!L.vlight?.hasSun); mixer.settle(L);
+      if (o.into) h.bound.forEach(r => writeInto(r));
+      api.touch(true); A.dispose();
+      return h;
     },
-    update() {
-      if (h.shading && h.L.field.volumes.length > 1) { const c = engine.camera.position; if (h.L.field.volumeAt(c.x, c.y, c.z) !== h.shading.vol) field(); }
+    update(dt = 0) {
+      if (!on) return;
+      time += dt; mixer.update(dt);
+      if (dirty && !mixer.fade) { dirty = false; if (o.into) h.bound.forEach(r => writeInto(r)); else mixer.settle(h.L); }
+      if (flick.length && h.shading) { const c = engine.comfort?.flash; h.shading.setGain(h.intensity * stepFlicker(flick, h.L, time, c === undefined ? 1 : +c || 0, o.flicker ?? TUNING.flickerDepth)); }
+      if (h.L.field.volumes.length > 1 && pickVolume() !== vi) { field(); mixer.volume(); }
+      if ((o.watch ?? volOnly) && (watchT += dt) > TUNING.watchEveryS) { watchT = 0; walk(m => attach(m, null)); }
     },
-    stats: () => ({ ...h.report, calls: 0, tris: 0, texMB: +(h.L.bytes / 1048576).toFixed(1), probes: h.L.field.volumes.reduce((s, v) => s + v.n, 0) }),
+    stats: () => ({ ...h.report, mode: h.mode, calls: 0, tris: 0, texMB: +(h.L.bytes / 1048576).toFixed(2), downloadKB: man.variants[h.variant]?.kb, probes: h.L.field.volumes.reduce((s, v) => s + v.n, 0) }),
     dispose() {
       if (h.dead) return; h.dead = true;
-      for (const r of h.bound) {
-        if (r.attr) r.mesh.geometry.setAttribute(o.into.attr, r.attr);
-        r.mesh.geometry = r.geometry; r.mesh.material = r.material; r.own?.dispose();
-      }
+      mixer.dispose(); unbind();
       h.shading?.dispose();
-      if (!o.inPlace) for (const m of mats.values()) m.c.dispose();
-      if (!useOwn) engine.impl?.setIrradiance?.(null);
+      if (h.shading && !o.inPlace) for (const m of mats.values()) m.c.dispose();
+      leave();
       h.L.dispose(); api.drop(h);
     },
   });

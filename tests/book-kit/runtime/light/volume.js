@@ -4,6 +4,47 @@ import { clamp, smooth } from '../core/util.js';
 
 const lum3 = (a, i = 0) => luminance(a[i], a[i + 1], a[i + 2]);
 
+// L1 harmonics ring below zero opposite a strong source, which linear evaluation turns into black or fringed
+// shadow sides. This refits `ind + dir` so that the darkest side keeps the light each part really has there.
+export function dering(out, ind, dir = null, o = 0, q = o, floor = 0.1, trade = 0.8) {
+  for (let c = 0; c < 3; c++) {
+    const i = q + c, j = o + c;
+    let m = ind[i], x = ind[i + 3], y = ind[i + 6], z = ind[i + 9];
+    if (dir) { m += dir[i]; x += dir[i + 3]; y += dir[i + 6]; z += dir[i + 9]; }
+    const l = Math.sqrt(x * x + y * y + z * z);
+    if (l > 1e-9 && m > 0) {
+      const ux = x / l, uy = y / l, uz = z / l;
+      let back = Math.max(0, ind[i] - (ind[i + 3] * ux + ind[i + 6] * uy + ind[i + 9] * uz));
+      if (dir) back += Math.max(0, dir[i] - (dir[i + 3] * ux + dir[i + 6] * uy + dir[i + 9] * uz));
+      back = Math.min(m, Math.max(back, m * floor));
+      if (m - l < back) {
+        const front = m + l - (back - (m - l)) * trade, h = (front - back) / 2;
+        m = (front + back) / 2; x = ux * h; y = uy * h; z = uz * h;
+      }
+    }
+    out[j] = m; out[j + 3] = x; out[j + 6] = y; out[j + 9] = z;
+  }
+  return out;
+}
+// A volume's harmonics made safe for renderers that evaluate them linearly.
+export function linearSH(V, direct = true) {
+  const key = direct ? '_lin' : '_linI', src = direct ? V.sh : V.ind;
+  if (V[key] && !V.mutable) return V[key];
+  const out = V[key] ||= new Float32Array(src.length);
+  for (let i = 0; i < src.length; i += 12) direct && V.ind && V.dir ? dering(out, V.ind, V.dir, i) : dering(out, src, null, i);
+  return out;
+}
+// Geomerics' reconstruction of L1 harmonics: no ringing, and close to the measured light.
+export function evalField(sh, x, y, z, out = [0, 0, 0]) {
+  for (let c = 0; c < 3; c++) {
+    const m = sh[c], a = sh[3 + c], b = sh[6 + c], d = sh[9 + c], l = Math.sqrt(a * a + b * b + d * d);
+    if (m <= 1e-6 || l <= 1e-7) { out[c] = Math.max(m, 0); continue; }
+    const q = 0.5 * (1 + (a * x + b * y + d * z) / l), R = Math.min(l / m * 0.5, 0.999), p = 1 + 2 * R, k = (1 - R) / (1 + R);
+    out[c] = m * (k + (1 - k) * (p + 1) * Math.pow(Math.max(q, 1e-5), p));
+  }
+  return out;
+}
+
 // How freely probe `i` sees an offset (in cells) from itself.
 function reach(occ, i, dx, dy, dz) {
   const o = i * 6;
@@ -50,6 +91,16 @@ export class Volume {
     return out;
   }
   scalar(arr) { let v = 0; for (let c = 0; c < 8; c++) v += arr[this.idx[c]] * this.w[c]; return v; }
+  // Plain trilinear read of a per-probe scalar.
+  at(arr, x, y, z) {
+    const [nx, ny, nz] = this.dims, m = this.min, s = this.step;
+    const gx = clamp((x - m[0]) / s[0], 0, nx - 1), gy = clamp((y - m[1]) / s[1], 0, ny - 1), gz = clamp((z - m[2]) / s[2], 0, nz - 1);
+    const ix = Math.min(nx - 2, gx | 0), iy = Math.min(ny - 2, gy | 0), iz = Math.min(nz - 2, gz | 0), fx = gx - ix, fy = gy - iy, fz = gz - iz;
+    const i = ix + nx * (iy + ny * iz), j = i + nx * ny;
+    const a = (arr[i] * (1 - fx) + arr[i + 1] * fx) * (1 - fy) + (arr[i + nx] * (1 - fx) + arr[i + nx + 1] * fx) * fy;
+    const b = (arr[j] * (1 - fx) + arr[j + 1] * fx) * (1 - fy) + (arr[j + nx] * (1 - fx) + arr[j + nx + 1] * fx) * fy;
+    return a + (b - a) * fz;
+  }
 }
 
 // Nearest point on a key light's extent.
@@ -64,7 +115,23 @@ function aim(L, x, y, z, o) {
   o[0] = px; o[1] = py; o[2] = pz; return o;
 }
 
-const _i = new Float32Array(12), _d = new Float32Array(12), _p = [0, 0, 0];
+const _i = new Float32Array(12), _d = new Float32Array(12), _p = [0, 0, 0], _from = makeSample(), _to = makeSample();
+
+// Crossfade between two samples. Keys present on one side only fade in or out.
+export function blend(a, b, t, out = makeSample()) {
+  for (let i = 0; i < 12; i++) out.sh[i] = a.sh[i] + (b.sh[i] - a.sh[i]) * t;
+  out.sun = a.sun + (b.sun - a.sun) * t; out.spec = a.spec + (b.spec - a.spec) * t; out.sky = (a.sky ?? 1) + ((b.sky ?? 1) - (a.sky ?? 1)) * t; out.rim = b.rim;
+  const keys = [];
+  for (const k of b.keys) {
+    const p = a.keys.find(q => q.id === k.id);
+    if (!p) { keys.push({ ...k, col: k.col.map(c => c * t) }); continue; }
+    const d = p.dir.map((v, i) => v + (k.dir[i] - v) * t), n = Math.hypot(...d) || 1;
+    keys.push({ ...k, dir: d.map(v => v / n), col: p.col.map((c, i) => c + (k.col[i] - c) * t) });
+  }
+  for (const p of a.keys) if (!b.keys.some(k => k.id === p.id)) keys.push({ ...p, col: p.col.map(c => c * (1 - t)) });
+  out.keys = keys.length > 4 ? keys.sort((p, q) => lum3(q.col) - lum3(p.col)).slice(0, 4) : keys;
+  return measure(out);
+}
 
 // The light field of one baked variant.
 export class Field {
@@ -73,7 +140,34 @@ export class Field {
     this.volumes = o.volumes.map(v => v instanceof Volume ? v : new Volume(v));
     this.keys = o.keys || []; this.avg = o.avg || 0.5; this.ref = o.ref || 1; this.gain = 1;
     this.hasSun = !!o.hasSun; this.ambient = o.ambient || null; this.groups = {}; this.maxKeys = o.maxKeys || 3;
-    this.acc = new Map();
+    this.acc = new Map(); this.mix = null; this.flick = {};
+    this.live = [...new Set(this.volumes.flatMap(v => Object.keys(v.shares || {})))];
+  }
+  // Gain the live light groups put on the bake at a point.
+  groupGain(x, y, z) {
+    const V = this.volumes.length > 1 ? this.volumeAt(x, y, z) : this.volumes[0];
+    return V?.shares ? V.at(this.gainGrid(V), x, y, z) : 1;
+  }
+  // Per-probe gain of the live groups, recomputed when a group changes.
+  gainGrid(V) {
+    let sig = ''; for (const g in V.shares) sig += (this.groups[g] ?? 1) + ',';
+    if (V.gainSig !== sig) {
+      const o = V.gains ||= new Float32Array(V.n); o.fill(1); V.gainSig = sig;
+      for (const g in V.shares) { const d = (this.groups[g] ?? 1) - 1, a = V.shares[g]; if (d) for (let i = 0; i < V.n; i++) o[i] += a[i] * d; }
+      for (let i = 0; i < V.n; i++) if (o[i] < 0) o[i] = 0;
+    }
+    return V.gains;
+  }
+  get grouped() { return this.live.some(g => (this.groups[g] ?? 1) !== 1); }
+  // The volume's harmonics with live group gains applied.
+  shOf(V, src = V.sh, out = null) {
+    if (!V.shares || !this.grouped) return src;
+    out ||= new Float32Array(src.length);
+    for (let i = 0; i < V.n; i++) {
+      let k = 1; for (const g in V.shares) k += V.shares[g][i] * ((this.groups[g] ?? 1) - 1);
+      k = Math.max(0, k); for (let j = i * 12; j < i * 12 + 12; j++) out[j] = src[j] * k;
+    }
+    return out;
   }
   volumeAt(x, y, z) {
     let best = null, bd = Infinity;
@@ -82,6 +176,14 @@ export class Field {
   }
   // Measured light at a point.
   sample(x, y, z, out = makeSample()) {
+    if (this.mix && this.mix.t < 1) {
+      this.mix.from.sample(x, y, z, _from);
+      this.measureAt(x, y, z, _to);
+      return blend(_from, _to, this.mix.t, out);
+    }
+    return this.measureAt(x, y, z, out);
+  }
+  measureAt(x, y, z, out) {
     const V = this.volumeAt(x, y, z), g = this.gain;
     out.keys = []; out.rim = null;
     if (!V) { out.sh.fill(0); out.sun = 1; out.sky = 1; out.spec = 1; out.level = 0; out.dir = [0, 1, 0]; return out; }
@@ -89,7 +191,10 @@ export class Field {
     V.gather(V.ind, _i); V.gather(V.dir, _d);
     out.sun = this.hasSun ? V.scalar(V.sun) : 1; out.sky = V.sky ? V.scalar(V.sky) : 1;
     const sh = out.sh;
-    for (let j = 0; j < 12; j++) sh[j] = _i[j];
+    let gi = 1;
+    if (V.shares) for (const n in V.shares) { const s = this.groups[n]; if (s !== undefined && s !== 1) gi += V.scalar(V.shares[n]) * (s - 1); }
+    gi = Math.max(0, gi);
+    for (let j = 0; j < 12; j++) sh[j] = _i[j] * gi;
     // dominant lights, blended across the neighbouring probes
     const used = [0, 0, 0];
     if (V.K && this.maxKeys > 0) {
@@ -107,17 +212,23 @@ export class Field {
         aim(L, x, y, z, _p);
         let dx = _p[0] - x, dy = _p[1] - y, dz = _p[2] - z; const dist = Math.hypot(dx, dy, dz) || 1e-3; dx /= dist; dy /= dist; dz /= dist;
         if (L.beam) [dx, dy, dz] = L.beam;
-        const k = L.group && this.groups[L.group] !== undefined ? this.groups[L.group] : 1;
+        const k = L.group ? (this.groups[L.group] ?? 1) * (this.flick[L.group] ?? 1) : 1;
         const col = [L.color[0] * e, L.color[1] * e, L.color[2] * e];
         for (let c = 0; c < 3; c++) used[c] += col[c] * 0.25;
-        if (k > 0) out.keys.push({ id: L.id, dir: [dx, dy, dz], col: col.map(c => c * g * k), pos: [_p[0], _p[1], _p[2]], dist, soft: L.type === 'area' ? 1 : 0 });
+        if (k > 0) {
+          // how wide the source looks from here: 0 a point, 1 a window filling the view
+          let soft = 0;
+          if (L.u && !L.beam) { const ext = Math.hypot(...L.u) * (L.v ? 1.4 : 0.6); soft = clamp(ext / Math.max(dist, 0.2) * 1.2); }
+          out.keys.push({ id: L.id, dir: [dx, dy, dz], col: col.map(c => c * g * k), pos: [_p[0], _p[1], _p[2]], dist, soft });
+        }
       }
     }
     // whatever direct light the keys do not carry stays in the harmonics
     for (let c = 0; c < 3; c++) {
       const rest = _d[c] > 1e-7 ? clamp(1 - used[c] / _d[c]) : 0;
-      for (let j = c; j < 12; j += 3) sh[j] = (sh[j] + _d[j] * rest) * g;
+      for (let j = c; j < 12; j += 3) { _d[j] *= rest * gi * g; _i[j] = sh[j] * g; }
     }
+    dering(sh, _i, _d, 0);
     // beyond the volume, ease toward the open sky when there is one
     const far = this.ambient ? smooth(0.5, 4, V.outside(x, y, z)) : 0;
     if (far > 0) {
@@ -150,6 +261,16 @@ function ease(a, o, amount, maxSat) {
 // `ref` converts field units to display-referred units (1 = a normally exposed scene).
 export function shape(s, T, ref = 1, sunLevel = 0) {
   const sh = s.sh;
+  // wide sources wrap around a face: part of their light moves into the harmonics as a lobe that never dips below zero
+  if (T.wrap) for (const k of s.keys) {
+    const w = (k.soft || 0) * T.wrap; if (w <= 0.01) continue;
+    for (let c = 0; c < 3; c++) {
+      const e = k.col[c] * w * 0.3;
+      sh[c] += e; sh[3 + c] += e * k.dir[0]; sh[6 + c] += e * k.dir[1]; sh[9 + c] += e * k.dir[2];
+      k.col[c] *= 1 - w;
+    }
+  }
+  if (T.spec !== undefined) s.spec = clamp(1 + (s.spec - 1) * T.spec, 0.5, 1.6);
   for (const k of s.keys) {
     const e = lum3(k.col) * ref, cap = e > T.keyMaxE ? (T.keyMaxE + (e - T.keyMaxE) * 0.2) / e : 1;
     const t = ease(k.col, 0, T.desaturate, T.maxSaturation), l = lum3(k.col);
@@ -162,9 +283,12 @@ export function shape(s, T, ref = 1, sunLevel = 0) {
   measure(s);
   let lv = s.level * ref;
   if (lv > T.ceilE) {
-    const k = (T.ceilE + (lv - T.ceilE) * T.ceilSlope) / lv;
-    for (let j = 0; j < 12; j++) sh[j] *= k;
-    for (const q of s.keys) for (let c = 0; c < 3; c++) q.col[c] *= k;
+    // hot light is eased where it comes from, so the shadow side keeps its bounce
+    const k = (T.ceilE + (lv - T.ceilE) * T.ceilSlope) / lv, amb = lum3(sh) * ref, cut = (lv - lv * k) / ref;
+    const direct = (lv / ref) - amb / ref, kk = direct > 1e-6 ? Math.max(k * 0.8, 1 - cut / direct) : 1;
+    for (const q of s.keys) for (let c = 0; c < 3; c++) q.col[c] *= kk;
+    const left = cut - direct * (1 - kk), ka = amb > 1e-7 && left > 0 ? Math.max(0, 1 - left * ref / amb) : 1;
+    for (let j = 0; j < 12; j++) sh[j] *= ka;
     lv *= k;
   }
   // soft floor: a smooth maximum, so dim places keep their gradation
@@ -177,7 +301,12 @@ export function shape(s, T, ref = 1, sunLevel = 0) {
       sh[c] += hue * add; sh[6 + c] += hue * add * 0.45;
     }
   }
-  s.keys = s.keys.filter(k => lum3(k.col) * ref >= T.minKeyE);
+  // keys too faint to matter fold back into the harmonics
+  if (s.keys.some(k => lum3(k.col) * ref < T.minKeyE)) s.keys = s.keys.filter(k => {
+    if (lum3(k.col) * ref >= T.minKeyE) return true;
+    for (let c = 0; c < 3; c++) { const e = k.col[c] * 0.25; sh[c] += e; sh[3 + c] += e * k.dir[0]; sh[6 + c] += e * k.dir[1]; sh[9 + c] += e * k.dir[2]; }
+    return false;
+  });
   return measure(s);
 }
 

@@ -25,6 +25,21 @@ _warned = set()
 
 _cache = {}
 
+# Surface ids the runtime draws as glass or glow, which have no textures to resolve: (avg, roughness, glow)
+SPECIAL = {'glass_clear': ((0.9, 0.95, 0.95), 0.04, 0), 'glass_dirty': ((0.8, 0.82, 0.8), 0.1, 0), 'glass_frosted': ((0.85, 0.9, 0.9), 0.5, 0),
+           'glass_tinted': ((0.25, 0.3, 0.32), 0.05, 0), 'window_home': ((0.2, 0.18, 0.15), 0.05, 0.4), 'window_office': ((0.15, 0.18, 0.2), 0.05, 0.3),
+           'window_shop': ((0.25, 0.22, 0.18), 0.05, 0.8), 'window_dark': ((0.05, 0.06, 0.07), 0.05, 0), 'emit_panel': ((1, 0.95, 0.88), 0.4, 4),
+           'emit_strip': ((0.9, 0.95, 1), 0.4, 6), 'emit_screen': ((0.5, 0.7, 1), 0.15, 2), 'emit_neon': ((1, 0.3, 0.5), 0.3, 8)}
+
+
+def relief_tool():
+    """py/surface's relief analyser, when that module is installed."""
+    try:
+        from surface import relief
+        return relief
+    except Exception:  # noqa: BLE001
+        return None
+
 
 def surface_info(i, params=None):
     """Ask py/surface for a surface's files and averages. None when unavailable."""
@@ -37,13 +52,27 @@ def surface_info(i, params=None):
             _surface = False
     if not _surface:
         return None
+    if i in SPECIAL:
+        a, r, e = SPECIAL[i]
+        p = params or {}
+        a = [float(x) for x in color(p.get('color', p.get('emissive') if not isinstance(p.get('emissive'), (int, float)) and p.get('emissive') is not None else p.get('tint', p.get('recolor', a))))]
+        e = float(p.get('intensity', e)) * float(p.get('emissiveIntensity', 1)) if e else 0
+        return dict(special=True, avg=a, rough=r, metal=0.0, sizeM=1.0, glow=[x * e for x in a] if e else None)
     key = digest([i, params or {}])
     if key not in _cache:
         try:
-            s = dict(_surface.resolve(i, 256, params or None))
+            p = dict(params or {})
+            if isinstance(p.get('scale'), (list, tuple)):
+                p['scale'] = p['scale'][0]
+            s = dict(_surface.resolve(i, 256, p or None))
+            from PIL import Image
+            cut = s.get('cut')
+            if cut is None and s.get('albedo'):
+                with Image.open(s['albedo']) as im:
+                    cut = im.mode == 'RGBA'
             _cache[key] = dict(map=s.get('albedo'), normalMap=s.get('normal'), ormMap=s.get('orm'), emissiveMap=s.get('emissive'),
-                               sizeM=s.get('sizeM'), avg=s.get('avg'), rough=s.get('rough'), metal=s.get('metal'),
-                               cut=s.get('cut'), emit=s.get('emit'), tinted=True)
+                               sizeM=s.get('sizeM'), avg=s.get('avg'), rough=s.get('rough'), metal=s.get('metal'), depth=s.get('depthM', 0.0),
+                               cut=cut, emit=s.get('emit'), tinted=True)
         except Exception as e:  # noqa: BLE001
             log(f'surface {i}: {e}')
             _cache[key] = None
@@ -96,16 +125,16 @@ class Material:
         avg = d.get('avg')
         self.size = d.get('sizeM')
         self.bake_map = self.maps.get('map')
+        self.depth, glow = 0.0, None
         if self.surface:
             info = surface_info(self.surface, self.params)
             tint = color(self.params.get('tint', d.get('tint')))
             if info:
                 self.size = self.size or self.params.get('sizeM') or info.get('sizeM')
-                sc = self.params.get('scale')
-                if isinstance(sc, (list, tuple)):
-                    sc = sc[0]
-                if sc and self.size:
-                    self.size = self.size * sc
+                self.depth = float(self.params.get('depth', info.get('depth') or 0)) * float(self.params.get('relief', 1))
+                glow = info.get('glow')
+                if glow is None and info.get('emit') and info.get('emissiveMap'):
+                    glow = [3.0 * float(self.params.get('emissiveIntensity', 1))] * 3
                 if avg is None and info.get('avg') is not None:
                     avg = np.asarray(info['avg'], np.float32)[:3]
                 if not self.bake_map and info.get('map'):
@@ -121,8 +150,11 @@ class Material:
                 if self.surface not in _warned:
                     _warned.add(self.surface)
                     log(f'surface {self.surface}: not found in py/surface, guessing its albedo')
+                if self.params.get('recolor') is not None:
+                    g = color(self.params['recolor'])
                 avg = g * tint if avg is None else avg
-                rough, metal = gr if rough is None else rough, gm if metal is None else metal
+                rough = self.params.get('rough', gr) if rough is None else rough
+                metal = self.params.get('metal', gm) if metal is None else metal
             if kind is None and self.surface.startswith('glass'):
                 kind = 'glass'
             if kind is None and self.surface.startswith('emit_'):
@@ -132,7 +164,7 @@ class Material:
                     'hologram': 'decal', 'shield': 'decal', 'particle': 'decal'}.get(self.family)
         if kind is None:
             kind = 'cutout' if d.get('alphaTest') else 'glass' if d.get('opacity', 1) < 0.5 else 'opaque'
-        self.kind = {'cloth': 'opaque', 'mask': 'cutout', 'transparent': 'glass'}.get(kind, kind)
+        self.kind = {'cloth': 'opaque', 'mask': 'cutout', 'transparent': 'glass', 'flame': 'emissive'}.get(kind, kind)
         tex = self.texture('map', 64)
         orm = self.texture('ormMap', 32)
         if orm is not None:
@@ -149,6 +181,10 @@ class Material:
         self.albedo = self.avg / np.maximum(mean, 1e-3) if (avg is not None and tex is not None) else (self.avg if tex is None else self.color)
         self.albedo = np.minimum(self.albedo, 4.0)
         em = d.get('emissive', self.params.get('emissive'))
+        if glow is not None and (self.surface in SPECIAL or em is None):
+            em = glow
+        elif self.surface and isinstance(em, (int, float)):
+            em = float(em) * float(self.params.get('emissiveIntensity', 1))
         if isinstance(em, (int, float)) and em <= 64:   # a strength rather than a colour
             em = [float(x) for x in (np.ones(3) if ('emissiveMap' in self.maps or self.bake_map) else self.avg) * float(em)] if em else None
             scalar_em = em is not None
@@ -163,7 +199,7 @@ class Material:
         self.emit_scale = float(d.get('emitScale', 1.0))
         self.cutoff = float(d.get('alphaTest') or 0.5)
         self.opacity = float(d.get('opacity', 1.0))
-        self.two = bool(d.get('doubleSide', self.kind in ('cutout', 'foliage')))
+        self.two = bool(d.get('doubleSide', self.kind in ('cutout', 'foliage') or self.params.get('side') == 'double'))
         self.bake_two = bool(d.get('bakeTwoSided', self.two))
         self.trans = float(d.get('transmission', d.get('translucency', 0.35 if self.kind == 'foliage' else 0.0)) or 0) if self.kind != 'glass' else 0.0
         self.cast = d.get('cast', self.kind not in ('glass', 'decal'))
@@ -216,5 +252,7 @@ class Material:
             p['doubleSide'] = True
         if self.trans and self.kind != 'foliage':
             p['translucency'] = self.trans
+        if d.get('kind') == 'cloth':
+            o['cloth'] = True
         o['params'] = p
         return jsonable(o)

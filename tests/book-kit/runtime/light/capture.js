@@ -203,7 +203,9 @@ export function describe(m) {
  * opts: id, mode, bounds, indoor, lights, hostLights, lightRoot, sun, sky, portals, probes, volumes, marks, cameras, bake, variants,
  *       filter(obj), material(mat, obj, guess), key(obj), vertexColor, emissiveAttr, extra, maxInstances, textures,
  *       hostLight { attr, scale, add }: the host's own per-vertex irradiance, for bake.exposure 'match'
- * material() may return { atlas: true } to carry an atlas texture's colours per vertex.
+ *       emissiveAttr may also be a list, or a function (obj, material) -> { attr, channel, scale } | number | null.
+ * material() may return { atlas: true } to carry an atlas texture's colours per vertex, or { vertexEmit: gain } for
+ * glow equal to vertex colour times gain (also read from material.userData.vertexEmit).
  */
 export async function captureScene(root, o = {}) {
   const pk = new PackWriter(), keys = meshKeys(root, o.key);
@@ -253,6 +255,7 @@ export async function captureScene(root, o = {}) {
     if (A.normal) put('nrm', readAttr(A.normal, 3), 3);
     if (A.uv) put('uv', readAttr(A.uv, 2), 2);
     const ca = A[vc.attr], atlas = atlasOf.get(mats[0]); let gain = 1;
+    const vg = mats.map((m, i) => (ids[i] && desc.materials[ids[i]]?.vertexEmit) || m?.userData?.vertexEmit || 0);
     const hasCol = ca && vc.attr && (mats.some(m => m?.vertexColors) || o.vertexColor);
     if (hasCol || (atlas && A.uv)) {
       const c = hasCol ? readAttr(ca, 4) : new Float32Array(n * 4).fill(1), q = new Uint8Array(n * 4);
@@ -270,16 +273,26 @@ export async function captureScene(root, o = {}) {
       for (let i = 0; i < n * 4; i++) q[i] = i % 4 === 3 ? 255 : Math.max(0, Math.min(255, Math.round(c[i] / gain * 255)));
       put('col', q, 4);
     }
-    const ea = o.emissiveAttr && A[o.emissiveAttr.attr];
-    if (ea && (!o.emissiveAttr.when || o.emissiveAttr.when(obj))) {
-      const e = new Float32Array(n); let anyE = false; const ch = o.emissiveAttr.channel ?? 0, k = (o.emissiveAttr.scale ?? 1) * gain, min = o.emissiveAttr.min ?? 0;
-      for (let i = 0; i < n; i++) { const v = comp(ea, i, ch); e[i] = v > min ? v * k : 0; if (e[i] > 0.02) anyE = true; }
+    let spec = typeof o.emissiveAttr === 'function' ? o.emissiveAttr(obj, mats[0]) : o.emissiveAttr;
+    if (typeof spec === 'number') spec = { value: spec };
+    const specs = [].concat(spec || []).filter(s => s && (!s.when || s.when(obj)) && (s.value !== undefined || A[s.attr]));
+    if (specs.length || vg.some(Boolean)) {
+      const e = new Float32Array(n); let anyE = false;
+      for (const s of specs) {
+        const ea = A[s.attr], ch = s.channel ?? 0, k = (s.scale ?? 1) * gain, min = s.min ?? 0;
+        for (let i = 0; i < n; i++) { const v = s.value !== undefined ? s.value : comp(ea, i, ch); if (v > min) e[i] += v * k; }
+      }
+      if (vg.some(Boolean)) {
+        const gs = mats.length > 1 && g.groups.length ? g.groups : [{ start: 0, count: idx.length, materialIndex: 0 }];
+        for (const gr of gs) { const k = vg[gr.materialIndex] * gain; if (k) for (let i = gr.start; i < Math.min(idx.length, gr.start + gr.count); i++) e[idx[i]] = Math.max(e[idx[i]], k); }
+      }
+      for (let i = 0; i < n; i++) if (e[i] > 0.02) { anyE = true; break; }
       if (anyE) put('emit', e, 1);
     }
     const ha = o.hostLight && A[o.hostLight.attr];
     if (ha) {
       const e = new Float32Array(n), k = o.hostLight.scale ?? 1, add = o.hostLight.add ?? 0;
-      for (let i = 0; i < n; i++) e[i] = (0.2126 * ha.getX(i) + 0.7152 * ha.getY(i) + 0.0722 * ha.getZ(i)) * k + add;
+      for (let i = 0; i < n; i++) e[i] = (ha.itemSize < 3 ? ha.getX(i) : 0.2126 * ha.getX(i) + 0.7152 * ha.getY(i) + 0.0722 * ha.getZ(i)) * k + add;
       put('hostE', e, 1);
     }
     // groups must tile the index buffer in order for rebinding to hold
@@ -370,6 +383,6 @@ export async function captureScene(root, o = {}) {
   }
   desc.sky = sky || false;
   desc.bounds = o.bounds ? (o.bounds.isBox3 ? [...o.bounds.min.toArray(), ...o.bounds.max.toArray()] : o.bounds) : all.isEmpty() ? [-5, 0, -5, 5, 3, 5] : r4([...all.min.toArray(), ...all.max.toArray()]);
-  for (const k of ['indoor', 'portals', 'probes', 'volumes', 'marks', 'cameras', 'bake', 'variants', 'data', 'env', 'look', 'shape']) if (o[k] !== undefined) desc[k] = o[k];
+  for (const k of ['indoor', 'portals', 'probes', 'volumes', 'marks', 'cameras', 'bake', 'variants', 'data', 'env', 'look', 'shape', 'layout', 'default']) if (o[k] !== undefined) desc[k] = o[k];
   return { desc, report, bytes: o.encode === false ? null : await pk.bytes(), pack: pk };
 }

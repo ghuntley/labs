@@ -24,11 +24,22 @@ def preview(scene, out, **kw):
     return run(scene, out, **kw)
 
 
+def combine(scenes, id=None, **kw):
+    """Join several scenes or captures of one place into one scene with shared geometry."""
+    from .combine import combine as run
+    return run(scenes, id, **kw)
+
+
+def read_layout(src, variant=None):
+    from .layout import read
+    return read(src, variant)
+
+
 def __getattr__(name):
     if name == 'Tracer':
         from .tracer import Tracer
         return Tracer
-    if name in ('shapes', 'presets', 'tracer', 'sky', 'sources'):
+    if name in ('shapes', 'presets', 'tracer', 'sky', 'sources', 'layout'):
         import importlib
         return importlib.import_module('.' + name, __name__)
     raise AttributeError(name)

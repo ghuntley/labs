@@ -192,14 +192,21 @@ function inject(sh, o, chunks) {
 
 const state = new WeakMap();
 export const isPatched = m => state.has(m);
+export const patchOf = m => state.get(m);
 
 // o: { mode:'map'|'vertex'|'volume'|'sample', uv, dir, sun, occ, cheap, spec, trans, ownEnv, ao, debug, hook }
 export function patch(m, o, uniforms) {
-  if (state.has(m)) unpatch(m);
   o = { uv: 'uv1', ...o };
-  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey, own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile'), ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey');
   const key = '|kl:' + [o.mode, o.uv, o.dir, o.sun, o.occ, o.cheap, o.spec, o.trans, o.ownEnv, o.ao, o.debug, o.hookKey, o.hybrid, o.early, o.enc].join(',');
-  const rec = { prev, prevKey, own, ownKey, o, uniforms, ok: null };
+  const was = state.get(m);
+  if (was && was.key === key && was.uniforms.klK === uniforms.klK && o.mode !== 'sample') {
+    // same program: only the textures and numbers change
+    for (const k in uniforms) if (was.uniforms[k] && was.uniforms[k] !== uniforms[k]) was.uniforms[k].value = uniforms[k].value;
+    return was;
+  }
+  if (was) unpatch(m);
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey, own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile'), ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey');
+  const rec = { prev, prevKey, own, ownKey, o, uniforms, ok: null, key };
   m.onBeforeCompile = function (sh, renderer) {
     prev.call(this, sh, renderer);
     Object.assign(sh.uniforms, uniforms);

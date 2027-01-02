@@ -2,6 +2,7 @@
 import * as THREE from '../../three.gl.js';
 import { patch, unpatch, patchable, cloneMaterial, isPatched } from './patch.js';
 import { volumeTexture } from '../textures.js';
+import { linearSH } from '../volume.js';
 import { LIGHT_GLSL } from './glsl.js';
 export { LIGHT_GLSL, patchable, cloneMaterial, unpatch, isPatched };
 
@@ -27,18 +28,26 @@ export class Shading {
     this.gain = 1; this.maps = new Map();
   }
   setField(field, vol, { sun, level, ownEnv, far } = {}) {
-    this.tex?.dispose(); this.tex = null; this.field = field; this.ownEnv = !!ownEnv;
+    this.field = field; this.ownEnv = !!ownEnv;
     const u = this.u;
     if (vol) {
-      this.vol = vol; this.tex = volumeTexture(vol, field.hasSun, this.o.volumeDirect ?? 1);
+      this.setVolume(vol, field.hasSun);
       u.klVol.value = this.tex; u.klVolMin.value.fromArray(vol.min); u.klVolDim.value.fromArray(vol.dims);
       u.klVolInv.value.set(1 / vol.step[0], 1 / vol.step[1], 1 / vol.step[2]); u.klVolK.value.set(this.gain, 5, 1, this.o.offset ?? 0.35);
-    } else { u.klVol.value = blankVolume(); u.klVolK.value.y = 0; }
+    } else { this.tex?.dispose(); this.tex = null; this.vol = null; u.klVol.value = blankVolume(); u.klVolK.value.y = 0; }
     far ||= field.far;
     if (far) { u.klFar.value.set(far.up[0], far.up[1], far.up[2], 1); u.klFarDown.value.fromArray(far.down); } else u.klFar.value.w = 0;
     u.klK2.value.x = Math.max(level || field.avg, 1e-3);
     const mode = this.o.sun || 'auto';
     if (sun) u.klSun.value.set(sun[0], sun[1], sun[2], mode === 'off' ? 0 : mode === 'baked' ? 2 : 1); else u.klSun.value.w = 0;
+  }
+  // Replaces the volume's contents, reusing the texture when the grid matches.
+  setVolume(vol, hasSun = true) {
+    const same = this.tex && this.vol && this.vol.dims.every((d, i) => d === vol.dims[i]);
+    if (!same) this.tex?.dispose();
+    const k = this.o.volumeDirect ?? 1, cheap = !this.tier.dir && (k === 1 || k === 0);   // the cheap path evaluates linearly
+    this.tex = cheap ? volumeTexture({ ...vol, sh: linearSH(vol, k === 1) }, hasSun, 1, same ? this.tex : null) : volumeTexture(vol, hasSun, k, same ? this.tex : null);
+    this.vol = vol; this.u.klVol.value = this.tex;
   }
   setGain(k) { this.gain = k; this.u.klK.value.x = k; this.u.klVolK.value.x = k; }
   setMix(k) { this.u.klK3.value.z = k; }

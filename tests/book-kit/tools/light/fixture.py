@@ -30,6 +30,12 @@ def scene():
     post = S.cylinder((0, 0, 0), 0.05, 0.5, 8, material='standard', params={'color': [0.5, 0.5, 0.5]})
     s.instance(post, matrices=[light.xform((x, 0, 1.7)) for x in np.linspace(-2.5, 2.5, 6)])
     s.point((-1.5, 2.6, -0.5), id='lamp', temp=2800, intensity=6, group='lamps')
+    s.material('shade', color=[1, 0.8, 0.6], emissive=[1, 0.7, 0.4], emissiveIntensity=3, kind='emissive', group='lamps', emit=False)
+    s.add(S.box((-2.5, 1.2, -1.5), (0.3, 0.3, 0.3)), 'shade')
+    with s.only('night'):
+        s.add(S.box((2.2, 0.3, -1.2), (0.5, 0.6, 0.5)), 'red')
+        s.point((2.2, 1.0, -1.2), id='candle', temp=1900, intensity=1.5, flicker='candle')
+        s.collider((2.2, 0.3, -1.2), (0.25, 0.3, 0.25))
     s.sun({'azimuthDeg': 180, 'elevationDeg': 35}, intensity=5, temp=5500)
     s.sky('clear', intensity=2)
     s.mark('start', (1.5, 0, 1.2), 3.14)
@@ -38,12 +44,25 @@ def scene():
     s.probe((1.5, 1.5, 0), [0, 0, -2, 3, 3, 2], size=64)
     s.volume([-3, 0, -2, 3, 3, 2], cell=0.5)
     s.variant('day')
-    s.variant('night', sun=False, sky='night', lightScale={'lamps': 1.5}, hide=['ball'])
-    s.settings(density=10, maxSize=256)
+    s.variant('night', sun=False, sky='night', lightScale={'lamps': 1.5}, hide=['ball'], data={'mood': 'dark'})
+    s.variant('cheap', bake={'profile': 'volume'})
+    s['data'] = {'mood': 'calm', 'room': 1}
+    s.settings(density=10, maxSize=256, budgetKB=60, compact=False, keys=3, lossless='auto')
     return s
 
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '../../assets/light')
-    shutil.rmtree(os.path.join(out, 'fixture'), ignore_errors=True)
+    for d in ('fixture', 'fixture-relight', 'fixture-volume'):
+        shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     scene().bake(out, quality='preview')
+    # the same room as a relight bake; test/light.test.mjs builds matching host meshes
+    for name, prof in (('fixture-relight', 'full'), ('fixture-volume', 'volume')):
+        s = scene(); s['id'] = name; s['mode'] = 'relight'
+        del s['variants']['cheap']
+        s['meshes'] = [e for e in s['meshes'] if e.get('lit') != 'probe']
+        s['instances'] = []
+        for i, e in enumerate(s['meshes']):
+            e['key'] = f'k{i}'
+        s.settings(profile=prof, budgetKB=40, compact=True)
+        s.bake(out, quality='preview')

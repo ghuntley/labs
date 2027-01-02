@@ -1,12 +1,13 @@
 """Bakes a scene description into a set: unwrap, trace, denoise, encode."""
 import glob, math, os, shutil, time
+from types import SimpleNamespace
 import numpy as np
 import cv2
 from scipy import ndimage
 from scipy.spatial import cKDTree
 from . import tracer as T, lmap, sky as skymod
 from .compile import Compiled, runtime_light, load_mesh
-from .scene import Scene, for_variant
+from .scene import Scene, for_variant, gather
 from .util import LUM, log, r, u8, save_img, load_img, enc_log, log_scale, rgbe, tonemap, jsonable, digest, unit, basis, color, flat
 import kitgeo, kitpack
 
@@ -17,19 +18,32 @@ QUALITY = {
     'final': dict(dk=1.0, spp=320, dspp=48, pspp=768, vspp=160, maxSize=2048, pano=48, maxv=120000, maxp=16000),
 }
 
+# What a bake spends its bytes on. 'lite' suits minor sets; 'volume' ships only the irradiance volume.
+PROFILES = {
+    'full': {},
+    'lite': dict(budgetKB=150, lossless=False, webp=90, compact=True, keys=2, probeSize=128),
+    'volume': dict(lightmaps=False, vertexLight=False, compact=True, keys=2, probeSize=128, budgetKB=60, fine=1.6),
+}
+
 
 def settings(desc, quality=None, over=None):
     b = {**(desc.get('bake') or {}), **(over or {})}
     q = quality or b.get('quality', 'final')
     Q = dict(QUALITY[q])
     relight = desc.get('mode') == 'relight'
+    prof = b.get('profile') or ('volume' if b.get('volumeOnly') else 'full')
+    if prof not in PROFILES:
+        raise KeyError(f'unknown bake profile {prof}; known: {", ".join(PROFILES)}')
     s = dict(density=16.0, bounces=4, bounce=1.0, clamp=None, aoRadius=1.0, cell=0.2, exposure=1.0 if relight else 'auto',
              exposureKey=0.2, exposureBias=0.0, ambient=(0, 0, 0), emitters=True, chunk=0, lods=True, sunMask=True,
              texSize=1024, knee=8.0, keys=3, twoSided=relight, probes=True, lightmaps=True, vertexLight=True,
              balance=0.0 if relight else 0.35, sunMax=0 if relight else 6.0, skyMax=0 if relight else 0.45)
     s.update(Q)
+    s.update(PROFILES[prof])
     s.update(b)
-    s['quality'] = q
+    s['quality'], s['profile'] = q, prof
+    if s.get('budgetKB'):
+        fit_budget(s, b)
     if 'samples' in b:
         s['spp'] = int(b['samples'])
         s['vspp'] = max(16, s['spp'] // 2)
@@ -38,6 +52,33 @@ def settings(desc, quality=None, over=None):
         s['maxSize'] = min(b['maxSize'], Q['maxSize'])
     s['texel'] = s['density'] * Q['dk']
     return s
+
+
+def fit_budget(S, given):
+    """Divide `budgetKB` (kilobytes of light per variant) among lightmap, vertex samples and probes."""
+    B = max(8.0, float(S['budgetKB'])) * 1000
+    S['budget'] = B
+    S.setdefault('compact', B < 400e3)
+    S.setdefault('probeSize', 256 if B > 300e3 else 128)
+    if B < 300e3 and 'keys' not in given:
+        S['keys'] = 2
+    fixed = 3000 + (5000 if S['probes'] else 0) + (3000 if S.get('compact') else 26000)
+    left = max(B - fixed, B * 0.5)
+    per_probe, per_vert = (10, 4.0) if S.get('compact') else (16, 5.2)
+    surf = S['lightmaps'] or S['vertexLight']
+    share = 0.2 if surf else 1.0
+    if 'maxp' not in given:
+        S['maxp'] = int(min(S['maxp'], max(64, left * share / per_probe)))
+    if surf:
+        left -= S['maxp'] * per_probe
+        if 'maxv' not in given:
+            S['maxv'] = int(min(S['maxv'], max(200, left * (0.3 if S['lightmaps'] else 1.0) / per_vert)))
+        if S['lightmaps']:
+            S['lmBudget'] = max(4000, left - S['maxv'] * per_vert)
+            S.setdefault('losslessKB', S['lmBudget'] * 0.8 / 1000)
+            # aim for a size that lossy encoding at fair quality can hold
+            side = int(math.sqrt(S['lmBudget'] / 0.16) // 8 * 8)
+            S['maxSize'] = int(max(64, min(S['maxSize'], side)))
 
 
 # ------------------------------------------------------------------ tracer scene
@@ -52,7 +93,6 @@ class World:
     def __init__(self, C, S, texsize=128):
         self.C, self.S = C, S
         self.T = T.Tracer()
-        hide, show = C.d.get('_hide', set()), C.d.get('_show', set())
         ek = C.d.get('_emit', 1.0)
         self.tm, tex_ix, mat_ix, self.means = [], {}, {}, {}
 
@@ -109,7 +149,7 @@ class World:
         P, N, UV, I, M, Cc = [], [], [], [], [], []
         off, anycol = 0, any(it.mesh.col is not None for it in C.items)
         for it in C.items:
-            if it.tag and (it.tag in hide or (it.e.get('hidden') and it.tag not in show)):
+            if not it.on:
                 continue
             if it.e.get('bake') is False:
                 continue
@@ -155,6 +195,7 @@ class World:
         self.records = list(C.records) + auto
         b = C.bounds
         box = np.r_[np.minimum(b[:3], np.maximum(C.full[:3], b[:3] - 60)), np.maximum(b[3:], np.minimum(C.full[3:], b[3:] + 60))]
+        self.box = box
         self.T.lights(self.records, box, 3.0)
         if C.portals:
             self.T.portals(C.portals)
@@ -165,7 +206,25 @@ class World:
         # clamp fireflies relative to how bright this scene is
         ref = max([float(np.max(l[4:7])) for l in C.records] + [float(C.sun['E'].max()) if C.sun else 0,
                   float(skymod.irradiance(C.sky['light']).max()) if C.sky else 0, 1.0])
-        self.T.options(S['bounces'], S['clamp'] or max(20.0, ref * 6), S['bounce'], S['ambient'])
+        self.opts = (S['bounces'], S['clamp'] or max(20.0, ref * 6), S['bounce'], S['ambient'])
+        self.T.options(*self.opts)
+
+    def solo(self, group=None):
+        """Light the world with one group alone; solo() restores everything."""
+        C, tr = self.C, self.T
+        tr.cache()
+        if group is None:
+            tr.lights(self.records, self.box, 3.0); tr.portals(C.portals); tr.options(*self.opts)
+            if C.sky:
+                tr.sky(C.sky['light'])
+            if C.sun:
+                tr.sun(C.sun['dir'], C.sun['E'], C.sun['angle'], C.sun['baked'])
+            if getattr(self, 'cached', None):
+                tr.cache(*self.cached)
+            return
+        tr.lights([l for l, src in zip(C.records, C.rec_src) if src.get('group') == group], self.box, 3.0)
+        tr.portals([]); tr.sky(np.zeros(3)); tr.sun((0, 1, 0), (0, 0, 0))
+        tr.options(self.opts[0], self.opts[1], self.opts[2], (0, 0, 0))
 
     def build_cache(self, cell=None, limit=60000, spp=64):
         """Precompute the light arriving over all surfaces near the play area, so that gather rays
@@ -229,6 +288,7 @@ class World:
             return 0
         E = lmap.smooth_pts(P, N, E, cell * 0.7, 6)
         self.T.cache(P, N, E, cell)
+        self.cached = (P, N, E, cell)
         log(f'cache: {len(P)} points every {cell:.2f} m in {time.time() - t:.1f}s')
         return len(P)
 
@@ -330,6 +390,7 @@ class World:
 
 # ------------------------------------------------------------------ geometry for shipping
 KEEP = ('pos', 'nrm', 'uv', 'col', 'tan', 'mask')
+RELIEF = {'relief0': (30, 30, 30, 30), 'relief1': (8, 8, 8, 8), 'relief2': (30, 30, 30, 1.5)}   # neutral values of py/surface
 
 
 class Geo:
@@ -378,7 +439,7 @@ def concat(gs):
     a = {}
     for k in names:
         ref = next(g.a[k] for g in gs if k in g.a)
-        fill = np.asarray(kitgeo.DEFAULTS.get(k, np.zeros(ref.shape[1:])), ref.dtype)
+        fill = np.asarray(RELIEF.get(k) or kitgeo.DEFAULTS.get(k, np.zeros(ref.shape[1:])), ref.dtype)
         a[k] = np.concatenate([g.a[k] if k in g.a else np.broadcast_to(fill, (len(g),) + ref.shape[1:]) for g in gs])
     off = np.cumsum([0] + [len(g) for g in gs[:-1]])
     x = {k: np.concatenate([g.x[k] for g in gs]) for k in gs[0].x}
@@ -442,6 +503,8 @@ def classify(C, S, it, g, mi):
         mode = 'probe'
     elif m.kind in ('cutout', 'foliage', 'decal') or it.tag:
         mode = 'vertex'
+    elif it.vis and np.ptp(g.P, 0).max() < 2.5:
+        mode = 'vertex'   # dressing that comes and goes stays out of the shared atlas
     elif it.inst:
         mode = 'vertex'
     else:
@@ -473,13 +536,57 @@ def thin_outside(g, b, k):
     return concat([a, o])
 
 
+def add_relief(g, C, S):
+    """Gives surface-shaded parts of a batch the relief data py/surface wants for cut silhouettes and edge wear.
+    Done here because the runtime cannot redo it without losing the link between vertices and their baked light."""
+    from .materials import relief_tool
+    if not S.get('relief', True) or 'relief0' in g.a:
+        return g
+    depth = np.array([C.mats[i].depth if C.mats[i].surface and C.mats[i].kind == 'opaque' else 0.0 for i in range(len(C.mats))])
+    sel = depth[g.M] > 0
+    if not sel.any() or sel.sum() > S.get('reliefTris', 150000):
+        return g
+    tool = relief_tool()
+    if tool is None:
+        return g
+    parts = [] if sel.all() else [g.take(~sel)]
+    # one pass per depth band, so that brick is cut and plaster is not
+    band = np.where(depth[g.M] >= 0.006, 1, 0)
+    for b in (0, 1):
+        m = sel & (band == b)
+        if not m.any():
+            continue
+        sub = g.take(m)
+        try:
+            r = tool.analyse(sub.P, sub.N, sub.I.ravel(), depth=float(depth[sub.M].max()), cut=bool(b))
+        except Exception as e:  # noqa: BLE001
+            log(f'relief skipped: {e}')
+            return g
+        if r is not None and len(r['idx']) == sub.I.size:
+            sub = sub.remap(r['src'], np.asarray(r['idx']).reshape(-1, 3))
+            for k in RELIEF:
+                sub.a[k] = np.asarray(r[k], np.float32).reshape(-1, 4)
+        parts.append(sub)
+    return concat(parts) if len(parts) > 1 else parts[0]
+
+
 class Layout:
     """How the scene's geometry is split for baking and shipping. Shared by every variant."""
 
     def __init__(self, C, S):
         self.C, self.S = C, S
         self.chunks, self.insts, self.lm, self.vl, self.bind = [], [], None, None, []
+        self.scopes = [None]   # distinct sets of variants that own geometry; 0 is everyone
         (self._relight if C.relight else self._set)()
+
+    def scope(self, it):
+        if it.vis not in self.scopes:
+            self.scopes.append(it.vis)
+        return self.scopes.index(it.vis)
+
+    def live(self, name):
+        """Per scope: does it exist in variant `name`?"""
+        return np.array([s is None or name in s for s in self.scopes])
 
     # ---- authored sets
     def _set(self):
@@ -487,7 +594,7 @@ class Layout:
         buckets, groups = {}, {}
         for n, it in enumerate(C.items):
             if it.group is not None:
-                groups.setdefault((it.src, tuple(it.mats), it.detail), []).append(it)
+                groups.setdefault((it.src, tuple(it.mats), it.detail, self.scope(it)), []).append(it)
                 continue
             g = clean(geo_of(it.mesh, it.mats, C, isl=n, dk=np.float32(it.e.get('density', 1.0))))
             if not len(g.I):
@@ -511,7 +618,7 @@ class Layout:
                 if S['chunk'] and not it.tag:
                     c = sub.P.mean(0)
                     cell = (int(c[0] // S['chunk']), int(c[2] // S['chunk']))
-                buckets.setdefault((mode, it.tag, it.detail, cell, bool(it.e.get('cast', True))), []).append(sub)
+                buckets.setdefault((mode, it.tag, it.detail, cell, bool(it.e.get('cast', True)), self.scope(it)), []).append(sub)
         lm = [g for k, gs in buckets.items() if k[0] == 'lightmap' for g in gs]
         if lm:
             keys = [k for k in buckets if k[0] == 'lightmap']
@@ -528,27 +635,30 @@ class Layout:
             log(f'unwrapped {len(g.I)} triangles into {W}x{H} in {time.time() - t:.1f}s')
             g = g.remap(vm, I)
             g.a['uv1'] = (uv / [W, H]).astype(np.float32)
-            self.lm = dict(g=g, uv=uv, W=W, H=H)
             ck = g.x['ck'][g.I[:, 0]]
+            self.lm = dict(g=g, uv=uv, W=W, H=H, scope=np.array([k[5] for k in keys])[ck])
             for ci, k in enumerate(keys):
                 buckets[k] = [g.take(ck == ci)]
         nv = 0
         vparts = []
-        for (mode, tag, detail, cell, cast), gs in buckets.items():
+        vsc = []
+        for (mode, tag, detail, cell, cast, sc), gs in buckets.items():
             g = concat(gs)
-            ch = dict(mode=mode, tag=tag, detail=detail, cast=cast, g=g)
+            if mode != 'none':
+                g = add_relief(g, C, S)
+            ch = dict(mode=mode, tag=tag, detail=detail, cast=cast, g=g, vis=self.scopes[sc])
             self._order(ch, lods=S['lods'] and mode == 'vertex' and len(g.I) > 3000)
             if mode == 'vertex':
                 ch['v0'] = nv
                 nv += len(ch['g'])
-                vparts.append(ch['g'])
+                vparts.append(ch['g']); vsc.append(np.full(len(ch['g']), sc))
             self.chunks.append(ch)
         if vparts:
             P = np.concatenate([g.P for g in vparts]); N = np.concatenate([g.N for g in vparts])
-            self._points(P, N, np.concatenate([self._soft(g) for g in vparts]), np.concatenate([inset(g, S['cell']) for g in vparts]))
-        for (src, mats, detail), its in groups.items():
+            self._points(P, N, np.concatenate([self._soft(g) for g in vparts]), np.concatenate([inset(g, S['cell']) for g in vparts]), np.concatenate(vsc))
+        for (src, mats, detail, sc), its in groups.items():
             g = geo_of(its[0].local, mats, C)
-            ch = dict(mode='probe', g=g, detail=detail, M=np.array([it.M for it in its]), cast=bool(its[0].e.get('cast', True)))
+            ch = dict(mode='probe', g=g, detail=detail, M=np.array([it.M for it in its]), cast=bool(its[0].e.get('cast', True)), vis=self.scopes[sc])
             self._order(ch, lods=S['lods'] and len(g.I) > 500)
             self.insts.append(ch)
 
@@ -559,15 +669,28 @@ class Layout:
         out[g.I.ravel()] = np.repeat(t[g.M], 3)
         return out
 
-    def _points(self, P, N, soft=None, pull=None):
-        sp, sn, nb, w, cell = lmap.light_points(P, N, self.S['cell'], self.S['maxv'], pull)
+    def _points(self, P, N, soft=None, pull=None, scope=None):
+        if scope is None or not scope.any():
+            sp, sn, nb, w, cell = lmap.light_points(P, N, self.S['cell'], self.S['maxv'], pull)
+            ss = np.zeros(len(sp), int)
+        else:
+            # samples are never shared between geometry that exists in different variants
+            parts, nb, w, off, cell = [], np.zeros((len(P), 3), np.int32), np.zeros((len(P), 3)), 0, 0
+            for sc in np.unique(scope):
+                i = np.nonzero(scope == sc)[0]
+                cap = max(64, int(self.S['maxv'] * len(i) / len(P)))
+                a, b, c, d, cl = lmap.light_points(P[i], N[i], self.S['cell'], cap, None if pull is None else pull[i])
+                nb[i], w[i] = c + off, d
+                parts.append((a, b, np.full(len(a), sc))); off += len(a); cell = max(cell, cl)
+            sp, sn, ss = (np.concatenate(x) for x in zip(*parts))
         # keep the two strongest references per vertex
         o = np.argsort(-w, 1)[:, :2]
         nb, w = np.take_along_axis(nb, o, 1), np.take_along_axis(w, o, 1)
         w = w / w.sum(1, keepdims=True)
         w = np.round(w[:, 1] * 15) / 15
         nb = np.where((w == 0)[:, None] & (np.arange(2) == 1), nb[:, :1], nb)
-        self.vl = dict(P=sp, N=sn, nb=nb, w=np.c_[1 - w, w].astype(np.float32), cell=cell, n=len(P), vP=P, vN=N)
+        self.vl = dict(P=sp, N=sn, nb=nb, w=np.c_[1 - w, w].astype(np.float32), cell=cell, n=len(P), vP=P, vN=N, scope=ss,
+                       vscope=np.zeros(len(P), int) if scope is None else scope)
         if soft is not None and soft.any():
             tr = np.zeros(len(sp), np.float32); np.maximum.at(tr, nb[:, 0], soft)
             self.vl['trans'] = tr; self.vl['vsoft'] = soft
@@ -588,6 +711,8 @@ class Layout:
     def _relight(self):
         C, S = self.C, self.S
         lm, vl, nv = [], [], 0
+        if not (S['lightmaps'] or S['vertexLight']):
+            return
         for n, it in enumerate(C.items):
             key = it.e.get('key')
             if not key or it.lit == 'occluder':
@@ -609,8 +734,8 @@ class Layout:
             if (mode == 1).any() and (mode != 1).any() and not S.get('hybrid', True):
                 mode[:] = 1 if ar[mode == 1].sum() > ar[mode != 1].sum() else 2
             if not (mode == 1).any():
-                self.bind.append(dict(key=key, mode='vertex', v0=nv, n=len(g)))
-                vl.append((g.P, g.N, inset(g, S['cell']))); nv += len(g)
+                self.bind.append(dict(key=key, mode='vertex', v0=nv, n=len(g), **self._own(it)))
+                vl.append((g.P, g.N, inset(g, S['cell']), np.full(len(g), self.scope(it)))); nv += len(g)
                 continue
             mode[mode == 0] = 2
             lm.append((key, g, mode, comp + n * 1000000, it))
@@ -631,27 +756,37 @@ class Layout:
             log(f'unwrapped {len(I)} host triangles into {W}x{H} in {time.time() - t:.1f}s')
             if len(J) != len(I):
                 raise RuntimeError('unwrap changed the triangle count')
-            self.lm = dict(g=Geo({'pos': P[vm], 'nrm': N[vm]}, J, np.zeros(len(J), np.int32)), uv=uv, W=W, H=H)
+            self.lm = dict(g=Geo({'pos': P[vm], 'nrm': N[vm]}, J, np.zeros(len(J), np.int32)), uv=uv, W=W, H=H,
+                           scope=np.concatenate([np.full(len(s), self.scope(x[4])) for x, s in zip(lm, src)]))
             base = toff = 0
             for (key, g, mode, comp, it), sel in zip(lm, src):
                 Jm = J[toff:toff + len(sel)]; toff += len(sel)
                 used, inv = np.unique(Jm, return_inverse=True)
                 remap, nuv = [vm[used] - base], [uv[used] / [W, H]]
                 out = np.zeros_like(g.I); out[sel] = inv.reshape(-1, 3)
-                e = dict(key=key, mode='lightmap', n=len(g))
+                e = dict(key=key, mode='lightmap', n=len(g), **self._own(it))
                 rest = mode != 1
                 if rest.any():
                     ru, rinv = np.unique(g.I[rest], return_inverse=True)
                     out[rest] = rinv.reshape(-1, 3) + len(used)
                     remap.append(ru); nuv.append(np.full((len(ru), 2), -1.0))
                     e.update(v0=nv, vn=len(ru), split=len(used))
-                    vl.append((g.P[ru], g.N[ru], inset(g, S['cell'])[ru])); nv += len(ru)
+                    vl.append((g.P[ru], g.N[ru], inset(g, S['cell'])[ru], np.full(len(ru), self.scope(it)))); nv += len(ru)
                 e.update(remap=np.concatenate(remap), I=out, uv=np.concatenate(nuv).astype(np.float32))
                 self.bind.append(e)
                 base += len(g)
         if vl:
-            P, N, pull = (np.concatenate(a) for a in zip(*vl))
-            self._points(P, N, None, pull)
+            P, N, pull, sc = (np.concatenate(a) for a in zip(*vl))
+            self._points(P, N, None, pull, sc)
+
+    @staticmethod
+    def _own(it):
+        o = {}
+        if it.vis:
+            o['variants'] = list(it.vis)
+        if it.e.get('hostKey'):
+            o['host'] = it.e['hostKey']
+        return o
 
 
 def components(g):
@@ -695,14 +830,17 @@ def volumes_for(C, S):
     if not vols:
         b = C.bounds.copy()
         ext = b[3:] - b[:3]
-        cell = S.get('volumeCell') or float(np.clip(max(ext[0], ext[2]) / 24, 0.35, 4.0))
+        # long corridors are sized by their area, so that they do not pay for a square
+        span = max(min(max(ext[0], ext[2]), math.sqrt(ext[0] * ext[2]) * 1.5), 1e-3)
+        cell = S.get('volumeCell') or float(np.clip(span / 24, 0.35, 4.0))
+        cell /= S.get('fine', 1.0)
         vols = [{'bounds': list(b), 'cell': cell}]
     out = []
     for v in vols:
         b = np.array(v.get('bounds', C.bounds), float)
         ext = np.maximum(b[3:] - b[:3], 0.1)
         cell = float(v.get('cell') or 0.5)
-        cap = min(v.get('max', 12000), S['maxp'])
+        cap = min(v.get('max', 12000), S['maxp'] if not S.get('budget') else max(32, S['maxp'] // len(vols)))
         while np.prod(np.maximum(2, np.round(ext / cell))) > cap:
             cell *= 1.1
         dims = np.maximum(2, np.round(ext / cell).astype(int))
@@ -718,18 +856,41 @@ def voff(v):
     return min(0.02, max(0.006, v['cell'] * 0.08))
 
 
-def detail_ao(L, S, tr):
-    """Occlusion finer than the sample spacing, relative to what each sample sees."""
+def detail_ao(L, S, tr, name=None):
+    """Occlusion finer than the sample spacing, relative to what each sample sees.
+    Each scope is measured once, in the first variant that has it."""
     v = L.vl
     if not S.get('detailAO', True):
         return
+    done = v.setdefault('measured', set())
+    todo = [i for i, on in enumerate(L.live(name)) if on and i not in done]
+    if not todo:
+        return
+    done.update(todo)
     rad = float(np.clip(v['cell'] * 2.5, 0.2, 1.0))
-    a = tr.ao(v['vP'] + v['vN'] * 0.004, v['vN'], 32 if S['quality'] != 'preview' else 12, rad)[:, 0]
-    b = tr.ao(v['P'] + v['N'] * voff(v), v['N'], 48, rad)[:, 0]
-    ref = (b[v['nb']] * v['w']).sum(1)
-    v['detail'] = np.clip((a + 0.2) / (ref + 0.2), 0.375, 1.5).astype(np.float32)
+    vi, si = np.nonzero(np.isin(v['vscope'], todo))[0], np.nonzero(np.isin(v['scope'], todo))[0]
+    if not len(vi):
+        return
+    a = tr.ao(v['vP'][vi] + v['vN'][vi] * 0.004, v['vN'][vi], 32 if S['quality'] != 'preview' else 12, rad)[:, 0]
+    b = np.ones(len(v['P']), np.float32)
+    b[si] = tr.ao(v['P'][si] + v['N'][si] * voff(v), v['N'][si], 48, rad)[:, 0]
+    ref = (b[v['nb'][vi]] * v['w'][vi]).sum(1)
+    d = np.clip((a + 0.2) / (ref + 0.2), 0.375, 1.5).astype(np.float32)
     if 'vsoft' in v:
-        v['detail'] = np.where(v['vsoft'] > 0, 1 + (v['detail'] - 1) * 0.5, v['detail']).astype(np.float32)
+        d = np.where(v['vsoft'][vi] > 0, 1 + (d - 1) * 0.5, d)
+    v.setdefault('detail', np.ones(v['n'], np.float32))[vi] = d
+
+
+def _some(fn, n, keep):
+    """Trace only the samples in `keep`; the rest come back marked invalid."""
+    if keep is None or keep.all():
+        return fn(slice(None))
+    out = np.zeros((n, 20), np.float32)
+    out[:, 11] = 1
+    i = np.nonzero(keep)[0]
+    if len(i):
+        out[i] = fn(i)
+    return out
 
 
 def trace(C, S, L, W):
@@ -739,7 +900,8 @@ def trace(C, S, L, W):
     k = 1
     if W.build_cache(spp={'preview': 24, 'draft': 64}.get(S['quality'], 128)):
         k = 3   # cached gathers are cheap, so take more of them
-    if L.lm:
+    live = L.live(C.variant)
+    if L.lm and S['lightmaps']:
         g, uv, w, h = L.lm['g'], L.lm['uv'], L.lm['W'], L.lm['H']
         rs = L.lm.get('rs') or lmap.rasterize(g.P, g.N, g.I, uv, w, h)
         L.lm['rs'] = rs
@@ -749,15 +911,17 @@ def trace(C, S, L, W):
         J = np.c_[rs['Tu'] * 0.5, rs['Tv'] * 0.5]
         J[rs['edge']] *= 0.3
         t = time.time()
-        R['lm'] = tr.surface(rs['P'] + fn * eps, rs['N'], J, S['spp'] * k, S['dspp'], S['aoRadius'])
+        O = rs['P'] + fn * eps
+        R['lm'] = _some(lambda i: tr.surface(O[i], rs['N'][i], J[i], S['spp'] * k, S['dspp'], S['aoRadius']), len(O), live[L.lm['scope'][rs['t']]])
         log(f'lightmap: {len(fn)} texels x {S["spp"] * k} paths in {time.time() - t:.1f}s')
-    if L.vl:
+    if L.vl and S['vertexLight']:
         t = time.time()
         off = voff(L.vl)
-        R['vl'] = tr.surface(L.vl['P'] + L.vl['N'] * off, L.vl['N'], None, S['vspp'] * k, max(8, S['dspp'] // 2), S['aoRadius'])
-        if 'trans' in L.vl:
+        O, on = L.vl['P'] + L.vl['N'] * off, live[L.vl['scope']]
+        R['vl'] = _some(lambda i: tr.surface(O[i], L.vl['N'][i], None, S['vspp'] * k, max(8, S['dspp'] // 2), S['aoRadius']), len(O), on)
+        if 'trans' in L.vl and (on & (L.vl['trans'] > 0)).any():
             # thin cloth and leaves also carry the light that reaches their far side
-            i = np.nonzero(L.vl['trans'] > 0)[0]
+            i = np.nonzero((L.vl['trans'] > 0) & on)[0]
             P, N, kt = L.vl['P'][i], L.vl['N'][i], L.vl['trans'][i][:, None]
             back = tr.surface(P - N * off, -N, None, S['vspp'] * k, max(8, S['dspp'] // 2), S['aoRadius'])
             front = R['vl'][i]
@@ -769,8 +933,9 @@ def trace(C, S, L, W):
     R['vols'] = volumes_for(C, S)
     for v in R['vols']:
         t = time.time()
-        v['o'], v['k'] = tr.probes(v['P'], S['pspp'] * min(k, 2), max(16, S['dspp']), v['step'], S['keys'])
+        v['o'], v['k'] = tr.probes(v['P'], S['pspp'] * min(k, 2), max(16, S['dspp']), v['step'], max(1, S['keys']))
         log(f'volume {"x".join(map(str, v["dims"]))}: {len(v["P"])} probes in {time.time() - t:.1f}s')
+    group_shares(C, S, W, R)
     R['probes'] = []
     if S['probes']:
         plist = list(C.d.get('probes') or [])
@@ -780,11 +945,60 @@ def trace(C, S, L, W):
             c[1] = b[1] + min(1.6, (b[4] - b[1]) / 2)
             plist = [{'pos': list(c), 'box': list(b) if C.d.get('indoor') else None}]
         for p in plist[:8]:
-            w = int(p.get('size', 256))
+            w = int(p.get('size', S.get('probeSize', 256)))
+            if S.get('budget'):
+                w = min(w, S.get('probeSize', 256))
             img = tr.pano(p['pos'], w, S['pano'])
             R['probes'].append({**p, 'img': np.maximum(T.denoise(img), 0)})
     log(f'traced in {time.time() - t0:.1f}s')
     return R
+
+
+def live_groups(C, S):
+    """Light groups whose share of the bake is stored, so the runtime can dim or flicker them."""
+    want = S.get('liveGroups', 'auto')
+    if not want:
+        return []
+    have = list(dict.fromkeys(l['group'] for l in C.rec_src if l.get('group')))
+    if want is True:
+        return have[:8]
+    if want != 'auto':
+        return [g for g in have if g in want]
+    flick = list(dict.fromkeys(l['group'] for l in C.rec_src if l.get('flicker') and l.get('group')))
+    return (flick + [g for g in have if g not in flick])[:S.get('maxLiveGroups', 4)]
+
+
+def group_shares(C, S, W, R):
+    """Per probe, the fraction of baked light each live group contributes."""
+    groups = live_groups(C, S)
+    if not groups:
+        return
+    t = time.time()
+    for v in R['vols']:
+        nx, ny, nz = v['dims']
+        n = len(v['P'])
+        # measure on a thinned grid and spread the result
+        stride = max(1, int(round((n / 600) ** (1 / 3))))
+        idx = np.arange(n).reshape(nz, ny, nx)[::stride, ::stride, ::stride].ravel()
+        idx = idx[v['o'][idx, 37] > 0.5]
+        v['share'], v['shareAt'] = {}, idx
+    spp = 48 if S['quality'] == 'preview' else 128
+    for g in groups:
+        W.solo(g)
+        for v in R['vols']:
+            idx = v['shareAt']
+            if not len(idx):
+                continue
+            o = W.T.probes(v['P'][idx], spp, 16, v['step'])
+            mine = (o[:, 0:3] + o[:, 12:15]) @ LUM
+            tot = (v['o'][idx, 0:3] + v['o'][idx, 12:15]) @ LUM
+            f = np.clip(mine / np.maximum(tot, 1e-7), 0, 1)
+            d, j = cKDTree(v['P'][idx]).query(v['P'], k=min(6, len(idx)))
+            d, j = d.reshape(len(v['P']), -1), j.reshape(len(v['P']), -1)
+            w = 1 / (d + v['step'].min() * 0.5) ** 2
+            v['share'][g] = ((f[j] * w).sum(1) / w.sum(1)).astype(np.float32)
+    W.solo()
+    log(f'group shares for {", ".join(groups)} in {time.time() - t:.1f}s')
 
 
 # ------------------------------------------------------------------ finishing
@@ -794,7 +1008,7 @@ def host_level(C):
     b = C.bounds
     for it in C.items:
         e = it.mesh.a.get('hostE')
-        if e is None:
+        if e is None or not it.on:
             continue
         p = it.mesh.pos[it.mesh.idx]
         a = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
@@ -808,9 +1022,19 @@ def exposure_gain(C, S, R):
     bias = 2.0 ** float(S['exposureBias'])
     if S['exposure'] == 'match':
         want = host_level(C)
-        if want and 'lm' in R:
-            o = R['lm'][(R['lm'][:, 11] < 0.25) & (R['lm'][:, 17] < 0.9)]
-            have = float(np.sqrt(np.maximum((o[:, 0:3] + o[:, 3:6]) @ LUM, 0)).mean() ** 2) if len(o) else 0
+        src = R.get('lm', R.get('vl'))
+        if want:
+            have = 0
+            if src is not None:
+                o = src[(src[:, 11] < 0.25) & (src[:, 17] < 0.9)]
+                have = float(np.sqrt(np.maximum((o[:, 0:3] + o[:, 3:6]) @ LUM, 0)).mean() ** 2) if len(o) else 0
+            else:
+                # without surface samples, read the probes the way a wall would
+                o = np.concatenate([v['o'][v['o'][:, 37] > 0] for v in R['vols']])
+                if len(o):
+                    sh = (o[:, :12] + o[:, 12:24]).reshape(-1, 4, 3) @ LUM
+                    e = np.concatenate([sh[:, 0] + s * sh[:, a] for a in (1, 2, 3) for s in (1, -1)])
+                    have = float(np.sqrt(np.maximum(e, 0)).mean() ** 2)
             if have > 1e-6:
                 return float(np.clip(want / have, 0.05, 40)) * bias
         return exposure_gain(C, {**S, 'exposure': 'auto'}, R)
@@ -889,6 +1113,26 @@ def save_lightmap(enc, path, S):
     return save_img(enc, path, S.get('webp', 95))
 
 
+def fit_lightmap(enc, path, S, room):
+    """Save within `room` bytes: lower the quality, then the resolution."""
+    n = save_lightmap(enc, path, {**S, 'losslessKB': min(S.get('losslessKB', 700), room / 1000)})
+    if n <= room:
+        return n
+    H, W = enc.shape[:2]
+    img = enc
+    for _ in range(6):
+        for q in (92, 86, 80):
+            n = save_img(img, path, q)
+            if n <= room:
+                return n
+        k = max(0.5, math.sqrt(room / n) * 0.95)
+        w, h = max(16, int(img.shape[1] * k)), max(16, int(img.shape[0] * k))
+        if (h, w) == img.shape[:2]:
+            break
+        img = cv2.resize(enc.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA)
+    return n
+
+
 def finish_lm(C, S, L, R, X):
     rs, o, W, H = L.lm['rs'], R['lm'], L.lm['W'], L.lm['H']
     ys, xs = rs['ys'], rs['xs']
@@ -915,7 +1159,14 @@ def finish_lm(C, S, L, R, X):
             valid = valid & ~lone; mask = img(valid.astype(np.float32)) > 0
         dv[valid] = lmap.wfilter(lmap.wfilter(dv[valid], P, N, J, tx * 2.5), P, N, J, tx * 2.5)
     prep = lambda a: lmap.fill(img(a), mask)
-    Ind = T.denoise(prep(Ind))
+    I0 = prep(Ind)
+    Ind = T.denoise(I0)
+    # the denoiser now and then paints a speck into an even area: hold it near what went in
+    l0, l1 = I0 @ LUM, np.maximum(Ind @ LUM, 1e-7)
+    ref = cv2.GaussianBlur(l0, (0, 0), 1.5)
+    calm = cv2.GaussianBlur(np.abs(l0 - ref), (0, 0), 2.5) < 0.06 * ref
+    held = np.clip(l1, ref * 0.93, ref * 1.07)
+    Ind = Ind * np.where(calm & mask, held / l1, 1.0)[..., None].astype(np.float32)
     D = prep(D)
     if D.max() > 0:
         D = D * 0.35 + T.denoise(D) * 0.65
@@ -937,6 +1188,14 @@ def finish_lm(C, S, L, R, X):
 
 def finish_vl(C, S, L, R, X):
     P, N, cell = L.vl['P'], L.vl['N'], L.vl['cell']
+    on = L.live(C.variant)[L.vl['scope']] if 'scope' in L.vl else None
+    if on is not None and not on.all():
+        # samples of absent geometry are zero, which costs next to nothing
+        out = np.zeros((len(P), 7), np.float32)
+        if on.any():
+            sub = {'P': P[on], 'N': N[on], 'cell': cell, **({'trans': L.vl['trans'][on]} if 'trans' in L.vl else {})}
+            out[on] = finish_vl(C, S, SimpleNamespace(vl=sub), {'vl': R['vl'][on]}, X)
+        return out
     o = lmap.fix_invalid(P, N, R['vl'], (R['vl'][:, 11] > 0.3) | (R['vl'][:, 17] > 0.92))
     D = o[:, 0:3] * 0.5 + lmap.smooth_pts(P, N, o[:, 0:3], cell, 6) * 0.5
     Ind = lmap.smooth_pts(P, N, o[:, 3:6], cell * 1.4, 10)
@@ -977,10 +1236,15 @@ def d32(a):
     return np.ascontiguousarray(z.view(np.uint8).reshape(-1, 4).T).ravel()
 
 
-def pack_sh(pk, name, sh, scale):
+def pack_sh(pk, name, sh, scale, compact=False):
     sh = sh.reshape(-1, 4, 3)
     c0 = np.maximum(sh[:, 0], 1e-6)
     pk.add(name + '.c', d8(u8(enc_log(sh[:, 0], scale))))
+    if compact:
+        # one direction for all three channels
+        rel = np.clip((sh[:, 1:] @ LUM) / np.maximum(sh[:, 0] @ LUM, 1e-6)[:, None] / 2, -1, 1)
+        pk.add(name + '.l', d8((np.round(rel * 31) * 4).astype(np.int8)))
+        return
     rel = np.clip(sh[:, 1:] / c0[:, None] / 2, -1, 1).reshape(len(sh), 9)
     pk.add(name + '.d', d8((np.round(rel * 63) * 2).astype(np.int8)))
 
@@ -1117,6 +1381,8 @@ def write_geo(C, S, L, out, name):
             e['cast'] = False
         if 'v0' in ch:
             e['v0'] = ch['v0']
+        if ch.get('vis'):
+            e['variants'] = list(ch['vis'])
         chunks.append(e)
     insts, rows, at = [], [], 0
     for i, ch in enumerate(L.insts):
@@ -1125,6 +1391,8 @@ def write_geo(C, S, L, out, name):
             e['detail'] = ch['detail']
         if not ch['cast']:
             e['cast'] = False
+        if ch.get('vis'):
+            e['variants'] = list(ch['vis'])
         rows.append(ch['M'][:, :3, :].reshape(-1, 12))
         at += len(ch['M'])
         insts.append(e)
@@ -1186,30 +1454,20 @@ def write_light(C, S, L, W, R, out, vname):
     log(f'{vname}: gain {X:.3f}, balance {np.round(G, 2)}')
     unit_ = X / auto if S['exposure'] != 'auto' else 1.0   # one display-referred unit in shipped units
     XE = (G * X).astype(np.float32)
-    for f in glob.glob(os.path.join(out, f'{vname}_*.webp')):
-        os.remove(f)
+    for f in ('lm', 'ld', 'lv', 'sky', *[f'p{i}' for i in range(8)]):
+        f = os.path.join(out, f'{vname}_{f}.webp')
+        if os.path.exists(f):
+            os.remove(f)
     pk = kitpack.Pack(kind='light', v=1, gain=X, ref=round(auto / X, 4))
     meta = pk.meta
     has_sun = bool(C.sun and not C.sun['baked'] and S['sunMask'])
+    compact = bool(S.get('compact'))
     size = 0
-    if L.lm:
-        E, dv, vis = finish_lm(C, S, L, R, XE)
-        enc, how, sc = encode_lightmap(E, L.lm.get('mask'), S.get('encoding', 'auto'))
-        H, Wd = E.shape[:2]
-        half = lambda a: cv2.resize(a, (max(4, Wd // 2), max(4, H // 2)), interpolation=cv2.INTER_AREA)
-        e = {'map': f'{vname}_lm.webp', 'dir': f'{vname}_ld.webp', 'vis': f'{vname}_lv.webp', 'encoding': how, 'scale': sc,
-             'hasSun': has_sun, 'w': Wd, 'h': H}
-        size += save_lightmap(enc, os.path.join(out, e['map']), S)
-        size += save_img(half(dv) * 0.5 + 0.5, os.path.join(out, e['dir']), 85)
-        if not has_sun:
-            vis = vis.copy(); vis[..., 0] = 0
-        size += save_img(vis if has_sun else half(vis), os.path.join(out, e['vis']), 85)
-        meta['lightmaps'] = [e]
-    if L.vl:
+    if 'vl' in R:
         V = finish_vl(C, S, L, R, XE)
         sc = log_scale(V[:, :3])
         pk.add('vl.e', d8(u8(enc_log(V[:, :3], sc))))
-        pk.add('vl.d', d8((np.round(np.clip(V[:, 3:6], -1, 1) * 63) * 2).astype(np.int8)))
+        pk.add('vl.d', d8((np.round(np.clip(V[:, 3:6], -1, 1) * (15 if compact else 63)) * (8 if compact else 2)).astype(np.int8)))
         if has_sun:
             pk.add('vl.s', d8(u8(V[:, 6:7])))
         meta['vlight'] = {'n': len(V), 'scale': sc, 'hasSun': has_sun}
@@ -1227,18 +1485,24 @@ def write_light(C, S, L, W, R, out, vname):
         levels.append((tot @ LUM)[~f['bad']])
         sc = log_scale(np.r_[f['ind'][:, :3], f['dir'][:, :3]])
         n = f'vol{i}'
-        pack_sh(pk, n, f['ind'], sc)
+        pack_sh(pk, n, f['ind'], sc, compact)
         hasdir = bool(f['dir'][:, :3].max() > 1e-5)
         if hasdir:
-            pack_sh(pk, n + 'x', f['dir'], sc)
+            pack_sh(pk, n + 'x', f['dir'], sc, compact)
         pk.add(n + '.v', d8(u8(f['vis'])))
         pk.add(n + '.o', d8(np.clip(np.round(f['occ'] * 127), 0, 255).astype(np.uint8)))
         e = {'name': n, 'min': r(v['lo'], 4), 'step': r(v['step'], 5), 'dims': [int(x) for x in v['dims']], 'scale': sc, 'direct': hasdir}
         if (f['kid'] != 65535).any():
             e['keys'] = int(f['kid'].shape[1])
             e['kscale'] = ks = log_scale(f['kval'][:, :, None])
-            pk.add(n + '.k', f['kid'])
+            if compact and len(table) < 255:
+                pk.add(n + '.k', np.where(f['kid'] == 65535, 255, f['kid']).astype(np.uint8))
+            else:
+                pk.add(n + '.k', f['kid'])
             pk.add(n + '.kv', u8(enc_log(f['kval'], ks)))
+        if v.get('share'):
+            e['shares'] = list(v['share'])
+            pk.add(n + '.g', d8((np.round(np.stack(list(v['share'].values()), 1) * 63) * 4).astype(np.uint8)))
         vols.append(e)
     meta['volumes'] = vols
     keys = []
@@ -1257,20 +1521,21 @@ def write_light(C, S, L, W, R, out, vname):
             E = ease_sun(E, (S['sunMax'] or 0) * unit_)
         m = float(E.max())
         meta['sun'] = {'dir': r(C.sun['dir'], 5), 'color': r(E / m, 4), 'intensity': round(m, 4), 'angularRadius': C.sun['angle'],
-                       'baked': C.sun['baked'], **{k: C.sun['src'][k] for k in ('softness', 'range', 'cascades') if k in C.sun['src']}}
+                       'baked': C.sun['baked'], **{k: C.sun['src'][k] for k in ('softness', 'range', 'cascades', 'strength') if k in C.sun['src']}}
     if C.sky:
         show, lt = C.sky['show'] * XE, C.sky['light'] * XE
         if C.d.get('indoor'):
             k = backdrop_gain(lt, (S['skyMax'] or 0) * unit_)
             show, lt = show * k, lt * k
-        img = skymod.resize(show, 128)
+        img = skymod.resize(show, 32 if C.relight else 64 if compact else 128)
         meta['sky'] = {'w': img.shape[1], 'h': img.shape[0], 'sh': r(skymod.sh(lt), 5), 'up': r(skymod.irradiance(lt), 4),
                        'down': r(skymod.irradiance(lt, (0, -1, 0)), 4), 'visible': bool(C.sky['visible'])}
         if C.sky.get('nature'):
             meta['sky']['nature'] = C.sky['nature']
         pk.add('sky', rgbe(img).reshape(-1, 4))
-        if C.sky['photo'] and C.sky['visible']:
-            big = skymod.resize(show, min(show.shape[1], int(S.get('skySize', 2048))))
+        if C.sky['photo'] and C.sky['visible'] and not C.relight:
+            cap = int(S.get('skySize', 2048 if not S.get('budget') else 1024 if S['budget'] > 400e3 else 512))
+            big = skymod.resize(show, min(show.shape[1], cap))
             rng = float(max(np.percentile(big.max(-1), 99.8) * 1.25, 1e-3))
             meta['sky'].update(file=f'{vname}_sky.webp', range=round(rng, 5))
             size += save_img(np.sqrt(np.clip(big / rng, 0, 1)), os.path.join(out, f'{vname}_sky.webp'), 88)
@@ -1297,15 +1562,47 @@ def write_light(C, S, L, W, R, out, vname):
         meta['hide'], meta['show'] = sorted(C.d['_hide']), sorted(C.d['_show'])
     if C.d.get('shape'):
         meta['shape'] = C.d['shape']
+    # what this variant changes about the set itself
+    own = (W.C.scene.desc.get('variants') or {}).get(vname) or {}
+    for k in ('data', 'marks', 'cameras'):
+        if isinstance(own.get(k), dict) and own[k]:
+            meta[k] = norm_marks(own[k]) if k == 'marks' else own[k]
+    if 'colliders' in own:
+        meta['colliders'] = C.colliders
+    if 'fx' in own:
+        meta['fx'] = C.fx
+    if 'portals' in own or own.get('addPortals'):
+        meta['portals'] = C.d.get('portals') or []
+    if S['profile'] != 'full':
+        meta['profile'] = S['profile']
     groups = {m.src['group'] for m in C.mats if m.src.get('group')}
     if groups:
         meta['groups'] = {g: round(group_scale(C, g), 4) for g in sorted(groups)}
     if S['exposure'] == 'auto':
         meta['exposed'] = True   # the gain already puts this light at exposure 1
     meta['emit'] = round(float(C.d.get('_emit', 1.0)) * (X if S.get('exposeEmission', True) else 1.0), 4)
+    if 'lm' in R:
+        E, dv, vis = finish_lm(C, S, L, R, XE)
+        enc, how, sc = encode_lightmap(E, L.lm.get('mask'), S.get('encoding', 'auto'))
+        H, Wd = E.shape[:2]
+        half = lambda a: cv2.resize(a, (max(4, Wd // 2), max(4, H // 2)), interpolation=cv2.INTER_AREA)
+        e = {'map': f'{vname}_lm.webp', 'encoding': how, 'scale': sc, 'hasSun': has_sun, 'w': Wd, 'h': H}
+        if S.get('dirMap', True):
+            e['dir'] = f'{vname}_ld.webp'
+            size += save_img(half(dv) * 0.5 + 0.5, os.path.join(out, e['dir']), 80 if compact else 85)
+        if has_sun:
+            e['vis'] = f'{vname}_lv.webp'
+            size += save_img(half(vis) if compact else vis, os.path.join(out, e['vis']), 85)
+        if S.get('budget'):
+            import zlib
+            used = size + len(zlib.compress(bytes(pk.buf), 6)) + 2000
+            size += fit_lightmap(enc, os.path.join(out, e['map']), S, max(S['budget'] - used, S['budget'] * 0.25))
+        else:
+            size += save_lightmap(enc, os.path.join(out, e['map']), S)
+        meta['lightmaps'] = [e]
     pk.meta = jsonable(meta)
     size += pk.save(os.path.join(out, f'{vname}.lit.bin'))
-    log(f'light {vname}: {size / 1e3:.0f} kB')
+    log(f'light {vname}: {size / 1e3:.0f} kB' + (f' of {S["budget"] / 1e3:.0f} kB' if S.get('budget') else ''))
     return size, X
 
 
@@ -1315,11 +1612,12 @@ def write_bind(L, out, name):
     ents, rm, ix, uv = [], [], [], []
     a = b = 0
     for e in L.bind:
+        own = {k: e[k] for k in ('variants', 'host') if k in e}
         if e['mode'] == 'vertex':
-            ents.append({'key': e['key'], 'lit': 'vertex', 'n': e['n'], 'v0': e['v0']})
+            ents.append({'key': e['key'], 'lit': 'vertex', 'n': e['n'], 'v0': e['v0'], **own})
         else:
             ents.append({'key': e['key'], 'lit': 'lightmap', 'n': e['n'], 'at': a, 'count': len(e['remap']), 'i0': b, 'ni': e['I'].size,
-                         **({k: e[k] for k in ('v0', 'vn', 'split')} if 'v0' in e else {})})
+                         **({k: e[k] for k in ('v0', 'vn', 'split')} if 'v0' in e else {}), **own})
             rm.append(e['remap']); ix.append(e['I'].ravel()); uv.append(e['uv'])
             a += len(e['remap']); b += e['I'].size
     if rm:
@@ -1339,52 +1637,75 @@ def norm_marks(m):
             out[k] = {'yaw': 0, **v}
         else:
             v = list(v)
-            out[k] = {'pos': v[:3], 'yaw': v[3] if len(v) > 3 else 0}
+            out[k] = {'pos': v[:3] if len(v) >= 3 else [v[0], 0, v[1]], 'yaw': v[3] if len(v) > 3 else 0}
     return out
 
 
 def bake(scene, out, quality=None, variants=None, **over):
     """Bake every variant of a scene into <out>/<id>/. Returns a summary dict."""
     scene = Scene.load(scene)
-    S = settings(scene.desc, quality, over)
+    desc = gather(scene.desc)
+    S = settings(desc, quality, over)
     dst = os.path.join(out, scene.id)
     os.makedirs(dst, exist_ok=True)
-    names = list((scene.desc.get('variants') or {}).keys()) or ['default']
+    names = list((desc.get('variants') or {}).keys()) or ['default']
+    default = desc.get('default') if desc.get('default') in names else names[0]
     todo = [v for v in names if not variants or v in variants]
-    base = Compiled(scene, for_variant(scene.desc, names[0]))
+    if not todo:
+        raise KeyError(f'{scene.id} has none of the variants {variants}; it has {names}')
+    per = {v: settings(for_variant(desc, v), quality, over) for v in names}
+    # the shared layout serves the richest variant
+    rich = max(names, key=lambda v: (per[v]['lightmaps'], per[v]['vertexLight'], per[v]['maxSize']))
+    if (per[rich]['lightmaps'], per[rich]['vertexLight']) != (S['lightmaps'], S['vertexLight']) or per[rich]['maxSize'] > S['maxSize']:
+        S = per[rich]
+    base = Compiled(scene, for_variant(desc, default))
     L = Layout(base, S)
 
     def world(v):
-        d = for_variant(scene.desc, v)
-        C = base if v == names[0] else Compiled(scene, d)
-        Sv = settings(d, quality, over)
-        return C, Sv, World(C, Sv)
+        C = base if v == default else Compiled(scene, for_variant(desc, v))
+        return C, per[v], World(C, per[v])
     first = world(todo[0])
     if L.vl:
-        detail_ao(L, S, first[2].T)
+        detail_ao(L, S, first[2].T, todo[0])
+        for sc in L.scopes[1:]:
+            if todo[0] not in sc:
+                _, _, W = world(sc[0])
+                detail_ao(L, S, W.T, sc[0])
+                W.T.close()
     man_path = os.path.join(dst, 'set.bin')
     man = kitpack.load(man_path)[0] if variants and os.path.exists(man_path) else {}
     gname = 'geo.bind.bin' if base.relight else 'geo.bin'
-    total = write_bind(L, dst, gname) if base.relight else write_geo(base, S, L, dst, gname)
+    shared = write_bind(L, dst, gname) if base.relight else write_geo(base, S, L, dst, gname)
+    scoped = lambda k, have: list(have) + [e for e in desc.get(k) or [] if e not in have] if any(isinstance(e, dict) and ('variants' in e or 'notIn' in e) for e in desc.get(k) or []) else have
     man.update(kind='set', v=1, id=scene.id, mode='relight' if base.relight else 'set', bounds=r(base.bounds, 3),
-               default=man.get('default', names[0]), marks=norm_marks(scene['marks']), colliders=base.colliders,
-               cameras=scene['cameras'] or {}, portals=scene['portals'] or [], fx=base.fx, data=scene['data'] or {})
+               default=man.get('default', default), marks=norm_marks(desc.get('marks')), colliders=scoped('colliders', base.colliders),
+               cameras=desc.get('cameras') or {}, portals=desc.get('portals') or [], fx=scoped('fx', base.fx), data=desc.get('data') or {})
+    if base.relight and not L.bind:
+        man['volumeOnly'] = True
+    else:
+        man.pop('volumeOnly', None)
     man.setdefault('variants', {})
+    credits = set(base.credits)
     for v in todo:
         C, Sv, W = first if v == todo[0] else world(v)
         log(f'{scene.id}:{v} {len(W.I)} triangles, {len(C.records)} lights + {W.nauto} from emitters, {len(C.portals)} portals')
         R = trace(C, Sv, L, W)
         n, X = write_light(C, Sv, L, W, R, dst, v)
-        total += n
-        man['variants'][v] = {'geo': gname, 'light': f'{v}.lit.bin'}
+        credits |= C.credits
+        man['variants'][v] = {'geo': gname, 'light': f'{v}.lit.bin', 'kb': round(n / 1000)}
         W.T.close()
-    if base.credits:
-        man['credits'] = sorted(base.credits)
+    if credits:
+        man['credits'] = sorted(credits | set(man.get('credits') or []))
+    tex = sum(os.path.getsize(f) for f in glob.glob(os.path.join(dst, 'tex/*')))
+    man['cost'] = {'geoKB': round(shared / 1000), 'texKB': round(tex / 1000), 'lightKB': sum(x.get('kb', 0) for x in man['variants'].values())}
+    if not base.relight:
+        man['cost'].update(tris=int(sum(c['mesh'].tris for c in L.chunks) + sum(c['mesh'].tris * len(c['M']) for c in L.insts)),
+                           calls=int(sum(len(c['mesh'].materials) for c in L.chunks + L.insts)))
     pk = kitpack.Pack(**jsonable(man))
-    total += pk.save(man_path)
+    pk.save(man_path)
     allb = sum(os.path.getsize(f) for f in glob.glob(os.path.join(dst, '**/*'), recursive=True) if os.path.isfile(f))
     log(f'{scene.id}: {allb / 1e6:.2f} MB in {dst}')
-    return {'dir': dst, 'bytes': allb, 'variants': todo}
+    return {'dir': dst, 'bytes': allb, 'variants': todo, 'cost': man['cost']}
 
 
 def auto_cameras(C):
@@ -1402,8 +1723,8 @@ def preview(scene, out, variant=None, width=640, height=360, spp=48, cameras=Non
     """Path-traced stills straight from the description, without baking."""
     scene = Scene.load(scene)
     names = list((scene.desc.get('variants') or {}).keys()) or ['default']
-    v = variant or names[0]
-    d = for_variant(scene.desc, v)
+    v = variant or (scene.get('default') if scene.get('default') in names else names[0])
+    d = for_variant(gather(scene.desc), v)
     S = settings(d, 'preview')
     C = Compiled(scene, d)
     W = World(C, S, 512)

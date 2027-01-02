@@ -176,11 +176,26 @@ def _with_alpha(src, cpath, res='1k'):
 _scans = {}
 
 
-def scan(src, tris=None, tex=None, only=None, origin=None, res='1k', edit=None, drop=None):
+def _plausible(p, lo=0.035, hi=0.8):
+    """Some scans carry albedo darker than charcoal or brighter than fresh paint. Ease the mean back into range."""
+    from .util import load_img, srgb2lin, LUM
+    t = srgb2lin(load_img(p['map'], 64)[..., :3]).reshape(-1, 3)
+    t = t[t.max(1) > 0.002] if (t.max(1) > 0.002).mean() > 0.2 else t   # unused atlas space
+    c = np.asarray(p.get('color', [1, 1, 1]), np.float32)
+    l = float((t.mean(0) * c) @ LUM)
+    if l <= 1e-4 or lo <= l <= hi:
+        return p
+    if p.get('ormMap') and float(load_img(p['ormMap'], 32)[..., 2].mean()) * p.get('metalness', 1) > 0.5:
+        return p
+    k = min(lo / l, 4.0) if l < lo else hi / l
+    return {**p, 'color': [round(float(v * k), 4) for v in c]}
+
+
+def scan(src, tris=None, tex=None, only=None, origin=None, res='1k', edit=None, drop=None, plausible=True):
     """A Poly Haven model (or a glTF path) ready to place.
     tris: triangle budget. tex: shipped texture size. only/drop: regex on node names.
     origin: 'base' | 'top' | 'wall' | 'center' re-centres the model. edit(name, params) may change or replace materials (return False to drop)."""
-    key = (src, tris, tex, only, origin, res, drop)
+    key = (src, tris, tex, only, origin, res, drop, plausible)
     if key in _scans and edit is None:
         return _scans[key]
     ph = not os.path.exists(src)
@@ -202,6 +217,8 @@ def scan(src, tris=None, tex=None, only=None, origin=None, res='1k', edit=None, 
             p['bakeTwoSided'] = False   # scans flag everything double sided; closed shells should still read as solid
         if tex:
             p['texSize'] = tex
+        if ph and plausible and p.get('map') and p.get('kind') is None:
+            p = _plausible(p)
         if edit:
             q = edit(p.get('name', ''), p)
             if q is False:

@@ -50,6 +50,25 @@ def spines():
     return path
 
 
+def linen():
+    """Glow through a lamp shade: brightest around the bulb, falling off to the rims, with a fine weave."""
+    path = os.path.join(WORK, 'study_linen2.png')
+    if os.path.exists(path):
+        return path
+    import cv2
+    rng = np.random.default_rng(5)
+    n = 256
+    y, x = np.mgrid[0:n, 0:n] / (n - 1)
+    g = 0.6 + 0.4 * np.exp(-((y - 0.55) / 0.4) ** 2)
+    weave = cv2.GaussianBlur(rng.random((n, n)).astype(np.float32), (0, 0), sigmaX=0.6, sigmaY=3)
+    g = g * (0.95 + 0.025 * (weave - weave.mean()) / weave.std())
+    g[(y < 0.04) | (y > 0.96)] *= 0.55
+    g[:, :3] *= 0.8
+    img = np.dstack([g, g ** 1.25, g ** 1.6])
+    save_img(np.clip(img, 0, 1), path)
+    return path
+
+
 def book(t, h, d, c, slot):
     """One book: a spine quad with its own atlas slot, and plain sides and top."""
     u0, u1 = slot / 16 + 0.002, (slot + 1) / 16 - 0.002
@@ -61,8 +80,8 @@ def book(t, h, d, c, slot):
              S.quad((t, 0, -e), (t, 0, -d), (t, h, -d), (t, h, -e), uv=plain),
              S.quad((0, h, -e), (t, h, -e), (t, h, -d), (0, h, -d), uv=plain)]
     m = kitgeo.merge(parts)
-    c = c.mean() + (c - c.mean()) * 0.8
-    col = np.tile(np.minimum(c * 1.1, 1), (len(m), 1)); col[-4:] = np.minimum(color('#8f846e') * 1.9, 1)
+    c = c.mean() + (c - c.mean()) * 0.95
+    col = np.tile(np.minimum(c * 1.9, 1), (len(m), 1)); col[-4:] = np.minimum(color('#8f846e') * 1.9, 1)
     m['col'] = col
     return m
 
@@ -85,7 +104,7 @@ def curtain(width, height, folds=7, depth=0.05, seed=0):
 def books(length, maxh, seed, depth=0.2):
     """A run of books standing along +x from the origin, spines toward +z."""
     rng = np.random.default_rng(seed)
-    pal = [color(c) for c in ('#5a2420', '#2c3a4e', '#3d4a32', '#6b4a2a', '#8a7a5c', '#2a2a2c', '#7a5a30', '#4a2f3f', '#a89a80', '#33494a')]
+    pal = [color(c) for c in ('#6a2a22', '#2c3a4e', '#44532f', '#7a5230', '#9a8460', '#3a3432', '#8a6428', '#5a3040', '#b0a080', '#3a4a44')]
     out, x, run = [], 0.0, 0
     while x < length - 0.03:
         if run <= 0:
@@ -95,7 +114,13 @@ def books(length, maxh, seed, depth=0.2):
         run -= 1
         if rng.random() < 0.04 and x > 0.1:
             x += rng.uniform(0.03, 0.08); continue
-        out.append(book(t0, h0, d0, c0 * rng.uniform(0.9, 1.1), slot).transformed(xform((x, 0, z0))))
+        b = book(t0, h0, d0, c0 * rng.uniform(0.9, 1.1), slot)
+        if run == 0 and x > 0.2 and x < length - 0.2 and rng.random() < 0.12:
+            # the last of a run leans on its neighbour
+            a = rng.uniform(0.12, 0.25)
+            out.append(b.transformed(xform((x + h0 * math.sin(a), 0, z0), roll=a)))
+            x += h0 * math.sin(a) + t0 + 0.02; continue
+        out.append(b.transformed(xform((x, 0, z0))))
         x += t0 + 0.001
     return kitgeo.merge(out)
 
@@ -127,12 +152,12 @@ def lamp(s, pos, scale=1.0, power=6.0, id='lamp', floor=False):
     s.add(S.lathe(prof, 32, (x, y, z)), 'brass' if floor else 'ceramic', lit='vertex')
     r0, r1, hh = (0.24, 0.17, 0.30) if floor else (0.19 * k, 0.12 * k, 0.24 * k)
     y0 = y + stem - hh * 0.35
-    s.add(S.lathe([(r0, 0), (r1, hh)], 40, (x, y0, z)), 'shade', cast=False)
+    sh = S.lathe([(r0, 0), (r0 + (r1 - r0) * 0.5, hh * 0.5), (r1, hh)], 40, (x, y0, z))
+    a = np.tile(np.linspace(0, 1, 41), 3); v = np.repeat([1.0, 0.5, 0.0], 41)
+    sh['uv'] = np.c_[a, v]
+    s.add(sh, 'shade', cast=False)
     c = (x, y0 + hh * 0.45, z)
-    # most light leaves through the openings; the rest filters through the linen
-    s.point(c, id=id, temp=2700, intensity=power * 0.6, radius=0.12, near=0.3, range=6, group='lamps', specular=0.25)
-    s.spot(c, (x, c[1] - 1, z), id=id + '_down', temp=2800, intensity=power * 1.4, angle=1.1, penumbra=0.3, radius=0.035, near=0.25, group='lamps', key=False, specular=0.0)
-    s.spot(c, (x, c[1] + 1, z), id=id + '_up', temp=2800, intensity=power * 0.8, angle=1.0, penumbra=0.3, radius=0.035, near=0.25, group='lamps', key=False, specular=0.0)
+    s.lamp(c, power, id=id, through=0.8 if floor else 0.6, up=0.35 if floor else 0.8, range=7, group='lamps')
 
 
 def window(s, cx, w, sill, top, z):
@@ -220,7 +245,7 @@ def desk():
 # ------------------------------------------------------------------ the room
 def build():
     s = light.Scene('study', indoor=True, bounds=[-W, 0, -D, W, H, D])
-    s.material('floor', polyhaven='herringbone_parquet', res='2k', texSize=2048, sizeM=2.2, saturation=0.75, rough=0.3, color=[0.8, 0.78, 0.78])
+    s.material('floor', polyhaven='herringbone_parquet', res='2k', texSize=2048, sizeM=2.2, saturation=0.95, contrast=1.05, rough=0.36, color=[0.74, 0.66, 0.6])
     paint = dict(polyhaven='beige_wall_001', even=1.0, contrast=0.6, rough=0.85, normalScale=0.4)
     s.material('wall', recolor=[0.52, 0.49, 0.44], **paint)
     s.material('accent', recolor=[0.12, 0.18, 0.17], **paint)
@@ -228,14 +253,14 @@ def build():
     s.material('trim', color=[0.66, 0.63, 0.57], roughness=0.4)
     s.material('dado', color=[0.60, 0.57, 0.51], roughness=0.45)
     s.material('dado2', color=[0.10, 0.15, 0.135], roughness=0.45)
-    s.material('wood', polyhaven='walnut_veneer', color=[0.6, 0.5, 0.45], rough=0.38, texSize=512)
+    s.material('wood', polyhaven='walnut_veneer', color=[0.6, 0.5, 0.45], rough=0.5, texSize=512)
     s.material('brass', color=[0.78, 0.58, 0.30], roughness=0.3, metalness=1.0)
     s.material('ceramic', color=[0.16, 0.24, 0.30], roughness=0.18)
     s.material('glass', kind='glass', color=[0.9, 0.95, 1.0], opacity=0.06, roughness=0.03)
-    s.material('shade', kind='emissive', group='lamps', color=[0.62, 0.56, 0.46], roughness=0.9, emissive=[1.0, 0.55, 0.25], emissiveIntensity=1.0, emit=False, doubleSide=True, transmission=0.3)
+    s.material('shade', kind='emissive', group='lamps', color=[0.62, 0.56, 0.46], roughness=0.9, emissive=[1.0, 0.6, 0.3], emissiveMap=linen(), emissiveIntensity=2.2, emit=False, doubleSide=True, transmission=0.3)
     s.material('curtain', polyhaven='rough_linen', recolor=[0.42, 0.36, 0.27], sizeM=0.6, rough=0.9, doubleSide=True, transmission=0.25, texSize=512)
     s.material('rug', map=os.path.join(HERE, 'rug.webp'), roughness=0.95, saturation=0.8, color=[0.85, 0.85, 0.85])
-    s.material('spines', map=spines(), roughness=0.55)
+    s.material('spines', map=spines(), roughness=0.8)
     s.material('books', color=[1, 1, 1], roughness=0.55)
     s.material('paper', color=[0.75, 0.72, 0.65], roughness=0.8)
 
@@ -310,7 +335,7 @@ def build():
             r = (i * 7 + j * 3) % 5
             L = 1.15 if r < 3 else 0.7
             x0 = -0.58 if r != 4 else -0.12
-            s.add(books(L, min(gap, 0.3), seed=i + 10 * j).transformed(M @ xform((x0, y, 0.16))), 'books', lit='vertex')
+            s.add(books(L, min(gap, 0.3), seed=i + 10 * j).transformed(M @ xform((x0, y, 0.16))), 'spines', lit='vertex')
             if r >= 3:
                 px = 0.36 if r == 3 else -0.36
                 p = (M @ [px, y, 0.05, 1])[:3]
@@ -330,7 +355,7 @@ def build():
     s.add(stack(4, 7).transformed(xform((1.05, 0.76, -1.7), 0.2)), 'books', lit='vertex')
     s.add(S.span(-0.15, 0, -0.1, 0.15, 0.004, 0.1).transformed(xform((1.6, 0.76, -1.42), 0.15)), 'paper', lit='vertex')
     put('potted_plant_04', 1.0, 0.76, -1.38, 0, 3000, 256)
-    lamp(s, (2.7, 0, -1.95), power=4, id='floorlamp', floor=True)
+    lamp(s, (2.6, 0, -1.9), power=5, id='floorlamp', floor=True)
 
     # front wall
     put('hanging_picture_frame_02', -0.6, 1.65, D - 0.005, PI, 3000, 512, scale=1.6, origin='wall', edit=noglass)
@@ -351,11 +376,11 @@ def build():
     s.variant('day', lightScale={'lamps': 0.0, 'ceiling': 0.0}, bake={'bounce': 0.85})
     s.variant('night', sun={'dir': {'azimuthDeg': 160, 'elevationDeg': 35}, 'temp': 9500, 'intensity': 1.2},
               sky={'hdri': 'polyhaven:moonlit_golf', 'rotation': 'auto', 'intensity': 0.3, 'showScale': 0.5}, lightScale={'lamps': 1.0, 'ceiling': 0.12},
-              bake={'exposureBias': -2.3, 'balance': 0.3, 'bounce': 0.6}, look='filmic', env={'volumetric': {'density': 0.003, 'ambient': 0.1}})
+              bake={'exposureBias': -1.9, 'balance': 0.3, 'bounce': 1.0}, look='filmic', env={'volumetric': {'density': 0.003, 'ambient': 0.1}})
     s.settings(density=28, maxSize=2048, cell=0.12, bounces=5, balance=0.3)
 
-    s.mark('reader', (0.3, 0, 0.6), -2.2)
-    s.mark('window', (-1.0, 0, -2.0), PI)
+    s.mark('reader', (1.0, 0, 0.5), 0.5)
+    s.mark('window', (-1.0, 0, -1.95), 1.9)
     s.collider((-W + 0.52, 0.5, 0), (0.46, 0.5, 1.37)); s.collider((1.55, 0.38, -1.55), (0.75, 0.38, 0.38))
     s.camera('wide', (2.3, 1.55, 2.3), (-1.2, 1.05, -1.2), 58)
     s.camera('sofa', (0.9, 1.35, 1.2), (-2.6, 1.0, -0.3), 55)

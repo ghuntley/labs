@@ -4,12 +4,13 @@ import numpy as np
 from . import tracer as T, sky as skymod, sources
 from .materials import Material, FAMILIES, MAPS
 from .util import color, light_color, unit, direction, basis, matrix, placement, tp, td, log, LUM, jsonable, digest, r
+from .scene import present
 import kitgeo
 
 
 class Item:
     """One placed piece of geometry."""
-    __slots__ = ('mesh', 'mats', 'src', 'M', 'e', 'lit', 'tag', 'detail', 'inst', 'group', 'local', 'scale')
+    __slots__ = ('mesh', 'mats', 'src', 'M', 'e', 'lit', 'tag', 'detail', 'inst', 'group', 'local', 'scale', 'vis', 'on')
 
     def __init__(self, **k):
         for s in self.__slots__:
@@ -78,6 +79,8 @@ def _find_prop(scene, i):
     try:
         from build import props
         info = props.info(i)
+        if hasattr(props, 'path_of') and os.path.exists(props.path_of(i)):
+            return props.path_of(i)
         if info and info.get('file'):
             return info['file']
     except Exception:  # noqa: BLE001
@@ -97,6 +100,8 @@ class Compiled:
         self.colliders = list(desc.get('colliders') or [])
         self.credits = set()
         self.relight = desc.get('mode') == 'relight'
+        self.variant = desc.get('_variant', 'default')
+        self.names = list(scene.desc.get('variants') or {}) or ['default']
         self._geometry()
         self._bounds()
         self._lights()
@@ -144,8 +149,8 @@ class Compiled:
             q = os.path.join(base, p)
             return q if os.path.exists(q) else self.scene.resolve(p)
         m = Material(spec, res, self.scene.arrays, name=str(mid))
-        if spec.get('credit'):
-            self.credits.add(spec['credit'])
+        if m.src.get('credit'):
+            self.credits.add(m.src['credit'])
         for i, o in enumerate(self.mats):
             if o.key == m.key:
                 self.mat_ix[key] = i
@@ -158,6 +163,8 @@ class Compiled:
     def _matrices(self, e):
         ms = e.get('matrices')
         if ms is None:
+            if np.size(e.get('pos', 0)) > 3:   # inline geometry
+                return [placement({k: v for k, v in e.items() if k != 'pos'})]
             return [placement(e)]
         if isinstance(ms, dict):
             ms = self.scene.arrays[ms['array']].reshape(-1, 16)
@@ -171,6 +178,15 @@ class Compiled:
         count = {}
         loaded = []
         for e, inst in entries:
+            if e.get('per') and self.variant in e['per']:
+                e = {**e, **e['per'][self.variant]}
+            vis = None
+            if e.get('variants') is not None or e.get('notIn'):
+                vis = tuple(n for n in self.names if present(e, n))
+                if not vis:
+                    continue
+                if len(vis) == len(self.names):
+                    vis = None
             if e.get('static') is False and not e.get('tag'):
                 e = {**e, 'tag': e.get('id') or f'dyn{len(loaded)}'}
             try:
@@ -184,9 +200,14 @@ class Compiled:
                 continue
             Ms = self._matrices(e)
             count[key] = count.get(key, 0) + len(Ms)
-            loaded.append((e, inst, m, folder, key, Ms))
+            loaded.append((e, inst, m, folder, key, Ms, vis))
         limit = (self.d.get('bake') or {}).get('instanceMin', 6)
-        for gi, (e, inst, m, folder, key, Ms) in enumerate(loaded):
+        hide, show = self.d.get('_hide', set()), self.d.get('_show', set())
+        for gi, (e, inst, m, folder, key, Ms, vis) in enumerate(loaded):
+            tag = e.get('tag') or ''
+            here = vis is None or self.variant in vis
+            on = here and not (tag and (tag in hide or (e.get('hidden') and tag not in show)))
+            scope = {'variants': list(vis)} if vis else {}
             if m.meta.get('credit'):
                 self.credits.add(m.meta['credit'])
             remap = e.get('materials') or {}
@@ -203,18 +224,21 @@ class Compiled:
                 sc = float(np.linalg.norm(M[:3, 0]))
                 w = m if np.allclose(M, np.eye(4)) else m.transformed(M)
                 it = Item(mesh=w, local=m, mats=mats, src=key, M=M, e=e, lit=e.get('lit', 'auto'), tag=e.get('tag') or '',
-                          detail=int(e.get('detail', 0)), inst=inst, group=gi if keep else None, scale=sc)
+                          detail=int(e.get('detail', 0)), inst=inst, group=gi if keep else None, scale=sc, vis=vis, on=on)
                 self.items.append(it)
                 k = e.get('light', 1.0)
-                if k:
+                if k and on:
                     for L in prop.get('lights') or m.meta.get('lights') or []:
-                        self.lights.append(move_light(L, M, float(k)))
+                        L = move_light(L, M, float(k))
+                        if e.get('group'):
+                            L['group'] = e['group']
+                        self.lights.append(L)
                 for f in prop.get('fx') or []:
                     p = f.get('pos') or m.sockets.get(f.get('socket'), [0, 0, 0])
-                    self.fx.append({**f, 'pos': r(tp(M, p))})
+                    self.fx.append({**f, 'pos': r(tp(M, p)), **scope})
                 if inst and e.get('collide', True):
                     for c in prop.get('colliders') or []:
-                        self.colliders.append(move_collider(c, M))
+                        self.colliders.append({**move_collider(c, M), **scope})
 
     def _bounds(self):
         b = self.d.get('bounds')
@@ -238,6 +262,8 @@ class Compiled:
             L.update(over.get(L['id'], {}))
             k = scale.get(L.get('group', ''), scale.get('*', 1.0)) if isinstance(scale, dict) else scale
             L['intensity'] = float(L.get('intensity', 5.0)) * float(k)
+            if L.get('flicker') and not L.get('group'):
+                L['group'] = f"flicker:{L['flicker'] if isinstance(L['flicker'], str) else 'on'}"
             if L['intensity'] <= 0 or L.get('mode') == 'off':
                 continue
             out.append(L)
@@ -373,7 +399,7 @@ def runtime_light(L, gain, tint=1.0):
         o['length'], o['axis'] = round(float(np.linalg.norm(f['u']) * 2), 3), r(unit(f['u']), 4)
     if mode != 'baked':
         o['shadow'] = L.get('shadow', True) if mode == 'mixed' else L.get('shadow', False)
-    for k in ('flicker', 'volumetric', 'specular', 'priority', 'group', 'only'):
+    for k in ('flicker', 'rate', 'volumetric', 'specular', 'priority', 'group', 'only', 'decay'):
         if k in L:
             o[k] = L[k]
     return o

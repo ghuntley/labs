@@ -15,10 +15,10 @@ export function undelta32(a, n) {
 const s8 = v => ((v << 24) >> 24) / 127;
 
 export function decodeSH(A, name, n, scale) {
-  const c = undelta8(A[name + '.c'], n, 3), d = undelta8(A[name + '.d'], n, 9), o = new Float32Array(n * 12);
+  const one = !!A[name + '.l'], c = undelta8(A[name + '.c'], n, 3), d = undelta8(A[name + (one ? '.l' : '.d')], n, one ? 3 : 9), o = new Float32Array(n * 12);
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
     const v = LOG[c[i * 3 + k]] * scale; o[i * 12 + k] = v;
-    for (let j = 0; j < 3; j++) o[i * 12 + 3 + j * 3 + k] = s8(d[i * 9 + j * 3 + k]) * 2 * v;
+    for (let j = 0; j < 3; j++) o[i * 12 + 3 + j * 3 + k] = s8(d[one ? i * 3 + j : i * 9 + j * 3 + k]) * 2 * v;
   }
   return o;
 }
@@ -71,12 +71,22 @@ export function decodeVolume(pk, v) {
   const sky = new Float32Array(n), sun = new Float32Array(n), sh = new Float32Array(n * 12);
   for (let i = 0; i < n; i++) { sky[i] = vis[i * 2] / 255; sun[i] = vis[i * 2 + 1] / 255; }
   for (let i = 0; i < n * 12; i++) sh[i] = ind[i] + dir[i];
-  let kval = null;
+  let kval = null, kid = v.keys ? A[v.name + '.k'] : null;
   if (v.keys) { const q = A[v.name + '.kv']; kval = Float32Array.from(q, x => LOG[x] * v.kscale); }
-  return { min: v.min, step: v.step, dims: v.dims, n, sh, ind, dir, hasDir: !!v.direct, sky, sun, occ, K: v.keys || 0, kid: v.keys ? A[v.name + '.k'] : null, kval };
+  if (kid instanceof Uint8Array) kid = Uint16Array.from(kid, x => x === 255 ? 65535 : x);
+  let shares = null;
+  if (v.shares?.length) {
+    const G = v.shares.length, q = undelta8(A[v.name + '.g'], n, G); shares = {};
+    v.shares.forEach((g, j) => { const a = shares[g] = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = q[i * G + j] / 252; });
+  }
+  return { min: v.min, step: v.step, dims: v.dims, n, sh, ind, dir, hasDir: !!v.direct, sky, sun, occ, K: v.keys || 0, kid, kval, shares };
 }
 
-export function decodeBind(pk) {
+// Does an entry limited to some variants exist in this one?
+export const present = (e, v) => (!e.variants || [].concat(e.variants).includes(v)) && !(e.notIn && [].concat(e.notIn).includes(v));
+
+// Bindings by host key. With a variant, only those that exist in it.
+export function decodeBind(pk, variant) {
   const m = pk.meta, A = pk.arrays, out = new Map();
   let remap, index, uv;
   if (m.nv) {
@@ -85,8 +95,10 @@ export function decodeBind(pk) {
     for (let i = 0; i < m.nv; i++) { uv[i * 2] = u[i] / 65535; uv[i * 2 + 1] = v[i] / 65535; }
   }
   for (const e of m.entries) {
-    if (e.lit === 'vertex') out.set(e.key, e);
-    else out.set(e.key, { ...e, remap: remap.subarray(e.at, e.at + e.count), index: index.subarray(e.i0, e.i0 + e.ni), uv: uv.subarray(e.at * 2, (e.at + e.count) * 2) });
+    if (variant !== undefined && !present(e, variant)) continue;
+    const key = variant !== undefined && e.host ? e.host : e.key;
+    if (e.lit === 'vertex') out.set(key, e);
+    else out.set(key, { ...e, remap: remap.subarray(e.at, e.at + e.count), index: index.subarray(e.i0, e.i0 + e.ni), uv: uv.subarray(e.at * 2, (e.at + e.count) * 2) });
   }
   return out;
 }

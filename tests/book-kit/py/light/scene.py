@@ -24,6 +24,8 @@ class Scene:
         self.root = os.path.abspath(root)
         self.arrays = {}
         self.live = {}          # in-memory meshes by key
+        self.plan = None        # normalised layout
+        self._scope = {}
         self.desc = {'kind': 'light-scene', 'v': 1, 'id': id}
         self.desc.update({k: [] for k in LISTS})
         self.desc.update({k: {} for k in DICTS})
@@ -52,9 +54,7 @@ class Scene:
         if isinstance(path, dict):
             return cls.from_desc(path)
         if hasattr(path, 'to_light'):
-            s = cls(getattr(path, 'id', 'scene'))
-            path.to_light(s)
-            return s
+            return path.to_light()
         path = str(path)
         f = os.path.join(path, 'scene.json') if os.path.isdir(path) else path
         arrays = {}
@@ -91,6 +91,11 @@ class Scene:
             if k == 'volume':
                 k, v = 'volumes', [v]
             s.desc[k] = v
+        if s.desc.get('layout'):
+            try:
+                s.layout(s.desc['layout'], keep=True)
+            except Exception as e:  # noqa: BLE001  a layout in some other shape must not stop a bake
+                log(f'layout ignored: {e}')
         return s
 
     def save(self, path):
@@ -102,7 +107,8 @@ class Scene:
         def absolute(p):
             q = self.resolve(p)
             return os.path.abspath(q) if q and os.path.exists(q) else p
-        for e in d['meshes'] + d['instances']:
+        more = [e for v in (d.get('variants') or {}).values() for k in ('add', 'addMeshes', 'addInstances', 'addProps') for e in v.get(k) or []]
+        for e in d['meshes'] + d['instances'] + more:
             k = e.pop('live', None)
             if k is not None:
                 if k not in done:
@@ -131,7 +137,7 @@ class Scene:
 
     # ------------------------------------------------------------ authoring
     def _push(self, k, d):
-        d = {a: b for a, b in d.items() if b is not None}
+        d = {**self._scope, **{a: b for a, b in d.items() if b is not None}}
         self.desc[k].append(d)
         return d
 
@@ -203,6 +209,20 @@ class Scene:
     def tube(self, a, b, **kw):
         return self.light('tube', a, to=[float(x) for x in b], **kw)
 
+    def lamp(self, pos, intensity=5.0, temp=2700, id=None, through=0.6, down=1.3, up=0.6, clear=0.0, **kw):
+        """A lamp under a fabric shade, centred on the bulb: soft light through the cloth and cones out of both openings.
+        Give the shade itself cast=False, or set `clear` to its radius."""
+        x, y, z = (float(v) for v in pos)
+        id = id or f'lamp{len(self.desc["lights"])}'
+        hue = {} if 'color' in kw else {'temp': temp}
+        base = {**hue, **kw, **({'clear': clear} if clear else {})}
+        out = [self.point(pos, **{'radius': 0.12, 'near': 0.3, 'specular': 0.25, **base, 'id': id, 'intensity': intensity * through})]
+        for name, s, k, a, pen in (('down', -1, down, 1.1, 0.4), ('up', 1, up, 1.0, 0.6)):
+            if k > 0:
+                out.append(self.spot(pos, (x, y + s, z), **{'radius': 0.05, 'near': 0.25, 'angle': a, 'penumbra': pen, 'specular': 0.0, **base,
+                                                            'id': f'{id}_{name}', 'intensity': intensity * k, 'key': False}))
+        return out
+
     def sun(self, dir=None, **kw):
         self.desc['sun'] = False if dir is False else {**({'dir': dir} if dir is not None else {}), **kw}
         return self.desc['sun']
@@ -237,6 +257,7 @@ class Scene:
         return self
 
     def variant(self, name, preset=None, **kw):
+        """A lighting state sharing this scene's geometry. See `for_variant` for the fields it may override."""
         if preset:
             from .presets import expand
             kw = expand(preset, kw)
@@ -253,29 +274,64 @@ class Scene:
                 self.desc[k] = v
         return self
 
-    def layout(self, l):
-        """Adopt a game layout: {bounds, marks, colliders|blocks, areas, height}. Returns it normalised."""
-        if isinstance(l, str):
-            l = json.load(open(l))
-        for k, m in (l.get('marks') or {}).items():
-            if isinstance(m, dict):
-                self.desc['marks'][k] = m
-            else:
-                m = list(m)
-                self.mark(k, m[:3] if len(m) >= 3 else [m[0], 0, m[1]], m[3] if len(m) > 3 else 0)
-        h = l.get('height', l.get('ceil', 3.0))
-        for b in l.get('colliders', l.get('blocks', [])):
-            if isinstance(b, (list, tuple)) and len(b) == 4:
-                b = [b[0], 0, b[1], b[2], h, b[3]]
-            self.desc['colliders'].append(b)
-        if l.get('bounds'):
-            b = list(l['bounds'])
-            self.desc['bounds'] = b if len(b) == 6 else [b[0], 0, b[1], b[2], h, b[3]]
-        elif l.get('areas'):
-            a = np.array(l['areas'], float)
-            self.desc['bounds'] = [a[:, 0].min(), 0, a[:, 1].min(), a[:, 2].max(), h, a[:, 3].max()]
-        self.desc['layout'] = l
-        return l
+    def layout(self, l, portals=False, anchors=False, lighting=False, keep=False, variant=None):
+        """Adopt a game layout (schema in light/layout.py): bounds, marks, colliders and cameras.
+        portals: also add window portals. anchors: also place anchored props. lighting: also take lights, sun, sky, fx.
+        keep: what the scene already holds wins. Returns the normalised layout, also kept as `s.plan`."""
+        from . import layout as lay
+        if isinstance(l, str) and not os.path.exists(l):
+            l = self.resolve(l)
+        L = lay.read(l, variant)
+        d = self.desc
+        if L['bounds'] is not None and not (keep and d.get('bounds')):
+            d['bounds'] = list(L['bounds'])
+        for k in ('marks', 'cameras'):
+            mine = copy.deepcopy(L[k])
+            d[k] = {**mine, **(d.get(k) or {})} if keep else {**(d.get(k) or {}), **mine}
+        if not (keep and d.get('colliders')):
+            d['colliders'] = list(d.get('colliders') or []) + copy.deepcopy(L['colliders'])
+        if portals and not (keep and d.get('portals')):
+            d['portals'] = list(d.get('portals') or []) + L.portals()
+        if anchors:
+            for a in L['anchors']:
+                if a.get('prop') and a.get('at', a.get('pos')) is not None:
+                    self.prop(a['prop'], pos=L.at(a.get('at', a.get('pos'))), yaw=a.get('yaw', 0.0))
+        if lighting:
+            for k in ('lights', 'fx'):
+                if L.get(k) and not (keep and d.get(k)):
+                    d[k] = list(d.get(k) or []) + copy.deepcopy(L[k])
+            for k in ('sun', 'sky', 'indoor', 'look'):
+                if k in L and not (keep and k in d):
+                    d[k] = copy.deepcopy(L[k])
+            if L.get('env'):
+                d['env'] = {**L['env'], **(d.get('env') or {})}
+        d['layout'] = L['src']
+        self.plan = L
+        return L
+
+    def shell(self, floor='concrete', walls='plaster_white', ceiling='plaster_white', thick=0.2, doors=False, blocks=None):
+        """Block out floor, walls with windows, ceiling and portals around the adopted layout, for a quick look.
+        blocks: a material to also stand boxes on the colliders."""
+        from . import layout as lay, shapes as S
+        L = self.plan
+        parts, holes = lay.shell(L, thick, ceiling is not None, floor is not None, doors)
+        for k, m in (('floor', floor), ('walls', walls), ('ceiling', ceiling)):
+            if k in parts and m is not None:
+                self.add(parts[k], m)
+        if blocks is not None:
+            for c in L['colliders']:
+                if c['type'] == 'box':
+                    self.add(S.box((0, 0, 0), [max(v * 2, 0.02) for v in c['h']]), blocks, matrix=xform(c['c'], c.get('yaw', 0)))
+                elif c.get('r'):
+                    h = c.get('h', c['r'] * 2)
+                    self.add(S.cylinder((c['c'][0], c['c'][1] - h / 2, c['c'][2]), c['r'], h, 16), blocks)
+        if not self.desc.get('portals'):
+            self.desc['portals'] = holes
+        return parts
+
+    def only(self, *variants):
+        """`with s.only('night', 'dusk'):` geometry, lights and fx added inside exist in those variants only."""
+        return _Scope(self, {'variants': list(variants)})
 
     # ------------------------------------------------------------ run
     def preview(self, out, **kw):
@@ -287,23 +343,78 @@ class Scene:
         return bake(self, out, **kw)
 
 
+class _Scope:
+    def __init__(self, s, kw):
+        self.s, self.kw = s, kw
+
+    def __enter__(self):
+        self.was, self.s._scope = self.s._scope, self.kw
+        return self.s
+
+    def __exit__(self, *a):
+        self.s._scope = self.was
+
+
+ADDS = {'add': 'meshes', 'addMeshes': 'meshes', 'addInstances': 'instances', 'addProps': 'instances', 'addFx': 'fx', 'addColliders': 'colliders'}
+SCOPED = ('meshes', 'instances', 'lights', 'portals', 'fx', 'colliders', 'probes', 'reflectors', 'fogVolumes')
+
+
+def _names(v):
+    return [v] if isinstance(v, str) else list(v or [])
+
+
+def present(e, name):
+    """Does an entry with `variants` / `notIn` exist in variant `name`?"""
+    if not isinstance(e, dict):
+        return True
+    if e.get('variants') is not None and name not in _names(e['variants']):
+        return False
+    return name not in _names(e.get('notIn'))
+
+
+def gather(desc):
+    """Move geometry that variants add into the shared lists, tagged with the variants that own it."""
+    V = desc.get('variants') or {}
+    if not any(k in (v or {}) for v in V.values() for k in ADDS):
+        return desc
+    d = {**desc, 'variants': {}}
+    for k in set(ADDS.values()):
+        d[k] = list(desc.get(k) or [])
+    for n, v in V.items():
+        v = dict(v or {})
+        for k, dst in ADDS.items():
+            for e in v.pop(k, None) or []:
+                if dst == 'instances' and 'prop' not in e and 'file' not in e and 'mesh' not in e and 'live' not in e and 'nature' not in e:
+                    continue   # an inventory note, not geometry
+                if isinstance(e, dict):
+                    d[dst].append({**e, 'variants': [n]})
+        d['variants'][n] = v
+    return d
+
+
 def for_variant(desc, name):
-    """The description with one variant's overrides applied."""
+    """The description with one variant's overrides applied. Geometry stays whole; `Compiled` marks what is absent."""
     d = copy.deepcopy({k: v for k, v in desc.items() if k != 'variants'})
     v = copy.deepcopy((desc.get('variants') or {}).get(name) or {})
     if v.get('preset'):
         from .presets import expand
         v = expand(v.pop('preset'), v)
-    for k in ('sun', 'sky', 'look', 'indoor'):
+    for k in SCOPED[2:]:
+        if d.get(k):
+            d[k] = [e for e in d[k] if present(e, name)]
+    for k in ('sun', 'sky', 'look', 'indoor', 'portals', 'probes', 'fx', 'reflectors', 'fogVolumes', 'shape', 'colliders', 'bounds', 'volumes'):
         if k in v:
             d[k] = v[k]
-    for k in ('env', 'bake', 'data'):
-        if k in v:
+    for k in ('env', 'bake', 'data', 'marks', 'cameras'):
+        if isinstance(v.get(k), dict):
             d[k] = {**(d.get(k) or {}), **v[k]}
     if 'lights' in v:
-        d['lights'] = v['lights']
+        d['lights'] = [{**l, **v['lights'].get(l.get('id', ''), {})} for l in d.get('lights') or []] if isinstance(v['lights'], dict) else v['lights']
     d['lights'] = list(d.get('lights') or []) + list(v.get('addLights') or [])
-    d['_scale'] = v.get('lightScale', 1.0)
+    if v.get('addPortals'):
+        d['portals'] = list(d.get('portals') or []) + list(v['addPortals'])
+    d['_variant'] = name
+    d['_scale'] = v.get('lightScale', d.get('lightScale', 1.0))
     d['_set'] = v.get('set') or {}
     d['_hide'] = set(v.get('hide') or [])
     d['_show'] = set(v.get('show') or [])

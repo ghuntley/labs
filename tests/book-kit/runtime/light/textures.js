@@ -2,7 +2,11 @@
 import * as THREE from '../three.js';
 import * as assets from '../core/assets.js';
 
+// Tests and other hosts without a canvas may supply their own decoder: (path, w, h) -> { w, h, data }.
+export const decoder = { pixels: null };
+
 export async function pixels(path, w, h) {
+  if (decoder.pixels) return decoder.pixels(path, w, h);
   const img = await assets.image(path, 8192);
   w ||= img.width; h ||= img.height;
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -10,7 +14,7 @@ export async function pixels(path, w, h) {
   x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h); img.close?.();
   return { w, h, data: new Uint8Array(x.getImageData(0, 0, w, h).data.buffer) };
 }
-function dataTex(p) {
+export function dataTex(p) {
   const t = new THREE.DataTexture(p.data, p.w, p.h, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
   return t;
@@ -31,12 +35,20 @@ export async function loadLightmap(dir, e, { max = 2048, directional = true } = 
   return out;
 }
 
+// Fast conversion of non-negative floats to half floats.
+const F32 = new Float32Array(1), U32 = new Uint32Array(F32.buffer);
+export function half(v) {
+  F32[0] = v > 0 ? (v < 6e4 ? v : 6e4) : 0;
+  const b = U32[0], e = (b >>> 23) - 112;
+  return e <= 0 ? 0 : (e << 10) | ((b >>> 13) & 1023);
+}
+
 // Equirect half-float texture. Input row 0 is up; three expects row 0 down.
 export function equirect(rgb, w, h) {
-  const d = new Uint16Array(w * h * 4), one = THREE.DataUtils.toHalfFloat(1), hf = THREE.DataUtils.toHalfFloat;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  const d = new Uint16Array(w * h * 4).fill(0x3c00), hf = half;
+  if (rgb) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const s = (y * w + x) * 3, o = ((h - 1 - y) * w + x) * 4;
-    d[o] = hf(Math.min(rgb[s], 6e4)); d[o + 1] = hf(Math.min(rgb[s + 1], 6e4)); d[o + 2] = hf(Math.min(rgb[s + 2], 6e4)); d[o + 3] = one;
+    d[o] = hf(rgb[s]); d[o + 1] = hf(rgb[s + 1]); d[o + 2] = hf(rgb[s + 2]);
   }
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
   t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.LinearSRGBColorSpace;
@@ -45,8 +57,8 @@ export function equirect(rgb, w, h) {
 }
 
 // Five slabs stacked along z: c0+sky, cx+sun, cy+occ(+x), cz+occ(-x), occ(+y,-y,+z,-z).
-export function volumeTexture(V, hasSun = true, direct = 1) {
-  const [nx, ny, nz] = V.dims, n = nx * ny * nz, d = new Uint16Array(n * 4 * 5), hf = THREE.DataUtils.toHalfFloat;
+export function volumeTexture(V, hasSun = true, direct = 1, into = null) {
+  const [nx, ny, nz] = V.dims, n = nx * ny * nz, d = into ? into.image.data : new Uint16Array(n * 4 * 5), hf = THREE.DataUtils.toHalfFloat;
   const put = (s, i, a, b, c, e) => { const o = (s * n + i) * 4; d[o] = hf(a); d[o + 1] = hf(b); d[o + 2] = hf(c); d[o + 3] = hf(e); };
   const sh = V.sh, occ = i => V.occ ? V.occ[i] / 127 : 2;
   const at = direct === 1 || !V.ind ? j => sh[j] : j => V.ind[j] + V.dir[j] * direct;
@@ -58,6 +70,7 @@ export function volumeTexture(V, hasSun = true, direct = 1) {
     put(3, i, at(j + 9), at(j + 10), at(j + 11), occ(q + 1));
     put(4, i, occ(q + 2), occ(q + 3), occ(q + 4), occ(q + 5));
   }
+  if (into) { into.needsUpdate = true; return into; }
   const t = new THREE.Data3DTexture(d, nx, ny, nz * 5);
   t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter;
   t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.generateMipmaps = false; t.needsUpdate = true;

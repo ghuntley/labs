@@ -2,8 +2,8 @@
 // Captures a scene from a running game for the baker, and photographs it before and after relighting.
 //
 //   node tools/light/capture.mjs <url> <adapter.mjs> [--out /tmp/cap] [--id name] [--query k=v]
-//   node tools/light/capture.mjs <url> <adapter.mjs> --bake [--quality draft] [--set k=v] [--shots dir]
-//   node tools/light/capture.mjs <url> <adapter.mjs> --shots dir [--only after|before] [--cams a,b]
+//   node tools/light/capture.mjs <url> <adapter.mjs> --bake [--quality draft] [--profile lite|volume] [--budget KB] [--set k=v] [--shots dir]
+//   node tools/light/capture.mjs <url> <adapter.mjs> --shots dir [--only after|before] [--cams a,b] [--variant v] [--opts '{json}'] [--eval js]
 //
 // <url> is absolute, or a path such as /games/recursion/?trailer=1 served from the repository root.
 // The adapter is an ES module loaded in the page. It exports default async (ctx) => ({
@@ -75,7 +75,7 @@ try {
   }
   if (has('bake')) {
     const py = fs.existsSync(path.join(HOME, 'venv/bin/python')) ? path.join(HOME, 'venv/bin/python') : 'python3';
-    const extra = args.flatMap((a, i) => a === '--set' ? ['--set', args[i + 1]] : []);
+    const extra = args.flatMap((a, i) => ['--set', '--profile', '--budget'].includes(a) ? [a, args[i + 1]] : []);
     const r = spawnSync(py, ['-m', 'light', 'bake', saved, '--out', lib, '--quality', opt('quality', 'draft'), ...extra], { stdio: 'inherit', env: { ...process.env, PYTHONPATH: path.join(KIT, 'py') } });
     if (r.status) throw new Error('bake failed');
   }
@@ -103,6 +103,8 @@ try {
         return { ...h.stats(), loadMs: Math.round(ms) };
       }, [info.id, opt('tier', 'high'), JSON.parse(opt('opts', '{}')), opt('variant'), +opt('debug', 0)]);
       console.log('relit', JSON.stringify(rep));
+      // --eval runs in the page with `h` (the handle), `light` and `A` (the adapter) in scope
+      if (opt('eval')) console.log('eval', JSON.stringify(await p.evaluate(`(async ({ h, light, A }) => { ${opt('eval')} })(window.__KL)`)));
       await shoot(opt('tag', 'after'));
     }
   }

@@ -148,6 +148,20 @@ def _despeckle(V, J, k, out):
         f = lim / l0 if l0 > lim else 1.0
         for a in range(3): out[i, a] = V[i, a] * f
 
+@nb.njit(parallel=True, cache=True)
+def _demote(V, G, J, k, out):
+    # lifts lone dark texels where occlusion is even, which no real shadow explains
+    n = J.shape[1]; L = np.empty(n); A = np.empty(n)
+    for i in nb.prange(V.shape[0]):
+        for q in range(n):
+            j = J[i, q]; L[q] = V[j, 0] * 0.3 + V[j, 1] * 0.6 + V[j, 2] * 0.1; A[q] = G[j]
+        l0 = L[0]; g0 = A[0]; L.sort(); A.sort()
+        f = 1.0
+        if A[n // 4] > A[n // 2] - 0.04 and g0 > A[n // 2] - 0.06 and L[n // 4] > L[n // 2] * 0.8:
+            lim = L[n // 2] * k
+            if l0 < lim and l0 > 1e-8: f = lim / l0
+        for a in range(3): out[i, a] = V[i, a] * f
+
 def wfilter(V, P, N, J, R):
     V = np.ascontiguousarray(V, np.float32); out = np.empty_like(V)
     _wfilter(V, P, N, J, np.asarray(R, np.float32), out); return out
@@ -176,9 +190,19 @@ def light_points(P, N, cell, maxn=60000, pull=None):
     if k < 4:
         return at, sn, np.c_[inv, inv, inv].astype(np.int32), np.tile([1., 0, 0], (len(P), 1)), cell
     F = np.c_[sp, sn * cell * 0.8]
-    dd, nb = cKDTree(F).query(np.c_[P, N * cell * 0.8], k=3, workers=-1)
+    _, nb = cKDTree(F).query(np.c_[P, N * cell * 0.8], k=min(8, k), workers=-1)
+    nb = nb.reshape(len(P), -1)
+    off = sp[nb] - P[:, None]
+    dd = np.linalg.norm(off, axis=2)
     w = 1 / (dd + cell * 0.25) ** 2
-    w *= np.clip((sn[nb] * N[:, None]).sum(2), 0.05, 1)
+    # thin parts (window bars, frames, shelves) have samples on both sides: never borrow across them
+    agree = (sn[nb] * N[:, None]).sum(2)
+    w *= np.clip((agree - 0.2) / 0.8, 0, 1) ** 2
+    w *= np.exp(-(np.abs((off * N[:, None]).sum(2)) / (cell * 0.5)) ** 2)
+    none = w.max(1) < 1e-6
+    nb[none, 0] = inv[none]; w[none] = 0; w[none, 0] = 1
+    o = np.argsort(-w, 1)[:, :3]
+    nb, w = np.take_along_axis(nb, o, 1), np.take_along_axis(w, o, 1)
     w /= w.sum(1, keepdims=True)
     return at, sn, nb.astype(np.int32), w, cell
 
@@ -235,6 +259,8 @@ def smooth_indirect(V, guide, P, N, tx, strength=1.0):
     med = float(np.median(tx))
     J = neighbours(P, N, tx, 24)
     V = despeckle(V, J, 3.0)
+    if J.shape[1] >= 12:
+        o1 = np.empty_like(V); _demote(V, G, J, 0.8, o1); V = o1
     out = np.empty_like(V)
     _gfilter(V, G, P, N, J, tx * 2.2, 0.3, 1.5, 1.0, out); V = out.copy()
     if strength <= 0:
