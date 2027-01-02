@@ -8,7 +8,7 @@ import pack, record as Rec
 
 
 def step(q, rate, packed):
-    Rec._plan.clear(); Rec.queue(q)
+    Rec._plan.clear(); Rec.queue(q, phase='b00new')
     B = Rec.queued(q); wait = Rec.pending(q, B); P = Rec.plan(q)
     ids = {ch: [j['id'] for _, J in L for j in J] for ch, L in P.items()}
     ready = [ch for ch, I in ids.items() if not any(i in wait for i in I)]
