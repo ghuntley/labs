@@ -512,35 +512,44 @@ def shirt_collar(g, b, zone=0, mat='cotton', stand=.024, fall=.034, point=.03, g
     gap opens the fronts (radians); soft lets it lie flatter and looser."""
     f = g.f; u = f.u; W = W or (lambda p: trunk_w(f, p, arms=0, neck=.3))
     axis = norm(f.nax * [0, 1, .7])
-    c = np.linspace(0, 1, C + 1)[None]; e = np.minimum(c, 1 - c) * 2   # 0 at the front ends, 1 at the back
+    C = max(C, 40)
+    c = np.linspace(0, 1, C + 1)[None]; c = c - .5 * np.sin(c * TAU) / TAU   # closer samples toward the points
+    e = np.minimum(c, 1 - c) * 2   # 0 at the front ends, 1 at the back
     sg = np.where(c < .5, 1., -1.)
-    def ring(a, lift, out):
-        return f.collar(a, lift, out)
-    # band
-    a = gap + (TAU - 2 * gap) * c
-    st = stand * u * (1 - .35 * sstep(.5, 0, e)) * (1 - .4 * soft)
-    t = np.linspace(0, 1, 4)[:, None]
-    B = ring(a + 0 * t, mix(st, -.012 * u, t), (.004 - .003 * (1 - t)) * u)
-    g.shell(B, W, zone, mat, .002 * u, edges='tlr', out=f.nc, lip=.01, dens=.5)
+    shut = gap < .1
+    st = stand * u * (1 - .3 * sstep(.5, 0, e)) * (1 - .4 * soft)
+    lean = lambda h: (.003 - .1 * np.maximum(h, 0) / u) * u   # the band leans in toward the neck as it rises
+    # band, seen from inside and out
+    gb = -.04 if shut else gap
+    a = gb + (TAU - 2 * gb) * c
+    t = np.linspace(0, 1, 4)[:, None]; h = mix(st, -.014 * u, t)
+    B = f.collar(a + 0 * t, h, lean(h) + .002 * u)
+    g.grid(B, W, zone, mat, out=f.nc, dens=.4)
+    g.grid(f.collar(a + 0 * t, h, lean(h) + .0012 * u), W, zone, mat, out=f.nc, flip=True, dens=.4, ao=.85).occ = False
     # leaf
-    a0 = gap + .1
+    a0 = .05 if shut else gap + .08
     a = a0 + (TAU - 2 * a0) * c
-    pk = sstep(.32, 0, e) ** 1.6
-    if kind == 'round': pk = .35 * np.sin(np.clip(1 - e / .4, 0, 1) * np.pi * .8)
+    if kind == 'round':
+        pk = .55 * np.sin(np.clip(1 - e / .4, 0, 1) * np.pi * .85) ** .8; ao = a + sg * spread * .3 * pk
+    else:
+        pk = np.clip(1 - e / .34, 0, 1) ** 1.1; ao = a + sg * spread * .8 * pk
     L = fall * u + point * u * pk
-    top = ring(a, st + .002 * u, .005 * u)
-    ao = a + sg * spread * pk * (1 if kind != 'round' else .3)
+    top = f.collar(a, st + .002 * u, lean(st) + .003 * u)
     # find where the leaf's edge comes to rest on the shoulders
     out = b._col(np.maximum(L - st * .6, .012 * u) + .004 * u + 0 * a, ao)
-    out, n2 = b.onto(out, (.006 + .004 * soft) * u + .003 * u * pk)
+    out, n2 = b.onto(out, (.005 + .003 * soft) * u + .003 * u * pk)
     rad = norm((top - f.nc) * [1, 0, 1])
-    roll = top + rad * .005 * u - axis * .001 * u
-    mid = mix(roll, out, .45) + rad * .006 * u
+    roll = top + rad * .005 * u - axis * .002 * u
+    mid = mix(roll, out, .4) + rad * .006 * u + n2 * .002 * u
     m2, _ = b.onto(mid, .007 * u); mid = np.where((b.depth(mid) < .007 * u)[..., None], m2, mid)
-    q1 = mix(out, mid, .5); q2 = mix(mid, roll, .55)
-    G = np.concatenate([out, q1, mid, q2, roll, top + axis * .002 * u, top - axis * .008 * u - rad * .002 * u])
-    G = gsmooth(G, 1, .25, axes=(1,), fix=np.broadcast_to(e < .01, G.shape[:2]))
-    return g.shell(G, W, zone, mat, .0025 * u, edges='tlr', out=f.nc - [0, .12 * u, 0], paint=paint, lip=.008)
+    # a quadratic sweep from the roll down to the edge
+    w = np.linspace(1, 0, 6)[:, None, None]
+    G = (1 - w) ** 2 * roll + 2 * w * (1 - w) * (mid + (mid - mix(roll, out, .5)) * .6) + w ** 2 * out
+    for i in range(3):
+        q, _ = b.onto(G[i], .004 * u); G[i] = np.where((b.depth(G[i]) < .004 * u)[..., None], q, G[i])
+    G = np.concatenate([G, top + axis * .0025 * u + rad * .002 * u, top - rad * .0015 * u - axis * .002 * u])
+    G = gsmooth(G, 2, .3, axes=(1,), fix=np.broadcast_to(e < .005, G.shape[:2]))
+    return g.shell(G, W, zone, mat, .002 * u, edges='tlr', out=f.nc - [0, .12 * u, 0], paint=paint, lip=.006)
 
 
 def lapels(g, b, y0, y1, w0=.0, w1=.06, width=.075, zone=0, mat='wool', kind='notch', thick=.004, paint=None, roll=.007, **kw):

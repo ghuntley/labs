@@ -234,12 +234,12 @@ def tie(g, b, y0, y1, zone=2, mat='satin', w=.045, loose=0., x=0., paint=None):
     ribbon(g, P, wd, zone, mat, nrm=N, paint=paint or stripes(.035, .007, .6, ang=.7), thick=.0025)
     c, nn = b.onto(b.front(x * u, y0 - .002 * u), .006 * u)
     nn = norm(nn + [0, .3, .3]); e1 = norm(np.cross([0, 1, 0], nn)); e2 = np.cross(nn, e1)
-    # knot: wide at the top, narrow below
-    k = np.linspace(0, 1, 6)[:, None]; a = np.linspace(0, TAU, 11)[None]
-    hw = np.interp(k, [0, .1, .3, 1], [.008, .016, .0155, .009]) * u; hd = np.interp(k, [0, .15, .5, 1], [.004, .009, .009, .005]) * u
-    G = c + e2 * ((.014 - .032 * k) * u)[..., None] + e1 * (np.cos(a) * hw)[..., None] + nn * (np.sin(a) * hd + .003 * u)[..., None]
-    G[0] = G[0].mean(0) + (G[0] - G[0].mean(0)) * .2
-    g.grid(G, wfn(g)(c[None])[0], zone, mat, True, out=c + nn * .003 * u, dens=.5)
+    # knot: a soft wedge, wide at the top and narrow below
+    k = np.linspace(0, 1, 9)[:, None]; a = np.linspace(0, TAU, 15)[None]
+    hw = np.interp(k, [0, .08, .2, .35, 1], [.004, .014, .0165, .0155, .0095]) * u; hd = np.interp(k, [0, .1, .3, .6, 1], [.002, .007, .0085, .008, .0045]) * u
+    ca, sa = np.cos(a), np.sin(a); sq = lambda v: np.sign(v) * np.abs(v) ** .75
+    G = c + e2 * ((.015 - .034 * k) * u)[..., None] + e1 * (sq(ca) * hw)[..., None] + nn * (sq(sa) * hd + .003 * u)[..., None]
+    g.grid(G, wfn(g)(c[None])[0], zone, mat, True, out=c + nn * .003 * u, dens=1., paint=stripes(.03, .006, .5, ang=.5))
 
 
 def bowtie(g, b, y, zone=2, mat='satin'):

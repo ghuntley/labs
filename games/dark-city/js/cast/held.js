@@ -62,3 +62,28 @@ export function standIn(R, id) {
   return g;
 }
 export function freeStandIn(g) { g.traverse((o) => { if (o.geometry) { o.geometry.dispose(); geos.delete(o.geometry); } }); }
+
+// The library's receiver trails a cord the way its cups face, which would cross the cheek; leave it off.
+export function cordless(obj) {
+  if (obj.userData.standIn) return obj;
+  obj.updateMatrixWorld(true);
+  const inv = obj.matrixWorld.clone().invert(), M = new THREE.Matrix4(), v = new THREE.Vector3(), made = [];
+  obj.traverse((m) => {
+    const g = m.geometry; if (!g?.attributes.position || !g.index) return;
+    M.multiplyMatrices(inv, m.matrixWorld); const P = g.attributes.position, I = g.index.array, far = new Uint8Array(P.count); let any = false;
+    for (let i = 0; i < P.count; i++) if (v.fromBufferAttribute(P, i).applyMatrix4(M).y < -0.06) { far[i] = 1; any = true; }
+    if (!any) return;
+    const c = new THREE.BufferGeometry(); for (const k in g.attributes) c.setAttribute(k, g.attributes[k]);
+    const keep = [], groups = g.groups.length ? g.groups : [{ start: 0, count: I.length, materialIndex: 0 }];
+    for (const gr of groups) {
+      const s = keep.length;
+      for (let i = gr.start; i < Math.min(I.length, gr.start + gr.count); i += 3) if (!far[I[i]] && !far[I[i + 1]] && !far[I[i + 2]]) keep.push(I[i], I[i + 1], I[i + 2]);
+      if (g.groups.length) c.addGroup(s, keep.length - s, gr.materialIndex);
+    }
+    c.setIndex(keep); c.userData = g.userData; c.boundingSphere = g.boundingSphere; c.boundingBox = g.boundingBox;
+    m.geometry = c; made.push(c);
+  });
+  const gone = obj.userData.dispose;
+  obj.userData.dispose = () => { for (const c of made) { for (const k in c.attributes) c.deleteAttribute(k); c.dispose(); } gone?.(); };
+  return obj;
+}

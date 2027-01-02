@@ -7,7 +7,7 @@ import { MOODS, CARRIAGE } from './moods.js';
 import { blendFrom } from './anim.js';
 import { morph, setLod, headGeometry } from './build.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
-import { GRIPS, IMPLIED, standIn, freeStandIn } from './held.js';
+import { GRIPS, IMPLIED, standIn, freeStandIn, cordless } from './held.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), Q_ = Q, bx = V(), by = V();
 const qa = Q(), qb = Q(), qc = Q(), qd = Q(), e3 = new THREE.Euler(), va = V(), vb = V(), vc = V(), vd = V(), m4 = new THREE.Matrix4();
@@ -175,6 +175,7 @@ export class Figure {
       this.mount(slot, null, id); const s = this.slots[slot]; s.lent = true;
       Promise.resolve(props).then((p) => p.held(id)).then((obj) => (obj && !obj.userData.missing ? obj : standIn(this.R, id)), () => standIn(this.R, id)).then((obj) => {
         s.obj = obj; if (this.slots[slot] !== s || this.dead) { dropHeld(s); return; }
+        if (id === 'phone') cordless(obj);
         s.pivot.add(obj);
       });
       return s.pivot;
@@ -510,10 +511,10 @@ export class Figure {
       if (pose === 'holdPhone') {
         this.chain(B.head, qb, O);
         // earpiece at the ear, mouthpiece toward the mouth, cups facing the head
-        const ear = Yd.set(sg * 0.105 * k, this.faceOff.y - 0.015 * k, this.faceOff.z - 0.085 * k).applyQuaternion(qb).add(O);
-        const mo = Zd.set(sg * 0.07 * k, this.mouthOff.y - 0.01, this.mouthOff.z - 0.01).applyQuaternion(qb).add(O);
-        P.addVectors(ear, mo).multiplyScalar(0.5); Zd.subVectors(ear, mo).normalize();
-        basis(Q, Yd.set(sg, 0, 0.3).applyQuaternion(qb), Zd);
+        const ear = Yd.set(sg * 0.118 * k, this.faceOff.y - 0.005 * k, this.faceOff.z - 0.085 * k).applyQuaternion(qb).add(O);
+        const mo = Zd.set(sg * 0.075 * k, this.mouthOff.y - 0.02 * k, this.mouthOff.z - 0.01 * k).applyQuaternion(qb).add(O);
+        Zd.subVectors(ear, mo).normalize(); P.copy(ear).addScaledVector(Zd, -0.078 / this.scale);
+        basis(Q, Yd.set(sg, 0, 0.35).applyQuaternion(qb), Zd);
         const w = this.overName === pose && this.overW > 0.5 ? this.overW : smooth(this.fade);
         this.reachTo(sl.bone[4], O.copy(P).addScaledVector(Yd, 0.02), w); this.chain(B[sl.bone], qc, vc);
       }
