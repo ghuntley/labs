@@ -116,8 +116,17 @@ export const TUNE = {
   glitchSec: 0.7,
   empSec: 3.2,
   empRadiusM: 60,
+  empBoltsPerSec: 13,           // discharges thrown off by an EMP at full strength
+  empBoltWidth: 0.014,          // half width of a bolt's glowing channel, as a share of the visible radius
+  empBoltGain: 1.6,
   lightBurstSec: 2.6,
   shatterBodySec: 1.6,
+  burstDim: 0.9,                // how far the room around a light burst or shattering body falls dark (0 = off)
+  burstRoomLevel: 0.012,        // exposed brightness the darkened room aims for; dimmer rooms are spared
+  burstShaftGain: 1.6,          // energy of the shafts tearing out of a body
+  shatterShards: 60,            // large burning shards thrown by a shattering body
+  shatterFlecks: 420,           // fine splinters in and around the column
+  shatterGlow: 1,               // energy of the column of light
   sonicBoomSec: 1.6,
   shockwaveSec: 0.8,
   shockwaveRadiusM: 4.5,

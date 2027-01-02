@@ -11,6 +11,7 @@ import { loadTextures } from './textures.js';
 import { Volumes, Sprites } from './particles.js';
 import { Distortion } from './distort.js';
 import { Ribbons } from './ribbons.js';
+import { Bolts } from './bolts.js';
 import { Screen } from './screen.js';
 import { Debris } from './debris.js';
 import { Physics } from './physics.js';
@@ -124,6 +125,7 @@ export async function createFx(R) {
   ctx.spr = new Sprites(ctx, cap(TUNE.maxSprites, ctx.qp, 800));
   ctx.dist = new Distortion(ctx, cap(TUNE.maxDistortions, ctx.qp, 200));
   ctx.rib = new Ribbons(ctx, cap(3000, ctx.qp, 800));
+  ctx.bolts = new Bolts(ctx, cap(5000, ctx.qp, 1500));
   ctx.screen = new Screen(ctx);
   ctx.debris = new Debris(ctx);
   ctx.phys = new Physics(ctx.col);
@@ -300,7 +302,7 @@ export async function createFx(R) {
 
     while (deferred.length) { const [id, o] = deferred.shift(); const p = vec(o.pos); if (p && ctx.destr.recentlyShattered(p)) continue; spawn(id, o); }
 
-    ctx.spr.begin(); ctx.dist.begin(); ctx.rib.begin();
+    ctx.spr.begin(); ctx.dist.begin(); ctx.rib.begin(); ctx.bolts.begin(); ctx.eruption.begin();
     ctx.exposure.update(rdt); ctx.light.update(dt, rdt, ctx.cam);
     if (ctx.frame % 30 === 1 || (ctx.reflDirty && ctx.light.warm <= 0)) { ctx.reflDirty = false; for (const m of ctx.reflMats) syncRefl(ctx, m); const L = ctx.light, e = L.exposure; ctx.uGlint.value.set(L.sky[0] + L.sun[0] + 0.1 * e, L.sky[1] + L.sun[1] + 0.1 * e, L.sky[2] + L.sun[2] + 0.1 * e); }
 
@@ -332,14 +334,14 @@ export async function createFx(R) {
     if (dt > 0) { ctx.vol.update(dt); ctx.spr.update(dt); ctx.dist.update(dt); ctx.phys.update(dt); }
     ctx.debris.update(dt); ctx.destr.update(dt); ctx.decals.update(dt); ctx.blobs.update(dt);
     ctx.bullets.draw();
-    ctx.vol.draw(ctx.cam || FALLBACK_CAM); ctx.light.fireGrade?.update(ctx.vol.burning > 0, rdt, !!R.capture); ctx.spr.draw(); ctx.dist.draw(); ctx.rib.flush(); ctx.debris.draw();
+    ctx.vol.draw(ctx.cam || FALLBACK_CAM); ctx.light.fireGrade?.update(ctx.vol.burning > 0, rdt, !!R.capture); ctx.spr.draw(); ctx.dist.draw(); ctx.rib.flush(); ctx.bolts.flush(); ctx.eruption.draw(); ctx.debris.draw();
     ctx.screen.update(dt, rdt);
   }
 
   function clearTransient() {
     for (const t of ctx.tasks) finish(t); ctx.tasks = []; deferred.length = 0; marks.length = 0; gates.clear(); wear.clear(); heat = 0; haze = 0; ctx.blaze = null;
     ctx.vol.clear(); ctx.spr.clear(); ctx.dist.clear(); ctx.debris.clear(); ctx.bullets.clear(); ctx.blobs.clear(); ctx.screen.clear(); ctx.light.clear(); ctx.decals.clear(false);
-    ctx.rib.begin(); ctx.rib.flush();
+    ctx.rib.begin(); ctx.rib.flush(); ctx.bolts.begin(); ctx.bolts.flush(); ctx.eruption.clear();
     for (const h of [...ctx.tracked]) if (!h.persist) drop(h);
     ctx.destr.clear(false);
   }
@@ -432,7 +434,7 @@ export async function createFx(R) {
     // Frees memory that only matters while a chapter is on screen. Safe to call between chapters.
     trim() {
       clearTransient(); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
-      ctx.destr.clear(true); ctx.grab.release(); ctx.glitterSeeds = null; ctx.light.fireGrade?.restore();
+      ctx.destr.clear(true); ctx.grab.release(); ctx.glitterSeeds = null; ctx.eruption.trim(); ctx.light.fireGrade?.restore();
       for (const P of [ctx.vol.pool, ctx.spr.pool]) P.free.length = 0;
     },
     dispose() {
