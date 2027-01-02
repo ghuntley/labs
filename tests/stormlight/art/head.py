@@ -157,7 +157,7 @@ def eyes(h):
         hi = np.interp(q[:, 0], xs, top); lo = np.interp(q[:, 0], xs, bot)
         t = (q[:, 1] - lo) / np.maximum(hi - lo, 0.002)
         side = np.abs((q[:, 0] - cx) / ((xs[-1] - xs[0]) / 2))
-        ao = 1 - 0.55 * sstep(0.5, 1.1, t) - 0.15 * sstep(0.25, -0.1, t)
+        ao = 1 - 0.6 * sstep(0.4, 1.05, t) - 0.15 * sstep(0.25, -0.1, t)
         ao *= 1 - 0.4 * sstep(0.5, 1.05, side)
         m.a['ao'] = np.clip(ao, 0.15, 1)
         d = m.n[:, :2] - h.gaze0

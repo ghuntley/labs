@@ -1,11 +1,11 @@
 // Lighting shared by every lit surface: bounce, rim, subsurface scattering and the scene's weathering.
 import * as THREE from './three.js';
-import { CASCADE, CLOUDS, cascadeShader } from './cascades.js';
+import { CASCADE, CLOUDS, cascadeShader, HOOKS } from './cascades.js';
 
 const U = v => ({ value: v });
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
 export const NO_PROBES = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1); NO_PROBES.type = THREE.HalfFloatType; NO_PROBES.needsUpdate = true;
-export const HOLES = 8;
+export const HOLES = 8, SUBJECTS = 4;
 
 export const LIGHT = {
   ...CASCADE,
@@ -16,8 +16,13 @@ export const LIGHT = {
   uAge: U(new THREE.Vector4(0.5, 0.3, 0, 0.5)), uGrimeC: U(new THREE.Color(0.2, 0.16, 0.12)), uDustC: U(new THREE.Color(0.5, 0.45, 0.38)), uGrowC: U(new THREE.Color(0.12, 0.16, 0.05)),
   // top-down field over the play area: rgb spilled bounce light, a contact occlusion
   tField: U(blank), uField: U(new THREE.Vector4(0, 0, 0, 0)),
-  // a soft key from beside the camera that keeps faces readable in conversation
+  // a soft key that keeps faces readable
   uKeyC: U(new THREE.Color(0, 0, 0)),
+  // each subject lit by rig.js: where and how far it reaches; direction and strength of key and edge; ambient gain
+  uSubj: U(Array.from({ length: SUBJECTS }, () => new THREE.Vector4())), uKeyD: U(Array.from({ length: SUBJECTS }, () => new THREE.Vector4(0, 1, 0, 0))),
+  uEdgeD: U(Array.from({ length: SUBJECTS }, () => new THREE.Vector4(0, 1, 0, 1))), uFillK: U(new Array(SUBJECTS).fill(1)),
+  // x shaping of ambient light, z chroma kept in vivid dyes, w how far a conversation is framed
+  uRig: U(new THREE.Vector4(1, 1, 1, 0)),
   // distance within which foliage is cleared from the view
   uClear: U(0),
   // how far enclosing rock shuts out the sky from reflections
@@ -67,6 +72,7 @@ float sunThrough(vec3 w, vec3 d, float soft){
 export const LIGHT_PARS = `
 uniform vec3 uSunW, uBounce, uFill, uFillW, uRimC, uGrimeC, uDustC, uGrowC;
 uniform float uShut, uTaaPhase; uniform vec4 uAge, uField, uRoom; uniform sampler2D tField;
+uniform vec4 uSubj[${SUBJECTS}], uKeyD[${SUBJECTS}], uEdgeD[${SUBJECTS}], uRig; uniform float uFillK[${SUBJECTS}]; int gRig = -1; float gRigK = 0.0;
 vec3 gScatter = vec3(0.0); float gThrough = 0.0; float gSunVis = 1.0;
 uniform highp sampler3D tProbe; uniform vec3 uProbeLo, uProbeK; uniform vec4 uProbeN, uProbeG, uReflC; uniform vec3 uReflLo, uReflHi; uniform float uBodyK; uniform vec3 uOpenA, uOpenB;
 vec3 gWP = vec3(0.0); float gProbe = 0.0; vec3 gAmb = vec3(0.0); vec3 gRatio = vec3(1.0);
@@ -150,16 +156,67 @@ if (uProbeN.w > 1.5 && gProbe > 0.0) {
 }
 `;
 
-/** Fill for faces near the camera, from above and to one side of the lens. */
+/** Finds whose light serves this point: gRig indexes the nearest subject, gRigK fades out beyond reach. */
+const PICK = `if (gRig < 0) { gRig = 0; float bd = 1e9;
+  for (int i = 0; i < ${SUBJECTS}; i++) { if (uSubj[i].w <= 0.0) break; vec3 o = (gWP - uSubj[i].xyz)*vec3(1.0, 0.5, 1.0); float d = dot(o, o); if (d < bd) { bd = d; gRig = i; } }
+  float R = uSubj[gRig].w; gRigK = R > 0.0 ? 1.0 - smoothstep(R*0.6, R*1.4, sqrt(bd)) : 0.0; }`
+
+/** A soft key on each subject from the side the scene's own light comes from (see rig.js). */
 export const KEY = `
-if (uKeyC.r > 0.0) { float kd = clamp(dot(normal, normalize(vec3(-0.55, 0.45, 0.7)))*0.7 + 0.3, 0.0, 1.0);
-  reflectedLight.directDiffuse += uKeyC*material.diffuseContribution*kd*kd*(1.0 - smoothstep(4.0, 9.0, vViewPosition.z)); }
+if (uKeyC.r > 0.0) { ${PICK}
+  if (gRigK > 0.0) {
+    IncidentLight kl; kl.direction = normalize((viewMatrix*vec4(uKeyD[gRig].xyz, 0.0)).xyz); kl.color = uKeyC*4.0*uKeyD[gRig].w*gRigK; kl.visible = true;
+    ReflectedLight ko = ReflectedLight(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
+    RE_Direct(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, ko);
+    // a broad source wraps a little further than a point
+    float kw = clamp(dot(nonPerturbedNormal, kl.direction)*0.5 + 0.5, 0.0, 1.0);
+    reflectedLight.directSpecular += min(ko.directSpecular, kl.color*0.2)*0.5;
+    reflectedLight.directDiffuse += ko.directDiffuse*0.85 + kl.color*material.diffuseContribution*RECIPROCAL_PI*kw*kw*0.2;
+  } }
 `;
 
-/** Rim light from behind the subject, opposite the camera and off to one side. */
+/** Light catching the edge of the subject from behind. */
 export const rim = k => `
-{ vec3 rv = normalize(vViewPosition); float fr = 1.0 - clamp(dot(normal, rv), 0.0, 1.0);
-  vec3 rd = normalize(vec3(0.55, 0.6, -0.6)); float side = 0.35 + 0.65*clamp(dot(nonPerturbedNormal, rd) + 0.3, 0.0, 1.0) + 0.3*clamp(-nonPerturbedNormal.x, 0.0, 1.0);
-  float rr = smoothstep(0.5, 1.0, fr)*side;
-  reflectedLight.directDiffuse += uRimC*rr*${k.toFixed(2)}*(0.25 + material.diffuseContribution*1.5); }
+{ ${PICK} vec3 rv = normalize(vViewPosition); float fr = 1.0 - clamp(dot(normal, rv), 0.0, 1.0);
+  vec3 rd = normalize((viewMatrix*vec4(uEdgeD[gRig].xyz, 0.0)).xyz);
+  float side = clamp(dot(nonPerturbedNormal, rd)*1.1 + 0.2, 0.0, 1.0);
+  float rr = fr*fr*fr*1.5*side*side*uEdgeD[gRig].w*(1.0 - smoothstep(25.0, 60.0, vViewPosition.z));
+  reflectedLight.directDiffuse += uRimC*rr*${(k * 2.4).toFixed(2)}*(0.25 + material.diffuseContribution*1.5); }
 `;
+
+/** Shapes the ambient light on bodies: more of its direction, less of its flatness. */
+const BODY_AMBIENT = `
+{ ${PICK}
+  if (uProbeN.w > 0.5 && uProbeN.w < 1.5 && gProbe > 0.0) {
+    vec3 mean = gAmb*uBodyK; vec3 dev = irradiance - mean;
+    irradiance = max(mean + dev*uRig.x, mean*0.3);
+  }
+  // undersides see the ground, which is darker than what lies above
+  vec3 bn = transformDirectionByInverseViewMatrix(geometryNormal, viewMatrix);
+  irradiance *= mix(0.8, 1.06, smoothstep(-0.8, 0.7, bn.y));
+  float g = mix(1.0, uFillK[gRig], gRigK); irradiance *= g; radiance *= mix(1.0, g, 0.6);
+}
+`;
+/** Natural dyes are never fully saturated. */
+const BODY_DYE = `
+{ vec3 dc = material.diffuseContribution; float dl = dot(dc, vec3(0.2126, 0.7152, 0.0722));
+  float hi = max(dc.r, max(dc.g, dc.b)), lo = min(dc.r, min(dc.g, dc.b)), ch = (hi - lo)/max(hi, 1e-3);
+  // blue and violet dyes in particular
+  float cool = smoothstep(0.0, 0.5, (dc.b - dc.g)/max(hi, 1e-3));
+  float keep = mix(1.0, uRig.z, smoothstep(0.5, 0.95, ch)*(0.5 + 0.5*cool));
+  material.diffuseContribution = max(mix(vec3(dl), dc, keep), 0.0)*(1.0 - cool*0.12);
+}
+`;
+
+/** Gives a body material the shaping above. */
+export function bodyLight(fs, sh) {
+  if (!fs.includes('uKeyC') || !fs.includes('gAmb') || !fs.includes('#include <lights_fragment_end>')) return fs;
+  for (const k of ['uSubj', 'uKeyD', 'uEdgeD', 'uFillK', 'uRig']) sh.uniforms[k] = LIGHT[k];
+  fs = fs.replace('#include <lights_fragment_end>', () => BODY_AMBIENT + '#include <lights_fragment_end>');
+  if (/\bbool\b[^;]*\bisCloth\b/.test(fs)) fs = fs.replace('#include <lights_physical_fragment>', () => '#include <lights_physical_fragment>\nif (isCloth) ' + BODY_DYE);
+  // eyes take the key too, or they sink into the face
+  const eye = 'if (isEye) { reflectedLight.directSpecular *= vFin.x;';
+  if (fs.includes(eye)) fs = fs.replace(eye, () => `if (isEye) { vec3 e0 = reflectedLight.directDiffuse; ${KEY} reflectedLight.directDiffuse = mix(e0, reflectedLight.directDiffuse, 0.7); }\n` + eye);
+  return fs;
+}
+HOOKS.push(bodyLight);

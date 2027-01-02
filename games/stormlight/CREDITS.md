@@ -8,7 +8,7 @@ Outfits, armour, carapace, weapons, props, architecture and creatures were model
 
 - Base mesh, body shapes and rig weights from [MakeHuman and MPFB2](https://github.com/makehumancommunity/mpfb2), CC0.
 - Skins, eyelashes and hair from the [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks.html), CC0.
-- Hair by culturalibre, Margaret Toigo and Rehman Polanski, and skins by OnlyTheGhosts and CutOff3D, from the MakeHuman community packs, CC0.
+- Hair by culturalibre, Margaret Toigo and Rehman Polanski, and skins by OnlyTheGhosts, CutOff3D and Mindfront, from the MakeHuman community packs, CC0.
 - Eyes, brows, beards and the crests of singers were made for this game.
 - Facial expression targets by Mika Suominen (faceunits01), CC0.
 

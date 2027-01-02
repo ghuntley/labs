@@ -1,4 +1,5 @@
 // Mirrors a mission into the 3D scene: bodies, animation, props, effects and camera.
+import { Rig } from './rig.js';
 import * as THREE from './three.js';
 import { Figure, kit, BONE, tickKit } from './chars.js';
 import { prop, model, lib } from './models.js';
@@ -43,7 +44,7 @@ const freeObj = o => { o.removeFromParent(); o.traverse(c => { if (c.isMesh && !
 /** Anything that stands in the world for an actor. */
 export class Body {
   constructor(look, { low = false, env, weapon, fine = false } = {}) {
-    this.look = look; this.root = new THREE.Group(); this.t = Math.random() * 10; this.kind = look.kind || 'figure'; this.hover = 0; this.height = 1.8; this.pitch = 0;
+    this.look = look; this.root = new THREE.Group(); this.root.userData.body = this; this.t = Math.random() * 10; this.kind = look.kind || 'figure'; this.hover = 0; this.height = 1.8; this.pitch = 0;
     const full = look.full || env === 'shadesmar';
     if (this.kind === 'figure' || this.kind === 'spren' || this.kind === 'cryptic') {
       let L = look;
@@ -104,14 +105,14 @@ export class Body {
     if (this.swarm) this.swarm.forEach((c, i) => { const a = this.t * 1.5 + i * 2.4; c.root.position.set(Math.cos(a) * 0.35, 0.2 + (i / 10) * 1.6 + Math.sin(a * 2) * 0.1, Math.sin(a) * 0.35); c.root.rotation.y = -a; c.update(dt, 2, 0, false); });
     if (this.fig) this.fig.update(dt);
     if (this.soles) {
-      const near = this.root.position.distanceToSquared(cam.position) < 400 && this.root.position.y < 0.5;
+      const near = !Body.shaded && this.root.position.distanceToSquared(cam.position) < 400 && this.root.position.y < 0.5;
       if (near) this.root.updateMatrixWorld();
       for (const { o, bone } of this.soles) {
         o.visible = near; if (!near) continue;
         const p = this.root.worldToLocal(tmp.setFromMatrixPosition(bone.matrixWorld)), lift = clamp(1 - (p.y - 0.1) / 0.35, 0, 1);
         o.position.set(p.x, 0.035, p.z + 0.05); o.material.uniforms.uA.value = 0.6 * lift;
       }
-      this.blob.visible = this.root.position.y < 1.5;
+      this.blob.visible = !Body.shaded && this.root.position.y < 1.5;
     }
   }
   dispose() { this.fig?.dispose(); if (this.fig) this.fig.root.removeFromParent(); this.cr?.dispose(); this.swarm?.forEach(c => c.dispose()); this.wpn?.removeFromParent(); if (this.kind === 'prop' || this.kind === 'sword') for (const c of [...this.root.children]) if (c !== this.orb) c.removeFromParent(); freeObj(this.root); }
@@ -939,6 +940,7 @@ export class View {
     if (this.timers?.length) { for (const t of this.timers) if ((t.t -= dt) <= 0) t.fn(); this.timers = this.timers.filter(t => t.t > 0); }
     let focus = this.cam.focus;
     if (this.m && this.W && !this.loading) { this.sync(dt); this.updateCam(dt); focus = this.m.w.p; } else if (!this.m) this.g.shift(0, 0);
+    Body.shaded = this.g.q.post && this.g.q.ao > 0;
     this.lights(dt, focus); this.fx.update(dt, this.W ? focus : null);
     const G = this.g.grade;
     if (this.fx.struck) { this.boltV = 1; this.onThunder?.(); }
@@ -949,18 +951,18 @@ export class View {
     G.glow = damp(G.glow, p && (p.surge || p.mode === 'fly') ? 1 : 0, 3, dt);
     G.desat = damp(G.desat, this.m?.phase === 'failed' ? 0.8 : this.m?.ui?.mode === 'resolve' ? 0.45 : 0, 3, dt);
     this.focusPull(dt); this.g.followSun(focus);
-    // faces in conversation get a little light of their own, more in dark places
+    // faces in conversation are lit from the side the scene's light comes from
     const lit = this.W && (this.fixedCam ? this.g.dof.cine : this.cam.cine);
     this.keyK = damp(this.keyK || 0, lit ? 1 : 0, 6, dt);
     LIGHT.uClear.value = this.m && this.cam.cine && !this.fixedCam ? Math.min(8, this.g.cam.position.distanceTo(this.cam.look) + 0.6) : 0;
-    if (this.W) { const g = this.g, need = clamp(1.1 - g.sun.intensity * 0.22, 0.35, 0.9); LIGHT.uKeyC.value.copy(g.sun.color).lerp(WARM, 0.6).multiplyScalar(this.keyK * need * T.talkFill / Math.max(0.8, G.exposure)); }
+    if (this.W) (this.rig ||= new Rig()).update(this.g, this.W, dt, !!lit || this.keyK > 0.5, this.fixedCam ? null : this.cam.shot?.subj, focus, T.talkFill / 0.6);
     this.g.holdMeter = this.boltV > 0;
     this.g.blurK = Math.min(this.opts.shake, this.opts.dof ? 1 : 0);
     if (draw) this.g.render(dt); else { this.g.time += dt; this.g.cut = true; }
   }
   project(x, y, z, out = {}) { const v = tmp.set(x, y, z).project(this.g.cam); out.x = (v.x * 0.5 + 0.5) * this.g.w; out.y = (-v.y * 0.5 + 0.5) * this.g.h; out.on = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; out.behind = v.z > 1; return out; }
 }
-const WARM = new THREE.Color(1, 0.9, 0.8), WHOLE = new THREE.Color('#60b0ff'), HURT = new THREE.Color('#ff4020'), tmpC = new THREE.Color();
+const WHOLE = new THREE.Color('#60b0ff'), HURT = new THREE.Color('#ff4020'), tmpC = new THREE.Color();
 const POSED = new Set([...POSES, 'talk']);
 const NET_AS = { thrust2: 'thrust', sweep: 'thrust', drive: 'thrust', hook: 'heavy', brisk: 'walk', trot: 'jog', strafeL: 'walk', strafeR: 'walk', back: 'walk', punch: 'slash1', jab: 'slash2', channel: 'guard', carry: 'walk', ...Object.fromEntries(POSES.map(q => [q, 'idle'])) };
 /** Soldiers stand to attention, scholars clasp their hands. */

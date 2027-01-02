@@ -1,6 +1,7 @@
 // Temporal antialiasing: each frame is drawn a fraction of a pixel off and folded into
 // the frames before it, followed through the motion of the camera and of everyone moving.
 import * as THREE from './three.js';
+import { AO, OCCLUDE } from './ao.js';
 
 const FS_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const U = v => ({ value: v });
@@ -15,6 +16,7 @@ export const TAA = { still: 0.08, moving: 0.14, gamma: 1.25, sharp: 0.5, blur: 0
 // Lays occlusion, contact shadow, bounce and light in the air over the scene.
 const COMPOSE = `
 uniform sampler2D tSrc, tAO, tGI, tVol, tDepth; uniform vec4 uK; uniform vec2 uNF, uHalf;
+${OCCLUDE}
 float lum(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
 float lin(vec2 uv){ float z = texture2D(tDepth, uv).x*2.0 - 1.0; return 2.0*uNF.x*uNF.y/(uNF.y + uNF.x - z*(uNF.y - uNF.x)); }
 // reads a coarser buffer without bleeding across edges
@@ -26,9 +28,8 @@ vec4 up(sampler2D t, vec2 uv, float d){
   return s/w;
 }
 void main(){
-  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 200.0); float d = lin(vUv);
-  if (uK.w > 0.5) { vec2 ao = up(tAO, vUv, d).rg; float keep = 1.0-smoothstep(1.5, 4.0, lum(c));
-    c *= mix(1.0, ao.r, 0.85*keep)*mix(1.0, ao.g, uK.x*keep); }
+  vec4 src = texture2D(tSrc, vUv); vec3 c = clamp(src.rgb, 0.0, 200.0); float d = lin(vUv);
+  if (uK.w > 0.5) c = occlude(c, up(tAO, vUv, d).rg, src.a, uK.x);
   if (uK.y > 0.0) c += texture2D(tGI, vUv).rgb*uK.y*(0.35 + 0.65*clamp(c/max(lum(c), 0.05)*0.5, 0.0, 1.5))*clamp(0.25 + lum(c)*2.0, 0.0, 1.0);
   if (uK.z > 0.0) c += texture2D(tVol, vUv).rgb*uK.z;
   if (any(isnan(c))) c = vec3(0.0);
@@ -148,7 +149,7 @@ export class Temporal {
   constructor(g) {
     this.g = g; this.i = 0; this.n = 0; this.vp = new THREE.Matrix4(); this.prev = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.proj = new THREE.Matrix4();
     this.jit = new THREE.Vector2(); this.seen = new WeakMap(); this.list = [];
-    this.mCompose = mk(COMPOSE, { tSrc: U(null), tAO: U(null), tGI: U(null), tVol: U(null), tDepth: U(null), uK: U(new THREE.Vector4()), uNF: U(new THREE.Vector2()), uHalf: U(new THREE.Vector2()) });
+    this.mCompose = mk(COMPOSE, { tSrc: U(null), tAO: U(null), tGI: U(null), tVol: U(null), tDepth: U(null), uK: U(new THREE.Vector4()), uNF: U(new THREE.Vector2()), uHalf: U(new THREE.Vector2()), uOcc: U(new THREE.Vector2()) });
     this.mResolve = mk(RESOLVE, { tCur: U(null), tHist: U(null), tDepth: U(null), uRes: U(new THREE.Vector2()), uJit: U(new THREE.Vector2()), uInvVP: U(this.inv), uPrevVP: U(this.prev), uT: U(new THREE.Vector4()), uEx: U(2),
       uMA: U(Array.from({ length: MOVERS }, () => new THREE.Vector4())), uMB: U(Array.from({ length: MOVERS }, () => new THREE.Vector4())), uMC: U(Array.from({ length: MOVERS }, () => new THREE.Vector3())), uMD: U(new Array(MOVERS).fill(0)), uMN: U(0) });
   }
@@ -193,7 +194,7 @@ export class Temporal {
   run(F, dt) {
     const g = this.g, post = F.uPost.value, c = this.mCompose.uniforms, u = this.mResolve.uniforms;
     c.tSrc.value = g.rt.texture; c.tDepth.value = g.rt.depthTexture; c.tAO.value = F.tAO.value; c.tGI.value = F.tGI.value; c.tVol.value = F.tVol.value;
-    c.uK.value.set(post.x, post.y, post.z, g.q.ao ? 1 : 0); c.uNF.value.set(g.cam.near, g.cam.far); c.uHalf.value.set(1 / (g.rtAO?.width || 1), 1 / (g.rtAO?.height || 1));
+    c.uOcc.value.set(AO.onSun, AO.contact); c.uK.value.set(post.x, post.y, post.z, g.q.ao ? 1 : 0); c.uNF.value.set(g.cam.near, g.cam.far); c.uHalf.value.set(1 / Math.max(1, g.W >> 1), 1 / Math.max(1, g.H >> 1));
     g.pass(this.mCompose, this.cur);
     const from = this.hist[this.i], to = this.hist[this.i ^= 1];
     u.tCur.value = this.cur.texture; u.tHist.value = from.texture; u.tDepth.value = g.rt.depthTexture; u.uRes.value.set(g.W, g.H);

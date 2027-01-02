@@ -3,7 +3,7 @@
 // Needs playwright-core on NODE_PATH (see studio/setup.sh). Uses WebKit unless CHROME is set and WEBKIT is not.
 // Without STORMLIGHT_URL it serves this checkout itself.
 // Optional: Q (tier), W (width), MORE=1 (further places and subjects), LIST=file.json (own shots),
-// SURVEY=n (one view of every nth chapter).
+// WARM=n (frames of temporal settling after each cut), SURVEY=n (one view of every nth chapter).
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { serve, STAGE } from './studio/serve.mjs';
@@ -79,7 +79,7 @@ const b = process.env.CHROME && !process.env.WEBKIT ? await pw.chromium.launch({
 const p = await b.newPage({ viewport: { width: W, height: +(process.env.H || Math.round((W * 9) / 16)) } }); p.setDefaultTimeout(300000);
 let bad = 0;
 p.on('pageerror', e => { bad++; console.log('pageerror', e.message); }); p.on('console', m => { if (m.type() === 'error') { bad++; console.log('console', m.text().slice(0, 1500)); } });
-await p.goto(`${url}?trailer=1&q=${q}`); await p.waitForFunction(() => window.__TRAILER__);
+await p.goto(`${url}?trailer=1&q=${q}${process.env.WARM ? '&warm=' + process.env.WARM : ''}`); await p.waitForFunction(() => window.__TRAILER__);
 await p.addScriptTag({ content: STAGE }); await p.evaluate(() => window.READY);
 let list = process.env.LIST ? JSON.parse(readFileSync(process.env.LIST, 'utf8')) : process.env.MORE || only ? [...SHOTS, ...MORE] : SHOTS;
 list = list.filter(s => !only || only.split(',').some(o => s[0].startsWith(o)));

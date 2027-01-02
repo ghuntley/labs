@@ -4,7 +4,7 @@ import { FOES } from './data.js';
 import { traitsIn, garbIn } from './traits.js';
 import { PEOPLE as KNOWN } from './people.js';
 
-const SKIN = { alethi: '#b88a6c', tan: '#a87a5c', fair: '#d4ac94', pale: '#dcbaa4', dark: '#744e38', deep: '#62402e', brown: '#8e6248', herdaz: '#a67658' };
+const SKIN = { alethi: '#b88a6c', tan: '#a87a5c', fair: '#d6aa90', pale: '#e0b6a0', dark: '#744e38', deep: '#62402e', brown: '#8e6248', herdaz: '#a67658' };
 const HAIR = ['#1a1410', '#241a14', '#2e2016', '#16110e', '#3a281c'];
 const EYES = ['#5a3a22', '#4a3020', '#6a4a2a', '#3e2a1c'], LIGHT_EYES = ['#5a7a9a', '#6a8a6a', '#8a8a70', '#7a8aa0', '#a08a50'];
 const CLOTH = ['#2c4478', '#6e2a26', '#2f5a40', '#5a3a6a', '#8a6a30', '#3a5a66', '#7a4a2a', '#4a4a58', '#7a3a50'];
@@ -185,7 +185,7 @@ const N = {
   Sadeas: x => x.fight || x.look === 'shardbearer' ? plate({ metal: '#8a2a24', trim: '#c0a060' }) : add(coat({ main: '#2f5a36', tex: 'skin_o', bulk: 1.08 }), 'hair_short01'),
   Amaram: x => x.fight || x.look === 'shardbearer' ? plate({ metal: '#b89848', glow: x.foe ? '#c060ff' : '#fff0c0' }) : add(coat({ main: '#3a5a34', hair: '#3a2a1a', eye: '#a08a60', tex: 'skin_m2' }), 'hair_swept'),
   Lirin: () => plain({ tex: 'skin_o', hair: '#5a5450', second: '#9a9488', weapon: 'knife', scale: 0.96, fuzz: 0.3 }),
-  Hesina: () => add(dress({ tex: 'skin_of', main: '#5a4a5a', scale: 1.04 }), 'hair_braid01'),
+  Hesina: () => add(dress({ tex: 'skin_f4', main: '#5a4a5a', scale: 1.04 }), 'hair_braid01'),
   Tien: () => ({ body: 'c', skin: SKIN.alethi, hair: '#2a1c14', second: '#8a7a5a', under: '#4a4036', parts: [...B, 'hair_short02', 'tunic', 'tails', 'trousers', 'boots'], scale: 0.9 }),
   Cenn: () => add(minus(soldier({ second: '#3a5a34', scale: 0.95 }), 'cap'), 'hair_short02'),
   Gaz: () => add(minus(soldier({ second: '#3a5a34', scale: 0.94, weapon: 'mace' }), 'cap'), 'hair_short04'),
@@ -269,50 +269,57 @@ const POV_LOOK = { Ishikk: 'commoner_m', Balat: 'noble_m', Axies: 'rogue', Baxil
 
 // ---------------------------------------------------------------- faces
 /** Axes along which faces differ, in the order tests/stormlight/art/faces.py stores them. */
-export const FACE_AXES = ['jaw', 'chin', 'nose', 'nostrils', 'cheeks', 'cheekbones', 'lips', 'brow', 'eyes', 'west', 'south', 'age'];
+export const FACE_AXES = ['jaw', 'chin', 'nose', 'nostrils', 'cheeks', 'cheekbones', 'lips', 'brow', 'eyes', 'west', 'south', 'age',
+  'length', 'width', 'hook', 'mouth', 'stern', 'tilt', 'skew', 'skew2', 'taper', 'profile', 'singer', 'grown'];
 const FACES = {
-  Kaladin: { jaw: 0.2, chin: 0.3, nose: 0.3, cheeks: -0.5, cheekbones: 0.6, brow: 0.4, west: -0.2 },
-  Shallan: { jaw: -0.3, chin: -0.3, nose: -0.4, cheeks: 0.3, eyes: 0.4, lips: -0.1, west: 0.5 },
-  Dalinar: { jaw: 0.9, chin: 0.4, nose: 0.5, nostrils: 0.6, cheeks: 0.2, brow: 0.8, eyes: -0.3, age: 0.8 },
-  Adolin: { jaw: 0.3, chin: 0.3, nose: 0, cheeks: -0.1, cheekbones: 0.4, lips: 0.3, eyes: 0.3, west: 0.4 },
-  Jasnah: { jaw: -0.1, chin: 0.2, nose: 0.2, nostrils: -0.3, cheeks: -0.2, cheekbones: 0.6, lips: 0.3, eyes: 0.1, west: 0.1 },
-  Navani: { jaw: 0.2, cheeks: 0.3, cheekbones: 0.5, lips: 0.3, age: 0.7 },
-  Szeth: { jaw: -0.5, chin: -0.5, nose: -0.5, nostrils: -0.2, cheeks: -0.2, brow: -0.6, eyes: 0.9, west: 1 },
-  Teft: { jaw: 0.3, nose: 0.4, nostrils: 0.4, cheeks: -0.6, brow: 0.5, age: 0.8 },
-  Rock: { jaw: 0.7, chin: 0.2, nostrils: 0.5, cheeks: 0.5, brow: 0.4, west: 0.6 },
-  Lopen: { jaw: -0.3, nose: -0.2, nostrils: 0.4, cheeks: 0.2, lips: 0.4, eyes: 0.4 },
-  Huio: { jaw: 0.4, cheeks: 0.9, nose: -0.3, nostrils: 0.5 },
-  Sigzil: { jaw: -0.2, cheeks: -0.3, lips: 0.4, south: 0.8 },
-  Renarin: { jaw: -0.5, chin: -0.2, cheeks: -0.3, brow: -0.3, eyes: 0.3 },
-  Moash: { jaw: 0.4, chin: 0.5, nose: 0.7, cheeks: -0.6, cheekbones: 0.6, brow: 0.5 },
-  Taravangian: { jaw: -0.4, chin: 0.4, nose: 0.6, cheeks: -0.7, age: 1, west: 0.6 },
-  Wit: { jaw: -0.2, chin: 0.6, nose: 0.8, nostrils: -0.5, cheeks: -0.8, cheekbones: 0.9, brow: 0.2, west: 0.9 },
-  Elhokar: { jaw: -0.3, chin: -0.4, nose: 0.3, cheeks: 0.2, lips: 0.4 },
-  Gavilar: { jaw: 0.7, chin: 0.5, nose: 0.4, brow: 0.5, age: 0.4 },
-  Sadeas: { jaw: 0.5, cheeks: 0.8, nostrils: 0.5, eyes: -0.4, age: 0.6 },
-  Amaram: { jaw: 0.7, chin: 0.6, cheekbones: 0.5, age: 0.3 },
-  Lirin: { jaw: -0.4, nose: 0.4, cheeks: -0.6, age: 0.6 },
-  Hesina: { cheeks: 0.4, cheekbones: 0.3, age: 0.5 },
-  Nale: { jaw: 0.6, chin: 0.4, cheeks: -0.6, cheekbones: 0.8, brow: 0.6, south: 0.9 },
-  Taln: { jaw: 0.9, cheeks: -0.2, brow: 0.8, nostrils: 0.5, south: 0.9 },
-  Ash: { cheeks: -0.4, cheekbones: 0.8, lips: 0.4, south: 0.9 },
-  Rysn: { cheeks: 0.3, nose: -0.3, eyes: 0.3, west: 0.7 },
-  Lift: { cheeks: 0.3, nose: -0.3, eyes: 0.4, lips: 0.3 },
-  Syl: { jaw: -0.4, chin: -0.2, nose: -0.5, eyes: 0.6, cheekbones: 0.3 },
-  Odium: { nose: 0.6, cheekbones: 0.6, brow: 0.5, age: 0.8, west: 0.8 },
-  Mraize: { jaw: 0.3, nose: 0.6, cheeks: -0.7, cheekbones: 0.7, west: 0.7 },
-  Zahel: { jaw: 0.5, nose: 0.4, brow: 0.6, age: 0.4, west: 0.8 },
-  Gaz: { jaw: 0.3, nostrils: 0.6, cheeks: 0.5, age: 0.5 },
-  Yanagawn: { jaw: -0.4, cheeks: 0.3, eyes: 0.4, south: 0.8, age: -0.6 },
-  Sebarial: { jaw: 0.5, cheeks: 1, nose: 0.2, nostrils: 0.5, eyes: -0.2, age: 0.6 },
-  Aladar: { jaw: -0.2, chin: 0.5, nose: 0.5, cheeks: -0.6, cheekbones: 0.6, age: 0.4 },
-  Ialai: { cheeks: 0.3, lips: 0.6, cheekbones: 0.4, age: 0.6 },
-  Vathah: { jaw: 0.5, nose: 0.4, cheeks: -0.4, brow: 0.6, age: 0.4 },
+  Kaladin: { jaw: 0.3, chin: 0.3, nose: 0.3, cheeks: -0.6, cheekbones: 0.7, brow: 0.5, west: -0.3, length: 0.5, width: -0.2, stern: 0.6, tilt: 0.3, lips: -0.1 },
+  Shallan: { jaw: -0.3, chin: -0.1, nose: -0.3, cheeks: 0.1, eyes: 0.3, lips: 0.1, west: 0.8, hook: -0.5, taper: 0.3, tilt: -0.3, stern: -0.3, grown: 0.4 },
+  Dalinar: { jaw: 1, chin: 0.4, nose: 0.3, nostrils: 0.8, cheeks: 0, cheekbones: 0.4, brow: 0.9, eyes: -0.3, age: 0.8, width: 0.6, hook: 0.6, stern: 0.7, skew: 1, skew2: 0.8, lips: -0.3, mouth: 0.3 },
+  Adolin: { jaw: 0.5, chin: 0.4, nose: 0, cheeks: 0, cheekbones: 0.5, lips: 0.3, eyes: 0.3, west: 0.5, stern: -0.5, taper: 0.1, grown: 0.5, mouth: 0.2 },
+  Jasnah: { jaw: 0, chin: 0.2, nose: 0.2, nostrils: -0.3, cheeks: -0.3, cheekbones: 0.8, lips: 0.4, eyes: 0.1, west: 0, length: 0.3, width: -0.2, tilt: 0.6, stern: 0.4, taper: 0.4, brow: 0.2 },
+  Navani: { jaw: 0.4, cheeks: 0.5, cheekbones: 0.5, lips: 0.4, age: 0.7, width: 0.5, length: -0.2, hook: 0.3, stern: 0.2, mouth: 0.3, west: -0.3 },
+  Szeth: { jaw: -0.5, chin: -0.5, nose: -0.5, nostrils: -0.2, cheeks: -0.2, brow: -0.6, eyes: 1, west: 1, tilt: -0.8, length: -0.2 },
+  Teft: { jaw: 0.3, nose: 0.4, nostrils: 0.5, cheeks: -0.8, brow: 0.5, age: 0.9, hook: 0.5, stern: 0.6, length: 0.3, skew: -0.8 },
+  Rock: { jaw: 0.8, chin: 0.2, nostrils: 0.6, cheeks: 0.6, brow: 0.4, west: 0.7, width: 0.7, stern: -0.5, mouth: 0.5 },
+  Lopen: { jaw: -0.3, nose: -0.2, nostrils: 0.5, cheeks: 0.2, lips: 0.4, eyes: 0.4, stern: -0.9, mouth: 0.6, length: -0.3 },
+  Huio: { jaw: 0.4, cheeks: 1, nose: -0.3, nostrils: 0.6, width: 0.8, length: -0.5 },
+  Sigzil: { jaw: -0.3, cheeks: -0.4, lips: 0.4, south: 1, length: 0.3, width: -0.3, taper: 0.4, stern: 0.2 },
+  Renarin: { jaw: -0.5, chin: -0.2, cheeks: -0.4, brow: -0.3, eyes: 0.3, length: 0.4, width: -0.4, taper: 0.5, grown: 0.5 },
+  Moash: { jaw: 0.4, chin: 0.5, nose: 0.7, cheeks: -0.7, cheekbones: 0.7, brow: 0.5, hook: 0.9, stern: 0.7, length: 0.3 },
+  Taravangian: { jaw: -0.4, chin: 0.4, nose: 0.7, cheeks: -0.8, age: 1, west: 0.6, length: 0.5, hook: 0.6, stern: -0.3 },
+  Wit: { jaw: -0.2, chin: 0.5, nose: 0.7, nostrils: -0.5, cheeks: -0.5, cheekbones: 0.7, brow: 0.2, west: 1, length: 0.5, width: -0.4, hook: 0.5, taper: 0.4, stern: -0.3, skew2: 0.6, lips: -0.4 },
+  Elhokar: { jaw: -0.3, chin: -0.5, nose: 0.5, cheeks: 0.2, lips: 0.4, hook: 0.4, length: 0.3 },
+  Gavilar: { jaw: 0.8, chin: 0.5, nose: 0.4, brow: 0.5, age: 0.4, width: 0.3 },
+  Sadeas: { jaw: 0.5, cheeks: 0.9, nostrils: 0.6, eyes: -0.5, age: 0.6, width: 0.7, stern: 0.4 },
+  Amaram: { jaw: 0.8, chin: 0.6, cheekbones: 0.6, age: 0.3, cheeks: -0.3 },
+  Lirin: { jaw: -0.4, nose: 0.5, cheeks: -0.7, age: 0.6, length: 0.4, width: -0.4 },
+  Hesina: { cheeks: 0.4, cheekbones: 0.3, age: 0.5, stern: -0.5, width: 0.3 },
+  Nale: { jaw: 0.6, chin: 0.4, cheeks: -0.7, cheekbones: 0.9, brow: 0.6, south: 1, stern: 0.8, length: 0.4 },
+  Taln: { jaw: 1, cheeks: -0.3, brow: 0.8, nostrils: 0.5, south: 1, width: 0.5, stern: 0.6 },
+  Ash: { cheeks: -0.5, cheekbones: 0.9, lips: 0.4, south: 1, length: 0.4 },
+  Rysn: { cheeks: 0.3, nose: -0.3, eyes: 0.3, west: 0.8, length: -0.3, grown: 0.5 },
+  Lift: { cheeks: 0.3, nose: -0.3, eyes: 0.4, lips: 0.3, stern: -0.5 },
+  Syl: { jaw: -0.4, chin: -0.2, nose: -0.5, eyes: 0.6, cheekbones: 0.3, taper: 0.6, grown: 0.3 },
+  Odium: { nose: 0.6, cheekbones: 0.7, brow: 0.5, age: 0.8, west: 0.8, hook: 0.5 },
+  Mraize: { jaw: 0.3, nose: 0.6, cheeks: -0.8, cheekbones: 0.8, west: 0.7, hook: 0.5, stern: 0.5 },
+  Zahel: { jaw: 0.5, nose: 0.4, brow: 0.6, age: 0.4, west: 0.8, stern: 0.6 },
+  Gaz: { jaw: 0.3, nostrils: 0.7, cheeks: 0.5, age: 0.5, stern: 0.6, width: 0.5 },
+  Yanagawn: { jaw: -0.4, cheeks: 0.3, eyes: 0.4, south: 0.9, age: -0.6, grown: 0 },
+  Cenn: { jaw: -0.4, cheeks: 0.3, eyes: 0.4, age: -0.6, grown: 0 },
+  Sebarial: { jaw: 0.5, cheeks: 1, nose: 0.2, nostrils: 0.6, eyes: -0.3, age: 0.6, width: 0.9, stern: -0.4 },
+  Aladar: { jaw: -0.2, chin: 0.5, nose: 0.6, cheeks: -0.7, cheekbones: 0.7, age: 0.4, length: 0.7, width: -0.5 },
+  Ialai: { cheeks: 0.4, lips: 0.6, cheekbones: 0.4, age: 0.6, width: 0.4 },
+  Vathah: { jaw: 0.5, nose: 0.4, cheeks: -0.5, brow: 0.6, age: 0.4, length: 0.6, stern: 0.6 },
   Kadash: { jaw: 0.7, brow: 0.6, nose: 0.3, age: 0.6 },
-  'The Mink': { nose: 0.6, cheeks: -0.5, cheekbones: 0.6, age: 0.8 },
-  'Lin Davar': { jaw: 0.6, cheeks: 0.3, brow: 0.6, west: 0.5, age: 0.6 },
-  Noura: { cheekbones: 0.5, south: 0.9, age: 0.7 },
-  'The Stump': { cheeks: -0.8, cheekbones: 0.7, nose: 0.4, south: 0.8, age: 0.9 },
+  'The Mink': { nose: 0.7, cheeks: -0.6, cheekbones: 0.7, age: 0.8, hook: 0.7, stern: -0.5 },
+  'Lin Davar': { jaw: 0.6, cheeks: 0.3, brow: 0.6, west: 0.6, age: 0.6, stern: 0.7 },
+  Noura: { cheekbones: 0.6, south: 1, age: 0.7, stern: 0.4 },
+  'The Stump': { cheeks: -0.9, cheekbones: 0.8, nose: 0.4, south: 0.9, age: 0.9, stern: 0.8 },
+  Venli: { singer: 0.7, length: 0.4, taper: 0.4, tilt: 0.5, cheeks: -0.3 },
+  Eshonai: { singer: 0.8, jaw: 0.5, stern: 0.5, width: 0.2 },
+  Rlain: { singer: 0.8, jaw: 0.5, brow: 0.4, width: 0.3 },
+  Leshwi: { singer: 1, length: 0.6, stern: 0.6, tilt: 0.6 },
+  Raboniel: { singer: 1, length: 0.8, width: -0.4, stern: -0.3 },
 };
 const PEOPLE = { shin: { west: 1, eyes: 0.7, jaw: -0.3, brow: -0.4 }, azish: { south: 0.9 }, horneater: { west: 0.6, jaw: 0.5, cheeks: 0.4 }, thaylen_m: { west: 0.7 }, thaylen_f: { west: 0.7 } };
 const q = v => Math.round(Math.max(-1, Math.min(1, v)) * 10) / 10;
@@ -322,21 +329,33 @@ function person(l, name, look = '', T) {
   if (!l.parts || !l.parts.includes('head') || l.lurk) return l;
   const R = rng('face:' + name), b = l.body || 'm', own = FACES[name], old = /^skin_o/.test(l.tex || '');
   const kin = { ...PEOPLE[look], ...(T?.has('stout') ? { cheeks: 0.8, jaw: 0.5 } : T?.has('thin') ? { cheeks: -0.7, jaw: -0.3 } : {}), ...(T?.has('young') ? { age: -0.5 } : {}) };
-  const spread = b === 'c' ? 0.4 : b === 'f' ? 0.5 : 0.65;
-  const face = FACE_AXES.map(a => {
-    const r = (R() + R() - 1) * spread;
-    if (own) return q((own[a] ?? (a === 'age' && old ? 0.6 : 0)) * (a === 'west' || a === 'south' || a === 'age' ? 1 : 0.8));
+  const spread = b === 'c' ? 0.6 : b === 'f' ? 0.75 : 0.9, young = T?.has('young');
+  // The first twelve axes keep their old draws; later ones draw from a stream of their own.
+  const R2 = rng('face2:' + name);
+  const face = FACE_AXES.map((a, i) => {
+    const Q = i < 12 ? R : R2, r = (Q() + Q() - 1) * spread;
+    if (a === 'skew' || a === 'skew2') return q(own?.[a] ?? (Q() * 2 - 1) * (b === 'c' ? 0.4 : 0.9));
+    if (a === 'grown') return b === 'c' ? 0 : q(own?.grown ?? (young ? 0.1 : l.kind ? 0.5 : 0.6 + Q() * 0.4));
+    if (a === 'singer') return q(own?.singer ?? (l.marble ? 0.6 + Q() * 0.4 : 0));
+    if (own) return q(own[a] ?? (a === 'age' && old ? 0.6 : i >= 12 ? r * 0.3 : 0));
     if (a in kin) return q(kin[a] + r * 0.4);
-    if (a === 'age') return q(old ? 0.5 + R() * 0.5 : r * 0.5);
+    if (a === 'age') return q(old ? 0.5 + R() * 0.5 : b === 'c' ? r * 0.3 : 0.15 + r * 0.5);
     if (a === 'south') return q(l.skin === SKIN.dark || l.skin === SKIN.deep ? 0.8 : r * 0.4);
-    if (a === 'west') return q(l.skin === SKIN.fair || l.skin === SKIN.pale ? 0.6 : r);
-    return q(a === 'eyes' || a === 'brow' ? r * 0.7 : r);
+    if (a === 'west') return q(l.skin === SKIN.fair || l.skin === SKIN.pale ? 0.7 : r * 0.7 - 0.1);
+    return q(a === 'eyes' || a === 'brow' || a === 'profile' ? r * 0.7 : r);
   });
+  // Many strong features at once would tear a face apart.
+  const free = i => i < 9 || (i > 11 && i < 18) || i === 20 || i === 21, sum = face.reduce((s, w, i) => s + (free(i) ? Math.abs(w) : 0), 0);
+  if (sum > 5) face.forEach((w, i) => { if (free(i)) face[i] = q((w * 5) / sum); });
   const out = { ...l, face };
   const pick = R(), eye = R.pick(EYES), stubble = q(R.range(0.05, 0.5));
   if (l.marble) out.eye ||= '#2a1c18';
   if (l.kind || l.marble) return out;
-  if (!out.tex) out.tex = b === 'c' ? 'skin_c' : b === 'f' ? (pick < 0.5 || own ? 'skin_f' : 'skin_f2') : (pick < 0.6 || own ? 'skin_m' : 'skin_m2');
+  if (!out.tex) {
+    const west = face[9] > 0.4, worn = face[11] > 0.25;
+    out.tex = b === 'c' ? 'skin_c' : b === 'f' ? (own ? 'skin_f' : worn && pick < 0.6 ? 'skin_f4' : pick < 0.5 || west ? 'skin_f' : 'skin_f2')
+      : own ? (worn ? 'skin_m2' : 'skin_m') : west && pick < 0.7 ? 'skin_m3' : pick < 0.55 && !worn ? 'skin_m' : 'skin_m2';
+  }
   else if (out.tex === 'skin_o' && !own && pick < 0.3) out.tex = 'skin_o2';
   if (b === 'c') out.tex = 'skin_c';
   out.eye ||= eye;
