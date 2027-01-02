@@ -188,42 +188,6 @@ def coat_uv(fp, k=1.0):
     sp = skin_part(fp)[0]; sp.a['duv'] = fur_uv(fp.W(sp.v)) * k; return sp
 
 
-def muzzle_chart(c, neck, mouth, corner, chin, nose, brow, crown, back, W, R=None, nape=None, throat=None):
-    """Chart for a head with a protruding muzzle. All points (y, z) in the mid plane except corner (x, y, z).
-    neck: centre of the neck opening; back: rearmost point of the skull."""
-    P = lambda q: A(0, q[0], q[1])
-    nk, mo, ch, no, br, cr, bk = map(P, (neck, mouth, chin, nose, brow, crown, back)); co = A(corner)
-    L = mo[2] - nk[2]; Hh = cr[1] - ch[1]
-    th = P(throat) if throat is not None else lerp(nk, ch, 0.45) + A(0, -Hh * 0.25, 0)
-    np_ = P(nape) if nape is not None else A(0, lerp(nk[1], bk[1], 0.4), bk[2] + L * 0.05)
-    ctr = A(0, lerp(mo[1], br[1], 0.6), lerp(nk[2], bk[2], 0.1))
-    core = lerp(ctr, cr, 0.35)
-    B = lambda t: lerp(np_, cr + A(0, 0, -L * 0.2), t) + (bk - lerp(np_, cr, 0.5)) * A(0, 0, 1) * math.sin(math.pi * t) * 1.1
-    C = lambda t: lerp(lerp(nk, np_, 0.3), core, t)
-    S = lambda f, b, x=W, dz=0.0: A(x, lerp(f[1], b[1], 0.35), lerp(f[2], b[2], 0.5) + dz)
-    yz = lambda p: (float(p[1]), float(p[2]))
-    rows = []
-    def row(s, f, sd, t, cf=None, ins=0.25):
-        b = B(t); cf = lerp(f, ctr, 0.45) if cf is None else cf
-        rows.append((s, yz(f), tuple(sd), yz(b), ins, tuple(cf), tuple(C(t))))
-    n0 = nk + A(0, -Hh * 0.12, 0)
-    rows.append((0.0, yz(n0 + A(0, 0, L * 0.5)), (W, n0[1], n0[2]), yz(n0 - A(0, 0, L * 0.5)), 0.3, tuple(n0 + A(0, 0, L * 0.05)), tuple(n0 - A(0, 0, L * 0.05))))
-    rows.append((0.08, yz(nk + A(0, 0, L * 0.5)), (W, nk[1], nk[2]), yz(nk - A(0, 0, L * 0.5)), 0.3, tuple(nk + A(0, 0, L * 0.05)), tuple(nk - A(0, 0, L * 0.05))))
-    row(0.17, th, S(th, B(0.12)), 0.12, lerp(th, ctr, 0.6))
-    row(0.25, ch, A(W, lerp(ch[1], co[1], 0.3), lerp(co[2], nk[2], 0.6)), 0.24, lerp(ch, ctr, 0.5))
-    f = lerp(ch, mo, 0.55); row(0.31, f, A(W, lerp(ch[1], co[1], 0.7), lerp(co[2], nk[2], 0.35)), 0.34, lerp(f, ctr, 0.4))
-    row(0.38, mo, co, 0.44, A(0, mo[1], lerp(mo[2], co[2], 0.6)))
-    f = lerp(mo, no, 0.5); row(0.46, f, co + A(0, Hh * 0.08, -L * 0.03), 0.52, A(0, lerp(mo[1], no[1], 0.3), lerp(mo[2], co[2], 0.6)))
-    row(0.54, no, co + A(0, Hh * 0.16, -L * 0.1), 0.60, A(0, lerp(mo[1], no[1], 0.5), lerp(mo[2], co[2], 0.8)))
-    f = lerp(no, br, 0.5); row(0.62, f, A(W, lerp(co[1], br[1], 0.6), lerp(co[2], nk[2], 0.5)), 0.68, lerp(f, ctr, 0.6))
-    f = lerp(no, br, 0.8); row(0.70, f, A(W, lerp(co[1], br[1], 0.85), lerp(co[2], nk[2], 0.8)), 0.76, lerp(f, ctr, 0.7))
-    row(0.78, br, A(W, br[1], lerp(br[2], bk[2], 0.45)), 0.84, lerp(br, ctr, 0.75))
-    f = lerp(br, cr, 0.45) + A(0, Hh * 0.06, L * 0.06); row(0.86, f, A(W * 0.9, f[1], lerp(f[2], bk[2], 0.5)), 0.92, lerp(f, core, 0.7))
-    row(0.93, cr + A(0, 0, L * 0.15), cr + A(W * 0.5, -Hh * 0.03, 0), 1.0, core)
-    rows.append((1.0, yz(cr + A(0, Hh * 0.3, 0.001)), (0.001, cr[1] + Hh * 0.3, cr[2]), yz(cr + A(0, Hh * 0.3, -0.001)), 0.3, tuple(core), tuple(core - A(0, 0, 0.0001))))
-    return ring_chart(c, rows, R or W * 1.2)
-
-
 def preview_face(fp, name, extra=()):
     show_head(fp, f'{SHOTS}/{name}_head.jpg', extra=extra); show_expr(fp, f'{SHOTS}/{name}_expr.jpg')
 
@@ -267,10 +231,6 @@ def neck_blend(y0, y1, tilt=0.3, chest=0.4):
 
 def graft(b, fp, k=0.03):
     for c in (b.clay, b.torso): c.ref(fp.h.clay, 0, k=k, c=tuple(fp.o), scale=fp.k)
-
-
-def body_dims(b, **kw):
-    d = measure(b); d.update(kw); return d
 
 
 def face_meta(fp, eyes, **kw):

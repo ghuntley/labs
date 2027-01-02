@@ -15,7 +15,14 @@ export function createReframe() {
   const cur = new THREE.Vector3(), want = new THREE.Vector3(), prev = new THREE.Vector3(), d = new THREE.Vector3(), look = new THREE.Vector3(), dir = new THREE.Vector3();
   let shot = null, age = 0, zoom = 1, from = 1, lens = 1, lensFrom = 1;
 
+  const pan = createPan();
   return function reframe(V, g, rdt, cut) {
+    const focus = settle(V, g, rdt, cut);
+    pan(V, g, rdt, cut);
+    return focus;
+  };
+
+  function settle(V, g, rdt, cut) {
     const c = g.cam, s = c.mode === 'shot' ? c.shotState : null, F = s && s.faces, cam = V.camera;
     const fresh = s !== shot;
     if (fresh) { prev.copy(cur); from = zoom; lensFrom = lens; shot = s; age = 0; } else age += rdt;
@@ -87,8 +94,34 @@ export function createReframe() {
     cam.lookAt(look); cam.quaternion.multiply(Q1);
     cam.updateMatrixWorld();
     return c.focusAt ?? L;
+  }
+}
+
+// Authored shots are composed wide. On a tall screen, turn toward a speaker who would fall off the side.
+function createPan() {
+  let shot = null, cur = 0, goal = 0;
+  return (V, g, rdt, cut) => {
+    const c = g.cam, s = c.mode === 'shot' ? c.shotState : null, cam = V.camera;
+    if (!s || cam.aspect >= 1 || s.faces?.fit || s.attach) { shot = null; cur = goal = 0; return; }
+    const fresh = s !== shot; if (fresh) { shot = s; goal = 0; }
+    const a = g.line?.body, e = a?.visible && !a.gone && drawnEyes(V.figs.get(a));
+    if (e) {
+      E2.fromArray(e).applyMatrix4(cam.matrixWorldInverse);
+      const z = -E2.z, tan = Math.tan((cam.fov * Math.PI) / 360), half = tan * cam.aspect;
+      if (z > 0.05 && Math.abs(E2.y / z) < tan) {
+        // Only for speakers the wide frame would have held.
+        const wide = (E2.x / z) / ((Math.tan((c.fov * Math.PI) / 360)) * (16 / 9));
+        if (Math.abs(wide) < 1.05) {
+          const at = Math.atan2(E2.x, z), lim = Math.atan(half) * 0.55, off = at - goal;
+          if (Math.abs(off) > lim) goal += off - Math.sign(off) * lim;
+        }
+      }
+    }
+    cur = fresh || cut || s.t < 0.1 ? goal : cur + (goal - cur) * (1 - Math.exp(-4 * rdt));
+    if (Math.abs(cur) > 1e-4) { cam.rotateOnWorldAxis(UP, -cur); cam.updateMatrixWorld(); }
   };
 }
+const E2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 // Where a figure's eyes are drawn. Creatures that animate themselves are read from their eye bones.
 export function drawnEyes(e) {
   if (!e) return null;

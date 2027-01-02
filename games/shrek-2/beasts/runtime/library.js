@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { readPack } from './pack.js';
 import { castMaterial, setDetail } from './shade.js';
-import { assemble, createFigure } from './figure.js';
+import { assemble, createFigure, freeGroup } from './figure.js';
 import { extraMaterial } from './extras.js';
 
 export function createLibrary(R, o = {}) {
@@ -70,7 +70,7 @@ export function createLibrary(R, o = {}) {
     async ready() { while (pending.size) await Promise.allSettled([...pending]); },
     trim(keep = 1) {
       epoch++;
-      for (const [k, L] of looks) if (!L.live && L.groups && epoch - L.used > keep) { for (const g of L.groups) g.geo.dispose(); looks.delete(k); }
+      for (const [k, L] of looks) if (!L.live && L.groups && epoch - L.used > keep) { for (const g of L.groups) freeGroup(g); looks.delete(k); }
       const need = new Set(); for (const L of looks.values()) for (const s of L.def.parts) need.add(split(s)[0]);
       // GPU copies only; three re-uploads if the texture is used again
       for (const [k, e] of packs) if (!need.has(k) && e.pack && epoch - e.used > keep) { e.pack.map?.dispose(); e.pack.surfMap?.dispose(); e.pack.maskMap?.dispose(); }

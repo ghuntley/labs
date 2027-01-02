@@ -28,7 +28,7 @@ export const TUNE = {
   wingHz: 7, wingAmpRad: 0.45, wingIdleHz: 2.2,
   hatRate: 7,              // 1/s approach when a hat comes off
   // effects
-  fxRate: 10, flashDecay: 0,
+  fxRate: 10, flashDecay: 0, noseGrow: 5,   // extra lengths of Pinocchio's nose at full effect
   // level of detail: switch when the figure covers less than this fraction of the screen height
   lod1: 0.28, lod2: 0.10, faceCullFrac: 0.06, simCullFrac: 0.08, furCullFrac: 0.25,
   furShells: [0, 4, 6, 10, 14],

@@ -81,7 +81,7 @@ def build(looks):
 
     def nw(P, L):
         w = sstep(-0.11, -0.065, L[:, 1]); return {'head': w, 'chest': 1 - w}
-    bm = weld_neck(b, fp, nw, gap=0.08, rows=4, blend=0.25)
+    bm = weld_neck(b, fp, nw, gap=0.08, rows=4, blend=0.25); bm.v[:, 1] = np.maximum(bm.v[:, 1], 0.02)
     base.add_face(fp, nw)
     sk.mixw(bm, 'sac', falloff(bm.v, A(0, 0.55, 0.5), A(0.45, 0.3, 0.4)) * sstep(0.6, 0.45, bm.v[:, 1]) * 0.9)
     bm.fill('p1', 0.2); body_uv(bm, 0.6)

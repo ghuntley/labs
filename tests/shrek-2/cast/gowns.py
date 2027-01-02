@@ -22,19 +22,6 @@ def chain_(*fs):
     return f
 
 
-def swirl(col, size=0.09, amt=0.5, metal=0.0, coord=None, h=0.0006):
-    """Flowing scrollwork."""
-    def f(t):
-        u, v = coord(t) if coord else ((t.u, t.v) if 'uv' in t.a else cyl(t, r=0.18))
-        x, y = u / size, v / size
-        q = np.stack([x, y, np.zeros_like(x)], 1); w = fbm(q, 0.7, 2, 3)
-        s = np.sin((x + 0.6 * np.sin(y * 2.1) + w * 1.6) * 3.0) * np.sin((y + 0.5 * np.sin(x * 2.7) - w * 1.2) * 3.0)
-        m = sstep(0.22, 0.08, np.abs(s - 0.15))
-        t.mix(col, m * amt); t.h = t.h + m * h
-        if metal: t.mask = np.maximum(t.mask, m * metal)
-    return f
-
-
 def flecks(col, scale=70, amt=0.6, cover=0.75, metal=0.3):
     """Sparse bright flecks, coarse enough to survive in the atlas."""
     def f(t):
@@ -134,14 +121,15 @@ def gown_rig(o, G, follow=1.0, stiff=1.0, kind='skirt', n=8, back=0.35, knee=0.8
             sk.helpers[ch[1]] = dict(sk.helpers[ch[1]], track=tr)
         chains.append(ch)
     angs = np.array(angs); segs = len(knots_y) - 1
-    mids = [(knots_y[i] + knots_y[i + 1]) / 2 for i in range(segs)]
-    kn_ = np.array([y_top + 0.02 * k] + mids)
+    # each joint blends over a short span, so the cloth wraps the knee instead of cutting across it
+    span = (y_top - knots_y[1]); bw = min(0.09 * k, span * 0.3, (knots_y[1] - hem) * 0.4)
+    kn_ = np.array([y_top + 0.03 * k, y_top - span * 0.3, knots_y[1] + bw, knots_y[1] - bw]); kv_ = np.array([0.0, 1.0, 1.0, 2.0])
 
     def bind(m):
         P = m.v; th = _ang(P, zc); W = sk.zeros(len(P)).astype(float)
         d = np.abs((th[:, None] - angs[None] + np.pi) % (2 * np.pi) - np.pi); od = np.argsort(d, 1)[:, :2]
         d0, d1 = d[np.arange(len(P)), od[:, 0]], d[np.arange(len(P)), od[:, 1]]; f1 = sstep(0, 1, d0 / np.maximum(d0 + d1, 1e-9))
-        t = np.interp(-P[:, 1], -kn_, np.arange(len(kn_), dtype=float))
+        t = np.interp(-P[:, 1], -kn_, kv_)
         k0 = np.minimum(t.astype(int), segs - 1); fr = sstep(0, 1, t - k0); r = np.arange(len(P))
         ids = np.array([[sk.idx['hips']] + [sk.idx[c] for c in ch] for ch in chains])
         for ci, w in ((od[:, 0], 1 - f1), (od[:, 1], f1)):
@@ -277,14 +265,9 @@ def frill(o, src, mat, w=0.025, out_=0.5, amp=0.005, lace=True, cuffs=False, nec
         o.ruffle(P + N * lift * k - D * 0.004 * k, N, norm(D + N * out_), mat, w=w, amp=amp, closed=True, lace=lace, src=src)
 
 
-def pipe(o, src, mat, r=0.005, cuffs=True):
-    E = [neck_edge(o, src)] + (cuff_edges(o, src) if cuffs else [])
-    return o.on(merge([sweep(resample(np.vstack([P, P[:1]]), 64 if len(P) > 60 else 28)[:-1], r * o.k, 5, closed=True) for P, _ in E]), src, mat)
-
-
 def beads(o, drop=0.1, r=0.006, mat=None, n=None, y=None, gap=0.004, stone=None, setting=SILVER, size=0.012, chain=None):
     """A strand of beads or pearls around the neck, with an optional pendant."""
-    k = o.k; y = o.ny + 0.025 * k if y is None else y
+    k = o.k; y = min(o.ny + 0.025 * k if y is None else y, o.neck_r()[3] - 0.012 * k)
     ch, p, nn = necklace(o.c, drop * k, r=0.0025 * k, y=y, gap=(gap + r) * k)
     R, C = ch.meta['shape']; P = ch.v[:R * C].reshape(R, C, 3).mean(1)
     L = np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1).sum(); n = n or int(L / (r * 2.3 * k))
@@ -297,17 +280,30 @@ def beads(o, drop=0.1, r=0.006, mat=None, n=None, y=None, gap=0.004, stone=None,
     return m
 
 
-def armband(o, mat, at=0.3, w=0.035, gap=0.014): return o.arm(mat, at, at + w, gap, rows=3, thick=0.004, lip=(True, True))
-
-
-def lacing(o, src, mat, y0, y1, w=0.025, n=5, r=0.003, back=False):
-    return o.on(laces(src, o.Y(y0), o.Y(y1), w * o.k, n, r * o.k, d=(0, 0, 1 if back else -1)), src, mat)
+def armband(o, mat, at=0.3, w=0.035, gap=0.014, lift=0.004):
+    """A band fitted over the sleeve beneath it."""
+    b, k = o.b, o.k; u, h = b['upperarm'], b['hand']; x0, x1 = lerp(u, h, at)[0], lerp(u, h, at + w)[0]
+    def covers(m):
+        near = (np.abs(m.v[:, 0] - (x0 + x1) / 2) < 0.04) & (np.abs(m.v[:, 1] - u[1]) < 0.12); return m.w is not None and near.sum() > 8
+    under_ = [m for m in o.lk.meshes('body') if m.meta.get('name') in ('top', 'bodice') and covers(m)]
+    if not under_: return o.arm(mat, at, at + w, gap, rows=3, thick=0.004, lip=(True, True))
+    src = under_[-1]
+    if 'lining' in src.a: src = src.sub(src.a['lining'][src.f].max(1) < 0.5)
+    path = np.array([lerp(u, h, t) for t in np.linspace(at, at + w, 3)]); a0 = b.limbs['upperarm'][2][0]
+    G = limb_grid(b.clay, path, 16, 0.0, a0 * 2.2, up=(0, 1, 0), cap_r=a0 * 1.3)
+    D = norm(G - path[:, None]); O = np.repeat(path[:, None], 16, 1).reshape(-1, 3); far = a0 * 3
+    t, i, _ = src.bvh().cast(O + D.reshape(-1, 3) * far, -D.reshape(-1, 3), far)
+    r = np.where(i >= 0, far - t, np.linalg.norm(G - path[:, None], axis=2).ravel() + gap * k).reshape(3, 16)
+    r = gaussian_filter1d(np.maximum(r, r.mean(0, keepdims=True)), 0.8, axis=1, mode='wrap') + lift * k
+    m = limb_mesh(path[:, None] + D * r[..., None], 0.005 * k, (True, True)); bind_to(o.c, m, src)
+    return o.both(m, mat, name='arm')
 
 
 def slippers(o, col='#c8b8a8', hose=None):
     o.both(shoes(o.c, 0.09, tris=360, gap=0.006 * o.k), fabric(col, 'felt', dens=0.4, extra=[sole(shade_of(col, 0.6))]), name='shoe')
-    if hose is None: o.both(legs(o.c, frm=0.4, to=0.99, gap=0.0, n=10, rows=6), o.c.skinmat.but(dens=0.3), name='legs')
-    else: o.both(legs(o.c, frm=0.4, to=0.97, gap=0.0, n=10, rows=6), fabric(hose, dens=0.3), name='hose')
+    m = legs(o.c, frm=0.15, to=0.99, gap=0.0, n=10, rows=9); o.lk.meta['tuck'] = 1
+    if hose is None: o.both(m, o.c.skinmat.but(dens=0.3), name='legs')
+    else: o.both(m, fabric(hose, dens=0.3), name='hose')
 
 
 def plait(c, lk, root, L=0.40, w=0.03, col='#6a2a12', col2='#9a4822', ties=((3, 1.0, 0.03), (20, 0.62, 0.018)), tiemat=None, gap=0.03):
