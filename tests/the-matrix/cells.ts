@@ -65,7 +65,7 @@ export const ui = extract(({ document: d, window: w }) => {
     err: !!app?.err,
     revision: app?.V ? Number(app.V.THREE.REVISION) : 0,
     faults: app?.V?.faults?.length ?? 0,
-    plugged: !app?.V || !!(app.V.crowds && app.V.machines && app.V.R.bake),
+    plugged: !app?.V || !!(app.V.crowds && app.V.machines && app.V.groom && app.V.R.bake),
     hints: !app?.g?.cam || app.g.cam.mode !== 'follow' || (!app.g.cam.light && !app.g.cam.subject),
     hp: h.hp === undefined || h.hp === '' ? null : Number(h.hp),
     score: Number(h.score ?? 0), shownScore: Number(text('score').replaceAll(',', '')),

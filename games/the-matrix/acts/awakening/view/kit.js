@@ -17,6 +17,9 @@ export async function model(R, name, o) {
   const drop = [];
   m.traverse(n => {
     if (n.isMesh && /^(glow|scr|fx)_/.test(n.material?.name || '')) n.castShadow = false;
+    // Detailed props and their cheap stand-ins: phones and lower tiers draw the stand-ins.
+    if (n.userData.awk_cheap) { if (!lean(R.q)) drop.push(n); return; }
+    if (n.userData.awk_rich) { if (lean(R.q)) drop.push(n); else { n.userData.noRefl = n.userData.noReflect = true; n.userData.dress = false; } return; }
     // Dressing meant for richer tiers is removed outright, so nothing switches it back on.
     if (n.userData.mx_detail) { if ((R.q?.detail ?? 2) < n.userData.mx_detail) drop.push(n); else { n.userData.noRefl = n.userData.noReflect = true; n.userData.contact = false; n.userData.dress = false; } }
   });

@@ -248,7 +248,7 @@ export default {
         g.grade({ blur: blur(0.25), vignette: 0.6 });
         mor.walk([10, 0, 1.1, Math.PI]); await W(g, 0.6); mor.stop(); mor.turn(neo, true); mor.pose('kneel'); mor.mode = 'fixed';
         cover(g, neo, mor, 'close', { dur: 2 }); await W(g, 1.2);
-        await talk(g, 'welcome', { kind: 'close', with: 'neo' });
+        await talk(g, 'welcome', { kinds: ['close', 'ecu'], with: 'neo', cover: { angle: 0.3, lead: 0.12 } });
         g.grade({ blur: blur(1) }); await g.fadeOut(1.5);
       }, { keepCamera: true });
     } },
