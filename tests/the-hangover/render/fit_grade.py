@@ -2,7 +2,9 @@
 
   node dump_grade.mjs shots.json /tmp/dump
   python3 fit_grade.py /tmp/dump targets.json --out ../../../games/the-hangover/js/render/gradefit.js \
-      --share day=vegas_day,desert_day,desert_dawn --share room=home_day,lobby,chapel_day [--preview dir] [--trim look:ev=0.2]
+      [--preview dir] [--trim look:ev=0.1]
+
+Places own their exposure, ambient and balance, so the corrections are small and anything already close is left alone.
 
 <dump dir> holds <id>.f32 (160x90 linear RGB, bottom row first) and <id>.json written by dump_grade.mjs.
 targets.json maps each shot id to [p10, p50, p90, r/g, b/g, sat] measured on its reference frame.
@@ -40,27 +42,26 @@ def render(m, f=NEUTRAL):
     U = m['U']; c = m['img']
     key, amt, _, dn = m['adapt']; up, bal = m['adapt2'][:2]
     e = np.clip((np.log2(key) - m['E'][1]) * amt, -dn, up)
-    C = np.array(m['C']); b = np.clip(-C[:2] / max(C[2], 1e-4) * bal, -.6, .6)
+    b = np.array(m['E'][2:4], float)
     w = np.array([2 ** b[0], 1, 2 ** b[1]]); w /= (w * LW).sum()
     g = np.array([2 ** f['r'], 1, 2 ** f['b']]); g /= (g * LW).sum()
     ex = U['uExp'] * 2 ** f['ev']
     c = c * ex * 2 ** e * np.array(U['uTint']) * g * w
     wm = U['uFx2'][2]
     if wm: c = c * (1 + (np.array([1.18, 1, .8] if wm > 0 else [.84, .98, 1.2]) - 1) * min(abs(wm), 1.5))
-    toe = max(U['uTone'][0] + f['toe'], .002); sh = U['uTone'][1]
+    toe = max(U['uTone'][0] + f['toe'], 0); sh = U['uTone'][1]; slope = U['uTone'][2] * f['slope']
     y = np.maximum(lum(c), 1e-5); pv = np.clip(key * ex, .03, .4)
-    if f['slope'] != 1:
-        k = np.clip((y / pv) ** (f['slope'] - 1), .5, 2.5); c = c * k; y = y * k
-    if toe > 0:
-        t = np.clip(y / pv, 0, 1); c = c * t ** (toe * (1 - t * .5))
+    k = np.clip((y / pv) ** (slope - 1), .7, 1.6); t = np.clip(y * k / pv, .02, 1)
+    c = c * np.maximum(k * t ** (toe * (1 - t * .5)), .65)
     c = aces(c); l = lum(c)
     c = np.maximum(l + (c - l) * (U['uSat'] * f['sat'] * (1 - U['uFx'][1]) * (1 - sh * ss(.35, 1, l))), 0)
     c = srgb(c); l = lum(c)
-    c = c + np.array(U['uShad']) * (1 - ss(0, .5, l)) * (ss(0, .12, l) if toe > .001 else 1) + np.array(U['uHigh']) * ss(.4, 1, l)
+    c = c + np.array(U['uShad']) * (1 - ss(0, .5, l)) + np.array(U['uHigh']) * ss(.4, 1, l)
     c = c * np.array(U['uGain']) + np.array(U['uLift']) * (1 - c)
     c = np.maximum(c, 0) ** (1 / np.array(U['uGamma']))
     bl = U['uBlack']
     if bl > 0: c = np.maximum(c - bl, 0) / (1 - bl)
+    elif bl < 0: c = c * (1 + bl) - bl
     c = np.clip(c, 0, 1); k = U['uCon']
     c = c + (c * c * (3 - 2 * c) - c) * np.clip((k - 1) * 2.5, 0, 1) if k >= 1 else .5 + (c - .5) * k
     return np.clip(c * (1 - np.clip(m.get('vig', VIG) * U['uVig'] * 1.3, 0, .9))[..., None], 0, 1)
@@ -73,31 +74,36 @@ def stats(c):
     return np.array([*np.percentile(L, [10, 50, 90]), r / max(g, 1), b / max(g, 1), s])
 
 
-LIM = dict(ev=(-1.0, 1.2), r=(-.3, .3), b=(-.3, .3), sat=(.8, 1.3), slope=(.9, 1.35), toe=(-.12, .3))
-REG = dict(ev=.9, r=.25, b=.25, sat=.3, slope=.25, toe=.2)
+LIM = dict(ev=(-.3, .3), r=(-.1, .1), b=(-.1, .1), sat=(.9, 1.12), slope=(.94, 1.08), toe=(-.03, .06))
+REG = dict(ev=.25, r=.1, b=.1, sat=.1, slope=.08, toe=.06)
+# Differences this small are left alone.
+DEAD = np.array([6, 10, 18, .05, .05, .05])
+SCALE = np.array([10, 14, 24, .07, .07, .07])
 # Each stage moves its own controls against its own measurements, so that a colour cast is never bought for saturation.
-STAGES = [(('ev', 'slope', 'toe'), 'tone'), (('r', 'b'), 'hue'), (('sat',), 'sat'), (('ev', 'slope', 'toe'), 'tone'), (('r', 'b'), 'hue')]
+STAGES = [(('ev', 'slope', 'toe'), 'tone'), (('r', 'b'), 'hue'), (('sat',), 'sat'), (('ev', 'slope', 'toe'), 'tone')]
 
 
 def loss(ms, T, f, prior, what):
-    S = np.array([stats(render(m, f)) for m in ms]); a, t = S.mean(0), T.mean(0); d = a - t
+    S = np.array([stats(render(m, f)) for m in ms]); d = S.mean(0) - T.mean(0)
+    e = (np.sign(d) * np.maximum(np.abs(d) - DEAD, 0) / SCALE) ** 2
     if what == 'tone':
-        e = (d[0] / 10) ** 2 + (d[1] / 12) ** 2 + (d[2] / 22) ** 2
-        e += .3 * (((S[:, 1] - T[:, 1]) / 30) ** 2).mean()  # no single frame thrown far off
-        e += (np.maximum(0, 14 - S[:, 1]) / 4).mean() ** 2 * 4  # stays readable
-    elif what == 'hue':
-        e = (d[3] / .06) ** 2 + (d[4] / .06) ** 2 + ((f['r'] + f['b']) / .3) ** 2 * prior
-    else: e = (d[5] / .06) ** 2
+        e = e[:3].sum()
+        # nothing may be pushed into the dark
+        was = np.array([m['was'] for m in ms])
+        e += 2 * (np.maximum(0, np.minimum(was[:, 1], 20) - S[:, 1]) / 2).max() ** 2 + 2 * (np.maximum(0, np.minimum(was[:, 0], 8) - S[:, 0]) / 1.5).max() ** 2
+    elif what == 'hue': e = e[3:5].sum() + ((f['r'] + f['b']) / .15) ** 2
+    else: e = e[5]
     return e + prior * sum(((f[k] - NEUTRAL[k]) / s) ** 2 for k, s in REG.items())
 
 
 def fit(ms, T):
-    prior = 1.2 / np.sqrt(len(ms))
+    prior = 1.0 / np.sqrt(len(ms))
+    for m in ms: m['was'] = stats(render(m))
     f = dict(NEUTRAL)
     for keys, what in STAGES:
         best = loss(ms, T, f, prior, what)
-        step = dict(ev=.4, r=.15, b=.15, sat=.15, slope=.12, toe=.08)
-        for _ in range(4):
+        step = dict(ev=.1, r=.04, b=.04, sat=.04, slope=.03, toe=.02)
+        for _ in range(3):
             for _ in range(5):
                 moved = False
                 for k in keys:
@@ -118,18 +124,13 @@ def job(a):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('dump'); ap.add_argument('targets'); ap.add_argument('--out'); ap.add_argument('--preview'); ap.add_argument('--keep', type=float, default=.85)
-    ap.add_argument('--share', action='append', default=[], help='name=look,look: one fit shared by several looks')
+    ap = argparse.ArgumentParser(); ap.add_argument('dump'); ap.add_argument('targets'); ap.add_argument('--out'); ap.add_argument('--preview'); ap.add_argument('--keep', type=float, default=.8)
     ap.add_argument('--trim', action='append', default=[], help='look:key=value,key=value hand corrections after judging frames')
     A = ap.parse_args(); T = json.load(open(A.targets))
     G = {}
     for p in sorted(glob.glob(A.dump + '/*.json')):
         i = os.path.basename(p)[:-5]
-        if i in T:
-            m = load(A.dump, i); G.setdefault(m['look'], []).append(m)
-            for s in A.share:
-                n, ls = s.split('=')
-                if m['look'] in ls.split(','): G.setdefault(n, []).append(m)
+        if i in T: m = load(A.dump, i); G.setdefault(m['look'], []).append(m)
     from multiprocessing import Pool
     with Pool(4) as P: R = dict(P.map(job, [(k, ms, np.array([T[m['id']] for m in ms])) for k, ms in G.items()]))
     out = {}
@@ -142,14 +143,16 @@ if __name__ == '__main__':
             if n == k: f.update({a: float(b) for a, b in (x.split('=') for x in kv.split(','))})
         ms = G[k]
         print(f"{k:14s} {len(ms)} ref {fmt(np.mean([T[m['id']] for m in ms], 0))} | was {fmt(np.mean([stats(render(m)) for m in ms], 0))} | now {fmt(np.mean([stats(render(m, f)) for m in ms], 0))}  " + ' '.join(f'{n}={v:.2f}' for n, v in f.items()))
-        if A.preview and k == ms[0]['look']:
+        if A.preview:
             from PIL import Image
             os.makedirs(A.preview, exist_ok=True)
             for m in ms: Image.fromarray((render(m, f) * 255 + .5).astype(np.uint8)).save(f"{A.preview}/{m['id']}.png")
     if A.out:
         with open(A.out, 'w') as o:
-            o.write('// Per-look grade corrections fitted to measured reference frames by tests/the-hangover/render/fit_grade.py.\n')
-            o.write('// ev in stops; r, b in stops of gain against green; sat multiplies; slope is contrast in scene light; toe adds to the look\'s.\n// `day` and `room` lend part of their correction to looks without one.\n')
+            o.write('// Gentle per-look grade corrections fitted to measured reference frames by tests/the-hangover/render/fit_grade.py.\n')
+            o.write('// ev in stops; r, b in stops of gain against green; sat multiplies; slope is contrast in scene light; toe adds to the look\'s.\n')
             o.write('export const GRADE_FIT = {\n')
-            for k, f in sorted(out.items()): o.write(f"  {k}: {{ " + ', '.join(f'{n}: {v:.2f}' for n, v in f.items()) + ' },\n')
+            for k, f in sorted(out.items()):
+                if all(abs(v - NEUTRAL[n]) < .005 for n, v in f.items()): continue
+                o.write(f"  {k}: {{ " + ', '.join(f'{n}: {v:.2f}' for n, v in f.items()) + ' },\n')
             o.write('};\n')

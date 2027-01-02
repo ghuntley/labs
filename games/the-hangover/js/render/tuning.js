@@ -51,11 +51,12 @@ export const RT = {
   charRim: 0.6,
 
   // light balance
-  bounceMulti: 0.45,      // cap on the albedo that drives further bounces indoors
-  openFloorIn: 0.25,      // ambient left in the most enclosed spots
-  openFloorOut: 0.35,
-  meterSubject: 3,        // extra metering weight on the subject's face
-  bounceShape: 0.5,       // extra directionality of bounced light
+  bounceMulti: 0.7,       // cap on the albedo that drives further bounces indoors
+  openFloorIn: 0.4,       // ambient left in the most enclosed spots
+  openFloorOut: 0.4,
+  meterSubject: 1.5,      // extra metering weight on the subject's face
+  bounceShape: 0.2,       // extra directionality of bounced light
+  balanceDead: 0.25,      // stops of colour cast that automatic white balance leaves alone
 
   // switches for individual effects
   on: { dynamicRes: true, autoExposure: true, autoLights: true, ao: true, contact: true, gi: true, vol: true, dof: true, bloom: true, mirror: true, ssr: true, rim: true, grain: true, blobs: true, probe: true, pom: true, shotLight: true, calibrate: true, gradeFit: true },

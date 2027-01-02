@@ -132,7 +132,7 @@ export function solve(o) {
     const inv = 1 / dirs.length; r *= inv; g *= inv; b *= inv;
     let tot = (r + g + b) * dirs.length;
     // further bounces indoors, approximated as an even share
-    if (o.indoor) { const m = 1 / (1 - Math.min(o.multi ?? 0.45, (alb[0] + alb[1] + alb[2]) / 3)); r *= m; g *= m; b *= m; }
+    if (o.indoor) { const m = 1 / (1 - Math.min(o.multi ?? 0.7, (alb[0] + alb[1] + alb[2]) / 3)); r *= m; g *= m; b *= m; }
     for (const L of lamps) if (L.spill) { // lamps beyond the live budget still light their surroundings softly
       const dx = L.p[0] - x, dy = L.p[1] - y, dz = L.p[2] - z, d = Math.hypot(dx, dy, dz); if (d > L.r) continue;
       if (o.indoor && !clear(x, y, z, ...L.p)) continue;

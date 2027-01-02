@@ -143,7 +143,7 @@ export class Lights {
     const c = l.o.color, s = this.sat ?? 1, o = l.hue ||= new THREE.Color();
     if (s >= 1 || l.keep || l.d.pure) return o.copy(c);
     const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, warm = c.r >= c.g && c.g >= c.b ? Math.min(1, Math.max(0, (c.g / Math.max(c.r, 1e-3) - 0.25) * 4)) : 0;
-    const t = 1 - (1 - s) * (0.25 + 0.75 * warm);
+    const t = 1 - (1 - s) * warm;
     return o.setRGB(y + (c.r - y) * t, y + (c.g - y) * t, y + (c.b - y) * t);
   }
 

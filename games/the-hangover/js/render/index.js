@@ -24,6 +24,7 @@ export { TIERS, pickTier, RT as RENDER_TUNING };
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const NOFIT = { ev: 0, wb: [1, 1, 1], sat: 1, slope: 1, toe: 0 };
 const arr = c => (Array.isArray(c) ? c : (k => [k.r, k.g, k.b])(color(c)));
 
 function blend(a, b, t) {
@@ -366,7 +367,6 @@ export async function createRenderer(canvas, o = {}) {
     let fog;
     if (L.fog.color) { const c = color(L.fog.color); const k = indoor ? lum(amb) / Math.PI * 1.5 + 0.02 : L.night > 0.5 ? 1 : Math.max(0.3, lum(S.hor) * L.skyK / Math.max(0.05, lum([c.r, c.g, c.b])) * 0.9); fog = [c.r * k, c.g * k, c.b * k]; if (!indoor && L.night <= 0.5) fog = fog.map(v => Math.min(v, 3)); }
     else fog = indoor ? amb.map(v => v / Math.PI) : S.hor.map((v, i) => { const l = lum(S.hor); return (l + (v - l) * L.skySat) * L.skyTint[i] * L.skyK; });
-    if (!indoor && L.skyGrad > 0 && !L.fog.color) fog = fog.map((v, i) => v + (L.skyLow[i] - v) * L.skyGrad);
     return { indoor, dir, sunCol: sc, sunE, sp, skyName, envName, amb, ambLevel, bounce, groundRad, fog, ia };
   }
 
@@ -379,7 +379,7 @@ export async function createRenderer(canvas, o = {}) {
     sky.set(d.skyName, L, s, R.q);
     lights.setSun(d.dir, d.sunCol, d.sp, { shadow: L.sun.shadow, soft: L.sun.soft, strength: L.sun.strength });
     lights.gain = L.lampGain ?? 1; lights.sat = L.lampSat ?? 1; G.hgCasc.value.x = L.lampFall || 0;
-    G.hgAmbK.value.set(L.ambSat ?? 1, RT.bounceShape, 1, 0);
+    G.hgAmbK.value.set(L.ambSat ?? 1, L.cal ? RT.bounceShape : 0, 1, 0);
     G.hgSunDir.value.fromArray(d.dir); G.hgSunCol.value.fromArray(d.sunE);
     scene.fog.color.setRGB(...d.fog); scene.fog.density = L.fog.density || 0;
     G.hgFog.value.set((L.fog.height || 0) + (def.floor || 0), Math.max(1e-4, L.fog.falloff ?? 0.01), L.fog.start || 0, L.fog.max ?? 1);
@@ -582,8 +582,8 @@ export async function createRenderer(canvas, o = {}) {
           const v = baked?.data ? revive(baked) : solve({ lo, hi, solids: def.solids, floor: P.floor, ceil: P.ceil, indoor: d.indoor, lamps: list, extra,
             sun: d.sp > 0 ? { d: d.dir, c: d.sunE } : null, sunVis: d.indoor && d.sp > 0 ? sunSeen : null,
             albedo: P.albedo, floorAlbedo: P.floorAlbedo || (d.indoor ? P.albedo : (c => [c.r, c.g, c.b])(color(L.ground))),
-            spacing: d.indoor ? [0, 1.6, 1.1, 0.8][q.volume] : [0, 4, 3, 2.2][q.volume], cap: [0, 1500, 4000, 8000][q.volume], rays: q.volume < 2 ? 13 : 26, multi: RT.bounceMulti });
-          const gain = (L.bounce ?? 1) * 0.8, fl = d.indoor ? RT.openFloorIn : RT.openFloorOut;
+            spacing: d.indoor ? [0, 1.6, 1.1, 0.8][q.volume] : [0, 4, 3, 2.2][q.volume], cap: [0, 1500, 4000, 8000][q.volume], rays: q.volume < 2 ? 13 : 26, multi: L.cal ? RT.bounceMulti : 0.7 });
+          const gain = (L.bounce ?? 1) * 0.8, fl = !L.cal ? 0.4 : d.indoor ? RT.openFloorIn : RT.openFloorOut;
           const pk = pack(v, gain, fl);
           const t = new THREE.Data3DTexture(pk.bytes, v.n[0], v.n[1] * 2, v.n[2]); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
           volume = { v, tex: t, gain, floor: fl, mean: pk.mean };
@@ -704,7 +704,8 @@ export async function createRenderer(canvas, o = {}) {
     blobs.end();
 
     renderer.info.reset();
-    const exposure = 2 ** ((L.exposure || 0) + (fx.exposure || 0) + trim.ev) * (o.exposure || 1);
+    const fit = L.fit || NOFIT;
+    const exposure = 2 ** ((L.exposure || 0) + (fx.exposure || 0) + trim.ev + fit.ev) * (o.exposure || 1);
     const bright = S.brightness ?? 1;
 
     // limit full-screen flashes
@@ -784,19 +785,19 @@ export async function createRenderer(canvas, o = {}) {
     u.uExp.value = exposure;
     const adaptK = RT.on.autoExposure ? L.autoExposure : 0;
     p.adapt = [L.key, adaptK, snap ? 1 : 1 - Math.exp(-RT.exposureAdaptPerSec * dt), L.adapt?.[0] ?? 1.5];
-    p.adapt2 = [L.adapt?.[1] ?? 1.5, L.mono > 0.5 ? 0 : L.balance || 0, 0, 0];
+    p.adapt2 = [L.adapt?.[1] ?? 1.5, L.mono > 0.5 ? 0 : L.balance || 0, RT.balanceDead, 0];
     p.sub[3] = 0;
-    if (f.subject?.actor && f.subject.size > 0.06) {
+    if (L.cal && f.subject?.actor && f.subject.size > 0.06) {
       _v.fromArray(f.subject.eye); _v.y -= 0.15; _v.project(camera);
       if (_v.z < 1) p.sub = [_v.x * 0.5 + 0.5, _v.y * 0.5 + 0.5, clamp(f.subject.size * 1.1, 0.1, 0.45), RT.meterSubject * clamp((f.subject.size - 0.06) * 8, 0, 1)];
     }
-    u.uTone.value.set(L.toe || 0, L.shoulder || 0, L.slope || 1, clamp((L.key || 0.16) * exposure, 0.03, 0.4));
+    u.uTone.value.set(Math.max(0, (L.toe || 0) + fit.toe), L.shoulder || 0, (L.slope || 1) * fit.slope, clamp((L.key || 0.16) * exposure, 0.03, 0.4));
     p.bloomAt = post.hdr ? L.bloomAt / exposure : 0.8;
     u.uBloom.value = RT.on.bloom ? L.bloom * trim.bloom * (5 / Math.max(3, post.mips.length)) : 0;
-    u.uSat.value = L.sat * trim.sat; u.uCon.value = L.contrast * trim.contrast; u.uVig.value = L.vignette * trim.vignette + (fx.vignette || 0) * 0.9; u.uBlack.value = clamp(trim.black + (L.black || 0), -0.3, 0.3);
+    u.uSat.value = L.sat * trim.sat * fit.sat; u.uCon.value = L.contrast * trim.contrast; u.uVig.value = L.vignette * trim.vignette + (fx.vignette || 0) * 0.9; u.uBlack.value = clamp(trim.black + (L.black || 0), -0.3, 0.3);
     u.uGrain.value = RT.on.grain ? L.grain * trim.grain : 0; u.uFringe.value = L.fringe; u.uSharp.value = R.q.fxaa ? L.sharpen * 1.5 : L.sharpen * 0.5;
     u.uTime.value = time % 1000; u.uSeed.value = motion > 0 ? Math.floor(time * 24) % 64 : 0;
-    u.uTint.value.fromArray(arr(L.tint)); if (L.wb) { u.uTint.value.x *= L.wb[0]; u.uTint.value.y *= L.wb[1]; u.uTint.value.z *= L.wb[2]; } u.uTint.value.x *= trim.tint[0]; u.uTint.value.y *= trim.tint[1]; u.uTint.value.z *= trim.tint[2]; u.uLift.value.fromArray(L.lift); u.uGamma.value.fromArray(L.gamma); u.uGain.value.fromArray(L.gain); u.uShad.value.fromArray(L.shadows); u.uHigh.value.fromArray(L.highlights);
+    u.uTint.value.fromArray(arr(L.tint)); if (L.wb) { u.uTint.value.x *= L.wb[0]; u.uTint.value.y *= L.wb[1]; u.uTint.value.z *= L.wb[2]; } u.uTint.value.x *= fit.wb[0]; u.uTint.value.y *= fit.wb[1]; u.uTint.value.z *= fit.wb[2]; u.uTint.value.x *= trim.tint[0]; u.uTint.value.y *= trim.tint[1]; u.uTint.value.z *= trim.tint[2]; u.uLift.value.fromArray(L.lift); u.uGamma.value.fromArray(L.gamma); u.uGain.value.fromArray(L.gain); u.uShad.value.fromArray(L.shadows); u.uHigh.value.fromArray(L.highlights);
     u.uFx.value.set(clamp(Math.max(fx.daze || 0, L.daze), 0, 1.5), clamp(Math.max(fx.mono || 0, L.mono), 0, 1), fl, clamp(fx.hurt || 0, 0, 1));
     u.uFx2.value.set((fx.glare || 0) + L.glare, clamp(Math.max(fx.cctv || 0, L.cctv), 0, 1), (fx.warm || 0) + L.warm + trim.warm, L.halation);
     let nh = 0;

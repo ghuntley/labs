@@ -228,7 +228,8 @@ const ADAPT = `varying vec2 vUv; uniform sampler2D tSrc, tPrev, tChroma; uniform
 void main(){ vec2 a = vec2(0.0); vec3 ch = vec3(0.0);
   for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) { vec2 uv = (vec2(float(i), float(j)) + 0.5) / 8.0; a += texture2D(tSrc, uv).rg; ch += texture2D(tChroma, uv).rgb; }
   float avg = a.x / max(a.y, 1e-4); float want = clamp((log2(uP.x) - avg) * uP.y, -uP.w, uQ.x);
-  vec2 bal = clamp(-ch.xy / max(ch.z, 1e-4) * uQ.y, -0.6, 0.6);
+  vec2 hue = ch.xy / max(ch.z, 1e-4); float over = max(length(hue) - uQ.z, 0.0) / max(length(hue), 1e-4);
+  vec2 bal = clamp(-hue * over * uQ.y * 2.0, -0.3, 0.3);
   vec4 prev = texture2D(tPrev, vec2(0.5)); if (!(abs(prev.r) < 20.0) || !(abs(prev.b) < 8.0) || !(abs(prev.a) < 8.0)) prev = vec4(want, avg, bal);
   gl_FragColor = vec4(mix(prev.r, want, uP.z), avg, mix(prev.ba, bal, uP.z)); }`;
 
@@ -284,16 +285,16 @@ void main(){
   c *= ex * uTint;
   { vec3 wb = vec3(exp2(E.b), 1.0, exp2(E.a)); c *= wb / lum(wb); }
   c *= mix(vec3(1.0), uFx2.z > 0.0 ? vec3(1.18, 1.0, 0.8) : vec3(0.84, 0.98, 1.2), min(abs(uFx2.z), 1.5));
-  if (uTone.x > 0.0) { // contrast about the look's mid grey and a deeper toe below it, both holding hue
-    float y = max(lum(c), 1e-5), k = clamp(pow(y / uTone.w, uTone.z - 1.0), 0.5, 2.5);
-    float t = clamp(y * k / uTone.w, 0.0, 1.0); c *= k * pow(t, uTone.x * (1.0 - t * 0.5)); }
+  if (uTone.x > 0.0 || uTone.z != 1.0) { // contrast about the look's mid grey and a deeper toe below it, both holding hue
+    float y = max(lum(c), 1e-5), k = clamp(pow(y / uTone.w, uTone.z - 1.0), 0.7, 1.6);
+    float t = clamp(y * k / uTone.w, 0.02, 1.0); c *= max(k * pow(t, uTone.x * (1.0 - t * 0.5)), 0.65); }
   c = aces(c);
   float l = lum(c);
   c = max(mix(vec3(l), c, uSat * (1.0 - uFx.y) * (1.0 - uFx.w * 0.4) * (1.0 - uTone.y * smoothstep(0.35, 1.0, l))), 0.0);
   c = srgb(c);
   // grade in display space
   l = lum(c);
-  c += uShad * (1.0 - smoothstep(0.0, 0.5, l)) * mix(1.0, smoothstep(0.0, 0.12, l), step(0.001, uTone.x)) + uHigh * smoothstep(0.4, 1.0, l);
+  c += uShad * (1.0 - smoothstep(0.0, 0.5, l)) + uHigh * smoothstep(0.4, 1.0, l);
   c = c * uGain + uLift * (1.0 - c);
   c = pow(max(c, 0.0), 1.0 / uGamma);
   if (uBlack != 0.0) c = uBlack > 0.0 ? max(c - uBlack, 0.0) / (1.0 - uBlack) : c * (1.0 + uBlack) - uBlack;
@@ -360,7 +361,7 @@ export class Post {
     this.lens = { uFocus: V(3), uDof: V(0), uDead: V(0.05), uAll: V(0) };
     this.u = { ...this.base, tCol: V(null), ...this.lens, tDof: V(null), tBloom: V(null), tExp: V(null), tWide: V(null),
       uExp: V(1), uBloom: V(0.06), uSat: V(1), uCon: V(1), uVig: V(0.3), uGrain: V(0.02), uTime: V(0), uFringe: V(0), uSharp: V(0), uAsp: V(1.7), uSeed: V(0),
-      uTint: V3(1, 1, 1), uLift: V3(), uGamma: V3(1, 1, 1), uGain: V3(1, 1, 1), uShad: V3(), uHigh: V3(), uFx: V4(), uFx2: V4(), uBlack: V(0), uTone: V4(), uFx3: V4(1, 0, 1, 0), uHaze: V([0, 1, 2, 3].map(() => new THREE.Vector4())) };
+      uTint: V3(1, 1, 1), uLift: V3(), uGamma: V3(1, 1, 1), uGain: V3(1, 1, 1), uShad: V3(), uHigh: V3(), uFx: V4(), uFx2: V4(), uBlack: V(0), uTone: V4(0, 0, 1, 0.16), uFx3: V4(1, 0, 1, 0), uHaze: V([0, 1, 2, 3].map(() => new THREE.Vector4())) };
     this.dofPre = mk(DOFPRE, { ...this.base, tCol: this.u.tCol, ...this.lens });
     this.dof = mk(dof(q.dof || 8), { tSrc: V(null), uPx: V(new THREE.Vector2()), uMax: V(6) });
     this.final = mk(FINAL, this.u);

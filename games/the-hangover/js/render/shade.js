@@ -184,7 +184,7 @@ for (int i = 0; i < ${n}; i++) {
   #endif
   vec4 lc = hgLC[i];
   float win = saturate(1.0 - pow4(d / lp.w)); float att = win * win / (d2 + 0.35);
-  if (hgCasc.x > 0.0 && hgLX[i].y < 0.5) { float q = saturate(1.0 - d / lp.w); att *= mix(1.0, q * q * (1.0 + hgCasc.x * 0.6), hgCasc.x); }
+  if (hgCasc.x > 0.0 && hgLX[i].y < 0.5) { float q = saturate(1.0 - d / lp.w); att *= mix(1.0, min(q * q * 1.5, 1.15), hgCasc.x); }
   if (lc.w > -1.5) { vec4 ld = hgLD[i]; att *= smoothstep(lc.w, ld.w, dot(-L, ld.xyz)); if (att <= 0.0) continue; }
   #ifdef HG_EXT_LAMP
   HG_EXT_LAMP(i, att, L);

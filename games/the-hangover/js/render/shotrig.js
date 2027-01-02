@@ -78,7 +78,7 @@ export class ShotRig {
       if (d2 > r * r || d2 < 0.04) continue;
       const dist = Math.sqrt(d2), win = 1 - (dist / r) ** 4;
       let k = lights.level(l) * win * win / (d2 + 0.35);
-      const fall = G.hgCasc.value.x; if (fall > 0) { const q = 1 - dist / r; k *= 1 + (q * q * (1 + fall * 0.6) - 1) * fall; }
+      const fall = G.hgCasc.value.x; if (fall > 0) { const q = 1 - dist / r; k *= 1 + (Math.min(q * q * 1.5, 1.15) - 1) * fall; }
       if (l.spot) { const c = -(dx * l.wd.x + dy * l.wd.y + dz * l.wd.z) / dist, c0 = Math.cos(l.o.angle); k *= 0.25 + 0.75 * clamp((c - c0) / Math.max(0.05, Math.cos(l.o.angle * (1 - l.o.penumbra)) - c0), 0, 1); }
       const h = lights.hue(l), c = [h.r, h.g, h.b];
       out.push({ kind: 'lamp', dir: [dx / dist, dy / dist, dz / dist], e: k * lum(c), c, pos: l.wp.toArray(), w: (l.auto ? 0.5 : 1) * Math.min(2, 0.8 + 0.2 * Math.log2(1 + l.prio)) });

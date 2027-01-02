@@ -22,12 +22,11 @@ void main(){
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(l), c, uSat), 0.0) * uTint * uK;
   if (uGrad.x > 0.0 || uGrad.y > 0.0) {
-    float h = clamp(d.y, 0.0, 1.0), hz = max(dot(uHor, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
-    // keep the clouds of the photograph as variation over the gradient
-    vec3 g = mix(uLow, uHigh, pow(h, 0.55));
-    float ref = mix(hz, max(dot(uZen, vec3(0.2126, 0.7152, 0.0722)), 1e-3), pow(h, 0.45));
-    c = mix(c, g * clamp(l / ref, 0.6, 1.8), uGrad.x);
-    c *= 1.0 - uGrad.y * smoothstep(0.02, 0.6, h);
+    float h = clamp(d.y, 0.0, 1.0); const vec3 W = vec3(0.2126, 0.7152, 0.0722);
+    // a clean hue over the photograph's own level and clouds, still answering to skyK and skyTint
+    vec3 g = mix(uLow, uHigh, pow(h, 0.55)) * mix(vec3(1.0), uTint / max(dot(uTint, W), 1e-3), 0.5);
+    c = mix(c, g / max(dot(g, W), 1e-3) * dot(c, W), uGrad.x);
+    c *= 1.0 - uGrad.y * smoothstep(0.1, 0.8, h);
   }
   float s = max(dot(d, uSunDir), 0.0);
   if (uA.z < 0.5) {
