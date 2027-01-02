@@ -172,18 +172,22 @@ export default chapter({
         g.music('none'); await pause(g, 0.6);
       });
       M.pose('idle');
-      const doors = spots(g, [[-3, 0, 3.4, Math.PI], [-2.2, 0, 3.3, Math.PI], [4.3, 0, 1, -1.57], [-3.8, 0, 3.2, Math.PI]]);
+      const doors = spots(g, [[-3, 0, 3.4, Math.PI], [4.3, 0, 1, -1.57], [-2.2, 0, 3.3, Math.PI], [4.2, 0, 0.3, -1.57], [-3.8, 0, 3.2, Math.PI]]);
       g.props.get('door')?.to({ state: 1 }, 0.2); g.props.get('sidedoor')?.to({ state: 1 }, 0.3);
       g.sfx('door_kick', { at: 'door' }); g.fx('splinters', { pos: up(doors[0], 1.2), dir: [0, 0, -1] }); impact(g, true);
       g.emit('smoke', { pos: up(doors[0], 1), scale: 0.8, opacity: 0.25, color: '#b8c0b8', life: 3 });
       let taunted = false; const k0 = g.stats.kills;
       g.after(0.3, () => g.say('stand.2', { wait: false }));
+      const K = TUNE;
       const res = await lastStand(g, {
-        sec: TUNE.mouseSurviveSec, hp: TUNE.mouseHp * (g.difficulty === 0 ? 1.5 : 1), weapon: 'dual_smg', text: 'Hold them off', music: 'action_big', meter: 'Last stand',
-        spots: doors, firstId: 'swat0', prefix: 'swat', max: 4, every: 2.2,
-        foe: i => ({ type: i % 4 === 3 ? 'cop' : 'swat', cast: 'cop:tactical', hp: 60, dmgMul: 0.7, range: [3, 8], drop: false }),
-        onSpawn: f => { f.data.torch = 1; }, spec: { barks: false, rangedTokens: 2 },
-        update: (enc, dt, u) => { if (!taunted && u > 0.4) { taunted = true; g.say('stand.3', { wait: false }); } },
+        sec: K.mouseSurviveSec, hp: K.mouseHp, weapon: 'dual_smg', text: 'Hold them off', music: 'action_big', meter: 'Last stand',
+        spots: doors, firstId: 'swat0', prefix: 'swat', first: 3, max: K.mouseFoesMax, every: K.mouseSpawnSec,
+        foe: i => ({ type: 'swat', cast: 'cop:tactical', weapon: i % 4 === 3 ? 'pistol' : 'smg', hp: K.mouseFoeHp, acc: K.mouseFoeAcc, dmgMul: K.mouseFoeDmgMul[g.difficulty] ?? 1, gap: K.mouseFoeGapSec, cover: 0.25, range: [2.5, 8], drop: false, data: { torch: 1 } }),
+        spec: { barks: false, rangedTokens: K.mouseShooters[g.difficulty] ?? 3 },
+        update: (enc, dt, u) => {
+          if (!taunted && u > 0.4) { taunted = true; g.say('stand.3', { wait: false }); }
+          enc.spec.damageTaken = (1 + K.mouseRampMul * (u - 0.5)) * (K.on.mercy && M.hp < M.maxHp * K.mouseEaseBelow ? K.mouseEaseMul : 1);
+        },
       });
       g.vars.mouseKills = g.stats.kills - k0;
       if (!res.down) award(g, TUNE.scoreClean, 'Held the line');

@@ -390,7 +390,7 @@ export function revive(g, a) { if (!a.alive) { if (g.combat?.revive) g.combat.re
 export async function lastStand(g, o) {
   const p = g.player, total = g.quick ? 2 : o.sec;
   let n = 0, next = 0, down = false;
-  const spawn = enc => { const def = { ...o.foe(n), at: o.spots[n % o.spots.length], id: (o.prefix || 'foe') + n }; n++; const f = enc.spawn ? enc.spawn(def) : g.combat.spawnFoe(def, 20 + n); if (!enc.list.includes(f)) enc.list.push(f); o.onSpawn?.(f); return f; };
+  const spawn = enc => { const def = { ...o.foe(n), at: o.spots[n % o.spots.length], id: (o.prefix || 'foe') + n }; n++; const f = enc.spawn ? enc.spawn(def) : g.combat.spawnFoe(def, 20 + n); if (!enc.list.includes(f)) enc.list.push(f); return f; };
   const off = g.on('kill', e => { if (e.target === p) down = true; });
   const first = Array.from({ length: o.first || 2 }, (_, i) => ({ ...o.foe(i), at: o.spots[i % o.spots.length], id: i === 0 && o.firstId ? o.firstId : `${o.prefix || 'foe'}s${i}` }));
   n = first.length;

@@ -118,3 +118,15 @@ test('lines spoken over play are heard out, however quickly the player acts', as
     assert.deepEqual(cut, [], ch);
   }
 });
+
+test("Mouse's last stand bites without putting a first-time player down", async () => {
+  const { play } = await import('../combat/players.mjs');
+  let low = 0; const n = 4;
+  for (let seed = 1; seed <= n; seed++) {
+    const r = await play('ambush', 'novice', { difficulty: 1, seed, beat: 3, single: true, story: true, until: (g, o) => o.fights.length > 0 });
+    const f = r.fights[0];
+    assert.ok(f.won && f.t > 27, `seed ${seed}: down after ${f.t.toFixed(1)} s`);
+    low += f.low / n;
+  }
+  assert.ok(low > 0.25 && low < 0.8, `a novice ends with ${Math.round(low * 100)}% health`);
+});

@@ -34,7 +34,12 @@ export const TUNE = {
   catSpeedMps: 0.95, catAwayRad: 1.0, catBackRad: 0.45, catTimeoutSec: 9,
 
   // fights
-  mouseSurviveSec: 28, mouseHp: 260, duelSurviveSec: 42, duelHp: 320, smithHp: 900, duelSlamEverySec: 11,
+  mouseSurviveSec: 28, mouseHp: 200,
+  // Troopers storming room 1313. Pressure builds over the stand and eases when Mouse is badly hurt.
+  // Lists are per difficulty and temper combat's own scaling.
+  mouseFoeHp: 100, mouseFoeAcc: 0.4, mouseFoeDmgMul: [3.2, 0.95, 0.55], mouseFoeGapSec: 1.0, mouseSpawnSec: 1.5, mouseFoesMax: 4, mouseShooters: [2, 3, 3],
+  mouseRampMul: 0.5, mouseEaseBelow: 0.4, mouseEaseMul: 0.6,
+  duelSurviveSec: 42, duelHp: 320, smithHp: 900, duelSlamEverySec: 11,
   basementSurviveSec: 16,
 
   // operator puzzles
