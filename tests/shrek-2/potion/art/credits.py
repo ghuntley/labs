@@ -3,6 +3,7 @@ import os, re
 from texlib import OUT, HERE
 from scanlist import ATLASES
 from textures2 import SRC2
+from textures3 import SRC3
 
 ph = lambda k: f'[{k}](https://polyhaven.com/a/{k})'
 acg = lambda k: f'[{k}](https://ambientcg.com/view?id={k})'
@@ -12,6 +13,7 @@ rows = [
     ('`tex/rubble*`', 'Poly Haven ' + ph('stone_wall')),
     ('`tex/flag*`', 'Poly Haven ' + ph('large_floor_tiles_02')),
     *[(f'`tex/{k}*`', 'Poly Haven ' + ph(v)) for k, v in SRC2.items()],
+    *[(f'`tex/{k}*`' + (' and grain in `tex/roundel*`' if k == 'setts' else ''), ('ambientCG ' + acg(v[4:])) if v.startswith('acg:') else 'Poly Haven ' + ph(v)) for k, v in SRC3.items()],
     ('veining in `tex/checker*`, `tex/mosaic*`, `tex/paving*`', 'ambientCG ' + acg('Marble014')),
     ('`tex/leaves.webp`', 'ambientCG ' + ', '.join(map(acg, ['LeafSet026', 'LeafSet009', 'LeafSet029']))),
     ('`tex/leaves2.webp`', 'ambientCG ' + ', '.join(map(acg, lst('LEAVES2'))) + '; Poly Haven ' + ', '.join(map(ph, lst('PLANTS')))),
@@ -27,5 +29,5 @@ The following CC0 scans and models were adapted (simplified, recoloured and repa
 | Used in | Source | Licence |
 | --- | --- | --- |
 """ + ''.join(f'| {a} | {b} | CC0 |\n' for a, b in rows) + """
-Lettering in `tex/deco.webp` was rasterised with the Noto Serif Display and Liberation fonts (SIL Open Font License).
+Lettering in `tex/deco.webp` and `tex/deco2.webp` was rasterised with the Noto Serif Display and Liberation fonts (SIL Open Font License).
 """)
