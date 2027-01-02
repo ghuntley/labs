@@ -255,20 +255,6 @@ def painted():
     # --- generic noise
     save(tiled(), f'{OUT}/tex/noise.webp', 90)
 
-    # --- paintings atlas 4x4
-    crops = {'beatrix': (.2, .1, .8, .9), 'leave': (.27, .27, .73, .73), 'country': (.1, .13, .9, .85), 'spring': (.38, .34, .62, .62), 'lilies': (.2, .15, .8, .9), 'mosaic': (.25, .3, .75, .9)}
-    order = ['binsey', 'stoke', 'boats', 'battle', 'rumbold', 'dupont', 'beatrix', 'virgin', 'frith', 'cottages', 'terrace', 'parliament', 'leave', 'country', 'naval', 'lilies']
-    atlas = Image.new('RGB', (1536, 1536))
-    for i, k in enumerate(order): atlas.paste(art(k, crops.get(k, (.01, .01, .99, .99))).resize((384, 384), Image.LANCZOS), ((i % 4) * 384, (i // 4) * 384))
-    atlas.save(f'{OUT}/tex/paintings.webp', 'WEBP', quality=80, method=5)
-    # impasto and the tooth of canvas under old varnish
-    a = np.asarray(atlas.resize((1024, 1024), Image.LANCZOS), np.float32) / 255; L = lum(a)
-    yy, xx = np.mgrid[0:1024, 0:1024]; weave = (np.sin(xx * 1.57) * np.sin(yy * 1.57)).astype(np.float32)
-    h = span(z(L - blur(L, 4)) + .35 * weave + .5 * z(noise(1024, 60, 40, 2)))
-    save(np.dstack([normal_from(h, 1.2)[..., :2], np.clip(.42 + .1 * z(blur(L, 6)) * .6 + .05 * z(h), .2, .8)]), f'{OUT}/tex/paintings_n.webp', 80)
-    save(np.dstack([h, cavity(h), np.full_like(h, .5)]), f'{OUT}/tex/paintings_h.webp', 75)
-    pbr['paintings'] = [.42, round(float(h.mean()), 2)]
-
 
 def wear():
     """Shared maps for plain finishes and for the marks every surface gathers."""
@@ -372,7 +358,7 @@ if __name__ == '__main__':
     what = sys.argv[3:] or ['tex', 'sky']
     mp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games/trainspotting/js/gfx/meta.js')
     old = json.loads(open(mp).read().split('=', 1)[1].rstrip().rstrip(';')) if os.path.exists(mp) else {}
-    if 'tex' in what: surfaces(); painted(); wear(); old['tex'] = meta
+    if 'tex' in what: surfaces(); painted(); wear(); old['tex'] = {**old.get('tex', {}), **meta}
     elif set(what) & set(TEXTURES): surfaces(set(what)); old['tex'].update(meta)
     if 'painted' in what: painted(); old['tex'].update(meta)
     if 'wear' in what: wear(); old['tex'].update(meta)

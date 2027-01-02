@@ -167,7 +167,7 @@ export class View {
       let mat = await surf(m);
       if (m === 'pane' && d.view) mat = this.glassMat || (this.glassMat = clearGlass(0x101418, 0.08));
       const me = new THREE.Mesh(g, mat); me.userData.own = true; me.userData.m = m;
-      if (m === 'decal') { me.receiveShadow = true; me.renderOrder = 1; me.visible = this.q.mat > 0; this.world.add(me); return; }
+      if (m === 'decal' || m === 'decal2') { me.receiveShadow = true; me.renderOrder = 1; me.visible = this.q.mat > 0; this.world.add(me); return; }
       const emis = ['glow', 'lamp', 'pane', 'glass', 'headlamp', 'clear'].includes(m);
       me.castShadow = !emis && m !== 'window'; me.receiveShadow = !emis;
       if (indoor && me.castShadow) { me.material.shadowSide = THREE.DoubleSide; }

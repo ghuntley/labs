@@ -63,6 +63,16 @@ def pic(s, side, x, k, y=1.8, w=1.0, h=.8, **kw):
     with s.R_.on(side, x): painting(s, k, 0, y, w, h, **kw)
 
 
+def stick(s, side, x, k, y=1.6, h=.8, **kw):
+    """Poster taped to a wall of the room."""
+    with s.R_.on(side, x): poster(s, k, 0, y, h, **kw)
+
+
+def mark_wall(s, side, x, kind, y=1.2, w=1., h=None, **kw):
+    """Decal on a wall of the room."""
+    with s.R_.on(side, x): decal(s, kind, 0, y, w, h, **kw)
+
+
 def seat(s, name, prop, x, z, tx, tz, sc=1):
     r = face_to(x, z, tx, tz); s.prop(prop, x, 0, z, r, sc); s.anchor(name, x, z, r)
 

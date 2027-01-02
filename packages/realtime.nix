@@ -357,6 +357,10 @@ buildNpmPackage {
     cp ${../games/azad/core/wire.js} "$azad/wire.js"
     cp ${../games/azad/core/referee.js} "$azad/referee.js"
     cp ${../games/azad/core/record.js} "$azad/record.js"
+    # Trainspotting referees the same five-a-side rules on the hub and offline.
+    mkdir -p $out/games/trainspotting/js/play
+    cp ${../games/trainspotting/js/play/fives-rules.js} $out/games/trainspotting/js/play/fives-rules.js
+    cp ${../games/trainspotting/js/play/wire.js} $out/games/trainspotting/js/play/wire.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

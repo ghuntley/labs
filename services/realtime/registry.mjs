@@ -57,6 +57,7 @@ import { golemDuel } from './golem-duel.mjs';
 import { enterpriseHell } from './enterprise-hell.mjs';
 import { indiaTraffic } from './india-traffic.mjs';
 import { stemAction } from './stem-action.mjs';
+import { trainspotting } from './trainspotting.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
 import { trenchDawn } from './trench-dawn.mjs';
@@ -759,6 +760,7 @@ export const registry = new Map([
   ['india-traffic', indiaTraffic],
   ['you-are-the-pet', youAreThePet(exact, integer)],
   ['stem-action', stemAction()],
+  ['trainspotting', trainspotting()],
   ['bunker-crawl', bunkerCrawlRules()],
   ['atomic-bomberman', {
     liveModes: { 'arena-v2': liveArena, 'arena-v1': bomberArena },

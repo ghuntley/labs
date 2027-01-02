@@ -445,7 +445,7 @@ export class Stage {
       if (this.snap || this.pivot.distanceTo(target) > 10) this.pivot.copy(target); else { this.pivot.x = damp(this.pivot.x, target.x, T.camFollowPerSec, dt); this.pivot.z = damp(this.pivot.z, target.z, T.camFollowPerSec, dt); this.pivot.y = damp(this.pivot.y, target.y, 6, dt); }
       const want = (C.dist ?? (w.indoor ? T.camDistIndoorM : T.camDistM)) * this.zoom * (portrait ? 1.15 : 1), yaw = this.yaw, pitch = this.pitch;
       const dx = -Math.sin(yaw) * Math.cos(pitch), dz = -Math.cos(yaw) * Math.cos(pitch), hl = Math.hypot(dx, dz) || 1;
-      const sh = C.shoulder ?? T.camShoulderM * (w.indoor ? 0.7 : 1), rx = -Math.cos(yaw), rz = Math.sin(yaw);
+      const sh = (C.shoulder ?? T.camShoulderM * (w.indoor ? 0.7 : 1)) * (portrait ? 0.3 : 1), rx = -Math.cos(yaw), rz = Math.sin(yaw);
       const free = C.noclip;
       const shOk = free ? sh : Math.min(sh, Math.max(0, w.ray(this.pivot.x, this.pivot.z, rx, rz, sh + 0.25, 1.5) - 0.25));
       const o = V(this.pivot.x + rx * shOk, this.pivot.y, this.pivot.z + rz * shOk);
