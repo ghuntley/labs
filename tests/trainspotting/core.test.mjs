@@ -71,3 +71,12 @@ test('a rehearsal finds what a scene brings in later without touching the real r
   assert.ok(r.models.includes('tommy')); assert.ok(r.props.includes('pint')); assert.ok(r.props.includes('bigtv'));
   assert.deepEqual(d.flags, {}); assert.equal(d.mode, 'load');
 });
+
+test('grave scenes keep the crew away', async () => {
+  const { isSolemn } = await mod('core/script.js'); const { Link } = await mod('app/live.js'); const { hashSet } = await mod('play/wire.js');
+  const ch = mk(function* (g) { yield g.free('', () => false); }, { music: 'grief' });
+  const d = new Director(ch, {}, { games: GAMES, layouts: await layoutsFor(ch) }); d.start(0);
+  const L = new Link(); L.peers.set(2, { id: 2, set: hashSet('volley'), act: 0 });
+  assert.ok(isSolemn(d)); assert.equal(L.here(d).length, 0);
+  d.ch.scenes[0].solemn = false; assert.equal(L.here(d).length, 1);
+});

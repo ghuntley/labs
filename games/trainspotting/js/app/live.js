@@ -3,6 +3,7 @@ import { T } from '../core/tuning.js';
 import { wrap } from '../core/world.js';
 import { chapterIndex } from '../campaign.js';
 import { isSeated } from '../core/director.js';
+import { isSolemn } from '../core/script.js';
 import * as R from '../play/fives-rules.js';
 import { MODE, LIVE, NET, ACT, CMD, encodeCrew, decodeCrew, encodeFives, hashSet, crewName } from '../play/wire.js';
 export { MODE, LIVE };
@@ -118,12 +119,12 @@ export class Link {
   // ---- crew
   state() {
     const g = this.game; if (!g?.me) return null; const b = g.me.b;
-    const act = g.mode === 'fail' ? ACT.down : g.mode !== 'play' || g.me.hidden || b.free || isSeated(g.me) ? ACT.hidden : g.talk || g.choice ? ACT.talk : g.game ? ACT.game : !g.roam ? ACT.hidden : g.me.gait === 'sneak' ? ACT.sneak : b.speed > 0.3 ? ACT.move : ACT.idle;
+    const act = g.mode === 'fail' ? ACT.down : g.mode !== 'play' || g.me.hidden || isSolemn(g) || b.free || isSeated(g.me) ? ACT.hidden : g.talk || g.choice ? ACT.talk : g.game ? ACT.game : !g.roam ? ACT.hidden : g.me.gait === 'sneak' ? ACT.sneak : b.speed > 0.3 ? ACT.move : ACT.idle;
     return { ch: Math.max(0, chapterIndex(g.ch.id)), sc: g.si, set: hashSet(g.sc.set), x: b.x, y: b.y, z: b.z, ry: b.ry, act };
   }
   // Crew members on their feet in the same place.
   here(g) {
-    if (!g?.sc || g.talk || g.frozen || !(g.roam || g.game?.controls.move === true)) return [];
+    if (!g?.sc || g.talk || g.frozen || isSolemn(g) || !(g.roam || g.game?.controls.move === true)) return [];
     const set = hashSet(g.sc.set);
     return [...this.peers.values()].filter(p => p.set === set && (p.act <= ACT.sneak || p.act === ACT.game));
   }

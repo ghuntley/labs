@@ -24,3 +24,7 @@ export function modelsIn(sc) {
   return [...new Set([sc.me.model, ...Object.values(sc.cast).map(c => c.model), ...(sc.extra || [])])];
 }
 export { personOf };
+
+// Grave moments are left undisturbed by the crew and its chatter.
+const GRAVE = new Set(['overdose', 'withdrawal']);
+export const isSolemn = g => !!g?.sc && (g.sc.solemn ?? (GRAVE.has(g.ch?.id) || /^(grief|elegy)$/.test(g.musicName || '')));

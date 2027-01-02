@@ -208,3 +208,4 @@ body.touch #keys { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 body[data-screen=trailer] #buttons, body[data-screen=trailer] #keys, body.clean #hud { display: none; }
+#hud.hushed #aidbtn, #hud.hushed #net { display: none; }

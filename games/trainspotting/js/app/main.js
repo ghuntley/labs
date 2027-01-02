@@ -3,7 +3,7 @@ import { T } from '../core/tuning.js';
 import { Director, autopilot } from '../core/director.js';
 import { clamp } from '../core/world.js';
 import { layoutsFor, layout } from '../core/layouts.js';
-import { chapter, scene } from '../core/script.js';
+import { chapter, scene, isSolemn } from '../core/script.js';
 import { nameOf } from '../core/roster.js';
 import { asset } from '../core/rev.js';
 import * as Save from '../core/save.js';
@@ -206,7 +206,7 @@ function handle(e, x) {
     case 'use': link.deed(); idleT = 0; break;
     case 'game': idleT = 0; if (!g.ch.live) hud.data('played', +(document.body.dataset.played || 0) + 1); if (x.o.hint || x.help) hud.hint(x.o.hint || x.help, 7); break;
     case 'won': link.deed(2); if (!x.skipped && x.score > 0.85) hud.toast('Brilliant', 'good'); break;
-    case 'cleared': link.cleared(); break;
+    case 'cleared': if (!isSolemn(g)) link.cleared(); break;
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
       const score = Math.min(T.scoreMax, x.score); voices.stop();
@@ -288,6 +288,7 @@ function frame(now) {
   link.update(dt);
   if (link.live) lastPeers = [...link.peers.values()];
   const peers = link.live && !g.ch.live ? link.here(g) : [];
+  const grave = !g.ch.live && isSolemn(g); if (grave !== hushed) { hushed = grave; $('hud').classList.toggle('hushed', grave); }
   stage.level = voices.level; syncInput(); sound.update(g, dt);
   stage.update(dt * (g.game && !g.ch.live && !QUICK ? prefs.speed : 1), peers); draw(dt);
   const cur = g.talk || g.voice;
@@ -376,7 +377,8 @@ function menu(a, i) {
   if (a === 'pick') pickChoice(i); else if (a === 'nav' && i) hud.nav(i); else if (a === 'ok') pickChoice(hud.sel);
   else if (a === 'skip') game?.skipTalk(); else if (a === 'aid') aid();
 }
-function aid() { const r = link.aid(); if (r) { hud.toast(r, 'good'); sound.play('good'); } }
+let hushed = false;
+function aid() { if (hushed) return; const r = link.aid(); if (r) { hud.toast(r, 'good'); sound.play('good'); } }
 
 function bindUi() {
   const on = (id, fn) => { $(id).onclick = () => { sound.play('ui'); fn(); }; };
@@ -402,7 +404,7 @@ async function boot() {
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
   input = new Input($('scene'), prefs); input.bindTouch($('touch')); input.onMenu = menu; hud = new Hud(prefs, input);
   sound = new Sound(prefs); voices = new Voices(sound);
-  link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => hud.toast(t, k), boost: v => { if (!game) return; const d = v - game.boost; game.boost = v; if (game.game && !game.ch.live) game.game.ease = clamp(game.game.ease + d, 0, 0.6); } });
+  link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => { if (!isSolemn(game)) hud.toast(t, k); }, boost: v => { if (!game) return; const d = v - game.boost; game.boost = v; if (game.game && !game.ch.live) game.game.ease = clamp(game.game.ease + d, 0, 0.6); } });
   sound.onReady = () => { const c = game && (game.talk || game.voice); if (c && screen === 'play') { c.t = 0; voices.say(c.line); } };
   applyPrefs();
   const resize = () => view.resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
