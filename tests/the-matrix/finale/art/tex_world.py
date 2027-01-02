@@ -59,8 +59,8 @@ def flatten(c, k=0.5):
 SET = {
     'board': ('wood_planks_grey', 1024, dict(sat=0.7, mean=0.42, tint='#a8a48a', con=1.25, grime=0.35, streak=0.25, rough=0.85)),
     'timber': ('weathered_peeling_timber', 512, dict(sat=0.55, mean=0.36, tint='#9a9a80', con=1.1, grime=0.3)),
-    'ply': ('plywood', 512, dict(sat=0.45, mean=0.55, tint='#b0aa90', con=1.6, grime=0.45, streak=0.3, rough=0.8, rep=2)),
-    'floor': ('concrete_floor_02', 768, dict(sat=0.6, mean=0.42, tint='#a8a898', con=1.2, grime=0.4, flat=0.5, rough=(0.55, 0.95))),
+    'ply': ('plywood', 512, dict(sat=0.2, mean=0.5, tint='#a8aa90', con=1.6, grime=0.45, streak=0.3, rough=0.8, rep=2)),
+    'floor': ('concrete_floor_02', 768, dict(sat=0.5, mean=0.4, tint='#a8aa98', con=0.8, grime=0.3, flat=0.8, rough=(0.6, 0.95))),
     'conc': ('dirty_concrete', 512, dict(sat=0.6, mean=0.5, tint='#aaa898', con=1.3, grime=0.4, streak=0.35, flat=0.4)),
     'plaster': ('worn_plaster_wall', 1024, dict(sat=0.55, mean=0.55, tint='#b4b49a', con=1.3, grime=0.45, streak=0.4, flat=0.3)),
     'peel': ('damaged_plaster', 512, dict(sat=0.5, mean=0.52, tint='#b0ac94', con=1.1, grime=0.35, streak=0.3)),

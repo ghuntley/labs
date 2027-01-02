@@ -76,7 +76,7 @@ S = Atlas('signs', 2048, 2048, 'RGB'); S.scale = 0.95
 # ------------------------------------------------------------------ grime and damage
 for i in range(3):
     n = 256; r = radial(n, n); f = fbm(n, 5, 6, 10 + i)
-    D.add(f'stain{i}', rgba('#1c1810', sstep(0.0, 0.5, (1 - r) * 1.1 + (f - 0.5) * 1.2 - 0.25) * 0.75))
+    D.add(f'stain{i}', rgba('#1c1810', sstep(0.0, 0.5, (1 - r) * 1.1 + (f - 0.5) * 1.2 - 0.25) * 0.5))
 for i in range(2):
     w, h = 256, 384; y = np.linspace(0, 1, h)[:, None]; x = np.linspace(-1, 1, w)[None]
     st = fbm(h, (2, 28), 4, 30 + i, m=w); ln = fbm(1, (1, 14), 3, 40 + i, m=w)
@@ -85,7 +85,7 @@ for i in range(2):
 w, h = 512, 128; y = np.linspace(0, 1, h)[:, None]; x = np.linspace(0, 1, w)[None]
 D.add('base', rgba('#1a1610', np.clip((y * 1.3 - 0.5 + (fbm(h, (3, 12), 5, 5, m=w) - 0.5) * 1.2), 0, 1) * 0.85 * sstep(0, 0.1, np.minimum(x, 1 - x))))
 n = 256; r = radial(n, n); f = fbm(n, 4, 5, 77)
-D.add('puddle', rgba('#10161a', sstep(0.0, 0.12, (1 - r) + (f - 0.5) * 0.9 - 0.2) * 0.7))
+D.add('puddle', rgba('#10161a', sstep(0.0, 0.3, (1 - r) + (f - 0.5) * 0.9 - 0.2) * 0.55))
 D.add('scorch', rgba('#0a0a0a', sstep(0, 0.8, (1 - r) * 1.3 + (fbm(n, 6, 5, 8) - 0.5)) * 0.9))
 
 
@@ -166,7 +166,11 @@ def piece(seed, word, w=512, h=256, bg=None):
 
 
 for i in range(6): D.add(f'tag{i}', tag(100 + i))
-for i, wd in enumerate(['ZEPH', 'KROME', 'VAST', 'ONYX']): D.add(f'graf{i}', wear(piece(200 + i, wd), 0.25, i))
+def fade(im, sat=0.5, k=0.75):
+    a = arr(im).copy(); l = a[..., :3].mean(-1, keepdims=True); a[..., :3] = (l + (a[..., :3] - l) * sat) * k; a[..., 3] *= 0.85; return img(a)
+
+
+for i, wd in enumerate(['ZEPH', 'KROME', 'VAST', 'ONYX']): D.add(f'graf{i}', fade(wear(piece(200 + i, wd), 0.45, i)))
 
 # ------------------------------------------------------------------ stencils and marks
 im, d = canvas(384, 160); d.rounded_rectangle([8, 8, 376, 152], 14, outline=(30, 34, 30, 255), width=7)
@@ -191,9 +195,9 @@ D.add('drain', im)
 im, d = canvas(384, 384); R = random.Random(9)
 for _ in range(40):
     a, rr = R.uniform(0, 6.28), abs(R.gauss(0, 70)); x, y = 192 + math.cos(a) * min(rr, 160), 192 + math.sin(a) * min(rr, 160); s = R.uniform(5, 22); t = R.uniform(0, 3)
-    g = R.randint(110, 200); c = (g, g - 5, g - 20, 255) if R.random() < .8 else R.choice(PAL) + (255,)
+    g = R.randint(80, 150); c = (g, g - 5, g - 18, 230) if R.random() < .9 else tuple(int(v * .4 + 50) for v in R.choice(PAL)) + (230,)
     d.polygon([(x + math.cos(t + k * 1.57) * s * R.uniform(.6, 1.2), y + math.sin(t + k * 1.57) * s * R.uniform(.6, 1.2)) for k in range(4)], fill=c)
-D.add('litter', im)
+D.add('litter', wear(im, 0.3, 9))
 # neon script
 def neon(lines, w, h, col=(70, 240, 225)):
     g, d = canvas(w, h)

@@ -616,7 +616,8 @@ class Kit:
             nt.links.new(vc.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color']); return m
         if d['kind'] == 'tex':
             ex = dict(d['ex']); c = ex.pop('color', '#808080')
-            m = mxb.mat(d['name'], c, ex.get('rough', 0.6), ex.get('metal', 0.0), tex=d['tex'], **ex)
+            m = mxb.mat(d['name'], c, ex.get('rough', 0.6), ex.get('metal', 0.0), tex=d['tex'])
+            for q, v in ex.items(): m[q] = v
             if ex.get('double') or ex.get('alpha'): m.use_backface_culling = False
             return m
         if d['kind'] == 'glow': return mxb.mat(d['name'], (0.02, 0.02, 0.02), 0.4, 0, emit=d['c'], emit_k=d['k'], glow=d['c'], glow_k=d['k'], **d['ex'])

@@ -23,11 +23,11 @@ export function texMaterial(R, name, ex = {}, vc = true) {
       maps.includes('o') && !lo ? tex(R, name + '_o', false, clamp) : null,
       maps.includes('e') ? tex(R, name + '_e', true, clamp) : null,
     ]);
-    const m = ex.unlit ? new THREE.MeshBasicMaterial({ map: c, vertexColors: vc }) : new THREE.MeshStandardMaterial({ map: c, vertexColors: vc, roughness: ex.rough ?? (o ? 1 : 0.7), metalness: ex.metal ?? (o ? 1 : 0) });
+    const m = ex.unlit ? new THREE.MeshBasicMaterial({ map: c, vertexColors: vc }) : ex.alpha === 'blend' ? new THREE.MeshLambertMaterial({ map: c, vertexColors: vc }) : new THREE.MeshStandardMaterial({ map: c, vertexColors: vc, roughness: ex.rough ?? (o ? 1 : 0.7), metalness: ex.metal ?? (o ? 1 : 0) });
     m.name = 'tx_' + name; m.userData = { ...ex, tex: name };
     if (ex.color) m.color.set(ex.color);
     if (ex.gain) m.color.multiplyScalar(ex.gain);
-    if (!ex.unlit) {
+    if (m.isMeshStandardMaterial) {
       if (n) { m.normalMap = n; m.normalScale.setScalar(ex.bump ?? 1); }
       if (o) { m.roughnessMap = o; m.metalnessMap = o; m.aoMap = o; m.aoMapIntensity = 0.8; }
       if (e) { m.emissiveMap = e; m.emissive.set(0xffffff); m.emissiveIntensity = ex.emit_k ?? 3; }
