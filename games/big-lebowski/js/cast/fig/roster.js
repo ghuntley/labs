@@ -23,8 +23,8 @@ const NAVY = '#1e2434';
 
 const PEOPLE = {
   // ------------------------------------------------------------ leads
-  dude: { hero: 1, body: 'm_dude', head: 'dude', height: 1.84, skin: { tex: 'm_mid', tint: '#f4e6d8', age: 0.2, muscle: 0.3 }, eyes: '#4a5a50', hairColor: '#6a5034', hair: 'h_dude', hairP: { rough: 0.5, shine: 0.9, c2: '#9a7a50', mix: 0.8 },
-    beard: 'h_fullbeard', beardP: { rough: 0.55, shine: 0.7, c2: '#9a7a50', mix: 0.8 }, groom: { brow: 2, beard: 0.7, tache: 0.8, beardColor: '#74583a', browColor: '#5a4632' }, lid: 0.06, rest: { weary: 0.2 }, aged: 0.35, lashes: 1.0,
+  dude: { hero: 1, body: 'm_dude', head: 'dude', height: 1.84, skin: { tex: 'dude', muscle: 0.3, pores: 0.35 }, eyes: '#5a4a2c', hairColor: '#6a5034', hair: 'h_dude', strands: 'dude',
+    beard: 'h_fullbeard', groom: { brow: -1, beardColor: '#705a44', browColor: '#5a4632' }, lid: 0, rest: { mellow: 0.4, smile: 0.1 }, temper: 'easy', narrow: 0.14, manner: { life: 0.9, avert: 1.2, blink: 0.85, listen: 1.2 }, aged: 0.35, lashes: 1.0,
     wear: {
       '': dHoodie,
       shades: { glasses: 'wayfarer', wear: dHoodie },
@@ -39,8 +39,8 @@ const PEOPLE = {
       final: dFinal,
       ash: { fx: { ash: 0.45 }, wear: dFinal },
     } },
-  walter: { hero: 1, body: 'm_walter', head: 'walter', height: 1.88, skin: { tex: 'm_mid', age: 0.25, flush: 0.3, muscle: 0.4 }, eyes: '#4a3a28', hairColor: '#3a2c22', hair: 'h_crew', hairP: { rough: 0.6, shine: 0.5 },
-    groom: { brow: 2, beard: 0.5, goatee: 0.7, tache: 0.7 }, glasses: 'aviator', aged: 0.3, lashes: 1.0,
+  walter: { hero: 1, body: 'm_walter', head: 'walter', height: 1.88, skin: { tex: 'walter', flush: 0.1, muscle: 0.4, pores: 0.35 }, eyes: '#4a3a28', hairColor: '#5a4634', hair: 'h_crew', strands: 'walter', beard: 'h_goatee',
+    groom: { brow: -1 }, glasses: 'aviator', narrow: 0.14, manner: { life: 1.2, avert: 0.6, blink: 0.9, listen: 1.1 }, aged: 0.3, lashes: 1.0,
     wear: {
       '': W(bowl('#6a4a30', '#b8a888'), ['w_shorts', 'canvas:#8a7c5c'], ['w_polo', 'jersey:#1e2e26', DARKBTN], ['w_vest', 'canvas:#a89870', 'canvas:#9a8a64', 'gunmetal']),
       camo: W(['boots', 'leather:#1c1a18'], pants('w_camo', 'canvas/camo:#4a4a34:#2e3022:#5a4a34'), ['w_field', 'canvas/camo:#3e4230:#262a1e:#4e4030', DARKBTN]),

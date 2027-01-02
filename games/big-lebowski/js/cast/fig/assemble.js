@@ -1,6 +1,7 @@
 // Builds shared geometry for one recipe on one body.
 import * as THREE from '../../gfx/three.js';
 import { computeNormals, expand } from './kit.js';
+import { refine } from './subdiv.js';
 
 const attr = (a, k, n = false) => new THREE.BufferAttribute(a, k, n);
 
@@ -50,7 +51,7 @@ export function tuckNeck(P, n, sh, k, tuck) {
   return P;
 }
 
-export function skinGeometry(K, body, k, hidden, N, from = 0, tuck = 0) {
+export function skinGeometry(K, body, k, hidden, N, from = 0, tuck = 0, hands = null) {
   const B = K.body, P = body.pos.map(v => v * k);
   if (tuck) tuckSkin(P, N, body.jb[K.bi.upperArmL], k, tuck);
   const lods = B.wl.map((wt, l) => {
@@ -71,8 +72,13 @@ export function skinGeometry(K, body, k, hidden, N, from = 0, tuck = 0) {
   g.setAttribute('position', attr(expand(src, P, 3), 3)); g.setAttribute('normal', packNormals(expand(src, N, 3))); g.setAttribute('uv', packUV(uv));
   g.setAttribute('skinIndex', attr(expand(src, B.j, 4), 4)); g.setAttribute('skinWeight', attr(expand(src, B.w, 4), 4, true));
   g.setAttribute('aAO', attr(expand(src, bodyShade(K), 2), 2, true));
+  if (hands) g.setAttribute('aHand', attr(expand(src, hands, 4), 4, true));
   const made = new Map();
-  return withLods(g, lods.map(t => { if (!made.has(t)) made.set(t, t.map(i => map[i])); return made.get(t); }));
+  const part = withLods(g, lods.map(t => { if (!made.has(t)) made.set(t, t.map(i => map[i])); return made.get(t); }));
+  if (!hands) return part;
+  // hands get a finer, rounder surface
+  const H = g.attributes.aHand.array;
+  return refine(part, (P, a, b, c) => H[a * 4 + 3] > 20000 && H[b * 4 + 3] > 20000 && H[c * 4 + 3] > 20000, { k: 0.7 });
 }
 
 /** Unit vectors packed into signed bytes. */

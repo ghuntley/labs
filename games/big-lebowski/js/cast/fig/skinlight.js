@@ -33,6 +33,9 @@ vec3 cBalance(vec3 c){
 `;
 
 const VARY = `varying vec4 vLGain;
+#ifdef C_STRAND
+varying vec4 vLKey;
+#endif
 #ifndef C_HAIR
 varying vec4 vLAmb; varying vec4 vLDir;
 #ifndef C_LENS
@@ -77,7 +80,12 @@ const PROBE_MAIN = /* glsl */`
   vec4 g = mix(uLG0, uLG1, vis);
   #if defined(C_HAIR)
   float lv = mix(uLRaw.x, uLRaw.y, vis);
+  #ifdef C_STRAND
+  g.rgb = pow(max(lv, 0.05), ${f(T.strandFollow)}) * mix(vec3(1.0), g.rgb / uLRaw.z / max(lv, 0.05), 0.6);
+  vLKey = uLK;
+  #else
   g.rgb = pow(max(lv, 0.05), ${f(T.hairFollow)}) * mix(vec3(1.0), g.rgb / uLRaw.z / max(lv, 0.05), 0.5);
+  #endif
   #else
   #if defined(C_LENS)
   g.rgb = vec3(mix(uLRaw.x, uLRaw.y, vis) * mix(1.0, uLRaw.z, 0.5));
@@ -114,6 +122,8 @@ vec3 cThrough(vec3 L, vec3 V, vec3 N, float thin){
 }
 // A band of warmth along the edge of a shadow, where red light creeps past it under the skin.
 vec3 cBleed(float nl, float k){ float b = (nl - 0.02) / 0.22; return vec3(1.0, 0.32, 0.18) * exp(-b * b) * k; }
+// Lambert's law blurred by diffusion of width w, as light is under skin.
+vec3 cDiffuse(vec3 x, vec3 w){ vec3 q = x / max(w, vec3(0.02)); return max(w, vec3(0.02)) * (max(q, 0.0) + log(1.0 + exp(-abs(q)))); }
 vec3 cBaked = vec3(1.0); float cBakeK = 0.0; vec3 cAlb = vec3(0.5); vec3 cKeyV = vec3(-0.55, 0.6, 0.58); float cModel = 1.0;
 // Occlusion that lets red through, as light bouncing inside skin does.
 vec3 cSkinAO(float a){ return max(vec3(a), ((a * (2.0404 * vec3(0.9, 0.5, 0.4) - 0.3324) + (-4.7951 * vec3(0.9, 0.5, 0.4) + 0.6417)) * a + (2.7552 * vec3(0.9, 0.5, 0.4) + 0.6903)) * a); }
@@ -121,7 +131,11 @@ vec3 cSkinAO(float a){ return max(vec3(a), ((a * (2.0404 * vec3(0.9, 0.5, 0.4) -
 vec3 cWarm(float m){
   if (m >= 1.0) return vec3(m);
   float b = (m - 0.62) / 0.25;
+  #ifdef C_OWN
+  return pow(vec3(max(m, 0.0)), mix(vec3(0.9, 1.02, 1.05), vec3(1.0), cFuzz)) + vec3(1.0, 0.3, 0.15) * exp(-b * b) * ${f(T.skinBleed)} * 0.5 * cSSS * cWrap;
+  #else
   return pow(vec3(max(m, 0.0)), vec3(0.82, 1.04, 1.1)) + vec3(1.0, 0.3, 0.15) * exp(-b * b) * ${f(T.skinBleed)} * cSSS;
+  #endif
 }
 #ifdef C_PROBE
 ${VARY}
@@ -153,7 +167,11 @@ export const SKIN_LIGHT = /* glsl */`
     #ifdef C_EYE
     float baked = live;
     #else
+    #ifdef C_OWN
+    float baked = dot(cBaked, vec3(vLMix.xy, max(1.0 - vLMix.x - vLMix.y, 0.0))) * vLMix.w * clamp(1.0 + 1.5 * dot(mix(N, cNd, 0.5) - cNg, cKeyV), 0.6, 1.5);
+    #else
     float baked = dot(cBaked, vec3(vLMix.xy, max(1.0 - vLMix.x - vLMix.y, 0.0))) * vLMix.w * clamp(1.0 + 1.6 * dot(N - cNg, cKeyV), 0.5, 1.6);
+    #endif
     #endif
     float m = mix(live, baked, cBakeK);
     m = clamp(1.0 + (m - 1.0) * ${f(T.skinContrast)}, 0.12, 2.2);
@@ -161,7 +179,7 @@ export const SKIN_LIGHT = /* glsl */`
     #if defined(C_EYE)
     // eyes sit in the shade of the brow and take an even share of the light on the face
     vec3 tot = amb + fill;
-    ind = tot * mix(0.85, 0.6 + 0.4 * min(live, 1.6), 0.5);
+    ind = tot * mix(0.95, 0.6 + 0.4 * min(live, 1.6), 0.5);
     dir *= 0.9;
     #elif defined(C_MOUTH)
     // inside the mouth the light is soft and even, a share of what falls on the face
@@ -195,13 +213,32 @@ export const SKIN_LIGHT = /* glsl */`
     // a soft sheen from the key, so skin lit by ambient light alone still has a surface
     vec3 Hh = normalize(cKeyV + V);
     float nh = saturate(dot(N, Hh)), rg = material.roughness;
-    float sp = pow(nh, mix(60.0, 10.0, rg)) * mix(1.6, 0.5, rg);
+    // two lobes, as for direct light
+    float sp = (0.8 * pow(nh, mix(60.0, 10.0, rg)) + 0.2 * pow(nh, mix(160.0, 30.0, rg)) * 1.8) * mix(1.6, 0.5, rg);
+    #ifdef C_OWN
+    // broad sources leave a wide sheen and a brighter core; grazing angles mirror more of the room
+    float nvS = saturate(dot(N, V)), frS = 0.028 + 0.5 * pow(1.0 - nvS, 5.0);
+    float lobe = (0.75 * pow(nh, mix(50.0, 8.0, rg)) + 0.25 * pow(nh, mix(220.0, 40.0, rg)) * 2.2) * mix(1.8, 0.5, rg);
+    reflectedLight.directSpecular += (amb + fill) * cSpec * cAO * (1.0 - cIn) * (lobe * ${f(T.skinSheenOwn)} * max(shapeK, 0.35) * smoothstep(0.5, 1.4, m) + frS * ${f(T.skinGrazing)} * (1.0 - rg) * saturate(m));
+    #else
     reflectedLight.directSpecular += (amb + fill) * sp * cSpec * ${f(T.skinSheen)} * shapeK * smoothstep(0.6, 1.5, m) * cAO * (1.0 - cIn);
     #endif
+    #endif
+    #ifdef C_OWN
+    // shade under hair stays neutral
+    vec3 sao = mix(cSkinAO(cAO), vec3(cAO), 0.4 + 0.6 * cFuzz);
+    ind *= sao; dir *= mix(vec3(1.0), sao, 0.5);
+    #else
     ind *= cSkinAO(cAO);
     dir *= mix(vec3(1.0), cSkinAO(cAO), 0.5);
+    #endif
     thru = cThru * ${f(T.skinThrough)} * mix(0.6, 1.0, cAO) * (1.0 - cIn);
+    #ifdef C_OWN
+    thru = mix(thru, vec3(thru.r) * vec3(1.0, 0.5, 0.35), 0.4);
+    thru /= 1.0 + thru.r / max(here * 0.8, 1e-4);
+    #else
     thru /= 1.0 + thru.r / max(here * 2.5, 1e-4);
+    #endif
     // blood and the like keep more of the scene's colour
     float gl = cLum(g);
     g = mix(vec3(gl), g, cGuard);

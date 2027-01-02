@@ -7,6 +7,7 @@ import { LENS_PARS, LENS_SURF, LENS_DIRECT, LENS_LIGHT } from './lens.js';
 import { SKIN_PARS, SKIN_PRE, SKIN_LIGHT, skinHook } from './skinlight.js';
 import { IND_PARS, INDIRECT } from '../../gfx/materials.js';
 import { HOST_U } from './host.js';
+import { STRAND_VPARS, STRAND_VMAIN, STRAND_VPOST, STRAND_PARS, STRAND_SURF, STRAND_DIRECT, STRAND_LIGHT, FIBRE_KIND_VPARS, FIBRE_VMAIN, FIBRE_VPOST, FIBRE_SURF } from './hairlight.js';
 import { FUR_VPARS, FUR_VMAIN, FUR_VPOST, FUR_PARS, FUR_SURF } from './fur.js';
 import { WEAR_VPARS, WEAR_VMAIN, WEAR_PARS, WEAR_SURF, PROP_VPARS, PROP_PARS, PROP_SURF } from './surface.js';
 
@@ -52,7 +53,9 @@ const FRAG_HEAD = /* glsl */`
 float cAO = 1.0; float cCoat = 0.0; float cCoatR = 0.1; vec3 cSheen = vec3(0.0); float cSheenR = 0.5;
 float cSSS = 0.0; float cSpec = 1.0; vec3 cN = vec3(0.0, 0.0, 1.0); vec3 cEmit = vec3(0.0); float cAniso = 0.0; vec3 cTan = vec3(0.0, 1.0, 0.0);
 float cShift = 0.0; vec3 cNg = vec3(0.0, 0.0, 1.0); float cRefl = 0.0; float cAlphaCut = 0.0; vec3 cBump = vec3(0.0); float cSpecMax = 1.0;
-float cLip = 0.0; float cOcc = 1.0; float cIris = 0.0; float cGain = 1.0; vec3 cGlint = vec3(0.0);
+vec3 cNs = vec3(0.0, 0.0, 1.0); vec3 cNd = vec3(0.0, 0.0, 1.0); float cCurv = 0.3; vec3 cIrisN = vec3(0.0, 0.0, 1.0); float cCaus = 0.0;
+vec4 cHandN = vec4(0.0); vec2 cHandUv = vec2(0.0); float cWrap = 1.0; float cFuzz = 0.0;
+float cLip = 0.0; float cTear = 0.0; float cOcc = 1.0; float cIris = 0.0; float cGain = 1.0; vec3 cGlint = vec3(0.0);
 ${EXPOSURE_PARS}
 ${SKIN_PARS}
 `;
@@ -175,9 +178,18 @@ const HOST_RIM = `
 // ---------------------------------------------------------------- per-kind surface code
 const KINDS = {
   skin: {
-    vpars: `attribute vec3 aHead; attribute float aScalp; varying vec4 vHeadS;`,
-    vmain: `vHeadS = vec4(aHead, aScalp);`,
+    vpars: `attribute vec3 aHead; attribute vec2 aScalp; varying vec4 vHeadS;
+#ifdef C_OWN
+varying float vCurv;
+#endif`,
+    vmain: `vHeadS = vec4(aHead, aScalp.x);
+#ifdef C_OWN
+vCurv = aScalp.y;
+#endif`,
     fpars: `varying vec4 vHeadS;
+#ifdef C_OWN
+varying float vCurv;
+#endif
 #define vHead vHeadS.xyz
 #define vScalp vHeadS.w
 float cBlob(vec3 p, vec3 c, vec3 r){ vec3 q = (vec3(abs(p.x), p.yz) - c) / r; return exp(-dot(q, q)); }
@@ -185,7 +197,10 @@ uniform sampler2D tAlb; uniform highp sampler2DArray tHead; uniform highp sample
 uniform vec3 uSkinAvg, uTint, uHairC, uBeardC, uBrowC, uLipC, uEyeC, uShadowC, uWr;
 uniform vec4 uBrowSel, uBrowP; // brow row, brow lift, per-style scalp, blush
 uniform vec4 uGroom;  // scalp, beard, goatee, moustache
-uniform vec4 uGroom2; // receding, bald crown
+uniform vec4 uGroom2; // receding, bald crown, 1 when the albedo is this person's own
+#ifdef C_OWN
+uniform sampler2D tOwnN, tOwnS; // normal xy, cavity; roughness, hair in the albedo, occlusion
+#endif
 uniform vec4 uMake;   // lip, eyeliner, age, flush
 uniform vec4 uMake2;  // eyeshadow, lids closed, definition, bare chest
 uniform vec4 uSkinP;  // roughness bias, pore strength, oil, grime
@@ -196,6 +211,14 @@ vec3 alb = texture2D(tAlb, uv).rgb * uTint;
 vec4 mk = texture(tHead, vec3(uv, 0.0)), nr = texture(tHead, vec3(uv, 1.0)), g1 = texture(tHead, vec3(uv, 2.0));
 vec4 g3 = texture(tHead, vec3(uv, 3.0)), wr = texture(tHead, vec3(uv, 4.0));
 vec4 pr = texture(tPore, vec3(uv * 30.0, 0.0)), pr2 = texture(tPore, vec3(uv * 11.0 + 0.37, 0.0));
+float own = uGroom2.z, cav = 1.0, fuzz = 0.0;
+#ifdef C_OWN
+vec3 on_ = texture2D(tOwnN, uv).rgb, os_ = texture2D(tOwnS, uv).rgb;
+nr.xy = on_.xy; cav = on_.z; mk.g = os_.x; fuzz = os_.y; mk.r = os_.z;
+// light spreading under the skin sees a softer relief
+vec2 softN = texture2D(tOwnN, uv, 2.5).xy;
+cCurv = vCurv;
+#endif
 // mk.b: 0 inside the head, 0.4..0.6 how freely light spreads under the skin, above that how thin the flesh is
 float spread = clamp((mk.b - 0.4) * 5.0, 0.0, 1.0), thin = clamp((mk.b - 0.6) * 2.5, 0.0, 1.0);
 vec3 avg = uTint * uSkinAvg;
@@ -203,7 +226,7 @@ float deep = 1.0 - smoothstep(0.08, 0.25, cLum(avg));
 float seal = FX(8);
 float lipM = g3.r * (1.0 - seal); cLip = lipM;
 alb = mix(alb, avg, g3.r * seal);
-alb *= 0.97 + 0.06 * pr2.b;
+alb *= 1.0 + (pr2.b - 0.5) * 0.06 * (1.0 - own);
 alb = mix(alb, alb * vec3(1.08, 0.86, 0.84), uMake.w * (0.85 - spread * 0.15));
 float frontF = smoothstep(0.05, 0.09, vHead.z);
 float cheekZ = cBlob(vHead, vec3(0.040, 0.272, 0.11), vec3(0.024, 0.020, 0.05)) * frontF;
@@ -230,7 +253,13 @@ alb = mix(alb, mix(alb * vec3(0.55, 0.54, 0.56), uBeardC + 0.008, 0.72), beard *
 alb = mix(alb, mix(uBrowC, alb * 0.25, 0.25), clamp(brow, 0.0, 1.0) * 0.92);
 float hairM = max(scalp, beard);
 float wrk = clamp(dot(wr.rgb, uWr * vec3(0.7, 0.6, 0.6) + uMake.z * vec3(0.5, 0.6, 0.7)), 0.0, 1.0);
-alb *= 1.0 - vec3(0.10, 0.14, 0.14) * wrk;
+#ifdef C_OWN
+// an expression deepens the creases this face already has
+wrk *= (0.7 + 3.0 * (1.0 - cav)) * (1.0 - fuzz);
+// and blood rises in skin that is drawn tight
+alb = mix(alb, alb * vec3(1.04, 0.95, 0.94), clamp(wrk, 0.0, 1.0) * 0.6);
+#endif
+alb *= 1.0 - vec3(0.10, 0.14, 0.14) * min(wrk, 1.2);
 if (uSkinP.w > 0.0) { float gr = cTex(vRest, vRestN, 6.0).r; alb *= mix(vec3(1.0), vec3(0.55, 0.5, 0.45), smoothstep(0.4, 0.8, gr) * uSkinP.w); }
 diffuseColor.rgb = alb;
 cAO = mk.r * (1.0 - 0.3 * scalp * uBrowP.z);
@@ -253,20 +282,64 @@ if (inMouth > 0.0) {
   cShapeK *= 1.0 - inMouth; cIn = inMouth;
 }
 float nearEye = 1.0 - smoothstep(0.012, 0.02, abs(vHead.y - 0.302));
+#ifdef C_OWN
+float rgh = mix(mk.g, max(mk.g, 0.45), shut * nearEye);
+float pk = uSkinP.y * (0.5 + 0.5 * clamp(noseZ + cheekZ, 0.0, 1.0)) * (1.0 - 0.6 * sockZ) * (1.0 - lipM) * smoothstep(0.2, 0.4, mk.b) * (1.0 - fuzz);
+float mcav = 1.0, mrough = (pr.r - 0.5) * 0.08;
+#ifdef C_FINE
+{
+  // open pores on nose and cheeks, finer crossed furrows elsewhere; two scales hide the repeat
+  vec4 m0 = texture(tPore, vec3(uv * 22.0, 1.0)), m1 = texture(tPore, vec3(mat2(0.8, 0.6, -0.6, 0.8) * uv * 17.0, 2.0));
+  float open_ = clamp(noseZ * 1.3 + cheekZ + 0.35 * cBlob(vHead, vec3(0.0, 0.345, 0.11), vec3(0.04, 0.02, 0.06)), 0.0, 1.0);
+  vec2 n1 = mat2(0.8, -0.6, 0.6, 0.8) * (m1.xy * 2.0 - 1.0);
+  vec2 mn = mix(n1 * 0.7, m0.xy * 2.0 - 1.0, open_);
+  pr.xy = mn * 0.5 + 0.5;
+  mcav = mix(1.0, mix(m1.z, m0.z, open_), clamp(pk * 1.5, 0.0, 1.0));
+  mrough = (m0.a - 0.5) * 0.08 + (m1.a - 0.5) * 0.06 * pk + (1.0 - mcav) * 0.3;
+  diffuseColor.rgb *= mix(1.0, mcav, 0.25) * (0.98 + 0.04 * m0.a);
+}
+#endif
+roughnessFactor = clamp(rgh + uSkinP.x + mrough + hairM * 0.3 - lipM * uMake.x * 0.12, 0.15, 1.0);
+cAO *= mix(1.0, cav, 0.5);
+#else
 float rgh = mix(max(mk.g, 0.44), mk.g, max(nearEye * (1.0 - shut), lipM));
 roughnessFactor = clamp(rgh + uSkinP.x + (pr2.b - 0.5) * 0.08 + (pr.r - 0.5) * 0.1 + hairM * 0.3 + brow * 0.3 - lipM * uMake.x * 0.12 + deep * 0.03, 0.15, 1.0);
 float pk = uSkinP.y * (0.5 + 0.5 * clamp(noseZ + cheekZ, 0.0, 1.0)) * (1.0 - 0.8 * sockZ) * (1.0 - lipM) * smoothstep(0.2, 0.4, mk.b) * (1.0 - 0.3 * deep);
+#endif
 // relief of the wrinkles, from screen derivatives scaled to metres
 vec2 wsl = vec2(dFdx(wrk), dFdy(wrk)) / max(length(fwidth(vHead)), 1e-5) * 0.00025;
 cN = normalize(vec3((nr.xy * 2.0 - 1.0) * (1.0 - seal * g3.r) * lidOpen + (pr.xy * 2.0 - 1.0) * pk + clamp(wsl, -0.5, 0.5), 1.0));
+#ifdef C_OWN
+cNs = normalize(vec3((softN * 2.0 - 1.0) * lidOpen * 0.8 + clamp(wsl, -0.5, 0.5) * 0.6, 1.0));
+#endif
 cSSS = (0.5 + 0.5 * spread) * smoothstep(0.1, 0.4, mk.b) * (1.0 - hairM * 0.8); cThin = thin * (1.0 - scalp) * mix(1.0, 0.6, deep) * mix(0.5, 1.0, smoothstep(0.05, 0.065, abs(vHead.x))); cSpec = mix(0.75, 0.7, deep) * (1.0 - 0.6 * hairM) * (1.0 - 0.5 * brow) * smoothstep(0.3, 0.8, mk.r) * (1.0 - inMouth);
 cCoat = uSkinP.z; cCoatR = 0.35;
 cSheen = avg * 0.12 * (1.0 - hairM) * (1.0 - inMouth); cSheenR = 0.5;
+#ifdef C_OWN
+// pores and creases hold back the highlight; hair in the picture scatters nothing
+cSpec = ${T.skinSpec.toFixed(2)} * (1.0 - 0.6 * hairM) * (1.0 - 0.75 * fuzz) * smoothstep(0.3, 0.8, mk.r) * (1.0 - inMouth) * cav * cav * mcav;
+cSSS *= 1.0 - 0.7 * fuzz; cFuzz = fuzz;
+// skin shaded by hair, and the folds round the eyes, let little light through
+cThin *= (1.0 - fuzz) * smoothstep(0.45, 0.85, mk.r) * (1.0 - sockZ) * 0.7;
+cCurv *= 1.0 - 0.6 * sockZ;
+// the fine down on skin catches light at grazing angles
+cSheen = mix(avg, vec3(0.6), 0.4) * 0.14 * (1.0 - hairM) * (1.0 - inMouth) * (1.0 - lipM) * (1.0 - fuzz); cSheenR = 0.4;
+#endif
 `,
   },
   body: {
-    vpars: `attribute vec2 aAO; varying vec2 vAO;`, vmain: `vAO = aAO;`,
-    fpars: `varying vec2 vAO; uniform sampler2D tBody, tBodyN; uniform highp sampler2DArray tPore; uniform vec3 uTint; uniform vec4 uSkinP; uniform vec4 uBodyP;`,
+    vpars: `attribute vec2 aAO; varying vec2 vAO;
+#ifdef C_HANDS
+attribute vec4 aHand; varying vec4 vHand;
+#endif`, vmain: `vAO = aAO;
+#ifdef C_HANDS
+vHand = aHand;
+#endif`,
+    fpars: `varying vec2 vAO;
+#ifdef C_HANDS
+varying vec4 vHand; uniform sampler2D tHand, tHandN; // back of the hand on the left, palm on the right
+#endif
+uniform sampler2D tBody, tBodyN; uniform highp sampler2DArray tPore; uniform vec3 uTint; uniform vec4 uSkinP; uniform vec4 uBodyP;`,
     surf: `
 vec3 bm = texture2D(tBody, vCUv).rgb; // r: shade, g: redness, b: nails
 vec4 pr = texture(tPore, vec3(vCUv * 70.0, 0.0)), pr2 = texture(tPore, vec3(vCUv * 20.0, 0.0));
@@ -282,6 +355,26 @@ vec3 nm = texture2D(tBodyN, vCUv).xyz * 2.0 - 1.0;
 cN = normalize(vec3(nm.xy * uBodyP.x + (pr.xy * 2.0 - 1.0) * uSkinP.y * 0.5, 1.0));
 cSSS = 0.5 + 0.4 * vAO.y; cThin = vAO.y * mix(1.0, 0.6, deep); cSpec = mix(0.75, 0.6, deep); cCoat = uSkinP.z; cCoatR = 0.35;
 cSheen = uTint * 0.12; cSheenR = 0.5;
+#ifdef C_HANDS
+{
+  vec2 hu = vec2(clamp(vHand.x, 0.002, 0.998) * 0.5, vHand.y), pu = hu + vec2(0.5, 0.0);
+  float back = smoothstep(0.38, 0.62, vHand.z), hk = vHand.w * uBodyP.y;
+  vec3 hc = mix(texture2D(tHand, pu).rgb, texture2D(tHand, hu).rgb, back) * 2.0;
+  vec3 hb = texture2D(tHandN, hu).rgb, hp = texture2D(tHandN, pu).rgb;
+  float nail = smoothstep(0.6, 0.95, hb.z) * back;
+  float hr = mix(hp.z, min(hb.z, 0.5), back) * 2.0;
+  vec4 m1 = texture(tPore, vec3(vHand.xy * vec2(7.0, 9.3), 2.0));
+  vec2 hn = mix(hp.xy, hb.xy, back) * 2.0 - 1.0 + (m1.xy * 2.0 - 1.0) * 0.15 * (1.0 - nail);
+  // the same tone as the arm it joins; nails are a little paler than the skin around them
+  vec3 skinC = uTint * hc * mix(vec3(1.0), vec3(1.06, 0.86, 0.84), 0.3);
+  vec3 nailC = mix(skinC, vec3(cLum(uTint)) * vec3(1.35, 1.0, 1.0), 0.35);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(skinC, nailC, nail) * mix(1.0, m1.z, 0.2), hk);
+  roughnessFactor = mix(roughnessFactor, clamp(mix(hr + (m1.a - 0.5) * 0.08, 0.32, nail) + uSkinP.x, 0.15, 1.0), hk);
+  cHandN = vec4(hn, hk, 0.0); cHandUv = vHand.xy;
+  cSpec = mix(cSpec, mix(0.85, 1.2, nail), hk); cSSS *= 1.0 - 0.6 * nail * hk; cThin *= 1.0 - 0.5 * nail * hk;
+  cSheen *= 1.0 - nail * hk;
+}
+#endif
 `,
   },
   wear: { vpars: WEAR_VPARS, vmain: WEAR_VMAIN, fpars: WEAR_PARS, surf: WEAR_SURF },
@@ -351,7 +444,7 @@ cBump = grad / max(abs(det), 1e-10) * 0.00015;
 };
 
 KINDS.eye = {
-  vpars: `attribute vec3 aEye; attribute float aSide; varying vec3 vEye; varying vec3 vEyeV; varying vec4 vEyeH; uniform mat3 uEyeRotL; uniform mat3 uEyeRotR; uniform vec4 uEyeP;`,
+  vpars: `attribute vec3 aEye; attribute float aSide; varying vec3 vEye; varying vec3 vEyeV; varying vec4 vEyeH; varying vec3 vEyeF; varying vec3 vEyeX; uniform mat3 uEyeRotL; uniform mat3 uEyeRotR; uniform vec4 uEyeP;`,
   vmain: `vEye = aEye;
 // behind closed lids the eyeball draws back so it cannot show through
 transformed -= normalize(aEye) * (0.0018 * smoothstep(0.5, 1.0, uEyeP.y));`,
@@ -361,22 +454,27 @@ transformed -= normalize(aEye) * (0.0018 * smoothstep(0.5, 1.0, uEyeP.y));`,
   vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vEyeV = normalize((cameraPosition - wp) * sm);
   vEyeH = vec4(er * aEye, aSide);
+  mat3 toV = mat3(viewMatrix) * sm;
+  vEyeF = toV * vec3(0.0, 0.0, 1.0); vEyeX = toV * vec3(1.0, 0.0, 0.0);
 }`,
   // uEyeP: pupil, closure, brightness of the white, drop of the iris. uLids: inner x, outer x, top, bottom of the opening.
-  fpars: `varying vec3 vEye; varying vec3 vEyeV; varying vec4 vEyeH; uniform sampler2D tEye; uniform vec3 uIris; uniform vec4 uEyeP; uniform vec4 uLids;`,
+  // uEyeQ: veins, wetness.
+  fpars: `varying vec3 vEye; varying vec3 vEyeV; varying vec4 vEyeH; varying vec3 vEyeF; varying vec3 vEyeX; uniform sampler2D tEye; uniform vec3 uIris; uniform vec4 uEyeP; uniform vec4 uLids; uniform vec4 uEyeQ;`,
   surf: `
 vec3 e = normalize(vEye); vec3 v = normalize(vEyeV);
 const float IR = 0.415; // iris radius / eyeball radius
 vec2 ec = e.xy - vec2(0.0, uEyeP.w);
 float r0 = length(ec);
 float aa = max(fwidth(r0), 0.004);
-// refract into the cornea and meet the iris plane
-vec3 rd = refract(-v, e, 1.0 / 1.336);
-float zp = sqrt(1.0 - IR * IR) - 0.06;
+// refract through the cornea, a cap tighter than the eyeball, and meet the dished iris behind it
+vec3 cn = normalize(vec3(ec * 1.5, e.z));
+vec3 rd = refract(-v, cn, 1.0 / 1.376);
+float dish = 0.07 * (1.0 - smoothstep(0.0, IR, r0));
+float zp = sqrt(1.0 - IR * IR) - 0.03 - dish;
 float tt = (zp - e.z) / min(rd.z, -0.1);
-vec2 ip = ec + rd.xy * clamp(tt, 0.0, 0.5);
+vec2 ip = ec + rd.xy * clamp(tt, 0.0, 0.4);
 float front = step(0.0, e.z);
-float soft = max(0.05, aa);
+float soft = max(0.035, aa);
 float irisM = (1.0 - smoothstep(IR - soft, IR + soft * 0.8, r0)) * front;
 vec2 q = ip / IR; float r = length(q);
 float pupil = uEyeP.x;
@@ -386,11 +484,23 @@ vec2 qd = q / max(r, 1e-4); qd.x *= vEyeH.w;
 vec3 it = texture2D(tEye, 0.5 + qd * min(rr, 1.0) * 0.25).rgb;
 vec3 inner = mix(uIris, uIris * vec3(1.35, 1.1, 0.8) + vec3(0.012, 0.008, 0.003), 0.5);
 vec3 iris = mix(uIris, inner, it.g) * mix(1.0, it.r * 2.0, 0.8);
-iris *= 1.0 - 0.45 * smoothstep(0.72, 1.02, r);
+iris *= 1.0 - 0.65 * smoothstep(0.72, 1.0, r); // limbal ring
+// the rim of the cornea shades the iris just inside it
+iris *= 1.0 - 0.3 * smoothstep(0.6, 1.0, r0 / IR) * smoothstep(-0.2, 0.6, ec.y / IR);
 float pw = max(pupil * 0.14, aa / IR);
 iris *= smoothstep(pupil - pw, pupil + pw, r);
-// light gathered by the cornea brightens the lower iris
-iris *= 0.78 + 0.3 * smoothstep(0.4, -0.8, q.y);
+// light gathered by the cornea brightens the side of the iris away from it
+vec3 eF = cSafe(vEyeF, vec3(0.0, 0.0, 1.0)), eX = cSafe(vEyeX, vec3(1.0, 0.0, 0.0)), eY = cross(eF, eX);
+vec3 radial = eX * q.x + eY * q.y;
+cIrisN = cSafe(eF - radial * 0.9, eF);
+cCaus = smoothstep(0.3, 0.75, r) * (1.0 - smoothstep(0.85, 1.0, r));
+#ifdef C_PROBE
+vec3 kd = cSafe(vLKey.xyz, vec3(0.0, 1.0, 0.0));
+#else
+vec3 kd = normalize(vec3(-0.3, 0.8, 0.5));
+#endif
+float caus = saturate(-dot(radial, kd) * 1.6) * cCaus;
+iris *= 0.85 + 0.7 * caus * ${T.eyeCaustic.toFixed(2)} * 1.5;
 
 // the opening, fixed in head space
 vec3 h = normalize(vEyeH.xyz); float hx = h.x * vEyeH.w;
@@ -403,15 +513,17 @@ float top = mix(mid, uLids.z, arc), bot = mix(mid, uLids.w, arc);
 float dTop = top - h.y, dBot = h.y - bot;
 float edge = min(u, 1.0 - u);
 // the upper lid and its lashes shade the eye; the corners sit deep
-float occ = mix(0.3, 1.0, smoothstep(-0.02, 0.34, dTop)) * mix(0.72, 1.0, smoothstep(-0.02, 0.12, dBot));
+float occ = mix(0.32, 1.0, smoothstep(-0.02, 0.3, dTop)) * mix(0.75, 1.0, smoothstep(-0.02, 0.1, dBot));
+// the film of tears along the lower lid
+float tq = (dBot - 0.025) / max(0.022, aa); cTear = exp(-tq * tq) * smoothstep(0.1, 0.3, edge) * (1.0 - smoothstep(0.03, 0.1, aa)) * uEyeQ.y;
 occ *= mix(0.5, 1.0, smoothstep(0.0, 0.32, edge));
 
 vec3 st = texture2D(tEye, 0.5 + e.xy * 0.5).rgb;
-vec3 scl = vec3(0.46, 0.415, 0.385) * uEyeP.z;
+vec3 scl = vec3(0.50, 0.455, 0.425) * uEyeP.z;
 scl = mix(scl * vec3(0.86, 0.88, 0.95), scl, smoothstep(IR, IR * 1.4, r0));
 scl *= 1.0 - 0.25 * smoothstep(IR * 1.2, 0.95, r0);
 float corner = 1.0 - smoothstep(0.0, 0.38, edge);
-scl = mix(scl, vec3(0.40, 0.25, 0.22) * uEyeP.z, clamp(corner * 0.5 + st.b * 0.3 + smoothstep(0.6, 0.95, r0) * 0.25, 0.0, 0.7));
+scl = mix(scl, vec3(0.40, 0.25, 0.22) * uEyeP.z, clamp(corner * 0.5 + st.b * 0.3 * uEyeQ.x + smoothstep(0.6, 0.95, r0) * 0.25, 0.0, 0.7));
 scl = mix(scl, vec3(0.32, 0.16, 0.14) * uEyeP.z, (1.0 - smoothstep(0.02, 0.12, u)) * 0.75); // caruncle
 vec3 col = mix(scl, iris, irisM);
 diffuseColor.rgb = max(col * (occ + (1.0 - occ) * vec3(0.10, 0.06, 0.05)), vec3(0.006));
@@ -422,7 +534,7 @@ roughnessFactor = 0.5; cSpec = 0.0; cSSS = 0.5;
 
 KINDS.mouth = {
   fpars: `uniform sampler2D tMouth;`,
-  surf: `diffuseColor.rgb = texture2D(tMouth, vCUv).rgb; roughnessFactor = 0.45; cAO = 0.95; cSpec = 0.15; cSSS = 1.0; cShapeK = 0.0; cIn = 1.0;`,
+  surf: `diffuseColor.rgb = texture2D(tMouth, vCUv).rgb; roughnessFactor = 0.4; cAO = 0.95; cSpec = 0.25; cSSS = 1.0; cShapeK = 0.0; cIn = 1.0;`,
 };
 KINDS.lash = {
   vpars: `attribute float aKind; varying float vKind;`, vmain: `vKind = aKind;`,
@@ -432,6 +544,8 @@ float a = texture2D(tLash, vCUv).r * uLashA * (vKind > 0.5 ? 0.5 * (1.0 - uLashS
 diffuseColor = vec4(uLashC, clamp(a, 0.0, 1.0)); roughnessFactor = 0.9; cSpec = 0.0; if (diffuseColor.a < 0.03) discard;
 cAO = 0.4;`,
 };
+KINDS.strand = { vpars: STRAND_VPARS, vmain: STRAND_VMAIN, vpost: STRAND_VPOST, fpars: STRAND_PARS, surf: STRAND_SURF };
+KINDS.fibre = { vpars: FIBRE_KIND_VPARS, vmain: FIBRE_VMAIN, vpost: FIBRE_VPOST, fpars: STRAND_PARS, surf: FIBRE_SURF };
 KINDS.lens = { fpars: LENS_PARS, surf: LENS_SURF };
 KINDS.fur = { vpars: FUR_VPARS, vmain: FUR_VMAIN, vpost: FUR_VPOST, fpars: FUR_PARS, surf: FUR_SURF };
 KINDS.plain = { vpars: PROP_VPARS, vmain: `vCol = aCol; vMat = aMat;`, fpars: PROP_PARS, surf: PROP_SURF };
@@ -443,10 +557,25 @@ void cDirect(vec3 L, vec3 Lc, vec3 N, vec3 V, PhysicalMaterial material, inout R
 #if defined(C_SKIN) || defined(C_EYE)
   Lc *= cLampK(Lc);
 #endif
-#if defined(C_SKIN)
+#if defined(C_SKIN) && defined(C_OWN)
+  float ng = dot(cNg, L), nd = dot(cNd, L);
+  // Pre-integrated scattering: light diffuses further round a tight curve, and red furthest.
+  // Each channel sees the relief blurred by as much as that colour travels.
+  vec3 w = vec3(0.20, 0.11, 0.08) * (0.5 + 0.9 * cCurv) * (0.5 + 0.7 * cSSS) * ${T.skinScatter.toFixed(2)} * cWrap;
+  vec3 nn = vec3(mix(nd, ng, 0.5), nd, mix(nl, nd, 0.4));
+  vec3 sc = cDiffuse(nn, w);
+  // keep the lit side from dimming, and let the tail die away well inside the shadow
+  sc *= (1.0 + w * 0.2) * smoothstep(-0.6, -0.1, ng);
+  reflectedLight.directDiffuse += Lc * mix(vec3(saturate(nl)), sc + cBleed(ng, ${T.skinBleed.toFixed(3)} * 0.3 * cSSS * cWrap), step(0.01, cSSS)) * BRDF_Lambert(material.diffuseColor);
+  #ifndef C_PROBE
+  if (cThin > 0.01) cThru += Lc * 0.3183 * cThrough(L, V, cNg, cThin);
+  #endif
+  float sv = saturate(nl) * cSpec * specK * smoothstep(-0.05, 0.25, ng);
+  if (sv > 0.0) reflectedLight.directSpecular += cLimit(Lc * sv * (0.85 * BRDF_GGX(L, V, N, material) + 0.15 * BRDF_GGX(L, V, N, cMat2)), cSpecMax);
+#elif defined(C_SKIN)
   float ng = dot(cNg, L);
   vec3 w = vec3(0.40, 0.17, 0.11) * (0.6 + 0.8 * cSSS) * ${T.skinScatter.toFixed(2)};
-  vec3 nn = vec3(mix(nl, ng, 0.65), mix(nl, ng, 0.3), nl);
+  vec3 nn = vec3(mix(nl, ng, 0.7), mix(nl, ng, 0.35), mix(nl, ng, 0.15));
   vec3 sc = saturate((nn + w) / (1.0 + w));
   sc = sc * sc * (3.0 - 2.0 * sc) * 0.4 + sc * 0.6;
   reflectedLight.directDiffuse += Lc * mix(vec3(saturate(nl)), sc / (1.0 + w * 0.5) + cBleed(ng, ${T.skinBleed.toFixed(3)} * cSSS), step(0.01, cSSS)) * BRDF_Lambert(material.diffuseColor);
@@ -455,14 +584,20 @@ void cDirect(vec3 L, vec3 Lc, vec3 N, vec3 V, PhysicalMaterial material, inout R
   #endif
   // two lobes: a broad sheen and a tighter one from the oil on the surface
   float sv = saturate(nl) * cSpec * specK;
-  if (sv > 0.0) reflectedLight.directSpecular += cLimit(Lc * sv * (0.75 * BRDF_GGX(L, V, N, material) + 0.25 * BRDF_GGX(L, V, N, cMat2)) * 0.8, cSpecMax);
+  if (sv > 0.0) reflectedLight.directSpecular += cLimit(Lc * sv * (0.85 * BRDF_GGX(L, V, N, material) + 0.15 * BRDF_GGX(L, V, N, cMat2)) * 0.85, cSpecMax);
 #elif defined(C_EYE)
   float ng = dot(cNg, L);
-  reflectedLight.directDiffuse += Lc * saturate(ng * 0.6 + 0.4) * 0.8 * BRDF_Lambert(material.diffuseColor);
-  vec3 H = cSafe(L + V, N); float nh = saturate(dot(N, H));
-  cGlint += Lc * (pow(nh, 900.0) * 6.0 + pow(nh, 120.0) * 0.08) * specK * step(0.0, ng);
+  // the cornea gathers light onto the far side of the iris, which is dished like a bowl
+  float ni = dot(cIrisN, L);
+  float lit = mix(saturate(ng * 0.6 + 0.4) * 0.8, saturate(ni * 0.7 + 0.35) * 0.85 + cCaus * saturate(ni) * ${T.eyeCaustic.toFixed(2)}, cIris);
+  reflectedLight.directDiffuse += Lc * lit * BRDF_Lambert(material.diffuseColor);
+  vec3 Nc = normalize(N + (N - V * dot(N, V)) * 0.6 * cIris);
+  vec3 H = cSafe(L + V, N); float nh = saturate(dot(Nc, H));
+  cGlint += Lc * (pow(nh, 1400.0) * 8.0 + pow(nh, 120.0) * 0.08) * specK * step(0.0, ng);
 #elif defined(C_LENS)
 ${LENS_DIRECT}
+#elif defined(C_STRAND)
+${STRAND_DIRECT}
 #elif defined(C_HAIR)
   vec3 T = cSafe(cTan - N * dot(cTan, N) * 0.5, vec3(0.0, 1.0, 0.0));
   vec3 H = cSafe(L + V, N);
@@ -514,7 +649,7 @@ export function makeFx(height, seed, noise) {
 
 /** Builds a patched standard material. o: {fx, uniforms, defines, params, physical, finish} */
 export function castMaterial(kind, o = {}) {
-  const K = KINDS[kind];
+  const K = kind === 'hair' && o.defines?.C_STRAND ? (o.defines.C_FIBRE ? KINDS.fibre : KINDS.strand) : KINDS[kind];
   const phys = o.physical !== false;
   const params = { roughness: 0.5, metalness: 0, ...(o.params || {}) };
   const m = phys ? new THREE.MeshPhysicalMaterial({ ...params, clearcoat: 1, sheen: 1, sheenColor: new THREE.Color(1, 1, 1) }) : new THREE.MeshStandardMaterial(params);
@@ -541,6 +676,13 @@ export function castMaterial(kind, o = {}) {
     v = inject(v, '#include <common>', COMMON + NOISE + (K.vpars || ''));
     v = inject(v, '#include <begin_vertex>', `vRestP = vec4(position, uv.x); vRestQ = vec4(normal, uv.y);\n${K.vmain || ''}`);
     if (K.vpost) v = inject(v, '#include <project_vertex>', K.vpost);
+    // strands look up shadows from outside their own mass; the shading among them is baked
+    if (defs.C_STRAND) v = inject(v, '#include <worldpos_vertex>', `#ifdef USE_SHADOWMAP
+worldPosition.xyz += inverseTransformDirection(transformedNormal, viewMatrix) * ${defs.C_BEARD ? '0.03' : '0.06'};
+#ifdef C_PROBE
+worldPosition.xyz += uHostSun * ${defs.C_BEARD ? '0.12' : '0.2'};
+#endif
+#endif`);
     f = inject(f, '#include <common>', COMMON + NOISE + FALLBACK_ENV + FRAG_HEAD + LIMIT + (K.fpars || '') + `
 mat3 cTBN(vec3 p, vec3 N, vec2 uv){ vec3 q0 = dFdx(p), q1 = dFdy(p); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
   vec3 a = cross(q1, N), b = cross(N, q0); vec3 T = a * s0.x + b * s1.x; vec3 B = a * s0.y + b * s1.y;
@@ -562,6 +704,13 @@ mat3 cTBN(vec3 p, vec3 N, vec2 uv){ vec3 q0 = dFdx(p), q1 = dFdy(p); vec2 s0 = d
 #else
   cNg = normal; mat3 tb = cTBN(-vViewPosition, normal, vCUv);
   normal = cSafe(tb * cN, cNg);
+  #ifdef C_HANDS
+  vec3 hN = cSafe(cTBN(-vViewPosition, cNg, cHandUv) * normalize(vec3(cHandN.xy, 1.0)), cNg);
+  normal = cSafe(mix(normal, hN, cHandN.z), cNg);
+  #endif
+  #ifdef C_OWN
+  cNd = cSafe(tb * cNs, cNg);
+  #endif
   normal = cSafe(normal - cBump / max(1.0, length(cBump) * 2.0), normal);
 #endif
 }`);
@@ -581,7 +730,10 @@ cSpecMax = 2.5;
 cSpecMax = 2.0;
 #endif
 ${CUSTOM}
-cMat2 = material; cMat2.roughness = max(0.2, material.roughness * 0.62);
+cMat2 = material; cMat2.roughness = max(0.2, material.roughness * 0.7);
+#ifdef C_OWN
+cMat2.roughness = max(0.18, material.roughness * 0.65);
+#endif
 #endif
 #ifdef USE_CLEARCOAT
 material.clearcoat = saturate(cCoat); material.clearcoatRoughness = min(max(cCoatR, 0.0525) + geometryRoughness, 1.0);
@@ -608,15 +760,21 @@ ${LENS_LIGHT}
 // lashes are dark strands: no fill or rim from the renderer
 reflectedLight.indirectDiffuse *= 0.3; reflectedLight.directDiffuse *= 0.3; reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0);
 #else
+#ifdef C_STRAND
+${STRAND_LIGHT}
+#else
 reflectedLight.indirectDiffuse *= cAO * ${T.clothLift.toFixed(2)};
 reflectedLight.directDiffuse *= mix(1.0, cAO, 0.35);
+#endif
 ${HOST_RIM}
 #ifdef C_PROBE
 reflectedLight.indirectDiffuse *= vLGain.rgb; reflectedLight.directDiffuse *= vLGain.rgb;
 cGain = cLum(vLGain.rgb); reflectedLight.directSpecular *= cGain; reflectedLight.indirectSpecular *= cGain;
 #endif
 #endif
+#ifndef C_STRAND
 reflectedLight.directSpecular *= mix(1.0, cAO, 0.6);
+#endif
 reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), cAO, material.roughness);
 {
   // A character standing in a hot practical light keeps its modelling instead of clipping.
@@ -669,7 +827,21 @@ reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometr
   float vis = smoothstep(0.2, 0.7, cOcc);
   vec3 gl = cLimit(cGlint, 0.6) * cGain * (1.0 - smoothstep(0.1, 0.4, foot));
   vec3 tint = mix(vec3(1.0), uEyeG.rgb, uSkinG.z);
-  reflectedLight.directSpecular = tint * (gl * vis + here * vis * (win * ${T.eyeGlint.toFixed(2)} * (0.3 + 0.7 * cIris) + glow * 0.06 + fr * env * 1.2));
+  // a second, fainter light on the other side
+  float d2 = length(R - normalize(vec3(-W.x, 0.15, 0.9))), r2 = max(0.04, foot * 0.9);
+  float win2 = (1.0 - smoothstep(r2 * 0.5, r2 * 1.2, d2)) * 0.0016 / (r2 * r2);
+  // what the wet surface mirrors of the room, held in proportion to the light on the face
+  vec3 seen = roomRadiance(gP, V, Nc, 0.08); float sl = cLum(seen);
+  #ifdef C_PROBE
+  float lvl = max(vLAmb.w, 1e-4);
+  #else
+  float lvl = max(here, 1e-4);
+  #endif
+  float rel = sl / lvl; rel = rel / (1.0 + rel * 0.5) * 1.5;
+  vec3 mirror = sl > 1e-5 ? mix(vec3(env), seen / sl * rel, 0.75) : vec3(env);
+  // the upper lid hides the top of the reflection
+  float lidShade = mix(0.35, 1.0, smoothstep(0.9, 0.3, R.y));
+  reflectedLight.directSpecular = tint * (gl * vis + here * vis * ((win + 0.3 * win2) * ${T.eyeGlint.toFixed(2)} * (0.3 + 0.7 * cIris) + glow * 0.06 + fr * mirror * 1.6 * lidShade * ${T.eyeMirror.toFixed(2)} * uEyeQ.y) + here * cTear * 0.14);
   reflectedLight.indirectSpecular = vec3(0.0);
 }
 #elif defined(C_MOUTH)

@@ -108,7 +108,8 @@ function level(x) {
 function balance(c, out) {
   const l = lum(c); if (l < 1e-6) { out[0] = out[1] = out[2] = 1; return out; }
   const ch = [c[0] / l, c[1] / l, c[2] / l], cast = Math.max(...ch) - Math.min(...ch);
-  const amt = Math.min(1, EXPOSURE.uSkinG.value.w * (0.6 + 0.4 * sstep(0.1, 1, cast)));
+  const cool = sstep(0.85, 1.05, Math.max(ch[1], ch[2]) / Math.max(ch[0], 1e-3));
+  const amt = Math.min(1, (EXPOSURE.uSkinG.value.w + (Math.max(T.skinCool, EXPOSURE.uSkinG.value.w) - EXPOSURE.uSkinG.value.w) * cool) * (0.6 + 0.4 * sstep(0.1, 1, cast)));
   for (let i = 0; i < 3; i++) out[i] = Math.pow(clamp(1 / Math.max(ch[i], 0.12), 0.35, 3.5), amt);
   const n = Math.max(lum([ch[0] * out[0], ch[1] * out[1], ch[2] * out[2]]), 1e-3);
   for (let i = 0; i < 3; i++) out[i] /= n;

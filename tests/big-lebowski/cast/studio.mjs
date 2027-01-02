@@ -50,6 +50,7 @@ await page.evaluate(async o => {
     if (id.includes('+')) {
       const [b, hr, bd] = id.split('+'), r = { ...ROSTER[b], id, key: id };
       if (hr) r.hair = hr === '-' ? null : 'h_' + hr; if (bd) r.beard = bd === '-' ? null : 'h_' + bd;
+      if ((hr && hr !== '-') || (bd && bd !== '-')) r.strands = null;
       ROSTER[id] = r; const A = await import('/games/big-lebowski/js/cast/actor.js');
       const f = new A.Actor(await A.loadActor(id), b); return S.put(f, x, yaw);
     }
@@ -107,7 +108,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cast-'));
 const files = [];
 const shot = async (label, fn, arg) => {
   await page.evaluate(async ([fn, arg]) => { await (0, eval)(`(${fn})`)(window.S, arg); }, [fn.toString(), arg]);
-  await page.evaluate(l => { window.S.label(l); window.S.draw(); }, label);
+  await page.evaluate(async l => { window.S.label(l); window.S.draw(); await (await import('/games/big-lebowski/js/cast/actor.js')).castKit()?.ready(); window.S.draw(); }, label);
   const f = path.join(dir, `${String(files.length).padStart(3, '0')}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f);
 };
 const idle = async (S, [id, yaw, zoom]) => { S.clear(); const f = await S.add(id, 0, yaw); S.pose(f, 'idle', 0.3); S.frame(f, 0, zoom); f.update(0.03); };

@@ -6,8 +6,11 @@ import { buildSkeleton, updateHelpers } from './skeleton.js';
 import { Face } from './face.js';
 import { castMaterial, makeFx, FX_SLOTS } from './shaders.js';
 import { TUNING as T } from './tuning.js';
-import { headLayers, poreLayer } from './textures.js';
+import { headLayers, poreLayer, skinMaps, skinLead, ownSkin } from './textures.js';
 import { lodIndex, useLod, tuckNeck } from './assemble.js';
+import { BodyShape, measure } from './shape.js';
+import { showFibres, growFibres } from './strands.js';
+import { split, lift, carry, carrySkin, curvature } from './subdiv.js';
 import { meterUniforms, roomUniforms, meter, syncHost } from './host.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4();
@@ -70,6 +73,38 @@ function headPart(K, name, from) {
   } else { const [j, w] = rigidSkin(src.length, K.bi.head); fixed.skinIndex = share(j); fixed.skinWeight = share(w); }
   const L = lodIndex(lods); share(L.index);
   return (K.parts[key] = { src, fixed, idx: L.idx, L });
+}
+
+/** The same head with every triangle of its finest LOD split in four, for close-ups on desktop. */
+function finePart(K, name) {
+  const key = name + 'fine'; K.parts ||= {};
+  if (K.parts[key]) return K.parts[key];
+  const base = headPart(K, name, 0), p = K[name], F = K.face.pos, src = p.src;
+  // the inside of the mouth and the base of the neck, where the head meets the body, stay as they are
+  const seam = new Set(); for (let i = 1; i < K.seam.length; i += 2) seam.add(K.seam[i]);
+  const len = (a, b) => Math.hypot(F[a] - F[b], F[a + 1] - F[b + 1], F[a + 2] - F[b + 2]);
+  const pick = name === 'head' ? (a, b, c) => {
+    const i = src[a], j = src[b], l = src[c];
+    if (seam.has(i) || seam.has(j) || seam.has(l) || K.face.blend[i] < 0.5) return false;
+    const x = i * 3, y = j * 3, z = l * 3;
+    if (F[x + 2] < 0.0 && F[x + 1] > 0.3) return false; // the back of the skull
+    return Math.max(len(x, y), len(y, z), len(z, x)) > T.fineEdge;
+  } : null;
+  const S = split(p.lods[0], src.length, src, pick), fixed = { uv: share(attr(carry(S, p.uv, 2), 2)) };
+  const [j, w] = carrySkin(S, base.fixed.skinIndex.array, base.fixed.skinWeight.array);
+  fixed.skinIndex = share(attr(j, 4)); fixed.skinWeight = share(attr(w, 4, true));
+  if (name === 'head') fixed.aHead = share(attr(carry(S, base.fixed.aHead.array, 3), 3));
+  const L = lodIndex([S.tris, p.lods[1], p.lods[2]]); share(L.index);
+  return (K.parts[key] = { src, fixed, idx: L.idx, L, S });
+}
+
+// Only the nearest few people show single hairs. Returns how many are nearer.
+const FIBRED = new Map();
+function fibreRank(fig, dist) {
+  const now = performance.now(); FIBRED.set(fig, { dist, t: now });
+  let n = 0;
+  for (const [f, s] of FIBRED) { if (now - s.t > 1500) FIBRED.delete(f); else if (f !== fig && s.dist < dist) n++; }
+  return n;
 }
 
 export class Figure {
@@ -165,35 +200,53 @@ export class Figure {
     const mk = rec.makeup || {};
     const sc = this.asm.scalp;
     this.headU = {
-      tAlb: tx.get(`skin/${sk.tex || 'm_fair'}.webp`, rec.lead || this.hero), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
+      tAlb: tx.get(`skin/${sk.tex || 'm_fair'}.webp`, skinLead(rec)), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
       uTint: { value: tint }, uSkinAvg: { value: tone }, uHairC: col(hairC), uBeardC: col(g.beardColor || hairC), uBrowC: col(g.browColor || hairC),
       uLipC: col(mk.lip || '#802020'), uEyeC: col(mk.eye || '#100c0c'), uShadowC: col(mk.shadow || mk.eye || '#2a1c1c'),
       uBrowSel: v4(...brow), uBrowP: v4(bi >= 4 ? 1 : 0, g.browY || 0, sc ? 1 : 0, mk.blush ?? 0), uWr: v3(0, 0, 0),
       uGroom: v4(g.scalp ?? (sc ? 0.85 : 0), g.beard ?? 0, g.goatee ?? 0, g.tache ?? 0), uGroom2: v4(g.recede ?? 0, g.bald ?? 0, 0, 0),
       uMake: v4(mk.lipK ?? (mk.lip ? 0.8 : 0), mk.eyeK ?? (mk.eye ? 0.6 : 0), sk.age ?? 0, sk.flush ?? 0), uMake2: v4(mk.shadowK ?? (mk.shadow ? 0.5 : mk.eye ? 0.25 : 0), 0, sk.define ?? 1, sk.bare ?? 0), uSkinP: skinP,
     };
-    const P = this.face.P; faceNormals(K, P, this.faceN, this.headDef); this.face.gain = rec.express ?? 1;
+    // a face of its own brings its brows, relief, roughness and occlusion
+    const own = ownSkin(rec, K), maps = skinMaps(rec, K, this.detail), defs = {};
+    if (own) {
+      this.headU.uGroom2.value.z = 1;
+      if (maps.length > 1) { this.headU.tOwnN = tx.get(maps[1]); this.headU.tOwnS = tx.get(maps[2]); defs.C_OWN = 1; }
+      this.faceMaps = { maps: [this.headU.tAlb, this.headU.tOwnN, this.headU.tOwnS].filter(Boolean).map(u => u.e) };
+    }
+    const P = this.face.P; faceNormals(K, P, this.faceN, this.headDef); this.face.gain = rec.express ?? 1; this.face.narrowMost = rec.narrow;
     this.seamN = this.asm.seamN; this.fixSeam();
     const mkPart = part => {
-      const geo = new THREE.BufferGeometry(), n = part.src.length;
+      const geo = new THREE.BufferGeometry(), n = part.S ? part.S.n : part.src.length;
+      if (part.S) {
+        const pa = new Float32Array(n * 3), na = new Float32Array(n * 3); expand(part.src, P, 3, pa); expand(part.src, this.faceN, 3, na); lift(part.S, pa, na, T.fineLift);
+        geo.setAttribute('position', attr(pa, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', attr(na, 3).setUsage(THREE.DynamicDrawUsage));
+        for (const k in part.fixed) geo.setAttribute(k, part.fixed[k]);
+        useLod(geo, part.L, 0); this.own.push(geo); return { geo, idx: part.idx, L: part.L, src: part.src, n, S: part.S };
+      }
       geo.setAttribute('position', attr(expand(part.src, P, 3), 3).setUsage(THREE.DynamicDrawUsage));
       geo.setAttribute('normal', attr(expand(part.src, this.faceN, 3), 3).setUsage(THREE.DynamicDrawUsage));
       for (const k in part.fixed) geo.setAttribute(k, part.fixed[k]);
       useLod(geo, part.L, 0);
       this.own.push(geo); return { geo, idx: part.idx, L: part.L, src: part.src, n };
     };
-    const hp = headPart(K, 'head', this.headMin), H = this.headPart = mkPart(hp);
-    H.geo.setAttribute('aScalp', attr(sc ? expand(hp.src, sc, 1) : new Uint8Array(hp.src.length), 1, true));
-    this.headMesh = this.mesh(H.geo, this.mat('skin', this.headU), 'head');
+    const fine = this.fine = this.detail >= 3 && this.headMin === 0 && !!(rec.hero || this.hero) && T.fineLift > 0;
+    const hp = fine ? finePart(K, 'head') : headPart(K, 'head', this.headMin), H = this.headPart = mkPart(hp);
+    // x: scalp under this hairstyle, y: how sharply the surface bends
+    const cv = defs.C_OWN ? (this.headDef.curv ||= curvature(P, this.faceN, K.head.wl[0], F.nskin)) : null, sc2 = new Uint8Array(hp.src.length * 2);
+    for (let i = 0; i < hp.src.length; i++) { const s = hp.src[i]; if (sc) sc2[i * 2] = sc[s]; sc2[i * 2 + 1] = cv ? Math.min(255, cv[s] * 255) : 80; }
+    H.geo.setAttribute('aScalp', attr(hp.S ? carry(hp.S, sc2, 2) : sc2, 2, true));
+    if (defs.C_OWN && this.detail >= 3) defs.C_FINE = 1;
+    this.headMesh = this.mesh(H.geo, this.mat('skin', this.headU, { defines: defs }), 'head');
 
     const rigid = (n, bone) => rigidSkin(n, bone);
     if (this.headMin < 2) {
-      const Mo = this.mouthPart = mkPart(headPart(K, 'mouth', this.headMin));
+      const Mo = this.mouthPart = mkPart(fine ? finePart(K, 'mouth') : headPart(K, 'mouth', this.headMin));
       this.mouthMesh = this.mesh(Mo.geo, this.mat('mouth', { tMouth: tx.get('skin/mouth.webp') }, { physical: false }), 'mouth', { shadow: false });
     }
     // eyes
     const ec = this.eyesB.map(e => e.clone().multiplyScalar(this.k));
-    const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.headMin ? 12 : 20, this.headMin ? 6 : 10); this.own.push(eg);
+    const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.headMin ? 12 : fine ? 32 : 20, this.headMin ? 6 : fine ? 16 : 10); this.own.push(eg);
     const L2 = this.headDef.lids || [[-0.73, 0.87, 0.22, -0.36], [-0.73, 0.87, 0.22, -0.36]];
     this.opening = [0, 1, 2, 3].map(i => (L2[0][i] + L2[1][i]) / 2);
     const iris = new THREE.Color(rec.eyes || '#4a2c18'), il = 0.2126 * iris.r + 0.7152 * iris.g + 0.0722 * iris.b;
@@ -206,7 +259,7 @@ export class Figure {
     const o = this.opening;
     // the iris rests with its lower edge on the lower lid and its top under the upper one
     const drop = Math.max(-0.1, Math.min(0.03, 0.6 * (o[3] + 0.39) + 0.4 * (o[2] - 0.27)));
-    this.eyeU = { tEye: tx.get('skin/eye.webp'), uIris: { value: iris }, uEyeP: v4(0.38, 0, Math.min(1, Math.max(0.6, 0.45 + sl * 1.5)), drop),
+    this.eyeU = { tEye: tx.get(fine ? 'skin/eye.hi.webp' : 'skin/eye.webp'), uEyeQ: v4(rec.eyeQ?.veins ?? 1, rec.eyeQ?.wet ?? 1, 0, 0), uIris: { value: iris }, uEyeP: v4(0.38, 0, Math.min(1, Math.max(0.6, 0.45 + sl * 1.5)), drop),
       uLids: v4(...this.opening), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
     this.eyeMesh = this.mesh(eg, this.mat('eye', this.eyeU), 'eyes', { shadow: false });
     // lashes
@@ -232,7 +285,9 @@ export class Figure {
     const A = this.asm, tx = this.C.tex;
     if (!A.skin) return;
     const geo = this.shareGeo(A.skin);
-    this.bodyMesh = this.mesh(geo, this.mat('body', { tBody: tx.get('skin/body.webp'), tBodyN: tx.get('skin/body_n.webp'), tPore: poreLayer(tx, this.detail), uBodyP: v4(rec.skin?.muscle ?? 0.6, 0, 0, 0), uTint: { value: this.tone }, uSkinP: this.skinP }), 'body');
+    const hands = !!geo.attributes.aHand;
+    this.bodyMesh = this.mesh(geo, this.mat('body', { tBody: tx.get('skin/body.webp'), tBodyN: tx.get('skin/body_n.webp'), tPore: poreLayer(tx, this.detail), uBodyP: v4(rec.skin?.muscle ?? 0.6, rec.skin?.hands ?? 1, 0, 0), uTint: { value: this.tone }, uSkinP: this.skinP,
+      ...(hands ? { tHand: tx.get('skin/hand.hi.webp'), tHandN: tx.get('skin/hand_n.hi.webp') } : {}) }, hands ? { defines: { C_HANDS: 1 } } : {}), 'body');
     this.lods.push({ geo, idx: A.skin.lods, L: A.skin.L });
   }
   shareGeo(part) { // per-instance wrapper so each figure picks its own LOD
@@ -243,6 +298,8 @@ export class Figure {
   }
 
   // ------------------------------------------------------------------ API
+  /** Outer surface of the dressed body (shape.js), measured the first time it is asked for. */
+  get shape() { return (this._shape ||= new BodyShape(this, this.asm.shape ||= measure(this))); }
   socket(name) {
     if (this.sockets[name]) return this.sockets[name];
     const s = SOCKETS[name] || SOCKETS.handR, o = new THREE.Object3D(), k = this.scale; o.name = 'socket_' + name;
@@ -280,7 +337,7 @@ export class Figure {
     if (n === this.lod && hn === this.headLod) return; this.lod = n; this.headLod = hn;
     useLod(this.headPart.geo, this.headPart.L, hn);
     if (this.mouthPart) useLod(this.mouthPart.geo, this.mouthPart.L, hn);
-    for (const l of this.lods) { useLod(l.geo, l.L, l.head ? hn : n); if (l.cut) l.cut.w = hn <= (l.softTo || 0) ? 0.8 : 0.42; }
+    for (const l of this.lods) { useLod(l.geo, l.L, l.fixed ?? (l.head ? hn : n)); if (l.cut) l.cut.w = (l.cuts || [0.8, 0.42])[l.fixed == null && hn <= (l.softTo || 0) ? 0 : 1]; }
     this.vis();
   }
   vis() {
@@ -296,7 +353,7 @@ export class Figure {
   teleport() { this.cloth?.reset(); }
 
   update(dt, ctx = {}) {
-    dt = Math.max(0, Math.min(dt || 0, 0.1)); this.time += dt; this.fxU.uFxT.value.x = this.time;
+    dt = Math.max(0, Math.min(dt || 0, 0.1)); this.time += dt; this.frame = (this.frame || 0) + 1; this.fxU.uFxT.value.x = this.time;
     let dist = ctx.dist ?? (ctx.camera ? ctx.camera.position.distanceTo(this.root.position) : 0);
     // a long lens brings the subject closer
     if (ctx.camera?.fov && ctx.dist !== undefined) dist *= Math.min(1.6, Math.max(0.3, Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.466));
@@ -311,6 +368,24 @@ export class Figure {
       const lod = Math.max(this.minLod, n), close = dist < T.closeDist * (this.headLod === 0 ? h : 1);
       this.applyLod(lod, close ? Math.min(lod, this.headMin) : lod);
       if (close && this.headMin === 0 && this.detail < 3) for (const t of this.texHeld.tex) if (t.hi) this.C.tex.sharpen(t.u);
+      if (this.faceMaps && this.headMin === 0) {
+        if (dist < T.sharpDist) this.C.tex.near(this.faceMaps, dist);
+        else if (this.faceMaps.sharp) { this.C.tex.faces.delete(this.faceMaps); this.faceMaps.sharp = false; this.C.tex.rank(); }
+      }
+    }
+    if (this.fibres || this.growers) {
+      // judged from the head, at the distance a 50 degree lens would show it this large
+      let hd = dist; const cam = ctx.camera;
+      if (cam?.fov) { this.bones.head.getWorldPosition(_v); hd = cam.position.distanceTo(_v) * Math.tan((cam.fov * Math.PI) / 360) / 0.466; }
+      const near = this.fixedLod === null ? hd < T.fibreDist * (this.fibresOn ? 1.15 : 1) : this.fixedLod === 0;
+      if (!near) FIBRED.delete(this);
+      const rank = near ? fibreRank(this, hd) : 99, on = rank < T.fibreMost;
+      if (on && this.growers) growFibres(this);
+      if (this.fibres) {
+        const was = this.fibresOn;
+        showFibres(this, !on ? 0 : rank > 0 ? 0.5 : hd < T.fibreFull || this.fixedLod === 0 ? 1 : 0.7);
+        if (this.lashes && this.fibresOn && !was) this.lashes.update(this.face.P);
+      }
     }
     updateHelpers(this.S);
     this.updateFace(dt, dist < T.faceDist * (this.hero ? 1.5 : this.rec.extra ? 0.5 : 1) * (this.detail <= 1 ? 0.7 : 1) && this.headLod < 2);
@@ -350,8 +425,9 @@ export class Figure {
     const K = this.K; faceNormals(K, f.P, this.faceN, this.headDef); this.fixSeam();
     for (const p of [this.headPart, this.mouthPart, this.lashPart]) {
       if (!p) continue; const a = p.geo.attributes; expand(p.src, f.P, 3, a.position.array); a.position.needsUpdate = true;
-      if (p !== this.lashPart) { expand(p.src, this.faceN, 3, a.normal.array); a.normal.needsUpdate = true; }
+      if (p !== this.lashPart) { expand(p.src, this.faceN, 3, a.normal.array); if (p.S) lift(p.S, a.position.array, a.normal.array, T.fineLift); a.normal.needsUpdate = true; }
     }
+    if (this.lashes && this.fibresOn) this.lashes.update(f.P);
     this.onFace?.();
   }
 
@@ -366,6 +442,8 @@ export class Figure {
       }
       g.dispose();
     }
+    FIBRED.delete(this);
+    if (this.faceMaps?.sharp) { this.faceMaps.disposed = true; this.C.tex.rank(); }
     this.C.tex.unhold(this.texHeld);
     for (const m of this.mats) m.dispose();
     this.S.skel.dispose(); this.cloth?.dispose?.();

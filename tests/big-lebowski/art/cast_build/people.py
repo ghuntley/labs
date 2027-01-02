@@ -1,5 +1,5 @@
 """Body and head recipes for the cast. Faces are original statistical faces, not likenesses."""
-import functools
+import functools, sys
 import numpy as np
 from geo import *
 import gnm, shape, faces, mh, lids
@@ -113,6 +113,44 @@ def sculpt(*bumps):
     return f
 
 
+def flesh(jaw=0, jowl=0, chin=0, neck=0, under=0, bags=0, hood=0, longer=0, narrow=0, hollow=0, nose=0, brow=0, asym=0.0, full=0):
+    """Direct shaping of a fitted head, in millimetres: a squarer jaw, jowls, a broader chin, a thicker neck, flesh under the chin,
+    bags beneath the eyes, hooded lids, a longer or narrower lower face, hollow or full cheeks, a heavier nose and brow."""
+    def f(V, J):
+        H = gnm.head(); T = H.V; x, y, z = T.T; D = np.zeros_like(T)
+        g = lambda c, r: shape.gauss(T, c, r)[:, None]
+        for sg in (1, -1):
+            m = np.array([sg, 1, 1.0]) * 0.001 * (1 + asym * sg)
+            G = lambda c, r: g(np.array(c) * [sg, 1, 1], r)
+            D += G([0.064, 0.222, 0.05], [0.02, 0.022, 0.03]) * m * [jaw, -0.5 * jaw, -0.2 * jaw]
+            D += G([0.045, 0.212, 0.095], [0.016, 0.018, 0.025]) * m * [0.6 * jowl, -0.8 * jowl, 0.5 * jowl]
+            D += G([0.022, 0.196, 0.115], [0.014, 0.014, 0.025]) * m * [chin, -0.3 * chin, 0.2 * chin]
+            D += G([0.033, 0.287, 0.112], [0.011, 0.0045, 0.02]) * m * [0, -0.3 * bags, bags]
+            D += G([0.034, 0.278, 0.112], [0.013, 0.004, 0.02]) * m * [0, 0, -0.5 * bags]
+            D += G([0.038, 0.311, 0.115], [0.012, 0.005, 0.02]) * m * [0.2 * hood, -0.8 * hood, 0.6 * hood]
+            D += G([0.048, 0.248, 0.095], [0.014, 0.014, 0.025]) * m * [-hollow, 0, -0.5 * hollow]
+            D += G([0.046, 0.258, 0.098], [0.02, 0.022, 0.03]) * m * [0.7 * full, 0, 0.8 * full]
+            D += G([0.035, 0.322, 0.118], [0.02, 0.008, 0.02]) * m * [0, -0.3 * brow, brow]
+        D += g([0, 0.180, 0.085], [0.035, 0.02, 0.03]) * [0, -0.0007 * under, 0.0007 * under]
+        D += g([0, 0.266, 0.145], [0.012, 0.012, 0.02]) * [0, -0.0005 * nose, 0.001 * nose]
+        D[:, 0] += x * 0.06 * nose * shape.gauss(T, [0, 0.264, 0.135], [0.02, 0.012, 0.03])
+        # the neck swells about its axis
+        nk = ss(0.215, 0.175, y) * ss(0.11, 0.15, y) * (1 - ss(0.08, 0.11, z) * ss(0.17, 0.19, y))
+        rad = norm(np.stack([x, 0 * x, z - 0.01], 1)); D += rad * (nk * neck * 0.001)[:, None]
+        low = ss(0.29, 0.20, y) * ss(0.12, 0.18, y) * ss(-0.02, 0.06, z)
+        D[:, 1] -= low * longer * 0.001
+        D[:, 0] -= x / 0.07 * low * narrow * 0.001
+        # ears ride along whole
+        A = faces.head_adj(); ears = H.g('ears')
+        D = smooth(D * H.g('skin_exterior')[:, None], A, 3)
+        for sg in (1, -1):
+            e = ears & (x * sg > 0); ring = (smooth(e.astype(float), A, 3) > 0.05) & ~e
+            w = np.clip(smooth(e.astype(float), A, 2) * 1.5, 0, 1)[:, None]
+            D = lerp(D, D[ring].mean(0), w)
+        return warp(D, V, J)
+    return f
+
+
 def chainf(*fs):
     def f(V, J):
         for g in fs: V, J = g(V, J)
@@ -132,11 +170,20 @@ def H_(male, eth, seed, var=0.8, gain=1.2, post=None, rest=None, lash=None, eyes
     return (lambda: F(male, eth, seed, var, gain, **adj), ex)
 
 
+def P_(name, gain=1.0, expr=0.6, post=None, rest=None, lash=0.85, eyes=(0.18, -0.38), fit=0.5, socket=0.25, even=0.25, tuck=0.0, wide=0.3, **adj):
+    """A head fitted to the portrait of that name (portrait.py). Its skin is assets/cast/skin/<name>.webp."""
+    import portrait
+    ex = dict(lash=lash, eyes=eyes, fit=fit, socket=socket, calm=0.0, tuck=tuck, even=even, wide=wide, own=name, expr=expr, meta={'own': name})
+    if post: ex['post'] = post
+    if rest: ex['rest'] = rest
+    return (lambda: portrait.coef(name, gain, **adj), ex)
+
+
 # name: (coefficients fn, extras)
 HEADS = {
     # leads
-    'dude':     H_(1, WH, 305, 0.7, 1.3, post=aged(0.35), width=0.4, jaw=0.6, chinw=0.4, cheek=0.2, noseout=0.5, nosew=0.5, browh=-0.2, browout=0.4, eyes=(0.15, -0.35), calm=0.3, even=0.6, rest={'lip_corner_puller': 0.08}),
-    'walter':   H_(1, WH, 412, 0.7, 1.3, post=aged(0.4), width=0.9, jaw=1.0, chinw=0.8, cheek=0.7, jowl=0.8, dblchin=0.8, neckw=0.9, nosew=0.6, browh=-0.5, browout=0.5, skullw=0.3, corner=-0.4, eyes=(0.19, -0.36)),
+    'dude':     P_('dude', 1.1, post=chainf(aged(0.2), flesh(bags=1.0, hood=1.6, full=2.5, jowl=1.5, jaw=1.5, under=2, nose=0.6, asym=0.15)), eyes=(0.13, -0.35), fit=0.85, socket=0.15, even=0.4, wide=0.5, tuck=0.6, cheek=0.3, rest={'lip_corner_puller': 0.08, 'cheek_raiser': 0.1, 'inner_brow_raiser': -0.1}),
+    'walter':   P_('walter', 1.15, post=chainf(aged(0.4), flesh(jaw=6, jowl=4, chin=3, neck=6, under=5, bags=1.2, brow=1.5, nose=0.8, asym=0.1)), eyes=(0.21, -0.37), fit=0.8, even=0.3, wide=0.5, tuck=0.7, width=0.3, jaw=0.6, chinw=0.4, jowl=0.4, corner=-0.2),
     'donny':    H_(1, WH, 517, 0.7, 1.2, width=-0.7, length=0.8, jaw=-0.5, chin=-0.3, chinw=-0.6, chinout=-0.7, cheek=-0.6, noseout=0.9, nosel=0.5, browh=0.6, eyeh=0.6, eyew=0.4, ears=0.4, corner=0.2, eyes=(0.27, -0.38)),
     'stranger': H_(1, WH, 623, 0.7, 1.3, post=aged(0.8), width=-0.2, length=0.9, jaw=0.6, cheek=-1.0, cheekb=1.0, noseout=0.8, nosel=0.6, hump=0.5, browh=-0.5, browout=0.7, philtrum=0.5, eyes=(0.17, -0.35)),
     'lebowski': H_(1, WH, 731, 0.7, 1.3, post=aged(1.1), width=1.0, cheek=0.8, jowl=1.3, dblchin=1.2, neckw=1.2, nosew=0.6, browh=-0.5, lips=-0.7, corner=-0.8, ears=0.6, eyes=(0.17, -0.36)),
@@ -261,7 +308,10 @@ def make_head(name):
     if 'post' in ex: V, J = ex['post'](V, J)
     if ex['calm']: V = calm(V, ex['calm'])
     if ex['tuck']: V = tuck(V, ex['tuck'])
-    V = open_eyes(V, J, 1.1 if ex['socket'] < 0.7 else 0.9)
+    if 'own' in ex:
+        import portrait
+        V = portrait.seat_teeth(V + portrait.expression(ex['own']) * ex['expr'])
+    V = open_eyes(V, J, ex.get('wide', 1.1 if ex['socket'] < 0.7 else 0.9))
     V = lids.socket(V, J, ex['socket'])
     if 'rest' in ex: V = V + gnm.xr().xr(ex['rest'])
     own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
@@ -271,3 +321,19 @@ def make_head(name):
     out = dict(V=V, J=J, N=shading_normals(V, ex['even']), lash=ex.get('lash', 1.0), meta={**ex.get('meta', {}), 'lids': r4(op, 3)})
     out['blink'] = lids.close(V, J, gnm.xr().xr({'eyes_closed': 1.0})) - faces.morphs()['blink']
     return out
+
+
+@functools.lru_cache(None)
+def _keys():
+    import inspect, re
+    return {m.group(1): hash_s(m.group(0)) for m in re.finditer(r"'(\w+)':\s*[HP]_\(.*", inspect.getsource(sys.modules[__name__]))}
+
+
+def head_key(name):
+    k = _keys()[name]; own = HEADS[name][1].get('own')
+    if own:
+        import portrait; k = f'{k}_{portrait.stamp(own)}_3'
+    return k
+
+
+def head(name): return cached(f'head_{name}_{head_key(name)}', lambda: make_head(name))
