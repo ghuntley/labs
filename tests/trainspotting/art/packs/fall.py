@@ -185,13 +185,14 @@ def s_chains(m):
 
 @prop
 def s_duvet(m):
-    """Bedding heaped over someone lying along Z, head toward -Z."""
-    n = 16; X, Z = np.meshgrid(np.linspace(-.62, .62, n), np.linspace(-.45, 1.0, n + 4))
-    body = np.exp(-(X / .3) ** 2) * np.clip((1.0 - Z) / .25, 0, 1) * .3
-    y = body + .03 * np.sin(X * 14 + Z * 9) + .02 * np.sin(Z * 17 - X * 6) + .02
-    y = y * np.clip((.62 - np.abs(X)) / .1, 0, 1)
-    c = np.where(((np.floor(X * 8) + np.floor(Z * 8)) % 2 == 0)[..., None], col('#5a6070'), col('#8a8c90'))
-    c = np.where((Z < -.3)[..., None], col('#e8e4da'), c)
+    """Bedding over someone lying along Z, head toward -Z."""
+    X, Z = np.meshgrid(np.linspace(-.56, .56, 22), np.linspace(-.42, .98, 26))
+    body = np.exp(-(X / .26) ** 2) * np.clip((.98 - Z) / .2, 0, 1) * (.2 + .06 * np.exp(-((Z + .3) / .2) ** 2) + .05 * np.exp(-((Z - .75) / .1) ** 2))
+    y = body + .018 * np.sin(X * 13 + Z * 8) + .012 * np.sin(Z * 19 - X * 7) + .03
+    y = y - np.clip((np.abs(X) - .46) / .1, 0, 1) * .22
+    k = .5 + .5 * np.sin(np.floor(X * 14) * 1.7 + np.floor(Z * 14) * 2.3)
+    c = col('#4e5462') * (1 - k[..., None] * .5) + col('#7c7e84') * k[..., None] * .5
+    c = np.where((Z < -.3)[..., None], col('#d8d2c4'), c)
     m.m('linen'); m.sheet(np.stack([X, y, Z], -1), (0, 1, 0), c=c / AVG['linen'], both=True)
 
 
@@ -242,3 +243,12 @@ def s_case(m):
 def s_notes(m):
     for i in range(4):
         with m.at(i * .01, i * .002, 0, ry=i * .2 - .3): m.m('matte', ('#6a8a6a', '#8a6a9a', '#6a7aa0', '#a87a5a')[i]); B(m, 0, 0, 0, .15, .002, .075, bev=-1)
+
+
+@prop
+def s_bolt(m):
+    """A heavy barrel bolt on the outside of a door, centred on the origin, facing +Z."""
+    m.m('metal', '#9aa0a6'); B(m, 0, -.04, 0, .22, .08, .01); m.rod((-.1, 0, .025), (.12, 0, .025), .014, 10)
+    m.rod((-.03, 0, .03), (-.03, -.06, .06), .008, 6); m.ball(-.03, -.065, .062, .014, 8)
+    m.m('metal', '#70767c')
+    for x in (-.07, .05): B(m, x, -.025, .02, .03, .05, .04)

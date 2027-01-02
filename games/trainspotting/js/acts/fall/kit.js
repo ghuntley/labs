@@ -40,12 +40,11 @@ export function shoot(g, c) { g.cam(c); return c.dur ? g.wait(c.dur) : undefined
 export const move = (pos, to, at, dur = 6, fov = 45, o = {}) => cam(pos, at, fov, { to, dur, ...o });
 
 // Where someone's eyes are, allowing for lying and sitting.
+const HEADS = [[/lie|sleep|sprawl|fall/, -0.68, 0.2], [/recline|bonnet/, -0.28, 0.9], [/sitGround/, 0.15, 0.88], [/slump/, 0.22, 1.24], [/kneel/, 0.3, 0.96], [/crouch|cower/, 0.07, 0.97], [/lean/, 0.26, 1.5], [/drive/, -0.14, 1.2], [/sit/, -0.1, 1.3]];
 export function eyes(g, who) {
-  const p = g.who(who), b = p.b, y = b.y + p.dy;
-  if (/lie|sleep|sprawl|fall/.test(p.anim)) return [b.x - b.fx * 0.62, y + 0.22, b.z - b.fz * 0.62];
-  if (/recline|bonnet/.test(p.anim)) return [b.x - b.fx * 0.35, y + 0.6, b.z - b.fz * 0.35];
-  if (/sitGround/.test(p.anim)) return [b.x, y + 0.85, b.z];
-  return [b.x, y + (isSeated(p) ? 1.2 : /crouch/.test(p.anim) ? 1.0 : 1.6) * p.scale, b.z];
+  const p = g.who(who), b = p.b; let f = 0, h = 1.62;
+  if (p.animal) h = 0.4; else for (const [re, ff, hh] of HEADS) if (re.test(p.anim)) { f = ff; h = hh; break; }
+  return [b.x + b.fx * f, b.y + p.dy + h * p.scale, b.z + b.fz * f];
 }
 // A fixed shot of someone from `side` radians off their facing.
 export function angle(g, who, side = 0.5, dist = 2, lift = 0, fov = 40, o = {}) {

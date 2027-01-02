@@ -5,9 +5,8 @@ export const K = {
   // keeping your eyes open in the back of a cab
   lidsClosePerSec: 0.35, lidsOpenPerSec: 0.9, lidsSec: 9,
   // the stretching bedroom
-  stretchM: 16, stretchGrowPerSec: 0.9, stretchWalkMps: 2.3, stretchPushMps: 1.6, stretchSurgeEverySec: 3.2, stretchSurgeSec: 1.1, stretchSurgeMps: 5, stretchWarnSec: 0.8, stretchMaxM: 26,
-  // the quiz buzzer
-  buzzWindowSec: 1.6,
+  stretchStartM: 12, stretchWalkMps: 2.2, stretchCreepMps: 1.1, stretchSurgeEverySec: 3.0, stretchWarnSec: 0.9, stretchSurgeSec: 1.2,
+  stretchSurgeMps: 4.5, stretchBraceK: 0.12, stretchMaxM: 18, stretchTireSec: 45, stretchReachM: 1.1,
   // postcards
   snapWindowMs: 260, snapEverySec: 1.6,
   // the dawn walk
