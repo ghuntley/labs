@@ -52,7 +52,7 @@ export async function sneakUp(g, path, watcher, o = {}) {
   const p = g.player, w = g.actor(watcher), y0 = w?.yaw ?? 0;
   await S.go(g, p, path[0], { max: 3 });
   const tr = S.track(g, p, path); const was = p.stance; p.pose(o.pose || 'sneak');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 0.9, up: p.h * 1.15, back: p.h * 2.4, ahead: 5 })), () => T.creep(g, {
+  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: p.h * 0.5, up: p.h * 1.0, back: p.h * 1.9, ahead: 3 })), () => T.creep(g, {
     ...o, onUpdate: (s, g, dt) => { tr(s.p, dt); o.onUpdate?.(s, g, dt); },
     onPhase: (g, ph, s) => { if (w) { if (ph === 'free') { w.turn(y0); w.look(null); } else { w.look(p); if (ph === 'watch') w.turn(p); } } o.onPhase?.(g, ph, s); },
     onSeen: (g, s) => { p.play('startle', { dur: 0.6 }); o.onSeen?.(g, s); },
@@ -69,7 +69,7 @@ export async function dodgeRun(g, path, o = {}) {
   const spot = (u, l) => { const q = S.alongPath(P3, S.clamp(u) * L), c = S.offset(q.pos, q.yaw, l * lane, 0, 0); if (!o.flat) c[1] = S.ground(g, c[0], c[2], q.pos[1])[1]; return c; };
   const model = o.model || { fire: 'k_flame', fall: 'k_rock', roll: 'barrel', block: 'k_rock' }[kind], size = o.size || (kind === 'fire' ? [lane * 0.9, p.h * 1.3, lane] : [lane * 0.8, Math.min(1.6, p.h * 0.8), lane * 0.7]);
   p.pose(o.pose || 'run');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { back: o.back ?? p.h * 2.8, up: o.up ?? p.h * 1.5, ahead: 6 })), () => T.evade(g, {
+  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 0, back: o.back ?? p.h * 2.3, up: o.up ?? p.h * 1.25, ahead: 4.5 })), () => T.evade(g, {
     warn: 1.3, ...o, world: true,
     onUpdate: (s, g, dt) => {
       s.u = Math.min(1, (s.u || 0) + dt / s.span); tr(s.u, dt, s.x * lane); p.roll = (s.lane - s.x) * -0.3;
@@ -100,7 +100,7 @@ export async function dodgeRun(g, path, o = {}) {
 export async function balanceOn(g, path, o = {}) {
   const p = o.actor || g.player; await S.go(g, p, path[0], { max: 3 });
   const tr = S.track(g, p, path, { flat: o.flat, yaw: o.yaw }), was = p.stance; p.pose(o.pose || 'balance');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { back: p.h * 2.6, up: p.h * 1.3, ahead: 5 })), () => g.games.balance({ dur: 8, ...o, onUpdate: (s, g, dt) => { tr(s.p, dt, s.x * 0.3); p.roll = -s.x * 0.25; o.onUpdate?.(s, g, dt); } }));
+  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: p.h * 0.6, back: p.h * 2, up: p.h * 1.05, ahead: 3 })), () => g.games.balance({ dur: 8, ...o, onUpdate: (s, g, dt) => { tr(s.p, dt, s.x * 0.3); p.roll = -s.x * 0.25; o.onUpdate?.(s, g, dt); } }));
   tr(1); tr.end(); p.roll = 0; p.stance = was; return r;
 }
 

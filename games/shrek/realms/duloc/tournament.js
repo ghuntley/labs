@@ -15,7 +15,6 @@ function box(g) {
   return { q, cap };
 }
 const onBox = (g, q) => cam(g, [1.0, 8.9, -18.8], [0.1, 8.3, -22], 36, { on: q });
-const downOn = (g, s) => cam(g, P(g, s, 1.2, 3.4, -3.6), P(g, s, 0, 1.7, 0), 40, { on: s });
 // Coverage between the arena floor and the box high above.
 function parley(g, s, q, spec, on = {}) {
   const beats = { ...on };
@@ -41,7 +40,7 @@ async function barrelRide(g, d, knights) {
   const S = { pos: [...d.pos], yaw: d.yaw, spin: 0 };
   const put = () => { b.pos = [S.pos[0], 0, S.pos[2]]; b.rot = [0, S.yaw, 0]; d.pos = [S.pos[0], 1.25 + Math.abs(Math.sin(S.spin * 2)) * 0.08, S.pos[2]]; d.yaw = S.yaw; d.speed = 8; };
   put();
-  const r = await staged(g, () => chase(g, d, { back: 6.5, up: 3, ahead: 6, look: 0.5, fov: 58 }), () => toy(g, 'course', { text: 'Steer the runaway barrel into the knights with {move}!', label: 'Bowled over' }, {
+  const r = await staged(g, () => chase(g, d, { side: 0.8, back: 5, up: 2.2, ahead: 5, look: 0.6, fov: 56 }), () => toy(g, 'course', { text: 'Steer the runaway barrel into the knights with {move}!', label: 'Bowled over' }, {
     buttons: ['use'], labels: { use: 'Faster' }, state: { n: 0 },
     update(s, dt, g, i) {
       S.yaw -= i.x * 2.4 * dt;
@@ -70,8 +69,9 @@ async function barrelRide(g, d, knights) {
 
 export default chapter('tournament', lines, 'shrek donkey farquaad captain guard knight knight:lean knight:brute villagerf:fan guard:crossbow', [
   scene('speech', 'Gallant Knights', [1377, 1426], 'duloc-arena', async g => {
-    const s = g.hero('shrek', at(0, 18.5, PI)), d = g.add('donkey', at(1.6, 19, PI)), { q } = box(g), K = ranks(g);
+    const s = g.hero('shrek', at(0, 18.5, PI), { cam: { stroll: true } }), d = g.add('donkey', at(1.6, 19, PI)), { q } = box(g), K = ranks(g);
     open(g, 'fanfare'); mood(g, 'idle');
+    if (g.memory.doll === 'kept') g.after(4, () => g.toast('Donkey waves his souvenir doll at the royal box.', 3));
     g.secret('favour', 'secret', 'A lady\'s favour dropped from the stands');
     await film(g, async () => { g.sound('trumpet'); await reveal(g, [0, 3, 20], [6, 9, 14], [0, 5, -20], 3, { fov: 55 }); });
     await walkTalk(g, [[8, 12], [2, 9]], 'speech.1', { with: [d], text: 'Walk out into the arena' });
@@ -94,18 +94,13 @@ export default chapter('tournament', lines, 'shrek donkey farquaad captain guard
     keg.breakable = false;
     each(K, k => { k.turn(s, true); k.pose(null); });
     g.music('none'); mood(g, 'idle');
-    await film(g, async () => { g.sound('gasp_crowd'); await parley(g, s, q, 'spotted.1'); });
-    await choose(g, 'His lordship finds you grotesque.', [
-      { text: 'Blame the donkey', line: 'spotted.2', me: 'smirk', them: 'shock gasp', sound: 'laugh_crowd' },
-      { text: 'Take a little bow first', line: 'spotted.2', me: 'grin bow', them: 'confused', sound: 'sting_comic' },
-    ], { with: d, id: 'rude', talk: { cam: false } });
-    await film(g, async () => { await parley(g, s, q, 'spotted.3'); roarCrowd(g); g.music('peril'); each(K, k => k.pose('brawl_idle')); g.sound('sword_draw'); });
+    await film(g, async () => { g.sound('gasp_crowd'); await parley(g, s, q, 'spotted', { 'spotted.2+': () => { d.play('gasp'); } }); roarCrowd(g); g.music('peril'); each(K, k => k.pose('brawl_idle')); g.sound('sword_draw'); });
     // Back away toward the great keg.
     let t0 = 0;
     const close = g.every(dt => { if ((t0 -= dt) > 0 || !g.free) return; t0 = 0.6; each(K, (k, i) => { const to = offset(s.pos, heading(s.pos, [0, 0, 0]) + (i - 3.5) * 0.4, 0, 0, 5); k.walk(inside(to), { speed: 2.2 }); }); });
-    d.follow(s, { gap: 1, side: 1.5 });
+    d.follow(s, { gap: 1, side: 1.5 }); g.cam.watch(K[3]);
     await during(g, 'pint.1', () => g.reach(at(-11.5, 7.2), { text: 'Back away toward the giant keg', r: 2.5 }));
-    close(); each(K, k => { k.stop(); k.turn(s); }); d.follow(null); d.run(at(-10, 13));
+    close(); g.cam.watch(null); each(K, k => { k.stop(); k.turn(s); }); d.follow(null); d.run(at(-10, 13));
     await stepTo(g, at(-12.2, 7.8, 1.9));
     await here(g, () => during(g, 'pint.2', () => pourIn(g, [-12.9, 1.5, 6.7], [-12.9, 0.9, 6.7], { vessel: [0.3, 0.35], color: '#c88a20', rounds: 1, text: 'Pull a pint from the keg. Hold {use}', label: 'Ale', button: 'Pour', cam: false, sound: 'slurp' })),
       { face: keg, cam: { from: [-10.6, 2.0, 4.6], at: [-12.8, 1.4, 7], fov: 48 } });
@@ -244,7 +239,7 @@ export default chapter('tournament', lines, 'shrek donkey farquaad captain guard
 
   scene('deal', 'The Bargain', [1545, 1605], 'duloc-arena', async g => {
     g.prop('keg').show(false);
-    const s = g.hero('shrek', at(0, 4, PI)), d = g.add('donkey', at(2, 4.5, PI)), { q } = box(g);
+    const s = g.hero('shrek', at(0, 4, PI), { cam: { stroll: true } }), d = g.add('donkey', at(2, 4.5, PI)), { q } = box(g);
     fallen(g, 8);
     const X = crowd(g, 'guard:crossbow', [0, 1, 2, 3, 4, 5].map(i => 'x' + i), { prefix: 'xb', held: 'crossbow', mode: 'fixed', pose: 'guard_pose' });
     each(X, x => x.show(false));
@@ -268,7 +263,6 @@ export default chapter('tournament', lines, 'shrek donkey farquaad captain guard
       { at: at(1, -9), label: 'Hear him out', lines: null, anim: 'scratch', sound: 'cloth', fx: null },
     ], { text: 'Weigh up Farquaad\'s offer', with: [d] });
     s.turn(q, true);
-    await film(g, async () => { downOn(g, s); await beat(g, 0.3); });
     const asks = [{ text: 'Exactly how it used to be?', line: 'deal.10', then: 'deal.11', me: 'brow point', them: 'smug nod' }, { text: 'And the squatters?', line: 'deal.12', then: 'deal.13', me: 'annoyed', them: 'bored' }];
     const first = await choose(g, 'Pin down the terms.', asks, { with: q, id: 'terms' });
     const rest = asks[1 - first];

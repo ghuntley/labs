@@ -1,5 +1,5 @@
 import lines from './lines/merrymen.js';
-import { P, around, beat, bonk, brawl, chapter, chat, choose, crowd, drop, during, each, face, film, fixed, fling, gag, glide, go, here, hush, impact, mix3, open, perform, press, quip, regroup, rel, scene, talk, talkLen, tether, timing, walkTalk } from '../swamp/kit/index.js';
+import { P, around, beat, bonk, brawl, chapter, chat, crowd, drop, during, each, face, film, fixed, fling, gag, glide, go, here, hush, impact, mix3, open, perform, press, quip, regroup, rel, scene, talk, talkLen, tether, timing, walkTalk } from '../swamp/kit/index.js';
 
 const CAVE = [-15, 0, -30], STAGE = [-6, 0, -29], SPOT = [-1, 0, -27];
 const LOOKS = ['merryman:green', 'merryman:stout', 'merryman:accordion', 'merryman:archer', 'merryman:green', 'merryman:stout'];
@@ -9,13 +9,13 @@ const knocked = (g, at) => { const a = g.add('hood', at); a.pose('knocked_out');
 
 export default chapter('merrymen', lines, 'fiona shrek donkey hood merryman merryman:stout merryman:accordion merryman:archer', [
   scene('ambush', 'Aha!', [3106, 3146], 'wilds-woods', async g => {
-    const f = g.hero('fiona', [-1, 0, 4, Math.PI]), s = g.add('shrek', rel(g, f, 1.8, -1)), d = g.add('donkey', rel(g, f, -1.8, -1.5));
+    const f = g.hero('fiona', [-0.5, 0, -3, Math.PI]), s = g.add('shrek', rel(g, f, 1.8, -1)), d = g.add('donkey', rel(g, f, -1.8, -1.5));
     const h = fixed(g, 'hood', 'bough');
     const men = crowd(g, LOOKS, LOOKS.map((_, i) => [-16, 0, -32 + i * 0.8, Math.PI / 2]), { ids: ['merryman', 'm2', 'm3', 'm4', 'm5', 'm6'] });
     each(men, m => m.show(false));
     open(g, 'travel');
-    g.secret('purse', [-8, -2], 'A purse the Merry Men forgot to give away');
-    gag(g, [6, 0], 'Inspect the arrow in the stump', () => f.play('look_around'), { sound: 'arrow_hit', toast: 'Someone has been practising. Badly.' });
+    g.secret('purse', [-7, -6], 'A purse the Merry Men forgot to give away');
+    gag(g, [5, -5], 'Inspect the arrow in the stump', () => f.play('look_around'), { sound: 'arrow_hit', toast: 'Someone has been practising. Badly.' });
     await walkTalk(g, ['ambush'], null, { with: [s, d], text: 'Follow the trail through the woods', walk: false });
     await film(g, async () => {
       g.music('mischief');
@@ -35,11 +35,7 @@ export default chapter('merrymen', lines, 'fiona shrek donkey hood merryman merr
     });
     await here(g, () => during(g, 'ambush:5-6', () => g.games.tug({ text: 'Wriggle free of Hood! Tap {use}', label: 'Free', button: 'Wriggle', start: 0.3, onUpdate: st => { if (!f.act) f.play('shove', { dur: 0.6 }); } })), { with: h });
     f.play('shove'); h.play('stagger');
-    await choose(g, 'Tell this stranger what you think.', [
-      { text: 'Give him a piece of your mind', line: 'intro.1', me: 'angry point', them: 'smug' },
-      { text: 'Crack your knuckles', line: 'intro.1', me: 'determined flex', them: 'laugh', sound: 'wood_crack' },
-    ], { with: h });
-    await chat(g, 'intro:2-3', { turn: true, on: { 'intro.3': () => { h.turn(CAVE, true); } }, after: async () => {
+    await chat(g, 'intro', { turn: true, on: { 'intro.3': () => { h.turn(CAVE, true); } }, after: async () => {
       g.music('folkdance');
       g.cam.shot({ from: [4, 2.5, -24], at: [-12, 2, -30], fov: 50 });
       const spots = around(g, STAGE, 4, 6, -Math.PI / 2 - 1.3, 2.6);
@@ -49,16 +45,16 @@ export default chapter('merrymen', lines, 'fiona shrek donkey hood merryman merr
   }),
 
   scene('song', 'Monsieur Hood', [3146, 3190], 'wilds-woods', async g => {
-    const f = g.hero('fiona', [...SPOT, -Math.PI / 2]), h = g.add('hood', [...STAGE, Math.PI / 2]), men = band(g), { s, d } = watchers(g);
+    const f = g.hero('fiona', [-2.6, 0, -28, -Math.PI / 2]), h = g.add('hood', [-4.8, 0, -28.6, Math.PI / 2]), men = band(g), { s, d } = watchers(g);
     each(men, (m, i) => { m.turn(f, true); m.pose(['dance', 'dance2', 'dance3'][i % 3]); });
     men[2].pose('play_music'); men[2].hold('accordion');
     h.pose('dance'); f.emote('annoyed');
     g.music('folkdance', { energy: 0.9 });
     const cams = [
-      () => g.cam.shot({ from: [2, 1.9, -25], at: [-6, 1.3, -29], fov: 48 }),
       () => g.cam.frame(h, 'medium', { with: f }),
-      () => g.cam.shot({ from: [-5, 11, -25], at: [-6, 0, -29], fov: 55 }),
-      () => g.cam.frame(f, 'medium', { with: h }),
+      () => g.cam.cover([h, f], { yaw: 0.9, fov: 38, body: 2.5 }),
+      () => g.cam.frame(h, 'close', { with: f }),
+      () => g.cam.frame(h, 'over', { with: f }),
     ];
     let k = 0; const next = () => cams[k++ % cams.length]();
     const chorus = () => { each(men, (m, i) => { if (i !== 2) m.play('hop', { dur: 0.5 }); }); g.sound('cymbal', { vol: 0.5 }); next(); };
@@ -68,7 +64,7 @@ export default chapter('merrymen', lines, 'fiona shrek donkey hood merryman merr
       on: { 'song.2': next, 'song.3': chorus, 'song.4': () => { h.play('thrust'); next(); }, 'song.5': () => { h.play('blow_kiss'); next(); }, 'song.6': chorus },
       onBeat: (g, i, hit) => { if (hit && i % 2 === 0) f.play(['dodge', 'sigh', 'dismiss'][(i / 2) % 3], { dur: 0.6 }); } }), { face: h, cam: next });
     await here(g, () => during(g, 'song:7-8', () => hush(g, { dur: 7, text: 'Hood is winding up. Hold {use} to keep your temper', label: 'Temper', button: 'Patience', body: 'angry', world: true, spikeSound: 'cymbal', burstSound: 'sting_comic',
-      onSpike: () => { h.play('thrust', { dur: 0.7 }); f.emote('angry'); } })), { face: h, cam: () => g.cam.shot({ from: [1, 1.8, -23], at: [-3.5, 1.3, -28], fov: 48 }) });
+      onSpike: () => { h.play('thrust', { dur: 0.7 }); f.emote('angry'); } })), { face: h, cam: () => g.cam.cover([f, h], { yaw: 2.2, fov: 38, body: 2.5 }) });
     await go(g, h, rel(g, f, 0, 1.3), { max: 2, run: true });
     await here(g, async () => {
       await press(g, 'End the song!', { action: 'hit' });

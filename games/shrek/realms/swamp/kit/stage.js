@@ -173,10 +173,12 @@ export function ids(g, spec) {
 // talk with beats: { 'group.3': fn } runs before that line; { 'group.3+': fn } after.
 export function talk(g, spec, o = {}) {
   let list = ids(g, spec);
-  if (o.on) list = list.flatMap(id => (typeof id !== 'string' ? [id] : [o.on[id], id, o.on[id + '+']].filter(Boolean)));
+  // A turn begun in a beat is finished before the shot that follows it.
+  const settled = f => async g => { await f(g); if (g.cine) settleTurns(g); };
+  if (o.on) list = list.flatMap(id => (typeof id !== 'string' ? [id] : [o.on[id] && settled(o.on[id]), id, o.on[id + '+']].filter(Boolean)));
   if (o.turn) {
     // turn only those standing free; g.talk's own turn would twist seated actors
-    list = list.flatMap(id => (typeof id !== 'string' ? [id] : [() => { const l = g.lines[id], a = l && g.speaker(l), b = l?.to && g.actor(l.to); if (a && b && a !== b) for (const [x, y] of [[a, b], [b, a]]) if (x.mode === 'walk' && !x.goal && !x.act?.hold) x.turn(y); }, id]));
+    list = list.flatMap(id => (typeof id !== 'string' ? [id] : [() => { const l = g.lines[id], a = l && g.speaker(l), b = l?.to && g.actor(l.to); if (a && b && a !== b) for (const [x, y] of [[a, b], [b, a]]) if (x.mode === 'walk' && !x.goal && !x.act?.hold) x.turn(y, g.cine && o.cam !== false); }, id]));
     return g.talk(list, { ...o, turn: false });
   }
   return g.talk(list, o);
@@ -216,8 +218,10 @@ export function banter(g, spec, o = {}) {
 export async function finish(g, b, o = {}) {
   if (!b || b.done) return;
   if (o.spill) { b.free(); g._spill = b; return; }
-  if (b.left > (o.tail ?? FEEL.tailSec) && !g.quick) { const rest = b.rest(); b.stop(); await g.until(() => !g.line, 12); if (rest.length) await chat(g, rest, { turn: true, on: o.on, shots: o.shots }); }
-  else await b.wait(o.max ?? 20);
+  // The engine frames leftover talk in a two-shot while the hero is free to move.
+  const live = g.free && g.player?.mode === 'walk' && (g.cam.mode === 'follow' || g.cam.back) && g.cam.opts.stroll !== false && !g.cam.opts.watch;
+  if (b.left > (o.tail ?? (live ? FEEL.tailInPlaySec : FEEL.tailSec)) && !g.quick) { const rest = b.rest(); b.stop(); await g.until(() => !g.line, 12); if (rest.length) await chat(g, rest, { turn: true, on: o.on, shots: o.shots }); }
+  else { if (live) g.ui.mark = null; await b.wait(o.max ?? 20); }
 }
 // Say one line without blocking, queued behind any current line.
 export function quip(g, id, o = {}) {
@@ -349,7 +353,7 @@ export function vantage(g, a, at, base, d, up, fov, o = {}) {
 // Camera placed relative to an actor: `ang` in radians from the way it is facing (or turning to face).
 // Blocked views swing round to a clear angle unless `fixed`.
 export function camOn(g, a, o = {}) {
-  a = g.actor(a); const h = a.h * a.size, d = o.d ?? h * FEEL.beatCamDist, yaw = (o.abs ?? facingOf(a)) + (o.ang ?? 0.6), fov = o.fov ?? 40;
+  a = g.actor(a); if (g.cine) settleTurns(g, [a]); const h = a.h * a.size, d = o.d ?? h * FEEL.beatCamDist, yaw = (o.abs ?? facingOf(a)) + (o.ang ?? 0.6), fov = o.fov ?? 40;
   const at = o.at ? g.pos(o.at) : [a.pos[0], a.pos[1] + (o.look ?? (o.d ? h * 0.65 : Math.max(h * 0.6, a.eye[1] - a.pos[1] - a.headSize * 0.9))), a.pos[2]];
   const up = o.up ?? (o.d ? h * 0.8 : at[1] - a.pos[1] + h * 0.08);
   let from = o.fixed ? offset([at[0], a.pos[1], at[2]], yaw, 0, up, d) : vantage(g, a, at, yaw, d, up, fov, { y: a.pos[1], also: o.also });
@@ -398,12 +402,14 @@ export function camGroup(g, list, o = {}) {
   if (o.d || o.up !== undefined) { const V = g.cam.fit(A, c), d0 = Math.max(0.5, dist(V.pos, V.look)); if (o.d) c.zoom *= o.d / d0; if (o.up !== undefined) c.lift = o.up / (o.d || d0); }
   return g.cam.cover(A, { ...c, dur: o.dur, push: o.push, blend: g._warped === g.clock ? 0 : o.blend, blur: 0.25 });
 }
-// Smooth chase camera behind an actor for scripted movement.
+// Finish any turn in progress, so a shot taken now sees the face it expects.
+export function settleTurns(g, list) { for (const a of list || g.actors.values()) if (a && a.facing !== null && a.facing !== undefined && !a.goal && a.speed < 0.5) a.turn(facingOf(a), true); }
+// Smooth chase camera close behind an actor's shoulder for scripted movement.
 export function chase(g, a, o = {}) {
   let init = false;
   return g.cam.drive((c, dt, rdt) => {
-    const yaw = o.yaw ?? a.yaw, want = safeCam(g, a.chest, offset(a.pos, yaw, o.side ?? 0, o.up ?? a.h * 1.25, -(o.back ?? a.h * FEEL.chaseCamBack))), look = offset(a.pos, yaw, 0, o.look ?? a.h * 0.7, o.ahead ?? 2);
-    c.pos = init && rdt ? follow3(c.pos, want, o.rate ?? 5, rdt) : want; c.look = init && rdt ? follow3(c.look, look, 10, rdt) : look; c.fov = o.fov ?? 52; c.roll = 0; init = true;
+    const yaw = o.yaw ?? a.yaw, want = safeCam(g, a.chest, offset(a.pos, yaw, o.side ?? a.h * FEEL.chaseCamSide, o.up ?? a.h * FEEL.chaseCamUp, -(o.back ?? a.h * FEEL.chaseCamBack))), look = offset(a.pos, yaw, 0, o.look ?? a.h * 0.75, o.ahead ?? a.h * FEEL.chaseCamAhead);
+    c.pos = init && rdt ? follow3(c.pos, want, o.rate ?? 5, rdt) : want; c.look = init && rdt ? follow3(c.look, look, 10, rdt) : look; c.fov = o.fov ?? 48; c.roll = 0; init = true;
   }, { blend: o.blend ?? 0.4 });
 }
 export const back = (g, o = {}) => g.cam.follow({ blend: FEEL.camBlendSec, ...o });

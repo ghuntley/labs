@@ -137,7 +137,9 @@ const FIT = {
 export async function during(g, spec, fn, o = {}) {
   const b = banter(g, spec, o), prev = g._over, G = g.games, saved = {};
   g._over = { b, gen: g.gen, share: 1 / (o.parts || 1) };
-  for (const k in FIT) { saved[k] = G[k]; G[k] = (spec_ = {}) => { if (k === 'rhythm' && spec_.music) spec_ = { ...spec_, ...onBeat(g, spec_) }; const L = talkLeft(g); return saved[k](L > 0 && spec_.fit !== false ? { ...spec_, ...FIT[k](spec_, L) } : spec_); }; }
+  // Keep the untouched games, in case an earlier scene was cut short mid-activity.
+  const base = g._games ||= Object.fromEntries(Object.keys(FIT).map(k => [k, G[k]])), gen = g.gen;
+  for (const k in FIT) { saved[k] = prev?.gen === gen ? G[k] : base[k]; G[k] = (spec_ = {}) => { if (g.gen !== gen) return base[k](spec_); if (k === 'rhythm' && spec_.music) spec_ = { ...spec_, ...onBeat(g, spec_) }; const L = talkLeft(g); return base[k](L > 0 && spec_.fit !== false ? { ...spec_, ...FIT[k](spec_, L) } : spec_); }; }
   const pals = (o.with || []).map(w => g.actor(w)).filter(Boolean);
   pals.forEach((a, i) => a.follow(g.player, { gap: 1.6, side: i % 2 ? -1.8 : 1.8 }));
   const r = await fn(g, b);

@@ -25,7 +25,6 @@ async function puff(g, kind, o = {}) {
 const critters = (g, kind, c, n = 3) => around(g, c, 4, n, 0.5).map((q, i) => g.add('critter:' + kind, q, { id: kind + i, size: 2.5, solid: false }));
 const GIFTS = [
   { label: 'Pick a daisy for Fiona', model: 'k_flowers', anim: 'pluck', sound: 'pop', fx: 'petals' },
-  { label: 'Snatch a passing bug', model: 'k_bugs', up: 1.6, anim: 'grab', sound: 'chomp', fx: 'puff' },
 ];
 
 export default chapter('courtship', lines, 'shrek fiona donkey critter:toad critter:snake critter:butterfly', [
@@ -67,14 +66,13 @@ export default chapter('courtship', lines, 'shrek fiona donkey critter:toad crit
 
   scene('web', 'Freshly Spun', [3386, 3406], 'wilds-meadow', async g => {
     felled(g);
-    const s = g.hero('shrek', [0, 0, 8, Math.PI]), f = g.add('fiona', [2, 0, 8, Math.PI]), d = g.add('donkey', [-2, 0, 10, Math.PI]);
+    const s = g.hero('shrek', [-2, 0, -2, Math.PI]), f = g.add('fiona', [0, 0, -2, Math.PI]), d = g.add('donkey', [-4, 0, 0, Math.PI]);
     g.music('courtship');
-    g.secret('stone', 'secret', 'A heart-shaped river stone');
-    await walkTalk(g, ['t4', [0, -8]], null, { with: [f, d], text: 'Wander through the flower field', stops: [{ ...GIFTS[1], u: 0.5 }] });
+    g.secret('stone', [8, -6], 'A heart-shaped river stone');
     const swarm = prop(g, 'swarm', 'k_bugs', s.at(0, 2, 0.8), [1, 1, 1], { data: { n: 14, r: 0.7 } });
     g.emit('gnats', { actor: s, up: 2 }); g.sound('buzz');
     await here(g, () => during(g, 'bugs.1', () => swat(g, { targets: [0, 1, 2, 3].map(i => ({ at: s.at((i - 1.5) * 0.5, 1.8 + (i % 2) * 0.4, 1), move: (t, b, k) => [b[0] + Math.sin(t * 2 + k * 2) * 0.4, b[1] + Math.cos(t * 2.6 + k) * 0.3, b[2]] })),
-      need: 4, text: 'Swat the midges with {hit}!', button: 'Swat', anim: 'swat', hitSound: 'slap', fx: 'puff', cool: 0.4 })), { cam: () => g.cam.shot({ from: s.at(1.6, 2.6, -3), at: s.at(0, 2, 1), fov: 50 }) });
+      need: 4, text: 'Swat the midges with {hit}!', button: 'Swat', anim: 'swat', hitSound: 'slap', fx: 'puff', cool: 0.4 })), { cam: () => g.cam.shot({ from: s.at(1.4, 2.4, -2.4), at: s.at(0, 2, 1), fov: 50 }) });
     await approach(g, s, f, 2.6);
     await chat(g, 'bugs.2', { turn: true });
     g.removeProp(swarm); g.clearEmitters();

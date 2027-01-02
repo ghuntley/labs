@@ -21,7 +21,7 @@ export async function bounce(g, path, other, o = {}) {
   const gain = MOVE.bounceGain / fit(g, o, 5 * per * 1.3), lead = o.lead ?? 0.12;
   const A = S.track(g, p, path), B = b && S.track(g, b, path, { yaw: o.back === false ? 0 : Math.PI });
   const was = b?.stance; b?.pose(o.pose || 'struggle');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 3.2, back: 4.5, up: 2.4, ahead: 2.5 })), () => toy(g, 'tug', o, {
+  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 2.6, back: 3.4, up: 1.9, ahead: 1.5 })), () => toy(g, 'tug', o, {
     buttons: ['use'], labels: { use: o.button || 'Bounce' }, text: 'Press {use} as the bridge dips to bounce',
     state: { ph: 0, u: 0, air: 0, k: 0, hit: -1 },
     update(s, dt, g, i) {
@@ -86,7 +86,7 @@ export async function haul(g, who, path, o = {}) {
   const v = Math.max(L / (FEEL.tugMaxSec - 1.5), MOVE.haulMps / fit(g, o, L / MOVE.haulMps, FEEL.tugMaxSec)), gap = o.gap ?? 1.5;
   const A = S.track(g, p, P3), modeB = b.mode, wasA = p.stance, wasB = b.stance;
   b.stop(); b.turn(null); b.mode = 'fixed'; p.pose(o.pose || 'trudge'); b.pose(o.other || 'held_back');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 2.6, back: -3.6, up: p.h * 0.95, ahead: -0.8, look: p.h * 0.6 })), () => toy(g, 'tug', o, {
+  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 2.6, back: -1.8, up: p.h * 0.85, ahead: -0.8, look: p.h * 0.72, fov: 42 })), () => toy(g, 'tug', o, {
     buttons: ['use'], labels: { use: o.button || 'Pull' }, text: 'Tap {use} to drag them along',
     state: { v: 0, d: 0 },
     update(s, dt, g, i) {

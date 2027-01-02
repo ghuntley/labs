@@ -65,8 +65,8 @@ export default chapter('duloc', lines, 'shrek donkey mascot villager:townsman vi
     await g.reach('maze', { text: 'Follow the mascot to the rope maze', r: 3 });
     await chat(g, 'mascot.4', { before: () => { s.turn(PI, true); cam(g, [5, 5, 78], [0, 0.5, 64], 50); } });
     const how = await choose(g, 'How do you get past the queue ropes?', [
-      { text: 'Wade straight through', me: 'determined flex', them: 'shock gasp', sound: 'growl' },
-      { text: 'Race Donkey through the maze', me: 'smirk beckon', them: 'grin hop', sound: 'bray' },
+      { text: 'Wade straight through', me: 'determined flex', them: 'shock gasp', sound: 'growl', flag: ['maze', 'through'] },
+      { text: 'Race Donkey through the maze', me: 'smirk beckon', them: 'grin hop', sound: 'bray', flag: ['maze', 'race'] },
     ], { with: d, id: 'maze' });
     if (how === 0) {
       await stepTo(g, at(0, 71.5, PI));
@@ -95,6 +95,7 @@ export default chapter('duloc', lines, 'shrek donkey mascot villager:townsman vi
       stile.to({ state: 1 }, 0.8); g.sound('crank');
       await go(g, d, at(-1, 51.4), { max: 2.5, direct: true, speed: 3 }); d.turn(s);
     });
+    if (g.memory.maze === 'through') g.toast('Donkey is still picking rope out of his tail.', 3);
     await act(g, at(0.6, 53.8), 'Push the turnstile', () => during(g, 'gate.1', () => g.games.tug({ text: 'Force the turnstile! Tap {use}', label: 'Shove', button: 'Shove', sound: 'creak', start: 0.2, pull: 0.15,
       onUpdate: st => { stile.state = 1 + st.p * 0.5 + Math.sin(st.t * 30) * 0.02; } })),
       { text: 'Get through the turnstile', stand: at(0.6, 53.9, PI), face: at(0.6, 50), pose: 'push', cam: { from: [-2.6, 2.6, 57.5], at: [0.8, 1.3, 53], fov: 50 } });
@@ -169,20 +170,20 @@ export default chapter('duloc', lines, 'shrek donkey mascot villager:townsman vi
     g.music('sneaky', { energy: 0.3 }); g.ambience('none');
     gag(g, at(4.5, -7), 'Trample the perfect lawn', () => { s.play('stomp_once'); g.fx('petals', { pos: [4, 0.4, -7.5], scale: 1.5 }); }, { sound: 'step_heavy', toast: '"Keep off the grass." Too late.' });
     await g.tasks({
-      door: { at: at(-14, 4), label: 'Knock on the door', anim: 'punch', do: async () => { g.sound('knock'); g.sound('knock', { rate: 0.9 }); await beat(g, 0.6); s.play('shrug'); await g.say('hunt.1'); } },
+      door: { at: at(-14, -15), label: 'Knock on the door', anim: 'punch', do: async () => { g.sound('knock'); g.sound('knock', { rate: 0.9 }); await beat(g, 0.6); s.play('shrug'); await g.say('hunt.1'); } },
       shop: { at: 'shop', label: 'Look at the souvenirs', anim: 'look_around', do: async () => {
         await g.say('hunt.2');
         await choose(g, 'A whole stall of little Farquaads.', [
-          { text: 'Flick one off the shelf', me: 'smirk swat', them: 'laugh', sound: 'bonk', do: () => toss(g, 'dl_doll', [12.5, 1.3, 0], [6, 0, 4], { h: 3, dur: 0.8, keep: true }) },
-          { text: 'Buy nothing, loudly', me: 'disgust scoff', them: 'sad whimper', sound: 'sting_comic' },
+          { text: 'Flick one off the shelf', flag: ['doll', 'flicked'], me: 'smirk swat', them: 'laugh', sound: 'bonk', do: () => toss(g, 'dl_doll', [12.5, 1.3, 0], [6, 0, 4], { h: 3, dur: 0.8, keep: true }) },
+          { text: 'Pocket one for Donkey', flag: ['doll', 'kept'], me: 'sheepish take', them: 'grin hop', sound: 'pickup', toast: 'Donkey now owns a tiny Lord Farquaad.' },
         ], { with: d, id: 'doll' });
       } },
-      hedge: { at: 'flowers', label: 'Peer behind the topiary', anim: 'look_around', do: async () => { g.fx('leaves', { pos: [-12.5, 1.5, -10] }); g.sound('cloth'); g.toast('Nobody. Just a very well-trimmed hedge.', 3); await beat(g, 1); } },
+      hedge: { at: at(-11, -27), label: 'Peer behind the topiary', anim: 'look_around', do: async () => { g.fx('leaves', { pos: [-12.5, 1.5, -29] }); g.sound('cloth'); g.toast('Nobody. Just a very well-trimmed hedge.', 3); await beat(g, 1); } },
     }, { text: 'Search for the missing townspeople', label: 'Searched' });
     g.sound('trumpet', { pos: [16, 3, -34] }); g.sound('cheer', { pos: [16, 3, -34], vol: 0.6 });
     await chat(g, 'hunt.3', { before: () => { s.turn('tunnel', true); s.play('point'); } });
     g.music('fanfare', { energy: 0.5 });
-    await walkTalk(g, [[7, -20], 'tunnel'], null, { with: [d], text: 'Follow the sound of trumpets', walk: false });
+    await walkTalk(g, ['tunnel'], null, { with: [d], text: 'Follow the sound of trumpets', walk: false });
     await film(g, async () => { cam(g, [4, 3, -30], [16, 3, -34], 50); g.sound('cheer'); s.walk(at(15, -34)); d.walk(at(15, -35.5)); await beat(g, 1.5); await g.fadeOut(0.6); });
   }),
 ]);

@@ -1,5 +1,5 @@
 import lines from './lines/keep.js';
-import { P, act, beat, breathe, chapter, chat, choose, converse, dip, dodgeRun, during, face, film, gag, heard, here, impact, open, persuade, prop, quip, reveal, scene, steadyOn, steps, sub, swat, unface, unit, walkTalk, warp } from '../swamp/kit/index.js';
+import { P, act, beat, breathe, chapter, chat, converse, dip, dodgeRun, during, face, film, gag, heard, here, impact, open, persuade, prop, quip, reveal, scene, steadyOn, steps, sub, swat, unface, unit, walkTalk, warp } from '../swamp/kit/index.js';
 import { RUIN, bellow, dragon, faceOff, hunt, loom, prowl } from './common.js';
 
 const PI = Math.PI, WINDOW = [-14, 64, -88];
@@ -22,6 +22,8 @@ export default chapter('keep', lines, 'shrek shrek:helmet donkey dragon:chained'
       s.play('pick_up'); await beat(g, 0.6); g.removeProp(helm); s.hold('helmet');
       await g.say('helmet.1');
       s.play('helmet_on'); await beat(g, 0.7); s.hold(null); s.wear('helmet'); g.sound('clang', { vol: 0.6 }); await beat(g, 0.4);
+      // Try the visor while nobody important is looking.
+      s.data.visor = 1; g.sound('creak', { vol: 0.5, rate: 1.4 }); await beat(g, 0.7); s.data.visor = 0; g.sound('clang', { vol: 0.4, rate: 1.3 }); await beat(g, 0.3);
     }, { text: 'Borrow a helmet from the fallen knight', face: [4.6, 0, 29], r: 2.5 });
   }),
 
@@ -29,12 +31,7 @@ export default chapter('keep', lines, 'shrek shrek:helmet donkey dragon:chained'
     const s = g.add('shrek:helmet', at(0, 16, PI)), d = g.hero('donkey', at(2.6, 15.5));
     face(s, d);
     g.music('dread', { energy: 0.3 });
-    await chat(g, 'split:1-2', { turn: true });
-    await choose(g, 'He wants you to find stairs.', [
-      { text: 'Listen politely', then: 'split.3', me: 'worried nod', them: 'determined point' },
-      { text: 'Heave a dramatic sigh', then: 'split.3', me: 'bored sigh', them: 'annoyed hands_out', sound: 'bray' },
-    ], { with: s });
-    await chat(g, 'split:4-5', { turn: true });
+    await chat(g, 'split', { turn: true });
     unface(s, d); s.walk('look');
     g.music('mischief', { energy: 0.4 });
     g.secret('plume', 'secret2', 'A knight\'s lucky plume');
@@ -100,7 +97,7 @@ export default chapter('keep', lines, 'shrek shrek:helmet donkey dragon:chained'
     });
     await dip(g, () => { g.become(d); d.place(at(24, -5.5, PI / 2)); g.cam.follow({ snap: true }); });
     D.look(d);
-    await dodgeRun(g, [at(24, -5.5), at(37, -5.5)], { kind: 'fire', count: 6, lane: 1.2, gap: 1.1, size: [1, 1.8, 1], text: 'Dodge the flames! Move with {move}', label: 'Escape', warnSound: 'fire_whoosh', back: 6, up: 4.5,
+    await dodgeRun(g, [at(24, -5.5), at(37, -5.5)], { kind: 'fire', count: 6, lane: 1.2, gap: 1.1, size: [1, 1.8, 1], text: 'Dodge the flames! Move with {move}', label: 'Escape', warnSound: 'fire_whoosh', back: 4.5, up: 2.8,
       onWarn: (g, st) => breathe(g, D, st.pos, 0.8) });
   }),
 
@@ -124,18 +121,18 @@ export default chapter('keep', lines, 'shrek shrek:helmet donkey dragon:chained'
     // Keep her amused while the flattery flows.
     await here(g, () => during(g, ['charm.1', 'charm:4-5'], () => steadyOn(g, { dur: 6, text: 'Keep smiling! Hold {use} to hold your nerve', label: 'Smile', button: 'Smile', good: 'grin', bad: 'fear',
       onUpdate: st => { H.gap = 3.5 - st.p; D.emote(st.inside ? 'love' : 'annoyed'); } }),
-      { on: { 'charm.4+': () => { D.play('flutter'); g.sound('dragon_purr'); g.music('romance_comic'); } } }), { face: D, cam: () => faceOff(g, d, D) });
+      { on: { 'charm.4+': () => { D.play('flutter'); g.sound('dragon_purr'); g.music('romance_comic'); } } }), { face: D, cam: () => faceOff(g, d, D, { profile: true }) });
     await film(g, async () => {
       D.emote('love'); D.play('flutter'); g.cam.frame(D, 'close', { with: d }); await beat(g, 0.8);
       g.cam.frame(d, 'medium', { with: D }); await g.say('charm.6');
       D.play('smoke_ring'); g.fx('heart_smoke', { pos: D.eye, dir: unit(sub(d.eye, D.eye)), scale: 2 }); g.sound('dragon_purr');
-      faceOff(g, d, D, { side: -1 }); await beat(g, 1.4);
+      faceOff(g, d, D, { side: -1, profile: true }); await beat(g, 1.4);
       g.cam.frame(d, 'close', { with: D }); await g.say('charm.7');
     });
     await here(g, () => during(g, 'taken.1', () => swat(g, { targets: [0, 1, 2].map(i => ({ at: P(g, d, -2.5, 1.6 + i * 0.5, (i - 1) * 1.4), move: (t, b, k) => [b[0] + Math.sin(t + k) * 0.6, b[1] + Math.sin(t * 1.3 + k * 2) * 0.5, b[2] + Math.cos(t + k) * 0.5] })),
       need: 4, text: 'Swat away her smoky hearts with {hit}', button: 'Swat', anim: 'buck', fx: 'smoke_puff', hitSound: 'snuff', fxScale: 1.5,
       onUpdate: st => { if (Math.floor(st.t / 1.2) !== st.k) { st.k = Math.floor(st.t / 1.2); for (const t of st.targets) if (t.off <= 0) g.fx('heart_smoke', { pos: t.pos, scale: 0.8 }); } } })),
-      { face: D, cam: () => faceOff(g, d, D, { x: 1.5, back: 4, up: 2, bias: 0.4 }) });
+      { face: D, cam: () => faceOff(g, d, D, { zoom: 1.2 }) });
     await film(g, async () => {
       H.stop(); D.play('snatch'); await beat(g, 0.6);
       d.attach(D, { socket: 'mouth', pose: 'dangle' }); d.emote('fear');

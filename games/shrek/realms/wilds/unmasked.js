@@ -63,16 +63,12 @@ export default chapter('unmasked', lines, 'shrek:helmet shrek fiona donkey', [
         onSpike: () => { s.play('laugh', { dur: 0.6 }); f.turn(s); }, onBurst: () => { s.play('laugh'); d.play('laugh'); } }));
       d.pose(null); d.emote('neutral');
     }, { with: f, cam: () => camGroup(g, [s, f, d], { yaw: 0.6 }) });
-    await chat(g, ['laugh:3-4', 'demand:1-3'], { turn: true });
-    await choose(g, 'She isn\'t going to let this go.', [
-      { text: 'Give in with a bow', line: 'demand.4', me: 'annoyed sigh', them: 'smug nod' },
-      { text: 'Throw up your hands', line: 'demand.4', me: 'annoyed hands_out', them: 'determined', sound: 'clang' },
-    ], { with: f });
-    await here(g, () => g.games.tug({ text: 'Wrestle the helmet off. Tap {use}', label: 'Helmet', button: 'Twist', sound: 'creak', pull: 0.08, onUpdate: st => { if (!s.act) s.play('yank', { dur: 0.7 }); } }), { face: f, cam: () => g.cam.frame(s, 'medium', { with: f }) });
+    await chat(g, ['laugh:3-4', 'demand'], { turn: true });
+    await here(g, () => g.games.tug({ text: 'Wrestle the helmet off. Tap {use}', label: 'Helmet', button: 'Twist', sound: 'creak', pull: 0.08, onUpdate: st => { s.data.visor = st.p * 0.25; if (!s.act) s.play('yank', { dur: 0.7 }); } }), { face: f, cam: () => g.cam.frame(s, 'medium', { with: f }) });
     await film(g, async () => {
       g.music('none');
       g.cam.frame(s, 'close', { with: f });
-      s.play('helmet_off'); await beat(g, 0.8); s.wear('vest'); s.hold('helmet'); g.sound('clang', { vol: 0.5 });
+      s.data.visor = 1; g.sound('creak', { rate: 1.4 }); s.play('helmet_off'); await beat(g, 0.8); delete s.data.visor; s.wear('vest'); s.hold('helmet'); g.sound('clang', { vol: 0.5 });
       await beat(g, 1.2);
       g.music('suspense', { energy: 0.3 }); g.sound('sting_shock');
       await talk(g, 'ogre', { turn: true });

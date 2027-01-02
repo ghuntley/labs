@@ -1,6 +1,6 @@
 import lines from './lines/tower.js';
 import { P, act, approach, beat, chapter, chase, chat, choose, chores, converse, cut, during, face, film, fixed, gag, haul, impact, lie, open, prop, scene, scrub, sit, stand, steps, swing, talk, unface, walkTalk } from '../swamp/kit/index.js';
-import { RUIN, convoy } from './common.js';
+import { convoy } from './common.js';
 
 const PI = Math.PI, BED = 0.8;
 const bedShot = g => g.cam.shot({ from: [0.4, 2.6, -2.4], at: [-0.2, 1.1, -5.6], fov: 45 });
@@ -61,11 +61,7 @@ export default chapter('tower', lines, 'shrek:helmet fiona', [
       { at: [0, 0, 1], label: 'Head for the door', anim: 'dismiss', fx: null, r: 2 },
     ], { text: 'Find a way out of the tower' });
     await approach(g, s, f, 2.4);
-    await film(g, () => g.cam.frame(f, 'two', { with: s }));
-    await choose(g, 'She wants a magical, romantic moment.', [
-      { text: 'No time for that', line: 'moment.2', me: 'bored dismiss', them: 'annoyed gasp' },
-      { text: 'Give a clumsy bow', line: 'moment.2', me: 'sheepish bow', them: 'confused scoff', sound: 'clang' },
-    ], { with: f });
+    await chat(g, 'moment.2', { turn: true });
     await during(g, 'moment.3', () => haul(g, f, [[1, 0, 0.5], [0.3, 0, 3.5]], { text: 'Drag the princess toward the door! Tap {use}', label: 'Haul', pose: 'walk' }));
     await converse(g, f, 'moment:4-5');
     await g.use('door', 'Open the door', { text: 'Leave the tower', r: 2.5 });
@@ -73,10 +69,10 @@ export default chapter('tower', lines, 'shrek:helmet fiona', [
   }),
 
   scene('favour', 'Sir Shrek', [2208, 2243], 'wilds-passage', async g => {
-    const s = g.hero('shrek:helmet', 'start'), f = g.add('fiona', [1.2, 24, 60, PI]);
+    const s = g.hero('shrek:helmet', 'start', { cam: { stroll: true } }), f = g.add('fiona', [1.2, 24, 60, PI]);
     g.music('romance_comic');
     await during(g, 'favour:1-2', () => haul(g, f, [[0, 24, 52], [0, 21.6, 46]], { text: 'Hurry the princess down the stairs! Tap {use}', label: 'Hurry', pose: 'walk',
-      cam: () => chase(g, s, { side: 1.0, back: -3.2, up: 1.9, ahead: -1, look: 1.5, fov: 45 }) }));
+      cam: () => chase(g, s, { side: 1.8, back: -2.2, up: 1.9, ahead: -1, look: 1.6, fov: 42 }) }));
     await walkTalk(g, ['p2', [0, 16, 24]], 'favour:3-4', { with: [f], text: 'Lead the princess down', side: 1.2, r: 2.5 });
     await approach(g, s, f, 2.2);
     f.hold('handkerchief');
@@ -96,15 +92,14 @@ export default chapter('tower', lines, 'shrek:helmet fiona', [
   scene('run', 'All Wrong', [2243, 2269], 'wilds-passage', async g => {
     const s = g.hero('shrek:helmet', [0, 16, 26, PI]), f = g.add('fiona', [1, 16, 28, PI]);
     g.music('chase', { energy: 0.7 });
-    const way = [[0, 16, 26], 'p3', 'p4', 'p5', 'p6', [0, 4, -80]], stop = convoy(g, [...way, 'p7'], [f], { ahead: true, gap: 3 });
-    await during(g, 'run', () => g.games.course({ path: way, speed: 8, width: 1.6, every: 13, lows: true, obstacle: 'wd_rubble', pickup: 'wd_coins', text: 'Run! Steer with {move}, jump with {jump}', label: 'Down', cam: { back: 5, up: 3 } }));
+    const way = [[0, 16, 26], 'p3', 'p4', 'p5', 'p6', [0, 4, -80]], stop = convoy(g, [...way, 'p7'], [f], { ahead: true, gap: 1.8 });
+    await during(g, 'run', () => g.games.course({ path: way, speed: 8, width: 1.6, every: 13, lows: true, obstacle: 'wd_rubble', pickup: 'wd_coins', text: 'Run! Steer with {move}, jump with {jump}', label: 'Down', cam: { back: 3.8, up: 2.4, side: 0.9, fov: 56 } }));
     stop();
     await cut(g, 'wilds-keep');
-    const s2 = g.hero('shrek:helmet', [-14, 0, 12, PI / 2]), f2 = g.add('fiona', [-16, 0, 12.5, PI / 2]);
+    const s2 = g.hero('shrek:helmet', [4, 0, 14, PI / 2]), f2 = g.add('fiona', [2, 0, 15.5, PI / 2]);
     g.music('peril', { energy: 0.6 });
-    g.secret('crest', [3, 0, 36], 'A crest from a fallen knight');
-    await walkTalk(g, [[-4, 0, 16], [6, 0, 14]], null, { with: [f2], text: 'Find a way out of the keep', walk: false, stops: [{ ...RUIN[0], u: 0.5 }] });
-    await approach(g, s2, f2, 2.6);
+    g.secret('crest', [8, 0, 20], 'A crest from a fallen knight');
+    face(s2, f2);
     await chat(g, 'door', { turn: true, on: { 'door.1': () => { f2.look([0, 3, 45]); } } });
     unface(s2, f2);
     await g.reach('lairDoor', { text: 'Go and find Donkey', r: 3 });

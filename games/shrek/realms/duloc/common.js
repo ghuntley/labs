@@ -1,5 +1,5 @@
 // Beats shared by the DuLoc chapters.
-import { clamp, evade, flat, heading, mix3, offset, prop, safeCam, staged } from '../swamp/kit/index.js';
+import { carryProp, clamp, evade, flat, go, heading, mix3, offset, prop, safeCam, sit, staged, swing } from '../swamp/kit/index.js';
 
 export const DULOC = {
   crawlSpeed: 0.45, dunkDepthM: 0.16, tableLiftM: 0.55,
@@ -70,4 +70,32 @@ export async function sidestep(g, o = {}) {
   }));
   for (const m of marks) g.removeProp(m);
   p.mode = mode; return r;
+}
+
+// The windmill camp.
+export const MILL = { fire: [2, 12, 2], spit: [2, 13.1, 2], seat: 0.62, castle: [60, 60, -420], inside: [-6.2, 12, -2.4] };
+export const spit = g => prop(g, 'spit', 'dl_spit', MILL.spit, [2.8, 0.3, 0.3]);
+export const onLog = (a, seat) => sit(a, seat, MILL.seat, 'sit');
+export const vista = (g, dur = 3) => g.cam.shot({ from: [10, 17, 4], at: [20, 18, -100], to: { from: [11, 18, -2], at: [50, 40, -350] }, fov: 45, dur, blur: 0.05 });
+// Someone goes in through the mill door.
+export async function goInside(g, a) {
+  await go(g, a, 'door', { max: 5, speed: 2.6 });
+  await swing(g, 'door', 1, 0.5);
+  await go(g, a, MILL.inside, { max: 1.5, direct: true });
+  a.show(false); await swing(g, 'door', 0, 0.4);
+}
+export async function comeOut(g, a, to = 'door') {
+  a.place(MILL.inside); a.show(true);
+  await swing(g, 'door', 1, 0.5);
+  await go(g, a, to, { max: 3, direct: true });
+  swing(g, 'door', 0, 0.5);
+}
+// A sunflower carried in front of someone.
+export function heldFlower(g, a, o = {}) {
+  const f = prop(g, 'held' + g.seq++, 'dl_sunflower', a.pos, [0.3, 0.7, 0.3], { scale: o.scale || 1 });
+  const where = o.at || [0.35, a.h * 0.5, a.h * 0.32 + (a.who === 'shrek' ? 0.25 : 0.05)];
+  const stop = carryProp(g, f, a, where);
+  f.drop = () => { stop(); return f.to({ pos: [f.pos[0], a.pos[1] + 0.05, f.pos[2]], rot: [1.5, f.rot[1], 0] }, 0.5, 'in'); };
+  f.gone = () => { stop(); g.removeProp(f); };
+  return f;
 }

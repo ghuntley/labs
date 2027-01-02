@@ -1,5 +1,5 @@
 import lines from './lines/songbird.js';
-import { P, act, ahead, back, beat, camThing, carryProp, chapter, chat, choose, cut, duet, during, film, fixed, fry, gag, go, heard, here, lie, open, prop, quip, rel, reveal, scene, scrub, sit, stand, stepTo, talk, walkTalk } from '../swamp/kit/index.js';
+import { P, act, ahead, back, beat, camThing, carryProp, chapter, chat, cut, duet, during, film, fixed, fry, gag, go, heard, here, lie, open, prop, quip, rel, reveal, scene, scrub, sit, stand, stepTo, talk, walkTalk } from '../swamp/kit/index.js';
 
 const FIRE = [3, 6, -6], COOK = [1.6, 6, -6.4, 1.3];
 const sleepers = (g, hero) => {
@@ -104,18 +104,13 @@ export default chapter('songbird', lines, 'fiona bird shrek donkey', [
     await here(g, () => during(g, 'breakfast.4', () => g.games.rhythm({ bpm: 80, beats: 8, actions: ['use'], labels: { use: 'Eat' }, sound: 'chomp', text: 'Tuck into breakfast on the beat',
       onBeat: (g, i, hit) => { if (hit) { s.play('eat', { dur: 0.7, upper: true }); plate.scale = Math.max(0.4, plate.scale - 0.05); if (i % 3 === 0) d.play('eat', { dur: 0.7 }); } } })),
       { cam: { from: [7, 8, 0.5], at: [2.6, 6.9, -1.5], fov: 48 } });
-    await choose(g, 'What do you say to her?', [
-      { text: 'Mumble your thanks', line: 'breakfast.5', me: 'sheepish nod', them: 'smile' },
-      { text: 'Give a thumbs up, mouth full', line: 'breakfast.5', me: 'grin fist_pump', them: 'laugh', sound: 'gulp' },
-    ], { with: f });
-    await chat(g, 'breakfast.6');
+    await chat(g, 'breakfast:5-6');
   }),
 
   scene('burp', 'A Tribute to the Cook', [3080, 3106], 'wilds-woods', async g => {
     const s = g.hero('shrek', 't1'), f = g.add('fiona', rel(g, s, 1.8, 0.5)), d = g.add('donkey', rel(g, s, -1.8, -0.5));
     g.music('travel', { energy: 0.4 });
     g.secret('acorn', [-10, 50], 'A polished acorn');
-    await walkTalk(g, [[-2, 54]], null, { with: [f, d], text: 'Set off through the woods' });
     await g.use(null, 'Let out a mighty burp', { text: 'Breakfast is settling in' });
     await film(g, async () => {
       g.cam.frame(s, 'medium'); s.play('burp'); await beat(g, 0.4); g.sound('burp'); g.fx('breath_mist', { pos: s.eye, dir: ahead(s.yaw), scale: 2 }); g.shake(0.3);

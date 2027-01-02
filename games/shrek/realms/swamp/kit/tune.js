@@ -25,10 +25,10 @@ export const FEEL = {
   // keep quiet: hold against rising pressure
   hushRisePerSec: 0.22, hushFallPerSec: 0.35, hushSpike: 0.25,
   // cameras for activities and comic beats, in body heights
-  actCamDist: 1.55, actCamAngle: 0.85, actCamFov: 40, beatCamDist: 1.6, groupCamZoom: 0.85, chaseCamBack: 2.5,
+  actCamDist: 1.55, actCamAngle: 0.85, actCamFov: 40, beatCamDist: 1.6, groupCamZoom: 0.85, chaseCamBack: 1.9, chaseCamUp: 1.0, chaseCamSide: 0.45, chaseCamAhead: 0.8,
   // walking and talking
   strollMinMps: 1.1, strollMaxMps: 2.6, strollStopSec: 10, strollMaxStops: 2, strollSideM: 3, strollLegM: 30, strollBendM: 4, strollPauseSec: 2.2, strollPauseEvery: 4,
-  strollLeadM: 3.5, strollWaitM: 9, tailSec: 5,
+  strollLeadM: 3.5, strollWaitM: 9, tailSec: 5, tailInPlaySec: 9,
   // how far an activity may stretch to carry its conversation
   stretchMax: 2, stretchTailSec: 1.5, tugMaxSec: 8, mashMaxSec: 8,
   // reactions to choices

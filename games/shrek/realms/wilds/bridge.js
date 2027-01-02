@@ -1,5 +1,5 @@
 import lines from './lines/bridge.js';
-import { G, P, approach, beat, bounce, bridge, chapter, chat, choose, coax, converse, during, film, gag, go, here, hop, open, persuade, rel, reveal, scene, steadyOn, steps, talk, track, unface, walkTalk } from '../swamp/kit/index.js';
+import { G, P, approach, beat, bounce, bridge, chapter, chat, coax, converse, during, film, gag, go, here, hop, open, persuade, rel, reveal, scene, steadyOn, steps, talk, track, unface, walkTalk } from '../swamp/kit/index.js';
 import { ASH, planks, sideCam } from './common.js';
 
 const PI = Math.PI;
@@ -76,7 +76,7 @@ export default chapter('bridge', lines, 'shrek donkey', [
       await steadyOn(g, { actor: d, dur: 5, text: 'Talk Donkey forward. Hold {use} to keep him calm.', label: 'Nerve', button: 'Calm him', good: 'worried', bad: 'fear',
         onUpdate: (st, g, dt) => { tr(st.p, dt); if (Math.floor(st.t * 1.2) !== st.k) { st.k = Math.floor(st.t * 1.2); bridge(g, 'sway', st.inside ? 0.4 : 1.4); g.sound('creak', { vol: 0.5 }); } } });
       tr(1); tr.end();
-    }, { face: d, cam: () => sideCam(g, s, d, { d: 4.5, up: 4.5, z: 3 }) });
+    }, { face: d, cam: () => sideCam(g, s, d, { d: 3.4, up: 2.2, z: 2 }) });
     await film(g, async () => {
       const plank = g.prop('plank'), p0 = [...plank.pos];
       g.cam.shot({ from: [1.5, p0[1] + 5, p0[2] + 3], at: p0, fov: 50 });
@@ -95,13 +95,10 @@ export default chapter('bridge', lines, 'shrek donkey', [
     g.music('peril', { energy: 0.5 });
     d.emote('fear'); d.pose('shiver');
     await chat(g, 'bounce.1', { after: async () => { await hop(g, s, B(0.47), { dur: 0.9, h: 1.6, clip: 'leap', land: 'wood_crack' }); bridge(g, 'sway', 2.5); s.turn(d, true); d.turn(s, true); } });
-    await choose(g, 'Donkey won\'t budge.', [
-      { text: 'Invite him to dance', line: 'bounce.2', me: 'sly spin', them: 'fear recoil', sound: 'creak' },
-      { text: 'Test the bounce first', line: 'bounce.2', me: 'grin hop', them: 'shock startle', sound: 'boing', do: () => bridge(g, 'sway', 2) },
-    ], { with: d });
+    await chat(g, 'bounce.2', { before: () => { bridge(g, 'sway', 2); g.sound('creak'); } });
     g.music('romp', { energy: 0.8 });
     await during(g, 'bounce:3-7', () => bounce(g, [...B.path(0.47, 1), [0, 0, -31]], d, { lead: 0.1, label: 'Bounce', text: 'Bounce Donkey across! Press {use} as the bridge dips',
-      cam: () => sideCam(g, s, d, { d: 5, up: 5, z: 4 }),
+      cam: () => sideCam(g, s, d, { d: 3.8, up: 2.6, z: 2.5 }),
       onBounce: (g, st) => { bridge(g, 'sway', 2.5); d.play('rear', { dur: 0.7 }); if (st.p > 0.5) g.fx('splinters', { pos: s.pos, scale: 0.6 }); } }));
     await film(g, async () => {
       d.emote('confused'); d.pose(null); g.cam.frame(d, 'medium'); d.play('look_around'); await beat(g, 1.2); d.emote('neutral');

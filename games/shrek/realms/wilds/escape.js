@@ -1,6 +1,6 @@
 import lines from './lines/escape.js';
 import { P, beat, breathe, bridge, chapter, chase, chat, dodgeRun, during, face, film, flat, follow3, gag, go, heading, here, impact, mix, offset, open, press, prop, quip, reveal, scene, sneakUp, sub, swingOn, talk, tether, unit } from '../swamp/kit/index.js';
-import { bellow, convoy, dragon, faceOff, hunt, laden, loom, planks, prowl, sideCam, thud, unload } from './common.js';
+import { bellow, convoy, dragon, hunt, laden, loom, planks, prowl, sideCam, thud, unload } from './common.js';
 
 const PI = Math.PI;
 const at = (x, z, yaw) => (yaw === undefined ? [x, 0, z] : [x, 0, z, yaw]);
@@ -24,6 +24,7 @@ export default chapter('escape', lines, 'shrek:helmet donkey fiona dragon:chaine
     const { H, on } = court(g, d, D);
     await film(g, () => reveal(g, [8, 6, 14], [5, 3, 10], [0, 3, -4], 2.5, { fov: 50 }));
     // Back away from her advances while stalling.
+    g.cam.watch(D);
     await during(g, 'woo:1-2', async (g, b) => {
       const spots = [at(-4, 3), at(4, 5), at(-3, 7), at(3, 2)];
       let i = 0, next = 0;
@@ -33,7 +34,7 @@ export default chapter('escape', lines, 'shrek:helmet donkey fiona dragon:chaine
         if ((next -= dt) <= 0 && g.free) { next = 2.4; const p = [...d.pos]; g.fx('heart_smoke', { pos: P(g, p, 0, 1, 0), scale: 1.2 }); g.after(1, () => { if (d.distTo(p) < 1.5) { d.play('startle'); g.sound('kiss'); g.toast('Too close! Keep backing away.', 1.5); } }); }
       });
       while ((!b.done && b.left > 1) || i < 2) { await g.reach(spots[i++ % spots.length], { text: 'Back away from Dragon!', r: 2.5, keep: true }); g.score(20); if (g.quick && i > 1) break; }
-      stop(); D.speed = 0; g.ui.goal = '';
+      stop(); D.speed = 0; g.ui.goal = ''; g.cam.watch(null);
     }, { on });
     H.stop();
   }),
@@ -117,7 +118,7 @@ export default chapter('escape', lines, 'shrek:helmet donkey fiona dragon:chaine
     const keepUp = g.every(dt => { D.pos = follow3(D.pos, [-20, s.pos[1] - 1, s.pos[2] + 4], 3, dt); D.yaw = PI - 0.4; });
     quip(g, 'chase.1');
     await g.games.course({ path: ['p1', 'p2'], speed: 8, width: 1.6, every: 7, obstacle: 'wd_rubble', pickup: 'wd_coins', pose: 'carry_shoulder', text: 'Race down the stairs!', label: 'Escape', cam: { back: 5, up: 3.2 } });
-    await dodgeRun(g, ['p2', 'p3', 'p4'], { kind: 'fire', count: 8, lane: 1.5, gap: 1.1, pose: 'carry_shoulder', text: 'Dodge Dragon\'s fire with {move}!', label: 'Escape', warnSound: 'fire_whoosh', back: 6, up: 3.5,
+    await dodgeRun(g, ['p2', 'p3', 'p4'], { kind: 'fire', count: 8, lane: 1.5, gap: 1.1, pose: 'carry_shoulder', text: 'Dodge Dragon\'s fire with {move}!', label: 'Escape', warnSound: 'fire_whoosh', back: 5, up: 2.8,
       onWarn: (g, st) => breathe(g, D, st.pos, 0.8) });
     keepUp(); D.show(false);
     await g.games.course({ path: ['p4', 'p5'], speed: 10, width: 1.6, every: 9, lows: true, obstacle: 'armor_empty', pickup: 'wd_coins', pose: 'carry_shoulder', text: 'Weave through the armour!', label: 'Escape', cam: { back: 5, up: 3.2 } });
@@ -187,11 +188,11 @@ export default chapter('escape', lines, 'shrek:helmet donkey fiona dragon:chaine
     });
     stop();
     await dodgeRun(g, B.path(0.8, 0.42), { kind: 'fire', count: 6, lane: 0.8, gap: 1.1, size: [0.6, 1.2, 0.6], text: 'Outrun the flames! Dodge with {move}', label: 'Across', warnSound: 'fire_whoosh',
-      cam: () => chase(g, s, { back: 6, up: 5, ahead: 5, side: 1 }),
+      cam: () => chase(g, s, { back: 5, up: 3.2, ahead: 4, side: 1 }),
       onUpdate: (st, g) => { const u = B.u(s.pos); d.pos = B(u - 0.1, -0.5); f.pos = B(u - 0.07, 0.5); d.speed = f.speed = s.speed; d.yaw = f.yaw = 0; } });
     await film(g, async () => {
       laden(s, f, d);
-      sideCam(g, s, s, { d: 8, up: 2, z: 4, blend: 0 });
+      sideCam(g, s, s, { d: 6, up: 1.8, z: 3, blend: 0 });
       await g.say('bridge.2');
       g.sound('wood_crack'); g.sound('chain'); bridge(g, 'drop', 0.6); g.world.toggle('bridge', false);
       // The near half swings down against the cliff with everyone clinging on.

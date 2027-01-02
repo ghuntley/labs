@@ -1,5 +1,5 @@
 import lines from './lines/arrow.js';
-import { approach, around, beat, chapter, chat, choose, converse, during, face, film, gag, here, impact, lie, open, prop, pursue, rel, safeCam, scene, sit, stand, steadyOn, stepTo, tagAlong, talk, walkTalk, warp } from '../swamp/kit/index.js';
+import { approach, around, beat, chapter, chat, choose, converse, during, face, film, gag, heading, here, impact, lie, open, prop, pursue, rel, safeCam, scene, sit, stand, steadyOn, stepTo, tagAlong, talk, walkTalk, warp } from '../swamp/kit/index.js';
 
 // An arrow stuck in Shrek's backside. `out` 0..1 draws it partway.
 function stuck(g, s) {
@@ -24,9 +24,12 @@ export default chapter('arrow', lines, 'fiona shrek donkey', [
     await walkTalk(g, ['t7', [-5, -58]], 'where:1-3', { with: [s], text: 'Walk on from the glade' });
     await approach(g, f, s, 2.6);
     await film(g, async () => {
-      s.turn(s.yaw + 2.4); await beat(g, 0.6);
-      g.cam.shot({ from: s.at(2.6, 1.4, -1.2), at: s.at(0.2, 1.1, -0.6), fov: 40 });
-      await g.say('where.4'); g.sound('sting_comic');
+      // Shrek turns side-on, so the arrow and both faces share the frame.
+      s.turn(heading(s.pos, f.pos) + 2.2, true); f.turn(s, true);
+      g.cam.frame(f, 'medium', { with: s });
+      const w = g.say('where.4'); await beat(g, 1.2);
+      g.cam.shot({ from: safeCam(g, s.chest, s.at(2.4, 1.5, -2.6)), at: s.at(0.1, 1.35, -0.5), fov: 44 });
+      await w; g.sound('sting_comic');
       s.look(s.at(0.5, 1, -1));
       await talk(g, 'where:5-6'); s.look(null);
     });
@@ -43,11 +46,7 @@ export default chapter('arrow', lines, 'fiona shrek donkey', [
     d.emote('fear');
     await during(g, 'panic:4-5', () => tagAlong(g, d, around(g, 'fork', 5, 6, 1), { need: 2, text: 'Catch Donkey and calm him down', count: 'Calmed', anim: 'shush', speed: 3.5 }));
     await approach(g, f, d, 2.4);
-    await choose(g, 'How do you get Donkey out of the way?', [
-      { text: 'Send him on an errand', line: 'errand.1', me: 'sly point', them: 'determined nod' },
-      { text: 'Make it sound heroic', line: 'errand.1', me: 'determined present', them: 'grin rear', sound: 'trumpet' },
-    ], { with: d });
-    await chat(g, 'errand.2', { turn: true });
+    await chat(g, 'errand:1-2', { turn: true });
     d.emote('worried'); d.turn(null); d.walk([-6, 0, -72], { speed: 1.5 });
     await during(g, 'errand.3', () => g.use(d, 'Point him the right way', { text: 'Donkey is heading the wrong way', r: 3, anim: 'point' }));
     await film(g, async () => { await talk(g, 'errand:4-5'); d.emote('neutral'); d.turn(null); d.run([[6, -66], [16, -72]], { speed: 8 }); await beat(g, 1.2); });

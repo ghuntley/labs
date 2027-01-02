@@ -109,11 +109,7 @@ export default chapter('gingerbread', lines, 'gingy:legless farquaad thelonius c
     const dangle = g.every(() => { legs.pos = q.at(0.22, 0.85 + Math.sin(g.clock * 6) * 0.03, 0.3); legs.rot[0] = 1.4; });
     await g.reach(SPOT, { text: 'Face Lord Farquaad', r: 0.25 });
     await stepTo(g, SPOT, { direct: true });
-    await film(g, async () => { across(g, c, q); await beat(g, 0.4); });
-    await choose(g, 'What do you make of his lordship?', [
-      { text: 'Spit it in his face', line: 'defy.1', me: 'angry point', them: 'shock recoil' },
-      { text: 'Say it coldly', line: 'defy.1', me: 'disgust shake_head', them: 'annoyed scoff', sound: 'sting_comic' },
-    ], { with: q, id: 'monster', talk: { cam: false } });
+    await film(g, () => duel(g, c, q, 'defy.1'));
     dangle(); legs.show(false);
     // Gather ammunition while he rants.
     const crumbs = [[-0.4, 0.4], [0.7, 0.1], [-0.2, -0.4], [0.9, 0.4]];
@@ -121,8 +117,8 @@ export default chapter('gingerbread', lines, 'gingy:legless farquaad thelonius c
     await stepTo(g, SPOT, { direct: true });
     await film(g, () => duel(g, c, q, 'defy.3'));
     await choose(g, 'He wants answers.', [
-      { text: 'Dare him to take a bite', line: 'spit.1', me: 'angry flex', them: 'disgust' },
-      { text: 'Mock his height', line: 'spit.2', me: 'smirk scoff', them: 'angry tantrum', sound: 'sting_comic' },
+      { text: 'Dare him to take a bite', line: 'spit.1', me: 'angry flex', them: 'disgust', flag: ['gingy', 'bite'] },
+      { text: 'Mock his height', line: 'spit.2', me: 'smirk scoff', them: 'angry tantrum', sound: 'sting_comic', flag: ['gingy', 'height'] },
     ], { with: q, id: 'spit', talk: { cam: false } });
     await here(g, () => g.games.charge({ text: 'Spit crumbs at him! Hold {use} and let go', label: 'Crumbs', button: 'Spit', sound: 'spit',
       onUpdate: st => c.emote(st.v > 0.1 ? 'effort' : 'angry'),
@@ -130,9 +126,10 @@ export default chapter('gingerbread', lines, 'gingy:legless farquaad thelonius c
       { face: q, cam: () => cam(g, [0.75, 0.95, -0.5], [0.1, 0.85, 0.8], 45, { on: [c, q] }) });
     c.emote('neutral');
     await film(g, () => duel(g, c, q, 'spit.3'));
-    // Guard the gumdrops.
+    // Guard the gumdrops. Mocking his height makes him quicker.
+    const riled = g.memory.gingy === 'height';
     const glove = prop(g, 'glove', 'dl_glove', [0.1, 1.0, 0.7], [0.1, 0.1, 0.1], { yaw: PI, scale: 1.3 });
-    await during(g, 'buttons.1', () => sidestep(g, { at: top(0.1, 0.25), yaw: 0, lane: 0.3, count: 4, gap: 1.1, warn: 1.0, move: 'hop', text: 'Dodge his grabbing hand with {move}!', label: 'Buttons safe', warnSound: 'cloth', hitSound: 'squeak', missSound: 'knock',
+    await during(g, 'buttons.1', () => sidestep(g, { at: top(0.1, 0.25), yaw: 0, lane: 0.3, count: riled ? 5 : 4, gap: riled ? 0.95 : 1.1, warn: 1.0, move: 'hop', text: 'Dodge his grabbing hand with {move}!', label: 'Buttons safe', warnSound: 'cloth', hitSound: 'squeak', missSound: 'knock',
       cam: () => cam(g, [0.1, 1.25, -0.75], [0.1, 0.75, 0.7], 50),
       onWarn: (g, st) => { glove.to({ pos: P(g, st.pos, 0, 0.35, 0.15) }, 0.5, 'out'); },
       strike: (g, pos) => { glove.to({ pos: P(g, pos, 0, 0.08, 0.05) }, 0.12, 'in').then(() => glove.to({ pos: P(g, pos, 0, 0.3, 0.4) }, 0.3)); g.fx('crumbs', { pos, scale: 0.4 }); } }));
@@ -202,10 +199,7 @@ export default chapter('gingerbread', lines, 'gingy:legless farquaad thelonius c
     await stepTo(g, at(0.6, -5.2, PI + 0.2));
     g.music('dread', { energy: 0.4 });
     await chat(g, 'mirror:1-2', { on: { 'mirror.1': () => cam(g, [2.6, 1.3, -3.6], [0.2, 1.6, -7.5], 45), 'mirror.2': () => mirrorShot(g, m) } });
-    await choose(g, 'The mirror has insulted you.', [
-      { text: 'Summon Thelonius', line: 'mirror.3', me: 'sly snap', them: 'fear startle' },
-      { text: 'Let Thelonius crack his knuckles', line: 'mirror.3', me: 'smug beckon', them: 'shock shake_off', sound: 'wood_crack', do: () => t.play('flex') },
-    ], { with: m, id: 'threat' });
+    await chat(g, 'mirror.3', { on: { 'mirror.3': () => { t.play('flex'); g.sound('wood_crack'); } } });
     t.walk(at(-1.6, -6.4), { speed: 2 });
     await chat(g, 'mirror.4', { on: { 'mirror.4': () => mirrorShot(g, m, { x: -0.6 }) } });
   }),
@@ -299,12 +293,10 @@ vision(g, sw); dw.forEach(d => vision(g, d));
     each([...G_, t], a => a.pose(null)); q.turn(m, true);
     await chat(g, 'chosen.2', { on: { 'chosen.2': () => { q.emote('dreamy'); } } });
     m.data.picture = null;
-    await here(g, async () => {
-      const w = g.say('chosen.3');
-      await g.until(() => !g.line || g.line.t > g.line.dur * 0.7, 8);
-      await press(g, 'Silence the mirror!', { window: 3 });
-      await w;
-    }, { face: m, cam: () => cam(g, [1.8, 1.5, -4.6], [0, 1.6, -8], 48) });
+    let w;
+    await film(g, async () => { mirrorShot(g, m, { x: 1.2 }); w = g.say('chosen.3'); await g.until(() => !g.line || g.line.t > g.line.dur * 0.7, 8); });
+    await press(g, 'Silence the mirror!', { window: 3 });
+    await w;
     q.emote('neutral'); g.music('villain', { energy: 0.8 });
     await chat(g, 'chosen:4-5', { on: { 'chosen.5': () => { q.turn(0, true); g.cam.frame(q, 'low', { push: 0.1, dur: 5 }); } } });
     await g.use(cap, 'Summon your captain', { text: 'Give the captain his orders', r: 2.5 });

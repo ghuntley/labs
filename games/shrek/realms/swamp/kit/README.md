@@ -27,11 +27,11 @@ Aim for under half of a chapter in cutscenes. Save `chat` and `film` for reveals
 | `during(g, lines, async (g, b) => {...}, { on, parts, todo, with })` | Talk over an activity. Toys and `g.games` inside stretch up to twice their length; mashing and tugging stop near 8 s. Split longer talk across several beats. `fit: false` on one opts out. |
 | `errands(g, lines, jobs, { text, todo, spots, around, range, with })` | Small jobs in any order while talking. |
 | `steps(g, [[at, label, lines, do]], o)` | Jobs in order; each step's lines start on the way there. |
-| `pursue(g, who, spots, lines, { text, speed })` | Keep after someone who moves on. |
+| `pursue(g, who, spots, lines, { text, speed })` | Keep after someone who moves on. The engine frames the pair by itself. |
 | `banter`, `quip`, `deck`, `paced`, `finish`, `heard` | Lower-level background talk. `talkLen(g, lines)` gives seconds. |
 
 A job is `{ at, label, model, data, size, up, anim, sound, fx, gone: 'take'|'fly'|'smash'|'keep', toast, do }`. Without `label` it completes on touch. Prefer authored jobs. `todo` (a list of jobs, `(g, i) => job`, or a preset from `TODO`) is a last resort.
-Leftover lines longer than `FEEL.tailSec` fall back to a cutscene. `{ spill: true }` lets them run on into the next activity.
+Leftover lines play on under the engine's two-shot while the hero is free (up to `FEEL.tailInPlaySec`), otherwise they fall back to a cutscene. `{ spill: true }` lets them run on into the next activity.
 
 ## Staging
 - `chat(g, lines, { turn, on, before, after, shots })` and `film(g, fn)` are cutscenes. `converse(g, other, lines)` walks over first.
@@ -43,7 +43,7 @@ Leftover lines longer than `FEEL.tailSec` fall back to a cutscene. `{ spill: tru
 - `gag(g, at, label, lines | fn, { sound, fx, anim, toast })` for optional interactions; `g.secret` for keepsakes.
 
 ## Choices
-Give every option its own consequence. Don't offer one option, or two that do the same thing.
+Give every option its own consequence: its own line, a `persuade` puzzle, or a `flag` that pays off later through `g.memory`. Don't offer one option, or two that lead to the same line.
 ```js
 await choose(g, 'How do you answer?', [
   { text: 'Laugh it off', me: 'grin laugh', them: 'annoyed scoff', sound: 'sting_comic', flag: ['mood', 'light'] },
@@ -54,7 +54,7 @@ await choose(g, 'How do you answer?', [
 
 ## Activities and cameras
 `act(g, at, label, fn, { text, stand, face, on, with, pose, cam, ang, zoom, lines })` walks up, turns the hero and frames the work closely from a clear angle. `here(g, fn, o)` does it in place. `chores(g, text, { key: [at, label, fn, o] })`.
-Cameras: `camWork` and `camGroup` (built on `g.cam.cover`), `camOn`, `camThing`, `chase`, `reveal`, `shot`, or `g.cam.frame(a, 'close')`. A set can author a station's shot in `shots: { mark: { from, at, fov } }`.
+Cameras: `camWork` and `camGroup` (built on `g.cam.cover`), `camOn`, `camThing`, `chase`, `settleTurns` (finish turns before an authored shot), `reveal`, `shot`, or `g.cam.frame(a, 'close')`. `g.cam.watch(pursuer)` keeps a chaser in view. Start scenes close to the action. A set can author a station's shot in `shots: { mark: { from, at, fov } }`.
 
 Show the action in the world:
 
