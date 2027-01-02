@@ -64,6 +64,7 @@ export class Game {
     this.viewHooks = [];
     this.carry = o.carry || {};               // small facts that survive from one chapter to the next
     this.errors = [];
+    this.aspect = o.aspect || 16 / 9;          // shape of the screen, for framing and cursor mapping only
   }
   blankUi() { return { objective: '', marker: null, markers: [], prompt: null, hint: '', sub: null, choices: null, qte: null, banner: null, timer: null, meter: null, screen: null, boss: null, toast: null, hud: true, touch: null, caption: '' }; }
 

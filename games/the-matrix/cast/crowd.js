@@ -1,0 +1,228 @@
+// Cheap instanced crowds: low-poly people skinned on the GPU from baked motion cycles.
+import * as THREE from '../vendor/three.module.min.js';
+import { unpack } from './pack.js';
+import { fixNormals } from './kit.js';
+import { rng } from './figure.js';
+
+const FR = 24; // frames per cycle
+const CLIPS = ['idle', 'walk', 'run', 'dance', 'dance2', 'talk', 'walk2', 'walk3', 'walk4', 'walk5'];
+const RATE = { idle: 0.25, walk: 0.95, run: 1.5, dance: 1.0, dance2: 0.55, talk: 0.3 };
+
+const SKINS = ['#c9a08a', '#b88a6c', '#8a5c44', '#d4ae98', '#5e3c2a', '#c09878'];
+const HAIRS = ['#15110e', '#2a1c12', '#5a3c22', '#b09060', '#9a968e', '#0e0c0c', '#7a4424', '#3a2c20'];
+const SUITS = ['#1c1f24', '#2c3036', '#232c3e', '#3e4348', '#5a5e60', '#7c7e7a', '#4a4036', '#6e604c', '#8a7e68', '#34382e', '#16171a', '#46505e', '#20242a', '#30343a'];
+const STYLES = {
+  // A business crowd in muted tones. Red is kept out so that one red dress owns the street.
+  business: { v: ['suit_m', 'suit_m', 'suit_m', 'suit_bag', 'suit_bag', 'suit_heavy', 'suit_open', 'suit_open', 'suit_hat', 'shirt_m', 'suit_f', 'suit_f', 'suit_f2', 'blouse_f', 'coat_m', 'coat_long', 'coat_f', 'coat_f'],
+    top: SUITS, coat: ['#8c7a5c', '#2a2c30', '#a89878', '#5e5a50', '#3c4450', '#6a5a44', '#23262a', '#7a7a74'], shirt: ['#d4d8d4', '#a8bccc', '#c8c0a8', '#b8c0b8', '#d8d0c0'],
+    legs: ['#1c1e22', '#2c3036', '#4a4a48', '#6a6050', '#232c3e'], match: 0.8, acc: ['#e0e4e0', '#b8c8d8', '#d8d0b8', '#c0c8c0'], tie: ['#1c2438', '#4a5a48', '#6a6a70', '#8a7a50', '#2a3a5a', '#3a3a3a'], anim: 'walk' },
+  city: { v: ['suit_m', 'suit_f', 'suit_open', 'coat_m', 'coat_f', 'coat_long', 'casual_m', 'casual_m2', 'pack_m', 'casual_f', 'dress_f2', 'suit_bag', 'blouse_f'],
+    top: ['#2c3034', '#5a4a3a', '#6a6e64', '#7a3430', '#2e4460', '#9a8a6c', '#3c5a44', '#1e1e22', '#b0a898', '#6a5a78'], legs: ['#1c1e22', '#2a3a54', '#4a443a', '#6a6a64', '#8a7c64'], match: 0.6,
+    acc: ['#d0d4d0', '#a89a80', '#7a8a9a', '#5a6a50'], tie: ['#6a2a2a', '#2a3a5a', '#8a7a50', '#3a3a3a', '#5a6a4a'], anim: 'walk' },
+  market: { v: ['casual_m', 'casual_m2', 'casual_f', 'casual_f', 'pack_m', 'vendor_m', 'vendor_m', 'tank_m', 'tank_m2', 'dress_f2', 'coat_m'],
+    top: ['#8a4a3a', '#5a7a4a', '#a08a5a', '#3a5a7a', '#b8b0a0', '#7a4a6a', '#4a6a6a', '#b07a3a', '#3a3a40'], legs: ['#2a3a54', '#4a443a', '#6a6048', '#22242a', '#8a8068'], match: 0,
+    acc: ['#d8d4c8', '#8a3a2a', '#3a5a7a', '#5a6a40'], tie: ['#8a3a2a', '#2a4a6a', '#c0b090', '#3a3a3a', '#6a7a3a'], anim: 'walk' },
+  club: { v: ['dress_f', 'dress_f', 'tank_m2', 'tank_m2', 'casual_m', 'casual_f', 'suit_f', 'shirt_m'], top: ['#0e0e10', '#1c1c22', '#4a0c14', '#141c24', '#5a5a60', '#2a1438', '#8a8a88'], legs: ['#0c0c0e', '#18181c', '#2a2424'], match: 0.3,
+    acc: ['#141416', '#6a0a14', '#3a3a44', '#1a2a30'], tie: ['#6a0a14', '#8a8a90', '#2a1438'], hair: ['#0e0c0c', '#15110e', '#c8c0b0', '#7a1420', '#2a1c12', '#3a5a8a'], anim: 'dance', gloss: 1 },
+};
+const BAGS = ['#1a1410', '#3a2414', '#5a3a20', '#121214', '#6a5a44', '#2a3038'];
+const ALIAS = { street: 'city', office: 'business', suit: 'business', dance: 'club', nightclub: 'club', casual: 'market', pedestrians: 'city' };
+
+export async function loadCrowd(buf) {
+  if (!buf) return null;
+  const pk = await unpack(buf), out = { bones: pk.meta.bones, parents: pk.meta.parents, v: {} };
+  for (const [n, d] of Object.entries(pk.meta.variants)) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pk.f32(d.pos, 1 / 8000), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(pk.view(d.nrm), 3, true));
+    g.setAttribute('aSkin', new THREE.BufferAttribute(pk.view(d.skin), 4));
+    g.setAttribute('aShade', new THREE.BufferAttribute(pk.view(d.shade), 1, true));
+    g.setIndex(new THREE.BufferAttribute(pk.view(d.tri), 1)); fixNormals(g);
+    out.v[n] = { g, j: d.j, h: d.h, get anim() { return (this._anim ||= bake(d.j, pk.meta.parents)); } };
+  }
+  return out;
+}
+
+// ---- procedural cycles. Rotations are Euler XYZ in the T-pose frame.
+const TAU = Math.PI * 2;
+function pose(clip, u) {
+  const p = u * TAU, s = Math.sin(p), c = Math.cos(p), R = {}, o = [0, 0, 0];
+  const arms = (down, swL, swR, bL, bR, tw = 0) => {
+    R[3] = [tw, -swL, -down, 'YZX']; R[5] = [tw, swR, down, 'YZX']; R[4] = [0, -bL, 0]; R[6] = [0, bR, 0];
+  };
+  const leg = (i, ph, amp, knee, lift = 0) => {
+    const a = Math.sin(ph), k = Math.max(0, Math.sin(ph + 1.9));
+    R[i] = [-a * amp - lift, 0, 0]; R[i + 1] = [0.08 + k * knee + lift * 1.2, 0, 0]; R[i + 2] = [a * amp * 0.4 - k * knee * 0.3, 0, 0];
+  };
+  if (clip === 'walk') { leg(7, p, 0.42, 0.75); leg(10, p + Math.PI, 0.42, 0.75); arms(1.35, -0.35 * s, 0.35 * s, 0.25 + 0.15 * Math.max(0, -s), 0.25 + 0.15 * Math.max(0, s)); R[0] = [0.03, 0.08 * s, 0.03 * c]; R[1] = [0.03, -0.16 * s, 0]; R[2] = [0, 0.08 * s, 0]; o[1] = -0.02 + 0.025 * Math.cos(2 * p); }
+  else if (clip === 'walk2') { // brisk, long stride, bent arms
+    leg(7, p, 0.52, 0.9); leg(10, p + Math.PI, 0.52, 0.9); arms(1.32, -0.5 * s, 0.5 * s, 0.6 + 0.3 * Math.max(0, -s), 0.6 + 0.3 * Math.max(0, s)); R[0] = [0.06, 0.12 * s, 0.03 * c]; R[1] = [0.06, -0.22 * s, 0]; R[2] = [-0.05, 0.1 * s, 0]; o[1] = -0.03 + 0.03 * Math.cos(2 * p); }
+  else if (clip === 'walk3') { // unhurried, head down, hands low
+    leg(7, p, 0.32, 0.6); leg(10, p + Math.PI, 0.32, 0.6); arms(1.38, -0.18 * s, 0.18 * s, 0.2, 0.2); R[0] = [0.02, 0.06 * s, 0.04 * c]; R[1] = [0.08, -0.1 * s, -0.03 * c]; R[2] = [0.28, 0.1 * s, 0]; o[0] = 0.015 * c; o[1] = -0.015 + 0.015 * Math.cos(2 * p); }
+  else if (clip === 'walk4') { // carrying something in the right hand
+    leg(7, p, 0.4, 0.72); leg(10, p + Math.PI, 0.4, 0.72); arms(1.33, -0.4 * s, 0.08 * s, 0.3 + 0.15 * Math.max(0, -s), 0.08); R[5] = [0, 0.08 * s, 1.25, 'YZX']; R[0] = [0.03, 0.08 * s, 0.03 * c]; R[1] = [0.03, -0.12 * s, 0.04]; R[2] = [0, 0.25, -0.03]; o[1] = -0.02 + 0.022 * Math.cos(2 * p); }
+  else if (clip === 'walk5') { // on the phone
+    leg(7, p, 0.38, 0.7); leg(10, p + Math.PI, 0.38, 0.7); arms(1.33, -0.3 * s, 0, 0.3, 0); R[5] = [0.9, 0.5, 1.1, 'YZX']; R[6] = [0, 2.5, 0]; R[0] = [0.03, 0.08 * s, 0.03 * c]; R[1] = [0.03, -0.12 * s, 0]; R[2] = [0.05, -0.15, 0.12]; o[1] = -0.02 + 0.022 * Math.cos(2 * p); }
+  else if (clip === 'run') { leg(7, p, 0.8, 1.6, 0.25); leg(10, p + Math.PI, 0.8, 1.6, 0.25); arms(1.3, -0.8 * s, 0.8 * s, 1.5, 1.5); R[0] = [0.15, 0.12 * s, 0]; R[1] = [0.1, -0.3 * s, 0]; R[2] = [-0.2, 0.15 * s, 0]; o[1] = -0.06 + 0.05 * Math.abs(c); }
+  else if (clip === 'dance') { const b = 0.5 + 0.5 * Math.sin(2 * p); leg(7, 0, 0, 0, 0.15 + 0.3 * b); leg(10, 0, 0, 0, 0.15 + 0.3 * b); R[9] = [-0.2 * b, 0, 0]; R[12] = [-0.2 * b, 0, 0];
+    arms(0.9 + 0.3 * s, 0.6 + 0.5 * s, 0.6 - 0.5 * s, 1.4 + 0.4 * b, 1.4 + 0.4 * b); R[0] = [0.05, 0.25 * s, 0.06 * s]; R[1] = [0.1 * b, -0.3 * s, -0.08 * s]; R[2] = [0.2 * b - 0.05, 0.2 * s, 0]; o[0] = 0.05 * s; o[1] = -0.04 - 0.06 * b; }
+  else if (clip === 'dance2') { const b = 0.5 + 0.5 * Math.sin(4 * p); leg(7, 0, 0, 0, 0.1 + 0.2 * b); leg(10, 0, 0, 0, 0.1 + 0.2 * b);
+    arms(-0.9 + 0.25 * s, 0.3, 0.3, 0.5 + 0.4 * b, 0.5 + 0.4 * (1 - b)); R[0] = [0, 0.2 * s, 0.08 * s]; R[1] = [-0.05, -0.15 * s, -0.15 * s]; R[2] = [-0.15 + 0.1 * b, 0.3 * c, 0]; o[0] = 0.08 * s; o[1] = -0.03 - 0.04 * b; }
+  else if (clip === 'talk') { leg(7, 0, 0, 0, 0.03); leg(10, 0, 0, 0, 0.08); arms(1.3, 0.1, 0.45 + 0.2 * s, 0.3, 1.3 + 0.3 * Math.sin(3 * p)); R[2] = [0.06 * Math.sin(4 * p), 0.2 * s, 0]; R[1] = [0, 0.08 * s, 0]; o[0] = 0.015 * s; }
+  else { leg(7, 0, 0, 0, 0.02); leg(10, 0, 0, 0, 0.05); arms(1.36, 0.03 * s, 0.02, 0.18, 0.2); R[1] = [0.015 * s, 0, 0]; R[2] = [0, 0.35 * Math.sin(p) * Math.max(0, c), 0]; o[0] = 0.012 * s; }
+  return { R, o };
+}
+
+function bake(J, par) {
+  const nb = J.length, data = new Float32Array(nb * 3 * 4 * FR * CLIPS.length);
+  const W = J.map(() => new THREE.Matrix4()), L = new THREE.Matrix4(), S = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), t = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  CLIPS.forEach((clip, ci) => {
+    for (let f = 0; f < FR; f++) {
+      const { R, o } = pose(clip, f / FR);
+      for (let b = 0; b < nb; b++) {
+        const r = R[b] || [0, 0, 0]; q.setFromEuler(e.set(r[0], r[1], r[2], r[3] || 'XYZ'));
+        const p = par[b];
+        if (p < 0) { t.set(J[b][0] + o[0], J[b][1] + o[1], J[b][2] + o[2]); W[b].compose(t, q, one); }
+        else { t.set(J[b][0] - J[p][0], J[b][1] - J[p][1], J[b][2] - J[p][2]); W[b].multiplyMatrices(W[p], L.compose(t, q, one)); }
+        const m = S.multiplyMatrices(W[b], L.makeTranslation(-J[b][0], -J[b][1], -J[b][2])).elements, at = ((ci * FR + f) * nb + b) * 12;
+        for (let i = 0; i < 3; i++) { data[at + i * 4] = m[i]; data[at + i * 4 + 1] = m[4 + i]; data[at + i * 4 + 2] = m[8 + i]; data[at + i * 4 + 3] = m[12 + i]; }
+      }
+    }
+  });
+  const tex = new THREE.DataTexture(data, nb * 3, FR * CLIPS.length, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; return tex;
+}
+
+const VERT = `
+uniform highp sampler2D tAnim; attribute vec4 aSkin; attribute float aShade; attribute vec4 iAnim; attribute vec3 iTop; attribute vec3 iLegs; attribute vec4 iLook;
+varying vec3 vCC; varying float vGl; varying vec3 vCP;
+uniform vec3 uSkin[6]; uniform vec3 uHair[8]; uniform vec3 uAcc[4]; uniform vec3 uTie[6]; uniform vec3 uBag[6];
+mat4 cBone(float b, float row){ int x = int(b) * 3, y = int(row);
+  return mat4(texelFetch(tAnim, ivec2(x, y), 0), texelFetch(tAnim, ivec2(x + 1, y), 0), texelFetch(tAnim, ivec2(x + 2, y), 0), vec4(0., 0., 0., 1.)); }
+vec3 cXf(mat4 m, vec4 p){ return vec3(dot(m[0], p), dot(m[1], p), dot(m[2], p)); }
+`;
+const SKINNING = `
+float cf = fract(iAnim.x) * ${FR}.0; float c0 = floor(cf), c1 = mod(c0 + 1.0, ${FR}.0), cw = cf - c0; float cr = iAnim.y * ${FR}.0;
+mat4 mA = cBone(aSkin.x, cr + c0) * (1.0 - cw) + cBone(aSkin.x, cr + c1) * cw;
+mat4 mB = cBone(aSkin.y, cr + c0) * (1.0 - cw) + cBone(aSkin.y, cr + c1) * cw;
+float sw = aSkin.z / 255.0;
+mat4 mS = mA * sw + mB * (1.0 - sw);
+`;
+
+function patch(mat, U, lit) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    let v = VERT + sh.vertexShader;
+    if (lit) v = v.replace('#include <beginnormal_vertex>', `${SKINNING}\nvec3 objectNormal = normalize(cXf(mS, vec4(normal, 0.0)));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif`);
+    v = v.replace('#include <begin_vertex>', `${lit ? '' : SKINNING}\nvec3 transformed = cXf(mS, vec4(position, 1.0));
+int rg = int(aSkin.w + 0.5); int lk = int(iLook.z + 0.5); vCP = position;
+vCC = rg == 0 ? uSkin[int(iLook.x)] : rg == 1 ? iTop : rg == 2 ? iLegs : rg == 3 ? uHair[int(iLook.y)] : rg == 4 ? uBag[lk / 24] * 0.5 : rg == 5 ? uAcc[lk % 4] : rg == 6 ? uTie[(lk / 4) % 6] : uBag[lk / 24];
+vCC *= aShade * mix(0.72, 1.0, smoothstep(0.0, 1.3, position.y)); vGl = (rg == 1 || rg == 2 || rg == 4) ? iLook.w : rg == 0 ? 0.3 : 0.0;`);
+    sh.vertexShader = v;
+    if (lit) sh.fragmentShader = 'varying vec3 vCC; varying float vGl; varying vec3 vCP;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vCC * (0.93 + 0.07 * sin(vCP.y * 38.0 + sin(vCP.x * 23.0 + vCP.z * 17.0) * 2.0));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, vGl);');
+  };
+  mat.customProgramCacheKey = () => 'cast-crowd' + (lit ? '' : 'd');
+  return mat;
+}
+
+// walkers carrying a bag in one hand keep that arm still
+const GAIT = { suit_bag: 8, shirt_m: 8 };
+const cols = (l, n) => Array.from({ length: n }, (_, i) => new THREE.Color(l[i % l.length]));
+
+/**
+ * o: {kind|style: 'city'|'business'|'market'|'club', anim: 'walk'|'idle'|'run'|'dance'|'dance2'|'talk', seed, colors, shadow, variants}
+ * Or let the crowd move itself: lanes: [{a:[x,y,z], b:[x,y,z], w}] or area: [x0,z0,x1,z1] (with y).
+ */
+export function makeCrowd(n, o = {}, C) {
+  const D = C.crowdData; n = Math.max(0, n | 0);
+  const root = new THREE.Group(); root.name = 'crowd'; root.userData.character = true;
+  if (!D || !n) return { object: root, count: n, set() {}, update() {}, dispose() { root.removeFromParent(); } };
+  const key = [o.style, o.kind, o.type].find(k => STYLES[k] || ALIAS[k]) || 'city', st = STYLES[key] || STYLES[ALIAS[key]];
+  const r = rng((o.seed ?? 7) + n), pick = l => l[Math.floor(r() * l.length)];
+  const vars = (o.variants || st.v).filter(v => D.v[v]);
+  const base = CLIPS.includes(o.anim) ? o.anim : st.anim;
+  const people = [], groups = {}; let deck = [];
+  for (let i = 0; i < n; i++) {
+    if (!deck.length) { deck = vars.slice(); for (let j = deck.length - 1; j > 0; j--) { const q = Math.floor(r() * (j + 1)); [deck[j], deck[q]] = [deck[q], deck[j]]; } } // dealt, so neighbours differ
+    const v = deck.pop(), g = groups[v] ||= { v, list: [] };
+    let clip = base; if (clip === 'dance' && r() < 0.35) clip = 'dance2';
+    const p = { i, g, k: g.list.length, x: 0, y: -1000, z: 0, yaw: 0, s: 0.93 + r() * 0.12, w: 0.92 + r() * 0.16, ph: r(), gait: GAIT[v] ?? [1, 1, 6, 6, 7][Math.floor(r() * 5)], clip: CLIPS.indexOf(clip), rate: 0.85 + r() * 0.3, fixed: false, moved: 0, vis: true, auto: !o.anim && base === 'walk' };
+    g.list.push(p); people.push(p);
+  }
+  const shared = { uSkin: { value: cols(SKINS, 6) }, uHair: { value: cols(st.hair || HAIRS, 8) }, uAcc: { value: cols(st.acc, 4) }, uTie: { value: cols(st.tie, 6) }, uBag: { value: cols(BAGS, 6) } };
+  const c = new THREE.Color(), G = Object.values(groups);
+  for (const g of G) {
+    const d = D.v[g.v], m = g.list.length, geo = new THREE.BufferGeometry();
+    for (const a in d.g.attributes) geo.setAttribute(a, d.g.attributes[a]); geo.setIndex(d.g.index);
+    g.anim = new THREE.InstancedBufferAttribute(new Float32Array(m * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    const top = new Float32Array(m * 3), legs = new Float32Array(m * 3), look = new Float32Array(m * 4);
+    for (let i = 0; i < m; i++) {
+      const v = g.v, coat = v.startsWith('coat'), shirt = /^(shirt|blouse)/.test(v), suited = v.startsWith('suit');
+      const t = pick(o.colors || (coat && st.coat) || (shirt && st.shirt) || st.top); c.set(t).multiplyScalar(0.85 + r() * 0.3).toArray(top, i * 3);
+      if (v.startsWith('dress') || (suited && r() < st.match)) c.multiplyScalar(0.9).toArray(legs, i * 3); else c.set(pick(st.legs)).toArray(legs, i * 3);
+      const sk = Math.floor(r() * 6); look.set([sk, sk === 4 || sk === 2 ? (r() < 0.8 ? 0 : 4) : Math.floor(r() * 8), Math.floor(r() * 144), st.gloss ? (r() < 0.6 ? 0.8 : 0.3) : r() * 0.15], i * 4);
+    }
+    geo.setAttribute('iAnim', g.anim); geo.setAttribute('iTop', new THREE.InstancedBufferAttribute(top, 3)); geo.setAttribute('iLegs', new THREE.InstancedBufferAttribute(legs, 3)); geo.setAttribute('iLook', new THREE.InstancedBufferAttribute(look, 4));
+    const U = { ...shared, tAnim: { value: d.anim } };
+    const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), U, true);
+    const mesh = g.mesh = new THREE.InstancedMesh(geo, mat, m); mesh.frustumCulled = false;
+    mesh.castShadow = o.shadow ?? (C.detail >= 2); mesh.receiveShadow = true;
+    mesh.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U, false);
+    mesh.userData.noAO = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    root.add(mesh);
+  }
+  // optional self-driven placement
+  const lanes = o.lanes, area = o.area;
+  if (lanes?.length || area) for (const p of people) {
+    p.y = o.y ?? 0;
+    if (lanes?.length) {
+      const L = lanes[p.i % lanes.length], dx = L.b[0] - L.a[0], dz = L.b[2] - L.a[2], len = Math.hypot(dx, dz) || 1;
+      p.L = { L, len, ux: dx / len, uz: dz / len, s: r() * len, off: (r() - 0.5) * (L.w || 2), dir: r() < 0.5 ? 1 : -1, v: L.still ? 0 : (o.speed || 1.3) * (0.8 + r() * 0.4) };
+      p.yaw = L.still ? (L.yaw ?? r() * TAU) : 0; place(p);
+    } else { p.x = area[0] + r() * (area[2] - area[0]); p.z = area[1] + r() * (area[3] - area[1]); p.yaw = o.face ? Math.atan2(o.face[0] - p.x, o.face[o.face.length - 1] - p.z) + (r() - 0.5) : r() * TAU; }
+  }
+  function place(p) { const l = p.L, A = l.L.a, B = l.L.b, u = l.s / l.len; p.x = A[0] + l.ux * l.s - l.uz * l.off; p.z = A[2] + l.uz * l.s + l.ux * l.off; p.y = A[1] + (B[1] - A[1]) * u; if (l.v) p.yaw = Math.atan2(l.ux * l.dir, l.uz * l.dir); }
+
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const write = p => {
+    const s = p.vis ? p.s : 0; m4.compose(v3.set(p.x, p.y, p.z), q.setFromAxisAngle(Y, p.yaw), s3.set(s * p.w, s, s * p.w));
+    p.g.mesh.setMatrixAt(p.k, m4); p.g.anim.setXY(p.k, p.ph - Math.floor(p.ph), p.clip === 1 ? p.gait : p.clip);
+  };
+  const flush = () => { for (const p of people) write(p); for (const g of G) { g.mesh.instanceMatrix.needsUpdate = true; g.anim.needsUpdate = true; } };
+  flush();
+  const api = {
+    object: root, count: n, speed: 1, frozen: false,
+    /** Place person i. phase (radians, one stride cycle per 2π) is optional; without it the cycle follows distance moved. */
+    set(i, pos, yaw = 0, phase) {
+      const p = people[i]; if (!p) return;
+      const x = pos.x ?? pos[0], y = pos.y ?? pos[1], z = pos.z ?? pos[2];
+      if (p.y > -999) { const d = Math.hypot(x - p.x, z - p.z); if (d < 2) p.moved += d; }
+      p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.L = null;
+      if (phase !== undefined && phase !== null) { p.ph = phase / TAU; p.fixed = true; }
+      if (!api.ticked) { write(p); p.g.mesh.instanceMatrix.needsUpdate = true; p.g.anim.needsUpdate = true; }
+    },
+    /** Change one person's (or everyone's, i < 0) cycle. */
+    anim(i, clip) { const c = CLIPS.indexOf(clip); if (c < 0) return; for (const p of i < 0 ? people : [people[i]]) if (p) { p.clip = c; p.auto = false; p.forced = true; } },
+    show(i, on = true) { const p = people[i]; if (p) { p.vis = on; write(p); p.g.mesh.instanceMatrix.needsUpdate = true; } },
+    get(i) { const p = people[i]; return p && [p.x, p.y, p.z, p.yaw]; },
+    update(dt = 0) {
+      api.ticked = true;
+      if (api.frozen) dt = 0;
+      for (const p of people) {
+        if (p.L && p.L.v && dt > 0) { const l = p.L, d = l.v * api.speed * dt; l.s += d * l.dir; if (l.s > l.len) l.s -= l.len; if (l.s < 0) l.s += l.len; place(p); p.moved += d; }
+        if (dt > 0) {
+          p.vel = (p.vel || 0) + (p.moved / dt - (p.vel || 0)) * Math.min(1, dt * 6);
+          if (p.auto) p.clip = p.fixed ? 1 : p.vel > 3 ? 2 : p.vel > 0.25 ? 1 : 0;
+          if (!p.fixed) {
+            const name = CLIPS[p.clip];
+            if ((name === 'walk' || name === 'run') && p.vel > 0.25) p.ph += p.moved / ((name === 'run' ? 2.6 : 1.45) * p.s);
+            else p.ph += dt * (RATE[name] ?? RATE.walk) * p.rate;
+          }
+          p.moved = 0;
+        }
+      }
+      flush();
+    },
+    dispose() { root.removeFromParent(); for (const g of G) { g.mesh.material.dispose(); g.mesh.customDepthMaterial.dispose(); g.mesh.dispose(); g.mesh.geometry.dispose(); } },
+  };
+  return api;
+}
