@@ -26,7 +26,11 @@ export async function install(engine, options = {}) {
   const assets = new Map(), looks = new Set();
   const path = p => (/^(\/|https?:|blob:)/.test(p) ? p : base + p);
   async function getManifest() {
-    if (!manifest) manifest = engine.assets.pack(path('index.bin')).then(p => p.meta, () => ({ items: {} }));
+    if (!manifest) {
+      // garments in index.bin, grooms in hair.bin
+      const one = f => engine.assets.pack(path(f)).then(p => p.meta, () => ({ items: {} }));
+      manifest = Promise.all([one('index.bin'), one('hair.bin')]).then(([a, h]) => ({ ...a, hair: h, items: { ...a.items, ...h.items } }));
+    }
     return manifest;
   }
   async function getShared() {
@@ -84,6 +88,8 @@ export async function install(engine, options = {}) {
     for (const s of STATES) if (s !== 'wear' && p[s] != null) m.userData.kit.set(s, p[s]);
     return m;
   });
+
+  const gain = o => ({ flash: T.flashGain * (o.attireOwned ? 1 : (engine.comfort?.flash ?? 1)), glow: T.glowGain, aura: T.glowGain });
 
   // ------------------------------------------------------------ loading
   function loadAsset(file) {
@@ -145,7 +151,7 @@ export async function install(engine, options = {}) {
     for (const s of ['wet', 'snow']) if (R.state[s] != null) mat.userData.kit.set(s, R.state[s]);
 
     // skeleton: body bones, then this asset's simulated bones
-    const pos = api._fit ? api._fit(fig, a) : { pos: a.pos, map: null };
+    const pos = api._fit(look, a);
     const bones = [], inv = [], J = fig.joints, nb = BONES.length;
     const bodyBones = fig.skeleton?.bones || fig.bones;
     for (let i = 0; i < M.nb; i++) {
@@ -165,7 +171,7 @@ export async function install(engine, options = {}) {
     const part = { kind: 'wear', asset: a, mat, geo: g, hidden: new Set(), lod: -1, items: M.items.map(i => i.id) };
     if (only) part.items.forEach(id => { if (!only.has(id) && id !== MODEST_BASE) part.hidden.add(id); });
     if (R.minor) part.items.forEach(id => { if (!CATALOG[id]?.minor) part.hidden.add(id); });
-    part.sim = M.sims && api._motion ? api._motion(look, part, M, bones, inv, pos.map) : null;
+    part.sim = M.sims && api._motion ? api._motion(look, part, M, bones, inv, pos) : null;
     if (M.sims && !part.sim) for (const s of M.sims) for (let i = 0; i < s.rows * s.cols; i++) { bones.push(fig.bones[0]); inv.push(inv[0]); }
     const mesh = new THREE.SkinnedMesh(g, mat);
     mesh.name = 'attire:' + M.id; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
@@ -212,7 +218,7 @@ export async function install(engine, options = {}) {
         if (R.minor && coversBody(id)) c = modestColor(c, R.skin, R.seed);
         each(p => {
           if (p.kind === 'wear') p.mat.userData.kit.entries?.forEach((e, i) => { if ((e.item === id || id === '*') && e.name === slot && e.item !== MODEST_BASE) p.mat.userData.kit.setEntry(i, { color: c }); });
-          else if (p.id === id || p.kind === id) p.setColor?.(c);
+          else if (p.id === id || p.kind === id) p.setColor?.(c, slot);
         });
         return look;
       },
@@ -225,7 +231,7 @@ export async function install(engine, options = {}) {
           }
           p.refresh(p.lod);
         });
-        return look;
+        look.recover?.(); return look;
       },
       setWind(v) { look.wind = v == null ? null : new THREE.Vector3(...(v.isVector3 ? v.toArray() : typeof v === 'number' ? [v, 0, 0] : v)); return look; },
       setGravity(g) { look.gravity = g; return look; },
@@ -235,6 +241,7 @@ export async function install(engine, options = {}) {
       dispose() {
         if (look.dead) return; look.dead = true;
         offs.forEach(f => f());
+        if (look.covered && !fig.disposed) fig.hideSkin(null);
         each(p => {
           // the modest base layer of a minor outlives its look
           if (R.minor && p.kind === 'wear' && p.items.includes(MODEST_BASE) && !look.replaced) { p.items.forEach(i => i !== MODEST_BASE && p.hidden.add(i)); p.refresh(p.lod); fig._attireBase = p; return; }
@@ -250,7 +257,7 @@ export async function install(engine, options = {}) {
     }, 10)];
     return look;
   }
-  function drop(p) { p.unmount?.(); p.sim?.dispose(); p.geo?.dispose(); (p.mats || [p.mat]).forEach(m => m.dispose()); p.mesh.skeleton?.dispose(); if (p.asset) p.asset.refs--; }
+  function drop(p) { p.unmount?.(); p.dispose?.(); p.sim?.dispose(); p.geo?.dispose(); (p.mats || [p.mat]).forEach(m => m.dispose()); p.mesh.skeleton?.dispose(); if (p.asset) p.asset.refs--; }
 
   const _v = new THREE.Vector3();
   function applyLod(look) {
@@ -288,7 +295,7 @@ export async function install(engine, options = {}) {
     if (fig.disposed || ticket !== fig._attireTicket) return fig.attire || null;
     const all = loaded.flat().filter(Boolean);
     if (fig.attire) { fig.attire.replaced = true; fig.attire.dispose(); }
-    const look = makeLook(fig, R); look.missing = missing; look.lod = opts.lod ?? null;
+    const look = makeLook(fig, R); look.wearer = api._wearer(fig); look.missing = missing; look.lod = opts.lod ?? null;
     if (missing.length && !options.quiet) console.warn('attire: not installed:', missing.join(', '));
     const hide = new Set();
     for (const e of all) {
@@ -296,7 +303,7 @@ export async function install(engine, options = {}) {
       if (M.type === 'wear') {
         const p = wearPart(look, e.a, e.only); e.a.refs++; look.parts.push(p);
         if (R.minor && p.items.includes(MODEST_BASE)) p.locked = true;
-        if (!e.fitted) (M.hide || []).forEach(r => hide.add(r));
+        if (!e.a.pk.arrays.cover || !look.wearer.cage) (M.hide || []).forEach(r => hide.add(r));
         for (const it of M.items) if (it.hidesHair && !p.hidden.has(it.id)) look.hidesHair = it.hidesHair;
       }
     }
@@ -308,6 +315,8 @@ export async function install(engine, options = {}) {
       const p = await api._hairPart(look, e.a, g); if (p) { e.a.refs++; look.parts.push(p); }
     }
     look.hidden = [...hide];
+    look.recover = () => { if (fig.hideSkin) { const m = api._cover(look); if (m || look.covered) fig.hideSkin(m ? { mask: m } : null); look.covered = !!m; } };
+    look.recover();
     let first = true;
     for (const p of look.parts) { mount(fig, p, first && p.kind === 'wear' ? look.hidden : []); if (p.kind === 'wear') first = false; look.meshes.push(p.mesh); }
     if (fig._attireBase && look.parts.some(p => p.items?.includes(MODEST_BASE))) { drop(fig._attireBase); fig._attireBase = null; }
@@ -322,7 +331,7 @@ export async function install(engine, options = {}) {
   }
 
   const api = {
-    tuning: T, engine, base, path, tier: () => tier, gl, clothMat, loadAsset, mount,
+    tuning: T, engine, base, path, tier: () => tier, gl, gain, clothMat, loadAsset, mount,
     wind: options.wind ? new THREE.Vector3(...options.wind) : null, gravity: options.gravity ?? null,
     async load(ids) {
       sharedNow = await getShared();

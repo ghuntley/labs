@@ -11,16 +11,15 @@ const JOINTS = ['hip', 'knee', 'ankle'];
 
 export class Motion {
   /** defs: sims from the asset. bones, inv: the part's skeleton arrays, extended here. map(x,y,z,out) refits bind positions. */
-  constructor(api, look, defs, colliders, bones, inv, map) {
+  constructor(api, look, defs, colliders, bones, inv, map, radius) {
     const fig = this.fig = look.figure, T = this.T = api.tuning;
     this.api = api; this.look = look; this.bones = bones; this.inv = inv;
     this.scale = (fig.height || 1.8) / 1.8;
     this.acc = 0; this.fresh = true; this.snap = true; this.ease = -1; this.t = ((+look.recipe?.seed || 1) * 1.37) % 10;
     this.skinM = bones.map(() => new THREE.Matrix4()); this.used = new Set();
-    const fit = (x, y, z) => (map ? map(x, y, z, [0, 0, 0]) : [x, y, z]);
     this.cols = (colliders || []).map(c => {
-      const b = BONE[c[0]]; this.used.add(b);
-      return { b, name: c[0], a: new THREE.Vector3(...fit(c[1], c[2], c[3])), e: new THREE.Vector3(...fit(c[4], c[5], c[6])), r: c[7], r2: c[8] ?? c[7], A: new THREE.Vector3(), E: new THREE.Vector3() };
+      const b = BONE[c[0]], fit = (x, y, z) => (map ? map(x, y, z, [0, 0, 0], c[0]) : [x, y, z]), k = radius ? radius(c[0]) : 1; this.used.add(b);
+      return { b, name: c[0], a: new THREE.Vector3(...fit(c[1], c[2], c[3])), e: new THREE.Vector3(...fit(c[4], c[5], c[6])), r: c[7] * k, r2: (c[8] ?? c[7]) * k, A: new THREE.Vector3(), E: new THREE.Vector3() };
     });
     const col = n => this.cols.find(c => c.name === n) || { r: 0.08 * this.scale };
     this.legB = ['L', 'R'].map(s => [BONE['th' + s], BONE['sh' + s], BONE['ft' + s]]);

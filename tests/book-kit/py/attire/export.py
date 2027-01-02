@@ -84,16 +84,8 @@ def regions(F):
 
 
 def fit_profile(F):
-    """Reference measurements the runtime uses to refit this asset to another body."""
-    from .block import limb_radius
-    ys = [0.85, 0.95, 1.1, 1.2, 1.3, 1.38]
-    tor = [[float(F.y(y)), float(F.torso.r(F.y(y), np.pi / 2)), float(F.torso.r(F.y(y), 0)), float(F.torso.r(F.y(y), np.pi))] for y in ys]
-    la, ll = limb_radius(F, 'armL'), limb_radius(F, 'legL')
-    hc = F.L['headCenter']
-    return dict(joints=r4(F.joints[:NB], 4), height=F.h, sex=F.sex, zc=F.zc, torso=r4(tor, 4),
-                arm=r4(la(np.array([0.5, 1.0, 1.5, 1.9])), 4), leg=r4(ll(np.array([0.5, 1.0, 1.5, 1.9])), 4),
-                head=r4([*hc, F.L['crown'][1] - hc[1], F.L['earL'][0], F.L['forehead'][2] - hc[2], hc[2] - F.L['occiput'][2]], 4),
-                marks={k: r4(F.L[k], 4) for k in ('crown', 'chin', 'noseTip', 'mouth', 'nasion', 'earL', 'earR', 'eyeL', 'eyeR', 'headCenter', 'mouthCornerL', 'mouthCornerR', 'menton')})
+    """The body this asset was cut for. The cage beside it drives refitting."""
+    return dict(body=F.id, height=round(F.h, 3), sex=F.sex, age=F.age, minor=F.minor or None, topo=F.topo)
 
 
 def build_mesh(F, B, garments, lods=(0.4, 0.15)):
@@ -180,6 +172,7 @@ def write(F, B, garments, id, out=None, layers=None, q=88, mask_res=None, extra=
         lods.append(rr)
     idx = np.concatenate(idx); w.ints('idx', idx, 16 if len(M['V']) < 65536 else 32)
     w.meta['lods'] = lods
+    if F.nb > NB: w.meta['extra'] = [[F.bones[i], int(F.owner[i])] for i in range(NB, F.nb)]
     w.meta['palette'] = [clean({**{k: v for k, v in s.items() if k not in ('color', 'color2')}, 'color': color(s.get('color')) or color(FABRICS[s['fabric']]['hex']), 'color2': color(s.get('color2'))}) for s in B.palette]
     w.meta['items'] = [clean(dict(id=gm.id, **{k: v for k, v in gm.meta.items() if not k.startswith('_')})) for gm in garments]
     # maps
@@ -199,8 +192,11 @@ def write(F, B, garments, id, out=None, layers=None, q=88, mask_res=None, extra=
         ss_.append(clean(e))
     if ss_: w.meta['sims'] = ss_
     w.meta['colliders'] = colliders(F, layers)
-    hide = coverage(F, garments); reg = regions(F)
+    each = [coverage(F, [gm]) for gm in garments]
+    hide = np.any(each, 0) if each else np.zeros(len(F.V), bool); reg = regions(F)
     w.meta['hide'] = sorted(r for r in np.unique(reg) if hide[reg == r].mean() > 0.97)
+    from . import fit
+    fit.attach(F, w); w.raw('cover', fit.cover(F, each), 'u1')
     w.meta['fit'] = clean(fit_profile(F))
     w.meta['tris'] = [int(sum(c for _, c in lv) // 3) for lv in lods]
     if extra: w.meta.update(clean(extra))

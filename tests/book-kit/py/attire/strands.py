@@ -1,5 +1,6 @@
 """The shared strand atlas every hairstyle and beard samples.
-Channels: R depth within the lock, G strand id, B flow deviation across the card, A coverage.
+Channels: R coverage, G depth within the lock, B flow deviation across the card. Kept in RGB so that it compresses well;
+the shader derives strand ids from position across the card.
 Strands run from the top of each tile (root) to the bottom (tip).   python -m attire.strands"""
 import numpy as np, cv2
 from numba import njit
@@ -110,18 +111,34 @@ def braid(w, h, rng):
     return np.dstack([np.clip(tone * 0.8 + 0.1 * st, 0, 1), np.clip(0.5 + 0.2 * st, 0, 1), 0.5 + fl * 0.6, ndimage.gaussian_filter(a, 1)])
 
 
+def cap(w, h, rng):
+    """Seamless field of short overlapping strands for the underlayer."""
+    S = 2; W, Hh = w * S, h * S; n = 5000; K = 8
+    x0 = rng.uniform(0, W, n); y0 = rng.uniform(0, Hh, n); L = rng.uniform(0.12, 0.3, n) * Hh; ang = rng.normal(0, 0.12, n)
+    t = np.linspace(0, 1, K)[None]
+    x = x0[:, None] + np.sin(ang)[:, None] * L[:, None] * t + 3 * S * np.sin(t * 3 + x0[:, None]); y = y0[:, None] + L[:, None] * t
+    dep = rng.random(n); o = np.argsort(dep); P = np.stack([x, y], -1)[o]
+    P = np.concatenate([P + [dx, dy] for dx in (-W, 0, W) for dy in (-Hh, 0)]); keep = (P[..., 0].max(1) > 0) & (P[..., 0].min(1) < W) & (P[..., 1].max(1) > 0) & (P[..., 1].min(1) < Hh)
+    d = np.tile(dep[o], 6); order = np.argsort(d, kind='stable'); order = order[keep[order]]
+    img = np.zeros((Hh, W, 3)); img[..., 0] = 0.2; img[..., 1:] = 0.5; acc = np.zeros((Hh, W))
+    m = len(order); _splat(P[order], np.full(m, 1.1 * S), d[order], np.zeros(m), np.full(m, 0.9), 0.2, 0.7, img, acc)
+    out = cv2.resize(img.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA).astype(float)
+    band = fbm2(w, 6, 3, 5); out[..., 0] = np.clip(0.5 + (out[..., 0] - out[..., 0].mean()) * 1.3 + (band - 0.5) * 0.5, 0, 1)
+    return np.dstack([out, np.ones((h, w))])
+
+
 def build(out=None):
     rng = np.random.default_rng(11); A = np.zeros((N, N, 4)); A[..., 1:3] = 0.5
     spec = {
         'dense': dict(count=900, clumps=8, clump=0.35, drift=0.008, length=(0.85, 1.0), edge=0.08, core=0.8, width=1.1),
-        'lock': dict(count=420, clumps=5, clump=0.6, drift=0.012, length=(0.75, 1.0), edge=0.15, margin=0.08),
+        'lock': dict(count=600, core=0.45, clumps=5, clump=0.6, drift=0.012, length=(0.75, 1.0), edge=0.15, margin=0.08),
         'lock2': dict(count=300, clumps=4, clump=0.75, drift=0.015, length=(0.7, 1.0), edge=0.2, margin=0.1),
         'wisp': dict(count=90, clumps=4, clump=0.5, drift=0.025, length=(0.6, 1.0), edge=0.2, margin=0.12, alpha=0.8),
-        'wave': dict(count=450, clumps=5, clump=0.6, drift=0.01, wave=0.07, freq=2.5, length=(0.8, 1.0), margin=0.14, K=80),
-        'wave2': dict(count=260, clumps=4, clump=0.7, drift=0.015, wave=0.09, freq=3.0, length=(0.7, 1.0), margin=0.16, K=80),
+        'wave': dict(count=500, clumps=5, clump=0.55, drift=0.01, wave=0.05, freq=3.5, length=(0.8, 1.0), margin=0.14, K=80),
+        'wave2': dict(count=300, clumps=4, clump=0.65, drift=0.015, wave=0.06, freq=4.0, length=(0.7, 1.0), margin=0.16, K=80),
         'curl': dict(count=260, clumps=5, clump=0.7, drift=0.01, curl=0.06, freq=9, length=(0.75, 0.98), margin=0.14, K=160),
         'solid': dict(count=1200, clumps=10, clump=0.2, drift=0.006, length=(0.9, 1.0), edge=0.03, core=1.0, width=1.3, margin=0.02, root=0.02),
-        'short': dict(count=260, clumps=5, clump=0.6, drift=0.02, length=(0.6, 1.0), edge=0.2, margin=0.08, width=1.2, root=0.15),
+        'short': dict(count=320, clumps=5, clump=0.6, drift=0.02, length=(0.6, 1.0), edge=0.2, margin=0.08, width=1.2, root=0.15),
         'short2': dict(count=200, clumps=4, clump=0.75, drift=0.025, wave=0.03, freq=1.2, length=(0.55, 1.0), edge=0.25, margin=0.1, width=1.2, root=0.15),
         'shortw': dict(count=80, clumps=4, clump=0.5, drift=0.04, length=(0.5, 1.0), edge=0.2, margin=0.12, width=1.1, alpha=0.8, root=0.2),
         'shortd': dict(count=600, clumps=7, clump=0.4, drift=0.015, length=(0.7, 1.0), edge=0.15, core=0.8, width=1.3),
@@ -129,22 +146,23 @@ def build(out=None):
         'coil2': dict(count=300, clumps=10, clump=0.3, drift=0.04, curl=0.07, freq=7, length=(0.6, 0.95), margin=0.14, width=1.2, K=140, core=0.6),
         'fly': dict(count=14, clumps=3, clump=0.2, drift=0.08, wave=0.05, freq=1.0, length=(0.6, 1.0), margin=0.2, width=0.9, alpha=0.8),
         'edge': dict(count=120, clumps=6, clump=0.3, drift=0.04, length=(0.4, 1.0), edge=0.3, margin=0.1, width=1.0, alpha=0.75, root=0.4, fade0=0.3),
-        'beard': dict(count=240, clumps=7, clump=0.5, drift=0.04, wave=0.03, freq=2, length=(0.5, 1.0), edge=0.25, margin=0.1, width=1.4, root=0.3, fade0=0.2),
+        'beard': dict(count=260, clumps=8, clump=0.45, drift=0.03, wave=0.02, freq=1.5, length=(0.5, 1.0), edge=0.25, margin=0.1, width=1.4, root=0.3, fade0=0.2),
         'beard2': dict(count=140, clumps=6, clump=0.4, drift=0.06, wave=0.04, freq=2.5, length=(0.45, 1.0), edge=0.25, margin=0.12, width=1.3, root=0.35, fade0=0.25, alpha=0.85),
         'stubble': dict(count=700, scatter=True, slen=(0.04, 0.09), clump=0, drift=0.005, spread_ang=0.4, width=1.3, alpha=0.8, fade0=0.2, K=6),
-        'cap': dict(count=2600, clumps=16, clump=0.2, drift=0.01, length=(0.8, 1.0), edge=0.0, margin=0.0, width=1.2, core=1.2, root=0.3, fade0=0.05),
         'loc': dict(count=500, clumps=3, clump=0.9, drift=0.05, curl=0.03, freq=12, length=(0.9, 1.0), margin=0.3, width=1.4, K=120, core=0.5),
         'fuzz': dict(count=200, clumps=8, clump=0.1, drift=0.08, curl=0.04, freq=6, length=(0.5, 1.0), margin=0.15, width=1.0, alpha=0.7, K=100, root=0.3),
     }
     for name, (x, y, w, h) in TILES.items():
         x, y, w, h = [v * N // 16 for v in (x, y, w, h)]
-        t = braid(w, h, rng) if name == 'braid' else lock(w, h, rng, **spec[name])
-        if name == 'cap':
-            t[..., 3] = 1.0
+        t = braid(w, h, rng) if name == 'braid' else cap(w, h, rng) if name == 'cap' else lock(w, h, rng, **spec[name])
+        if name not in ('cap', 'braid'):
+            # centre the depth and bring out the relief between clumps
+            k = t[..., 3] > 0.3; d = t[..., 0]
+            rel = ndimage.gaussian_filter(d, (8, 3)) - ndimage.gaussian_filter(d, (30, 14))
+            t[..., 0] = np.clip(0.5 + (d - d[k].mean()) * 1.1 + rel * 1.2, 0, 1)
         A[y:y + h, x:x + w] = t
-        print(name, flush=True)
     A[..., 3] = np.clip(A[..., 3] * 1.15, 0, 1)
-    print('hair', save_img(A, f'{out or OUT}/shared/hair.webp', 88))
+    print('hair', save_img(A[..., [3, 0, 2]], f'{out or OUT}/hair/strands.webp', 78))
     return A
 
 

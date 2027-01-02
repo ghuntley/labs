@@ -1,4 +1,10 @@
 import { Motion } from './motion.js';
+import * as hair from './hair.js';
+import { wearer, fitWear, coverMask, cageOf } from './wearer.js';
 export default function (api) {
-  api._motion = (look, part, M, bones, inv, map) => new Motion(api, look, M.sims, M.colliders, bones, inv, map);
+  api._motion = (look, part, M, bones, inv, fit) => new Motion(api, look, M.sims, M.colliders, bones, inv, fit?.map, fit?.radius);
+  api._wearer = wearer; api._cage = cageOf;
+  api._fit = (look, a) => fitWear(look.figure, a, look.wearer, look.pad || 0);
+  api._cover = look => coverMask(look.wearer, look.parts.filter(p => p.kind === 'wear'));
+  hair.install(api);
 }

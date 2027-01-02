@@ -27,13 +27,21 @@ def dress_items(F, ids, opts=None, log=print):
     return out, L
 
 
-def manifest_update(out, entries):
-    p = f'{out}/index.bin'
+def manifest_update(out, entries, file='index.bin', **top):
+    import fcntl
+    os.makedirs(out, exist_ok=True)
+    with open(f'{CACHE}/manifest.lock', 'w') as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX); return _manifest(out, entries, top, file)
+
+
+def _manifest(out, entries, top, file):
+    p = f'{out}/{file}'
     man = kitpack.load(p)[0] if os.path.exists(p) else dict(kind='attire-index', v=1, items={})
     for k, v in entries.items():
         cur = man['items'].get(k, {}); cur = cur if isinstance(cur, dict) else {'file': cur}
         man['items'][k] = {**cur, **v}
-    kitpack.Pack(**clean(man)).save(p)
+    man.update(top)
+    kitpack.Pack(**clean(man)).save(p + '.tmp'); os.replace(p + '.tmp', p)
     return man
 
 
@@ -71,7 +79,7 @@ def main(argv=None):
             continue
         OUTFITS, ITEMS = registry()
         spec = OUTFITS.get(i, dict(items=[i]))
-        F = form.dev(a.body or spec.get('body', 'm'))
+        F = form.dev(a.body) if a.body else form.base(spec.get('body', 'm'))
         build_wear(F, i, spec['items'], a.out, **{**q, **({} if a.fast or a.res else spec.get('q', {}))})
         print(f'  done in {time.time()-t:.0f}s', flush=True)
 

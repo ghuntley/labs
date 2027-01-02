@@ -376,3 +376,10 @@ def dev(name='m'):
         return from_cast(body.load(path))
     from . import devbody
     return Form(devbody.get(name))
+
+
+def base(name='m'):
+    """The reference body shared assets are cut for: cast's when its library is present."""
+    c = {'m': 'base_m', 'f': 'base_f', 't': 'base_t', 'c': 'base_c'}.get(name)
+    if c and os.path.exists(os.path.join(CAST_BODIES, c + '.body.bin')): return dev(c)
+    return dev(name)

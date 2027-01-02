@@ -17,7 +17,7 @@ uniform vec4 uShimSH[4];      // c0, cx, cy, cz ; w of c0 = 1 when a sample is a
 uniform vec4 uShimKey[8];     // dir.xyz, on ; col.rgb
 uniform vec4 uShimMisc;       // sun, spec, time, wet
 uniform vec4 uShimRim;        // rgb, snow
-varying vec2 vKitUv; varying vec3 vKitWorld;
+varying vec2 vKitUv; varying vec3 vKitWorld; varying vec3 vKitLocal;
 float kitTime() { return uShimMisc.z; }
 float kitWet() { return uShimMisc.w; }
 float kitSnow() { return uShimRim.w; }
@@ -78,8 +78,8 @@ void shimDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, c
 `;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = defs + `varying vec2 vKitUv; varying vec3 vKitWorld;\n${h.vertexPars || ''}\n` + sh.vertexShader
-      .replace('#include <skinning_vertex>', `#include <skinning_vertex>\nvKitUv = uv;\n${h.vertex || ''}`)
+    sh.vertexShader = defs + `varying vec2 vKitUv; varying vec3 vKitWorld; varying vec3 vKitLocal; uniform vec4 uShimMisc; float kitTime() { return uShimMisc.z; }\n${h.vertexPars || ''}\n` + sh.vertexShader
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>\nvKitUv = uv;\n{${h.vertex || ''}\n}\nvKitLocal = transformed;`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvKitWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = defs + sh.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + fns)
@@ -106,7 +106,7 @@ void shimDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, c
     const d = new THREE.MeshDepthMaterial();
     d.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = defs + `varying vec2 vKitUv;\n${h.vertexPars || ''}\n` + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>\nvKitUv = uv;\n${h.vertex || ''}`);
+      sh.vertexShader = defs + `varying vec2 vKitUv; uniform vec4 uShimMisc; float kitTime() { return uShimMisc.z; }\n${h.vertexPars || ''}\n` + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>\nvKitUv = uv;\n{${h.vertex || ''}\n}`);
       sh.fragmentShader = defs + `varying vec2 vKitUv;\n${h.shadowPars || ''}\n` + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${h.shadow}`);
     };
     d.customProgramCacheKey = () => 'attire-shim-d:' + h.key + ':' + defs;

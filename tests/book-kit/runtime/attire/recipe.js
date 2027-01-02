@@ -69,7 +69,7 @@ function groom(e, fallback) {
   if (typeof e === 'string') e = { style: e };
   const style = e.style || e.id; if (!style || style === 'none' || style === 'bald') return null;
   const color = pick(e) || fallback?.color || hexToLinear(HAIR_COLORS.brown);
-  return { style, color, tip: pick(e, 'tip', 'tipHex'), root: pick(e, 'root', 'rootHex'), streak: pick(e, 'streak', 'streakHex'),
+  return { ...e, style, color, split: pick(e, 'split', 'splitHex'), tip: pick(e, 'tip', 'tipHex'), root: pick(e, 'root', 'rootHex'), streak: pick(e, 'streak', 'streakHex'),
     grey: unit(e.grey ?? fallback?.grey ?? 0), shine: e.shine ?? 1, opts: e.opts || {} };
 }
 

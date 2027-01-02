@@ -57,44 +57,102 @@ class Head:
     def sdf(self):
         def make():
             F = self.F; k = self.k
-            keep = (F.V[:, 1] > self.c[1] - 0.75) & (np.abs(F.V[:, 0]) < 0.4)
-            T = F.tris(keep); lo = self.c + [-0.32, -0.75, -0.32]; hi = self.c + [0.32, 0.25, 0.32]
-            V = self.Vs.copy(); extra, caps = [], []
+            # hair falls over a body standing with its arms down
+            M, _ = tailor_pose(F.joints[:NB], np.radians(74))
+            V = skin(np.asarray(F.VT, float), M, F.Wc); V = V + (self.Vs - F.V)
+            keep = (V[:, 1] > self.c[1] - 0.8) & (np.abs(V[:, 0]) < 0.4)
+            T = F.tris(keep); lo = self.c + [-0.36, -0.82, -0.34]; hi = self.c + [0.36, 0.25, 0.34]
+            extra, caps = [], []
             for l in loops(T):
                 if len(l) < 3: continue
                 ci = len(V) + len(extra); extra.append(V[l].mean(0)); caps.append(np.stack([np.roll(l, -1), l, np.full(len(l), ci)], 1))
             if extra: V = np.concatenate([V, extra]); T = np.concatenate([T] + caps)
             return SDF.from_mesh(V, T, 0.005, bounds=(lo, hi))
-        return self.F.memo('headsdf', lambda: cached(f'headsdf1_{self.F.key}', make))
+        return self.F.memo('headsdf', lambda: cached(f'headsdf2_{self.F.key}', make))
 
     def az(self, q): return np.arctan2(q[..., 0], q[..., 2])
+
+    @property
+    def dome(self):
+        """Smooth radius of the skull about its centre, in reference metres. f(d) for unit directions."""
+        def make():
+            na, nb = 40, 64; A, Bz = np.meshgrid(np.linspace(0, 2.6, na), np.arange(nb) / nb * TAU, indexing='ij')
+            D = np.stack([np.sin(A) * np.sin(Bz), np.cos(A), np.sin(A) * np.cos(Bz)], -1)
+            r = self.sdf.cast(self.c, D, 0.0, 0.3, True) / self.k; r = np.where(np.isfinite(r), r, 0.16)
+            r = ndimage.gaussian_filter(np.minimum(r, 0.17), (1.0, 1.2), mode=('nearest', 'wrap'))
+            def f(d):
+                d = np.asarray(d); a = np.arccos(np.clip(d[..., 1], -1, 1)) / 2.6 * (na - 1); b = (np.arctan2(d[..., 0], d[..., 2]) / TAU % 1) * nb
+                R = np.concatenate([r, r[:, :1]], 1)
+                return ndimage.map_coordinates(R, [np.minimum(a, na - 1).ravel(), b.ravel()], order=1, mode='nearest').reshape(a.shape)
+            return f
+        return self.F.memo('dome', make)
+
+    def on(self, d, h=0.0):
+        """World point on the skull in direction d, lifted by h."""
+        d = norm(d); return self.wld(d * (self.dome(d) + h)[..., None])
+
+    @property
+    def envelope(self):
+        """Outer radius of head and body about a vertical axis, R(y, azimuth), in reference metres."""
+        def make():
+            zc = -0.03; ys = np.linspace(0.08, -0.85, 94); A = np.arange(72) / 72 * TAU
+            Y, AA = np.meshgrid(ys, A, indexing='ij'); D = np.stack([np.sin(AA), 0 * AA, np.cos(AA)], -1)
+            C = self.wld(np.stack([0 * AA, Y, 0 * AA + zc], -1)); reach = 0.3
+            r = reach - self.sdf.cast(C + D * reach, -D, 0.0, reach); r = np.where(np.isfinite(r), r, 0) / self.k
+            return ys, r, zc
+        return self.F.memo('env', make)
+
+    def curtain(self, gap=0.01, relax=0.25, start=0.02):
+        """Surface hair falls along: the envelope held open below each widest point. Returns f(y, az, off) -> world points."""
+        ys, r, zc = self.envelope; dy = ys[0] - ys[1]
+        R = ndimage.maximum_filter(r, (3, 3), mode=('nearest', 'wrap')) + gap
+        for i in range(1, len(ys)):
+            if ys[i] < start: R[i] = np.maximum(R[i], R[i - 1] - relax * dy)
+        # ease outward ahead of the shoulders
+        for i in range(len(ys) - 2, -1, -1):
+            if ys[i] < -0.06: R[i] = np.maximum(R[i], R[i + 1] - 0.9 * dy)
+        R = ndimage.gaussian_filter(R, (1.5, 1.5), mode=('nearest', 'wrap')); R = np.concatenate([R, R[:, :1]], 1)
+        def rad(y, a):
+            y, a = np.broadcast_arrays(y, a)
+            return ndimage.map_coordinates(R, [((ys[0] - y) / dy).ravel(), ((a / TAU) % 1 * 72).ravel()], order=1, mode='nearest').reshape(y.shape)
+        def f(y, a, off=0.0):
+            rr = rad(y, a) + off; return self.wld(np.stack([np.sin(a) * rr, np.broadcast_to(y, rr.shape), zc + np.cos(a) * rr], -1))
+        f.r = rad; f.zc = zc
+        return f
 
     # ---- regions, as signed distance in reference metres (> 0 inside)
     def hairline(self, q, recede=0.0, low=0.0, burn=0.0, nape=0.0, peak=0.0):
         """Analytic hairline fitted to this head's landmarks."""
         Q = self.q; a = np.abs(self.az(q))
-        hl = Q['hairline'][1]; et = Q['earTopL'][1]; el = Q['earLobeL'][1]
+        hl = Q['hairline'][1]; et = Q['earTopL'][1]; em = Q['earL'][1]
         ea = abs(float(self.az(Q['earL'])))
-        ny = np.clip(Q['nape'][1], -0.125, -0.095) - nape
-        A = [0, 0.25, 0.55, 0.8, 1.0, ea - 0.42, ea - 0.30, ea - 0.22, ea - 0.12, ea + 0.1, ea + 0.3, ea + 0.5, 2.5, np.pi]
-        Y = [hl - peak, hl - 0.002 + recede * 0.3, hl - 0.012 + recede, hl - 0.03 + recede * 0.6, et + 0.022, et + 0.012, el + 0.022 - burn, el + 0.02 - burn,
-             et + 0.004, et + 0.002, et - 0.03, ny + 0.035, ny + 0.008, ny]
+        ny = np.clip(Q['nape'][1], -0.105, -0.085) - nape
+        A = [0, 0.3, 0.6, 0.85, 1.0, ea - 0.42, ea - 0.32, ea - 0.24, ea - 0.12, ea + 0.1, ea + 0.3, ea + 0.5, 2.5, np.pi]
+        Y = [hl - peak, hl + recede * 0.3, hl - 0.004 + recede, hl - 0.014 + recede * 0.6, lerp(hl, et, 0.6), et + 0.012, em + 0.004 - burn, em + 0.002 - burn,
+             et + 0.006, et + 0.006, et - 0.02, ny + 0.04, ny + 0.01, ny]
         o = np.argsort(A); A, Y = np.array(A)[o], np.array(Y)[o]
-        return q[..., 1] - (np.interp(a, A, Y) - low)
+        A2 = np.linspace(0, np.pi, 200); Y2 = ndimage.gaussian_filter1d(np.interp(A2, A, Y), 3, mode='nearest')
+        return q[..., 1] - (np.interp(a, A2, Y2) - low)
 
     def scalp_field(self, P, **kw):
         """Signed distance inside the scalp at world points."""
-        f = self.hairline(self.loc(P), **kw)
-        return f
+        return self.hairline(self.loc(P), **kw)
 
     def mask_field(self, name):
-        """Signed distance (reference metres) over body vertices from a soft mask."""
+        """Signed distance (reference metres) over body vertices from a soft mask or several."""
         def make():
-            m = self.F.masks[name] > 0.5; V = self.F.V; idx = np.unique(self.T); out = np.full(len(V), -0.2)
+            m = np.max([self.F.masks[n] for n in name.split('+')], 0) > 0.5; V = self.F.V; idx = np.unique(self.T); out = np.full(len(V), -0.2)
             i, o = idx[m[idx]], idx[~m[idx]]
-            out[i] = cKDTree(V[o]).query(V[i])[0] / self.k; out[o] = -cKDTree(V[i]).query(V[o])[0] / self.k
-            return smooth(out, self.A, 3)
+            out[i] = np.minimum(cKDTree(V[o]).query(V[i])[0] / self.k, 0.2); out[o] = -np.minimum(cKDTree(V[i]).query(V[o])[0] / self.k, 0.2)
+            return smooth(out, self.A, 4)
         return self.F.memo('mf' + name, make)
+
+    def at(self, attr, P):
+        """Per-vertex attribute at the nearest surface samples."""
+        tree = self.F.memo('htree', lambda: cKDTree(self.P))
+        d, i = tree.query(np.asarray(P).reshape(-1, 3), k=4)
+        w = 1 / (d + 1e-3); w /= w.sum(1, keepdims=True)
+        return (self.sample(attr)[i] * w).sum(1).reshape(np.shape(P)[:-1]), d[:, 0].reshape(np.shape(P)[:-1])
 
     def beard_field(self, q, cheek=0.0, neck=0.0):
         """Full beard region."""
@@ -103,14 +161,14 @@ class Head:
         ear = Q['earL']; mw = abs(mc[0])
         a = np.abs(self.az(q)); ea = abs(float(self.az(ear)))
         # upper edge: under the nose, across the cheek, up to the sideburn
-        top = np.interp(a, [0, 0.22, 0.4, 0.7, 1.0, ea - 0.36, ea - 0.3, ea - 0.2], [sn[1] - 0.002, sn[1] - 0.004, mo[1] + 0.006, mo[1] + 0.012 + cheek, mo[1] + 0.03 + cheek, ear[1] + 0.0, ear[1] + 0.02, ear[1] + 0.02])
-        back = (ea - 0.2 - a) * 0.08
+        top = np.interp(a, [0, 0.2, 0.36, 0.6, 0.9, ea - 0.42, ea - 0.32, ea - 0.2], [sn[1] - 0.003, sn[1] - 0.006, mo[1] + 0.002, mo[1] + 0.006 + cheek, mo[1] + 0.02 + cheek, ear[1] - 0.02, ear[1] + 0.01, ear[1] + 0.01])
+        back = (ea - 0.24 - a) * 0.08
         # lower edge under the jaw
-        men = Q['menton'][1]
-        bot = np.interp(a, [0, 0.6, 1.2], [men - 0.035 - neck, men - 0.02 - neck, men + 0.01 - neck])
+        men = ch[1] - 0.022
+        bot = np.interp(a, [0, 0.6, 1.2], [men - 0.022 - neck, men - 0.012 - neck, men + 0.02 - neck])
         f = np.minimum(np.minimum(top - y, back), y - bot)
         # keep the lips clear
-        lip = (np.hypot(x / (mw + 0.002), (y - mo[1]) / 0.0095) - 1) * 0.012
+        lip = (np.hypot(x / (mw + 0.003), (y - mo[1]) / 0.012) - 1) * 0.012
         return np.minimum(f, np.where(z > 0.05, lip, 1))
 
 
@@ -119,14 +177,14 @@ def head_of(F): return F.memo('head', lambda: Head(F))
 
 # ------------------------------------------------------------------ growing
 def grow(H, P, N, flow, length, K=10, rng=None, lift=0.3, vol=0.01, grav=0.0, stiff=0.5, jitter=0.1, gap=0.002, hug=0.0, wave=0.0, wfreq=3.0, phase=None,
-         floor=None, push=None, grav_from=0.0, sub=2):
+         floor=None, push=None, grav_from=0.0, sub=2, stop=None, bias=None):
     """Trace guide strands. flow(q, N, s) -> direction. vol: number or f(s, q) -> clearance from the skin in reference metres.
     Returns [n,K,3] world points."""
     rng = rng or np.random.default_rng(0); n = len(P); k = H.k
     L = np.broadcast_to(np.asarray(length, float), (n,)) * k
     M = (K - 1) * sub + 1; step = L / (M - 1)
     out = np.zeros((n, M, 3)); p = P + N * 0.0005; out[:, 0] = p
-    jit = rng.normal(0, jitter, (n, 3)); ph = rng.uniform(0, TAU, n) if phase is None else phase
+    jit = rng.normal(0, jitter, (n, 3)) if bias is None else bias + rng.normal(0, jitter * 0.4, (n, 3)); ph = rng.uniform(0, TAU, n) if phase is None else phase
     S = H.sdf; volf = vol if callable(vol) else (lambda s, q: vol)
     d = norm(flow(H.loc(p), N, 0.0) + jit); d = norm(d - N * (d * N).sum(1, keepdims=True) * 0.8 + N * lift)
     for i in range(1, M):
@@ -148,6 +206,9 @@ def grow(H, P, N, flow, length, K=10, rng=None, lift=0.3, vol=0.01, grav=0.0, st
         if push is not None: p = push(p, s)
         p = out[:, i - 1] + norm(p - out[:, i - 1]) * step[:, None]
         d = norm(p - out[:, i - 1]); out[:, i] = p
+    if stop is not None:
+        dead = stop(out) & (np.arange(M)[None] > 2 * sub)
+        for j in np.where(dead.any(1))[0]: out[j] = resample(out[j, :np.argmax(dead[j]) + 1], M, False)
     if floor is not None:
         fy = H.wld([0, floor, 0])[1] if np.isscalar(floor) else floor
         for j in range(n):
@@ -158,6 +219,33 @@ def grow(H, P, N, flow, length, K=10, rng=None, lift=0.3, vol=0.01, grav=0.0, st
     return out
 
 
+def lay(H, P, flow, length, height, K=6, rng=None, jitter=0.08, bias=None, stop=None, stiff=0.4, wave=0.0, phase=None, sub=2):
+    """Strands combed over the skin inside a sculpted volume. height(q, t) -> clearance in reference metres."""
+    rng = rng or np.random.default_rng(0); n = len(P); k = H.k; S = H.sdf
+    L = np.broadcast_to(np.asarray(length, float), (n,)) * k
+    M = (K - 1) * sub + 1; step = L / (M - 1)
+    ang = rng.normal(0, jitter, n) + (0 if bias is None else bias)
+    ph = rng.uniform(0, TAU, n) if phase is None else phase
+    out = np.zeros((n, M, 3)); p = S.project(P, 0.0); out[:, 0] = p
+    alive = np.ones(n, bool); ln = np.full(n, M)
+    d = norm(flow(H.loc(p), S.n(p), 0.0))
+    for i in range(1, M):
+        s = i / (M - 1); N = S.n(p); f = flow(H.loc(p), N, s)
+        f = norm(f - N * (f * N).sum(1, keepdims=True) + 1e-6); side = np.cross(N, f)
+        a = ang + (wave * np.sin(ph + s * L / k * 120) if wave else 0)
+        g = f * np.cos(a)[:, None] + side * np.sin(a)[:, None]
+        d = norm(d * stiff + g * (1 - stiff)); d = norm(d - N * (d * N).sum(1, keepdims=True) + 1e-6)
+        q = S.project(p + d * step[:, None], 0.0, 3)
+        q = p + norm(q - p) * step[:, None]
+        if stop is not None:
+            dead = alive & stop(q, s) & (i > 2); ln[dead] = i; alive &= ~dead
+        p = np.where(alive[:, None], q, p); out[:, i] = p
+    for j in np.where(ln < M)[0]: out[j] = resample(out[j, :ln[j]], M, False)
+    out = out[:, ::sub].copy(); t = np.linspace(0, 1, K)[None]
+    N = S.n(out); h = np.broadcast_to(height(H.loc(out), t), out.shape[:2]) * k
+    return out + N * h[..., None]
+
+
 def clump(paths, n, amt, rng, power=1.5):
     """Pull strands toward the nearest of n leaders."""
     if amt <= 0 or len(paths) < 4: return paths
@@ -165,6 +253,12 @@ def clump(paths, n, amt, rng, power=1.5):
     _, j = cKDTree(paths[lead, 0]).query(paths[:, 0])
     t = np.linspace(0, 1, paths.shape[1])[None, :, None] ** power * amt
     return lerp(paths, paths[lead[j]], t)
+
+
+def groups(P, n, rng):
+    """Index of the nearest of n random leaders, for coherent clumps."""
+    lead = rng.choice(len(P), max(1, min(n, len(P))), replace=False)
+    return cKDTree(P[lead]).query(P)[1]
 
 
 def outward(H, paths):
@@ -200,7 +294,7 @@ class Groom:
         else: sel = self.rng.choice(idx, min(n, len(idx)), replace=False, p=pr)
         return H.P[sel], H.PN[sel], f[sel]
 
-    def add(self, paths, width, tiles, taper=0.4, layer=0.5, twist=0.1, shade=1.0, nrm=None, root=0.7, alpha=1.0, keep=0.5, tint=0.0, sim=None, fade=0.0):
+    def add(self, paths, width, tiles, taper=0.4, layer=0.5, twist=0.1, shade=1.0, nrm=None, root=0.7, alpha=1.0, keep=0.5, tint=0.0, sim=None, fade=0.0, rnd=None, jitter=0.3):
         """Add cards along paths [n,K,3]. width in reference metres. layer 0 inner .. 1 outer. keep: priority in lower LODs."""
         if not len(paths): return
         H, rng = self.H, self.rng; n, K, _ = paths.shape; t = np.linspace(0, 1, K)
@@ -210,28 +304,32 @@ class Groom:
         W = np.broadcast_to(np.asarray(width, float), (n,)) if np.ndim(width) < 2 else width
         for i in range(n):
             w = (W[i] if W.ndim == 2 else W[i] * rng.uniform(0.8, 1.2) * lerp(root, 1, ss(0, 0.25, t)) * (1 - taper * t ** 1.6)) * H.k
-            tw = rng.normal(0, twist); side = norm(np.cross(T[i], N[i]))
-            cn = norm(N[i] + side * tw)
-            self.cards.append(dict(p=paths[i], n=cn, sn=N[i], w=w, tile=ST.TILE_IDS.index(tiles[rng.integers(len(tiles))]), rnd=rng.random(),
-                                   shade=np.broadcast_to(np.asarray(shade, float) if np.ndim(shade) < 2 else shade[i], (K,)) * (0.55 + 0.45 * layer),
-                                   alpha=alpha, keep=keep + rng.random() * 0.3, tint=tint, sim=sim, fade=fade, layer=layer))
+            if np.linalg.norm(paths[i][-1] - paths[i][0]) < 0.003: continue
+            self.cards.append(dict(p=paths[i], n=N[i], sn=N[i], tw=float(np.clip(rng.normal(0, twist), -1, 1)), w=w, tile=ST.TILE_IDS.index(tiles[rng.integers(len(tiles))]),
+                                   rnd=rng.random() if rnd is None else float(rnd[i]),
+                                   shade=np.broadcast_to(np.asarray(shade, float) if np.ndim(shade) < 2 else shade[i], (K,)) * (0.6 + 0.4 * layer),
+                                   alpha=alpha if np.isscalar(alpha) else alpha[i], keep=keep + rng.random() * jitter, tint=tint if np.isscalar(tint) else tint[i], sim=sim, fade=fade, layer=layer))
 
-    def cap(self, field, thick=0.002, flow=None, soft=0.012, edge=0.008, shade=0.6, alpha=1.0, inset=0.0):
+    def cap(self, field, thick=0.002, flow=None, soft=0.012, edge=0.008, shade=0.6, alpha=1.0, inset=0.0, out=0.3):
         """Underlayer on the skin with a soft edge."""
         H, F = self.H, self.F
         f = field(H.Vs) - inset
         f = np.where(self.H.ears > 0.5, -0.05, f)
         g = G(H.Vs, H.T, W=F.W); g.va['f'] = f
-        g = largest(cut(g, f + soft * 0.3), 1, 20)
+        g = largest(cut(g, f + soft * out), 1, 20)
         V, T = remesh(g.V, g.T, edge * H.k)
         ti, bw, _ = H.S.closest(V); V = H.S.point(ti, bw); N = norm(H.S.interp(H.N, ti, bw))
-        f = field(V) - inset
-        th = (thick(H.loc(V), f) if callable(thick) else thick) * H.k * ss(-soft * 0.3, soft, f)
-        c = G(V + N * (th + 0.0008 * np.ones(len(V)))[:, None] if np.ndim(th) else V + N * (th + 0.0008), T)
+        f = field(V) - inset; A = adjacency(T, len(V))
+        th = np.broadcast_to(thick(H.loc(V), f) if callable(thick) else thick, (len(V),)) * H.k * ss(-soft * out, soft, f)
+        th = smooth(th, A, 4)
+        c = G(V + N * (th + 0.0007)[:, None], T)
         c.W = H.S.interp(F.W, ti, bw)
+        N2 = norm(lerp(N, norm(smooth(vnormals(c.V, T), A, 6)), 0.6))
         D = norm(flow(H.loc(V), N, 0.0)) if flow else np.tile(DOWN, (len(V), 1))
-        D = norm(D - N * (D * N).sum(1, keepdims=True) + 1e-6)
-        c.va.update(n=N, t=D, a=ss(-soft * 0.3, soft, f) * alpha, s=np.full(len(V), shade))
+        D = norm(smooth(D - N * (D * N).sum(1, keepdims=True), A, 6) + 1e-6)
+        al = alpha(H.loc(V), f) if callable(alpha) else alpha
+        sh = shade(H.loc(V), f) if callable(shade) else np.full(len(V), shade)
+        c.va.update(n=N2, t=D, a=ss(-soft * out, soft, f) * al, s=sh)
         self.caps.append(c); self.field = field
         return c
 
@@ -275,11 +373,22 @@ class Groom:
         for d, w in ((0.008, 0.5), (0.018, 0.3), (0.035, 0.2)):
             occ += w * np.array([len(x) for x in tree.query_ball_point(pts + nrm * d * H.k, d * 0.8 * H.k)])
         ref = np.percentile(occ, 90) + 1e-6
-        ao = 1 - 0.55 * np.clip(occ / ref, 0, 1)
+        ao = 1 - self.meta.pop('_occ', 0.45) * np.clip(occ / ref, 0, 1)
         o = 0
         for c in self.cards:
             K = len(c['p']); a = ndimage.uniform_filter1d(ao[o:o + K], 3, mode='nearest'); o += K
             c['shade'] = c['shade'] * a
+
+
+def jaw_weight(gr, P):
+    """How far points follow the jaw. Bodies that open the mouth by morphs alone get it from that shape."""
+    F = gr.F
+    def make():
+        jw = F.Wc[:, B['jaw']]
+        if jw.max() < 0.1 and 'jawOpen' in F.shapes:
+            m = np.linalg.norm(F.shapes['jawOpen'], axis=1); jw = np.clip(m / (m.max() * 0.8), 0, 1)
+        return jw
+    return gr.H.at(F.memo('jaww', make), P)[0]
 
 
 def _skin(gr, P, sim):
@@ -287,8 +396,7 @@ def _skin(gr, P, sim):
     F = gr.F; nb = NB; n = len(P); tot = nb + sum(len(s['P']) for s in gr.sims)
     W = np.zeros((n, tot))
     if gr.kind == 'beard':
-        Wc = F.canon(F.weights(P, ['head', 'neck']))
-        jw = Wc[:, B['jaw']]; W[:, B['jaw']] = jw; W[:, B['head']] = 1 - jw
+        jw = jaw_weight(gr, P); W[:, B['jaw']] = jw; W[:, B['head']] = 1 - jw
         return W
     W[:, B['head']] = 1
     base = nb
@@ -311,7 +419,7 @@ def _skin(gr, P, sim):
     return W
 
 
-def write(gr, out=None, name=None, sub='items'):
+def write(gr, out=None, name=None, sub='hair'):
     out = out or OUT; name = name or gr.id; os.makedirs(f'{out}/{sub}', exist_ok=True)
     F, H = gr.F, gr.H
     gr.occlude()
@@ -323,28 +431,27 @@ def write(gr, out=None, name=None, sub='items'):
         P = np.concatenate([c['p'] for c in cards]); N = np.concatenate([c['n'] for c in cards])
         W = np.concatenate([_skin(gr, c['p'], c['sim']) for c in cards])
         w.quant('cpos', P, 16); w.ints('cnrm', oct_enc(N), 16)
-        w.quant('cw', np.concatenate([c['w'] for c in cards])[:, None], 8, 0.0, 0.12)
+        w.quant('cwid', np.concatenate([c['w'] for c in cards])[:, None], 8, 0.0, 0.12)
         w.raw('csh', u8(np.concatenate([c['shade'] for c in cards])), 'u1')
         w.raw('card', np.array([[len(c['p']), c['tile'], int(c['rnd'] * 255), int(c['alpha'] * 255)] for c in cards]), 'u1')
-        w.raw('card2', np.array([[int(c['tint'] * 255), int(c['fade'] * 255), int(c['layer'] * 255), 0] for c in cards]), 'u1')
+        w.raw('card2', np.array([[int(c['tint'] * 255), int(c['fade'] * 255), int(c['layer'] * 255), int(128 + c['tw'] * 127)] for c in cards]), 'u1')
         j, ww = top4(W); write_skin(w, j, ww, 'c')
         w.meta['cards'] = len(cards)
     if gr.caps:
         from .mesh import merge
         c = merge(gr.caps) if len(gr.caps) > 1 else gr.caps[0]
-        # cap UVs: cylindrical about the head, inside the cap tile
-        q = H.loc(c.V); r = ST.tile_rect('cap')
-        a = np.arctan2(q[:, 0], -q[:, 2]) / TAU + 0.5 if gr.kind == 'beard' else np.arctan2(q[:, 0], q[:, 2]) / TAU + 0.5
-        if gr.kind == 'beard': a = np.arctan2(q[:, 0], q[:, 2]) / np.pi + 0.5
-        v = np.clip((0.13 - q[:, 1]) / 0.3, 0, 1) if gr.kind == 'hair' else np.clip((-q[:, 1]) / 0.2, 0, 1)
-        # seam-free: mirror the mapping
-        u = np.abs(a - 0.5) * 2
-        uv = np.stack([lerp(r[0], r[2], u), lerp(r[1], r[3], v)], 1)
-        Wc = F.canon(c.W)
+        # cap UVs in tiles of the cap pattern, which the shader wraps inside its atlas cell
+        q = H.loc(c.V)
+        if gr.kind == 'beard': uv = np.stack([np.arctan2(q[:, 0], q[:, 2]) * 0.09, -q[:, 1] - np.maximum(0.08 - q[:, 2], 0) * 0.5], 1) / 0.05
+        else:
+            # azimuthal about the crown, so strands run outward from it
+            d = norm(q - [0, 0.0, -0.03]); pol = np.arccos(np.clip(d @ norm([0, 1, -0.5]), -1, 1))
+            uv = np.stack([np.abs(np.arctan2(d[:, 0], d[:, 2])) * 0.1, pol * 0.1], 1) / 0.07
+        w.meta['capTile'] = ST.tile_rect('cap', 0)
         if gr.kind == 'beard':
-            Wc2 = np.zeros_like(Wc); Wc2[:, B['jaw']] = Wc[:, B['jaw']]; Wc2[:, B['head']] = 1 - Wc[:, B['jaw']]; Wc = Wc2
+            jw = jaw_weight(gr, c.V); Wc = np.zeros((len(c.V), NB)); Wc[:, B['jaw']] = jw; Wc[:, B['head']] = 1 - jw
         else: Wc = onehot('head', len(c.V))
-        w.quant('pos', c.V, 16); w.ints('nrm', oct_enc(c.va['n']), 16); w.ints('tan', oct_enc(c.va['t']), 16); w.quant('uv', uv, 16, 0.0, 1.0)
+        w.quant('pos', c.V, 16); w.ints('nrm', oct_enc(c.va['n']), 16); w.ints('tan', oct_enc(c.va['t']), 16); w.quant('uv', uv, 16)
         w.raw('caux', u8(np.stack([c.va['s'], c.va['a']], 1)), 'u1')
         j, ww = top4(Wc); write_skin(w, j, ww)
         w.ints('idx', c.T.ravel(), 16)
@@ -354,21 +461,32 @@ def write(gr, out=None, name=None, sub='items'):
         j, ww = top4(s['W'][:, :NB]); e.update(base=base, P=r4(s['P'].ravel(), 4), j=j.ravel().tolist(), w=ww.ravel().tolist(), free=r4(s['free'], 2)); base += len(s['P']); sims.append(e)
     if sims: w.meta['sims'] = clean(sims); w.meta['colliders'] = [c for c in motion.colliders(F) if c[0][:2] in ('he', 'ne', 'ch', 'ua', 'sp')]
     from .export import fit_profile
-    fp = fit_profile(F); w.meta['fit'] = clean({k: fp[k] for k in ('joints', 'height', 'sex', 'head', 'marks')})
+    w.meta['fit'] = clean(fit_profile(F))
     w.meta['fit']['skull'] = r4([*H.c, H.rx, H.k * 0.115, H.rz], 4)
+    from . import fit
+    fit.attach(F, w)
     w.meta['tris'] = int(sum((len(c['p']) - 1) * 2 for c in cards) + sum(len(c.T) for c in gr.caps))
-    w.meta.update(clean(gr.meta))
+    w.meta.update(clean({k: v for k, v in gr.meta.items() if not k.startswith('_')}))
     size = w.save(f'{out}/{sub}/{name}.bin')
     print(f'  {name}: {len(cards)} cards, {w.meta["tris"]} tris, {size/1e3:.0f} kB')
     return dict(bytes=size, meta=w.meta, scalp=None if gr.field is None else ss(-0.004, 0.01, gr.field(F.V)) * (H.ears < 0.5) * (F.V[:, 1] > F.L['menton'][1] - 0.08))
 
 
 def build(id, F=None, out=None):
+    """Builds one style into <out>/hair/ and lists it in <out>/hair.bin."""
     from . import form, styles
     from .build import manifest_update
+    out = out or OUT
     fn, body = styles.STYLES[id]
-    F = F or form.dev(body)
-    if not os.path.exists(f'{out or OUT}/shared/hair.webp'): ST.build(out)
+    F = F or form.base(body)
+    if not os.path.exists(f'{out}/hair/strands.webp'): ST.build(out)
     gr = fn(F); r = write(gr, out)
-    manifest_update(out or OUT, {id: {'file': f'items/{id}.bin', 'tris': [r['meta']['tris']], 'bytes': r['bytes']}})
+    manifest_update(out, {id: {'file': f'hair/{id}.bin', 'tris': [r['meta']['tris']], 'bytes': r['bytes']}}, file='hair.bin')
     return r
+
+
+def dress(F, R, out_dir, name, tier='hero'):
+    """Offline hook for one figure. R is the normalised recipe (R['hair'], R['beard']).
+    Returns None to let the runtime refit shared grooms, or dict(files=[{'file': path relative to out_dir}],
+    scalp=(n,) mask, scalp_color=[r,g,b], stubble=(n,) mask, extra=[other files written])."""
+    return None

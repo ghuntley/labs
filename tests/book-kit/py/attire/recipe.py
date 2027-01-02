@@ -70,8 +70,8 @@ def _groom(e, fb=None):
     st = e.get('style') or e.get('id')
     if not st or st in ('none', 'bald'): return None
     fb = fb or {}
-    return dict(style=st, color=_pick(e) or fb.get('color') or color('brown'), tip=_pick(e, 'tip', 'tipHex'), root=_pick(e, 'root', 'rootHex'),
-                streak=_pick(e, 'streak', 'streakHex'), grey=_unit(e.get('grey', fb.get('grey', 0))), shine=e.get('shine', 1), opts=e.get('opts') or {})
+    return {**e, **dict(style=st, split=_pick(e, 'split', 'splitHex'), color=_pick(e) or fb.get('color') or color('brown'), tip=_pick(e, 'tip', 'tipHex'), root=_pick(e, 'root', 'rootHex'),
+                streak=_pick(e, 'streak', 'streakHex'), grey=_unit(e.get('grey', fb.get('grey', 0))), shine=e.get('shine', 1), opts=e.get('opts') or {})}
 
 
 def normalize(recipe, minor=False, skin=None, hair=None):

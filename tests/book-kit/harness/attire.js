@@ -40,7 +40,7 @@ export default async (engine, P, { THREE }) => {
       const out = []; for (let i = 0; i < a.idx.length; i += 3) if (!(mask[a.src[a.idx[i]]] && mask[a.src[a.idx[i + 1]]] && mask[a.src[a.idx[i + 2]]])) out.push(a.idx[i], a.idx[i + 1], a.idx[i + 2]);
       g.setIndex(out);
     };
-    fig.hideSkin = c => { if (c?.mask) fig.hideMask(c.mask); };
+    fig.hideSkin = c => fig.hideMask(c?.mask || []);
     return fig;
   }
   let cast = null;
