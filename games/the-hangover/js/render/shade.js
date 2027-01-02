@@ -37,7 +37,8 @@ export const G = {
   hgProbeLo: U(v3()), hgProbeHi: U(v3()),
   hgFog: U(v4(0, 0.02, 0, 1)),       // base height, falloff, start distance, max opacity
   hgFogSun: U(v3()),
-  hgCasc: U(v4(0, 0, 1, 1)),         // y: penumbra growth, w: reference irradiance
+  hgCasc: U(v4(0, 0, 1, 1)),         // x: lamp pooling, y: penumbra growth, w: reference irradiance
+  hgAmbK: U(v4(1, 1, 1, 0)),         // x: colour kept in indirect light, y: extra directionality of bounce
   hgNoise: U(blank2),
   hgWind: U(new THREE.Vector2(1, 0.3)),
   hgShot: U(arr4(11)),               // the shot rig, see shotrig.js
@@ -60,7 +61,7 @@ export const BLANK = blank2;
 
 const HEAD = `
 uniform float hgTime; uniform vec3 hgSunDir, hgSunCol, hgEnvK, hgSpecK, hgFill, hgBounce, hgRimDir, hgRim2, hgCharFill;
-uniform vec4 hgSkyK, hgRim, hgVolP, hgProbe, hgCasc;
+uniform vec4 hgSkyK, hgRim, hgVolP, hgProbe, hgCasc, hgAmbK;
 uniform vec3 hgVolLo, hgVolK, hgProbeLo, hgProbeHi;
 uniform highp sampler3D hgVol;
 uniform vec4 hgObj; // x rim, y scatter, z character, w baked
@@ -183,6 +184,7 @@ for (int i = 0; i < ${n}; i++) {
   #endif
   vec4 lc = hgLC[i];
   float win = saturate(1.0 - pow4(d / lp.w)); float att = win * win / (d2 + 0.35);
+  if (hgCasc.x > 0.0 && hgLX[i].y < 0.5) { float q = saturate(1.0 - d / lp.w); att *= mix(1.0, q * q * (1.0 + hgCasc.x * 0.6), hgCasc.x); }
   if (lc.w > -1.5) { vec4 ld = hgLD[i]; att *= smoothstep(lc.w, ld.w, dot(-L, ld.xyz)); if (att <= 0.0) continue; }
   #ifdef HG_EXT_LAMP
   HG_EXT_LAMP(i, att, L);
@@ -285,7 +287,7 @@ const INDIRECT = `
     float y = clamp(q.y * hgVolP.z, hgVolP.w, hgVolP.z - hgVolP.w);
     vec4 a = texture(hgVol, vec3(q.x, y, q.z)); vec4 b = texture(hgVol, vec3(q.x, y + 0.5, q.z));
     vec3 L = b.xyz * 2.0 - 1.0;
-    float face = max(0.15, 1.0 + dot(wN, L) * 1.1);
+    float face = max(0.15 - hgAmbK.y * 0.1, 1.0 + dot(wN, L) * (1.1 + hgAmbK.y));
     vec3 B = a.rgb * a.rgb * hgVolP.y * face;
     float open = mix(1.0, a.a, hgVolP.x);
     E = E * open + B * hgVolP.x;
@@ -295,6 +297,7 @@ const INDIRECT = `
   }
   #endif
   vec3 up = hgBounce * saturate(0.5 - 0.5 * wN.y);
+  if (hgAmbK.x < 1.0) { E = mix(vec3(dot(E, vec3(0.2126, 0.7152, 0.0722))), E, hgAmbK.x); up = mix(vec3(dot(up, vec3(0.2126, 0.7152, 0.0722))), up, hgAmbK.x); }
   HG_EXT_INDIRECT
   vec3 hgF = hgFill;
   if (hgShotW > 0.0) { float kk = mix(1.0, hgShot[5].w, hgShotW); E *= kk; up *= kk; hgF *= kk; specK *= mix(1.0, max(kk, 0.5), 0.7); }

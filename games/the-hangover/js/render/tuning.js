@@ -50,6 +50,13 @@ export const RT = {
   charLift: 0.8,          // scales the old charFill outside lit shots
   charRim: 0.6,
 
+  // light balance
+  bounceMulti: 0.45,      // cap on the albedo that drives further bounces indoors
+  openFloorIn: 0.25,      // ambient left in the most enclosed spots
+  openFloorOut: 0.35,
+  meterSubject: 3,        // extra metering weight on the subject's face
+  bounceShape: 0.5,       // extra directionality of bounced light
+
   // switches for individual effects
-  on: { dynamicRes: true, autoExposure: true, autoLights: true, ao: true, contact: true, gi: true, vol: true, dof: true, bloom: true, mirror: true, ssr: true, rim: true, grain: true, blobs: true, probe: true, pom: true, shotLight: true },
+  on: { dynamicRes: true, autoExposure: true, autoLights: true, ao: true, contact: true, gi: true, vol: true, dof: true, bloom: true, mirror: true, ssr: true, rim: true, grain: true, blobs: true, probe: true, pom: true, shotLight: true, calibrate: true, gradeFit: true },
 };

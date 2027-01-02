@@ -138,8 +138,17 @@ export class Lights {
     });
   }
 
+  // The colour a lamp really gives: warm practicals are eased toward white, as a camera balanced for them sees it.
+  hue(l) {
+    const c = l.o.color, s = this.sat ?? 1, o = l.hue ||= new THREE.Color();
+    if (s >= 1 || l.keep || l.d.pure) return o.copy(c);
+    const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, warm = c.r >= c.g && c.g >= c.b ? Math.min(1, Math.max(0, (c.g / Math.max(c.r, 1e-3) - 0.25) * 4)) : 0;
+    const t = 1 - (1 - s) * (0.25 + 0.75 * warm);
+    return o.setRGB(y + (c.r - y) * t, y + (c.g - y) * t, y + (c.b - y) * t);
+  }
+
   level(l) {
-    let k = l.o.intensity * (this.gain ?? 1);
+    let k = l.o.intensity * (l.keep ? 1 : this.gain ?? 1);
     if (l.life) k *= Math.max(0, 1 - l.age / l.life) ** 1.5;
     if (l.flicker) { const t = this.time * 9 + l.seed * 10, n = Math.sin(t) * Math.sin(t * 2.3 + 1) * Math.sin(t * 0.37); k *= 1 - l.flicker * (this.calm ?? 1) * (0.5 + 0.5 * n) * (l.flicker > 0.5 && Math.sin(t * 0.21 + l.seed) > 0.6 ? 1 : 0.4); }
     return k;
@@ -187,7 +196,7 @@ export class Lights {
       const l = s.userData.lamp; if (!l) continue;
       this.world(l); if (!l.spot) l.wd.set(0, -1, 0);
       s.position.copy(l.wp); s.target.position.copy(l.wp).add(l.wd); s.target.updateMatrixWorld();
-      s.color.copy(l.o.color); s.intensity = this.visible(l) ? this.level(l) : 0; s.distance = l.o.distance;
+      s.color.copy(this.hue(l)); s.intensity = this.visible(l) ? this.level(l) : 0; s.distance = l.o.distance;
       s.angle = l.spot ? Math.min(1.4, l.o.angle) : 1.25; s.penumbra = l.o.penumbra; s.shadow.camera.far = l.o.distance;
     }
   }
@@ -205,7 +214,7 @@ export class Lights {
       n++;
     };
     for (const e of this.extra || []) put(e.wp, e.wd, e.c, e.k, e.r, false, 0, 0);
-    for (const l of this.active) { if (n >= this.q.lights) break; tag = l.tag || 0; keep = l.keep ? 1 : 0; put(l.wp, l.wd, l.o.color, this.level(l) * l.fade, l.o.distance, l.spot, l.o.angle, l.o.penumbra); }
+    for (const l of this.active) { if (n >= this.q.lights) break; tag = l.tag || 0; keep = l.keep ? 1 : 0; put(l.wp, l.wd, this.hue(l), this.level(l) * l.fade, l.o.distance, l.spot, l.o.angle, l.o.penumbra); }
     G.hgCount.value = n;
   }
 }

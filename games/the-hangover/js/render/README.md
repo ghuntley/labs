@@ -72,6 +72,16 @@ env: {
 
 `flashback`, `cctv` and `snapshot` restyle whatever light the place already has.
 
+**Calibration.** Each look scales what it and the place ask for, so that frames sit near measured reference levels. `R.look` holds the calibrated values.
+
+- `cal: { amb, bounce, lamps, sun, haze, sky, sat }` multiply, `cal.ev` adds stops, `cal.con` adds contrast, `cal.wb` multiplies the tint. `cal.fit` (0..1) scales the per-look grade in `gradefit.js`. `cal: false` turns all of it off.
+- `ambSat`, `lampSat`, `sunSat`: colour kept in ambient, warm practical and sun light. `R.light({ ..., pure: true })` exempts one lamp.
+- `lampFall` 0..1 tightens the pools of practical light.
+- `balance` 0..1 automatic white balance. `adapt: [down, up]` limits auto exposure in stops. Metering favours the subject's face.
+- `slope` is contrast in scene light about the look's mid grey, `toe` deepens what lies below it, `black` crushes the darkest values and `shoulder` eases highlights toward white.
+- `skyDepth` darkens the sky toward the zenith. `skyGrad` 0..1 lays a gradient from `skyLow` to `skyHigh` under the sky's clouds.
+- Refit with `tests/the-hangover/render/dump_grade.mjs` and `fit_grade.py`.
+
 ## Lights
 
 `R.light({ type, pos, at, dir, color, power, range, angle, penumbra, shadow, flicker, glow, priority, parent, bake })` returns `{ obj, set(p), remove() }`.
@@ -251,7 +261,7 @@ A shot that gives its own `light` (other than a bare `{ grade }`) is lit at any 
 
 ## Extensions
 
-`R.extend({ uniforms, vhead, vmain, head, pre, indirect, post, edit, light, bound, at, clear })` lets `js/bake` take part in lighting. The shader points are listed at the top of `shade.js`. `light(ctx)` runs whenever a place is lit and returns true to replace the live bounce volume; `ctx` is what `R.lighting()` returns. Keep these points working when changing the shaders. `lamp.tag` reaches `HG_EXT_LAMP` as `hgLX[i].x`. `at(pos, out)` may also set `out.vis` (0..1), the share of sunlight reaching that point, which the shot rig reads.
+`R.extend({ uniforms, vhead, vmain, head, pre, indirect, post, edit, light, bound, at, clear })` lets `js/bake` take part in lighting. The shader points are listed at the top of `shade.js`. `light(ctx)` runs whenever a place is lit and returns true to replace the live bounce volume; `ctx` is what `R.lighting()` returns. Keep these points working when changing the shaders. `lamp.tag` reaches `HG_EXT_LAMP` as `hgLX[i].x`. Lamps in `ctx.lamps` carry their calibrated colour and power in `c` and `k` and the authored ones in `raw`; `ctx.calib` gives `{ ambSat, lampFall, bounceMulti, openFloor }`, the settings the live solver runs with. `at(pos, out)` may also set `out.vis` (0..1), the share of sunlight reaching that point, which the shot rig reads.
 
 ## Frames
 

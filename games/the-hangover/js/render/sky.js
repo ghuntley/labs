@@ -7,7 +7,7 @@ const VS = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projection
 const FS = `
 varying vec3 vDir;
 uniform sampler2D tSky; uniform vec4 uA; // range, turn, full, loaded
-uniform float uK, uSat, uEnv, uDisc; uniform vec3 uTint, uGround, uFogC, uSunDir, uSunC, uGlow, uZen, uHor; uniform float uFogK;
+uniform float uK, uSat, uEnv, uDisc; uniform vec3 uTint, uGround, uFogC, uSunDir, uSunC, uGlow, uZen, uHor; uniform float uFogK; uniform vec3 uLow, uHigh; uniform vec2 uGrad; // x gradient mix, y depth
 vec3 dec(vec4 t, float r){ return (exp2(t.rgb * log2(1.0 + 24.0 * r)) - 1.0) / 24.0; }
 vec3 look(sampler2D t, vec4 P, vec3 d){
   if (P.w < 0.5) return mix(uHor, uZen, pow(clamp(d.y, 0.0, 1.0), 0.45));
@@ -21,6 +21,14 @@ void main(){
   vec3 c = look(tSky, uA, d);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(l), c, uSat), 0.0) * uTint * uK;
+  if (uGrad.x > 0.0 || uGrad.y > 0.0) {
+    float h = clamp(d.y, 0.0, 1.0), hz = max(dot(uHor, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+    // keep the clouds of the photograph as variation over the gradient
+    vec3 g = mix(uLow, uHigh, pow(h, 0.55));
+    float ref = mix(hz, max(dot(uZen, vec3(0.2126, 0.7152, 0.0722)), 1e-3), pow(h, 0.45));
+    c = mix(c, g * clamp(l / ref, 0.6, 1.8), uGrad.x);
+    c *= 1.0 - uGrad.y * smoothstep(0.02, 0.6, h);
+  }
   float s = max(dot(d, uSunDir), 0.0);
   if (uA.z < 0.5) {
     c += uGlow * exp(-max(d.y, 0.0) * 7.0);
@@ -41,7 +49,7 @@ export class Sky {
     this.r = renderer; this.tex = tex;
     const U = v => ({ value: v }), V3 = () => U(new THREE.Vector3());
     this.u = { tSky: U(null), uA: U(new THREE.Vector4(1, 0, 0, 0)), uK: U(1), uSat: U(1), uEnv: U(0), uDisc: U(1),
-      uTint: V3(), uGround: V3(), uFogC: V3(), uSunDir: U(new THREE.Vector3(0, 1, 0)), uSunC: V3(), uGlow: V3(), uZen: U(new THREE.Vector3(0.15, 0.25, 0.45)), uHor: U(new THREE.Vector3(0.7, 0.8, 0.9)), uFogK: U(0.5) };
+      uTint: V3(), uGround: V3(), uFogC: V3(), uSunDir: U(new THREE.Vector3(0, 1, 0)), uSunC: V3(), uGlow: V3(), uZen: U(new THREE.Vector3(0.15, 0.25, 0.45)), uHor: U(new THREE.Vector3(0.7, 0.8, 0.9)), uFogK: U(0.5), uLow: V3(), uHigh: V3(), uGrad: U(new THREE.Vector2()) };
     this.geo = new THREE.SphereGeometry(10, 32, 16);
     this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false });
     this.dome = new THREE.Mesh(this.geo, this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -1000; this.dome.name = 'sky';
@@ -84,6 +92,7 @@ export class Sky {
 
   set(name, look, s, q) {
     this.params(this.u, name, look, s);
+    this.u.uGrad.value.set(look.skyGrad || 0, look.skyDepth || 0); if (look.skyLow) { this.u.uLow.value.fromArray(look.skyLow); this.u.uHigh.value.fromArray(look.skyHigh); }
     this.u.uK.value = look.skyK; this.u.uSat.value = look.skySat; this.u.uTint.value.fromArray(look.skyTint);
     this.u.uGround.value.copy(s.ground); this.u.uFogC.value.copy(s.fog); this.u.uSunC.value.copy(s.sun).multiplyScalar(0.5);
     const g = color(look.skyGlowColor); this.u.uGlow.value.set(g.r, g.g, g.b).multiplyScalar(look.skyGlow * 4);

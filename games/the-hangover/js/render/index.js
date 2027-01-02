@@ -6,7 +6,7 @@ import { G, state, EXT, install, link, linkOf } from './shade.js';
 import { Textures } from './textures.js';
 import { Materials, color } from './materials.js';
 import { prepare } from './edges.js';
-import { LOOK, resolveLook, sunDir, merge } from './looks.js';
+import { LOOK, resolveLook, calibrate, sunDir, merge } from './looks.js';
 import { Sky } from './sky.js';
 import { Lights } from './lights.js';
 import { Post } from './post.js';
@@ -49,7 +49,7 @@ export async function createRenderer(canvas, o = {}) {
   const rig = new ShotRig(null, lights, p => lightHere(p));
   scene.fog = new THREE.FogExp2(0x888888, 0.001);
 
-  let w = 1, h = 1, post = null, res = 1, def = {}, env = {}, look = resolveLook('neutral'), lookId = 'neutral', underId = 'neutral';
+  let w = 1, h = 1, post = null, res = 1, def = {}, env = {}, look = calibrate(resolveLook('neutral')), lookId = 'neutral', underId = 'neutral';
   let from = null, to = look, mixT = 1, mixSec = 0, derived = null, envNow = null, probe = null, volume = null, built = false;
   let time = 0, frameN = 0, focus = 4, dofK = 0, cut = true, lastFlash = -1, flashGate = 1, prevFlash = 0;
   const hooks = new Set(), owned = [], shafts = [], hazes = new Set(), extraBlobs = new Set(), rimmed = new WeakSet();
@@ -213,7 +213,7 @@ export async function createRenderer(canvas, o = {}) {
       const d = derived || derive(look); let a = [...d.amb];
       if (volume && p) { const s = sample(volume.v, p[0], p[1], p[2]); a = a.map((v, i) => v * (volume.floor + (1 - volume.floor) * s[3]) + s[i] * volume.gain); }
       const near = [0, 0, 0];
-      if (p) for (const l of lights.active) { const dd = l.wp.distanceTo(_v.set(p[0], p[1], p[2])); if (dd < l.o.distance) { const k = l.o.intensity * (1 - (dd / l.o.distance) ** 4) ** 2 / Math.max(dd * dd, 0.5); near[0] += l.o.color.r * k; near[1] += l.o.color.g * k; near[2] += l.o.color.b * k; } }
+      if (p) for (const l of lights.active) { const dd = l.wp.distanceTo(_v.set(p[0], p[1], p[2])); if (dd < l.o.distance) { const k = l.o.intensity * (l.keep ? 1 : lights.gain ?? 1) * (1 - (dd / l.o.distance) ** 4) ** 2 / Math.max(dd * dd, 0.5), c = lights.hue(l); near[0] += c.r * k; near[1] += c.g * k; near[2] += c.b * k; } }
       const out = { sun: d.indoor ? d.sunE.map(v => v * 0.15) : d.sunE, dir: d.dir, ambient: a.map((v, i) => v + near[i] * 0.5 + d.bounce[i] * 0.5), night: look.night, indoor: d.indoor };
       if (p) for (const x of EXT) x.at?.(p, out, near);
       return out;
@@ -292,6 +292,7 @@ export async function createRenderer(canvas, o = {}) {
     dispose() { R.clear(R.root); post?.dispose(); mirrors.dispose(); sky.dispose(); mats.reset(); tex.dispose(); decals.dispose(); renderer.dispose(); },
   };
   const decals = new Decals(R, tex, mats), clutter = new Clutter(R, mats); rig.attach(R); R.rig = rig;
+  Object.defineProperty(R, 'post', { get: () => post });
   const _v = new THREE.Vector3();
 
   function sizePost() {
@@ -329,8 +330,9 @@ export async function createRenderer(canvas, o = {}) {
   // ------------------------------------------------------------------ looks
   let lastOver = {};
   const current = () => {
-    const under = LOOK[lookId]?.keep ? resolveLook(underId, env) : null;
-    return LOOK[lookId]?.keep ? resolveLook(lookId, {}, lastOver, under) : resolveLook(lookId, env, lastOver);
+    const cal = (L, id) => calibrate(!RT.on.calibrate ? { ...L, cal: false } : !RT.on.gradeFit && L.cal ? { ...L, cal: { ...L.cal, fit: 0 } } : L, id);
+    const under = LOOK[lookId]?.keep ? cal(resolveLook(underId, env), underId) : null;
+    return LOOK[lookId]?.keep ? resolveLook(lookId, {}, lastOver, under) : cal(resolveLook(lookId, env, lastOver), lookId);
   };
   function setLook(id, over = {}, sec = 0) {
     if (!LOOK[id]) { if (id) console.warn(`render: unknown look "${id}"`); id = 'neutral'; }
@@ -347,6 +349,7 @@ export async function createRenderer(canvas, o = {}) {
   // Physical quantities that follow from a look.
   function derive(L) {
     const indoor = !!L.indoor, dir = sunDir(L.sun), sc = color(L.sun.color, 0xffffff), sp = Math.max(0, L.sun.power || 0);
+    if ((L.sunSat ?? 1) < 1) { const y = 0.2126 * sc.r + 0.7152 * sc.g + 0.0722 * sc.b, t = L.sunSat; sc.setRGB(y + (sc.r - y) * t, y + (sc.g - y) * t, y + (sc.b - y) * t); }
     const sunE = [sc.r * sp, sc.g * sp, sc.b * sp];
     const skyName = L.sky && (sky.has(L.sky)) ? L.sky : L.sky ? 'clear' : null;
     const envName = L.hdri || (indoor ? (L.night > 0.5 ? 'room_night' : 'room_day') : skyName || 'clear');
@@ -363,6 +366,7 @@ export async function createRenderer(canvas, o = {}) {
     let fog;
     if (L.fog.color) { const c = color(L.fog.color); const k = indoor ? lum(amb) / Math.PI * 1.5 + 0.02 : L.night > 0.5 ? 1 : Math.max(0.3, lum(S.hor) * L.skyK / Math.max(0.05, lum([c.r, c.g, c.b])) * 0.9); fog = [c.r * k, c.g * k, c.b * k]; if (!indoor && L.night <= 0.5) fog = fog.map(v => Math.min(v, 3)); }
     else fog = indoor ? amb.map(v => v / Math.PI) : S.hor.map((v, i) => { const l = lum(S.hor); return (l + (v - l) * L.skySat) * L.skyTint[i] * L.skyK; });
+    if (!indoor && L.skyGrad > 0 && !L.fog.color) fog = fog.map((v, i) => v + (L.skyLow[i] - v) * L.skyGrad);
     return { indoor, dir, sunCol: sc, sunE, sp, skyName, envName, amb, ambLevel, bounce, groundRad, fog, ia };
   }
 
@@ -374,6 +378,8 @@ export async function createRenderer(canvas, o = {}) {
     if (d.indoor) s.ground.set(...d.groundRad).multiplyScalar(2);
     sky.set(d.skyName, L, s, R.q);
     lights.setSun(d.dir, d.sunCol, d.sp, { shadow: L.sun.shadow, soft: L.sun.soft, strength: L.sun.strength });
+    lights.gain = L.lampGain ?? 1; lights.sat = L.lampSat ?? 1; G.hgCasc.value.x = L.lampFall || 0;
+    G.hgAmbK.value.set(L.ambSat ?? 1, RT.bounceShape, 1, 0);
     G.hgSunDir.value.fromArray(d.dir); G.hgSunCol.value.fromArray(d.sunE);
     scene.fog.color.setRGB(...d.fog); scene.fog.density = L.fog.density || 0;
     G.hgFog.value.set((L.fog.height || 0) + (def.floor || 0), Math.max(1e-4, L.fog.falloff ?? 0.01), L.fog.start || 0, L.fog.max ?? 1);
@@ -560,7 +566,7 @@ export async function createRenderer(canvas, o = {}) {
       try {
         const lamps = lights.list.filter(l => !l.life && (!l.d.parent || l.fixed) && l.o.intensity > 0 && l.d.bake !== false);
         const over = lamps.length > q.lights;
-        const list = lamps.map(l => { lights.world(l); const k = l.o.intensity; return { p: l.wp.toArray(), c: [l.o.color.r * k, l.o.color.g * k, l.o.color.b * k], r: l.o.distance, d: l.spot ? l.wd.toArray() : null, cos: Math.cos(l.o.angle), cosIn: Math.cos(l.o.angle * (1 - l.o.penumbra)), spill: over ? 0.25 * (1 - q.lights / lamps.length) + 0.1 : 0 }; });
+        const list = lamps.map(l => { lights.world(l); const k = l.o.intensity * (lights.gain ?? 1), c = lights.hue(l); return { p: l.wp.toArray(), c: [c.r * k, c.g * k, c.b * k], r: l.o.distance, d: l.spot ? l.wd.toArray() : null, cos: Math.cos(l.o.angle), cosIn: Math.cos(l.o.angle * (1 - l.o.penumbra)), spill: over ? 0.25 * (1 - q.lights / lamps.length) + 0.1 : 0 }; });
         const extra = [].concat(env.probes || []).filter(p => p.color || p.power).map(p => { const c = color(p.color, 0xffffff), k = p.power ?? 1; return { p: p.pos, c: [c.r * k, c.g * k, c.b * k], r: p.radius ?? p.range ?? 5 }; });
         for (const wdw of env.windows || []) { const c = d.sunE.map((v, i) => v * 0.25 + d.amb[i] * 0.5); extra.push({ p: wdw.pos || wdw, c: c.map(v => v * (wdw.power ?? 1)), r: wdw.radius ?? 6 }); }
         let lo, hi;
@@ -576,8 +582,8 @@ export async function createRenderer(canvas, o = {}) {
           const v = baked?.data ? revive(baked) : solve({ lo, hi, solids: def.solids, floor: P.floor, ceil: P.ceil, indoor: d.indoor, lamps: list, extra,
             sun: d.sp > 0 ? { d: d.dir, c: d.sunE } : null, sunVis: d.indoor && d.sp > 0 ? sunSeen : null,
             albedo: P.albedo, floorAlbedo: P.floorAlbedo || (d.indoor ? P.albedo : (c => [c.r, c.g, c.b])(color(L.ground))),
-            spacing: d.indoor ? [0, 1.6, 1.1, 0.8][q.volume] : [0, 4, 3, 2.2][q.volume], cap: [0, 1500, 4000, 8000][q.volume], rays: q.volume < 2 ? 13 : 26 });
-          const gain = (L.bounce ?? 1) * (d.indoor ? 0.8 : 0.8), fl = d.indoor ? 0.4 : 0.4;
+            spacing: d.indoor ? [0, 1.6, 1.1, 0.8][q.volume] : [0, 4, 3, 2.2][q.volume], cap: [0, 1500, 4000, 8000][q.volume], rays: q.volume < 2 ? 13 : 26, multi: RT.bounceMulti });
+          const gain = (L.bounce ?? 1) * 0.8, fl = d.indoor ? RT.openFloorIn : RT.openFloorOut;
           const pk = pack(v, gain, fl);
           const t = new THREE.Data3DTexture(pk.bytes, v.n[0], v.n[1] * 2, v.n[2]); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
           volume = { v, tex: t, gain, floor: fl, mean: pk.mean };
@@ -594,13 +600,14 @@ export async function createRenderer(canvas, o = {}) {
     const d = derived || derive(look);
     const lamps = lights.list.filter(l => !l.life).map(l => {
       lights.world(l);
-      return { lamp: l, p: l.wp.toArray(), c: [l.o.color.r, l.o.color.g, l.o.color.b], k: l.o.intensity, r: l.o.distance, d: l.spot ? l.wd.toArray() : null,
+      const h = lights.hue(l); return { lamp: l, p: l.wp.toArray(), c: [h.r, h.g, h.b], k: l.o.intensity * (l.keep ? 1 : lights.gain ?? 1), raw: { c: [l.o.color.r, l.o.color.g, l.o.color.b], k: l.o.intensity }, r: l.o.distance, d: l.spot ? l.wd.toArray() : null,
         angle: l.o.angle, penumbra: l.o.penumbra, fixed: (!l.d.parent || !!l.fixed) && !l.d.dynamic, on: lights.visible(l), shadowed: !!l.slot, bake: l.d.bake !== false, auto: l.auto, flicker: l.flicker || 0 };
     });
     const S = sky.info(d.skyName || 'clear');
     return { R, G, def, env, root: R.root, look: to, lookId: litFor || lookId, q: R.q, place, lamps, indoor: d.indoor, night: to.night,
       sun: { dir: d.dir, c: d.sunE, power: d.sp, cast: lights.casting }, ambient: d.amb, bounce: d.bounce, ground: d.groundRad, sky: S, skyName: d.skyName, dome: sky.dome,
       geometry: n => { const info = !Array.isArray(n.material) && linkOf(n.material)?.own?.info; return info && (!info.custom || (info.edges && n.geometry.attributes.uv)) ? prepare(n, n.geometry, info) : n.geometry; },
+      calib: { ambSat: to.ambSat ?? 1, lampFall: to.lampFall || 0, bounceMulti: RT.bounceMulti, openFloor: d.indoor ? RT.openFloorIn : RT.openFloorOut },
       hideLive };
   }
   async function loadBaked(path) { try { return await assets.json(path); } catch (e) { console.warn('render: baked light', e.message); return null; } }
@@ -751,7 +758,7 @@ export async function createRenderer(canvas, o = {}) {
       const l = near[i];
       if (!l) { V.uLP.value[i].w = 0; continue; }
       const k = lights.level(l) * (l.slot ? 1 : l.fade) * glowK * l.glow;
-      V.uLP.value[i].set(l.wp.x, l.wp.y, l.wp.z, Math.min(l.o.distance, 12)); V.uLC.value[i].set(l.o.color.r * k, l.o.color.g * k, l.o.color.b * k);
+      V.uLP.value[i].set(l.wp.x, l.wp.y, l.wp.z, Math.min(l.o.distance, 12)); const hc = lights.hue(l); V.uLC.value[i].set(hc.r * k, hc.g * k, hc.b * k);
       V.uLD.value[i].set(l.wd.x, l.wd.y, l.wd.z, l.spot ? Math.cos(l.o.angle) : -2); if (k > 0.002) anyVol = true;
     }
     p.vol = anyVol;
@@ -776,13 +783,20 @@ export async function createRenderer(canvas, o = {}) {
     // grade
     u.uExp.value = exposure;
     const adaptK = RT.on.autoExposure ? L.autoExposure : 0;
-    p.adapt = [L.key, adaptK, snap ? 1 : 1 - Math.exp(-RT.exposureAdaptPerSec * dt), 1.5];
+    p.adapt = [L.key, adaptK, snap ? 1 : 1 - Math.exp(-RT.exposureAdaptPerSec * dt), L.adapt?.[0] ?? 1.5];
+    p.adapt2 = [L.adapt?.[1] ?? 1.5, L.mono > 0.5 ? 0 : L.balance || 0, 0, 0];
+    p.sub[3] = 0;
+    if (f.subject?.actor && f.subject.size > 0.06) {
+      _v.fromArray(f.subject.eye); _v.y -= 0.15; _v.project(camera);
+      if (_v.z < 1) p.sub = [_v.x * 0.5 + 0.5, _v.y * 0.5 + 0.5, clamp(f.subject.size * 1.1, 0.1, 0.45), RT.meterSubject * clamp((f.subject.size - 0.06) * 8, 0, 1)];
+    }
+    u.uTone.value.set(L.toe || 0, L.shoulder || 0, L.slope || 1, clamp((L.key || 0.16) * exposure, 0.03, 0.4));
     p.bloomAt = post.hdr ? L.bloomAt / exposure : 0.8;
     u.uBloom.value = RT.on.bloom ? L.bloom * trim.bloom * (5 / Math.max(3, post.mips.length)) : 0;
-    u.uSat.value = L.sat * trim.sat; u.uCon.value = L.contrast * trim.contrast; u.uVig.value = L.vignette * trim.vignette + (fx.vignette || 0) * 0.9; u.uBlack.value = clamp(trim.black, -0.3, 0.3);
+    u.uSat.value = L.sat * trim.sat; u.uCon.value = L.contrast * trim.contrast; u.uVig.value = L.vignette * trim.vignette + (fx.vignette || 0) * 0.9; u.uBlack.value = clamp(trim.black + (L.black || 0), -0.3, 0.3);
     u.uGrain.value = RT.on.grain ? L.grain * trim.grain : 0; u.uFringe.value = L.fringe; u.uSharp.value = R.q.fxaa ? L.sharpen * 1.5 : L.sharpen * 0.5;
     u.uTime.value = time % 1000; u.uSeed.value = motion > 0 ? Math.floor(time * 24) % 64 : 0;
-    u.uTint.value.fromArray(arr(L.tint)); u.uTint.value.x *= trim.tint[0]; u.uTint.value.y *= trim.tint[1]; u.uTint.value.z *= trim.tint[2]; u.uLift.value.fromArray(L.lift); u.uGamma.value.fromArray(L.gamma); u.uGain.value.fromArray(L.gain); u.uShad.value.fromArray(L.shadows); u.uHigh.value.fromArray(L.highlights);
+    u.uTint.value.fromArray(arr(L.tint)); if (L.wb) { u.uTint.value.x *= L.wb[0]; u.uTint.value.y *= L.wb[1]; u.uTint.value.z *= L.wb[2]; } u.uTint.value.x *= trim.tint[0]; u.uTint.value.y *= trim.tint[1]; u.uTint.value.z *= trim.tint[2]; u.uLift.value.fromArray(L.lift); u.uGamma.value.fromArray(L.gamma); u.uGain.value.fromArray(L.gain); u.uShad.value.fromArray(L.shadows); u.uHigh.value.fromArray(L.highlights);
     u.uFx.value.set(clamp(Math.max(fx.daze || 0, L.daze), 0, 1.5), clamp(Math.max(fx.mono || 0, L.mono), 0, 1), fl, clamp(fx.hurt || 0, 0, 1));
     u.uFx2.value.set((fx.glare || 0) + L.glare, clamp(Math.max(fx.cctv || 0, L.cctv), 0, 1), (fx.warm || 0) + L.warm + trim.warm, L.halation);
     let nh = 0;

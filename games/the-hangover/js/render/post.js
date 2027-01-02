@@ -206,18 +206,31 @@ void main(){ vec3 c = vec3(0.0);
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) c += texture2D(tSrc, vUv + vec2(float(i), float(j)) * uPx).rgb * float((2 - abs(i)) * (2 - abs(j)));
   gl_FragColor = vec4(c / 16.0 * uK, 1.0); }`;
 
-// Metering: centre-weighted log luminance, then a one-texel adaptation.
-const METER = `varying vec2 vUv; uniform sampler2D tSrc;
-void main(){ vec3 c = vec3(0.0); float acc = 0.0;
-  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { c = texture2D(tSrc, vUv + (vec2(float(i), float(j)) - 1.5) / 128.0).rgb; acc += log2(clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4, 64.0)); }
+// Metering: centre-weighted log luminance with extra weight on the subject.
+const METER = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec4 uSub; uniform float uAsp;
+void main(){ float acc = 0.0;
+  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) acc += log2(clamp(dot(texture2D(tSrc, vUv + (vec2(float(i), float(j)) - 1.5) / 128.0).rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-4, 64.0));
   vec2 q = vUv - 0.5; float w = 1.0 - smoothstep(0.1, 0.7, length(q)) * 0.8;
+  if (uSub.w > 0.0) { float r = length((vUv - uSub.xy) * vec2(uAsp, 1.0)) / uSub.z; w += uSub.w * exp(-r * r); }
   gl_FragColor = vec4(acc / 16.0 * w, w, 0.0, 1.0); }`;
-const ADAPT = `varying vec2 vUv; uniform sampler2D tSrc, tPrev; uniform vec4 uP; // key, amount, rate, range
-void main(){ vec2 a = vec2(0.0); for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) a += texture2D(tSrc, (vec2(float(i), float(j)) + 0.5) / 8.0).rg;
-  float avg = a.x / max(a.y, 1e-4); float want = clamp((log2(uP.x) - avg) * uP.y, -uP.w, uP.w);
-  float prev = texture2D(tPrev, vec2(0.5)).r; if (!(abs(prev) < 20.0)) prev = want;
-  gl_FragColor = vec4(mix(prev, want, uP.z), avg, 0.0, 1.0); }`;
 const METER2 = `varying vec2 vUv; uniform sampler2D tSrc; void main(){ vec2 a = vec2(0.0); for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a += texture2D(tSrc, vUv + (vec2(float(i), float(j)) - 1.5) / 32.0).rg; gl_FragColor = vec4(a / 16.0, 0.0, 1.0); }`;
+// The colour of the light, guessed from the less vivid parts of the frame. rg: log2(r/g), log2(b/g); b: weight.
+const CHROMA = `varying vec2 vUv; uniform sampler2D tSrc;
+void main(){ vec3 acc = vec3(0.0);
+  for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) {
+    vec3 c = clamp(texture2D(tSrc, vUv + (vec2(float(i), float(j)) - 2.5) / 48.0).rgb, 1e-4, 64.0);
+    vec2 q = log2(c.rb / c.g); float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float w = sqrt(min(l, 4.0)) * (1.0 - 0.85 * smoothstep(1.0, 2.5, length(q)));
+    acc += vec3(q * w, w); }
+  gl_FragColor = vec4(acc / 36.0, 1.0); }`;
+// r: stops, g: metered level, ba: log2 gains for red and blue
+const ADAPT = `varying vec2 vUv; uniform sampler2D tSrc, tPrev, tChroma; uniform vec4 uP; uniform vec4 uQ; // key, amount, rate, down | up, balance
+void main(){ vec2 a = vec2(0.0); vec3 ch = vec3(0.0);
+  for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) { vec2 uv = (vec2(float(i), float(j)) + 0.5) / 8.0; a += texture2D(tSrc, uv).rg; ch += texture2D(tChroma, uv).rgb; }
+  float avg = a.x / max(a.y, 1e-4); float want = clamp((log2(uP.x) - avg) * uP.y, -uP.w, uQ.x);
+  vec2 bal = clamp(-ch.xy / max(ch.z, 1e-4) * uQ.y, -0.6, 0.6);
+  vec4 prev = texture2D(tPrev, vec2(0.5)); if (!(abs(prev.r) < 20.0) || !(abs(prev.b) < 8.0) || !(abs(prev.a) < 8.0)) prev = vec4(want, avg, bal);
+  gl_FragColor = vec4(mix(prev.r, want, uP.z), avg, mix(prev.ba, bal, uP.z)); }`;
 
 const FINAL = HEAD + COC + `
 uniform sampler2D tDof, tBloom, tExp, tWide;
@@ -227,7 +240,7 @@ uniform vec4 uFx;   // daze, mono, flash, hurt
 uniform vec4 uFx2;  // glare, cctv, warm, halation
 uniform vec4 uFx3;  // motion, flashbulb, bright, haze count
 uniform vec4 uHaze[4];
-uniform float uBlack;
+uniform float uBlack; uniform vec4 uTone; // toe, shoulder, slope, pivot
 vec3 aces(vec3 x){
   const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
   const mat3 O = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
@@ -261,7 +274,7 @@ void main(){
     c = mix(c, g, 0.42 * min(daze * 1.5, 1.0)); }
   if (cctv > 0.0) { vec2 px = vec2(1.0 / 480.0, 0.0); c = mix(c, (c + texture2D(tCol, uv - px).rgb + texture2D(tCol, uv - px * 2.5).rgb * 0.7) / 2.7, cctv); }
 
-  float ex = uExp * exp2(texture2D(tExp, vec2(0.5)).r);
+  vec4 E = texture2D(tExp, vec2(0.5)); float ex = uExp * exp2(E.r);
   vec3 bl = texture2D(tBloom, uv).rgb, wide = texture2D(tWide, uv).rgb;
   c += bl * uBloom * (1.0 + uFx2.x * 2.5 + daze * 0.6);
   c += wide * (uFx2.x * 0.35 + daze * 0.03);
@@ -269,14 +282,18 @@ void main(){
   if (uFx3.y > 0.0) { // on-camera flash falls off with distance
     float z = lin(texture2D(tDepth, uv).x); float f = clamp(pow(uFocus / max(z, 0.3), 1.6), 0.15, 1.2); c *= mix(1.0, f, uFx3.y * 0.8); }
   c *= ex * uTint;
+  { vec3 wb = vec3(exp2(E.b), 1.0, exp2(E.a)); c *= wb / lum(wb); }
   c *= mix(vec3(1.0), uFx2.z > 0.0 ? vec3(1.18, 1.0, 0.8) : vec3(0.84, 0.98, 1.2), min(abs(uFx2.z), 1.5));
+  if (uTone.x > 0.0) { // contrast about the look's mid grey and a deeper toe below it, both holding hue
+    float y = max(lum(c), 1e-5), k = clamp(pow(y / uTone.w, uTone.z - 1.0), 0.5, 2.5);
+    float t = clamp(y * k / uTone.w, 0.0, 1.0); c *= k * pow(t, uTone.x * (1.0 - t * 0.5)); }
   c = aces(c);
   float l = lum(c);
-  c = max(mix(vec3(l), c, uSat * (1.0 - uFx.y) * (1.0 - uFx.w * 0.4)), 0.0);
+  c = max(mix(vec3(l), c, uSat * (1.0 - uFx.y) * (1.0 - uFx.w * 0.4) * (1.0 - uTone.y * smoothstep(0.35, 1.0, l))), 0.0);
   c = srgb(c);
   // grade in display space
   l = lum(c);
-  c += uShad * (1.0 - smoothstep(0.0, 0.5, l)) + uHigh * smoothstep(0.4, 1.0, l);
+  c += uShad * (1.0 - smoothstep(0.0, 0.5, l)) * mix(1.0, smoothstep(0.0, 0.12, l), step(0.001, uTone.x)) + uHigh * smoothstep(0.4, 1.0, l);
   c = c * uGain + uLift * (1.0 - c);
   c = pow(max(c, 0.0), 1.0 / uGamma);
   if (uBlack != 0.0) c = uBlack > 0.0 ? max(c - uBlack, 0.0) / (1.0 - uBlack) : c * (1.0 + uBlack) - uBlack;
@@ -343,17 +360,18 @@ export class Post {
     this.lens = { uFocus: V(3), uDof: V(0), uDead: V(0.05), uAll: V(0) };
     this.u = { ...this.base, tCol: V(null), ...this.lens, tDof: V(null), tBloom: V(null), tExp: V(null), tWide: V(null),
       uExp: V(1), uBloom: V(0.06), uSat: V(1), uCon: V(1), uVig: V(0.3), uGrain: V(0.02), uTime: V(0), uFringe: V(0), uSharp: V(0), uAsp: V(1.7), uSeed: V(0),
-      uTint: V3(1, 1, 1), uLift: V3(), uGamma: V3(1, 1, 1), uGain: V3(1, 1, 1), uShad: V3(), uHigh: V3(), uFx: V4(), uFx2: V4(), uBlack: V(0), uFx3: V4(1, 0, 1, 0), uHaze: V([0, 1, 2, 3].map(() => new THREE.Vector4())) };
+      uTint: V3(1, 1, 1), uLift: V3(), uGamma: V3(1, 1, 1), uGain: V3(1, 1, 1), uShad: V3(), uHigh: V3(), uFx: V4(), uFx2: V4(), uBlack: V(0), uTone: V4(), uFx3: V4(1, 0, 1, 0), uHaze: V([0, 1, 2, 3].map(() => new THREE.Vector4())) };
     this.dofPre = mk(DOFPRE, { ...this.base, tCol: this.u.tCol, ...this.lens });
     this.dof = mk(dof(q.dof || 8), { tSrc: V(null), uPx: V(new THREE.Vector2()), uMax: V(6) });
     this.final = mk(FINAL, this.u);
-    this.meter = mk(METER, { tSrc: V(null) }); this.meter2 = mk(METER2, { tSrc: V(null) });
-    this.adapt = mk(ADAPT, { tSrc: V(null), tPrev: V(null), uP: V4(0.16, 0.5, 1, 1.5) });
+    this.meter = mk(METER, { tSrc: V(null), uSub: V4(), uAsp: this.u.uAsp }); this.meter2 = mk(METER2, { tSrc: V(null) });
+    this.chroma = mk(CHROMA, { tSrc: V(null) });
+    this.adapt = mk(ADAPT, { tSrc: V(null), tPrev: V(null), tChroma: V(null), uP: V4(0.16, 0.5, 1, 1.5), uQ: V4(1.5, 0, 0, 0) });
     if (q.fxaa) this.fxaa = mk(FXAA, { tSrc: V(null), uPx: this.base.uPx });
     this.targets = [];
     const small = (w, h) => new THREE.WebGLRenderTarget(w, h, { type: this.type, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    this.m1 = small(32, 32); this.m2 = small(8, 8); this.e = [small(1, 1), small(1, 1)]; this.ei = 0; this.fresh = true;
-    this.p = { ao: 1, contact: 0, gi: 0, vol: false, rays: 0, ssr: 0, bloomAt: 1, adapt: [0.16, 0.5, 1, 1.5], dofPx: 8 };
+    this.m1 = small(32, 32); this.m2 = small(8, 8); this.m3 = small(8, 8); this.e = [small(1, 1), small(1, 1)]; this.ei = 0; this.fresh = true;
+    this.p = { ao: 1, contact: 0, gi: 0, vol: false, rays: 0, ssr: 0, bloomAt: 1, adapt: [0.16, 0.5, 1, 1.5], adapt2: [1.5, 0, 0, 0], sub: [0.5, 0.5, 0.2, 0], dofPx: 8 };
   }
   rt(w, h, o = {}) { const t = new THREE.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { type: this.type, depthBuffer: false, ...o }); this.targets.push(t); return t; }
   free() { for (const t of this.targets) { t.depthTexture?.dispose(); t.dispose(); } this.targets = []; }
@@ -402,9 +420,11 @@ export class Post {
 
     // exposure
     if (this.hdr) {
-      this.meter.uniforms.tSrc.value = src.texture; this.pass(this.meter, this.m1);
+      this.src = src;
+      this.meter.uniforms.tSrc.value = src.texture; this.meter.uniforms.uSub.value.fromArray(p.sub); this.pass(this.meter, this.m1);
+      this.chroma.uniforms.tSrc.value = src.texture; this.pass(this.chroma, this.m3);
       this.meter2.uniforms.tSrc.value = this.m1.texture; this.pass(this.meter2, this.m2);
-      const A = this.adapt.uniforms; A.tSrc.value = this.m2.texture; A.tPrev.value = this.e[this.ei].texture; A.uP.value.fromArray(p.adapt); if (this.fresh) { A.uP.value.z = 1; this.fresh = false; }
+      const A = this.adapt.uniforms; A.tSrc.value = this.m2.texture; A.tPrev.value = this.e[this.ei].texture; A.uP.value.fromArray(p.adapt); A.uQ.value.fromArray(p.adapt2); A.tChroma.value = this.m3.texture; if (this.fresh) { A.uP.value.z = 1; this.fresh = false; }
       this.ei ^= 1; this.pass(this.adapt, this.e[this.ei]);
     }
     this.u.tExp.value = this.e[this.ei].texture;
@@ -423,5 +443,5 @@ export class Post {
     if (this.fxaa) { this.pass(this.final, this.ldr); this.fxaa.uniforms.tSrc.value = this.ldr.texture; this.pass(this.fxaa, null); } else this.pass(this.final, null);
     r.autoClear = ac;
   }
-  dispose() { this.free(); for (const t of [this.m1, this.m2, ...this.e]) t.dispose(); for (const m of this.mats) m.dispose(); this.quad.geometry.dispose(); }
+  dispose() { this.free(); for (const t of [this.m1, this.m2, this.m3, ...this.e]) t.dispose(); for (const m of this.mats) m.dispose(); this.quad.geometry.dispose(); }
 }
