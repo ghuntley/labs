@@ -20,11 +20,11 @@ function track(key, make) {
   cache.set(key, p); return p;
 }
 const freeMat = m => { if (!m) return; for (const k in m) if (m[k]?.isTexture) m[k].dispose(); };
-// Call between chapters, with no set loaded. Frees the GPU copies of set assets the last
-// `keep` chapters did not touch. three.js uploads them again if they are drawn later.
 const trimmers = new Set();
 // onTrim(fn): fn(keep) runs between chapters so owners of their own caches can let go.
 export function onTrim(fn) { trimmers.add(fn); return () => trimmers.delete(fn); }
+// Call between chapters, with no set loaded. Frees the GPU copies of set assets the last
+// `keep` chapters did not touch. three.js uploads them again if they are drawn later.
 export function trim(keep = 1) {
   epoch++;
   for (const f of trimmers) try { f(keep); } catch (e) { console.warn('trim', e); }

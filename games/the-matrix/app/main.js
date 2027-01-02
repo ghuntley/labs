@@ -407,14 +407,15 @@ function buildHelp() {
   const tr = (cells, h) => { const r = el('tr'); for (const c of cells) { const d = el(h ? 'th' : 'td'); if (Array.isArray(c)) c.forEach(k => d.append(el('kbd', '', keyName(k)))); else d.textContent = c; r.append(d); } t.append(r); };
   tr(['', 'Keyboard & mouse', 'Touch', 'Gamepad'], true);
   tr(['Move', ['up', 'left', 'down', 'right'].map(k => prefs.keys[k][0]), 'Left stick', 'Left stick']); tr(['Look', 'Mouse', 'Drag on the right', 'Right stick']);
-  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), a === 'sprint' ? 'Push stick far' : a === 'skip' ? 'Hold Skip' : ['aim', 'lock', 'crouch'].includes(a) ? '—' : TOUCHN[a], a === 'skip' ? 'Hold Y' : a === 'attack' ? 'X / RT' : PADN[PAD[a]] || '—']);
+  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), ({ sprint: 'Push stick far', skip: 'Hold Skip', aim: 'Automatic', lock: 'Tap an enemy', crouch: 'Dodge by cover' })[a] || TOUCHN[a], a === 'skip' ? 'Hold Y' : a === 'attack' ? 'X / RT' : PADN[PAD[a]] || '—']);
   tr(['Choose a reply', '1–4', 'Tap', 'D-pad + A']); tr(['Signal crew', prefs.keys.emote, '!', 'Back']); tr(['Pause', ['Escape'], 'II', 'Start']);
 }
 async function loadCredits() {
   const box = $('creditlist'); if (box.textContent) return; box.textContent = 'Loading…';
   const owners = ['app', 'gfx', 'fx', 'cast', 'anim', 'combat', 'audio', ...ACTS.map(a => a.id)];
   const parts = await Promise.all(owners.map(o => fetch(assets.url(`assets/${o}/CREDITS.md`)).then(r => (r.ok ? r.text() : '')).catch(() => '')));
-  box.textContent = parts.filter(Boolean).join('\n\n').replace(/^#+ /gm, '');
+  box.textContent = parts.filter(Boolean).map(t => t.trim()).join('\n\n').replace(/^#+ /gm, '').replace(/\*\*|`/g, '')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)').replace(/^\|[-| :]+\|\n/gm, '').replace(/^\| *(.*?) *\|$/gm, (_, r) => r.split(/ *\| */).join(' · '));
 }
 
 function bindUi() {
