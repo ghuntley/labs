@@ -97,6 +97,14 @@ export const FORMS = {
   cold(t) { return { over: { spine: [0.12, 0, S(t * 30) * 0.01], head: [0.2, 0, 0] }, reach: { L: [[-0.08, -0.1, 0.2], [1, -1, 0.2], [-1, 0.3, -0.2], [0, 0, -1], 0.6], R: [[0.08, -0.05, 0.22], [-1, -1, 0.2], [1, 0.3, -0.2], [0, 0, -1], 0.6] } }; },
   // ---- holding something up in front of the face with both hands
   inspect(t) { return { over: { head: [0.2, 0, 0] }, reach: both([[0.1, 0.02, 0.34], [1, -1, 0], [-0.3, 0.6, 0.7], [-1, 0.2, -0.3], 0.6]) }; },
+  // ---- leaning in to shout in the ear of whoever sits alongside. k: +1 toward their left, -1 toward their right.
+  ear(t, k, p) { const s = k < 0 ? -1 : 1, a = p.talk ? S(t * 8) : 0, r = [[0.3, 0.05 + a * 0.06, 0.3], [1, -1, 0], [0.4, 0.5, 0.8], [-0.5, 0.6, 0.4], 0.4];
+    return { level: true, over: { spine: [0.12, s * 0.3, -s * 0.16], chest: [0.06, s * 0.25, -s * 0.08] }, reach: p.talk ? (s > 0 ? { R: flip(r) } : { L: r }) : null }; },
+  // ---- one hand cupped behind the ear
+  listen(t) { return { over: { head: [0, 0.2, 0.15], spine: [0.1, 0, 0] }, reach: { R: [[-0.13, 0.24, 0.0], [-1, -0.5, 0.2], [0.1, 1, 0], [0.3, 0, 1], 0.5] } }; },
+  // ---- holding a partner in a slow dance
+  hold(t) { return { level: true, over: { spine: [0.04, 0, S(t * 2) * 0.05] }, reach: both([[0.2, -0.12, 0.42], [1, -1, 0], [-0.6, 0, 0.8], [-1, 0, -0.3], 0.4]) }; },
+  holdUp(t) { return { level: true, over: { spine: [0.04, 0, S(t * 2) * 0.05] }, reach: both([[0.16, 0.14, 0.42], [1, -1, 0], [-0.6, 0.1, 0.8], [0, -1, 0], 0.4]) }; },
   // ---- sprawled on the back, limbs flung out
   sprawl() { return { y: 0.13, lie: -H, full: { thighL: [-0.1, 0, 0.25], shinL: [0.3, 0, 0], thighR: [-0.5, 0, -0.2], shinR: [0.9, 0, 0], head: [0.1, 0.4, 0] }, reach: { L: [[0.6, 0.25, 0], [0.3, -1, 0], [1, 0.4, 0], [0, 0, 1], 0.4], R: [[-0.55, -0.15, 0.02], [-0.3, -1, 0], [-1, -0.3, 0], [0, 0, 1], 0.4] } }; },
   // ---- lying back with hands behind the head
