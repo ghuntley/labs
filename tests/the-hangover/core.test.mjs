@@ -8,6 +8,7 @@ import { CHAPTERS } from '../../games/the-hangover/js/core/chapters.js';
 import { TUNE } from '../../games/the-hangover/js/core/tuning.js';
 import { lines } from '../../games/the-hangover/js/core/lines.js';
 import { clean, rebind, rebindPad, DEFAULTS } from '../../games/the-hangover/js/ui/prefs.js';
+import { CLIPS } from '../../games/the-hangover/js/core/catalog.js';
 import { KEYS, PAD } from '../../games/the-hangover/js/core/input.js';
 import { stamped } from './stamp.mjs';
 
@@ -22,6 +23,11 @@ async function game(run, o = {}, extra = {}) {
   return g;
 }
 const forever = g => g.until(() => false);
+
+test('every clip has a length and strikes land inside it', () => {
+  for (const [id, c] of Object.entries(CLIPS)) { assert.ok(c.sec > 0, id); if (c.hit !== null) assert.ok(c.hit > 0 && c.hit < c.sec, id); }
+  assert.equal(CLIPS.punch.hit, 0.25);
+});
 
 test('lines parse direction and extras', () => {
   assert.deepEqual(L['hi.1'], { who: 'stu', text: 'Where is my tooth?', mood: 'panicked', power: 3, dir: 'too fast', gesture: 'gasp', to: 'phil' });

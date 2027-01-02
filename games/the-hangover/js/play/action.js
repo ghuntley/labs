@@ -25,7 +25,7 @@ export async function dodge(g, spec) {
     me.turn(f, true); f.turn(me, true); duelCam(g, me, f, { cam: spec.cam, back: 0.45, dist: 4 });
   }
   const r = await g.minigame({
-    kind: 'dodge', buttons: ['use'], labels: { use: spec.label || 'Dodge' }, state: { i: 0, hits: 0, perfect: 0, phase: 'rest', left: 0.6, foe: foes[0], dir: 'l' },
+    kind: 'dodge', buttons: ['use'], tap: true, labels: { use: spec.label || 'Dodge' }, state: { i: 0, hits: 0, perfect: 0, phase: 'rest', left: 0.6, foe: foes[0], dir: 'l' },
     step(s, dt, g, inp) {
       s.left -= dt; const f = flick(s, inp), press = inp.take('use') || inp.take('back');
       if (s.phase === 'rest') {

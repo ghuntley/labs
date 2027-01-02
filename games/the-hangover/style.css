@@ -170,6 +170,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation-duration: .01s 
 #hud[data-cine="1"] #pack { top: calc(var(--st) + 104px); }
 #hud[data-cine="1"] #cheerBtn { display: none; }
 #pack.alone { opacity: 0; transition: opacity 1s; }
+@media (max-height: 500px) { #hud[data-game="1"] #pack { display: none; } }
 #pack.alone #pot { display: none; }
 #hud[data-menu="1"] #party { display: none; }
 #hud[data-cine="1"]:has(#card:not([hidden])) #skip { top: auto; bottom: calc(var(--sb) + 4px); }
@@ -181,7 +182,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation-duration: .01s 
 }
 @media (orientation: portrait) {
   #hud[data-cine="1"] #score { display: none; }
-  #hud[data-cine="1"] #skip { top: var(--st); right: calc(var(--sr) + 106px); }
+  #hud[data-cine="1"] #skip, #hud[data-cine="1"]:has(#card:not([hidden])) #skip { top: var(--st); bottom: auto; right: calc(var(--sr) + 106px); }
   #hud[data-cine="1"] #pack { top: calc(var(--st) + 52px); }
   #hud:has(#card:not([hidden])) #goal { visibility: hidden; }
 }

@@ -40,7 +40,7 @@ export default {
         onStep: (g, s, dt) => { const gap = f.car.pos[2] - van.pos[2], want = 4 + (1 - s.u) * 80; van.speed = Math.max(10, f.car.speed + (want - gap) * 0.8); van.pos[2] -= van.speed * dt; if (g.quick) van.pos[2] = f.car.pos[2] - want; } });
       f.car.place([7.2, 0, f.car.pos[2], k.N]); van.place([3.6, 0, f.car.pos[2] - 1, k.N]);
       const cr = k.cruise(g, f.car, 30), vr = k.cruise(g, van, 30); vr.towed = true; cr.onWrap = d => { van.pos[2] += d; van.jumps++; n.jumps++; };
-      n.stand(); n.fixed = true; n.solid = false; n.mount(van, [1.05, 0.5, -0.8], -k.E); n.hold('garment_bag'); van.doors = 1;
+      n.stand(); n.fixed = true; n.solid = false; n.mount(van, [0.72, 0.5, -0.45], -k.E); n.hold('garment_bag'); van.doors = 1;
       await g.cut(() => k.carTalk(g, f.car, ['van.2']), { keepCam: true });
       k.mount(g, f.car, 'chase', { rel: [-1.5, 2.6, -7], relAt: [-1.8, 1.2, 2] });
       await k.over(g, 'van.3');
