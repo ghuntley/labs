@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="modulepreload" href="js/vendor/three.module.min.js">
 <link rel="preload" href="assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=12d27f69">
 <link rel="stylesheet" href="../touch-lock.css">
@@ -23,43 +23,82 @@
 "./js/cast.js":"./js/cast.js?v=d7bf6c11",
 "./js/dressing.js":"./js/dressing.js?v=afd2d474",
 "./js/engines.js":"./js/engines.js?v=56d2253d",
-"./js/gfx/actors.js":"./js/gfx/actors.js?v=d30c6113",
-"./js/gfx/assets.js":"./js/gfx/assets.js?v=52f67d86",
+"./js/gfx/act/index.js":"./js/gfx/act/index.js?v=320bb995",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=e65b2d54",
+"./js/gfx/alien/index.js":"./js/gfx/alien/index.js?v=704b8e2e",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=54b58e5e",
 "./js/gfx/baked.js":"./js/gfx/baked.js?v=b5cb3b42",
+"./js/gfx/cast/codec.js":"./js/gfx/cast/codec.js?v=827870eb",
+"./js/gfx/cast/face.js":"./js/gfx/cast/face.js?v=68845ab6",
+"./js/gfx/cast/index.js":"./js/gfx/cast/index.js?v=de839066",
+"./js/gfx/cast/load.js":"./js/gfx/cast/load.js?v=d49a7bb4",
+"./js/gfx/cast/manifest.js":"./js/gfx/cast/manifest.js?v=8a0575ab",
+"./js/gfx/cast/person.js":"./js/gfx/cast/person.js?v=fbb81b08",
+"./js/gfx/cast/shade.js":"./js/gfx/cast/shade.js?v=b24c063a",
+"./js/gfx/cast/tuning.js":"./js/gfx/cast/tuning.js?v=7231a351",
+"./js/gfx/core/figure.js":"./js/gfx/core/figure.js?v=e8270e02",
+"./js/gfx/core/geo.js":"./js/gfx/core/geo.js?v=480dd394",
+"./js/gfx/core/hub.js":"./js/gfx/core/hub.js?v=dfe86f8c",
+"./js/gfx/core/lighting.js":"./js/gfx/core/lighting.js?v=a803f76d",
+"./js/gfx/core/material.js":"./js/gfx/core/material.js?v=eb2bac47",
+"./js/gfx/core/modules.js":"./js/gfx/core/modules.js?v=efc1036d",
+"./js/gfx/core/rig.js":"./js/gfx/core/rig.js?v=6ce90d81",
+"./js/gfx/core/set.js":"./js/gfx/core/set.js?v=e2edc32f",
+"./js/gfx/craft/index.js":"./js/gfx/craft/index.js?v=a05afdf6",
 "./js/gfx/decals.js":"./js/gfx/decals.js?v=8b344fc9",
-"./js/gfx/extras.js":"./js/gfx/extras.js?v=650d41c2",
+"./js/gfx/earth/index.js":"./js/gfx/earth/index.js?v=9bb08fed",
+"./js/gfx/extras.js":"./js/gfx/extras.js?v=a258a154",
 "./js/gfx/finish.js":"./js/gfx/finish.js?v=036ce641",
 "./js/gfx/fx.js":"./js/gfx/fx.js?v=26d9b629",
 "./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
 "./js/gfx/ground.js":"./js/gfx/ground.js?v=0b9cdcc3",
 "./js/gfx/holo.js":"./js/gfx/holo.js?v=e172aa6a",
-"./js/gfx/kit.js":"./js/gfx/kit.js?v=da28b011",
-"./js/gfx/materials.js":"./js/gfx/materials.js?v=8ace2d12",
-"./js/gfx/post.js":"./js/gfx/post.js?v=9eaa3a67",
-"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=99cba8bf",
-"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=0d200366",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=6f82b316",
+"./js/gfx/light/field.js":"./js/gfx/light/field.js?v=2d11de54",
+"./js/gfx/light/frame.js":"./js/gfx/light/frame.js?v=e53043f0",
+"./js/gfx/light/index.js":"./js/gfx/light/index.js?v=8c812a04",
+"./js/gfx/light/lens.js":"./js/gfx/light/lens.js?v=e2ef6f2c",
+"./js/gfx/light/pbr.js":"./js/gfx/light/pbr.js?v=f3751ea3",
+"./js/gfx/light/places.js":"./js/gfx/light/places.js?v=51b5ba0a",
+"./js/gfx/light/rig.js":"./js/gfx/light/rig.js?v=354e74ed",
+"./js/gfx/light/shade.js":"./js/gfx/light/shade.js?v=e3303aed",
+"./js/gfx/light/tuning.js":"./js/gfx/light/tuning.js?v=00b386be",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=f0740a86",
+"./js/gfx/post.js":"./js/gfx/post.js?v=54f939e3",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=260f07fe",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=c28014e0",
 "./js/gfx/shape.js":"./js/gfx/shape.js?v=cae623cd",
+"./js/gfx/ship/batch.js":"./js/gfx/ship/batch.js?v=16d75a20",
+"./js/gfx/ship/index.js":"./js/gfx/ship/index.js?v=2b7e6a83",
+"./js/gfx/ship/layers.js":"./js/gfx/ship/layers.js?v=bd094ef8",
+"./js/gfx/ship/rig.js":"./js/gfx/ship/rig.js?v=c1c5df28",
+"./js/gfx/ship/surface.js":"./js/gfx/ship/surface.js?v=3567e5f6",
+"./js/gfx/ship/tuning.js":"./js/gfx/ship/tuning.js?v=c19c694c",
 "./js/gfx/sky.js":"./js/gfx/sky.js?v=8bc31cfb",
-"./js/gfx/surface.js":"./js/gfx/surface.js?v=97d57ce4",
-"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=1a5047bd",
+"./js/gfx/three.js":"./js/gfx/three.js?v=81fe7b80",
+"./js/gfx/vfx/index.js":"./js/gfx/vfx/index.js?v=04b8da7c",
 "./js/glyphs.js":"./js/glyphs.js?v=fa4984ff",
 "./js/gut.js":"./js/gut.js?v=5f40819d",
 "./js/hud.js":"./js/hud.js?v=98ecf5f8",
 "./js/input.js":"./js/input.js?v=aa5735f9",
 "./js/live.js":"./js/live.js?v=e671a81c",
-"./js/looks.js":"./js/looks.js?v=31263a56",
-"./js/main.js":"./js/main.js?v=ae50e838",
+"./js/looks.js":"./js/looks.js?v=24ca7b3b",
+"./js/main.js":"./js/main.js?v=92e65716",
 "./js/math.js":"./js/math.js?v=3b0bd3fa",
 "./js/net.js":"./js/net.js?v=6cf602d8",
 "./js/pack.js":"./js/pack.js?v=1b75e486",
 "./js/places.js":"./js/places.js?v=104ddea7",
 "./js/sim.js":"./js/sim.js?v=ed0a878c",
 "./js/tracks.js":"./js/tracks.js?v=6f0fbbf2",
-"./js/trailer.js":"./js/trailer.js?v=128ba817",
+"./js/trailer.js":"./js/trailer.js?v=2f98fde5",
 "./js/tuning.js":"./js/tuning.js?v=ba670401",
 "./js/util.js":"./js/util.js?v=f7f04683",
-"./js/view.js":"./js/view.js?v=3adf356e",
-"./js/voice.js":"./js/voice.js?v=103f7338",
+"./js/vendor/bvh.module.min.js":"./js/vendor/bvh.module.min.js?v=2517cb39",
+"./js/vendor/meshopt.module.min.js":"./js/vendor/meshopt.module.min.js?v=3993aae5",
+"./js/vendor/three.module.min.js":"./js/vendor/three.module.min.js?v=ddb8fe8e",
+"./js/view.js":"./js/view.js?v=4775f3dd",
+"./js/voice.js":"./js/voice.js?v=8d72813b",
 "./js/world.js":"./js/world.js?v=8e254021",
 "./story/ch1.js":"./story/ch1.js?v=2dcaba6c",
 "./story/ch10.js":"./story/ch10.js?v=512544d7",
@@ -78,7 +117,7 @@
 "./story/index.js":"./story/index.js?v=0224481b"
 }}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js?v=ae50e838"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=92e65716"></script>
 </head>
 <body data-screen="loading">
 <div id="game">
@@ -267,7 +306,7 @@
         <li>Pause to join another observer’s scene. Alone, a guide marker shows the way and help arrives when things go badly.</li>
       </ul>
       <h3>Credits</h3>
-      <p class="note">An unofficial fan adaptation of <i>Blindsight</i> by Peter Watts (2006). Dialogue is paraphrased and abridged. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. Models built in Blender for this game, with characters from MakeHuman (CC0). Animation by Quaternius (CC0). Textures, skies and scanned props from Poly Haven (CC0). Wear and leaf scans from ambientCG (CC0). Planet maps from NASA. Music rendered with the FluidR3 soundfont. Fonts: Chakra Petch and subsets derived from IBM Plex (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+      <p class="note">An unofficial fan adaptation of <i>Blindsight</i> by Peter Watts (2006). Dialogue is paraphrased and abridged. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. Models built in Blender for this game, with characters built on Google GNM (Apache 2.0) and MakeHuman (CC0). Animation by Quaternius (CC0). Textures, skies and scanned props from Poly Haven (CC0). Wear and leaf scans from ambientCG (CC0). Planet maps from NASA. Music rendered with the FluidR3 soundfont. Fonts: Chakra Petch and subsets derived from IBM Plex (OFL). <a href="assets/CREDITS.txt?v=0065a27e" target="_blank" rel="noopener">Full credits</a></p>
     </div>
   </dialog>
 

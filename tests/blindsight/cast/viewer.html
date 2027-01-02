@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#222;overflow:hidden}</style><canvas id="c"></canvas>
+<script type="module">
+// Preview of cast bodies outside the game. window.show({...}) renders one frame.
+import * as THREE from '/games/blindsight/js/gfx/three.js';
+import { hub, reg, setTier } from '/games/blindsight/js/gfx/core/hub.js';
+import { makeFigure } from '/games/blindsight/js/gfx/actors.js';
+import { look, loadClips } from '/games/blindsight/js/gfx/actors.js';
+import { install } from '/games/blindsight/js/gfx/cast/index.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2c30);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 50);
+const envS = new THREE.Scene(); envS.background = new THREE.Color(0x404448);
+const panel = (c, x, y, z, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: c, side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envS.add(m); };
+panel(new THREE.Color(6, 6, 6), 3, 4, 3, 3); panel(new THREE.Color(1.5, 1.7, 2), -4, 1, 1, 4); panel(new THREE.Color(3, 3, 3), 0, 5, -3, 3);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(envS, 0.02).texture; scene.environmentIntensity = 0.8;
+const key = new THREE.DirectionalLight(0xfff0e0, 2.6); key.position.set(2, 3, 2.5); scene.add(key);
+const rim = new THREE.PointLight(0xc0d0ff, 30, 0, 2); rim.position.set(-2, 3.5, -3); scene.add(rim);
+look.fill.value.setScalar(0.1); look.rim.value.setScalar(0.15);
+hub.R = { r, scene, cam, q: { msaa: 4 } }; setTier(q.get('q') || 'high');
+const cast = hub.services.cast = await install(hub, reg); await loadClips();
+let fig = null, cur = '';
+window.show = async (o) => {
+  if (cur !== o.who) { fig?.dispose(); const d = await cast.load(o.who); fig = makeFigure({ ...d, via: reg.bodies[o.who] }, { seed: 1 }); scene.add(fig.root); cur = o.who; fig.on('face', () => {}); }
+  fig.init = false; fig.setLod(o.lod ?? 0);
+  for (const k in fig.face) fig.face[k] = 0; Object.assign(fig.face, o.face || {});
+  fig.gaze.yaw = o.gy || 0; fig.gaze.pitch = o.gp || 0;
+  Object.assign(fig.fx, { ghost: 0, meat: 0, hit: 0, aura: 0, dissolve: 0 }, o.fx || {});
+  if (o.light) { const { makeSample } = await import('/games/blindsight/js/gfx/core/lighting.js'); const s = makeSample(); s.on = true; s.sh.set(o.light.sh); s.keys = o.light.keys || []; s.sun = 0; fig.setLight(s); } else fig.setLight({ on: false });
+  for (let i = 0; i < 20; i++) fig.update(1 / 30, { pose: o.pose || 'idle' });
+  fig.root.updateMatrixWorld(true);
+  const e = fig.eyePos(new THREE.Vector3()), body = o.view === 'body';
+  const at = body ? new THREE.Vector3(0, fig.height * 0.52, 0) : e.clone().add(new THREE.Vector3(0, o.dy ?? -0.03, 0));
+  const d = o.d || (body ? fig.height * 2.2 : 0.75), a = o.a ?? 0.4;
+  cam.position.set(at.x + Math.sin(a) * d, at.y + (o.h || 0), at.z + Math.cos(a) * d); cam.lookAt(at);
+  for (const s of reg.systems) s.beforeRender?.();
+  r.render(scene, cam); window.fig = fig;
+  return { calls: r.info.render.calls, tris: r.info.render.triangles };
+};
+window.ready = true;
+</script>
