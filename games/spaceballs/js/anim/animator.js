@@ -11,11 +11,13 @@ import { onHips } from './poses.js';
 import { holdOf, isBlade } from './holds.js';
 import { feeling, echo } from './feel.js';
 import { Face } from './face.js';
+import { variant } from './context.js';
 import { A, ON } from './tune.js';
 
 const T1 = newPose(), T2 = newPose();
 const LOW = new Set(['lie', 'sleep', 'faint']);
 const ONEHAND = new Set(['wave', 'point', 'facepalm', 'grab', 'reach', 'press', 'give', 'drink', 'toss', 'throw', 'pickup', 'saluteOnce', 'spray', 'wipe', 'scratch', 'beckon', 'present', 'dismiss', 'pinch']);
+const OWNS = new Set(['attention', 'limp', 'swagger', 'sneak', 'look', 'dance', 'jig', 'march']);
 const KEEP = new Set(['drink', 'give', 'toss', 'throw', 'spray', 'grab', 'pickup', 'cast', 'shoot', 'parry', 'slash', 'slash2', 'slash3', 'thrust', 'spin', 'twirl', 'catch']);
 
 export class Animator {
@@ -152,13 +154,20 @@ export class Animator {
     if ((this.vT -= dt) < 0) { this.vT = 8 + this.rnd() * 10; if (name === 'idle' && !talk && this.mv < 0.1) { this.v++; this.crossfade(0.6); } }
 
     // ---- action
-    const act = a.act && ACTS[a.act.name] ? a.act : null, D = act ? style.acts?.[act.name] || ACTS[act.name] : null;
+    const act = a.act && ACTS[a.act.name] ? a.act : null;
     if (act && act.n !== this.actN) {
-      this.actN = act.n; this.crossfade(Math.min(D.in ?? A.actInS, 0.12) * (act.t > 0.05 ? 0.6 : 1));
+      c.seat = !!L.seat; c.a = a;
+      [this.alt, c.near] = variant(this, a, g, act, c) || [null, null];
+      c.eye = (a.eye ? a.eye.y - a.y - (a.seat || 0) : (a.h || 1.75) * 0.93);
+    }
+    const D = act ? this.alt || style.acts?.[act.name] || ACTS[act.name] : null;
+    if (act && act.n !== this.actN) {
+      this.actN = act.n; this.prevAct = act.name; this.crossfade(Math.min(D.in ?? A.actInS, 0.12) * (act.t > 0.05 ? 0.6 : 1));
       this.actWas = this.lt < 0.3 ? this.was : this.loop; this.visor0 = +st.visor || 0; this.tic = null;
       this.side = Math.abs(this.vel[0]) > 0.5 ? Math.sign(this.vel[0]) : act.n % 2 ? 1 : -1;
     } else if (!act && this.lastAct) { if (!ACTS[this.lastAct]?.stay) this.crossfade(ACTS[this.lastAct]?.out ?? A.actOutS); }
     this.lastAct = act ? act.name : null;
+    if (act) this.prevT = this.t;
 
     // ---- context for authored motion
     const held = a.held?.R || null, heldL = a.held?.L || null;
@@ -167,8 +176,15 @@ export class Animator {
     Object.assign(c, { t: this.t, lt: this.lt, ph: this.ph, mv: this.mv, sp: this.sp, held, heldL, talk: !!talk, hear: !!hear, beat: this.face.beat, v: this.v, mood: mood?.emo, a,
       seat: !!L.seat, climb: this.climb, stand: false, load: null, glow: +st.glow || 0, gallop: name === 'ride' ? Math.max(+a.attach?.on?.st?.gallop || 0, Math.min(1, Math.hypot(this.vel[0], this.vel[2]) / 4), this.mv) : 0, aimPitch: clamp(ctx.lookPitch || 0, -0.5, 0.5) * 0.8, style });
     p.held = held;
+    // a performer plays to the house
+    if (style.vaude) {
+      const cam = g?.cam?.pos, show = (name === 'dance' || name === 'jig') && cam && !a.feed;
+      const want = show ? clamp(wrap(Math.atan2(cam.x - a.x, cam.z - a.z) - a.yaw), -1.8, 1.8) * 0.8 : 0;
+      this.cheat = snap ? want : damp(this.cheat || 0, want, 6, dt); c.cheat = this.cheat;
+    }
     // typing at a standing console
     if (name === 'type' && g?.activity?.s?.who === a) c.stand = true;
+    if (name === 'carryPerson' && g?.actors) { c.rider = null; for (const o of g.actors.values()) if (o.attach?.on === a && o.loop === 'carried') c.rider = o.attach; }
     if (name === 'carryHeavy' && g?.props) for (const o of g.props.values()) {
       const on = o.attach?.on; if (!on || !(on === a || on === a.attach?.on) || Math.abs(o.attach.x) < 0.4) continue;
       c.load = (on === a ? o.attach.x : o.attach.x - a.attach.x) > 0 ? 'L' : 'R';
@@ -236,6 +252,7 @@ export class Animator {
         if (this.mv > 0.01 && style.go) { p.w = bw * this.mv; style.go(p, c); }
         p.w = bw;
       } else if (L.f) L.f(p, c);
+      if (L.seat && !talk && +st.sleep > 0.5) { p.lean(0.12); p.head(0.4, 0, 0.1); p.feel({ blink: 1 }); p.nolook(); }
       // posture of the mood
       if (M && this.moodW > 0.01 && (L.idle || L.talk)) {
         const b = M.b, k = this.moodW * bw * (L.idle ? 1 : 0.6);
@@ -266,7 +283,7 @@ export class Animator {
       }
       // what is carried
       if (style.vaude && heldL === 'hat') { p.arms.L.w = 0; if (L.idle) onHips(p, 'L', 0.9); }
-      const owns = L.idle || (L.talk && !p.drive.propR) || name === 'attention' || name === 'limp' || name === 'swagger' || name === 'sneak' || name === 'look';
+      const owns = L.idle || (L.talk && !p.drive.propR) || (OWNS.has(name) && !p.drive.propR);
       if (owns || (held && isBlade(held) && !L.low && !['guard', 'aim', 'strain', 'shield'].includes(name))) {
         p.w = bw;
         if (held) carry(p, c, 'R', held, L.idle || name === 'sit' ? 1 : 0.9);
@@ -345,6 +362,7 @@ export class Animator {
     if (d) {
       d.talk = this.face.open; d.tongue = dr.tongue || 0; d.glow = dr.glow || 0; d.squash = ON.squash ? dr.squash || 0 : 0; d.fire = dr.fire || 0; d.recoil = dr.recoil || 0;
       d.propR = held ? null : dr.propR || null; d.propL = heldL ? null : dr.propL || null;
+      d.swipe = dr.swipe || 0; d.drape = L.drape || 0;
       d.wag = Math.max(+st.wag || 0, dr.wag || 0); d.ears = (+st.ears || 0) + (dr.ears || 0);
     }
     this.out.drive = dr;

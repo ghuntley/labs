@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { load, rig } from '../anim/harness.mjs';
 import { CAST, HELD } from '../../../games/spaceballs/js/core/vocab.js';
-import { ROSTER, pick } from '../../../games/spaceballs/js/cast/roster.js';
+import { ROSTER, LOCAL, pick } from '../../../games/spaceballs/js/cast/roster.js';
 import { extra } from '../../../games/spaceballs/js/cast/ids.js';
 import { STYLES } from '../../../games/spaceballs/js/anim/styles.js';
 import { HOLDS } from '../../../games/spaceballs/js/anim/holds.js';
 
 const dir = new URL('../../../games/spaceballs/assets/cast/', import.meta.url);
-const all = Object.entries(ROSTER).flatMap(([k, r]) => Object.entries(r).flatMap(([c, e]) => (e.mix || [e]).map(m => ({ k, c, ...m }))));
+const all = [...Object.values(ROSTER), ...Object.values(LOCAL)].flatMap(r => Object.values(r).flatMap(e => e.mix || [e]));
 const files = [...new Set(all.map(e => e.b))];
 const meta = async b => (await load(`cast/${b}.bin`)).meta;
 const bones = m => (m.extra || []).map(x => x[0]);
@@ -20,6 +20,7 @@ test('every character and costume has its own entry and files', () => {
   for (const b of files) for (const s of ['.bin', '.webp', '_n.webp']) assert.ok(existsSync(new URL(b + s, dir)), b + s);
   for (const f of readdirSync(dir)) if (f.endsWith('.bin') && f !== 'props.bin') assert.ok(files.includes(f.slice(0, -4)), `unused ${f}`);
   assert.equal(pick('nobody', '').b.startsWith('extra'), true);
+  assert.equal(pick('guest', 'b', 0.5, 'diner').b, 'regular'); assert.equal(pick('guest', 'b', 0.5, 'chapel').b, 'guest_b');
 });
 
 test('bodies are sound and their manners exist', async () => {

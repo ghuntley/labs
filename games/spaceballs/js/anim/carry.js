@@ -52,6 +52,8 @@ export function scope(p, s = 'R', w = 1) {
   twoHand(p, s, 0.065 * k, -0.01, 0.1 * k + 0.02, [0, 0, 1], [0, -1, 0], { at: 'head', w, e: [1, -1, 0.2], e2: [1, -1, 0.2] });
 }
 
+const H2 = (p, s, x, y, z, w) => p.hand(s, x, y, z, { f: [-0.5, 0, 1], n: [0, 1, 0], g: 'flat', w });
+
 // The resting carry for whatever is in hand `s`.
 export function carry(p, c, s, id, w = 1) {
   const h = holdOf(id); if (!h) return;
@@ -81,6 +83,7 @@ export function carry(p, c, s, id, w = 1) {
     case 'pole': twoHand(p, s, 0.24, -0.25, 0.32, [0.05, 1, 0.15], [-0.5, 0, 1], { w }); break;
     case 'boom': twoHand(p, s, 0.12, 0.25, 0.3, [-0.15, 0.4, 1], [0, 1, -0.4], { w, e: [1, -0.3, 0] }); break;
     case 'cane': if (c.seat) H(0.15, -0.3, 0.35, { up: [0, 0, 1], fw: [-1, 0, 0] }); else H(0.3, -0.5, 0.18 + sw * 0.1, { up: [0, 0.1, 1], fw: [0, -1, 0.1] }); break;
+    case 'box': { const o = s === 'R' ? 'L' : 'R'; H(0.1, -0.3, 0.36, { f: [-0.5, 0, 1], n: [0, 1, 0], g: 'flat' }); H2(p, o, 0.12, -0.3 + seat, 0.38, w); break; }
     case 'tray': H(0.2, -0.2, 0.36, { f: [-0.3, 0, 1], n: [0, 1, 0], g: 'flat' }); break;
     case 'tool': H(0.24, -0.38, 0.25 + sw * 0.05, { up: [0, 0.7, 0.7], fw: [0, -0.7, 0.7] }); break;
   }

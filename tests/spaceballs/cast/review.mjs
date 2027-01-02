@@ -93,7 +93,7 @@ async function run({ cells, w, h, cols, key }) {
     const step = s => { if (c.walk) { const n = Math.max(1, Math.round(s * 30)); for (let j = 0; j < n; j++) { a.z += c.walk / 30; a.driven = true; a.speed = c.walk; g.t += 1 / 30; V.sync(1 / 30); } } else adv(s, all); };
     if (c.t > a._t) { step(c.t - a._t); a._t = c.t; }
     if (c.act) {
-      const m = clip(c.act), u = c.u === 'hit' ? Math.min(0.95, (m.hit + (c.after ?? 0.05)) / m.d) : c.u;
+      const m = clip(c.act), u = c.u === undefined || c.u === 'hit' ? Math.min(0.95, (m.hit + (c.after ?? 0.05)) / m.d) : c.u;
       a.do(c.act, { hold: true, upper: c.upper }); for (const o of others) if (c.others[others.indexOf(o)].act) o.do(c.others[others.indexOf(o)].act, { hold: true });
       step(Math.max(1 / 30, u * m.d));
     }

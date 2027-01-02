@@ -23,7 +23,7 @@ done
 mh=$cache/mh; mkdir -p "$mh"
 packs=https://files.makehumancommunity.org/asset_packs
 mpfb=https://raw.githubusercontent.com/makehumancommunity/mpfb2/master/src/mpfb/data
-for p in bodyparts05 hair01; do
+for p in hair01; do
   [ -d "$mh/$p" ] || { get "$packs/$p/${p}_cc0.zip" "$mh/$p.zip"; unzip -qo "$mh/$p.zip" -d "$mh/$p"; rm "$mh/$p.zip"; }
 done
 [ -d "$mh/sys" ] || { get "$packs/makehuman_system_assets/makehuman_system_assets_cc0.zip" "$mh/sys.zip"; unzip -qo "$mh/sys.zip" 'hair/*' -d "$mh/sys"; rm "$mh/sys.zip"; }

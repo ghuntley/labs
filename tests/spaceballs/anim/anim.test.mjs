@@ -101,3 +101,23 @@ test('the same motion at 30 and 144 frames a second', async () => {
   const a = await run(1 / 30), b = await run(1 / 144);
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.15, `${a} vs ${b}`);
 });
+
+test('actions read who is near and what is held', async () => {
+  const pair = async (k1, k2, x, z, yaw = 0) => {
+    const P = await rig(k1), Q = await rig(k2); Object.assign(Q.a, { x, z, yaw });
+    const g = { actors: new Map([[1, P.a], [2, Q.a]]), set: { floor: null } }; P.ctx.g = Q.ctx.g = g; return [P, Q];
+  };
+  // side by side in the cab, the near hands meet
+  let [P, Q] = await pair('starr', 'barf', -1.2, 0);
+  P.a.loop = 'drive'; Q.a.loop = 'sit'; P.step(0.3); Q.step(0.3); P.do('highfive'); Q.do('highfive'); P.step(0.4); Q.step(0.4);
+  assert.ok(P.at(B.handR)[0] < -0.4 && Q.at(B.handL)[0] > 0.4, 'hands reach across');
+  // a handshake across a gap closes it
+  [P, Q] = await pair('starr', 'yogurt', 0, 2.2, Math.PI);
+  P.step(0.3); Q.step(0.3); P.do('handshake'); Q.do('handshake'); P.step(0.8); Q.step(0.8);
+  const gap = 2.2 - Q.at(B.handR)[2] - P.at(B.handR)[2]; assert.ok(gap < 0.4, `hands ${gap.toFixed(2)} m apart`);
+  // nothing in hand after reaching: a taste, not a conjured mug
+  const R = await rig('helmet'); R.step(0.2); R.do('reach'); R.step(0.6); R.do('drink'); R.step(0.6);
+  assert.equal(R.body.drive.propR, null);
+  R.step(3); R.do('drink'); R.step(0.6); assert.equal(R.body.drive.propR, 'mug');
+  for (const [k, held, n] of [['vespa', 'rifle', 'drink'], ['skroob', 'aircan', 'drink'], ['barf', null, 'spin']]) { const S = await rig(k); S.a.held.R = held; S.step(0.2); S.do(n); S.step(0.5); assert.ok(S.an.alt, n); finite(S, n); }
+});

@@ -14,7 +14,7 @@ export const HOLDS = {
   bone: H('small'), medallion: H('show'), ring: H('ring'), cookie: H('small'), minicomb: H('small'), keycard: H('show'), glove: H('small'), tissue: H('small'),
   comb: H('pole', { g2: [0, -0.4, 0] }), boom: H('boom', { g2: [0, -0.45, 0] }),
   doll: H('show'), doll2: H('show'), mirror: H('mirror'),
-  cane: H('cane'), hat: H('hat'), mallet: H('tool'), spoon: H('tool'), tray: H('tray'), pizza: H('tray'), ladle: H('tool'), wrench: H('tool'),
+  cane: H('cane'), hat: H('hat'), mallet: H('tool'), spoon: H('tool'), tray: H('tray'), pizza: H('box'), ladle: H('tool'), wrench: H('tool'),
 };
 export const holdOf = id => (id ? HOLDS[id] || HOLDS.bone : null);
 export const isGun = id => { const k = HOLDS[id]?.kind; return k === 'pistol' || k === 'rifle'; };

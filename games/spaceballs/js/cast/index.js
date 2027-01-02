@@ -25,7 +25,7 @@ function entries(kind, c) { const r = ROSTER[kind] || ROSTER.extra, e = r[c] ?? 
 // Build a body for an actor, or return null and keep loading.
 // A Body is { root, height, def, bones, extra, bone(name), socket(name), worldOf(name, v3), setFace(shape, v), hit(k), update(dt, actor, V), wear(costume), dispose() }.
 export function create(actor, V) {
-  let e = actor.o?.body ? { b: actor.o.body, ...actor.o.look } : pick(actor.kind, actor.costume, actor.seed);
+  let e = actor.o?.body ? { b: actor.o.body, ...actor.o.look } : pick(actor.kind, actor.costume, actor.seed, actor.g?.setId);
   if (failed.has(e.b)) e = pick('extra', '', actor.seed);
   const def = ready.get(e.b);
   if (!def || def.gone) { if (!failed.has(e.b)) fetchBody(e.b); return null; }
@@ -119,7 +119,7 @@ class Body {
   hit(k = 1) { this.flash = k; this.flinch = k; }
   // Costumes that share a body change in place.
   wear(c) {
-    const e = pick(this.kind, c, this.actor.seed);
+    const e = pick(this.kind, c, this.actor.seed, this.actor.g?.setId);
     if (e.b !== this.e.b) { fetchBody(e.b); return false; }
     this.e = this.o = e; this.costume = c; this.style = e.style || this.def.meta.style || this.kind;
     if (e.dye !== undefined) { _c.set(e.dye).multiplyScalar(e.dyeK || 3.2); this.u.uDye.value.set(_c.r, _c.g, _c.b, 1); } else this.u.uDye.value.w = 0;
@@ -153,6 +153,7 @@ class Body {
 
     // ---- state channels
     const flat = this.ease('flat', num(st.flat), dt, 18, snap); u.uFlat.value.y = flat;
+    if (this.def.sways) { const dr = this.ease('drape', d.drape || 0, dt, 6, snap); u.uDrape.value.x = dr; u.uDrape.value.y = dr > 0.8 ? TUNE.drapeSagM * dr : 0; }
     const sq = this.ease('squash', clamp(num(st.squash) + d.squash, -0.6, 1.2), dt, 20, snap);
     const sy = 1 - sq * TUNE.squashK, sx = 1 / Math.sqrt(Math.max(0.3, sy));
     this.inner.scale.set(sx, sy, sx);

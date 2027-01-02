@@ -29,7 +29,7 @@ const TABLE = [
   [0.12, 1, 0.2, 0, 1, 0.12, 0.7, 10], // 14 vinyl
   [0, 1, 0, 0, 3, 0, 0.3, 11],       // 15 lamp
   [0, 1, 0, 0, 3, 0, 0.3, 12],       // 16 lamp2
-  [0, 0.25, 1.6, 0, 0, 0.3, 0, 13],  // 17 velvet
+  [0, 0.25, 1.0, 0, 0, 0.3, 0, 13],  // 17 velvet
   [0.6, 1, 0.4, 0, 1, 0.5, 0.5, 14], // 18 sparkle
   [0, 1, 0, 0.8, 3, 0, 0.5, 15],     // 19 wet
   [0, 1, 0, 0, 3, 0, 0, 16],         // 20 glow
@@ -38,6 +38,7 @@ const TABLE = [
   [0, 0.8, 0.1, 0, 1, 0.3, 0, 0],    // 23 rubber
   [0, 1, 0, 0, 3, 0, 0, 19],         // 24 mouth
   [1, 1, 0, 0, 1, 0.06, 1, 4],       // 25 gold
+  [0.45, 1, 0.5, 0, 1, 0.8, 0.6, 20], // 26 lame
 ];
 let table = null;
 function classes() {
@@ -179,9 +180,10 @@ const V4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, 
 //   uFx   flash, chrome, holo, time        uFx2  dissolve, ghost, gold, soot
 //   uFx3  frozen, glow, singe, talk        uLamp / uLamp2  rgb light of the lamp channels, w strength
 //   uScr  screen mode, level, scan, spare  uFlat flattened foot (x sign, amount)
+//   uDrape  how far a skirt falls in on the legs, how far it sags, hip half width, hip depth
 export function uniforms(def) {
   const u = { uDye: V4(1, 1, 1, 0), uFx: V4(), uFx2: V4(), uFx3: V4(), uLamp: V4(1, 1, 1, 0), uLamp2: V4(1, 0.1, 0.05, 0), uScr: V4(), uFlat: V4(), uGlowC: { value: new THREE.Color(1, 0.75, 0.3) },
-    uTint: { value: new THREE.Color(0xffffff) }, uSway: V4(), uHead: V4(def.eye[0], def.eye[1], def.eye[2], def.meta.hs || 1), uBody: V4(def.h, def.J[1], 0, 0) };
+    uTint: { value: new THREE.Color(0xffffff) }, uSway: V4(), uHead: V4(def.eye[0], def.eye[1], def.eye[2], def.meta.hs || 1), uBody: V4(def.h, def.J[1], 0, 0), uDrape: V4(0, 0, def.J[18 * 3], def.J[2]) };
   if (def.face) u.uFace = { value: new Float32Array(def.face.K) };
   return u;
 }
@@ -213,7 +215,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
     if (coat) Object.assign(sh.uniforms, { uCoat: { value: new THREE.Vector3(...def.coat) }, tStrand: { value: strands() } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 mt; varying vec4 vM; varying vec3 vBind; varying vec3 vBN; varying vec3 vC;
-      uniform vec4 uSway; uniform vec4 uFlat; uniform vec4 uFx3; uniform vec4 uHead; uniform vec4 uBody; uniform vec4 uFx;
+      uniform vec4 uSway; uniform vec4 uFlat; uniform vec4 uFx3; uniform vec4 uHead; uniform vec4 uBody; uniform vec4 uFx; uniform vec4 uDrape;
       ${vc ? 'attribute vec4 vc;' : ''}
       ${coat ? 'attribute float shell; uniform vec3 uCoat; varying vec2 vShell; uniform sampler2D uNoise;' : ''}
       ${K ? `attribute float frow; uniform sampler2D tFace; uniform float uFace[${K}]; uniform float uRange[${K}];` : ''}`)
@@ -228,6 +230,13 @@ export function skinMaterial(def, u, hair, cheap = false) {
         transformed.xz = mix(transformed.xz, c + (position.xz - c) * vec2(2.6, 1.7), side);
         transformed.y = mix(transformed.y, position.y * .22, side);
       }
+      ${sway && !cards ? `float skirt = 0.;
+      if (uDrape.x > 0. && vM.z > 0. && position.y < uBody.y) { // a full skirt falls in around the legs
+        vec4 onLeg = step(vec4(17.5), skinIndex) * step(skinIndex, vec4(25.5));
+        skirt = step(.01, dot(onLeg, skinWeight)) * smoothstep(uBody.y, uBody.y * .45, position.y) * uDrape.x;
+        vec2 r = position.xz - vec2(0., uDrape.w), core = vec2(clamp(r.x, -uDrape.z, uDrape.z), 0.);
+        transformed.xz += (core + (r - core) * .45 - r) * skirt;
+      }` : ''}
       ${cards ? `if (uFx3.z > 0.) { vec3 d = position - uHead.xyz + vec3(0., 0., .08); float n = sin(position.x * 90.) * sin(position.y * 70. + position.z * 80.);
         transformed += normalize(d) * (.012 + .02 * n) * uFx3.z * uHead.w; }` : ''}
       ${coat ? `vShell = vec2(shell, vc.a);
@@ -239,6 +248,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
         float ph = uSway.w * 2.3 + position.x * 9. + position.z * 7.;
         vec3 air = vec3(sin(ph), 0., cos(ph * 1.3 + position.y * 5.)) * (.012 + length(uSway.xz) * .25);
         transformed += (uSway.xyz + air) * vM.z;
+        ${cards ? '' : 'transformed.y -= skirt * uDrape.y;'}
       }` : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vM; varying vec3 vBind; varying vec3 vBN; varying vec3 vC;
@@ -366,8 +376,8 @@ export function skinMaterial(def, u, hair, cheap = false) {
           vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
           // the soft sheen of fibres at grazing angles, fainter on dark cloth
           vec3 fibre = mix(vec3(1.), min(material.diffuseColor * 3. + .25, vec3(1.)), max(isCloth, isK(kind, 13.)));
-          float lobe = kind == 13. ? sv * sv * 1.3 : sv * sv * sv;
-          reflectedLight.indirectDiffuse += (lit * 1.4 + uFill * .5 * fibre) * lobe * sheen * (1. - chrome) * (kind == 13. ? fibre * 1.5 : vec3(1.));
+          float lobe = kind == 13. ? sv * sv * sv * 1.4 : sv * sv * sv;
+          reflectedLight.indirectDiffuse += (lit * 1.4 + uFill * .5 * fibre) * lobe * sheen * (1. - chrome) * (kind == 13. ? fibre : vec3(1.));
           if (kind == 13.) reflectedLight.directDiffuse *= .8 + .5 * sv;
         }`)
       .replace('#include <opaque_fragment>', `{
@@ -387,6 +397,13 @@ export function skinMaterial(def, u, hair, cheap = false) {
           vec3 cell = floor(vBind * 260.); float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
           float tw = pow(max(0., sin(h * 90. + dot(V, vec3(9., 7., 5.)) + t * .7)), 24.);
           outgoingLight += (diffuseColor.rgb + .2) * tw * 2.5 * (1. - smoothstep(6., 14., length(vViewPosition)));
+        }
+        if (kind == 20.) { // glitter in crinkled metallic cloth, fading to an even sheen with distance
+          vec3 cell = floor(vBind * 150.); float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float tw = pow(max(0., sin(h * 90. + dot(V, vec3(11., 8., 6.)) + t * .5)), 10.);
+          float near = 1. - smoothstep(3., 12., length(vViewPosition));
+          outgoingLight *= mix(1., .55 + .9 * h, near);
+          outgoingLight += (diffuseColor.rgb * 1.5 + .05) * mix(.12, tw * 2.2, near) * occ;
         }
         if (kind == 11.) outgoingLight = outgoingLight * .5 + uLamp.rgb * uLamp.w * (.6 + .6 * nv);
         if (kind == 12.) outgoingLight = outgoingLight * .5 + uLamp2.rgb * uLamp2.w * (.6 + .6 * nv);
