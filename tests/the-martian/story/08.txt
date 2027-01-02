@@ -1,0 +1,122 @@
+# 16 | Project Elrond | Beijing, Houston, Hermes | Earth & Hermes
+= A secret booster, a heretical trajectory, and a crew that decides for itself.
+
+## talk letters | Letters to the crew | set=hab look=night pov=watney at=bunk
+> The flight psychologist wants personal notes to each crewmate. You comply, in your own way.
+? 192 To Martinez, your closest friend.
++ If I don't make it, check on my parents. Tell them about Mars yourself. | watney | I'm not quitting. I'm planning for every outcome.
+- Just send a joke. | watney | Not to him. Not this one.
+? 197 To Johanssen.
++ Tease her about being a hopeless nerd and prescribe some botanist cool. | watney | Owe you a wedgie.
+- Ask for programming lessons. | watney | After hand-patching a rover? Never again.
+? 200 To Vogel.
++ Complain that being your backup chemist means endless titrations, and accuse him of supervillainy. | watney | Chemist, accent, base on Mars. The evidence is damning.
+- Praise the titrations. | watney | Nobody would believe that.
+N 192 Beijing paperwork | Guo Ming, head of China's space agency, fills in launch notices that disclose a trajectory while concealing everything else.
+N 193 Taiyang Shen | A solar probe bound for an orbit between Mercury and Venus, waiting on the pad at Jiuquan in the Gobi.
+
+## talk taiyang | The offer | set=china look=night pov=guo cast=zhu
+> Under Director Zhu Tao has reported that preparations are on schedule. He doesn't leave.
+L 194 zhu | Our booster could throw a lighter payload to Mars in 419 days. Up to 941 kilograms.
+L 194 guo | And NASA hasn't asked because our capabilities are classified. If we stay silent, no one will ever know.
+L 194 zhu | It would have to fly within a month.
+? 195 What price should China ask?
++ A seat for a Chinese astronaut on Ares 5, negotiated agency to agency. | zhu | One we select and train ourselves.
+- Cash reimbursement for the booster. | zhu | The State Council would pocket the money and we'd never build another.
+- A major diplomatic concession. | narr | Governments won't trade much for one life, and diplomats would never finish in time.
+L 196 guo | Rescue the Americans in full view and put our own astronaut on Mars. The Council will leap at it.
+L 196 narr | In Houston, Teddy Sanders listens to the end of a phone call and says one word: yes.
+
+## calc crash | Iris 2 | set=jpl look=day pov=bruce cast=jack
+> Twenty-eight days, 941 kg, arrival on Sol 624. At least 300 kg must be food that survives a 300 m/s impact.
+V lander | Landing system | pick chute=Parachutes and airbags:1; none=None, crash it:0 | |
+V shell | Shell, guidance and thrusters | 200..600/10=200 | kg | Needs at least 400 kg to be safe.
+V cush | Impact cushioning | 0..400/10=0 | kg | Below 200 kg the food becomes flavoured sand.
+V food | Food | 100..600/10=100 | kg |
+O mass | Total mass | lander*300+shell+cush+food | kg
+G 197 lander==0 | No time to build a landing system
+G 198 shell>=400 && cush>=200 | Sound bus and adequate cushioning
+G 198 food>=300 | At least 300 kg of food
+G 198 mass<=941 | Within 941 kg
+S lander=0 shell=400 cush=220 food=320
+E 198 Two teams: one gets it to Mars, the other keeps the food edible when it hits.
+
+## fly purnell | The Rich Purnell Maneuver | set=office look=night pov=rich mode=orbit viz=purnell
+> Hermes is braking toward Earth. Instead, accelerate, swing past Earth for a gravity assist, and catch Mars in a flyby.
+E 201 Mars flyby on Sol 549, thirty-five sols before Watney's food runs out. Home 211 days after that.
+N 199 Keep it under your hat | Rich doesn't own a hat and has no friends to tell. Venkat informs him he's being difficult. Rich thanks him.
+
+## talk elrond | Council of Elrond | set=office look=meet pov=venkat cast=teddy,mitch,annie,bruce
+> Five people. Not even assistants were told.
+L 201 bruce | A secret council to make one momentous decision. I get the name.
+L 201 annie | Sol 549? Are you serious?
+L 202 mitch | And how does he get off the ground?
+? 202 Explain the hard part.
++ He drives 3,235 km to the Ares 4 MAV and strips it light enough to escape Mars entirely. | teddy | And the resupply?
+- Hermes lands and picks him up. | bruce | Hermes was never built to land anywhere.
+L 202 venkat | Taiyang Shen meets Hermes near Earth. One booster, so it's this or the crash lander.
+L 203 mitch | This should be Lewis's call.
+? 204 Teddy asks how the risks compare.
++ The crash lander has maybe a 30% chance. A near-Earth docking can be flown live from Hermes. | bruce | So a high chance of losing one, or a low chance of losing six.
+- Both are equally safe. | teddy | Nothing here is safe.
+L 205 teddy | Thirty-nine hours to decide. No email. Nothing outside this room.
+N 203 533 extra days | Hermes was built for five missions and is halfway through its design life, but it can't be replaced.
+N 205 To Beck | Tell Johanssen how you feel. After the mission, unless you want Lewis to kill you.
+
+## talk verdict | The decision | set=office look=meet pov=mitch cast=teddy,venkat,annie,bruce
+> The council reconvenes a day later.
+L 206 teddy | We go with Iris 2. I won't risk five more lives.
+? 206 Respond.
++ Call it cowardice and walk out. | narr | The door slams behind you.
+~ Argue once more that the crew deserves the choice. | teddy | They're too close to it. So, plainly, are you.
+L 207 annie | I was rather hoping he'd hit you. He's right, you know.
+N 206 Rumours | Around the centre, Project Elrond is guessed to be anything from a new program to the cancellation of Ares 5.
+N 208 To Lewis | Losing one crewman is terrible. Losing all of them is worse. You prevented that. Now, seriously: disco?
+
+## build smuggle | unsere kinder | set=hermes look=night pov=vogel cast=johanssen
+> An email apparently from Vogel's wife, with a single image attached.
+B 209 Lowercase subject | Spot the first oddity | A schoolteacher in Bremen would never leave that noun uncapitalized.
+B 209 Wrong nickname | The second | At home the children are "the monkeys".
+B 209 Take it to Johanssen | The file won't open | Her door is open, as always.
+B 209 Open in a hex editor | Look past the header | Plain text. Tables of mathematics.
+B 210 Read the course | Interpret it | A maneuver for Hermes. Sol 549. Mein Gott.
+D Delete as spam | Look closer first.
+N 208 Idle navigator | Vogel checks a course the computer flies perfectly well by itself.
+
+## talk mutiny | Mutiny | set=hermes look=rec pov=lewis cast=martinez,johanssen,vogel,beck
+> The Rec, 0.2 g amidships. Vogel has laid out the plan.
+L 210 martinez | So we'd be defying NASA outright.
+L 211 lewis | Yes. If we commit, they must send supplies or watch us die. It's mutiny, and I don't use that word lightly.
+? 211 How is the decision made?
++ Unanimous or not at all, with a day to withdraw privately. | martinez | Sign me up.
+- Order it as commander. | narr | Not this. Each of them has to choose.
+L 211 vogel | Over a thousand days in space. That is enough for one life.
+L 211 beck | Let's do it.
+L 211 johanssen | If you trust it, I trust you.
+L 212 johanssen | Mission Control can seize the ship remotely. I can disable the override on all four flight computers.
+L 212 beck | So you'll be a hacker?
+L 212 johanssen | I suppose I will.
+L 212 narr | They file out smiling for the first time since Mars. Nobody will change their mind.
+
+## code override | Disable remote override | set=hermes look=night pov=johanssen mode=patch
+> Four flight computers, three comm links each. Jump over the override routine in every one without dropping telemetry.
+W 212 FC1 | First flight computer patched.
+W 212 EB 2C 90 90 | Jump inserted over the override handler.
+W 212 FC4 | All four done. An emergency feature was never hardened against its own crew.
+E 213 One line goes to Houston, saluting Rich Purnell as a genuine steely-eyed missile man.
+
+## talk aftermath | Alleged stunt | set=office look=day pov=mitch cast=teddy
+> Feet on the coffee table. Mitch is enjoying this.
+L 214 teddy | We know you sent it.
+? 214 Teddy has no proof.
++ Then you have a theory. And a resupply to plan. | teddy | We're committed now, thanks to your stunt.
+- Confess everything. | narr | And hand him the excuse to fire you? No.
+L 215 mitch | Alleged stunt. I assume Annie announces a bold NASA plan and omits the mutiny?
+L 215 teddy | Obviously. Otherwise we look like fools.
+L 215 mitch | Then nobody can be fired for following policy. Maybe Watney lives.
+L 215 teddy | If I ever prove it, you're finished.
+? 215 Parting shot.
++ Whoever passed it on only passed information. Lewis chose. | narr | Mitch shrugs. If he weren't willing to risk things to save lives, he'd be sitting in Teddy's chair.
+~ Say nothing and leave. | narr | The smirk says enough.
+N 213 Night shift | Brendan Hutch, rising star of Mission Control, watches Hermes rotate 27.8° off course and demands to know who Rich Purnell is.
+N 214 Point of no return | Guidance is told to compute how long until Earth is out of reach.

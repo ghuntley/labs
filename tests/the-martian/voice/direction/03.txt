@@ -1,0 +1,204 @@
+# 7
+s resolve
+## range think
+b explain
+e think
+n warm explain resolve wry explain
+## battery focus
+b resolve
+i0 @watney surprise- = Out in moments. This thing is enormous, even in this gravity.
+i1 @watney annoyed = No room underneath, on the roof, or through the airlock.
+i2 proud-
+i3 @watney proud- = Rocks go down, battery swings up. Physics!
+i4 @watney proud = Two stacks of seven, strapped down tight. And done before noon.
+n warm explain warm-
+## resow warm
+b hope-
+i0 @watney warm = Small but plentiful. No pests, no blight.
+i1 hope
+i2 @watney joy- = The whole floor is turning into a field.
+i3 @watney hope = Keep this up, little guys, and I can last a long while.
+i4 @watney curious = A complete Agatha Christie. I'll start with The Mysterious Affair at Styles.
+## sirius1 wry
+b joke
+i0 doubt-
+i1 @watney focus = Wander at random. Give it an honest test.
+i2 @watney pain = An hour in and I'm shaking. I can't feel my hands.
+i3 @watney weary = Heater on. Thermodynamics wins this round.
+e wry // joke ^What would Poirot
+n joke joke
+## sirius2 awe-
+b tense-
+i0 awe
+i1 @watney awe- = Iron oxide over everything, in every direction.
+i2 @watney smug = A bright green flag. Placed so that everyone avoids it. Hello there.
+e relief
+n explain explain tell
+## heat think
+b think
+e wry
+## sirius3 hope
+b warm-
+i0 @watney warm = Circling the Hab on virgin soil. Nice and toasty.
+i1 @watney focus = Just under two hours. Quick EVA, swap the cables.
+i2 tell
+i3 @watney focus = Stop with charge to spare. The fans need it while I recharge.
+e proud
+n sheepish joke
+## sirius4 think
+b explain
+e smug
+n0 explain
+## leave focus
+b tense-
+i0 focus
+i1 @watney nervous- = Ten litres of liquid CO2. Now leave. Promptly.
+i2 explain
+i3 focus
+d0 @watney joke = I've got nowhere to store breath. And that much CO2 would kill me.
+e resolve
+
+# 8
+s urgent-
+## cnn warm-
+b warm-
+i0 curious
+i1 proud-
+i2 curious
+i3 think
+o3.0 firm-
+r3.0 doubt
+o3.1 excited-
+r3.1 annoyed
+i4 sheepish
+i5 doubt
+o5.0 proud
+r5.0 curious
+o5.1 smug
+r5.1 firm
+i6 sincere
+## meeting tense-
+b nervous
+i0 annoyed
+i1 doubt
+i2 warm // firm- ^Be nice
+i3 sheepish
+i4 tense-
+i5 firm-
+i6 excited-
+i7 firm
+i8 nervous = The administrator of NASA is waiting for your answer.
+o8.0 firm
+r8.0 proud-
+o8.1 nervous
+r8.1 firm-
+o8.2 nervous
+r8.2 doubt
+i9 angry-
+i10 firm
+n explain grim
+## supply urgent-
+b urgent-
+e resolve
+n grim warm
+## moving tense
+b curious
+i0 urgent
+i1 doubt
+i2 think
+o2.0 hope
+r2.0 relief-
+o2.1 nervous
+r2.1 annoyed
+n joke warm dread hope
+## track curious
+b curious
+i0 @venkat focus = One X, right on the break-room map.
+i1 @venkat focus = A second X. This notebook will do for a ruler.
+i2 @venkat surprise = The yellow dot… Carl Sagan Memorial Station.
+e excited = Pathfinder, silent since 1997, with Sojourner beside it. // @venkat excited = Bruce! Round up everyone who ever worked on that mission.
+n joke joy
+
+# 9
+s awe-
+## lewis resolve
+b resolve
+i0 @watney warm = Lewis Valley. The commander would adore the geology out here.
+i1 tense-
+i2 @watney proud = No name on the map. To me, it's the Lighthouse of Alexandria.
+i3 awe-
+e weary-
+n tell wry weary explain joke
+## first awe
+b warm-
+i0 @watney awe = I'm the first person ever to stand here.
+i1 awe
+i2 @watney awe = Seventeenth human on Mars. The first to be alone on a whole planet.
+i3 warm
+n joke sad
+## approach tense-
+b focus
+i0 @watney nervous = Rocks too big to straddle. Easy on the suspension.
+i1 hope
+i2 @watney joy = There it is! Half buried, exactly where it should be!
+e excited
+## recover focus
+b curious
+i0 focus
+i1 tender
+i2 @watney warm = Small and light. In you go, little buddy.
+i3 @watney smug = JPL builds light. The hinges gave right away.
+i4 @watney weary- = Like pulling a stump. Now there's room to dig.
+i5 relief-
+i6 @watney doubt = About two hundred kilos. Lifting that in a suit is out of the question.
+n0 curious
+## ramp think
+b think
+e proud-
+## ramp2 weary
+b weary
+i0 @watney weary = Nudge the oxygen up a little. Don't make it a habit, Watney.
+i1 @watney joy- = It slides right up. Beautiful!
+i2 @watney joke = An hour of careless demolition. My favourite kind.
+e wry
+
+# 10
+s hope
+## home focus
+b tense-
+i0 @watney sheepish = I wish I'd built cairns. Then again… remember the ramp.
+i1 @watney warm = A bag of soil and rock at every stop. The geologists will love me.
+i2 @watney excited- = Was that the beacon? …And it's gone.
+i3 @watney relief = Solid lock! I could walk from here.
+e @watney warm = Home tomorrow.
+n warm joke tender
+## homecoming joy
+b joy
+i0 @watney joy+ = Magnificent!
+i1 @watney warm = CO2 to spare. You kept breathing without me.
+i2 @watney relief = Healthy, all the way through.
+i3 wry
+i4 relief
+## unload focus
+b focus
+i0 focus
+i1 @watney sheepish = An instant ramp. I really should have packed one of these.
+i2 explain
+i3 @watney relief- = Same hole, four kilometres out. And now, a real cot.
+## sojourner curious
+b curious
+i0 @watney curious = Dust everywhere. Nothing obviously broken.
+i1 joke
+i2 focus
+i3 hope
+d0 @watney shock- = That would finish the poor thing off.
+## revive think
+b think
+e tense-
+n explain hope- joke
+## boot awe-
+b dread-
+i lander:flat lander:flat lander:flat lander:flat lander:flat
+i5 @lander awe = Someone is answering.
+d0 @lander flat
+n hope weary-

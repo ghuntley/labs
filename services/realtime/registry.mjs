@@ -46,6 +46,7 @@ import { jumper } from './jumper.mjs';
 import { serviceModel } from './service-model.mjs';
 import { timeEnoughForLove } from './time-enough-for-love.mjs';
 import { houseOfLeaves } from './house-of-leaves.mjs';
+import { theMartian } from './the-martian.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
@@ -750,6 +751,7 @@ export const registry = new Map([
   ['service-model', serviceModel(exact, integer)],
   ['time-enough-for-love', timeEnoughForLove(exact, integer)],
   ['house-of-leaves', houseOfLeaves(exact, integer)],
+  ['the-martian', theMartian(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],

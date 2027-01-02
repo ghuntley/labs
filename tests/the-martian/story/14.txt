@@ -1,0 +1,125 @@
+# 26 | Six Crew Aboard | Sol 549 | Mars, Hermes & Earth
+= The whole world watches a launch that goes wrong and a rescue improvised in thirty-nine minutes.
+
+## build checklist | Preflight | set=hermes look=float pov=lewis cast=martinez,johanssen
+> In squares, bars, offices and living rooms across Earth, people gather. In Chicago two parents hold hands.
+B 342 Johanssen | CAPCOM, Guidance, Telemetry | Go, go and go.
+B 342 Martinez | Remote Command | Go.
+B 343 Watney | Pilot | Go. A cheer rolls around the planet.
+B 343 Beck | Recovery | Go, from the open airlock.
+B 343 Vogel | Secondary Recovery | Go.
+B 343 Hermes Actual | Report to Mission Control | Go for launch. T minus four minutes ten.
+D Houston | Houston can only listen, twelve minutes late.
+N 344 No barrel rolls | Watney's one request to his pilot.
+N 344 Twice to Mars | Beck and Vogel watch the planet below. Beck asks to be cut loose if needed. Vogel refuses: he is not the commander.
+
+## fly launch | Liftoff | set=trail look=day sol=549 pov=martinez biome=mav mode=ascend heavy=1
+> Fly the stripped MAV by remote. Something is dragging it down. Hold the climb.
+E 347 Out of the atmosphere and back on full thrust, but well below target altitude.
+N 345 Twelve g | Pinned to the couch with a folded shirt behind his head, Watney watches the canvas flutter.
+N 346 A five-sided bolt | As the tarp shreds, his fading attention fixes on an odd fastener.
+N 347 Flying a cow | Drag from the torn nose. Engine cutoff on schedule.
+
+## calc deflect | Sixty-eight kilometres | set=hermes look=float pov=johanssen cast=lewis,martinez
+> Intercept in 39 minutes, 68 km wide at 11 m/s. The MAV has no thrusters left. Keep at least 20% attitude fuel for the trip home.
+V ion | Ion engines | toggle=0 | | About 5 km in the time available.
+V att | Attitude fuel spent | 0..100/0.5=0 | % | 80% gives 31 m/s.
+O dv | Delta-v | round(att*31/80*10)/10 | m/s
+O shift | Deflection | round((att*72/80+(ion?5:0))*10)/10 | km
+O gap | Miss distance | round(abs(68-shift)*10)/10 | km
+O rel | Relative speed | round(11+dv) | m/s
+G 349 gap<=0.5 | Close the gap
+G 349 att<=80 | Save 20% for home
+G 349 !ion | Use one clean burn
+S ion=0 att=75.5
+E 349 Range zero. Relative velocity 42 m/s. Now thirty-nine minutes to learn how to brake.
+N 348 Work the problem | Lewis cuts through the despair on the bridge.
+N 350 Ninety miles an hour | Venkat explains to Annie why nobody can catch anyone at that speed.
+
+## talk ironman | An idea | set=space look=mars pov=watney cast=lewis
+> You wake above Mars with aching ribs and an unobstructed view.
+L 351 watney | MAV to Hermes.
+L 351 lewis | Watney! Status?
+? 351 Report.
++ I'm in a ship with no controls. Chest hurts. Probably a rib. How are you? | lewis | Working on getting you. There was a complication.
+L 352 lewis | We fixed the range. The closing speed is 42 metres per second.
+? 352-353 Offer your solution.
++ Poke a hole in my glove and fly over on escaping air. Like a comic-book hero. | lewis | I can't see you controlling that.
+- Accept your fate quietly. | narr | Not your style.
+L 353 watney | Think about it, Commander. Flying. Like a superhero.
+L 353 lewis | Hm. Maybe it isn't entirely a bad idea…
+L 353 martinez | It's a terrible idea.
+L 353 lewis | Part of it. Using air as thrust. Bring up Vogel's station.
+N 351 Pulse 58 | Beck remembers the suit's bio-monitor. Low but expected after eighteen months at 0.4 g.
+N 352 Not even untethered | Beck could reach 25 m/s at best, and would need the same again to return.
+
+## calc val | Blow the VAL | set=hermes look=float pov=lewis cast=martinez,johanssen
+> Vent the ship's air through the nose airlock. Choose which compartments to seal and where to point.
+V seal | Seal off | pick none=Nothing:0; most=Most compartments:1; two=Bridge and reactor room:2 | |
+V dir | Nose points | pick away=Away from travel:0; along=Along the direction of travel:1; side=Sideways:2 | |
+O kick | Braking | seal==2?29:seal==1?14:31 | m/s
+O rel | Resulting relative speed | dir==1?42-kick:dir==0?42+kick:round(sqrt(42*42+kick*kick)) | m/s
+G 353 seal==2 | Protect crew and reactor, vent the rest
+G 354 dir==1 | Thrust opposite to travel
+G 354 rel<=13 | Bring it to 13 m/s or less
+S seal=2 dir=1
+E 354 Four seconds just under one g. Thirteen metres per second afterward. Risky, but far better.
+N 355 Houston reacts | Mitch shouts at his console. Venkat repeats the same sentence. Annie sprints for the press room.
+N 357 Shoulder patch | Watney objects to them risking themselves. Lewis consults her insignia and confirms she is in command.
+
+## build prep | Eighteen minutes | set=hermes look=alarm pov=lewis cast=martinez,johanssen,vogel,beck
+> Assign the work. No time to spare.
+B 356 Vogel | Rig a small charge for the inner door | He asks her to repeat the order, then gets on with it.
+B 356 Johanssen | Wire a remote trigger | Lighting Panel 41, beside the lock.
+B 356 Martinez | Seal the reactor room | And move Beck's lab mice to safety.
+B 357 Beck | Lock the outer VAL door open | Then climb back along the hull, clipping from point to point.
+B 356 Inner door | Which door to sacrifice | Keep the outer door intact for aerobraking shape.
+D Bring suits to the bridge | If that seal fails, suits won't matter.
+N 358 Pressure over precision | Vogel improvises a breaching charge in the lab, muttering about how dangerous it is.
+N 359 A kiss on the visor | Johanssen asks Beck not to mention it. He asks her not to mention he liked it.
+
+## fly crawl | Along the hull | set=space look=mars pov=beck mode=eva crawl=1
+> Move from the nose back to Airlock 2, handhold to handhold, while the clock runs.
+E 360 Vogel opens Airlock 2. He apologizes for the delay; he had a charge to assemble.
+N 360 Backwards thrust | Martinez tells the software to thrust toward Mark, since the push comes from the nose.
+
+## proc breachval | Lighting Panel 41 | set=space look=mars pov=johanssen mode=pulse n=3 diff=1 fx=vent
+> Bridge sealed at 1.03 atm. Strapped in. Twenty seconds.
+K Trigger | Countdown | Braking burn
+E 363 The ship shudders for four seconds. Reactor holding. Bridge holding. Twenty-two metres, twelve metres per second.
+N 361 Cutting it close | Twenty-eight seconds remained when the seal was confirmed.
+N 362 Shared helplessness | Teddy returns from a call with the President. Venkat has never felt so useless.
+
+## fly rescue | Go get him | set=space look=mars pov=beck mode=eva
+> Leap from the airlock. Close on the MAV, match speed, and grab hold before the tether runs out.
+E 365 Clipped chest to chest. Restraints off. Out through the torn nose with seconds of line to spare.
+N 363 What did you do to it? | "You should see the rover."
+N 364 Stay strapped in | Lewis vetoes any untethered heroics from Watney.
+N 365 First face in eighteen months | "Give me a minute." "We don't have a minute."
+
+## proc reel | Reel them in | set=space look=mars pov=vogel mode=balance dur=18 diff=2 fx=reel
+> Beck's pack is dry at 5 m/s. Brake the line through your gloves: too hard tears the clips, too soft and it snaps taut at the end.
+K Grip | Line tension | Speed absorbed | The line jerked free of the clips. Find the middle.
+E 366 Velocity zero. Hand over hand, Vogel draws them into Airlock 2 and shuts the door.
+
+## talk aboard | Six crew safely aboard | set=control look=day pov=venkat cast=teddy,mitch,lewis
+> Lewis's voice crosses the world.
+L 366 lewis | Houston, Hermes Actual. Six crew safely aboard.
+L 366 narr | The room erupts. So do parks, bars, classrooms and offices everywhere. In Chicago the couple pull the NASA liaison into their embrace.
+L 367 venkat | Thank the gods.
+L 367 teddy | Annie will want me in the press room.
+? 367 Teddy holds only a blue folder.
++ No red folder today, I suppose. | teddy | Honestly, I never made one. Good work, Venk. Now bring them home.
+L 366 narr | Through the glass, Mitch lowers his headset and exhales.
+
+## talk day687 | Mission Day 687 | set=hermes look=float pov=watney cast=lewis,martinez,johanssen,vogel,beck
+> No gravity. Other people.
+L 367 watney | Mission Day 687. It doesn't matter what sol it is down there, because I'm not down there.
+L 368 watney | Two broken ribs, a muted scream on the way in, and a smell that sent everyone to the far side of the room.
+L 368 watney | Hundreds of millions of dollars to save one scruffy botanist. Why?
+? 368-369 Why did they bother?
++ Because people help each other. Every culture, everywhere. Billions were on my side. | watney | Pretty cool, really.
+~ For progress, science, the future we imagined. | watney | Partly. Mostly it's that people look after one another.
+L 369 watney | My ribs are agony, my eyes won't focus, I'm starving, Earth is 211 days off and I reek. Happiest day of my life.
+N 367 No movie ending | No group high five in the airlock. The corridor was still in vacuum.
+N 368 Recovery | X-rays, bandages, painful high fives, and orders to shower as soon as his arms work.

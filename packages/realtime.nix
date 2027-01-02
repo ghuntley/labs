@@ -213,6 +213,9 @@ buildNpmPackage {
     # Eisenhorn's Conclave rules and checkpoint format.
     mkdir -p $out/games/eisenhorn/core
     cp ${../games/eisenhorn/core/net.js} $out/games/eisenhorn/core/net.js
+    # The Martian's shared rescue network.
+    mkdir -p $out/games/the-martian/core
+    cp ${../games/the-martian/core/net.js} $out/games/the-martian/core/net.js
     # X-Wing Squadron's shared battle runs identically offline and on the hub.
     xw=$out/games/xwing/core
     mkdir -p "$xw"
