@@ -1,5 +1,5 @@
 // Tools for restaging a scene without touching the original, and for composing shots.
-import { cam, say } from '../../core/dsl.js';
+import { cam, say, sfx } from '../../core/dsl.js';
 import { clamp, lerp, smooth, damp } from '../../core/util.js';
 import { T } from './tune.js';
 
@@ -224,3 +224,5 @@ export function handheld(s, k = 1) {
 }
 export const C = (pos, at, fov, o) => cam(shot(pos, at, fov, o));
 export { say, damp };
+// A close look at a held picture, shown by the game in front of the lens.
+export const inspect = (pic, ...cmds) => [sfx('paper', null, 0.6), { vision: pic, inset: true }, ...(cmds.length ? cmds.flat() : [2.5]), { vision: null }];

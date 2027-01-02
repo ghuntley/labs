@@ -63,11 +63,28 @@ export async function surface(n, o = {}, level = 2) {
 }
 export { bytes };
 
+// A shared photograph or document from assets/pictures/, decoded for drawing into a sheet.
+const photos = new Map();
+export function photo(name) {
+  if (!photos.has(name)) photos.set(name, (async () => {
+    if (typeof createImageBitmap !== 'function') return null;
+    try { return await createImageBitmap(new Blob([await bytes(`pictures/${name}.webp`)], { type: 'image/webp' })); } catch { return null; }
+  })());
+  return photos.get(name);
+}
+// Draws a picture to cover the rectangle.
+export function cover(g, im, x, y, w, h, fy = 0.5) {
+  if (!im) { g.fillStyle = '#6a6458'; g.fillRect(x, y, w, h); return; }
+  const k = Math.max(w / im.width, h / im.height), sw = w / k, sh = h / k;
+  g.drawImage(im, (im.width - sw) / 2, (im.height - sh) * fy, sw, sh, x, y, w, h);
+}
+
 // ---------------------------------------------------------------- sheet
 // Many small pictures on one canvas. add(name, w, h, draw) in pixels; uv(name) after pack().
 export class Sheet {
   constructor(size = 1024, o = {}) { this.size = size; this.items = []; this.rects = {}; this.o = o; }
-  add(name, w, h, draw) { if (!this.rects[name]) { this.rects[name] = { name, w, h, draw }; this.items.push(this.rects[name]); } return name; }
+  add(name, w, h, draw, needs) { if (!this.rects[name]) { this.rects[name] = { name, w, h, draw, needs }; this.items.push(this.rects[name]); } return name; }
+  async load() { for (const it of this.items) if (it.needs && !it.got) it.got = await Promise.all(it.needs.map(photo)); }
   pack(k = 1) {
     const S = this.size, pad = 6;
     let scale = 1;
@@ -86,7 +103,7 @@ export class Sheet {
     for (const it of this.items) {
       g.save(); g.setTransform(k * it.pw / it.w, 0, 0, k * it.ph / it.h, it.x * k, it.y * k);
       g.beginPath(); g.rect(0, 0, it.w, it.h); g.clip();
-      try { it.draw(g, it.w, it.h, rng(it.name)); } catch (e) { console.warn('act1 art', it.name, e.message); }
+      try { it.draw(g, it.w, it.h, rng(it.name), ...(it.got || [])); } catch (e) { console.warn('act1 art', it.name, e.message); }
       g.restore();
       const e = 1.5 / S;
       it.uv = [it.x / S + e, 1 - (it.y + it.ph) / S + e, (it.x + it.pw) / S - e, 1 - it.y / S - e];

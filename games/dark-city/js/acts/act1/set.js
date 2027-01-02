@@ -2,7 +2,7 @@
 // geometry is described now and built when the set is drawn.
 import * as THREE from '../../vendor/three.js';
 import { Builder } from './geo.js';
-import { Sheet, own, lit, image, surface, loadFonts, ART } from './art.js';
+import { Sheet, own, lit, image, surface, loadFonts, ART, cover } from './art.js';
 import { solid } from '../../core/world.js';
 import { PROPS } from '../../core/vocab.js';
 import { rng, hash } from '../../core/util.js';
@@ -27,7 +27,10 @@ export class Stage {
   // fn(c, s) runs once the geometry stands; may return a promise or { update, dispose }.
   hook(fn, min = 0) { this.ups.push({ fn, min }); return this; }
   // Pictures: s.pic(name, w, h, draw, sheet). Sheets: 'paper' (lit), 'clear' (cut-outs and stains), 'lit' (unlit), 'add' (glow).
-  pic(name, w, h, draw, sheet = 'paper') { (this.sheets[sheet] ||= new Sheet(sheet === 'paper' ? 2048 : 1024)).add(name, w, h, draw); return name; }
+  // With `needs`, a list of shared photographs, draw also receives their images.
+  pic(name, w, h, draw, sheet = 'paper', needs) { (this.sheets[sheet] ||= new Sheet(sheet === 'paper' ? 2048 : 1024)).add(name, w, h, draw, needs); return name; }
+  // A shared photograph as it is, or touched up by over(g, w, h, r).
+  photo(name, src, w, h, o = {}) { return this.pic(name, w, h, (g, W, H, r, im) => { cover(g, im, 0, 0, W, H, o.fy); o.over?.(g, W, H, r); }, o.sheet || 'paper', [src]); }
   file(name, o) { this.files[name] = o || {}; return name; }
 
   // A separate, movable piece built by fn(b, c). Returns a draw function for k.draw or a thing.
@@ -74,6 +77,7 @@ export class Stage {
       this.sheetMat = {}; this.fileMat = {}; this.owned = [];
       const keep = m => { this.owned.push(m); return m; };
       if (this.sheets.clear || this.wantShade !== false) this.pic('_shade', 64, 64, ART.shade(), 'clear');
+      await Promise.all(Object.values(this.sheets).map(sh => sh.load()));
       for (const [n, sh] of Object.entries(this.sheets)) {
         if (n === 'clear' && !level) continue;
         if (n === 'add' && !level) continue;

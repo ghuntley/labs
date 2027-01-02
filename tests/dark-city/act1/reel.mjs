@@ -33,7 +33,7 @@ for (let i = 0; i < +max;) {
       if (rig.mode === 'follow' && !free) { window.__seen = key; continue; }
       if (only && !g.line?.l.text.includes(only)) continue;
       window.__seen = key;
-      for (let m = 0; m < after * 30 && !g.leaving; m++) A.skip(1 / 30);
+      for (let m = 0; m < after * 30 && !g.leaving && (!g.cam.shot || g.cam.shot === sh); m++) A.skip(1 / 30);
       const k0 = rig.key; rig.key = ''; A.step(1 / 30); await new Promise(r => setTimeout(r, 60)); for (let m = 0; m < 3; m++) A.step(1 / 30);
       if (rig.mode !== 'follow' && !g.cam.shot) window.__seen = rig.key; else if (k0 !== rig.key && !sh?.cuts) window.__seen = rig.key;
       return { d: A.frame('image/jpeg', 0.85), tag: `${g.bi}_${g.line ? g.line.l.group : g.task?.b.k}`, text: g.line?.l.text || g.goal || '', cam: rig.pos.map(v => v.toFixed(2)).join(',') };

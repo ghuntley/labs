@@ -422,3 +422,44 @@ export function litter(b, x0, z0, x1, z1, n, y = 0, names) {
 // Fills the corners between a rectangular hole and the shaped opening inside it.
 export function spandrel(b, x, y, w, h, shape, d = 0.1, z = 0) { b.extrude(rect(w, h, x, y), d, 0, 0, z - d, { holes: [shape] }); }
 export { arc, circle, rrect, rect, archway, chamfer, ART };
+
+// A glazed office partition along X from x0 to x1, centred on z = 0. gaps: [[centre, width]].
+export function partition(b, x0, x1, H, gaps = [], o = {}) {
+  const wood = o.mat || ['woodDark', { color: 0x3a261a }], sill = o.sill ?? 1.05, head = o.head ?? 2.6, dh = o.dh ?? 2.25, t = 0.1;
+  const holes = gaps.map(([x, w]) => ({ x, w, y: 0, h: dh }));
+  b.use(o.top || ['plaster', { color: 0x6a6e60 }]); b.span(x0, head, -t / 2, x1, H, t / 2, { bev: 0 });
+  for (const [a, c] of runs(x0, x1, 0.5, holes)) {
+    b.use(wood); b.span(a, 0, -t / 2, c, sill, t / 2, { bev: 0 }); b.span(a - 0.01, sill, -0.08, c + 0.01, sill + 0.04, 0.08);
+    b.span(a, dh, -t / 2, c, head, t / 2);
+    for (const sg of [1, -1]) b.at(0, 0, sg * t / 2, sg > 0 ? 0 : Math.PI, () => { const [p, q] = sg > 0 ? [a, c] : [-c, -a]; b.use(wood); panels(b, p, q, 0.15, sill - 0.05, 0.9); b.mould(PR.skirt(0.14, 0.015), p, q); });
+    const n = Math.max(1, Math.round((c - a) / (o.pitch || 1.1))), w = (c - a) / n;
+    b.use(wood); for (let i = 0; i <= n; i++) b.box(Math.min(c - 0.04, Math.max(a + 0.04, a + i * w)), sill, 0, 0.08, dh - sill, 0.08);
+    for (let i = 0; i < n; i++) {
+      const x = a + (i + 0.5) * w, y = (sill + dh) / 2 + 0.02, h = dh - sill - 0.04;
+      if (o.pane) { for (const sg of [1, -1]) b.card(o.pane, x, y, sg * 0.004, w - 0.08, h, { yaw: sg > 0 ? 1e-4 : Math.PI, k: o.k ?? 1 }); }
+      else if (b.level) b.with('glass', () => b.face(x, y, 0, w - 0.08, h));
+    }
+  }
+  b.use(wood);
+  for (const [x, w] of gaps) {
+    b.span(x - w / 2, dh, -t / 2, x + w / 2, head, t / 2);
+    for (const sg of [1, -1]) b.at(sg * x, 0, sg * t / 2, sg > 0 ? 0 : Math.PI, () => b.frame(PR.casing(0.09, 0.025), 0, dh / 2, 0, w, dh, { open: true }));
+  }
+  for (const sg of [1, -1]) b.at(0, 0, sg * t / 2, sg > 0 ? 0 : Math.PI, () => b.mould(PR.cap(0.06, 0.05), sg > 0 ? x0 : -x1, sg > 0 ? x1 : -x0, head));
+}
+// An office door with a pane, centred on x.
+export function glassDoor(b, w = 1.0, h = 2.22, o = {}) {
+  const wood = o.mat || ['woodDark', { color: 0x3a261a }], pw = w - 0.26, ph = 1.05, py = 1.58;
+  b.use(wood); b.extrude(rect(w, h, 0, h / 2), 0.045, 0, 0, -0.022, { holes: [rect(pw, ph, 0, py)] });
+  for (const sg of [1, -1]) b.at(0, 0, 0, sg > 0 ? 0 : Math.PI, () => {
+    b.use(wood); b.box(0, 0.2, 0.026, pw - 0.04, 0.7, 0.012, { bev: 0.01 }); b.frame(PR.bead(0.03, 0.015), 0, py, 0.02, pw, ph);
+    b.use('brass'); b.turn(sg * (o.hand || 1) * (w / 2 - 0.07), 1.0, 0.02, [[0.012, 0], [0.012, 0.03], [0.03, 0.045], [0.028, 0.065], [0, 0.072]], { seg: 8 });
+    if (o.pane) b.card(sg > 0 ? o.pane : o.back || o.pane, 0, py, 0.003, pw, ph);
+  });
+  if (!o.pane) b.with('glass', () => b.face(0, py, 0, pw, ph));
+}
+// A door leaf that swings on its hinge as the thing's v rises. (x, z) is the hinge; the leaf runs along local +X.
+export function swingDoor(s, name, x, z, yaw, draw, o = {}) {
+  const w = o.w || 1.0;
+  return s.k.thing(name, { at: [x, o.y || 0, z], yaw, v: o.v || 0, size: 0.8, lift: 1.2 }, t => t.draw(s.piece(b => b.at(w / 2, 0, 0, 0, () => draw(b, w)), { then: g => ({ set: v => { g.rotation.y = (o.dir ?? -1) * v * (o.swing || 1.6); } }) })));
+}
