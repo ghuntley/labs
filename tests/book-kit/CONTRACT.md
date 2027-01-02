@@ -85,6 +85,7 @@ arrays: pos f32x3, nrm f32x3, uv f32x2, idx u32, optional uv1 f32x2 (lightmap), 
 - `attire`: garments, hair, grooms and accessories, their materials (`hair`, `cloth`), and secondary motion in the `post` stage.
 - `anim`: `animator(figure, opts) -> { play, move, act, lookAt, reach, hold, ... }` in the `anim` and `post` stages. `follow(figure, hostSkeletonMap)` drives the pose from a host skeleton, with a blend weight per body region so kit animation and host poses mix.
 - `face`: `performer(figure) -> { say(lineId, { t, mood }), listen(lineId), setMood(mood, k), lookAt(v), stop() }` in the `face` stage. Offline, turns `[{id, audio, text, direction}]` into lip and mood tracks.
+- Minors: every figure under 18 has `figure.meta.minor === true` (and `meta.age`). Their torso, pelvis and upper legs are always covered by opaque, modest clothing that no API call, recipe or missing module can remove. No romantic or suggestive content for them in any module.
 - `figure.intent` carries `{ mood, energy, speaking, listening, gesture, beat }` from face to anim.
 
 ## Other services
