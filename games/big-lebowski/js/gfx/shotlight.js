@@ -107,7 +107,7 @@ export class ShotLight {
       }
     };
   }
-  drawShadow(slot, i, radius, dir = slot.dir, soft = slot.soft, pen = TUNE.lightPenumbra) {
+  drawShadow(slot, i, radius, dir = slot.dir, soft = slot.soft) {
     const r = this.v.r, cam = this.scam, R = slot.R, U = R.gfxRig.value;
     _a.copy(slot.at).addScaledVector(slot.axis, -radius * 0.3);
     cam.left = cam.bottom = -radius; cam.right = cam.top = radius; cam.near = 0.1; cam.far = 4; cam.updateProjectionMatrix();
@@ -121,7 +121,8 @@ export class ShotLight {
       if (say === false) return;
       // geometry shaped in a hand-written shader casts only through a depth material of its own
       if (o.material.isShaderMaterial && !o.customDepthMaterial) return;
-      if (say || ((o.castShadow || o.customDepthMaterial) && !o.material.transparent)) this.casters.push(o);
+      // spectacle frames are too fine for the set's shadow map and belong in this one
+      if (say || ((o.castShadow || o.customDepthMaterial || o.name === 'glassesFrame') && !o.material.transparent)) this.casters.push(o);
     });
     const x = i * this.size;
     this.map.viewport.set(x, 0, this.size, this.size); this.map.scissor.set(x, 0, this.size, this.size);
@@ -130,9 +131,7 @@ export class ShotLight {
     r.setRenderTarget(prev); r.autoClear = ac; this.casters.length = 0;
     const texel = (2 * radius) / this.size;
     U[9].set(i / this.tiles, 1 / this.tiles, Math.max(1.5 / this.size, (TUNE.lightSoftM * soft) / (2 * radius)), Math.max(TUNE.lightBiasM, texel * 2) / 3.9);
-    U[10].x = Math.max(0.0012, texel * 2); U[10].y = this.size;
-    // metres of penumbra per metre behind the blocker, in the map's units
-    U[10].w = ((pen * soft) * 3.9) / (2 * radius);
+    U[10].x = Math.max(0.002, texel * 2.5); U[10].y = this.size;
   }
 
   // ------------------------------------------------------------ scene
@@ -495,12 +494,13 @@ export class ShotLight {
       s.share = i ? clamp(cfg.others, 0, 1.5) : 1; s.ang = ang; s.soft = Math.max(0.15, cfg.soft);
       s.kc = kc; s.fc = fc; s.rc = rc; s.gain = gain; s.flick = flick;
       if (!fresh && (s.t = (s.t || 0) + dt) > 0.25) { s.t = 0; this.remeasure(s); }
-      this.solve(s, dt);
       const room = this.size && i < this.tiles && cfg.shadow > 0, radius = clamp(size * 0.55, 0.24, 0.75);
       // where the sun is the key, the finer map is drawn along it
       s.sunShadow = !!(room && cfg.sun && s.vis > 0 && v.q.shadow && v.sun.castShadow && size < TUNE.lightSunShadowM);
+      s.sunK = s.sunShadow ? 1 - smooth(TUNE.lightSunShadowM * 0.7, TUNE.lightSunShadowM, size) : 0;
+      this.solve(s, dt);
       const shadowed = !s.sunShadow && room && s.key > 0;
-      if (s.sunShadow) this.drawShadow(s, i, radius, v.sunDir, TUNE.lightSunSoft * Math.max(0.3, cfg.soft / 1.2), TUNE.lightSunPenumbra);
+      if (s.sunShadow) this.drawShadow(s, i, radius, v.sunDir, TUNE.lightSunSoft * Math.max(0.3, cfg.soft / 1.2));
       else if (shadowed) this.drawShadow(s, i, radius);
       s.shadowed = !!shadowed;
       this.apply(s, this.k * Math.min(1, s.share));
@@ -565,6 +565,12 @@ export class ShotLight {
       keepA = s.vis ? 0.8 : 0.7;
       fill = A * g * exp;
       add = A * (0.2 + TUNE.lightSunFill * back * s.vis) * s.gain;
+      // under the fine shadow, some of the sky's light moves into the sun, so that its shadows read
+      if (s.sunK > 0) {
+        const q = s.sunK / Math.max(0.3, cfg.amount), behind = 1 - smooth(-0.6, -0.1, facing);
+        keepS = 1 + TUNE.lightSunGain * q; keepA = Math.max(0.2, keepA - TUNE.lightSunCut * q);
+        add += (A * (0.2 + TUNE.lightSunFill * behind) * s.gain - add) * s.sunK;
+      }
       key = (lit * toRaw * (0.5 * shade + 0.15 * s.vis * back)) / cosK;
       s.rimK = 0.6;
     } else {
@@ -629,11 +635,7 @@ export class ShotLight {
     U[8].set(s.axis.x, s.axis.y, s.axis.z, cfg.specular ?? 0.8);
     U[10].z = 1;
     U[12].set(0, 0, 0, 0);
-    if (s.sunShadow) {
-      const M = this.v.sun.shadow.matrix;
-      _a.copy(s.at).applyMatrix4(M); _b.copy(s.at).addScaledVector(this.v.sunDir, TUNE.lightSunClearM).applyMatrix4(M).sub(_a);
-      U[12].set(_b.x, _b.y, _b.z, clamp(cfg.shadow, 0, 1) * Math.min(1, w / Math.max(0.05, cfg.amount)));
-    }
+    if (s.sunShadow) U[12].w = clamp(cfg.shadow, 0, 1) * Math.min(1, w / Math.max(0.05, cfg.amount)) * Math.min(1, s.sunK * 2);
     const sp = this.legacy; if (sp && sp.mute > 0 && sp.mute < 1 && !sp.off) U[11].set(sp.p[0], sp.p[1], sp.p[2], 1); else U[11].w = 0;
     // clothing takes none of the cast's levelling, so it is given part of it here
     const ck = Math.pow(s.g, TUNE.lightClothFollow) * TUNE.lightCloth;

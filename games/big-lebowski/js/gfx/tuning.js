@@ -53,12 +53,11 @@ export const TUNE = {
   lightShort: 0.8,            // pull toward the cheek turned from the lens
   lightMotivate: 0.7,         // how far the key swings toward its source
   lightSoftM: 0.006,          // penumbra of the face shadow
-  lightPenumbra: 0.16,        // metres the penumbra widens per metre behind what casts it
-  lightBiasM: 0.0025,         // depth bias of the face shadow
+  lightBiasM: 0.004,          // depth bias of the face shadow
   lightSunShadowM: 2.0,       // in daylight, frames narrower than this get a fine shadow of the sun on the face
-  lightSunSoft: 0.5, lightSunPenumbra: 0.03,
+  lightSunSoft: 0.5,          // softness of that shadow
+  lightSunGain: 0.3, lightSunCut: 0.22, // sun added and sky taken off a face under that shadow
   lightShapeSun: 0.65, lightSunOwn: 0.6, // the cast's shaping and fill kept under that shadow
-  lightSunClearM: 0.45,       // how far toward the sun the set's shadow is read, clear of the head
   lightWrap: 0.1,             // how far the key wraps round forms
   lightDistM: 1.6,            // distance of the key from the face
   lightShape: 0.35,           // share of the cast's own baked shaping kept under a shadowed key

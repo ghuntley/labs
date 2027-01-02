@@ -139,7 +139,7 @@ The rig enters any `MeshStandardMaterial` with `userData.kind` (or `userData.rig
 
 `v.rig.lightOn(figure)` returns `{ weight, at, dir, key, fillDir, fill, rimDir, rim, keep, uniforms }` for shaders that light themselves, or null.
 
-The face shadow is cast by meshes with `castShadow` or a `customDepthMaterial`. `userData.faceShadow` on a mesh or material overrides that. Its edge is crisp near what casts it and softens with distance.
+The face shadow is cast by meshes with `castShadow` or a `customDepthMaterial`, and by spectacle frames (`glassesFrame`). `userData.faceShadow` on a mesh or material overrides that.
 
 ## Switches
 `?taa=0|1`, `?upscale=0.5..1`, `?blur=0`, `?light=0`, `?sss=0|1` (1 also applies scattering to the cast's existing skin).

@@ -7,40 +7,28 @@ import { TEMPORAL_PARS } from './hooks.js';
 // 0 head, weight   1 toward the key, wrap   2 key irradiance, shadow   3 toward the fill, share of fill that is flat
 // 4 fill irradiance, distance of the key   5 toward the rim, tightness   6 rim irradiance, reach down the body
 // 7 kept of lamps, sun, ambient, reflections   8 from head to hips, scale on specular
-// 9 tile x, tile width, softness (uv), depth bias   10 normal offset (m), texels per tile, warmth in the penumbra, growth of softness with depth
+// 9 tile x, tile width, softness (uv), depth bias   10 normal offset (m), texels per tile, warmth in the penumbra
 // 11 position of a lamp left to the set alone, on
-// 12 shift in the sun's shadow map that clears the figure, strength of the figure's own shadow from the sun
+// 12 w: strength of the figure's own shadow from the sun
 export const RIG_N = 13;
 
 const pars = taps => `${TEMPORAL_PARS}
 #define GFX_RIG
 uniform vec4 gfxRig[${RIG_N}]; uniform vec4 gfxRigK; // per material: key, fill, rim, kept ambient
 ${taps ? `uniform highp sampler2D gfxRigMap; uniform mat4 gfxRigM;
-float gfxRigIn = 0.0; // how far inside the figure's own shadow map this point lies
 float gfxRigVis(vec3 P, vec3 N){
   vec4 c = gfxRigM * vec4(P + N * gfxRig[10].x, 1.0); vec3 s = c.xyz / c.w;
   vec2 e = min(s.xy, 1.0 - s.xy); float edge = smoothstep(0.0, 0.06, min(e.x, e.y));
   if (edge <= 0.0 || s.z >= 1.0) return 1.0;
-  gfxRigIn = edge;
   float r = gfxRig[9].z, z = s.z - gfxRig[9].w, a0 = gfxDither(gl_FragCoord.xy) * 6.2832, v = 0.0;
   vec2 lo = vec2(gfxRig[9].x, 0.0), sc = vec2(gfxRig[9].y, 1.0);
-  ${taps >= 10 ? `// the further the blocker, the softer the edge: crisp at the root of the nose, soft across the cheek
-  float bs = 0.0, bn = 0.0, least = 1.25 / gfxRig[10].y;
-  for (int i = 0; i < 6; i++) {
-    float f = float(i) / 5.0, a = a0 + 1.0 + float(i) * 2.39996;
-    vec2 q = clamp(s.xy + vec2(cos(a), sin(a)) * f * r * 1.6, 0.002, 0.998);
-    float d = textureLod(gfxRigMap, lo + q * sc, 0.0).r;
-    if (d < z) { bs += d; bn += 1.0; }
-  }
-  if (bn <= 0.0) return 1.0;
-  r = clamp(least + (z - bs / bn) * gfxRig[10].w, least, r * 1.8);` : ''}
   for (int i = 0; i < ${taps}; i++) {
     float f = (float(i) + 0.5) / ${taps}.0, a = a0 + float(i) * 2.39996;
     vec2 q = clamp(s.xy + vec2(cos(a), sin(a)) * sqrt(f) * r, 0.002, 0.998);
     v += step(z, textureLod(gfxRigMap, lo + q * sc, 0.0).r);
   }
   return mix(1.0, v / ${taps}.0, edge);
-}` : 'float gfxRigIn = 0.0; float gfxRigVis(vec3 P, vec3 N){ return 1.0; }'}
+}` : 'float gfxRigVis(vec3 P, vec3 N){ return 1.0; }'}
 vec3 gfxToView(vec3 d){ return normalize((viewMatrix * vec4(d, 0.0)).xyz); }
 `;
 
@@ -111,12 +99,12 @@ export function rigShader(fs, taps = 8) {
   const main = f.search(/void\s+main\s*\(/); if (main < 0 || main > start) return null;
   let loop = f.slice(start, mid);
   const sunAt = loop.search(/#if \( NUM_(SUN|DIR)_LIGHTS > 0 \)/);
-  if (taps) loop = loop.replace(SUN_SHADOW, () => `if (gfxRig[12].w > 0.0 && directLight.visible && receiveShadow) {
-      // the set's shadow is read clear of the figure, whose own comes from its finer map
+  // the figure's finer shadow from the sun joins the set's coarser one
+  if (taps) loop = loop.replace(SUN_SHADOW, () => `${SUN_SHADOW}
+    if (gfxRig[12].w > 0.0 && gfxW0 > 0.0 && directLight.visible && receiveShadow) {
       float gv = gfxRigVis(cameraPosition + geometryPosition * mat3(viewMatrix), inverseTransformDirection(nonPerturbedNormal, viewMatrix));
-      float gs = getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] + vec4(gfxRig[12].xyz * gfxRigIn, 0.0) );
-      directLight.color *= gs * mix(vec3(1.0), pow(vec3(gv), vec3(0.85, 1.0, 1.1)), gfxRig[12].w);
-    } else ${SUN_SHADOW}`);
+      directLight.color *= mix(vec3(1.0), pow(vec3(gv), vec3(0.85, 1.0, 1.1)), gfxRig[12].w);
+    }`);
   const lamp = `directLight.color *= mix(1.0, gfxRig[7].x, gfxW0); ${RE}`,
     point = `if (gfxRig[11].w > 0.5 && distance(pointLight.position, (viewMatrix * vec4(gfxRig[11].xyz, 1.0)).xyz) < 0.01) directLight.color *= 1.0 - gfxW0; ${lamp}`, sun = `directLight.color *= mix(1.0, gfxRig[7].y, gfxW0); ${RE}`;
   const spotAt = loop.search(/#if \( NUM_SPOT_LIGHTS > 0 \)/), cutS = sunAt < 0 ? loop.length : sunAt, cutP = spotAt < 0 ? cutS : spotAt;
