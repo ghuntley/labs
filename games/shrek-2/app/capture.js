@@ -25,7 +25,14 @@ export function installCapture({ app, load, sandbox, show }) {
     // clean: no minigame panels, fight cues or notes either.
     clean(on = true) { app.clean = on; app.hud(app.g, 0); },
     hud(on) { app.hideHud = !on; show('play'); }, touch(on = true) { app.setDevice(on ? 'touch' : 'keys'); app.hideHud = false; show('play'); },
-    draw() { draw(0, 0); }, settle, get clock() { return clock; },
+    draw() { draw(0, 0); }, settle,
+    // A still with temporal effects converged: the renderer may ask for `R.settleFrames` extra frames and supply `R.grab`.
+    async grab(canvas) {
+      await settle(); const R = V.R, n = R.settleFrames || 0;
+      for (let i = 0; i < n; i++) draw(0, 1 / 60);
+      if (R.grab) return R.grab(canvas);
+      draw(0, 0); canvas.getContext('2d').drawImage(document.getElementById('scene'), 0, 0);
+    }, get clock() { return clock; },
     state: () => ({ ch: app.g?.chapter?.id, scene: app.g?.index, id: app.g?.scene?.id, state: app.g?.state, stage: app.g?.stageId, t: +(app.g?.clock || 0).toFixed(1), warnings: app.g?.warnings, faults: [...V.faults], error: app.g?.error && String(app.g.error.stack), ...V.R.stats() }),
     cues: () => log.splice(0), find: (k, id, ch) => app.audio.find(k, id, ch),
   };

@@ -22,13 +22,12 @@ uniform sampler2D s2ShadowMap, s2ShadowMap2, s2Depth;
 uniform mat4 s2ShadowM, s2ShadowM2;
 uniform vec4 s2Fx, s2View;
 uniform vec4 s2Lamp[${LAMPS}]; uniform vec3 s2LampC[${LAMPS}];
-float s2Unpack(vec4 v){ return dot(v, vec4(1., 1. / 256., 1. / 65536., 1. / 16777216.) * (255. / 256.)); }
 // 1 in sunlight, 0 in shadow, at a world position.
 float s2ShadowAt(vec3 w){
   float v = 1.;
   vec3 s = (s2ShadowM * vec4(w, 1.)).xyz;
-  if (s2Fx.x > 0. && s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) v = step(s.z - .001, s2Unpack(textureLod(s2ShadowMap, s.xy, 0.)));
-  else if (s2Fx.y > 0.) { s = (s2ShadowM2 * vec4(w, 1.)).xyz; if (s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) v = step(s.z - .001, s2Unpack(textureLod(s2ShadowMap2, s.xy, 0.))); }
+  if (s2Fx.x > 0. && s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) v = step(s.z - .001, textureLod(s2ShadowMap, s.xy, 0.).r);
+  else if (s2Fx.y > 0.) { s = (s2ShadowM2 * vec4(w, 1.)).xyz; if (s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) v = step(s.z - .001, textureLod(s2ShadowMap2, s.xy, 0.).r); }
   return mix(1., v, s2Fx.z);
 }
 // Light arriving at a world position, to multiply with an albedo. n may be vec3(0) for a puff lit from all round.
@@ -67,7 +66,7 @@ float s2Soft(float depth, float soft){ return clamp((s2SceneDepth() - depth) / m
 
 export function fxUpdate(shadows, pool, look) {
   const a = shadows.sun, b = shadows.far, s0 = a.castShadow && a.shadow.map, s1 = b.castShadow && b.parent && b.shadow.map;
-  FX_U.s2ShadowMap.value = s0 ? a.shadow.map.texture : null; FX_U.s2ShadowMap2.value = s1 ? b.shadow.map.texture : null;
+  FX_U.s2ShadowMap.value = s0 ? a.shadow.map.depthTexture : null; FX_U.s2ShadowMap2.value = s1 ? b.shadow.map.depthTexture : null;
   if (s0) FX_U.s2ShadowM.value.copy(a.shadow.matrix); if (s1) FX_U.s2ShadowM2.value.copy(b.shadow.matrix);
   FX_U.s2Fx.value.set(s0 ? 1 : 0, s1 ? 1 : 0, look.shadow, 0);
   let i = 0;

@@ -139,7 +139,9 @@ export function patchChunks(soft = 12) {
 
   // Softer sun shadows: a rotated disc of taps.
   if (soft > 0) {
-    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('float getShadow(', `
+    const sm = C.shadowmap_pars_fragment, at = sm.lastIndexOf('float getShadow(');
+    C.shadowmap_pars_fragment = sm.slice(0, at) + sm.slice(at).replace('float getShadow( sampler2D shadowMap', `
+	float texture2DCompare( sampler2D depths, vec2 uv, float compare ) { return step( compare, textureLod( depths, uv, 0.0 ).r ); }
 	float s2Shadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 		shadowCoord.xyz /= shadowCoord.w; shadowCoord.z += shadowBias;
 		if ( shadowCoord.x < 0.0 || shadowCoord.x > 1.0 || shadowCoord.y < 0.0 || shadowCoord.y > 1.0 || shadowCoord.z > 1.0 ) return 1.0;
@@ -158,7 +160,7 @@ export function patchChunks(soft = 12) {
 		}
 		return mix( 1.0, s / ${soft}.0, shadowIntensity );
 	}
-	float getShadow(`);
+	float getShadow( sampler2D shadowMap`);
   }
   const SH = soft > 0 ? 's2Shadow' : 'getShadow';
   const args = i => `directionalShadowMap[ ${i} ], directionalLightShadows[ ${i} ].shadowMapSize, directionalLightShadows[ ${i} ].shadowIntensity, directionalLightShadows[ ${i} ].shadowBias, directionalLightShadows[ ${i} ].shadowRadius, vDirectionalShadowCoord[ ${i} ]`;

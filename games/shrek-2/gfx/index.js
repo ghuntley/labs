@@ -43,7 +43,8 @@ export async function createRenderer(canvas, o = {}) {
   const tierOf = t => { const q = { ...TIERS[t] }; if (!hdr) Object.assign(q, { post: false, mirror: 0, clouds: 0, msaa: 0 }); return q; };
   let q = tierOf(tier);
 
-  renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+  // Plain depth maps: shared.js filters them itself, and post and effects read them too.
+  renderer.shadowMap.type = THREE.BasicShadowMap; renderer.info.autoReset = false;
   patchChunks(q.level >= 3 ? 12 : q.level >= 1 ? 8 : 8);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.05, 3000);
   const T = new Textures(o.assets, { aniso: Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()), max: Math.max(q.texSize, 256) });
@@ -468,7 +469,7 @@ export async function createRenderer(canvas, o = {}) {
       // air
       const sv = tmp.copy(U.s2SunDir.value).transformDirection(camera.matrixWorldInverse); G.uSunV.value.copy(sv);
       const s0 = sun.castShadow && sun.shadow.map, s1 = shadows.far.castShadow && shadows.far.parent && shadows.far.shadow.map;
-      G.tShadow.value = s0 ? sun.shadow.map.texture : null; G.tShadow2.value = s1 ? shadows.far.shadow.map.texture : null; G.uHasShadow.value.set(s0 ? 1 : 0, s1 ? 1 : 0);
+      G.tShadow.value = s0 ? sun.shadow.map.depthTexture : null; G.tShadow2.value = s1 ? shadows.far.shadow.map.depthTexture : null; G.uHasShadow.value.set(s0 ? 1 : 0, s1 ? 1 : 0);
       if (s0) G.uShadowM.value.copy(sun.shadow.matrix); if (s1) G.uShadowM2.value.copy(shadows.far.shadow.matrix);
       const body = look.moon > 0 && look.disc <= 0 ? sky.u.uMoonD.value : sky.u.uDiscD.value, facing = fwd.dot(body);
       let rays = 0;
@@ -483,7 +484,7 @@ export async function createRenderer(canvas, o = {}) {
       renderer.setRenderTarget(post.scene); renderer.clear(); renderer.render(scene, camera);
       stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
       // shadow maps exist only after the first draw
-      if (!s0 && sun.castShadow && sun.shadow.map) { G.tShadow.value = sun.shadow.map.texture; G.uShadowM.value.copy(sun.shadow.matrix); G.uHasShadow.value.x = 1; if (shadows.far.shadow.map && shadows.far.parent) { G.tShadow2.value = shadows.far.shadow.map.texture; G.uShadowM2.value.copy(shadows.far.shadow.matrix); G.uHasShadow.value.y = 1; } }
+      if (!s0 && sun.castShadow && sun.shadow.map) { G.tShadow.value = sun.shadow.map.depthTexture; G.uShadowM.value.copy(sun.shadow.matrix); G.uHasShadow.value.x = 1; if (shadows.far.shadow.map && shadows.far.parent) { G.tShadow2.value = shadows.far.shadow.map.depthTexture; G.uShadowM2.value.copy(shadows.far.shadow.matrix); G.uHasShadow.value.y = 1; } }
       if (!s0 && sun.shadow.map) fxUpdate(shadows, pool, look);
       post.render(camera, rdt, cut || (capture && rdt > 0.2));
     },

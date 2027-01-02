@@ -166,7 +166,7 @@ export function fitting(list, kind) {
 function finish(g, best, o, kind, subject, anchor, other) {
   const push = o.push ?? (o.dur ? 0.06 : 0);
   const blur = o.blur ?? (kind === 'wide' || kind === 'full' ? 0.2 : kind === 'two' ? 0.35 : 0.55);
-  const r = g.cam.shot({ pos: best.pos, look: best.look, fov: best.fov, dur: o.dur, blend: o.blend, blur, to: push ? { pos: mix(best.pos, best.look, push) } : undefined, track: o.track, subject, ease: 'linear' });
+  const r = g.cam.shot({ pos: best.pos, look: best.look, fov: best.fov, dur: o.dur, blend: o.blend, blur, to: push ? { pos: mix(best.pos, best.look, push) } : undefined, track: o.track, subject, light: o.light, ease: 'linear' });
   const s = g.cam.shotState;
   s.kind = kind;
   if (o.fit === false) s.faces = null;
