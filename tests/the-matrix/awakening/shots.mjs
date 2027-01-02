@@ -41,6 +41,7 @@ for (const s of list) {
       const g = T.app.g, V = T.app.V;
       while (window.__pend > 0) await new Promise(r => setTimeout(r, 50));
       if (s.set && !s.cast) for (const a of g.actors.values()) a.show(false);
+      for (let i = 0; i < 100 && [...g.props.values()].some(p => p.model && !V.props.has(p.id)); i++) { await new Promise(r => setTimeout(r, 50)); T.draw(); }
       if (s.at > now) await T.skip(s.at - now, Math.min(0.3, s.at - now));
       if (s.until) { const f = new Function('g', 'return ' + s.until); for (let i = 0; i < 3600 && !f(g); i++) { await g.advance(1, 1 / 30); if (i % 30 === 0) g.events = g.events.filter(e => !/^(fx|sfx|shake|hit|score)$/.test(e.type)); } await T.skip(s.after || 0.3, 0.3); }
       if (s.eval) await new Function('g', 'V', 'T', `return (async()=>{${s.eval}})()`)(g, V, T);

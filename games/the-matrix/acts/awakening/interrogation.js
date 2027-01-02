@@ -1,5 +1,5 @@
 import lines from './lines/interrogation.js';
-import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, qte, cut, reveal, follow, lerp, camSet } from './lib.js';
+import { A, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, qte, cut, reveal, follow, lerp, camSet } from './lib.js';
 import { overlay, holdFill, steady, lookAround } from './play.js';
 import { device, fmt } from './hud.js';
 
@@ -81,7 +81,7 @@ export default {
       // Struggle as you like: the mouth closes anyway.
       await g.activity({ kind: 'seal', control: 'none', touch: ['interact'], state: { v: 0, text: '', bars: [{ label: 'Voice', v: 1, color: '#ff6a50' }] },
         update(s, dt, g, inp) {
-          device(g); s.text = fmt('Shout! Press {interact}'); s.v = Math.min(1, s.v + dt / (g.quick ? 0.3 : 5)); if (inp.consume('interact') || inp.consume('attack') || inp.consume('jump')) { s.k = 1; g.sfx('grunt', { vol: 0.6 * (1 - s.v), rate: 0.7 }); g.shake(0.1); }
+          device(g); s.text = fmt('Shout! Press {interact}'); s.v = Math.min(1, s.v + dt / (g.quick ? 0.3 : A.sealSec)); if (inp.consume('interact') || inp.consume('attack') || inp.consume('jump')) { s.k = 1; g.sfx('grunt', { vol: 0.6 * (1 - s.v), rate: 0.7 }); g.shake(0.1); }
           s.k = Math.max(0, (s.k || 0) - dt * 3); s.bars[0].v = Math.max(0, 1 - s.v + s.k * 0.05); if (s.v > 0.5) s.text = '...';
           neo.effect('mouthseal', s.v); camSet(g, [0, 1.27, lerp(-0.3, 0.45, s.v)], [0, 1.2, 0.95], 30); g.grade({ vignette: s.v * 0.8, aberration: s.v * 0.5 });
           if (s.v >= 1) return true;

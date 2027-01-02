@@ -102,19 +102,19 @@ export default {
         shot(g, [3.5, 0.6, 5], [-1.5, 1.3, 1.5], { fov: 40, track: sm, trackUp: 1.3 }); await hold(g, 1.6);
       });
       g.banner('Agent Smith', 'The police moved too early');
-      await g.reach('smith', { text: 'Confront the lieutenant', r: 1.2 });
+      await g.reach(g.anchor('smith'), { text: 'Confront the lieutenant', r: 1.2 });
       await scene(g, async () => {
         sm.place('smith'); br.place('brown'); jo.place('jones'); lt.turn(sm, true);
-        const low = (a, o, i, d) => shot(g, [1.6, 0.9, 7.4], [0.6, 1.65, 5.4], { fov: 38, dur: d, to: { pos: [1.5, 0.95, 7.2] } });
-        const map = { smith: [low, 'close'], lieutenant: (a, o, i, d) => g.cam.frame(lt, 'medium', { from: sm, angle: 0.35, dur: d, push: 0.05 }) };
+        const low = (a, o, i, d) => shot(g, [-1.7, 1.05, 6.3], [0.5, 1.6, 6.6], { fov: 40, dur: d, to: { pos: [-1.55, 1.08, 6.35] } });
+        const map = { smith: [low, 'close'], lieutenant: (a, o, i, d) => shot(g, [-0.3, 1.6, 7.6], [-1.9, 1.6, 7.25], { fov: 36, dur: d, to: { fov: 33 } }) };
         await cover(g, 'street', map, { pair: [sm, lt] });
       }, { keep: true });
       await reply(g, [['streetask.1', 0], ['streetask2.1', 1]], { prompt: 'Agent Smith' });
       await scene(g, async () => {
         g.cam.frame(lt, 'close', { from: sm }); await g.say('street2.1');
         sm.anim('nod'); await hold(g, 0.5);
-        sm.walk([-1.5, 0, 8.6]); br.walk('lobby'); jo.walk([1.5, 0, 8.8]); lt.walk([0.8, 0, 6.8]);
-        shot(g, [-4, 1.6, 6.5], [0.5, 1.5, 7.8], { fov: 42 }); await g.say('street2.2');
+        sm.walk([-0.8, 0, 8.8]); br.walk('lobby'); jo.walk([1.5, 0, 8.8]); lt.walk([-1.8, 0, 8.2]);
+        shot(g, [2.5, 1.6, 4.5], [-0.5, 1.5, 8], { fov: 42 }); await g.say('street2.2');
         sm.stop(); sm.turn(lt); await hold(g, 0.4);
         shotOn(g, sm, [1.0, 0, 0.25], { fov: 30, dur: 4, push: 0.15 }); g.sfx('sting'); await g.say('street2.3'); await hold(g, 0.5);
         await g.fadeOut(q(g, 0.3));
@@ -139,9 +139,10 @@ export default {
       tr.anim('crane_kick'); g.leap(tr, [c[0], lift, c[2]], apex, { face: false, stay: true });
       await g.wait(apex);
       g.slowmo(0.02, 0, { now: true }); g.sfx('slow_in'); g.music('bullet_time', { level: 0.8 });
-      const rad = clamp(Math.min(c[0] - R.w, R.e - c[0], c[2] - R.n, R.s - c[2]) - 0.3, 1.8, 3.2);
-      C.slice(1).forEach((k, i) => { k.place([R.w + 0.8 + i * 0.5, 0, R.n + 0.7 + (i % 2) * 0.4 + (i === 2 ? R.s - R.n - 2.2 : 0)]); k.turn(tr, true); });
-      await g.cam.orbit(tr, { from: 1.9, to: -1.3, radius: rad, height: 1.0, heightTo: 1.4, up: 1.25, dur: q(g, 3.6), fov: 55 });
+      const rad = clamp(Math.min(c[0] - R.w, R.e - c[0], c[2] - R.n, R.s - 1.3 - c[2]) - 0.2, 1.8, 3.0);
+      C.slice(1).forEach((k, i) => { k.place([R.w + 0.6 + i * 0.7, 0, R.n + 0.6 + (i === 0 ? 0.5 : 0)]); k.turn(tr, true); });
+      // Swing round her back so the camera never passes through the officer.
+      await g.cam.orbit(tr, { from: 0.9, to: Math.PI * 2 - 0.9, radius: rad, height: 1.1, heightTo: 1.5, up: 1.3, dur: q(g, 3.6), fov: 55 });
       g.slowmo(1); g.sfx('slow_out'); g.music('action', { level: 1 });
       await g.wait(Math.max(0.1, hit - apex)); g.leap(tr, c, 0.3, { face: false });
       g.sfx('kick_heavy'); impact(g, big.chest, 0.8); big.anim('launched', { hold: true });

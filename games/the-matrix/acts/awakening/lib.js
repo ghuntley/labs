@@ -14,11 +14,21 @@ const OK = ['interact', 'jump', 'attack'];
 export const pressed = inp => { let h = false; for (const a of OK) if (inp.consume(a)) h = true; return h; };
 export const held = inp => OK.some(a => inp.down[a]);
 
+// Core resolves a name to an actor before an anchor. Several marks share a character's name, so
+// movement targets in this act prefer the anchor.
+export const mark = (g, t) => typeof t === 'string' ? (g.setDef?.anchors?.[t] || t) : Array.isArray(t) && typeof t[0] !== 'number' ? t.map(v => mark(g, v)) : t;
+function anchored(a) {
+  if (a.awkMarked) return a; a.awkMarked = true;
+  const place = a.place.bind(a), go = a.go.bind(a);
+  a.place = (t, yaw) => place(mark(a.g, t), yaw); a.go = (t, o) => go(mark(a.g, t), o);
+  return a;
+}
+
 // Hero with a camera suited to interiors.
 export function hero(g, cast, at, o = {}) {
   const cam = o.cam || (o.outdoor ? {} : { dist: A.indoorCamDistM, shoulder: A.indoorCamShoulderM });
   g.awkCam = cam;
-  return g.hero(cast, at, { ...o, cam });
+  return anchored(g.hero(cast, mark(g, at), { ...o, cam }));
 }
 export const follow = (g, o = {}) => g.cam.follow({ ...(g.awkCam || {}), blend: 0.6, ...o });
 // Skippable cutscene that restores this beat's gameplay camera.
@@ -31,7 +41,7 @@ export function seat(a, at, clip = 'sit', o = {}) {
   a.place(at); a.mode = 'fixed'; a.pose(clip); if (o.seat !== undefined) a.data.seat = o.seat; return a;
 }
 export function stand(a, at) { a.stopAnim(); a.pose(null); a.mode = 'ground'; delete a.data.seat; a.pitch = a.roll = 0; if (at) a.place(at); return a; }
-export const npc = (g, id, cast, at, o = {}) => { const a = g.spawn(id, cast, at, o); if (o.base && /^(sit|lie|dead|down)/.test(o.base)) a.mode = 'fixed'; return a; };
+export const npc = (g, id, cast, at, o = {}) => { const a = anchored(g.spawn(id, cast, mark(g, at), o)); if (o.base && /^(sit|lie|dead|down)/.test(o.base)) a.mode = 'fixed'; return a; };
 
 // Shot from an actor-relative offset. eye height aware.
 export function shotOn(g, a, [r, u, f], o = {}) {

@@ -38,8 +38,8 @@ export default {
       begin(g); g.music('wonder', { level: 0.4 }); storm(g);
       const neo = hero(g, 'neo:casual', [-3, 0, 5, Math.PI], { walkOnly: true }), tr = npc(g, 'trinity', 'trinity', [-2.4, 0, 4.6, Math.PI]), mo = npc(g, 'morpheus', 'morpheus', 'window');
       await scene(g, async () => {
-        tr.walk([-1.6, 0, 2.8]); neo.walk([-3, 0, 3], { direct: true }); thunder(g);
-        await shot(g, [-3.2, 1.6, 6.2], [-0.5, 1.5, -3], { fov: 45, dur: q(g, 2.5), to: { pos: [-3, 1.6, 4.8] } });
+        tr.walk([-1.6, 0, 2.8]); neo.walk([-2.6, 0, 2.4], { direct: true }); thunder(g);
+        await shot(g, [-3.6, 1.9, 3.7], [-0.5, 1.4, -3], { fov: 50, dur: q(g, 2.5), to: { pos: [-3.3, 1.8, 3.0] } });
         mo.turn(neo); mo.emote('smile', 0.8); g.cam.frame(mo, 'medium', { from: neo, dur: 3 }); await hold(g, 0.8); await g.say('greet.1');
         mo.walk('greet_b', { speed: 1.3 });
       });
@@ -95,8 +95,8 @@ export default {
       const hands = () => { mo.ik.handR = [-0.92, 0.93, -0.75]; mo.ik.handL = [-0.92, 0.93, -0.25]; mo.hands.R = mo.hands.L = 'open'; mo.data.gestures = false; st.pills = 1; };
       await scene(g, async () => {
         WIDE(mo, neo, 0, 6); await g.say('pills.1'); g.sfx('click'); hands(); g.music('wonder', { level: 0.5 });
-        shot(g, [-0.45, 1.4, -0.8], [-0.85, 0.96, -0.75], { fov: 30 }); await g.say('pills.2');
-        shot(g, [-0.45, 1.4, -0.2], [-0.85, 0.96, -0.25], { fov: 30 }); await g.say('pills.3');
+        shot(g, [-0.4, 1.35, -0.95], [-0.85, 0.96, -0.75], { fov: 34 }); await g.say('pills.2');
+        shot(g, [-0.4, 1.35, -0.05], [-0.85, 0.96, -0.25], { fov: 34 }); await g.say('pills.3');
       }, { keep: true });
       for (;;) {
         st.reflect = 1; st.sel = 0; neo.show(false);
@@ -146,7 +146,7 @@ export default {
       const at = [11.1, 0, 1.46, 1.19]; neo.place(at); g.prop('opschair').set({ pos: at.slice(0, 3), yaw: 1.19 });
       neo.show(false);
       await lookAround(g, [10.6, 1.3, 1.25], 0.2, [{ at: M, label: 'The mirror', r: 0.2 }], { label: 'Something in the room is moving', limit: 1.8, dwell: 0.5 });
-      await holdFill(g, { label: 'Hold {interact} to watch the cracks heal', sec: 3, drain: 0, sfx: 'mirror', color: '#cfe8ff', onStep: v => { mir.state = v; camSet(g, [lerp(10.3, 10.8, v), 1.35, lerp(1.1, 1.33, v)], M, 45); } });
+      await holdFill(g, { label: 'Hold {interact} to watch the cracks heal', sec: 3, drain: 0, sfx: 'mirror', color: '#cfe8ff', onStep: v => { mir.state = v; camSet(g, [lerp(10.4, 10.85, v), 1.5, lerp(0.75, 1.05, v)], M, 50); } });
       mir.set({ state: 1 }); g.grade({ blur: 0.1, aberration: 0.2 }); neo.show();
       await scene(g, async () => { shot(g, [11.2, 1.4, 0.4], [11.1, 1.25, 1.46], { fov: 38 }); await g.say('mirror.1'); }, { keep: true });
       shot(g, [10.9, 1.5, 0.45], [11.45, 1.2, 1.65], { fov: 42 });

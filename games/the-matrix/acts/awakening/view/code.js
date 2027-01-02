@@ -50,7 +50,7 @@ export async function build(ctx) {
     p.position.set(s * (1.2 + r() * 1.2), cy, 6 + i * (L / 40)); p.rotation.y = (r() - 0.5) * 1.2;
   }
   // The giant zero the camera dives through.
-  const zero = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.5, 12, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.2, 1.0), fog: false })); zero.scale.set(0.85, 1.15, 0.4); zero.position.set(0, cy, -0.2); root.add(zero);
+  const zero = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.35, 12, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 1.1, 0.45), fog: false })); zero.scale.set(0.85, 1.15, 0.4); zero.position.set(0, cy, -0.2); root.add(zero);
   const face = wall(40, 24, 80, 48, { digits: true, k: 0.7, seed: 2 }); face.position.set(0, cy, 0.3);
   face.material.fragmentShader = face.material.fragmentShader.replace('void main(){', 'void main(){ if(length((v-.5)*vec2(40.,24.)/vec2(2.9,3.9))<1.) discard;');
   const end = halo(0xd8fff0, 10, 1, [0, cy, len + 30]); root.add(end);

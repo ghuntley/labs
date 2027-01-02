@@ -76,8 +76,8 @@ export async function build(ctx) {
     else mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.7), new THREE.MeshStandardMaterial({ color: 0x889999, metalness: 1, roughness: 0.1 }));
     mirror.position.set(0, 1.2, 0); mf.add(mirror);
     cracks = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.7), new THREE.MeshBasicMaterial({ map: crackTex(), transparent: true, depthWrite: false })); cracks.position.set(0, 1.2, 0.006); mf.add(cracks);
-    const chrome = new THREE.MeshStandardMaterial({ color: 0xdde6ea, metalness: 1, roughness: 0.08 });
-    for (let i = 0; i < 5; i++) { const prof = []; for (let j = 0; j <= 10; j++) { const u = j / 10; prof.push(new THREE.Vector2(0.25 + 1.6 * (2 * u - 1) ** 4 + 0.1, u - 0.5)); } const s = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), chrome); s.visible = false; root.add(s); strands.push(s); }
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xdde6ea, metalness: 0.9, roughness: 0.12, emissive: 0x30383c });
+    for (let i = 0; i < 5; i++) { const prof = []; for (let j = 0; j <= 10; j++) { const u = j / 10; prof.push(new THREE.Vector2(0.45 + 1.8 * (2 * u - 1) ** 4, u - 0.5)); } const s = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), chrome); s.visible = false; root.add(s); strands.push(s); }
     scope = screen(0.5, 0.38, 256, (c, w, h, v = 0, t = 0) => { c.fillStyle = '#021a0c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2f8'; c.lineWidth = 2; for (let i = 1; i < 5; i++) { c.beginPath(); c.arc(w / 2, h / 2, i * 20, 0, 7); c.stroke(); } c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(t * 4) * 85, h / 2 + Math.sin(t * 4) * 85); c.stroke(); c.strokeStyle = v > 0.95 ? '#fff' : '#f64'; c.strokeRect(w / 2 - 60 + v * 50, h / 2 - 60 + v * 50, 120 - v * 100, 120 - v * 100); c.fillStyle = '#2f8'; c.font = '16px monospace'; c.fillText(v > 0.95 ? 'LOCK' : 'SEEK ' + Math.round(v * 100), 8, h - 8); });
     place(scope, [7.6, 1.75, -3.25], 0, root);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.3), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 })); back.position.z = -0.16; scope.add(back);
@@ -113,12 +113,12 @@ export async function build(ctx) {
       leads.visible = !!s.wired;
       if (mirror.material.uniforms) { const u = mirror.material.uniforms; u.time.value = t; u.ripple.value = damp(u.ripple.value, s.touch ? 1 : (g.props.get('mirror')?.state || 0) * 0.35, 4, rdt || 1); }
       const neo = g.actor('neo'), hand = neo?.ik?.handR;
-      strands.forEach((m, i) => { m.visible = !!(s.touch && hand); if (!m.visible) return; const a = i * 1.3; v1.set(11.67 + Math.cos(a) * 0.02, 1.25 + Math.sin(a) * 0.06, 1.74 + Math.cos(a) * 0.05); const hb = V.figure(neo)?.bones?.handR; if (hb) hb.getWorldPosition(v2); else v2.fromArray(hand); v2.y += Math.sin(a) * 0.03; v2.z += Math.cos(a) * 0.03; const len = v1.distanceTo(v2), r = 0.03 * (1 - (s.pull || 0) * 0.75) * (0.6 + (i % 3) * 0.3); m.position.lerpVectors(v1, v2, 0.5); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(up, v2.sub(v1).normalize()); });
+      strands.forEach((m, i) => { m.visible = !!(s.touch && hand); if (!m.visible) return; const a = i * 1.3; v1.set(11.67 + Math.cos(a) * 0.02, 1.25 + Math.sin(a) * 0.06, 1.74 + Math.cos(a) * 0.05); const hb = V.figure(neo)?.bones?.handR; if (hb) hb.getWorldPosition(v2); else v2.fromArray(hand); v2.y += Math.sin(a) * 0.03; v2.z += Math.cos(a) * 0.03; const len = v1.distanceTo(v2), r = 0.022 * (1 - (s.pull || 0) * 0.7) * (i ? 0.4 + (i % 3) * 0.2 : 1.2); m.position.lerpVectors(v1, v2, 0.5); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(up, v2.sub(v1).normalize()); });
       const lk = s.lock || 0; if (s.alarm || lastScope < 0) { if (Math.abs(t - lastScope) > 0.1) { scope.userData.draw(lk, t); lastScope = t; } }
       alarm.material.opacity = s.alarm ? (0.25 + 0.25 * Math.sin(t * 8)) * Math.max(0.3, flashK(ctx)) : 0;
       // pills rest in Morpheus's palms
       const mo = g.actor('morpheus'), fig = mo && V.figure(mo);
-      pillsG.visible = !!s.pills && !!mo;
+      pillsG.visible = !!s.pills && !!mo && !s.reflect;
       if (pillsG.visible) {
         for (const [m, side, k] of [[blue, 'handR', -1], [red, 'handL', 1]]) {
           const b = fig?.bones?.[side]; if (b && mo.ik?.[side]) { b.getWorldPosition(m.position); m.position.y += 0.03; m.position.x += 0.07; } else m.position.set(mo.pos[0] + 0.45, 0.98, mo.pos[2] + k * 0.25);
@@ -126,7 +126,7 @@ export async function build(ctx) {
         }
       }
       lens.update(s, fig, mo, t, rdt);
-      if (lens.group.visible && g.cam.mode === 'custom') { const c = R.camera, p = lens.group.position, off = c.position.z - (mo.pos[2]); c.position.set(p.x + 0.42 - (s.pick || 0) * 0.1, p.y, p.z + off); c.lookAt(p.x, p.y, p.z + off); c.updateMatrixWorld(); }
+      if (lens.group.visible && g.cam.mode === 'custom') { const c = R.camera, p = lens.group.position, off = c.position.z - (mo.pos[2]); c.position.set(p.x + 0.36 - (s.pick || 0) * 0.1, p.y, p.z + off); c.lookAt(p.x, p.y, p.z + off); c.updateMatrixWorld(); }
     },
     dispose() { mirror?.dispose?.(); lens?.dispose(); },
   });

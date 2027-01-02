@@ -55,7 +55,7 @@ export default {
       tr.place([-88, 1, 12, Math.PI / 2]);
       let n = 0; g.after(6, () => bark(g, 'chase.2')); g.after(16, () => g.say('chaser.1', { wait: false }));
       g.hint('Press {jump} at a roof edge to leap the gap. Jump late for a perfect leap.', 6);
-      const r = await chase(g, tr, { route: [...ROUTE.slice(0, 17), [4, 0, 132]], text: 'Outrun the Agent', shoot: true, r: 4,
+      const r = await chase(g, tr, { route: [...ROUTE.slice(0, 16), [4, 0, 132]], text: 'Outrun the Agent', shoot: true, r: 4,
         chasers: [{ a: br }, { a: C[0], off: 1.2, lag: 3 }, { a: C[1], off: -1.2, lag: 5 }, { a: C[2], off: 0.5, lag: 8 }],
         onLeap: () => { if (n++ === 0) g.say('chase.3', { wait: false }); } });
       g.vars.perfectLeaps = r.perfect;

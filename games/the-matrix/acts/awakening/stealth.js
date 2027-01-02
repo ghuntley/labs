@@ -8,9 +8,11 @@ export function perceive(world, w, p, crouched) {
   const d = dist2(w.pos, p.pos); if (d > A.seeRangeM) return 0;
   const eye = [w.pos[0], w.pos[1] + 1.65, w.pos[2]], tgt = [p.pos[0], p.pos[1] + (crouched ? A.crouchEyeM : A.standEyeM), p.pos[2]];
   const ang = Math.abs(wrap(yawTo(w.pos, p.pos) - w.yaw));
-  if (d < A.hearRangeM) return world.clear(eye, tgt) || d < 1 ? 1.5 : 0;
+  // A partition between them hides a crouching player outright.
+  const seen = () => world.clear(eye, tgt) && !(crouched && !world.clear([eye[0], tgt[1], eye[2]], tgt));
+  if (d < A.hearRangeM) return d < 1 || seen() ? 1.5 : 0;
   if (ang > A.seeHalfAngle) return 0;
-  if (!world.clear(eye, tgt)) return 0;
+  if (!seen()) return 0;
   return (1.25 - d / A.seeRangeM) * (crouched ? 1 : A.detectStandMul);
 }
 
@@ -31,6 +33,7 @@ export function patrol(g, guards) {
 }
 
 // One leg of the escape. o: {goal, via:[[x,z]...], text, guards, waitFor(), goLine, waitLine, safe}
+// `safe` lists hiding places (cell centres) where a crouching player cannot be seen.
 export function sneak(g, p, o) {
   const tick = patrol(g, o.guards), via = [...(o.via || []), [o.goal[0], o.goal[2]]];
   p.mode = 'fixed'; p.crouch = true; p.pose('crouch_idle');
@@ -44,14 +47,16 @@ export function sneak(g, p, o) {
       tick(dt);
       if (!ready && (o.waitFor() || s.t > (o.maxWait || 14))) { ready = true; s.goT = 2; if (o.goLine) g.say(o.goLine, { wait: false }); g.sfx('objective'); }
       s.goT -= dt; s.go = !ready ? 'WAIT' : s.goT > 0 ? 'GO' : '';
+      if (s.t > 6 && s.label) s.label = '';
       if (inp.consume('crouch')) { p.crouch = !p.crouch; p.pose(p.crouch ? 'crouch_idle' : 'idle'); g.sfx('cloth', { vol: 0.5 }); }
       s.crouch = p.crouch;
       const mv = g.moveVec(), m = Math.min(1, Math.hypot(mv[0], mv[2])), top = (p.crouch ? A.sneakSpeedMps : A.walkSpeedMps) * m * (g.quick ? 3 : 1);
-      p.speed = damp(p.speed, top, 14, dt);
+      p.speed = s.v = damp(s.v || 0, top, 14, dt);
       if (m > 0.05) { p.moveDir = [mv[0] / m, 0, mv[2] / m]; p.yaw = dampAngle(p.yaw, Math.atan2(mv[0], mv[2]), 12, dt); }
       const np = [p.pos[0] + p.moveDir[0] * p.speed * dt, p.pos[1], p.pos[2] + p.moveDir[2] * p.speed * dt]; g.world.collide(np, 0.28, 1.2); p.pos = np;
       let see = 0, who = null;
-      for (const G of o.guards) { if (G.blind) continue; const v = perceive(g.world, G.a, p, p.crouch); if (v > see) { see = v; who = G; } }
+      const hid = p.crouch && (o.safe || []).some(c => Math.abs(c[0] - p.pos[0]) < 1.5 && Math.abs(c[2] - p.pos[2]) < 1.5); s.hidden = hid;
+      for (const G of o.guards) { if (G.blind || hid) continue; const v = perceive(g.world, G.a, p, p.crouch); if (v > see) { see = v; who = G; } }
       if (g.auto) see *= 0.2;
       s.det = clamp(s.det + (see ? see * A.detectPerSec * k : -A.detectDecayPerSec) * dt, 0, 1);
       if (who) { s.dir = -wrap(yawTo(p.pos, who.a.pos) - g.cam.yaw); s.who = who; }

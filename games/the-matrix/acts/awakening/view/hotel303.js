@@ -38,18 +38,18 @@ export async function dress(V) {
       else to.set(v.x + Math.sin(a.yaw + Math.sin(t * 0.8 + i * 2) * 0.25) * 8, 0.6 + Math.sin(t * 1.1 + i) * 0.4, v.z + Math.cos(a.yaw + Math.sin(t * 0.8 + i * 2) * 0.25) * 8);
       o.o.lookAt(to);
       const d = to.clone().sub(v).normalize(), hit = g.world.raycast(v.toArray(), d.toArray(), 12, 'shot'), len = hit ? hit.t : 9;
-      o.b.scale.set(1, 1, Math.max(0.2, len / 8));
-      o.spot.visible = !!hit; if (hit) { o.spot.position.set(hit.pos[0] + hit.normal[0] * 0.03, hit.pos[1] + hit.normal[1] * 0.03, hit.pos[2] + hit.normal[2] * 0.03); o.spot.quaternion.setFromUnitVectors(Z, new THREE.Vector3(...hit.normal)); }
-      if (!lit) { lit = true; key?.set([v.x + d.x * Math.min(len, 3) * 0.8, v.y + d.y, v.z + d.z * Math.min(len, 3) * 0.8], 6); }
+      o.b.scale.set(1, 1, Math.max(0.2, (near ? Math.min(len, v.distanceTo(to) + 0.5) : len) / 8)); o.b.material.uniforms.opacity.value = near ? 0.35 : 0.7; if (near) { o.spot.visible = false; }
+      o.spot.visible = !!hit && !near; if (hit && !near) { o.spot.position.set(hit.pos[0] + hit.normal[0] * 0.03, hit.pos[1] + hit.normal[1] * 0.03, hit.pos[2] + hit.normal[2] * 0.03); o.spot.quaternion.setFromUnitVectors(Z, new THREE.Vector3(...hit.normal)); }
+      if (!lit) { lit = true; key?.set([v.x + d.x * Math.min(len, 3) * 0.8, v.y + d.y, v.z + d.z * Math.min(len, 3) * 0.8], 2.5); }
     });
     D.forEach((o, i) => {
       const p = st.dropped?.[i]; o.o.visible = !!p; o.spot.visible = false; if (!p) return;
       const yaw = i * 2.4 + 0.6; o.o.position.set(p[0], 0.04, p[2]); o.o.rotation.set(-0.03, yaw, 0, 'YXZ');
-      if (!lit) { lit = true; key?.set([p[0] + Math.sin(yaw) * 1.5, 0.5, p[2] + Math.cos(yaw) * 1.5], 3); }
+      if (!lit) { lit = true; key?.set([p[0] + Math.sin(yaw) * 1.5, 0.5, p[2] + Math.cos(yaw) * 1.5], 1.5); }
     });
     if (!lit) key?.set([0, 0, 0], 0);
     fk = damp(fk, st.bulb ?? 1, 4, dt || 0.1);
-    if (fill) fill.set([(B.w + B.e) / 2, 2.6, (B.n + B.s) / 2], 7 * fk);
+    if (fill) fill.set([(B.w + B.e) / 2, 2.6, (B.n + B.s) / 2], 3 * fk);
   };
   return root;
 }

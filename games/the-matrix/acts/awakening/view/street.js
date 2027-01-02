@@ -22,9 +22,9 @@ export async function build(ctx) {
     } else {
       L = lights(ctx, [
         { pos: [-3.4, 3.3, 8.6], color: 0x40e8e0, intensity: 16, range: 14 },
-        { pos: [-8, 2.6, 4], color: 0xff2010, intensity: 18, range: 16 }, { pos: [10, 2.6, 3.5], color: 0x2050ff, intensity: 18, range: 16 },
+        { pos: [-6, 2.6, 4.4], color: 0xff2010, intensity: 18, range: 16 }, { pos: [10, 2.6, 3.5], color: 0x2050ff, intensity: 18, range: 16 },
         { pos: [0, 2.7, 9], color: 0xffd8a0, intensity: 8, range: 9 },
-        { pos: [4, 6, 1], target: [0.5, 1, 6.5], color: 0xbfe8d8, intensity: 40, range: 20, angle: 0.7, shadow: true },
+        { pos: [3, 6, 2], target: [-0.5, 1, 6.8], color: 0xbfe8d8, intensity: 40, range: 20, angle: 0.7, shadow: true },
         { pos: [5, 9, 7.5], color: 0xffd890, intensity: 12, range: 14 },
       ]);
       root.add(halo(0x40e8e0, 5, 0.45, [-3.4, 3.3, 9.5]), pool(0x40e8e0, 7, 6, 0.3, [-3.4, 0.03, 8]), halo(0xffd890, 9, 0.2, [5, 9, 8.6]));

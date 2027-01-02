@@ -1,6 +1,6 @@
 // Bespoke mechanics for act 1. Each has an autopilot and works with a stick and one button.
 import { A, clamp, damp, lerp, diff, pressed, held, sfx } from './lib.js';
-import { DRAW, SCREENS, device} from './hud.js';
+import { DRAW, SCREENS, device } from './hud.js';
 
 export const overlay = (g, kind, o = {}) => g.screen({ kind: 'awk-' + kind, paint: SCREENS[kind], ...o });
 export const painter = f => (c, w, h, s, g) => { device(g); f(c, w, h, s, g); };
@@ -35,11 +35,11 @@ export function possessed(g, msg, label = 'Press any key to break out') {
       const m = Math.round(inp.mx) + Math.round(inp.my) * 3, moved = m !== 0 && m !== s.prev; s.prev = m;
       let hit = moved; for (const a in inp.hit) if (inp.hit[a] && a !== 'skip') { inp.consume(a); hit = true; }
       s.idle += dt;
-      if (s.done === undefined && (hit || s.idle > (g.quick ? 0.02 : 1.6))) {
+      if (s.done === undefined && (hit || s.idle > (g.quick ? 0.02 : A.keysIdleSec))) {
         s.idle = 0; s.n = Math.min(msg.length, s.n + (hit ? 2 : 1)); s.hitK = (s.n * 7) % 12; s.hitT = s.t; sfx(g, 'typing', { vol: 0.6 });
         if (s.n >= msg.length) s.done = s.t;
       }
-      if (s.done !== undefined && s.t - s.done > (g.quick ? 0 : 0.9)) return true;
+      if (s.done !== undefined && s.t - s.done > (g.quick ? 0 : A.keysTailSec)) return true;
     },
     bot(s, inp) { if (Math.floor(s.t * 10) !== s.k) { s.k = Math.floor(s.t * 10); inp.tap('attack'); } },
   });
@@ -104,6 +104,8 @@ export function lookAround(g, eye, yaw0, targets, o = {}) {
       const t = s.left.find(t => { const [y, p] = aim(t); return Math.hypot(wrapA(y - s.yaw), p - s.pitch) < (t.r || 0.16); });
       if (t !== s.cur) { s.cur = t; s.p = 0; if (t) g.sfx('ui_move'); }
       s.on = t ? t.label : '';
+      // After a while, point the way.
+      s.hint = !t && s.left[0] && s.t > A.lookHintSec ? -Math.sign(wrapA(aim(s.left[0])[0] - s.yaw)) : 0;
       if (t) { s.p += dt / (o.dwell || 0.8) * K(g); if (pressed(inp)) s.p = 1; if (s.p >= 1) { s.left.splice(s.left.indexOf(t), 1); s.found++; s.p = 0; g.sfx('ui_ok'); g.score(50); t.fn?.(g); } }
       if (s.found >= need) return s.found;
       if (o.timeout && s.t > o.timeout * (g.quick ? 0.1 : 1)) return s.found || 'none';
@@ -143,6 +145,7 @@ export function ledge(g, o) {
       if (move) s.u = Math.min(1, s.u + A.ledgeSpeedMps / A.ledgeLengthM * dt * K(g));
       o.onMove(s.u, s.sway, move);
       if (s.u >= 1) return 'end';
+      if (s.t > A.ledgeGiveUpSec) return 'slip';
     },
     bot(s, inp) { inp.mx = clamp(-s.sway * 5 - s.vel, -1, 1); inp.my = 1; s.grip = Math.max(s.grip, 0.5); },
   });
@@ -204,7 +207,7 @@ export function pills(g, o = {}) {
       s.acc = clamp((s.acc || 0) + inp.lookX, -0.3, 0.3); let d = inp.mx > 0.4 ? 1 : inp.mx < -0.4 ? -1 : 0; if (!d && Math.abs(s.acc) > 0.15) { d = Math.sign(s.acc); s.acc = 0; }
       if (d && d !== s.sel) { s.sel = d; s.p = 0; g.sfx('ui_move'); }
       if (pressed(inp) && !s.sel) g.sfx('ui_error');
-      s.p = clamp(s.p + (s.sel && held(inp) ? dt / 0.9 * K(g) : -dt * 2), 0, 1);
+      s.p = clamp(s.p + (s.sel && held(inp) ? dt / A.pillHoldSec * K(g) : -dt * 2), 0, 1);
       o.onStep?.(s.sel, s.p);
       if (s.p >= 1) return s.sel > 0 ? 'red' : 'blue';
     },

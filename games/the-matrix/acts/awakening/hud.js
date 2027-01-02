@@ -146,7 +146,7 @@ export const DRAW = {
     const o = 0.08 + s.det * 0.5; c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); c.arc(x, y, u * 0.6, 0, 7); c.fill();
     c.strokeStyle = s.det > 0.6 ? '#ff5a48' : s.det > 0.05 ? '#ffc860' : '#bfe8d8'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - u * 0.42, y); c.quadraticCurveTo(x, y - u * o * 1.6, x + u * 0.42, y); c.quadraticCurveTo(x, y + u * o * 1.6, x - u * 0.42, y); c.stroke();
     if (s.det > 0.05) { c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(x, y, u * 0.1 * (0.5 + s.det), 0, 7); c.fill(); }
-    sans(c, u * 0.24); c.textAlign = 'center'; c.fillStyle = '#e8fff0'; c.fillText(s.det > 0.6 ? 'SPOTTED' : s.det > 0.05 ? 'SUSPICIOUS' : s.crouch ? 'HIDDEN' : 'EXPOSED', x, y + u * 0.95);
+    sans(c, u * 0.24); c.textAlign = 'center'; c.fillStyle = '#e8fff0'; c.fillText(s.det > 0.6 ? 'SPOTTED' : s.det > 0.05 ? 'SUSPICIOUS' : s.hidden ? 'HIDDEN' : s.crouch ? 'UNSEEN' : 'EXPOSED', x, y + u * 0.95);
     if (s.dir !== undefined && s.det > 0.05) { c.save(); c.translate(w / 2, h / 2); c.rotate(s.dir); c.fillStyle = c.strokeStyle; c.beginPath(); c.moveTo(0, -h * 0.3); c.lineTo(-u * 0.3, -h * 0.3 + u * 0.4); c.lineTo(u * 0.3, -h * 0.3 + u * 0.4); c.fill(); c.restore(); }
     if (s.go) { sans(c, u * 0.5, 700); c.textBaseline = 'middle'; glow(c, s.go === 'GO' ? G : '#ffc860', 12); c.fillText(s.go, w / 2, h * 0.8); }
     caption(c, w, h, s.label, 0.9);
@@ -192,7 +192,7 @@ export const DRAW = {
   pills(c, w, h, s) {
     const u = unit(w, h);
     for (const [k, col, name, side] of [[-1, '#3a7bff', 'BLUE', 'Wake at home'], [1, '#ff3a3a', 'RED', 'See the truth']]) {
-      const on = s.sel === k, x = w / 2 + k * Math.min(u * 4.5, w * 0.36), y = h * 0.5;
+      const on = s.sel === k, x = w / 2 + k * Math.min(u * 5.6, w * 0.4), y = h * 0.5;
       c.globalAlpha = on ? 1 : 0.55; glow(c, col, on ? 24 : 6); c.beginPath(); c.ellipse(x, y, u * 0.42, u * 0.18, -0.4, 0, 7); c.fill();
       if (on) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, u * 0.65, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.02, s.p)); c.stroke(); }
       flat(c); c.textAlign = 'center'; sans(c, u * 0.3, 700); c.fillStyle = '#fff'; c.fillText(name, x, y + u * 1.05); sans(c, u * 0.22, 400); c.fillText(side, x, y + u * 1.4);
@@ -202,6 +202,7 @@ export const DRAW = {
   look(c, w, h, s) {
     const u = unit(w, h); c.strokeStyle = s.on ? G : 'rgba(255,255,255,0.7)'; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, u * (s.on ? 0.3 : 0.18), 0, 7); c.stroke();
     if (s.on) { c.fillStyle = G; c.beginPath(); c.arc(w / 2, h / 2, u * 0.3 * s.p, 0, 7); c.globalAlpha = 0.5; c.fill(); c.globalAlpha = 1; }
+    if (s.hint) { const x = w / 2 + s.hint * u * 1.2; c.globalAlpha = 0.5 + 0.4 * Math.sin(s.t * 5); glow(c, G, 8); c.beginPath(); c.moveTo(x + s.hint * u * 0.25, h / 2); c.lineTo(x, h / 2 - u * 0.2); c.lineTo(x, h / 2 + u * 0.2); c.fill(); flat(c); c.globalAlpha = 1; }
     caption(c, w, h, s.on ? s.on : s.label, 0.86);
   },
   sign(c, w, h, s) {

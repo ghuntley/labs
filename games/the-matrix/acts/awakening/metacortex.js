@@ -93,23 +93,24 @@ export default {
     { id: 'stealth', title: 'Follow my voice', film: [862, 918], set: 'awk-office', async run(g) {
       const st = begin(g, { stealth: 1 }); g.music('stealth', { level: 0.4 }); workers(g, 5);
       const neo = onPhone(hero(g, 'neo:office', [1.5, 0, -2.9, 0], { control: 'none' })); neo.mode = 'fixed'; neo.pose('crouch_idle');
-      const [sm, br, jo, c1, c2] = agents(g, [[-4, 0, 5, PI], [-4.3, 0, 6.2, PI], [-3.7, 0, 7.4, PI], [4, 0, 9, PI], [12.8, 0, 7, PI]]);
+      const [sm, br, jo, c1, c2] = agents(g, [[-4, 0, 7, PI], [-4.3, 0, 8, PI], [-3.7, 0, 8.6, PI], [4, 0, 9, PI], [12.8, 0, 7, PI]]);
       st.guards = [sm, br, jo, c1, c2].map(a => a.id);
       await scene(g, async () => { shot(g, [1.5, 2.9, -2.6], [1.5, 0, -3.2], { fov: 60, dur: 8, to: { roll: 0.3 } }); await g.talk(['rise.3', 'rise.4'], { cam: false }); }, { keep: true });
+      const cell = i => [CELLS[i].x, 0, CELLS[i].z];
       const leg = async o => { const r = await sneak(g, neo, { warnLine: 'warn.1', r: 0.7, ...o }); if (r === 'caught') { g.say('spotted.1', { actor: 'cop1', wait: false }); g.sfx('sting'); await g.wait(1.1); await g.fail('They saw you. Wait for Morpheus and stay behind the partitions.'); } };
       const sp = g.quick ? 4 : 1;
       // 1. Across the aisle while the agents come up the west cross-aisle.
-      const G1 = [{ a: sm, path: [[-4, -1.2, 0.8, PI / 2], [1.0, -1.2], [1.0, -3.2, 99, PI]], speed: 1.6 * sp, delay: 1 }, { a: br, path: [[-4.3, -1.4, 1.2, PI / 2], [2.2, -1.4], [2.2, -3.2, 99, PI]], speed: 1.6 * sp, delay: 1.4 }, { a: jo, path: [[-4, -1], [-8, -1, 99, -PI / 2]], speed: 1.6 * sp, delay: 2 },
-        { a: c1, path: [[4, 7.5], [-2, 7.5, 99, -PI / 2]], speed: 1.4 * sp }, { a: c2, path: [[12.8, 5, 99, 0]], speed: 1.2 * sp }];
-      await leg({ goal: [1.5, 0, 1.2], text: 'Cross to the empty cubicle', guards: G1, goLine: 'guide1.1' });
+      const G1 = [{ a: sm, path: [[-4, -1.2, 0.8, PI / 2], [1.0, -1.2], [1.0, -3.2, 99, PI]], speed: 1.6 * sp, delay: 2.5 }, { a: br, path: [[-4.3, -1.4, 1.2, PI / 2], [2.2, -1.4], [2.2, -3.2, 99, PI]], speed: 1.6 * sp, delay: 3 }, { a: jo, path: [[-4, -1], [-8, -1, 99, -PI / 2]], speed: 1.6 * sp, delay: 3.5 },
+        { a: c1, path: [[4, 7.5], [8, 7.5, 99, PI / 2]], speed: 1.4 * sp }, { a: c2, path: [[12.8, 5, 99, 0]], speed: 1.2 * sp }];
+      await leg({ goal: [1.5, 0, 1.2], text: 'Cross to the empty cubicle', guards: G1, goLine: 'guide1.1', safe: [cell(HIDE_CELL)] });
       // 2. Wait for them to settle in Neo's cubicle, then slip east and north.
-      const rest = G => { const i = Math.min(G.i, G.path.length - 1); return { a: G.a, path: G.path.slice(i), speed: 2.2 * sp, scan: 0.2 }; };
+      const rest = G => { const i = Math.min(G.i, G.path.length - 1); return { a: G.a, path: G.path.slice(i), speed: 2.2 * sp, scan: 0.2, delay: G.i === 0 ? G.wait : 0 }; };
       const G2 = G1.map(rest);
-      await leg({ goal: [9.5, 0, -7.2], via: [[1.5, -0.6], [4, -0.6], [4, -9.5], [9.5, -9.5]], text: 'Keep low. Head north, then east along the windows', guards: G2, waitLine: 'guide2.1', goLine: 'guide3.1', waitFor: () => sm.pos[2] < -2.6 && br.pos[2] < -2.4 && jo.pos[0] < -5.5, maxWait: 16 });
+      await leg({ goal: [9.5, 0, -7.2], via: [[1.5, -0.6], [4, -0.6], [4, -9.5], [9.5, -9.5]], text: 'Keep low. Head north, then east along the windows', guards: G2, waitLine: 'guide2.1', goLine: 'guide3.1', waitFor: () => sm.pos[2] < -2.6 && br.pos[2] < -2.4 && jo.pos[0] < -5.5, maxWait: 20, safe: [cell(HIDE_CELL), cell(HIDE2_CELL)] });
       // 3. A patrolling officer between Neo and the corner office.
       c2.place([12.8, 0, -7, PI]);
-      const G3 = [{ a: c2, path: [[12.8, -10.8, 1.5, -PI / 2], [12.8, -2, 5, 0]], loop: true, speed: 1.9 * sp, scan: 0.2 }, ...G2.slice(0, 4).map(rest)];
-      await leg({ goal: [16, 0, -9.5], via: [[9.5, -9.5], [13, -9.5]], text: 'Slip behind the officer into the corner office', guards: G3, waitLine: 'guide4.1', goLine: 'guide5.1', waitFor: () => c2.pos[2] > -7 && Math.cos(c2.yaw) > 0.5, maxWait: 20 });
+      const G3 = [{ a: c2, path: [[12.8, -10.8, 1.5, -PI / 2], [12.8, -1, 6, 0]], loop: true, speed: 1.9 * sp, scan: 0.2 }, ...G2.slice(0, 4).map(rest)];
+      await leg({ goal: [16, 0, -9.5], via: [[9.5, -9.5], [13, -9.5]], text: 'Slip behind the officer into the corner office', guards: G3, waitLine: 'guide4.1', goLine: 'guide5.1', waitFor: () => c2.pos[2] > -8.5 && Math.cos(c2.yaw) > 0.5, maxWait: 20, safe: [cell(HIDE2_CELL)] });
       g.prop('officedoor').to({ state: 0 }, 0.5); g.sfx('door_close'); await hold(g, 0.6);
     } },
 
@@ -145,7 +146,7 @@ export default {
         shot(g, [23, 2.2, -10.5], [20.8, 1.8, -9], { fov: 40 }); await g.say('ledge.1');
       }, { keep: true });
       let z = LEDGE.z0, sw = 0;
-      g.cam.drive(c => { c.pos = [23.2, 3.4, z - 3.4]; c.look = [21.0, 0.2, z + 1.6]; c.fov = 60; c.roll = sw * 0.12; c.aperture = 0.1; });
+      g.cam.drive(c => { c.pos = [22.6, 2.7, z - 2.6]; c.look = [21.2, 0.6, z + 2.5]; c.fov = 62; c.roll = sw * 0.12; c.aperture = 0.1; });
       const r = await ledge(g, { onMove: (u, s, mv) => { z = lerp(LEDGE.z0, LEDGE.z0 + 7, u); sw = s; neo.pos = [LEDGE.x, LEDGE.y, z]; neo.roll = s * 0.15; const b = mv ? 'strafe_r' : 'balance'; if (neo.base !== b) neo.pose(b); } });
       if (r === 'end') g.score(200, 'ledge');
       await scene(g, async () => {
@@ -166,7 +167,7 @@ export default {
       npc(g, 'cop1', 'cop', [3, 0, 6.6, -2], { seed: 5 });
       await scene(g, async () => {
         reveal(g, 0.4); [neo, sm, br].forEach((a, i) => a.walk([[1, 1.8, 0.2][i], 0, 6.4 + (i ? 0.4 : 0)], { speed: 1, direct: true }));
-        await shot(g, [-5, 1.6, 6.6], [0.5, 1.4, 8], { fov: 40, dur: q(g, 2.6) });
+        await shot(g, [-3.5, 1.5, 6.4], [0.8, 1.45, 7.6], { fov: 36, dur: q(g, 2.6), to: { look: [1, 1.4, 6.8] } });
       }, { keep: true });
       overlay(g, 'mirror'); tr.show(false);
       await lookAround(g, [-11.4, 1.25, -1.2], 0.75, [{ at: [1, 1.5, 6.4], label: 'They have him', r: 0.12 }], { label: 'Watch through the mirror', limit: 0.7, dwell: 0.8, fov: 22 });
