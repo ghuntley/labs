@@ -43,13 +43,13 @@ export default S.chapter({
         shot(g, [0, 1.75, 1.75], [0, 1.35, -1.5], { fov: 60 });
         tr.walk([-0.6, 0, -0.8], { direct: true, speed: 2.5 }); await go(g, mo, [0.7, 0, 0.2], { direct: true, speed: 2.5 });
         seat(mo, 'pilot', 'sit'); seat(tr, 'copilot', 'sit');
-        shot(g, [0.1, 2.05, -2.3], [0, 1.3, 2], { fov: 62, dur: 3, to: { pos: [0.1, 1.9, -1.6] } }); await hold(g, 1.2);
+        shot(g, [0.1, 2.05, -2.3], [0, 1.3, 2], { fov: 62, dur: 3, to: { pos: [0.1, 1.9, -1.6] }, keep: [mo, tr], fixed: true, margin: 0.3 }); await hold(g, 1.2);
       }, { keep: true });
       seat(mo, 'pilot', 'sit'); seat(tr, 'copilot', 'sit');
       shot(g, [0, 1.6, 0.4], [0, 1.2, 1.5], { fov: 50 });
-      await seek(g, { text: 'Identify the contacts on the scope', sub: 'Move the cursor onto each cluster', paint: scope, color: '#ff6050', all: true, r: 0.2,
+      await seek(g, { text: 'Identify the contacts on the scope', btn: 'Scan', sub: 'Move the cursor onto each cluster', paint: scope, color: '#ff6050', all: true, r: 0.2,
         targets: [{ x: -0.45, y: 0.5 }, { x: 0.5, y: 0.35 }, { x: 0.1, y: 0.8 }], found: i => { shipSet(g, { contact: 0.5 + i * 0.25 }); g.sfx('sentinel', { vol: 0.4 }); } });
-      const cov = { morpheus: (a, d) => shot(g, [1.25, 1.35, 1.5], a.eye, { fov: 38, dur: d, push: 0.08 }), trinity: (a, d) => shot(g, [-1.25, 1.35, 1.5], a.eye, { fov: 38, dur: d, push: 0.08 }), tank: (a, d) => shot(g, [0, 1.95, 1.9], [0, 1.15, 0.5], { fov: 62, dur: d }) };
+      const cov = { morpheus: (a, d) => shot(g, [1.25, 1.35, 1.5], a.eye, { fov: 38, dur: d, push: 0.08 }), trinity: (a, d) => shot(g, [-1.25, 1.35, 1.5], a.eye, { fov: 38, dur: d, push: 0.08 }), tank: (a, d) => shot(g, [0, 1.95, 1.9], [0, 1.15, 0.5], { fov: 62, dur: d, tall: { pos: [1.3, 1.75, -0.9], look: [-0.4, 1.15, 0.9], fov: 60 } }) };
       await scene(g, async () => { await talk(g, ['scope.1', 'scope.2', 'scope.3', 'scope.4', 'scope.5'], cov); shipSet(g, { emp: 0.5 }); g.sfx('lever'); await talk(g, ['scope.6'], cov, { pair: [mo, tr] }); }, { keep: true });
       cov.morpheus(mo, 5);
       const c = await reply(g, ['trust.1', 'trust.2'], { prompt: 'Answer Trinity' }); carry(g).faith = c;
@@ -153,7 +153,7 @@ export default S.chapter({
       for (const c of chasers) c.a.place([7, Y, -42]);
       for (const a of [...L, ...R]) if (!a.removed && dist2(a.pos, [9, Y, -54.6]) < 6) a.remove();
       stand(neo, [7.2, Y, -54.6, PI / 2]); stand(jo, [8.3, Y, -54.6, -PI / 2]); neo.pose('fight_idle'); jo.pose('fight_idle_agent');
-      shot(g, [8.6, 1.7, -57.8], [8.6, 1.0, -54.6], { fov: 62 });
+      shot(g, [8.6, 1.7, -57.8], [8.6, 1.0, -54.6], { fov: 62, keep: [neo, jo, [9.6, 1.0, -54.6]], margin: 0.3, lift: 0.3 });
       chatter(g, 'market.5');
       await qte(g, { action: 'heavy', label: 'Throw him into the stall', slow: 0.3 });
       await scene(g, async () => {
@@ -189,7 +189,7 @@ export default S.chapter({
       shot(g, [30.8, 1.5, -75.5], [27, 1.4, -82], { fov: 50, keep: [neo, sm], behind: neo, margin: 0.4 });
       let t = 0.6;
       const off = g.every(dt => { if ((t -= dt) <= 0) { t = 0.7; fire(g, sm, add(door.pos, [0, g.rand.range(1, 2.4), g.rand.range(-1.2, 1.2)]), { hit: true, surface: 'brick' }); } });
-      await struggle(g, { text: 'Kick the door in', gain: 0.2, drain: 0.1, sfx: 'door_kick', onTap: () => { neo.anim('kick_door', { speed: 1.6 }); g.shake(0.3); g.fx('splinters', { pos: add(door.pos, [0, 1.2, 0]), dir: [-1, 0, 0] }); } });
+      await struggle(g, { text: 'Kick the door in', btn: 'Kick', gain: 0.2, drain: 0.1, sfx: 'door_kick', onTap: () => { neo.anim('kick_door', { speed: 1.6 }); g.shake(0.3); g.fx('splinters', { pos: add(door.pos, [0, 1.2, 0]), dir: [-1, 0, 0] }); } });
       off();
       await scene(g, async () => {
         neo.anim('kick_door'); await hold(g, 0.35); g.sfx('wood_break'); g.shake(0.5); door.destroy({ dir: [1, 0, 0], force: 8 }); g.fx('dust', { pos: add(door.pos, [0, 1, 0]) });

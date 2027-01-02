@@ -19,7 +19,7 @@ function passersby(g, n = 10) {
     let L = LANES[i % LANES.length].map(([x, z]) => [x + (i % 3) * 0.4 - 0.4, Math.max(x, z) < 9 ? 0 : Y, z]);
     if (i % 2) L = L.reverse();
     const u = 0.15 + ((i * 0.37) % 0.6), a0 = L[0], a1 = L[1];
-    const a = npc(g, `passer${i}`, KINDS[i % KINDS.length], [a0[0] + (a1[0] - a0[0]) * u, Y, a0[2] + (a1[2] - a0[2]) * u], { seed: 300 + i * 11, solid: false, data: { lod: i < 4 ? 1 : 2 } });
+    const a = npc(g, `passer${i}`, KINDS[i % KINDS.length], [a0[0] + (a1[0] - a0[0]) * u, Y, a0[2] + (a1[2] - a0[2]) * u], { seed: 300 + i * 11, solid: false, data: { lod: i < 4 ? 1 : 2, extra: true } });
     a.turn(a1, true); list.push(a);
     if (i % 4 === 1) a.hold('briefcase', 'handL');
     g.bg(async () => {
@@ -51,10 +51,10 @@ function gawk(g, list, target) {
 }
 // Wait for any press, with a quiet prompt.
 function prompt(g, text, o = {}) {
-  return act(g, { kind: 'prompt', touch: ['interact'], state: {},
+  return act(g, { kind: 'prompt', touch: ['interact'], name: 'Call', tap: true, state: {},
     update(s, dt, g, inp) { if ((s.t > 0.3 && pressed(inp)) || s.t > (o.max ?? 30)) { g.sfx(o.sfx || 'ui_ok'); return true; } },
     bot(s, inp) { if (s.t > 0.6) inp.tap('interact'); },
-    draw(c, w, h, s, g) { const D = hud(c, w, h, g); c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.75 + 0.25 * Math.sin(s.t * 3)); D.caption(text, `${D.touch ? 'Tap' : 'Press'} ${keyName(g, 'interact')}`, { dock: 'bottom' }); } });
+    draw(c, w, h, s, g) { const D = hud(c, w, h, g); c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.75 + 0.25 * Math.sin(s.t * 3)); D.caption(text, D.touch ? 'Tap anywhere' : `Press ${keyName(g, 'interact')}`, { dock: 'bottom' }); } });
 }
 function glimpse(g, F, list) {
   const k = (F.glimpse = (F.glimpse || 0) + 1);
@@ -140,7 +140,7 @@ export default S.chapter({
         shot(g, neo.at(0.1, 1.66, 1.25), neo.at(0, 1.66, 0), { fov: 36, dur: 2.5, to: { pos: neo.at(0.1, 1.62, 1.05), look: neo.at(0, 1.7, 0) } });
         g.intensity(0.8); await hold(g, 1.8);
       }, { keep: true });
-      await holdOn(g, { text: 'Take to the sky', action: 'jump', sec: 1.1, sfx: 'riser', step: v => { g.grade({ aberration: v * 0.5 }); g.cam.fov = 36 + v * 14; } });
+      await holdOn(g, { text: 'Take to the sky', btn: 'Launch', action: 'jump', sec: 1.1, sfx: 'riser', step: v => { g.grade({ aberration: v * 0.5 }); g.cam.fov = 36 + v * 14; } });
       neo.look(null); g.grade({ aberration: 0 });
     } },
 

@@ -46,7 +46,7 @@ export default S.chapter({
       {
         await scene(g, async () => {
           neo.place('left'); g.prop('doorL').to({ state: 1 }, 0.3); g.sfx('door_open');
-          shot(g, [21.5, Y + 1.7, 8.4], [20, Y + 1.3, 5], { fov: 55 });
+          shot(g, [21.5, Y + 1.7, 8.4], [20, Y + 1.3, 5], { fov: 55, keep: false });
           await go(g, neo, 'wrong_in', { run: true, direct: true });
           await g.say('left.2');
           neo.turn(0, true); on(g, neo, [0.3, 0, 1.3], { fov: 36 }); await g.say('left.3'); chatter(g, 'left.4');
@@ -60,7 +60,7 @@ export default S.chapter({
         g.prop('doorR').to({ state: 0 }, 0.3);
         on(g, gran, [0.6, 0.0, 1.7], { fov: 38, look: [0, -0.12, 0] }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
         on(g, neo, [0.4, 0, 1.5], { fov: 38 }); neo.look(gran); await g.say('flat.3'); neo.look(null);
-        neo.turn('kdoor'); shot(g, [18.2, Y + 1.8, 10.0], [23, Y + 1.3, 12.6], { fov: 55, dur: 3, push: 0.12 }); await g.say('flat.2');
+        neo.turn('kdoor'); shot(g, [18.2, Y + 1.8, 10.0], [23, Y + 1.3, 12.6], { fov: 55, dur: 3, push: 0.12, tall: { pos: [18.3, Y + 2.0, 9.3], look: [22.6, Y + 1.3, 12.4] } }); await g.say('flat.2');
       });
       follow(g, { yaw: 1.0 });
       await run(g, [[...neo.pos], ...R.slice(13, 15)], { text: 'Through the kitchen', r: 1.4 });
@@ -130,10 +130,10 @@ export default S.chapter({
         g.cam.drive(c => { const z = sw[2].pos[2]; c.pos = [13, 11, z + 12]; c.look = [0, 8, z - 10]; c.fov = 55; c.roll = 0.1; c.aperture = 0; }); await hold(g, 2.6);
         // one unfolds in front of the lens
         const lead = squid(g, [0, 8, -150], { mode: 'swim', yaw: 0 }); lead.sq.to = [0, 8, -138]; lead.sq.v = 14; lead.sq.wob = 0.2; flock(g, [lead]);
-        shot(g, [1.5, 8.5, -131], [0, 8, -140], { fov: 50, dur: 2.4, to: { pos: [1, 8.3, -132.5] } });
+        shot(g, [1.5, 8.5, -131], [0, 8, -140], { fov: 50, dur: 2.4, to: { pos: [1, 8.3, -132.5] }, tall: { pos: [1.5, 8.5, -128], fov: 58, to: { pos: [1, 8.3, -130] } } });
         await hold(g, 0.6); lead.data.mode = 'open'; g.sfx('sentinel_attack'); await hold(g, 1.6); lead.show(false); lead.sq.off = true;
         sw.forEach((p, i) => { p.pos = [p.pos[0] * 1.2, p.pos[1], -80 - i * 4]; p.sq.v = 45; });
-        shot(g, [26, 2, 30], [0, 0, -40], { fov: 55, dur: 4, to: { pos: [22, 0, 24] } }); await hold(g, 3.0);
+        shot(g, [26, 2, 30], [0, 0, -40], { fov: 55, dur: 4, to: { pos: [22, 0, 24] }, tall: { pos: [14, 8, 40], look: [0, -4, -20], to: { pos: [12, 6, 34] } } }); await hold(g, 3.0);
         const spots = hullSpots(-10), cutters = spots.slice(0, 4).map((s, i) => { const p = squid(g, add(s, [s[0], 10, -8]), { mode: 'crawl', v: 14, wob: 0.1, lod: i > 0 ? 1 : 0 }); p.sq.to = s; p.sq.look = [0, -12, s[2] + 4]; p.sq.near = 1.5; p.sq.arrive = m => { m.data.laser = 1; m.data.reach = 2.2; g.emit('sparks', { pos: add(s, [0, -2.5, 0]), steady: true }); }; return p; });
         flock(g, cutters);
         shot(g, [-12, 0, 16], [-3, -4, 6], { fov: 50, dur: 4, to: { pos: [-10, -1, 13] } }); await hold(g, 1.2); g.sfx('laser_cut'); await hold(g, 2.4);
@@ -195,7 +195,7 @@ export default S.chapter({
         await talk(g, ['breach.1', 'breach.2'], { ...deckCover(g), trinity: (a, d) => deckShot.over(g, C.neo, a, d) });
         on(g, mo, [-0.9, 0.1, 1.5], { fov: 40 }); await g.say('breach.3');
       }, { keep: true });
-      shot(g, mo.at(1.1, 2.2, -1.3), add(B, [0.5, -3, 0]), { fov: 62, aperture: 0 });
+      shot(g, mo.at(1.1, 2.2, -1.3), add(B, [0.5, -3, 0]), { fov: 62, aperture: 0, tall: { pos: mo.at(0.7, 2.5, -1.4) } });
       let n = 2, next = 1.5, kills = 0, said = false; const need = 6;
       const live = () => list.filter(p => !p.sq.dead);
       await turret(g, { text: 'Hold the Sentinels back', targets: live, cool: 0.3, r: 0.11, max: 40,

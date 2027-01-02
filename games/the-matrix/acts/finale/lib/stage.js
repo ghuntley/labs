@@ -61,17 +61,50 @@ export async function rise(g, a, clip = 'get_up') { const p = a.anim(clip); a.po
 // ------------------------------------------------------------------ camera
 export const narrow = g => g.aspect < 1.2;
 // o.keep: subjects that must stay in frame on narrow screens. o.tall: {pos, look, fov, to} replaces the shot there.
+// Other shots on narrow screens pan and widen a little to hold whoever the 16:9 frame held; keep:false opts out.
 export function shot(g, pos, look, o = {}) {
   const d = o.dur ? q(g, o.dur) : 0;
   let to = o.to, fov = o.fov ?? 40;
   if (narrow(g) && o.tall) ({ pos = pos, look = look, fov = fov, to } = o.tall);
   if (!to && o.push) to = { pos: mix3(pos, g.cam.pt(look), o.push) };
-  if (narrow(g) && o.keep) {
-    const pts = o.keep.map(k => (k.eye ? k.eye : g.cam.pt(k))), A = reframe(g, g.cam.pt(pos), g.cam.pt(look), fov, pts, o);
-    if (to) { const B = reframe(g, to.pos ? g.cam.pt(to.pos) : g.cam.pt(pos), to.look ? g.cam.pt(to.look) : g.cam.pt(look), to.fov ?? fov, pts, { ...o, swing: A.swing }); to = { ...to, pos: B.pos, look: B.look, fov: B.fov }; }
-    ({ pos, look, fov } = A);
+  if (narrow(g) && !o.tall && o.keep !== false && !o.track && !o.path && !o.attach) {
+    const P0 = g.cam.pt(pos), L0 = g.cam.pt(look);
+    const pts = o.keep ? o.keep.map(k => (k.eye ? k.eye : g.cam.pt(k))) : subjects(g, P0, L0, fov);
+    if (pts.length) {
+      const how = o.keep ? o : { ...o, fixed: true, margin: 0.25, lift: 0.25, maxFov: Math.min(T.tallMaxFovDeg, fov * 1.35) };
+      const A = reframe(g, P0, L0, fov, pts, how);
+      if (to) { const B = reframe(g, to.pos ? g.cam.pt(to.pos) : P0, to.look ? g.cam.pt(to.look) : L0, to.fov ?? fov, pts, { ...how, swing: A.swing }); to = { ...to, pos: B.pos, look: B.look, fov: B.fov }; }
+      ({ pos, look, fov } = A);
+    }
   }
   return g.cam.shot({ ...o, fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+}
+// The people a 16:9 shot is about, when a narrow screen would crop them.
+function subjects(g, pos, look, fov) {
+  const rad = Math.PI / 180, f = norm(sub(look, pos)), r = norm([-f[2], 0, f[0]]);
+  if (Math.abs(f[1]) > 0.8) return [];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const tv = Math.tan(fov * rad / 2), tw = tv * 16 / 9, tn = Math.tan(viewFov(fov, g.aspect) * rad / 2) * g.aspect, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  let list = [];
+  for (const a of g.actors.values()) {
+    if (!a.visible || a.removed || a.data.ped || a.data.extra) continue;
+    const e = a.eye, d = sub(e, pos), z = dot(d, f); if (z < 0.5 || z > 30) continue;
+    const x = dot(d, r) / z, y = dot(d, u) / z;
+    if (Math.abs(x) > tw * 0.85 || Math.abs(y) > tv * 0.95 || !g.world.clear(pos, e, 'cam')) continue;
+    list.push({ e, x, z, lead: a === g.player });
+  }
+  if (!list.length) return [];
+  // whoever stands nearest the centre leads; others count when they share that depth
+  list.sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
+  const main = list[0];
+  list = list.filter(s => s === main || (s.z < main.z * 1.5 + 0.5 && s.z > main.z / 1.5 - 0.5));
+  if (list.every(s => Math.abs(s.x) < tn * 0.7)) return [];
+  // a centred close-up keeps its subject
+  if (Math.abs(main.x) < tn * 0.3 && main.z < 2.2) return [];
+  const span = l => Math.max(...l.map(s => s.x)) - Math.min(...l.map(s => s.x));
+  const most = 2 * 0.8 * Math.tan(viewFov(Math.max(fov, Math.min(T.tallMaxFovDeg, fov * 1.35)), g.aspect) * rad / 2) * g.aspect;
+  while (list.length > 1 && span(list) > most) list.pop();
+  return list.every(s => Math.abs(s.x) < tn * 0.7) ? [] : list.map(s => s.e);
 }
 // Refit a 16:9 shot for a narrow screen: centre the subjects, swing toward the line between them
 // when they stand too far apart, then widen the lens.
@@ -97,7 +130,7 @@ export function reframe(g, pos, look, fov, pts, o = {}) {
   let P = pos, swing = o.swing || 0;
   const base = [pos[0] - mid[0], 0, pos[2] - mid[2]], R0 = Math.hypot(base[0], base[2]) || 1, a0 = Math.atan2(base[0], base[2]);
   const around = (sw, R = R0) => safe(g, mid, [mid[0] + Math.sin(a0 + sw) * R, pos[1], mid[2] + Math.cos(a0 + sw) * R]);
-  if (o.swing === undefined && pts.length > 1 && need(P) > halfW(cap)) {
+  if (o.swing === undefined && !o.fixed && pts.length > 1 && need(P) > halfW(cap)) {
     // the axis joining the two subjects furthest apart
     let A = pts[0], B = pts[1], far = -1;
     for (const p of pts) for (const q2 of pts) { const l = dist2(p, q2); if (l > far) { far = l; A = p; B = q2; } }
@@ -116,7 +149,7 @@ export function reframe(g, pos, look, fov, pts, o = {}) {
   }
   if (swing) P = around(swing);
   // still too tight: back away as far as the room allows
-  for (let i = 1; i <= 4 && pts.length > 1 && need(P) > halfW(cap); i++) { const C = around(swing, R0 * (1 + i * 0.2)); if (dist2(C, mid) <= dist2(P, mid) + 0.05) break; P = C; }
+  for (let i = 1; i <= 4 && !o.fixed && pts.length > 1 && need(P) > halfW(cap); i++) { const C = around(swing, R0 * (1 + i * 0.2)); if (dist2(C, mid) <= dist2(P, mid) + 0.05) break; P = C; }
   const w = need(P);
   return { pos: P, look: aim(P), fov: clamp(fovFor(w), fov, cap), swing };
 }
