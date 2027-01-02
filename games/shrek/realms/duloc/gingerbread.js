@@ -19,7 +19,7 @@ function duel(g, c, q, spec, on = {}) {
   return talk(g, spec, { on: beats });
 }
 
-const mirrorShot = (g, m, o = {}) => cam(g, [o.x ?? 0.8, 2.0, o.z ?? -4.6], [0, 2.05, -8.6], o.fov ?? 40, { on: m, ...o });
+const mirrorShot = (g, m, o = {}) => cam(g, [o.x ?? 0.8, 2.0, o.z ?? -4.6], [0, 2.05, -8.6], o.fov ?? 40, { on: m, fixed: true, ...o });
 const show = (g, m, pic) => { m.data.picture = pic; g.fx('magic_burst', { pos: [0, 2.1, -8.3], scale: 0.8 }); g.sound('magic_chime'); };
 const GUARDS = [at(3.2, -6.2, -1.3), at(3.8, -4.2, -1.6), at(-3.2, -6.2, 1.3), at(-3.8, -4.2, 1.6), at(2.6, -2.6, -2.4), at(-2.6, -2.6, 2.4)];
 const guards = g => crowd(g, 'guard', GUARDS, { prefix: 'gd', face: [0, 0, -8.6] });

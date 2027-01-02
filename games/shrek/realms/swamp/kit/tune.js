@@ -54,3 +54,6 @@ export const TEMPO = {
   stars: 66, morning: 96, folkdance: 120, kungfu: 136, courtship: 104, longing: 70, sorrow: 60, resolve: 84, flight: 120, wedding: 80,
   suspense: 90, triumph: 116, party: 120, lullaby: 72,
 };
+
+// Notes per minute for songs sung over `perform`, by chapter. DuLoc's waltz is 200 in 3/4, one note a bar.
+export const SONG = { duloc: 200 / 3, merrymen: 120, everafter: 120 };

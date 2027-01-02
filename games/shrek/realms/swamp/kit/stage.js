@@ -1,6 +1,6 @@
 // Staging and camera helpers shared by every realm. Pure simulation: no DOM, no three.js.
 import { FEEL } from './tune.js';
-import { clamp, mix, mix3, flat, dist, heading, offset, along, sub, unit, ahead, follow3, spline, pathLength, alongPath, angle, follow } from '../../../engine/math.js';
+import { clamp, mix, mix3, flat, dist, heading, offset, along, sub, unit, ahead, follow3, spline, pathLength, alongPath, angle, follow, toSegment } from '../../../engine/math.js';
 import { project } from '../../../engine/layout.js';
 import { CHAPTERS } from '../../../engine/chapters.js';
 import { FACES } from '../../../engine/vocab.js';
@@ -404,6 +404,41 @@ export function safeCam(g, at, from) {
   const hit = g.world.ray(at, unit(d), l, true); let p = hit ? along(at, unit(d), Math.max(0.5, hit.t - 0.25)) : [...from];
   const gy = g.world.base(p[0], p[2]); if (gy !== null && p[1] < gy + 0.3) p[1] = gy + 0.3;
   return p;
+}
+// A hand-placed shot that swings aside when scenery, a fire or a bystander gets in the way.
+// `fixed: true` keeps it exactly where it was put. Subjects are `on`, or whoever stands near `look`.
+export function clearShot(g, from, look, fov = 45, o = {}) {
+  const { fixed: pin_, ...rest } = o;
+  if (pin_ || !Array.isArray(from) || !Array.isArray(look)) return g.cam.shot({ from, at: look, fov, ...rest });
+  const W = g.world, d = flat(from, look);
+  if (d < 0.3 || d > 40) return g.cam.shot({ from, at: look, fov, ...rest });
+  const who = [].concat(o.on || []).filter(a => a?.eye);
+  const cast = who.length ? who : [...g.actors.values()].filter(a => a.visible && flat(a.pos, look) < 2.2);
+  const eyes = cast.length ? cast.slice(0, 3).map(a => a.eye) : [look];
+  const sight = cast.length ? [...eyes, look] : eyes;
+  const fires = [...g.emitters.values()].filter(e => /^(campfire|fire)$/.test(e.name) && e.o.pos && !e.o.actor).map(e => e.o.pos);
+  const cost = p => {
+    let c = 0;
+    for (const e of eyes) {
+      if (!W.clear(e, p, true)) c += 1.5;
+      c += (W.veiled?.(e, p) || 0) * 0.8;
+    }
+    for (const f of fires) if (sight.some(e => { const q = toSegment(f[0], f[2], e, p); return q.t > 0.05 && q.d < 0.7 && mix(e[1], p[1], q.t) < f[1] + 1.6; })) c += 0.8;
+    if (who.length && g.cam.crowd) c += g.cam.crowd(p, look, fov, a => who.includes(a) || who.some(w => w.mount?.on === a)) * 0.8;
+    const gy = W.base(p[0], p[2]); if (gy !== null && p[1] < gy + 0.25) c += 1;
+    return c;
+  };
+  let best = from, low = cost(from);
+  if (low > 0.3) {
+    const yaw = heading(look, from);
+    for (const [k, s, lift] of [[0.3, 1, 0], [-0.3, 1, 0], [0.6, 1, 0], [-0.6, 1, 0], [0, 0.7, 0], [0, 1, 0.8], [1, 0.9, 0], [-1, 0.9, 0], [0.5, 0.7, 0.4], [-0.5, 0.7, 0.4]]) {
+      const p = offset([look[0], from[1], look[2]], yaw + k, 0, lift, d * s), c = cost(p) + Math.abs(k) * 0.25 + (1 - s) * 0.4 + lift * 0.2;
+      if (c < low - 0.1) { low = c; best = p; }
+      if (low < 0.4) break;
+    }
+  }
+  if (best !== from && rest.to?.from) rest.to = { ...rest.to, from: mix3(best, look, clamp(1 - flat(rest.to.from, look) / d, -0.5, 0.8)) };
+  return g.cam.shot({ from: best, at: look, fov, ...rest });
 }
 // Frame a group of actors from a given world yaw (direction from subject to camera).
 export function camGroup(g, list, o = {}) {

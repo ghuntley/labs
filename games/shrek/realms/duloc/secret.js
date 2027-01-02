@@ -152,7 +152,7 @@ export default chapter('secret', lines, 'donkey fiona:ogre shrek', [
     const d2 = g.hero('donkey', 'door'); d2.show(false);
     prop(g, 'dropped', 'dl_sunflower', G(g, 'door', 1, 1.2), [0.3, 0.7, 0.3], { rot: [1.5, 0.6, 0] });
     await film(g, async () => {
-      cam(g, [1.5, 13.6, 2.5], [-4, 13.2, -1.5], 48);
+      cam(g, [0.5, 13.6, -4.5], [-3.6, 13.2, -1.2], 48, { on: d2 });
       await comeOut(g, d2, G(g, 'door', 1.5, 0.6));
     });
     await walkTalk(g, [[3, 5]], 'promise.6', { text: 'Trudge back to the campfire' });

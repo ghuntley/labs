@@ -1,5 +1,5 @@
 import lines from './lines/objection.js';
-import { P, approach, award, banter, beat, chapter, chat, clamp, during, face, film, gag, gasp, go, heard, here, hop, hush, impact, mix, mix3, mount, open, perform, press, prop, pursue, quip, reveal, scene, stepTo, talk, toy, walkTalk } from '../swamp/kit/index.js';
+import { P, approach, award, banter, beat, chapter, chat, clamp, during, face, film, gag, gasp, go, heading, heard, here, hop, impact, mix, mix3, mount, open, perform, pluck, press, prop, quip, reveal, scene, stepTo, talk, toy, walkTalk } from '../swamp/kit/index.js';
 import { DULOC, at, cam, cardShot, cue, dragon, fly, mood, wedding } from './common.js';
 
 const PI = Math.PI;
@@ -79,13 +79,14 @@ export default chapter('objection', lines, 'shrek donkey dragon fiona:bride farq
   }),
 
   scene('altar', 'Skip to the Vows', [4525, 4544], 'duloc-church', async g => {
-    const W = wedding(g, { hero: 'fiona' }), { f, q, b } = W;
+    const W = wedding(g, { hero: 'fiona', f: [-0.8, 0.6, -18.6], bouquet: true }), { f, q, b } = W;
     f.turn(b, true); q.turn(b, true); f.emote('worried');
     g.music('wedding', { energy: 0.4 });
     await film(g, async () => { cardShot(g, W); cue(g, W, 0); g.sound('cloth'); await beat(g, 1.5); });
-    await here(g, () => during(g, 'altar.1', () => hush(g, { dur: 6, text: 'The sun is sinking. Hold {use} to keep your composure', label: 'Impatience', airLabel: 'Poise', button: 'Stay calm', body: false, world: true, spikeSound: 'bell', burstSound: 'gasp_crowd',
-      onSpike: () => { f.look([-12, 12, -16]); f.emote('worried'); }, onBurst: () => { f.play('gasp'); q.look(f); } })),
-      { cam: () => g.cam.cover([f, b, q], { yaw: 0.7, body: 3 }) });
+    // Fiona hurries the bishop through his book.
+    await here(g, () => during(g, 'altar.1', () => pluck(g, { n: 6, every: 1.0, world: b.at(0.2, 1.2, 0.4), body: false, sound: 'page_turn', text: 'Flip ahead in the bishop\'s book! Press {use}', label: 'Pages skipped', button: 'Flip',
+      onPluck: (g, k) => { f.play('use', { dur: 0.5, upper: true }); g.fx('paper', { pos: b.at(0.2, 1.3, 0.45), scale: 0.4 }); b.emote('surprise'); if (k === 3) { f.look([-12, 8, -16]); g.after(0.8, () => f.look(b)); } if (k === 5) q.look(f); } })),
+      { face: b, cam: () => g.cam.cover([f, b], { yaw: -1.2, body: 3.5 }) });
     f.look(null);
     await g.use(b, 'Interrupt the bishop', { text: 'Hurry the ceremony along', r: 4 });
     await chat(g, 'altar:2-3', { turn: true });
@@ -112,10 +113,21 @@ export default chapter('objection', lines, 'shrek donkey dragon fiona:bride farq
     g.control = 'walk'; g.music('suspense', { energy: 0.5 });
     g.secret('invite', at(-12, -40), 'A gilded wedding invitation');
     gag(g, at(10, -40), 'Admire the wedding bunting', () => s.play('scoff'), { sound: 'cloth', toast: 'Every flag has his face on it.' });
-    // Donkey heads Shrek off at every turn.
-    await walkTalk(g, [at(-2, -43)], 'wait.1', { with: [d], text: 'Head for the cathedral', r: 2, spill: true });
-    await pursue(g, d, [at(3, -44), at(-4, -46), at(2, -48)], ['wait.2', 'wait.3'], { text: 'Hear Donkey out', speed: 3.5, r: 3.5, rest: 1.5 });
+    // Donkey plants himself in the way each time Shrek tries to get past.
+    await walkTalk(g, [at(-2, -42)], 'wait.1', { with: [d], text: 'Head for the cathedral', r: 2 });
+    await during(g, 'wait.2', async (g, b) => {
+      g.sys.walkOnly = true;
+      for (const [i, side] of [1, -1].entries()) {
+        const block = [clamp(s.pos[0], -6, 6), 0, Math.max(-50, s.pos[2] - 2.6)];
+        d.turn(null); d.run(block, { speed: 6 }).then(() => { d.turn(s); d.play(i ? 'rear' : 'hop'); });
+        await g.until(() => b.p > 0.15 + i * 0.4 || b.done, 4);
+        await g.reach([block[0] + side * 5, 0, block[2] - 2], { text: i ? 'Try going round the other way' : 'Get past Donkey', r: 1.8 });
+        if (b.done) break;
+      }
+      g.sys.walkOnly = false;
+    }, { tail: 8 });
     await approach(g, s, d, 2.6, { now: true });
+    await chat(g, 'wait.3', { turn: true, shots: ['medium'] });
     await here(g, async () => {
       const asked = id => g.until(() => g.line?.id === id && g.line.t > g.line.dur * 0.6, 6);
       quip(g, 'pep.1'); await asked('pep.1');
@@ -125,7 +137,7 @@ export default chapter('objection', lines, 'shrek donkey dragon fiona:bride farq
     }, { with: d });
     d.pose('dance');
     await here(g, () => perform(g, 'pep:5-6', { actor: d, music: 'romance_comic', actions: ['use', 'hit'], labels: { use: 'Nod', hit: 'Groan' }, moves: ['hop', 'bray', 'rear'], text: 'Put up with Donkey\'s serenade',
-      onBeat: (g, i, hit) => { if (hit && i % 4 === 2) s.play('facepalm', { dur: 0.8 }); } }), { with: d });
+      onBeat: (g, i, hit) => { if (hit && i % 4 === 2) s.play('facepalm', { dur: 0.8 }); } }), { with: d, cam: () => g.cam.cover([s, d], { yaw: heading(s.pos, d.pos) + 1.4, body: 4, fov: 42 }) });
     d.pose(null); g.music('suspense', { energy: 0.6 });
     await chat(g, 'pep.7', { turn: true, shots: ['medium'] });
   }),

@@ -1,23 +1,25 @@
 // Beats shared by the DuLoc chapters.
-import { carryProp, clamp, crowd, evade, flat, go, heading, mix3, offset, prop, safeCam, sit, staged, swing } from '../swamp/kit/index.js';
+import { clamp, clearShot, crowd, evade, flat, go, heading, mix3, offset, prop, safeCam, sit, staged, swing } from '../swamp/kit/index.js';
 
 export const DULOC = {
   crawlSpeed: 0.45, dunkDepthM: 0.16, tableLiftM: 0.55,
   kegSlideM: 7, barrelMps: 10, barrelHits: 6,
   ratMps: 3, flightMps: 26, tossHeightM: 3.4, tossGravity: 10, tossHang: 0.12, tossChargePerSec: 0.9, tossWaitSec: 4,
-  dragonInChurchM: 6.5, spellSec: 11, spellMaxSec: 20, spellRiseM: 3.2, spellSpin: 3.2,
+  dragonInChurchM: 6.5, sundownSec: 4, spellSec: 11, spellMaxSec: 20, spellRiseM: 3.2, spellSpin: 3.2,
 };
 
 export const mood = (g, m, id) => g.cue('crowd', { id, mood: m });
 export const at = (x, z, yaw) => (yaw === undefined ? [x, 0, z] : [x, 0, z, yaw]);
-export const cam = (g, from, look, fov = 45, o = {}) => g.cam.shot({ from, at: look, fov, ...o });
+export const cam = clearShot;
 
 // A cue card held up for the crowd.
 export function cueCard(g, a, texts) {
   const c = prop(g, 'card' + g.seq++, 'k_card', a.at(0, a.h + 0.1, 0.3), [1.5, 0.7, 0.05], { data: { texts }, visible: false });
-  g.every(() => { c.pos = a.at(0, a.h + 0.1, 0.35); c.rot[1] = a.yaw; });
-  c.say = (i, sound) => { c.visible = true; c.state = i; a.pose('hold_up'); if (sound) g.sound(sound); };
-  c.hide = () => { c.visible = false; a.pose(null); };
+  // The lettered card sits in both hands; the standard hand prop carries no words.
+  const put = () => { c.pos = a.at(0, a.h + 0.05, 0.3); c.rot[1] = a.yaw; if (c.visible) a.reach = { handL: a.at(-0.3, a.h + 0.08, 0.3), handR: a.at(0.3, a.h + 0.08, 0.3) }; };
+  g.every(put);
+  c.say = (i, sound) => { c.visible = true; c.state = i; a.pose('hold_up'); put(); if (sound) g.sound(sound); };
+  c.hide = () => { c.visible = false; a.pose(null); a.reach = {}; };
   return c;
 }
 
@@ -91,14 +93,13 @@ export async function comeOut(g, a, to = 'door') {
   await go(g, a, to, { max: 3, direct: true });
   swing(g, 'door', 0, 0.5);
 }
-// A sunflower carried in front of someone.
-export function heldFlower(g, a, o = {}) {
-  const f = prop(g, 'held' + g.seq++, 'dl_sunflower', a.pos, [0.3, 0.7, 0.3], { scale: o.scale || 1 });
-  const where = o.at || [0.35, a.h * 0.5, a.h * 0.32 + (a.who === 'shrek' ? 0.25 : 0.05)];
-  const stop = carryProp(g, f, a, where);
-  f.drop = () => { stop(); return f.to({ pos: [f.pos[0], a.pos[1] + 0.05, f.pos[2]], rot: [1.5, f.rot[1], 0] }, 0.5, 'in'); };
-  f.gone = () => { stop(); g.removeProp(f); };
-  return f;
+// A sunflower in someone's hand. Dropping it leaves one on the ground.
+export function heldFlower(g, a) {
+  a.hold('sunflower');
+  return {
+    drop() { a.hold(null); const p = a.at(0.4, a.h * 0.5, 0.6), f = prop(g, 'held' + g.seq++, 'dl_sunflower', p, [0.3, 0.7, 0.3]); return f.to({ pos: [p[0], a.pos[1] + 0.05, p[2]], rot: [1.5, a.yaw, 0] }, 0.5, 'in'); },
+    gone() { a.hold(null); },
+  };
 }
 
 // The wedding party at the altar. `groom` picks Farquaad's costume.
@@ -109,6 +110,7 @@ export function wedding(g, o = {}) {
   const card = cueCard(g, cr, ['REVERENT\nSILENCE', 'APPLAUSE', 'LAUGH', 'AWW']);
   // A few guests in the front pews who react up close.
   const guests = o.guests === false ? [] : crowd(g, ['villager:townsman', 'villagerf:townswoman', 'villagerf:fan', 'villager:townsman'], o.guests || [[-3.4, 0, -9.2, Math.PI], [3.4, 0, -9.2, Math.PI], [-4.6, 0, -9.4, Math.PI], [4.6, 0, -9.4, Math.PI]], { prefix: 'guest', solid: false });
+  if (o.bouquet) f.hold('bouquet', 'handL');
   return { f, q, b, cr, th, card, guests };
 }
 // Raise a card and have the congregation obey.

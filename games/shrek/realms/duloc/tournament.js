@@ -14,7 +14,7 @@ function box(g) {
   fixed(g, 'guard', [-2.2, 7, -22.8, 0.2], { id: 'boxguard', held: { handR: 'spear' } });
   return { q, cap };
 }
-const onBox = (g, q) => cam(g, [1.0, 8.9, -18.8], [0.1, 8.3, -22], 36, { on: q });
+const onBox = (g, q) => cam(g, [1.0, 8.9, -18.8], [0.1, 8.3, -22], 36, { on: q, fixed: true });
 // Coverage between the arena floor and the box high above.
 function parley(g, s, q, spec, on = {}) {
   const beats = { ...on };
@@ -166,7 +166,7 @@ export default chapter('tournament', lines, 'shrek donkey farquaad captain guard
     const brute = g.add('knight:brute', at(13, 8, -1.8), { id: 'champ', pose: 'dizzy' });
     g.music('brawl', { energy: 1 }); mood(g, 'cheer');
     await film(g, async () => {
-      cam(g, [18.5, 5, 5.5], [23.3, 4.6, 4], 40, { on: fan });
+      cam(g, [18.5, 5, 5.5], [23.3, 4.6, 4], 40, { on: fan, fixed: true });
       await g.say('fight.4');
       cam(g, [8, 3, 14], [14, 2, 7], 50);
       await toss(g, 'chair', fan.eye, at(10, 7), { size: [0.6, 1.1, 0.6], h: 3, dur: 0.9, keep: true }).then(c => { c.wield = 'chair'; });

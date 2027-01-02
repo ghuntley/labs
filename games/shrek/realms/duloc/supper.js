@@ -1,5 +1,5 @@
 import lines from './lines/supper.js';
-import { G, act, approach, beat, carryProp, chapter, chat, choose, crank, dip, during, each, face, film, gag, heading, here, lie, open, press, prop, reveal, roundUp, scene, stand, steadyOn, steps, talk, walkTalk } from '../swamp/kit/index.js';
+import { G, act, approach, beat, chapter, chat, choose, crank, dip, during, each, face, film, gag, heading, here, lie, open, press, reveal, roundUp, scene, stand, steadyOn, steps, talk, walkTalk } from '../swamp/kit/index.js';
 import { DULOC, MILL, cam, goInside, onLog, spit, vista } from './common.js';
 
 const fireCam = g => cam(g, [2.4, 14.2, 3.6], [2, 13.4, -0.8], 46, { on: [g.actor('shrek'), g.actor('fiona')] });
@@ -69,7 +69,7 @@ export default chapter('supper', lines, 'shrek fiona donkey critter:rat', [
       onUpdate: st => { sp.rot[0] = st.shown; }, onTurn: () => g.fx('smoke_puff', { pos: MILL.spit, scale: 0.6 }) }),
       { text: 'Roast supper over the fire', stand: [4.1, 2.4], face: MILL.fire, cam: { from: [0.5, 14, 5.8], at: [2.8, 13.3, 2], fov: 48 } });
     await dip(g, () => { onLog(s, 'seatA'); g.control = 'none'; fireCam(g); });
-    const food = [s, f].map((a, i) => { const k = prop(g, 'sk' + i, 'dl_skewer', a.pos, [0.2, 0.2, 1]); carryProp(g, k, a, [0.25, i ? 1.15 : 1.3, i ? 0.4 : 0.75]); return k; });
+    each([s, f], a => a.hold('skewer'));
     await here(g, () => during(g, 'meal:1-2', () => g.games.rhythm({ bpm: 72, beats: 8, actions: ['use'], labels: { use: 'Eat' }, sound: 'chomp', text: 'Enjoy supper together',
       onBeat: (g, i, hit) => { if (hit) (i % 2 ? s : f).play('eat', { dur: 0.8, upper: true }); } })), { cam: () => fireCam(g) });
     await choose(g, 'One skewer left on the spit.', [
@@ -84,13 +84,13 @@ export default chapter('supper', lines, 'shrek fiona donkey critter:rat', [
       { cam: () => sideCam(g) });
     g.control = 'none';
     await chat(g, 'invite.3', { after: async () => { s.emote('smile'); f.emote('smile'); await g.cam.shot({ from: [2, 14, 8], at: [2, 13.5, -1], to: { from: [2, 16, 13] }, fov: 45, dur: 3 }); } });
-    food.forEach(k => k.show(false));
+    each([s, f], a => a.hold(null));
   }),
 
   scene('almost', 'Will You...', [3560, 3583], 'duloc-mill/sunset', async g => {
     const s = onLog(g.hero('shrek', 'seatA', { control: 'none' }), 'seatA'), f = onLog(g.add('fiona', 'seatB'), 'seatB');
     lie(g.add('donkey', 'nap'), 'nap', 0, 'sleep'); spit(g);
-    const k = prop(g, 'sk', 'dl_skewer', f.pos, [0.2, 0.2, 1]); carryProp(g, k, f, [0.25, 1.15, 0.4]);
+    f.hold('skewer');
     g.music('tender', { energy: 0.5 });
     fireCam(g);
     if (g.memory.supper === 'shared') { f.emote('love'); g.toast('Sharing that last skewer has steadied your nerves.', 3); }

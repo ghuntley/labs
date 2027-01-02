@@ -54,7 +54,7 @@ await choose(g, 'How do you answer?', [
 
 ## Activities and cameras
 `act(g, at, label, fn, { text, stand, face, on, with, pose, cam, ang, zoom, lines })` walks up, turns the hero and frames the work closely from a clear angle. `here(g, fn, o)` does it in place. `chores(g, text, { key: [at, label, fn, o] })`.
-Cameras: `camWork` and `camGroup` (built on `g.cam.cover`), `camOn`, `camThing`, `chase`, `settleTurns` (finish turns before an authored shot), `reveal`, `shot`, or `g.cam.frame(a, 'close')`. `g.cam.watch(pursuer)` keeps a chaser in view. Start scenes close to the action. A set can author a station's shot in `shots: { mark: { from, at, fov } }`.
+Cameras: `camWork` and `camGroup` (built on `g.cam.cover`), `camOn`, `camThing`, `chase`, `settleTurns` (finish turns before an authored shot), `reveal`, `shot`, `clearShot` (a hand-placed shot that swings round obstructions), or `g.cam.frame(a, 'close')`. `g.cam.watch(pursuer)` keeps a chaser in view. Start scenes close to the action. A set can author a station's shot in `shots: { mark: { from, at, fov } }`.
 
 Show the action in the world:
 

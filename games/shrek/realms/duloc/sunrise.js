@@ -1,5 +1,5 @@
 import lines from './lines/sunrise.js';
-import { G, P, approach, back, beat, camThing, carryProp, chapter, chat, during, errands, face, film, go, heading, heard, here, hop, lie, mix3, mount, offset, open, petals, prop, pursue, quip, rel, reveal, scene, stand, steadyOn, talk, transform } from '../swamp/kit/index.js';
+import { G, P, approach, back, beat, camThing, chapter, chat, during, errands, face, film, go, heading, heard, here, hop, lie, mix3, mount, offset, open, petals, prop, pursue, quip, rel, reveal, scene, stand, steadyOn, talk, transform } from '../swamp/kit/index.js';
 import { cam } from './common.js';
 
 const LEAN = [-3.6, -5.2], MEET = [-1.2, -4.6], GROOM = [1.2, -6.4];
@@ -20,15 +20,15 @@ function ride(g, list, c, o = {}) {
   const yaw = o.yaw ?? heading([c[0], 0, c[1]], [MEET[0], 0, MEET[1]]);
   return Promise.all(list.map(h => { const p = offset([c[0], 0, c[1]], yaw, h.off[0], 0, h.off[1]); return h.go([p[0], p[2]], { speed: o.speed || 6, yaw, direct: true }); }));
 }
-function steed(g, where) { const h = g.add('horse', where, { id: 'steed' }), q = g.add('farquaad', where); mount(q, h); return { h, q }; }
-const deed = (g, a) => { const p = prop(g, 'deed', 'dl_deed', a.pos, [0.4, 0.1, 0.1], { scale: 1.4 }); p.off = carryProp(g, p, a, [0.45, a.h * 0.55, a.h * 0.3 + (a.who === 'shrek' ? 0.25 : 0.1)]); return p; };
+function steed(g, where) { const h = g.add('horse', where, { id: 'steed' }), q = g.add('farquaad:armor', where); mount(q, h); return { h, q }; }
+const deed = (g, a) => a.hold('deed');
 function court(g) {
   const f = g.hero('fiona', MEET), s = g.add('shrek', [-2.5, -1.5]), d = g.add('donkey', [5, 4]);
   const { h, q } = steed(g, [5, -8]); const E = escort(g, [9, -9]);
   return { f, s, d, h, q, E };
 }
 
-export default chapter('sunrise', lines, 'fiona fiona:ogre shrek donkey farquaad captain knight horse horse:brown', [
+export default chapter('sunrise', lines, 'fiona fiona:ogre shrek donkey farquaad:armor captain knight horse horse:brown', [
   scene('petals', 'I\'ll Tell Him', [3941, 3990], 'duloc-mill/dawn', async g => {
     const f = g.hero('fiona:ogre', [-3.4, -6.5]); f.turn([5, -8], true);
     const d = lie(g.add('donkey', 'nap'), 'nap', 0, 'sleep');
@@ -93,12 +93,12 @@ export default chapter('sunrise', lines, 'fiona fiona:ogre shrek donkey farquaad
     await g.reach([2.5, -7], { text: 'Meet Lord Farquaad', r: 2.5 });
     await g.until(() => !h.goal, 4);
     face(s, q, false);
-    const paper = deed(g, q);
+    deed(g, q);
     await chat(g, 'deed:1-2', { on: { 'deed.1': () => { q.look(f); } } });
     await here(g, async () => {
       await during(g, 'deed.3', () => g.games.charge({ text: 'Reach up and take the deed. Hold {use} and let go', label: 'Reach', button: 'Take', sound: 'page', rate: 0.5,
-        onUpdate: st => { s.reach = { handR: mix3(s.at(0.4, 1.3, 0.6), paper.pos, st.v) }; } }));
-      s.play('take'); paper.off(); g.removeProp(paper); deed(g, s); g.score(100);
+        onUpdate: st => { s.reach = { handR: mix3(s.at(0.4, 1.3, 0.6), q.at(0.25, 0.7, 0.3), st.v) }; } }));
+      s.play('take'); q.hold(null); deed(g, s); g.score(100);
     }, { face: q, cam: () => g.cam.cover([s, q], { yaw: heading(s.pos, q.pos) + 1.6, body: 3 }) });
     await film(g, async () => {
       const scroll = prop(g, 'scroll', 'dl_scroll', s.at(0, 1.3, 1.1), [0.36, 0.5, 0.01], { yaw: s.yaw + Math.PI, scale: 1.3 });

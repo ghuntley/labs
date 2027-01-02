@@ -1,5 +1,5 @@
 import lines from './lines/trueform.js';
-import { P, angle, approach, award, banter, beat, brawl, chapter, chase, chat, cheer, clamp, crowd, during, each, face, film, fling, follow, gag, gasp, glide, go, haul, heading, heard, here, hold, hop, hush, impact, kiss, mix, mix3, mount, offset, open, perform, persuade, prop, pursue, quip, rel, reveal, run, scene, scrub, slim, staged, steadyOn, stepTo, talk, tick, toy, transform, walkTalk } from '../swamp/kit/index.js';
+import { P, angle, award, banter, beat, brawl, chapter, chase, chat, cheer, choose, clamp, crowd, during, each, face, film, fling, follow, gag, gasp, glide, go, haul, heading, heard, here, hold, hop, impact, kiss, mix, mix3, mount, offset, open, perform, persuade, prop, quip, rel, reveal, run, scene, scrub, slim, staged, stepTo, talk, tick, toy, transform, walkTalk } from '../swamp/kit/index.js';
 import { DULOC, at, cam, cardShot, cue, cueCard, dragon, fly, mood, sidestep, wedding } from './common.js';
 
 const PI = Math.PI;
@@ -79,39 +79,46 @@ async function swirl(g, f, s, spec) {
 
 export default chapter('trueform', lines, CAST, [
   scene('reason', 'Why Shouldn\'t I?', [4631, 4662], 'duloc-church', async g => {
-    const s = g.hero('shrek', at(-1.5, -12.5), { kit: 'stroll', cam: { stroll: true } });
-    const W = wedding(g, { f: at(-1.8, -14.3), q: up(1.6, -17.2) }), { f, q } = W;
+    const s = g.hero('shrek', at(-1.5, -10.5), { kit: 'stroll', cam: { stroll: true } });
+    const W = wedding(g, { f: at(-1.8, -13.5), q: up(1.6, -17.2), bouquet: true }), { f, q } = W;
     face(s, f); q.turn(s, true); q.pose('arms_crossed'); f.emote('annoyed');
     open(g, 'longing');
     g.secret('hymn', at(-8.5, -10), 'A hymn sheet with Farquaad\'s name pencilled in');
     gag(g, at(3.6, -10.4), 'Nod to the front pew', () => { each(W.guests, a => a.play('gasp')); }, { sound: 'gasp_crowd', anim: 'wave', toast: 'Nobody nods back.' });
 
-    await pursue(g, f, [up(-3, -17.5), up(-0.5, -18)], 'reason:1-2', { text: 'Stop Fiona going back to the altar', speed: 2, r: 3, rest: 1.2 });
-    await approach(g, s, f, 2.4, { now: true });
+    // One move: she heads back up the steps and he follows.
+    f.turn(null); f.walk(up(-2, -18.6), { speed: 1.8 }).then(() => f.turn(s));
+    await during(g, 'reason:1-2', async () => { await beat(g, 0.8); await g.reach(up(-3.4, -17.2), { text: 'Follow Fiona up the steps', r: 1.2 }); await g.until(() => !f.goal, 3); }, { delay: 0.3 });
+    await go(g, s, up(-3.6, -17), { max: 1.5 }); face(s, f);
     await film(g, async () => { g.cam.frame(s, 'two', { with: f }); await beat(g, 0.2); });
     await persuade(g, 'Why can\'t she marry him?', [
       { text: 'His haircut', me: 'sheepish shrug', them: 'annoyed shake_head', sound: 'cricket', toast: 'Not your strongest argument.' },
       { text: 'He only wants the crown', right: true, line: 'reason.3', me: 'determined' },
       { text: 'The cake looked stale', me: 'sheepish scratch', them: 'brow', sound: 'sting_comic', toast: 'Even the bishop rolls his eyes.', do: () => { W.b.play('facepalm'); } },
     ], { with: f });
-    q.pose(null); q.turn(null); q.walk(up(f.pos[0] + 1.6, f.pos[2] - 1.2), { speed: 2.5 }).then(() => q.turn(f));
-    await here(g, () => during(g, 'reason:4-6', () => steadyOn(g, { dur: 9, text: 'Find the words. Hold {use} to keep your nerve', label: 'Nerve', goalLabel: 'Courage', button: 'Nerve', good: 'determined', bad: 'worried',
-      onUpdate: st => { f.emote(st.inside ? 'sad' : 'annoyed'); } }), { on: { 'reason.4': () => { q.look(f); q.play('dismiss'); }, 'reason.5': () => { s.play('hands_out'); } }, tail: 8 }),
-      { with: f, cam: pairCam(g, s, f, heading(s.pos, f.pos) - 1.5, { body: 3 }) });
+    q.pose(null); q.turn(null); q.walk(up(-0.6, -18.4), { speed: 2.5 }).then(() => q.turn(s));
+    await chat(g, 'reason.4', { shots: ['medium'], on: { 'reason.4': () => { q.play('dismiss'); } } });
+    await g.use(f, 'Tell her he isn\'t her true love', { text: 'Step closer to Fiona', r: 3 });
+    await chat(g, 'reason:5-6', { turn: true, shots: ['over', 'close'], on: { 'reason.5': () => { s.play('hands_out'); } } });
 
     await film(g, async () => {
-      await go(g, q, up(f.pos[0] + 1.6, f.pos[2] - 0.4), { max: 1.5, speed: 3 }); q.turn(s, true);
-      g.music('none');
+      await go(g, q, up(-0.4, -17.8), { max: 1.5, speed: 3 }); q.turn(s, true);
+      g.music('none'); f.hold(null, 'handL');
       await talk(g, 'laugh.1', { shots: ['close'] });
       q.turn(at(q.pos[0] + 2, 0), true); g.music('romance_comic', { energy: 0.4 });
       g.cam.frame(q, 'medium', { angle: 0.3 }); await g.say('laugh.2');
       cardShot(g, W); cue(g, W, 2); await beat(g, 1.4);
     });
     each(W.guests, a => { a.turn(s); a.pose('laugh_loop'); }); mood(g, 'cheer', 'guests');
-    s.turn(at(s.pos[0] - 1, 0), true); q.turn(s, true); q.pose('laugh_loop');
-    await here(g, () => during(g, 'laugh.3', () => hush(g, { dur: 5, text: 'The whole town is laughing. Hold {use} to stand your ground', label: 'Shame', airLabel: 'Pride', button: 'Stand firm', body: false, world: true, spikeSound: 'laugh_crowd', burstSound: 'boo',
-      onSpike: () => { s.play('stagger', { dur: 0.6 }); }, onBurst: () => { s.play('cover_ears'); }, onUpdate: st => { s.emote(st.on ? 'determined' : 'sad'); } })),
-      { cam: () => cam(g, s.at(-1.6, 1.9, 3.2), s.at(-0.5, 1.7, 0), 44, { on: [s, q] }) });
+    q.turn(s, true); q.pose('laugh_loop'); s.emote('sad');
+    await chat(g, 'laugh.3', { shots: ['medium'], on: { 'laugh.3': () => { q.pose(null); } } });
+    q.pose('laugh_loop');
+    await here(g, async () => {
+      await choose(g, 'The whole cathedral is laughing at you.', [
+        { text: 'Keep your eyes on Fiona', me: 'sad', them: 'sad clutch', flag: ['mocked', 'steady'], sound: 'heartbeat', toast: 'Fiona is the only one not laughing.' },
+        { text: 'Glare the front pew into silence', me: 'angry flex', them: 'surprise', flag: ['mocked', 'glare'], sound: 'growl', do: () => { each(W.guests, a => { a.pose('cower'); a.emote('fear'); }); mood(g, 'sit', 'guests'); } },
+      ], { with: f, id: 'mocked' });
+    }, { with: f, cam: pairCam(g, s, f, heading(s.pos, f.pos) + 1.5, { body: 3.5 }) });
     each([...W.guests, q], a => a.pose(null)); mood(g, 'sit', 'guests'); s.emote('sad');
   }),
 
@@ -151,16 +158,30 @@ export default chapter('trueform', lines, CAST, [
     const YAW = 1.2; f.turn(null); f.yaw = YAW;
     s.walk(up(-6.5, -19), { speed: 2.5 }).then(() => s.turn(f));
     const back = (d, h = 1.3, look = 1.3) => ({ from: f.at(0.3, h, d), at: f.at(0, look, 0) });
-    await here(g, () => g.games.charge({ rounds: 2, rate: 0.55, text: 'Let the sun go down. Hold {use} and let go', label: 'Sunset', button: 'Let go', sound: 'magic_chime',
-      onUpdate: st => { f.fx('magic', 0.15 + (st.n + st.v) * 0.3); f.emote(st.v > 0.4 ? 'effort' : 'determined'); },
-      onRound: () => { g.fx('sparkle', { pos: f.chest, scale: 1.5 }); f.play('clutch'); } }), { cam: () => g.cam.shot({ ...back(3.2), fov: 42, on: f }) });
+    // Draw the sun down behind the window.
+    const top = [-12.3, 6, -25], low = [-12.3, 2.6, -24.6];
+    const sun = prop(g, 'sun', 'k_orb', top, [2.6, 2.6, 2.6], { data: { color: 0xff7020 } });
+    const o = { text: 'Draw the sun down. Hold {use} or pull down with {move}', label: 'Sunset' };
+    await here(g, () => toy(g, 'steady', o, {
+      buttons: ['use'], labels: { use: 'Lower' }, state: {},
+      update(st, dt, g, i) {
+        const on = i.held.use || i.y < -0.3;
+        st.p = clamp(st.p + dt / DULOC.sundownSec * (on ? 1 : st.t > DULOC.sundownSec ? 0.6 : 0.08));
+        sun.pos = mix3(top, low, st.p); f.fx('magic', 0.1 + st.p * 0.7); f.emote(on ? 'effort' : 'determined');
+        if (tick(st, 'k', 0.8) && on) { g.sound('magic_chime', { rate: 1.2 - st.p * 0.5, vol: 0.6 }); g.fx('sparkle', { pos: f.chest, scale: 0.6 + st.p }); }
+        if (st.p >= 1) return award(g, 1.5 - st.t / (DULOC.sundownSec * 2));
+      },
+      bot(st, i) { i.press('use'); },
+      draw: (c, w, h, st, g) => slim(c, w, h, st, g, o),
+    }), { cam: () => cam(g, [-3.5, 2.2, -21.5], [-11, 3.3, -24.2], 52, { focus: 5, blur: 0.1, fixed: true }) });
+    g.removeProp(sun);
     await film(g, async () => {
-      g.cam.shot({ ...back(6, 1.2, 1.6), fov: 46, to: back(5, 1.3, 1.6), dur: 3.4 });
+      cam(g, back(6, 1.2, 1.6).from, back(6, 1.2, 1.6).at, 46, { to: back(5, 1.3, 1.6), dur: 3.4, on: f });
       g.sound('magic_swirl');
       await transform(g, f, 'ogrebride', { kind: 'sunset', dur: 3.4, scale: 1.1 });
       glow.stop(); f.emote('worried');
       gasp(g, W.guests, f); q.emote('shock'); q.play('recoil'); b.play('faint');
-      cam(g, [1.2, 1.8, -12], [4, 1.4, -9.2], 42); await beat(g, 1.2);
+      g.cam.cover(W.guests.filter(a => a.pos[0] > 0), { yaw: -2.3, body: 3, fov: 42 }); await beat(g, 1.2);
       s.place(rel(g, f, 0, 2.6, 'back')); face(s, f); s.emote('surprise');
       await talk(g, 'seen.1', { shots: ['medium'] });
       f.emote('smile'); g.cam.frame(f, 'close'); await beat(g, 1);
@@ -189,8 +210,10 @@ export default chapter('trueform', lines, CAST, [
     q.walk(up(2.5, -21), { speed: 2.5 }).then(() => q.turn(s));
     const crown = () => { q.wear('crowned'); g.sound('trumpet'); g.fx('glint', { pos: q.eye }); q.play('fist_pump'); };
     quip(g, 'seize.2'); g.after(2.5, crown);
+    const cowed = g.memory.mocked === 'glare';
+    if (cowed) g.toast('The guards saw that glare. They come at you warily.', 3);
     await brawl(g, 'Fight your way to Fiona!', at(0, -11), [
-      { foes: first.map(a => ({ type: a.who === 'knight' ? 'knight' : 'guard', actor: a })), start: () => { quip(g, 'seize.3'); } },
+      { foes: first.map(a => ({ type: a.who === 'knight' ? 'knight' : 'guard', actor: a, dmgMul: cowed ? 0.7 : 1 })), start: () => { quip(g, 'seize.3'); } },
       { text: 'More guards! Clear the way!', foes: [{ type: 'guard', n: 3 }, { type: 'lancer', n: 1 }], start: () => { quip(g, 'seize.4'); g.sound('trumpet'); } },
     ], { from: [at(0, 6), at(-11.5, -9), at(11.5, -14)], music: 'peril', max: 4, failText: 'The guards overwhelmed you.' });
     await heard(g, 14);
@@ -207,7 +230,7 @@ export default chapter('trueform', lines, CAST, [
     const captor = g.add('captain', s.at(0, 0, -1.4), { id: 'captain' });
     const other = g.add('guard', s.at(1.2, 0, -0.8), { id: 'grip', mode: 'fixed', solid: false, pose: 'push' });
     const grip = g.every(() => { other.pos = s.at(-1.15, 0, -0.5); other.yaw = s.yaw + 0.9; });
-    await film(g, async () => { cam(g, [2, 2, -14], [-1.5, 1.6, -9.5], 45, { on: s }); s.emote('angry'); impact(g, s.chest, { sound: 'thud' }); s.pose('held_back'); await beat(g, 0.8); });
+    await film(g, async () => { g.cam.cover([s, captor], { yaw: 2.5, body: 4, fov: 45 }); s.emote('angry'); impact(g, s.chest, { sound: 'thud' }); s.pose('held_back'); await beat(g, 0.8); });
     // Over Shrek's shoulder, so the one gloating stays in view.
     const over = (side = 1.8) => () => chase(g, s, { yaw: heading(s.pos, q.pos), side, back: 2.8, up: 2.3, ahead: 4.5, look: 1.6, fov: 42 });
     await during(g, 'threat.1', () => haul(g, captor, [at(-0.8, -12.8)], { text: 'Drag yourself toward Fiona! Tap {use}', label: 'Struggle', button: 'Struggle', pose: 'held_back', other: 'pull', sound: 'clang', gap: 1.3, cam: over() }), { spill: true });
@@ -240,7 +263,7 @@ export default chapter('trueform', lines, CAST, [
       // Farquaad's end happens out of focus, behind Shrek's shoulder.
       s.place(at(2.6, -12.4, 0.2)); s.emote('smug');
       q.place(up(-1, -18, PI));
-      cam(g, [2.6, 2.0, -9.4], [0.4, 3.6, -20], 55, { focus: 3, blur: 1.6 });
+      cam(g, [2.6, 2.0, -9.4], [0.4, 3.6, -20], 55, { focus: 3, blur: 1.6, fixed: true });
       D.show(true); g.prop('glass').smash({ dir: [0, 0.2, 1], force: 2, life: 2.5, pieces: 40 });
       g.fx('glass_break', { pos: WINDOW, scale: 4, dir: [0, 0, 1] }); g.fx('debris', { pos: WINDOW, scale: 3 }); g.shake(0.8); g.sound('wings');
       await fly(g, D, up(-3.5, -23.5), { dur: 1.1, ease: 'out', yaw: 0.4 });
@@ -278,7 +301,7 @@ export default chapter('trueform', lines, CAST, [
       c.to({ rot: [6, 3, 0] }, 0.9);
       await g.arc(c, to, 0.9, { height: 2 });
       c.rot = [0.2, 1, 0.3]; g.sound('clang'); g.fx('sparks', { pos: to });
-      cam(g, [-0.4, 1.4, -16.4], [-1.6, 0.8, -17.4], 40, { focus: 1.8 });
+      cam(g, [-0.4, 1.4, -16.4], [-1.6, 0.8, -17.4], 40, { focus: 1.8, fixed: true });
       await g.arc(c, up(-1.5, -17.2), 0.35, { height: 0.3 }); g.sound('coins'); await beat(g, 0.6);
       hang(D, d); riderCam(g, D, d); await g.say('gulp.2');
       g.music('tender', { energy: 0.3 });
@@ -298,13 +321,15 @@ export default chapter('trueform', lines, CAST, [
     g.secret('veil', at(-8, -12), 'A scrap of lace from Fiona\'s veil');
 
     await during(g, 'love:1-2', async () => { g.sys.speedMul = 0.8; await g.reach(f, { text: 'Go to Fiona', r: 1.6 }); g.sys.speedMul = 1; });
-    await Promise.all([go(g, s, up(-1.3, -19.5), { max: 2.5 }), go(g, f, KISS, { max: 2.5 })]);
+    await Promise.all([go(g, s, up(-0.8, -19.5), { max: 2.5, avoid: false }), go(g, f, KISS, { max: 2.5 })]);
     face(s, f);
-    const shared = g.memory.supper === 'shared';
-    if (shared) g.toast('You remember that evening by the fire. Your heart steadies.', 3);
-    await here(g, () => g.games.steady({ dur: shared ? 3.5 : 5, width: shared ? 0.24 : 0.18, text: 'Say what you came to say. Hold {use} to gather your courage', label: 'Heartbeat', goalLabel: 'Courage', button: 'Courage',
-      onUpdate: st => { s.emote(st.inside ? 'love' : 'sheepish'); if (tick(st, 'hb', 0.9)) g.sound('heartbeat', { vol: 0.7 }); } }),
-      { with: f, cam: pairCam(g, s, f, 0.5, { body: 3 }) });
+    if (g.memory.supper === 'shared') { f.emote('love'); g.toast('Fiona reaches for your hand first. She remembers that last skewer.', 3); }
+    else if (g.memory.mocked === 'steady') { f.emote('love'); g.toast('You never looked away while they laughed. Fiona noticed.', 3); }
+    await here(g, () => hold(g, 'Take Fiona\'s hand', { hold: g.memory.supper === 'shared' ? 0.6 : 1.1, during: v => {
+      const m = mix3(s.at(0.3, 1.1, 0.5), f.at(-0.3, 1.1, 0.4), 0.5);
+      s.reach = { handR: mix3(s.at(0.5, 1, 0.3), m, v) }; f.reach = { handL: mix3(f.at(-0.4, 0.9, 0.2), m, v) }; s.emote(v > 0.5 ? 'love' : 'sheepish');
+    } }), { with: f, cam: pairCam(g, s, f, 0.4, { body: 4 }) });
+    s.reach = f.reach = {}; g.sound('heartbeat');
     await film(g, async () => {
       await talk(g, 'love:3-6', { shots: ['close', 'close', 'medium', 'close'] });
       f.fx('blush', 0.6); W.th.fx('tears', 1); W.th.emote('cry');
@@ -314,7 +339,7 @@ export default chapter('trueform', lines, CAST, [
     });
     await here(g, () => hold(g, 'Lean in for the kiss', { hold: 1.2, during: v => { s.emote(v > 0.5 ? 'pucker' : 'love'); f.emote(v > 0.5 ? 'pucker' : 'love'); } }), { with: f, cam: pairCam(g, s, f, 0, { body: 3 }) });
     await film(g, async () => {
-      cam(g, [-0.8, 2.3, -16.4], [0.2, 2.3, -19.5], 40, { to: { from: [1.2, 2.3, -16.6] }, dur: 3.5 });
+      cam(g, [-0.8, 2.3, -16.4], [0.2, 2.3, -19.5], 40, { to: { from: [1.2, 2.3, -16.6] }, dur: 3.5, on: [s, f] });
       await kiss(g, s, f, { gap: 1.15, hold: 0.8 });
       g.sound('magic_chime'); g.fx('magic_burst', { pos: mix3(s.eye, f.eye, 0.5), scale: 1.5 }); f.fx('magic', 0.6);
       await beat(g, 0.8);
