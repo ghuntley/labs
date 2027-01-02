@@ -252,7 +252,7 @@ export function signature(ctx, K, E) {
         for (let i = K.n(60); i > 0; i--) { const d = R.dir(), g = K.glow(p[0], p[1], p[2], 0.05 * sc + 0.02, cyan, 4, R.range(0.8, dur), { tile: SPR.streak }); g.mode = 1; g.stretch = 0.06; K.velv(g, d, vis * R.range(0.5, 1.6)); g.drag = 1.5; }
       }
       const u = (t - charge) / dur, r = vis * (0.05 + 0.95 * (1 - (1 - u) ** 2.5)), I = (1 - u) ** 1.5 * I0;
-      shell.set(p, r, I * 0.6, t); L.I = 400 * I * sc * sc + 20 * I;
+      shell.set(p, r * 0.9, I * 0.35, t); L.I = 400 * I * sc * sc + 20 * I;
       ctx.spr.put(SPR.glow, p[0], p[1], p[2], r * 1.2, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, I);
       ctx.spr.put(SPR.glow, p[0], p[1], p[2], vis * (0.3 + 0.2 * u), violet[0] * 1.5, violet[1] * 1.5, violet[2] * 1.5, I);
       ctx.spr.put(SPR.glow, p[0], p[1], p[2], vis * 0.16, 4, 5, 7, I);
@@ -501,7 +501,7 @@ function makeShell(ctx, c, c2) {
         float w = texture2D(uNoise, uv*vec2(4.0,2.0)-vec2(uT*0.2,0.0)+n*0.5).b;
         float fil = pow(max(1.0-w, 0.0), 10.0) * smoothstep(0.4, 0.7, n2);
         // a soft, broken front rather than a hard bubble
-        float front = smoothstep(0.1, 0.6, f + (n-0.5)*0.8) * (1.0 - smoothstep(0.5, 0.95, f));
+        float front = smoothstep(0.1, 0.6, f + (n-0.5)*0.8) * (1.0 - smoothstep(0.35, 0.8, f));
         vec3 col = mix(uC, uC2, n2)*(front*(n*n2*1.4) + 0.04*n) + uC*fil*0.8*(1.0 - smoothstep(0.7, 1.0, f));
         gl_FragColor = vec4(fxAdd(col*uI*uExposure), 0.0);
       }`,

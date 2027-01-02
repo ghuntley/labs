@@ -50,7 +50,7 @@ if (process.argv[1] === import.meta.filename) {
     const srv = await serve(0), browser = await launch(), page = await browser.newPage({ viewport: { width: w, height: h } });
     let errs = 0;
     if (A.legacy) await page.addInitScript(legacyDevice);
-    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { errs++; console.log(`[${m.type()}]`, m.text().slice(0, 1500)); } });
+    page.on('console', m => { if (A.legacy && /EXT_color_buffer_float extension not supported/.test(m.text())) return; if (m.type() === 'error' || m.type() === 'warning') { errs++; console.log(`[${m.type()}]`, m.text().slice(0, 1500)); } });
     let up = false; page.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack || e); if (!up) process.exit(1); });
     await page.goto(`http://127.0.0.1:${srv.address().port}/?cap=1&q=${A.q || 'high'}${A.args ? '&' + A.args : ''}`);
     await page.waitForFunction(() => window.bench?.ready, null, { timeout: 240000 }).catch(e => { console.log('bench failed to start'); process.exit(1); });
