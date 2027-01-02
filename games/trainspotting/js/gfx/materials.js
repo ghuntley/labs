@@ -15,6 +15,8 @@ export const G = {
   uPlayer: U(new THREE.Vector3()), uSunDir: U(new THREE.Vector3(0, 1, 0)), uSunCol: U(new THREE.Color(1, 1, 1)),
   uClear: U(0),
   uFrame: U(0), // counts frames while they are accumulated over time (temporal antialiasing); 0 otherwise
+  uKeyAt: U(new THREE.Vector4()), // the key light of the shot in view space; w = 1 + how much of it spills on the room
+  uPool: U(new THREE.Vector4()), uPoolK: U(new THREE.Vector4()), // the pool of light about the action: centre, reach | depth of falloff, ceiling falloff, lift at the centre, spare
   tGrime: U(null), tWeather: U(null),
   uWear: U(new THREE.Vector4(0.5, 0, 0, 0)), // neglect, indoors, ground height, has volume
   tVol: U(blank3), tDir: U(blank3), uVolLo: U(new THREE.Vector3()), uVolK: U(new THREE.Vector3(1, 1, 1)),
@@ -48,7 +50,7 @@ export function loadNoise() {
 
 const COMMON = `
 uniform float uTime; uniform sampler2D uNoise; uniform float uWet; uniform vec3 uBake; uniform vec3 uBake2; uniform float uAmb; uniform vec2 uWind; uniform vec3 uPlayer;
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uClear; uniform vec4 uWear; uniform vec3 uRimL;
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uClear; uniform vec4 uWear; uniform vec3 uRimL; uniform float uFrame;
 varying vec3 vWPos; varying vec4 vBake; varying vec3 vLDir;
 `;
 
@@ -125,7 +127,7 @@ float caustic(vec2 p, float t){
   float e = sqrt(d2) - sqrt(d1); return exp(-e * 7.0) * (0.6 + 0.4 * sin(p.x * 1.3 + p.y * 0.9 + t)); }
 `;
 export const RIG_PARS = `
-uniform vec4 uRig, uRigA, uRigB, uShape; uniform vec3 uRigC, uRigD, uRigE; uniform vec4 uRigP[4]; uniform vec3 uRigK[4];
+uniform vec4 uRig, uRigA, uRigB, uShape, uPool, uPoolK; uniform vec3 uRigC, uRigD, uRigE; uniform vec4 uRigP[4]; uniform vec3 uRigK[4];
 ${CAUSTIC}
 float rigMod = 1.0;
 float righ(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -191,7 +193,10 @@ const rigApply = wrap => `if (uRig.x > 0.5) { vec3 rN = inverseTransformDirectio
 export const RIG = rigApply('0.0'), RIG_SKIN = rigApply('0.35');
 
 // Deepens the dim parts of a room and lifts the lit ones, for a harder, more modelled light.
-export const SHAPE = `if (uShape.x > 0.0) { float sl = dot(gE, vec3(0.3, 0.6, 0.1)) / uShape.y; gE *= mix(1.0, clamp(pow(max(sl, 0.02), 0.6), 0.55, 1.2), uShape.x); }`;
+export const SHAPE = `if (uShape.x > 0.0) { float sl = dot(gE, vec3(0.3, 0.6, 0.1)) / uShape.y; gE *= max(0.2, mix(1.0, clamp(pow(max(sl, 0.02), 0.9), 0.35, 1.6), uShape.x)); }`;
+// Holds the light about the action and lets the rest of the room, and its ceiling, fall away.
+const POOL = `if (uPool.w > 0.0) { vec3 pd = gP - uPool.xyz; float pr = length(pd * vec3(1.0, 0.8, 1.0)) / uPool.w;
+  gE *= (1.0 + uPoolK.z * (1.0 - smoothstep(0.0, 0.8, pr))) * (1.0 - uPoolK.x * smoothstep(0.35, 1.6, pr)) * (1.0 - uPoolK.y * smoothstep(0.5, 1.8, pd.y)); }`;
 
 // Draws a room out along one direction beyond a line across it. Every built-in material takes part (see installFog).
 export const PULL_PARS = `uniform vec4 uPull, uPullB;
@@ -266,6 +271,14 @@ if (uPull.w > 0.0 && uPull.w != 1.0) {
   pw.xyz = roomPull(pw.xyz);
   #endif
   mvPosition = viewMatrix * pw; gl_Position = projectionMatrix * mvPosition; }`;
+  // the key light set for a shot falls on figures; only a little of it spills onto the room
+  const SPOT = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+  THREE.ShaderChunk.lights_pars_begin += '\nuniform vec4 uKeyAt;\n';
+  const PT = 'getPointLightInfo( pointLight, geometryPosition, directLight );', SUN = 'getDirectionalLightInfo( directionalLight, directLight );';
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin
+    .replace(SPOT, SPOT + '\n#ifdef FIGURE\ndirectLight.color *= distance(spotLight.position, uKeyAt.xyz) < 0.01 && uKeyAt.w > 0.5 ? figKeyK : figLampK;\n#else\nif (uKeyAt.w > 0.5 && distance(spotLight.position, uKeyAt.xyz) < 0.01) directLight.color *= uKeyAt.w - 1.0;\n#endif\n')
+    .replace(PT, PT + '\n#ifdef FIGURE\ndirectLight.color *= figLampK;\n#endif\n')
+    .replace(SUN, SUN + '\n#ifdef FIGURE\ndirectLight.color *= figSunK;\n#endif\n');
   for (const k in THREE.ShaderLib) Object.assign(THREE.ShaderLib[k].uniforms, fogU, PULL_U);
   const add = THREE.Object3D.prototype.add;
   THREE.Object3D.prototype.add = function (...objs) {
@@ -274,7 +287,7 @@ if (uPull.w > 0.0 && uPull.w != 1.0) {
   };
 }
 export const fogU = { fogX: { value: new THREE.Vector4(0, 0.05, 0, 1) }, fogSun: { value: new THREE.Color() }, fogSunDir: { value: new THREE.Vector3(0, 1, 0) } };
-const PULL_U = { uPull: G.uPull, uPullB: G.uPullB };
+const PULL_U = { uPull: G.uPull, uPullB: G.uPullB, uKeyAt: G.uKeyAt };
 
 // three clones ShaderLib uniforms per material; re-link ours so one write updates all.
 export function linkFog(m) {
@@ -306,6 +319,7 @@ export function patch(m, { key = '', vert = '', vhead = '', frag = '', fhead = '
     f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${frag}`);
     f = f.replace('#include <lights_fragment_end>', `vec3 gP = vWPos; vec3 gE = uBake * vBake.y + uBake2 * vBake.z; vec3 gL = vLDir; float gAO = vBake.x;
       ${SHAPE}
+      ${POOL}
       ${pre}
       ${INDIRECT}
       #include <lights_fragment_end>
@@ -363,7 +377,7 @@ ${PUDDLE}${RIPPLE}
 #define K_TURF 9.0
 bool isK(float k){ return abs(uS3.z - k) < 0.5; }
 varying vec4 vEdge;
-float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p + uFrame * 5.588238, vec2(0.06711056, 0.00583715)))); }
 `;
 
 function surfMain(o) {

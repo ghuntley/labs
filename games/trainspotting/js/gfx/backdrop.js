@@ -140,6 +140,7 @@ export async function buildBackdrop(view, d, opts) {
     vertexShader: 'attribute vec3 color; attribute vec3 aU; varying vec3 vW; varying vec3 vC; varying vec3 vN; varying vec3 vU; void main(){ vW = position; vC = color; vN = normal; vU = aU; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     fragmentShader: FRAG }));
   m.userData.own = m.userData.ownMat = true; m.frustumCulled = false; view.world.add(m);
+  const haze0 = haze.clone(), leaves = [];
 
   if (trees.length) {
     const f = await buildTrees(view, { trees, bounds: [0, 0, 0, 0] }, { season });
@@ -158,9 +159,11 @@ export async function buildBackdrop(view, d, opts) {
             .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uHaze, min(0.85, 1.0 - exp(-vD / 520.0)));\n#include <opaque_fragment>');
         };
         bm.customProgramCacheKey = () => 'backdrop-tree';
-        mats.set(src, bm);
+        mats.set(src, bm); leaves.push(bm);
       }
       o.material = mats.get(src); o.userData.ownMat = true; o.userData.own = true; o.userData.keepGeo = true;
     });
   }
+  // Scales the brightness of the view outside.
+  return gain => { m.material.uniforms.uK.value = k * gain; haze.copy(haze0).multiplyScalar(gain); for (const b of leaves) b.color.setRGB(k * 1.15 * gain, k * 1.1 * gain, k * 1.05 * gain); };
 }
