@@ -48,11 +48,12 @@ window.show = async (o) => {
     table.visible = !!o.table; if (o.table) table.position.set(0, o.table.y - 0.02, o.table.d + 0.35);
     floor.visible = grid.visible = !o.air;
     if (o.face) fig.on('face', () => { for (const k in fig.face) fig.face[k] = 0; Object.assign(fig.face, o.face); });
-    if (o.noblink) a.face.blinkT = 99;
+    if (o.noblink) a.face.noBlink = true;
     clock = 0; fig.update(0, st);
     if (o.then) { for (let i = 0; i < 10; i++) fig.update(1 / 30, st); Object.assign(st, o.then); }
     if (o.act) fig.act(o.act);
     if (o.busy) Object.assign(a.busy, o.busy);
+    if (o.move) { const { MOVES } = await import('/games/blindsight/js/gfx/act/gestures.js'); a.move1 = { n: o.move, move: MOVES[o.move], t0: 0, at: 0.6, t1: 9, hand: o.hand ?? 1, both: !!MOVES[o.move].both, amp: 1, jx: 0, jy: 0, clock: 0 }; }
   }
   const n = Math.round((o.t ?? 1.5) * 30);
   for (let i = 0; i < n; i++) {

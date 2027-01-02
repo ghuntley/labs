@@ -26,7 +26,7 @@ for (const s of JSON.parse(readFileSync(A.list || here + '/shots.json', 'utf8'))
     if (js) return new Function('A', 'V', 'g', 'act', 'f', `return (${js})`)(A, V, g, act, f);
     const S = act.director.shot;
     return { ms: Math.round(performance.now() - t0), p: f(g.p), cam: f(V.camPos), fov: Math.round(V.fov), on: S?.a?.id, with: S?.with?.id, size: S?.size?.toFixed(2),
-      cast: [...V.figs].filter(([, x]) => x.actor).map(([id, x]) => `${id}:${x.actor.state}/${x.actor.clip}${x.actor.gest ? '+' + x.actor.gest.n : ''}${x.actor.table ? '[table ' + x.actor.table.y.toFixed(2) + '@' + x.actor.table.d.toFixed(2) + ']' : ''}${x.actor.hold ? '[' + x.actor.hold + ']' : ''}@${f(x.root.position)}`).join(' ') };
+      cast: [...V.figs].filter(([, x]) => x.actor).map(([id, x]) => `${id}:${x.actor.state}/${x.actor.clip}${x.intent.gesture ? '+' + x.intent.gesture : ''}${x.actor.table ? '[table ' + x.actor.table.y.toFixed(2) + '@' + x.actor.table.d.toFixed(2) + ']' : ''}${x.actor.hold ? '[' + x.actor.hold + ']' : ''}@${f(x.root.position)}`).join(' ') };
   }, [s, A.js || '']);
   console.log(s.id, JSON.stringify(r));
 }

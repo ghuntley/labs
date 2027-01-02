@@ -23,25 +23,25 @@ function mix(o) {
 // Expressions at full strength. Names ending in 1 or 2 fall on the person's stronger or weaker side.
 const RAW = {
   neutral: {},
-  warm: { mouthSmile: 0.6, cheekSquint: 0.5, eyeSquint: 0.3, browInnerUp: 0.12, mouthDimple: 0.2 },
-  joy: { mouthSmile: 1, cheekSquint: 0.9, eyeSquint: 0.55, browOuterUp: 0.35, browInnerUp: 0.15, jawOpen: 0.1, mouthUpperUp: 0.2, mouthDimple: 0.3 },
-  amused: { mouthSmile1: 0.9, mouthSmile2: 0.6, cheekSquint1: 0.7, cheekSquint2: 0.45, eyeSquint: 0.45, browOuterUp1: 0.4, mouthDimple1: 0.35, jawOpen: 0.04 },
-  smug: { mouthSmile1: 0.7, mouthSmile2: 0.15, mouthDimple1: 0.5, browOuterUp1: 0.6, browDown2: 0.3, eyeSquint: 0.35, eyeBlink: 0.12, mouthPress2: 0.25 },
-  sly: { mouthSmile1: 0.5, mouthSmile2: 0.25, eyeSquint: 0.6, browDown: 0.4, browOuterUp1: 0.35, mouthPress: 0.15, cheekSquint: 0.35 },
-  cold: { eyeSquint: 0.35, browDown: 0.35, mouthPress: 0.3, mouthFrown: 0.1, eyeBlink: 0.1 },
-  stern: { browDown: 0.65, eyeSquint: 0.45, mouthPress: 0.4, mouthFrown: 0.2, mouthShrugLower: 0.15 },
-  angry: { browDown: 1, eyeWide: 0.5, eyeSquint: 0.5, cheekSquint: 0.4, noseSneer: 0.7, mouthUpperUp: 0.3, mouthLowerDown: 0.3, mouthFrown: 0.25, mouthStretch: 0.3, jawOpen: 0.06 },
-  afraid: { browInnerUp: 1, browOuterUp: 0.5, browDown: 0.25, eyeWide: 1, mouthStretch: 0.6, mouthFrown: 0.15, mouthLowerDown: 0.2, jawOpen: 0.12 },
-  surprised: { browInnerUp: 0.8, browOuterUp: 1, eyeWide: 1, jawOpen: 0.2 },
-  awe: { browInnerUp: 0.6, browOuterUp: 0.6, eyeWide: 0.6, jawOpen: 0.12, mouthSmile: 0.25 },
-  sad: { browInnerUp: 0.9, browDown: 0.2, mouthFrown: 0.35, mouthShrugLower: 0.2, eyeBlink: 0.15, eyeSquint: 0.25, mouthStretch: 0.1 },
-  grief: { browInnerUp: 1, browDown: 0.45, eyeSquint: 0.8, eyeBlink: 0.15, cheekSquint: 0.7, mouthFrown: 0.5, mouthStretch: 0.55, mouthShrugLower: 0.25, mouthLowerDown: 0.25, noseSneer: 0.3, jawOpen: 0.08 },
-  pain: { browDown: 0.85, browInnerUp: 0.4, eyeSquint: 1, eyeBlink: 0.3, cheekSquint: 0.8, noseSneer: 0.7, mouthStretch: 0.6, mouthUpperUp: 0.3, mouthLowerDown: 0.3, mouthFrown: 0.2, jawOpen: 0.06 },
-  tired: { eyeBlink: 0.32, browInnerUp: 0.3, mouthFrown: 0.15, jawOpen: 0.04, eyeSquint: 0.2 },
-  disgust: { noseSneer1: 1, noseSneer2: 0.6, mouthUpperUp1: 0.5, mouthUpperUp2: 0.2, browDown: 0.65, eyeSquint: 0.6, cheekSquint1: 0.6, mouthFrown: 0.3 },
-  determined: { browDown: 0.55, eyeSquint: 0.45, mouthPress: 0.35, mouthShrugLower: 0.12, mouthDimple: 0.15 },
-  urgent: { browInnerUp: 0.6, browDown: 0.5, eyeWide: 0.75, mouthStretch: 0.35, jawOpen: 0.08 },
-  thinking: { browDown1: 0.5, browOuterUp2: 0.5, eyeSquint1: 0.5, eyeSquint2: 0.2, mouthPress1: 0.3, mouthDimple1: 0.25, mouthLeft: 0.15 },
+  warm: { mouthSmile: 0.55, cheekSquint: 0.35, eyeSquint: 0.12, browOuterUp: 0.1, mouthDimple: 0.15 },
+  joy: { mouthSmile: 0.85, cheekSquint: 0.65, eyeSquint: 0.3, browOuterUp: 0.3, browInnerUp: 0.1, jawOpen: 0.06, mouthUpperUp: 0.1, mouthDimple: 0.2 },
+  amused: { mouthSmile1: 0.6, mouthSmile2: 0.4, cheekSquint1: 0.4, cheekSquint2: 0.25, eyeSquint: 0.2, browOuterUp1: 0.25, mouthDimple1: 0.25 },
+  smug: { mouthSmile1: 0.55, mouthSmile2: 0.12, mouthDimple1: 0.4, browOuterUp1: 0.45, browDown2: 0.2, eyeSquint: 0.2, mouthPress2: 0.2 },
+  sly: { mouthSmile1: 0.4, mouthSmile2: 0.2, eyeSquint: 0.35, browDown: 0.3, browOuterUp1: 0.25, mouthPress: 0.15, cheekSquint: 0.2 },
+  cold: { eyeSquint: 0.28, browDown: 0.4, mouthPress: 0.3, mouthFrown: 0.1 },
+  stern: { browDown: 0.6, eyeSquint: 0.3, mouthPress: 0.4, mouthFrown: 0.15, mouthShrugLower: 0.1 },
+  angry: { browDown: 0.95, eyeWide: 0.5, eyeSquint: 0.35, cheekSquint: 0.3, noseSneer: 0.55, mouthUpperUp: 0.2, mouthLowerDown: 0.2, mouthFrown: 0.25, mouthStretch: 0.2, jawOpen: 0.04 },
+  afraid: { browInnerUp: 0.85, browOuterUp: 0.45, browDown: 0.2, eyeWide: 0.9, mouthStretch: 0.4, mouthFrown: 0.15, mouthLowerDown: 0.12, jawOpen: 0.08 },
+  surprised: { browInnerUp: 0.6, browOuterUp: 0.9, eyeWide: 0.9, jawOpen: 0.15 },
+  awe: { browInnerUp: 0.4, browOuterUp: 0.55, eyeWide: 0.55, jawOpen: 0.08, mouthSmile: 0.2 },
+  sad: { browInnerUp: 0.85, mouthFrown: 0.5, mouthShrugLower: 0.25, eyeSquint: 0.1 },
+  grief: { browInnerUp: 1, browDown: 0.35, eyeSquint: 0.5, eyeBlink: 0.08, cheekSquint: 0.5, mouthFrown: 0.5, mouthStretch: 0.4, mouthShrugLower: 0.25, mouthLowerDown: 0.15, noseSneer: 0.2, jawOpen: 0.05 },
+  pain: { browDown: 0.75, browInnerUp: 0.4, eyeSquint: 0.7, eyeBlink: 0.15, cheekSquint: 0.6, noseSneer: 0.5, mouthStretch: 0.45, mouthUpperUp: 0.2, mouthLowerDown: 0.2, mouthFrown: 0.2, jawOpen: 0.04 },
+  tired: { eyeBlink: 0.16, browInnerUp: 0.25, mouthFrown: 0.25, eyeSquint: 0.1 },
+  disgust: { noseSneer1: 0.85, noseSneer2: 0.5, mouthUpperUp1: 0.4, mouthUpperUp2: 0.15, browDown: 0.55, eyeSquint: 0.4, cheekSquint1: 0.45, mouthFrown: 0.3 },
+  determined: { browDown: 0.6, eyeSquint: 0.3, mouthPress: 0.4, mouthShrugLower: 0.1, mouthDimple: 0.1 },
+  urgent: { browInnerUp: 0.5, browDown: 0.45, eyeWide: 0.7, mouthStretch: 0.25, jawOpen: 0.05 },
+  thinking: { browDown1: 0.4, browOuterUp2: 0.45, eyeSquint1: 0.3, eyeSquint2: 0.1, mouthPress1: 0.3, mouthDimple1: 0.2, mouthLeft: 0.1 },
 };
 const TABLE = {};
 for (const [m, o] of Object.entries(RAW)) for (const side of [1, -1]) {
@@ -64,11 +64,12 @@ export const MOUTHS = { PP: { mouthPress: 0.55, mouthRollLower: 0.25, mouthRollU
   kk: { jawOpen: 0.2, tongueUp: 0.3, mouthStretch: 0.15, mouthUpperUp: 0.15, mouthLowerDown: 0.15 }, CH: { jawOpen: 0.1, mouthFunnel: 0.6, mouthUpperUp: 0.2, mouthLowerDown: 0.25 },
   SS: { jawOpen: 0.06, mouthStretch: 0.3, mouthUpperUp: 0.2, mouthLowerDown: 0.3 }, nn: { jawOpen: 0.17, tongueUp: 1, mouthUpperUp: 0.15, mouthLowerDown: 0.15, mouthStretch: 0.1 },
   RR: { jawOpen: 0.14, mouthFunnel: 0.35, mouthPucker: 0.2, tongueUp: 0.4 }, aa: { jawOpen: 0.42, mouthLowerDown: 0.3, mouthUpperUp: 0.22, mouthStretch: 0.2 },
-  E: { jawOpen: 0.26, mouthStretch: 0.4, mouthSmile: 0.12, mouthLowerDown: 0.3, mouthUpperUp: 0.25 }, I: { jawOpen: 0.15, mouthStretch: 0.4, mouthSmile: 0.18, mouthLowerDown: 0.3, mouthUpperUp: 0.28 },
+  E: { jawOpen: 0.26, mouthStretch: 0.3, mouthSmile: 0.06, mouthLowerDown: 0.28, mouthUpperUp: 0.22 }, I: { jawOpen: 0.15, mouthStretch: 0.3, mouthSmile: 0.08, mouthLowerDown: 0.28, mouthUpperUp: 0.24 },
   O: { jawOpen: 0.3, mouthFunnel: 0.6, mouthPucker: 0.15, mouthLowerDown: 0.15 }, U: { jawOpen: 0.1, mouthPucker: 0.65, mouthFunnel: 0.35 } };
 const FB = VISEMES.map(v => { const m = mix(MOUTHS[v] || {}), o = []; m.forEach((x, i) => { if (x) o.push(i, x); }); return o; });
 const OPENERS = CH.map((c, i) => (/^(jawOpen|mouthLowerDown|mouthUpperUp|mouthFunnel|tongue)/.test(c) ? i : -1)).filter(i => i >= 0);
 const SP = new Float32Array(NC);
+const LIDS = ['L', 'R'].map(s => [CI['eyeSquint' + s], CI['cheekSquint' + s]]);
 const extra = new Map();
 const extraOf = o => { let m = extra.get(o); if (!m) extra.set(o, m = mix(o)); return m; };
 
@@ -79,20 +80,25 @@ export class Face {
     this.native = !!have && have.has('aa') && !have.has('mouthFunnel'); this.autoLids = body.meta.face?.lids === 'cast';
     this.cur = new Float32Array(NC); this.want = new Float32Array(NC); this.out = new Float32Array(NC); this.vis = new Float32Array(NV); this.visS = new Float32Array(NV);
     this.rate = Float32Array.from(CH, (c, i) => (UPPER[i] ? 1.3 : 0.85) * (0.85 + r() * 0.3));
-    this.blinkT = 1 + r() * 3; this.blink = -1; this.blinkK = 1; this.again = false;
+    this.blinkT = 1.8 + r() * 3; this.blink = -1; this.since = 9; this.blinkK = 1; this.again = false;
     this.beat = 0; this.beatSide = 1; this.ask = 0; this.laugh = 0; this.gasp = 0; this.sigh = 0; this.open = 0; this.talk = 0; this.t = r() * 10;
     this.tic = 0; this.ticK = 0; this.ticT = 1 + r() * 2; this.puff = 0; this.drift = r() * 6;
     this.shut = 0; this.force = null; this.held = 0; this.mood = ''; this.pucker = 0;
   }
-  doBlink(k = 1) { if (this.blink < 0) { this.blink = 0; this.blinkK = k; } }
+  // Blinks keep their distance from one another, and each one restarts the wait for the next.
+  doBlink(k = 1, force = false) {
+    if (this.blink >= 0 || this.noBlink || (!force && this.since < A.blinkGapS)) return false;
+    this.blink = 0; this.blinkK = k; this.since = 0; this.blinkT = A.blinkMinS + this.r() * (A.blinkMaxS - A.blinkMinS);
+    return true;
+  }
   cue(c, P) {
     if (c.k === 'beat') { this.beat = Math.max(this.beat, c.s); this.beatSide = this.r() < 0.7 ? P.side : -P.side; }
     else if (c.k === 'ask') this.ask = 1;
-    else if (c.k === 'laugh') this.laugh = c.s + 0.3;
+    else if (c.k === 'laugh') this.laugh = c.s * 0.8;
     else if (c.k === 'gasp') this.gasp = 1;
     else if (c.k === 'sigh') this.sigh = 1;
     else if (c.k === 'cough') this.gasp = 0.7;
-    if ((c.k === 'end' || c.k === 'start') && P.blink > 0 && this.r() < 0.3 * P.blink) this.doBlink();
+    if ((c.k === 'end' || c.k === 'start') && P.blink > 0.3 && this.r() < A.blinkCueChance * P.blink) this.doBlink();
   }
 
   // st: { P, mood, k, line, t, speaking, stress, state, gazePitch, gain, live }
@@ -103,15 +109,15 @@ export class Face {
     // an expression swells as it arrives and settles while it is held
     if (st.mood !== this.mood) { this.mood = st.mood; this.held = 0; }
     this.held += dt;
-    const swell = this.force ? 1 : A.exprGain * (1 + A.exprSwell * Math.exp(-this.held / 1.5) - 0.08) * (1 + 0.08 * Math.sin(t * 0.9 + this.drift));
-    const E = expression(this.force || st.mood, P.side), k = Math.min(1.15, (this.force ? 1 : st.k) * ex * swell);
+    const swell = this.force ? 1 : A.exprGain * (1 + A.exprSwell * Math.exp(-this.held / 1.5)) * (1 + 0.06 * Math.sin(t * 0.9 + this.drift));
+    const E = expression(this.force || st.mood, P.side), k = this.force ? ex : Math.min(A.exprMax, st.k * ex * swell);
     for (let i = 0; i < NC; i++) W[i] = E[i] * k;
     if (P.face) { const X = extraOf(P.face); for (let i = 0; i < NC; i++) W[i] += X[i]; }
-    if (st.stress > 0) { const X = expression('afraid', P.side); for (let i = 0; i < NC; i++) W[i] += X[i] * st.stress * 0.45 * Math.max(ex, 0.3); }
+    if (st.stress > 0) { const X = expression('afraid', P.side); for (let i = 0; i < NC; i++) W[i] += X[i] * st.stress * 0.3 * Math.max(ex, 0.3); }
     const L = st.line, fl = L?.flags || {};
     if (st.speaking && L) {
-      if (fl.tears) { const X = expression('grief', P.side); for (let i = 0; i < NC; i++) W[i] = Math.max(W[i], X[i] * 0.6 * ex); }
-      if (fl.grin) { const X = expression('amused', P.side); for (let i = 0; i < NC; i++) W[i] = Math.max(W[i], X[i] * 0.7 * ex); }
+      if (fl.tears) { const X = expression('grief', P.side); for (let i = 0; i < NC; i++) W[i] = Math.max(W[i], X[i] * 0.5 * ex); }
+      if (fl.grin) { const X = expression('amused', P.side); for (let i = 0; i < NC; i++) W[i] = Math.max(W[i], X[i] * 0.6 * ex); }
       if (fl.stiff) { W[CI.mouthPressL] += 0.2 * ex; W[CI.mouthPressR] += 0.2 * ex; }
       if (fl.teeth) { W[CI.mouthUpperUpL] += 0.5; W[CI.mouthUpperUpR] += 0.5; W[CI.mouthSmileL] += 0.5; W[CI.mouthSmileR] += 0.5; }
     }
@@ -149,13 +155,13 @@ export class Face {
     round = Math.min(1, round);
     this.open = snap ? open : damp(this.open, open, 20, dt);
     this.talk = snap ? +!!st.speaking : damp(this.talk, st.speaking ? 1 : 0, 8, dt);
-    const tk = this.talk, o = this.open, live = Math.min(1.2, ex);
+    const tk = this.talk, o = this.open, live = Math.min(1, ex);
 
     // expression yields the mouth to speech
     if (tk > 0.01) {
       O[CI.jawOpen] *= 1 - 0.6 * tk;
       for (const n of ['mouthPressL', 'mouthPressR', 'mouthShrugLower', 'mouthRollLower', 'mouthRollUpper']) O[CI[n]] *= 1 - 0.75 * tk;
-      for (const n of ['mouthSmileL', 'mouthSmileR', 'mouthFrownL', 'mouthFrownR', 'mouthStretchL', 'mouthStretchR']) O[CI[n]] *= 1 - (0.2 + 0.5 * round) * tk;
+      for (const n of ['mouthSmileL', 'mouthSmileR', 'mouthFrownL', 'mouthFrownR', 'mouthStretchL', 'mouthStretchR']) O[CI[n]] *= 1 - (0.3 + 0.5 * round) * tk;
     }
     const shutL = this.visS[1];
     if (!this.native) {
@@ -168,20 +174,21 @@ export class Face {
     this.beat = damp(this.beat, 0, 3.2, dt); this.ask = damp(this.ask, 0, 1.3, dt);
     this.laugh = Math.max(0, this.laugh - dt * 0.6); this.gasp = damp(this.gasp, 0, 3, dt); this.sigh = damp(this.sigh, 0, 1.2, dt);
     const dark = st.mood === 'angry' || st.mood === 'stern' || st.mood === 'disgust' || st.mood === 'determined' || st.mood === 'cold';
+    const low = st.mood === 'sad' || st.mood === 'grief' || st.mood === 'tired' || st.mood === 'afraid';
     const bt = this.beat * live * (P.head > 0.3 ? 1 : 0.3);
     for (const [s, g] of [['L', 1], ['R', -1]]) {
       const w = g === this.beatSide ? 1 : 0.65;
-      if (dark) O[CI['browDown' + s]] += bt * 0.3 * w; else O[CI['browOuterUp' + s]] += bt * 0.4 * w + this.ask * 0.35 * live;
-      O[CI['eyeWide' + s]] += bt * (dark ? 0.15 : 0.12) + this.gasp * 0.5;
-      O[CI['cheekSquint' + s]] += o * 0.2 * live * (1 - round) + (g === P.side ? 0.03 : 0) * tk * live;
-      O[CI['eyeSquint' + s]] += o * 0.1 * live + this.laugh * 0.4;
-      O[CI['mouthSmile' + s]] += this.laugh * 0.6 * live;
-      O[CI['cheekSquint' + s]] += this.laugh * 0.5 * live;
+      if (dark) O[CI['browDown' + s]] += bt * 0.22 * w; else O[CI['browOuterUp' + s]] += bt * (low ? 0.12 : 0.28) * w + this.ask * 0.25 * live;
+      O[CI['eyeWide' + s]] += bt * 0.1 + this.gasp * 0.4;
+      O[CI['cheekSquint' + s]] += o * 0.1 * live * (1 - round) + (g === P.side ? 0.03 : 0) * tk * live;
+      O[CI['eyeSquint' + s]] += this.laugh * 0.25;
+      O[CI['mouthSmile' + s]] += this.laugh * 0.45 * live;
+      O[CI['cheekSquint' + s]] += this.laugh * 0.35 * live;
       O[CI['mouthDimple' + s]] += (g === P.side ? 0.08 : 0) * o * live;
       // looking up lifts the brows
-      if (st.gazePitch > 0) O[CI['browOuterUp' + s]] += st.gazePitch * 0.6 * live;
+      if (st.gazePitch > 0) O[CI['browOuterUp' + s]] += st.gazePitch * 0.4 * live;
     }
-    if (!dark) O[CI.browInnerUp] += bt * 0.2 + this.ask * 0.25 * live;
+    if (low) O[CI.browInnerUp] += bt * 0.12; else if (!dark) O[CI.browInnerUp] += this.ask * 0.12 * live;
     O[CI.jawOpen] += this.gasp * 0.2 + this.laugh * 0.12 * (0.6 + 0.4 * Math.sin(t * 28)) + this.sigh * 0.1;
     if (fl.tremble || st.stress > 0.5) { const q = Math.sin(t * 31) * 0.04 * live; O[CI.mouthFrownL] += q; O[CI.mouthShrugLower] += 0.1 + q; }
     if (this.puff > 0) { O[CI.mouthFunnel] += this.puff * 0.5; O[CI.jawOpen] += this.puff * 0.08; }
@@ -190,28 +197,33 @@ export class Face {
     // tics
     if (P.tic) {
       this.ticT -= dt;
-      if (this.ticT < 0) { this.ticT = (0.8 + r() * 3) / (1 + st.stress); this.tic = 1; this.ticK = Math.floor(r() * 4); }
-      this.tic = damp(this.tic, 0, 9, dt); const q = Math.sin(Math.min(1, this.tic) * Math.PI) * P.tic;
+      if (this.ticT < 0) { this.ticT = (1.8 + r() * 4) / (1 + st.stress); this.tic = 1; this.ticK = Math.floor(r() * 4); }
+      this.tic = damp(this.tic, 0, 9, dt); const q = Math.sin(Math.min(1, this.tic) * Math.PI) * P.tic * 0.55;
       if (this.ticK === 0) { O[CI.eyeSquintR] += q; O[CI.eyeBlinkR] += q * 0.5; O[CI.cheekSquintR] += q * 0.7; }
       else if (this.ticK === 1) { O[CI.mouthSmileR] += q * 0.6; O[CI.mouthStretchR] += q * 0.5; O[CI.noseSneerR] += q * 0.4; }
       else if (this.ticK === 2) { O[CI.browOuterUpL] += q; O[CI.browOuterUpR] += q * 0.7; O[CI.eyeWideL] += q * 0.4; }
       else { O[CI.noseSneerL] += q * 0.6; O[CI.mouthUpperUpL] += q * 0.5; }
     }
 
+    // whatever the expression, the eyes stay open
+    if (st.state !== 'seize') for (const s of LIDS) {
+      const sum = O[s[0]] + O[s[1]] * 0.5; if (sum > A.lidMax) { const q = A.lidMax / sum; O[s[0]] *= q; O[s[1]] *= q; }
+    }
     // blinks
-    const rate = P.blink * (1 + st.stress * 0.8) * (st.mood === 'afraid' ? 1.4 : st.mood === 'surprised' || st.mood === 'awe' ? 0.5 : 1) * (st.speaking ? 1.2 : 1);
+    const rate = P.blink * (1 + st.stress * 0.5) * (st.mood === 'afraid' ? 1.25 : st.mood === 'surprised' || st.mood === 'awe' ? 0.6 : 1);
+    this.since += dt;
     if (rate > 0) {
       this.blinkT -= dt * rate;
-      if (this.blinkT <= 0 && this.blink < 0) { this.doBlink(r() < 0.1 ? 0.7 : 1); this.again = !this.again && r() < 0.12; this.blinkT = this.again ? 0.3 : A.blinkMinS + r() * (A.blinkMaxS - A.blinkMinS); }
+      if (this.blinkT <= 0 && this.blink < 0) { this.doBlink(1, true); this.again = !this.again && r() < 0.06; if (this.again) this.blinkT = 0.35; }
     }
     let b = 0;
     if (this.blink >= 0) {
-      this.blink += dt * (st.mood === 'tired' ? 0.6 : 1);
+      this.blink += dt * (st.mood === 'tired' ? 0.8 : 1);
       const c = A.blinkCloseS, h = c + A.blinkHoldS, e = h + A.blinkOpenS, x = this.blink;
       b = x < c ? smooth(x / c) : x < h ? 1 : 1 - smooth((x - h) / A.blinkOpenS);
       b *= this.blinkK; if (x > e) this.blink = -1;
     }
-    const shut = st.state === 'sleep' ? 1 : st.state === 'dead' && !st.speaking ? 0.75 : this.sigh * 0.4 + (st.shut || 0);
+    const shut = st.state === 'sleep' ? 1 : st.state === 'dead' && !st.speaking ? 0.75 : this.sigh * 0.2 + (st.shut || 0);
     this.shut = snap ? shut : damp(this.shut, shut, 6, dt);
     b = Math.max(b, this.shut);
     O[CI.eyeBlinkL] = Math.max(O[CI.eyeBlinkL], b); O[CI.eyeBlinkR] = Math.max(O[CI.eyeBlinkR], b * 0.98);

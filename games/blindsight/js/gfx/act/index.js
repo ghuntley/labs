@@ -21,6 +21,8 @@ const SCENE = {
   night: { robert: { work: true } },
   pidgin: { robert: { work: true } },
 };
+// Scenes in which nobody has leisure for idle business.
+const ALARM = new Set(['yard', 'first', 'sixth', 'nexus', 'chase', 'hunted', 'seizure', 'boarded', 'crippled']);
 const LOUD = new Set(['boom', 'slam', 'thud', 'alarm', 'zap', 'stab', 'static']);
 const STARTLE = new Set(['jolt', 'reveal', 'flash', 'swarm', 'laser', 'zap', 'ghost']);
 
@@ -45,6 +47,11 @@ export async function install(hub, reg) {
     // whoever looks at Siri looks into the lens
     viewer: () => { const v = view(); return v && !v.cine && v.g ? v.R.cam.position : null; },
     sceneFor: (a, s) => { const g = view()?.g, sc = g && s.actor && SCENE[g.scene.id]; return sc ? sc[a.person] || sc['*'] || null : null; },
+    alarm(a) {
+      const v = view(), g = v?.g; if (!g) return 0;
+      if (ALARM.has(g.scene.id) || v.L.lookName === 'alarm' || g.o?.hurt) return 1;
+      return g.game && (g.game.kind === 'guard' || g.game.kind === 'blind' || (g.game.kind === 'dive' && v.L.float)) ? 0.8 : 0;
+    },
     idleGaze(a, s) {
       const v = view(), g = v?.g; if (!g || g.talk || g.game || a.scene?.work) return null;
       const d = dist2(s.actor, g.p); if (d > 6) return null;
@@ -117,7 +124,7 @@ export async function install(hub, reg) {
       if (e.type === 'sfx') {
         if (e.n === 'bounce') of('bates')?.bounce(5);
         else if (e.n === 'catch') { of('sarasti')?.act('catch'); for (const a of actors) if (a.person !== 'sarasti') a.startle(0.5); }
-        else if (LOUD.has(e.n)) for (const a of actors) a.startle(e.n === 'static' ? 0.3 : 0.8);
+        else if (LOUD.has(e.n)) for (const a of actors) a.startle(e.n === 'static' ? 0.3 : e.n === 'thud' ? 0.5 : 0.8);
       } else if (e.type === 'fx' && STARTLE.has(e.n)) for (const a of actors) a.startle(0.7);
       else if (e.type === 'act' && e.clip === 'punch') for (const a of actors) if (a.person === 'kpag') { a.startle(1); }
     },
