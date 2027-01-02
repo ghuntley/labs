@@ -163,7 +163,7 @@ Against an armed hero, gunners open fire sooner, strafe and lead their shots (`T
 `await g.combat.absorb(target)` plays the dive into an Agent.
 
 ## Sets
-Collider `tag`: `cover`, `vault`, `climb`, `wallrun`, `novault`, `nowallrun`, `nocover`. Ordinary waist-high geometry is vaultable and used as cover.
+Collider `tag`: `cover`, `vault`, `climb`, `wallrun`, `novault`, `nowallrun`, `nocover`. Ordinary waist-high geometry is vaultable and used as cover. A strike at a foe just behind such cover vaults over it first.
 Anchors named `leap*` attract superhuman leaps. Props with `breakable: true, hp` take damage (solid or not); `explosive: true | {radius, dmg}` blows up.
 
 ## HUD
@@ -184,7 +184,8 @@ Before ending, both set `g.vars.result = {won, title, text, stats: [[label, valu
 
 ## Weapon models
 `V.combat.weapon(id)` returns a model with its origin at the grip, +Z along the barrel and +Y up. `userData.muzzle`, `eject` and `gripL` are Object3Ds; `userData.fire()` plays the recoil. `V.combat.muzzle(actor, hand)` gives the world position of a held muzzle. Slides, magazines, pumps and barrels move on their own.
-Rebuild `assets/combat/weapons.glb` with `tests/the-matrix/combat/build_weapons.py` and `arena.glb` with `build_arena.py`.
+Rebuild `assets/combat/weapons.glb` with `tests/the-matrix/combat/build_weapons.py` and `arena.glb` with `build_arena.py`. `node tests/the-matrix/combat/capture.mjs closeups,closearena --q high` shows them up close.
+All weapons share one 2048 px atlas with colour, occlusion, roughness, metalness and normals; the shell halves it on phones. `gunsurf.py` paints edge wear, grime, scratches and smudges into it, along with the seams, grooves, vents and screws each gun lists in `guns_def.py`. Arena pieces use library materials with `wear`, `grime` and `finish` set, and rounded bevel normals so that edge wear finds their edges.
 
 ## Multiplayer
 `siege.js` is the pure, deterministic helper for co-op Siege. Waves are 0-based. Pass the module as `new SiegeSession(hooks, {help})`.
@@ -213,4 +214,4 @@ Live duels rely on these, which stay stable: events `counter`, `perfectDodge` an
 
 ## Tests
 `node --test tests/the-matrix/combat/*.test.mjs`. Stills: `node tests/the-matrix/combat/capture.mjs [scene|mode:beat:t1:t2] [--size 390x844] [--touch 1]`; the `frame` scene checks framing and cue placement. Real input through both modes on desktop, phone, tablet, WebKit when installed, and a mocked gamepad: `node tests/the-matrix/combat/browser.mjs [--only desk|touch|tablet|webkit|pad]`.
-Balance with simulated players (`novice average cautious aggressive guns melee expert`, and `touch touchNovice touchCover` limited to on-screen buttons): `node tests/the-matrix/combat/balance.mjs [ladder|survival|siege|duels|story[:act]|ch:<id>[:beat]] --who novice,average --diff 1,2 --seeds 6 [--aspect 0.46]`. In story runs the autopilot walks between fights and the simulated player fights without protection.
+Balance with simulated players (`novice average cautious aggressive guns melee expert`, and `touch touchNovice touchCover` limited to on-screen buttons): `node tests/the-matrix/combat/balance.mjs [ladder|survival|siege|duels|story[:act]|ch:<id>[:beat]] --who novice,average --diff 1,2 --seeds 6 [--aspect 0.46]`. In story runs the autopilot walks between fights and the simulated player fights without protection. `idle` stands still to show how hard a fight presses.

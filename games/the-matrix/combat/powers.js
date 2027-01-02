@@ -359,7 +359,7 @@ export const powers = {
     if (u >= 1) {
       g.fx('shatter_body', { pos: e.chest, actor: e }); g.fx('light_burst', { pos: e.chest, scale: 2 }); g.fx('code_burst', { pos: e.chest, scale: 2 });
       this.sfx('glass_break', e); this.sfx('boom_low', e); this.sfx('explosion', e, { vol: 0.6 });
-      this.shake(a, 0.8); this.screenFlash(0.5);
+      this.shake(a, 0.8); this.screenFlash(O.absorbFlash);
       e.hpFloor = 0; e.f.inv = 0; e.invulnerable = false; e.f.absorbed = true;
       if (live(e)) { this.damage(e, e.hp + 1, a, { kind: 'absorb', execute: true, quiet: true }); if (e.alive) this.kill(e, a); }
       e.stopAnim(); e.visible = false; e.effect('cracks', 0); e.effect('glow', 0);
