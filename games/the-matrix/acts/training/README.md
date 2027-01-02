@@ -31,7 +31,7 @@ Steer a view for the current beat with `g.call('set', {...})`. Values reset at t
 - `besideN` and `headN` are standing spots beside each chair and its head end.
 - `body` (floor near the console), `stash` and `stash2` (lockers in two corners), `breach` (ceiling at (−4, 6, 2)) with `breach_floor`, `plaque`, `core_front`, `ladder_up`, `gather`.
 - Variants `night`, `alarm`, `wrecked` (torn ceiling at `breach`, fire and sparks), `dark`.
-- `g.call('set', { power: 0..1, alarm: 0..1, screens: 0..1, code: true })`. `code` tints the monitors green. `screens` prop state below 0 turns the monitors off.
+- `g.call('set', { power: 0..1, alarm: 0..1, screens: 0..1, code: true })`. `code` turns every monitor to falling code. `screens` prop state below 0 turns the monitors off.
 
 ### `construct`
 - No fixed colliders. `chairs` adds two armchairs and a television; `guns` adds the non-solid `racks` prop with a clear aisle along Z (|x| < 1.6).
@@ -51,7 +51,7 @@ Steer a view for the current beat with `g.call('set', {...})`. Values reset at t
 
 Chapters drive views through `ch(g, {...})` in `lib.js`, a beat-scoped object the views read every frame.
 
-`cover()` and `talk()` frame conversations around walls, set dressing (`sets/occluders.js`, generated) and bystanders. `intercut()` cuts to the crew watching on the main deck and back.
+`cover()` and `talk()` frame conversations by the height shown in frame, on long lenses, around walls, set dressing (`sets/occluders.js`, generated) and bystanders. `single(g, actor, at, h, o)` places one by hand. `intercut()` cuts to the crew watching on the main deck and back.
 
 Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`, `glide`, plus `act()` for one-offs. All work with keyboard, gamepad and touch, time out safely and have an autopilot. `steady` and `timing` widen after misses. Steering answers the stick, a dragging finger or the mouse. Numbers and switches are in `tuning.js`.
 
@@ -65,13 +65,16 @@ Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`,
 
 ## Rendering
 
+- `view/scans.js` loads scanned CC0 surfaces packed by `scans.py` into `assets/training/tex/`. Builders name them with `SC(id, tag, ...)`; views call `await S.scans([...])` and `S.scan(id, o)`. Phones and lower tiers hold smaller maps.
+- `view/rig.js` lights the subject of this act's cutscenes. `S.shotLight(desc)` sets a set's default, `ch(g, { light })` a beat's, and `light` and `subject` on any camera call one shot's. The fields are those of the renderer's shot lighting, which takes over where `R.shotLight` exists. Other acts using the shared sets are left alone.
+- `view/screens.js` animates the ship's monitors.
 - `view/pbr.js` bakes tileable PBR sets (chitin, hose, iron, plating, membrane, flesh, soil, gunk, asphalt, bark, leaf, paper, ripple). `surface(kind, { color, rough, metal, tile, pom, cut, finish, hook })` returns a standard material for UVs in metres. Kinds with relief pack height into the normal map's blue channel and set `userData.pom` for `relief/`. `extend()` adds shader code after the stock chunks and leaves those in place.
 - `finish.sss` or `scatter()` adds subsurface scattering. The shared finish does it where the renderer offers it; otherwise a pass of our own does.
 - Every set scales weathering, imperfections and edge wear with `env.finish`.
 - `sets/ship.js` holds the ship's light. `deck()` is the dark teal of `neb-core`, `tr-infirmary` and `neb-mess`, where warm lamps are small accents; `ship()` is the milder base of the bunk and the cockpit. `alarm`, `wrecked` and `dark` on `neb-core` keep the stock look.
 - `sets/dress.js` limits the shared dressing (`env.dress`) so it adds mostly wear over the clutter these sets already carry.
 - `S.beam(pos, target, o)` in `view/kit.js` places an `R.addVolume` shaft. List the most important first: lower tiers and phones keep only the first few.
-- `view/decals.js` draws the decal atlases. Builders place decals, seamed plating, trim and clutter with `dress.py`. Groups named `fine<tier>` and `clutter<tier>` appear from that tier up and are merged into the static meshes.
+- `view/decals.js` draws the decal atlases. Builders place decals, seamed plating, trim and clutter with `dress.py`. Groups named `fine<tier>` and `clutter<tier>` appear from that tier up and are merged into the static meshes; `k.below(tier)` holds stand-ins drawn only beneath it.
 - `spots.mjs` records anchors and props so builders keep clutter off them. Rerun it and rebuild after moving one.
 
 ## Tests and tools
@@ -88,5 +91,8 @@ sh tests/the-matrix/training/build.sh [core dojo ...]
 node tests/the-matrix/training/tv.mjs                     # recapture the television pictures
 node tests/the-matrix/training/occluders.mjs              # after rebuilding interiors
 node tests/the-matrix/training/spots.mjs                  # after moving anchors or props
+python3 tests/the-matrix/training/scans.py [--sync]      # fetch and pack the scanned surfaces in use
+python3 tests/the-matrix/training/screens.py              # repaint the monitors and the plaque
+node tests/the-matrix/training/sightlines.mjs             # record guest cameras that build_core.py keeps clear
 python3 tests/the-matrix/training/decals.py               # repaint the decal atlases (numpy, scipy, Pillow)
 ```

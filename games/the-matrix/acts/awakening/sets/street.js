@@ -15,7 +15,7 @@ const night = {
 export default {
   id: 'awk-street', look: 'matrix-night', ambience: 'city_night', floor: 0, floorMat: 'concrete', bounds: [-60, -2, -14, 60, 60, 14],
   colliders: shell,
-  anchors: { start: [1.8, 0, 1.8, S], smith: [1.9, 0, 8.1, -2.36], brown: [3.0, 0, 7.6, -2.2], jones: [1.7, 0, 9.1, -2.6], lt: [0.4, 0, 6.6, 0.785],
+  anchors: { start: [1.8, 0, 1.8, S], smith: [1.9, 0, 8.1, -2.36], brown: [3.6, 0, 8.3, -2.06], jones: [4.9, 0, 9.5, -2.14], lt: [0.4, 0, 6.6, 0.785],
     exit1: [1.8, 0, 1.7, S], exit2: [4.6, 0, 0.6, S], exit3: [-5.5, 0, 0.9, E],
     lobby: [0, 0, 9.3, S], radio: [-4.5, 0, 6.4, N], cop1: [-3.0, 0, 6.6, 1.4], cop2: [5.6, 0, 9.2, -2.2], cop3: [-2.2, 0, 3.0, 0.6], cop4: [-1.6, 0, 5.9, 1.2], cop5: [14, 0, 6.5, W] },
   props: night,

@@ -7,6 +7,9 @@ import * as TX from './tex.js';
 import { peek, TUNE } from '../lib.js';
 import { decalMat } from './decals.js';
 import { useRenderer } from './pbr.js';
+import { shotRig } from './rig.js';
+import { loadScreens, loadPlaque } from './screens.js';
+import { loadScans, scanMat, scanId, holdScans } from './scans.js';
 
 let fallback = null;
 // True while gfx/ is still the engine skeleton's stand-in renderer.
@@ -69,6 +72,10 @@ export async function stage(ctx, name, o = {}) {
   S.on = f => { S.ups.push(f); return f; };
   S.onReset = f => { S.resets.push(f); };
 
+  // Scanned surfaces for geometry built here: await S.scans(list of literal ids), then S.scan(id, {...}).
+  S.scanMaps = {};
+  S.scans = async ids => { if (!S.scanHold) S.scanHold = S.keep(holdScans()); return Object.assign(S.scanMaps, await loadScans(V.assets, ids, q)); };
+  S.scan = (id, x) => S.keep(scanMat(id, S.scanMaps[id], x, q));
   // Library materials belong to the renderer.
   const own = m => (m.userData?.mx ? m : S.keep(m));
   S.load = async (n, parent = root) => {
@@ -80,12 +87,17 @@ export async function stage(ctx, name, o = {}) {
       model.traverse(c => { if (!c.isMesh) return; const m = c.material; if (m.name.startsWith('lib_')) c.material = TX.fallbackMaterial(m.name.slice(4).split('__')[0], m.userData); c.castShadow = !c.userData.noshadow && !c.parent?.userData.noshadow; c.receiveShadow = true; });
     } else model = await R.loadModel(path);
     // Detail groups above this tier are dropped outright.
-    const drop = [], atlases = new Set();
+    const drop = [], atlases = new Set(), scans = new Set(), want = new Set();
     model.traverse(c => {
-      if (c.userData.mx_detail > S.tier) drop.push(c);
+      // `tr_below` marks stand-ins that only lower tiers draw.
+      if (c.userData.mx_detail > S.tier || c.userData.tr_below <= S.tier) drop.push(c);
       else if (c.isMesh && c.material.name?.startsWith('rt_decal_')) atlases.add(c.material.name.slice(9).split('.')[0]);
+      else if (c.isMesh && scanId(c.material.name)) scans.add(scanId(c.material.name));
+      else if (c.isMesh && c.material.name?.startsWith('rt_')) want.add(c.material.name.slice(3).split('.')[0]);
     });
     for (const c of drop) c.removeFromParent();
+    const maps = scans.size ? await S.scans([...scans]) : {};
+    for (const [key, make] of [['screen', loadScreens], ['plaque', loadPlaque]]) if (want.has(key) && !S.mats[key] && !o.rt?.[key]) { const m = await make(S); if (m) S.mats[key] = S.keep(m); }
     for (const a of atlases) if (!S.mats['decal_' + a]) {
       try { S.mats['decal_' + a] = S.keep(await decalMat(S, a)); } catch (e) { console.warn('decals', e); S.mats['decal_' + a] = S.keep(new THREE.MeshBasicMaterial({ visible: false })); }
     }
@@ -93,7 +105,11 @@ export async function stage(ctx, name, o = {}) {
       if (c.name) S.nodes[c.name] ||= c;
       if (!c.isMesh) return;
       const nm = c.material.name || '';
-      if (nm.startsWith('rt_')) {
+      if (scanId(nm)) {
+        const key = nm.split('.')[0], u = c.material.userData || {};
+        c.material = S.mats[key] ||= S.keep(scanMat(scanId(nm), maps[scanId(nm)], { ...u, vcol: !!c.geometry.attributes.color, name: key.slice(3), ...(o.scan?.[key.slice(3)] || o.scan?.[scanId(nm)] || {}) }, q));
+        c.userData.surface ||= c.material.userData.surface;
+      } else if (nm.startsWith('rt_')) {
         const key = nm.slice(3).split('.')[0];
         if (key.startsWith('decal_')) { c.material = S.mats[key]; c.castShadow = false; c.receiveShadow = true; c.renderOrder = 1; c.userData.noGI = true; c.userData.pom = false; return; }
         S.mats[key] ||= own(o.rt?.[key]?.(S) || (key === 'screen' ? screenMat() : key === 'plaque' ? new THREE.MeshStandardMaterial({ map: TX.plaqueTex(), roughness: .4, metalness: .6 }) : new THREE.MeshStandardMaterial({ color: 0x444444 })));
@@ -117,7 +133,7 @@ export async function stage(ctx, name, o = {}) {
   S.relight = (over, on) => {
     if (fb) return; let was = false;
     const set = v => { if (v === was) return; was = v; R.setLook(S.g?.lookId || def.look, v ? over : S.g?.lookOver || {}, 0); };
-    S.on((dt, rdt, g, c) => set(!!on(c))); S.onReset(() => set(false));
+    S.on((dt, rdt, g, c) => set(!!on(c, g))); S.onReset(() => set(false));
   };
 
   // Bind a prototype node to every prop of a kind.
@@ -267,9 +283,12 @@ export async function stage(ctx, name, o = {}) {
       if (Math.hypot(p.x - a.pos[0], p.z - a.pos[2]) < TUNE.lensClearM) { const f = V.figure(a); if (f) f.root.visible = false; }
     }
   };
+  // Practicals recorded by the builder as scene extras: [[kind, x, y, z, tx, ty, tz], ...].
+  S.marks = (key = 'tr_lamps') => { const v = S.model?.userData.mx?.extras?.[key] ?? S.model?.userData[key]; try { return typeof v === 'string' ? JSON.parse(v) : v || []; } catch { return []; } };
+  S.shotLight = x => shotRig(S, x);
   S.done = (x = {}) => { guard(); return {
     cache: true, noPlaceholders: true, props: S.props, S,
-    update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); follow(rdt, g); lens(g); },
+    update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); follow(rdt, g); lens(g); S.late?.(rdt, g, c); },
     resume(g) { S.g = g; gen = g.gen; S.reapply?.(); reset(); last = S.ch(); for (const f of S.ups) f(0, 0, g, last); },
     prop: p => S.makeProp?.(p) || (p.kind === 'none' ? new THREE.Group() : null),
     dispose() { S.cleanup?.(); for (const d of S.own) d.dispose?.(); S.own.length = 0; letGo(); },

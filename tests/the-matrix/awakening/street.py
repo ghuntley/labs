@@ -58,7 +58,7 @@ def common():
 def heart():
     """Heart O' the City Hotel. Local frame: x 0..24, outward +Z."""
     b = B(4, micro=0.012, least=0.2, near=[(-13, -1, 6, 13, 5, 11)]); C = cm(); P = pr.pal()
-    cream = L('brick_painted', 'cream', tint='#d8ccaa'); green = L('tile_green'); red = L('tile_white', 'oxblood', tint='#6a1a18')
+    cream = L('brick_painted', 'cream', tint='#b8b498'); green = L('tile_green'); red = L('tile_white', 'oxblood', tint='#6a1a18')
     with b.at(12, 0, 10, PI):
         H = facade(b, C, 24, 8, cream, base=4.6, bay=3, lit=0.12, detail=2, shops=False, fire=False, style=0, dress=True)
         with b.at(0, 0, 0.2): fire_escape(b, C['iron'], 20, 4.6, 6)
@@ -91,14 +91,15 @@ def heart():
         # blade sign (world x = 5 -> local 7)
         with b.at(7, 0, 0):
             b.bx(C['iron'], -0.15, 5.0, 0.5, 0.15, 13.4, 2.3, 0.03)
-            bl = M('scr_blade', emit='tex', k=1.3, tex=tex('blade'))
+            bl = M('scr_blade', emit='tex', k=1.0, tex=tex('blade'))
             for s in (-1, 1):
                 b.panel(bl, s * 0.155, 9.2, 1.4, 1.6, 8.0, yaw=s * PI / 2)
                 for z in (0.55, 2.25):
-                    for i in range(27): b.ball(E('marquee', '#ffd890', 5), s * 0.17, 5.3 + i * 0.3, z, 0.035, 4)
+                    pass
                 for i in range(1, 5): b.box(C['iron'], s * 0.165, 5.2 + i * 1.6, 1.4, 0.03, 0.05, 1.7)
                 for i in range(5):
-                    b.rod(C['iron'], (s * 0.15, 6.6 + i * 1.6, 2.2), (s * 0.6, 6.7 + i * 1.6, 2.0), 0.015); b.ball(E('marquee', '#ffd890', 5), s * 0.6, 6.62 + i * 1.6, 2.0, 0.07, 6)
+                    zz = 2.1 if s > 0 else 0.7
+                    b.rod(C['iron'], (s * 0.15, 6.65 + i * 1.6, zz), (s * 0.6, 6.75 + i * 1.6, zz), 0.015); b.ball(E('marquee', '#ffd890', 5), s * 0.6, 6.66 + i * 1.6, zz, 0.07, 8)
             for y in (6, 9, 12.5): b.rod(C['iron'], (0, y, 0), (0, y, 0.6), 0.05)
         for x in (3.2, 7.6, 21.4):
             b.panel(M('scr_lobby2', emit='tex', k=0.5, tex=tex('windows')), x, 2.75, 0.08, 2.8, 1.9, cell(3 if x < 5 else 5, 4, 2, 0.02)); b.frame(cream, 2.8, 1.9, 0.1, 0.14, x, 1.8, 0.05)
