@@ -5,17 +5,27 @@ import { fixNormals } from './kit.js';
 import { rng } from './figure.js';
 
 const FR = 24; // frames per cycle
-const CLIPS = ['idle', 'walk', 'run', 'dance', 'dance2', 'talk'];
+const CLIPS = ['idle', 'walk', 'run', 'dance', 'dance2', 'talk', 'walk2', 'walk3', 'walk4', 'walk5'];
 const RATE = { idle: 0.25, walk: 0.95, run: 1.5, dance: 1.0, dance2: 0.55, talk: 0.3 };
 
 const SKINS = ['#c9a08a', '#b88a6c', '#8a5c44', '#d4ae98', '#5e3c2a', '#c09878'];
-const HAIRS = ['#15110e', '#2a1c12', '#4a3420', '#8a7048', '#77736e', '#0e0c0c', '#6a3a20'];
+const HAIRS = ['#15110e', '#2a1c12', '#5a3c22', '#b09060', '#9a968e', '#0e0c0c', '#7a4424', '#3a2c20'];
+const SUITS = ['#1c1f24', '#2c3036', '#232c3e', '#3e4348', '#5a5e60', '#7c7e7a', '#4a4036', '#6e604c', '#8a7e68', '#34382e', '#16171a', '#46505e', '#20242a', '#30343a'];
 const STYLES = {
-  business: { v: ['suit_m', 'suit_m', 'suit_bag', 'suit_f', 'coat_m', 'coat_f'], top: ['#1c1f22', '#262a2e', '#2e2c2a', '#3a3e40', '#1a1e28', '#4a4a46', '#5a5044'], legs: 'same', acc: ['#c8ccc8', '#b8c4cc', '#d8d4c8'], anim: 'walk' },
-  city: { v: ['suit_m', 'suit_f', 'coat_m', 'coat_f', 'casual_m', 'casual_f', 'suit_bag'], top: ['#2c3034', '#4a4038', '#5a5e58', '#6a2e2a', '#2e3e52', '#8a7c64', '#3c4a3a', '#1e1e22'], legs: ['#1c1e22', '#2a3444', '#3a3630', '#4a4a48'], acc: ['#c8ccc8', '#8a8070'], anim: 'walk' },
-  market: { v: ['casual_m', 'casual_f', 'tank_m', 'coat_m', 'coat_f', 'dress_f'], top: ['#7a4a3a', '#5a6a4a', '#8a7a5a', '#3a4a5a', '#a09a88', '#6a3a4a', '#4a5a5a', '#9a6a3a'], legs: ['#2a3444', '#3a3630', '#5a5040', '#22242a'], acc: ['#d8d4c8', '#8a2a2a', '#3a5a7a'], anim: 'walk' },
-  club: { v: ['dress_f', 'tank_m', 'casual_m', 'casual_f', 'dress_f', 'tank_m'], top: ['#0e0e10', '#16161a', '#2a0c10', '#101418', '#3a3a40', '#1a1024'], legs: ['#0c0c0e', '#141416', '#1c1a1a'], acc: ['#0e0e10', '#5a0a10'], hair: ['#0e0c0c', '#15110e', '#b8b0a0', '#5a1018', '#2a1c12'], anim: 'dance', gloss: 1 },
+  // A business crowd in muted tones. Red is kept out so that one red dress owns the street.
+  business: { v: ['suit_m', 'suit_m', 'suit_m', 'suit_bag', 'suit_bag', 'suit_heavy', 'suit_open', 'suit_open', 'suit_hat', 'shirt_m', 'suit_f', 'suit_f', 'suit_f2', 'blouse_f', 'coat_m', 'coat_long', 'coat_f', 'coat_f'],
+    top: SUITS, coat: ['#8c7a5c', '#2a2c30', '#a89878', '#5e5a50', '#3c4450', '#6a5a44', '#23262a', '#7a7a74'], shirt: ['#d4d8d4', '#a8bccc', '#c8c0a8', '#b8c0b8', '#d8d0c0'],
+    legs: ['#1c1e22', '#2c3036', '#4a4a48', '#6a6050', '#232c3e'], match: 0.8, acc: ['#e0e4e0', '#b8c8d8', '#d8d0b8', '#c0c8c0'], tie: ['#1c2438', '#4a5a48', '#6a6a70', '#8a7a50', '#2a3a5a', '#3a3a3a'], anim: 'walk' },
+  city: { v: ['suit_m', 'suit_f', 'suit_open', 'coat_m', 'coat_f', 'coat_long', 'casual_m', 'casual_m2', 'pack_m', 'casual_f', 'dress_f2', 'suit_bag', 'blouse_f'],
+    top: ['#2c3034', '#5a4a3a', '#6a6e64', '#7a3430', '#2e4460', '#9a8a6c', '#3c5a44', '#1e1e22', '#b0a898', '#6a5a78'], legs: ['#1c1e22', '#2a3a54', '#4a443a', '#6a6a64', '#8a7c64'], match: 0.6,
+    acc: ['#d0d4d0', '#a89a80', '#7a8a9a', '#5a6a50'], tie: ['#6a2a2a', '#2a3a5a', '#8a7a50', '#3a3a3a', '#5a6a4a'], anim: 'walk' },
+  market: { v: ['casual_m', 'casual_m2', 'casual_f', 'casual_f', 'pack_m', 'vendor_m', 'vendor_m', 'tank_m', 'tank_m2', 'dress_f2', 'coat_m'],
+    top: ['#8a4a3a', '#5a7a4a', '#a08a5a', '#3a5a7a', '#b8b0a0', '#7a4a6a', '#4a6a6a', '#b07a3a', '#3a3a40'], legs: ['#2a3a54', '#4a443a', '#6a6048', '#22242a', '#8a8068'], match: 0,
+    acc: ['#d8d4c8', '#8a3a2a', '#3a5a7a', '#5a6a40'], tie: ['#8a3a2a', '#2a4a6a', '#c0b090', '#3a3a3a', '#6a7a3a'], anim: 'walk' },
+  club: { v: ['dress_f', 'dress_f', 'tank_m2', 'tank_m2', 'casual_m', 'casual_f', 'suit_f', 'shirt_m'], top: ['#0e0e10', '#1c1c22', '#4a0c14', '#141c24', '#5a5a60', '#2a1438', '#8a8a88'], legs: ['#0c0c0e', '#18181c', '#2a2424'], match: 0.3,
+    acc: ['#141416', '#6a0a14', '#3a3a44', '#1a2a30'], tie: ['#6a0a14', '#8a8a90', '#2a1438'], hair: ['#0e0c0c', '#15110e', '#c8c0b0', '#7a1420', '#2a1c12', '#3a5a8a'], anim: 'dance', gloss: 1 },
 };
+const BAGS = ['#1a1410', '#3a2414', '#5a3a20', '#121214', '#6a5a44', '#2a3038'];
 const ALIAS = { street: 'city', office: 'business', suit: 'business', dance: 'club', nightclub: 'club', casual: 'market', pedestrians: 'city' };
 
 export async function loadCrowd(buf) {
@@ -28,7 +38,7 @@ export async function loadCrowd(buf) {
     g.setAttribute('aSkin', new THREE.BufferAttribute(pk.view(d.skin), 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(pk.view(d.shade), 1, true));
     g.setIndex(new THREE.BufferAttribute(pk.view(d.tri), 1)); fixNormals(g);
-    out.v[n] = { g, j: d.j, h: d.h, anim: bake(d.j, pk.meta.parents) };
+    out.v[n] = { g, j: d.j, h: d.h, get anim() { return (this._anim ||= bake(d.j, pk.meta.parents)); } };
   }
   return out;
 }
@@ -45,6 +55,14 @@ function pose(clip, u) {
     R[i] = [-a * amp - lift, 0, 0]; R[i + 1] = [0.08 + k * knee + lift * 1.2, 0, 0]; R[i + 2] = [a * amp * 0.4 - k * knee * 0.3, 0, 0];
   };
   if (clip === 'walk') { leg(7, p, 0.42, 0.75); leg(10, p + Math.PI, 0.42, 0.75); arms(1.35, -0.35 * s, 0.35 * s, 0.25 + 0.15 * Math.max(0, -s), 0.25 + 0.15 * Math.max(0, s)); R[0] = [0.03, 0.08 * s, 0.03 * c]; R[1] = [0.03, -0.16 * s, 0]; R[2] = [0, 0.08 * s, 0]; o[1] = -0.02 + 0.025 * Math.cos(2 * p); }
+  else if (clip === 'walk2') { // brisk, long stride, bent arms
+    leg(7, p, 0.52, 0.9); leg(10, p + Math.PI, 0.52, 0.9); arms(1.32, -0.5 * s, 0.5 * s, 0.6 + 0.3 * Math.max(0, -s), 0.6 + 0.3 * Math.max(0, s)); R[0] = [0.06, 0.12 * s, 0.03 * c]; R[1] = [0.06, -0.22 * s, 0]; R[2] = [-0.05, 0.1 * s, 0]; o[1] = -0.03 + 0.03 * Math.cos(2 * p); }
+  else if (clip === 'walk3') { // unhurried, head down, hands low
+    leg(7, p, 0.32, 0.6); leg(10, p + Math.PI, 0.32, 0.6); arms(1.38, -0.18 * s, 0.18 * s, 0.2, 0.2); R[0] = [0.02, 0.06 * s, 0.04 * c]; R[1] = [0.08, -0.1 * s, -0.03 * c]; R[2] = [0.28, 0.1 * s, 0]; o[0] = 0.015 * c; o[1] = -0.015 + 0.015 * Math.cos(2 * p); }
+  else if (clip === 'walk4') { // carrying something in the right hand
+    leg(7, p, 0.4, 0.72); leg(10, p + Math.PI, 0.4, 0.72); arms(1.33, -0.4 * s, 0.08 * s, 0.3 + 0.15 * Math.max(0, -s), 0.08); R[5] = [0, 0.08 * s, 1.25, 'YZX']; R[0] = [0.03, 0.08 * s, 0.03 * c]; R[1] = [0.03, -0.12 * s, 0.04]; R[2] = [0, 0.25, -0.03]; o[1] = -0.02 + 0.022 * Math.cos(2 * p); }
+  else if (clip === 'walk5') { // on the phone
+    leg(7, p, 0.38, 0.7); leg(10, p + Math.PI, 0.38, 0.7); arms(1.33, -0.3 * s, 0, 0.3, 0); R[5] = [0.9, 0.5, 1.1, 'YZX']; R[6] = [0, 2.5, 0]; R[0] = [0.03, 0.08 * s, 0.03 * c]; R[1] = [0.03, -0.12 * s, 0]; R[2] = [0.05, -0.15, 0.12]; o[1] = -0.02 + 0.022 * Math.cos(2 * p); }
   else if (clip === 'run') { leg(7, p, 0.8, 1.6, 0.25); leg(10, p + Math.PI, 0.8, 1.6, 0.25); arms(1.3, -0.8 * s, 0.8 * s, 1.5, 1.5); R[0] = [0.15, 0.12 * s, 0]; R[1] = [0.1, -0.3 * s, 0]; R[2] = [-0.2, 0.15 * s, 0]; o[1] = -0.06 + 0.05 * Math.abs(c); }
   else if (clip === 'dance') { const b = 0.5 + 0.5 * Math.sin(2 * p); leg(7, 0, 0, 0, 0.15 + 0.3 * b); leg(10, 0, 0, 0, 0.15 + 0.3 * b); R[9] = [-0.2 * b, 0, 0]; R[12] = [-0.2 * b, 0, 0];
     arms(0.9 + 0.3 * s, 0.6 + 0.5 * s, 0.6 - 0.5 * s, 1.4 + 0.4 * b, 1.4 + 0.4 * b); R[0] = [0.05, 0.25 * s, 0.06 * s]; R[1] = [0.1 * b, -0.3 * s, -0.08 * s]; R[2] = [0.2 * b - 0.05, 0.2 * s, 0]; o[0] = 0.05 * s; o[1] = -0.04 - 0.06 * b; }
@@ -76,8 +94,8 @@ function bake(J, par) {
 
 const VERT = `
 uniform highp sampler2D tAnim; attribute vec4 aSkin; attribute float aShade; attribute vec4 iAnim; attribute vec3 iTop; attribute vec3 iLegs; attribute vec4 iLook;
-varying vec3 vCC; varying float vGl;
-uniform vec3 uSkin[6]; uniform vec3 uHair[8]; uniform vec3 uAcc[4];
+varying vec3 vCC; varying float vGl; varying vec3 vCP;
+uniform vec3 uSkin[6]; uniform vec3 uHair[8]; uniform vec3 uAcc[4]; uniform vec3 uTie[6]; uniform vec3 uBag[6];
 mat4 cBone(float b, float row){ int x = int(b) * 3, y = int(row);
   return mat4(texelFetch(tAnim, ivec2(x, y), 0), texelFetch(tAnim, ivec2(x + 1, y), 0), texelFetch(tAnim, ivec2(x + 2, y), 0), vec4(0., 0., 0., 1.)); }
 vec3 cXf(mat4 m, vec4 p){ return vec3(dot(m[0], p), dot(m[1], p), dot(m[2], p)); }
@@ -96,16 +114,18 @@ function patch(mat, U, lit) {
     let v = VERT + sh.vertexShader;
     if (lit) v = v.replace('#include <beginnormal_vertex>', `${SKINNING}\nvec3 objectNormal = normalize(cXf(mS, vec4(normal, 0.0)));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif`);
     v = v.replace('#include <begin_vertex>', `${lit ? '' : SKINNING}\nvec3 transformed = cXf(mS, vec4(position, 1.0));
-int rg = int(aSkin.w + 0.5); vGl = 0.0;
-vCC = rg == 0 ? uSkin[int(iLook.x)] : rg == 1 ? iTop : rg == 2 ? iLegs : rg == 3 ? uHair[int(iLook.y)] : rg == 4 ? vec3(0.015) : rg == 5 ? uAcc[int(iLook.z)] : vec3(0.03, 0.02, 0.02);
-vCC *= aShade; vGl = (rg == 1 || rg == 2 || rg == 4) ? iLook.w : 0.0;`);
+int rg = int(aSkin.w + 0.5); int lk = int(iLook.z + 0.5); vCP = position;
+vCC = rg == 0 ? uSkin[int(iLook.x)] : rg == 1 ? iTop : rg == 2 ? iLegs : rg == 3 ? uHair[int(iLook.y)] : rg == 4 ? uBag[lk / 24] * 0.5 : rg == 5 ? uAcc[lk % 4] : rg == 6 ? uTie[(lk / 4) % 6] : uBag[lk / 24];
+vCC *= aShade * mix(0.72, 1.0, smoothstep(0.0, 1.3, position.y)); vGl = (rg == 1 || rg == 2 || rg == 4) ? iLook.w : rg == 0 ? 0.3 : 0.0;`);
     sh.vertexShader = v;
-    if (lit) sh.fragmentShader = 'varying vec3 vCC; varying float vGl;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vCC;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, vGl);');
+    if (lit) sh.fragmentShader = 'varying vec3 vCC; varying float vGl; varying vec3 vCP;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vCC * (0.93 + 0.07 * sin(vCP.y * 38.0 + sin(vCP.x * 23.0 + vCP.z * 17.0) * 2.0));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, vGl);');
   };
   mat.customProgramCacheKey = () => 'cast-crowd' + (lit ? '' : 'd');
   return mat;
 }
 
+// walkers carrying a bag in one hand keep that arm still
+const GAIT = { suit_bag: 8, shirt_m: 8 };
 const cols = (l, n) => Array.from({ length: n }, (_, i) => new THREE.Color(l[i % l.length]));
 
 /**
@@ -114,20 +134,21 @@ const cols = (l, n) => Array.from({ length: n }, (_, i) => new THREE.Color(l[i %
  */
 export function makeCrowd(n, o = {}, C) {
   const D = C.crowdData; n = Math.max(0, n | 0);
-  const root = new THREE.Group(); root.name = 'crowd';
+  const root = new THREE.Group(); root.name = 'crowd'; root.userData.character = true;
   if (!D || !n) return { object: root, count: n, set() {}, update() {}, dispose() { root.removeFromParent(); } };
   const key = [o.style, o.kind, o.type].find(k => STYLES[k] || ALIAS[k]) || 'city', st = STYLES[key] || STYLES[ALIAS[key]];
   const r = rng((o.seed ?? 7) + n), pick = l => l[Math.floor(r() * l.length)];
   const vars = (o.variants || st.v).filter(v => D.v[v]);
   const base = CLIPS.includes(o.anim) ? o.anim : st.anim;
-  const people = [], groups = {};
+  const people = [], groups = {}; let deck = [];
   for (let i = 0; i < n; i++) {
-    const v = pick(vars), g = groups[v] ||= { v, list: [] };
+    if (!deck.length) { deck = vars.slice(); for (let j = deck.length - 1; j > 0; j--) { const q = Math.floor(r() * (j + 1)); [deck[j], deck[q]] = [deck[q], deck[j]]; } } // dealt, so neighbours differ
+    const v = deck.pop(), g = groups[v] ||= { v, list: [] };
     let clip = base; if (clip === 'dance' && r() < 0.35) clip = 'dance2';
-    const p = { i, g, k: g.list.length, x: 0, y: -1000, z: 0, yaw: 0, s: 0.93 + r() * 0.12, ph: r(), clip: CLIPS.indexOf(clip), rate: 0.85 + r() * 0.3, fixed: false, moved: 0, vis: true, auto: !o.anim && base === 'walk' };
+    const p = { i, g, k: g.list.length, x: 0, y: -1000, z: 0, yaw: 0, s: 0.93 + r() * 0.12, w: 0.92 + r() * 0.16, ph: r(), gait: GAIT[v] ?? [1, 1, 6, 6, 7][Math.floor(r() * 5)], clip: CLIPS.indexOf(clip), rate: 0.85 + r() * 0.3, fixed: false, moved: 0, vis: true, auto: !o.anim && base === 'walk' };
     g.list.push(p); people.push(p);
   }
-  const shared = { uSkin: { value: cols(SKINS, 6) }, uHair: { value: cols(st.hair || HAIRS, 8) }, uAcc: { value: cols(st.acc, 4) } };
+  const shared = { uSkin: { value: cols(SKINS, 6) }, uHair: { value: cols(st.hair || HAIRS, 8) }, uAcc: { value: cols(st.acc, 4) }, uTie: { value: cols(st.tie, 6) }, uBag: { value: cols(BAGS, 6) } };
   const c = new THREE.Color(), G = Object.values(groups);
   for (const g of G) {
     const d = D.v[g.v], m = g.list.length, geo = new THREE.BufferGeometry();
@@ -135,9 +156,10 @@ export function makeCrowd(n, o = {}, C) {
     g.anim = new THREE.InstancedBufferAttribute(new Float32Array(m * 4), 4).setUsage(THREE.DynamicDrawUsage);
     const top = new Float32Array(m * 3), legs = new Float32Array(m * 3), look = new Float32Array(m * 4);
     for (let i = 0; i < m; i++) {
-      const t = pick(o.colors || st.top); c.set(t).multiplyScalar(0.85 + r() * 0.3).toArray(top, i * 3);
-      if (g.v === 'dress_f') c.toArray(legs, i * 3); else if (st.legs === 'same') c.multiplyScalar(0.9).toArray(legs, i * 3); else c.set(pick(st.legs)).toArray(legs, i * 3);
-      const sk = Math.floor(r() * 6); look.set([sk, sk === 4 || sk === 2 ? 0 : Math.floor(r() * 8), Math.floor(r() * 4), st.gloss ? (r() < 0.6 ? 1 : 0.3) : 0], i * 4);
+      const v = g.v, coat = v.startsWith('coat'), shirt = /^(shirt|blouse)/.test(v), suited = v.startsWith('suit');
+      const t = pick(o.colors || (coat && st.coat) || (shirt && st.shirt) || st.top); c.set(t).multiplyScalar(0.85 + r() * 0.3).toArray(top, i * 3);
+      if (v.startsWith('dress') || (suited && r() < st.match)) c.multiplyScalar(0.9).toArray(legs, i * 3); else c.set(pick(st.legs)).toArray(legs, i * 3);
+      const sk = Math.floor(r() * 6); look.set([sk, sk === 4 || sk === 2 ? (r() < 0.8 ? 0 : 4) : Math.floor(r() * 8), Math.floor(r() * 144), st.gloss ? (r() < 0.6 ? 0.8 : 0.3) : r() * 0.15], i * 4);
     }
     geo.setAttribute('iAnim', g.anim); geo.setAttribute('iTop', new THREE.InstancedBufferAttribute(top, 3)); geo.setAttribute('iLegs', new THREE.InstancedBufferAttribute(legs, 3)); geo.setAttribute('iLook', new THREE.InstancedBufferAttribute(look, 4));
     const U = { ...shared, tAnim: { value: d.anim } };
@@ -162,8 +184,8 @@ export function makeCrowd(n, o = {}, C) {
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const write = p => {
-    const s = p.vis ? p.s : 0; m4.compose(v3.set(p.x, p.y, p.z), q.setFromAxisAngle(Y, p.yaw), s3.set(s, s, s));
-    p.g.mesh.setMatrixAt(p.k, m4); p.g.anim.setXY(p.k, p.ph - Math.floor(p.ph), p.clip);
+    const s = p.vis ? p.s : 0; m4.compose(v3.set(p.x, p.y, p.z), q.setFromAxisAngle(Y, p.yaw), s3.set(s * p.w, s, s * p.w));
+    p.g.mesh.setMatrixAt(p.k, m4); p.g.anim.setXY(p.k, p.ph - Math.floor(p.ph), p.clip === 1 ? p.gait : p.clip);
   };
   const flush = () => { for (const p of people) write(p); for (const g of G) { g.mesh.instanceMatrix.needsUpdate = true; g.anim.needsUpdate = true; } };
   flush();
@@ -193,7 +215,7 @@ export function makeCrowd(n, o = {}, C) {
           if (!p.fixed) {
             const name = CLIPS[p.clip];
             if ((name === 'walk' || name === 'run') && p.vel > 0.25) p.ph += p.moved / ((name === 'run' ? 2.6 : 1.45) * p.s);
-            else p.ph += dt * RATE[name] * p.rate;
+            else p.ph += dt * (RATE[name] ?? RATE.walk) * p.rate;
           }
           p.moved = 0;
         }

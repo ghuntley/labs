@@ -4,12 +4,13 @@ import { BONES, PARENT, REST, SOCKETS, REF_HEIGHT } from '../core/rig.js';
 import { CAST, HAND_PROPS } from '../core/vocab.js';
 import { loadKit } from './kit.js';
 import { Figure, rng } from './figure.js';
-import { Textures } from './textures.js';
+import { Textures, headLayers, poreLayer } from './textures.js';
 import { resolve, ROSTER } from './roster.js';
 import { Wardrobe } from './wardrobe.js';
 import { makeProp } from './props.js';
 import { makeCrowd, loadCrowd } from './crowd.js';
 import { TUNING } from './tuning.js';
+import { followExposure } from './exposure.js';
 
 export { TUNING };
 
@@ -34,6 +35,7 @@ export async function createCast(R) {
   const opt = p => assets.buffer(p).catch(e => { console.warn('cast: missing', p); return null; });
   const [kitBuf, wearBuf, crowdBuf] = await Promise.all([assets.buffer('assets/cast/kit.bin'), opt('assets/cast/wear.bin'), opt('assets/cast/crowd.bin')]);
   const K = await loadKit(kitBuf);
+  const unfollow = followExposure(R);
   const W = await Wardrobe.load(wearBuf, K, tex, detail, q);
   const C = {
     R, K, tex, W, detail, q, assets, crowdData: await loadCrowd(crowdBuf),
@@ -52,7 +54,8 @@ export async function createCast(R) {
     K, W, ctx: C,
     async preload(ids = []) {
       for (const id of ids) { const r = recipe(id); W.warm(r); tex.slot(`skin/${r.skin?.tex || 'm_fair'}.webp`, { srgb: true, fill: 'grey' }); }
-      for (const [p, o] of [['skin/head_m.webp', { fill: 'mask' }], ['skin/head_n.webp', { fill: 'normal' }], ['skin/groom1.webp', { fill: 'black' }], ['skin/groom2.webp', { fill: 'black' }], ['skin/groom3.webp', { fill: 'black' }], ['skin/eye.webp', { fill: 'grey' }], ['skin/body.webp', { fill: 'grey' }]]) tex.slot(p, o);
+      headLayers(tex, detail); poreLayer(tex, detail);
+      for (const [p, o] of [['skin/eye.webp', { fill: 'grey' }], ['skin/body.webp', { fill: 'grey' }]]) tex.slot(p, o);
       await tex.ready();
     },
     ready: () => tex.ready(),
@@ -63,7 +66,7 @@ export async function createCast(R) {
     // Cheap instanced background people. Returns {object, set(i, pos, yaw, phase), update(dt), dispose()}.
     crowd(n, o = {}) { return makeCrowd(n, o, C); },
     list: () => Object.fromEntries(Object.entries(CAST).map(([k, v]) => [k, v[3].slice()])),
-    dispose() { W.dispose(); tex.dispose(); },
+    dispose() { unfollow(); W.dispose(); tex.dispose(); },
   };
   return cast;
 }

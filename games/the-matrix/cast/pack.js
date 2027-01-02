@@ -1,4 +1,6 @@
 // Reader for the packed container written by tests/the-matrix/cast/build/geo.py.
+import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
+
 const TYPES = { f32: Float32Array, i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, u32: Uint32Array, i32: Int32Array };
 
 async function inflate(buf) {
@@ -8,11 +10,18 @@ async function inflate(buf) {
 
 export async function unpack(buf) {
   const raw = await inflate(buf), dv = new DataView(raw), n = dv.getUint32(4, true);
+  await MeshoptDecoder.ready;
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, n))), base = 8 + n;
   const view = r => {
     const T = TYPES[r[0]], len = r[2], k = r[3];
     if (!k) return new T(raw, base + r[1], len);
-    const isz = T.BYTES_PER_ELEMENT, rows = len / k, src = new Uint8Array(raw, base + r[1], len * isz), out = new T(len);
+    const isz = T.BYTES_PER_ELEMENT;
+    if (k < 0) {
+      const out = new T(len), c = -k;
+      MeshoptDecoder.decodeGltfBuffer(new Uint8Array(out.buffer), len / c, c * isz, new Uint8Array(raw, base + r[1], Math.abs(r[4])), r[4] < 0 ? 'TRIANGLES' : 'ATTRIBUTES');
+      return out;
+    }
+    const rows = len / k, src = new Uint8Array(raw, base + r[1], len * isz), out = new T(len);
     const mask = isz === 4 ? 0xffffffff : (1 << (isz * 8)) - 1;
     for (let c = 0; c < k; c++) {
       let acc = 0;

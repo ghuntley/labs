@@ -35,8 +35,7 @@ const PROPS = {
       m.lathe([[0, -0.012], [0.026, -0.012], [0.03, -0.004], [0.028, 0.01], [0.016, 0.022], [0, 0.024]], k, [0.04, s * 0.09, 0], [0, 0, H + s * 0.25]);
       m.cyl(0.02, 0.02, 0.002, ['#050505', 0.7], [0.0525, s * 0.087, 0], [0, 0, H + s * 0.25]);
     }
-    const c = []; for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * 90; c.push([0.02 + Math.cos(a) * 0.006, -0.11 - t * 0.25, Math.sin(a) * 0.006 - t * 0.05]); }
-    m.tube(c, 0.0022, M.rubber, 160, 4);
+    m.cyl(0.006, 0.005, 0.02, M.rubber, [0.03, -0.118, 0], 0, 8);
   }],
   pill_red: ['pinch', m => pill(m, '#c00c10')],
   pill_blue: ['pinch', m => pill(m, '#1038d0')],
@@ -254,7 +253,84 @@ export function makeProp(id, C) {
   root.name = 'prop:' + id; root.add(inner);
   for (const [g, k] of e.parts) { const me = new THREE.Mesh(g, mats[k]); me.castShadow = k === 'solid'; me.receiveShadow = true; inner.add(me); }
   root.userData.prop = id; root.userData.hold = e.mode; root.userData.inner = inner;
+  if (id === 'handset') root.userData.cord = makeCord(inner, mats.solid);
   return root;
+}
+
+// ---------------------------------------------------------------- coiled telephone cord
+const CORD = { n: 9, len: 0.5, turns: 26, per: 6, sides: 4, coil: 0.008, wire: 0.0032 };
+
+/** A cord that leaves the mouthpiece and falls under gravity. `userData.cordEnd` (Vector3, world) may anchor its far end. */
+function makeCord(inner, mat) {
+  const { n, len, turns, per, sides, coil, wire } = CORD, rings = turns * per + 1, nv = rings * sides;
+  const g = new THREE.BufferGeometry(), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 4), Mt = new Float32Array(nv * 4), I = [];
+  for (let i = 0; i < nv; i++) { C.set([0.006, 0.006, 0.006, 1], i * 4); Mt.set([0.5, 0, 0, 0.2], i * 4); }
+  for (let r = 0; r < rings - 1; r++) for (let s = 0; s < sides; s++) { const a = r * sides + s, b = r * sides + (s + 1) % sides; I.push(a, a + sides, b, b, a + sides, b + sides); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aCol', new THREE.BufferAttribute(C, 4)); g.setAttribute('aMat', new THREE.BufferAttribute(Mt, 4)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
+  g.setIndex(I);
+  const mesh = new THREE.Mesh(g, mat); mesh.name = 'cord'; mesh.frustumCulled = false; mesh.castShadow = false; inner.add(mesh);
+  const pts = Array.from({ length: n }, () => new THREE.Vector3()), vel = Array.from({ length: n }, () => new THREE.Vector3()), loc = Array.from({ length: n }, () => new THREE.Vector3());
+  const start = new THREE.Vector3(0.03, -0.125, 0), seg = len / (n - 1);
+  const a = new THREE.Vector3(), out = new THREE.Vector3(), d = new THREE.Vector3(), t = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Vector3(), r = new THREE.Vector3(), inv = new THREE.Matrix4(), body = new THREE.Vector3();
+  let live = false;
+  function shape() { // coil around the polyline `loc`, in the model's frame
+    u.set(1, 0, 0);
+    for (let i = 0; i < rings; i++) {
+      const f = (i / (rings - 1)) * (n - 1), k = Math.min(n - 2, Math.floor(f)), w = f - k;
+      const p0 = loc[Math.max(0, k - 1)], p1 = loc[k], p2 = loc[k + 1], p3 = loc[Math.min(n - 1, k + 2)];
+      for (let ax = 0; ax < 3; ax++) { // Catmull-Rom
+        const A = p0.getComponent(ax), B = p1.getComponent(ax), Cc = p2.getComponent(ax), D = p3.getComponent(ax);
+        const b1 = 0.5 * (Cc - A), b2 = A - 2.5 * B + 2 * Cc - 0.5 * D, b3 = 1.5 * (B - Cc) + 0.5 * (D - A);
+        c.setComponent(ax, B + w * (b1 + w * (b2 + w * b3))); t.setComponent(ax, b1 + w * (2 * b2 + w * 3 * b3));
+      }
+      if (t.lengthSq() < 1e-12) t.set(0, -1, 0); t.normalize();
+      u.addScaledVector(t, -u.dot(t)); if (u.lengthSq() < 1e-6) u.set(t.y, -t.x, 0.3).addScaledVector(t, -(t.z * 0.3)); u.normalize(); v.crossVectors(t, u);
+      const s = i / (rings - 1), ang = s * turns * PI * 2, cr = coil * Math.min(1, s * 12);
+      r.copy(u).multiplyScalar(Math.cos(ang)).addScaledVector(v, Math.sin(ang)); c.addScaledVector(r, cr);
+      for (let j = 0; j < sides; j++) {
+        const q = (j / sides) * PI * 2, o = (i * sides + j) * 3, cq = Math.cos(q), sq = Math.sin(q);
+        N[o] = r.x * cq + t.x * sq; N[o + 1] = r.y * cq + t.y * sq; N[o + 2] = r.z * cq + t.z * sq;
+        P[o] = c.x + N[o] * wire; P[o + 1] = c.y + N[o + 1] * wire; P[o + 2] = c.z + N[o + 2] * wire;
+      }
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+  }
+  for (let i = 0; i < n; i++) loc[i].set(start.x, start.y - i * seg, -0.04 * (i / n));
+  shape();
+  return {
+    mesh,
+    update(dt, fig, end) {
+      inner.updateWorldMatrix(true, false);
+      a.copy(start).applyMatrix4(inner.matrixWorld); out.set(0, -1, 0).transformDirection(inner.matrixWorld);
+      if (!live || pts[0].distanceTo(a) > 1) { for (let i = 0; i < n; i++) { pts[i].copy(a).addScaledVector(out, seg * Math.min(i, 1)); pts[i].y -= seg * Math.max(0, i - 1); vel[i].set(0, 0, 0); } live = true; }
+      pts[0].copy(a);
+      const h = Math.min(dt, 1 / 30);
+      if (fig) fig.bones.chest.getWorldPosition(body);
+      for (let i = 1; i < n; i++) {
+        vel[i].y -= 9.8 * h; vel[i].multiplyScalar(Math.exp(-4 * h));
+        loc[i].copy(pts[i]); pts[i].addScaledVector(vel[i], h);
+      }
+      // the first stretch keeps the direction it leaves the receiver in
+      pts[1].lerp(d.copy(a).addScaledVector(out, seg), 0.35);
+      const L = end ? Math.max(seg, (a.distanceTo(end) * 1.15) / (n - 1)) : seg;
+      for (let it = 0; it < 4; it++) {
+        if (end) pts[n - 1].copy(end);
+        for (let i = 1; i < n; i++) {
+          d.subVectors(pts[i], pts[i - 1]); const l = d.length() || 1e-6; pts[i].copy(pts[i - 1]).addScaledVector(d, L / l);
+          if (fig && i > 1) { // stay off the chest
+            const dx = pts[i].x - body.x, dz = pts[i].z - body.z, rr = Math.hypot(dx, dz), R = 0.17 * (fig.scale || 1);
+            if (rr < R && rr > 1e-4 && pts[i].y < body.y + 0.2 && pts[i].y > body.y - 0.6) { pts[i].x = body.x + (dx / rr) * R; pts[i].z = body.z + (dz / rr) * R; }
+          }
+        }
+      }
+      if (end) pts[n - 1].copy(end);
+      if (h > 0) for (let i = 1; i < n; i++) vel[i].subVectors(pts[i], loc[i]).divideScalar(h).clampLength(0, 4);
+      inv.copy(inner.matrixWorld).invert();
+      for (let i = 0; i < n; i++) loc[i].copy(pts[i]).applyMatrix4(inv);
+      shape();
+    },
+  };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _f = new THREE.Vector3(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), _x = new THREE.Vector3();
@@ -268,7 +344,8 @@ export function seatProp(obj, socket, side, fig) {
   if (h.q) {
     const q = AIM[obj.userData.prop] ? HOLD.fist.q : h.q;
     inner.quaternion.copy(q); if (mir < 0) { inner.quaternion.y *= -1; inner.quaternion.z *= -1; }
-    return null;
+    const cord = obj.userData.cord;
+    return cord ? dt => cord.update(dt || 1 / 60, fig, obj.userData.cordEnd) : null;
   }
   return () => {
     socket.updateWorldMatrix(true, false); socket.getWorldQuaternion(_q);

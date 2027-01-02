@@ -17,7 +17,7 @@ def blur(a, s):
 @functools.lru_cache(None)
 def hmap(n=N):
     H = gnm.head(); k = H.faces(H.g('skin'))
-    src, uv, T = split_uv(H.T[k], H.TUV[k])
+    src, uv, T = split_uv(H.T[k], gnm.head_uv())
     m = UVMap(uv, T, n); m.ST = H.T[k]; m.src = src; m.uv = uv
     return m
 
@@ -29,7 +29,7 @@ def hb(attr, n=N):
 def vuv():
     """One UV per head vertex."""
     H = gnm.head(); k = H.faces(H.g('skin')); uv = np.zeros((len(H.V), 2))
-    uv[H.T[k].ravel()] = H.TUV[k].reshape(-1, 2); return uv
+    uv[H.T[k].ravel()] = gnm.head_uv().reshape(-1, 2); return uv
 
 
 @functools.lru_cache(None)
@@ -45,7 +45,7 @@ def transfer(n=N):
         cov = np.zeros((n, n), bool); cov[m.cov] = g
         conf = np.clip(blur(ndimage.binary_erosion(cov, iterations=3).astype(float), n / 250) * 2 - 1, 0, 1)
         return dilate(img, cov), conf
-    return cached(f'transfer{n}', make)
+    return cached(f'transfer2_{n}', make)
 
 
 def pull(img, n=N):
@@ -105,203 +105,250 @@ def fields(n=N):
         bl = loops(m.ST)[0]
         F['dneck'] = m.img(cKDTree(V[bl]).query(P)[0])
         return {k: v.astype(np.float32) for k, v in F.items()}
-    return cached(f'fields{n}', make)
+    return cached(f'fields2_{n}', make)
 
 
 # ------------------------------------------------------------------ drawing helpers in face space
-@functools.lru_cache(None)
-def front_lookup():
-    """Map frontal (x,y) on the template face to UV."""
-    H = gnm.head(); m = hmap(); V = H.V
-    k = (H.g('skin_exterior')[m.ST].all(1)) & (fnormals(V, m.ST)[:, 2] > 0.1)
-    T, ST = m.T[k], m.ST[k]
-    R = 1024; x0, y0, s = -0.1, 0.16, 0.24
-    P = np.stack([(V[:, 0] - x0) / s * R, (1 - (V[:, 1] - y0) / s) * R, -V[:, 2]], 1)
-    tid, b, _ = raster(P[m.src], T, R, R)
-    cov = tid >= 0
-    uv = np.zeros((R, R, 2)); uv[cov] = (m.uv[T[tid[cov]]] * b[cov][..., None]).sum(1)
-    return uv, cov, (x0, y0, s, R)
+class Canvas:
+    """Supersampled frontal drawing surface in metres covering [x0,x1] x [y0,y1]."""
+    def __init__(self, R=2048, box=(-0.12, 0.16, 0.12, 0.40), H=None):
+        self.R = R; self.H = H or R; self.box = box; self.a = np.zeros((self.H, R), np.float32)
+    def px(self, p):
+        p = np.asarray(p); x0, y0, x1, y1 = self.box
+        return np.stack([(p[..., 0] - x0) / (x1 - x0) * self.R, (1 - (p[..., 1] - y0) / (y1 - y0)) * self.H], -1)
+    def strokes(self, strokes, w=1.0, gain=1.0):
+        acc = np.zeros_like(self.a); layer = np.zeros_like(self.a)
+        for i in range(8):
+            layer[:] = 0
+            for pts, v in strokes[i::8]:
+                cv2.polylines(layer, [(self.px(pts) * 16).astype(np.int32)], False, float(v), max(1, int(round(w))), cv2.LINE_AA, 4)
+            acc += layer
+        self.a = 1 - (1 - self.a) * np.exp(-acc * gain)
+        return self
+    def uv(self, n=N):
+        return front_to_uv(cv2.resize(self.a, (self.R // 2, self.H // 2), interpolation=cv2.INTER_AREA), n, self.box)
 
 
-def front_to_uv(canvas, n=N):
-    """Project a frontal canvas (covering x -0.1..0.14, y 0.16..0.40) into head UV space."""
-    F = fields(n); P, Nn = F['P'], F['N']
-    R = canvas.shape[0]; x0, y0, s = -0.12, 0.16, 0.24
-    cx = (P[..., 0] - x0) / s * R; cy = (1 - (P[..., 1] - y0) / s) * R
+def front_to_uv(canvas, n=N, box=(-0.12, 0.16, 0.12, 0.40)):
+    """Project a frontal canvas into head UV space."""
+    F = fields(n); P = F['P']; H, W = canvas.shape[:2]; x0, y0, x1, y1 = box
+    cx = (P[..., 0] - x0) / (x1 - x0) * W; cy = (1 - (P[..., 1] - y0) / (y1 - y0)) * H
     out = cv2.remap(np.asarray(canvas, np.float32), cx.astype(np.float32), cy.astype(np.float32), cv2.INTER_LINEAR, borderValue=0)
     return out * ss(0.04, 0.07, P[..., 2]) * (1 - F['inside'])
 
 
-class Canvas:
-    """Supersampled frontal drawing surface in metres."""
-    def __init__(self, R=2048):
-        self.R = R; self.a = np.zeros((R, R), np.float32)
-    def px(self, p):
-        p = np.asarray(p); return np.stack([(p[..., 0] + 0.12) / 0.24 * self.R, (1 - (p[..., 1] - 0.16) / 0.24) * self.R], -1)
-    def line(self, pts, w=1.0, v=1.0):
-        q = (self.px(pts) * 16).astype(np.int32)
-        tmp = self.a
-        cv2.polylines(tmp, [q], False, float(v), max(1, int(round(w))), cv2.LINE_AA, 4)
-    def strokes(self, strokes, w=1.0):
-        acc = np.zeros_like(self.a); layer = np.zeros_like(self.a)
-        # draw in batches with additive blending between batches
-        for i in range(6):
-            layer[:] = 0
-            for pts, v in strokes[i::6]:
-                cv2.polylines(layer, [(self.px(pts) * 16).astype(np.int32)], False, float(v), max(1, int(round(w))), cv2.LINE_AA, 4)
-            acc += layer
-        self.a = 1 - (1 - self.a) * np.exp(-acc)
-        return self
-    def uv(self, n=N):
-        return front_to_uv(cv2.resize(self.a, (self.R // 2, self.R // 2), interpolation=cv2.INTER_AREA), n)
+# Brow strips: frontal projection of x in [-0.07, 0.07], y in [0.300, 0.335]; four strips stacked per layer.
+BROW_BOX = (-0.07, 0.300, 0.07, 0.335)
 
 
-def brow_canvas(thick=1.0, arch=1.0, length=1.0, lift=0.0, tilt=0.0, density=1.0, seed=1, inner=0.0):
-    rng = np.random.default_rng(seed); c = Canvas(); strokes = []
+def brow_strip(thick=1.0, arch=1.0, length=1.0, lift=0.0, tilt=0.0, density=1.0, seed=1, inner=0.0, peak=0.65, bushy=0.0, W=2048, H=512):
+    rng = np.random.default_rng(seed); c = Canvas(W, BROW_BOX, H); strokes = []
     soft = np.zeros_like(c.a)
+    def centre(u):
+        x = 0.0125 + inner + 0.044 * length * u
+        rise = np.where(u < peak, np.sin(np.pi / 2 * np.minimum(u / peak, 1)), 1 - (np.maximum(u - peak, 0) / (1 - peak)) ** 1.5 * 1.5)
+        y = 0.3165 + lift + 0.0042 * arch * rise + tilt * (u - 0.3)
+        return x, y
+    def half(u): return 0.0040 * thick * (1 - 0.72 * u ** 1.6) * (0.8 + 0.2 * ss(0, 0.2, u))
     for sg in (1, -1):
         n = int(900 * density)
-        u = rng.random(n) ** 0.95
-        w = (rng.uniform(-1, 1, n) + rng.uniform(-1, 1, n)) / 2
-        def centre(u):
-            x = 0.0135 + inner + 0.043 * length * u
-            y = 0.3165 + lift + 0.0045 * arch * np.sin(np.pi * np.minimum(u * 0.85, 1)) - 0.006 * u ** 2.5 + tilt * (u - 0.3)
-            return x, y
-        x, y = centre(u)
-        half = 0.0052 * thick * (1 - 0.7 * u ** 1.3) * (0.75 + 0.25 * ss(0, 0.15, u))
-        y = y + w * half
-        grow = np.radians(70 - 62 * np.clip(u / 0.3, 0, 1) ** 0.8 - 30 * w - 22 * u + rng.normal(0, 8, n))
-        L = 0.0075 * (0.7 + 0.5 * np.sin(np.pi * u) - 0.2 * u) * rng.uniform(0.6, 1.15, n)
+        u = rng.random(n) ** 1.05
+        w = np.clip(rng.normal(0, 0.55 + 0.3 * bushy, n), -1.4, 1.4)
+        x, y = centre(u); y = y + w * half(u)
+        grow = np.radians(75 - 65 * np.clip(u / 0.28, 0, 1) ** 0.8 - 28 * w - 18 * u + rng.normal(0, 7 + 10 * bushy, n))
+        L = 0.0068 * (0.75 + 0.4 * np.sin(np.pi * u) - 0.25 * u) * rng.uniform(0.6, 1.2, n) * (1 + 0.3 * bushy)
+        t = np.linspace(0, 1, 6)
         for i in range(n):
-            t = np.linspace(0, 1, 5); a = grow[i] - 0.25 * t
-            px = x[i] + np.cumsum(np.cos(a)) * L[i] / 5; py = y[i] + np.cumsum(np.sin(a)) * L[i] / 5
-            strokes.append((np.stack([sg * px, py], 1), rng.uniform(0.35, 0.8) * (0.5 + 0.5 * ss(0, 0.12, u[i]))))
-        uu = np.linspace(0, 1, 30); cx, cy = centre(uu); hh = 0.0052 * thick * (1 - 0.7 * uu ** 1.3) * 0.8
+            a = grow[i] - 0.3 * t
+            px = x[i] + np.cumsum(np.cos(a)) * L[i] / 6 - np.cos(grow[i]) * L[i] * 0.3
+            py = y[i] + np.cumsum(np.sin(a)) * L[i] / 6 - np.sin(grow[i]) * L[i] * 0.3
+            strokes.append((np.stack([sg * px, py], 1), rng.uniform(0.3, 0.75) * (0.35 + 0.65 * ss(0, 0.15, u[i]))))
+        uu = np.linspace(0, 1, 40); cx, cy = centre(uu); hh = half(uu) * 0.85
         poly = np.concatenate([np.stack([sg * cx, cy + hh], 1), np.stack([sg * cx, cy - hh], 1)[::-1]])
         cv2.fillPoly(soft, [c.px(poly).astype(np.int32)], 1.0)
-    c.strokes(strokes, 1.6)
-    c.a = np.clip(c.a * 0.85 + blur(soft, 14) * 0.45 * density, 0, 1)
-    return c
+    c.strokes(strokes, 1.6, 0.9)
+    xx = np.abs((np.arange(W) + 0.5) / W * 0.14 - 0.07)
+    fade = ss(0.010 + inner, 0.022 + inner, xx)[None]
+    a = np.clip(c.a * 0.95 + blur(soft, 18) * 0.38 * min(density, 1.2) * fade, 0, 1)
+    return cv2.resize(a.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+
+
+BROWS = [  # keep in sync with BROWS in cast/roster.js
+    dict(thick=1.15, arch=0.7, seed=1),                                   # 0 straight
+    dict(thick=0.8, arch=1.25, lift=0.0015, tilt=0.002, seed=2, peak=0.68, length=1.03),  # 1 arched
+    dict(thick=1.5, arch=0.7, length=1.05, lift=-0.001, tilt=-0.001, density=1.3, seed=3, inner=-0.002),  # 2 heavy
+    dict(thick=1.0, arch=1.0, tilt=-0.003, lift=-0.0005, seed=4, inner=-0.001),  # 3 stern
+    dict(thick=1.0, arch=1.1, lift=0.001, seed=5, density=1.05),          # 4 soft full
+    dict(thick=0.6, arch=1.5, lift=0.002, tilt=0.003, seed=6, peak=0.7, inner=0.002),  # 5 thin high
+    dict(thick=1.35, arch=0.8, length=1.05, density=1.1, seed=7, bushy=1.0, tilt=-0.002),  # 6 bushy
+    dict(thick=0.95, arch=0.8, length=0.95, density=0.6, seed=8, lift=0.001),  # 7 sparse
+]
 
 
 def hairline(P, recede=0.0, low=0.0):
     """Signed distance-like field: >0 inside the scalp. P in template head space."""
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
-    # angle around the head: 0 front, pi back
     th = np.arctan2(x, z - 0.02)
-    # hairline height as a function of angle
-    A = np.array([0, 0.3, 0.55, 0.8, 1.0, 1.15, 1.25, 1.33, 1.40, 1.6, 1.85, 2.0, 2.25, 2.6, 3.15])
-    Y = np.array([0.364, 0.364, 0.361, 0.350, 0.330, 0.312, 0.284, 0.282, 0.306, 0.312, 0.300, 0.272, 0.240, 0.226, 0.222])
-    Y = Y - low + recede * np.array([0.6, 0.9, 1.3, 1.1, 0.6, 0.2, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    A = np.array([0.0, 0.3, 0.55, 0.75, 0.90, 1.00, 1.06, 1.10, 1.14, 1.20, 1.26, 1.30, 1.38, 1.41, 1.47, 1.60, 1.72, 1.82, 1.92, 2.10, 2.4, 2.8, 3.15])
+    Y = np.array([.364, .364, .364, .362, .358, .352, .340, .328, .322, .318, .312, .288, .288, .303, .309, .311, .307, .296, .278, .258, .243, .236, .235])
+    Y = Y - low + recede * np.interp(A, [0, 0.25, 0.65, 0.9, 1.08], [0.3, 0.5, 1.0, 0.8, 0])
     return y - np.interp(th, A, Y)
 
 
-def beard_field(P, F):
+def lip_mask(P, F):
+    """Analytic vermilion border following the template's lip landmarks."""
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
+    u = np.clip(x / 0.0255, 0, 1)
+    mid = 0.2312 - 0.0005 * u
+    up = 0.0088 * (1 - u ** 2.2) ** 0.9 - 0.0012 * np.exp(-(x / 0.0035) ** 2) + 0.0006 * np.exp(-((x - 0.007) / 0.004) ** 2)
+    lo = 0.0082 * (1 - u ** 2.0) ** 0.75
+    d = np.where(y > mid, mid + up - y, y - (mid - lo))
+    d = np.minimum(d, 0.0258 - x)
+    m = ss(-0.0006, 0.0008, d) * ss(0.105, 0.112, z)
+    return np.maximum(m, F['lips'] * ss(0.128, 0.122, z) * (x < 0.024) * (np.abs(y - mid) < 0.006))
+
+
+def beard_fields(P, F, lips):
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
     th = np.arctan2(x, z - 0.02)
-    A = np.array([0, 0.15, 0.3, 0.5, 0.8, 1.1, 1.3, 1.42])
-    top = np.interp(th, A, [0.2525, 0.2525, 0.250, 0.246, 0.256, 0.275, 0.30, 0.30])
-    bot = np.interp(th, A, [0.150, 0.150, 0.152, 0.158, 0.172, 0.195, 0.215, 0.23])
-    full = ss(-0.004, 0.008, top - y) * ss(-0.01, 0.012, y - bot) * ss(1.45, 1.36, th)
-    full = full * (1 - np.clip(blur(F['lips'], 2) * 1.6, 0, 1)) * (1 - F['nose'] * 0.9)
-    # moustache and goatee
-    mus = ss(0.031, 0.024, x) * ss(0.236, 0.240, y) * ss(0.2535, 0.249, y) * ss(0.10, 0.11, z)
-    mus = np.maximum(mus, ss(0.034, 0.028, x) * ss(0.022, 0.026, x) * ss(0.215, 0.225, y) * ss(0.25, 0.243, y) * ss(0.10, 0.11, z))
-    goat = ss(0.024, 0.016, x - (0.22 - y) * 0.1) * ss(0.2235, 0.219, y) * ss(0.165, 0.18, y) * ss(0.085, 0.10, z)
-    g = np.maximum(mus, goat) * (1 - np.clip(blur(F['lips'], 2) * 1.6, 0, 1))
-    return full * (1 - F['inside']) * (1 - F['ears']), g * (1 - F['inside'])
+    clear = (1 - np.clip(blur(lips, 3) * 1.8, 0, 1)) * (1 - F['inside']) * (1 - F['ears'])
+    A = np.array([0, 0.12, 0.2, 0.3, 0.45, 0.7, 0.95, 1.15, 1.28, 1.36])
+    top = np.interp(th, A, [0.2515, 0.2515, 0.250, 0.244, 0.240, 0.246, 0.258, 0.272, 0.292, 0.296])
+    bot = np.interp(th, [0, 0.4, 0.8, 1.2, 1.4], [0.150, 0.155, 0.168, 0.195, 0.215])
+    full = ss(-0.006, 0.010, top - y) * ss(-0.012, 0.014, y - bot) * ss(1.42, 1.36, th) * clear
+    full *= 1 - np.clip(F['nose'] * 1.5, 0, 1) * ss(0.25, 0.256, y)
+    # moustache
+    mt = 0.2515 - 0.006 * (x / 0.03) ** 2; mb = 0.2405 - 0.010 * (x / 0.03) ** 2.5
+    mus = ss(-0.001, 0.0025, mt - y) * ss(-0.002, 0.002, y - mb) * ss(0.033, 0.027, x) * ss(0.10, 0.11, z)
+    # goatee: chin patch joined to the moustache around the mouth corners
+    gw = 0.013 + 0.006 * ss(0.222, 0.195, y)
+    chin = ss(gw + 0.004, gw - 0.004, x) * ss(0.2235, 0.220, y) * ss(0.168, 0.185, y) * ss(0.07, 0.09, z)
+    soul = ss(0.008, 0.004, x) * ss(0.224, 0.221, y) * ss(0.21, 0.214, y)
+    link = ss(0.005, 0.0015, np.abs(x - 0.0285 + np.maximum(0.232 - y, 0) * 0.45)) * ss(0.205, 0.215, y) * ss(0.246, 0.240, y) * ss(0.10, 0.11, z)
+    goat = np.maximum.reduce([mus, chin * (0.55 + 0.45 * ss(0.222, 0.212, y)), soul, link * 0.9])
+    return full, goat * clear, mus * clear
 
 
-def stubble_noise(n, seed=3):
+def strand_noise(n, seed, length=5, density=0.3, angle=0.0):
+    """Short oriented strokes, as a stubble texture in UV space."""
     rng = np.random.default_rng(seed)
-    a = (rng.random((n, n)) > 0.72).astype(np.float32)
-    k = np.zeros((5, 5), np.float32); k[:, 2] = 1; k[1:4, 2] = 1
-    return np.clip(cv2.filter2D(a, -1, k / 2.5), 0, 1)
+    a = (rng.random((n, n)) < density * 0.25).astype(np.float32) * rng.uniform(0.5, 1.5, (n, n)).astype(np.float32)
+    k = np.zeros((length * 2 + 1, length * 2 + 1), np.float32); c = length
+    cv2.line(k, (c, c), (int(round(c + np.sin(angle) * length)), int(round(c + np.cos(angle) * length))), 1.0, 1)
+    return np.clip(cv2.filter2D(a, -1, k / 1.5), 0, 1)
 
 
 # ------------------------------------------------------------------ albedo
 SKINS = {
-    # name: (makehuman skin, target tone or None, age)
-    'm_fair': ('young_caucasian_male', '#c9a08a', 0),
-    'm_fair2': ('young_caucasian_male2', '#c49a80', 0),
-    'm_olive': ('young_asian_male', '#c09878', 0),
-    'm_mid': ('middleage_caucasian_male', '#c09478', 0.5),
-    'm_mid2': ('middleage_asian_male', '#b98c6c', 0.5),
-    'm_old': ('old_caucasian_male', '#c09884', 1),
-    'm_dark': ('young_african_male', '#6a4430', 0),
-    'm_dark2': ('middleage_african_male', '#5e3c2a', 0.5),
-    'm_darkold': ('old_african_male', '#5c3c2c', 1),
-    'f_fair': ('young_caucasian_female', '#d0a894', 0),
-    'f_fair2': ('onlytheghosts_young_eurasian_female', '#cfa48c', 0),
-    'f_olive': ('young_asian_female', '#c69c80', 0),
-    'f_mid': ('middleage_caucasian_female', '#c69c86', 0.5),
-    'f_old': ('old_caucasian_female', '#c8a090', 1),
-    'f_dark': ('young_african_female', '#70483a', 0),
-    'f_dark2': ('middleage_african_female', '#6c4634', 0.5),
-    'f_darkold': ('old_african_female', '#64443a', 1),
+    # name: (makehuman skin, target tone, age)
+    'm_fair': ('young_caucasian_male', '#c49a84', 0),
+    'm_fair2': ('young_caucasian_male2', '#c09580', 0),
+    'm_olive': ('young_asian_male', '#bb9272', 0),
+    'm_tan': ('toigo_light_skin_male_bronze', '#a87c5e', 0.1),
+    'm_mid': ('middleage_caucasian_male', '#bc9078', 0.5),
+    'm_mid2': ('middleage_asian_male', '#b48868', 0.5),
+    'm_old': ('old_caucasian_male', '#bc9482', 1),
+    'm_dark': ('young_african_male', '#6c4632', 0),
+    'm_dark2': ('mindfront_skin_male_african_middleage', '#60402e', 0.5),
+    'm_darkold': ('old_african_male', '#5e3e2e', 1),
+    'f_fair': ('young_caucasian_female', '#cba290', 0),
+    'f_fair2': ('onlytheghosts_young_eurasian_female', '#caa088', 0),
+    'f_olive': ('young_asian_female', '#c2987c', 0),
+    'f_tan': ('callharvey3d_midtoned_female', '#a67a5e', 0),
+    'f_mid': ('middleage_caucasian_female', '#c29882', 0.5),
+    'f_old': ('old_caucasian_female', '#c49c8c', 1),
+    'f_dark': ('young_african_female', '#724a3a', 0),
+    'f_dark2': ('middleage_african_female', '#6e4836', 0.5),
+    'f_darkold': ('old_african_female', '#66463a', 1),
+    'c_fair': ('young_caucasian_female', '#d0a894', -1),
+    'c_tan': ('young_asian_female', '#b88c6c', -1),
 }
 
 
 def lum(c): return c[..., 0] * 0.3 + c[..., 1] * 0.59 + c[..., 2] * 0.11
 
 
+@functools.lru_cache(None)
+def common(n=N):
+    F = fields(n); P = F['P']; m = hmap(n); pts = m.get(gnm.head().V, m.ST)
+    C = dict(lips=lip_mask(P, F) * (1 - F['sock']))
+    C['face'] = blur(F['face'], n / 50)
+    C['scalp'] = ss(-0.01, 0.01, hairline(P))
+    C['nz'] = [m.img(fbm3(pts, f, 4, s)) - 0.5 for f, s in ((50, 1), (140, 2), (420, 3), (90, 4), (260, 5))]
+    # nostrils
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
+    C['nostril'] = np.clip((1 - F['ao']) * 2.2 - 0.5, 0, 1) * ss(0.016, 0.010, x) * ss(0.25, 0.256, y) * ss(0.272, 0.264, y) * ss(0.11, 0.12, z)
+    C['spots'] = m.img(noise3(pts, 900, 7))
+    return C
+
+
 def albedo(name, n=N):
     src, tone, age = SKINS[name]
-    F = fields(n); _, conf = transfer(n)
+    F = fields(n); C = common(n); _, conf = transfer(n)
     pic = pull(load_img(mh_skin(src)), n).astype(float)
-    P = F['P']
+    P = F['P']; kid = age < 0; age = max(age, 0)
     ref = (F['cheek'] > 0.6) & (conf > 0.9)
     cur = np.median(pic[ref], 0); tone = hexc(tone)
-    # retint in a way that keeps relative variation
     pic = pic * (tone / cur)
     deep = ss(0.55, 0.3, tone.mean())
-    face = blur(F['face'], n / 60)
+    sh = sum(map(ord, name))
+    nz, nz2, nz3 = (np.roll(C['nz'][i], (sh * 37 % 400, sh * 91 % 400), (0, 1)) for i in range(3))
+    flat = np.ones_like(pic) * tone
     # outside the face keep only gentle variation of the photo, so baked scalp hair and seams vanish
     low = blur(pic, n / 40)
-    flat = np.ones_like(pic) * tone
-    detail = pic - blur(pic, n / 200)
-    outside = flat * (1 + 0.5 * np.clip(low / np.maximum(blur(pic, n / 8), 1e-3) - 1, -0.1, 0.1)) + detail * 0.5
-    scalp = ss(-0.01, 0.01, hairline(P))
-    keep = conf * np.clip(face * 1.3 + F['ears'], 0, 1) * (1 - scalp)
-    keep = np.maximum(keep, conf * (1 - scalp) * ss(0.0, 0.06, P[..., 2]) * 0.6 * ss(0.12, 0.17, P[..., 1]))
+    outside = flat * (1 + 0.4 * np.clip(low / np.maximum(blur(pic, n / 8), 1e-3) - 1, -0.08, 0.08))
+    keep = conf * np.clip(C['face'] * 1.3 + F['ears'], 0, 1) * (1 - C['scalp'])
+    keep = np.maximum(keep, conf * (1 - C['scalp']) * ss(0.0, 0.06, P[..., 2]) * 0.6 * ss(0.12, 0.17, P[..., 1]))
     col = lerp(outside, pic, keep[..., None])
-    # soften painted eye bags
-    bag = blur(np.clip(F['orbit'] + F['under'], 0, 1), n / 80) * (0.45 + 0.4 * deep) * (1 - 0.5 * age)
-    col = col + 0.7 * bag[..., None] * (blur(col, n / 14) - blur(col, n / 300))
-    # tame over-saturated photo lips, then repaint
-    lips = np.clip(blur(F['lips'], 1.2), 0, 1)
-    lipzone = np.clip(blur(F['lips'], 6) * 2.5, 0, 1)
-    around = blur(col * (1 - lipzone[..., None]), 14) / np.maximum(blur(1 - lipzone, 14), 1e-3)[..., None]
+    # even out painted brows and eye bags; brows are drawn at runtime
+    x, y = np.abs(P[..., 0]), P[..., 1]
+    browz = blur(((x > 0.006) & (x < 0.064) & (y > 0.309) & (y < 0.334) & (P[..., 2] > 0.08)).astype(float), 8)
+    L0 = lum(col); Lb = blur(L0 * (1 - browz), 40) / np.maximum(blur(1 - browz, 40), 1e-3)
+    col = col * (1 + browz * np.clip(Lb * 0.98 / np.maximum(blur(L0, 4), 1e-3) - 1, 0, 0.6))[..., None]
+    bag = blur(np.clip(F['orbit'] + F['under'], 0, 1), n / 70) * (0.5 + 0.35 * deep) * (1 - 0.5 * age)
+    col = col + 0.7 * bag[..., None] * (blur(col, n / 14) - blur(col, n / 200))
+    if kid: col = lerp(col, blur(col, 12), 0.6) * 0.6 + flat * 0.4
+    # lips
+    lips = C['lips']
+    lipzone = np.clip(blur(np.maximum(lips, F['lips']), 8) * 3, 0, 1)
+    around = blur(col * (1 - lipzone[..., None]), 20) / np.maximum(blur(1 - lipzone, 20), 1e-3)[..., None]
     fem = name.startswith('f')
-    lipc = tone * (np.array([0.93, 0.66, 0.68]) if fem else np.array([0.92, 0.72, 0.72]))
-    lipc = lerp(lipc, tone * np.array([0.95, 0.78, 0.82]), deep)
-    photo_l = lum(pic); lipd = np.clip(photo_l / np.maximum(blur(photo_l, 8), 1e-3), 0.8, 1.2)
-    col = lerp(col, around, (lipzone * 0.85)[..., None])
-    col = lerp(col, lipc * lipd[..., None], (lips * 0.85)[..., None])
-    # colour zones
-    rng = np.random.default_rng(sum(map(ord, name)))
-    m = hmap(n); pts = m.get(gnm.head().V, m.ST)
-    nz = m.img(fbm3(pts, 60, 4, int(rng.integers(100)))) - 0.5
-    nz2 = m.img(fbm3(pts, 300, 3, int(rng.integers(100)))) - 0.5
-    red = (0.10 * F['cheek'] + 0.10 * F['nose'] + 0.12 * F['ears'] + 0.25 * nz) * (1 - 0.6 * deep)
-    col = col * (1 + red[..., None] * np.array([0.35, -0.45, -0.45]))
-    col = col * (1 + 0.10 * nz2[..., None])
-    col = col * (1 - F['under'][..., None] * np.array([0.07, 0.07, 0.04]) - F['orbit'][..., None] * 0.05)
+    lipc = tone * (np.array([0.90, 0.64, 0.66]) if fem else np.array([0.90, 0.72, 0.71]))
+    if kid: lipc = tone * np.array([0.93, 0.72, 0.72])
+    lipc = lerp(lipc, tone * np.array([0.98, 0.80, 0.84]), deep)
+    lipst = 0.5 + 0.5 * np.sin(P[..., 0] * 2 * np.pi / 0.0018 + 6 * C['nz'][4])
+    inner = np.exp(-((y - 0.2312) / 0.0025) ** 2)
+    col = lerp(col, around, (lipzone * 0.9)[..., None])
+    lc = lipc * (0.95 + 0.08 * lipst - 0.18 * inner + 0.1 * nz2)[..., None]
+    col = lerp(col, lc, (lips * (0.8 if fem else 0.65))[..., None])
+    # colour zones: warm cheeks, nose and ears; cooler jaw; yellower forehead
+    k = (1 - 0.65 * deep)
+    red = (0.13 * F['cheek'] + 0.12 * F['nose'] + 0.14 * F['ears'] + 0.22 * nz + 0.12 * nz2) * k
+    col = col * (1 + red[..., None] * np.array([0.30, -0.45, -0.45]))
+    col = col * (1 + (F['fore'] * 0.05 * k)[..., None] * np.array([0.2, 0.1, -0.6]))
+    if not fem and not kid:
+        jaw = ss(0.262, 0.24, y) * ss(0.15, 0.18, y) * ss(0.02, 0.06, P[..., 2]) * (1 - lips)
+        col = col * (1 + (jaw * 0.06)[..., None] * np.array([-0.8, -0.3, 0.3]))
+    col = col * (1 + 0.07 * nz3[..., None])
+    if not kid:  # faint mottling and a few spots
+        sp = ss(0.80 - 0.06 * age, 0.9, np.roll(C['spots'], sh * 13, 1)) * C['face'] * (1 - lips)
+        col = col * (1 - (sp * (0.05 + 0.08 * age))[..., None] * np.array([0.6, 1.0, 1.2]))
+    col = col * (1 - F['under'][..., None] * np.array([0.06, 0.07, 0.04]) * (0.4 if kid else 1) - F['orbit'][..., None] * 0.05)
     # lash line and waterline
-    lash = np.exp(-(F['dup'] / 0.0022) ** 2) * (1 - F['inside'])
-    lash2 = np.exp(-(F['dlo'] / 0.0016) ** 2) * (1 - F['inside'])
-    col = col * (1 - (0.45 * lash + 0.15 * lash2)[..., None])
+    ext = 1 - F['inside']
+    lash = np.exp(-(F['dup'] / 0.0016) ** 2) * ext
+    lash2 = np.exp(-(F['dlo'] / 0.0013) ** 2) * ext
+    col = col * (1 - ((0.55 if fem else 0.4) * lash + 0.15 * lash2)[..., None])
     wet = np.array([0.62, 0.32, 0.30]) * (0.55 + 0.5 * tone.mean())
-    water = np.exp(-(np.minimum(F['dup'], F['dlo']) / 0.0009) ** 2)
-    col = lerp(col, wet * 1.15, (water * 0.6)[..., None])
-    car = np.exp(-(F['dcorner'] / 0.003) ** 2)
+    water = np.exp(-(np.minimum(F['dup'], F['dlo']) / 0.0008) ** 2)
+    col = lerp(col, wet * 1.1, (water * 0.5)[..., None])
+    car = np.exp(-(F['dcorner'] / 0.0028) ** 2)
     col = lerp(col, wet * 1.1, (car * 0.8)[..., None])
     col = lerp(col, wet * 0.8, (F['socket'] * 0.9)[..., None])
     col = lerp(col, np.array([0.30, 0.10, 0.09]), F['sock'][..., None])
-    # cavity
+    col = col * (1 - 0.5 * C['nostril'][..., None])
     cav = np.clip(F['cav'] / 0.0004, 0, 1)
-    col = col * (1 - 0.10 * cav[..., None])
-    # fade to the flat tone at the neck seam
+    col = col * (1 - (0.05 if kid else 0.09) * cav[..., None])
     col = lerp(flat, col, ss(0.0, 0.035, F['dneck'])[..., None])
     return np.clip(col, 0, 1), tone
 
@@ -312,11 +359,11 @@ def wrinkle_canvas(seed=5):
     rng = np.random.default_rng(seed); out = []
     c = Canvas(); st = []
     for i in range(5):
-        xs = np.linspace(-0.045, 0.045, 60); y0 = 0.331 + i * 0.0075
-        ys = y0 + 0.004 * np.cos(xs / 0.03 * 2.2) * -1 + 0.001 * np.sin(xs * 150 + i) + 0.003 * np.abs(np.sin(xs / 0.03 * 1.6))
-        a = rng.integers(0, 12); b = rng.integers(45, 60)
+        xs = np.linspace(-0.045, 0.045, 60); y0 = 0.333 + i * 0.007
+        ys = y0 - 0.003 * np.cos(xs / 0.03 * 2.2) + 0.001 * np.sin(xs * 150 + i) + 0.003 * np.abs(np.sin(xs / 0.03 * 1.6))
+        a = rng.integers(0, 14); b = rng.integers(44, 60)
         st.append((np.stack([xs[a:b], ys[a:b]], 1), rng.uniform(0.6, 1.0)))
-    c.strokes(st, 5); out.append(blur(c.a, 4))
+    c.strokes(st, 4); out.append(blur(c.a, 4))
     c = Canvas(); st = []
     for sg in (1, -1):
         o = np.array([0.047, 0.300])
@@ -325,7 +372,7 @@ def wrinkle_canvas(seed=5):
             p = o + t * [np.cos(a), np.sin(a)]; p[:, 0] *= sg; st.append((p, rng.uniform(0.5, 1)))
         t = np.linspace(0, 1, 20)
         p = np.stack([sg * (0.022 + 0.022 * t), 0.2935 - 0.004 * np.sin(np.pi * t) - 0.002], 1); st.append((p, 0.7))
-    c.strokes(st, 4); out.append(blur(c.a, 3))
+    c.strokes(st, 3); out.append(blur(c.a, 3))
     c = Canvas(); st = []
     for sg in (1, -1):
         t = np.linspace(0, 1, 30)
@@ -339,61 +386,80 @@ def wrinkle_canvas(seed=5):
     return res
 
 
+def save4(chans, path, q=88, size=None):
+    """Four channels as colour stacked over a grey mask, immune to premultiplied alpha."""
+    a = np.stack([np.broadcast_to(c, np.shape(chans[0])) for c in chans], -1).astype(float)
+    if size: a = cv2.resize(a.astype(np.float32), (size, size), interpolation=cv2.INTER_AREA)
+    save_img(np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, -1)], 0), path, q)
+
+
 def shared_maps(n=N):
-    F = fields(n); P = F['P']; m = hmap(n); H = gnm.head()
+    """Layers of the shared head array, in the order cast/textures.js loads them."""
+    F = fields(n); C = common(n); P = F['P']; m = hmap(n); H = gnm.head()
     _, conf = transfer(n)
-    ext = 1 - F['inside']
-    # --- normal map from photo high-pass plus procedural relief
-    src = load_img(mh_skin('middleage_caucasian_male'))
-    l = lum(pull(src, n)); face = blur(F['face'], 10) * conf
-    hp = (l - blur(l, 6)) * face
-    pts = m.get(H.V, m.ST)
-    rng = np.random.default_rng(11)
-    white = rng.standard_normal((n, n))
-    pores = blur(white, 0.7) - blur(white, 1.8); pores = -np.clip(pores / pores.std(), 0, None)
-    amt = (0.5 + 0.5 * np.clip(F['nose'] + F['cheek'], 0, 1)) * ext
+    ext = 1 - F['inside']; lips = C['lips']
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
+    face = blur(F['face'], 12) * conf
+    # --- relief: gentle, from a photo high-pass; fine pores live in the tiled detail map
+    l = lum(pull(load_img(mh_skin('middleage_caucasian_male')), n))
+    hp = np.clip((blur(l, 1.5) - blur(l, 10)) * face, -0.05, 0.05)
     wr = wrinkle_canvas()
-    lips = F['lips']
-    lipst = np.sin(P[..., 0] * 2 * np.pi / 0.0016 + 3 * m.img(fbm3(pts, 400, 2, 4))) * lips
-    h = pores * 0.25 * amt + hp * 12 * (1 - lips) + lipst * 0.5 - wr[2] * 1.2 - wr[1] * 0.4
-    h = h * ss(0.0, 0.03, F['dneck'])
-    nrm = height_to_normal(h, 1.2)
-    save_img(nrm, 'skin/head_n.webp', 90)
-    # --- ORM: ao, roughness, subsurface mask
+    lipst = np.sin(P[..., 0] * 2 * np.pi / 0.0018 + 6 * C['nz'][4]) * lips
+    lidz = ss(0.002, 0.008, np.minimum(F['dup'], F['dlo']))
+    h = hp * 5 * (1 - lips) * lidz + lipst * 0.35 - wr[2] * 0.8 + C['nz'][4] * 0.8
+    h = h * ss(0.0, 0.03, F['dneck']) * ext
+    nrm = height_to_normal(h, 1.0)
+    # --- ao, roughness, subsurface, micro detail
     ao = np.clip(F['ao'], 0, 1) ** 0.8
     ao = lerp(ao, 0.25, F['sock'])
     ao = lerp(1.0, ao, ss(0.0, 0.02, F['dneck']) * 0.7 + 0.3)
-    water = np.exp(-(np.minimum(F['dup'], F['dlo']) / 0.0012) ** 2)
-    tzone = np.clip(F['nose'] + 0.6 * F['fore'] * ss(0.05, 0.0, np.abs(P[..., 0])), 0, 1)
-    rough = 0.50 - 0.10 * tzone - 0.14 * lips - 0.04 * F['orbit'] + 0.06 * (m.img(fbm3(pts, 150, 3, 9)) - 0.5) - 0.06 * pores
-    rough = lerp(rough, 0.15, np.maximum(water, F['inside']))
+    water = np.exp(-(np.minimum(F['dup'], F['dlo']) / 0.001) ** 2)
+    tzone = np.clip(0.7 * F['nose'] + 0.5 * F['fore'] * ss(0.05, 0.0, x), 0, 1)
+    rough = 0.56 - 0.05 * tzone - 0.12 * lips - 0.03 * F['orbit'] + 0.06 * C['nz'][1]
+    rough = lerp(rough, 0.2, np.maximum(water, F['socket']))
     sss = np.clip(0.5 + 0.5 * F['ears'] + 0.3 * F['nose'] + 0.2 * lips, 0, 1) * ext
-    save_img(np.stack([ao, np.clip(rough, 0.1, 1), sss], -1), 'skin/head_m.webp', 90)
-    # --- grooming masks
-    st = stubble_noise(n)
-    hl = hairline(P) + (m.img(fbm3(pts, 250, 3, 21)) - 0.5) * 0.006
-    scalp = ss(-0.004, 0.008, hl) * (1 - F['ears'])
-    full, goat = beard_field(P, F)
-    tex = 0.55 + 0.45 * st
-    save_img(np.stack([scalp * (0.7 + 0.3 * st), full * tex, goat * (0.7 + 0.3 * st)], -1), 'skin/groom1.webp', 90)
-    b1 = brow_canvas(1.15, 0.6, 1.0, 0.0, 0.0, 1.1, 1).uv()       # straight male
-    b2 = brow_canvas(0.7, 1.5, 1.02, 0.001, 0.002, 1.0, 2).uv()   # arched female
-    b3 = brow_canvas(1.45, 0.8, 1.05, -0.001, -0.002, 1.3, 3, -0.002).uv()  # heavy
-    save_img(np.stack([b1, b2, b3], -1), 'skin/groom2.webp', 92)
-    # --- makeup / fx masks: lips, eye makeup, receding scalp
-    liner = np.clip(np.exp(-(F['dup'] / 0.0035) ** 2) + 0.5 * np.exp(-(F['dlo'] / 0.0025) ** 2) + 0.45 * np.exp(-(F['dup'] / 0.009) ** 2), 0, 1) * ext
-    rec = ss(-0.004, 0.01, hairline(P, recede=0.03) + (m.img(fbm3(pts, 250, 3, 22)) - 0.5) * 0.006) * (1 - F['ears'])
-    save_img(np.stack([np.clip(blur(lips, 1.0), 0, 1), liner, rec * (0.7 + 0.3 * st)], -1), 'skin/groom3.webp', 90)
-    save_img(np.stack(wr, -1), 'skin/wrinkle.webp', 85, 512)
+    micro = (0.45 + 0.55 * np.clip(F['nose'] + F['cheek'], 0, 1)) * ext * (1 - lips) * lidz * (1 - 0.6 * F['orbit'])
+    save4([ao, np.clip(rough, 0.1, 1), sss, micro], 'skin/h0.webp')
+    cav = np.clip(F['cav'] / 0.0004, 0, 1)
+    blush = np.clip(blur(F['cheek'], 20) * 1.2, 0, 1) * ext
+    save4([nrm[..., 0], nrm[..., 1], cav, blush], 'skin/h1.webp')
+    # --- grooming
+    st = strand_noise(n, 3, 4, 0.5, 0.1); st2 = strand_noise(n, 4, 3, 0.6, -0.3)
+    wob = C['nz'][4] * 0.012
+    scalp = ss(-0.004, 0.010, hairline(P) + wob) * (1 - F['ears'])
+    full, goat, mus = beard_fields(P + (C['nz'][4] * 0.006)[..., None] * [0, 1, 0], F, lips)
+    tex = 0.5 + 0.5 * np.maximum(st, st2)
+    save4([scalp * (0.72 + 0.28 * st), full * tex, goat * (0.7 + 0.3 * st), mus * (0.7 + 0.3 * st)], 'skin/h2.webp')
+    # --- makeup
+    liner = np.clip(np.exp(-(F['dup'] / 0.0022) ** 2) * 1.2 + 0.45 * np.exp(-(F['dlo'] / 0.0016) ** 2), 0, 1) * ext
+    shadow = np.clip(np.exp(-(F['dup'] / 0.011) ** 2) + 0.35 * np.exp(-(F['dlo'] / 0.006) ** 2), 0, 1) * ext * ss(0.012, 0.02, x)
+    rec = ss(-0.004, 0.012, hairline(P, recede=0.03) + wob) * (1 - F['ears'])
+    save4([lips, liner, shadow, rec * (0.72 + 0.28 * st)], 'skin/h3.webp')
+    # male-pattern baldness: a horseshoe around the back and sides
+    th = np.arctan2(x, z - 0.02)
+    crown = np.interp(th, [0, 0.8, 1.1, 1.5, 2.2, 3.15], [0.5, 0.5, 0.345, 0.352, 0.350, 0.345])
+    shoe = ss(-0.004, 0.010, hairline(P) + wob) * ss(0.012, -0.012, y - crown + wob * 2) * (1 - F['ears'])
+    save4([wr[0], wr[1], wr[2], shoe * (0.75 + 0.25 * st)], 'skin/h4.webp')
+    # --- brows: eight styles in two rows of four channels
+    B = np.zeros((1024, 1024, 4))
+    for i, b in enumerate(BROWS):
+        r = (i // 4) * 256; B[r:r + 256, :, i % 4] = brow_strip(**b)
+    save4([B[..., i] for i in range(4)], 'skin/h5.webp', 90)
 
 
 def pore_tile(n=256):
-    """Tileable micro skin normal."""
-    d1, d2, _ = worley2(n, 28, 3)
-    e1, e2, _ = worley2(n, 14, 4)
-    h = ss(0.0, 0.5, d1) * 0.6 + ss(0.0, 0.25, e2 - e1) * 0.5 + fbm2(n, 16, 3, 5) * 0.5
-    h = ndimage.gaussian_filter(h, 0.8, mode='wrap')
-    save_img(height_to_normal(h, 2.0, True), 'skin/pores.webp', 90)
+    """Tileable micro skin: R,G normal, B fine mottling, A stubble dots."""
+    rng = np.random.default_rng(3)
+    d1, d2, _ = worley2(n, 24, 3)
+    e1, e2, _ = worley2(n, 10, 4)
+    pores = -np.exp(-(d1 / 0.22) ** 2) * (0.5 + fbm2(n, 8, 2, 6))
+    crease = -np.exp(-((e2 - e1) / 0.06) ** 2) * 0.35
+    h = ndimage.gaussian_filter(pores + crease + (fbm2(n, 16, 3, 5) - 0.5) * 0.8, 0.8, mode='wrap')
+    nr = height_to_normal(h, 1.5, True)
+    dots = (rng.random((n, n)) < 0.04).astype(np.float32)
+    k = np.zeros((7, 7), np.float32); cv2.line(k, (3, 1), (3, 5), 1.0, 1)
+    dots = np.clip(ndimage.convolve(dots, k, mode='wrap'), 0, 1)
+    save4([nr[..., 0], nr[..., 1], fbm2(n, 6, 4, 9), dots], 'skin/pores.webp', 90)
 
 
 def eye_tex(n=512):
@@ -436,22 +502,14 @@ def mouth_tex(n=512):
     save_img(m.bake(col, T), 'skin/mouth.webp', 88)
 
 
+def _one(name):
+    col, tone = albedo(name)
+    save_img(col, f'skin/{name}.webp', 92)
+    return name
+
+
 def build(only=None):
-    meta = {}
-    for name in SKINS:
-        if only and name not in only: continue
-        col, tone = albedo(name)
-        save_img(col, f'skin/{name}.webp', 86)
-        meta[name] = r4(tone, 3)
-    return meta
-
-
-if __name__ == '__main__':
-    import sys, json
-    if 'shared' in sys.argv or len(sys.argv) == 1:
-        shared_maps(); pore_tile(); eye_tex(); mouth_tex()
-    names = [a for a in sys.argv[1:] if a in SKINS]
-    if names or len(sys.argv) == 1: print(build(names or None))
+    for name in (only or SKINS): _one(name)
 
 
 def noise_tex(n=256):
@@ -513,3 +571,17 @@ def body_maps(n=N):
 
 def main():
     shared_maps(); pore_tile(); eye_tex(); mouth_tex(); noise_tex(); body_maps(); build()
+
+
+if __name__ == '__main__':
+    import sys
+    from multiprocessing import Pool
+    args = sys.argv[1:]
+    if not args: main()
+    if 'shared' in args: shared_maps(); pore_tile()
+    if 'body' in args: body_maps()
+    if 'misc' in args: eye_tex(); mouth_tex()
+    names = [a for a in args if a in SKINS] or (list(SKINS) if 'albedo' in args else [])
+    if names:
+        common(); transfer()
+        with Pool(4) as p: p.map(_one, names)

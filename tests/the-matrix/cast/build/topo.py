@@ -63,7 +63,9 @@ def head_topo():
         imp = [(np.array([0, 0.265, 0.12]), 0.06, 1.8)]
         L = lods(V, src, uv, T, [11000, 4200, 1300], lock, imp)
         return Part(src, uv, L)
-    return cached('headtopo2', make)
+    p = cached('headtopo2', make)
+    p.uv = np.stack([np.interp(p.uv[:, 0], *gnm._WU), np.interp(p.uv[:, 1], *gnm._WV)], 1)
+    return p
 
 
 @functools.lru_cache(None)

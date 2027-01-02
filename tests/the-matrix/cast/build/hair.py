@@ -1,5 +1,5 @@
 """Procedural hair: layered strand cards grown over the scalp of the template head."""
-import functools
+import functools, os
 import numpy as np, cv2
 from scipy.spatial import cKDTree
 from scipy import ndimage
@@ -109,35 +109,26 @@ def scalp(): return Scalp()
 
 
 class HairMesh:
-    def __init__(self): self.V, self.T, self.UV, self.tan, self.nrm, self.att, self.card = [], [], [], [], [], [], []; self.n = 0; self.nc = 0
+    """Cards are kept as centre lines; cast/wardrobe.js expands them into ribbons."""
+    def __init__(self): self.cards = []; self.shells = []; self.lods = None; self.scalp = None
 
-    def add(self, path, width, nrm, tile='mid', rnd=0.0, tint=0.0, alpha=1.0, cols=2, bend=0.0, along0=0.0, layer=0):
-        """path [K,3], width scalar or [K], nrm [K,3] outward."""
-        K = len(path); t = norm(np.gradient(path, axis=0)); side = norm(np.cross(t, nrm)); nn = norm(np.cross(side, t))
-        w = np.broadcast_to(np.asarray(width, float), (K,))
-        u0, v0, u1, v1 = TILES[tile]; s = np.linspace(0, 1, K)
-        cs = np.linspace(-0.5, 0.5, cols)
-        P = path[:, None] + side[:, None] * (cs[None, :, None] * w[:, None, None]) - nn[:, None] * (np.abs(cs)[None, :, None] ** 2 * 4 * bend * w[:, None, None])
-        uv = np.stack(np.broadcast_arrays(u0 + (cs[None] + 0.5) * (u1 - u0), (v1 - s[:, None] * (v1 - v0))), -1)
-        i, j = np.meshgrid(np.arange(K - 1), np.arange(cols - 1), indexing='ij'); a = (i * cols + j).ravel() + self.n
-        T = np.concatenate([np.stack([a, a + 1, a + cols + 1], 1), np.stack([a, a + cols + 1, a + cols], 1)])
-        m = K * cols
-        self.V.append(P.reshape(-1, 3)); self.UV.append(uv.reshape(-1, 2)); self.T.append(T)
-        self.tan.append(np.repeat(t, cols, 0)); self.nrm.append(np.repeat(norm(nrm), cols, 0))
-        al = along0 + (1 - along0) * s
-        self.att.append(np.repeat(np.stack([al, np.full(K, rnd), np.broadcast_to(tint, (K,)), np.broadcast_to(alpha, (K,))], 1), cols, 0))
-        self.card.append(np.full(m, self.nc)); self.layer = getattr(self, 'layer', []); self.layer.append(np.full(m, layer))
-        self.n += m; self.nc += 1
+    def add(self, path, width, nrm, tile='mid', rnd=0.0, tint=0.0, fade=0.0, cols=2, bend=0.0, along0=0.0, layer=0):
+        """path [K,3], width scalar or [K], nrm [K,3] outward. fade: how transparent the root is."""
+        K = len(path); f = lambda v: np.broadcast_to(np.asarray(v, float), (K,)).copy()
+        self.cards.append(dict(p=np.asarray(path, float), w=f(width), n=np.asarray(nrm, float), tile=tile, rnd=float(rnd), t=f(tint), fade=float(fade),
+                               cols=cols, bend=bend, a0=along0, layer=layer))
 
-    def shell(self, V, T, UV, tan, nrm, along=0.1, alpha=1.0):
-        m = len(V); self.V.append(V); self.T.append(T + self.n); self.UV.append(UV); self.tan.append(tan); self.nrm.append(nrm)
-        self.att.append(np.stack([np.broadcast_to(along, (m,)), np.full(m, 0.3), np.zeros(m), np.broadcast_to(alpha, (m,))], 1))
-        self.card.append(np.full(m, -1)); self.layer = getattr(self, 'layer', []); self.layer.append(np.full(m, -1)); self.n += m
+    def shell(self, V, T, UV, tan, nrm, along=0.1, alpha=1.0, tint=0.0):
+        m = len(V); b = lambda v: np.broadcast_to(v, (m,))
+        self.shells.append((V, T, UV, tan, nrm, np.stack([b(along), np.full(m, 0.3), b(tint), b(alpha)], 1)))
 
     def done(self):
-        import types; o = types.SimpleNamespace()
-        for k in ('V', 'T', 'UV', 'tan', 'nrm', 'att', 'card', 'layer'): setattr(o, k, np.concatenate(getattr(self, k)))
-        return o
+        import types
+        sh = None
+        if self.shells:
+            off = np.cumsum([0] + [len(s[0]) for s in self.shells])
+            sh = tuple(np.concatenate([s[i] + (off[j] if i == 1 else 0) for j, s in enumerate(self.shells)]) for i in range(6))
+        return types.SimpleNamespace(cards=self.cards, shells=sh, lods=self.lods, scalp=self.scalp)
 
 
 def grow(S, P, N, flow, length, K=6, lift=0.004, vol=None, grav=0.0, stiff=0.5, rng=None, jitter=0.1, gap=0.003, collide=None, curl=0.0, hug=0.0):
@@ -196,3 +187,55 @@ def cap(S, hm, thick, recede=0.0, low=0.0, flow=None, inset=0.004, where=None):
     uv = np.stack([u0 + 0.02 + np.clip(0.5 + r[:, 0] * 5, 0.02, 0.98) * (u1 - u0 - 0.04), v1 - 0.02 - np.clip((0.14 - r[:, 2] - r[:, 1] * 0.5) / 0.3, 0, 1) * 0.36], 1)
     tan = norm(flow(V2, N, 0.3)) if flow else np.tile([0, 0, -1.0], (len(V), 1))
     hm.shell(V2, T, uv, tan, N, 0.25 + 0.2 * ss(0, 0.03, ff), 0.45 + 0.55 * ss(-0.002, 0.006, ff))
+
+
+_scalp = scalp
+
+
+def imported(name, src, tris=5000, n=512, gap=0.003, scale=None, edit=None, contrast=1.0, flow=None, alpha_gain=1.0, cap_=False, cut=None, scalp=True):
+    """A MakeHuman hairstyle with its own neutral texture."""
+    from garment import mh_on_head, coherent_out, cut as gcut
+    from PIL import Image
+    S = _scalp(); g = mh_on_head(src); cred = g.meta['credit']
+    g.UV = np.clip(g.UV, 0, 1)
+    if cut: g = gcut(g, cut(g.V))
+    if edit: g.V = edit(g.V.copy())
+    g.V = coherent_out(g, S.S, gap, 3, 0.012)
+    g = g.decimate(tris)
+    im = load_img(g.meta['tex']['diffuse'], 'RGBA', n).astype(float)
+    l = im[..., 0] * 0.3 + im[..., 1] * 0.59 + im[..., 2] * 0.11; a = np.clip(im[..., 3] * alpha_gain, 0, 1)
+    ref = np.median(l[a > 0.5]) if (a > 0.5).any() else 0.5
+    I = np.clip(0.5 + (l / max(ref, 0.04) - 1) * 0.5 * contrast, 0, 1)
+    cov = a > 0.1
+    if cov.any(): I = dilate(I, cov)
+    D = np.clip(0.6 + (ndimage.gaussian_filter(I, 6) - 0.5), 0, 1)
+    R = np.clip(0.5 + (I - ndimage.gaussian_filter(I, 3)) * 2, 0, 1)
+    from groom import save_hair
+    save_hair(np.stack([I, D, R, a], -1), name)
+    src_, uv, T = split_uv(g.T, g.UV)
+    V = g.V[src_]
+    ti, bw, d = S.S.closest(g.V); nn = norm(S.S.interp(S.S.N, ti, bw))
+    r = g.V - S.c; r[:, 1] = np.maximum(r[:, 1], 0) * 0.8 + 0.01; rad = norm(r)
+    gn = g.N; gn = np.where(((gn * rad).sum(1) < 0)[:, None], -gn, gn)
+    N = norm(gn * 0.5 + lerp(nn, rad, ss(0.02, 0.06, d)[:, None]) * 0.5)
+    # strand direction: along decreasing v where the texture runs that way, else down and back
+    P3 = g.V[g.T]; e1, e2 = P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0]; t1, t2 = g.UV[:, 1] - g.UV[:, 0], g.UV[:, 2] - g.UV[:, 0]
+    det = t1[:, 0] * t2[:, 1] - t2[:, 0] * t1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+    Bt = (e2 * t1[:, :1] - e1 * t2[:, :1]) / det[:, None]
+    tan = np.zeros_like(g.V)
+    for i in range(3): np.add.at(tan, g.T[:, i], norm(Bt))
+    down = norm(np.array([0, -1, -0.3]) - N * (N @ np.array([0, -1, -0.3]))[:, None])
+    tan = norm(tan) if flow is None else flow(g.V, N)
+    tan = np.where((np.linalg.norm(tan, axis=1) < 0.5)[:, None], down, tan)
+    along = np.clip(0.35 + d / 0.03 * 0.4 + ss(0.3, 0.1, g.V[:, 1]) * 0.25, 0, 1)
+    hm = HairMesh(); hm.shell(V, T, uv, tan[src_], N[src_], along[src_])
+    if scalp:
+        import topo
+        HV = gnm.head().V[topo.head_topo().vid]
+        # coverage of the scalp under the imported shell
+        C = g.V[g.T].mean(1); cuv = g.UV.mean(1); ca = sample(a, cuv)
+        pts = np.concatenate([C[ca > 0.5], g.V[src_][sample(a, uv) > 0.5]])
+        dd, _ = cKDTree(pts).query(HV)
+        hm.scalp = ss(0.022, 0.008, dd) * ss(0.2, 0.24, HV[:, 1]) * ~gnm.head().g('ears')[topo.head_topo().vid] * ss(-0.01, 0.01, hairline(HV, 0, 0.01))
+    if len(T) > 600: hm.lods = [simplify(V, T, max(200, int(len(T) * f)), uv, [0.3, 0.3], flags=['Permissive']) for f in (0.45, 0.18)]
+    return hm, dict(tex=f'hair/{name}.webp', credit=cred)

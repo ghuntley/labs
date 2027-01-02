@@ -39,7 +39,7 @@ class Form:
         self._neckP = P
         y = J['neck'][1] + 0.50 * L
         q = P[(np.abs(P[:, 1] - y) < 0.008) & (P[:, 2] < J['neck'][2] + 0.11 * self.s)]
-        rx = np.percentile(np.abs(q[:, 0]), 99); zb = q[:, 2].min(); zf = np.percentile(q[:, 2], 99)
+        rx = min(np.percentile(np.abs(q[:, 0]), 99), 0.105 * self.s if self.name != 'child' else 0.05); zb = q[:, 2].min(); zf = np.percentile(q[:, 2], 99)
         self.nk = dict(c=np.array([0, J['neck'][1] + 0.30 * L, (zb + zf) / 2 - 0.006 * self.s]), rx=rx, rz=(zf - zb) / 2, up=norm([0, 1, 0.32]), L=L)
 
     def neck_coords(self, P):
@@ -351,7 +351,7 @@ def tube(path, r, n=8, closed=False, cap=True, flat=1.0, up=None, slot=0):
     P = path[:, None] + (np.cos(ang)[None, :, None] * A[:, None] + np.sin(ang)[None, :, None] * B[:, None] * flat) * r[:, None, None]
     if closed: P = np.concatenate([P, P[:1]]); cen = np.concatenate([path, path[:1]])
     else: cen = path
-    g = grid(P, closed=True)
+    g = grid(P, closed=True, slot=slot)
     orient(g, np.repeat(cen, n, 0))
     if cap and not closed:
         for end, sgn in ((0, -1), (K - 1, 1)):
@@ -412,7 +412,7 @@ def credit(name):
             lic = e.get('license', '')
             assert lic in ('CC0', 'CC-BY'), (name, lic)
             own = mh.proxy(name)['meta'].get('license', '')
-            assert 'gpl' not in own.lower() or 'cc0' in own.lower(), (name, own)
+            import re; assert not re.search(r'gpl|\bnc\b|-nc|-sa\b|non.?commercial', own.lower()), (name, own)
             return (name, e.get('author', ''), lic, e.get('source', ''), pack)
     assert pack == 'makehuman_system_assets', name
     return (name, 'MakeHuman team', 'CC0', 'https://static.makehumancommunity.org/assets/assetpacks.html', pack)
@@ -603,40 +603,69 @@ def leg_hang(g, F, k=1.0, fall=0.05, start=0.3):
 
 
 # ------------------------------------------------------------------ folds
+def creases(U, V, circ, L, wk=1.0):
+    """Sum of individual tapered folds in an unwrapped (u around, v along) frame, metres.
+    L: rows of (u, v, angle, half length, half width, amplitude, bend)."""
+    out = np.zeros(len(U))
+    for u0, v0, a, hl, hw, amp, bend in L:
+        hw = hw * wk
+        dv = V - v0; reach = hl + hw * 3
+        k = np.where(np.abs(dv) < reach)[0]
+        if not len(k): continue
+        du = (U[k] - u0 + circ / 2) % circ - circ / 2; dv = dv[k]
+        c, s_ = np.cos(a), np.sin(a)
+        t = (du * c + dv * s_) / hl; q = (-du * s_ + dv * c - bend * t * t * hl) / hw
+        env = np.maximum(1 - t * t, 0) ** 1.5
+        # soft swell on one side, tighter crease on the other
+        out[k] += amp * env * (np.exp(-q * q) - 0.7 * np.exp(-((q - 1.5) / 0.55) ** 2))
+    return out
+
+
 def fold_field(P, C, F, amt=1.0, seed=0, scale=1.0, kind='cloth'):
-    """Displacement (metres) of plausible cloth folds at points P with anatomical coords C."""
-    rng = np.random.default_rng(seed); ph = rng.uniform(0, 6.28, 16)
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    warp = fbm3(P, 6, 2, seed) - 0.5; warp2 = fbm3(P, 14, 2, seed + 5) - 0.5
-    d = np.zeros(len(P))
+    """Displacement (metres) of plausible cloth folds at points P with anatomical coords C.
+    Each fold is placed on its own, so nothing repeats like corrugation."""
+    rng = np.random.default_rng(seed); R = rng.uniform
+    x, y = P[:, 0], P[:, 1]
+    d = np.zeros(len(P)); wk = 1 / np.sqrt(max(scale, 0.3)) * 1.1
     arm, leg = ss(0.3, 0.7, C['arm']), ss(0.3, 0.7, C['leg']) * ss(0.05, 0.3, C['tl'])
     tor = np.clip(1 - arm - leg, 0, 1)
-    def ridge(u):  # asymmetric crease profile
-        s = np.sin(u); return np.sign(s) * np.abs(s) ** 0.7
-    # sleeves: bunching at the elbow and forearm, diagonal drag from the armpit
-    ta, aa = C['ta'], C['aa']
-    env = np.exp(-((ta - 1.05) / 0.28) ** 2) * 1.0 + np.exp(-((ta - 1.75) / 0.18) ** 2) * 0.7 + np.exp(-((ta - 0.35) / 0.2) ** 2) * 0.5
-    u = ta * 38 * scale + 1.6 * np.sin(aa + ph[0]) + warp * 9 + 0.8 * np.cos(2 * aa + ph[1])
-    br = ss(-0.25, 0.2, warp2 + 0.3 * np.sin(aa * 2 + ta * 5 + ph[2]))
-    d += arm * env * ridge(u) * (0.35 + 0.65 * br) * 0.006
-    d += arm * np.exp(-((ta - 0.3) / 0.25) ** 2) * ridge(aa * 5 + ta * 14 + warp * 6 + ph[3]) * 0.003
-    # legs: knees, crotch whiskers, ankle stacking
-    tl, al = C['tl'], C['al']
-    env = np.exp(-((tl - 1.02) / 0.2) ** 2) * (0.5 + 0.5 * -np.cos(al)) + np.exp(-((tl - 1.85) / 0.16) ** 2) * 1.1 + 0.25
-    u = tl * 48 * scale + 1.8 * np.sin(al + ph[4]) + warp * 10
-    br = ss(-0.25, 0.2, warp2 + 0.3 * np.sin(al * 2 + tl * 7 + ph[5]))
-    d += leg * env * ridge(u) * (0.3 + 0.7 * br) * 0.006
-    crotch = np.exp(-((tl - 0.22) / 0.14) ** 2) * ss(-0.2, 0.6, np.cos(al))
-    d += ss(0.3, 0.7, C['leg']) * crotch * ridge((y * 90 - np.abs(x) * 70) * scale + warp * 8 + ph[6]) * 0.004
-    d += leg * ridge(al * 4 + warp * 5 + ph[7]) * 0.0025 * ss(0.3, 0.8, tl)
-    # torso: waist compression and diagonal pulls from the armpits
-    th = C['th']; wy = F.y(1.08); cy = F.y(1.36)
-    env = np.exp(-((y - wy) / 0.09) ** 2)
-    d += tor * env * ridge(y * 110 * scale + 2.5 * np.sin(th * 2 + ph[8]) + warp * 12) * (0.3 + 0.7 * ss(-0.2, 0.2, warp2)) * 0.005
-    pull = np.exp(-(((np.abs(x) - 0.13 * F.s) / 0.07) ** 2 + ((y - (cy - 0.08)) / 0.12) ** 2))
-    d += tor * pull * ridge((np.abs(x) * 60 + y * 75) * scale + warp * 8 + ph[9]) * 0.004
-    d += tor * ridge(th * 9 + warp * 6 + ph[10]) * 0.003 * ss(cy, wy - 0.1, y)
-    d += (fbm3(P, 9, 3, seed + 9) - 0.5) * 0.008
+    def ring(n, v0, v1, circ, tilt, hl, hw, amp, around=None, spread=3.2):
+        return [((R(0, circ) if around is None else around + R(-spread, spread)), R(v0, v1), R(-tilt, tilt) + (np.pi if rng.random() < 0.5 else 0),
+                 R(*hl), R(*hw), amp * R(0.5, 1.2), R(-0.25, 0.25)) for _ in range(n)]
+    for sg in (1, -1):
+        side = (x * sg) >= 0
+        # sleeve: u around (0 front), v down the arm
+        ra = 0.05; ca = 2 * np.pi * ra; la = 0.28
+        L = ring(6, 0.8 * la, 1.25 * la, ca, 0.6, (0.04, 0.08), (0.010, 0.016), 0.0045, 0.0, 0.11)
+        L += ring(4, 1.6 * la, 1.95 * la, ca, 0.5, (0.04, 0.08), (0.009, 0.014), 0.004)
+        L += ring(3, 1.25 * la, 1.6 * la, ca, 0.9, (0.04, 0.07), (0.012, 0.018), 0.0025)
+        L += [(R(0, ca), R(0.05, 0.45) * la, R(0.7, 1.2) * rng.choice([-1, 1]), R(0.05, 0.09), R(0.012, 0.018), 0.003 * R(0.6, 1.2), R(-0.2, 0.2)) for _ in range(4)]
+        k = np.where(side & (arm > 0.01))[0]
+        if len(k): d[k] += arm[k] * creases(C['aa'][k] * ra, C['ta'][k] * la, ca, L, wk)
+        # trouser leg
+        rl = 0.075; cl = 2 * np.pi * rl; ll = 0.43
+        L = ring(4, 0.9 * ll, 1.15 * ll, cl, 0.5, (0.05, 0.10), (0.012, 0.018), 0.0045, np.pi * rl, 0.14)
+        L += ring(2, 0.85 * ll, 1.2 * ll, cl, 0.6, (0.05, 0.09), (0.014, 0.02), 0.003)
+        L += ring(5, 1.72 * ll, 1.98 * ll, cl, 0.45, (0.05, 0.10), (0.011, 0.016), 0.005)
+        L += [(R(0, cl), R(0.5, 1.6) * ll, np.pi / 2 + R(-0.3, 0.3), R(0.10, 0.2), R(0.02, 0.03), 0.003 * R(0.6, 1.2), R(-0.1, 0.1)) for _ in range(4)]
+        L += [(R(-0.06, 0.04), R(0.12, 0.4) * ll, R(0.35, 0.7), R(0.05, 0.09), R(0.012, 0.018), 0.0035 * R(0.6, 1.2), R(-0.15, 0.15)) for _ in range(4)]
+        L += [(np.pi * rl + R(-0.06, 0.06), R(0.15, 0.35) * ll, R(-0.3, 0.3), R(0.05, 0.09), R(0.012, 0.018), 0.0035, R(-0.2, 0.2)) for _ in range(3)]
+        lw = ss(0.3, 0.7, C['leg'])
+        k = np.where(side & (lw > 0.01))[0]
+        if len(k): d[k] += lw[k] * creases(C['al'][k] * rl, C['tl'][k] * ll, cl, L, wk)
+    # torso
+    rt = 0.15; ct = 2 * np.pi * rt; wy, cy = F.y(1.08), F.y(1.36)
+    L = ring(7, wy - 0.08, wy + 0.08, ct, 0.5, (0.06, 0.12), (0.012, 0.02), 0.0035)
+    for sg in (1, -1):
+        for fb in (0.0, np.pi * rt):
+            for _ in range(3):  # pulls fanning down from each armpit
+                u0 = fb + sg * (R(0.08, 0.2) if fb == 0 else -R(0.08, 0.2)); dirn = sg if fb == 0 else -sg
+                L.append((u0, cy - R(0.04, 0.2), dirn * R(0.5, 1.0), R(0.07, 0.13), R(0.014, 0.022), 0.0035 * R(0.6, 1.2), R(-0.15, 0.15)))
+    L += [(R(0, ct), R(F.y(0.85), wy + 0.05), np.pi / 2 + R(-0.25, 0.25), R(0.08, 0.16), R(0.022, 0.035), 0.0035 * R(0.5, 1.2), R(-0.1, 0.1)) for _ in range(9)]
+    L += ring(4, wy + 0.1, cy, ct, 0.8, (0.06, 0.12), (0.016, 0.024), 0.002)
+    k = np.where(tor > 0.01)[0]
+    if len(k): d[k] += tor[k] * creases(C['th'][k] * rt, y[k], ct, L, wk)
+    d += (fbm3(P, 6, 2, seed + 9) - 0.5) * 0.006
     return d * amt
 
 
@@ -801,3 +830,26 @@ def mh_maps(g, n=512, mask_fn=None, contrast=1.0, nstrength=1.0, regions=None):
     if 'aomap' in tex: shade *= 0.4 + 0.6 * load_img(tex['aomap'], 'L', n)
     out = np.concatenate([nxy, shade[..., None]], -1)
     return dilate(out, cov), dilate(mask, cov)
+
+
+@functools.lru_cache(None)
+def mh_head():
+    """MakeHuman proxy (decimetres) registered so that its head matches the template head, in template head space."""
+    def make():
+        b = body(); B = b.B; H = gnm.head()
+        k = np.where(H.g('hockey_mask'))[0]
+        A, Bv = H.V[k], B.V[b.hm[k]]; ca, cb = A.mean(0), Bv.mean(0)
+        s = np.sqrt(((Bv - cb) ** 2).sum() / ((A - ca) ** 2).sum()); off = cb - ca * s
+        V = B.V.copy(); V[b.hm] = H.V * s + off
+        J, tips = b.joints(B.J, B.V)
+        v = b.M.shape(mh.macro(0.5)) * 0.1
+        R = b.register(v, V, J, tips, stiff=(200, 80, 30, 10, 4, 2, 1))
+        return (R - off) / s * 10
+    return cached('mhhead1', make)
+
+
+def mh_on_head(name):
+    """A MakeHuman head accessory or hairstyle in template head space."""
+    p = mh.proxy(name); V = mh.fit(p, mh_head()) * 0.1
+    g = G(V, p['T'].copy(), p['TUV'].copy()).weld(1e-5)
+    g.meta.update(src=name, tex=p['tex'], credit=credit(name)); return g

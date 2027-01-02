@@ -7,6 +7,7 @@ import { Face } from './face.js';
 import { castMaterial, makeFx, setFxEnabled, FX_SLOTS } from './shaders.js';
 import { TUNING as T } from './tuning.js';
 import { seatProp } from './props.js';
+import { headLayers, poreLayer } from './textures.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4();
 const col = c => ({ value: new THREE.Color(c) });
@@ -53,10 +54,11 @@ export class Figure {
     this.height = rec.height; const k = this.k = rec.height / body.h;
     this.scale = rec.height / REF_HEIGHT;
     this.detail = C.detail;
-    this.lodBias = o.lod ?? (this.hero || rec.hero ? 0 : 0);
     this.fixedLod = o.lod ?? null;
     this.minLod = C.detail === 0 ? 2 : C.detail === 1 ? 1 : (this.hero || rec.hero ? 0 : (C.detail >= 3 ? 0 : 1));
     if (this.fixedLod !== null) this.minLod = this.fixedLod;
+    // close-ups get the full face on every tier but the lowest
+    this.headMin = this.fixedLod === null && C.detail >= 1 ? 0 : this.minLod;
 
     // ---- face geometry in bind space
     const FP = facePositions(K, body, head);
@@ -91,7 +93,7 @@ export class Figure {
     this.sockets = {}; this.wind = new THREE.Vector3(); this.windSet = false; this.time = this.rand() * 10;
     this.eyeBase = [new THREE.Quaternion(), new THREE.Quaternion()]; this.eyeOut = [new THREE.Quaternion(), new THREE.Quaternion()];
     this.lod = -1; this.applyLod(this.minLod);
-    this.glassesOn = rec.glassesOn ?? true; this.setGlasses(this.glassesOn);
+    this.glassesOn = !!rec.glasses && (rec.glassesOn ?? true); this.setGlasses(this.glassesOn);
     for (const f in rec.fx || {}) this.setEffect(f, rec.fx[f]);
     updateHelpers(S);
   }
@@ -118,18 +120,19 @@ export class Figure {
     const tone = new THREE.Color().setRGB(...(K.skins[sk.tex] || [0.75, 0.58, 0.5]), THREE.SRGBColorSpace);
     const tint = new THREE.Color(sk.tint || '#ffffff');
     this.tone = tone.clone().multiply(tint);
-    const skinP = v4(sk.rough ?? 0.06, sk.pores ?? 0.22, sk.oil ?? 0.0, sk.grime ?? 0);
+    const skinP = v4(sk.rough ?? 0, sk.pores ?? 0.5, sk.oil ?? 0.0, sk.grime ?? 0);
     this.skinP = skinP;
     const g = rec.groom || {}, hairC = g.color || rec.hairColor || '#1a1410';
-    const brow = [[1, 0, 0], [0, 1, 0], [0, 0, 1]][g.brow ?? 0].map(v => v * (g.browK ?? 0.9));
+    const bi = g.brow ?? 0, brow = [0, 0, 0, 0]; if (bi >= 0) brow[bi % 4] = g.browK ?? 0.9;
     const mk = rec.makeup || {};
+    const sc = this.asm.scalp;
     this.headU = {
-      tAlb: tx.slot(`skin/${sk.tex || 'm_fair'}.webp`, { srgb: true, fill: 'grey' }), tMask: tx.slot('skin/head_m.webp', { fill: 'mask' }), tNrm: tx.slot('skin/head_n.webp', { fill: 'normal' }),
-      tPore: tx.slot('skin/pores.webp', { repeat: true, fill: 'normal' }), tG1: tx.slot('skin/groom1.webp', { fill: 'black' }), tG2: tx.slot('skin/groom2.webp', { fill: 'black' }),
-      tG3: tx.slot('skin/groom3.webp', { fill: 'black' }), tWr: tx.slot('skin/wrinkle.webp', { fill: 'black' }),
-      uTint: { value: tint }, uSkinAvg: { value: tone }, uHairC: col(hairC), uBrowC: col(g.browColor || hairC), uLipC: col(mk.lip || '#802020'), uEyeC: col(mk.eye || '#100c0c'),
-      uBrowSel: v3(...brow), uWr: v3(0, 0, 0), uGroom: v4(g.scalp ?? 0, g.beard ?? 0, g.goatee ?? 0, g.recede ?? 0),
-      uMake: v4(mk.lipK ?? (mk.lip ? 0.8 : 0), mk.eyeK ?? (mk.eye ? 0.6 : 0), sk.age ?? 0, sk.flush ?? 0), uSkinP: skinP,
+      tAlb: tx.slot(`skin/${sk.tex || 'm_fair'}.webp`, { srgb: true, fill: 'grey' }), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
+      uTint: { value: tint }, uSkinAvg: { value: tone }, uHairC: col(hairC), uBeardC: col(g.beardColor || hairC), uBrowC: col(g.browColor || hairC),
+      uLipC: col(mk.lip || '#802020'), uEyeC: col(mk.eye || '#100c0c'), uShadowC: col(mk.shadow || mk.eye || '#2a1c1c'),
+      uBrowSel: v4(...brow), uBrowP: v4(bi >= 4 ? 1 : 0, g.browY || 0, sc ? 1 : 0, mk.blush ?? 0), uWr: v3(0, 0, 0),
+      uGroom: v4(g.scalp ?? (sc ? 0.85 : 0), g.beard ?? 0, g.goatee ?? 0, g.tache ?? 0), uGroom2: v4(g.recede ?? 0, g.bald ?? 0, 0, 0),
+      uMake: v4(mk.lipK ?? (mk.lip ? 0.8 : 0), mk.eyeK ?? (mk.eye ? 0.6 : 0), sk.age ?? 0, sk.flush ?? 0), uMake2: v4(mk.shadowK ?? (mk.shadow ? 0.5 : mk.eye ? 0.3 : 0), 0, 0, 0), uSkinP: skinP,
     };
     const P = this.face.P; computeNormals(P, K.faceTris, this.faceN, F.n);
     this.seamN = this.asm.seamN; this.fixSeam();
@@ -144,6 +147,8 @@ export class Figure {
     const H = this.headPart = mkPart(K.head);
     H.geo.setAttribute('skinIndex', attr(expand(K.head.src, K.head.j, 4), 4)); H.geo.setAttribute('skinWeight', attr(expand(K.head.src, K.head.w, 4), 4, true));
     H.geo.setAttribute('aHead', attr(expand(K.head.src, F.pos, 3), 3));
+    if (sc && !this.asm.scalpX) this.asm.scalpX = attr(expand(K.head.src, sc, 1), 1, true);
+    H.geo.setAttribute('aScalp', sc ? this.asm.scalpX : (K.noScalp ||= attr(new Uint8Array(K.head.src.length), 1, true)));
     this.headMesh = this.mesh(H.geo, this.mat('skin', this.headU), 'head');
 
     const rigid = (n, bone) => { const j = new Uint8Array(n * 4), w = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { j[i * 4] = bone; w[i * 4] = 255; } return [attr(j, 4), attr(w, 4, true)]; };
@@ -154,11 +159,11 @@ export class Figure {
     }
     // eyes
     const ec = this.eyesB.map(e => e.clone().multiplyScalar(this.k));
-    const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.minLod ? 12 : 20, this.minLod ? 6 : 10); this.own.push(eg);
+    const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.headMin ? 12 : 20, this.headMin ? 6 : 10); this.own.push(eg);
     this.eyeU = { tEye: tx.slot('skin/eye.webp', { fill: 'grey' }), uIris: col(rec.eyes || '#4a2c18'), uEyeP: v4(0.36, 0, 0, 0), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
     this.eyeMesh = this.mesh(eg, this.mat('eye', this.eyeU), 'eyes', { shadow: false });
     // lashes
-    if (this.minLod < 1 && rec.lashes !== 0) {
+    if (this.headMin < 1 && rec.lashes !== 0) {
       const L = K.lash, n = F.nlash, off = F.nskin + F.nmouth, geo = new THREE.BufferGeometry();
       const src = Uint16Array.from({ length: n }, (_, i) => off + i), nrm = new Float32Array(n * 3); for (let i = 0; i < n; i++) { nrm[i * 3 + 1] = 0.3; nrm[i * 3 + 2] = 0.95; }
       geo.setAttribute('position', attr(expand(src, P, 3), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', attr(nrm, 3));
@@ -181,7 +186,7 @@ export class Figure {
     if (!A.skin) return;
     const g = A.skin.geo;
     const geo = this.shareGeo(g, A.skin.lods);
-    this.bodyMesh = this.mesh(geo, this.mat('body', { tBody: tx.slot('skin/body.webp', { fill: 'grey' }), tBodyN: tx.slot('skin/body_n.webp', { fill: 'normal' }), tPore: tx.slot('skin/pores.webp', { repeat: true, fill: 'normal' }), uTint: { value: this.tone }, uSkinP: this.skinP }), 'body');
+    this.bodyMesh = this.mesh(geo, this.mat('body', { tBody: tx.slot('skin/body.webp', { fill: 'grey' }), tBodyN: tx.slot('skin/body_n.webp', { fill: 'normal' }), tPore: poreLayer(tx, this.detail), uBodyP: v4(rec.skin?.muscle ?? 0.6, 0, 0, 0), uTint: { value: this.tone }, uSkinP: this.skinP }), 'body');
     this.lods.push({ geo, idx: A.skin.lods });
   }
   shareGeo(g, lods) { // per-instance wrapper so each figure picks its own LOD
@@ -211,10 +216,10 @@ export class Figure {
     if (name === 'glasses') return this.setGlasses(v > 0.5);
     if (name === 'glowColor') { this.fxU.uGlow.value.set(v); return; }
     const i = FX_SLOTS.indexOf(name === 'coatOpen' ? 'coat' : name); if (i < 0) return;
-    v = Math.max(0, Math.min(1, +v || 0)); this.fx[name] = v;
+    v = Math.max(this.rec.fx?.[name] || 0, Math.min(1, +v || 0)); this.fx[name] = v;
     this.fxU.uFx.value[i >> 2].setComponent(i & 3, v);
     if (name === 'mouthseal') this.face.seal = v;
-    const on = FX_SLOTS.some((f, j) => j < 13 && f !== 'mouthseal' && this.fx[f] > 0), tr = (this.fx.ghost || 0) > 0;
+    const on = FX_SLOTS.some(f => f !== 'coat' && f !== 'mouthseal' && this.fx[f] > 0), tr = (this.fx.ghost || 0) > 0;
     for (const m of this.mats) setFxEnabled(m, on, tr);
     const hide = (this.fx.dissolve || 0) > 0.98;
     for (const me of this.meshes) me.userData.hidden = hide;
@@ -222,43 +227,47 @@ export class Figure {
     if (this.mouthMesh) this.mouthMesh.userData.fxHide = this.face.seal > 0.7;
     this.vis();
   }
-  setGlasses(on) { this.glassesOn = !!on; this.vis(); }
+  setGlasses(on) { this.glassesOn = !!on; if (on && !this.hasGlasses) this.C.W?.glasses(this); this.vis(); }
   setWind(v) {
     this.windSet = v !== null && v !== undefined;
     if (typeof v === 'number') this.wind.set(v, 0, v * 0.3); else if (Array.isArray(v)) this.wind.fromArray(v); else if (v) this.wind.copy(v); else this.wind.set(0, 0, 0);
   }
   setLod(n) { this.fixedLod = n === null || n === undefined || n < 0 ? null : Math.min(2, n | 0); if (this.fixedLod !== null) this.applyLod(this.fixedLod); }
-  applyLod(n) {
-    if (n === this.lod) return; this.lod = n;
-    this.headPart.geo.setIndex(this.headPart.idx[n]);
-    if (this.mouthPart) this.mouthPart.geo.setIndex(this.mouthPart.idx[n]);
-    for (const l of this.lods) l.geo.setIndex(l.idx[Math.min(n, l.idx.length - 1)]);
+  applyLod(n, hn = n) {
+    if (n === this.lod && hn === this.headLod) return; this.lod = n; this.headLod = hn;
+    this.headPart.geo.setIndex(this.headPart.idx[hn]);
+    if (this.mouthPart) this.mouthPart.geo.setIndex(this.mouthPart.idx[hn]);
+    for (const l of this.lods) l.geo.setIndex(l.idx[Math.min(l.head ? hn : n, l.idx.length - 1)]);
     this.vis();
   }
   vis() {
     for (const me of this.meshes) {
       const u = me.userData; let v = !u.hidden && !u.fxHide;
       if (u.glasses && !this.glassesOn) v = false;
-      if (u.maxLod !== undefined && this.lod > u.maxLod) v = false;
+      if (u.maxLod !== undefined && this.headLod > u.maxLod) v = false;
       me.visible = v;
     }
-    if (this.lashMesh && this.lod > 0) this.lashMesh.visible = false;
-    if (this.mouthMesh && this.lod > 1) this.mouthMesh.visible = false;
+    if (this.lashMesh && this.headLod > 0) this.lashMesh.visible = false;
+    if (this.mouthMesh && this.headLod > 1) this.mouthMesh.visible = false;
   }
   teleport() { this.cloth?.reset(); }
 
   update(dt, ctx = {}) {
     dt = Math.max(0, Math.min(dt || 0, 0.1)); this.time += dt; this.fxU.uFxT.value.x = this.time;
-    const dist = ctx.dist ?? (ctx.camera ? ctx.camera.position.distanceTo(this.root.position) : 0);
+    let dist = ctx.dist ?? (ctx.camera ? ctx.camera.position.distanceTo(this.root.position) : 0);
+    // a long lens brings the subject closer
+    if (ctx.camera?.fov && ctx.dist !== undefined) dist *= Math.min(1.6, Math.max(0.3, Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.466));
     if (this.fixedLod === null) {
       const bias = this.hero ? 1.6 : 1, h = 1.1;
-      let n = this.lod; const d0 = T.lodDist[0] * bias, d1 = T.lodDist[1] * bias;
+      let n = this.wantLod ?? 0; const d0 = T.lodDist[0] * bias, d1 = T.lodDist[1] * bias;
       const want = dist < d0 ? 0 : dist < d1 ? 1 : 2;
       if (want !== n) { const edge = want > n ? (n === 0 ? d0 : d1) * h : (n === 2 ? d1 : d0) / h; if ((want > n && dist > edge) || (want < n && dist < edge) || !this.lodInit) n = want; }
-      this.lodInit = true; this.applyLod(Math.max(this.minLod, n));
+      this.lodInit = true; this.wantLod = n;
+      const lod = Math.max(this.minLod, n), close = dist < T.closeDist * (this.headLod === 0 ? h : 1);
+      this.applyLod(lod, close ? Math.min(lod, this.headMin) : lod);
     }
     updateHelpers(this.S);
-    this.updateFace(dt, dist < T.faceDist * (this.hero ? 1.5 : 1) && this.lod < 2);
+    this.updateFace(dt, dist < T.faceDist * (this.hero ? 1.5 : 1) && this.headLod < 2);
     if (!this.windSet) {
       const w = ctx.wind;
       if (typeof w === 'number') this.wind.set(w * 3, 0, w); else if (Array.isArray(w)) this.wind.fromArray(w); else if (w && w.isVector3) this.wind.copy(w);
@@ -266,7 +275,7 @@ export class Figure {
       else this.wind.set(0, 0, 0);
     }
     if (this.cloth) this.cloth.update(dt, ctx, dist < T.clothDist);
-    if (this.held?.length) { this.held = this.held.filter(h => h.obj.parent === h.s); for (const h of this.held) h.up(); }
+    if (this.held?.length) { this.held = this.held.filter(h => h.obj.parent === h.s); for (const h of this.held) h.up(dt); }
   }
 
   updateFace(dt, active) {
@@ -284,7 +293,7 @@ export class Figure {
     if (!changed) return;
     this.bones.jaw.rotation.x = f.jaw * 0.35;
     this.headU.uWr.value.set(f.wr[0], f.wr[1], f.wr[2]); this.eyeU.uEyeP.value.y = f.lids;
-    const K = this.K; computeNormals(f.P, K.faceLods[this.lod] || K.faceTris, this.faceN, K.face.n); this.fixSeam();
+    const K = this.K; computeNormals(f.P, K.faceTris, this.faceN, K.face.n); this.fixSeam();
     for (const p of [this.headPart, this.mouthPart, this.lashPart]) {
       if (!p) continue; const a = p.geo.attributes; expand(p.src, f.P, 3, a.position.array); a.position.needsUpdate = true;
       if (p !== this.lashPart) { expand(p.src, this.faceN, 3, a.normal.array); a.normal.needsUpdate = true; }

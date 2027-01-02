@@ -232,7 +232,13 @@ def sample(img, uv):
 def load_img(p, mode='RGB', size=None):
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
-    im = Image.open(p).convert(mode)
+    try: im = Image.open(p).convert(mode)
+    except OSError:  # some source PNGs carry chunks PIL rejects
+        import cv2
+        a = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+        if a.dtype != np.uint8: a = (a / 257).astype(np.uint8)
+        if a.ndim == 3: a = cv2.cvtColor(a, cv2.COLOR_BGRA2RGBA if a.shape[2] == 4 else cv2.COLOR_BGR2RGB)
+        im = Image.fromarray(a).convert(mode)
     if size: im = im.resize((size, size) if isinstance(size, int) else size, Image.LANCZOS)
     return np.asarray(im, np.float32) / 255
 
@@ -445,7 +451,15 @@ class Pack:
     DT = {'f4': 'f32', 'i2': 'i16', 'u2': 'u16', 'u1': 'u8', 'i1': 'i8', 'u4': 'u32', 'i4': 'i32'}
 
     def __init__(self, **meta):
-        self.meta = meta; self.blobs = []; self.off = 0
+        self.meta = meta; self.blobs = []; self.off = 0; self.mo = []
+
+    def mesh(self, a, dt, k=1, index=False):
+        """Store through the meshoptimizer codec (encoded in one batch at save). k*itemsize must be a multiple of 4."""
+        a = np.ascontiguousarray(a, dtype=np.dtype(dt).newbyteorder('<'))
+        stride = a.dtype.itemsize * k; assert stride % 4 == 0 or index
+        r = [self.DT[np.dtype(dt).str[1:]], -1 - len(self.mo), a.size, -k, 0]
+        self.mo.append((r, a.tobytes(), a.size // k, stride, 'TRIANGLES' if index else 'ATTRIBUTES'))
+        return r
 
     def add(self, a, dt, delta=0):
         """delta=k: store differences along rows of k components, zigzag coded, as byte planes."""
@@ -465,6 +479,18 @@ class Pack:
 
     def save(self, path):
         if not os.path.isabs(path): path = os.path.join(OUT, path)
+        if self.mo:
+            import subprocess, tempfile
+            with tempfile.TemporaryDirectory() as d:
+                man = []
+                for i, (r, b, cnt, st, mode) in enumerate(self.mo):
+                    open(f'{d}/{i}', 'wb').write(b); man.append([str(i), cnt, st, mode])
+                json.dump(man, open(f'{d}/m.json', 'w'))
+                subprocess.run(['node', os.path.join(HERE, 'encode.mjs'), d], check=True)
+                for i, (r, *_r) in enumerate(self.mo):
+                    z = open(f'{d}/{i}.z', 'rb').read(); r[1] = self.off; r[4] = len(z) if _r[3] == 'ATTRIBUTES' else -len(z)
+                    pad = (-len(z)) % 4; self.blobs.append(z + b'\0' * pad); self.off += len(z) + pad
+            self.mo = []
         os.makedirs(os.path.dirname(path), exist_ok=True)
         h = json.dumps(self.meta, separators=(',', ':'), default=lambda o: o.tolist() if hasattr(o, 'tolist') else float(o)).encode()
         h += b' ' * ((-len(h)) % 4)

@@ -1,8 +1,10 @@
 // Character materials: three.js PBR extended with skin scattering, hair anisotropy,
 // per-vertex cloth response and the BODY_FX effects.
 import * as THREE from '../vendor/three.module.min.js';
+import { EXPOSURE, EXPOSURE_PARS } from './exposure.js';
+import { TUNING as T } from './tuning.js';
 
-export const FX_SLOTS = ['chrome', 'code', 'morph', 'glow', 'dissolve', 'wet', 'blood', 'sweat', 'mouthseal', 'flash', 'ghost', 'cracks', 'frost', 'coat', 'x1', 'x2'];
+export const FX_SLOTS = ['chrome', 'code', 'morph', 'glow', 'dissolve', 'wet', 'blood', 'sweat', 'mouthseal', 'flash', 'ghost', 'cracks', 'frost', 'coat', 'burn', 'x2'];
 
 const COMMON = /* glsl */`
 uniform vec4 uFx[4];
@@ -54,7 +56,7 @@ const VERT_FX = /* glsl */`
   }
   if (ch > 0.0) {
     float f = chromeField(position), e = ch * 1.25 - 0.1;
-    float lip = exp(-pow((f - e) * 28.0, 2.0));
+    float lq = (f - e) * 28.0, lip = exp(-lq * lq);
     float inside = smoothstep(e, e - 0.1, f);
     transformed += objectNormal * (lip * 0.006 + inside * (0.002 + 0.0015 * sin(position.y * 60.0 - uFxT.x * 6.0)));
   }
@@ -78,7 +80,8 @@ vec3 cEnv(vec3 r, float rough){
 const FRAG_HEAD = /* glsl */`
 float cAO = 1.0; float cCoat = 0.0; float cCoatR = 0.1; vec3 cSheen = vec3(0.0); float cSheenR = 0.5;
 float cSSS = 0.0; float cSpec = 1.0; vec3 cN = vec3(0.0, 0.0, 1.0); vec3 cEmit = vec3(0.0); float cAniso = 0.0; vec3 cTan = vec3(0.0, 1.0, 0.0);
-float cShift = 0.0; vec3 cNg = vec3(0.0, 0.0, 1.0); float cRefl = 0.0; float cAlphaCut = 0.0;
+float cShift = 0.0; vec3 cNg = vec3(0.0, 0.0, 1.0); float cRefl = 0.0; float cAlphaCut = 0.0; vec3 cBump = vec3(0.0); float cSpecMax = 1.0;
+${EXPOSURE_PARS}
 `;
 
 const FX_SURFACE = /* glsl */`
@@ -101,13 +104,18 @@ const FX_SURFACE = /* glsl */`
     float streak = cTex(vRest * vec3(6.0, 0.6, 6.0) + vec3(0.0, t * 0.05, 0.0), vRestN, 3.0).g;
     float w = clamp(wet * (0.75 + 0.5 * streak), 0.0, 1.0);
     #ifdef C_SKIN
-      diffuseColor.rgb *= mix(1.0, 0.9, w);
-      cN.xy += (nf.rg - 0.5) * 0.5 * w * smoothstep(0.55, 0.8, nf.b);
+      diffuseColor.rgb *= mix(1.0, 0.92, w);
+      float drop = smoothstep(0.62, 0.85, nf.b) * w;
+      cN.xy += (nf.rg - 0.5) * 0.2 * drop;
+      roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.4), w * 0.7);
+      cCoat = max(cCoat, w * 0.12 + drop * 0.2); cCoatR = mix(cCoatR, 0.25, w);
     #else
-      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.5), w * (1.0 - metalnessFactor));
+      float absorb = smoothstep(0.45, 0.8, roughnessFactor);
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.6), w * (1.0 - metalnessFactor) * smoothstep(0.3, 0.8, roughnessFactor));
+      // soaked cloth darkens and gains a soft sheen; only hard surfaces turn glossy
+      roughnessFactor = mix(roughnessFactor, min(roughnessFactor, mix(0.36, 0.55, absorb)), w * 0.7);
+      cCoat = max(cCoat, w * mix(0.3, 0.12, absorb) * (0.6 + 0.8 * streak)); cCoatR = mix(cCoatR, mix(0.2, 0.32, absorb), w);
     #endif
-    roughnessFactor = mix(roughnessFactor, 0.22, w * 0.85);
-    cCoat = max(cCoat, w * 0.8); cCoatR = mix(cCoatR, 0.08, w);
     cSheen *= 1.0 - w * 0.7;
   }
   // sweat
@@ -116,14 +124,14 @@ const FX_SURFACE = /* glsl */`
     #ifdef C_SKIN
       vec4 beads = cTex(vRest, vRestN, 22.0);
       float b = smoothstep(0.62, 0.8, beads.b) * sw;
-      roughnessFactor = mix(roughnessFactor, 0.26, sw * (0.6 + 0.4 * nz.r));
-      cCoat = max(cCoat, sw * 0.45 + b * 0.5); cCoatR = 0.12;
-      cN.xy += (beads.rg - 0.5) * b * 0.9;
+      roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.38), sw * (0.6 + 0.4 * nz.r));
+      cCoat = max(cCoat, sw * 0.2 + b * 0.25); cCoatR = 0.22;
+      cN.xy += (beads.rg - 0.5) * b * 0.4;
       diffuseColor.rgb *= mix(vec3(1.0), vec3(1.02, 0.93, 0.92), sw * 0.6);
     #else
       float patchy = smoothstep(0.75 - sw * 0.5, 0.95 - sw * 0.4, nz.r + (1.0 - cAO) * 0.6);
       diffuseColor.rgb *= 1.0 - 0.35 * patchy * sw;
-      roughnessFactor = mix(roughnessFactor, 0.45, patchy * sw * 0.6);
+      roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.5), patchy * sw * 0.6);
     #endif
   }
   // blood
@@ -152,8 +160,27 @@ const FX_SURFACE = /* glsl */`
       spots = max(spots, smoothstep(0.80, 0.86, nf.b + nz.g * 0.2) * bl * 0.8);
     #endif
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.006, 0.004) * (0.6 + 0.6 * nf.r), spots * 0.95);
-    roughnessFactor = mix(roughnessFactor, 0.18, spots); metalnessFactor *= 1.0 - spots;
+    roughnessFactor = mix(roughnessFactor, 0.3, spots); metalnessFactor *= 1.0 - spots;
     cSheen *= 1.0 - spots; cSSS *= 1.0 - spots;
+  }
+  // electrical burns: scorched patches with raw edges
+  float bn = FX(14);
+  if (bn > 0.0) {
+    vec3 q = vRest / (uFxT.y / 1.8);
+    float zone = 1.0 - length((q - vec3(0.10, 1.32, 0.10)) * vec3(1.0, 0.8, 0.7)) / 0.32;
+    zone = max(zone, 1.0 - length(q - vec3(0.30, 1.30, 0.0)) / 0.2);
+    zone = max(zone, 0.6 - length(q - vec3(0.05, 1.62, 0.08)) / 0.2);
+    float f = zone + (nz.r - 0.5) * 1.1 + (nf.g - 0.5) * 0.4 - (1.0 - bn);
+    float raw = smoothstep(-0.1, 0.15, f), chr = smoothstep(0.15, 0.45, f);
+    #ifdef C_SKIN
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.04, 0.03), raw * 0.8);
+      roughnessFactor = mix(roughnessFactor, 0.4, raw);
+    #else
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.05, 0.03), raw * 0.8);
+    #endif
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.02, 0.018) * (0.6 + nf.r), chr * 0.9);
+    roughnessFactor = mix(roughnessFactor, 0.85, chr); cSheen *= 1.0 - raw; cCoat *= 1.0 - raw;
+    cN.xy += (nf.rg - 0.5) * chr * 0.8;
   }
   // frost
   float fr = FX(12);
@@ -171,7 +198,7 @@ const FX_SURFACE = /* glsl */`
   if (ch > 0.0) {
     float f = chromeField(vRest), e = ch * 1.25 - 0.1;
     float m = smoothstep(e + 0.004, e - 0.004, f);
-    float lip = exp(-pow((f - e + 0.012) * 60.0, 2.0));
+    float lq = (f - e + 0.012) * 60.0, lip = exp(-lq * lq);
     vec3 rip = vec3(cNoise(vRest * 30.0 + t * 1.5), cNoise(vRest * 30.0 + 7.0 - t * 1.3), 0.0) - vec3(0.5, 0.5, 0.0);
     float live = 1.0 - smoothstep(0.0, 0.35, e - f) * 0.7;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.88, 0.90), m);
@@ -245,64 +272,76 @@ const FX_POST = /* glsl */`
 // ---------------------------------------------------------------- per-kind surface code
 const KINDS = {
   skin: {
-    vpars: `attribute vec3 aHead; varying vec3 vHead;`,
-    vmain: `vHead = aHead;`,
-    fpars: `varying vec3 vHead;
-uniform sampler2D tAlb, tMask, tNrm, tPore, tG1, tG2, tG3, tWr;
-uniform vec3 uSkinAvg, uTint, uHairC, uBrowC, uLipC, uEyeC, uBrowSel, uWr;
-uniform vec4 uGroom; // scalp, beard, goatee, receding
-uniform vec4 uMake;  // lip, eyeliner, age, flush
-uniform vec4 uSkinP; // roughness bias, pore strength, oil, grime
+    vpars: `attribute vec3 aHead; attribute float aScalp; varying vec3 vHead; varying float vScalp;`,
+    vmain: `vHead = aHead; vScalp = aScalp;`,
+    fpars: `varying vec3 vHead; varying float vScalp;
+uniform sampler2D tAlb; uniform highp sampler2DArray tHead; uniform highp sampler2DArray tPore;
+uniform vec3 uSkinAvg, uTint, uHairC, uBeardC, uBrowC, uLipC, uEyeC, uShadowC, uWr;
+uniform vec4 uBrowSel, uBrowP; // brow row, brow lift, per-style scalp, blush
+uniform vec4 uGroom;  // scalp, beard, goatee, moustache
+uniform vec4 uGroom2; // receding, bald crown
+uniform vec4 uMake;   // lip, eyeliner, age, flush
+uniform vec4 uMake2;  // eyeshadow
+uniform vec4 uSkinP;  // roughness bias, pore strength, oil, grime
 `,
     surf: `
 vec2 uv = vCUv;
 vec3 alb = texture2D(tAlb, uv).rgb * uTint;
-vec3 mk = texture2D(tMask, uv).rgb;
-vec3 g1 = texture2D(tG1, uv).rgb, g3 = texture2D(tG3, uv).rgb;
+vec4 mk = texture(tHead, vec3(uv, 1.0)), nr = texture(tHead, vec3(uv, 2.0)), g1 = texture(tHead, vec3(uv, 3.0));
+vec4 g3 = texture(tHead, vec3(uv, 4.0)), wr = texture(tHead, vec3(uv, 5.0));
+vec4 pr = texture(tPore, vec3(uv * 26.0, 1.0)), pr2 = texture(tPore, vec3(uv * 9.0 + 0.37, 1.0));
 float seal = FX(8);
 float lipM = g3.r * (1.0 - seal);
 alb = mix(alb, uTint * uSkinAvg, g3.r * seal);
+alb *= 0.95 + 0.1 * pr2.b;
 alb = mix(alb, alb * vec3(1.08, 0.86, 0.84), uMake.w * (1.0 - mk.b * 0.3));
-alb = mix(alb, uLipC * (0.6 + 0.8 * dot(alb, vec3(0.33))), lipM * uMake.x);
+alb = mix(alb, alb * vec3(1.05, 0.78, 0.80), uBrowP.w * nr.a);
+alb = mix(alb, uLipC * (0.7 + 0.6 * pr2.b) * (1.0 - 0.4 * nr.b), lipM * uMake.x);
+alb = mix(alb, uShadowC * (0.8 + 0.4 * pr2.b), g3.b * uMake2.x);
 alb = mix(alb, uEyeC, g3.g * uMake.y);
-float brow = dot(texture2D(tG2, uv).rgb, uBrowSel);
-float scalp = mix(g1.r, g3.b, uGroom.w) * uGroom.x;
-float hairM = clamp(max(max(scalp, g1.g * uGroom.y), g1.b * uGroom.z), 0.0, 1.0);
-alb = mix(alb, mix(alb * 0.55, uHairC, 0.75), hairM);
+// brows live in a frontal projection
+vec2 bu = vec2((vHead.x + 0.07) / 0.14, (vHead.y - uBrowP.y - 0.300) / 0.035);
+float brow = 0.0; float blod = clamp(log2(max(length(fwidth(vHead.xy)) * 7000.0, 1.0)), 0.0, 5.0);
+if (bu.x > 0.0 && bu.x < 1.0 && bu.y > 0.0 && bu.y < 1.0 && vHead.z > 0.07) brow = dot(textureLod(tHead, vec3(bu.x, 1.0 - (uBrowP.x + 1.0 - bu.y) * 0.25, 6.0), blod), uBrowSel);
+float scalpM = uBrowP.z > 0.5 ? vScalp * (0.75 + 0.25 * g1.r + 0.25 * pr.a) : mix(mix(g1.r, g3.a, uGroom2.x), wr.a, uGroom2.y);
+float scalp = clamp(scalpM * uGroom.x, 0.0, 1.0);
+float beard = clamp(max(max(g1.g * uGroom.y, g1.b * uGroom.z), g1.a * uGroom.w), 0.0, 1.0);
+beard = clamp(beard * (0.8 + 0.6 * pr.a * (1.0 - beard)), 0.0, 1.0);
+alb = mix(alb, mix(alb * 0.5, uHairC, 0.8), scalp);
+alb = mix(alb, mix(alb * vec3(0.55, 0.56, 0.6), uBeardC, 0.7), beard);
 alb = mix(alb, uBrowC, clamp(brow, 0.0, 1.0));
-vec3 wr = texture2D(tWr, uv).rgb;
-float wrk = dot(wr, uWr + uMake.z * vec3(0.6, 0.7, 0.8));
-alb *= 1.0 - 0.35 * clamp(wrk, 0.0, 1.0);
+float hairM = max(scalp, beard);
+float wrk = clamp(dot(wr.rgb, uWr + uMake.z * vec3(0.6, 0.7, 0.8)), 0.0, 1.0);
+alb *= 1.0 - 0.3 * wrk;
 if (uSkinP.w > 0.0) { float gr = cTex(vRest, vRestN, 6.0).r; alb *= mix(vec3(1.0), vec3(0.55, 0.5, 0.45), smoothstep(0.4, 0.8, gr) * uSkinP.w); }
 diffuseColor.rgb = alb;
-cAO = mk.r;
-roughnessFactor = clamp(mk.g + uSkinP.x + hairM * 0.3 + brow * 0.3 - lipM * uMake.x * 0.15, 0.08, 1.0);
-vec3 nm = texture2D(tNrm, uv).xyz * 2.0 - 1.0;
-vec3 pr = texture2D(tPore, uv * 38.0).xyz * 2.0 - 1.0;
-float pk = uSkinP.y * (1.0 - lipM) * step(0.2, mk.g);
-cN = normalize(vec3(nm.xy * (1.0 - seal * g3.r) + pr.xy * pk + vec2(dFdx(wrk), dFdy(wrk)) * 6.0, 1.0));
-cSSS = mk.b * (1.0 - hairM * 0.8); cSpec = 0.8;
-cCoat = uSkinP.z; cCoatR = 0.3;
-cSheen = vec3(0.10, 0.09, 0.085) * (1.0 - hairM); cSheenR = 0.4;
+cAO = mk.r * (1.0 - 0.3 * scalp * uBrowP.z);
+float nearEye = 1.0 - smoothstep(0.012, 0.02, abs(vHead.y - 0.302));
+roughnessFactor = clamp(mix(max(mk.g, 0.5), mk.g, max(nearEye, lipM)) + uSkinP.x + (pr2.b - 0.5) * 0.08 + hairM * 0.3 + brow * 0.3 - lipM * uMake.x * 0.15, 0.15, 1.0);
+float pk = uSkinP.y * mk.a;
+cN = normalize(vec3((nr.xy * 2.0 - 1.0) * (1.0 - seal * g3.r) + (pr.xy * 2.0 - 1.0) * pk + vec2(dFdx(wrk), dFdy(wrk)) * 5.0, 1.0));
+cSSS = mk.b * (1.0 - hairM * 0.8); cSpec = 0.7 * (1.0 - 0.6 * hairM) * smoothstep(0.3, 0.8, mk.r);
+cCoat = uSkinP.z; cCoatR = 0.35;
+cSheen = vec3(0.04, 0.036, 0.033) * (1.0 - hairM); cSheenR = 0.5;
 `,
   },
   body: {
     vpars: `attribute float aAO; varying float vAO;`, vmain: `vAO = aAO;`,
-    fpars: `varying float vAO; uniform sampler2D tBody, tBodyN, tPore; uniform vec3 uTint; uniform vec4 uSkinP;`,
+    fpars: `varying float vAO; uniform sampler2D tBody, tBodyN; uniform highp sampler2DArray tPore; uniform vec3 uTint; uniform vec4 uSkinP; uniform vec4 uBodyP;`,
     surf: `
-vec3 bm = texture2D(tBody, vCUv).rgb; // r: shade, g: redness, b: nails/rough
-vec3 alb = uTint * (bm.r * 1.25);
+vec3 bm = texture2D(tBody, vCUv).rgb; // r: shade, g: redness, b: nails
+vec4 pr = texture(tPore, vec3(vCUv * 70.0, 1.0)), pr2 = texture(tPore, vec3(vCUv * 20.0, 1.0));
+vec3 alb = uTint * (bm.r * 1.25) * (0.96 + 0.08 * pr2.b);
 alb *= mix(vec3(1.0), vec3(1.06, 0.86, 0.84), bm.g);
 alb = mix(alb, alb * vec3(1.12, 1.05, 1.08) + 0.03, bm.b);
 if (uSkinP.w > 0.0) { float gr = cTex(vRest, vRestN, 5.0).r; alb *= mix(vec3(1.0), vec3(0.55, 0.5, 0.45), smoothstep(0.4, 0.8, gr) * uSkinP.w); }
 diffuseColor.rgb = alb;
 cAO = vAO;
-roughnessFactor = clamp(0.5 + uSkinP.x - bm.b * 0.25, 0.1, 1.0);
+roughnessFactor = clamp(0.56 + uSkinP.x - bm.b * 0.2 + (pr2.b - 0.5) * 0.06, 0.15, 1.0);
 vec3 nm = texture2D(tBodyN, vCUv).xyz * 2.0 - 1.0;
-vec3 pr = texture2D(tPore, vCUv * 60.0).xyz * 2.0 - 1.0;
-cN = normalize(vec3(nm.xy * 1.2 + pr.xy * uSkinP.y * 0.6, 1.0));
-cSSS = 0.5; cSpec = 0.8; cCoat = uSkinP.z; cCoatR = 0.3;
-cSheen = vec3(0.08, 0.07, 0.065); cSheenR = 0.4;
+cN = normalize(vec3(nm.xy * uBodyP.x + (pr.xy * 2.0 - 1.0) * uSkinP.y * 0.5, 1.0));
+cSSS = 0.5; cSpec = 0.7; cCoat = uSkinP.z; cCoatR = 0.35;
+cSheen = vec3(0.05, 0.045, 0.04); cSheenR = 0.5;
 `,
   },
   wear: {
@@ -314,12 +353,16 @@ uniform highp sampler2DArray tMaps; uniform highp sampler2DArray tDetail;`,
     surf: `
 vec4 mp = texture(tMaps, vec3(vCUv, floor(vTex.x + 0.5)));
 float layer = floor(vTex.y + 0.5);
-vec4 dt = texture(tDetail, vec3(vCUv * vTex.z, layer));
+vec2 duv = vCUv * vTex.z;
+vec4 dt = texture(tDetail, vec3(duv, layer));
+// fade micro detail before it turns to sparkle
+float foot = length(fwidth(duv));
+float dfade = 1.0 - smoothstep(0.08, 0.5, foot);
 float wearK = vTex.w;
 float sel = mp.a;
 vec3 base = mix(vCol.rgb, vCol2.rgb, sel);
 float shade = mp.b * 1.6;
-vec3 alb = base * shade * (0.55 + 0.9 * dt.b);
+vec3 alb = base * shade * mix(1.0, 0.55 + 0.9 * dt.b, 0.4 + 0.6 * dfade);
 float rough = vMat.x, metal = vMat.y, sheen = vMat.z, coat = vMat.w;
 if (wearK > 0.01) {
   vec4 g = cTex(vRest, vRestN, 3.0); vec4 g2 = cTex(vRest, vRestN, 14.0);
@@ -330,13 +373,15 @@ if (wearK > 0.01) {
 }
 diffuseColor.rgb = alb;
 cAO = vCol.a * mix(0.55, 1.0, clamp(shade, 0.0, 1.0));
-roughnessFactor = clamp(rough + (dt.a - 0.5) * 0.35 + (0.62 - mp.b) * 0.15, 0.05, 1.0);
+roughnessFactor = clamp(rough + (dt.a - 0.5) * 0.2 * dfade + (0.62 - mp.b) * 0.12, 0.12, 1.0);
 roughnessFactor = mix(roughnessFactor, max(roughnessFactor, vCol2.a > 0.99 ? roughnessFactor : vCol2.a), sel);
 metalnessFactor = metal * (1.0 - sel);
 vec2 n1 = mp.rg * 2.0 - 1.0, n2 = dt.rg * 2.0 - 1.0;
-cN = normalize(vec3(n1 + n2 * 0.8, 1.0));
-cSheen = (base * 2.5 + 0.04) * sheen; cSheenR = 0.45;
-cCoat = coat * (1.0 - sel * 0.8); cCoatR = 0.07 + dt.a * 0.08;
+cN = normalize(vec3(n1 + n2 * 0.7 * dfade * (1.0 - 0.5 * coat), 1.0));
+cSheen = (base * 2.0 + 0.025) * sheen; cSheenR = 0.5;
+cCoat = coat * (1.0 - sel * 0.8); cCoatR = 0.12 + dt.a * 0.1 + (1.0 - dfade) * 0.05;
+cSpec = mix(0.8, 1.0, metal);
+cSpecMax = mix(0.4, 0.9, smoothstep(0.1, 0.7, coat));
 cRefl = max(coat, metal) * 0.8;
 `,
   },
@@ -354,25 +399,31 @@ aTan
     surf: `
 vec4 ht = texture2D(tHair, vCUv);
 float a = ht.a * vHair.w;
+// keep coverage in the distance where mips thin the strands out
+vec2 tsz = vec2(textureSize(tHair, 0)); vec2 ddx = dFdx(vCUv * tsz), ddy = dFdy(vCUv * tsz);
+float mip = max(0.0, 0.5 * log2(max(max(dot(ddx, ddx), dot(ddy, ddy)), 1e-8)));
+a = min(1.0, a * (1.0 + mip * 0.12));
 #ifdef C_HAIRPASS2
-  if (a > 0.6 || a < 0.03) discard;
-  diffuseColor.a = a * 1.6;
+  if (a >= 0.5 || a < 0.04) discard;
+  diffuseColor.a = a * 1.7;
 #else
-  #ifdef C_A2C
-    a = clamp((a - 0.35) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0);
-    if (a < 0.02) discard; diffuseColor.a = a;
-  #else
-    if (a < 0.4) discard;
-  #endif
+  if (a < uHairP.w) discard;
 #endif
 float along = vHair.x;
+float hi = ht.r;
 vec3 hc = mix(uHairC, uHairC2, vHair.z * uHairP.z);
-hc *= (0.55 + 0.9 * ht.r) * mix(0.45, 1.15, along) * (0.8 + 0.4 * vHair.y);
+hc *= (0.35 + 1.3 * hi) * mix(0.5, 1.25, along) * (0.9 + 0.2 * vHair.y);
 diffuseColor.rgb = hc;
-cAO = mix(0.35, 1.0, along) * (0.6 + 0.4 * ht.g);
+cAO = mix(0.4, 1.0, along) * (0.65 + 0.5 * hi);
 roughnessFactor = uHairP.x;
-cAniso = uHairP.y; cTan = cSafe(vTan, vec3(0.0, 1.0, 0.0)); cShift = (ht.r - 0.5) * 0.5 + (ht.b - 0.5) * 0.3;
+cSpecMax = 0.45;
+cAniso = uHairP.y * (0.5 + hi); cTan = cSafe(vTan, vec3(0.0, 1.0, 0.0)); cShift = (hi - 0.5) * 0.5 + (vHair.y - 0.5) * 0.06;
 cSpec = 0.0;
+// relief from the strand intensity
+vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 n0 = cSafe(vNormal, vec3(0.0, 0.0, 1.0));
+vec3 r1 = cross(sy, n0), r2 = cross(n0, sx); float det = dot(sx, r1);
+vec3 grad = sign(det) * (dFdx(hi) * r1 + dFdy(hi) * r2);
+cBump = grad / max(abs(det), 1e-10) * 0.00025;
 `,
   },
 };
@@ -419,7 +470,7 @@ occ *= smoothstep(1.0, 0.55, abs(h.x));
 cAO = 0.25 + 0.75 * occ;
 diffuseColor.rgb = col * mix(0.35, 1.0, occ);
 roughnessFactor = 0.35;
-cCoat = 1.0 * (0.3 + 0.7 * occ); cCoatR = 0.03; cRefl = 0.6 * occ;
+cCoat = 0.8 * (0.3 + 0.7 * occ); cCoatR = 0.06; cRefl = 0.6 * occ;
 cSSS = 0.3;
 `,
 };
@@ -452,37 +503,58 @@ float gfr = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); diffus
 #endif`,
 };
 
-const LIGHTS = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
-  'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
-  `
+// Custom diffuse and specular for skin and hair. Used by RE_Direct and by the renderer's clustered lights.
+const DIRECT = /* glsl */`
+void cDirect(vec3 L, vec3 Lc, vec3 N, vec3 V, PhysicalMaterial material, inout ReflectedLight reflectedLight, float specK){
+  float nl = dot(N, L);
 #if defined(C_SKIN) || defined(C_EYE)
-  {
-    float nl = dot(geometryNormal, directLight.direction);
-    float ng = dot(cNg, directLight.direction);
-    vec3 w = vec3(0.42, 0.16, 0.09) * (0.6 + 0.8 * cSSS);
-    vec3 nn = vec3(mix(nl, ng, 0.6), mix(nl, ng, 0.25), nl);
-    vec3 sc = saturate((nn + w) / (1.0 + w));
-    sc = sc * sc * (3.0 - 2.0 * sc) * 0.35 + sc * 0.65;
-    reflectedLight.directDiffuse += directLight.color * mix(vec3(dotNL), sc / (1.0 + w * 0.5), step(0.01, cSSS)) * BRDF_Lambert(material.diffuseColor);
-    reflectedLight.directSpecular += irradiance * 0.15 * cSpec * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, cMat2);
-  }
+  float ng = dot(cNg, L);
+  vec3 w = vec3(0.42, 0.16, 0.09) * (0.6 + 0.8 * cSSS);
+  vec3 nn = vec3(mix(nl, ng, 0.6), mix(nl, ng, 0.25), nl);
+  vec3 sc = saturate((nn + w) / (1.0 + w));
+  sc = sc * sc * (3.0 - 2.0 * sc) * 0.35 + sc * 0.65;
+  reflectedLight.directDiffuse += Lc * mix(vec3(saturate(nl)), sc / (1.0 + w * 0.5), step(0.01, cSSS)) * BRDF_Lambert(material.diffuseColor);
+  reflectedLight.directSpecular += cLimit(Lc * saturate(nl) * 0.12 * cSpec * specK * BRDF_GGX(L, V, N, cMat2), cSpecMax);
 #elif defined(C_HAIR)
-  {
-    float nl = dot(geometryNormal, directLight.direction);
-    vec3 T = cSafe(cTan - geometryNormal * dot(cTan, geometryNormal) * 0.5, vec3(0.0, 1.0, 0.0));
-    vec3 H = normalize(directLight.direction + geometryViewDir);
-    float wrapd = saturate(nl * 0.6 + 0.4);
-    reflectedLight.directDiffuse += directLight.color * wrapd * wrapd * BRDF_Lambert(material.diffuseColor) * 1.3;
-    vec3 T1 = cSafe(T + geometryNormal * (cShift - 0.08), T), T2 = cSafe(T + geometryNormal * (cShift + 0.12), T);
-    float d1 = dot(T1, H), d2 = dot(T2, H);
-    float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), mix(300.0, 60.0, material.roughness));
-    float s2 = pow(sqrt(max(0.0, 1.0 - d2 * d2)), mix(60.0, 12.0, material.roughness));
-    float vis = smoothstep(-0.2, 0.4, nl) * cAO;
-    reflectedLight.directSpecular += directLight.color * vis * cAniso * (s1 * 0.10 + s2 * 0.5 * (material.diffuseColor + 0.03));
-  }
-#else
-  reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
-#endif`);
+  vec3 T = cSafe(cTan - N * dot(cTan, N) * 0.5, vec3(0.0, 1.0, 0.0));
+  vec3 H = cSafe(L + V, N);
+  float wrapd = saturate(nl * 0.6 + 0.4);
+  reflectedLight.directDiffuse += Lc * wrapd * wrapd * BRDF_Lambert(material.diffuseColor) * 1.3;
+  vec3 T1 = cSafe(T + N * (cShift - 0.08), T), T2 = cSafe(T + N * (cShift + 0.12), T);
+  float d1 = dot(T1, H), d2 = dot(T2, H);
+  float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), mix(220.0, 40.0, material.roughness));
+  float s2 = pow(sqrt(max(0.0, 1.0 - d2 * d2)), mix(60.0, 12.0, material.roughness));
+  float vis = smoothstep(-0.2, 0.4, nl) * cAO;
+  reflectedLight.directSpecular += cLimit(Lc * vis * cAniso * specK * (s1 * 0.045 + s2 * 0.3 * (material.diffuseColor + 0.02)), cSpecMax);
+#endif
+}
+`;
+
+// Highlights from very bright practical lights are rolled off so glossy cloth and wet skin keep their shape.
+// Limits are in exposed units (1.0 is a bright white in the final picture).
+const LIMIT = /* glsl */`
+vec3 cLimit(vec3 s, float k){ k *= vExp.z / vExp.x; float l = max(max(s.r, s.g), s.b); return l > 1e-6 ? s * (k * (1.0 - exp(-l / k)) / l) : s; }
+// Gain that eases irradiance above a knee toward a ceiling, leaving ordinary lighting untouched.
+float cShoulder(float e, float knee, float top){ if (e <= knee) return 1.0; float r = top - knee; return (knee + r * (1.0 - exp(-(e - knee) / r))) / e; }
+`;
+const CUSTOM = '#if defined(C_SKIN) || defined(C_EYE) || defined(C_HAIR)';
+let patched = null;
+function lightChunks() {
+  const C = THREE.ShaderChunk;
+  if (patched && patched.src === C.lights_fragment_begin && patched.src2 === C.lights_physical_pars_fragment) return patched;
+  let pars = C.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+    `${CUSTOM}\ncDirect(directLight.direction, directLight.color, geometryNormal, geometryViewDir, material, reflectedLight, 1.0);\n#else\nreflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );\n#endif`);
+  pars = pars.replace('reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );', 'reflectedLight.directSpecular += cLimit(irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material ), cSpecMax);')
+    .replace('clearcoatSpecularDirect += ccIrradiance * BRDF_GGX_Clearcoat( directLight.direction, geometryViewDir, geometryClearcoatNormal, material );', 'clearcoatSpecularDirect += cLimit(ccIrradiance * BRDF_GGX_Clearcoat( directLight.direction, geometryViewDir, geometryClearcoatNormal, material ), cSpecMax);');
+  pars = pars.replace('vec3 clearcoatSpecularDirect', 'PhysicalMaterial cMat2;\nvec3 clearcoatSpecularDirect').replace('void RE_Direct_Physical(', DIRECT + 'void RE_Direct_Physical(');
+  // Older renderers light clustered sources inline; send those through the same model.
+  // Newer ones call RE_Direct for any material that replaces lights_physical_pars_fragment.
+  const begin = C.lights_fragment_begin.replace('reflectedLight.directDiffuse += directLight.color * dif * BRDF_Lambert(material.diffuseColor);',
+    `${CUSTOM}\ncDirect(Lv, directLight.color, geometryNormal, geometryViewDir, material, reflectedLight, Dd.z);\n#else\nreflectedLight.directDiffuse += directLight.color * dif * BRDF_Lambert(material.diffuseColor);\n#endif`);
+  const begin2 = begin.replace('reflectedLight.directSpecular += min(sp * nl, vec3(40.0)) * directLight.color * Dd.z;', 'reflectedLight.directSpecular += cLimit(min(sp * nl, vec3(40.0)) * directLight.color * Dd.z, cSpecMax);')
+    .replace('clearcoatSpecularDirect += directLight.color * saturate(dot(geometryClearcoatNormal, Lv)) * BRDF_GGX_Clearcoat(specL, geometryViewDir, geometryClearcoatNormal, material);', 'clearcoatSpecularDirect += cLimit(directLight.color * saturate(dot(geometryClearcoatNormal, Lv)) * BRDF_GGX_Clearcoat(specL, geometryViewDir, geometryClearcoatNormal, material), cSpecMax);');
+  return (patched = { src: C.lights_fragment_begin, src2: C.lights_physical_pars_fragment, pars, begin: begin2, own: C.lights_fragment_begin.includes('MX_OWNBRDF') });
+}
 
 function inject(src, key, code, after = true) {
   if (!src.includes(key)) { console.warn('cast shader: missing', key); return src; }
@@ -504,13 +576,14 @@ export function castMaterial(kind, o = {}) {
   const phys = o.physical !== false;
   const params = { roughness: 0.5, metalness: 0, ...(o.params || {}) };
   const m = phys ? new THREE.MeshPhysicalMaterial({ ...params, clearcoat: 1, sheen: 1, sheenColor: new THREE.Color(1, 1, 1) }) : new THREE.MeshStandardMaterial(params);
-  const U = { ...(o.fx || {}), ...(o.uniforms || {}) };
+  const U = { ...EXPOSURE, ...(o.fx || {}), ...(o.uniforms || {}) };
   m.userData.u = U; m.userData.kind = kind;
   const defs = { ...(o.defines || {}) };
   if (kind === 'skin' || kind === 'body') defs.C_SKIN = 1;
   if (kind === 'skin') defs.C_HEAD = 1;
   if (kind === 'eye') defs.C_EYE = 1;
   if (kind === 'hair') defs.C_HAIR = 1;
+  if (kind === 'lens') defs.C_LENS = 1;
   m.defines = { ...(m.defines || {}), ...defs };
   const key = 'cast:' + kind + ':' + Object.keys(defs).sort().join(',');
   m.customProgramCacheKey = () => key + (m.defines.C_FX ? ':fx' : '');
@@ -520,28 +593,43 @@ export function castMaterial(kind, o = {}) {
     v = inject(v, '#include <common>', COMMON + NOISE + CHROME + (K.vpars || ''));
     v = inject(v, '#include <begin_vertex>', `vRest = position; vRestN = normal; vCUv = uv;\n${K.vmain || ''}\n${VERT_FX}`);
     if (K.vpost) v = inject(v, '#include <project_vertex>', K.vpost);
-    f = inject(f, '#include <common>', COMMON + NOISE + CHROME + FALLBACK_ENV + FRAG_HEAD + (K.fpars || '') + `
+    f = inject(f, '#include <common>', COMMON + NOISE + CHROME + FALLBACK_ENV + FRAG_HEAD + LIMIT + (K.fpars || '') + `
 mat3 cTBN(vec3 p, vec3 N, vec2 uv){ vec3 q0 = dFdx(p), q1 = dFdy(p); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
   vec3 a = cross(q1, N), b = cross(N, q0); vec3 T = a * s0.x + b * s1.x; vec3 B = a * s0.y + b * s1.y;
   float det = max(dot(T, T), dot(B, B)); float sc = det == 0.0 ? 0.0 : inversesqrt(det); return mat3(T * sc, B * sc, N); }`);
-    f = f.replace('#include <lights_physical_pars_fragment>', 'PhysicalMaterialHack');
-    f = f.replace('PhysicalMaterialHack', LIGHTS.replace('vec3 clearcoatSpecularDirect', 'PhysicalMaterial cMat2;\nvec3 clearcoatSpecularDirect'));
+    const LC = lightChunks();
+    // Cloth keeps the renderer's own path for sized lamps; skin, eyes and hair bring their BRDF.
+    if (!LC.own || defs.C_SKIN || defs.C_EYE || defs.C_HAIR) f = f.replace('#include <lights_physical_pars_fragment>', () => LC.pars).replace('#include <lights_fragment_begin>', () => LC.begin);
     f = f.replace('#include <map_fragment>', '');
     f = f.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n{\n${K.surf}\n}\n${FX_SURFACE}`);
     f = f.replace('#include <normal_fragment_maps>', `{
 #ifdef C_HAIR
   normal = cSafe(vNormal, vec3(0.0, 0.0, 1.0));
-  nonPerturbedNormal = normal;
-#endif
+  nonPerturbedNormal = normal; cNg = normal;
+  normal = cSafe(normal - cBump / max(1.0, length(cBump) * 2.0), cNg);
+#else
   cNg = normal; mat3 tb = cTBN(-vViewPosition, normal, vCUv);
-  normal = cSafe(tb * cN, cNg); }`);
+  normal = cSafe(tb * cN, cNg);
+#endif
+}`);
     // a degenerate vertex normal must never reach normalize()
     v = inject(v, '#include <beginnormal_vertex>', 'objectNormal = cSafe(objectNormal, vec3(0.0, 1.0, 0.0));');
-    f = f.replace('#include <clearcoat_normal_fragment_maps>', `#ifdef USE_CLEARCOAT\n clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.6));\n#endif`);
+    f = f.replace('#include <clearcoat_normal_fragment_maps>', `#ifdef USE_CLEARCOAT\n clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.4));\n#endif`);
     f = inject(f, '#include <emissivemap_fragment>', 'totalEmissiveRadiance += cEmit;');
     f = inject(f, '#include <lights_physical_fragment>', `
 material.specularColor *= cSpec; material.specularF90 *= cSpec;
-cMat2 = material; cMat2.roughness = max(0.08, material.roughness * 0.6);
+#if defined(C_SKIN)
+cSpecMax = ${T.skinSpecMax.toFixed(2)};
+#endif
+cSpecMax = mix(cSpecMax, ${T.metalSpecMax.toFixed(2)}, metalnessFactor);
+#if defined(C_EYE)
+cSpecMax = 2.5;
+#elif defined(C_LENS)
+cSpecMax = 4.0;
+#endif
+${CUSTOM}
+cMat2 = material; cMat2.roughness = max(0.2, material.roughness * 0.7);
+#endif
 #ifdef USE_CLEARCOAT
 material.clearcoat = saturate(cCoat); material.clearcoatRoughness = min(max(cCoatR, 0.0525) + geometryRoughness, 1.0);
 #endif
@@ -561,12 +649,29 @@ reflectedLight.indirectDiffuse *= cAO;
 reflectedLight.directDiffuse *= mix(1.0, cAO, 0.35);
 reflectedLight.directSpecular *= mix(1.0, cAO, 0.6);
 reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), cAO, material.roughness);
-#ifdef USE_CLEARCOAT
-clearcoatSpecularIndirect *= cAO;
-#endif
-#ifdef USE_SHEEN
-sheenSpecularIndirect *= cAO;
-#endif`, false);
+{
+  // A character standing in a hot practical light keeps its modelling instead of clipping.
+  vec3 dd = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+  float alb = max(max(material.diffuseColor.r, max(material.diffuseColor.g, material.diffuseColor.b)), 0.25);
+  float irr = max(dd.r, max(dd.g, dd.b)) / alb * vExp.x;
+  float gain = mix(1.0, cShoulder(irr, ${T.lightKnee.toFixed(2)}, ${T.lightCeiling.toFixed(2)}), vExp.y);
+  reflectedLight.directDiffuse *= gain; reflectedLight.indirectDiffuse *= gain;
+  // all specular lobes share one budget
+  vec3 sp = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+  #ifdef USE_CLEARCOAT
+  clearcoatSpecularIndirect *= cAO; clearcoatSpecularDirect *= mix(1.0, cAO, 0.6) * material.clearcoat;
+  sp += clearcoatSpecularDirect + clearcoatSpecularIndirect;
+  #endif
+  float l0 = max(max(sp.r, sp.g), sp.b); vec3 sl = cLimit(sp, cSpecMax * 1.8);
+  float sg = l0 > 1e-6 ? max(max(sl.r, sl.g), sl.b) / l0 : 1.0;
+  reflectedLight.directSpecular *= sg; reflectedLight.indirectSpecular *= sg;
+  #ifdef USE_CLEARCOAT
+  clearcoatSpecularDirect *= sg / max(material.clearcoat, 1e-3); clearcoatSpecularIndirect *= sg / max(material.clearcoat, 1e-3);
+  #endif
+  #ifdef USE_SHEEN
+  sheenSpecularIndirect *= cAO * gain; sheenSpecularDirect = cLimit(sheenSpecularDirect * gain, 0.6);
+  #endif
+}`, false);
     // lights_fragment_end consumes radiance, so AO must follow it
     f = f.replace('#include <lights_fragment_end>', '');
     f = f.replace('#if !defined(USE_ENVMAP)\nif (cRefl', '#include <lights_fragment_end>\n#if !defined(USE_ENVMAP)\nif (cRefl');

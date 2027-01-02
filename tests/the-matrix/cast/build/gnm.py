@@ -133,3 +133,19 @@ def head_map():
 HEAD_OFF = None
 def head_offset():
     return body().J[6] - head().J[2]
+
+
+def _warp1(lo, hi, gain, soft=0.06):
+    t = np.linspace(0, 1, 2001)
+    s = lambda a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((t - a) / (b - a), 0, 1))
+    d = 1 + (gain - 1) * s(lo - soft, lo + soft) * (1 - s(hi - soft, hi + soft))
+    c = np.concatenate([[0], np.cumsum((d[1:] + d[:-1]) / 2)]); return t, c / c[-1]
+
+
+_WU, _WV = _warp1(0.33, 0.67, 2.6), _warp1(0.36, 0.74, 2.4)
+
+
+def head_uv():
+    """Per-corner UVs of the head skin, warped so the face gets most of the texels."""
+    H = head(); uv = H.TUV[H.faces(H.g('skin'))]
+    return np.stack([np.interp(uv[..., 0], *_WU), np.interp(uv[..., 1], *_WV)], -1)

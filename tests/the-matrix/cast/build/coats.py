@@ -16,7 +16,7 @@ def torso_pts(g, F):
 
 
 # ------------------------------------------------------------------ generic assembly
-def finish(F, name, pieces, paint=None, seed=1, folds=1.0, n=512, thick=0.004, seams='auto', keep_uv=False, base_maps=None, strength=1.0, fscale=1.2, cavity=0.5):
+def finish(F, name, pieces, paint=None, seed=1, folds=1.0, n=512, thick=0.004, seams='auto', keep_uv=False, base_maps=None, strength=1.0, fscale=1.2, cavity=0.35):
     """pieces: list of G (first is the main shell). Bakes one atlas and returns (G, map path).
     A piece with meta['nohem'] gets no hem; meta['fold'] scales its folds."""
     pieces = [p.copy() for p in pieces if p is not None]
@@ -45,7 +45,7 @@ def finish(F, name, pieces, paint=None, seed=1, folds=1.0, n=512, thick=0.004, s
     fk = B.get(g.va['fk'])
     if folds and fk.max() > 0:
         B.h += fold_field(B.P, B.C, F, folds, seed + 3, fscale) * fk
-    B.h += (fbm3(B.P, 40, 2, seed) - 0.5) * 0.0008
+    B.h += (fbm3(B.P, 30, 2, seed) - 0.5) * 0.0005
     if seams and seams != 'none':
         auto_seams(B, F, seams)
         if thick and 0 not in srcs:
@@ -189,16 +189,8 @@ def coat(F, name, hem_y=0.14, waist=1.06, ease=0.02, sleeve=1.97, flare=0.14, ga
     sk.W = Wtop; sk.va['cw'] = ss(0.0, 0.12, sk.va['gv'])
     isk = len(parts)
     def pnt(B):
-        issk = B.pid == isk; x, y, z = B.P.T; th = np.arctan2(x, z)
-        wr = fbm3(B.P * [1, 0.2, 1], 12, 3, seed) - 0.5
-        L = F.y(waist) - F.y(hem_y)
-        B.h += issk * (wr * 0.018 + 0.003 * np.sin(th * 23 + wr * 8)) * (0.3 + B.gv) * folds
-        B.h += issk * (fbm3(B.P * [1, 0.5, 1], 30, 2, seed + 4) - 0.5) * 0.003 * folds
-        w = max(0.0015, B.texel * 0.8)
-        for k in (-2.3, -1.6, -0.9, 0.9, 1.6, 2.3, np.pi):
-            B.seam(np.where(issk, ((th - k + np.pi) % (2 * np.pi) - np.pi) * 0.25, 1.0), w, 0.0012, 0.007, along=y)
-        B.seam(np.where(issk, (1 - B.gv) * L - 0.03, 1.0), w, 0.0008, 0.0)
-        if gap > 0: B.seam(np.where(issk, np.minimum(B.gu, 1 - B.gu) * 1.6 - 0.015, 1.0), w, 0.0008, 0.0)
+        issk = B.pid == isk; x, y, z = B.P.T; w = max(0.0015, B.texel * 0.8)
+        skirt_paint(B, F, issk, F.y(waist) - F.y(hem_y), seed, folds, gap > 0)
         if front_seam and not open_front:
             B.seam(np.where(B.main & (z > 0.03) & (B.C['arm'] < 0.3), x - 0.004, 1.0), w, 0.0018, 0.01, along=y)
         B.issk = issk
@@ -255,11 +247,13 @@ def tailored(F, name, src='mindfront_m_suit_01', keep=(0,), waist=1.08, hem_y=0.
 
 def skirt_paint(B, F, issk, L, seed=1, folds=1.0, opened=True, seams=(-2.3, -1.6, -0.9, 0.9, 1.6, 2.3, np.pi)):
     x, y, z = B.P.T; th = np.arctan2(x, z)
-    wr = fbm3(B.P * [1, 0.2, 1], 12, 3, seed) - 0.5
-    B.h += issk * (wr * 0.018 + 0.003 * np.sin(th * 23 + wr * 8)) * (0.3 + B.gv) * folds
-    B.h += issk * (fbm3(B.P * [1, 0.5, 1], 30, 2, seed + 4) - 0.5) * 0.003 * folds
-    # drag folds fanning from the hips
-    B.h += issk * 0.004 * np.sin(th * 14 + B.gv * 9 + wr * 6) * np.exp(-((B.gv - 0.2) / 0.15) ** 2) * folds
+    k = np.where(issk)[0]
+    if len(k) and folds:
+        rng = np.random.default_rng(seed + 40); R = rng.uniform; r0 = 0.2; circ = 2 * np.pi * r0
+        # long hanging folds, and a few drag folds fanning from the hips
+        C_ = [(R(0, circ), R(0.4, 1.0) * L, np.pi / 2 + R(-0.12, 0.12), R(0.3, 0.6) * L, R(0.025, 0.045), 0.005 * R(0.5, 1.2), R(-0.05, 0.05)) for _ in range(14)]
+        C_ += [(R(0, circ), R(0.05, 0.3) * L, R(0.5, 1.2) * rng.choice([-1, 1]), R(0.06, 0.14), R(0.015, 0.025), 0.003 * R(0.5, 1.2), R(-0.15, 0.15)) for _ in range(10)]
+        B.h[k] += creases(th[k] * r0, B.gv[k] * L, circ, C_) * (0.3 + B.gv[k]) * folds
     w = max(0.0015, B.texel * 0.8)
     for k in seams:
         B.seam(np.where(issk, ((th - k + np.pi) % (2 * np.pi) - np.pi) * 0.25, 1.0), w, 0.0012, 0.007, along=y)

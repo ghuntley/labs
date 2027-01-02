@@ -164,15 +164,18 @@ def face_jac():
     return names, Jm, np.linalg.norm(Jm, axis=1)
 
 
+ADJ, VAR = 1.5, 1.35
+
+
 def face_coef(male=1.0, eth=None, seed=0, var=0.8, gain=1.3, reg=0.15, **adj):
     """Identity coefficients: class mean pushed out by `gain`, a seeded individual, and semantic adjustments in sd."""
     mean = _mean(round(male, 2), tuple(sorted((eth or {'wh': 1}).items())))
     ind = gnm.identity(male, eth, seed) - mean
-    c = mean * gain + ind * var
+    c = mean * gain + ind * var * VAR
     c[170:] *= 0.3
     if adj:
         names, Jm, sd = face_jac(); rows = [names.index(k) for k in adj]
-        A = Jm[rows] / sd[rows, None]; y = np.array(list(adj.values()), float)
+        A = Jm[rows] / sd[rows, None]; y = np.array(list(adj.values()), float) * ADJ
         c[:NF] += np.linalg.solve(A.T @ A + reg * np.eye(NF), A.T @ y)
     return c
 
@@ -286,8 +289,8 @@ def childify(V, J, tips, k):
     child_of = {'hips': 'spine', 'spine': 'chest', 'chest': 'upperChest', 'upperChest': 'neck', 'neck': 'head'}
     for s in 'LR':
         child_of.update({'shoulder' + s: 'upperArm' + s, 'upperArm' + s: 'foreArm' + s, 'foreArm' + s: 'hand' + s, 'thigh' + s: 'shin' + s, 'shin' + s: 'foot' + s, 'foot' + s: 'toe' + s})
-    L = {'hips': 0.95, 'spine': 0.92, 'chest': 0.92, 'upperChest': 0.9, 'neck': 0.75, 'shoulder': 0.85, 'upperArm': 0.88, 'foreArm': 0.85, 'thigh': 0.85, 'shin': 0.85}
-    G = {'head': 1.38}
+    L = {'hips': 0.97, 'spine': 0.95, 'chest': 0.95, 'upperChest': 0.93, 'neck': 0.9, 'shoulder': 0.9, 'upperArm': 0.93, 'foreArm': 0.92, 'thigh': 0.93, 'shin': 0.93}
+    G = {'head': 1.24}
     def key(n): return n[:-1] if n[-1] in 'LR' and n not in L and n not in G else n
     S, P = {}, {}
     for n in BONES[:NCANON]:
@@ -295,7 +298,7 @@ def childify(V, J, tips, k):
         p = PARENT[n]; kk = key(n)
         if n.startswith('eye'): S[n] = S['head']; P[n] = P['head'] + S['head'] @ (J[n] - J['head']); continue
         if n in child_of:
-            ax = norm(J[child_of[n]] - J[n]); l = lerp(1, L.get(kk, 1.0), k); r = lerp(1, 1.02 if kk in ('hips', 'spine', 'chest', 'upperChest') else 1.08, k)
+            ax = norm(J[child_of[n]] - J[n]); l = lerp(1, L.get(kk, 1.0), k); r = lerp(1, 1.0 if kk in ('hips', 'spine', 'chest', 'upperChest') else 1.05, k)
             S[n] = np.eye(3) * r + (l - r) * np.outer(ax, ax)
         elif kk == 'head': S[n] = np.eye(3) * lerp(1, G['head'], k)
         elif kk == 'toe': S[n] = S[p]

@@ -76,3 +76,20 @@ export class TexArray {
     } catch (err) { console.warn('cast layer', path, err); }
   }
 }
+
+/** A fixed set of layers in one array texture, so a material spends a single sampler on them. */
+export function layerSet(T, paths, size, fills, o = {}) {
+  const A = new TexArray(T, size, paths.length + 1, [0, 0, 0, 0], o);
+  const px = new Uint32Array(A.data.buffer), n = size * size;
+  paths.forEach((p, i) => {
+    const f = fills[i] || [0, 0, 0, 0];
+    px.fill(((f[3] << 24) | (f[2] << 16) | (f[1] << 8) | f[0]) >>> 0, (i + 1) * n, (i + 2) * n);
+    A.layer(p); A.map.get(p).pin = 1;
+  });
+  return A.u;
+}
+
+export function headLayers(T, detail) {
+  return (T.head ||= layerSet(T, [0, 1, 2, 3, 4, 5].map(i => `skin/h${i}.webp`), detail >= 2 ? 1024 : detail >= 1 ? 512 : 128, [[255, 140, 128, 128], [128, 128, 0, 0]]));
+}
+export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/pores.webp'], detail >= 1 ? 256 : 16, [[128, 128, 128, 0]], { repeat: true })); }

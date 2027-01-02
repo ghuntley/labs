@@ -14,6 +14,10 @@ def build_item(name):
         F = form(body); r = fn(F, name)
         g, mp = r[0], r[1]; cloth = r[2] if len(r) > 2 else None
         g.va['ao'] = vertex_ao(g, F)
+        for k in list(g.va):
+            if k not in ('ao', 'cu', 'cv', 'cw'): del g.va[k]
+        g.W = g.W.astype(np.float32)
+        if cloth is not None and 'W' in cloth: cloth['W'] = cloth['W'].astype(np.float32)
         hide = opt.get('hide', True)
         if hide == 'feet': hide = wearpack.hidden_feet(F, g)
         elif hide is True: hide = hidden_body(F, g, **opt.get('hideopt', {}))
@@ -24,6 +28,7 @@ def build_item(name):
 
 
 def build_hair(name):
+    hairstyles.CUR = name
     r = hairstyles.STYLES[name]()
     if isinstance(r, tuple): hm, extra = r
     else: hm, extra = r, {}
@@ -37,6 +42,7 @@ def job(a):
         data = pickle.dumps(r); open(f'{CACHE}/{kind}_{name}.pkl', 'wb').write(data)
         return f'{name} {time.time() - t:.1f}s'
     except Exception:
+        if os.path.exists(f'{CACHE}/{kind}_{name}.pkl'): os.remove(f'{CACHE}/{kind}_{name}.pkl')
         return f'FAILED {name}\n' + traceback.format_exc()
 
 
@@ -46,10 +52,9 @@ def main(only=None):
     def want(j):
         if not os.path.exists(f'{CACHE}/{j[0]}_{j[1]}.pkl'): return True
         if j[0] == 'i' and not os.path.exists(f'{OUT}/wear/{j[1]}.webp') and not wardrobe.ITEMS[j[1]][3].get('nomap'): return True
+        if j[0] == 'h' and not os.path.exists(f'{OUT}/hair/{j[1]}.webp'): return True
         return 'all' in only or j[1] in only or any(o.endswith('*') and j[1].startswith(o[:-1]) for o in only) or (j[0] == 'h' and 'hair' in only)
     todo = [j for j in jobs if want(j)]
-    if not os.path.exists(f'{OUT}/hair/strands.webp') or 'atlas' in only:
-        import hair; hair.atlas()
     if not os.path.exists(f'{OUT}/fabric/cotton.webp'):
         import fabric; fabric.main()
     # warm shared caches before forking
@@ -76,6 +81,15 @@ def main(only=None):
         else: pack_rigid(wp, n, r['g'], map=r['map'], **opt)
     wp.save()
     json.dump(sorted(wp.credits.values()), open(os.path.join(HERE, 'credits.json'), 'w'), indent=0)
+    # drop textures of items that no longer exist
+    import glob
+    live = {it.get('map') or it.get('tex') for it in wp.pk.meta['items'].values()}
+    if any(it['kind'] == 'hair' and not it.get('tex') for it in wp.pk.meta['items'].values()):
+        live.add('hair/strands.webp')
+        if not os.path.exists(f'{OUT}/hair/strands.webp'): import hair; hair.atlas()
+    for f in glob.glob(f'{OUT}/wear/*.webp') + glob.glob(f'{OUT}/hair/*.webp'):
+        if os.path.relpath(f, OUT) not in live: os.remove(f)
+    import credits; credits.main()
 
 
 if __name__ == '__main__':

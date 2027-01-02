@@ -110,7 +110,8 @@ def skirt(F, top, bottom, ease=0.02, flare=0.12, gap=0.0, gap_top=0.0, rows=18, 
     def point(u, vv, fold=True):
         th = theta(u, vv); r = radius(th, vv) + flare * F.s * vv ** 1.3 * (shape(th, vv) if shape else 1)
         if fold:
-            r = r + famp * vv ** 1.2 * (np.sin(th * folds + ph[0] + vv * 1.5) * 0.7 + np.sin(th * folds * 1.7 + ph[1] - vv * 2) * 0.4 + np.sin(th * 3 + ph[2]) * 0.5)
+            tw = th + 0.25 * np.sin(th * 2 + ph[3])
+            r = r + famp * vv ** 1.2 * (np.sin(tw * folds + ph[0] + vv * 1.5) * 0.6 + np.sin(tw * round(folds * 0.6) + ph[1] - vv * 2) * 0.5 + np.sin(th * 3 + ph[2]) * 0.6)
         y = lerp(y0, y1, vv)
         if hemline is not None: y = y + hemline(th) * vv
         return np.stack([r * np.sin(th), y + 0 * th, zc + r * np.cos(th)], -1)
@@ -214,8 +215,14 @@ def patch(S, outline_fn, nu=8, nv=8, off=0.006, thick=0.004, dirn=(0, 0, -1.0), 
     if abs(d[2]) > 0.5: P3 = np.stack([q[:, 0], q[:, 1], 0 * q[:, 0]], 1)
     else: P3 = np.stack([0 * q[:, 0], q[:, 1], q[:, 0]], 1)
     o = off + (lift(U, V).ravel() if lift else 0 * q[:, 0])
-    P, N = on_surface(S, P3, 0.0, d)
-    dep = ndimage.uniform_filter((P @ d).reshape(nv, nu), 3, mode='nearest').ravel()
+    # only faces turned toward the viewer, so points over an opening do not fall through to the far side
+    facing = (S.FN @ d) < -0.1
+    Sf = Surface(S.V, S.T[facing]) if facing.sum() > 10 else S
+    P, N = on_surface(Sf, P3, 0.0, d)
+    dep = (P @ d).reshape(nv, nu)
+    med = ndimage.median_filter(dep, 3, mode='nearest')
+    dep = np.where(dep > med + 0.02, med, dep)
+    dep = ndimage.gaussian_filter(dep, 0.8, mode='nearest').ravel()
     P = (P3 - d * (P3 @ d)[:, None] + d * (dep - o)[:, None]).reshape(nv, nu, 3)
     for _ in range(2): P[1:-1, 1:-1] = (P[1:-1, 1:-1] * 2 + P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 6
     g = grid(P, slot=slot)
@@ -270,14 +277,19 @@ def neck_base(F, g, n=40, gap=0.0, hmax=0.0):
     h, th, x, z = F.neck_coords(P)
     k = (np.hypot(x, z) < 0.2 * F.s) & (h > -0.3 * F.s) & (h < 0.2)
     P, h, th = P[k], h[k], th[k]
-    # per angular bin keep the highest point (ignores deep V edges below)
+    # per angular bin keep the highest point (ignores deep V edges and armholes below)
+    if len(P) > 8:
+        b = ((th + np.pi) / (2 * np.pi) * 36).astype(int) % 36; top = np.full(36, -9.0); np.maximum.at(top, b, h)
+        top = ndimage.maximum_filter1d(top, 3, mode='wrap')
+        k = (h > top[b] - 0.03 * F.s) & (h > -hmax * F.s if hmax else h > -0.09 * F.s)
+        if k.sum() > 6: P, h, th = P[k], h[k], th[k]
     o = np.argsort(th); P, th = P[o], th[o]
     closed = gap <= 0
     T = np.linspace(0, 2 * np.pi, n, endpoint=False) if closed else np.linspace(gap, 2 * np.pi - gap, n)
     Tq = (T + np.pi) % (2 * np.pi) - np.pi
     base = np.stack([np.interp(Tq, th, P[:, i], period=2 * np.pi) for i in range(3)], 1)
     mode = 'wrap' if closed else 'nearest'
-    return ndimage.gaussian_filter1d(base, 1.2, axis=0, mode=mode), Tq
+    return ndimage.gaussian_filter1d(base, 1.6, axis=0, mode=mode), Tq
 
 
 def collar(F, g=None, height=0.04, off=0.012, flare=0.008, fold=0.0, gap=0.12, n=40, rise=0.0, thick=0.004, slot=0, taper=0.0, point=0.0, spread=0.45, hug=0.7, lean=0.0, front_drop=0.0):
