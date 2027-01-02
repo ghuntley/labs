@@ -352,7 +352,7 @@ export class BakedLight {
   constructor(R) {
     this.R = R; this.gain = 1; this.tint = new THREE.Color(1, 1, 1); this.k = 0; this.vol = null; this.tex = null; this.key = null; this.why = '';
     this._a = [0, 0, 0, 0]; this._b = [0, 0, 0, 0]; this._c = [0, 0, 0, 0]; this._d = [0, 0, 0, 0]; this._g = new THREE.Color(); this._t = new THREE.Color(); this._f = new THREE.Color(1, 1, 1);
-    this.marked = []; this.follow = []; this.heroes = []; this.quiet = []; this.figK = 1; this.even = [0, 0, 0, 0];
+    this.marked = []; this.follow = []; this.heroes = []; this.quiet = []; this.figK = 1; this.liveK = 0; this.even = [0, 0, 0, 0];
     SEAMS.gi.sample = (p, out, n) => this.sample(p, out || new THREE.Color(), n);
     SEAMS.gi.dir = (p, out) => this.dir(p, out || new THREE.Vector3());
   }
@@ -407,6 +407,7 @@ export class BakedLight {
     const K = B.baked;
     B.giOwn ||= fromStage(K.stage.vol, !K.sun);
     this.use(B, 'own:' + (K.stage.file || B.id), B.giOwn); this.match = 1; this.lent = K;
+    this.lentLamps = new Set(K.lamps || []);
     this.fit(); this.update(0);
   }
   use(B, key, got) {
@@ -430,13 +431,20 @@ export class BakedLight {
     const total = m.mean[0] + m.mean[1] + m.mean[2];
     const e = R.envMean?.all, env = e ? lum(e.r, e.g, e.b) * Math.PI * R.envI : 0.5;
     this.envMean = Math.max(1e-3, env / Math.PI);
-    const ft = T.giTint || [1, 1, 1]; this._f.setRGB(ft[0], ft[1], ft[2]);
+    const ft = T.giTint || [1, 1, 1], st0 = (this.stage && T.fillTint) || [1, 1, 1]; this._f.setRGB(ft[0] * st0[0], ft[1] * st0[1], ft[2] * st0[2]);
     this.figK = T.giFace ?? 1; this.even = [0, 0, 0, 0];
     if (m.own) {
+      this.liveK = this.lentLamps.size ? (T.giLive ?? GT.giLiveK) : 0;
       // the set's own units; people are brought part of the way to the level faces are exposed for
-      const g0 = this.lent.stage.gain ?? 1, here = Math.max(1e-3, m.mid * g0), want = GT.giFaceI * (R.shotLevel ?? 1) / Math.max(0.2, R.exposure || 1);
+      const g0 = this.lent.stage.gain ?? 1, here = Math.max(1e-3, m.mid * g0);
+      let want = GT.giFaceI * (R.shotLevel ?? 1) / Math.max(0.2, R.exposure || 1);
       this.level = (m.k ?? 1) * (T.gi ?? 1) * (o.k ?? 1);
-      if (m.inside) this.figure(here * this.level, want);
+      if (m.inside) {
+        // keep near the level the set's author lit people to with live lamps
+        const was = this.authored();
+        if (was > 0) { want = was * GT.giOwnK * (1 - this.liveK * 0.4); this.figK *= clamp(want / (here * this.level), 0.3, 4); const t = here * this.level * this.figK; this.even = [t * GT.giFaceFloorK, t * GT.giFaceCeilK, GT.giFaceEvenK, t]; }
+        else this.figure(here * this.level, want);
+      }
       this.want = this.k = 1;
       return;
     }
@@ -464,6 +472,22 @@ export class BakedLight {
     this.k = this.want;
     for (const r of this.marked) r.giOff = this.k > 0;
   }
+  // Mean irradiance the live light of a self-baked set gave people standing in it.
+  authored() {
+    const R = this.R, m = this.vol.m; if (!this.lentLamps.size || !R.hemi) return 0;
+    const e = R.envMean?.side, G0 = R.giBase || { sun: R.sunBase, counter: R.counterBase };
+    let base = (e ? lum(e.r, e.g, e.b) * Math.PI * R.envI : 0.4) + lum(R.hemi.color.r, R.hemi.color.g, R.hemi.color.b) * R.hemiI * 0.6;
+    base += lum(R.sun.color.r, R.sun.color.g, R.sun.color.b) * G0.sun * 0.25 + (R.counter.visible ? G0.counter * 0.25 : 0);
+    const out = [], y = m.lo[1] + 1, N = 7;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const x = m.lo[0] + (m.hi[0] - m.lo[0]) * (0.2 + 0.6 * i / (N - 1)), z = m.lo[2] + (m.hi[2] - m.lo[2]) * (0.2 + 0.6 * j / (N - 1));
+      let s = 0;
+      for (const l of this.lentLamps) { const d2 = (l.pos.x - x) ** 2 + (l.pos.y - y) ** 2 + (l.pos.z - z) ** 2; s += (l.i0 ?? l.i) * (R.lampK ?? 1) * falloff({ range: l.range || 14, size: 0.3 }, d2) * 0.25; }
+      out.push(s);
+    }
+    out.sort((a, b) => a - b);
+    return base + out[out.length >> 1];
+  }
   // People are brought part of the way to the level faces are exposed for.
   figure(here, want) {
     this.figK *= clamp((want / here) ** GT.giFacePull, 0.4, 2.5);
@@ -480,6 +504,8 @@ export class BakedLight {
     if (this.R && files.size > 4) for (const k of [...files.keys()].slice(0, files.size - 4)) files.delete(k);
     put(SL.gi, 0, 0, 0, 0); put(SL.gi + 5, 1, 0, 0, 0); put(SL.gi + 7, 1, 1, 1, 1); put(SL.gi + 8, 1, 1, 1, 1); SEAMS.gi.k.value = 0;
   }
+  // Is this one of the lamps a self-baked set declared for the people in it?
+  lends(l) { return !!this.lent && this.k > 0 && (l.baked === true || l.own === true || this.lentLamps.has(l)); }
   // Share of pooled lamp i that reaches what the bake lights.
   lamp(i, k) { if (i < 8) slot(SL.gi + 7 + (i >> 2))[i & 3] = k; }
   update() {
@@ -493,12 +519,14 @@ export class BakedLight {
       const u = this.lent.uniforms?.stBake?.value;
       if (u) g.setRGB(u.x, u.y, u.z); else g.setRGB(1, 1, 1).multiplyScalar(R.dim ?? 1);
       g.multiply(this.tint).multiply(this._f).multiplyScalar(this.level * this.gain);
+      const fire = this.lent.uniforms?.stFire?.value.x || 0, tm = R.time || 0;
+      if (fire > 0) g.multiplyScalar(1 + fire * (Math.sin(tm * 9.1) * 0.5 + Math.sin(tm * 14.3 + 1) * 0.3));
     } else {
       if (was > 1e-5) {
         const lv = clamp(lum(b0, b1, b2) / was, 0, 2), s = Math.max(b0 + b1 + b2, 1e-6), s0 = a0 + a1 + a2;
         const hue = (x, y) => (lv > 0.02 ? clamp((x / s) / Math.max(y / s0, 1e-3), 0.3, 3) : 1);
         const calm = R.alarmed > 0.3 ? 0.6 : 1;
-        g.setRGB(1 + (hue(b0, a0) - 1) * calm, 1 + (hue(b1, a1) - 1) * calm, 1 + (hue(b2, a2) - 1) * calm).multiplyScalar(Math.max(lv, R.alarmed > 0.3 ? (T.alarmKeep ?? 0.8) : 0.04));
+        g.setRGB(1 + (hue(b0, a0) - 1) * calm, 1 + (hue(b1, a1) - 1) * calm, 1 + (hue(b2, a2) - 1) * calm).multiplyScalar(Math.max(lv, R.alarmed > 0.3 ? (T.alarmKeep ?? 0.9) : 0.04));
       } else g.setRGB(1, 1, 1);
       const F = this.stage?.U.uFill?.value; if (F) { g.r *= F.x; g.g *= F.y; g.b *= F.z; }
       g.multiply(this.tint).multiply(this._f).multiplyScalar(this.level * this.gain * (R.dim ?? 1));
@@ -512,7 +540,7 @@ export class BakedLight {
     const c = this.vol.cell;
     put(SL.gi + 4, Math.min(0.4, Math.max(c[0], c[1], c[2]) * 0.6), this.heroes.length, m.inside ? (m.own ? 0 : GT.giKeepK) : 0, this.envMean);
     put(SL.gi + 5, this.figK, T.giDirect ?? GT.giDirectK, R.q?.shadow ? (T.giShadow ?? GT.giBodyShadowK) : 0, m.inside ? 1 : m.own ? 2 : 0);
-    const ev = this.even, ek = (this.lent ? (R.dim ?? 1) * (this.lent.stage.level ?? 1) : (R.dim ?? 1) * (was > 1e-5 ? clamp(lum(b0, b1, b2) / was, R.alarmed > 0.3 ? 0.8 : 0.04, 2) : 1)) * this.gain;
+    const ev = this.even, ek = (this.lent ? (R.dim ?? 1) * (this.lent.stage.level ?? 1) : (R.dim ?? 1) * (was > 1e-5 ? clamp(lum(b0, b1, b2) / was, R.alarmed > 0.3 ? 1 : 0.04, 2) : 1)) * this.gain;
     put(SL.gi + 6, ev[0] * ek, ev[1] * ek, ev[2], ev[3] * ek);
     const H = GU.sbHero.value, all = was > 1e-5 ? lum(b0, b1, b2) / was : 1;
     this.heroes.forEach((h, i) => {

@@ -100,9 +100,10 @@ test('a set with its own bake lends that light to the people in it', async () =>
   const vol = { lo: [-3, 0, -3], hi: [3, 4, 3], n, ind: { sh: ind }, dir: { sh: dir } };
   const R = renderer(), gi = new GI.BakedLight(R), B = set('vault');
   const stBake = { value: new THREE.Vector3(1, 1, 1) };
-  B.baked = { stage: { vol, gain: 1, level: 1, file: 'vault' }, uniforms: { stBake }, keys: [] };
+  const lamp = { pos: new THREE.Vector3(0, 3, 0), i: 10, range: 10, own: true };
+  B.baked = { stage: { vol, gain: 1, level: 1, file: 'vault' }, uniforms: { stBake }, keys: [], lamps: [lamp] };
   await gi.enter(B);
-  assert.ok(gi.on && gi.own);
+  assert.ok(gi.on && gi.own); assert.ok(gi.lends(lamp) && !gi.lends({}));
   const p = new THREE.Vector3(0.5, 1.5, 0.5);
   near(SEAMS.gi.sample(p).g, 0.6, 0.03);
   assert.ok(SEAMS.gi.sample(p, null, { x: 0, y: 1, z: 0 }).g > SEAMS.gi.sample(p, null, { x: 0, y: -1, z: 0 }).g * 2);
@@ -141,6 +142,8 @@ test('a look authored afresh keeps what it says', () => {
   const l = resolveLook({ base: 'bridge', fresh: true, shade: [1.1, 1, 0.9], amb: 0.7 });
   const o = trimmed(l, trimFor(l, 'vault', '', { fresh: true, own: true }, {}));
   assert.deepEqual(o.shade, [1.1, 1, 0.9]); assert.equal(o.amb, 0.7); assert.ok(o.fill < l.fill);
+  assert.equal(trimmed(l, trimFor(l, 'vault', '', { fresh: true }, { 'vault|bridge': [2, 1, 1] })).expK, undefined);
+  assert.equal(trimmed(l, trimFor(l, 'vault', '', { fresh: true }, { '+vault|bridge': [2, 1, 1] })).expK, 2);
   const t = trimFor(resolveLook('alarm'), 'vault', '', { fresh: true, own: true }, {});
   assert.equal(t.calm, undefined); assert.ok(t.shotLight.play > 0);
 });

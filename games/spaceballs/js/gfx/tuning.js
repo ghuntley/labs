@@ -17,7 +17,7 @@ export const GT = {
   giEdgeM: 1.5, giMatchK: 0.6, giMatchLiveK: 0.8, giStageK: 1.0, giEnvK: 0.8, giKeepK: 0.08, giNearK: 0.8,
   giDirectK: 0.7, giBodyShadowK: 0.6, giShadowSoft: 5,
   // people in a set that carries its own bake: the mean irradiance they are drawn toward at exposure 1
-  giFaceI: 1.5, giFacePull: 0.7, giFaceEvenK: 0.5, giFaceFloorK: 0.55, giFaceCeilK: 1.7, giFaceTopK: 0.6, giFaceWrapK: 0.3,
+  giFaceI: 1.7, giFacePull: 0.7, giFaceEvenK: 0.5, giFaceFloorK: 0.55, giFaceCeilK: 1.7, giFaceTopK: 0.6, giFaceWrapK: 0.3, giLiveK: 0.4, giOwnK: 1.15,
 
   // exposure metering
   meterUpPerS: 1.2, meterDownPerS: 2.2, meterCutK: 0.7, meterHoldS: 0.6, meterFaceK: 3,

@@ -270,7 +270,7 @@ export class Renderer {
     if (T.meter === undefined && !inside && !vacuum && (o.stars || 0) > 0.2) this.metering = { key: 0.03, adapt: 0.4, range: [-0.4, 0.4] };
     // outdoors by day the sun stays the key and the rig only bounces a little light back
     const day = !inside && !vacuum && this.sun.intensity > 1.5;
-    this.shotBase = mergeShot(SHOT_BASE, vacuum ? false : day ? { preset: 'natural', strength: 0.5, key: 0.35, fill: 0.5, keep: 1, keepSun: 1, rim: 0, shadow: 0, angle: 40, range: [25, 60], elevation: 5, side: 'broad', color: 0xfff0e0 } : null, ...[].concat(T.shotLight ?? []));
+    this.shotBase = mergeShot(SHOT_BASE, vacuum ? false : day ? { preset: 'natural', strength: 0.5, key: 0.35, fill: 0.5, keep: 1, keepSun: 1, rim: 0, shadow: 0, angle: 40, range: [25, 60], elevation: 5, side: 'broad', color: 0xfff0e0 } : null, ...[].concat(T.shotLight ?? []), day && !inside ? { play: 0 } : null);
     this.shotLevel = T.level ?? 1;
     put(SL.set, T.fill ?? 1, T.grad ?? 1, T.contrast ?? 0, T.direct ?? 1);
     const ft = T.fillTint || [1, 1, 1]; put(SL.setT, ft[0], ft[1], ft[2], 1);
@@ -316,7 +316,7 @@ export class Renderer {
   // Shared sets read the share of baked light on their next tick; give it to them now.
   handoff(B) {
     const U = B?.out?.stage?.U, k = this.gi.on ? this.gi.k : 0;
-    if (U?.uDirK && B.bake) { const d = U.uDirK.value; d.y = k * (1 - (SEAMS.gi.fill ?? B.bake.keep ?? 0)); d.z = k * (SEAMS.gi.direct ?? B.bake.directK ?? 1); d.w = k; }
+    if (U?.uDirK && B.bake) { const d = U.uDirK.value; d.y = k * (1 - (SEAMS.gi.fill ?? B.bake.keep ?? 0)); d.w = k; }
   }
   relight() { if (this.post.meter) this.post.meter.fresh = true; this.rig.fresh = true; }
   clearStage() { this.rig.clear(); this.standing = null; this.simGradeSeen = this.view?.g?.gradeTrim; this.simGrade = null; this.clearFlashes(); this.velocity?.clear(); this.post.taa?.reset(); }
@@ -356,13 +356,8 @@ export class Renderer {
   sources() {
     const out = this._src; let n = 0;
     const add = (x, y, z, c, i, range, name, fire) => { const s = out[n] ||= { pos: new THREE.Vector3(), color: new THREE.Color() }; n++; s.pos.set(x, y, z); s.color.copy(c); s.i = i; s.range = range; s.name = name; s.fire = fire; };
-    const keys = this.gi?.on && this.gi.lent?.keys;
-    if (keys?.length) for (const q of keys) {
-      const m = Math.max(q.c[0], q.c[1], q.c[2], 1e-4), g = this.gi._g; tc.setRGB(q.c[0] / m * g.r, q.c[1] / m * g.g, q.c[2] / m * g.b);
-      add(q.p[0], q.p[1], q.p[2], tc, m * 0.4, Math.min(q.r, 16), q.name, !!q.flick);
-    }
     for (const l of this.lights) {
-      if (l.fx || !(l.i > 0) || (keys?.length && l.baked) || (this.B && !this.B.lights.includes(l))) continue; // blades and carried lamps motivate nothing
+      if (l.fx || !(l.i > 0) || (this.B && !this.B.lights.includes(l))) continue; /* blades and carried lamps motivate nothing */
       this.lampColor(l, tc);
       add(l.pos.x, l.pos.y, l.pos.z, tc, l.i * (l.k ?? 1) * (this.lampK ?? 1) * this.dim, l.range, l.name, !!l.fire || (!!l.flicker && !this.inside));
     }
@@ -456,8 +451,9 @@ export class Renderer {
       if (edge < Infinity && !l.fx) k *= Math.min(1, 0.35 + (edge - d) * 4);
       const own = !l.fx && this.B?.lights.includes(l) !== false && !l.keep;
       // a self-baked set's own lamps only add highlights to its surfaces once its light reaches the people
-      const lent = !!l.baked && !!this.gi?.on;
-      act.push({ pos: l.pos, color: l.color, i: l.i, range: own && l.flicker ? l.range * (this.lampRange ?? 1) : l.range, k, haze: lent ? 0.3 : l.haze, fx: l.fx, fire: l.fire, own, vis: lent ? 0 : 1 });
+      // a share of them stays live on people, for the modelling and flicker their author gave them
+      const lent = !l.fx && !!this.gi?.lends?.(l);
+      act.push({ pos: l.pos, color: l.color, i: l.i, range: own && l.flicker ? l.range * (this.lampRange ?? 1) : l.range, k, haze: l.haze, fx: l.fx, fire: l.fire, own, vis: lent ? this.gi.liveK : 1 });
     }
     this.pool.forEach((p, i) => {
       const a = act[i];

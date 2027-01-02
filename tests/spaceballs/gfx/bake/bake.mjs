@@ -42,9 +42,9 @@ let srv, browser, page;
 async function open() {
   srv = await serve(0); browser = await launch();
   page = await browser.newPage({ viewport: { width: 320, height: 180 } });
-  page.on('pageerror', e => console.log('PAGE ERROR', e.message));
+  page.on('pageerror', e => { console.log('PAGE ERROR', e.message); if (!page.up) process.exit(1); });
   await page.goto(`http://127.0.0.1:${srv.address().port}/games/spaceballs/?capture=1&q=high&gfx=notaa,noshot`);
-  await page.waitForFunction('window.__CAP__', null, { timeout: 180000 });
+  await page.waitForFunction('window.__CAP__', null, { timeout: 180000 }); page.up = true;
 }
 let bad = 0;
 try {

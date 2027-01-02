@@ -200,7 +200,7 @@ export class ShotRig {
     if (!S || !g) { this.k = 0; this.off(); return; }
     if (g.shotLight !== this.simSeen) { this.simSeen = this.sim = g.shotLight; }
     const base = R.shotBase || SHOT_BASE, own = S.light;
-    const playing = !S.cine && base.play > 0 && !saysLight(own);
+    const playing = !S.cine && (base.play > 0 || this.standing?.play > 0 || this.sim?.play > 0) && !saysLight(own);
     const cfg = this.cfg = playing ? mergeShot({ ...base, ...SHOT_PLAY, ...(base.playLight || {}) }, this.sim, this.standing, own) : mergeShot(base, this.sim, this.standing, own);
     this.grade = own && isObj(own) ? own.grade : undefined;
     const said = saysLight(own);
@@ -212,7 +212,7 @@ export class ShotRig {
       this.pose(who, this.at, this.fwd);
       const k = clamp((who.h || 1.8) / 1.8, 0.55, 1.4), span = 2 * this.at.distanceTo(cam.position) * Math.tan(cam.fov * RAD / 2) / k;
       want = clamp(cfg.strength, 0, 1) * (said ? (cfg.wide === base.wide ? 1 : framing(span, cfg.wide)) : framing(span, cfg.wide));
-      if (!S.cine && !said) want = cfg.play > 0 ? clamp(cfg.strength, 0, 1) * cfg.play * framing(span, [GT.shotPlayFullM, GT.shotPlayGoneM]) : 0;
+      if (!S.cine && !said) want = cfg.play > 0 ? clamp(cfg.strength, 0, 1) * Math.max(cfg.play, base.play || 0) * framing(span, cfg.wide !== base.wide ? cfg.wide : [GT.shotPlayFullM, GT.shotPlayGoneM]) : 0;
       if (who.fx?.holo || who.fx?.ghost || who.fx?.gold) want = 0;
     }
     const cut = R.cut || S.cut || this.fresh;

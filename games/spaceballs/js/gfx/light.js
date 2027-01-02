@@ -190,10 +190,11 @@ export function inject(sh, mat, family) {
         .replace('float dk0 = mix(uDirK.x, 1., uDirK.z);', `float dk0 = mix(uDirK.x * sbSet.w, 1., uDirK.z); dif *= ${S('setT')}.rgb;`);
     } else if (stage) {
       f = f.replace('vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5), spc = vec3(0.);', 'vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5) * sbSet.y * (1. - sbGi), spc = vec3(0.);')
-        .replace('vec3 c = uFC[i].rgb * att;', `vec3 c = uFC[i].rgb * att * sbSet.x; float sbLive = 1. - sbGi * uFC[i].w; if (${S('fire')}.z < 1.) { float red = smoothstep(3., 8., c.r / max(c.g, 1e-4)); c = mix(c * ${S('fire')}.w, mix(c, vec3(c.r * .5), .4) * ${S('fire')}.z, red); }`)
+        .replace('vec3 c = uFC[i].rgb * att;', `vec3 c = uFC[i].rgb * att * sbSet.x; float sbLive = 1. - sbGi * uFC[i].w; if (${S('fire')}.z < 1.) { float red = smoothstep(3., 8., c.r / max(c.g, 1e-4)); c = mix(c * ${S('fire')}.w, mix(c, vec3(c.r * .5), .5) * ${S('fire')}.z, red); }`)
         .replace('dif += c * clamp(dot(nW, d) * .8 + .2, 0., 1.);', 'dif += c * sbLive * clamp(dot(nW, d) * (.8 + .2 * sbSet.z) + .2 * (1. - sbSet.z), 0., 1.);')
-        .replace('spc += c * pow(', 'spc += c * mix(1., sbVis, sbGi * uFC[i].w) * pow(')
-        .replace('reflectedLight.directDiffuse *= uDirK.x; reflectedLight.directSpecular *= uDirK.x;', `reflectedLight.directDiffuse *= uDirK.x * sbSet.w; reflectedLight.directSpecular *= uDirK.x * sbSet.w; dif *= ${S('setT')}.rgb;`);
+        .replace('spc += c * pow(', 'spc += c * mix(1., sbVis * .6, sbGi * uFC[i].w) * pow(')
+        // under a bake its lamps arrive in full; live ones were scaled on the way in
+        .replace('reflectedLight.directDiffuse *= uDirK.x; reflectedLight.directSpecular *= uDirK.x;', `float sbDk = mix(uDirK.x * sbSet.w, 1., sbGi); reflectedLight.directDiffuse *= sbDk; reflectedLight.directSpecular *= sbDk; dif *= ${S('setT')}.rgb;`);
     }
     if (family === 'ground') f = f.replace('vec3(1., .5, .18) * uFire.w', `vec3(1., .5, .18) * uFire.w * ${S('fire')}.x`);
   }
