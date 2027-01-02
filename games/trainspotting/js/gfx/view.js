@@ -15,6 +15,8 @@ import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
 import { buildTrees, leafMaterial, canopies } from './flora.js';
 import { skyView } from './skyview.js';
+import { glaze, glassMesh, glassTarget, glassGeometry, glassOn } from './glassware.js';
+import { liftVessels, buildVessels } from './vessels.js';
 import { FX, loadFx } from './fx.js';
 import { applyGrades } from './grades.js';
 import { isDecal } from './surfaces.js';
@@ -77,11 +79,21 @@ async function readProps() {
   return PROPS;
 }
 
+function propGeos(name) {
+  let groups = PROPS.get(name); const out = [];
+  if (glassOn() && !isCar(name) && groups.some(g => g.m === 'shine' || g.m === 'clear' || g.m === 'gloss')) {
+    const L = liftVessels(groups); groups = L.groups;
+    if (L.vessels.length) { for (const v of L.vessels) v.near = true; const hi = matQuality.level >= 3; out.push({ m: 'glassware', g: glassGeometry(buildVessels(L.vessels, L.vessels.length > 3 ? (hi ? 28 : 16) : hi ? 40 : 24, hi)) }); }
+  }
+  return [...groups.map(g => ({ m: g.m, g: toGeometry(g) })), ...out];
+}
+
 // A movable copy of a prop.
 export function propMesh(name, { shadow = true, own = false } = {}) {
-  const P = PROPS; const geos = P.geos[name] || (P.geos[name] = P.get(name).map(g => ({ m: g.m, g: toGeometry(g) })));
+  const P = PROPS, gk = glassOn() ? name : name + '|'; const geos = P.geos[gk] || (P.geos[gk] = propGeos(name));
   const grp = new THREE.Group(); grp.name = name;
   for (const { m, g } of geos) {
+    if (m === 'glassware') { grp.add(glassMesh(g)); continue; }
     let mat = P.M[m] && resident(P.M[m]) ? P.M[m] : stand;
     if (own && m === 'headlamp') { mat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(4, 4, 4) }); }
     const mesh = new THREE.Mesh(g, mat); mesh.castShadow = shadow && !UNLIT.has(m) && !isDecal(m); if (isDecal(m)) { mesh.renderOrder = 1; mesh.visible = matQuality.level > 0; } mesh.receiveShadow = true; mesh.userData.m = m; grp.add(mesh);
@@ -164,6 +176,7 @@ export class View {
     if (W === this.W && H === this.H) return;
     this.r.setPixelRatio(1); this.r.setSize(W, H, false);
     if (this.post) this.post.setSize(W, H);
+    glassTarget(this.post && !this.q.msaa ? this.post.main : null);
     this.W = W; this.H = H;
   }
 
@@ -191,7 +204,7 @@ export class View {
     this.look = look; this.lookName = lookName; this.ins = ins; this.indoor = indoor; this.opts = opts;
     const groups = decode(d);
     const vol = d.vol ? new Volume(d.vol, d.v.vol) : null;
-    const batch = new Batch(); batch.add(groups, null);
+    const batch = new Batch(), G0 = indoor ? glaze(groups) : { groups, meshes: [] }; batch.add(G0.groups, null);
     const tagged = {};
     for (const e of d.props) {
       const o = e[6] || {};
@@ -203,6 +216,7 @@ export class View {
       } else batch.add(PROPS.get(e[0]), propMatrix(e), { vol, tint: o.c });
     }
     const built = batch.build();
+    for (const me of G0.meshes) { me.userData.own = true; this.world.add(me); }
     await Promise.all(built.map(async ({ m, g }) => {
       let mat = await surf(m);
       if (m === 'pane' && d.view) mat = this.glassMat || (this.glassMat = clearGlass(0x101418, 0.08));
