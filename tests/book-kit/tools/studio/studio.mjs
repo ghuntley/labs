@@ -25,6 +25,7 @@ const HELP = `studio <command> [options]
   survey <slug|adapter|shots> <outdir>      sweep every scene at low cost  [--tier medium --size 480x270 --max N --every N]
   refs "<game>"... [--genre g] [--n 8] [--out /tmp/refs]
   smoke <slug> [--rev sha] [--wait 1500] [--out file] [--tier t] [--gfx g]
+  deploy <slug> [--plan] [--push]           gates, restamp, nix build, push, smoke test
   trailer <subcommand> ...                  see: studio trailer help
   serve [--port 8400]                       static server for manual viewing
 `;
@@ -79,6 +80,7 @@ async function main() {
       return;
     }
     case 'loop': case 'loops': return (await import('./lib/loops.mjs')).main(rest);
+    case 'deploy': return later('./lib/deploy.mjs');
     case 'smoke': return later('./lib/smoke.mjs');
     case 'trailer': return later('./trailer/cli.mjs');
     case 'serve': {

@@ -228,7 +228,7 @@ export async function main(argv) {
   const lastFile = path.join(WORK, 'loops', 'last.json');
   let target = o.list;
   if (!target && ['run', 'try', 'init', 'status', 'rank'].includes(sub) && o._[0] && (exists(o._[0]) || exists(path.join(repo, 'games', o._[0])))) target = o._.shift();
-  target ||= readJSON(lastFile, {}).list;
+  if (!o.dir) target ||= readJSON(lastFile, {}).list;
   if (!target && !o.dir) {
     // On a fresh machine, find the one game this branch touches.
     const { sh } = await import('./util.mjs');

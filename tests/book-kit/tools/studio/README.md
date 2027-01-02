@@ -164,3 +164,32 @@ Storage: `<dir>/loops.md` plus `<dir>/loops/` holding `history.json`, one compac
 
 ### Keeping loops cheap and repeatable
 Compiled shaders are cached in `/tmp/studio/profiles`, which roughly halves repeat captures. On first use studio checks whether a shot changes with what the page rendered before it. If the game leaks state between scenes, each shot gets a fresh page. Fix the leak (or reset it in `load`) and set `reuse: 10` in the adapter to get the faster path back; `--reuse N` and `--fresh` override.
+
+## Deploying
+
+```sh
+$S deploy red-rising --plan            # show the gates derived from tests/red-rising/
+$S deploy red-rising --init            # write them to tests/red-rising/v2/deploy.json for editing
+$S deploy red-rising                   # run every gate, push nothing
+$S deploy red-rising --push            # gates, rebase on trunk, push with retry, wait for live, smoke test
+$S deploy red-rising --push --detach   # return after the push; the smoke test finishes in the background
+```
+
+Order: restamp → scope check (only `games/<slug>/` and `tests/<slug>/`) → size budget → gates → Nix build → fetch and rebase → quick gates again → `git push origin HEAD:trunk` with retry → record the commit in `loops.md` → live smoke test. Gates that passed on the same tree are skipped on rerun (`--force` reruns). `--full` adds the slower gates, `--quick` runs only fast ones, `--only`, `--skip`, `--keep-going`, `--no-nix`, `--no-smoke`, `--merge`, `--allow <prefix>`.
+
+The local realtime server starts on demand without Nix. `CHROME`, `NODE_PATH` and each test's `*_URL` and `*_SMOKE` variables are filled in. Bombadil must be on `PATH` or in `$BOMBADIL`.
+
+```json
+{ "extra": [
+    { "name": "old-save", "run": "node tests/red-rising/v2/oldsave.mjs {url}", "server": true, "quick": false },
+    { "name": "bombadil:gfx", "bombadil": "tests/red-rising/v2/gfx.spec.ts", "query": "?q=low", "time": "90s" },
+    { "name": "sweep", "studio": ["survey", "tests/red-rising/v2/adapter.mjs", "{out}/sweep", "--max", "40"], "full": true } ],
+  "smoke": { "test": "ONLY=live node tests/red-rising/browser.mjs", "tier": "low" } }
+```
+Gate fields: `name run | bombadil+query+time | studio`, `server env timeout retries quick full optional off`. `gates` replaces the defaults, `extra` appends. Files named `tests/<slug>/v2/{check,test,gate,save,compat}*.mjs` and `*.spec.ts` are picked up automatically.
+
+## smoke
+
+`$S smoke <slug> [--rev sha | --any] [--wait 1500] [--out shot.jpg] [--tier low] [--gfx webgpu] [--query k=v] [--step "click:#play;wait:body[data-screen=play];key:Enter"] [--ready "<js expr>"] [--live] [--phone] [--test "<cmd>"] [--ignore <regex>]`
+
+Waits until the live site serves the files changed in `--rev` (default `HEAD`), loads the game, waits for `body[data-screen]` to leave loading, checks for page errors, failed requests and a blank frame, checks realtime health and saves a screenshot with a JSON report. `--live` seats two guests in the game's public room to confirm matchmaking.
