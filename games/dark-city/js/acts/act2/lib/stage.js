@@ -157,6 +157,7 @@ export function direct(scene, table) {
     if (!e) return undefined;
     if (typeof e === 'function') return e(typeof c === 'string' ? { say: c } : c);
     if (Array.isArray(e)) return e;
+    if (isCam(e)) return { ...(typeof c === 'string' ? {} : c), say: key, cam: e };
     const { cam: fixed, gap, free, ...lines } = e, t = talk(key, lines);
     const prev = typeof c === 'string' ? {} : c, on = { ...(prev.on || {}) };
     for (const k in t.on) on[k] = [...L(on[k]), ...t.on[k]];

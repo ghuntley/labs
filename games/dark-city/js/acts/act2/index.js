@@ -3,14 +3,16 @@
 import chamber from './sets/chamber.js';
 import goodwin from './sets/goodwin.js';
 import midnight from './sets/midnight.js';
+import works from './sets/works.js';
 import council_ from './scenes/council.js';
 import goodwins_ from './scenes/goodwins.js';
+import laboratory_ from './scenes/laboratory.js';
 import midnight_ from './scenes/midnight.js';
 
 export default {
-  sets: { chamber, goodwin, midnight },
+  sets: { chamber, goodwin, midnight, works },
   dress: {  },
-  scenes: { ...council_, ...goodwins_, ...midnight_ },
+  scenes: { ...council_, ...goodwins_, ...laboratory_, ...midnight_ },
   images: {},
   extra: [],
 };
