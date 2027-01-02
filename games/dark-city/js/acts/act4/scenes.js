@@ -7,5 +7,6 @@ import rooms from './scenes/rooms.js';
 import fringe from './scenes/fringe.js';
 import orbit from './scenes/orbit.js';
 import lessons from './scenes/lessons.js';
+import shared from './scenes/shared.js';
 
-export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms, ...fringe, ...orbit, ...lessons };
+export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms, ...fringe, ...orbit, ...lessons, ...shared };

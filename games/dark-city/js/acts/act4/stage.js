@@ -25,6 +25,26 @@ export function headOf(a) {
   h[0] += Math.sin(a.yaw) * fw * k; h[1] += up * k; h[2] += Math.cos(a.yaw) * fw * k;
   return h;
 }
+// The first of several angles with room for the camera and nobody standing in the way.
+function seek(g, rig, at, yaw, dist, up, prefer, skip) {
+  let best = yaw, bs = -1e9;
+  for (const o of prefer) {
+    const a = yaw + o, p = [at[0] + Math.sin(a) * dist, at[1] + up, at[2] + Math.cos(a) * dist], q = rig.fit(g, at, p);
+    const L = Math.hypot(q[0] - at[0], q[1] - at[1], q[2] - at[2]);
+    let s = L / dist - Math.abs(o - prefer[0]) * 0.08;
+    const dx = q[0] - at[0], dz = q[2] - at[2], l2 = dx * dx + dz * dz || 1;
+    for (const b of g.actors.values()) {
+      if (!b.show || skip.includes(b) || Math.abs(b.p[1] - at[1]) > 3) continue;
+      const u = clamp(((b.p[0] - at[0]) * dx + (b.p[2] - at[2]) * dz) / l2, 0, 1.15);
+      if (u * Math.sqrt(l2) < 0.4) continue;
+      const gap = Math.hypot(at[0] + dx * u - b.p[0], at[2] + dz * u - b.p[2]);
+      if (gap < 0.55) s -= 0.8 * (1 - gap / 0.8);
+    }
+    if (s > bs) { bs = s; best = a; }
+    if (s > 0.9) break;
+  }
+  return best;
+}
 // Frames a person wherever they stand. o: ang (from their facing, or from the line to `from`), dist, up, drop, fov, roll,
 // push (fraction closed over dur), orbit (rad over dur), side (shifts the subject across the frame), from (another actor), abs (world yaw).
 export function frame(id, o = {}) {
@@ -36,7 +56,7 @@ export function frame(id, o = {}) {
     if (base === null || t < last || o.track) {
       const f = o.from && who(g, o.from);
       base = o.abs ?? ((f ? yawTo(a.p, f.p) : a.faceTo ?? a.yaw) + (o.ang ?? 0.4));
-      if (o.seek && rig?.around) { const q = rig.around(g, h, base, o.dist ?? 1.8, o.up ?? 0, [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]); base = yawTo(h, q); }
+      if (o.seek && rig?.around) base = seek(g, rig, h, base, o.dist ?? 1.8, o.up ?? 0, [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6], [a]);
     }
     last = t;
     const u = smooth(t / (o.dur || 6));
@@ -74,7 +94,7 @@ export function two(a, b, o = {}) {
     const h = headOf(A), k = headOf(B), u = smooth(t / (o.dur || 6)), d = Math.max(1, dist2(h, k));
     const at = [(h[0] + k[0]) / 2, (h[1] + k[1]) / 2 - (o.drop ?? 0.35), (h[2] + k[2]) / 2];
     let ang = o.abs ?? yawTo(h, k) + (o.ang ?? 1.57) * (o.side ?? 1); const D0 = o.dist ?? d * 1.1 + 2.2;
-    if (o.seek && rig?.around) { if (base === null || t < last) { const s = o.side ?? 1; base = yawTo(at, rig.around(g, at, yawTo(h, k), D0, o.up ?? 0.2, [1.57, 1.2, 1.9, -1.57, -1.2, -1.9, 0.7, -0.7, 2.4, -2.4].map(v => v * s * rig.side))); } ang = base; }
+    if (o.seek && rig?.around) { if (base === null || t < last) { const s = o.side ?? 1, c = o.ang ?? 1.57; base = seek(g, rig, at, yawTo(h, k), D0, o.up ?? 0.2, [c, c - 0.37, c + 0.33, -c, -(c - 0.37), -(c + 0.33), 0.7, -0.7, 2.4, -2.4].map(v => v * s), [A, B]); } ang = base; }
     last = t; ang += (o.orbit || 0) * u; const dist = D0 * (1 - (o.push ?? 0.08) * u);
     let pos = [at[0] + Math.sin(ang) * dist, at[1] + (o.up ?? 0.2), at[2] + Math.cos(ang) * dist];
     if (o.fit !== false && rig?.fit) pos = rig.fit(g, at, pos, 0.2);
@@ -224,3 +244,65 @@ export const settleNamesakes = g => {
     if (m && a && !m.b) { a.place(m.p, m.yaw); g.settle(a); }
   }
 };
+
+// ---------------------------------------------------------------- on ground that others own
+// These lean only on marks and people, so that they hold up when a set is redressed.
+const ref = (g, r) => (typeof r === 'function' ? r(g) : g.pos(r));
+// A point offset from a mark in the mark's own frame: [left, up, forward].
+export const off = (r, x = 0, y = 0, z = 0, turn = 0) => g => { const m = g.where(r), c = Math.cos(m.yaw), s = Math.sin(m.yaw); return [m.p[0] + x * c + z * s, m.p[1] + y, m.p[2] - x * s + z * c, m.yaw + turn]; };
+// A point part of the way from one place to another, shifted sideways.
+export const between = (a, b, t = 0.5, side = 0) => g => { const p = ref(g, a), q = ref(g, b), yaw = yawTo(p, q); return [lerp(p[0], q[0], t) + Math.cos(yaw) * side, lerp(p[1], q[1], t), lerp(p[2], q[2], t) - Math.sin(yaw) * side, yaw]; };
+// `d` metres from `a` toward `b`, facing `a`.
+export const before = (a, b, d = 1.5, side = 0) => g => { const p = ref(g, a), q = ref(g, b), yaw = yawTo(p, q); return [p[0] + Math.sin(yaw) * d + Math.cos(yaw) * side, p[1], p[2] + Math.cos(yaw) * d - Math.sin(yaw) * side, yaw + Math.PI]; };
+// Nudges a point out of whatever may stand there.
+export const stand = (g, p) => { const q = [p[0], p[1], p[2]]; const f = g.world.floor(q[0], q[2], q[1], 0.6); if (f > -1e5 && Math.abs(f - q[1]) < 1.5) q[1] = f; g.world.collide(q, 0.3, 1.6, 0.45); return [q[0], q[1], q[2], p[3] ?? 0]; };
+export const put = (id, where, o) => g => g.exec({ place: [id, stand(g, where(g))], ...o });
+export const go2 = (id, where, o = {}) => g => g.exec({ move: [id, stand(g, where(g))], bg: true, ...o });
+export const walk2 = (id, where, o = {}) => g => g.exec({ move: [id, stand(g, where(g))], ...o });
+export const appear = (id, where) => g => g.exec({ show: id, at: stand(g, where(g)) });
+export const fly2 = (id, where, dur = 1.5, o = {}) => g => g.exec({ glide: [id, where(g).slice(0, 3)], dur, ...o });
+export const fx2 = (name, where, scale = 1, o = {}) => g => (g.fast ? null : g.exec({ fx: [name, where(g).slice(0, 3)], scale, ...o }));
+export const debris2 = (where, kind = 'brick', count = 16, size, o = {}) => g => (g.fast ? null : g.exec({ debris: where(g).slice(0, 3), kind, count, size, ...o }));
+export const lookAt2 = (id, where) => g => { g.actor(id).lookAt = where(g).slice(0, 3); };
+export const turn2 = (id, where) => g => g.exec({ face: [id, where(g).slice(0, 3)] });
+// Commands that only apply when the set provides what they name.
+export const maybe = (id, v, dur = 0.6, o = {}) => g => (g.things[id] ? g.exec({ set: [id, v], dur, bg: true, ...o }) : null);
+// The set's own shot of that name where there is one, else the fallback.
+export const anyShot = (name, fallback) => ({ fn(g, t, rig) { const s = g.kit.shots[name] || (typeof fallback === 'string' ? g.kit.shots[fallback] : fallback); return rig.authored(g, s, t); } });
+// The first mark of these that the set has.
+export const markOf = (g, ...names) => names.find(n => g.kit.marks[n]) || names[names.length - 1];
+// A view of a place from an offset in the frame of that place (or of the world with o.world), kept clear of walls.
+export function view(r, from, o = {}) {
+  let held = null, last = -1;
+  return { fn(g, t, rig) {
+    if (!held || t < last || o.track) {
+      const m = typeof r === 'function' ? (q => ({ p: q, yaw: q[3] || 0 }))(r(g)) : g.where(r), a = who(g, r);
+      const yaw = o.yaw ?? (o.world ? 0 : o.toward ? yawTo(m.p, ref(g, o.toward)) : a ? a.faceTo ?? a.yaw : m.yaw);
+      held = { p: m.p.slice(0, 3), yaw };
+    }
+    last = t;
+    const u = smooth(t / (o.dur || 6)), c = Math.cos(held.yaw), s = Math.sin(held.yaw), P = q => [held.p[0] + q[0] * c + q[2] * s, held.p[1] + q[1], held.p[2] - q[0] * s + q[2] * c];
+    const L3 = (p, q) => (q ? p.map((v, i) => lerp(v, q[i], u)) : p);
+    let at = P(L3(o.at || [0, 1.3, 0], o.at2));
+    if (o.look) { const l = g.aim(o.look); at = at.map((v, i) => lerp(v, l[i] + (i === 1 ? o.lift || 0 : 0), o.k ?? 1)); }
+    let pos = P(L3(from, o.to));
+    if (o.fit !== false && rig?.fit) pos = rig.fit(g, o.pivot ? P(o.pivot) : at, pos, 0.25);
+    return { pos, at, fov: lerp(o.fov || 48, o.fov2 || o.fov || 48, u), ap: o.ap ?? 0.25, roll: lerp(o.roll || 0, o.roll2 ?? o.roll ?? 0, u) };
+  } };
+}
+// Coverage that finds its own room.
+export const cu = (id, from, o = {}) => close(id, { from, seek: true, ang: 0.4, ...o });
+export const ms = (id, from, o = {}) => mid(id, { from, seek: true, ang: 0.45, ...o });
+export const pair = (a, b, o = {}) => two(a, b, { seek: true, ...o });
+// A shot inside a vehicle, hung off one rider's seat: offsets in the vehicle's frame from that rider's head.
+export function seated(id, from, o = {}) {
+  return { fn(g, t) {
+    const a = who(g, id), th = a?.ride && g.things[a.ride];
+    if (!th) return { pos: [0, 2, 5], at: [0, 1, 0], fov: 50 };
+    const u = smooth(t / (o.dur || 6)), c = Math.cos(th.yaw), s = Math.sin(th.yaw), h = a.head();
+    const P = q => [h[0] + q[0] * c + q[2] * s, h[1] + q[1], h[2] - q[0] * s + q[2] * c];
+    const q = o.to ? from.map((v, i) => lerp(v, o.to[i], u)) : from, sway = (o.sway ?? 0.004);
+    const pos = P([q[0] + Math.sin(t * 1.7) * sway, q[1] + Math.sin(t * 2.9) * sway, q[2]]);
+    return { pos, at: P(o.at || [0, -0.06, 0]), fov: o.fov ?? 38, ap: o.ap ?? 0.5, roll: (o.roll || 0) + Math.sin(t * 1.3) * sway };
+  } };
+}
