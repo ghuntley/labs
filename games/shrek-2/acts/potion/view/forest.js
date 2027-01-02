@@ -15,7 +15,7 @@ const MOODS = {
   golden: {
     sun: { color: '#ffd49c', intensity: 3.5, soft: 2.2 }, ambient: { color: '#a0acb8', intensity: 0.42, ground: '#6a5a2c' },
     fog: { color: '#646c70', density: 0.01, falloff: 0.05, start: 10, sun: 0.6, max: 0.85 },
-    vol: 0.5, dapple: 0.5, gaps: 0.62, shape: 0.3, grade: { exposure: 0.85, contrast: 1.15, saturation: 1.12, vignette: 0.36 },
+    vol: 0.5, dapple: 0.5, gaps: 0.62, shape: 0.3, grade: { exposure: 0.88, contrast: 1.15, saturation: 0.98, vignette: 0.36 },
   },
 };
 

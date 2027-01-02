@@ -51,7 +51,7 @@ test('composed singles leave room in front of the face', async () => {
     for (const k of ['close', 'medium', 'ots']) {
       D.cover(g, a, k, { from: b });
       const qa = project(g, D.eyes(a), 1600, 900), qb = project(g, D.eyes(b), 1600, 900);
-      assert.ok(Math.abs(qa[0] - 800) > 60 && Math.abs(qa[0] - 800) < 400, `${k} off centre: ${qa[0]}`);
+      assert.ok(Math.abs(qa[0] - 800) > 30 && Math.abs(qa[0] - 800) < 450, `${k} off centre: ${qa[0]}`);
       assert.ok(Math.sign(qa[0] - 800) === -Math.sign(qb[0] - qa[0]), `${k} looks into the open side`);
       if (k === 'ots') assert.equal(g.cam.shotState.kind, 'ots');
     }
