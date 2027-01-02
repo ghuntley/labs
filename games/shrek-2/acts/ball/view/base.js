@@ -59,10 +59,12 @@ const FLICKER = { flame: 0.35, lantern: 0.12, fairy: 0.3, crystal: 0.4, farwin: 
 // Load a baked model. Returns { root, parts: {name: Group}, lamps: {name: material}, mats: {name: [meshes]} }.
 async function unpack(R, path) {
   const g = await R.assets.gltf(path);
+  // The packed range rides on the primitive, which the loader keeps on the geometry when a node has several.
   g.scene.traverse(n => {
-    const r = n.isMesh && n.userData.uv, a = r && n.geometry.attributes.uv; if (!a) return;
+    if (!n.isMesh) return;
+    const geo = n.geometry, r = geo.userData.uv || n.userData.uv, a = r && geo.attributes.uv; if (!a) return;
     const f = new Float32Array(a.count * 2); for (let i = 0; i < a.count; i++) { f[i * 2] = r[0] + a.getX(i) * r[2]; f[i * 2 + 1] = r[1] + a.getY(i) * r[2]; }
-    n.geometry.setAttribute('uv', new THREE.BufferAttribute(f, 2)); delete n.userData.uv;
+    geo.setAttribute('uv', new THREE.BufferAttribute(f, 2)); geo.userData.s2Metric = true; delete n.userData.uv; delete geo.userData.uv;
   });
   return g;
 }
