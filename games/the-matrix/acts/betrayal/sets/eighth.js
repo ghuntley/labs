@@ -24,9 +24,9 @@ P.slab('panel_old', 1.6, 0, -16.2, 1.8, H, -12.2, { solid: false });
 const cover = (k, x, z, s, r = 0, o = {}) => P.item(k, x, z, s, r, { tag: 'cover', cam: false, ...o });
 // A
 cover('sheeted', -4, 10.8, [2.0, 1.0, 1.0], N);
-cover('sheeted', -8.4, 5.0, [1.1, 1.1, 1.1], 0.6);
+cover('sheeted', -4.3, 6.3, [1.1, 1.1, 1.1], 0.6);
 P.item('toppled', -3.2, 5.2, [1.2, 0.6, 1.0], 0.8, { solid: false });
-P.item('rubble', -8.6, 11, [1.2, 0.4, 1.0], 0.2, { solid: false });
+P.item('rubble', -9.0, 11.4, [1.0, 0.3, 1.0], 0.2, { solid: false });
 // B: tall cover to hide behind
 cover('wardrobe', -5.2, 1.2, [1.8, 2.3, 0.8], 0.15);
 cover('sheeted', -7.6, -3.6, [2.2, 1.9, 1.2], 1.3);
@@ -49,7 +49,7 @@ P.item('toppled', 6.5, -5.5, [1.2, 0.6, 1.0], 1, { solid: false });
 cover('crates', 0.85, 9.5, [0.9, 1.6, 1.2], 0.05);
 cover('crates', -0.85, -6.5, [0.9, 1.6, 1.2], -0.05);
 // Wall clutter.
-P.item('sheeted', -7.5, 11.3, [1.6, 1.3, 0.9], N, { cam: false });
+P.item('sheeted', -8.4, 4.7, [1.6, 1.3, 0.9], S, { cam: false });
 P.item('pallet', -3.6, 4.4, [1.4, 1.5, 0.4], 0, { cam: false });
 P.item('scaffold', -2.3, 5.6, [1.4, 2.6, 0.6], E, { cam: false });
 P.item('sheeted', -9.0, 6.4, [0.9, 1.6, 0.8], E, { cam: false });
@@ -78,6 +78,7 @@ P.item('litter', -5.6, -2, [7, 0.02, 26], 0, { n: 40 });
 const L8 = { radius: 0.4, volumetric: 0.2, fxShare: 0, specular: 0.2 };
 P.light([-5.4, 3.0, 9.6], '#e0d4b0', 18, 9, { ...L8, target: [-9.2, 1.2, 8], angle: 0.75, penumbra: 0.8 });   // rakes across the bricked-up window
 P.light([-4.2, 2.6, 7.2], '#d8d8b8', 6, 7, { ...L8, volumetric: 0 });
+P.light([-5.0, 3.1, 9.6], '#e0d0b0', 14, 7, { ...L8, target: [-7.8, 1.4, 12], angle: 0.7, penumbra: 0.8, volumetric: 0, chars: 0.3 });   // rakes the panelling behind the gathered crew
 P.light([-5.6, 2.9, -1.5], '#c0ccb0', 12, 8, L8);
 P.light([-5.6, 2.9, -11.5], '#d0ccb0', 11, 8, L8);
 P.light([-12.4, 2.8, -11.2], '#d8e0c8', 6, 6, L8);

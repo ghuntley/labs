@@ -30,6 +30,7 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 - `dressing` in `areas/*.js` adjusts the shared automatic dressing (`env.dress`): areas kept clear for scripted moments and things that don't belong in a set. `mood` there is laid over shared sets.
 - `view/shafts.js` draws the secondary light shafts listed in `areas/*.js` near the camera, up to a cap per tier.
 - `view/damp.js` adds grime and running water to the wet wall and its climbers, dust in the cavity and the spray of a burst pipe.
+- `wreck.js` collects cosmetic damage around a fight on a random stream of its own. `view/wreck.js` draws it: craters and scatters of bullet strikes seated on the drawn wall, splinters left standing, and chips that fall and stay.
 - `view/batch.js` merges the signs and glows of each passing street block in `btr-drive`.
 
 ## Light
@@ -38,7 +39,7 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 
 ## Shared models
 
-- `btr-cat`: animated black cat. `prop.state` or `data.state`: 0 idle, 1 walk, 2 shiver. Each walk starts on the same step.
+- `btr-cat`: animated black cat with a coat of fur shells and planted feet. `prop.state` or `data.state`: 0 idle, 1 walk, 2 shiver. Each walk starts on the same step.
 - `btr-sedan`: the crew's black 1960s sedan.
 - `btr-kit`: any prop in `kinds` of an area module, chosen by `data.kind` (for example `rotary`, `deskphone`, `guncase`, `arcrifle`, `cruiser`).
 

@@ -25,6 +25,7 @@ Each area owns `areas/<area>.py` (assembly, finishing pass, kit), `areas/<area>_
 - `arch.py`, `props*.py`, `detail.py`: rooms, the shared prop builders (`P[kind]`; re-registering a kind in an area module replaces it for that area) and dressing helpers.
 - `mats.py`: the shared material table and `surf()` for an area's own surfaces.
 - `texlib.py`: fetching CC0 scans and writing surfaces. `scans.py`: scanned props packed into an atlas.
+- `decay.py`: shared ruin dressing (rubble heaps, broken lath, torn plaster, cables, dust sheets). `damage.py` composes the craters drawn by `view/wreck.js` (`sh build.sh damage`).
 - `bake.py`: per-vertex occlusion and export.
 
 ## Device classes

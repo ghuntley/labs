@@ -50,6 +50,7 @@ async function guest(V) {
 export async function kit(V, p) {
   const kind = p.data?.kind || p.kind;
   if (kind === 'guest') return guest(V);
+  if (kind === 'wreck') { const o = await (await import('./wreck.js')).wreckage(V, p); o.addEventListener('removed', () => o.userData.dispose()); return o; }
   const [n, f] = await find(kind); return f ? hosted(V, n, K => f(K, p, V, null)) : new THREE.Group();
 }
 export async function sedan(V) { await area('city'); return hosted(V, 'city', K => proto(K, 'k_car')); }

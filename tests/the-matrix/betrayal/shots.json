@@ -11,7 +11,7 @@
   {"id": "17-oracle", "act": "betrayal", "ch": "oracle", "beat": 7, "ref": 4546, "tags": ["face"], "line": "fate.1", "at": 1.0, "bars": true, "set": "btr-oracle"},
   {"id": "18x-cat", "act": "betrayal", "ch": "ambush", "beat": 2, "ref": 4721, "at": 1.9, "bars": true, "until": "g.prop('cat').visible", "set": "btr-stairs"},
   {"id": "18-stairs", "act": "betrayal", "ch": "ambush", "beat": 2, "ref": 4756, "tags": ["set"], "line": "deja.9", "at": 1.0, "bars": true, "set": "btr-stairs"},
-  {"id": "18-mouse-fight", "act": "betrayal", "ch": "ambush", "beat": 3, "ref": 4790, "tags": ["play", "fx"], "until": "g.combat.enc", "at": 5, "bars": false, "set": "lafayette"},
+  {"id": "18-mouse-fight", "act": "betrayal", "ch": "ambush", "beat": 3, "ref": 4788, "tags": ["play", "fx"], "until": "g.combat.enc", "at": 5, "bars": false, "set": "lafayette"},
   {"id": "18x-group", "act": "betrayal", "ch": "ambush", "beat": 4, "ref": 4826, "at": 0.6, "bars": true, "line": "bricked.1", "set": "btr-eighth"},
   {"id": "19-wet-wall", "act": "betrayal", "ch": "walls", "beat": 1, "ref": 4892, "tags": ["set"], "until": "g.ui.activity", "at": 2, "bars": false, "set": "btr-walls"},
   {"id": "19x-dust", "act": "betrayal", "ch": "walls", "beat": 2, "ref": 4928, "at": 1.0, "bars": false, "until": "g.ui.activity&&g.ui.activity.kind==='breath'", "set": "btr-walls"},

@@ -1,7 +1,7 @@
 // The Lafayette: stairwell, eighth floor and what act 3 adds to room 1313. See ../set.js for the hooks an area module may export.
 import { THREE, proto, sprite, beam, puffTex, std, mesh, box, once, own } from '../core.js';
 import { grp, phone, shaft, haze } from '../kit.js';
-import { shotRig } from '../rig.js';
+import { shotRig, lampFor } from '../rig.js';
 import { cat } from '../cat.js';
 
 function drape(K, p) {
@@ -51,8 +51,8 @@ export const sets = {
       if (o.zone === 'cat') return !down && Math.abs(c.y - 3) < 4;
       return down ? y < 6 : Math.min(Math.abs(y - c.y), Math.abs(y - ly)) < 3.2;
     });
-    shotRig(S, { key: '#f0e8d0', rim: dark ? '#a8d8c8' : '#d8e8d0', k: dark ? 0.8 : 0.9, r: dark ? 1.3 : 1.0, el: 36, from: [0, 12, 0] });
-    if (!S.fb && S.q.vol > 0) shaft(S, [0, 14, 0], [0, -12, 0], 3.4, 5.6, 0xfff4d8, 0.3, { side: [1, 0, 0], falloff: 1.8, soft: 0.7 });
+    shotRig(S, { key: dark ? '#f0e8d0' : '#ece6c4', rim: dark ? '#a8d8c8' : '#c8dcb0', k: dark ? 0.8 : 0.85, r: dark ? 1.3 : 1.1, ang: dark ? 60 : 72, el: 36, from: [0, 12, 0] });
+    if (!S.fb && S.q.vol > 0) shaft(S, [0, 14, 0], [0, -12, 0], 3.4, 5.6, 0xf4f0d0, 0.4, { side: [1, 0, 0], falloff: 1.8, soft: 0.7, noise: 0.6 });
     else beam(S.root, [0, 14, 0], [0, -12, 0], 3.5, 4.5, 0xfff4d8, 0.12 * S.dim, 4);
   },
   eighth(S) {
@@ -69,7 +69,20 @@ export const guests = {
   lafayette(S, { V, room, kept }) {
     // Daylight from the windows carries the room; the overhead fill steps back.
     const bricked = V.g.variant === 'bricked';
-    room.forEach((l, i) => { if (l.kind !== 'spot') l.intensity = kept[i][1] * (bricked ? 0.45 : 0.35); else if (bricked) l.intensity = kept[i][1] * 1.6; });
+    room.forEach((l, i) => { if (l.kind !== 'spot') l.intensity = kept[i][1] * (bricked ? 0.4 : 0.35); else if (bricked) l.intensity = kept[i][1] * 1.3; });
     shotRig(S, { key: '#eef0dc', rim: '#c0e8d0', k: 1.0, r: 1.2, ang: 62, from: [0, 2.5, -8] });
+    if (bricked && !S.fb && S.q.detail > 0) {
+      // Cold light from the corridor pours through both doorways once the troopers break in, and gunfire
+      // outside flickers through the smoke.
+      const mk = (pos, target) => S.R.addLight({ type: 'spot', pos, target, color: '#b8d8e8', intensity: 0, range: 9, angle: 0.6, penumbra: 0.7, volumetric: 0.3, bounce: 0, fxShare: 0.2, priority: 4, parent: S.root, temp: true, userData: { keep: true } });
+      const doors = [mk([-3, 2.2, 4.6], [-1.5, 0.6, 0]), mk([5.6, 2.2, 1], [1, 0.6, 0.5])];
+      const hazeV = S.q.vol > 0 ? S.R.addVolume({ type: 'fog', box: [-5, 0, -4, 5, 3.6, 4], density: 0.015, intensity: 0, color: '#a8b4a8', noise: 0.6, temp: true }) : null;
+      if (hazeV) S.onDispose(() => hazeV.remove?.());
+      S.ups.push((dt, g) => {
+        const u = g.btr?.siege;
+        doors.forEach((l, i) => { const f = Math.max(0, Math.sin(S.t * 23 + i * 2) * Math.sin(S.t * 7.1 + i)); l.intensity = u === undefined ? 0 : lampFor(S.R, 0.35 + 0.4 * f * S.flash, 4, true); });
+        if (hazeV) { hazeV.enabled = u !== undefined; hazeV.intensity = 0.15 + 0.35 * Math.min(1, (u || 0) * 2.5); }
+      });
+    }
   },
 };

@@ -4,16 +4,20 @@ import { cone, slab, all } from './util.js';
 /** Secondary light shafts per set, most important first. See view/shafts.js. */
 export const shafts = {
   stairs: [
-    slab([-1.8, 4.9, -7.8], [0.6, 2, -6.6], 0.9, 1.0, 0xf0e4c8, 0.35, { soft: 0.6, far: 10 }),
-    slab([-0.8, 14, -1.5], [-1.2, -6, -1.0], 0.8, 0.8, 0xfff4d8, 0.45, { side: [1, 0, 0], falloff: 1.0, soft: 0.5, far: 40 }),
-    slab([0.9, 14, 1.2], [1.1, -6, 1.6], 0.7, 0.9, 0xfff4d8, 0.4, { side: [1, 0, 0], falloff: 1.0, soft: 0.5, far: 40 }),
+    slab([-1.8, 4.9, -7.6], [0.6, 2, -6.6], 0.9, 1.0, 0xe8e4c4, 0.6, { soft: 0.6, far: 10 }),
+    slab([-0.8, 14, -1.5], [-1.2, -6, -1.0], 0.8, 0.8, 0xf4f0d0, 0.8, { side: [1, 0, 0], falloff: 1.0, soft: 0.5, far: 40 }),
+    slab([0.9, 14, 1.2], [1.1, -6, 1.6], 0.7, 0.9, 0xf4f0d0, 0.7, { side: [1, 0, 0], falloff: 1.0, soft: 0.5, far: 40 }),
+    // Slanting through the gaps between boarded panes onto the landings.
+    slab([-0.5, 9, -1.0], [-0.6, 2, -4.6], 0.9, 0.7, 0xe8e8c8, 0.7, { type: 'blinds', slats: 4, open: 0.6, falloff: 0.8, soft: 0.5, far: 16 }),
+    slab([0.5, 11, 1.0], [0.2, 4, 4.6], 0.9, 0.7, 0xe8e8c8, 0.6, { type: 'blinds', slats: 4, open: 0.6, falloff: 0.8, soft: 0.5, far: 16 }),
+    slab([0.3, 14, -0.2], [0.0, -6, 0.3], 0.5, 0.6, 0xf4f0d0, 0.6, { side: [1, 0, 0], falloff: 1.0, soft: 0.5, far: 40 }),
     cone([1.5, 7.1, 7.5], [1.5, 4, 7.5], 1.3, 0xc8d8b8, 0.3),
   ],
   eighth: [
-    slab([-7, 3.6, 6], [-7.2, 0, 6.4], 1.0, 0.8, 0xe8e0c0, 0.3, { type: 'blinds', slats: 5, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
-    slab([-7.5, 3.6, -14], [-7.2, 0, -13.2], 1.0, 0.8, 0xe8e0c0, 0.3, { type: 'blinds', slats: 5, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
-    slab([-4, 3.6, -4], [-4.3, 0, -3.4], 0.9, 0.7, 0xd8dcc0, 0.2, { type: 'blinds', slats: 4, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
-    slab([6, 3.6, 6], [5.7, 0, 6.5], 0.9, 0.7, 0xd8dcc0, 0.2, { type: 'blinds', slats: 4, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
+    slab([-7, 3.6, 6], [-7.2, 0, 6.4], 1.0, 0.8, 0xe8e0c0, 0.6, { type: 'blinds', slats: 5, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
+    slab([-7.5, 3.6, -14], [-7.2, 0, -13.2], 1.0, 0.8, 0xe8e0c0, 0.6, { type: 'blinds', slats: 5, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
+    slab([-4, 3.6, -4], [-4.3, 0, -3.4], 0.9, 0.7, 0xd8dcc0, 0.4, { type: 'blinds', slats: 4, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
+    slab([6, 3.6, 6], [5.7, 0, 6.5], 0.9, 0.7, 0xd8dcc0, 0.4, { type: 'blinds', slats: 4, open: 0.6, side: [1, 0, 0], falloff: 0.8 }),
     ...[6, -4, -14].map(z => cone([0, 3.5, z], [0, 0, z], 1.3, 0xc8ccb0, 0.3)),
     cone([-12, 3.1, -12], [-12, 0, -12], 1.5, 0xd8e0c8, 0.3),
   ],

@@ -51,33 +51,52 @@ Resized, regraded, simplified and packed into atlases by the scripts in `tests/t
 | [Poly Haven: brass_pot_01](https://polyhaven.com/a/brass_pot_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: brass_pot_02](https://polyhaven.com/a/brass_pot_02) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: carved_wooden_elephant](https://polyhaven.com/a/carved_wooden_elephant) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: cement_bag](https://polyhaven.com/a/cement_bag) | `eighth_props`, `stairs_props` | CC0 1.0 |
 | [Poly Haven: ceramic_pot](https://polyhaven.com/a/ceramic_pot) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: ceramic_vase_01](https://polyhaven.com/a/ceramic_vase_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: ceramic_vase_02](https://polyhaven.com/a/ceramic_vase_02) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: Chandelier_02](https://polyhaven.com/a/Chandelier_02) | `eighth_props` | CC0 1.0 |
+| [Poly Haven: Chandelier_03](https://polyhaven.com/a/Chandelier_03) | `eighth_props` | CC0 1.0 |
+| [Poly Haven: concrete_debris](https://polyhaven.com/a/concrete_debris) | `hotel_floor` | CC0 1.0 |
+| [Poly Haven: cracked_concrete_wall](https://polyhaven.com/a/cracked_concrete_wall) | `damage` | CC0 1.0 |
 | [Poly Haven: decrepit_wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | `home_paper` | CC0 1.0 |
 | [Poly Haven: dirty_carpet](https://polyhaven.com/a/dirty_carpet) | `home_rug` | CC0 1.0 |
 | [Poly Haven: fancy_picture_frame_01](https://polyhaven.com/a/fancy_picture_frame_01) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: fancy_picture_frame_02](https://polyhaven.com/a/fancy_picture_frame_02) | `eighth_props`, `stairs_props` | CC0 1.0 |
 | [Poly Haven: fine_grained_wood](https://polyhaven.com/a/fine_grained_wood) | `home_paint` | CC0 1.0 |
 | [Poly Haven: food_apple_01](https://polyhaven.com/a/food_apple_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: gingham_check](https://polyhaven.com/a/gingham_check) | `home_check` | CC0 1.0 |
 | [Poly Haven: GreenChair_01](https://polyhaven.com/a/GreenChair_01) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: grey_plaster_02](https://polyhaven.com/a/grey_plaster_02) | `hotel_wall` | CC0 1.0 |
 | [Poly Haven: jug_01](https://polyhaven.com/a/jug_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: lemon](https://polyhaven.com/a/lemon) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: linoleum_brown](https://polyhaven.com/a/linoleum_brown) | `home_lino` | CC0 1.0 |
 | [Poly Haven: long_life_food](https://polyhaven.com/a/long_life_food) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: mantel_clock_01](https://polyhaven.com/a/mantel_clock_01) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: marble_01](https://polyhaven.com/a/marble_01) | `hotel_floor` | CC0 1.0 |
+| [Poly Haven: metal_jerrycan](https://polyhaven.com/a/metal_jerrycan) | `stairs_props` | CC0 1.0 |
+| [Poly Haven: metal_toolbox](https://polyhaven.com/a/metal_toolbox) | `stairs_props` | CC0 1.0 |
+| [Poly Haven: painted_wooden_chair_02](https://polyhaven.com/a/painted_wooden_chair_02) | `eighth_props` | CC0 1.0 |
 | [Poly Haven: potted_plant_01](https://polyhaven.com/a/potted_plant_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: potted_plant_02](https://polyhaven.com/a/potted_plant_02) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: potted_plant_04](https://polyhaven.com/a/potted_plant_04) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: rough_plaster_broken](https://polyhaven.com/a/rough_plaster_broken) | `hotel_wall` | CC0 1.0 |
+| [Poly Haven: rough_wood](https://polyhaven.com/a/rough_wood) | `damage` | CC0 1.0 |
+| [Poly Haven: rubble](https://polyhaven.com/a/rubble) | `damage`, `hotel_rubble` | CC0 1.0 |
 | [Poly Haven: side_table_tall_01](https://polyhaven.com/a/side_table_tall_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: tea_set_01](https://polyhaven.com/a/tea_set_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: velour_velvet](https://polyhaven.com/a/velour_velvet) | `home_velvet` | CC0 1.0 |
 | [Poly Haven: vintage_electric_kettle](https://polyhaven.com/a/vintage_electric_kettle) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: vintage_suitcase](https://polyhaven.com/a/vintage_suitcase) | `eighth_props`, `stairs_props` | CC0 1.0 |
 | [Poly Haven: wall_clock](https://polyhaven.com/a/wall_clock) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: walnut_veneer](https://polyhaven.com/a/walnut_veneer) | `home_wood` | CC0 1.0 |
 | [Poly Haven: wicker_basket_01](https://polyhaven.com/a/wicker_basket_01) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: wicker_basket_02](https://polyhaven.com/a/wicker_basket_02) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: wood_peeling_paint_weathered](https://polyhaven.com/a/wood_peeling_paint_weathered) | `hotel_join` | CC0 1.0 |
 | [Poly Haven: wooden_bowl_02](https://polyhaven.com/a/wooden_bowl_02) | `oracle_props` | CC0 1.0 |
 | [Poly Haven: wooden_candlestick](https://polyhaven.com/a/wooden_candlestick) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: wooden_crate_01](https://polyhaven.com/a/wooden_crate_01) | `eighth_props` | CC0 1.0 |
 | [Poly Haven: wooden_cutting_board](https://polyhaven.com/a/wooden_cutting_board) | `oracle_props` | CC0 1.0 |
+| [Poly Haven: wooden_ladder](https://polyhaven.com/a/wooden_ladder) | `eighth_props`, `stairs_props` | CC0 1.0 |
+| [Poly Haven: worn_mossy_plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall) | `hotel_wall` | CC0 1.0 |
 | [Poly Haven: yellow_onion](https://polyhaven.com/a/yellow_onion) | `oracle_props` | CC0 1.0 |

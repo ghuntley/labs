@@ -166,3 +166,23 @@ test('small staging: the cane is in reach, the offer is held, and Apoc and Switc
   await autoplay('ambush', { beat: 2, single: true, each(g) { const a = g.actor('apoc'), s = g.actor('switch'); if (a?.pos[1] > 5.9 && s?.pos[1] > 5.9) gap = a.distTo(s); } });
   assert.ok(gap > 0.8, `Apoc and Switch ${gap.toFixed(2)} m apart`);
 });
+
+test("stray fire marks the walls during Mouse's stand without touching the game's random stream", async () => {
+  const { wreck } = await import('../../../games/the-matrix/acts/betrayal/wreck.js');
+  let hits = [];
+  const r = await autoplay('ambush', { beat: 3, single: true, limit: 40, each(g) { const p = g.props.get('btr_wreck'); if (p) hits = p.data.hits; } });
+  assert.ifError(r.error);
+  assert.ok(hits.filter(h => h.scar).length > 10, `${hits.length} hits`);
+  for (const h of hits) assert.ok([...h.p, ...h.n, h.k].every(Number.isFinite) && ['plaster', 'wood', 'tile'].includes(h.kind));
+  const g = new Game(makeEnv(), { headless: true, quiet: true, seed: 3 });
+  let same;
+  await g.start({ id: 'sandbox', lines: {}, sets: ['btr-tvshop'], mode: true, beats: [{ id: 's', set: 'btr-tvshop', async run(g) {
+    const W = wreck(g), real = g.rand; let used = 0;
+    g.rand = Object.assign(() => { used++; return real(); }, real, { range: (a, b) => { used++; return real.range(a, b); } });
+    W.burst([0, 1.4, 0], [0, 1.4, 1], 4); W.shoot([0, 1.4, 0], [1, 1.4, 0]); W.inView();
+    g.rand = real; same = used === 0;
+    await g.until(() => false);
+  } }] });
+  await g.advance(10, 1 / 30);
+  assert.ok(same);
+});
