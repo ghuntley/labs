@@ -161,3 +161,80 @@ export function tint(g, st, color = [1, 0.5, 0.2]) {
     return { update: () => { u.uK.value = st.k; }, dispose: () => dispose(kit) };
   });
 }
+
+// ---------------------------------------------------------------- the morning after
+// A sheet stretched between two people's hands. st: { on, strain 0..1 }.
+export function sheet(g, a, b, st) {
+  return g.gfx(kit => {
+    const { THREE } = kit, nu = 18, nv = 10, geo = new THREE.PlaneGeometry(1, 1, nu, nv), pos = geo.attributes.position;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), R = rng(3);
+    x.fillStyle = '#e0a8b0'; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) { x.fillStyle = i % 2 ? '#f4d8dc' : '#c88090'; x.beginPath(); x.arc(R() * 128, R() * 128, 3 + R() * 3, 0, 7); x.fill(); }
+    x.fillStyle = 'rgba(90,60,25,.55)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(50 + R() * 28, 50 + R() * 28, 6 + R() * 8, 5 + R() * 6, R() * 3, 0, 7); x.fill(); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const m = kit.add(new THREE.Mesh(geo, kit.mat({ map: tex, side: THREE.DoubleSide, roughness: 0.95 }))); m.frustumCulled = false; m.castShadow = true;
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), t1 = new THREE.Vector3(), side = new THREE.Vector3(); let t = 0;
+    const hands = (id, o) => { const f = kit.figure(id), p = g.who(id); if (f?.bonePos) { f.bonePos('handL', o); f.bonePos('handR', t1); o.lerp(t1, 0.5); } else o.set(p.x + Math.sin(p.ry) * 0.4, p.y + 1.1, p.z + Math.cos(p.ry) * 0.4); };
+    return { update(dt) {
+      m.visible = !!st.on; if (!m.visible) return; t += dt; hands(a, A); hands(b, B);
+      side.subVectors(B, A).setY(0).normalize(); side.set(-side.z, 0, side.x);
+      const k = st.strain || 0;
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const u = i / nu, v = j / nv - 0.5, mid = Math.sin(u * Math.PI), w = 0.22 + mid * (1.05 - k * 0.3);
+        const fold = Math.sin(v * 18 + u * 5) * 0.07 * mid + Math.sin(t * 25 + u * 9) * 0.012 * k * mid;
+        const sag = mid * (0.4 - k * 0.25) + (v + 0.2) * mid * 0.7;
+        pos.setXYZ(j * (nu + 1) + i, A.x + (B.x - A.x) * u + side.x * v * w, A.y + (B.y - A.y) * u - sag + fold, A.z + (B.z - A.z) * u + side.z * v * w);
+      }
+      pos.needsUpdate = true; geo.computeVertexNormals();
+    }, dispose: () => dispose(kit) };
+  });
+}
+
+// The contents of the sheets, flung across the kitchen and left where they land. Call st.go(x, y, z).
+export function splatter(g, st, { box = [-1, -2.8, 5.2, 2.8], top = 2.7, table = null } = {}) {
+  st.go = (x, y, z) => { st.at = [x, y, z]; st.t = 0; };
+  g.every(dt => { if (st.at) st.t += dt; });
+  return g.gfx(kit => {
+    const { THREE } = kit, n = kit.q.mat < 2 ? 90 : 180, R = rng(11);
+    const mat = kit.mat({ color: 0x4a2e14, roughness: 0.35 });
+    const mesh = kit.add(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, n)); mesh.frustumCulled = false; mesh.visible = false;
+    const bits = Array.from({ length: n }, () => { const a = R() * 6.283, s = 1.5 + R() * 4.5; return { v: [Math.cos(a) * s + 1.5, 1 + R() * 3.5, Math.sin(a) * s], r: 0.01 + R() * R() * 0.03, sp: R() * 6 }; });
+    // where each one ends up
+    let from = null;
+    const land = b => {
+      let [x, y, z] = from, [vx, vy, vz] = b.v, t = 0; const h = 1 / 60;
+      for (; t < 4; t += h) {
+        vy -= 9.8 * h; x += vx * h; y += vy * h; z += vz * h;
+        if (table && vy < 0 && y < table[1] && Math.hypot(x - table[0], z - table[2]) < table[3]) { b.end = [x, table[1], z, 1]; break; }
+        if (y < 0.01) { b.end = [x, 0.01, z, 1]; break; } if (y > top) { b.end = [x, top - 0.01, z, 1]; break; }
+        if (x < box[0] + 0.07 || x > box[2] - 0.01) { b.end = [Math.min(box[2] - 0.01, Math.max(box[0] + 0.07, x)), y, z, 0]; break; }
+        if (z < box[1] + 0.01 || z > box[3] - 0.01) { b.end = [x, y, Math.min(box[3] - 0.01, Math.max(box[1] + 0.01, z)), 2]; break; }
+      }
+      b.T = t; b.end ||= [x, 0.01, z, 1];
+    };
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
+    return { update() {
+      mesh.visible = !!st.at; if (!st.at) return;
+      if (from !== st.at) { from = st.at; bits.forEach(land); }
+      bits.forEach((b, i) => {
+        const t = Math.min(st.t, b.T), r = b.r;
+        if (st.t >= b.T) { P.set(b.end[0], b.end[1], b.end[2]); const f = r * 1.6, th = r * 0.12; S.set(b.end[3] === 0 ? th : f, b.end[3] === 1 ? th : f * 1.3, b.end[3] === 2 ? th : f); }
+        else { P.set(from[0] + b.v[0] * t, from[1] + b.v[1] * t - 4.9 * t * t, from[2] + b.v[2] * t); S.set(r, r, r * 1.3); }
+        mesh.setMatrixAt(i, M.compose(P, Q, S));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }, dispose: () => { mesh.dispose(); dispose(kit); } };
+  });
+}
+
+// A clean notice in the video shop door.
+export function closed(g) {
+  return g.gfx(kit => {
+    painted(kit, { x: -8.92, y: 1.62, z: 20, ry: Math.PI / 2, w: 0.7, h: 0.48 }, (c, W, H) => {
+      c.fillStyle = '#f2f0e8'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#b01818'; c.font = `bold ${H * 0.34}px Arial`; c.fillText('CLOSED', W / 2, H * 0.36);
+      c.fillStyle = '#222'; c.font = `bold ${H * 0.2}px Arial`; c.fillText('Opens 11am', W / 2, H * 0.74);
+    }, { px: 256, gain: 0.7 });
+    return { dispose: () => dispose(kit) };
+  });
+}

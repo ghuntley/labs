@@ -89,3 +89,59 @@ def n_empty(m):
         m.m('chrome', '#8a908c'); hoop(m, 0, .008, 0, .043, .002, 20, 4)
         hoop(m, 0, .14, 0, .043, .0018, 20, 4)
         m.m('shine', '#b87a20'); m.cyl(0, .012, 0, .039, .006, 12)
+
+
+# ---- the morning after
+def _fryup(m, x=0, y=0, z=0, ry=0, n=70, seed=1):
+    """A full Scottish on a blue-rimmed plate."""
+    r = random.Random(seed)
+    with m.at(x, y, z, ry=ry):
+        m.m('ceramic', '#f0eee8'); m.lathe([(0, 0), (.08, 0), (.13, .018), (.135, .022), (.09, .008), (0, .008)], 8, smooth=False)
+        m.m('ceramic', '#3a5a9a'); m.lathe([(.128, .0235), (.118, .0205)], 8, smooth=False)
+        m.m('shine', '#b04a14'); m.ball(.0, .012, .045, .055, 12, sy=.2, sz=.75)
+        m.m('shine', '#c86a24')
+        for i in range(n):
+            a = r.uniform(0, 6.3); d = math.sqrt(r.random()) * .052
+            with m.at(math.cos(a) * d, .016 + .008 * (1 - d / .055), .045 + math.sin(a) * d * .75, ry=r.uniform(0, 3)): m.ball(0, 0, 0, .006, 5, sx=1.4, sy=.8)
+        m.m('ceramic', '#f4f0e4'); m.ball(.04, .012, -.04, .04, 10, sy=.12, sz=.85)
+        m.m('shine', '#f0a010'); m.ball(.042, .016, -.04, .016, 10, sy=.55)
+        m.m('shine', '#7a3a18'); m.rod((-.075, .022, .0), (-.01, .022, -.005), .012, 8)
+        m.m('shine', '#a04a3a'); m.box(-.08, .01, -.07, -.01, .016, -.025, bev=-1)
+        m.m('matte', '#2a1814'); m.cyl(-.02, .01, -.075, .025, .012, 10)
+
+
+@prop
+def n_fryup(m): _fryup(m, n=110)
+
+
+@held
+def n_sheets(m):
+    """A knotted bundle of pink bedsheets."""
+    a, b = np.meshgrid(np.linspace(0, 2 * PI, 41), np.linspace(0, 1, 17))
+    prof = np.interp(b, [0, .1, .35, .6, .8, .88, 1], [.05, .17, .21, .19, .09, .04, .07])
+    f = rumple(np.cos(a) * .6, np.sin(a) * .6 + b * 1.5, 7)
+    gather = np.sin(a * 11 + b * 3) * .12 * b
+    R = prof * (1 + .12 * f + gather)
+    G = np.stack([np.cos(a) * R * 1.15, b * .36 + .02 * f, np.sin(a) * R * .85], -1)
+    m.m('cloth', '#d8a0a8'); m.sheet(G, lambda p: p * np.array([1, 0, 1]), c=m.tint * np.clip(.85 + .25 * f + gather, .5, 1.2)[..., None], both=True)
+    # a loose tail hanging off one side
+    u, v = np.meshgrid(np.linspace(-1, 1, 9), np.linspace(0, 1, 9))
+    T = np.stack([.17 + .1 * np.sin(v * 2) + .02 * np.sin(u * 8), .25 - v * .25, u * (.14 - .08 * v)], -1)
+    m.m('cloth', '#c8909a'); m.sheet(T, (1, 0, 0), both=True)
+
+
+@prop
+def n_bedding(m):
+    """Rumpled bedding on a stripped-to-be bed, long axis Z."""
+    cloth_over(m, -.72, -.5, .75, 1.05, .56, '#d8a0a8', 'cloth', 4, .07, (16, 20), drop=.3, edge=.15)
+    cloth_over(m, -.5, .2, .6, .95, .63, '#a89aa8', 'fleece', 6, .06, (12, 12), drop=.15, edge=.15)
+
+
+@prop
+def n_mess(m):
+    """What is left on the floor after the sheets give way."""
+    cloth_over(m, -.8, -.5, .8, .6, .08, '#c898a0', 'cloth', 11, .08, (16, 12), drop=.08, edge=.2)
+    r = random.Random(3); m.m('matte', '#4a3018')
+    for i in range(16):
+        x, z, d = r.uniform(-1, 1), r.uniform(-.8, .8), r.uniform(.03, .12)
+        m.face([(x + d * r.uniform(.6, 1.3) * math.cos(a), .012, z + d * r.uniform(.6, 1.3) * math.sin(a)) for a in np.linspace(0, 2 * PI, 9)[:-1]], (0, 1, 0))
