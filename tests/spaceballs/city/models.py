@@ -16,7 +16,7 @@ def rivets(m, x0, x1, y, z, n, mat=STEEL):
 # ---- quarters
 @model()
 def desk(m):
-    m.box(gloss('#1c1c1e'), 0, 0, .7, 2.4, 1.2, .08, b=.02)
+    m.box(M('wood', '#8a8078'), 0, 0, .7, 2.4, 1.2, .08, b=.02)
     m.box(CHROME, 0, 0, .69, 2.42, 1.22, .015)
     for s in (-1, 1):
         m.box(OLIVE, s * .9, 0, 0, .55, 1.1, .7, b=.03)
