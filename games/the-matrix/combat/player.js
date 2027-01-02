@@ -317,10 +317,10 @@ function special(c, a, dir) {
     case 'throw': return ML.startThrow(c, a, s.e, dir);
     case 'super': {
       c.interrupt(a); c.addFocus(-M.specialCostFrac, a, true); f.specCool = M.specialCoolSec; f.inv = 1.3;
-      const id = ML.styleOf(c, a).special || (c.foes(a).filter(x => dist2(x.pos, a.pos) < 4).length >= 3 ? 'ground_pound' : 'flurry');
+      const id = ML.styleOf(c, a).special || (c.foes(a).filter(x => dist2(x.pos, a.pos) < M.specialRadiusM).length >= 3 ? 'ground_pound' : 'flurry');
       g.event('special', { actor: a, target: s.e, move: id }); c.count('special', a);
       if (a === g.player) { c.slow(0.5, 0.4); if (id === 'crane_kick') c.cine(a, s.e, { dur: 1.0 }); }
-      const mv = ML.startMove(c, a, id, { target: s.e, force: true, power: 1.3, def: { ...MOVES[id], breaks: id !== 'flurry' } });
+      const mv = ML.startMove(c, a, id, { target: s.e, force: true, power: 1.3, def: { ...MOVES[id], breaks: id !== 'flurry', ...(id === 'ground_pound' ? { radius: M.specialRadiusM, dmg: M.specialDmg } : {}) } });
       mv.cancel = mv.hits[mv.hits.length - 1] + 0.15; return mv;
     }
   }

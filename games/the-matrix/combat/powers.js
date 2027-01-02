@@ -1,5 +1,5 @@
 // Time dilation, the staged and in-combat bullet dodge, and the powers of the One.
-import { clamp, damp, dist, dist2, lerp, norm, sub, madd, len, dot, yawTo, easeInOut, smooth, mix3 } from '../core/util.js';
+import { clamp, damp, dist, dist2, lerp, norm, sub, madd, len, dot, yawTo, wrap, easeInOut, smooth, mix3 } from '../core/util.js';
 import { TUNE, MOVES } from './tuning.js';
 import { live, isGun, dirTo, setState, play, stopOwn, ownAct, clipInfo, clearSpot } from './body.js';
 import { dropBullet, muzzle, fireClip, aimClip } from './guns.js';
@@ -17,7 +17,7 @@ export const time = {
     this.slowmo = { scale, left: dur || Infinity, hero: o.hero || 0, force: !!o.force };
     this.setScale(scale, o.now); return true;
   },
-  setScale(s, now) { const g = this.g; if (this.noSlow && s !== 1) return; g.slowmo(s, 0, { now }); this.ownScale = s === 1 ? null : s; },
+  setScale(s, now) { const g = this.g; if (this.noSlow && s !== 1) return; g.slowmo(s, 0, { now }); this.ownScale = s === 1 ? null : s; this.ramp = now ? null : { v: g.scale, to: s }; },
   endSlow() { this.slowmo = null; if (this.ownScale != null) this.setScale(this.focusing ? FO.scale : 1); },
   hitStop(sec, ...who) {
     if (!TUNE.on.hitStop || sec <= 0) return;
@@ -36,7 +36,7 @@ export const time = {
   },
   focusOf(a) { return !a || a === this.g.player ? this.focus : (a.f.focus ?? 1); },
   addFocus(n, a, raw) {
-    const v = n > 0 && !raw ? n * this.diff.focusMul : n;
+    const v = n > 0 && !raw ? n * this.diff.focusMul * ((a || this.g.player)?.f?.perks?.focus || 1) : n;
     if (!a || a === this.g.player) this.focus = clamp(this.focus + v, 0, 1); else if (a.f) a.f.focus = clamp((a.f.focus ?? 1) + v, 0, 1);
   },
   updateTime(dt, rdt) {
@@ -52,6 +52,14 @@ export const time = {
       if (this.focusRest > FO.regenDelaySec) this.focus = Math.min(1, this.focus + FO.regenPerSec * dt * this.diff.focusMul);
     }
     if (this.slowmo) { this.slowmo.left -= rdt; if (this.slowmo.left <= 0) this.endSlow(); }
+    // combat eases its own clock: quick to drop in, slower to come back
+    if (this.ramp) {
+      if (this.ramp.to !== g.scaleTarget || rdt <= 0) this.ramp = null;
+      else {
+        g.scale = this.ramp.v = damp(this.ramp.v, g.scaleTarget, g.scaleTarget < this.ramp.v ? FO.rampInK : FO.rampOutK, rdt);
+        if (Math.abs(g.scale - g.scaleTarget) < 0.003) { g.scale = g.scaleTarget; this.ramp = null; }
+      }
+    }
     for (const a of this.fighters) this.applyScale(a, rdt);
     if (p && !this.fighters.includes(p)) this.applyScale(p, rdt);
   },
@@ -95,7 +103,7 @@ export async function bulletTime(c, o = {}) {
   const dur = g.quick ? 0.2 : o.dur || B.durSec, scale = o.scale || B.scale;
   const staged = [];
   if (c.focusing) c.setFocus(false);
-  c.slowmo = null;
+  c.slowmo = null; c.ramp = null;
   if (p.f) { c.interrupt(p); setState(p, 'cine'); p.f.cineInv = true; }
   g.control('none'); p.turn(from, true); p.vel = [0, 0, 0]; p.speed = 0;
   if (shooter) { if (shooter.f && !shooter.f.hero) { c.interrupt(shooter); } shooter.turn(p, true); if (isGun(shooter.weapon)) { shooter.hold(shooter.weapon.replace('dual_', ''), 'handR'); shooter.f && (shooter.f.holstered = false); shooter.base = aimClip(shooter.weapon); } }
@@ -123,8 +131,8 @@ export async function bulletTime(c, o = {}) {
   const lead = Math.min(D - 0.5, apparent * dur * 0.55 + 0.5);
   for (let i = 0; i < count; i++) {
     // rounds pass just over and beside where the chest was
-    const lane = [[0.05, 1.25], [-0.28, 1.05], [0.3, 1.4], [-0.1, 1.6], [0.22, 1.15], [-0.35, 1.35]][i % 6];
-    const aim = [p.pos[0] + side[0] * lane[0], p.pos[1] + lane[1] * (p.height / 1.8), p.pos[2] + side[2] * lane[0]];
+    const lane = [[0.15, 1.25], [-0.9, 1.05], [0.95, 1.4], [-0.3, 1.6], [0.7, 1.15], [-1.1, 1.35]][i % 6], off = lane[0] * B.missM;
+    const aim = [p.pos[0] + side[0] * off, p.pos[1] + lane[1] * (p.height / 1.8), p.pos[2] + side[2] * off];
     const back = Math.max(0.6, Math.min(D - 0.3, lead * 0.45 + i * B.spacingM * (g.quick ? 0.2 : 1)));
     const d = norm(sub(aim, from)), start = madd(aim, d, -back);
     const b = c.fireBullet(start, aim, { speed: simSpeed, harmless: true, hostile: true, staged: true, life: dur * scale * 3 + 1, trail: true });
@@ -133,7 +141,8 @@ export async function bulletTime(c, o = {}) {
   g.fx('muzzle_big', { pos: from, dir }); g.sfx(shooter && isGun(shooter.weapon) ? (shooter.weapon.includes('deagle') ? 'deagle' : 'pistol') : 'deagle', { pos: from });
   if (shooter && isGun(shooter.weapon)) shooter.anim(fireClip(shooter.weapon), { upper: true });
   g.sfx('slow_in'); g.sfx('bullet_slow', { pos: p.chest });
-  if (!c.noSlow) { g.slowmo(scale, 0, { now: !!o.now }); c.ownScale = scale; }
+  const s0 = g.scale, rampIn = o.now ? 0 : Math.min(B.rampInSec, dur * 0.2), rampOut = Math.min(B.rampOutSec, dur * 0.25);
+  if (!c.noSlow) { g.slowmo(scale, 0, { now: rampIn <= 0 }); c.ownScale = scale; }
 
   // The body drops into the lean quickly, then hangs while the camera travels.
   const poseAt = info.dur * (o.pose ?? info.meta.pose ?? B.poseFrac);
@@ -160,7 +169,12 @@ export async function bulletTime(c, o = {}) {
       if (o.holdPose && u >= 0.85) act.t = poseAt + info.dur * 0.1;
     }
     if (fired < 3 && u > fired * 0.28) { fired++; g.sfx('bullet_slow', { pos: p.chest, vol: 0.7 }); if (shooter && live(shooter) && isGun(shooter.weapon)) g.fx('muzzle', { pos: from, dir }); }
-    if (!c.noSlow && u > 1 - B.rampOutSec / Math.max(dur, 1) && g.scaleTarget === scale) { g.slowmo(Math.min(1, scale * 4)); }
+    // explicit ramps, in log space so the fall and rise feel even
+    if (!c.noSlow && g.scaleTarget === scale) {
+      const k = t < rampIn ? lerp(Math.log(s0), Math.log(scale), smooth(t / rampIn)) : t > dur - rampOut ? lerp(Math.log(scale), Math.log(Math.min(1, scale * 5)), smooth((t - dur + rampOut) / rampOut)) : Math.log(scale);
+      g.scale = Math.exp(k);
+      for (const b of staged) b.rate = scale / g.scale;     // rounds keep their apparent speed
+    }
     return t >= dur || g.skipping;
   }, { real: true, kind: 'bullettime' });
   if (gen !== g.gen) return false;
@@ -222,7 +236,7 @@ export const powers = {
   },
   updateMatrix(a, dt) {
     const f = a.f, m = f.mx; if (!m) { setState(a, 'idle'); return; }
-    m.t += this.g.rdt; const u = clamp(m.t / f.dur, 0, 1), pose = m.info.dur * B.poseFrac;
+    m.t += this.g.rdt; const u = clamp(m.t / f.dur, 0, 1), pose = m.info.dur * (m.info.meta.pose ?? B.poseFrac);
     if (a.act === m.act) m.act.t = u < 0.8 ? pose * (1 - (1 - Math.min(1, u * 4)) ** 3) + u * 0.15 : lerp(pose + 0.12, m.info.dur * 0.97, (u - 0.8) / 0.2);
     if (u >= 1) { for (const b of m.list) b.alive = false; f.mx = null; stopOwn(a); setState(a, 'idle'); f.inv = 0.4; this.endSlow(); this.g.sfx('slow_out'); }
   },
@@ -239,6 +253,7 @@ export const powers = {
     if (!active && !(O.autoStop && this.enc?.spec.autoStop !== false && f.state !== 'absorb')) return false;
     const d = dist(b.pos, a.chest); if (d > O.stopRangeM) return false;
     if (!active && d > 6) return false;
+    if (active && d > 6 && Math.abs(wrap(yawTo(a.pos, b.pos) - a.yaw)) > O.stopConeRad) return false;
     if (!active && f.state === 'idle' && !f.mv) { this.startStop(a, true); }
     const n = this.bullets.filter(x => x.stop).length; if (n > 80) { b.alive = false; return true; }
     const dir = norm(sub(b.pos, a.chest)), flatD = norm([dir[0], 0, dir[2]]);

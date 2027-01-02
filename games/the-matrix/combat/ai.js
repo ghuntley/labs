@@ -3,7 +3,7 @@ import { WEAPONS } from '../core/vocab.js';
 import { clamp, damp, dampAngle, dist, dist2, yawTo, wrap, approach, turnTo } from '../core/util.js';
 import { TUNE, SMITH_PHASES, ARCH } from './tuning.js';
 import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, fall, knockback, clearSpot, safeGround, wallAhead, clipInfo } from './body.js';
-import { startMove, updateMove, endMove, foeMove, wallSlam, knockDown, targetable, react } from './melee.js';
+import { startMove, updateMove, endMove, foeMove, wallSlam, knockDown, targetable, react, isDuelist } from './melee.js';
 import { fireAt, aimClip, idleClip } from './guns.js';
 
 const AI = TUNE.ai, M = TUNE.melee;
@@ -151,12 +151,12 @@ export function updateFoe(c, a, dt) {
   if (f.thud > 0 && (f.thud -= dt) <= 0) { c.sfx('body_fall', a, { vol: 0.7 }); g.fx('land_dust', { pos: [...a.pos], scale: 0.6 }); }
 
   switch (f.state) {
-    case 'hurt': halt(a, dt); if (f.st >= f.dur) toIdle(c, a, 0.25); return true;
+    case 'hurt': halt(a, dt); if (f.st >= f.dur) { toIdle(c, a, 0.25); if (isDuelist(f) && a.team === 'foe') f.t = Math.min(f.t, 0.5); } return true;
     case 'broken': halt(a, dt); if (f.st > 0.7 && !ownAct(a)) a.base = 'stunned'; if (f.st >= f.dur) { f.guard = f.guardMax; a.base = f.stance; toIdle(c, a, 0.3); } return true;
     case 'held': halt(a, dt); if (f.st >= f.dur || !live(f.heldBy)) { f.heldBy = null; toIdle(c, a, 0.4); } return true;
     case 'air': a.speed = 0; if (f.st > 4 || (a.grounded && f.st > 0.2)) landed(c, a, 5); return true;
     case 'down': halt(a, dt); if (f.st >= f.dur && a.grounded) { f.thrownBy = null; setState(a, 'getup', M.getUpSec); const quick = f.arch.role !== 'brawler' && f.arch.role !== 'gunner'; play(a, quick ? 'kip_up' : 'get_up', { dur: quick ? M.getUpSec : M.getUpSec * 1.5 }); if (!quick) f.dur = M.getUpSec * 1.5; } return true;
-    case 'getup': halt(a, dt); if (f.st >= f.dur) { toIdle(c, a, 0.3); f.armor = f.arch.boss ? 0.8 : 0; } return true;
+    case 'getup': halt(a, dt); if (f.st >= f.dur) { toIdle(c, a, 0.3); f.armor = f.arch.boss ? 0.8 : 0; if (isDuelist(f) && a.team === 'foe') rally(c, a); } return true;
     case 'evade': { const u = f.st / f.dur; if (f.evadeDir) safeMove(g, a, f.evadeDir[0] * 5 * (1 - u) * dt * 1.5, f.evadeDir[2] * 5 * (1 - u) * dt * 1.5); if (f.st >= f.dur) toIdle(c, a, 0.1); return true; }
     case 'grabbing': halt(a, dt); if (!live(f.grabbing) || f.grabbing.f.state !== 'grabbed') { a.base = f.stance; toIdle(c, a, 0.8); } return true;
     case 'recover': halt(a, dt); if (f.st >= f.dur) toIdle(c, a, 0); return true;
@@ -294,7 +294,8 @@ export function beginAttack(c, a, t, id, o = {}) {
   if (m.heavy) f.chainLeft = 0;
   setState(a, 'windup', Math.max(0.05, wind - contact));
   f.tele = { kind: m.grab ? 'grab' : m.unblockable ? 'heavy' : 'light', unblockable: !!m.unblockable, target: t, left: wind, dur: wind, move: id, range: (m.lunge || 0) + 2, lunge: !!m.lunge };
-  if (A.boss && m.heavy) f.armor = wind + 0.3;
+  // skilled opponents commit to their attacks: trading blows into a wind-up does not stop it
+  if ((A.boss && m.heavy) || f.rally > g.time || (t.f?.hero && isDuelist(f) && (A.punish || A.boss || m.heavy) && (f.def.block ?? A.block) > 0.3)) f.armor = Math.max(f.armor || 0, wind + 0.3);
   a.speed = 0;
   if (!o.chained || f.dur > 0.2) play(a, m.heavy ? 'windup_heavy' : 'windup_light', { dur: f.dur + 0.05, fade: 0.08 });
   if (t === g.player) { c.sfx(m.unblockable ? 'riser' : 'cloth', a, { vol: m.unblockable ? 0.5 : 0.6, rate: m.unblockable ? 1.6 : 1 }); if (m.heavy) c.sfx('grunt', a, { vol: 0.7 }); }
@@ -328,7 +329,7 @@ function afterAttack(c, a) {
   }
   c.dir.free(a);
   const P = phaseDef(a);
-  f.t = (f.def.gap ?? A.gap) * (P?.gapMul || 1) * c.diff.gapMul * c.g.rand.range(0.7, 1.3) * (a.team === 'hero' ? 1.3 : 1) * (f.phase && !P ? 0.8 : 1);
+  f.t = (f.def.gap ?? (a.team === 'hero' ? AI.allyGapSec : A.gap)) * (P?.gapMul || 1) * c.diff.gapMul * c.g.rand.range(0.7, 1.3) * (f.phase && !P ? 0.8 : 1);
   setState(a, 'recover', AI.recoverSec * (A.role === 'brawler' ? 1.2 : A.boss ? 0.8 : 1));
   f.open = Math.max(f.open || 0, A.role === 'duelist' || A.role === 'agent' || A.boss ? 0.45 : 0);
 }
@@ -356,7 +357,7 @@ function updateBrawler(c, a, t, dt) {
         const id = chooseAttack(c, a, t, d); f.wantLunge = false;
         if (id) { beginAttack(c, a, t, id); return; }
       }
-      if (f.closing > 4) { c.dir.free(a); f.t = 0.8; if ((f.stuck || 0) > 1 || Math.abs(t.pos[1] - a.pos[1]) > 1.5) unstick(c, a, t); return; }
+      if (f.closing > AI.stuckSec * 1.6) { c.dir.free(a); f.t = 0.8; if ((f.stuck || 0) > 1 || Math.abs(t.pos[1] - a.pos[1]) > 1.5) unstick(c, a, t); return; }
       steer(c, a, t.pos, speed * 1.1, dt, { within: 1.2 }); return;
     }
   }
@@ -368,7 +369,7 @@ function updateBrawler(c, a, t, dt) {
     if (!duel && d < 6 && g.rand() < AI.tauntChance * 0.4 && !a.act) { play(a, g.rand.pick(['taunt', 'come_on', 'beckon'])); c.bark(a, 'taunt'); }
     else if (duel && f.age > 3 && g.rand() < 0.12 && !a.act && d > 2.5) { play(a, a.cast === 'morpheus' ? 'come_on' : 'taunt'); c.bark(a, 'taunt'); }
   }
-  if (d > r + 2.5) { steer(c, a, t.pos, speed, dt, { within: r }); if ((f.stuck || 0) > 3) unstick(c, a, t); return; }
+  if (d > r + 2.5) { steer(c, a, t.pos, speed, dt, { within: r }); if ((f.stuck || 0) > AI.stuckSec) unstick(c, a, t); return; }
   if ((f.slotT = (f.slotT || 0) - dt) <= 0 || !f.slot) { f.slotT = 0.3; f.slot = ringSpot(c, a, t, duel && f.orbit === 0 ? r - 0.5 : r); }
   if (dist2(a.pos, f.slot) > 0.35 && !(ownAct(a) && !a.act.upper)) moveDir(c, a, dirTo(a.pos, f.slot), AI.strafeMps * (duel ? 1.1 : 1.2) * (d > r + 1 ? 1.8 : 1), dt, face);
   else { halt(a, dt); a.yaw = dampAngle(a.yaw, face, AI.turnK, dt); }
@@ -399,6 +400,20 @@ function updateLeap(c, a, dt) {
 // Defence against an incoming hero strike. Returns 'evade' | 'block' | null.
 export function defend(c, e, src, m) {
   const g = c.g, f = e.f, A = f.arch; if (!A || f.passive || g.cine) return null;
+  const skilled = isDuelist(f) && e.team === 'foe' && (f.def.block ?? A.block) > 0;
+  if (skilled && !(f.open > 0)) {
+    if (f.state === 'getup') return 'evade';
+    if (f.rally > g.time && (f.state === 'idle' || f.state === 'windup')) return f.guardMax && f.state === 'idle' ? 'block' : null;
+    if (f.state === 'hurt') {
+      const lim = (A.punish || A.boss ? M.duelStringMax : M.duelStringMaxEasy) + (g.difficulty === 0 ? 2 : 0);
+      if ((f.string || 0) >= lim) {
+        f.string = 0; rally(c, e);
+        if (A.evade && g.rand() < 0.5) return evade(c, e, src);
+        c.interrupt(e); setState(e, 'idle'); return f.guardMax ? 'block' : null;
+      }
+      return null;
+    }
+  }
   if (['hurt', 'broken', 'down', 'air', 'held', 'getup', 'recover', 'yield'].includes(f.state) && !(f.state === 'hurt' && A.punish)) {
     return null;
   }
@@ -427,6 +442,8 @@ export function defend(c, e, src, m) {
   if (g.rand() < p) { f.guardHold = 0.6; if (duel && A.punish && (f.blocks || 0) >= 3) { f.blocks = 0; f.t = Math.min(f.t, 0.15); } return 'block'; }
   return null;
 }
+// A skilled opponent who has taken enough resets and answers at once.
+function rally(c, e) { const f = e.f; f.rally = c.g.time + M.duelRiseArmorSec; f.armor = Math.max(f.armor || 0, M.duelRiseArmorSec); f.t = Math.min(f.t, M.duelCounterGapSec); f.string = 0; f.poise = 0; c.dir.gap = Math.min(c.dir.gap, 0); }
 function evade(c, e, src) {
   const g = c.g, f = e.f; c.interrupt(e);
   const d = dirTo(src.pos, e.pos), s = g.rand() < 0.5 ? 1 : -1, back = g.rand() < 0.4;
@@ -500,7 +517,7 @@ function updateGunner(c, a, t, dt) {
       }
     }
   }
-  if (f.cover && d < r0 * 0.5) { f.lastCover = f.cover; f.cover = null; f.coverT = 1; }
+  if (f.cover && d < Math.max(r0 * 0.5, Math.min(AI.retreatM, r0))) { f.lastCover = f.cover; f.cover = null; f.coverT = 1; }
 
   const goal = f.cover ? f.cover.pos : f.spot;
   let moving = false;
@@ -515,7 +532,7 @@ function updateGunner(c, a, t, dt) {
       steer(c, a, goal, run ? speed : speed * 0.55, dt, run ? {} : { face });
       if ((f.stuck || 0) > 2) { f.stuck = 0; f.lastCover = f.cover; f.cover = null; f.spot = null; f.coverT = 2; }
     }
-  } else if (!f.cover && !anchored && (d > r1 * 1.2 || (!f.seen && !goal))) { moving = true; a.base = H.cls === 'rifle' ? 'rifle_run' : 'pistol_run'; steer(c, a, t.pos, speed, dt, { within: r0 }); if ((f.stuck || 0) > 3) unstick(c, a, t); }
+  } else if (!f.cover && !anchored && (d > r1 * 1.2 || (!f.seen && !goal))) { moving = true; a.base = H.cls === 'rifle' ? 'rifle_run' : 'pistol_run'; steer(c, a, t.pos, speed, dt, { within: r0 }); if ((f.stuck || 0) > AI.stuckSec) unstick(c, a, t); }
   if (moving) { a.aim = null; if (!(A.advance && f.seen && d < r1)) return; }
   else { halt(a, dt); a.yaw = dampAngle(a.yaw, face, AI.turnK, dt); f.spot = null; }
 
@@ -524,12 +541,12 @@ function updateGunner(c, a, t, dt) {
   else if (!moving) { a.crouch = false; a.base = aimClip(a.weapon); }
   a.aim = inCover ? null : { yaw: face, pitch: 0, w: 0.8 };
 
-  if (f.t <= 0 && d < Math.max(r1 * 2, 30)) {
+  if (f.t <= 0 && d < Math.min(AI.sightM, Math.max(r1 * 2, 30))) {
     const sees = f.seen || (inCover && g.world.clear([a.pos[0], a.pos[1] + 1.65, a.pos[2]], t.chest));
     if (!sees) {
       if (inCover && !f.cover.low) { // step out sideways from tall cover
         const side = [-f.cover.n[2], 0, f.cover.n[0]];
-        for (const s of [1, -1]) for (const k of [1, 1.8]) { const p = [a.pos[0] + side[0] * s * k, a.pos[1], a.pos[2] + side[2] * s * k]; if (g.world.walkable(a.pos, p) && g.world.clear([p[0], p[1] + 1.6, p[2]], t.chest)) { f.hide = f.cover; f.lastCover = f.cover; f.cover = null; f.spot = p; f.coverT = 3; return; } }
+        for (const s of [1, -1]) for (const k of [1, 1.8]) { const p = [a.pos[0] + side[0] * s * k, a.pos[1], a.pos[2] + side[2] * s * k]; if (g.world.walkable(a.pos, p) && g.world.clear([p[0], p[1] + 1.6, p[2]], t.chest)) { f.hide = f.cover; f.lastCover = f.cover; f.cover = null; f.spot = p; f.coverT = AI.peekSec * 1.4; return; } }
         f.lastCover = f.cover; f.cover = null; f.coverT = 0;
       }
       f.t = 0.4; return;
@@ -568,7 +585,8 @@ export function dodgeBullet(c, e, src, r) {
   const d = src ? dist2(src.pos, e.pos) : 99;
   if (d < AI.agentCloseM && r.weapon !== 'minigun') return false;                       // point blank
   if (f.state === 'attack' && f.mv && f.mv.hi > 0) return false;
-  const cost = r.weapon === 'minigun' ? 0.5 : WEAPONS[r.weapon]?.auto ? 0.45 : 1;
+  // wear accrues with time under fire, so a fast gun is not an instant answer
+  const cost = clamp(60 / (WEAPONS[r.weapon]?.rpm || 300) * AI.agentWearPerSec, 0.12, 1.5);
   f.stam -= cost * (g.difficulty === 0 ? 1.5 : 1);
   if (f.state !== 'bdodge') {
     c.interrupt(e); setState(e, 'bdodge', AI.agentDodgeSec); f.flipT = 0; a0(e);
@@ -638,8 +656,8 @@ export function checkPhase(c, a) {
   Object.assign(f, custom.set || {});
   play(a, custom.clip || (a.cast === 'morpheus' ? 'come_on' : f.phase > 1 ? 'power_up' : 'wipe_blood'), { dur: 1.3 });
   g.fx('shockwave', { pos: [...a.pos], scale: 0.8 }); c.sfx('boom_low', a, { vol: 0.8 }); g.shake(0.35);
-  for (const h of c.foes(a)) if (h.f?.hero && dist2(h.pos, a.pos) < 3.5) { const d = dirTo(a.pos, h.pos); c.interrupt(h); h.f.kv = [d[0] * 9, 0, d[2] * 9]; }
-  if (P?.costume && a.cast === 'smith' && f.def.costumeShift !== false) { a.glasses = false; a.effect('blood', 0.4); }
+  for (const h of c.foes(a)) if (h.f?.hero && !h.invulnerable && dist2(h.pos, a.pos) < 3.5) { const d = dirTo(a.pos, h.pos); c.interrupt(h); h.f.kv = [d[0] * 9, 0, d[2] * 9]; }
+  if (P?.unmask && a.cast === 'smith' && f.def.costumeShift !== false) { a.glasses = false; if (P.blood) a.effect('blood', P.blood); }
   a.emote(a.cast === 'morpheus' ? 'focus' : 'rage', 0.8);
   c.bark(a, 'phase', true);
   g.event('phase', { actor: a, phase: f.phase, name: custom.name || P?.name || '' });
@@ -684,7 +702,7 @@ function updateCivilian(c, a, dt) {
 }
 export function panic(c, a, from) {
   const f = a.f; if (f.panic || !from) return;
-  f.panic = [...from]; f.panicT = 0; f.cower = f.def.cower ?? c.g.rand() < 0.25;
+  f.panic = [...from]; f.panicT = 0; f.cower = f.def.cower ?? c.g.rand() < (dist2(from, a.pos) < AI.cowerM ? 0.4 : 0.2);
   a.emote('fear', 1); c.bark(a, f.cower ? 'cower' : 'flee'); c.g.event('panic', { actor: a });
   if (!f.cower) play(a, 'startle', { upper: true });
 }
@@ -719,7 +737,7 @@ function updateChaser(c, a, t, dt) {
 
   if ((f.chk = (f.chk || 0) - dt) <= 0) { f.chk = 0.4; f.direct = Math.abs(dy) < 1.5 && g.world.walkable(a.pos, t.pos, a.radius); }
   a.base = 'idle';
-  if (d > (f.def.leash || 60) && t.grounded) { const p = f.trail[Math.max(0, f.trail.length - 12)] || t.pos; if (dist(p, t.pos) > 6) { a.place(p); f.trail = []; return; } }
+  if (d > (f.def.leash || AI.leashM) && t.grounded) { const p = f.trail[Math.max(0, f.trail.length - 12)] || t.pos; if (dist(p, t.pos) > 6) { a.place(p); f.trail = []; return; } }
   if (f.direct) { moveDir(c, a, dirTo(a.pos, t.pos), sp, dt); while (f.trail.length > 1) f.trail.shift(); return; }
   // follow breadcrumbs, leaping where the quarry leapt
   while (f.trail.length > 1 && dist2(a.pos, f.trail[0]) < 1) f.trail.shift();
@@ -727,8 +745,8 @@ function updateChaser(c, a, t, dt) {
   if (wp && f.def.leap !== false) {
     const wd = dist2(a.pos, wp);
     if ((f.chk2 = (f.chk2 || 0) - dt) <= 0) { f.chk2 = 0.3; f.wpOk = Math.abs(wp[1] - a.pos[1]) < 1.2 && g.world.walkable(a.pos, wp, a.radius); }
-    if (!f.wpOk && (wd > 2.5 || Math.abs(wp[1] - a.pos[1]) > 1.2) && wd < 45) {
-      let k = 0; while (k + 1 < f.trail.length - 3 && dist2(a.pos, f.trail[k + 1]) < 14) k++;
+    if (!f.wpOk && (wd > 2.5 || Math.abs(wp[1] - a.pos[1]) > 1.2) && wd < AI.chaseLeapM * 2.5) {
+      let k = 0; while (k + 1 < f.trail.length - 3 && dist2(a.pos, f.trail[k + 1]) < AI.chaseLeapM * 0.8) k++;
       const to = f.trail[k]; f.trail.splice(0, k + 1); leapTo(c, a, to); return;
     }
     if (f.wpOk) { moveDir(c, a, dirTo(a.pos, wp), sp, dt); return; }

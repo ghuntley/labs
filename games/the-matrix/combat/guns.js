@@ -107,8 +107,8 @@ export function aimSolution(c, a) {
 export function startReload(c, a) {
   const f = a.f, W = WEAPONS[a.weapon]; if (!isGun(a.weapon) || f.reload > 0 || f.ammo >= W.mag) return false;
   if (f.reserve <= 0) return false;
-  const H = gunOf(a.weapon); f.reload = f.reloadDur = H.reloadSec;
-  if (!f.mv && f.state !== 'dive') play(a, H.cls === 'rifle' || H.cls === 'heavy' ? 'rifle_reload' : 'reload', { dur: H.reloadSec, upper: true });
+  const H = gunOf(a.weapon); f.reload = f.reloadDur = H.reloadSec * (f.perks?.reload || 1);
+  if (!f.mv && f.state !== 'dive') play(a, H.cls === 'rifle' || H.cls === 'heavy' ? 'rifle_reload' : 'reload', { dur: f.reloadDur, upper: true });
   c.sfx('reload', a); c.g.event('reload', { actor: a, weapon: a.weapon });
   return true;
 }
@@ -156,7 +156,7 @@ export function fireHero(c, a) {
   f.ammo--; f.aimHold = G.aimHoldSec; f.shots = (f.shots || 0) + 1;
   a.aim = { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(clamp(d[1], -1, 1)), w: 1 };
   const spread = currentSpread(c, a) * (sol.target && !f.aiming && !W.pellets ? 0.6 : 1);
-  const pellets = W.pellets || 1, dmg = W.dmg * G.playerDmgMul / pellets;
+  const pellets = W.pellets || 1, dmg = W.dmg * G.playerDmgMul * (f.perks?.gun || 1) / pellets;
   const slow = g.scale < 0.7 && !H.arc;
   shotFx(c, a, o, d, H, f.shots);
   const acc = new Map();
@@ -178,10 +178,10 @@ export function fireHero(c, a) {
 
 function shotFx(c, a, o, d, H, n) {
   const g = c.g, heavyRoar = H.cls === 'heavy';
-  if (H.arc) { g.fx('electric', { pos: o, dir: d, kind: 'rifle', weapon: a.weapon }); c.sfx('zap', a); c.sfx('emp', a, { vol: 0.4, rate: 1.4 }); return; }
-  if (!heavyRoar || n % 2 === 0) g.fx(H.heavy || heavyRoar ? 'muzzle_big' : 'muzzle', { pos: o, dir: d, actor: a, weapon: a.weapon, scale: heavyRoar ? 0.8 : 1 });
+  if (H.arc) { g.fx('electric', { pos: o, dir: d, kind: 'rifle', weapon: a.weapon, shooter: a, hand: 0 }); c.sfx('zap', a); c.sfx('emp', a, { vol: 0.4, rate: 1.4 }); return; }
+  if (!heavyRoar || n % 2 === 0) g.fx(H.heavy || heavyRoar ? 'muzzle_big' : 'muzzle', { pos: o, dir: d, actor: a, weapon: a.weapon, scale: heavyRoar ? 0.8 : 1, shooter: a, hand: a.f.hand || 0 });
   if (!heavyRoar || n % 4 === 0) c.sfx(H.sfx, a, { vol: a === g.player ? 0.9 : 0.7 });
-  if (n % (WEAPONS[a.weapon]?.auto ? 2 : 1) === 0 || !WEAPONS[a.weapon]?.auto) g.fx('shell', { pos: madd(o, d, -H.muzzleM), dir: [-Math.cos(a.yaw), 0.5, Math.sin(a.yaw)], weapon: a.weapon });
+  if (n % (WEAPONS[a.weapon]?.auto ? 2 : 1) === 0 || !WEAPONS[a.weapon]?.auto) g.fx('shell', { pos: madd(o, d, -H.muzzleM), dir: [-Math.cos(a.yaw), 0.5, Math.sin(a.yaw)], weapon: a.weapon, shooter: a, hand: a.f.hand || 0 });
 }
 
 function hitscan(c, a, o, d, dmg, w, acc, tracer) {
@@ -195,8 +195,8 @@ function hitscan(c, a, o, d, dmg, w, acc, tracer) {
   const soft = c.softProp(o, d, far);
   if (soft) { c.damageProp(soft.prop, dmg * (H.shred || 1), { point: soft.pos, dir: d, force: 3 }); }
   const end = madd(o, d, far);
-  if (H.arc) g.fx('lightning', { pos: o, to: end, dir: d });
-  else if (tracer) g.fx('tracer', { pos: o, to: end, dir: d, weapon: w });
+  if (H.arc) g.fx('lightning', { pos: o, to: end, dir: d, weapon: w, shooter: a, hand: 0 });
+  else if (tracer && (a.f.shots || 0) % G.tracerEvery === 0) g.fx('tracer', { pos: o, to: end, dir: d, weapon: w, shooter: a, hand: a.f.hand || 0 });
   if (who) {
     const fall = clamp(1 - (far - H.rangeM * G.falloffStartFrac) / H.rangeM, G.falloffMinMul, 1);
     const r = acc.get(who) || { dmg: 0, head: false, point: end }; r.dmg += dmg * fall * (hit.head ? G.headMul : 1); r.head ||= hit.head; acc.set(who, r);
@@ -295,7 +295,7 @@ export function fireAt(c, a, t, o = {}) {
     }
   } else {
     const end = hit ? aimP : madd(from, d, 40), wh = hit ? null : g.world.raycast(from, d, 40);
-    g.fx(H.arc ? 'lightning' : 'tracer', { pos: from, to: wh ? wh.pos : end, dir: d, weapon: w });
+    g.fx(H.arc ? 'lightning' : 'tracer', { pos: from, to: wh ? wh.pos : end, dir: d, weapon: w, shooter: a, hand: f.hand });
     if (hit) bulletHit(c, t, base, a, { weapon: w, dir: d, point: aimP }); else if (wh) surfaceHit(c, wh, d, 5);
   }
 }

@@ -14,7 +14,7 @@ export const TUNE = {
   // Player-facing options. The shell may write these.
   opts: {
     shakeMul: 1, flashMul: 1, motionMul: 1,
-    aimAssistMul: 1, toggleAim: false, toggleSprint: false, holdToCombo: false, cinematic: true, hints: true,
+    aimAssistMul: 1, toggleAim: false, toggleSprint: false, holdToCombo: false, cinematic: true, hints: true, cues: true,
   },
 
   move: {
@@ -27,7 +27,7 @@ export const TUNE = {
     coyoteMs: 110, jumpBufferMs: 130, stepUpM: 0.4, snapDownM: 0.45,
     landSoftMps: 7, landHardMps: 15, landHeroMps: 13, landHardSec: 0.55, landHeroSec: 0.6, landRollKeepFrac: 0.8,
     // superhuman leap
-    leapHeightM: 3.2, leapApexSec: 0.62, leapMps: 13, leapFallMul: 1.15, leapChargeSec: 0.16, leapAirControlFrac: 0.25,
+    leapHeightM: 3.2, leapApexSec: 0.62, leapMps: 13, leapFallMul: 1.15, leapAirControlFrac: 0.25,
     leapMaxGapM: 26, leapGapProbeM: 3,
     // vault and mantle
     vaultMinM: 0.45, vaultMaxM: 1.35, vaultMaxDepthM: 1.6, vaultReachM: 0.9, vaultSec: 0.5, vaultClearM: 0.12,
@@ -37,7 +37,6 @@ export const TUNE = {
     // wall run
     wallProbeM: 0.75, wallGapM: 0.45, wallMinHeightM: 2.2, wallMinMps: 4.5, wallRunMps: 8.5, wallRunSec: 1.5, wallGravityMul: 0.12,
     wallLiftMps: 2.2, wallJumpOutMps: 6, wallJumpUpMps: 6.5, wallCoyoteMs: 120, wallRegrabSec: 0.35, wallMaxAngleDot: 0.75,
-    wallClimbMps: 6, wallClimbSec: 0.45,
     // flight
     flyMps: 14, flyBoostMps: 38, flyAccelK: 3.5, flyClimbMps: 9, flyBankRad: 0.6, flyBoomMps: 30, flyTakeoffMps: 9, flyLandM: 0.3,
     // body
@@ -46,22 +45,23 @@ export const TUNE = {
 
   melee: {
     bufferMs: 260, comboResetSec: 0.9, comboDropSec: 4,
-    reachM: 1.05, hitSlackM: 0.75, hitArcRad: 1.2, magnetM: 3.2, magnetConeRad: 1.05,
+    reachM: 1.05, hitSlackM: 0.75, hitArcRad: 1.2, magnetConeRad: 1.05,
     flowM: 7.5, flowMinM: 2.6, flowMps: 15, flowMaxSec: 0.42, gapCloseM: 11, gapCloseMps: 20,
-    magnetMps: 9, duelMagnetM: 2.6, whiffStepM: 0.35,
+    duelMagnetM: 2.6, whiffStepM: 0.35,
     lightContactSec: 0.1, heavyContactSec: 0.2, maxClipSpeed: 2.2, minClipSpeed: 0.7,
     cancelAfterSec: 0.1, recoverFrac: 0.72, chainHoldSec: 0.32,
-    knockDecayK: 9, launchMps: 7.5, juggleGravityMul: 0.55, jugglePopMps: 3.2, juggleMaxHits: 6, airHoverSec: 0.5,
+    knockDecayK: 9, knockFastMps: 6, knockFastDecayK: 3.2, launchMps: 7.5, juggleGravityMul: 0.55, jugglePopMps: 3.2, juggleMaxHits: 6,
     downSec: 1.1, getUpSec: 0.6, stunSec: 0.42, heavyStunSec: 0.75, breakStunSec: 1.8,
     wallSlamM: 2.6, wallSlamDmg: 22, wallSlamMinMps: 5, propSlamDmg: 60,
     wallKickM: 3.5, wallKickRangeM: 7,
     throwRangeM: 2.2, throwDmg: 26, throwSplashM: 1.4, throwSplashDmg: 14, throwDistM: 3.2,
     disarmRangeM: 3.2, disarmDmg: 16,
     finisherHpFrac: 0.35, finisherRangeM: 4, finisherCombo: 10, specialCostFrac: 0.5, specialCoolSec: 8, bossFinishFrac: 0.08, toughFinishFrac: 0.15, specialRadiusM: 4.5, specialDmg: 40,
-    chargeSec: 0.45, chargeDmgMul: 1.6,
-    guardMax: 100, guardRegenPerSec: 14, guardRegenDelaySec: 1.6,
+    guardRegenPerSec: 14, guardRegenDelaySec: 1.6,
     varietyBonusMul: 0.03, varietyMax: 5, toughTakenMul: 0.75, bossTakenMul: 0.6,
     poiseDecayPerSec: 10,
+    // duels: how many staggers in a row a skilled opponent accepts before breaking out
+    duelStringMax: 3, duelStringMaxEasy: 4, duelGuardChipMul: 0.15, duelRiseArmorSec: 0.7, duelCounterGapSec: 0.15, duelFirstSec: 0.7, duelArmorMul: 0.5,
   },
 
   defend: {
@@ -91,9 +91,9 @@ export const TUNE = {
 
   // Staged rooftop dodge. Derived in the combat study.
   bulletTime: {
-    scale: 0.06, rampInSec: 0.35, rampOutSec: 0.5, durSec: 5, orbitDeg: 170, orbitFromDeg: 150,
-    radiusM: 3.0, radiusToM: 2.4, heightM: 1.25, heightToM: 0.75, lookUpM: 0.85, fovDeg: 48,
-    bulletMps: 1.6,          // apparent speed in real seconds during the orbit
+    scale: 0.06, rampInSec: 0.3, rampOutSec: 0.5, durSec: 5.5, orbitDeg: 250, orbitFromDeg: 165,
+    radiusM: 3.4, radiusToM: 2.5, heightM: 1.6, heightToM: 0.8, lookUpM: 0.85, fovDeg: 48,
+    bulletMps: 1.8,          // apparent speed in real seconds during the orbit
     count: 5, spacingM: 1.3, missM: 0.32, poseFrac: 0.45, qteWindowSec: 1.8, qteScale: 0.25,
     // in-combat version
     combatDurSec: 1.5, combatScale: 0.08, combatOrbitDeg: 110, combatCoolSec: 8, combatWindowMs: 450, combatRadiusM: 3.2,
@@ -107,7 +107,7 @@ export const TUNE = {
     recoilRecoverK: 9, recoilMaxRad: 0.12, semiBufferMs: 160, holdSemiMul: 1.5,
     swapSec: 0.3, pickupM: 2.0, autoPickupM: 1.4, dropAmmoMags: 2, maxSlots: 3, resupplySec: 2.5,
     diveMps: 8.5, diveUpMps: 3.6, diveSec: 0.75, diveScale: 0.3, diveRecoverSec: 0.45, diveCost: 0.12, diveGravityMul: 0.55,
-    pointBlankM: 2.2, propDmgMul: 1, defaultPropHp: 40, explodeRadiusM: 5, explodeDmg: 90,
+    propDmgMul: 1, defaultPropHp: 40, explodeRadiusM: 5, explodeDmg: 90,
     foeDmgMul: 0.32, allyDmgMul: 0.45, playerDmgMul: 1.0, toughGunMul: 0.6, spinUpSec: 0.5, chainM: 5, chainFrac: 0.5,
     aimHoldSec: 1.2, tracerEvery: 1, falloffStartFrac: 0.5, falloffMinMul: 0.5,
   },
@@ -120,23 +120,23 @@ export const TUNE = {
 
   ai: {
     thinkSec: 0.2, repathSec: 0.8, sightM: 60, turnK: 10, accelMps2: 18,
-    ringM: 3.4, ringJitterM: 1.2, duelRingM: 2.3, strafeMps: 1.5, engageM: 1.9, lungeM: 4.5, lungeMps: 9,
+    ringM: 3.4, ringJitterM: 1.2, duelRingM: 2.3, strafeMps: 1.5, engageM: 1.9,
     attackGapSec: 0.7, firstAttackSec: 1.1, windupLightSec: 0.55, windupHeavySec: 0.8, recoverSec: 0.55,
     trackUntilFrac: 0.7, foeReachM: 1.5, foeArcRad: 1.1,
-    aimSec: 0.6, burstGapSec: 1.6, coverSearchM: 12, coverHoldSec: 4, peekSec: 2.2, flankSec: 6, suppressSec: 2.5,
+    aimSec: 0.6, burstGapSec: 1.6, coverSearchM: 12, coverHoldSec: 4, peekSec: 2.2,
     offscreenDelaySec: 0.6, viewConeRad: 1.0, retreatM: 4,
-    agentDodgeBurst: 10, agentDodgeSec: 1.6, agentTireSec: 3.5, agentTireRegenPerSec: 1.2, agentCloseM: 2.0,
+    agentDodgeBurst: 10, agentWearPerSec: 4.5, agentDodgeSec: 1.6, agentTireSec: 3.5, agentTireRegenPerSec: 1.2, agentCloseM: 2.0,
     allyDmgMul: 0.5, allyLeaveHpFrac: 0.3, allyGapSec: 1.8, allyFollowM: 3.5, allyLeashM: 16, allyAggroFrac: 0.25,
     fleeMps: 5.5, fleeM: 22, cowerM: 5, panicM: 25,
     chaseGapM: 7, chaseCatchM: 1.4, chaseMinMul: 0.75, chaseMaxMul: 1.25, chaseDmg: 12, chaseShootM: 30, chaseLeapM: 18,
-    stuckSec: 2.5, tauntChance: 0.25, leashM: 80,
+    stuckSec: 2.5, tauntChance: 0.25, leashM: 60,
   },
 
   cam: {
     fightDistM: 4.3, duelDistM: 3.7, crowdPerFoeM: 0.22, crowdMaxM: 1.6, fightHeightM: 1.6, fightShoulderM: 0.35,
     fightPitchRad: -0.24, duelPitchRad: -0.14, groupRadiusM: 9, groupShiftM: 0.8,
-    aimDistM: 1.7, aimShoulderM: 0.62, aimFovDeg: 44, aimHeightM: 1.58, gunDistM: 3.0, gunShoulderM: 0.6,
-    blendK: 5, aimK: 14, lockK: 7, lockOffsetRad: 0.38, lockRangeM: 25, lockBreakM: 35, switchFlick: 0.25,
+    aimDistM: 1.9, aimShoulderM: 0.7, aimFovDeg: 44, aimHeightM: 1.58, gunDistM: 3.0, gunShoulderM: 0.6,
+    blendK: 5, aimK: 14, lockK: 7, lockOffsetRad: 0.5, lockRangeM: 25, lockBreakM: 35, switchFlick: 0.25,
     autoFollowK: 1.6, autoFollowDelaySec: 1.2, speedFovDeg: 8, focusFovDeg: -4, flyDistM: 5.5, flyFovDeg: 12,
     cineSec: 1.3, cineCoolSec: 10, cineRadiusM: 3.0, returnBlendSec: 0.35, collidePadM: 0.25,
   },
@@ -145,7 +145,27 @@ export const TUNE = {
     quickKillSec: 2, quickWaveSec: 1, waveDelaySec: 0, regenDelaySec: 5, lastSliverFrac: 0.25, lastSliverMul: 0.6,
     floorYieldSec: 6, botStallSec: 12, botMaxSec: 150, botDmgTakenMul: 0.15, botDmgMul: 1.15,
     barkGapSec: 5, barkChance: 0.6, hintAfterFails: 3, maxCorpses: 14, adaptiveStep: 0.08, adaptiveMax: 0.24,
-    checkpointMinSec: 20, healOnWaveFrac: 0,
+    healOnWaveFrac: 0,
+  },
+
+  // Presentation only (combat/view.js and combat/cues.js).
+  view: {
+    weaponLift: 2.2, weaponMetalMul: 0.7, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
+    pumpDelaySec: 0.22, pumpSec: 0.32, magDropM: 0.16, spinRadPerSec: 38, glowIdle: 2.2, glowFlash: 9, glowPulseHz: 1.6,
+    muzzleSnapM: 1.3, pickupHoverM: 0.9, pickupSpinRadPerSec: 1.4, pickupScale: 1.5, 
+    cueAboveM: 0.12, cuePx: 20, barShowSec: 3.5, barLagSec: 0.4, barDrainPerSec: 0.9, barWidthPx: 64,
+    edgeRadiusFrac: 0.3, hurtShowSec: 1.1, calloutSec: 1.4, reticleMinPx: 6, reticleMaxPx: 60, reticleK: 24,
+    teachTelegraphs: 6, teachPrompts: 4, lockRingM: 0.55, aimLineHeavyOnly: true,
+  },
+
+  // Standalone modes (combat/modes.js).
+  modes: {
+    introSec: 2.2, outroSec: 2.6, challengeScore: 400, rankScore: 150, cleanFrac: 0.2, hurtFrac: 0.6,
+    // survival
+    arenaM: 17, spawnM: 14, waves: 20, botWaves: 6, quickWaves: 3, budgetBase: 7, budgetPerWave: 2, maxFoes: 22,
+    maxAlive: 6, maxAliveLate: 8, staggerSec: 0.7, hpBase: 1.5, hpPerWave: 0.08, dmgPerWave: 0.05, bossEvery: 5, dropEvery: 3,
+    healPerWaveFrac: 0.3, waveScore: 250, breakSec: 1.6, surgeSec: 12, surgeWarnSec: 3, surgeDmgMul: 2, surgeTakenMul: 0.3,
+    stragglerSec: 25, crateHp: 30, crateRadiusM: 5.5, crateDmg: 110,
   },
 
   // 0 story, 1 normal, 2 hard
@@ -211,11 +231,11 @@ export const MOVES = {
   counter_c: S('counter_c', 26, { tier: 'heavy', react: 'down', knock: 5, contact: 0.18, counter: true }),
   throw_hip: S('throw_hip', 26, { tier: 'heavy', react: 'thrown', knock: 0, contact: 0.42, paired: true, reach: 0.8 }),
   disarm: S('disarm', 16, { tier: 'medium', react: 'heavy', knock: 3, contact: 0.28, paired: true, reach: 0.9 }),
-  finisher_a: S('finisher_a', 10, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.25 }),
-  finisher_b: K('finisher_b', 12, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.3 }),
-  finisher_c: S('finisher_c', 10, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.25 }),
+  finisher_a: S('finisher_a', 10, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.3 }),
+  finisher_b: K('finisher_b', 12, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.36 }),
+  finisher_c: S('finisher_c', 10, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.3 }),
   // the One
-  one_palm: S('palm', 30, { ...H, knock: 14, breaks: true }), one_flick: S('backfist', 18, { tier: 'medium', react: 'heavy', knock: 6 }),
+  one_palm: S('kick_front', 30, { ...H, kind: 'kick', reach: 1.2, knock: 20, breaks: true }), one_flick: S('backfist', 18, { tier: 'medium', react: 'heavy', knock: 6 }),
 };
 
 // Light strings per style; the string advances with each press. Heavy enders depend on how many lights came before.
@@ -254,7 +274,7 @@ export const FOE_MOVES = {
   haymaker: { clip: 'hook', heavy: true, unblockable: true, mul: 1.8, react: 'heavy', knock: 6 },
   tackle: { clip: 'shove', heavy: true, unblockable: true, mul: 1.4, react: 'down', knock: 7, lunge: 5 },
   grab: { clip: 'grab', heavy: true, unblockable: true, mul: 0.6, grab: true, reach: 1.0 },
-  charge_punch: { heavy: true, unblockable: true, mul: 2, react: 'down', knock: 10, lunge: 3 },
+  charge_punch: { heavy: true, unblockable: true, mul: 2, react: 'down', knock: 14, lunge: 3 },
   kick_side: { heavy: true, mul: 1.6, react: 'heavy', knock: 7 },
   kick_round: { heavy: true, mul: 1.5, react: 'heavy', knock: 5 },
   kick_spin: { heavy: true, unblockable: true, mul: 1.7, react: 'down', knock: 7 },
@@ -272,6 +292,6 @@ export const FOE_MOVES = {
 // boss_smith phases, applied in order as hp crosses ARCH.boss_smith.phases.
 export const SMITH_PHASES = [
   { name: 'Composure', gapMul: 1.15, combo: 2, windupMul: 1.1, heavies: ['kick_side', 'clash', 'charge_punch'] },
-  { name: 'Contempt', gapMul: 0.95, combo: 3, windupMul: 1, heavies: ['grab', 'flurry', 'charge_punch', 'flying_kick'], dmgMul: 1.1 },
-  { name: 'Fury', gapMul: 0.75, combo: 4, windupMul: 0.9, heavies: ['ground_pound', 'flurry', 'clash', 'charge_punch', 'grab'], dmgMul: 1.2, costume: 'noglasses' },
+  { name: 'Contempt', gapMul: 0.95, combo: 3, windupMul: 1, heavies: ['grab', 'flurry', 'charge_punch', 'flying_kick'], dmgMul: 1.1, unmask: true },
+  { name: 'Fury', gapMul: 0.75, combo: 4, windupMul: 0.9, heavies: ['ground_pound', 'flurry', 'clash', 'charge_punch', 'grab'], dmgMul: 1.2, unmask: true, blood: 0.4 },
 ];

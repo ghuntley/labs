@@ -24,6 +24,7 @@ class Combat {
     this.g = g; this.tune = TUNE;
     // settings that outlive a beat
     this.boost = { dmg: 1, taken: 1 }; this.noSlow = false; this.net = null; this.fails = {}; this.taught = new Set();
+    this.records = {};
     this.dir = new AI.Director(this); this.camera = new CombatCam(this); this.barks = new Barks(this);
     this.speedMul = 1; this.walkOnly = false; this.kitHud = false;
     this.reset();
@@ -34,7 +35,7 @@ class Combat {
     if (this.g.cam) this.camera?.reset();
     this.barks?.reset(); this.dir?.reset();
     Object.assign(this, { fighters: [], bullets: [], pickups: [], enc: null, focus: TUNE.focus.startFrac, focusing: false, combo: 0, cool: 0, coyote: 0, buffer: 0, hud: null, waves: 0,
-      slowmo: null, ownScale: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, swapPad: false, respawning: null, hbT: 0, lockT: 0, prT: 0, prCache: null, nBlocked: 0, nHurt: 0, _soft: null, _softN: -1, lastHurt: null, intensityT: 0, beatT: 0 });
+      slowmo: null, ownScale: null, ramp: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, swapPad: false, respawning: null, hbT: 0, lockT: 0, prT: 0, prCache: null, nBlocked: 0, nHurt: 0, _soft: null, _softN: -1, lastHurt: null, intensityT: 0, beatT: 0 });
     for (const k of COUNTED) this.counts[k] = 0;
   }
 
@@ -55,7 +56,7 @@ class Combat {
     }
     const f = a.f;
     if (o.floor) a.hpFloor = o.floor * a.maxHp;
-    for (const k of ['style', 'leapMode', 'flyCeil', 'flyLevel', 'noFallKill']) if (o[k] !== undefined) f[k] = o[k];
+    for (const k of ['style', 'leapMode', 'flyCeil', 'flyLevel', 'noFallKill', 'perks']) if (o[k] !== undefined) f[k] = o[k];
     if (o.weapons) for (const w of o.weapons) this.give(a, w, undefined, { equip: false });
     if (o.fly) { a.mode = 'fly'; a.grounded = false; f.flyT = 1; }
     this.speedMul = f.speedMul; this.walkOnly = f.walkOnly;
@@ -116,7 +117,7 @@ class Combat {
     // Story fights never strand the player: resupply unless the encounter opts into scarcity.
     if (spec.scarce) { if (this.can(a, 'melee')) { const w = a.weapon; this.equip(a, 'fists'); f.slots = f.slots.filter(s => s.weapon !== w); } return; }
     if (f.dryT > 0.5 && !f.dryNoted) { f.dryNoted = true; if (a === this.g.player) this.callout('Out of ammo', 'warn'); }
-    if (f.dryT >= TUNE.gun.resupplySec || !this.can(a, 'melee') && f.dryT > 1) { f.reserve += WEAPONS[a.weapon].mag * 2; f.dryT = 0; f.dryNoted = false; }
+    if (f.dryT >= TUNE.gun.resupplySec || !this.can(a, 'melee') && f.dryT > 1) { f.reserve += Math.min(WEAPONS[a.weapon].mag * 2, 300); f.dryT = 0; f.dryNoted = false; }
   }
   drop(w, pos, dir = [0, 0, 0], o = {}) {
     if (!isGun(w)) return null; const g = this.g;
@@ -340,7 +341,7 @@ class Combat {
     if (f?.hero) return;
     if (t.team !== 'hero' && t.team !== 'neutral') {
       g.stats.kills++; g.score(f?.arch?.score || 100, 'kill');
-      if (src?.f?.hero) { this.addFocus(TUNE.focus.perKill, src); this.count('kill', src); }
+      if (src?.f?.hero) { this.addFocus(TUNE.focus.perKill, src); this.count('kill', src); if (src.f.perks?.leech) this.heal(src.maxHp * src.f.perks.leech, src); }
       this.sfx('ko', t, { vol: 0.7 });
       if (f) {
         if (isGun(t.weapon) && TUNE.on.drops && f.def.drop !== false && this.enc?.spec.drops !== false && !f.puppet && !f.absorbed) { this.drop(f.def.drop || t.weapon, t.chest, src?.pos ? dirTo(src.pos, t.pos) : [0, 0, 1]); t.hold(null, 'handR'); t.hold(null, 'handL'); }
@@ -533,7 +534,9 @@ class Combat {
       if (w.weapon) this.arm(g.player, w.weapon, w.ammo);
       if (enc.wave > 0) { const h = w.heal ?? spec.healOnWave ?? TUNE.flow.healOnWaveFrac; if (h) this.heal(g.player.maxHp * h); }
       if (spec.checkpoint && enc.wave > 0) this.ckpt = { key: this.beatKey() + ':' + (spec.id || spec.text || ''), wave: enc.wave, pos: [...g.player.pos], yaw: g.player.yaw };
-      this.dir.gap = Math.max(this.dir.gap, TUNE.ai.firstAttackSec * (enc.wave ? 0.8 : 1));
+      const solo = enc.list.length === 1 && ML.isDuelist(enc.list[0].f);
+      if (solo && enc.list[0].f.def.wait === undefined) enc.list[0].f.t = Math.min(enc.list[0].f.t, TUNE.melee.duelFirstSec);
+      this.dir.gap = solo ? TUNE.melee.duelFirstSec : Math.max(this.dir.gap, TUNE.ai.firstAttackSec * (enc.wave ? 0.8 : 1));
       w.start?.(g, enc); g.event('wave', { index: enc.wave });
       const first = enc.list.find(f => f.team === 'foe');
       if (first && !g.quick) g.after(0.4, () => { if (this.enc === enc && live(first)) this.bark(first, 'alert', enc.wave === 0); });
@@ -675,7 +678,10 @@ class Combat {
     if (this.hitMark && (this.hitMark.t -= rdt) <= 0) this.hitMark = null;
     if (this.lastHurt && (this.lastHurt.t += rdt) > 1.2) this.lastHurt = null;
     if (p?.f?.hero && p.alive) this.upkeep(p, dt, rdt);
-    if ((this.intensityT -= rdt) <= 0 && this.enc) { this.intensityT = 1; this.alarmAt = this.alarmAt && this.enemies.length ? this.alarmAt : null; }
+    if ((this.intensityT -= rdt) <= 0 && this.enc) {
+      this.intensityT = 1; const n = this.enemies.length; if (!n) this.alarmAt = null;
+      if (TUNE.on.musicIntensity && this.enc.spec.music && g.musicId === this.enc.spec.music) { const lv = clamp(0.55 + n * 0.08 + this.combo * 0.02 + (g.ui.boss ? 0.3 : 0), 0, 1); if (Math.abs(lv - g.musicLevel) > 0.1) g.intensity(lv); }
+    }
     this.hud = p && (this.enc || this.kitHud) ? this.buildHud(p) : null;
   }
   tickFighter(a, dt, rdt) {
@@ -717,7 +723,7 @@ class Combat {
     h.reticle = armed && g.cam.mode === 'follow' && !['attack', 'down', 'grabbed'].includes(f.state);
     const top = h.prompts.find(q => q.action === 'interact' || q.p !== undefined) || (this.enc && this.enc.t < 40 ? h.prompts.find(q => q.kind === 'finisher' || q.kind === 'absorb' || q.kind === 'stop' || q.action === 'swap') : null);
     const dev = g.input.device, key = !top ? '' : top.action === 'interact' && dev === 'touch' ? 'swap' : top.action;
-    h.hint = top && !(dev === 'touch' && !h.touch.includes(key)) ? `{${key}} ${top.label}` : '';
+    h.hint = top && !this.ownCues && !(dev === 'touch' && !h.touch.includes(key)) ? `{${key}} ${top.label}` : '';
     for (const e of this.fighters) { const t = e.f?.tele; if (t && t.target === p && live(e)) h.threats.push({ actor: e, kind: t.kind, p: clamp(1 - t.left / t.dur, 0, 1), offscreen: !this.onScreen(e), angle: wrap(yawTo(p.pos, e.pos) - g.cam.yaw) }); }
     return h;
   }

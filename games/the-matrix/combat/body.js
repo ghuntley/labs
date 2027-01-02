@@ -121,8 +121,9 @@ export function fall(g, a, dt, gMul = 1) {
 export function knockback(g, a, dt) {
   const kv = a.f.kv, s = Math.hypot(kv[0], kv[2]);
   if (s < 0.05) { kv[0] = kv[2] = 0; return null; }
+  if (a.f.hero && !a.grounded && !safeGround(g, a.pos[0] + kv[0] * 0.1, a.pos[1], a.pos[2] + kv[2] * 0.1, 3)) { kv[0] = kv[2] = 0; return null; }   // never knock the player off a roof
   const hit = safeMove(g, a, kv[0] * dt, kv[2] * dt);
-  const k = a.grounded ? TUNE.melee.knockDecayK * (s > 6 ? 0.45 : 1) : 1.5;
+  const k = a.grounded ? (s > TUNE.melee.knockFastMps ? TUNE.melee.knockFastDecayK : TUNE.melee.knockDecayK) : 1.5;
   kv[0] = damp(kv[0], 0, k, dt); kv[2] = damp(kv[2], 0, k, dt);
   if (hit) { kv[0] = kv[2] = 0; if (!hit.edge) return { ...hit, speed: s }; }
   return null;
