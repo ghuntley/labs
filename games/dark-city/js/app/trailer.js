@@ -63,7 +63,7 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
       const chapter = ch === 'shift' ? shiftChapter : STORY[ch];
       if (typeof si === 'string') si = chapter.scenes.findIndex(s => s.id === si);
       let beat = o.beat || 0;
-      if (o.to) { const i = chapter.scenes[si].beats.findIndex((b, n) => n >= beat && (b.k === o.to || b.goal?.includes(o.to))); if (i < 0) throw new Error(`no beat ${o.to}`); beat = i; }
+      if (o.to) { const B = chapter.scenes[si].beats; let i = B.findIndex((b, n) => n >= beat && b.k === o.to); if (i < 0) i = B.findIndex((b, n) => n >= beat && b.goal?.includes(o.to)); if (i < 0) throw new Error(`no beat ${o.to}`); beat = i; }
       audio.stopAll?.(0); stage.silence(); stage.time = 0; stage.warp = 0; stage.bars = 0; stage.flashK = 0; stage.hurtK = 0; stage.rig.override = null; stage.rig.t = 0; stage.rig.side = 1; stage.rig.talkN = 0; stage.rig.mode = 'follow';
       clips.clear(); cur = null; spoken = []; clock = 0; mute = !!o.mute;
       await voices.load(chapter.id, 30);
@@ -80,11 +80,12 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
         if (g.line) for (const l of g.script[g.line.l.group] || []) keys.add(l.key);
         await api.prepare([...keys]);
       }
+      audio.clearCues?.(); stage.muf = undefined;
       await stage.load(g);
       stage.fadeIn = 0; stage.noFade = o.fade !== true; stage.noBars = !o.bars;
       showHud = !!o.hud; $('hud').hidden = !showHud; $('hud').classList.toggle('subsonly', o.hud === 'subs'); hud.quiet = o.hud !== true; hud.reset();
       if (o.cam) stage.rig.override = typeof o.cam === 'function' ? o.cam : shot(o.cam);
-      quiet = false; audio.clearCues?.(); t0 = api.audioT || 0;
+      quiet = false; t0 = api.audioT || 0; audio.intensity?.(g.intensity > 0.05 ? g.intensity : null);
       if (g.line && !mute) spoken.push({ t: -g.line.t, key: g.line.l.key, id: g.line.l.id, text: g.line.l.text, ch: chapter.id });
       return api.state();
     },

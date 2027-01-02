@@ -57,7 +57,7 @@ export function body(k, name, x, z, yaw = 0, o = {}) {
   return k.thing(name, { at: [x, k.y, z], yaw, lift: 0.3, size: 0.9, ...o }, t => { t.prop('sheet', 0, 0, 0, { y: 0 }); });
 }
 export function held(k, name, id, x, y, z, yaw = 0, o = {}) {
-  return k.thing(name, { at: [x, y, z], yaw, lift: 0.05, size: 0.25, ...o }, t => t.draw(async c => { const m = await c.props.held(id); if (m) { m.rotation.x = o.rx ?? 0; if (o.s) m.scale.setScalar(o.s); c.root.add(m); } }));
+  return k.thing(name, { at: [x, y, z], yaw, lift: 0.05, size: 0.25, ...o }, t => t.draw(async c => { const m = await c.props.held(id, { frame: o.air || y > 1.4 ? 'axis' : 'rest', variant: o.variant }); if (m) { m.rotation.x = o.rx ?? 0; if (o.s) m.scale.setScalar(o.s); c.root.add(m); } }));
 }
 export function card(k, name, kind, x, y, z, w = 0.3, h = 0.2, yaw = 0, o = {}) {
   return k.thing(name, { at: [x, y, z], yaw, lift: 0.05, size: Math.max(w, h), ...o }, t => t.picture(kind, 0, 0.01, 0, w, h, 0, { rx: -Math.PI / 2, px: 512, lit: o.lit }));
@@ -66,7 +66,8 @@ export function vehicleThing(k, name, kind, x, z, yaw = 0, o = {}) {
   const [w, h, d] = { bus: [2.5, 3, 10], truck: [2.3, 2.8, 6.5], train: [3, 3.6, 16], boat: [1.4, 0.6, 3.6], ferry: [10, 8, 40] }[kind] || [1.9, 1.6, 4.8];
   return k.thing(name, { at: [x, o.y ?? k.y, z], yaw, solid: o.ghost ? undefined : [w, h, d], lift: h * 0.6, size: d / 2, ...o }, t => t.car(kind, 0, 0, 0, { y: 0, color: o.color }));
 }
-export const SEATS = { drive: [0.4, 0.45, 0.1], pass: [-0.4, 0.45, 0.1], back: [0.4, 0.45, -0.9], back2: [-0.4, 0.45, -0.9] };
+// Riders' roots sit 0.45 m below the seat, as for any seated pose.
+export const SEATS = { drive: [0.4, 0.08, 0.1], pass: [-0.4, 0.08, 0.1], back: [0.4, 0.08, -0.9], back2: [-0.4, 0.08, -0.9] };
 
 // ---------------------------------------------------------------- streets
 // A street running along z, centred on x = 0. Buildings line both sides.
@@ -94,10 +95,11 @@ export function street(k, o = {}) {
       if (hero) { const [id, p] = hero, d = p.d || 16; B.push({ id, x: side * (face + d / 2 + (p.back || 0)), z: (a + b) / 2, w: b - a, d, h: 24, yaw: side > 0 ? W : E, style: 'tenement', seed: r.int(1, 1e6), lit: 0.4, fixed: true, ...p }); }
       z = b;
     }
-    fill(z, z1 + 20);
+    fill(z, o.stop ?? z1 + 20);
     // pavement
     if (walk > 0) {
-      k.box(side * (half + walk / 2), 0, (z0 + z1) / 2, walk, 0.14, len + 40, o.pave || 'paving', { solid: true, cam: false });
+      const pz1 = o.stop ?? z1 + 20;
+      k.box(side * (half + walk / 2), 0, (z0 - 20 + pz1) / 2, walk, 0.14, pz1 - z0 + 20, o.pave || 'paving', { solid: true, cam: false });
       for (let zz = z0 + 6; zz < z1; zz += o.lampGap || 18) {
         const lx = side * (half + 0.5), lz = zz + (side > 0 ? 9 : 0);
         if (holes.some(([a, b, h]) => !h && lz > a - 1 && lz < b + 1)) continue;

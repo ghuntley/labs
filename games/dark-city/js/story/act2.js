@@ -1,5 +1,5 @@
 // Act II: Midnight.
-import { cut, run, talk, go, use, find, choose, tune, shape, oppose, fight, sneak, chase, follow, clash, rhythm, balance, solve, watch, travel, custom, when, then,
+import { ease, cut, run, talk, go, use, find, choose, tune, shape, oppose, fight, sneak, chase, follow, clash, rhythm, balance, solve, watch, travel, custom, when, then,
   say, over, move, walk, place, face, look, pose, act, hold, show, hide, cam, on, set, shift, city, sfx, fx, music, amb, all, seq, side, fadeOut, fadeIn,
   clue, note, flag, iff, sleep, wake, post, shake, flash, grade, swap, ride, along, debris, shatter, strain, lift, kind, cruel, scene, chapter } from '../core/dsl.js';
 import { mem, sit, hid, sl, glimpse, chime, ring, answer, hangUp, board, drive, cruise } from './kit.js';
@@ -74,10 +74,10 @@ chapter('bathhouse', { power: 1 }, [
     cut(hide(['b1', 'b2']), show('hand', [6.5, 0, 6]), cam('pool'), walk('hand', 'edge'), say('arrive', { on: { 3: face('hand', 'schreber') } }), hold('hand', 'syringe'), 'syringe'),
     run(show('wall'), over('sneak')),
     sneak('bagF', 'Search the doctor\'s bag', { via: ['gap'], guards: [{ id: 'wall', path: ['patrolA', 'patrolB'], speed: 1.2, sight: 8 }], use: { 1: 'Open the bag' }, r: 1.6 }),
-    cut(sfx('latch'), 'bag', clue('A case of syringes', 'Rows of glass syringes, each labelled with a name and a date.'), hold('hand')),
+    cut(sfx('latch'), ease('bag', 1), 'bag', clue('A case of syringes', 'Rows of glass syringes, each labelled with a name and a date.'), hold('hand')),
     sneak('grille', 'Listen from the far doorway', { guards: [{ id: 'wall', path: ['patrolB', 'patrolA'], speed: 1.2, sight: 8 }], r: 1.6 }),
     cut(hide('wall'), cam('grille'), say('stray', { cam: 'pool' }), clue('Imprinting', 'Memories are put into people with a needle. Yours was interrupted.'), 'template'),
-    cut(set('bucket', 1, 0.3), sfx('crash', 'bucket', 0.6), shake(0.2), face('hand', 'grille'), 'bucket:1'),
+    cut(set('bucket', 1, 0.3), sfx('bucket', 'bucket', 0.8), shake(0.2), face('hand', 'grille'), 'bucket:1'),
     sneak('leave', 'Get out before they look', { via: ['hideout', 'gap'], guards: [{ id: 'hand', sweep: 0.5, sight: 9 }], r: 1.6 }),
     cut({ control: 'schreber' }, hide('john'), face('hand', 'schreber'), cam('pool'), hide('ladder'), fx('ripple', [4.9, 0, -1]), sfx('tunePush'), say('bucket:2', { cam: 'pool' }), side(seq(move('hand', 'hallIn', { speed: 2.5 }), hide('hand'))), 1.5),
   ]),
@@ -191,7 +191,7 @@ chapter('goodwins', { power: 2 }, [
   scene('inside', 'goodwin', { me: ['john', 'spy', { pose: 'crouch' }], music: 'mystery', amb: 'frozen', frozen: true, preload: ['jeremy_rich', 'sylvia_rich', 'jane_rich', 'matthew_rich'],
     cast: { ...family('sleepSlump', true), schreber: ['schreber', 'doc', { hold: 'clipboard' }] } }, [
     cut(cam('main'), say('names', { cam: 'main' }), hold('schreber', 'syringe'), move('schreber', [-1.6, 0, -0.9]), act('schreber', 'inject', { dur: 1 }), sfx('inject'), fx('imprint', 'jeremy', 0.5)),
-    balance('Keep hidden while the house transforms', { time: 7, pose: 'crouch', keepPose: true, cam: 'over', unit: 'Footing', label: 'Hold on as the walls move', pre: [over('hold'), sfx('groan'), hide('lid')],
+    balance('Keep hidden while the house transforms', { time: 7, pose: 'crouch', keepPose: true, cam: 'over', unit: 'Footing', label: 'Hold on as the walls move', pre: [over('hold'), sfx('groan'), sfx('transform'), hide('lid')],
       steps: [[set('wN', 1, 4, { bg: true }), set('wW', 1, 4, { bg: true }), set('wE', 1, 4, { bg: true }), set('wS', 1, 4, { bg: true }), sfx('grind')],
         [hide('poor'), show('grand'), set('grand', 1, 3, { bg: true, ease: 'back' }), set('glow', 1, 3, { bg: true }), ...['c1', 'c2', 'c3', 'c4'].map(c => set(c, 1, 2, { bg: true })), fx('spiral', [0, 1, 0], 3), flash(0.3), ...enrich()],
         [over('rich')]] }),

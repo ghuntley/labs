@@ -10,13 +10,14 @@ import r3 from '../acts/act3/index.js';
 import r4 from '../acts/act4/index.js';
 import { PICTURES, IMAGES } from '../view/art.js';
 import shared from '../view/images.js';
+import { district } from '../core/shift.js';
 
-export const sets = { ...base };
+export const sets = { ...base, district };
 export const story = {};
 export const images = { ...shared };
 for (const ch of [...a1, ...a2, ...a3, ...a4]) story[ch.id] = ch;
 export const baseSets = base;
-export const extra = new Set(); // names beyond vocab.js that an act vouches for
+export const extra = new Set(['guidebook', 'bucket', 'transform']); // names beyond vocab.js that an act vouches for
 for (const r of [r1, r2, r3, r4]) {
   for (const n of r.extra || []) extra.add(n);
   for (const [id, s] of Object.entries(r.sets || {})) sets[id] = typeof s === 'function' ? s(sets[id]) : s;
