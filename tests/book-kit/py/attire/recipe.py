@@ -6,7 +6,9 @@ ITEMS, FABRICS, HAIR_COLORS = CAT['items'], CAT['fabrics'], CAT['hairColors']
 STATES = ['wear', 'dirt', 'fray', 'wet', 'snow', 'damage']
 MODEST_BASE = 'base_modest'
 LIMITS = CAT['modestLimits']
-MODEST_OPTS = {'hood', 'variant', 'pattern', 'emblem', 'insignia'}
+MODEST_OPTS = {'hood', 'variant', 'pattern', 'emblem', 'insignia', 'decals', 'outgrown', 'up'}
+# options the runtime applies; any other needs the garment built for this figure
+LIVE_OPTS = {'pattern', 'emblem', 'insignia', 'decals', 'outgrown'}
 FALLBACK = ['#3d4a5c', '#5a4a3c', '#44523f', '#5c3b3b']
 COVERS = {'top', 'bottom', 'full', 'outer', 'base', 'armour'}
 
@@ -18,6 +20,7 @@ def color(c):
     if c is None: return None
     if isinstance(c, str):
         h = HAIR_COLORS.get(c, c).lstrip('#')
+        if len(h) not in (3, 6) or any(ch not in '0123456789abcdefABCDEF' for ch in h): return None
         if len(h) == 3: h = ''.join(ch * 2 for ch in h)
         return [lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)]
     if isinstance(c, int): return color('#%06x' % c)
@@ -61,7 +64,17 @@ def _item(e, base):
     fab = dict(e.get('fabrics') or {})
     if e.get('fabric'): fab['main'] = e['fabric']
     st = {s: _unit(e.get(s, base.get(s))) for s in STATES if e.get(s, base.get(s)) is not None}
-    return dict(id=e['id'], colors=cols, fabrics=fab, state=st, opts=dict(e.get('opts') or {}))
+    o = dict(e.get('opts') or {})
+    lst = lambda v: [] if not v else list(v) if isinstance(v, list) else [v]
+    dec = lst(e.get('decals') or o.get('decals')) + lst(e.get('decal')) + lst(o.get('emblem') or e.get('emblem')) + lst(o.get('insignia'))
+    return dict(id=e['id'], colors=cols, fabrics=fab, state=st, opts=o, pattern=e.get('pattern', o.get('pattern')), decals=dec)
+
+
+def _modest_opts(o):
+    out = {k: v for k, v in o.items() if k in MODEST_OPTS}
+    if 'outgrown' in out: out['outgrown'] = 1.0 if out['outgrown'] is True else _unit(out['outgrown'])
+    if 'up' in out: out['up'] = bool(out['up'])
+    return out
 
 
 def _groom(e, fb=None):
@@ -114,7 +127,7 @@ def normalize(recipe, minor=False, skin=None, hair=None):
             if covers(i): it['colors'] = {k: v if k in ('metal', 'thread') else modest_color(v, skin, seed) for k, v in it['colors'].items()}
             for s, m in LIMITS.items():
                 if s in it['state']: it['state'][s] = min(it['state'][s], m)
-            it['opts'] = {k: v for k, v in it['opts'].items() if k in MODEST_OPTS}
+            it['opts'] = _modest_opts(it['opts'])
             out.append(it)
         under = _item(MODEST_BASE, {}); under['locked'] = True; under['colors']['main'] = color(FALLBACK[abs(seed) % 4])
         items = [under] + out

@@ -174,13 +174,13 @@ def scye(F, P, drop=0.0):
     # depth below the shoulder point, 0 at the top and 1 at the armpit
     t = np.clip((y0 - y) / (y0 - (sh[1] - 0.12 * s)), 0, 1.2)
     bow = 0.005 * s * np.sin(np.pi * np.minimum(t, 1)) * np.clip(0.6 + dz / (0.1 * s), 0.3, 1.0)
-    xs = lerp(x0, min(x0, cw + 0.02 * s), t) - bow + drop
+    xs = lerp(x0, max(x0, cw + 0.03 * s), t) - bow + drop
     f = ax - xs
     # bisector between the hanging direction and the arm
     d = norm(F.J['faL'] - sh); bis = norm(d + np.array([0, -1.0, 0]))
     nb = np.array([-bis[1], bis[0], 0.0])
     if nb @ d < 0: nb = -nb
-    c = sh + np.array([-0.01 * s, -0.01 * s, 0])
+    c = sh + np.array([0.0, 0.0, 0])
     g = (ax - c[0]) * nb[0] + (y - c[1]) * nb[1]
     return smin(f, g, 0.03 * s)
 

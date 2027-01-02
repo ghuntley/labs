@@ -150,7 +150,7 @@ def settle_boundary(g, field, S=None, it=6):
 # ------------------------------------------------------------------ tops
 def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, square=0.2, neck=None, sleeve_ease=0.012, sleeve_r=None,
         sleeve_fit=0.5, shoulder=0.0, pad=0.0, chest=0.0, edge=0.013, hem_curve=None, open_front=None, under=None, extra=None, drop=0.0,
-        panels='shirt', armhole=0.0, blend=0.03, yoke=None, body_ease=None, min_gap=None, cuff=None, structure=0.0, boxy=0.0, cinch=None):
+        panels='shirt', armhole=0.0, blend=0.03, yoke=None, body_ease=None, min_gap=None, cuff=None, structure=0.0, boxy=0.0, cinch=None, sleeve_drop=0.0):
     """Upper-body garment. sleeve: end along the arm (0 shoulder, 1 elbow, 2 wrist), or None for sleeveless.
     sleeve_r: radius curve over t in reference metres. open_front: half width of a front opening (number or curve over yr)."""
     s = F.s; neck = neck or {}
@@ -194,7 +194,12 @@ def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, squ
                 r = np.maximum(lerp(r_hang, r_fit, sleeve_fit), r_fit)
                 if cuff is not None and sleeve > 1.5: r = lerp(r, np.maximum(ro(t) + cuff * s, 0), ss(sleeve - 0.45, sleeve - 0.12, t))
                 return r
-            vol = smin(vol, B_.limb('arm' + sd, 0.15, sleeve + 0.15, rad, shift=limb_offset(F, 'arm' + sd)), blend * s)
+            sh_ = limb_offset(F, 'arm' + sd)
+            if sleeve_drop:
+                # wide sleeves rest on top of the arm and hang below it
+                tb_ = F.limb('arm' + sd)
+                sh_ = (lambda t, a=sh_, rad=rad, ro=ro, tb_=tb_: a(t) - tb_.dir(t, np.pi / 2) * (np.maximum(rad(t) - ro(t) - 0.006, 0) * sleeve_drop * ss(0.2, 0.8, t))[..., None])
+            vol = smin(vol, B_.limb('arm' + sd, 0.15, sleeve + 0.15, rad, n=10, shift=sh_), blend * s)
     if extra is not None: vol = extra(B_, vol)
     B_.G = ndimage.gaussian_filter(vol.astype(np.float32), 1.2)
 
@@ -382,7 +387,7 @@ def gores(g, n):
 
 def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0, arc=None, edge=0.014, under=None, start=None,
           folds=10, famp=0.0, seed=0, sim=True, bend=0.3, stiff=0.08, hem_curve=None, shape=None, gather=0.0, steps=160, collide=None,
-          cols=None, rows=None, power=1.2, pleat=0.0, sdf=None, thick_top=0.0, **kw):
+          cols=None, rows=None, power=1.2, pleat=0.0, sdf=None, thick_top=0.0, wave=None, **kw):
     """Hanging skirt built as a flared grid and draped under gravity.
     gap: half angle of a front opening at the hem. arc: (a0, a1) for a partial skirt or cape.
     start: optional ring of points (function ang->points) the top row is sewn to."""
@@ -415,6 +420,9 @@ def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0,
     wav = np.sin(A * folds + ph[0]) * 0.6 + np.sin(A * round(folds * 1.7) + ph[1]) * 0.4 + np.sin(A * 3 + ph[2]) * 0.5
     amp = (famp if famp else 0.01) * s
     rr = r + amp * wav * Vv ** 0.8 * (1 if not sim else 0.6)
+    if wave is not None:
+        # authored folds that the solver only relaxes
+        rr = np.maximum(r + amp * wave(A, Vv) * (0.25 + 0.75 * Vv ** 0.7) * ss(0, 0.08, Vv), r_env + 0.004)
     if pleat: rr = rr + pleat * s * np.sin(A * folds) * ss(0, 0.3, Vv)
     # keep meridian length roughly constant when flaring
     yy = ys + (hem_curve(A) * s * Vv if hem_curve is not None else 0)
@@ -433,7 +441,9 @@ def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0,
         pin = (Vv.ravel() == 0).astype(float)
         col = sdf if sdf is not None else torso_dummy(F)
         g.meta['rest'] = g.V.copy()
-        g.V = drape(g.V, g.T, col, pin=pin, bend=bend, stiff=stiff, steps=steps, gap=max(ease * s * 0.7, 0.008), damp=2.5, seed=seed, **kw)
+        if wave is not None: kw = {**dict(att=12.0, maxd=0.04, damp=4), **kw}
+        else: kw.setdefault('damp', 2.5)
+        g.V = drape(g.V, g.T, col, pin=pin, bend=bend, stiff=stiff, steps=steps, gap=max(ease * s * 0.7, 0.008), seed=seed, **kw)
     g.meta.update(kind='skirt', grid=(rows, cols, closed), y0=y0, y1=y1)
     g.W = onehot('hips', len(g.V), F.nb)
     return g

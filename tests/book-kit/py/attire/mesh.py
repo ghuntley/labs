@@ -167,7 +167,14 @@ def hem(g, thick=0.004, lip=0.015, sel=None, slot=None, roll=0.5):
     N = g.N; inw = inward(g); bv, inv = np.unique(e, return_inverse=True); inv = inv.reshape(-1, 2)
     th = np.broadcast_to(np.asarray(thick, float), (len(g.V),))[bv][:, None]
     P, n, w = g.V[bv], N[bv], inw[bv]
-    rings = [P - n * th * 0.5 - w * th * roll * 0.6, P - n * th, P - n * th + w * lip]
+    w = norm(smooth(inw, g.A, 2)[bv]) if lip > 0 else w
+    inner_ = P - n * th + w * lip
+    if lip > 0.012:
+        # keep a deep facing under the cloth it lines
+        S_ = Surface(g.V, g.T); tq, bw, _ = S_.closest(inner_)
+        q = S_.point(tq, bw); qn = norm(S_.interp(N, tq, bw)); d = ((inner_ - q) * qn).sum(1, keepdims=True)
+        inner_ = inner_ - qn * np.maximum(d + th, 0)
+    rings = [P - n * th * 0.5 - w * th * roll * 0.6, P - n * th, inner_]
     n0, m = len(g.V), len(bv)
     ua, ub = g.UV[ti, ci], g.UV[ti, (ci + 1) % 3]; uc = g.UV[ti, (ci + 2) % 3]
     # step uv toward the inside of the source triangle
@@ -486,7 +493,7 @@ def unwrap(g, label, up=None):
             d = up.get(l, [0, 1, 0]) if isinstance(up, dict) else (up if up is not None else [0, 1, 0])
             if len(kk) < 2: uv = g.V[u][:, :2] - g.V[u][:, :2].min(0)
             else: uv = lscm(g.V[u], inv, d)
-            UV[kk] = uv[inv] + [l * 10.0, n * 10.0]; n += 1
+            UV[kk] = uv[inv] + [(n % 8) * 4.0, (n // 8) * 4.0]; n += 1
     g.UV = UV; return g
 
 
@@ -541,6 +548,15 @@ def atlas(g, res=1024, pad=6, scale=None):
     # degenerate islands get a tiny footprint
     bad = kv == 0
     if bad.any(): uv[bad] = (g.V[src[bad]][:, :2] % 0.01)
+    # keep every island apart in the input, whatever its scale
+    vi = np.zeros(len(src), int); vi[TT.ravel()] = np.repeat(inv, 3)
+    ni = len(s3); lo = np.full((ni, 2), np.inf); np.minimum.at(lo, vi, uv); uv = uv - lo[vi]
+    hi = np.zeros((ni, 2)); np.maximum.at(hi, vi, uv)
+    off = np.zeros((ni, 2)); x = y = rh = 0.0; row = max(np.sqrt((hi + 0.05).prod(1).sum()) * 1.5, hi[:, 0].max() + 0.1)
+    for i in range(ni):
+        if x > row: x = 0.0; y += rh; rh = 0.0
+        off[i] = x, y; x += hi[i, 0] + 0.05; rh = max(rh, hi[i, 1] + 0.05)
+    uv = uv + off[vi]
     A = xatlas.Atlas(); A.add_uv_mesh(uv.astype(np.float32), TT.astype(np.uint32))
     po = xatlas.PackOptions(); po.resolution = res; po.padding = pad; po.bilinear = True; po.rotate_charts = False; po.rotate_charts_to_axis = False
     A.generate(pack_options=po)
@@ -549,6 +565,30 @@ def atlas(g, res=1024, pad=6, scale=None):
     # xatlas normalises by atlas width/height separately; restore isotropy
     w, h = A.width, A.height; m = max(w, h)
     out = out * [w / m, h / m]
-    g.UV = out[np.asarray(idx)]
+    src_uv = uv[TT]; dst = out[np.asarray(idx)]
+    # Packing only scales and shifts each island. Recover that transform and apply it to every corner,
+    # so that slivers the packer dropped or misplaced stay inside their island.
+    d_s = src_uv[:, 1:] - src_uv[:, :1]; d_d = dst[:, 1:] - dst[:, :1]
+    num = (d_s * d_d).sum((1, 2)); den = (d_s ** 2).sum((1, 2))
+    good = (den > 1e-12) & (tri_area(dst) > 1e-12)
+    sc = np.bincount(inv[good], num[good], ni) / np.maximum(np.bincount(inv[good], den[good], ni), 1e-30)
+    sc_all = np.median(sc[sc > 0]) if (sc > 0).any() else 1.0
+    lost = sc <= 0; sc[lost] = sc_all
+    tr = (dst - src_uv * sc[inv][:, None, None]).mean(1)
+    T_ = np.zeros((ni, 2))
+    order = np.argsort(tri_area(src_uv)); T_[inv[order]] = tr[order]
+    if lost.any():
+        # islands too small to pack borrow the centre of the nearest packed one
+        ok = np.where(~lost)[0]; cen = np.zeros((ni, 3)); np.add.at(cen, inv, g.V[g.T].mean(1)); cen /= np.bincount(inv, minlength=ni)[:, None]
+        if len(ok):
+            from scipy.spatial import cKDTree as _K
+            j = ok[_K(cen[ok]).query(cen[lost])[1]]
+            c2 = np.zeros((ni, 2)); np.add.at(c2, inv, (src_uv * sc[inv][:, None, None] + T_[inv][:, None]).mean(1)); c2 /= np.bincount(inv, minlength=ni)[:, None]
+            sc[lost] = 1e-6; T_[lost] = c2[j] - (off[lost] + hi[lost] / 2) * 1e-6
+    g.UV = src_uv * sc[inv][:, None, None] + T_[inv][:, None]
+    err = np.abs(g.UV - dst).max((1, 2)); g.meta['xf_err'] = (err * res)[good & (tri_area(src_uv) * sc_all ** 2 * res ** 2 > 4)]
+    # affine map from input to atlas per island: atlas = input * A + B
+    A_ = np.where(k > 0, k, 0) * sc
+    g.meta['xf'] = (inv, A_, T_ + (off - lo) * sc[:, None])
     g.meta['uvm'] = uv_metres(g)
     return g

@@ -275,26 +275,30 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
         for g in gm.pieces:
             low, high = _prep(g, budget); pieces.append([gm, low, high, off, g])
     # ---- atlas over the high (or only) meshes; lows share their UVs
-    allg = []
+    allg = []; shift = []; x0 = 0.0
     for i, (gm, low, high, off, g) in enumerate(pieces):
         src = high or low
-        q = G(src.V, src.T, src.UV + [i * 37.0, 0.0]); allg.append(q)
+        # every piece gets its own stretch of the layout, so islands of different pieces never touch
+        lo_, hi_ = src.UV.reshape(-1, 2).min(0), src.UV.reshape(-1, 2).max(0)
+        shift.append(np.array([x0 - lo_[0], -lo_[1]])); x0 += hi_[0] - lo_[0] + 1.0
+        q = G(src.V, src.T, src.UV + shift[i]); allg.append(q)
     # pack using unique offsets; then map lows through the same per-island transform
     A = merge(allg); dens = np.concatenate([np.full(len(q.T), p[4].meta['density'] * (0.6 if p[4].meta.get('trimmed') and p[4].meta['density'] == 1.0 else 1.0)) for q, p in zip(allg, pieces)])
-    before = A.UV.copy(); atlas(A, res, pad=max(4, res // 256), scale=dens)
+    atlas(A, res, pad=max(4, res // 256), scale=dens)
+    isl, XA, XB = A.meta['xf']
     k = 0; xf = []
     for q, p in zip(allg, pieces):
-        n = len(q.T); b0, b1 = before[k:k + n], A.UV[k:k + n]; k += n; xf.append((b0, b1))
-    for i, (p, (b0, b1)) in enumerate(zip(pieces, xf)):
+        n = len(q.T); xf.append((isl[k:k + n], A.UV[k:k + n])); k += n
+    for i, (p, (ii, b1)) in enumerate(zip(pieces, xf)):
         gm, low, high, off, g = p
         if high is None:
             low = low.copy(); low.meta['muv'] = g.UV; low.UV = b1; p[1] = low
         else:
             high = high.copy(); high.meta['muv'] = g.UV; high.UV = b1; p[2] = high
             # lows keep original vertices, so look each corner up
-            src_uv = (g.UV + [i * 37.0, 0]).reshape(-1, 2); dst = b1.reshape(-1, 2)
-            tree = cKDTree(src_uv); _, j = tree.query((low.UV + [i * 37.0, 0]).reshape(-1, 2))
-            low.meta['muv'] = low.UV.copy(); low.UV = dst[j].reshape(low.UV.shape)
+            tree = cKDTree(g.UV.reshape(-1, 2)); _, j = tree.query(low.UV.mean(1))
+            q_ = np.repeat(ii, 3)[j]
+            low.meta['muv'] = low.UV.copy(); low.UV = (low.UV + shift[i]) * XA[q_][:, None, None] + XB[q_][:, None]
     uvm = A.meta['uvm']
 
     # ---- rasterise the surface that carries detail (high where present)
@@ -337,7 +341,7 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
         idx = order[bounds[i]:bounds[i + 1]]
         ls = [np.concatenate([o.V[l], o.V[l[:1]]]) for o in over for l in loops(o.T) if len(l) > 4]
         d, _ = polyline_dist(B.P[idx], ls, 0.02)
-        B.ch['shade'][idx] *= 1 - 0.3 * ss(0.012, 0.002, d)
+        B.ch['shade'][idx] *= 1 - 0.22 * ss(0.010, 0.002, d)
     log(f'  painted {time.time()-t0:.1f}s')
 
     # ---- occlusion, at reduced resolution

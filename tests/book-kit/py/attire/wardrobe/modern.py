@@ -115,7 +115,7 @@ def jacket_field(F, under, color='#5d5b45', open=True, **o):
             structure=1.0, panels='jacket', yoke=('back', 1.36), edge=0.011)
     cy = F.y_chest; py = float(F.y(1.04))
     # pockets sit between the storm flap and the side of the chest; laid out round the body
-    P_ = [(0.122, cy + 0.035 * s, 0.115, 0.15), (0.138, py, 0.14, 0.16)]
+    P_ = [(0.112, cy + 0.03 * s, 0.105, 0.145), (0.128, py, 0.13, 0.155)]
     calm = np.ones(len(g.V)); th = F.theta(g.V) * 0.16 * s
     for (px, yy, w, h) in P_:
         inside = ss(w / 2 * s + 0.02, w / 2 * s - 0.01, np.abs(np.abs(th) - px * s)) * ss(yy - h * s - 0.02, yy - h * s + 0.01, g.V[:, 1]) * ss(yy + 0.03, yy, g.V[:, 1])
@@ -133,7 +133,7 @@ def jacket_field(F, under, color='#5d5b45', open=True, **o):
     def paint(t):
         w = (t.C['arm'] < 0.3) * 1.0
         # storm flap over the zip on the left front, a narrow facing on the right
-        for (P, N, I), wd in zip(edges_, (0.04, 0.025)):
+        for (P, N, I), wd in zip(edges_, (0.036, 0.025)):
             d, a_ = t.lines([P], 0.07); k = (t.z > F.zc) * (np.sign(t.x) == np.sign(P[0, 0])) * w
             t.h = t.h + ss(wd + 0.002, wd - 0.002, d) * 0.0012 * k
             t.groove(d - wd - 0.001, 0.0013, 0.0012, 0.35, k)

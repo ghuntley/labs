@@ -15,6 +15,18 @@ def registry():
     return OUTFITS, ITEMS
 
 
+# Layering order for loose lists of items, innermost first.
+ORDER = {'base': 0, 'feet': 1, 'bottom': 2, 'full': 3, 'top': 3, 'hands': 4, 'armour': 5, 'outer': 6, 'gear': 7, 'acc': 7, 'jewel': 8, 'face': 9, 'head': 10}
+
+
+def layered(ids):
+    """Sorts item ids so that each is built over what it is worn on. Items may set their own `layer`."""
+    from .recipe import ITEMS as CAT
+    _, ITEMS = registry()
+    key = lambda i: getattr(ITEMS.get(i), 'layer', ORDER.get(CAT.get(i, {}).get('slot'), 5))
+    return sorted(ids, key=key)
+
+
 def dress_items(F, ids, opts=None, log=print):
     """Build garments in order, each over the ones before."""
     _, ITEMS = registry(); L = Layers(F); out = []
@@ -45,15 +57,25 @@ def _manifest(out, entries, top, file):
     return man
 
 
+def body_key(F):
+    if F.minor: return 'c' if F.age < 11 else 't'
+    return 'm' if F.sex >= 0.5 else 'f'
+
+
 def build_wear(F, id, ids, out=None, res=2048, budget=0.5, name=None, log=print, dev=True):
-    out = out or OUT; name = name or id
+    out = out or OUT; key = body_key(F)
+    if name is None:
+        # a second cut of the same id for another body gets its own file
+        p = f'{out}/index.bin'; cur = kitpack.load(p)[0]['items'].get(id, {}) if os.path.exists(p) else {}
+        name = id if not cur or cur.get(key) == f'items/{id}.bin' or not any(k in cur for k in 'mftc') else f'{id}_{key}'
     gms, L = dress_items(F, ids, log=log)
     B = bake.bake(F, gms, res, budget, log=log)
     r = export.write(F, B, gms, name, out, L, log=log)
     if dev and F.id.startswith('dev_'):
         os.makedirs(f'{HOME}/lib/attire-dev', exist_ok=True); r['hide'].astype(np.uint8).tofile(f'{HOME}/lib/attire-dev/hide_{name}.bin')
-    sex = 'm' if F.sex >= 0.5 else 'f'
-    e = {sex: f'items/{name}.bin', 'file': f'items/{name}.bin', 'tris': r['meta']['tris'], 'bytes': r['bytes']}
+    e = {key: f'items/{name}.bin', 'tris': r['meta']['tris'], 'bytes': r['bytes'], 'slots': sorted({s['name'] for s in r['meta']['palette']}),
+         'fabrics': sorted({s['fabric'] for s in r['meta']['palette']})}
+    if name == id: e['file'] = f'items/{name}.bin'
     if len(gms) > 1 or CATALOG_KIND(id) == 'outfit': e['items'] = [g.id for g in gms]
     manifest_update(out, {id: e})
     return r
@@ -65,23 +87,39 @@ def CATALOG_KIND(i):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument('ids', nargs='+'); ap.add_argument('--body'); ap.add_argument('--res', type=int); ap.add_argument('--out')
-    ap.add_argument('--q', default='hero'); ap.add_argument('--fast', action='store_true')
+    ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('ids', nargs='+', help="ids, or 'all'"); ap.add_argument('--body'); ap.add_argument('--res', type=int); ap.add_argument('--out')
+    ap.add_argument('--q', default='hero'); ap.add_argument('--fast', action='store_true'); ap.add_argument('--jobs', type=int, default=1)
     a = ap.parse_args(argv)
-    q = dict(QUALITY['extra' if a.fast else a.q]);
+    q = dict(QUALITY['extra' if a.fast else a.q])
     if a.res: q['res'] = a.res
-    for i in a.ids:
-        t = time.time(); print(i, flush=True)
+    ids = a.ids
+    if ids == ['all']:
+        OUTFITS, ITEMS = registry()
+        ids = list(OUTFITS) + [i for i, f in ITEMS.items() if getattr(f, 'solo', False)]
+    jobs = [(i, a.body, a.out, q, a.fast or bool(a.res)) for i in ids]
+    if a.jobs > 1:
+        import multiprocessing
+        with multiprocessing.get_context('spawn').Pool(a.jobs) as pool: res = pool.map(_one, jobs, 1)
+    else: res = [_one(j) for j in jobs]
+    if not all(res): sys.exit(1)
+
+
+def _one(job):
+    i, body, out, q, fixed = job
+    t = time.time(); print(i, flush=True)
+    try:
         kind = CATALOG_KIND(i)
         if kind in ('hair', 'beard'):
             from . import groom
-            groom.build(i, form.dev(a.body) if a.body else None, a.out)
-            continue
+            groom.build(i, form.dev(body) if body else None, out)
+            return True
         OUTFITS, ITEMS = registry()
-        spec = OUTFITS.get(i, dict(items=[i]))
-        F = form.dev(a.body) if a.body else form.base(spec.get('body', 'm'))
-        build_wear(F, i, spec['items'], a.out, **{**q, **({} if a.fast or a.res else spec.get('q', {}))})
-        print(f'  done in {time.time()-t:.0f}s', flush=True)
+        spec = OUTFITS.get(i, dict(items=[i], body=getattr(ITEMS.get(i), 'body', 'm')))
+        F = form.dev(body) if body else form.base(spec.get('body', 'm'))
+        build_wear(F, i, spec['items'], out, **{**q, **({} if fixed else spec.get('q', {}))})
+        print(f'  {i} done in {time.time()-t:.0f}s', flush=True); return True
+    except Exception:
+        traceback.print_exc(); return False
 
 
 if __name__ == '__main__':

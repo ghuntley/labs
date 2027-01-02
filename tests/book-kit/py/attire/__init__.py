@@ -2,4 +2,6 @@
 
 
 def dress(body, recipe, out_dir, name='look', quality='hero'):
-    return dict(file=None, hide=None, scalp=None, colliders=[], sockets={}, hides_hair=False, files=[])
+    """Prepares the clothing of one figure. See look.py."""
+    from .look import dress as _dress
+    return _dress(body, recipe, out_dir, name, quality)

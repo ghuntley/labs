@@ -158,8 +158,8 @@ def write_skin(w, J, W, prefix=''):
     w.raw(prefix + 'j', J, 'u1'); w.raw(prefix + 'w', W, 'u1')
 
 
-def write(F, B, garments, id, out=None, layers=None, q=88, mask_res=None, extra=None, log=print):
-    out = out or OUT; d = f'{out}/items'; os.makedirs(d, exist_ok=True)
+def write(F, B, garments, id, out=None, layers=None, q=86, mask_res=None, extra=None, log=print, sub='items'):
+    out = out or OUT; d = f'{out}/{sub}' if sub else out; os.makedirs(d, exist_ok=True)
     M = build_mesh(F, B, garments)
     w = Writer(type='wear', id=id, nv=len(M['V']), nb=M['nb'], uvm=round(B.uvm, 4))
     w.quant('pos', M['V'], 16); w.ints('nrm', oct_enc(M['N']), 16)
@@ -180,9 +180,8 @@ def write(F, B, garments, id, out=None, layers=None, q=88, mask_res=None, extra=
     size = 0
     for k, img in B.maps.items():
         r = mask_res or (B.res if k != 'm' else B.res // 2)
-        if k == 's' and B.res > 1024 and not (extra or {}).get('sharp'): r = B.res
-        fn = f'{id}_{k}.webp'; size += save_img(img, f'{d}/{fn}', q if k != 'm' else 80, None if r == B.res else r); maps[k] = f'items/{fn}'
-    w.meta['maps'] = maps; w.meta['res'] = B.res
+        fn = f'{id}_{k}.webp'; size += save_img(img, f'{d}/{fn}', q if k == 'n' else q - 6, None if r == B.res else r); maps[k] = fn
+    w.meta['maps'] = maps; w.meta['rel'] = True; w.meta['res'] = B.res
     # sims
     ss_ = []
     for i, s in enumerate(M['sims']):
@@ -202,4 +201,4 @@ def write(F, B, garments, id, out=None, layers=None, q=88, mask_res=None, extra=
     if extra: w.meta.update(clean(extra))
     size_b = w.save(f'{d}/{id}.bin')
     log(f'  {id}: {w.meta["tris"]} tris, {len(M["V"])} verts, mesh {size_b/1e3:.0f} kB, maps {size/1e3:.0f} kB')
-    return dict(hide=hide, mesh=M, meta=w.meta, bytes=size + size_b)
+    return dict(hide=hide, mesh=M, meta=w.meta, bytes=size + size_b, files=[f'{id}.bin', *maps.values()])

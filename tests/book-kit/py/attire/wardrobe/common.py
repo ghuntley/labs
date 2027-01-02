@@ -18,8 +18,12 @@ from .. import wrinkle
 ITEMS, OUTFITS = {}, {}
 
 
-def item(name=None):
-    def deco(f): ITEMS[name or f.__name__] = f; return f
+def item(name=None, **kw):
+    """Registers a garment. solo: also ships on its own. layer: overrides the layering order. body: reference body."""
+    def deco(f):
+        ITEMS[name or f.__name__] = f
+        for k, v in kw.items(): setattr(f, k, v)
+        return f
     return deco
 
 
@@ -136,8 +140,8 @@ def soft_pocket(gm, M, follow, x, y, w, h, flap=0.05, depth=0.004, point=0.018, 
             # straight sides, then two edges meeting in a low point
             xx = U * (w + 0.006) / 2; yy = V * (flap + point * (1 - np.minimum(np.abs(U - skew), 1)))
             return xx, yy
-        def lift(U, V): return (depth * 0.6 + 0.0022) * ss(0.0, 0.4, V) + 0.0025 * V ** 2 * (0.5 + 0.5 * np.sin(U * 2.5 + ph[1])) + 0.0015 * np.abs(U) ** 3 * V
-        fl = patch(M, x, y + 0.006, w + 0.006, flap, 0.0015, 0.0, shape=shape, lift=lift, nu=13, nv=6, rot=rot, smooth=2.0)
-        gm.add(fl, slot, thick=0.0025, follow=follow, paint=chain(stitches(2, 0.0035, thread, 0.005), lambda t: t.groove(t.attr('pv') - 0.012, 0.0012, 0.0006, 0.2)), stitch=False, seed=seed + 1, crumple=0.5)
+        def lift(U, V): return (depth * 0.6 + 0.0022) * ss(-0.1, 0.6, V) + 0.0025 * V ** 2 * (0.5 + 0.5 * np.sin(U * 2.5 + ph[1])) + 0.0015 * np.abs(U) ** 3 * V
+        fl = patch(M, x, y + 0.006, w + 0.006, flap, 0.0008, 0.0, shape=shape, lift=lift, nu=13, nv=6, rot=rot, smooth=2.0)
+        gm.add(fl, slot, thick=0.002, follow=follow, hem_sel=lambda q: q.va['gv'] > 0.1, paint=chain(stitches(2, 0.0035, thread, 0.005), lambda t: t.groove(t.attr('pv') - 0.012, 0.0012, 0.0006, 0.2)), stitch=False, seed=seed + 1, crumple=0.5)
         if btn: gm.add(buttons(M, [(x, y + 0.006 - (flap + point) * 0.8)], 0.0055, 'snap', depth + 0.007), btn, follow=follow, rigid=True)
     return out

@@ -340,3 +340,16 @@ for (const [id, setting, items] of rows(OUTFITS)) {
   CATALOG[id] = { id, kind: 'outfit', setting, items: it, minor: it.every(i => CATALOG[i]?.minor), tags: [setting] };
 }
 for (const id of READY) if (CATALOG[id]) CATALOG[id].ready = true;
+
+/** Adds or updates entries, e.g. grooms described in hair.bin under `catalog`. Accepts a list or a map by id. */
+export function extendCatalog(entries) {
+  if (!entries) return;
+  for (const [k, e] of Array.isArray(entries) ? entries.map(e => [e.id, e]) : Object.entries(entries)) {
+    if (!k || !e) continue;
+    const cur = CATALOG[k];
+    if (cur && cur.kind !== 'hair' && cur.kind !== 'beard') continue;   // garments are defined here only
+    const kind = e.kind || cur?.kind || 'hair'; if (kind !== 'hair' && kind !== 'beard') continue;
+    const tags = e.tags || cur?.tags || [];
+    CATALOG[k] = { ...cur, ...e, id: k, kind, tags, minor: kind === 'beard' ? false : (e.minor ?? cur?.minor ?? !tags.includes('old')) };
+  }
+}

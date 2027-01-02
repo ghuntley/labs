@@ -3,7 +3,7 @@ import * as THREE from '../three.js';
 import { registerMaterial } from '../core/engine.js';
 import { BONES } from '../core/rig.js';
 import { rng } from '../core/util.js';
-import { CATALOG } from './catalog.js';
+import { CATALOG, extendCatalog } from './catalog.js';
 import { FABRICS, HAIR_COLORS, WEAVE_IDS } from './fabrics.js';
 import { normalize, colorOf, fabricOf, isMinor, modestColor, modestFabric, coversBody, MODEST_LIMITS, MODEST_BASE, STATES } from './recipe.js';
 import { TUNING, TIERS } from './tuning.js';
@@ -11,6 +11,7 @@ import { decode, octDecode } from './pack.js';
 import { makePalette, writeSlot, weaveArray, PATTERNS } from './material.js';
 import { makeDecals, normDecal, EMBLEMS } from './decal.js';
 import { coverGeometry, coverColors } from './cover.js';
+import * as hair from './hair.js';
 
 export { CATALOG, FABRICS, HAIR_COLORS, TUNING, PATTERNS, EMBLEMS, normalize, isMinor };
 const slotOf = id => CATALOG[id]?.slot;
@@ -33,7 +34,7 @@ export async function install(engine, options = {}) {
     if (!manifest) {
       // garments in index.bin, grooms in hair.bin
       const one = f => engine.assets.pack(path(f)).then(p => p.meta, () => ({ items: {} }));
-      manifest = Promise.all([one('index.bin'), one('hair.bin')]).then(([a, h]) => ({ ...a, hair: h, items: { ...a.items, ...h.items } }));
+      manifest = Promise.all([one('index.bin'), one('hair.bin')]).then(([a, h]) => { extendCatalog(h.catalog); extendCatalog(hair.CATALOG || hair.catalog); return { ...a, hair: h, items: { ...a.items, ...h.items } }; });
     }
     return manifest;
   }
@@ -372,9 +373,9 @@ export async function install(engine, options = {}) {
           const dir = e.file.slice(0, e.file.lastIndexOf('/') + 1), L = a.meta;
           given = api._cage(a.pk) || given; pad ??= L.pad;
           const own = await Promise.all((L.files || []).map(async f => ({ file: dir + f, a: await loadAsset(dir + f), fitted: true })));
-          let more = [];
-          if (L.shared) { const r = await resolve(R, who); missing.push(...r.missing); more = (await Promise.all(r.list.map(async x => { try { return { ...x, a: await loadAsset(x.file) }; } catch (err) { missing.push(x.file); return null; } }))).filter(Boolean); }
-          else if (L.grooms) { const r = await resolve({ ...R, items: [], outfit: null }, who); missing.push(...r.missing); more = (await Promise.all(r.list.map(async x => { try { return { ...x, a: await loadAsset(x.file) }; } catch (err) { missing.push(x.file); return null; } }))).filter(Boolean); }
+          const r = await resolve({ ...R, ...(L.shared ? {} : { items: [], outfit: null }), ...(L.grooms === false ? { hair: null, beard: null } : {}) }, who);
+          missing.push(...r.missing);
+          const more = (await Promise.all(r.list.map(async x => { try { return { ...x, a: await loadAsset(x.file) }; } catch (err) { missing.push(x.file); return null; } }))).filter(Boolean);
           loaded[i] = [...own, ...more];
         } else loaded[i] = [{ ...e, a }];
       } catch (err) { console.warn('attire:', err.message); missing.push(e.file); }
@@ -427,7 +428,7 @@ export async function install(engine, options = {}) {
   }
 
   const api = {
-    tuning: T, engine, base, path, tier: () => tier, gl, gain, clothMat, loadAsset, mount,
+    tuning: T, engine, base, path, tier: () => tier, gl, gain, clothMat, loadAsset, mount, extendCatalog,
     wind: options.wind ? new THREE.Vector3(...options.wind) : null, gravity: options.gravity ?? null,
     async load(ids) {
       sharedNow = await getShared();

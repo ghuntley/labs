@@ -169,12 +169,12 @@ def laces(F, L, g, q0=0.68, y1=None, n=7, width=0.022, r=0.0022, cross=True):
     segs = []
     for i in range(n - 1):
         for j, (A, B_, na, nb_) in enumerate(((Lp[i], Rp[i + 1], Ln[i], Rn[i + 1]), (Rp[i], Lp[i + 1], Rn[i], Ln[i + 1])) if cross else ((Lp[i], Rp[i], Ln[i], Rn[i]),)):
-            t_ = np.linspace(0, 1, 6); q, qn = S.near(A + (B_ - A) * t_[:, None])
-            lift = 0.0015 + (0.0035 + 0.0018 * j) * np.sin(t_ * np.pi) ** 0.7
+            t_ = np.linspace(0, 1, 5); q, qn = S.near(A + (B_ - A) * t_[:, None])
+            lift = 0.0012 + (0.0025 + 0.0015 * j) * np.sin(t_ * np.pi) ** 0.7
             segs.append(tube(q + qn * lift[:, None], r, 4, cap=False, flat=0.7))
     for i, sgm in enumerate(segs): sgm.UV = sgm.UV + [0, i * 0.03]
     lace = merge(segs); lace.W = S.weights(lace.V)
-    eye = studs(np.concatenate([Lp, Rp]) + np.concatenate([Ln, Rn]) * 0.0015, np.concatenate([Ln, Rn]), 0.0038, 'rivet', 6); eye.W = S.weights(eye.V)
+    eye = studs(np.concatenate([Lp, Rp]) + np.concatenate([Ln, Rn]) * 0.0015, np.concatenate([Ln, Rn]), 0.0034, 'rivet', 5); eye.W = S.weights(eye.V)
     # tongue conforms to the upper
     Q = []
     for o in np.linspace(-1, 1, 5):
