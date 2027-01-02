@@ -109,7 +109,7 @@ export async function dressModel(R, root, o = {}) {
     if (u.surf) {
       if (SURFACES[u.surf]?.decal) decals.push(n);
       // Paper, signs, rugs and covers lie on something that already casts their shadow.
-      else if (SURFACES[u.surf]?.clamp && u.surf !== 'hoarding' || u.surf === 'runner' || u.surf === 'checker') n.castShadow = false;
+      else if (SURFACES[u.surf]?.clamp && !SURFACES[u.surf].solid && u.surf !== 'hoarding' || u.surf === 'runner' || u.surf === 'checker') n.castShadow = false;
       if (!u.surfDone && !o.bare) { if (!todo.has(u.surf)) todo.set(u.surf, new Set()); todo.get(u.surf).add(m); }
     } else if (/^pal2?$/.test(m.name) && !u.awDetail) flat.add(m);
   });

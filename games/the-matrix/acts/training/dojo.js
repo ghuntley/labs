@@ -1,5 +1,5 @@
 import lines from './lines/dojo.js';
-import { A, W, D, TUNE, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, move, paired, blow, square, clipOr, eyeOf, aimAt, mix3, lerp, clamp, aside, asidesDone, orbit } from './lib.js';
+import { A, W, D, TUNE, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, move, paired, blow, square, clipOr, eyeOf, aimAt, mix3, lerp, clamp, aside, asidesDone, orbit, single, ch } from './lib.js';
 import { timing, struggle, hud } from './play.js';
 import { plan, fitLine, write, MONO } from './hud.js';
 
@@ -222,8 +222,8 @@ function loadScreen(c, w, h, s, g) {
   if (p) { c.save(); p.draw(p.r); c.restore(); }
 }
 // Shots around Neo's jack chair that keep clear of the core.
-const chairCam = (g, neo, dur = 4, k = 0) => { const e = eyeOf(neo); const p = k ? shot(g, neo.at(0.75, 1.55, 0.35), e, dur, neo.at(0.65, 1.5, 0.2), 34) : shot(g, neo.at(1.5, 1.7, 1.5), neo.at(0, 0.95, -0.3), dur, neo.at(1.3, 1.65, 1.3), 42, { tall: { keep: [neo], pull: 0 } }); if (k) aimAt(g, neo); return p; };
-const opCam = (g, dur = 4) => shot(g, [1.5, 1.75, -6.0], [0, 1.6, -5.6], dur, [1.35, 1.72, -5.95], 36);
+const chairCam = (g, neo, dur = 4, k = 0) => (k ? single(g, neo, [1.2, 1.4, 0.2], 0.44, { dur, eyes: 0.08, x: 0.15 }) : shot(g, neo.at(1.6, 1.7, 1.9), neo.at(0, 0.95, -0.3), dur, neo.at(1.45, 1.65, 1.7), 32, { tall: { keep: [neo], pull: 0 }, subject: neo }));
+const opCam = (g, dur = 4) => single(g, g.actor('tank'), [1.9, 1.7, -5.9], 0.45, { world: true, dur, x: -0.2 });
 
 export default {
   id: 'dojo', lines, sets: ['neb-quarters', 'neb-core', 'dojo', 'neb-mess'], cast: ['neo:ship', 'tank:ship', 'morpheus:ship', NEO, MOR, 'mouse:ship', 'apoc:ship', 'switch:ship', 'trinity:ship', 'cypher:ship', 'dozer:ship'],
@@ -231,11 +231,11 @@ export default {
     { id: 'tank', title: 'Your operator', film: [2798, 2874], set: 'neb-quarters', async run(g) {
       const door = g.prop('door'); door.set({ state: 1 });
       const neo = posed(g, 'neo:ship', 'bed_edge', 'sit', { seat: 0.5, walkOnly: true }); neo.emote('sad', 0.5);
-      const tank = npc(g, 'tank:ship', [1.6, 0, 3.2, -Math.PI / 2]);
+      const tank = npc(g, 'tank:ship', [1.6, 0, 3.2, -Math.PI / 2]); ch(g, { cold: 1, light: { color: '#c8e0ec', rimColor: '#70b8d8' } });
       g.music('ship', { level: 0.4 }); black(g); g.fadeIn(1.2);
       await cut(g, async () => {
         // locked wide along the bunk
-        shot(g, [0.9, 1.35, -1.75], [-0.1, 1.15, 1.5], 8, [0.85, 1.35, -1.65], 60, { tall: { pos: [-1.5, 1.75, -1.75], look: [0.5, 1.2, 1.4], fov: 58 } });
+        shot(g, [1.0, 1.35, -1.8], [-0.3, 1.2, 1.2], 8, [0.95, 1.35, -1.7], 54, { tall: { pos: [-1.5, 1.75, -1.75], look: [0.5, 1.2, 1.4], fov: 58 } });
         await W(g, 1.2); g.sfx('lock'); await W(g, 0.4); g.sfx('door_open'); neo.look(tank);
         await door.to({ state: 0 }, D(g, 0.8));
         await tank.walk([[0.8, 0, 3], [0.6, 0, 0.5]], { speed: 2 }); tank.turn(neo);
@@ -303,12 +303,12 @@ export default {
       const mor = npc(g, 'morpheus:ship', [-1.2, 0, -5.2, 1.9]);
       await cut(g, async () => {
         await g.fadeOut(0.3); g.fadeIn(0.5);
-        tank.pose(null); tank.turn(-2.4, true); shot(g, [0.9, 1.75, -3.3], [-0.6, 1.55, -5.4], 6, [0.7, 1.72, -3.6], 40, { tall: [tank, mor] });
+        tank.pose(null); tank.turn(-2.4, true); shot(g, [0.9, 1.7, -3.0], [-0.6, 1.55, -5.4], 6, [0.75, 1.7, -3.2], 28, { tall: [tank, mor] });
         await talk(g, 'ten.1', { cam: false, with: 'tank' });
         await talk(g, 'ten.2', { kind: 'close', with: 'morpheus' });
         mor.place(A(g, 'beside0')); mor.turn(neo, true); neo.emote('awe');
-        // profile close on the chair
-        shot(g, neo.at(1.0, 1.15, -0.55), eyeOf(neo), 4, neo.at(0.85, 1.15, -0.55), 32); aimAt(g, neo);
+        // three-quarter close on the chair
+        single(g, neo, [-0.45, 1.42, 0.55], 0.36, { dur: 4, eyes: 0.0, x: -0.2, push: 0.08, light: { key: 1.1 } });
         await W(g, 0.6); await talk(g, 'ten.3', { cam: false, with: 'morpheus' });
         await talk(g, 'ten.4', { kind: 'close', with: 'neo' });
         await g.fadeOut(0.4, WHITE);
