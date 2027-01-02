@@ -291,6 +291,7 @@ export class Kit {
   spot(name, x, z, ry = 0, y = 0) { _v.set(x, y, z).applyMatrix4(this.M); this.spots[name] = { x: _v.x, y: _v.y, z: _v.z, ry }; return this; }
 
   async build() {
+    for (const f of this.deferred || []) f(); this.deferred = null;
     for (const [, key] of this.late || []) this.needs.add(key.split(':')[0]);
     await Promise.all([loadSurfaces([...this.needs]), ...(this.pending || [])]);
     for (const [m, key] of this.late || []) { m.material = surface(key); m.receiveShadow = false; this.dressLate(m); }

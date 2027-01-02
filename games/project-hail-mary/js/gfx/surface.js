@@ -38,7 +38,7 @@ function reg(k) { const [rep, d, st, g] = SHEETS[k]; SCALE[k] = rep; DEPTH[k] = 
 Object.keys(SHEETS).forEach(reg);
 /** Depth of a scan's relief as a share of one repeat. */
 export const depthOf = n => (DEPTH[n] || 0) / 100 / (SCALE[n] || 1);
-export const stuffOf = key => { const [n, k] = key.split(':'); return SCALE[n] ? STUFF[n] : n === 'pic' ? 'pic' : n[0] === '#' ? ({ metal: 'metal', alloy: 'metal', gold: 'metal', chrome: 'metal', hull: 'metal', cloth: 'cloth', rock: 'rock', xeno: 'rock' }[k] || 'paint') : n; };
+export const stuffOf = key => { const [n, k] = key.split(':'); return SCALE[n] ? STUFF[n] : n === 'pic' ? 'pic' : n[0] === '#' ? ({ metal: 'metal', alloy: 'metal', cast: 'metal', gold: 'metal', chrome: 'metal', hull: 'metal', cloth: 'cloth', rock: 'rock', xeno: 'rock' }[k] || 'paint') : n; };
 
 export const UNPACK = 'vec3 unpackN(vec2 t){ vec2 n = t * 2.0 - 1.0; return vec3(n, sqrt(max(0.0, 1.0 - dot(n, n)))); }\n';
 let NOISE = null;
@@ -287,6 +287,7 @@ const PLAIN = {
   steel: [0.35, 1, LAYER.brushed, 0.002, 0.15, 0.4, 0, [0.5, 1, 1, 0]],
   wood: [0.6, 0, LAYER.wood, 0.005, 0.4, 0.7, 0, [0.6, 0, 0.8, 0]],
   rock: [0.85, 0, LAYER.rock, 0.05, 0.6, 1.1, 0, [0.5, 0, 0.3, 0.5]],
+  cast: [0.45, 0.4, LAYER.stone, 0.004, 0.3, 0.5, 0, [0.5, 0.6, 0.8, 0]],
   xeno: [0.55, 0.35, LAYER.stone, 0.02, 0.5, 1.0, 0, [0.6, 0.5, 0.8, 0]],
   quilt: [0.9, 0, LAYER.cloth, 0.012, 0.3, 0.9, 0, [0.3, 0, 0.3, 0]],
 };

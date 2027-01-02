@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { model, modelMat } from './models.js';
 import { patch } from './atmos.js';
+import { clearGlass, ballGeometry } from './xeno.js';
 import { creature, creatureMat, creatureRig, finery, fineryRig } from './creature-skin.js';
 import { damp, clamp, TAU, ease } from '../util.js';
 
@@ -27,35 +28,19 @@ function orient(o, from, to, pole) {
 }
 
 let ballGeo, edgeGeo;
+/** Rocky's ball: pentagonal plates of clear xenonite in a jointed frame. */
 export function xenoball(r = 0.78) {
   const g = new THREE.Group();
-  if (!ballGeo) {
-    ballGeo = new THREE.DodecahedronGeometry(1, 0);
-    const e = new THREE.EdgesGeometry(ballGeo), P = e.attributes.position;
-    const pos = [], nrm = [];
-    for (let i = 0; i < P.count; i += 2) {
-      const a = new THREE.Vector3().fromBufferAttribute(P, i), b = new THREE.Vector3().fromBufferAttribute(P, i + 1);
-      const c = new THREE.CylinderGeometry(0.022, 0.022, a.distanceTo(b), 5, 1, true).toNonIndexed();
-      c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-      pos.push(...c.attributes.position.array); nrm.push(...c.attributes.normal.array);
-    }
-    edgeGeo = new THREE.BufferGeometry(); edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); edgeGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  }
+  if (!ballGeo) ({ glass: ballGeo, frame: edgeGeo } = ballGeometry());
   const glass = new THREE.Mesh(ballGeo, glassMat()); glass.renderOrder = 5;
   const edge = new THREE.Mesh(edgeGeo, edgeMat()); edge.castShadow = true;
   g.add(glass, edge); g.scale.setScalar(r); return g;
 }
 let _glass, _edge;
-export const glassMat = () => (_glass ||= clearMat('#c8d8d0', 0.1));
-const edgeMat = () => (_edge ||= patch(new THREE.MeshStandardMaterial({ color: '#8a7a66', roughness: 0.45, metalness: 0.6 }), 'xedge'));
+export const glassMat = () => (_glass ||= clearGlass('#c8d8d0', 0.05, { seams: true, warm: 0.2 }));
+const edgeMat = () => (_edge ||= patch(new THREE.MeshStandardMaterial({ color: '#8a7862', roughness: 0.4, metalness: 0.7 }), 'xedge'));
 /** Clear xenonite: nearly invisible face on, bright at grazing angles. */
-export function clearMat(col = '#bcd0d8', a = 0.08) {
-  return patch(new THREE.MeshStandardMaterial({ color: col, roughness: 0.06, metalness: 0.3, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide }), 'clear', sh => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), 3.0);
-      diffuseColor.a = clamp(diffuseColor.a + fr * 0.55, 0.0, 0.9); outgoingLight += uRimC * fr * 0.6; }
-      #include <opaque_fragment>`);
-  });
-}
+export function clearMat(col = '#bcd0d8', a = 0.08) { return clearGlass(col, a * 0.6); }
 
 // How Rocky carries his weight.
 export const GAIT = { stepS: 0.26, stepLiftM: 0.11, stepAtM: 0.15, settleAtM: 0.05, leadS: 0.2, springHz: 2.6, springDamp: 0.55, handPerS: 14, chatS: 1.3, chatVarS: 1.4, fidgetS: 5, fidgetVarS: 6, hearS: 0.4, hearHoldS: 3.5, shiftM: 0.05, leanRad: 0.12 };

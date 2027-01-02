@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { model } from '../models.js';
 import { cabin, spot, prop, sub, adrift, pipes, cable, ladder, enclosure, breeder, nannybot, glowPool } from '../scenery.js';
 import { clearMat } from '../rocky.js';
+import { vessel, tube, chamber, plinth, slab, warmAir, collar, XFRAME, XDARK, XLITE } from '../xeno.js';
 import { loadCreature, creature, creatureClaw } from '../creature-skin.js';
 import { rng, TAU } from '../../util.js';
 
 const PI = Math.PI;
-const XENO = '#8a7458:xeno', XENO2 = '#6a5c4e:xeno', STEEL = '#9aa0a6:steel', WHITE = '#d4d6d6:plastic';
+const STEEL = '#9aa0a6:steel', WHITE = '#d4d6d6:plastic';
 
 function cabinLook(k, o) {
   const L = { light: '#e8f0ff', lightK: 2.2 };
@@ -53,16 +54,20 @@ function dorm(k, o) {
   if (o.rocky) {
     // Rocky's quarters: a clear enclosure filling the right of the room
     const ex = 1.75, ez = -0.55;
-    k.box(XENO2, ex, 0, ez, 1.9, 0.12, 2.3);
-    enclosure(k, ex, 0.12, ez, 1.9, 2.2, 2.3, { a: 0.06 });
-    enclosure(k, ex, 2.32, ez - 0.3, 0.9, 1.0, 0.9, { round: true });
+    slab(k, ex, ez, 2.0, 2.4, 0.12, 0.42);
+    chamber(k, ex, 0.12, ez, 1.95, 2.15, 2.35, { chamfer: 0.4, shoulder: 0.4, roof: 0.7 });
+    tube(k, [[ex, 2.2, ez - 0.2], [ex, 2.7, ez - 0.2], [ex - 0.1, H + 0.1, ez - 0.3]], 0.42, { step: 0.5 });
+    // handholds and a shelf of his own
+    for (let i = 0; i < 4; i++) k.beam(XLITE, [ex + 0.85, 0.6 + i * 0.4, ez - 0.5], [ex + 0.85, 0.6 + i * 0.4, ez + 0.3], 0.018, { seg: 6, loose: true });
+    k.beam(XFRAME, [ex - 0.6, 1.75, ez - 1.0], [ex + 0.6, 1.75, ez - 1.0], 0.02, { seg: 6, loose: true });
     k.put('ebench', ex + 0.3, 0.12, ez - 0.65, 0.4, 0.7); k.put('egadget', ex + 0.6, 0.12, ez + 0.8);
     k.put('duffel', ex + 0.55, 0.12, ez + 0.2, 0.3, 0.8);
     // the small airlock at its front
     const lx = 0.35, lz = ez - 0.55;
-    enclosure(k, lx, 0.12, lz, 0.9, 1.1, 1.0, { a: 0.08, frame: '#a08868:xeno' }); k.box(XENO2, lx, 0, lz, 0.9, 0.12, 1.0);
+    chamber(k, lx, 0.12, lz, 0.95, 1.1, 1.0, { chamfer: 0.12, shoulder: 0.12, roof: 0.9, frame: XLITE, r: 0.016 }); k.box(XDARK, lx, 0, lz, 0.95, 0.12, 1.0);
+    k.beam(XFRAME, [lx - 0.2, 1.22, lz - 0.3], [lx - 0.2, 1.4, lz - 0.3], 0.04, { square: true, loose: true }); k.beam(XFRAME, [lx - 0.2, 1.4, lz - 0.3], [ex - 0.9, 1.4, lz - 0.3], 0.04, { square: true, loose: true });
     k.put('valve', lx - 0.46, 0.9, lz - 0.2, -PI / 2, 0.8);
-    if (lk) k.lamp(ex, 1.8, ez, '#ffb070', 5 * lk, 5);
+    if (lk) { k.lamp(ex, 1.8, ez, '#ffb070', 5 * lk, 5); warmAir(k, ex, 1.1, ez, 1.0, 0.05 * lk); }
     spot(k, 'right', ex - 0.2, ez + 0.4, -1.1, { y: 0.12, lock: true, scale: 0.9 });
     spot(k, 'inlock', lx, lz, -0.8, { y: 0.12, lock: true, scale: 0.58 });
     spot(k, 'lock', lx - 1.0, lz + 0.5, 1.9);
@@ -86,7 +91,7 @@ function dorm(k, o) {
   C.on(0.75, 0.1, () => pipes(k, [-0.1, 0, 0], [-0.1, H, 0], 3, { step: [0.12, 0, 0] }));
   spot(k, 'floor', -0.3, 0.5, 0.35); spot(k, 'float', -0.7, 0.5, 0.6, { y: 0.4 }); spot(k, 'bags', 0.9, 0.5, -0.8, { y: 0.5 });
   if (lk) { k.lamp(0, 2.8, -0.5, o.night ? '#6080ff' : '#e8f0ff', 7 * lk, 7); glowPool(k, 0, 0.01, 0, 4, 4, '#c0d0ff', 0.06 * lk); }
-  C.finish(); k.wide = { y: 1.5, z: -0.5, size: 2.0, half: 3.2, pitch: 0.18 }; k.swing = 0.8;
+  k.wide = { y: 1.5, z: -0.5, size: 2.0, half: 3.2, pitch: 0.18 }; k.swing = 0.8;
   if (o.wake) { k.over = { exp: 1.05, bloom: 0.7 }; 
     // seen from the bunk, looking up at the arms and the light
     const ex = bx + fx * 0.5, ez = bz + fz * 0.5 + 0.9, tx = bx * 0.75, tz = bz * 0.9 - 0.2, dy = 1.55, dh = Math.hypot(ex - tx, ez - tz);
@@ -115,14 +120,14 @@ function lab(k, o) {
   prop(k, 'alarm', k.put('alarmbox', tx + 0.3, 0.92, tz + 0.25, -0.2, 1.3));
   if (o.rocky) {
     // Rocky's run along the ceiling and down the right wall
-    enclosure(k, 0.4, 2.45, -1.7, 3.6, 0.8, 0.9, { a: 0.05 });
-    k.box(XENO2, 1.75, 0, -0.75, 1.6, 0.5, 1.5, { ry: -0.5 });
-    enclosure(k, 1.75, 0.5, -0.75, 1.6, 1.5, 1.5, { ry: -0.5, a: 0.06 });
-    enclosure(k, 1.9, 2.0, -1.1, 0.9, 0.6, 0.9, { round: true });
+    plinth(k, 1.72, -0.72, 0.78, 0.5);
+    vessel(k, 1.72, 0.5, -0.72, [[0.78, 0], [0.86, 0.6], [0.76, 1.2], [0.42, 1.6]], { sides: 8, a0: 0.39 });
+    tube(k, [[1.72, 2.08, -0.72], [1.72, 2.4, -0.75], [1.6, 2.75, -1.0], [1.0, 2.85, -1.5], [-0.6, 2.85, -1.75], [-1.3, 2.95, -1.6], [-1.5, H + 0.1, -1.5]], 0.4, { step: 0.8 });
+    collar(k, new THREE.Vector3(1.72, 2.1, -0.72), new THREE.Vector3(0, 1, 0), 0.43, 0.1);
     spot(k, 'tube', 1.7, -0.7, -1.0, { y: 0.5, lock: true, scale: 0.85 });
     spot(k, 'bench', 1.7, -0.7, -1.0, { y: 0.5, lock: true, scale: 0.85 });
-    k.put('egadget', 2.1, 0.5, -0.3, 0, 0.8);
-    if (lk) k.lamp(1.7, 1.8, -0.7, '#ffb070', 4 * lk, 4);
+    k.put('egadget', 2.15, 0.5, -0.4, 0, 0.7);
+    if (lk) { k.lamp(1.7, 1.8, -0.7, '#ffb070', 4 * lk, 4); warmAir(k, 1.72, 1.2, -0.72, 0.78, 0.05 * lk); }
     k.touch = [1.0, 1.1, -0.4];
   }
   if (o.tanks) {
@@ -140,7 +145,7 @@ function lab(k, o) {
   spot(k, 'float', -0.6, 0.5, 0.6, { y: 0.4 }); spot(k, 'ball', 1.0, 0.5, -0.8, { y: 0.5 });
   spot(k, 'floor', -0.4, 0.6, 0.7);
   if (lk) k.lamp(-0.3, 2.8, -0.3, o.dim ? '#ffb070' : '#e0ecff', 7 * lk, 7);
-  C.finish(); k.wide = { y: 1.5, z: -0.6, size: 2.0, half: 3.3, pitch: 0.16 }; k.swing = 0.8;
+  k.wide = { y: 1.5, z: -0.6, size: 2.0, half: 3.3, pitch: 0.16 }; k.swing = 0.8;
 }
 
 // ------------------------------------------------------------------ control room
@@ -160,11 +165,11 @@ function cockpit(k, o) {
   if (o.rocky) {
     // Rocky's bulb
     const bx = 1.25, bz = -0.55;
-    k.cyl(XENO2, bx, 0, bz, 0.7, 0.55, { seg: 8 });
+    plinth(k, bx, bz, 0.66, 0.55);
     if (o.wreck) { for (let i = 0; i < 8; i++) k.box('glass:#d8c8b0:0.3', bx + Math.cos(i) * 0.6, 0.55, bz + Math.sin(i) * 0.6, 0.3, 0.3 + (i % 3) * 0.2, 0.02, { ry: -i + PI / 2, rz: 0.3 }); }
-    else { enclosure(k, bx, 0.55, bz, 1.45, 1.35, 1.45, { round: true, a: 0.08, r: 0.015 }); enclosure(k, bx, 1.9, bz, 0.8, 1.1, 0.8, { round: true, r: 0.015 }); }
+    else { vessel(k, bx, 0.55, bz, [[0.66, 0], [0.8, 0.5], [0.74, 1.0], [0.45, 1.34], [0.12, 1.46]], { sides: 8, a0: 0.39, cap: true }); k.cyl(XDARK, bx, 1.98, bz, 0.16, 0.08, { r1: 0.1, seg: 10 }); }
     spot(k, 'bulb', bx, bz, -1.1, { y: 0.55, lock: true, scale: 0.8 });
-    if (lk) k.lamp(bx, 1.7, bz, '#ffb070', 3.5 * lk, 4);
+    if (lk) { k.lamp(bx, 1.7, bz, '#ffb070', 3.5 * lk, 4); if (!o.wreck) warmAir(k, bx, 1.2, bz, 0.72, 0.05 * lk); }
     const tp = k.put('texturepad', bx - 0.35, 0.75, bz + 0.35, -1.1, 1.1); tp.rotation.order = 'YXZ'; tp.rotation.x = 0.6; prop(k, 'texture', tp);
   }
   prop(k, 'cylinder', adrift(k, model('canister'), 0.3, 1.5, 0.8, { sp: 0.5 }));
@@ -172,7 +177,7 @@ function cockpit(k, o) {
   k.fx = fx => fx.stream(10, () => { if (smoke || o.wreck) fx.alpha.add(0.9 + Math.random() * 0.4 - 0.2, 0.5, 0.5 + Math.random() * 0.3, 0.05, 0.5, 0, 3, 0.2, 0.9, 0.1, 0.09, 0.08, 0.4, 1); });
   if (lk) { k.lamp(-0.8, 1.8, -1.4, o.red ? '#ff4030' : o.adrian ? '#70e0a0' : '#60a0ff', 6 * lk, 6); k.lamp(0.8, 2.2, -1.6, o.red ? '#ff6030' : '#80b0ff', 4 * lk, 6); }
   if (o.red) k.tick((dt, t) => { if (k.lamps[0]) k.lamps[k.lamps.length - 1].i = 3 + 3 * Math.sin(t * 5); });
-  C.finish(); k.wide = { y: 1.4, z: -0.5, size: 1.8, half: 2.8, pitch: 0.16 }; k.swing = 0.7; k.shotK = 0.95;
+  k.wide = { y: 1.4, z: -0.5, size: 1.8, half: 2.8, pitch: 0.16 }; k.swing = 0.7; k.shotK = 0.95;
 }
 
 // ------------------------------------------------------------------ airlock
@@ -187,7 +192,7 @@ function airlock(k, o) {
   const [hx, hz] = C.at(0.35, 0.3); k.fxAt.vent = [hx, 1.25, hz];
   spot(k, 'door', -0.35, 0.3, 0.9, o.zero ? { y: 0.3 } : {});
   k.lamp(0, 2.4, 0, o.red ? '#ff4030' : '#d0e0ff', 5, 6);
-  C.finish(); k.wide = { y: 1.4, z: -0.3, size: 1.7, half: 2.4 }; k.swing = 0.6;
+  k.wide = { y: 1.4, z: -0.3, size: 1.7, half: 2.4 }; k.swing = 0.6;
 }
 
 // ------------------------------------------------------------------ the tunnel

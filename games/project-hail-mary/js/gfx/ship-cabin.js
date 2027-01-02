@@ -125,6 +125,7 @@ export function hullCabin(k, R, H, o, screen) {
     pic(name, ang, y, w, h, inset = 0.03) { const [x, z, ry] = C.at(ang, inset + 0.03 + R - rAt(y + h)); taken.push({ a: ang, w: w / 2, y0: y, y1: y + h }); k.pic(name, x, y, z, w, h, { ry }); },
     keep(ang, w, y0 = 0, y1 = H) { taken.push({ a: ang, w, y0, y1 }); },
     finish() {
+      if (C.done) return; C.done = true;
       const r = rng(o.seed || 7), T = new Tiles(4), per = Math.max(1, Math.round(bw * R / 0.8)), cw = bw / per;
       const busy = (a, y0, y1) => taken.some(t => Math.abs(t.a - a) * R < t.w + cw * R * 0.3 && t.y1 > y0 + 0.15 && t.y0 < y1 - 0.15);
       const nrm = a => [-Math.sin(a), taper * 0.8, Math.cos(a)];
@@ -148,6 +149,7 @@ export function hullCabin(k, R, H, o, screen) {
       T.add(k, key);
     },
   };
+  (k.deferred ||= []).push(C.finish);
   k.height = () => 0; k.round = R; k.ceil = H;
   return C;
 }
