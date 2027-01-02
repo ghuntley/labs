@@ -7,7 +7,7 @@ import { BANK, BEDS } from './bank.js';
 import { TEMPO } from './extra.js';
 import { MIX, AMB, STEPS, TUNED, UI, IN_KEY, PENTA, BIG } from './mix.js';
 
-const PAD = 0.5, FPS = 25, DIR = 'assets/audio/';
+const PAD = 0.5, FPS = 25, LAG = 0.046, DIR = 'assets/audio/';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const have = new Set(PACKS);
@@ -183,7 +183,7 @@ export function createAudio(o = {}) {
     mouth(line) {
       const ch = line && where(line), e = ch && entry(ch, line.id); if (!e) return null;
       const v = voice?.line === line ? voice : bark?.line === line ? bark : null;
-      const t = v?.src ? ctx.currentTime - v.t0 : line.t, i = Math.floor(t * FPS);
+      const t = v?.src ? ctx.currentTime - v.t0 - (v.buf.duration > e[2] + 0.03 ? LAG : 0) : line.t, i = Math.floor(t * FPS); // LAG: MP3 encoder delay
       if (!line.track || line.track.guessed) { const P = packs.get(ch); (P.tracks ||= {})[line.id] ||= makeTrack(e); line.track = P.tracks[line.id]; }
       line.lips = line.track.at(t, line.lips || undefined);
       if (i < 0 || i >= e[3].length) { line.viseme = 'M'; return 0; }

@@ -48,6 +48,7 @@ test('every line is voiced', { skip: !PACKS.length && !process.env.S3_STRICT && 
     for (const id of Object.keys(L)) {
       const e = idx[id]; if (!e) { missing.push(`${p.id}/${id}`); continue; }
       assert.ok(e[0] + e[1] <= size && e[2] > 0.1 && e[3].length === e[4].length, `${p.id}/${id}`);
+      if (e[5]) assert.ok(e[5].v.length === e[3].length && e[5].s.length === e[3].length && e[5].p.length === e[3].length && e[5].w.every(w => w[1] <= w[2] && w[2] <= e[2] + 0.05), `lips ${p.id}/${id}`);
     }
   }
   assert.deepEqual(missing, []);
