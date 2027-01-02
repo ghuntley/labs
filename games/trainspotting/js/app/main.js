@@ -115,10 +115,21 @@ function openChapters() {
     for (const c of CHAPTERS.filter(c => c.ai === ai)) {
       const b = el('button', `chap${Save.isDone(d, c.i) ? ' done' : ''}${d.started && d.ch === c.i ? ' here' : ''}`); b.type = 'button'; b.dataset.ch = c.id;
       b.append(el('span', 'n', String(c.i + 1).padStart(2, '0')), el('b', '', c.title), el('small', '', c.blurb), el('em', '', (Save.isDone(d, c.i) ? '✓ Played · ' : '') + c.kind));
-      b.onclick = () => { sound.play('ui'); launch(c.i, 0); }; grid.append(b);
+      b.onclick = () => { sound.play('ui'); launch(c.i, 0); };
+      const more = el('button', 'more', 'Scenes'); more.type = 'button'; more.setAttribute('aria-label', `Scenes in ${c.title}`); more.onclick = () => { sound.play('ui'); openScenes(c); };
+      const cell = el('div', 'cell'); cell.append(b, more); grid.append(cell);
     }
   });
   show('chapters'); if (!coarse) (box.querySelector('.here') || box.querySelector('button'))?.focus();
+}
+
+async function openScenes(c) {
+  openInfo(`${c.i + 1}. ${c.title}`, b => b.append(el('p', '', c.blurb)));
+  try {
+    const ch = (await c.load()).default; if (screen !== 'info') return;
+    const nav = el('nav', 'scenes'); ch.scenes.forEach((s, i) => { const b = el('button', i ? '' : 'main', `${i + 1}. ${s.title || s.id}`); b.type = 'button'; if (s.place) b.append(el('small', '', s.place)); b.onclick = () => { sound.play('ui'); launch(c.i, i); }; nav.append(b); });
+    $('infobody').append(nav); if (!coarse) nav.firstChild?.focus({ preventScroll: true });
+  } catch (e) { console.warn(e); $('infobody').append(el('p', '', 'These scenes could not be loaded.')); }
 }
 
 // ---------------------------------------------------------------- running a chapter
@@ -391,7 +402,7 @@ async function boot() {
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
   input = new Input($('scene'), prefs); input.bindTouch($('touch')); input.onMenu = menu; hud = new Hud(prefs, input);
   sound = new Sound(prefs); voices = new Voices(sound);
-  link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => hud.toast(t, k), boost: v => { if (game) game.boost = v; } });
+  link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => hud.toast(t, k), boost: v => { if (!game) return; const d = v - game.boost; game.boost = v; if (game.game && !game.ch.live) game.game.ease = clamp(game.game.ease + d, 0, 0.6); } });
   sound.onReady = () => { const c = game && (game.talk || game.voice); if (c && screen === 'play') { c.t = 0; voices.say(c.line); } };
   applyPrefs();
   const resize = () => view.resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));

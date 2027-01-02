@@ -45,7 +45,10 @@ nav button small { text-transform: none; letter-spacing: 0; }
 .chap em { font-style: normal; font-size: .75em; text-transform: uppercase; letter-spacing: .1em; opacity: .7; margin-top: 4px; }
 .chap.done { border-left: 6px solid var(--o); }
 .chap.here { border-color: var(--o); }
-.side { display: flex; flex-direction: column; justify-content: center; background: linear-gradient(90deg, rgba(10, 10, 10, .94), rgba(10, 10, 10, .8) 380px, rgba(10, 10, 10, .2)); overflow-y: auto; }
+.cell { display: flex; flex-direction: column; } .cell .chap { flex: 1; }
+.cell .more { border-top: 0; font-size: .8em; text-transform: uppercase; letter-spacing: .1em; text-align: right; padding: 0 12px; opacity: .85; }
+.scenes { max-width: 480px; margin-top: 1em; }
+.side { display: flex; flex-direction: column; justify-content: safe center; background: linear-gradient(90deg, rgba(10, 10, 10, .94), rgba(10, 10, 10, .8) 380px, rgba(10, 10, 10, .2)); overflow-y: auto; }
 .side > * { max-width: 360px; }
 .side h2 { font-size: 2.6em; margin: .1em 0; }
 .side p { margin: .3em 0 1em; opacity: .85; }

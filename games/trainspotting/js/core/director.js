@@ -58,7 +58,7 @@ export class Person {
   // walk(at, {speed, run, face, anim, direct})
   walk(at, o = {}) {
     if (typeof o === 'number') o = { speed: o };
-    const to = this.d.pos(at), w = this.d.w;
+    const multi = Array.isArray(at) && Array.isArray(at[0]), to = this.d.pos(multi ? at[at.length - 1] : at), w = this.d.w;
     if (isSeated(this) || this.anim !== 'idle' && !o.keep) this.anim = 'idle';
     this.leader = null; this.route = null; this.faceTo = null;
     const pts = Array.isArray(at) && Array.isArray(at[0]) ? at.map(q => this.d.pos(q)) : o.direct ? [to] : w.path(this.b, to);
@@ -480,7 +480,7 @@ export class Director {
     if (G.result) {
       const r = { ...G.result, tries: this.fails };
       this.award(Math.round(T.scoreGame * r.score * (P.o.weight ?? 1)));
-      this.clearGame(); this.pending = null; this.cam({ mode: 'auto' }); this.emit('won', r); P.W.finish(r);
+      this.clearGame(); this.pending = null; this.cam(this.roam ? { mode: 'follow', ...(this.roam.cam || {}) } : { mode: 'auto' }); this.emit(P.o.weight === 0 || P.o.quiet ? 'settled' : 'won', r); P.W.finish(r);
     } else { this.mode = 'fail'; this.failT = 0; this.failWhy = G.why; this.fails++; this.emit('fail', G.why); }
   }
   retry() { if (this.mode !== 'fail') return; this.clearGame(); this.mode = 'play'; this.emit('retry'); this.begin(); }
