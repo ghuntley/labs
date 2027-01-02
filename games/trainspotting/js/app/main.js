@@ -216,7 +216,7 @@ function handle(e, x) {
       if (!NOSAVE) progress.finish(!prefs.assist && score > 0 ? score : null, Save.record(progress.data, ci, score));
       hud.data('done', Save.countDone(progress.data));
       const nx = CHAPTERS[ci + 1];
-      const kick = n => `Chapter ${ci + 1} complete` + (score ? ` · ${fmt(n)} / ${fmt(T.chapterMax)}${versus}` : '');
+      const kick = n => `Chapter ${ci + 1} complete` + (score && !grave ? ` · ${fmt(n)} / ${fmt(T.chapterMax)}${versus}` : '');
       showResult({ kick: kick(score), count: score && !grave && !QUICK && prefs.motion > 0 ? { to: score, kick } : null, title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
       if (nx && !QUICK) voices.fetch(nx.id);
       break;
