@@ -100,7 +100,7 @@ uniform mat4 uCamW, uShM; uniform sampler2D tShadow; uniform vec4 uVol; uniform 
 uniform vec4 uShA[${MAX_SHAFTS}], uShB[${MAX_SHAFTS}], uShC[${MAX_SHAFTS}], uShD[${MAX_SHAFTS}];
 uniform vec4 uHaP[${MAX_HALOS}], uHaC[${MAX_HALOS}];
 uniform vec2 uCount;
-float unpackD(vec4 v){ return dot(v, vec4(1., 1. / 256., 1. / 65536., 1. / 16777216.) * (255. / 256.)); }
+float unpackD(vec4 v){ return v.r; }
 float phase(float c, float g){ float g2 = g * g; return (1. - g2) / pow(1. + g2 - 2. * g * c, 1.5) * .0796; }
 void main(){
   float z = min(zAt(vUv), 2000.);
@@ -396,7 +396,7 @@ export function createPost(renderer) {
     const useVol = march || ns || nh;
     if (useVol) {
       const q = P.vol.uniforms; q.uCamW.value.copy(camera.matrixWorld);
-      if (march) { q.uShM.value.copy(f.shadow.matrix); q.tShadow.value = f.shadow.map.texture; }
+      if (march) { q.uShM.value.copy(f.shadow.matrix); q.tShadow.value = f.shadow.map.depthTexture; }
       q.uVol.value.set(march ? L.vol * .009 : 0, f.volRange || 45, .06, L.interior > .5 ? 0 : .6);
       q.uVolC.value.set(f.sunCol.r, f.sunCol.g, f.sunCol.b);
       for (let i = 0; i < ns; i++) { const s = f.shafts[i]; q.uShA.value[i].set(s.a.x, s.a.y, s.a.z, s.r0); q.uShB.value[i].set(s.b.x, s.b.y, s.b.z, s.r1); q.uShC.value[i].set(s.col.r * s.k, s.col.g * s.k, s.col.b * s.k, s.noise); q.uShD.value[i].set(s.aspect, s.box ? 1 : 0, 0, 0); }
