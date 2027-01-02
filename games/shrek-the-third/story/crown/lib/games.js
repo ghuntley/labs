@@ -239,14 +239,14 @@ export function lanes(g, o = {}) {
 // {targets:[target|actor|prop], need, kind, from, onHit(g,i,target), radius, dur, respawn}
 export function fling(g, o) {
   const T = o.targets.map((t, i) => ({ t, i, hit: false })), need = Math.min(o.need || T.length, T.length), pl = g.player;
-  const posOf = m => { const w = g.where(m.t); return w.actor ? w.actor.chest : w.prop ? w.prop.center : [...w.pos]; };
+  const posOf = m => { const w = g.where(m.t); return w.actor ? (o.aimUp !== undefined ? w.actor.at(0, o.aimUp * w.actor.height, 0) : w.actor.chest) : w.prop ? w.prop.center : [...w.pos]; };
   const VW = 1280, VH = 1280 / (g.aspect || 16 / 9), R = (o.radius || TUNE.tossRadiusFrac) * ease(g);
   const scr = m => { const [x, y, z] = project(g, posOf(m), VW, VH); return [x / VW, y / VH, z]; };
   const nearest = s => { let b = null, bd = 1e9; for (const m of T) { if (m.hit) continue; const [x, y, z] = scr(m); if (z <= 0) continue; const d = Math.hypot((x - s.cx) * VW / VH, y - s.cy); if (d < bd) { bd = d; b = m; } } return [b, bd]; };
   keepInView(g, T.map(posOf), { pad: 0.6 });
   return activity(g, 'fling', { hint: 'Aim and press {attack} to throw', ...o }, {
     touch: ['attack'], pointer: true, labels: { attack: o.button || 'Throw' },
-    state: { cx: 0.5, cy: 0.5, got: 0, shots: 0, cool: 0.3, flying: 0, paint(c, w, h, s) { for (const m of T) if (!m.hit) ringAt(c, g, w, h, posOf(m), Math.max(16, R * h * 0.7), m === s.lock ? GREEN : GOLD, m === s.lock ? 5 : 3); reticle(c, s.cx * w, s.cy * h, s.lock ? GREEN : '#fff'); } },
+    state: { cx: 0.5, cy: 0.5, got: 0, shots: 0, cool: 0.3, flying: 0, paint(c, w, h, s) { for (const m of T) if (!m.hit) ringAt(c, g, w, h, posOf(m), Math.max(16, R * Math.min(h, w * 0.75) * 0.7), m === s.lock ? GREEN : GOLD, m === s.lock ? 5 : 3); reticle(c, s.cx * w, s.cy * h, s.lock ? GREEN : '#fff'); } },
     update(s, dt, g, i) {
       s.cx = i.ax * 0.5 + 0.5; s.cy = 0.5 - i.ay * 0.5; s.cool -= dt;
       const [m, d] = nearest(s); s.lock = m && d < R * (i.assist || i.device === 'touch' ? 1.6 : 1.15) ? m : null;

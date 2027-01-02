@@ -44,7 +44,7 @@ Hooks: `crowd` (and `aisles` in `c-hall:ball`) takes a crowd animation, `'show'`
 
 ## Props
 
-About 190 props are available as `c-<name>` (listed in `lib/model-ids.js`). On crown sets use `kind: 'c-name'`; anywhere else use `model: 'c-name'`. `prop()` in `lib/kit.js` sets both. Many read options from `data`, such as `color`, `w`, `d` or `text`.
+About 190 props are available as `c-<name>` (listed in `lib/model-ids.js`). On crown sets use `kind: 'c-name'`; anywhere else use `model: 'c-name'`. `prop()` in `lib/kit.js` sets both. Many read options from `data`, such as `color`, `w`, `d` or `text`. `scale` sizes them.
 
 ## Staging helpers (`lib/kit.js`)
 
@@ -59,7 +59,7 @@ About 190 props are available as `c-<name>` (listed in `lib/model-ids.js`). On c
 
 ### Portrait screens (`lib/portrait.js`)
 
-Shots are composed for 16:9. When `g.aspect < 1` every scripted shot is re-aimed and widened to hold the speaker or hero. Options on `g.cam.shot`, `shot` and `fix`: `keep` (actors or points that must show), `fit` (metres of width), `star`, `single`, `swing: false`, `reframe: false`. Shared `aim` and `tug` games keep their targets in view automatically.
+Shots are composed for 16:9. When `g.aspect < 1` every scripted shot is re-aimed and widened to hold the speaker or hero. Options on `g.cam.shot`, `shot` and `fix`: `keep` (actors or points that must show), `fit` (metres of width), `star`, `single`, `swing: false`, `dolly: false` (widen the lens only), `reframe: false`. `pair` also takes `max`, the furthest the camera may stand. Shared `aim` and `tug` games keep their targets in view automatically.
 
 ## Mechanics (`lib/games.js`, `lib/games2.js`)
 
@@ -71,8 +71,8 @@ All accept `text`, `hint`, `onTick(g, s, dt)`, `pass` and `fail`, return `{ won,
 | `charge` | Hold to fill, release in the zone | `rounds`, `sec`, `zone`, `onCharge`, `onStep` |
 | `herd` | Chase down wandering actors | `actors`, `need`, `area`, `flee`, `swat`, `onGet` |
 | `ferry` | Carry things to a drop point | `items`, `to`, `onPick`, `onDrop` |
-| `lanes` | Slide sideways to catch or dodge | `mode`, `at`, `width`, `count`, `kinds`, `bad`, `onCatch`, `onHit` |
-| `fling` | Aim and throw at targets | `targets`, `kind`, `need`, `onHit` |
+| `lanes` | Slide sideways to catch or dodge | `mode`, `at`, `width`, `count`, `kinds`, `bad`, `from` (lob in from behind), `dropScale`, `scales`, `onCatch`, `onHit` |
+| `fling` | Aim and throw at targets | `targets`, `kind`, `need`, `aimUp`, `onFire`, `onHit` |
 | `course` | On-rails run with crown props | `path`, `body`, `speed`, `width`, `good`, `bad`, `fly`, `cam` |
 | `seek` | Follow a drifting spot | `dur`, `drift`, `onStep` |
 | `flee` | Outrun pursuers along a route | `goal`, `via`, `chasers`, `onCatch` |

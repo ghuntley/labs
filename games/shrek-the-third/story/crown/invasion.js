@@ -167,7 +167,7 @@ export default chapter({
       });
       dr.place([-23, 0, -2.5, W + 0.6]); dr.pose('idle');
       fix(g, [-12.6, 7.5, 10], [-34, 10, 2.5], { fov: 64, blend: 0, keep: spots.map(([z, y]) => [-34, y, z]), pad: 1.5, swing: false, dolly: false });
-      await fling(g, { text: 'Help Dragon scorch the circling witches', hint: 'Aim and press {attack} to breathe fire', targets: ws, need: 6, from: [-26, 7.4, -0.5], anim: null, flight: 0.35, fx: 'smoke_puff', sfx: 'explosion', button: 'Fire', count: 'Scorched', radius: 0.12,
+      await fling(g, { text: 'Help Dragon scorch the circling witches', hint: 'Aim and press {attack} to breathe fire', targets: ws, need: 6, aimUp: 0.2, from: [-26, 7.4, -0.5], anim: null, flight: 0.35, fx: 'smoke_puff', sfx: 'explosion', button: 'Fire', count: 'Scorched', radius: 0.12,
         onFire(g, to, w, fl) { dr.turn(yawTo(dr.pos, to)); dr.anim('breathe_fire', { speed: 2 }); const m = dr.at(0, 7.4, 3.8); g.fx('fire_breath', { actor: dr, to, dur: 0.45, scale: 0.6 }); g.fx('fireball', { pos: m, to, scale: 1.1, speed: Math.hypot(to[0] - m[0], to[1] - m[1], to[2] - m[2]) / fl }); g.sfx('fire_whoosh'); },
         onHit(g, i, w) { w.data.out = true; w.anim('hit'); const p0 = [...w.pos], p1 = [p0[0] - 30, p0[1] + 18, p0[2] * 3]; g.tween(1, u => { w.pos = mix3(p0, p1, u); w.roll = u * 12; }, linear).then(() => w.show(false)); } });
       orbit();
