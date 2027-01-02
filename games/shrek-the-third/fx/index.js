@@ -40,6 +40,9 @@ export async function createFx(R) {
   // ------------------------------------------------------------ places
   F.ground = (x, y, z) => { if (!F.world) return 0; const r = F.world.ground(x, y, z, 0.6); return r ? r.y : null; };
   F.water = (x, z) => R.waterAt?.(x, z) ?? (typeof F.world?.water === 'number' ? F.world.water : null);
+  // Water that actually shows at this spot: none where the ground covers it.
+  F.pool = (x, y, z) => { const w = F.water(x, z); if (w == null) return null; const g = F.ground(x, Math.max(y, w), z); return g != null && g > w + 0.05 ? null : w; };
+  F.surface = (x, y, z) => { const w = F.water(x, z), g = F.ground(x, y, z); return w == null ? g : g == null ? w : Math.max(w, g); };
   F.fwd = () => { R.camera.getWorldDirection(_v); return [_v.x, _v.y, _v.z]; };
   const surfAt = (x, y, z) => { const w = F.water(x, z), r = F.world?.ground(x, y, z, 0.6); if (w != null && (!r || w > r.y + 0.05) && y < w + 1) return 'water'; return surfaceOf(r?.mat, 'dirt'); };
   const isActor = o => !!o && !!o.pos && typeof o.at === 'function' && o.height !== undefined;
@@ -234,8 +237,8 @@ export async function createFx(R) {
       if (e.dying >= 0) { e.dying += dt; const L = def.linger || 0.4; e.fade = Math.max(0, def.linger ? 1 - Math.max(0, (e.dying - L * 0.6) / (L * 0.4)) : Math.min(e.fade, 1 - e.dying / L)); if (e.dying >= L) { kill(); return; } }
       else { e.fade = Math.min(1, e.fade + dt * 4); if (e.o.dur > 0 && e.t > e.o.dur) e.stop(); }
       const vis = e.o.visible !== false && e.actor?.visible !== false;
-      if (e.light) { const l = e.lightAt || e.p; e.light.position.set(l[0], l[1] + 0.5 * e.k, l[2]); e.light.intensity = vis ? e.I0 * e.fade * Math.min(1.5, e.o.rate ?? 1) : 0; }
-      const far = (def.far || TUNE.emitterCullM) + Math.max(e.box[0], e.box[2]) * 0.5, dx = e.p[0] - F.cam.x, dz = e.p[2] - F.cam.z;
+      if (e.light) { const l = e.lightAt || e.p, lo = e.o.lightOffset; e.light.position.set(l[0] + (lo ? lo[0] : 0), l[1] + 0.5 * e.k + (lo ? lo[1] : 0), l[2] + (lo ? lo[2] : 0)); e.light.intensity = vis ? e.I0 * e.fade * Math.min(1.5, e.o.rate ?? 1) : 0; }
+      const far = (def.far || TUNE.emitterCullM) * Math.max(1, Math.sqrt(e.k)) + Math.max(e.box[0], e.box[2]) * 0.5, dx = e.p[0] - F.cam.x, dz = e.p[2] - F.cam.z;
       if (!vis) { if (e.L || e.vols) { const f = e.fade; e.fade = 0; def.tick(K, e, 0); e.fade = f; } return; }
       if (dx * dx + dz * dz > far * far) return;
       if (def.emit && e.dying < 0) { e.acc += dt * rateOf(e, def); let n = 0; while (e.acc >= 1 && n++ < 200) { e.acc--; def.emit(K, e); } if (e.acc > 1) e.acc = 0; }

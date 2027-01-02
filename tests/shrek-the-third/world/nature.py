@@ -177,14 +177,27 @@ def pine(M, v):
 
 @nat('cypress', ['a', 'b'], tree=1)
 def cypress(M, v):
-    H = 8 if v == 'a' else 7; R = .8 if v == 'a' else .7; col = '#2e4a26'
-    M.cyl(.2, 1.5, 0, -.2, 0, 'bark', n=6, r2=.12)
-    prof = lambda t: R * 1.25 * max(0, math.sin(PI * (.12 + t * .88))) ** .7 * (1 - t * .5)
-    P = M.lathe([(0, .7)] + [(prof(i / 8) * .78, .8 + i / 8 * (H - .8)) for i in range(9)], m=f'leaves:{col}:n', n=10, noao=True); P.ao = [.4] * len(P.v)
-    n = 90 if M.hi else 36
+    """A slim flame of upward-sweeping sprays."""
+    H = 8 if v == 'a' else 7; R = .72 if v == 'a' else .66; col = '#34502c' if v == 'a' else '#3a5630'; ph = M.rnd(0, 6)
+    M.cyl(.17, 1.5, 0, -.2, 0, 'bark', n=6, r2=.1)
+    prof = lambda t: R * max(0, math.sin(PI * (.1 + t * .9))) ** .65 * (1 - t * .55) + .02
+    lump = lambda a, t: 1 + .13 * math.sin(a * 3 + t * 11 + ph) + .08 * math.sin(a * 5 - t * 17)
+    y_ = lambda t: .55 + t * (H - .55)
+    P = M.lathe([(0, .6)] + [(prof(i / 8) * .55, y_(i / 8 * .95) + .1) for i in range(9)], m=f'leaves:{mixc(col, "#101c14", .3)}:n', n=8, noao=True); P.ao = [.5] * len(P.v)
+    def shade(q, fn):
+        o = V((q.x, 0, q.z)); t = min(1, max(0, (q.y - .55) / (H - .55))); depth = o.length / max(.1, prof(t))
+        nn = (o.normalized() + UP * (.35 + t * .3)).normalized()
+        return nn, min(.6, max(0., 1.05 - depth) * .8 + max(0, .15 - t) * 1.5)
+    n = 230 if M.hi else 70
     for i in range(n):
-        t = (i + .5) / n; a = i * 2.4; r = prof(t) * .85; y = .8 + t * (H - 1.2); d = V((math.cos(a), 0, math.sin(a)))
-        M.leafcard(d * r + V((0, y, 0)), (d + V((0, .5, 0)) + rdir(M) * .5).normalized(), (1.5 - t * .8) * (1 if M.hi else 1.4), f'leaf:cypress:{mixc(col, "#5a7a30", M.rnd(0, .3))}:t:f', centre=(0, y - .3, 0), spin=M.rnd(-.3, .3), ao=.25 * (1 - t), wind=.3 + t * .5, aspect=.8)
+        t = (i + M.r.random()) / n * .97; a = i * 2.39996 + M.rnd(0, .4); d = V((math.cos(a), 0, math.sin(a)))
+        r = prof(t) * lump(a, t) * (M.rnd(.75, 1.0) if i % 4 else M.rnd(.5, .7))
+        size = lerp(1.15, .55, t) * (1 if M.hi else 1.5) * M.rnd(.85, 1.15)
+        side = V((-d.z, 0, d.x))
+        # sprays lean out from the stem; every third stands edge-on to fill the silhouette
+        fn = (d + UP * M.rnd(-.55, -.1) + side * M.rnd(-.6, .6)) if i % 3 else (side * (1 if i % 2 else -1) + d * .35)
+        tint = mixc(col, '#6a7a3a', M.rnd(0, .18) + t * .12)
+        M.leafcard(d * r + V((0, y_(t) + size * .25, 0)), fn.normalized(), size, f'leaf:cypress:{tint}:t:f', spin=M.rnd(-.25, .25), aspect=.75, shade=shade, wind=.15 + t * .5)
 
 @nat('willow', ['a', 'swamp'], tree=1)
 def willow(M, v):
@@ -223,8 +236,19 @@ def dead_tree(M, v):
     for i in range(4 if v != 'b' else 3):
         a = i * 1.7 + M.rnd(0, .6); grow(path[-1 - i % 3], V((math.cos(a) * .8, 1, math.sin(a) * .8)).normalized(), 2.4, .2, 0)
 
-@nat('palm', ['a', 'b'], tree=1)
+@nat('palm', ['a', 'b', 'tall'], tree=1, r=2)
 def palm(M, v):
+    if v == 'tall':  # the lanky palms lining the boulevards of Far Far Away
+        H = 15.
+        path = spline([V((0, -.2, 0)), V((.15, H * .4, 0)), V((.1, H * .75, .1)), V((0, H, .1))], 20 if M.hi else 6)
+        M.tube(path, lambda t: (.36 - .14 * t ** .4 + .12 * max(0, 1 - t * 12)) * (1 + (.04 if int(t * 20.01) % 2 else 0)), 'bark:#8c7c68:u0.7', n=10)
+        top = path[-1]; M.lathe([(.22, -1.6), (.5, -.9), (.55, -.2), (.3, .3), (0, .4)], top.x, top.y, top.z, 'thatch:#6e5a3c', n=10)
+        n = 20 if M.hi else 12
+        for i in range(n):
+            a = i * 2.4; el = lerp(1.1, -.5, i / n); d = V((math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)))
+            col = mixc('#4e6a30', '#8a8a44', M.rnd(0, .4)) if i < n * .8 else '#8a7448'
+            bough(M, top, d, M.rnd(2.6, 3.2), 2.1, f'leaf:palm:{col}:t:f', droop=.45, segs=4, fold=.3, centre=top - V((0, 1, 0)), ao=.3)
+        return
     H = 7.2; bend = 1.0 if v == 'a' else .4
     pts = [V((bend * t * t, H * t - .2, 0)) for t in (0, .3, .6, 1)]
     path = spline(pts, 16 if M.hi else 6)

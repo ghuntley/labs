@@ -93,8 +93,8 @@ export const E = {
     tick(K, e) { const f = 0.8 + 0.3 * Math.sin(e.t * 50); K.now('glow', ...e.p, 0.25 * e.k * f, K.col(e.o, '#ffb050'), 3, e.fade); K.now('sparkle', ...e.p, 0.1 * e.k * f, WHITE, 4, e.fade).rot = e.t * 20; } },
 
   // ------------------------------------------------------------ smoke and air
-  smoke: { rate: e => 7 * (e.sized ? Math.min(4, 1 + e.box[0] * e.box[2] * 0.2) : 1), warm: 3, far: 160, emit(K, e) { const q = K.puff(src(K, e, 0.25), K.col(e.o, '#8a8684'), 0.35 * e.k, K.rr(1.4, 2) * e.k, K.rr(3, 4.5), 0.5); q.v(K.rr(-0.2, 0.2), K.rr(1.2, 1.8) * Math.sqrt(e.k), K.rr(-0.2, 0.2)); q.drag = 0.2; q.wind = 1; q.turb = 0.35; q.fin = 0.15; q.spin = K.rr(-0.4, 0.4); } },
-  chimney: { rate: 4, warm: 5, far: 220, emit(K, e) { const q = K.puff(disc(K, e.p, 0.15 * e.k), K.col(e.o, '#c8c4c0'), 0.3 * e.k, K.rr(1.6, 2.4) * e.k, K.rr(4, 6), 0.55); q.v(K.rr(-0.1, 0.1), K.rr(1, 1.4), K.rr(-0.1, 0.1)); q.drag = 0.15; q.wind = 1.4; q.turb = 0.3; q.fin = 0.12; q.spin = K.rr(-0.3, 0.3); } },
+  smoke: { rate: e => 7 * (e.sized ? Math.min(4, 1 + e.box[0] * e.box[2] * 0.2) : 1), warm: 3, far: 160, emit(K, e) { const big = Math.max(1, e.k) ** 0.35, q = K.puff(src(K, e, 0.25), K.col(e.o, '#8a8684'), 0.35 * e.k, K.rr(1.4, 2) * e.k, K.rr(3, 4.5) * big, 0.5); q.v(K.rr(-0.2, 0.2), K.rr(1.2, 1.8) * (e.k > 1 ? e.k ** 0.8 : Math.sqrt(e.k)), K.rr(-0.2, 0.2)); q.drag = 0.2; q.wind = 1; q.turb = 0.35; q.fin = 0.15; q.spin = K.rr(-0.4, 0.4); } },
+  chimney: { rate: 9, warm: 6, far: 220, emit(K, e) { const q = K.puff(disc(K, e.p, 0.1 * e.k), K.col(e.o, '#c8c4c0'), 0.4 * e.k, K.rr(2, 2.8) * e.k, K.rr(5, 7), 0.2); q.v(K.rr(-0.08, 0.08), K.rr(1.05, 1.25), K.rr(-0.08, 0.08)); q.drag = 0.12; q.wind = 1.3; q.turb = 0.25; q.fin = 0.06; q.fout = 0.75; q.ero = 0.4; q.spin = K.rr(-0.25, 0.25); } },
   steam: { rate: 12, warm: 1.5, emit(K, e) { const q = K.puff(src(K, e, 0.15), K.col(e.o, '#f4f6f8'), 0.12 * e.k, K.rr(0.7, 1) * e.k, K.rr(1.2, 2), 0.45); K.vel(q, K.dir(e.dir || [0, 1, 0], 0.25), (e.dir ? 3 : 1.3) * e.k); q.drag = e.dir ? 1.5 : 0.4; q.grav = -0.5; q.turb = 0.4; q.wind = 0.6; q.fin = 0.15; } },
   fog: { box: [30, 2, 30], rate: e => 5 * areaK(e), warm: 8, far: 200, emit(K, e) { const p = inBox(K, e), s = K.rr(3, 6) * e.k; const q = K.bk('cloud', p, K.rr(7, 11)).s(s, s * 1.3).c(K.col(e.o, '#d0d8e0')); q.a = 0.3 * (e.o.opacity ?? 1); q.lit = 1; q.mode = UPRIGHT; q.asp = 1.8; q.v(K.rr(-0.3, 0.3), 0, K.rr(-0.3, 0.3)); q.wind = 0.4; q.fin = 0.35; q.fout = 0.4; q.soft = e.gy - 1; } },
   mist: { box: [10, 1.5, 10], rate: e => 8 * areaK(e), warm: 5, emit(K, e) { const p = inBox(K, e), s = K.rr(1, 2.2) * e.k; const q = K.bk(K.r() < 0.5 ? 'wisp' : 'cloud', p, K.rr(4, 6)).s(s, s * 1.5).c(K.col(e.o, '#e4ecf4')); q.a = 0.32 * (e.o.opacity ?? 1); q.lit = 1; q.asp = 1.6; q.v(K.rr(-0.4, 0.4), 0.05, K.rr(-0.4, 0.4)); q.wind = 0.5; q.fin = 0.35; q.fout = 0.45; q.soft = e.gy - 0.3; } },
@@ -116,7 +116,7 @@ export const E = {
   // ------------------------------------------------------------ small life and liquids
   bubbles: { at: 'body', rate: 8, warm: 1.5, emit(K, e) { const p = e.sized ? inBox(K, e) : disc(K, e.p, 0.3 * e.k); const q = K.sp('bubble', p, K.rr(1.5, 3)).s(K.rr(0.05, 0.08) * e.k, K.rr(0.09, 0.17) * e.k).c(K.col(e.o, K.pick(['#c0e8ff', '#ffd0f0', '#d0ffe0'])), 1.4); q.vy = K.rr(0.4, 0.9); q.turb = 0.4; q.wind = 0.4; q.fout = 0.05; q.a = 0.85; q.lit = 0.4; q.add = 0.3; } },
   mud_bubbles: { box: [3, 0, 3], rate: e => 5 * Math.max(0.6, areaK(e) * 2), warm: 1, emit(K, e) {
-    const p = inBox(K, e), wy = K.F.water(p[0], p[2]); p[1] = (wy ?? (e.sized || Math.abs(e.p[1] - e.gy) < 0.5 ? e.gy : e.p[1])) + 0.02; const col = K.col(e.o, '#6a5034'), s = K.rr(0.12, 0.26) * e.k;
+    const p = inBox(K, e), wy = K.F.pool(p[0], e.p[1], p[2]), up = e.p[1] - e.gy; p[1] = (up > 0.5 && (wy == null || e.p[1] - wy > 1.5) ? e.p[1] : wy ?? (e.sized ? K.F.ground(p[0], e.p[1] + 0.5, p[2]) ?? e.gy : e.gy)) + 0.02; const col = K.col(e.o, '#6a5034'), s = K.rr(0.12, 0.26) * e.k;
     const q = K.sp('dot', p, K.rr(0.6, 1.2)).s(0.02, s).c(col, 1.2); q.lin = true; q.lit = 1; q.fout = 0.02; q.mode = UPRIGHT; q.asp = 1.2; q.pull = 0.1;
     const h = K.sp('bubble', [p[0], p[1] + 0.01, p[2]], q.life).s(0.02, s).c(mix(col, WHITE, 0.5)); h.lin = true; h.fout = 0.02; h.pull = 0.15; h.a = 0.6;
     K.after(q.life, () => { for (let i = 0; i < 4; i++) K.drop(p, col, 0.025 * e.k, 0.6, p[1] - 0.05, K.dir([0, 1, 0], 0.8), K.rr(1, 2.2)); const r = K.sp('ring', p, 0.8).s(s, s * 3).c(mix(col, WHITE, 0.3)); r.axis(FLAT, 0, 1, 0); r.a = 0.5; r.lit = 1; });
@@ -136,13 +136,13 @@ export const E = {
   stink_cloud: { at: 'body', rate: 7, warm: 1.5, emit(K, e) { const col = K.col(e.o, PAL.stink), r = e.rad || 0.5 * e.k; const p = e.sized ? inBox(K, e) : K.jit(e.p, r, r * 0.8); if (K.r() < 0.25) { const q = K.sp('wisp', p, 1.6).s(0.3 * e.k, 0.5 * e.k).c(mix(col, WHITE, 0.3), 1.2); q.rot = Math.PI / 2; q.vy = 0.7; q.a = 0.6; q.fin = 0.3; q.turb = 0.4; return; } const q = K.puff(p, col, 0.25 * e.k, 0.7 * e.k, K.rr(1.5, 2.4), 0.35); q.vy = 0.35; q.drag = 0.5; q.turb = 0.3; q.fin = 0.3; q.lit = 0.8; } },
   waterfall: { rate: e => 160 * Math.min(3, Math.max(0.6, (e.sized ? e.box[0] : 2) / 2)), warm: 1.5, far: 160, emit(K, e) {
     const w = e.sized ? e.box[0] : (e.o.width || 2) * e.k, yaw = e.o.yaw ?? (e.dir ? Math.atan2(e.dir[0], e.dir[2]) : 0), fx = Math.sin(yaw), fz = Math.cos(yaw), o = K.rr(-0.5, 0.5) * w;
-    const bottom = e.sized && e.box[1] > 0.5 ? e.p[1] - e.box[1] / 2 : e.to ? e.to[1] : (K.F.water(e.p[0] + fx, e.p[2] + fz) ?? e.gy), top = e.sized && e.box[1] > 0.5 ? e.p[1] + e.box[1] / 2 : e.p[1];
+    const bottom = e.sized && e.box[1] > 0.5 ? e.p[1] - e.box[1] / 2 : e.to ? e.to[1] : (K.F.surface(e.p[0] + fx, e.p[1] - 0.5, e.p[2] + fz) ?? e.gy), top = e.sized && e.box[1] > 0.5 ? e.p[1] + e.box[1] / 2 : e.p[1];
     const p = [e.p[0] + fz * o, top, e.p[2] - fx * o], col = K.col(e.o, '#d8ecff'), r = K.r();
     if (r < 0.7) { const q = K.sp(r < 0.2 ? 'puff1' : 'streak', p, 4).s(K.rr(0.15, 0.3) * e.k, 0.4 * e.k).c(col, 1.2).v(fx * 1.2, -1, fz * 1.2); q.mode = STRETCH; q.asp = 0.08; q.grav = 11; q.a = r < 0.2 ? 0.35 : 0.6; q.lit = 0.8; q.add = 0.1; q.floor = bottom; q.bounce = -1; q.fin = 0.02; }
     else { const b = [p[0] + fx * 0.9, bottom + 0.2, p[2] + fz * 0.9]; if (r < 0.85) { const q = K.puff(b, WHITE, 0.4 * e.k, 1.4 * e.k, K.rr(1, 1.8), 0.35); q.v(fx * 1.2 + K.rr(-0.5, 0.5), K.rr(0.5, 1.5), fz * 1.2 + K.rr(-0.5, 0.5)); q.soft = bottom; } else if (r < 0.95) K.drop(b, col, 0.05 * e.k, 1, bottom, K.dir([fx * 0.5, 1, fz * 0.5], 0.7), K.rr(2, 4)); else { const q = K.sp('foam', b, 1.5).s(0.5 * e.k, 1.3 * e.k).c(WHITE).v(fx, 0, fz); q.y = bottom + 0.04; q.axis(FLAT, 0, 1, 0); q.lit = 1; q.a = 0.6; q.rot = K.r() * 6; } }
   } },
   fountain: { rate: 140, warm: 1.5, emit(K, e) {
-    const k = e.k, col = K.col(e.o, '#d0e8ff'), jets = e.o.jets ?? 6, h = e.o.height || 1.6 * k, v = Math.sqrt(2 * 9.8 * h), floor = e.o.floor ?? (K.F.water(e.p[0], e.p[2]) ?? Math.max(e.gy, e.p[1] - (e.o.drop ?? 1 * k)));
+    const k = e.k, col = K.col(e.o, '#d0e8ff'), jets = e.o.jets ?? 6, h = e.o.height || 1.6 * k, v = Math.sqrt(2 * 9.8 * h), floor = e.o.floor ?? (K.F.pool(e.p[0], e.p[1], e.p[2]) ?? Math.max(e.gy, e.p[1] - (e.o.drop ?? 1 * k)));
     let d, src = e.p; if (e.o.ring) { const a = (Math.floor(K.r() * (jets || 8)) / (jets || 8)) * TAU; src = [e.p[0] + Math.cos(a) * e.o.ring * k, e.p[1], e.p[2] + Math.sin(a) * e.o.ring * k]; d = K.dir(norm([Math.cos(a), 0.1, Math.sin(a)]), 0.08); }
     else if (K.r() < 0.45 || !jets) d = K.dir([0, 1, 0], 0.08); else { const a = (Math.floor(K.r() * jets) / jets) * TAU, s = e.o.spread ?? 0.35; d = K.dir(norm([Math.cos(a) * s, 1, Math.sin(a) * s]), 0.03); }
     const q = K.drop(src, col, K.rr(0.035, 0.06) * k, 3, Math.min(floor, e.p[1] + h * 0.5), d, v * K.rr(0.93, 1.03)); q.grav = 9.8; q.c(col, 1.3); q.lit = 0.6; q.a = 0.75; q.asp = 0.025;
@@ -150,7 +150,7 @@ export const E = {
     if (K.r() < 0.06) q.onLand = z => { const r = K.sp('ring', [z.x, z.y + 0.03, z.z], 0.7).s(0.05, 0.35 * k).c(WHITE); r.axis(FLAT, 0, 1, 0); r.a = 0.4; r.lit = 0.7; };
     if (K.r() < 0.05 && !e.o.ring) { const m = K.puff([e.p[0], e.p[1] + h, e.p[2]], WHITE, 0.15 * k, 0.5 * k, 0.8, 0.2); m.vy = -0.5; }
   } },
-  drip: { rate: 1.5, fixed: true, far: 40, emit(K, e) { const p = e.sized ? inBox(K, e) : e.p, fl = K.F.water(p[0], p[2]) ?? K.F.ground(p[0], p[1] - 0.5, p[2]) ?? p[1] - 5; const q = K.drop(p, K.col(e.o, '#b0d8ff'), 0.045 * e.k, 4, fl, [0, -1, 0], 0.1); q.grav = 9.8; q.c(K.col(e.o, '#b0d8ff'), 1.5); q.onLand = z => { const r = K.sp('ring', [z.x, z.y + 0.03, z.z], 0.6).s(0.03, 0.3 * e.k).c(WHITE); r.axis(FLAT, 0, 1, 0); r.a = 0.45; r.lit = 0.7; for (let i = 0; i < 3; i++) K.drop([z.x, z.y + 0.03, z.z], C('#b0d8ff'), 0.015, 0.4, z.y, K.dir([0, 1, 0], 0.8), 1.5); }; } },
+  drip: { rate: e => (e.sized ? 1.5 * Math.min(4, Math.max(1, areaK(e) * 2.5)) : 1.5), fixed: true, far: 40, emit(K, e) { const p = e.sized ? inBox(K, e) : e.p, fl = K.F.surface(p[0], p[1] - 0.5, p[2]) ?? p[1] - 5; const q = K.drop(p, K.col(e.o, '#b0d8ff'), 0.045 * e.k, 4, fl, [0, -1, 0], 0.1); q.grav = 9.8; q.c(K.col(e.o, '#b0d8ff'), 1.5); q.onLand = z => { const r = K.sp('ring', [z.x, z.y + 0.03, z.z], 0.6).s(0.03, 0.3 * e.k).c(WHITE); r.axis(FLAT, 0, 1, 0); r.a = 0.45; r.lit = 0.7; for (let i = 0; i < 3; i++) K.drop([z.x, z.y + 0.03, z.z], C('#b0d8ff'), 0.015, 0.4, z.y, K.dir([0, 1, 0], 0.8), 1.5); }; } },
 
   // ------------------------------------------------------------ light
   god_rays: { far: 200, init(K, e) {
@@ -187,7 +187,7 @@ export const E = {
   } },
   magic_aura: { at: 'ground', light: [PAL.magic, 10, 6, 'magic'], rate: 22, tick(K, e) {
     const col = K.col(e.o, PAL.magic), h = e.actor ? e.actor.height : 1.8 * e.k, r = auraR(e), buf = K.buf, m = 18;
-    const g = K.now('rune', e.p[0], e.p[1] + 0.05, e.p[2], r * 1.5, col, 1.8, 0.7 * e.fade); g.axis(FLAT, 0, 1, 0); g.rot = e.t * 0.8;
+    const g = K.now('rune', e.p[0], (!e.actor && e.p[1] - e.gy < 3 ? Math.min(e.gy, e.p[1]) : e.p[1]) + 0.05, e.p[2], r * 1.5, col, 1.8, 0.7 * e.fade); g.axis(FLAT, 0, 1, 0); g.rot = e.t * 0.8;
     K.now('glow', e.p[0], e.p[1] + h * 0.5, e.p[2], h * 0.8, col, 1, 0.3 * e.fade);
     for (let s = 0; s < 3; s++) { for (let i = 0; i < m; i++) { const u = i / (m - 1), f = ((e.t * 0.5 + s / 3) % 1), y = f * 1.2 - 0.4 + u * 0.4, an = y * 7 + s * 2.1 + e.t; buf[i * 3] = e.p[0] + Math.cos(an) * r; buf[i * 3 + 1] = e.p[1] + clamp01(y) * h * 1.1; buf[i * 3 + 2] = e.p[2] + Math.sin(an) * r; } const f = (e.t * 0.5 + s / 3) % 1; K.F.rib.strip(buf, m, x => 0.07 * e.k * Math.sin(x * Math.PI), () => Math.sin(f * Math.PI) * e.fade, col, 2.2, 1, null, 2); }
   }, emit(K, e) { const h = e.actor ? e.actor.height : 1.8 * e.k, a = K.rr(0, TAU), r = auraR(e) * K.rr(0.6, 1.1); const q = K.r() < 0.5 ? K.glint([e.p[0] + Math.cos(a) * r, e.p[1] + K.rr(0, h), e.p[2] + Math.sin(a) * r], K.col(e.o, PAL.magic), 0.1 * e.k, 1) : K.ember([e.p[0] + Math.cos(a) * r, e.p[1], e.p[2] + Math.sin(a) * r], K.col(e.o, PAL.magic), 0.05 * e.k, 1.5, 3); q.vy = K.rr(0.6, 1.6); q.drag = 0; } },
@@ -218,10 +218,10 @@ export const E = {
 
   // ------------------------------------------------------------ motion
   wake: { rate: 30, at: 'ground', far: 200, emit(K, e) {
-    const k = e.k, w = (e.o.width || (e.sized ? e.box[0] : 1.5)) * k, y = (K.F.water(e.p[0], e.p[2]) ?? e.p[1]) + 0.05, sp = Math.hypot(e.vel[0], e.vel[2]);
+    const k = e.k, w = e.o.width ? e.o.width * k : e.sized ? e.box[0] : 1.5 * k, y = (K.F.water(e.p[0], e.p[2]) ?? e.p[1]) + 0.05, sp = Math.hypot(e.vel[0], e.vel[2]);
     const d = sp > 0.3 ? [-e.vel[0] / sp, 0, -e.vel[2] / sp] : e.dir ? e.dir : (() => { const a = e.aim(); return [-a[0], 0, -a[2]]; })(), flow = Math.max(2, e.o.speed || (sp > 0.3 ? 0.5 : 4)), sx = -d[2], sz = d[0], side = K.r() < 0.5 ? -1 : 1, col = K.col(e.o, '#ffffff');
     const edge = K.r() < 0.6, o = edge ? side * w * 0.5 : K.rr(-0.4, 0.4) * w;
-    const q = K.sp('foam', [e.p[0] + sx * o, y, e.p[2] + sz * o], K.rr(1.8, 3)).s(0.4 * k + w * 0.15, 1 * k + w * 0.4).c(col); q.axis(FLAT, 0, 1, 0); q.rot = K.r() * 6; q.lit = 1; q.a = 0.55; q.fin = 0.1; q.fout = 0.8;
+    const q = K.sp('foam', [e.p[0] + sx * o, y, e.p[2] + sz * o], e.sized ? Math.max(1.2, Math.min(5, e.box[2] / flow)) * K.rr(0.8, 1.2) : K.rr(1.8, 3)).s(0.4 * k + w * 0.15, 1 * k + w * 0.4).c(col); q.axis(FLAT, 0, 1, 0); q.rot = K.r() * 6; q.lit = 1; q.a = 0.55; q.fin = 0.1; q.fout = 0.8;
     const out = edge ? side * (0.8 + flow * 0.25) : 0; q.v(d[0] * flow + sx * out, 0, d[2] * flow + sz * out); q.drag = 0.3;
     if (K.r() < 0.3) K.drop([e.p[0] + sx * side * w * 0.5, y, e.p[2] + sz * side * w * 0.5], C(PAL.water), 0.05 * k, 1, y - 0.05, norm([sx * side + d[0] * 0.5, 1.2, sz * side + d[2] * 0.5]), K.rr(2, 4) * Math.sqrt(k));
   } },
@@ -233,14 +233,14 @@ export const E = {
   } },
 
   // ------------------------------------------------------------ extras
-  fireworks: { rate: 0.8, fixed: true, far: 1000, emit(K, e) { const p = e.sized ? inBox(K, e) : e.p; K.F.spawn('fireworks', { pos: p, count: 1, scale: e.k, color: e.o.color, height: e.o.height }); } },
+  fireworks: { rate: 0.8, fixed: true, far: 1000, emit(K, e) { const s = e.rad || 10 * e.k, p = e.sized ? inBox(K, e) : [e.p[0] + K.rr(-s, s), e.p[1], e.p[2] + K.rr(-s, s) * 0.5]; K.F.spawn('fireworks', { pos: p, count: 1, scale: e.k, color: e.o.color, height: (e.o.height || 16 * e.k) * K.rr(0.85, 1.2) }); } },
   sparkles: { at: 'body', rate: 10, emit(K, e) { const q = K.glint(e.sized ? inBox(K, e) : K.jit(e.p, (e.rad || 0.5) * e.k), K.col(e.o, '#ffe080'), K.rr(0.1, 0.2) * e.k, K.rr(0.5, 1)); q.vy = 0.3; } },
 };
 const auraR = e => e.rad || (e.actor ? e.actor.radius + 0.25 : 0.7 * e.k);
 
 function rainDrop(K, e) {
   const p = inBox(K, e); p[1] = e.p[1] + e.box[1] * K.rr(0.2, 0.5);
-  const w = K.F.R.wind, sl = (e.slant || 1) * (0.6 + w.z), gy = K.F.water(p[0], p[2]) ?? e.gy;
+  const w = K.F.R.wind, sl = (e.slant || 1) * (0.6 + w.z), gy = Math.max(K.F.water(p[0], p[2]) ?? -1e9, e.gy);
   const q = K.sp('streak', p, 1.5).s(0.022 * e.k).c(K.col(e.o, '#c8d8f0'), 1.4).v(w.x * sl * 1.5, -K.rr(16, 20), w.y * sl * 1.5);
   q.mode = STRETCH; q.asp = 0.03; q.a = 0.55; q.lit = 0.4; q.add = 0.3; q.fin = 0; q.fout = 0; q.floor = gy; q.bounce = -1;
   q.x -= q.vx * 0.4; q.z -= q.vz * 0.4;

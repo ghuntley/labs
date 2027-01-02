@@ -404,7 +404,7 @@ export const R = {
     K.ring(up(hitAt, 0.05), col, 0.5, 5 * k, 0.5, UP, 'shock', 2.5);
     K.sparks(up(hitAt, 0.2), 30, col, 12, UP, 1.3, 0.7, 0.05);
     K.cloud(up(hitAt, 0.5), 8, C('#605c60'), 1, 1.4 * k, 1.8, 0.5, 1);
-    K.F.decal({ kind: 'scorch', pos: hitAt, size: 3 * k });
+    if (e.surf !== 'water') K.F.decal({ kind: 'scorch', pos: hitAt, size: 3 * k });
     K.F.light(up(hitAt, 3), col, 400, 40, 0.5, true);
   },
   // Merlin's magic: a promising glow that sputters, coughs sparks and dies in a curl of smoke.
@@ -492,7 +492,7 @@ export const R = {
 
   // ------------------------------------------------------------ liquids
   splash(K, e) {
-    const k = e.k, col = K.col(e.o, PAL.water), wy = K.F.water(e.p[0], e.p[2]), y = wy != null && Math.abs(wy - e.p[1]) < 3 ? wy : e.p[1] - e.gy < 1 ? e.gy : e.p[1], c = [e.p[0], y + 0.03, e.p[2]];
+    const k = e.k, col = K.col(e.o, PAL.water), wy = K.F.pool(e.p[0], e.p[1], e.p[2]), y = wy != null && Math.abs(wy - e.p[1]) < 3 ? wy : e.p[1] - e.gy < 1 ? e.gy : e.p[1], c = [e.p[0], y + 0.03, e.p[2]];
     for (let i = K.n(36 * Math.min(2, 0.5 + k * 0.5)); i--;) { const a = K.rr(0, TAU), o = K.rr(0.15, 0.6); const q = K.drop([c[0] + Math.cos(a) * 0.25 * k, c[1], c[2] + Math.sin(a) * 0.25 * k], col, K.rr(0.04, 0.09) * k, 1.6, y, norm([Math.cos(a) * o, 1, Math.sin(a) * o]), K.rr(3, 7.5) * Math.sqrt(k)); q.c(col, 1.3); q.lit = 0.6; }
     for (let i = 0; i < 2; i++) { const q = K.sp('crown', up(c, 0.4 * k), 0.6).s(0.5 * k, (1.1 - i * 0.3) * k).c(mix(col, WHITE, 0.5), 1.2); q.mode = UPRIGHT; q.asp = i ? -1.3 : 1.3; q.a = 0.6; q.lit = 0.7; q.delay = i * 0.08; q.fin = 0.05; q.vy = 0.8; q.ero = 0.6; }
     for (let i = K.n(8); i--;) { const q = K.puff(K.jit(up(c, 0.3 * k), 0.3 * k, 0.1), mix(col, WHITE, 0.6), 0.25 * k, 0.8 * k, K.rr(0.6, 1.1), 0.5); q.v(K.rr(-1.5, 1.5) * k, K.rr(1.5, 4) * k, K.rr(-1.5, 1.5) * k); q.grav = 3; q.soft = y; }
@@ -501,7 +501,7 @@ export const R = {
     const f = K.sp('foam', c, 2).s(0.5 * k, 1.6 * k).c(WHITE); f.axis(FLAT, 0, 1, 0); f.lit = 1; f.a = 0.7; f.rot = K.r() * 6;
   },
   ripple(K, e) {
-    const k = e.k, col = K.col(e.o, '#e0f0ff'), wy = K.F.water(e.p[0], e.p[2]), y = (wy != null && Math.abs(wy - e.p[1]) < 3 ? wy : e.p[1]) + 0.03;
+    const k = e.k, col = K.col(e.o, '#e0f0ff'), wy = K.F.pool(e.p[0], e.p[1], e.p[2]), y = (wy != null && Math.abs(wy - e.p[1]) < 3 ? wy : e.p[1]) + 0.03;
     for (let i = 0; i < 3; i++) { const q = K.sp('ring', [e.p[0], y, e.p[2]], 1.4).s(0.15 * k, (e.rad || 1.3 * k) * (1 - i * 0.2)).c(col, 1.1); q.axis(FLAT, 0, 1, 0); q.a = 0.7; q.lit = 0.6; q.add = 0.3; q.delay = i * 0.22; q.fout = 0.9; }
   },
   mud_splat(K, e) { splat(K, e, K.col(e.o, PAL.mud), 'mud', 20); K.F.debris(e.p, 'mud', 5, { k: 0.5 * e.k, speed: 4, color: e.o.color }); },
