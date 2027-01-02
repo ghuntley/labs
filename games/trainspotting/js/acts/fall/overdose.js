@@ -1,6 +1,7 @@
 // Chapter 13: over the pub wall, down into the red carpet, and home between his parents.
 import { chapter, scene, Play, cam, move, fnCam, shoot, angle, ots, eyes, track, cover, ask, press, errand, attach, slide, drive, quiet, out, black, clamp, damp, lerp, halo, PI, N, S, E, W } from './kit.js';
 import { surfaced, scrap, lids, passing, veil } from './fx.js';
+import { CLUB, club } from './look.js';
 import { K } from './tuning.js';
 import lines from './lines/overdose.js';
 
@@ -59,26 +60,26 @@ function lining(g, st) {
 
 // ------------------------------------------------------------ slipping out
 const slip = scene({
-  id: 'slip', title: 'Away to the toilet', place: 'The Volley, Leith', set: 'volley', look: 'overcast', inside: 'pub', amb: 'pub', music: null, grade: { drain: 0.3 },
-  me: ['renton_suit', 't3', 'sit', { mood: 'sad' }],
-  cast: { mum: ['mum', 't4', 'sit'], dad: ['dad', 't5', 'sit'], begbie: ['begbie', 't2', 'sitTalk'], sickboy: ['sickboy', 't1', 'sit'], gav: ['gav', 't0', 'sit'], keeper: ['man2', 'keeper', 'work', { extra: true }] },
+  id: 'slip', title: 'Away to the toilet', ...CLUB, amb: 'pub', music: null, grade: { drain: 0.3 },
+  me: ['renton_suit', 't5', 'sit', { mood: 'sad' }],
+  cast: { mum: ['mum', 't3', 'sit'], dad: ['dad', 't6', 'sitTable'], begbie: ['begbie', 't1', 'sitTalk'], sickboy: ['sickboy', 't2', 'sit'], gav: ['gav', 't0', 'sit'], keeper: ['man2', 'keeper', 'work', { extra: true }] },
   *run(g) {
-    const me = g.me, mum = g.who('mum');
-    const c = { x: (g.who('gav').x + me.x) / 2, z: (g.who('gav').z + me.z) / 2 }, dx = me.x - c.x, dz = me.z - c.z;
-    const close = cam([c.x - dx * 0.4, 1.25, c.z - dz * 0.4], [me.x, 1.17, me.z], 26, { dof: 0.9, to: [c.x, 1.25, c.z], dur: 12 });
-    yield cover(g, 'open', { 0: close, 1: move([c.x + 3, 1.5, c.z - 2.2], [c.x + 2.2, 1.4, c.z - 2.8], [c.x, 1, c.z], 8, 42) });
+    const me = g.me, c = club(g);
+    const close = c.on(me, -0.25, 0.7, 1.7, { push: 0.15, dur: 12 });
+    yield cover(g, 'open', { 0: close, 1: move([c.x + 1.6, 1.5, c.z + 3.4], [c.x + 1.2, 1.4, c.z + 2.6], [c.x - 0.2, 1.05, c.z], 8, 40) });
     g.cam(close); yield press(g, 'Make an excuse');
-    yield cover(g, 'slip', { renton: close, mum: angle(g, mum, 0.6, 1.3, 0.05, 32, { abs: Math.atan2(c.x - mum.x, c.z - mum.z) + 0.4 }) });
-    me.place(g.w.free(g.near(me, -0.7, 0, 0)), 'idle'); me.face('backdoor', true);
+    yield cover(g, 'slip', { renton: close, mum: c.cams.mum });
+    const back = [-4.3, -2.3];
+    me.place([c.x - 0.7, c.z + 1.5, -1.6], 'idle');
     g.over('slipBark.0'); g.after(5, () => g.bark('slipBark.1-2'));
-    yield g.use('backdoor', 'Slip out the back', { goal: 'Slip out through the back door', sfx: 'creak' });
+    yield g.use(back, 'Slip out the back', { goal: 'Slip out through the back door', sfx: 'creak' });
     yield out(g, 0.3);
   },
 });
 
 // ------------------------------------------------------------ the yard
 const yard = scene({
-  id: 'yard', title: 'Over the wall', place: 'Behind the Volley', set: 'yard', look: 'overcast', lookMod: { sat: 0.7, exp: 0.95 }, amb: 'street', music: 'tense', grade: { drain: 0.25, grain: 0.3 },
+  id: 'yard', title: 'Over the wall', place: 'Behind the club', set: 'yard', look: 'overcast', lookMod: { sat: 0.7, exp: 0.95 }, amb: 'street', music: 'tense', grade: { drain: 0.25, grain: 0.3 },
   me: ['renton_suit', 'start', 'nervous'],
   *run(g) {
     const me = g.me; g.intensity = 0.2; g.sfx('slam', 0.6);

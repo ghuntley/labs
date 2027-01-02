@@ -7,6 +7,7 @@ import { figLight as actorLight } from './figlight.js';
 import { R } from './tuning.js';
 import { Passing } from './passing.js';
 import { Contacts } from './clutter.js';
+import { makeBeam, SPOT } from './beams.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmpC = new THREE.Color(), DOWN = V3(0, -1, 0), dir = V3();
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -76,6 +77,7 @@ export class Staging {
     G.uRig.value.set(0, 0, 0, 0); G.uRigB.value.set(0, 0, 0, 0); G.uPull.value.set(0, -1, 0, 1); G.uPullB.value.set(0, 0, 0, 0);
     if (this.shade) this.shade.mesh.dispose();
     this.shade = null; this.uneasy = 1;
+    if (this.show?.air) this.v.fx.beams = this.v.fx.beams.filter(b => !this.show.air.includes(b));
     if (this.sea?.own) this.v.sky.mesh.visible = true;
     this.mode = null; this.sea = this.v.sea = null; this.show = null; this.pull = null; this.ride = null; this.t = 0; this.frames = 0; this.watch = new Map();
     if (this.v.post) { this.v.post.u.uShaft.value = 0; }
@@ -168,8 +170,11 @@ export class Staging {
     const S = this.show, v = this.v, calm = Math.min(v.motion ?? 1, v.flashK ?? 1);
     const own = this.follow(dt);
     if (own && !S.guest) { S.guest = true; G.uRigB.value.w *= 0.4; }
-    if (this.frames === 20 && !S.guest && !S.neon && v.q.mat > 0) for (let i = 0; i < 4; i++) { const o = this.add(beamMesh(S.top * 1.5, 0.08, S.top * 0.36)); const P = G.uRigP.value[i]; o.position.set(P.x, P.y, P.z); S.beams.push(o); }
-    if (S.guest) for (const o of S.beams) o.visible = false;
+    if (this.frames === 20 && !S.guest && !S.neon && v.q.mat > 0) for (let i = 0; i < 4; i++) {
+      const P = G.uRigP.value[i];
+      if (v.post) { const b = makeBeam({ p: [P.x, P.y, P.z], d: [0, -1, 0], len: S.top * 1.5, w: 1, kind: SPOT, c: 0 }); (S.air ||= []).push(b); v.fx.beams.push(b); continue; }
+      const o = this.add(beamMesh(S.top * 1.5, 0.08, S.top * 0.36)); o.position.set(P.x, P.y, P.z); S.beams.push(o); }
+    if (S.guest) { for (const o of S.beams) o.visible = false; for (const b of S.air || []) b.on = false; }
     S.e = damp(S.e, own ? 0.35 + 0.65 * own.e : 1, 3, dt);
     this.t += dt * (0.35 + 0.65 * (v.motion ?? 1)) * (S.neon ? 0.3 : 1);
     const t = this.t, beat = t * R.clubBpm / 60, bar = Math.floor(beat / 8), pulse = S.neon || S.guest ? 0 : Math.exp(-(beat % 1) * 3) * calm * R.clubPulse;
@@ -178,6 +183,13 @@ export class Staging {
       if (own) tmpC.set(own.cols[i % own.cols.length]); else tmpC.setRGB(...pal[(bar + i) % pal.length]);
       S.cols[i].lerp(tmpC, 1 - Math.exp(-(2 + 6 * calm) * dt));
       G.uRigK.value[i].copy(S.cols[i]).multiplyScalar(0.75 + pulse);
+      const A0 = S.air?.[i];
+      if (A0?.on) {
+        const P = G.uRigP.value[i], A = G.uRigA.value;
+        dir.set(A.x + Math.sin(t * (0.7 + i * 0.13) + i * 2.1) * A.z - P.x, -P.y, A.y + Math.cos(t * (0.55 + i * 0.11) + i * 1.3) * A.w - P.z);
+        const len = dir.length() * 1.25;
+        Object.assign(A0, makeBeam({ p: [P.x, P.y, P.z], d: dir.toArray(), len, w: 1, hw: 0.08, spread: len * 0.16 / 0.08, kind: SPOT, c: tmpC.copy(S.cols[i]).multiplyScalar((1 + 1.5 * pulse) * S.k * R.clubBeam * v.fx.level), seed: t * 0.25 + i }));
+      }
       const o = S.beams[i];
       if (o?.visible) { // the same path the shader follows
         const P = G.uRigP.value[i], A = G.uRigA.value;
