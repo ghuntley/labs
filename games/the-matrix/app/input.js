@@ -186,6 +186,8 @@ export class Devices {
       this.padOff.forEach(f => f()); this.padOff = [];
       this.pads.classList.toggle('narrow', narrow);
       const SLOTS = narrow ? [[0, 0], [88, 0], [80, 64], [10, 88], [150, 0], [142, 62], [72, 128], [8, 152]] : [[0, 0], [100, 4], [84, 78], [10, 100], [168, 10], [156, 84], [118, 146], [40, 168]];
+      // Height the buttons reach above the bottom edge.
+      this.padTop = list.length ? 16 + Math.max(...SLOTS.slice(0, list.length).map((q, i) => q[1] + (i ? (narrow ? 58 : 62) : (narrow ? 80 : 88)))) : 0;
       this.pads.replaceChildren(...list.slice(0, 8).map((a, i) => {
         const b = document.createElement('button'); b.dataset.act = a; b.className = i ? '' : 'big'; b.style.right = SLOTS[i][0] + 'px'; b.style.bottom = SLOTS[i][1] + 'px'; b.setAttribute('aria-pressed', 'false');
         let pid = null; const off = () => { pid = null; this.up('t' + a); b.setAttribute('aria-pressed', 'false'); }; this.padOff.push(off);

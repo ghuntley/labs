@@ -104,6 +104,65 @@ test('rotation and portrait sizes', { skip }, async () => {
   for (const o of r) { assert.deepEqual(o.size, [o.w, o.h]); assert.ok(Math.abs(o.aspect - o.w / o.h) < 1e-6); assert.ok(o.l > 5); assert.equal(o.err, 0); }
 });
 
+test('characters cost less in shadows and reflections, and objects can opt out of reflections', { skip }, async () => {
+  const r = await run(async () => {
+    const R = L.R, T = R.THREE, r3 = R.renderer;
+    await L.load('roof', { frames: 3, env: { reflectors: [{ y: 0, strength: 1 }] } });
+    const box = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial()); box.position.set(1, 0.5, -4); box.castShadow = true; R.scene.add(box);
+    const roots = new Set([...L.V.figs.values()].map(f => f.fig.root));
+    const mine = o => { for (let p = o; p; p = p.parent) if (roots.has(p)) return true; return false; };
+    const draw = r3.renderBufferDirect;
+    const count = async () => {
+      const c = { main: 0, shadow: 0, refl: 0, box: [] };
+      r3.renderBufferDirect = function (cam, scene, geo, mat, obj, grp) {
+        const pass = r3.getRenderTarget()?.texture?.name === 'mx:shadowAtlas' ? 'shadow' : cam === R.sys.refl.cam ? 'refl' : cam === R.camera ? 'main' : '';
+        const t0 = r3.info.render.triangles; draw.call(this, cam, scene, geo, mat, obj, grp);
+        if (obj === box) c.box.push(pass); else if (pass && mine(obj)) c[pass] += r3.info.render.triangles - t0;
+      };
+      try { L.g.cam.cuts++; await L.step(1); } finally { r3.renderBufferDirect = draw; }
+      return c;
+    };
+    R.debug.nofig = true; const full = await count(), a = shot();
+    R.debug.nofig = false; const lean = await count(), b = shot();
+    box.userData.noReflect = true; const out = await count();
+    const visible = box.visible; box.removeFromParent();
+    return { full, lean, out, visible, d: diff(a, b), on: !!R.q.leanFigures, refl: !!R.q.refl, shadows: !!R.q.shadows, lods: [...L.V.figs.values()].some(f => f.fig.headPart?.idx?.length > 1) };
+  });
+  if (r.refl) {
+    assert.ok(r.lean.box.includes('refl'), JSON.stringify(r));
+    assert.ok(!r.out.box.includes('refl') && r.out.box.includes('main') && r.visible, JSON.stringify(r.out));
+    if (r.shadows) assert.ok(r.out.box.includes('shadow'), 'an object kept out of reflections still casts');
+  }
+  if (r.on && r.lods) {
+    assert.ok(r.lean.shadow > 0 && r.lean.shadow < r.full.shadow * 0.7, JSON.stringify(r));
+    if (r.refl) assert.ok(r.lean.refl > 0 && r.lean.refl < r.full.refl * 0.7, JSON.stringify(r));
+    assert.ok(Math.abs(r.lean.main - r.full.main) < r.full.main * 0.02, 'the main view keeps its detail');
+  } else if (!r.on) assert.ok(Math.abs(r.lean.shadow - r.full.shadow) < r.full.shadow * 0.02 + 1, JSON.stringify(r));
+  assert.ok(r.d < 4, `picture holds (${r.d})`);
+  assert.deepEqual(B.errors, []);
+});
+
+test('lights on stacked floors reach the picture', { skip }, async () => {
+  const r = await run(async () => {
+    const R = L.R, S = R.sys.lights;
+    await L.load('bare', { frames: 2, cast: '', env: { autoLight: false, gi: false } });
+    R.setLook('matrix-interior', { fill: false, vol: false, fog: false, bloom: 0, ev: [0, 0.01] }, 0);
+    for (const l of [...S.list]) l.remove();
+    const n = R.q.perCell;
+    for (let i = 0; i < n; i++) R.addLight({ pos: [(i % 3) - 1, 2.6, (i / 3 | 0) - 1], intensity: 1.5, range: 9, color: '#ff4020' });
+    for (let i = 0; i < n; i++) R.addLight({ pos: [(i % 3) - 1, 40, (i / 3 | 0) - 1], intensity: 1.5, range: 9, color: '#2040ff' });
+    const frame = async off => { R.debug.noshare = off; S.cutN = -1; L.g.cam.cuts++; await L.step(3); const s = shot(); let red = 0, blue = 0; for (let i = 0; i < s.length; i += 4) { red += s[i]; blue += s[i + 2]; } return { red: red / 576, blue: blue / 576, info: S.trimInfo, kept: Math.min(...S.active.map(i => i.r / i.r0)) }; };
+    const plain = await frame(true), shared = await frame(false);
+    return { plain, shared, on: !!R.q.shareTrim };
+  });
+  if (r.on) {
+    assert.ok(r.shared.info?.layers > 1 && r.shared.kept === 1 && r.plain.kept < 1, JSON.stringify(r));
+    assert.ok(r.shared.red > r.plain.red + 3, JSON.stringify(r));
+    assert.ok(r.shared.red > r.shared.blue, 'the lower floor reads its own lights');
+  } else assert.equal(r.shared.info, null);
+  assert.deepEqual(B.errors, []);
+});
+
 test('a lost context is survived and restored', { skip }, async () => {
   const r = await run(async () => {
     const R = L.R; await L.load('street', { frames: 3 });
