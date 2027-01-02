@@ -5,7 +5,7 @@ import { computeNormals, expand } from './kit.js';
 const attr = (a, k, n = false) => new THREE.BufferAttribute(a, k, n);
 
 export function seamNormals(K, body, FP) {
-  const B = K.body, N = computeNormals(body.pos, B.wl[0], new Float32Array(body.pos.length), B.n), H = computeNormals(FP, K.head.wl[0], new Float32Array(FP.length), K.face.n);
+  const B = K.body, N = computeNormals(body.pos, B.nt, new Float32Array(body.pos.length), B.n), H = computeNormals(FP, K.faceTris, new Float32Array(FP.length), K.face.n);
   const s = K.seam, out = new Float32Array(s.length / 2 * 3);
   for (let i = 0; i < s.length / 2; i++) {
     const a = s[i * 2] * 3, b = s[i * 2 + 1] * 3; let x = N[a] + H[b], y = N[a + 1] + H[b + 1], z = N[a + 2] + H[b + 2]; const l = Math.hypot(x, y, z) || 1;

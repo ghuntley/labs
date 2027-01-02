@@ -16,6 +16,7 @@ varying vec3 vRestN;
 `;
 
 const NOISE = /* glsl */`
+vec3 cSafe(vec3 v, vec3 alt){ float l = dot(v, v); return l > 1e-12 ? v * inversesqrt(l) : alt; }
 float cHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float cHash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float cNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -342,13 +343,13 @@ cRefl = max(coat, metal) * 0.8;
   hair: {
     vpars: `attribute vec4 aHair; attribute vec3 aTan; varying vec4 vHair; varying vec3 vTan;`,
     vmain: `vHair = aHair;`,
-    vpost: `vTan = normalize((modelViewMatrix * vec4(
+    vpost: `vTan = cSafe((modelViewMatrix * vec4(
 #ifdef USE_SKINNING
 mat3(skinMatrix) * aTan
 #else
 aTan
 #endif
-, 0.0)).xyz);`,
+, 0.0)).xyz, vec3(0.0, 1.0, 0.0));`,
     fpars: `varying vec4 vHair; varying vec3 vTan; uniform sampler2D tHair; uniform vec3 uHairC; uniform vec3 uHairC2; uniform vec4 uHairP;`,
     surf: `
 vec4 ht = texture2D(tHair, vCUv);
@@ -370,7 +371,7 @@ hc *= (0.55 + 0.9 * ht.r) * mix(0.45, 1.15, along) * (0.8 + 0.4 * vHair.y);
 diffuseColor.rgb = hc;
 cAO = mix(0.35, 1.0, along) * (0.6 + 0.4 * ht.g);
 roughnessFactor = uHairP.x;
-cAniso = uHairP.y; cTan = normalize(vTan); cShift = (ht.r - 0.5) * 0.5 + (ht.b - 0.5) * 0.3;
+cAniso = uHairP.y; cTan = cSafe(vTan, vec3(0.0, 1.0, 0.0)); cShift = (ht.r - 0.5) * 0.5 + (ht.b - 0.5) * 0.3;
 cSpec = 0.0;
 `,
   },
@@ -468,11 +469,11 @@ const LIGHTS = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
 #elif defined(C_HAIR)
   {
     float nl = dot(geometryNormal, directLight.direction);
-    vec3 T = normalize(cTan - geometryNormal * dot(cTan, geometryNormal) * 0.5);
+    vec3 T = cSafe(cTan - geometryNormal * dot(cTan, geometryNormal) * 0.5, vec3(0.0, 1.0, 0.0));
     vec3 H = normalize(directLight.direction + geometryViewDir);
     float wrapd = saturate(nl * 0.6 + 0.4);
     reflectedLight.directDiffuse += directLight.color * wrapd * wrapd * BRDF_Lambert(material.diffuseColor) * 1.3;
-    vec3 T1 = normalize(T + geometryNormal * (cShift - 0.08)), T2 = normalize(T + geometryNormal * (cShift + 0.12));
+    vec3 T1 = cSafe(T + geometryNormal * (cShift - 0.08), T), T2 = cSafe(T + geometryNormal * (cShift + 0.12), T);
     float d1 = dot(T1, H), d2 = dot(T2, H);
     float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), mix(300.0, 60.0, material.roughness));
     float s2 = pow(sqrt(max(0.0, 1.0 - d2 * d2)), mix(60.0, 12.0, material.roughness));
@@ -529,11 +530,13 @@ mat3 cTBN(vec3 p, vec3 N, vec2 uv){ vec3 q0 = dFdx(p), q1 = dFdy(p); vec2 s0 = d
     f = f.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n{\n${K.surf}\n}\n${FX_SURFACE}`);
     f = f.replace('#include <normal_fragment_maps>', `{
 #ifdef C_HAIR
-  normal = normalize(vNormal);
+  normal = cSafe(vNormal, vec3(0.0, 0.0, 1.0));
   nonPerturbedNormal = normal;
 #endif
   cNg = normal; mat3 tb = cTBN(-vViewPosition, normal, vCUv);
-  normal = normalize(tb * cN); }`);
+  normal = cSafe(tb * cN, cNg); }`);
+    // a degenerate vertex normal must never reach normalize()
+    v = inject(v, '#include <beginnormal_vertex>', 'objectNormal = cSafe(objectNormal, vec3(0.0, 1.0, 0.0));');
     f = f.replace('#include <clearcoat_normal_fragment_maps>', `#ifdef USE_CLEARCOAT\n clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.6));\n#endif`);
     f = inject(f, '#include <emissivemap_fragment>', 'totalEmissiveRadiance += cEmit;');
     f = inject(f, '#include <lights_physical_fragment>', `

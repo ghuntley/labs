@@ -1,7 +1,7 @@
 // One character instance.
 import * as THREE from '../vendor/three.module.min.js';
 import { SOCKETS, REF_HEIGHT } from '../core/rig.js';
-import { computeNormals, expand, facePositions } from './kit.js';
+import { computeNormals, expand, facePositions, fixNormals } from './kit.js';
 import { buildSkeleton, updateHelpers } from './skeleton.js';
 import { Face } from './face.js';
 import { castMaterial, makeFx, setFxEnabled, FX_SLOTS } from './shaders.js';
@@ -40,7 +40,7 @@ function eyeGeometry(K, centers, r, seg, rings) {
   g.setAttribute('position', attr(new Float32Array(P), 3)); g.setAttribute('aEye', attr(new Float32Array(E), 3)); g.setAttribute('aSide', attr(new Float32Array(S), 1));
   g.setAttribute('uv', attr(new Float32Array(S.length * 2), 2));
   g.setAttribute('skinIndex', attr(new Uint16Array(J), 4)); g.setAttribute('skinWeight', attr(new Uint8Array(W), 4, true));
-  g.setIndex(I); g.computeVertexNormals(); return g;
+  g.setIndex(I); g.computeVertexNormals(); return fixNormals(g);
 }
 
 export class Figure {
@@ -284,11 +284,10 @@ export class Figure {
     if (!changed) return;
     this.bones.jaw.rotation.x = f.jaw * 0.35;
     this.headU.uWr.value.set(f.wr[0], f.wr[1], f.wr[2]); this.eyeU.uEyeP.value.y = f.lids;
-    const K = this.K; computeNormals(f.P, this.lod ? K.head.wl[this.lod] : K.faceTris, this.faceN, K.face.n); this.fixSeam();
-    if (this.lod && this.mouthPart) { /* mouth keeps last normals at distance */ }
+    const K = this.K; computeNormals(f.P, K.faceLods[this.lod] || K.faceTris, this.faceN, K.face.n); this.fixSeam();
     for (const p of [this.headPart, this.mouthPart, this.lashPart]) {
       if (!p) continue; const a = p.geo.attributes; expand(p.src, f.P, 3, a.position.array); a.position.needsUpdate = true;
-      if (p !== this.lashPart && !(this.lod && p === this.mouthPart)) { expand(p.src, this.faceN, 3, a.normal.array); a.normal.needsUpdate = true; }
+      if (p !== this.lashPart) { expand(p.src, this.faceN, 3, a.normal.array); a.normal.needsUpdate = true; }
     }
     this.onFace?.();
   }

@@ -1,7 +1,7 @@
 // Garments, hair and accessories: decoding, refitting to a body and merging into few draw calls.
 import * as THREE from '../vendor/three.module.min.js';
 import { unpack } from './pack.js';
-import { computeNormals, expand } from './kit.js';
+import { computeNormals, expand, coverTris } from './kit.js';
 import { skinGeometry, seamNormals } from './assemble.js';
 import { TexArray } from './textures.js';
 import { Cloth } from './cloth.js';
@@ -126,7 +126,8 @@ export class Wardrobe {
     for (const { s, it, lods } of parts) {
       const P = this.place(it, it.pos, it.bi, it.bw, body, FP, k, A);
       if (s.inflate) { const N0 = computeNormals(P, it.wl[0], new Float32Array(P.length), it.n); for (let i = 0; i < P.length; i++) P[i] += N0[i] * s.inflate; }
-      const N = computeNormals(P, it.wl[0], new Float32Array(P.length), it.n);
+      it.nt ||= coverTris(it.wl[0], it.wl.slice(1), it.n);
+      const N = computeNormals(P, it.nt, new Float32Array(P.length), it.n);
       const mats = (s.m || [s]).map(mat), layer = it.map ? this.maps.layer(it.map) : 0;
       if (layer) { A.layers.push(it.map); this.maps.map.get(it.map).pin++; }
       const M = mats.map(m => ({ ...m, c: lin(m.c), c2: lin(m.c2 || m.c), f: this.fabric(m.f), sc: (it.uvm || 1) / ((FABRICS[m.f] || 0.05) * (m.fs || 1)) }));

@@ -1,6 +1,7 @@
 // Cheap instanced crowds: low-poly people skinned on the GPU from baked motion cycles.
 import * as THREE from '../vendor/three.module.min.js';
 import { unpack } from './pack.js';
+import { fixNormals } from './kit.js';
 import { rng } from './figure.js';
 
 const FR = 24; // frames per cycle
@@ -26,7 +27,7 @@ export async function loadCrowd(buf) {
     g.setAttribute('normal', new THREE.BufferAttribute(pk.view(d.nrm), 3, true));
     g.setAttribute('aSkin', new THREE.BufferAttribute(pk.view(d.skin), 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(pk.view(d.shade), 1, true));
-    g.setIndex(new THREE.BufferAttribute(pk.view(d.tri), 1));
+    g.setIndex(new THREE.BufferAttribute(pk.view(d.tri), 1)); fixNormals(g);
     out.v[n] = { g, j: d.j, h: d.h, anim: bake(d.j, pk.meta.parents) };
   }
   return out;

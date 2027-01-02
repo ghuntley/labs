@@ -1,5 +1,6 @@
 // Small procedural modelling kit producing merged, vertex-coloured geometry.
 import * as THREE from '../vendor/three.module.min.js';
+import { fixNormals } from './kit.js';
 
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
 
@@ -42,7 +43,7 @@ export class Model {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
     g.setAttribute('aCol', new THREE.Float32BufferAttribute(this.C, 4)); g.setAttribute('aMat', new THREE.Float32BufferAttribute(this.M, 4));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(this.P.length / 3 * 2), 2));
-    g.setIndex(this.I); g.computeBoundingSphere(); return g;
+    g.setIndex(this.I); fixNormals(g); g.computeBoundingSphere(); return g;
   }
 }
 
