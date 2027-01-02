@@ -3,7 +3,8 @@
 import * as THREE from './three.js';
 import { lampAt, reachOf } from './light-bake.js';
 
-export const RIG = { on: false, lamps: 8, bodies: 4, taps: 4, full: true };
+export const RIG = { on: false, lamps: 8, bodies: 4, taps: 4, full: true, key: false };
+export const KEY_LAYER = 3; // the one person whose face key casts shadows
 const MAXL = 12, MAXB = 6, MAXR = 4;
 const v4s = n => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) });
 
@@ -21,10 +22,10 @@ export const LU = {
   uAtlP: { value: new THREE.Vector4() }, // depth a, b, filter radius, 1/cube tan
   uBN: { value: 0 }, uBa: v4s(MAXB), uBb: v4s(MAXB),
   uFace: { value: new THREE.Vector4() }, uFaceC: { value: new THREE.Vector4() }, uFaceD: { value: new THREE.Vector4(0, 1, 0, 1) },
-  uKick: { value: new THREE.Vector4() }, uKickC: { value: new THREE.Vector3() },
+  uFaceK: { value: 0 }, uKick: { value: new THREE.Vector4() }, uKickC: { value: new THREE.Vector3() },
 };
 
-export const rigKey = () => (RIG.on ? `R${RIG.lamps}${RIG.bodies}${RIG.taps}${RIG.full ? 'f' : 'h'}` : '');
+export const rigKey = () => (RIG.on ? `R${RIG.lamps}${RIG.bodies}${RIG.taps}${RIG.full ? 'f' : 'h'}${RIG.key ? 'k' : ''}` : '');
 
 export function rigPars(kind) {
   const L = RIG.lamps, B = RIG.bodies, actor = kind === 'actor';
@@ -35,7 +36,7 @@ uniform vec4 uVolO, uVolS, uVolN, uVolB, uAtl, uAtlP, uPrb; uniform vec3 uOutA, 
 uniform vec4 uBoxA[${MAXR}], uBoxB[${MAXR}]; uniform int uBoxes;
 uniform int uLN; uniform vec4 uLa[${L}], uLb[${L}], uLc[${L}], uLd[${L}], uLe[${L}], uLf[${L}];
 ${B ? `uniform int uBN; uniform vec4 uBa[${B}], uBb[${B}];` : ''}
-uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC;
+uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC; uniform float uFaceK;
 float rLum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 vec3 rSlab(vec3 q, float s){ q.z = (clamp(q.z, .5 / uVolN.z, 1. - .5 / uVolN.z) + s) / uVolN.w; return q; }
 vec4 rA; vec3 rX, rY, rZ;
@@ -85,9 +86,9 @@ float rBodies(vec3 p, vec3 l, float dist){
     float t = clamp(bb * s - dd, 0., dist); s = clamp((ee + bb * t) / cc, 0., 1.);
     vec3 gap = w0 + l * t - ab * s; float g = length(gap);
     ${actor ? 'if (length((w0 - ab * clamp(ee / cc, 0., 1.))) < r * 2.2) continue;' : ''}
-    float pen = r * .4 + t * .12;
+    float pen = r * .6 + t * .16;
     float o = smoothstep(r - pen, r + pen, g);
-    o = mix(1. - uBb[b].w * min(1., r * 2.6 / (r + pen)), 1., o);
+    o = mix(1. - uBb[b].w * min(1., r * 2.4 / (r + pen)), 1., o);
     v = min(v, mix(o, 1., smoothstep(2.5, 6., t)));
   }
   return v;
@@ -154,18 +155,27 @@ if (uBoxes > 0) {
     directLight.direction = toV * -dn; directLight.color = Bc.rgb * k; directLight.visible = true;
     RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
   }
-  ${rigFace(actor)}
+  ${rigFace(actor, RIG.key && actor)}
 }`;
 }
 
 // The key and kicker that model the face in shot. They fall on people, and only faintly on what surrounds them.
-export function rigFace(actor) {
-  return `if (uFaceC.w > 0.) {
+// The silent spot light that carries the face key's shadow adds nothing of its own.
+export const keyChunk = src => (RIG.key ? src.replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight ); directLight.color = vec3(0.0); directLight.visible = false;') : src);
+
+export function rigFace(actor, shadowed) {
+  return `float rFaceK = 0.;
+if (uFaceC.w > 0.) {
     vec3 fd = vW - uFace.xyz; float fr = length(fd * vec3(1., .6, 1.));
     float fk = 1. - smoothstep(uFace.w * .5, uFace.w, fr);
     ${actor ? '' : 'fk *= uFaceD.w;'}
     if (fk > 0.) {
-      directLight.direction = mat3(viewMatrix) * uFaceD.xyz; directLight.color = uFaceC.rgb * fk * uFaceC.w; directLight.visible = true;
+      rFaceK = fk * uFaceK;
+      float fs = 1.;
+      ${shadowed ? `#if defined(USE_SHADOWMAP) && NUM_SPOT_LIGHT_SHADOWS > 0
+      { SpotLightShadow ks = spotLightShadows[0]; fs = mix(1., getShadow(spotShadowMap[0], ks.shadowMapSize, ks.shadowIntensity, ks.shadowBias, ks.shadowRadius, vSpotLightCoord[0]), .8); }
+      #endif` : ''}
+      directLight.direction = mat3(viewMatrix) * uFaceD.xyz; directLight.color = uFaceC.rgb * fk * uFaceC.w * fs; directLight.visible = true;
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
       ${actor ? `if (uKick.w > 0.) { directLight.direction = mat3(viewMatrix) * uKick.xyz; directLight.color = uKickC * fk * uKick.w;
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }` : ''}
@@ -178,6 +188,7 @@ export function rigIndirect(kind) {
 if (rIn > 0.) {
   rFetch(rQ);
   vec3 irr = rIrr(rNw) * uVolS.w;
+  ${kind === 'actor' ? '// hold back the fill on the face in shot so that the key can model it\n  irr *= 1. - .3 * min(rFaceK, 1.) * (1. - .6 * max(dot(rNw, uFaceD.xyz), 0.));' : ''}
   irradiance = irr * PI;
   #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM) && defined(RE_IndirectSpecular)
   vec3 rv = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
@@ -192,9 +203,9 @@ if (rIn > 0.) {
   vec3 env = textureLod(envMap, rd, roughnessToMip(material.roughness)).rgb;
   float here = rLum(rIrr(rv) * uVolS.w);
   float norm = clamp(here / max(uVolB.x, 1e-4), .15, 3.);
-  radiance = min(env, vec3(16.)) * norm * uVolB.y;
+  radiance = min(env, vec3(6.)) * norm * uVolB.y;
   // rough surfaces mirror the traced light around them
-  radiance = mix(radiance, irr, smoothstep(.45, 1., material.roughness) * .7);
+  radiance = mix(radiance, irr, smoothstep(.35, .9, material.roughness) * .8);
   #endif
 } else {
   irradiance = mix(uOutB, uOutA, rNw.y * .5 + .5) * PI;
@@ -290,7 +301,7 @@ export class Rig {
     this.atlas = new Atlas(R.r, cfg.tile, Math.max(1, tiles));
     this.atlas.setGeometry(cfg.soup.p, cfg.soup.n); this.soup = null;
     for (const L of this.lamps) this.atlas.draw(L);
-    this.atlas.bind(cfg.blur ?? 1.0);
+    this.atlas.bind(cfg.blur ?? 1.5);
     this.probes = []; this.bodies = [];
     this.upload(0);
   }

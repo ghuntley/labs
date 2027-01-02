@@ -5,7 +5,7 @@ import { loadTex, texOpts, pool } from './assets.js';
 import { loadDetail, tDetail } from './detail.js';
 import { RELIEF, FORM_V, LOOK, tier, surface, directChunk } from './relief.js';
 import { SUN, SUN_PARS, sunChunk } from './light-sun.js';
-import { RIG, LU, rigKey, rigPars, rigDirect, rigIndirect, rigFace } from './light-rig.js';
+import { RIG, LU, keyChunk, rigKey, rigPars, rigDirect, rigIndirect, rigFace } from './light-rig.js';
 export { reliefOf, LOOK } from './relief.js';
 
 const blank = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
@@ -95,7 +95,7 @@ if (uOccP.y > 0.0) {
   gOpen = mix(texture2D(tOcc, ouv).a, 1.0, smoothstep(0.0, OPEN_H * uOccP.w, hy * uOccP.w));
   gOpen = mix(1.0, gOpen, uOccP.y);
 }`;
-const FACE_PARS = 'uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC;\n';
+const FACE_PARS = 'uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC; uniform float uFaceK;\n';
 const OPEN = { ground: '1e4', surf: '0.9', model: '0.35', actor: '0.5', decal: '0.9', leaf: '1.2', facade: '2.0' };
 
 // Patch a standard material. kind: 'surf' | 'ground' | 'model' | 'actor' | 'facade' | 'leaf' | 'decal'
@@ -126,11 +126,12 @@ export function patch(m, kind = 'surf', o = {}) {
       let L = split ? sunChunk(THREE.ShaderChunk.lights_fragment_begin) : THREE.ShaderChunk.lights_fragment_begin;
       if (S?.shade) L = L.replace(/(#if \( NUM_POINT_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'float keepShade = gShade; gShade = 1.0;\n$1').replace(/(#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'gShade = keepShade;\n$1');
       if (rig) {
+        L = keyChunk(L);
         L = L.replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + (S?.shade ? 'float rigShade = gShade; gShade = 1.0;\n' : '') + rigDirect(body ? 'actor' : 'surf', sss) + (S?.shade ? '\ngShade = rigShade;' : ''));
         L = L.replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)/, '$1 directLight.color *= mix(1.0, uVolB.z, rIn);');
       } else if (body) L = L.replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + rigFace(true));
       f = f.replace('#include <lights_fragment_begin>', L);
-      if (rig) f = f.replace('#include <lights_fragment_maps>', rigIndirect(kind));
+      if (rig) f = f.replace('#include <lights_fragment_maps>', rigIndirect(body ? 'actor' : 'surf'));
     }
     if (S) {
       f = f.replace('#include <map_fragment>', S.pre).replace('#include <color_fragment>', '#include <color_fragment>\n' + S.post)

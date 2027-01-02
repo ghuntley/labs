@@ -2,6 +2,7 @@
 // and the look of memory slipping away.
 import * as THREE from './three.js';
 import { COMMON, FSQ_VERT } from './glsl.js';
+import { TAA, finalAA, jitter } from './light-aa.js';
 
 export function fullscreen() {
   const g = new THREE.BufferGeometry();
@@ -259,6 +260,7 @@ export class Post {
     };
     const defs = {};
     if (q.meter) defs.METER = 1;
+    if (q.fxaa !== false) defs.LATE_GRAIN = 1;
     if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = q.dof;
     this.comp = pass(DEPTH + `
       uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tExp;
@@ -311,13 +313,17 @@ export class Post {
           float z=linZ(texture2D(tDepth,uv).x);
           float coc=uDof.z>0. ? sat((z-uDof.z)/uDof.z*.5)*uDof.y : sat((abs(z-uDof.x)/uDof.x-.25)*.9)*uDof.y;
           if (coc>.02){
-            vec2 rad=vec2(1./uAsp,1.)*.011*coc; vec3 acc=c; float ws=1.; float rot=ign(gl_FragCoord.xy)*6.283;
-            for(int i=0;i<DOF;i++){
-              float t=(float(i)+.5)/float(DOF); float a=rot+float(i)*2.4;
+            vec2 rad=vec2(1./uAsp,1.)*.011*coc; vec3 acc=min(c,12.); float ws=1.; float rot=ign(gl_FragCoord.xy+uDof.w*5.588)*.9;
+            for(int i=0;i<DOF+DOF/2;i++){
+              float t=(float(i)+.5)/float(DOF+DOF/2); float a=rot+float(i)*2.4;
               vec2 s=uv+vec2(cos(a),sin(a))*rad*sqrt(t);
               float sz=linZ(texture2D(tDepth,s).x);
-              float w=(uDof.z>0. ? sat((sz-uDof.z)/uDof.z) : sat((abs(sz-uDof.x)/uDof.x-.15)*2.))+.05;
-              acc+=min(texture2D(tSrc,s).rgb,12.)*w; ws+=w;
+              float sc=uDof.z>0. ? sat((sz-uDof.z)/uDof.z*.5)*uDof.y : sat((abs(sz-uDof.x)/uDof.x-.25)*.9)*uDof.y;
+              // a sample counts when its own blur reaches this pixel; sharp foreground never bleeds outward
+              float w=sat((max(sc, sz>z?coc:0.)-coc*sqrt(t))*6.+.5)*(sz>z?1.:sat(sc*8.))+.02;
+              vec3 sm=min(texture2D(tSrc,s).rgb,12.);
+              w*=1.+min(luma(sm),6.)*.25; // bright points open into discs
+              acc+=sm*w; ws+=w;
             }
             c=acc/ws;
           }
@@ -401,41 +407,27 @@ export class Post {
         c=sat3((c-uGrade.z)/(1.-uGrade.z));
         c=sat3((c-.5)*uLook.y+.5);
         c=uLift+c*(1.-uLift);
+        #ifndef LATE_GRAIN
         float gr=(hash12(gl_FragCoord.xy+fract(uTime)*311.)-.5)*uLook.w;
         c+=gr*(1.-abs(luma(c)*2.-1.)*.6);
+        #endif
         if (uFx3.y>0.){ float n=hash12(floor(gl_FragCoord.xy/2.)+floor(uTime*24.)*17.3); c=mix(c,vec3(step(.45,n)*.85+.05),uFx3.y); }
         if (uMind.y>.001){ float open=(1.-uMind.y)*1.3; float lid=abs(cc.y)*2.+cc.x*cc.x*1.2; c*=1.-smoothstep(open-.35,open,lid); }
         c=mix(c,uFadeCol,uFx.w);
         gl_FragColor=vec4(c,luma(c));
       }`, this.grade, { defines: defs });
 
-    this.fxaa = pass(`
-      uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp; uniform float uOn;
-      void main(){
-        vec4 M=texture2D(tSrc,vUv);
-        vec3 c=M.rgb;
-        if (uOn>0.){
-          float nw=texture2D(tSrc,vUv+vec2(-1,-1)*uPx).a, ne=texture2D(tSrc,vUv+vec2(1,-1)*uPx).a, sw=texture2D(tSrc,vUv+vec2(-1,1)*uPx).a, se=texture2D(tSrc,vUv+vec2(1,1)*uPx).a;
-          float mn=min(M.a,min(min(nw,ne),min(sw,se))), mx=max(M.a,max(max(nw,ne),max(sw,se)));
-          if (mx-mn>max(.03,mx*.1)){
-            vec2 dir=vec2(-((nw+ne)-(sw+se)),((nw+sw)-(ne+se)));
-            float red=max((nw+ne+sw+se)*.03125,1./128.); float rcp=1./(min(abs(dir.x),abs(dir.y))+red);
-            dir=clamp(dir*rcp,-8.,8.)*uPx;
-            vec3 a=.5*(texture2D(tSrc,vUv+dir*(-1./6.)).rgb+texture2D(tSrc,vUv+dir*(1./6.)).rgb);
-            vec3 b=a*.5+.25*(texture2D(tSrc,vUv-dir*.5).rgb+texture2D(tSrc,vUv+dir*.5).rgb);
-            float lb=luma(b); c=(lb<mn||lb>mx)?a:b;
-          } else if (uSharp>0.){
-            vec3 n=texture2D(tSrc,vUv+vec2(uPx.x,0)).rgb+texture2D(tSrc,vUv-vec2(uPx.x,0)).rgb+texture2D(tSrc,vUv+vec2(0,uPx.y)).rgb+texture2D(tSrc,vUv-vec2(0,uPx.y)).rgb;
-            c=clamp(c+(c-n*.25)*uSharp,0.,1.);
-          }
-        }
-        gl_FragColor=vec4(c,1.);
-      }`, { tSrc: U(this.ldr.texture), uPx: U(new THREE.Vector2()), uSharp: U(0.25), uOn: U(1) });
+    const steps = q.look >= 2 ? 8 : 4;
+    this.hist = q.taa ? [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...hdr })) : null; this.hi = 0; this.frames = 0;
+    this.prevVP = new THREE.Matrix4(); this.vp = new THREE.Matrix4();
+    if (this.hist) this.taa = pass(DEPTH + TAA, { ...this.common, tSrc: U(this.ldr.texture), tHist: U(null), uPx: U(new THREE.Vector2()), uReproj: U(new THREE.Matrix4()), uTaa: U(new THREE.Vector4()) });
+    this.fxaa = pass(finalAA(steps, !this.hist), { tSrc: U(this.ldr.texture), uPx: U(new THREE.Vector2()), uSharp: U(this.hist ? 0.6 : 0.4), uOn: U(1), uEdgeK: U(q.msaa ? 0.6 : 1), uGrain: U(0), uTime: U(0) });
   }
 
   setSize(w, h) {
     this.w = w; this.h = h;
     this.scene.setSize(w, h); this.ldr.setSize(w, h);
+    if (this.hist) { for (const t of this.hist) t.setSize(w, h); this.taa.uniforms.uPx.value.set(1 / w, 1 / h); this.frames = 0; }
     let mw = w, mh = h;
     for (const m of this.mips) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); m.setSize(mw, mh); }
     if (this.aoRT) for (const t of this.aoRT) t.setSize(w >> 1, h >> 1);
@@ -447,6 +439,21 @@ export class Post {
   draw(mat, target) {
     this.fs.mesh.material = mat; this.r.setRenderTarget(target); this.r.render(this.fs.mesh, this.fs.cam);
   }
+
+  // Shifts the projection by a fraction of a pixel before the scene is drawn. The first frame after a cut is left alone.
+  begin(cam) {
+    if (!this.hist) return;
+    if (this.cut) this.frames = 0;
+    this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    this.taa.uniforms.uReproj.value.copy(this.vp).invert().premultiply(this.prevVP);
+    this.prevVP.copy(this.vp);
+    this.saved = this.saved || new THREE.Matrix4(); this.saved.copy(cam.projectionMatrix);
+    if (this.frames > 0) {
+      const [x, y] = jitter(this.frames, this.q.msaa ? 0.7 : 1), e = cam.projectionMatrix.elements;
+      e[8] += x * 2 / this.w; e[9] += y * 2 / this.h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    }
+  }
+  end(cam) { if (this.hist && this.saved) { cam.projectionMatrix.copy(this.saved); cam.projectionMatrixInverse.copy(this.saved).invert(); } }
 
   render(cam) {
     const r = this.r, g = this.grade;
@@ -488,12 +495,21 @@ export class Post {
       } else { r.setRenderTarget(this.rayRT); r.setClearColor(0, 1); r.clear(); g.tRays.value = this.rayRT.texture; }
     }
     if (this.q.fxaa === false) { this.draw(this.comp, null); return; }
+    g.uDof.value.w = this.hist && this.frames ? this.frames % 8 : 0;
     this.draw(this.comp, this.ldr);
+    const F = this.fxaa.uniforms; F.uTime.value = g.uTime.value; F.uGrain.value = g.uLook.value.w * 1.2 * (1 - g.uFx.value.w);
+    if (this.hist) {
+      const T = this.taa.uniforms, fx = g.uFx3.value.x + g.uFx3.value.y + g.uMind.value.x;
+      // history builds up over the first frames of a shot and steps aside during glitches
+      T.uTaa.value.set(this.frames && fx < 0.05 ? Math.min(0.88, this.frames / (this.frames + 1.5)) : 0, this.q.msaa ? 0.5 : this.frames > 4 ? 0.6 : 1, 0, 0);
+      T.tHist.value = this.hist[this.hi].texture; this.hi ^= 1; this.draw(this.taa, this.hist[this.hi]);
+      F.tSrc.value = this.hist[this.hi].texture; this.frames++;
+    }
     this.draw(this.fxaa, null);
   }
 
   dispose() {
-    for (const t of [this.meterRT, ...this.expRT, this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), this.rayRT, this.rayRT2]) t?.dispose();
-    for (const m of [this.meter, this.adapt, this.down, this.up, this.ao, this.aoBlur, this.rays, this.rayBlur, this.comp, this.fxaa]) m.dispose();
+    for (const t of [...(this.hist || []), this.meterRT, ...this.expRT, this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), this.rayRT, this.rayRT2]) t?.dispose();
+    for (const m of [this.taa, this.meter, this.adapt, this.down, this.up, this.ao, this.aoBlur, this.rays, this.rayBlur, this.comp, this.fxaa]) m?.dispose();
   }
 }

@@ -14,8 +14,8 @@ const SKIP = new Set(['rug', 'wheat', 'papers', 'folder', 'mug', 'notebook', 'bo
 export const ROOM_TIERS = {
   low: { lamps: 4, bodies: 0, taps: 1, full: false, tile: 128, vox: 250e3, probes: 500, rays: 24, beams: 1 },
   medium: { lamps: 6, bodies: 2, taps: 4, full: true, tile: 192, vox: 700e3, probes: 1200, rays: 32, beams: 2 },
-  high: { lamps: 8, bodies: 3, taps: 4, full: true, tile: 256, vox: 1.6e6, probes: 2400, rays: 48, beams: 4 },
-  ultra: { lamps: 12, bodies: 6, taps: 8, full: true, tile: 384, vox: 2.4e6, probes: 3600, rays: 64, beams: 5 },
+  high: { key: 1024, lamps: 8, bodies: 3, taps: 4, full: true, tile: 256, vox: 1.6e6, probes: 2400, rays: 48, beams: 4 },
+  ultra: { key: 1024, lamps: 12, bodies: 6, taps: 8, full: true, tile: 384, vox: 2.4e6, probes: 3600, rays: 64, beams: 5 },
 };
 
 function gather(S, lo, hi) {
@@ -140,7 +140,7 @@ export function lightRoom(S, R, look) {
       for (const q of glows) if (Math.abs((q.x - w.x) * nx + (q.z - w.z) * nz) < 0.1 && Math.abs((q.x - w.x) * nz - (q.z - w.z) * nx) < w.w / 2 && Math.abs(q.y - cy) < w.h / 2) { g += q.gain * q.area; a += q.area; }
       const gain = a > 0 ? g / a : 0.7;
       const rad = gain * 2.2 * look.pane * (src ? 0.7 + 0.5 * Math.min(1.5, src.k) : 0.8);
-      const c = tame(col, 0.25);
+      const c = tame(col, look.paneTame ?? 0.3);
       panes.push({ x: w.x, y: cy, z: w.z, nx, nz, hw: w.w / 2, hh: w.h / 2, r: c.r * rad, g: c.g * rad, b: c.b * rad });
       // the beam carries what the lamp in front of the pane used to give, lifted for dim colours
       const l = Math.max(lum(c), 0.02), E = 1.6 * (0.5 + 0.11 * power + (src ? 0 : 0.25)) * look.beam * clamp(Math.sqrt(4 / area), 0.6, 1.6) * (0.6 + 0.5 * Math.min(gain, 1.2));
@@ -175,20 +175,22 @@ export function lightRoom(S, R, look) {
   for (const s of srcs) {
     if (used.has(s)) continue;
     const k0 = s.k ?? 1, pow = (k0 > 0 ? k0 : 1) * (s.p ?? 30) * look.lamp * 1.6;
-    const tm = look.tame ?? 0.12, c = tame(s.c, tm), room = roomAt(s.x, s.z);
+    // strongly coloured practicals are eased back so that skin and walls keep some of their own colour
+    const hiC = Math.max(s.c.r, s.c.g, s.c.b), chroma = (hiC - Math.min(s.c.r, s.c.g, s.c.b)) / Math.max(hiC, 1e-3);
+    const tm = look.tame ?? (s.c.r > 0.9 && s.c.g < 0.05 ? 0.1 : 0.12 + 0.3 * clamp((chroma - 0.6) / 0.35, 0, 1)), c = tame(s.c, tm), room = roomAt(s.x, s.z);
     const o = { x: s.x, y: s.y, z: s.z, src: s, k0, pow, live: true, tame: tm, sx: s.x, sy: s.y, sz: s.z, r: c.r * pow, g: c.g * pow, b: c.b * pow, range: s.r * 1.7, soft: 0.45, weight: (k0 > 0 ? pow : pow * 0.8) * Math.sqrt(s.r) };
     const fix = S.lampsAt.find(q => Math.abs(q.x - s.x) < 0.05 && Math.abs(q.z - s.z) < 0.05 && Math.abs(q.y - 0.5 - s.y) < 0.05);
     const bulb = !fix && glows.some(q => Math.abs(q.x - s.x) < 0.08 && Math.abs(q.z - s.z) < 0.08 && Math.abs(q.y - s.y - 0.27) < 0.08);
     if (fix) Object.assign(o, { y: fix.y - 0.25, cone: 0.05, edge: 0.8, spill: 0.08, soft: 0.8, skip: 0.3 });
-    else if (bulb) Object.assign(o, { y: s.y + 0.2, cone: 0.15, edge: 0.65, spill: 0.16, soft: 0.6, skip: 0.35 });
-    else if (s.fl) Object.assign(o, { y: s.y + 0.35, soft: 0.8, skip: 0.7 });
+    else if (bulb) Object.assign(o, { y: s.y + 0.2, cone: 0.15, edge: 0.65, spill: 0.16, soft: room && s.y - room.y < 2.2 ? 1.1 : 0.7, skip: 0.35 });
+    else if (s.fl) Object.assign(o, { y: s.y + 0.35, soft: 1.3, skip: 0.7 });
     else {
       Object.assign(o, { soft: 0.6 * Math.min(scale, 2), skip: 0.45 });
       // a bare light hung near the ceiling stands for a fitting and throws downward
       if (room && room.y + room.h - s.y < 1.2 && s.y - room.y > 2) Object.assign(o, { cone: -0.1, edge: 0.8, spill: 0.15, soft: 0.8 });
     }
     if (room) { o.x = clamp(o.x, room.x0 + 0.25, room.x1 - 0.25); o.z = clamp(o.z, room.z0 + 0.25, room.z1 - 0.25); o.y = clamp(o.y, room.y + 0.3, room.y + room.h - 0.2); }
-    if (look.lamps) look.lamps(o, s);
+    if (look.each) { look.each(o, s); o.r = c.r * o.pow; o.g = c.g * o.pow; o.b = c.b * o.pow; }
     lamps.push(lamp(o));
   }
   for (const [x, y, z, col, pow, range, q = {}] of look.add || []) {
@@ -229,7 +231,7 @@ export function lightRoom(S, R, look) {
     for (let i = 0; i < vol.sh.length; i++) vol.sh[i] *= level;
     vol.mean *= level; vol.avg = vol.avg.map(v => v * level);
   }
-  Object.assign(RIG, { lamps: T.lamps, bodies: T.bodies, taps: T.taps, full: T.full });
+  Object.assign(RIG, { lamps: T.lamps, bodies: T.bodies, taps: T.taps, full: T.full, key: !!T.key });
   const outK = (M.env || 1) * 1.1;
   const rig = new Rig(R, { vol, lamps: lit, soup, tile: T.tile, sun, sunIn: !!S.sunlit, look, outA: [up.r * outK, up.g * outK, up.b * outK], outB: [dn.r * outK + 0.05, dn.g * outK + 0.05, dn.b * outK + 0.05] });
   // one reflection probe per room
@@ -240,6 +242,6 @@ export function lightRoom(S, R, look) {
     const s = vol.sample(p.x, p.y, p.z);
     return { p, box: b, mean: s[0] * 0.2126 + s[1] * 0.7152 + s[2] * 0.0722, rt: null };
   });
-  rig.level = level; rig.ms = performance.now() - t0; rig.tris = soup.n;
+  rig.level = level; rig.keySize = T.key || 0; rig.ms = performance.now() - t0; rig.tris = soup.n;
   return rig;
 }

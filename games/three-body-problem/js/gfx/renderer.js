@@ -5,7 +5,7 @@ import { U, FACADE, setLook, refreshShared } from './mats.js';
 import { MOODS, makeSky, setSky } from './sky.js';
 import { texOpts } from './assets.js';
 import { actorLook } from './actors.js';
-import { RIG, LU } from './light-rig.js';
+import { RIG, LU, KEY_LAYER } from './light-rig.js';
 import { lookFor } from './light-look.js';
 import { Cascades, SUN } from './light-sun.js';
 
@@ -13,12 +13,12 @@ import { Cascades, SUN } from './light-sun.js';
 export const QUALITY = {
   min: { name: 'Minimal', look: 0, scale: 0.5, maxPx: 0.3e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, shadow: 0, refl: 0, fx: 0.3, detail: 0, aniso: 1, fxaa: false, lights: 2, crowd: 0.3, tex: 256, dens: 0.4 },
   low: { name: 'Low', meter: 1, look: 1, scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, shadow: 1024, refl: 0, fx: 0.5, detail: 0, aniso: 2, lights: 3, crowd: 0.5, tex: 512, dens: 0.6 },
-  medium: { name: 'Medium', cascade: 1024, meter: 1, look: 2, scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, contact: 0, gi: 0, rays: 1, flare: 1, blur: 1, dof: 8, shadow: 2048, refl: 0.35, fx: 0.8, detail: 1, aniso: 4, lights: 4, crowd: 0.8, tex: 1024, dens: 0.85 },
-  high: { name: 'High', cascade: 2048, hero: 1536, meter: 1, look: 3, scale: 1, maxPx: 2.3e6, msaa: 4, bloom: 6, ao: 2, contact: 6, gi: 6, rays: 2, flare: 1, blur: 1, dof: 12, shadow: 2048, refl: 0.5, fx: 1, detail: 1, aniso: 8, lights: 6, crowd: 1, tex: 1024, dens: 1 },
-  ultra: { name: 'Ultra', cascade: 2048, hero: 2048, meter: 1, look: 4, scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 2, contact: 12, gi: 10, rays: 2, flare: 1, blur: 1, dof: 16, shadow: 4096, refl: 0.7, fx: 1.3, detail: 1, aniso: 16, lights: 8, crowd: 1.3, tex: 1024, dens: 1.2 },
+  medium: { name: 'Medium', taa: 1, cascade: 1024, meter: 1, look: 2, scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, contact: 0, gi: 0, rays: 1, flare: 1, blur: 1, dof: 8, shadow: 2048, refl: 0.35, fx: 0.8, detail: 1, aniso: 4, lights: 4, crowd: 0.8, tex: 1024, dens: 0.85 },
+  high: { name: 'High', taa: 1, cascade: 2048, hero: 1536, meter: 1, look: 3, scale: 1, maxPx: 2.3e6, msaa: 4, bloom: 6, ao: 2, contact: 6, gi: 6, rays: 2, flare: 1, blur: 1, dof: 12, shadow: 2048, refl: 0.5, fx: 1, detail: 1, aniso: 8, lights: 6, crowd: 1, tex: 1024, dens: 1 },
+  ultra: { name: 'Ultra', taa: 1, cascade: 2048, hero: 2048, meter: 1, look: 4, scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 2, contact: 12, gi: 10, rays: 2, flare: 1, blur: 1, dof: 16, shadow: 4096, refl: 0.7, fx: 1.3, detail: 1, aniso: 16, lights: 8, crowd: 1.3, tex: 1024, dens: 1.2 },
 };
 export const LEVELS = Object.keys(QUALITY);
-export const HANDHELD = { look: 5, ao: 0, rays: 1, cascade: 0 };
+export const HANDHELD = { look: 5, ao: 0, rays: 1, cascade: 0, taa: 0 };
 export const NOREFL = 1; // layer hidden from reflections
 
 export function pickQuality(gl) {
@@ -48,6 +48,10 @@ export class Renderer {
     this.scene.add(this.sun, this.sun.target); this.cascades = new Cascades(this.scene);
     this.torch = new THREE.SpotLight(0xfff0dc, 0, 40, 0.5, 0.6, 1.4); this.torch.layers.enableAll(); this.torch.visible = false;
     this.scene.add(this.torch, this.torch.target);
+    // carries only the shadow of the key on the face in shot
+    const ks = this.keyShadow = new THREE.SpotLight(0xffffff, 1, 8, 0.3, 0.5, 0); ks.layers.enableAll(); ks.visible = false; ks.castShadow = true;
+    ks.shadow.camera.layers.set(KEY_LAYER); ks.shadow.camera.near = 1; ks.shadow.camera.far = 6; ks.shadow.bias = -0.0006; ks.shadow.normalBias = 0.006; ks.shadow.radius = 2.5; ks.shadow.autoUpdate = false;
+    this.scene.add(ks, ks.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0.3); this.hemi.layers.enableAll(); this.scene.add(this.hemi);
     this.scene.fog = new THREE.Fog(0, 0.002, 0.01);
     this.pmrem = new THREE.PMREMGenerator(r);
@@ -62,7 +66,7 @@ export class Renderer {
     this.level = level; const q = this.q = { ...QUALITY[level] };
     // phones on the middle preset keep the look but shed the costlier passes
     if (level === 'medium' && this.handheld) Object.assign(q, HANDHELD);
-    if (!this.floatOK) q.meter = 0;
+    if (!this.floatOK) q.meter = q.taa = 0;
     setLook(q.look ?? 0);
     texOpts.max = q.tex; texOpts.hero = q.hero || 0; texOpts.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); texOpts.detail = !!q.detail;
     this.post?.dispose(); this.reflRT?.dispose(); this.reflRT = null;
@@ -98,7 +102,7 @@ export class Renderer {
   }
   dropRig() {
     if (this.rig) { this.rig.dispose(); this.rig = null; if (this.envRT) { this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = this.mood?.env ?? 1; } }
-    LU.uFaceC.value.w = 0; this.useRig(false);
+    LU.uFaceC.value.w = 0; LU.uFaceK.value = 0; this.keyShadow.visible = false; this.useRig(false);
   }
   // Called once a set is built. `make` builds its interior rig when this preset affords one.
   stage(S, make) {
@@ -108,12 +112,13 @@ export class Renderer {
   }
   buildRig() {
     const S = this.set, rig = this.floatOK && S.inside ? this.makeRig(this.look) : null;
-    if (rig) { this.rig = rig; rig.group = S.group; this.rigTier = null; this.useRig(true); }
+    if (rig) { this.rig = rig; rig.group = S.group; this.rigTier = null; this.useRig(true); if (rig.keySize) { this.keyShadow.visible = true; this.keyShadow.shadow.mapSize.set(rig.keySize, rig.keySize); this.keyShadow.shadow.needsUpdate = true; } }
   }
   // Captures what each room reflects, the first time it is drawn.
   warmRig() {
     const G = this.rig; if (!G) return;
     const added = !G.group.parent; if (added) this.scene.add(G.group);
+    G.group.updateMatrixWorld(true);
     this.placeLights(); G.upload(this.time); this.sun.castShadow = !!this.q.shadow && G.sunIn;
     if (this.sun.castShadow) this.aimSun();
     const keep = this.focus.clone();
@@ -128,7 +133,14 @@ export class Renderer {
     if (!best.rt) {
       const r = this.r, hidden = [];
       for (const o of this.scene.children) if (o !== G.group && o !== this.sky && !o.isLight && o.visible) { o.visible = false; hidden.push(o); }
-      for (const o of G.group.children) if ((o === G.people || o.name === 'shafts') && o.visible) { o.visible = false; hidden.push(o); }
+      const box = new THREE.Box3(new THREE.Vector3(...G.vol.lo), new THREE.Vector3(...G.vol.hi)).expandByScalar(0.3), ob = new THREE.Box3();
+      for (const o of G.group.children) {
+        if (!o.visible) continue;
+        let hide = o === G.people || o.name === 'shafts';
+        // what stands outside the windows adds little to a room's reflections
+        if (!hide && o.isMesh && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); ob.copy(o.boundingBox); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); ob.copy(o.geometry.boundingBox); } hide = !ob.applyMatrix4(o.matrixWorld).intersectsBox(box); }
+        if (hide) { o.visible = false; hidden.push(o); }
+      }
       const pom = U.uPom.value.y, fk = LU.uFaceC.value.w, nb = LU.uBN.value; U.uPom.value.y = 0; LU.uFaceC.value.w = 0; LU.uBN.value = 0;
       // while capturing, surfaces mirror the traced light alone
       this.scene.environment = this.envRT.texture; LU.uVolB.value.set(1, 0, LU.uVolB.value.z, 0); LU.uPrb.value.w = 0;
@@ -310,7 +322,9 @@ export class Renderer {
     this.aimSun(cut);
     const refl = this.reflRT && this.reflY !== null && (this.rig ? M.wet > 0.3 || this.water : M.wet > 0.05 || this.water) && this.renderRefl();
     U.uFieldP.value.w = refl ? 1 : 0;
+    this.post.begin(cam);
     r.setRenderTarget(this.post.scene); r.render(this.scene, cam);
+    this.post.end(cam);
     const s = _v.copy(U.uSunDir.value).multiplyScalar(1000).add(cam.position), fwd = cam.getWorldDirection(_w).dot(U.uSunDir.value);
     s.project(cam);
     g.uSun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, M.rays && fwd > 0 ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(s.x), Math.abs(s.y)), 0.9, 1.5) : 0, (M.rays || 0) * this.look.rays);

@@ -6,7 +6,7 @@ import { albedoOf, applyBake } from '../gfx/bake.js';
 import { ageOf, SCORCHED } from './dress.js';
 import { clamp } from '../util.js';
 import { lightRoom } from './light-room.js';
-import { LU, RIG } from '../gfx/light-rig.js';
+import { LU, RIG, KEY_LAYER } from '../gfx/light-rig.js';
 
 const rect = s => ({ x: s.c[0], z: s.c[2], hw: s.h[0], hd: s.h[2], a: Math.atan2(s.ax[2][0], s.ax[2][2]) });
 const AIRY = new Set(['rug', 'canopy', 'fence', 'lamp', 'bollard', 'keypad', 'door', 'bicycle', 'telescope', 'oldscope', 'floorlamp', 'wheat', 'banner', 'redflag', 'loudspeaker', 'ironpost', 'candles', 'sapling', 'soldier', 'bigdish', 'midish', 'watchtower', 'pillar', 'swing', 'monument', 'blackboard', 'weaponrack', 'trunk', 'cart', 'groundcab', 'stove']);
@@ -88,7 +88,7 @@ function bodies(V, G, f) {
     a.root.updateMatrixWorld();
     const H = a.bone('head').getWorldPosition(KH), P = a.bone('hips').getWorldPosition(KF), y = a.root.position.y;
     const low = H.y - y < 0.7;
-    out.push([P.x, low ? P.y : Math.max(y + 0.25, P.y - 0.55), P.z, H.x, H.y + 0.02, H.z, 0.19, 0.9]);
+    out.push([P.x, low ? P.y : Math.max(y + 0.25, P.y - 0.55), P.z, H.x, H.y + 0.02, H.z, 0.18, 0.75]);
   }
 }
 
@@ -103,7 +103,7 @@ export function faceKey(V, g, S, R) {
   }
   S.litPeople = V.root;
   if (G) { G.people = V.root; bodies(V, G, R.focus); }
-  LU.uFaceC.value.w = 0; LU.uKick.value.w = 0;
+  LU.uFaceC.value.w = 0; LU.uKick.value.w = 0; LU.uFaceK.value = 0;
   const dark = S.inside || (M.night ?? 0) > 0.6 || M.sunK < 2;
   const shot = V.shot && !V.cine ? V.shot : null, subj = shot?.subj;
   const f = subj ? V.head(subj, KB) : shot ? KB.copy(V.camLook) : KB.set(g.p.x, g.p.y + 1.5, g.p.z);
@@ -155,7 +155,7 @@ export function faceKey(V, g, S, R) {
   const toFace = wrap(a - faceA); if (subj && Math.abs(toFace) > 1.6) a = faceA + Math.sign(toFace) * 1.6;
   const el = 0.5;
   KD.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el));
-  let k = clamp(want * 1.2 - have * 0.6, want * 0.45, want * 1.2) * (look.key ?? 1) * (subj ? 1 : shot ? 0.5 : 0.55);
+  let k = clamp(want * 1.35 - have * 0.5, want * 0.6, want * 1.35) * (look.key ?? 1) * (subj ? 1 : shot ? 0.5 : 0.55);
   if (!G && !dark) k = want;
   st.k = fresh ? k : st.k + (k - st.k) * 0.1;
   LU.uFace.value.set(f.x, f.y - 0.2, f.z, subj ? 1.5 : 1.8);
@@ -166,6 +166,16 @@ export function faceKey(V, g, S, R) {
     const b = camA - side * 2.3;
     LU.uKick.value.set(Math.sin(b) * 0.9, 0.42, Math.cos(b) * 0.9, want * 0.7 * (look.key ?? 1));
     LU.uKickC.value.set(col.x * 0.9 + 0.1 * 0.8, col.y * 0.9 + 0.1, col.z * 0.9 + 0.1 * 1.3);
+  }
+  if (G && subj) {
+    LU.uFaceK.value = 1;
+    const ks = R.keyShadow;
+    if (ks.visible && act) {
+      if (V.keyAct !== act) { V.keyAct?.root.traverse(o => o.layers.disable(KEY_LAYER)); V.keyAct = act; }
+      act.root.traverse(o => { if (o.isMesh) o.layers.enable(KEY_LAYER); });
+      ks.target.position.set(f.x, f.y - 0.15, f.z); ks.position.copy(ks.target.position).addScaledVector(KD, 3);
+      ks.updateMatrixWorld(); ks.target.updateMatrixWorld(); ks.shadow.needsUpdate = true;
+    }
   }
   if (subj && R.post?.meter) {
     const p = KF.copy(f).project(R.cam), d = V.camPos.distanceTo(f);
