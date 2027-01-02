@@ -324,9 +324,30 @@ def s_glacier(X, Z, S, R, seed, o):
     return np.maximum(trough, 0) * 0.6 + m * 0.8 + (Z / S + 0.5) * R * 0.2, None, dict(drops=1.2, talus=58)
 
 
+def s_vista(X, Z, S, R, seed, o):
+    """Composed outlook: a bench at the origin falls toward -z into a broad valley, closed by a range on the horizon."""
+    x, z = warp(X, Z, 3 / S, S * 0.06, seed)
+    u, v = x / S, z / S
+    ax = _valley_axis(Z, S, seed, 0.05) / S + o.get('shift', 0.04)
+    side = smooth(0.07, 0.3, np.abs(u - ax)) * o.get('sides', 0.45)
+    head = smooth(0.16, 0.36, -v) * 1.0
+    behind = smooth(0.08, 0.3, v) * 0.5
+    U = np.maximum.reduce([side, head, behind]) * (0.35 + 0.9 * _uplift(X, Z, S, seed, 2.2, 0.55)) + 0.01
+    # one dominant massif
+    pk = np.exp(-(((u - o.get('peak_x', 0.12)) / 0.09) ** 2 + ((v + 0.36) / 0.07) ** 2))
+    U = U + pk * o.get('peak', 0.8)
+    m = _detail(X, Z, S, grown(U, S, R, seed, k=0.018, max_slope=1.25, diffuse=0.02), R, seed, 1.2)
+    # rolling foothills
+    Uh = _uplift(X, Z, S, seed + 7, 5, 0.6, 1.2)
+    hills = blur(grown(Uh, S, R * o.get('hills', 0.07), seed + 7, k=0.03, diffuse=0.15, max_slope=0.6, res=256), X.shape[0] / 500)
+    drop = R * o.get('drop', 0.06)
+    bench = drop * smooth(-0.09, 0.01, v) 
+    return m + hills * (0.35 + 0.65 * smooth(0.0, 0.08, np.hypot(u, v))) + bench, None, dict(drops=1.0, talus=55)
+
+
 SHAPES = {k[2:]: v for k, v in list(globals().items()) if k.startswith('s_')}
 RELIEF = dict(flat=0, plains=0.01, hills=0.04, mountains=0.13, alpine=0.17, valley=0.11, canyon=0.07, mesa=0.06, badlands=0.05,
-              dunes=0.015, craters=0.04, coast=0.09, island=0.12, fjord=0.16, glacier=0.15)
+              dunes=0.015, craters=0.04, coast=0.09, island=0.12, fjord=0.16, glacier=0.15, vista=0.14)
 
 
 class Terrain:
