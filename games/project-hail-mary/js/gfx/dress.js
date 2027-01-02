@@ -8,7 +8,7 @@ import { stuffOf } from './surface.js';
 import { info, has } from './models.js';
 import { rng, hash, clamp, TAU } from '../util.js';
 
-const MEAN = { cabin: '#b4b4b0', flooring: '#5a5e64', asphalt: '#4d4d4f', basalt: '#453d3b', brick: '#775345', carpet: '#494f5b', ceiling: '#c7c5bf', checker: '#55493d', cinder: '#959591', concrete: '#878581', corrugated: '#8b8f93', deck: '#5b5f63', desert: '#957f5f', grate: '#5f6165', gravel: '#95918b', laminate: '#997f62', leather: '#81211d', linen: '#c7c5bf', lino: '#a99f8b', marble: '#cdc7bd', metal: '#7f8389', oak: '#af8b63', paintmetal: '#95999d', panel: '#6f4933', plaster: '#cfcbc3', plywood: '#775b3c', regolith: '#77675b', rock: '#7d644c', rubber: '#333539', rust: '#997f4f', sand: '#c69f6f', shutter: '#777d81', snow: '#dde2eb', tiger: '#694e3c', tiles: '#a89783', walnut: '#533727', whitetile: '#c6c0b0' };
+const MEAN = { xenocast: '#857a6c', xenoset: '#7a6c60', cabin: '#b4b4b0', flooring: '#5a5e64', asphalt: '#4d4d4f', basalt: '#453d3b', brick: '#775345', carpet: '#494f5b', ceiling: '#c7c5bf', checker: '#55493d', cinder: '#959591', concrete: '#878581', corrugated: '#8b8f93', deck: '#5b5f63', desert: '#957f5f', grate: '#5f6165', gravel: '#95918b', laminate: '#997f62', leather: '#81211d', linen: '#c7c5bf', lino: '#a99f8b', marble: '#cdc7bd', metal: '#7f8389', oak: '#af8b63', paintmetal: '#95999d', panel: '#6f4933', plaster: '#cfcbc3', plywood: '#775b3c', regolith: '#77675b', rock: '#7d644c', rubber: '#333539', rust: '#997f4f', sand: '#c69f6f', shutter: '#777d81', snow: '#dde2eb', tiger: '#694e3c', tiles: '#a89783', walnut: '#533727', whitetile: '#c6c0b0' };
 /** Average colour of a surface key. */
 export function meanCol(key) {
   const [n, t, x] = String(key || '').split(':');

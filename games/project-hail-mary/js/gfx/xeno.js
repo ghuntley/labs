@@ -33,9 +33,9 @@ vec3 spec = (reflectedLight.indirectSpecular + min(reflectedLight.directSpecular
 // light caught in the thickness of the pane
 vec3 lit = uGIK.x > 0.0 ? giAt(vGW, toWorld(normal)) * 0.3 : uRimC * 0.6;
 float body = uG.x * (0.6 + 0.8 * (1.0 - ndv)) + seam * seam * 0.16 + smoothstep(0.55, 0.85, smudge) * 0.025 * uG.y + (fine - 0.5) * 0.01;
-body = clamp(body + fres * 0.25, 0.0, 0.8);
+body = clamp(body + fres * 0.25 * min(uG.z, 1.0), 0.0, 0.8);
 vec3 tintC = mix(uGC, vec3(1.0, 0.62, 0.35), uG.w);
-vec3 gc = spec + tintC * lit * body * 1.6 + uRimC * fres * 0.12;
+vec3 gc = spec + tintC * lit * body * 1.2 + uRimC * fres * 0.12 * min(uG.z, 1.0);
 gl_FragColor = vec4(gc, body);`).replace('#include <fog_fragment>', '');
   });
   m.userData.U = U;

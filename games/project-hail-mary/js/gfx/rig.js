@@ -21,7 +21,7 @@ export const RIGS = {
   alert: R({ gain: 1.25, cast: 0, front: 0.7, key: 0.6, emit: 4, fill: 0.6, level: 1.1 }),
   dark: R({ cast: 0.1, front: 0.6, key: 1, fill: 0.5, level: 0.3, live: 0.6 }),
   dim: R({ cast: 0.2, key: 0.7, emit: 4, fill: 0.6, level: 0.85 }),
-  tunnel: R({ gain: 1.25, key: 0.6, side: 30, el: 45, fill: 0.5, level: 2.0, cast: 0.2, lamp: 1.3 }),
+  tunnel: R({ gain: 1.2, key: 0.6, side: 30, el: 45, fill: 0.5, level: 1.9, cast: 0.3, lamp: 1.3 }),
   erid: R({ gain: 1.3, key: 0.6, fill: 0.8, level: 2.3, sky: 0.3 }),
   office: R({ key: 0.65, emit: 3.5, fill: 0.8, level: 1.9 }),
   cafe: R({ key: 0.6, emit: 3.5, fill: 0.7, level: 2.0 }),

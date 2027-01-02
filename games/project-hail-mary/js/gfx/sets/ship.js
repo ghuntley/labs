@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { model } from '../models.js';
 import { cabin, spot, prop, sub, adrift, pipes, cable, ladder, enclosure, breeder, nannybot, glowPool } from '../scenery.js';
 import { clearMat } from '../rocky.js';
+import { tunnelShell, lattice, hexWall, divider, workLamp } from '../ship-tunnel.js';
 import { vessel, tube, chamber, plinth, slab, warmAir, collar, XFRAME, XDARK, XLITE } from '../xeno.js';
 import { loadCreature, creature, creatureClaw } from '../creature-skin.js';
 import { rng, TAU } from '../../util.js';
@@ -197,62 +198,44 @@ function airlock(k, o) {
 
 // ------------------------------------------------------------------ the tunnel
 function tunnel(k, o) {
-  const big = o.big || o.shop, R = big ? 2.0 : 1.7, cy = R * 0.8, L = 7, N = 10, r = rng(11);
-  const cols = ['#7a6650:xeno', '#6a5c50:xeno', '#8a7a66:xeno', '#5e5650:xeno', '#84705a:xeno'];
-  // faceted tube along x, open on the camera side
-  const P = (i, rr = R) => { const a = (i / N) * TAU + PI / N; return [Math.cos(a) * rr, cy + Math.sin(a) * rr]; };
-  for (let i = 0; i < N; i++) {
-    const [z0, y0] = P(i), [z1, y1] = P(i + 1), zm = (z0 + z1) / 2, ym = (y0 + y1) / 2;
-    if (zm > R * 0.3 && ym > cy - R * 0.75) continue; // cut away
-    const w = Math.hypot(z1 - z0, y1 - y0), ang = Math.atan2(y1 - y0, z1 - z0);
-    for (let x = -L; x < L; x += 1.4) {
-      k.box(r.pick(cols), x + 0.7, ym - (w + 0.02) / 2, zm, 1.38, w + 0.02, 0.12, { rx: PI / 2 - ang, ao: false, cast: ym < cy, bev: 0.02 });
-    }
-    if (z0 > R * 0.6) continue; k.beam('#4e463e:xeno', [-L, y0, z0], [L, y0, z0], 0.05, { seg: 5, loose: true });
-  }
-  for (let x = -L; x <= L; x += 1.4) for (let i = 0; i < N; i++) { const [z0, y0] = P(i), [z1, y1] = P(i + 1); if ((z0 + z1) / 2 > R * 0.3 && (y0 + y1) / 2 > cy - R * 0.75) continue; k.beam('#4e463e:xeno', [x, y0, z0], [x, y1, z1], Math.abs(x) < 0.01 ? 0.09 : 0.04, { seg: 5, loose: true }); }
-  const floorY = cy - R * Math.cos(PI / N) + 0.06;
-  // end caps
-  const cap = (x, key) => { const pts = []; for (let i = 0; i < N; i++) { const [z, y] = P(i, R + 0.1); pts.push([z, y]); } k.wallShape(key, pts, x, 0, 0, 0.2, { ry: PI / 2, ao: false }); };
-  cap(-L, '#8c9298:hull'); cap(L, '#3a322c:xeno');
+  const big = o.big || o.shop, R = big ? 2.0 : 1.7, cy = R * 0.8, L = 7, r = rng(11);
+  const T = tunnelShell(k, R, cy, L), floorY = T.floorY, W = 0;
   k.put('hatch', -L + 0.15, cy, 0, PI / 2, 1.4);
-  // the divider, turned a little so that both sides read
-  const W = 0;
-  const ring = []; for (let i = 0; i < N; i++) ring.push(P(i));
-  for (let i = 0; i < N; i++) { const [z0, y0] = ring[i], [z1, y1] = ring[(i + 1) % N]; if ((z0 + z1) / 2 > R * 0.5 && !o.hex) continue; k.beam('#a08a6a:xeno', [W, y0, z0], [W, y1, z1], 0.06, { seg: 6 }); }
   if (o.hex) {
-    const hc = ['#8a6a40:xeno', '#6a6a70:rock', '#5a7a68:gloss', '#7a5040:xeno', '#9a9080:rock', '#4a4a50:xeno'];
-    let n = 0;
-    for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
-      const z = (i + (j & 1) * 0.5) * 0.52, y = cy + j * 0.45; if (Math.hypot(z, y - cy) > R - 0.1) continue;
-      if (i === 0 && j === 0) { const g = new THREE.Mesh(new THREE.CircleGeometry(0.28, 6).rotateY(PI / 2).rotateX(0), clearMat('#c0d0d0', 0.1)); g.position.set(W, y, z); g.userData.ownGeo = g.userData.ownMat = true; k.root.add(g); continue; }
-      k.add(hc[(n++ * 7 + j * 3 + 12) % 6], new THREE.CylinderGeometry(0.29, 0.29, 0.1 + r() * 0.06, 6).rotateZ(PI / 2), { x: W, y, z, ao: false });
-    }
-    cap(1.2, '#15110e');
+    hexWall(k, R, cy);
+    k.add('#15110e', new THREE.CircleGeometry(R + 0.1, 24).rotateY(-PI / 2), { x: 1.6, y: cy, ao: false });
   } else {
-    const s = new THREE.Shape(ring.map(([z, y]) => new THREE.Vector2(z, y)));
-    const g = new THREE.Mesh(new THREE.ShapeGeometry(s), clearMat('#d8d0c0', 0.07)); g.rotation.y = PI / 2; g.renderOrder = 5; g.userData.ownGeo = g.userData.ownMat = true; k.root.add(g);
-    for (const i of [4, 6]) { const [z, y] = P(i); k.beam('#a08a6a:xeno', [W, y, z], [W, cy + (y - cy) * 0.72, z * 0.72], 0.03, { seg: 5, loose: true }); }
+    divider(k, R, cy);
+    lattice(k, T, R, 0.5, L - 0.5);
   }
-  if (o.lock || o.shop) { // the little pass-through airlock
+  if (o.lock || o.shop) { // the little pass-through airlock, jutting into Grace's half
     const lz = -0.75, ly = cy - 0.75;
-    enclosure(k, W, ly, lz, 0.5, 0.5, 0.5, { a: 0.12, r: 0.02 });
+    enclosure(k, W - 0.2, ly, lz, 0.45, 0.45, 0.45, { a: 0.1, r: 0.018, frame: XFRAME });
+    k.torus(XLITE, W - 0.46, ly + 0.22, lz, 0.08, 0.012, { upright: true, ry: PI / 2, seg: 16, loose: true }); k.beam(XLITE, [W - 0.46, ly + 0.14, lz], [W - 0.46, ly + 0.3, lz], 0.01, { loose: true });
+    k.beam(XFRAME, [W - 0.1, ly + 0.45, lz - 0.15], [W - 0.1, ly + 0.7, lz - 0.15], 0.025, { square: true, loose: true }); k.beam(XFRAME, [W - 0.1, ly + 0.7, lz - 0.15], [W, ly + 0.7, lz - 0.15], 0.025, { square: true, loose: true });
   }
   if (o.laptops || o.shop) { adrift(k, model('laptop2'), -0.5, cy + 0.75, -0.8, { sp: 0.03, a: 0.03 }).rotation.y = -1.2; adrift(k, model('laptop'), -2.4, cy + 0.6, -0.9, { sp: 0.05, a: 0.04 }); }
   // work lamps on Grace's side
-  for (const [x, y] of [[-2.6, cy + 0.9], [-4.2, cy + 0.6]]) { k.box('#30343a:smooth', x, y, -R * 0.7, 0.3, 0.2, 0.15); k.box('glow:#fff0d8:3', x, y + 0.03, -R * 0.7 + 0.08, 0.24, 0.14, 0.02); }
+  const l1 = T.at(-2.8, 2.5, 0.2), l2 = T.at(-4.6, 2.8, 0.2);
+  workLamp(k, ...l1, -0.35); workLamp(k, ...l2, -0.2);
   k.lamp(-2.2, cy + 0.8, 0.2, '#ffe8d0', 6, 7);
-  cable(k, [[-L, floorY + 0.1, -0.5], [-4, floorY + 0.05, -0.2], [-2.8, floorY + 0.3, -0.9], [-2.6, cy + 0.9, -R * 0.7]], 0.02, '#c08020:smooth');
+  cable(k, [T.at(-L, 3.9, 0.1), T.at(-5.5, 3.6, 0.15), l2, T.at(-3.7, 3.0, 0.12), l1], 0.015, '#c08020:smooth');
+  if (o.shop || o.laptops) { // Grace's mattress, anchored to the wall
+    const [x, y, z] = T.at(-4.2, 3.5, 0.12);
+    k.box('#8a9098:quilt', x, y - 0.4, z, 1.9, 0.8, 0.14, { rx: -0.35, bev: 0.03, loose: true });
+    for (const d of [-0.6, 0.6]) k.box('#3a4a6a:cloth', x + d, y - 0.42, z + 0.01, 0.06, 0.84, 0.16, { rx: -0.35, loose: true });
+  }
   if (!o.hex) {
-    k.lamp(1.8, cy + 0.7, 0.3, '#ff9a50', 7, 7); k.lamp(4.5, cy, -0.5, '#ff7030', 6, 7);
-    glowPool(k, L - 0.2, cy, 0, R * 2, R * 2, '#ff8030', 0.5, { upright: true, ry: -PI / 2 });
-    for (let i = 0; i < 5; i++) { const [z, y] = P(3 + (i % 4), R - 0.1); const m = k.put('epylon', 3.5 + i * 0.7, y, z, i, 0.5); m.rotation.set(Math.atan2(-z, cy - y), 0, 0); }
+    k.lamp(1.8, cy + 0.7, 0.3, '#ffb070', 7, 7); k.lamp(4.5, cy, -0.5, '#ff8848', 5, 7);
+    glowPool(k, L - 0.2, cy, 0, R * 1.6, R * 1.6, '#ff8030', 0.3, { upright: true, ry: -PI / 2 });
   }
   if (o.shop) {
-    k.put('ebench', 2.6, floorY, -0.6, 0.3); k.put('egadget', 2.2, floorY, 0.5); k.put('duffel', 3.6, floorY, 0.3, 1); k.put('duffel', 3.9, floorY, -0.5, 0.4);
+    k.put('ebench', 2.8, floorY + 0.05, -0.6, 0.3); k.put('egadget', 2.3, floorY + 0.08, 0.5); k.put('duffel', 3.8, floorY + 0.05, 0.3, 1); k.put('duffel', 4.1, floorY + 0.1, -0.5, 0.4);
     for (let i = 0; i < 6; i++) adrift(k, model(i % 2 ? 'egadget' : 'canister'), 2.5 + i * 0.5, cy + 0.6 + (i % 3) * 0.3, -0.9 + (i % 2) * 0.5, { sp: 0.1, ph: i });
-    // Astrophage shielding packed into the walls
-    for (let i = 0; i < 8; i++) { const [z, y] = P(4 + (i % 3), R - 0.15); k.box('#141210:gloss', 1.5 + i * 0.6, y - 0.2, z, 0.5, 0.4, 0.2); }
+    // Astrophage shielding packed along the walls
+    for (let i = 0; i < 10; i++) { const a = 2.0 + (i % 2) * 1.7 + r.r(-0.1, 0.1), [x, y, z] = T.at(1.2 + Math.floor(i / 2) * 1.0, a, 0.1); k.add('#16140f:gloss', new THREE.CapsuleGeometry(0.13, 0.6, 4, 10).rotateZ(PI / 2).scale(1, 1, 0.6), { x, y, z, rx: -a, loose: true, ao: false }); }
+    // tools racked on the lattice
+    for (let i = 0; i < 8; i++) { const [x, y, z] = T.at(2.2 + i * 0.13, 2.9, 0.16); k.beam(i % 3 ? XLITE : '#b0b4b8:steel', [x, y - 0.15 - r() * 0.1, z], [x + 0.03, y + 0.15, z], 0.012 + r() * 0.01, { seg: 6, loose: true }); }
   }
   // props
   const claw = new THREE.Group(); claw.rotation.z = PI / 2; claw.position.set(0.62, cy, 0); claw.scale.setScalar(1.3); k.root.add(claw); prop(k, 'claw', claw);
@@ -264,15 +247,15 @@ function tunnel(k, o) {
   prop(k, 'vial', sub(k, s => { s.cyl('#0a0a0a:gloss', 0, 0, 0, 0.03, 0.14); s.cyl('glass:#c0d0e0:0.3', 0, 0, 0, 0.04, 0.18); s.cyl(STEEL, 0, 0.18, 0, 0.045, 0.03); s.ball('glow:#ff4020:3', 0, 0.07, 0, 0.012); }, -0.3, cy + 0.2, 0.4));
   prop(k, 'ball', sub(k, s => s.ball('#8a8078:steel', 0, 0, 0, 0.06), -0.35, cy + 0.1, 0.4));
 
-  const gy = floorY + 0.05, ry = floorY + (o.hex ? 0 : 0.55);
+  const gy = floorY + 0.2, ry = floorY + (o.hex ? 0 : 0.7);
   spot(k, 'near', -1.35, 0.1, 1.25, { y: gy, lock: true }); spot(k, 'wall', -0.75, 0.1, 1.35, { y: gy, lock: true });
   spot(k, 'far', 1.25, 0.0, -1.2, { y: ry, lock: true, air: true }); spot(k, 'wall2', 0.85, 0.0, -1.35, { y: ry, lock: true, air: true });
-  if (big) { k.spots.far.y = floorY; k.spots.far.air = false; k.spots.wall2.y = floorY + 0.3; }
+  if (big) { k.spots.far.y = floorY + 0.02; k.spots.far.air = false; k.spots.wall2.y = floorY + 0.4; }
   k.touch = [0.05, cy + 0.1, 0.1]; k.wing = [6, 0]; k.fxAt.knock = [0, cy, 0]; k.fxAt.hiss = [0.3, cy - 0.5, -0.7];
   k.zero = true; k.height = () => floorY; k.theme = 'none'; k.dress = { age: 0.5 };
   k.yaw = o.hex ? -0.75 : -0.18; k.swing = 0.6; k.pitch = 0.08; k.shotK = 1.05; k.noClose = false;
   k.wide = { x: 0, y: cy, z: 0, size: 2.0, half: 3.4, pitch: 0.1 };
-  k.fog = [8, 30]; k.keyI = 3; k.bakeBox = [[-5.5, floorY + 0.08, -R * 0.85], [5.5, cy + R * 0.8, R * 0.8]]; k.pano = [-1.5, cy, 0];
+  k.fog = [8, 30]; k.keyI = 3; k.bakeBox = [[-5.5, floorY + 0.15, -R * 0.85], [5.5, cy + R * 0.8, R * 0.8]]; k.pano = [-1.5, cy, 0];
 }
 
 export const SHIP = {

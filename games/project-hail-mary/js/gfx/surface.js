@@ -21,7 +21,7 @@ const SCANS = {
 };
 // Authored sheets (tests/project-hail-mary/art/sheets.py): [metres across, relief in cm, stuff, gain, emission, atlas].
 // h_<name> holds height, metalness and emission. An atlas is mapped by whoever uses it.
-const SHEETS = { cabin: [3.2, 3.5, 'built', 1, 3, 1], flooring: [2, 1.2, 'built', 1.1, 0] };
+const SHEETS = { cabin: [3.2, 3.5, 'built', 1, 3, 1], flooring: [2, 1.2, 'built', 1.1, 0], xenocast: [3, 3, 'built', 1.15, 0], xenoset: [2.4, 1.6, 'built', 1.1, 0, 1] };
 export const addSheets = o => { for (const k in o) { SHEETS[k] = o[k]; reg(k); } };
 const col = i => Object.fromEntries(Object.entries(SCANS).filter(e => e[1][i] !== undefined).map(([k, v]) => [k, v[i]]));
 export const SCALE = col(0);
