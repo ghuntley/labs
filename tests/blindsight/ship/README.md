@@ -5,7 +5,8 @@ sh tests/blindsight/core/setup.sh && sh tests/blindsight/ship/setup.sh && . /tmp
 cd tests/blindsight/ship
 python surf.py            # tiling surface layers
 python atlas.py           # screens, stencils and decals
-python build.py theseus tent lair pens shuttle pod -q final
+python build.py theseus -q draft   # theseus.py sets its own sampling
+python build.py tent lair pens shuttle pod -q final
 node --test ship.test.mjs
 ```
 
