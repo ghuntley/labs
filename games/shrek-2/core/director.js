@@ -50,8 +50,7 @@ export function eyes(a, B = build(a)) {
   if (isDown(a)) {
     const prone = PRONE.test(p) || PRONE.test(held(a));
     if (B.quad) return !prone ? offset(a.pos, a.yaw, -h * 0.3, h * 0.2, h * 0.52) : p === 'lie_front' ? offset(a.pos, a.yaw, 0, h * 0.53, h * 0.45) : offset(a.pos, a.yaw, 0, h * 0.35, h * 0.6);
-    // Broad bodies lie higher off the ground.
-    return offset(a.pos, a.yaw, 0, (seat ?? 0) + h * 0.12 + Math.max(0, B.half - h * 0.17) * (prone ? 1.2 : 1.8), h * (prone ? 0.4 : -0.4));
+    return offset(a.pos, a.yaw, 0, (seat ?? 0) + h * 0.12, h * (prone ? 0.4 : -0.4));
   }
   if (B.custom) return offset(a.pos, yaw, 0, B.eye, B.fwd);
   if (B.quad) {
