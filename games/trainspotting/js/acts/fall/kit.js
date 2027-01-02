@@ -209,3 +209,28 @@ export function* out(g, sec = 0.6) { yield g.fade(1, sec); }
 export function black(g) { g.fade(1, 0); }
 // Everyone named looks at something.
 export function allLook(g, ids, to) { for (const id of ids) { const p = g.who(id); if (p && p !== g.who(to)) p.look(to); } }
+
+// Coverage for people sitting round a table.
+export function table(g, seats, o = {}) {
+  const P = seats.map(s => g.pos(s)), x = P.reduce((n, p) => n + p.x, 0) / P.length, z = P.reduce((n, p) => n + p.z, 0) / P.length, y = P[0].y;
+  const T = { x, z, y };
+  T.on = (who, k = 0.35, fov = 32) => {
+    const p = g.who(who), h = eyes(g, p), dx = p.x - x, dz = p.z - z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, b = Math.min(0.6, l * 0.6);
+    return cam([x - ux * b - uz * k, h[1] + 0.02, z - uz * b + ux * k], [h[0], h[1] - 0.1, h[2]], fov * Math.min(1.3, 1.6 / (l + b)), { dof: 0.8, push: 0.06 });
+  };
+  const a = o.from ?? 2.2, d = o.dist ?? 3.4;
+  let best = a, bs = -1;
+  for (const k of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, 3.14]) { const r = g.w.ray(x, z, Math.sin(a + k), Math.cos(a + k), d + 0.3, 1.3) - Math.abs(k) * 0.2; if (r > bs) { bs = r; best = a + k; } if (o.from !== undefined) break; }
+  const R = o.from !== undefined ? d : Math.min(d, g.w.ray(x, z, Math.sin(best), Math.cos(best), d + 0.3, 1.3) - 0.3);
+  T.wide = cam([x + Math.sin(best) * R, y + (o.up ?? 1.9), z + Math.cos(best) * R], [x, y + 1.0, z], o.fov ?? 50, { push: 0.06, dof: 0.3 });
+  T.cams = (more = {}) => { const c = { '*': T.wide }; for (const id in g.cast) { const p = g.cast[id]; if (!p.extra && dist2(p, T) < 2.5) c[p.who] = T.on(p); } return { ...c, ...more }; };
+  T.say = (ref, more, hooks) => cover(g, ref, T.cams(more), hooks);
+  T.choose = (ids, co = {}) => { g.cam(T.on(g.me)); return ask(g, co.q || '', ids, { cam: false, ...co, onPick: i => { const r = g.ch.lines[ids[i] + 'r']; const by = r && g.speaker(r[0]); if (by) g.cam(dist2(by, T) < 2.5 ? T.on(by) : T.wide); co.onPick?.(i); } }); };
+  return T;
+}
+// A plain choice between two people, cutting to whoever answers.
+export function reply(g, ids, o = {}) {
+  const shotOf = p => (o.cams?.[p.who] && (typeof o.cams[p.who] === 'function' ? o.cams[p.who](g) : o.cams[p.who])) || angle(g, p, p === g.me ? -0.5 : 0.5, 1.6, 0.05, 36);
+  g.cam(shotOf(g.me));
+  return ask(g, o.q || '', ids, { cam: false, limit: o.limit, best: o.best, fallback: o.fallback, onPick: i => { const r = g.ch.lines[ids[i] + 'r']; const by = r && g.speaker(r[0]); if (by) g.cam(shotOf(by)); o.onPick?.(i); } });
+}
