@@ -1,4 +1,4 @@
-// Which built model stands for each id in core/roster.js, and stand-ins for animation not yet made.
+// Which built model stands for each id in core/roster.js, extra poses, and how props are held.
 import { personOf } from '../core/roster.js';
 
 // Ids with their own assets/cast/<id>.bin. The cast owner adds to this.
@@ -12,13 +12,12 @@ export function fileFor(id) {
   return F.has(p) ? `_f${h % 6}` : `_m${FIXED[p] ?? h % 12}`;
 }
 
-export const ALIAS2 = {
-  lieFront: 'lie', sleep: 'lieSide', sprawl: 'lie', cue: 'lean', drink: 'eat', smoke: 'think', cower: 'crouch', guard: 'angry', swim: 'lie', tread: 'idle',
-  crawl: 'sneak', drag: 'push', stagger: 'nervous', bonnet: 'recline', mourn: 'sad', clap: 'cheer', punch: 'swing', punch2: 'swing', headbutt: 'hit', shove: 'push',
-  kick: 'swing', tackle: 'fall', dive: 'fall', header: 'air', save: 'air', jump: 'air', vault: 'air', roll: 'air', dodge: 'hit', stumble: 'hit', pot: 'push',
-  slap: 'swing', toast: 'cheer', shake: 'reach', grab: 'reach', sprint: 'run', swagger: 'walk',
+// Other names for clips in assets/anims.bin.
+export const ALIAS2 = { wade: 'tread', nod: 'yes' };
+// Poses beyond those in actor.js. `clip` lays a whole clip over whatever is playing.
+export const MORE_POSES = {
+  climb: { base: 'climb', clip: 'climb' },
 };
-export const MORE_POSES = {};
 
 // How carried things sit in the hand (see grip.js). Anything not listed is gripped according to its shape.
 // `fixed` entries keep a rigid offset from a bone instead; in the T-pose the right hand points along -X.

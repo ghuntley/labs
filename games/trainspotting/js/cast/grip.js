@@ -17,8 +17,8 @@ const sat = v => Math.max(0, Math.min(1, v));
 const ease = (e0, e1, v) => { const t = sat((v - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
 
 // Animations that move the right arm with purpose, so that a held thing simply follows.
-const OWNS = /^(drink|sitDrink|smoke|sitSmoke|toast|throw|read|phone|aim|shoot|cue|pot|shake|grab|reach|pick|knock|punch|punch2|swing|shove|eat|cheer|cheer2|wave|fall|getup|roll|dive|save|swim|tread|crawl|vault|tackle|clap|cower|push|drag|drive|work|table)$/;
-const DOWN = /^(lie|lieSide|lieFront|sleep|sprawl|fall|getup|swim|tread|crawl|dive|roll)$/;
+const OWNS = /^(drink|sitDrink|smoke|sitSmoke|toast|throw|read|phone|aim|shoot|cue|pot|shake|grab|reach|pick|knock|punch|punch2|swing|shove|eat|sitEat|sitClap|headbutt|dodge|hit|stumble|kick|header|jump|slap|climb|cheer|cheer2|wave|fall|getup|roll|dive|save|swim|tread|crawl|vault|tackle|clap|cower|push|drag|drive|work|table)$/;
+const DOWN = /^(lie|lieSide|lieFront|sleep|sprawl|bonnet|fall|getup|swim|tread|crawl|dive|roll|tackle)$/;
 
 // Orientation whose local +Y lies along `up` and whose local +Z leans toward `fwd`.
 function frame(out, up, fwd) {
@@ -57,7 +57,7 @@ export class Grip {
   // The arms this grip asks for, as reach targets from the upper chest, or null to leave them to the clip.
   arms(A) {
     const name = A.name, seated = /^(sit|slump|drive)/.test(name) || (!A.loco && A.rp[1] < 0.75);
-    if (DOWN.test(name) && !(name === 'lieFront' && (this.kind === 'rifle' || this.kind === 'specs'))) return null;
+    if (DOWN.test(name)) return null;
     const run = A.loco && A.speed > 3;
     switch (this.kind) {
       case 'both': {
@@ -67,11 +67,9 @@ export class Grip {
         return { L: [[w, Y, Z], [0.8, -1, -0.3], [-0.15, 0, 1], tray ? [-0.5, 1, 0] : [-1, 0.2, 0], 0.4], R: [[-w, Y, Z], [-0.8, -1, -0.3], [0.15, 0, 1], tray ? [0.5, 1, 0] : [1, 0.2, 0], 0.4] };
       }
       case 'rifle':
-        if (name === 'lieFront') return { R: [[-0.06, 0.12, 0.3], [-1, -0.3, 0.6], [0.3, 0.9, -0.2], [1, 0, 0], 1.2], L: [[-0.02, 0.42, 0.3], [1, -0.2, 0.8], [-0.5, 0.8, 0], [-0.3, 0, -1], 0.8] };
         if (name === 'aim' || name === 'shoot') return null;
         return { R: [[-0.2, -0.27, 0.2], [-0.8, -1, -0.4], [0.6, -0.2, 0.8], [0.6, 0.3, -0.6], 1.2], L: [[0.1, -0.14, 0.36], [0.8, -1, -0.2], [-0.5, 0.1, 0.8], [-0.2, 1, 0], 0.9] };
       case 'specs':
-        if (name === 'lieFront') return { L: [[0.09, 0.3, 0.2], [1, -0.6, 0.8], [-0.3, 0.9, -0.3], [-1, 0, 0], 0.9], R: [[-0.09, 0.3, 0.2], [-1, -0.6, 0.8], [0.3, 0.9, -0.3], [1, 0, 0], 0.9] };
         if (name === 'aim' || name === 'look' || name === 'shoot') return { L: [[0.1, 0.3, 0.17], [1, -1, 0], [-0.3, 0.5, 0.8], [-1, 0, 0], 0.9], R: [[-0.1, 0.3, 0.17], [-1, -1, 0], [0.3, 0.5, 0.8], [1, 0, 0], 0.9] };
         break;
     }
@@ -110,7 +108,7 @@ export class Grip {
     a.set(0, 0, 1).applyQuaternion(qa);    // toward the thumb
     const eye = A.eye; mouth.add(b.set(0, eye[1] - 0.075, eye[2] + 0.01).applyQuaternion(qb));
     const palm = c.copy(p).addScaledVector(d, 0.075);
-        switch (this.kind) {
+    switch (this.kind) {
       case 'cup': case 'mic': {
         const r = Math.min(this.r, 0.06), gy = K.y ?? lo.y + Math.min(size.y * 0.45, 0.09);
         q.copy(palm).addScaledVector(n, r + 0.018).addScaledVector(d, 0.005);
@@ -169,10 +167,11 @@ export class Grip {
         this.put(q, qa, mid.x, lo.y + (K.y || 0), mid.z); break;
       }
       case 'cig': {
-        q.copy(p).addScaledVector(d, 0.13).addScaledVector(a, 0.02);
-        const near = ease(0.3, 0.12, q.distanceTo(mouth));
+        q.copy(p).addScaledVector(d, 0.14).addScaledVector(a, 0.02);
+        const near = ease(0.3, 0.14, q.distanceTo(mouth));
         b.copy(n).negate(); // lit end leaves through the back of the fingers
-        if (near > 0) { x.subVectors(q, mouth).normalize(); b.lerp(x, near).normalize(); }
+        if (near > 0) { x.set(-0.25, -0.1, 1).applyQuaternion(qb).normalize(); b.lerp(x, near).normalize(); q.lerp(mouth, near); }
+        this.o.scale.set(1.5, 1.5, 1.2);
         frame(qa, a, e1.copy(b));
         this.put(q, qa, 0, mid.y, lo.z + 0.012); break;
       }
@@ -192,18 +191,19 @@ export class Grip {
         q.copy(palm).addScaledVector(n, 0.025);
         const alongZ = size.z > size.y, len = alongZ ? size.z : size.y;
         const dir = e1;
-        if (name === 'cue' || name === 'pot') { A.fk('handL', dir, qb); dir.y += 0.03; dir.sub(q).normalize(); }
+        if (name === 'cue' || name === 'pot') { A.fk('handL', dir, qb); dir.y += 0.03; dir.z += 0.08; dir.sub(q).normalize(); }
         else dir.set(0.03, 1, 0.08).normalize();
-        const grip = name === 'cue' || name === 'pot' ? 0.3 : Math.min(len * 0.8, Math.max(0.3, q.y - 0.01));
+        const grip = name === 'cue' || name === 'pot' ? 0.22 : Math.min(len * 0.8, Math.max(0.3, q.y - 0.01));
+        this.o.scale.set(1.3, alongZ ? 1.3 : 1, alongZ ? 1 : 1.3);
         if (alongZ) { frame(qa, Math.abs(dir.y) > 0.9 ? FWD : UP, dir); this.put(q, qa, mid.x, mid.y, lo.z + grip); }
         else { frame(qa, dir, Math.abs(dir.y) > 0.9 ? FWD : UP); this.put(q, qa, mid.x, lo.y + grip, mid.z); }
         break;
       }
       case 'rifle': {
         q.copy(palm).addScaledVector(n, 0.03);
-        A.fk('handL', e1, qb); e1.y += 0.03;
+        A.fk('handL', e1, qb); e1.add(e2.set(0.075, -0.03, 0).applyQuaternion(qb)); e1.y += 0.01;
         const dir = e1.sub(q).normalize();
-        if (name === 'aim' || name === 'shoot') dir.lerp(FWD, 0.7).normalize();
+        if (name === 'aim' || name === 'lieFront') dir.copy(FWD); else if (name === 'shoot') dir.lerp(FWD, 0.5).normalize();
         if (DOWN.test(name) && name !== 'lieFront') dir.copy(a);
         frame(qa, UP, dir);
         this.put(q, qa, K.x ?? mid.x, K.y ?? (lo.y + size.y * 0.4), K.z ?? (lo.z + size.z * 0.33)); break;
