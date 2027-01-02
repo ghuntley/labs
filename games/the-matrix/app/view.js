@@ -17,7 +17,7 @@ export async function createView(canvas, o = {}) {
   const V = {
     THREE, R, scene: R.scene, camera: R.camera, cast, anim, fx, assets, audio: o.audio, settings: o.settings || {},
     get q() { return R.q; },
-    root: null, set: null, figs: new Map(), props: new Map(), emitters: new Map(), hooks: [], g: null, cuts: -1, models: {},
+    root: null, set: null, pending: new Set(), figs: new Map(), props: new Map(), emitters: new Map(), hooks: [], g: null, cuts: -1, models: {},
     figure: id => V.figs.get(typeof id === 'string' ? V.g?.actor(id) : id)?.fig || null,
     onUpdate(fn) { V.hooks.push(fn); return () => { V.hooks = V.hooks.filter(f => f !== fn); }; },
     // Shared or set-provided model factory: V.model('sentinel')
@@ -25,7 +25,7 @@ export async function createView(canvas, o = {}) {
     held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
     preload, loadSet, clearSet, frame,
     // Between chapters: drop the old set and let go of what earlier chapters used.
-    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); },
+    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); fx.trim?.(); },
     clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; R.renderer.clear?.(); }, resize: (w, h) => R.resize(w, h),
   };
   V.combat = await createCombatView(V);
@@ -74,10 +74,12 @@ export async function createView(canvas, o = {}) {
     await R.endSet(def, root);
   }
   async function addProp(pr) {
+    const home = V.root;
     let obj = V.set?.props?.[pr.id] || V.set?.prop?.(pr) || V.root?.getObjectByName('prop_' + pr.id) || V.root?.getObjectByName(pr.id);
     if (obj instanceof Promise) obj = await obj;
     if (!obj && pr.model) obj = await V.model(pr.model, pr).catch(e => { console.error(e); V.g?.warn(`model ${pr.model} failed: ${e.message}`); return null; });
     if (!obj && pr.glb) obj = await R.loadModel(pr.glb);
+    if (!home || V.root !== home) return;   // the set went away while this loaded
     if (!obj) { if (pr.hidden3d || (V.set?.noPlaceholders && !pr.temp)) return; obj = placeholder(pr); }
     if (!obj.parent) V.root.add(obj);
     V.props.set(pr.id, { obj, pr, broken: false, own: !obj.userData.fixed });
@@ -115,7 +117,7 @@ export async function createView(canvas, o = {}) {
       case 'emitSet': V.emitters.get(e.id)?.set(e.o); break;
       case 'emitStop': V.emitters.get(e.id)?.stop(); V.emitters.delete(e.id); break;
       case 'break': { const p = V.props.get(e.prop.id); if (p) p.how = { dir: e.dir, point: e.point, force: e.force }; break; }
-      case 'propAdd': { const old = V.props.get(e.prop.id); if (old) old.obj.removeFromParent(); if (V.root) addProp(e.prop); break; }
+      case 'propAdd': { const old = V.props.get(e.prop.id); if (old) old.obj.removeFromParent(); if (V.root) { const p = addProp(e.prop).catch(err => console.error(err)).finally(() => V.pending.delete(p)); V.pending.add(p); } break; }
       case 'view': try { const r = e.fn(V, g); if (typeof r === 'function') V.hooks.push(r); } catch (err) { console.error(err); } break;
       case 'call': try { V.set?.hooks?.[e.name]?.(e.args, V); } catch (err) { console.error(err); } break;
       case 'beatReset': V.hooks = []; fx.clear(); V.combat.clear(); break;
@@ -139,7 +141,7 @@ export async function createView(canvas, o = {}) {
     const fov = viewFov(c.fov, cam.aspect);
     if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
-    const cut = c.cuts !== V.cuts; V.cuts = c.cuts;
+    const cut = c.cuts !== V.cuts; if (!noDraw) V.cuts = c.cuts;
     for (const a of [...V.figs.keys()]) if (a.removed || (g.actors.get(a.id) !== a && g.remotes.get(a.id) !== a)) dropFig(a);
     const ctx = { ground, camera: cam, world: g.world, g, wind: g.setDef?.env?.wind };
     for (const a of g.remotes.size ? [...g.actors.values(), ...g.remotes.values()] : g.actors.values()) {

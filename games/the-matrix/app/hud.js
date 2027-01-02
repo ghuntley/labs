@@ -26,7 +26,7 @@ export class Hud {
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.addEventListener(t, () => { this.skipHeld = false; });
     s.addEventListener('click', e => { if (e.detail === 0) this.g?.skip(); });
   }
-  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; document.body.classList.remove('choosing'); }
+  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; this.lastSub = null; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; document.body.classList.remove('choosing'); }
   set(id, v, fn) { if (this.c[id] === v) return false; this.c[id] = v; fn(v); if (!/^(b:|lb$|sd$|hpd$|score$|markinfo$|cb$|ammov$)/.test(id)) this.dirty = true; return true; }
   text(id, v) { this.set(id, v, x => { $(id).textContent = x; }); }
   show(id, v) { this.set('h:' + id, !!v, x => { $(id).hidden = !x; }); }
@@ -82,14 +82,19 @@ export class Hud {
     this.text('toast', u.toast?.text || '');
     this.text('hint', this.prefs.hints || !g.free ? fmt(u.hint || h?.hint || '', dev) : '');
     this.text('caption', this.prefs.captions ? u.caption || x.caption || '' : '');
-    const sub = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null; this.show('sub', sub);
+    // Short recordings end before their subtitle can be read, so let it linger.
+    let cur = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null;
+    if (cur) { if (cur !== this.lastSub) { this.lastSub = cur; this.subT = 0; this.subMin = Math.max(T.subMinSec, cur.text.length / T.subReadCps); } this.subT += dt; }
+    else if (this.lastSub && !this.instant && !g.skipping && g.state === 'play' && !u.choices && (this.subT += dt) < this.subMin + T.subLingerSec) cur = this.lastSub;
+    else this.lastSub = null;
+    const sub = cur; this.show('sub', sub);
     this.set('subv', sub, s => { if (!s) return; const e = $('sub'); e.firstChild.textContent = s.id === 'narrator' ? '' : s.who; e.lastChild.textContent = s.text; e.className = s.radio ? 'radio' : s.id === 'narrator' ? 'narr' : ''; });
     // prompts
     const pr = !g.cine && u.prompt; this.show('prompt', pr);
     if (pr) this.set('pr', pr.action + pr.label + dev.device, () => { $('prompt').firstChild.textContent = dev.label(pr.action); $('prompt').lastChild.textContent = pr.label; });
     const q = u.qte; this.show('qte', q);
     if (q) {
-      this.set('q', q.action + q.label + q.kind + dev.device, () => { const k = $('qte').querySelector('b'), t = dev.device === 'touch' ? (q.kind === 'hold' ? 'HOLD' : 'TAP') : dev.label(q.action); k.textContent = t; k.classList.toggle('long', t.length > 2); $('qte').lastElementChild.textContent = (q.kind === 'mash' ? 'Tap fast · ' : q.kind === 'hold' ? 'Hold · ' : '') + q.label; $('qte').setAttribute('aria-label', q.label || q.kind); });
+      this.set('q', q.action + q.label + q.kind + dev.device, () => { const k = $('qte').querySelector('b'), t = dev.device === 'touch' ? (q.kind === 'hold' ? 'HOLD' : 'TAP') : dev.label(q.action); k.textContent = t; k.classList.toggle('long', t.length > 2); $('qte').lastElementChild.textContent = (q.kind === 'mash' ? (g.opts.autoMash ? 'Tap or hold · ' : 'Tap fast · ') : q.kind === 'hold' ? 'Hold · ' : '') + q.label; $('qte').setAttribute('aria-label', q.label || q.kind); });
       const v = q.kind === 'press' ? 1 - q.p : q.p; $('qtering').style.strokeDashoffset = 276.5 * (1 - Math.max(0, Math.min(1, v)));
     }
     if (u.choices !== this.choices) {
@@ -170,7 +175,7 @@ export class Hud {
     this.set('still', !g.free && !u.activity, v => document.body.classList.toggle('still', v));
     if (dev.device === 'touch') { dev.fireLabel = gun ? 'Fire' : u.activity && g.ctrl === 'none' ? 'Act' : ''; dev.setPads([...new Set(list)], u.prompt?.action); }
     const keys = this.prefs.hints && dev.device !== 'touch' && (fight || u.touch) && !g.cine ? list.filter(a => a !== 'jump' || u.touch).slice(0, 6) : [];
-    this.set('keys', keys.join() + dev.device + gun, () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Special ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ', crouch: 'Crouch ', sprint: 'Sprint ', swap: 'Swap ', aim: 'Aim ', lock: 'Lock on ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
+    this.set('keys', keys.join() + dev.device + gun + (u.labels ? JSON.stringify(u.labels) : ''), () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(u.labels?.[a] ? u.labels[a] + ' ' : a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Special ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ', crouch: 'Crouch ', sprint: 'Sprint ', swap: 'Swap ', aim: 'Aim ', lock: 'Lock on ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
   }
   overlay(g) {
     const u = g.ui, s = u.screen, paint = s && (this.V.set?.screens?.[s.kind] || s.paint || SCREENS[s.kind]), a = u.activity, act = a && (a.draw || a.bars || a.text || a.cursor);

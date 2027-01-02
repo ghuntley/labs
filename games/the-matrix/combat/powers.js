@@ -157,7 +157,7 @@ export async function bulletTime(c, o = {}) {
     const u = easeInOut(clamp(t / dur, 0, 1)), an = base + a0 + sweep * u, rr = lerp(r, r1, u);
     cam.pos = [p.pos[0] + Math.sin(an) * rr, p.pos[1] + lerp(o.height ?? B.heightM, o.heightTo ?? B.heightToM, u), p.pos[2] + Math.cos(an) * rr];
     cam.look = [p.pos[0] - dir[0] * 0.2, p.pos[1] + (o.up ?? B.lookUpM), p.pos[2] - dir[2] * 0.2];
-    cam.fov = o.fov || B.fovDeg; cam.roll = (o.roll ?? 0.06) * Math.sin(u * Math.PI);
+    cam.fov = (o.fov || B.fovDeg) + TUNE.cam.tallOrbitFovDeg * (c.camera?.tall || 0); cam.roll = (o.roll ?? 0.06) * Math.sin(u * Math.PI);
   };
   if (o.camera !== false) { g.cam.drive(camFn, { blend: o.blend ?? 0 }); g.cam.aperture = 0.35; }
   g.event('bulletTime', { actor: p, from: shooter, phase: 'orbit', dur });

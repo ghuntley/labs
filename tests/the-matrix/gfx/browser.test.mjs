@@ -1,0 +1,171 @@
+// End-to-end checks of the renderer in headless Chrome.
+//   node --test tests/the-matrix/gfx/browser.test.mjs        (MX_Q=low by default)
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { open } from './shoot.mjs';
+
+const chrome = process.env.CHROME || '/usr/local/bin/google-chrome';
+const skip = !existsSync(chrome) && 'no chrome';
+let B;
+before(async () => { if (!skip) { B = await open({ q: process.env.MX_Q || 'low', size: '320x180' }); await B.page.evaluate(HELPERS); } });
+after(async () => { await B?.close(); });
+
+const run = (fn, arg) => B.page.evaluate(fn, arg);
+const HELPERS = () => {
+  window.mean = () => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d');
+    x.drawImage(L.R.canvas, 0, 0, 64, 36); const d = x.getImageData(0, 0, 64, 36).data; const s = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k] / (64 * 36);
+    return s;
+  };
+};
+
+test('contract surface is present', { skip }, async () => {
+  const missing = await run(() => ['THREE', 'renderer', 'scene', 'camera', 'canvas', 'tier', 'q', 'assets', 'settings', 'setTier', 'resize', 'loadMaterials', 'material', 'loadModel', 'beginSet', 'endSet', 'clearSet', 'setLook', 'addLight', 'flashLight', 'addReflector', 'addVolume', 'addProbe', 'onBeforeRender', 'render', 'stats', 'dispose', 'stashSet', 'unstashSet', 'dropSet'].filter(k => !(k in L.R)));
+  assert.deepEqual(missing, []);
+  const q = await run(() => Object.keys(L.R.q));
+  for (const k of ['scale', 'maxPixels', 'shadows', 'texSize', 'lights', 'particles', 'debris', 'cloth', 'crowd', 'post', 'detail', 'tier']) assert.ok(q.includes(k), k);
+});
+
+test('intercutting reuses a stashed set', { skip: skip || (process.env.MX_Q === 'min' && 'no caching on min') }, async () => {
+  const r = await run(async () => {
+    const { SETS } = await import('/games/the-matrix/core/registry.js');
+    const { makeDef } = await import('./scenes.js');
+    await L.load('ship');
+    const g = L.g, R = L.R, V = L.V;
+    const other = makeDef('home'); let builds = 0; const view = other.view;
+    other.view = async () => { const m = await view(); return { build: c => { builds++; return m.build(c); } }; };
+    SETS[other.id] = other;
+    const rootA = V.root, lightsA = R.sys.lights.list.length, giA = R.sys.gi.vol, envA = R.scene.environment, colA = mean();
+    const lamp = R.sys.lights.list[0]; lamp.intensity = 33;
+    await g.stage(other.id); await L.step(2);
+    const mid = { stashed: R.stats().stashed, look: R.lookId, attached: !!rootA.parent, leak: R.sys.lights.list.includes(lamp), col: mean(), vols: R.sys.vols.list.length };
+    const t = performance.now(); await g.stage('lookdev-ship'); const ms = performance.now() - t; await L.step(2);
+    const back = { same: V.root === rootA, lights: R.sys.lights.list.length, kept: lamp.intensity, gi: R.sys.gi.vol === giA, env: R.scene.environment === envA, look: R.lookId, col: mean(), vols: R.sys.vols.list.length, stashed: R.stats().stashed };
+    await g.stage(other.id); await L.step(1);
+    const again = { builds, vols: R.sys.vols.list.length };
+    V.clearSet();
+    return { lightsA, colA, mid, back, again, ms, end: { stashed: R.stats().stashed, lights: R.sys.lights.list.length, vols: R.sys.vols.list.length, probes: R.sys.probes.list.length, gi: !!R.sys.gi.vol } };
+  });
+  assert.equal(r.mid.stashed, 1); assert.equal(r.mid.look, 'oracle'); assert.equal(r.mid.attached, false); assert.equal(r.mid.leak, false); assert.equal(r.mid.vols, 1);
+  assert.ok(r.back.same && r.back.gi && r.back.env, JSON.stringify(r.back));
+  assert.equal(r.back.lights, r.lightsA); assert.equal(r.back.kept, 33); assert.equal(r.back.look, 'real-world'); assert.equal(r.back.vols, 0);
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(r.back.col[i] - r.colA[i]) < 12, `restored image differs ${r.colA} vs ${r.back.col}`);
+  assert.ok(r.colA[2] > r.colA[0] && r.mid.col[0] > r.mid.col[2], 'ship is cool, home is warm');
+  assert.deepEqual(r.again, { builds: 1, vols: 1 });
+  assert.deepEqual(r.end, { stashed: 0, lights: 0, vols: 0, probes: 0, gi: false });
+});
+
+test('unknown stash tokens fall back to a fresh build', { skip }, async () => {
+  const r = await run(async () => {
+    const R = L.R, root = new R.THREE.Group(); R.scene.add(root);
+    R.dropSet(null); R.dropSet({});
+    await R.unstashSet(null, { id: 'x', look: 'dojo' }, root); R.setLook('dojo', {}, 0);
+    R.render({ dt: 0.016, rdt: 0.016, post: {} }); const look = R.lookId; root.removeFromParent(); R.clearSet(root); return look;
+  });
+  assert.equal(r, 'dojo');
+});
+
+test('post channels and live comfort settings', { skip }, async () => {
+  const r = await run(async () => {
+    await L.load('bare'); const g = L.g, lum = c => c[0] + c[1] + c[2];
+    const base = lum(mean());
+    g.post.fade = 1; await L.step(1); const faded = lum(mean()); g.post.fade = 0;
+    L.settings.flash = 0; g.post.flash = 1; await L.step(1); const calm = lum(mean());
+    g.post.flash = 0; await L.step(2);
+    L.settings.flash = 1; g.post.flash = 1; await L.step(1); const flash = lum(mean()); g.post.flash = 0;
+    g.post.whiteout = 1; await L.step(1); const white = lum(mean()); g.post.whiteout = 0;
+    g.post.desat = 1; await L.step(1); const grey = mean(); g.post.desat = 0;
+    g.look('alarm', {}, 0.2); await L.step(10); const alarm = mean();
+    return { base, faded, calm, flash, white, grey, alarm };
+  });
+  assert.ok(r.base > 60, 'scene is visible');
+  assert.ok(r.faded < 6); assert.ok(Math.abs(r.calm - r.base) < 15, 'settings.flash=0 removes flashes');
+  assert.ok(r.flash > r.base + 30); assert.ok(r.white > 740);
+  assert.ok(Math.abs(r.grey[0] - r.grey[2]) < 4);
+  assert.ok(r.alarm[0] > r.alarm[1] * 1.3, 'blended to alarm');
+});
+
+test('lights, fx hooks and tier switching', { skip }, async () => {
+  const r = await run(async () => {
+    const R = L.R; await L.load('noir');
+    const v0 = R.sys.vols.list.length;
+    const l = R.addLight({ type: 'spot', pos: [0, 2, 0], target: [0, 0, 1], intensity: 10, beam: true });
+    l.intensity = 20; l.position.set(0, 2.5, 0); l.color.set('#ff0000');
+    R.flashLight([0, 1, 0]); const buf = R.getSceneBuffers();
+    let n = 0; const off = R.onBeforeRender(() => n++);
+    await L.step(2); off(); await L.step(1);
+    const out = { n, valid: buf.valid, power: l.power.r, amb: R.fxLight.ambient[1], at: R.lightAt([0, 1, 0])[0] };
+    l.remove(); out.gone = !R.sys.lights.list.includes(l) && R.sys.vols.list.length === v0;
+    const t0 = R.tier; R.setTier('min'); await L.step(1); out.min = mean()[1]; R.setTier(t0); await L.step(2); out.back = mean()[1]; out.tier = R.tier === t0;
+    return out;
+  });
+  assert.equal(r.n, 2); assert.ok(r.valid); assert.ok(r.power > 10); assert.ok(r.amb > 0 && r.at > 0); assert.ok(r.gone);
+  assert.ok(r.min > 3 && r.back > 3 && r.tier, JSON.stringify(r));
+});
+
+test('exposure is published and character light is limited', { skip }, async () => {
+  const r = await run(async () => {
+    const R = L.R, T = R.THREE; await L.load('bare');
+    R.setLook('matrix-interior', { autoExposure: false, fill: false, vol: false, fog: false, bloom: 0 }, 0);
+    await L.step(2);
+    const fixed = [R.exposure, R.steadyExposure, R.fxLight.sceneExposure, R.uniforms.mxExposure.value];
+    R.setEnv({ exposure: 1 }); await L.step(1); const up = R.exposure;
+    R.setLook('matrix-interior', { fill: false, vol: false, fog: false, bloom: 0, key: 0.02 }, 0); await L.step(2);
+    const live = R.exposure, metered = R.sys.post.metered;
+    R.setLook('matrix-interior', { autoExposure: false, fill: false, vol: false, fog: false, bloom: 0 }, 0);
+    const cam = R.camera, f = cam.getWorldDirection(new T.Vector3()), at = cam.position.clone().addScaledVector(f, 1.5);
+    const ball = new T.Mesh(new T.SphereGeometry(0.6, 32, 16), new T.MeshStandardMaterial({ color: 0x808080, roughness: 1 }));
+    ball.material.userData.character = true; ball.position.copy(at); R.scene.add(ball);
+    const lamp = R.addLight({ pos: cam.position.clone().addScaledVector(f, 0.5).toArray(), intensity: 60, range: 6, only: 'chars', specular: 0 });
+    const centre = () => { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(R.canvas, R.canvas.width * 0.45, R.canvas.height * 0.42, R.canvas.width * 0.1, R.canvas.height * 0.16, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i + 1] / 64; return s; };
+    await L.step(2); const limited = centre(), limit = R.charLimits.light;
+    R.setEnv({ charLimit: false }); await L.step(2); const free = centre(), off = R.charLimits.light;
+    lamp.remove(); ball.removeFromParent();
+    return { fixed, up, live, metered, limited, free, limit, off };
+  });
+  assert.deepEqual(r.fixed, [1, 1, 1, 1]);
+  assert.equal(r.up, 2);
+  if (r.metered) { assert.ok(Math.abs(r.live - r.metered) < 1e-6); assert.ok(r.live < 1, `low key darkens (${r.live})`); }
+  assert.ok(r.limit > 0 && r.off === 0);
+  if ((process.env.MX_Q || 'low') !== 'min') assert.ok(r.free > r.limited + 8, `${r.limited} vs ${r.free}`);
+});
+
+test('every material and look renders', { skip }, async () => {
+  const r = await run(async () => {
+    await L.load('materials', { frames: 1 });
+    const { LOOKS } = await import('/games/the-matrix/core/vocab.js');
+    const dark = [];
+    for (const id of LOOKS) { L.R.setLook(id, {}, 0); L.R.render({ dt: 0.03, rdt: 0.03, post: {}, cut: true }); if (mean()[1] < 1) dark.push(id); }
+    return dark;
+  });
+  assert.deepEqual(r, []);
+  assert.deepEqual(B.errors, []);
+});
+
+test('fire protection and grade edits reach the picture', { skip }, async () => {
+  const hasFx = existsSync(new URL('../../../games/the-matrix/fx/grade.js', import.meta.url));
+  const r = await run(async hasFx => {
+    const R = L.R, P = R.sys.post;
+    await L.load('bare', { look: 'matrix-rain', frames: 2 });
+    const out = { named: 'gradeColor' in R, has: 'lutB' in P, same: R.grade.spec === R.look.grade };
+    const sum = t => t.image.data.reduce((s, v) => s + v, 0), base = sum(P.lutB);
+    if (hasFx) {
+      const e = L.V.fx.emit('fire', { pos: [0, 0, 0], scale: 1.3, prewarm: true });
+      await L.step(12);
+      out.lit = sum(P.lutB) !== base;
+      e.stop?.(true); L.V.fx.clear(); await L.step(3);
+      out.out = sum(P.lutB) === base;
+    }
+    const was = mean();
+    const h = R.grade.edit((r, g, b, o) => { o[0] = 1; o[1] = 0; o[2] = 0; });
+    await L.step(1); out.red = mean();
+    h.remove(); await L.step(1); out.back = mean(); out.was = was;
+    return out;
+  }, hasFx);
+  assert.ok(!r.named && r.has && r.same, JSON.stringify(r));
+  if (hasFx) { assert.ok(r.lit, 'fx protected the fire colours'); assert.ok(r.out, 'and restored the table'); }
+  assert.ok(r.red[0] > 150 && r.red[1] < 60, JSON.stringify(r));
+  assert.ok(Math.abs(r.back[1] - r.was[1]) < 20, JSON.stringify(r));
+});
