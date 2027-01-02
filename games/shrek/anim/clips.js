@@ -290,6 +290,8 @@ export const DEFS = {
   } },
   block: { src: c => (c.grip === 'weapon' ? 'parry' : 'block'), t: [0.1, 0.8], fight: true },
   dodge: { fight: true, in: 0.1, fn: (p, u) => { const k = bump(u, 0, 1); p.move(0, 0.12 * k - 0.1, -0.15).turn(-0.25).look(0.2); p.foot('L', 0.1, 0.2 * k, 0.2); p.foot('R', 0.1, 0.15 * k, -0.1); guard(p); } },
+  // A gliding sidestep for fighters in gowns.
+  dash: { fight: true, in: 0.1, fn: (p, u) => { const k = bump(u, 0, 1); p.move(0, -0.18 * k + 0.1 * bump(u, 0.2, 0.7)).turn(0.3 * k, 0.5 * k).look(-0.25 * k, -0.4 * k); p.leg('L', 0.1, -0.75, 0.35 * k, { p: 0.2 }); p.leg('R', 0.1, -0.85, -0.4 * k, { p: 0.8 }); p.arm('L', 0.5, -0.3, 0.5, { g: 0.2 }); p.arm('R', 0.6, -0.5, -0.5 * k, { g: 0.2 }); } },
   roll: { src: 'roll', t: [0.05, 1.0], nolook: true },
   hit: { src: ['hitA', 'hitB'], hurt: true, fn: (p, u) => { p.spine(-0.25 * bump(u, 0, 1)).look(-0.3 * bump(u, 0, 1)); p.emote('pain'); } },
   hit_big: { src: 'stagger', hurt: true, fn: (p, u) => { p.move(0, 0, -0.2 * bump(u, 0, 1)).spine(-0.3 * bump(u, 0, 1)); p.emote('pain', 1, 0.5); } },

@@ -14,7 +14,7 @@ Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion
 - A held clip (`sit_down`, `lie_down`, `knockdown`, `propose`, or `play(c, { hold: true })`) stays until the next clip, a change of stance, or walking away.
 - `actor.attach(carrier)` rides a creature's seat. `actor.attach(shrek, { socket: 'shoulder' })` drapes someone over a shoulder; give the carrier `pose('carry_shoulder')`.
 - `actor.reach = { handR: [x, y, z] }` pulls a hand to a world point. `point` aims at whatever the actor is looking at.
-- Extra clips: `flourish` (Fiona tidying her hair in mid-air), `carry_shoulder`, `hoisted`, `stargaze`, `sad`, `angry`, `nervous`, `wait`, `read`, `work`, `squat`, `eavesdrop`, `chop_wood`, `cast`, `cough`, `brush_off`, `uppercut`, `axe_kick`.
+- Extra clips: `flourish` (Fiona tidying her hair in mid-air), `carry_shoulder`, `hoisted`, `stargaze`, `sad`, `angry`, `nervous`, `wait`, `read`, `work`, `squat`, `eavesdrop`, `chop_wood`, `cast`, `cough`, `brush_off`, `dash`, `uppercut`, `axe_kick`.
 
 ## For figure authors
 
