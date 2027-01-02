@@ -1,0 +1,169 @@
+# 10 | Captives | A chase through Rorschach brings two scramblers aboard, and the crew learns how clever they are.
+
+== chase | The chase
+set rorschach d
+music hunt
+play entry
+cast bates bates f1
+cast susan susan f2
+cast sc scrambler p1
+opt {"suits":1}
+file 235-240 | The capture | The plan was to bait a scrambler into a trap. Bates improvised a pursuit instead. Sarasti had shut down every persona but Sascha. Two scramblers were netted and carried off in a ballistic pod.
+talk
+235 n:tense/urgent | It went wrong the moment we broke in.
+! sfx zap
+235 bates:urgent/shouting | Set the trap! Move!
+! move sc deep run
+end
+game dive chase | Run down the scrambler
+pages 235-237
+cfg {"crew":["bates"],"tasks":[["chase","p2","Chase the scrambler"],["chase","p3","Keep after it"],["go","deep","Corner it"]],"surge":40,"dose":1.3,"sonar":1,"fast":1,"fx":["warp"]}
+tip Sprint after the fleeing scrambler.
+cue 0.3 236 n:tense/breathless | The grunts dragged us along like bait on a hook.
+end
+talk
+! fx swarm
+! sfx swarm
+! hide sc
+237 n:panic/horrified | The walls came alive. Scramblers everywhere. And they tore their own kind apart.
+end
+game dive flee | Flee to the trap
+pages 237-239
+cfg {"crew":["bates"],"tasks":[["calm","susan","Wake Sascha"],["exit","entry","Spring the trap and escape"]],"surge":40,"dose":1.5,"sonar":1,"fast":1,"foes":3,"hunt":1,"fx":["warp"]}
+tip They're behind you. Don't stop.
+cue 0.2 238 bates:urgent/roaring | Sascha! Get clear!
+end
+talk
+! sfx boom
+! fx jolt
+239 bates:urgent/shouting | Launch!
+240 sascha:surprise/breathless disbelief | Holy hell. The bloodsucker called it.
+end
+
+== mutiny | Imagine you are Amanda Bates
+set theseus rorschach
+music dread
+play s1
+cast bates bates s3
+file 241-243 | Dissent | Bates keeps demanding reasons from a commander whose reasoning no human can follow. Siri concludes she is beginning to consider a change of command.
+talk
+240 bates:tense/challenging | How do you know?
+241 n:eerie/intimate | Imagine you are Amanda Bates.
+end
+game read mutiny | Why does she keep asking?
+pages 241-242
+cfg {"who":["bates"],"tells":3}
+words Questions she knows he won't answer | Objections swallowed | Eyes on the grunts' command link
+ask ? | What is Bates really doing? | Testing whether to challenge his command | Gathering data for her report | Trying to impress him
+end
+talk
+243 n:dread/low | Amanda Bates was beginning to contemplate a mutiny.
+end
+
+== captives | The captives
+set theseus rorschach
+music ship
+play axis
+cast susan susan g1 sit
+cast robert robert bio1
+opt {"holo":"pens"}
+file 243-247 | Holding pens | Two captives in adjoining pens inside a detached lab module. Scramblers grow in stacks and bud off. They explored their pens once, methodically, and never repeated themselves.
+file 248-252 | Cunningham's findings | No genes. Proteins fold in a prion-like way. Scramblers appear to be born with a store of energy and spend it over their lives. Cunningham recited the mourner's Kaddish for Szpindel.
+file 252-255 | The rewire | Specialists must keep rebuilding their own minds or become obsolete. Cunningham resents being managed by a Synthesist.
+talk
+243 n:weary/groggy | My torn suit cost me three days in the coffin. I woke to find prisoners aboard.
+end
+explore Catch up on the captives
+need susan | Sit with Susan
+245 susan:weary/subdued | Robert says Rorschach grows them in stacks. These are older than the first.
+245 siri:think/musing | The ship grows its own crew.
+246 susan:think/troubled | They searched every inch of their pens once, and never repeated it. Instinct doesn't do that.
+247 siri:cold/offhand | Have you tried negative reinforcement?
+247 sascha:scorn/cutting | Well, look who's making suggestions. So much for not interfering.
+done
+then robert | Approach Cunningham
+248 robert:whisper/murmured prayer | Yitgadal v'yitkadash shmei raba.
+248 siri:confused/surprised | You're not Jewish.
+248 robert:cold/flat | Isaac was.
+249 robert:think/grudging | What's important is what's missing. I still can't find any genes.
+250 siri:cross/frustrated | Why did they kill one of their own?
+250 robert:cross/snapping | They're aliens, Keeton. What do you want from me?
+251 siri:cross/blunt | What's your problem with me?
+252 robert:bitter/cold anger | I don't like being played. And playing people is your job.
+254 siri:curious/probing | Didn't the rewiring change you?
+! show sarasti sarasti over
+255 sarasti:sly/dry amusement | Siri is the best in his field. Except when it gets too close to home.
+! hide sarasti
+done
+end
+
+== breakup | Too late
+set studio night
+music grief
+play me
+cast chelsea chelsea her
+talk
+255-256 chelsea:sad/exhausted and hurt | I've worked so hard at this. Whenever things get intense, you vanish and leave some machine running your body.
+256 siri:cold/defensive | I've been honest.
+256 chelsea:bitter/trembling | Pathologically.
+257 siri:plead/sudden, clumsy | I'll do it now. The tweaks. Whatever you want.
+257 chelsea:sad/gently final | It's too late, Siri. I'm used up.
+! hide chelsea
+258 n:bitter/self-reproach | I was so good at what I did that I did it without even meaning to.
+end
+
+== tapping | Tapping
+set pens
+music tense
+play me
+cast stretch scrambler pen1
+cast clench scrambler pen2 curl
+file 258-260 | Covert channel | Slowed down, a half-second buzz between the pens became a minute of coded tapping. The archive held three earlier exchanges.
+talk
+258 susan:joy/electrified | Did you hear that? Check the pens!
+end
+game tune tapping | Isolate the tapping
+pages 258-259
+cfg {"n":3,"mode":"tap","label":"Filter"}
+tip Filter out the ship's noise and slow the signal down.
+end
+talk
+! sfx taps
+259 susan:wonder/radiant | They're talking. And hiding it from us. That's intelligence, Robert.
+260 robert:dread/grim | Then why are you happy? Don't you see what this means?
+end
+
+== rosetta | The Rosetta protocol
+set pens
+music grief
+play me
+cast stretch scrambler pen1
+cast clench scrambler pen2
+file 260-264 | Rosetta protocol | On Sarasti's orders the captives, named Stretch and Clench, were coerced into cooperating. One was shown a symbol; only the other could end the stimulus by choosing its match.
+file 264-268 | Turing morphogens | Within minutes the captives outpaced human testers. Cunningham argues they have no genes and that Rorschach's magnetic fields are part of their metabolism. Cut off, they have days to live.
+talk
+260-261 n:hollow/bleak | Sarasti gave the order. Give one captive the answer, and the other the only way to stop the pain.
+263 susan:grief/holding back tears | I won't hide behind the others. I'll do this myself.
+end
+game room rosetta | Keep pace with Stretch and Clench
+pages 263-265
+cfg {"n":8,"mode":"rosetta"}
+tip Find the matching shape. The scramblers are faster than you.
+cue 0.5 265 susan:fear/shaken | These aren't drones. They're smarter than us.
+end
+talk
+265 robert:cross/stubborn | It's just computation. They don't have the circuitry!
+265 susan:angry/breaking | Then explain it! That's your job!
+266 robert:weary/heavy | Since it's a day for bad news. They're dying.
+end
+game synth honeycomb | Why are they dying?
+pages 266-267
+words No genes found | Metabolic pathways missing | Grown in stacks inside Rorschach
+ask ? | What are the scramblers to Rorschach? | The honeycomb to its bees | Independent passengers | Parasites
+ask ? | What, then, are Rorschach's magnetic fields? | Part of their life support | Purely a defense | Random leakage
+end
+talk
+267 robert:think/grave | Scramblers are the honeycomb. Rorschach is the bees.
+268 susan:sad/quiet | How long?
+268 robert:weary/shrugging | A few days. Maybe.
+end
