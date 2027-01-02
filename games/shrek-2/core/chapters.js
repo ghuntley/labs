@@ -26,7 +26,7 @@ export const CHAPTERS = [
   { id: "handsome", act: "potion", title: "The New Shrek", hero: "shrek:human_baggy", film: [3181, 3383], scene: "13", blurb: "Wake up gorgeous, find some clothes and beat the midnight deadline." },
   { id: "impostor", act: "potion", title: "The Impostor", hero: "shrek:human", film: [3383, 3646], scene: "14", blurb: "Race back to Fiona before someone else claims your name." },
   { id: "eavesdrop", act: "ball", title: "Overheard", hero: "shrek:human", film: [3646, 3818], scene: "15", blurb: "Drown your sorrows at the Poison Apple and uncover a plot." },
-  { id: "red-carpet", act: "ball", title: "Red Carpet", hero: "fiona:human", film: [3818, 3877], scene: "16a", blurb: "Fairy-tale celebrities arrive for the royal ball." },
+  { id: "red-carpet", act: "ball", title: "Red Carpet", hero: "reporter", film: [3818, 3877], scene: "16a", blurb: "Fairy-tale celebrities arrive for the royal ball." },
   { id: "knights", act: "ball", title: "Knights on Patrol", hero: "shrek:human", film: [3877, 3954], scene: "16b", blurb: "Outrun the law while your friends watch it all on the Magic Mirror." },
   { id: "tea", act: "ball", title: "A Cup of Tea", hero: "harold", film: [3954, 4044], scene: "16c", blurb: "The king carries two cups to his daughter." },
   { id: "jailbreak", act: "ball", title: "Jailbreak", hero: "gingy", film: [4044, 4186], scene: "17a", blurb: "Break into the island prison and free your friends." },

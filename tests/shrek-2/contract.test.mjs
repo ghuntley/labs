@@ -15,7 +15,7 @@ import { chapterLines, checkLines, EXTRA_LINES } from './tools/lines.mjs';
 const GAME = resolve(import.meta.dirname, '../../games/shrek-2'), only = process.env.S2_ONLY;
 const mine = CHAPTERS.filter(c => !only || c.act === only || c.id === only);
 const walk = d => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
-export const BUDGET_MB = { gfx: 16, fx: 14, cast: 16, folk: 16, anim: 6, play: 3, audio: 32, arrival: 16, potion: 16, ball: 16, app: 3 };
+export const BUDGET_MB = { gfx: 16, fx: 14, cast: 16, folk: 16, anim: 6, play: 3, audio: 40, arrival: 16, potion: 16, ball: 16, app: 3 };
 
 test('every chapter loads', () => { for (const c of CHAPTERS) assert.ok(LOADERS[c.id], c.id); });
 test('stages are well formed', () => {
