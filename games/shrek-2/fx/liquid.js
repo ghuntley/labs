@@ -187,10 +187,11 @@ export const LIQUID_FX = {
   },
 
   sneeze(K, e) {
-    const b = e.body, p = e.at('mouth'), s = e.s * clamp(K.room(p) / (1.6 * e.s), 0.4, 1), d = e.dir || (b ? norm(add(b.gaze(), [0, -0.15, 0])) : K.view(p).f), c = e.c || color('#e8f0d8');
-    K.cloud(add(p, d, 0.1 * s), c, 7, 0.22 * s, 3.5 * s, { dir: d, spread: 0.3, a: 0.3, life: 0.7, drag: 4, grav: 0, from: 0.2, rad: 0.03 * s, cell: C.mist });
-    K.spray(p, pale(c, 0.3), 24, 5 * s, 0.012 * s, { dir: d, spread: 0.4, drag: 3, grav: 3, life: 0.6, floor: e.floor });
-    K.ring(add(p, d, 0.2 * s), WHITE, 0.1 * s, 0.4 * s, 0.3, { n: d, v: mul(d, 2 * s), a: 0.35, gain: 1 });
+    const b = e.body, p = e.at('mouth'), s = e.s * clamp(K.room(p) / (1.2 * e.s), 0.5, 1), c = e.c || color('#e8f0d8');
+    // a bowed head still sprays outward, clear of the chest
+    const g = b && b.gaze(), d = e.dir || (b ? norm([g[0] + b.fwd[0] * 0.3, clamp(g[1], -0.2, 0.3) - 0.1, g[2] + b.fwd[2] * 0.3]) : K.view(p).f), push = b ? b.girth * 0.8 : 0.2 * s;
+    K.cloud(add(p, d, 0.15 * s), c, 8, 0.28 * s, 5 * s, { dir: d, spread: 0.35, a: 0.4, life: 0.8, drag: 4, grav: 0, from: 0.35, rad: 0.03 * s, dust: true, push });
+    K.spray(add(p, d, 0.1 * s), pale(c, 0.3), 28, 6 * s, 0.022 * s, { dir: d, spread: 0.5, drag: 3, grav: 3, life: 0.6, floor: e.floor, push });
   },
 
   pepper(K, e) {

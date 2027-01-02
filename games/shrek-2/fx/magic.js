@@ -313,7 +313,7 @@ export const MAGIC_FX = {
         let x = b && b.cover(mid, R, U, D, K.cam);
         // hold the old outline for a moment should the new body not be drawn yet
         if (x) st.fit = x; else x = st.fit;
-        const lobes = x ? x.lobes : [[0, -H * 0.22, W * 1.2, H * 0.36], [0, H * 0.2, W * 1.1, H * 0.36]];
+        const lobes = x ? x.lobes : [[0, -H * 0.18, W, H * 0.28], [0, H * 0.18, W * 0.9, H * 0.28]];
         if (x) { near = x.near; push = Math.max(push, x.near + H * 0.2); }
         let cx = 0, cy = 0, lo = 1e9, hi = -1e9, wide = 0;
         for (const l of lobes) { cx += l[0] / lobes.length; cy += l[1] / lobes.length; lo = Math.min(lo, l[1] - l[3]); hi = Math.max(hi, l[1] + l[3]); }
