@@ -57,14 +57,14 @@ export function makePalette(entries) {
 }
 
 /** Splits the weave sheet into a texture array holding only the layers asked for. */
-export async function weaveArray(engine, path, ids, size) {
+export async function weaveArray(engine, path, ids, size, order = WEAVE_IDS) {
   const img = await engine.assets.image(path, 8192);
   const cols = 6, cell = img.width / cols, n = Math.min(size, cell);
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, n) : Object.assign(document.createElement('canvas'), { width: n, height: n });
   const cx = cv.getContext('2d', { willReadFrequently: true });
   const data = new Uint8Array(n * n * 4 * ids.length), index = {};
   ids.forEach((id, k) => {
-    const i = Math.max(0, WEAVE_IDS.indexOf(id)); index[id] = k;
+    const i = Math.max(0, order.indexOf(id)); index[id] = k;
     cx.drawImage(img, (i % cols) * cell, Math.floor(i / cols) * cell, cell, cell, 0, 0, n, n);
     data.set(cx.getImageData(0, 0, n, n).data, k * n * n * 4);
   });

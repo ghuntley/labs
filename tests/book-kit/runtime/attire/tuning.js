@@ -31,6 +31,7 @@ export const TUNING = {
   coatPartIn: 28, coatPartOut: 8,           // 1/s
   coatPartCarry: 0.5,
   coatRecline: 0, coatReclineSpread: 1, coatReclineSweep: 0.1,
+  coverPadM: 0.004,        // extra ease over a minor's loose fixed clothing
   // level of detail, camera distance at a 50 degree lens
   lod1M: 9,
   lod2M: 22,

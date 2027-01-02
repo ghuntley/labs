@@ -20,7 +20,7 @@ def footwear(F, under, id, upper=('leather', '#4a3022'), base=('rubber', '#2a262
                 a = np.arctan2(t.x - L.ank[0], t.z - L.ank[2]); t.h = t.h + strokes(a * 0.05, t.y, TAU * 0.05, S.S)
             t.wear = np.maximum(t.wear * 0.4, np.maximum(ss(0.86, 1.0, q), ss(0.1, 0.0, q)) * 0.7)
             t.dirt = np.maximum(t.dirt * 0.5, ss(0.05, 0.0, yb))
-        gm.add(g, 'main', thick=0.004, collide=True, paint=paint, kind='shoe', tris=2000, stitch=dict(kind=None, hem=0.008, rows=1), reach=0.05, margin=0.02, density=1.2)
+        gm.add(g, 'main', thick=0.004, collide=True, paint=paint, kind='shoe', tris=1600, stitch=dict(kind=None, hem=0.008, rows=1), reach=0.05, margin=0.02, density=1.2)
         gm.add(so, 'sole', hard=True, paint=lambda t: t.groove(((t.z * 80) % 1 - 0.5) * 0.0125, 0.002, 0.001, 0.3, where=t.N[:, 1] < -0.5), density=0.6)
         if laced:
             l, e, tg = laces(F, L, g, n=nl, q0=0.66, width=0.019, r=0.0019)
@@ -154,13 +154,13 @@ def jacket_field(F, under, color='#5d5b45', open=True, **o):
     trim_hidden(gm, g, 0.05)
     for P, N, I in edges_:
         gm.add(zipper(P - I * 0.0025 - N * 0.002, N, 0.008, 0.0), 'trim', follow=g, paint=paint_zip, stitch=False)
-    c = soft_collar(F, g, stand=0.036, fall=0.06, point=0.4, roll=0.005, open_=0.6 if open else 0.0, reach=0.25, seed=3)
+    c = soft_collar(F, g, stand=0.036, fall=0.06, point=0.4, roll=0.005, open_=0.6 if open else 0.0, reach=0.25, seed=3, n=56)
     gm.add(c, 'main', thick=0.004, solid=True, stitch=False, crumple=0.8,
            paint=chain(stitches(1, 0.005, 0.35), lambda t: t.stitch(t.attr('pv'), t.attr('pu'), 0.011, thread=0.35)))
     for i, sg in enumerate((1, -1)):
         (px, yy, w, h), (qx, qy, qw, qh) = P_
-        soft_pocket(gm, Mw, g, sg * px * s, yy, w * s, h * s, flap=0.035 * s, depth=0.005, point=0.02 * s, seed=3 + i, pleat=0.018)
-        soft_pocket(gm, Mw, g, sg * qx * s, qy, qw * s, qh * s, flap=0.04 * s, depth=0.006, point=0.02 * s, seed=8 + i)
+        soft_pocket(gm, Mw, g, sg * px * s, yy, w * s, h * s, flap=0.035 * s, depth=0.007, point=0.02 * s, seed=3 + i, pleat=0.018)
+        soft_pocket(gm, Mw, g, sg * qx * s, qy, qw * s, qh * s, flap=0.04 * s, depth=0.008, point=0.02 * s, seed=8 + i)
     for sd, sg in (('L', 1), ('R', -1)):
         tab = limb_ring(g, F, 'arm' + sd, 1.85, 1.95, 0.003, 10, 3, arc=(0.4, 2.0))
         gm.add(tab, 'main', thick=0.0025, follow=g, paint=stitches(1, 0.004, 0.35), stitch=False)

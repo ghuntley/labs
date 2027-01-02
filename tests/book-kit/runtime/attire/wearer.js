@@ -1,6 +1,6 @@
 // What attire knows about the figure it dresses: its surface, cage and coverage cells.
 import { BONES, BONE } from '../core/rig.js';
-import { measure, mapper, owners, cells, covered, unpackCage, COV_CELLS } from './fit.js';
+import { measure, mapper, owners, cells, covered, unpackCage, COV_CELLS, cellT } from './fit.js';
 
 const cache = new WeakMap();
 export const COV_BYTES = Math.ceil(COV_CELLS / 8);
@@ -75,9 +75,32 @@ export function coverMask(W, parts) {
   for (const p of parts) {
     const bits = p.asset?.pk.arrays.cover; if (!bits) continue;
     p.items.forEach((id, k) => {
-      if (p.hidden.has(id)) return; const off = k * COV_BYTES;
-      for (let i = 0; i < n; i++) if (!mask[i] && covered(bits, off, C[i])) { mask[i] = 1; any = true; }
+      if (p.hidden.has(id)) return; const off = k * COV_BYTES, cut = p.short?.[id] ? 1.9 - 0.3 * p.short[id] : 9;
+      for (let i = 0; i < n; i++) if (!mask[i] && covered(bits, off, C[i]) && (cut > 8 || cellT(C[i]) < cut)) { mask[i] = 1; any = true; }
     });
   }
   return any ? mask : null;
+}
+
+/** Vertices used by each item of an asset. */
+export function itemVerts(a) {
+  if (a._iv) return a._iv;
+  return (a._iv = a.meta.lods[0].map(([s, c]) => Uint32Array.from(new Set(a.idx.subarray(s, s + c)))));
+}
+
+/** Draws long sleeves and trouser hems up a little, as on outgrown clothes. amount 0..1; at most a quarter of the forearm or shin. */
+export function shorten(pos, joints, verts, amount, arms, legs) {
+  const k = 0.25 * Math.min(1, Math.max(0, amount)); if (!k) return;
+  const j = (n, c) => joints[BONE[n] * 3 + c];
+  for (const s of 'LR') {
+    const sg = s === 'L' ? 1 : -1;
+    if (arms) {
+      const e = Math.abs(j('fa' + s, 0)), L = Math.abs(j('hand' + s, 0)) - e, y = j('fa' + s, 1);
+      for (const i of verts) { const x = pos[i * 3] * sg; if (x > e && Math.abs(pos[i * 3 + 1] - y) < L * 0.8) pos[i * 3] = sg * (e + (x - e) * (1 - k)); }
+    }
+    if (legs) {
+      const e = j('sh' + s, 1), L = e - j('ft' + s, 1);
+      for (const i of verts) { const y = pos[i * 3 + 1]; if (y < e && pos[i * 3] * sg >= 0 && Math.abs(pos[i * 3]) < L) pos[i * 3 + 1] = e - (e - y) * (1 - k * 0.8); }
+    }
+  }
 }

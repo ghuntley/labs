@@ -106,7 +106,7 @@ export default async (engine, P, { THREE }) => {
   let fig = null, look = null, cur = '';
   async function subject(spec) {
     const key = JSON.stringify(spec); if (key === cur) return; cur = key;
-    if (fig) { look?.dispose(); fig.dispose(); }
+    if (fig) { look?.dispose(); fig.dispose(); fig.root.removeFromParent(); }
     const who = spec.body || 'm';
     fig = /^(m|f|m2|f2|old)$/.test(who) ? await devBody(who) : await castBody(who); scene.add(fig.root);
     const recipe = { ...(spec.recipe || {}) };
@@ -115,12 +115,18 @@ export default async (engine, P, { THREE }) => {
     if (spec.beard) recipe.beard = { style: spec.beard };
     for (const s of ['dirt', 'wet', 'snow', 'damage', 'fray']) if (spec[s] != null) recipe[s] = +spec[s];
     if (spec.worn != null) recipe.wear = +spec.worn;
+    if (spec.pattern) recipe.pattern = spec.pattern;
+    if (spec.color) recipe.colors = { main: '#' + spec.color };
     if (fig.cast && (fig.meta.fitted || fig.meta.attire) && !spec.wear && !spec.hair && !spec.recipe) { await fig.ready; look = fig.attire; }
     else look = await attire.dress(fig, recipe, { lod: spec.lod != null ? +spec.lod : 0 });
     if (fig.hideMask) { const masks = await Promise.all(look.parts.filter(p => p.kind === 'wear').map(p => fetch(dev + 'hide_' + p.asset.meta.id + '.bin').then(r => r.ok ? r.arrayBuffer() : null)));
     const mask = new Uint8Array(fig.body.pos.length / 3); for (const m of masks) if (m) new Uint8Array(m).forEach((v, i) => { mask[i] |= v; });
     if (masks.some(Boolean)) fig.hideMask(mask); }
-    window.LOOK = look; window.FIG = fig;
+    for (const [k, v] of Object.entries(spec.set || {})) look.set(k, v);
+    for (const [k, v] of Object.entries(spec.fig || {})) fig.set?.(k, v);
+    if (spec.dye) for (const [k, v] of Object.entries(spec.dye)) look.dye(k, v);
+    if (spec.hide) for (const k of [].concat(spec.hide)) look.show(k, false);
+    window.LOOK = look; window.FIG = fig; window.ATTIRE = attire;
   }
 
   const VIEWS = { // yaw, target height (share of body height), frame height in metres, pitch

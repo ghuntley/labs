@@ -7,7 +7,7 @@ from .garment import Layers, Garment
 from .pack import Writer, clean
 import kitpack
 
-QUALITY = {'hero': dict(res=2048, budget=0.5), 'support': dict(res=1024, budget=0.35), 'extra': dict(res=512, budget=0.2), 'crowd': dict(res=256, budget=0.1)}
+QUALITY = {'hero': dict(res=2048, budget=0.42), 'support': dict(res=1024, budget=0.28), 'extra': dict(res=512, budget=0.14), 'crowd': dict(res=256, budget=0.07)}
 
 
 def registry():

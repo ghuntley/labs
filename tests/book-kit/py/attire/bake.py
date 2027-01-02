@@ -216,6 +216,7 @@ def _auto_paint(t, g, gm):
             ls = t.iso(f)
             if keep: ls = [l for l in (_clip(l, keep[0](l)) for l in ls) for l in l]
             if not ls: continue
+            ls = [ndimage.gaussian_filter1d(l, 1.5, axis=0, mode='nearest') for l in ls]
             d, a = t.lines(ls, 0.03)
             k2 = st.get(name, st.get('kind', 'plain'))
             if k2: t.seam(d, a, k2); t.pucker(d, a, 0.0005 * st.get('pucker', 1.0), seed=len(name))
@@ -224,7 +225,8 @@ def _auto_paint(t, g, gm):
     # wear and dirt placement
     d, _ = t.edge
     wk = m.get('wear', 1.0)
-    edge_w = ss(0.02 if soft else 0.008, 0.0, d)
+    small = kind in ('patch', 'band', 'collar', 'ribbon', 'trim')
+    edge_w = ss((0.008 if small else 0.02) if soft else 0.008, 0.0, d) * (0.45 if small and soft else 1.0)
     rub = np.zeros(t.n)
     if kind in ('top', 'legs') or m.get('rub'):
         C = t.C; g1 = lambda x, r: np.exp(-(x / r) ** 2)
@@ -258,6 +260,7 @@ def _prep(g, budget):
     tgt = g.meta.get('tris')
     if tgt is None and g.meta['pkind'] in ('top', 'legs', 'skirt', 'cape', 'cloth', 'shell'): tgt = int(len(g.T) * budget)
     elif tgt is not None: tgt = int(tgt * min(1.0, budget / 0.5))
+    elif budget < 0.3 and len(g.T) > 300: tgt = int(len(g.T) * max(budget / 0.4, 0.3))
     if tgt and tgt < len(g.T) * 0.85:
         low = g.decimate(tgt); return low, g
     return g, None
@@ -326,6 +329,15 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
         t = Texels(B, idx, g); t.gm = gm
         if not g.meta.get('nopaint'): _auto_paint(t, g, gm)
         if g.meta.get('paint'): g.meta['paint'](t)
+    # contact shade on shells around the panels sewn onto them
+    for i, (gm, low, high, off, g) in enumerate(pieces):
+        if g.meta['pkind'] not in ('top', 'legs'): continue
+        over = [p[4] for p in pieces if p[0] is gm and p[4].meta['pkind'] == 'patch']
+        if not over: continue
+        idx = order[bounds[i]:bounds[i + 1]]
+        ls = [np.concatenate([o.V[l], o.V[l[:1]]]) for o in over for l in loops(o.T) if len(l) > 4]
+        d, _ = polyline_dist(B.P[idx], ls, 0.02)
+        B.ch['shade'][idx] *= 1 - 0.3 * ss(0.012, 0.002, d)
     log(f'  painted {time.time()-t0:.1f}s')
 
     # ---- occlusion, at reduced resolution

@@ -365,3 +365,9 @@ export function coverBits(cell, mask) {
   return bits;
 }
 export const covered = (bits, off, c) => (bits[off + (c >> 3)] >> (c & 7)) & 1;
+
+/** Limb parameter (0 root, 1 elbow or knee, 2 wrist or ankle) of a coverage cell, or -1 off the limbs. */
+export function cellT(c) {
+  for (let k = 1; k <= 4; k++) { const [ns, na] = COV[k], i = c - COV_OFF[k]; if (i >= 0 && i < ns * na) return T0 + ((Math.floor(i / na) + 0.5) / ns) * (T1 - T0); }
+  return -1;
+}

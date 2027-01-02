@@ -117,8 +117,8 @@ def soft_pocket(gm, M, follow, x, y, w, h, flap=0.05, depth=0.004, point=0.018, 
     """Sewn-on pocket of light cloth: a nearly flat bag that sags a little, under a pointed flap."""
     rng = np.random.default_rng(seed); ph = rng.uniform(0, 6.28, 3)
     def sag(U, V):
-        e = ss(0, 0.3, 1 - np.abs(U)) * ss(1.0, 0.85, V)
-        return e * (depth * (0.35 + 0.65 * V) + 0.0012 * np.sin(U * 4 + ph[0] + V * 2) * V)
+        e = np.sqrt(ss(0, 0.35, 1 - np.abs(U)) * ss(1.0, 0.8, V))
+        return e * (depth * (0.35 + 0.65 * V) + 0.0015 * np.sin(U * 4 + ph[0] + V * 2) * V)
     def pp(t):
         d, a = t.edge; u, v = t.attr('pu'), t.attr('pv')
         t.stitch(d, a, 0.003, thread=thread); t.stitch(d, a, 0.008, thread=thread)
@@ -130,7 +130,7 @@ def soft_pocket(gm, M, follow, x, y, w, h, flap=0.05, depth=0.004, point=0.018, 
     out = None
     if body:
         out = patch(M, x, y, w, h, 0.0012, 0.0, r=0.0, rb=0.004, lift=sag, edge=0.012, rot=rot, smooth=2.0)
-        gm.add(out, slot, walls=0.004, follow=follow, paint=pp, stitch=False, seed=seed, crumple=1.0)
+        gm.add(out, slot, walls=0.005, follow=follow, paint=pp, stitch=False, seed=seed, crumple=1.2)
     if flap:
         def shape(U, V):
             # straight sides, then two edges meeting in a low point
