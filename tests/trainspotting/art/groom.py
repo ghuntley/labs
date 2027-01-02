@@ -36,6 +36,11 @@ def shape_face(parts, d, o):
             k2 = np.exp(-((ax - .065) / .02) ** 2 - ((y - .02) / .02) ** 2) * ss(-.08, -.03, z); dx -= sg * .004 * g * k2
         if f.get('nose'):
             k = np.exp(-(x / .014) ** 2 - ((y + .03) / .02) ** 2) * ss(.02, .04, z); dz += f['nose'] * k; dx += x * f.get('nosew', 0) * k
+        if f.get('neck'):
+            k = ss(-.1, -.15, y) * ss(-.3, -.24, y); czn = -.075
+            dx += x * f['neck'] * k; dz += (z - czn) * f['neck'] * k
+        if f.get('full'):  # flesh over the cheeks and under the jaw
+            k = np.exp(-((y + .07) / .04) ** 2) * ss(-.12, -.04, z); dx += x * f['full'] * k; dz += .02 * f['full'] * k * ss(-.05, .02, z)
         if f.get('brow'):
             k = np.exp(-((y - .018) / .012) ** 2) * ss(.0, .02, z); dz += f['brow'] * k
         p.v = p.v + np.stack([dx, dy, dz], 1)
@@ -53,7 +58,9 @@ def marks(p, d):
         seam = (q[up_, 1].min() + q[dn, 1].max()) / 2 if up_.any() and dn.any() else (d['P']['MUpperLip'] - F)[1] - .005
     else: seam = (d['P']['MUpperLip'] - F)[1] - .005
     cw = abs((d['P']['LMouthCorner'] - F)[0]) * .95
-    return dict(seam=seam, tip=tip[1], base=tip[1] - .014, cw=cw, chin=seam - .05)
+    # where the nose meets the upper lip
+    sub = float(np.clip(tip[1] - .014, seam + .019, seam + .026))
+    return dict(seam=seam, tip=tip[1], base=tip[1] - .014, sub=sub, cw=cw, chin=seam - .05)
 
 
 def paint_face(a, ctx, o):
@@ -82,22 +89,15 @@ def paint_face(a, ctx, o):
         a = a * (1 - g) + (L * np.array([1.06, 1.0, .9])) * g
     if o.get('stubble'):
         col, amt = o['stubble'] if isinstance(o['stubble'], tuple) else ('#3a2c24', o['stubble'])
-        top = base - .002 + np.clip(ax - .03, 0, 1) * .5 + np.clip(-z - .01, 0, 1) * .9
+        top = mk['sub'] + np.clip(ax - .03, 0, 1) * .5 + np.clip(-z - .01, 0, 1) * .9
         k = ss(top + .008, top - .008, y + (n2 - .5) * .006) * ss(seam - .09, seam - .06, y) * ss(-.085, -.06, z) * (1 - lips) * sm
         a = mix(a, C(col) * (.8 + .4 * lum(a)[..., None]), np.clip(k * amt * (.55 + .3 * gr), 0, .9))
     if o.get('tache'):
-        col = C(o['tache'] if isinstance(o['tache'], str) else o['tache'][0]); full = 1 if isinstance(o['tache'], str) else o['tache'][1]
-        w = cw + .003 * full; u = ax / w; uc = np.clip(u, 0, 1.2)
-        gap = base - seam - .008
-        lo = seam + .004 - .001 * (1 - ss(0, .3, u)) - .006 * uc ** 3; hi = seam + .004 + gap * full * (1 - .6 * uc ** 2.2) - .004 * uc ** 3
-        yy = y + (n2 - .5) * .0015 + gr * .0004
-        k = ss(lo - .0012, lo + .0012, yy) * ss(hi + .003, hi - .0015, yy) * ss(1.05, .88, u) * ss(.0, .015, z)
-        strand = 1 + .25 * np.sin((x + (y - lo) * np.sign(x) * .5) * 3200 + n2 * 8) + .2 * gr
-        a = mix(a, col * strand[..., None], np.clip(k * .92, 0, 1))
-        ctx['painted'] = np.maximum(ctx['painted'], k.astype(np.float32))
+        import locks
+        a = locks.paint_tache(a, ctx, o)
     if o.get('beard'):
         col = C(o['beard'])
-        top = base - .003 + np.clip(ax - .03, 0, 1) * .4 + np.clip(-z - .01, 0, 1) * 1.1
+        top = mk['sub'] + np.clip(ax - .03, 0, 1) * .4 + np.clip(-z - .01, 0, 1) * 1.1
         k = ss(top + .005, top - .005, y + (n2 - .5) * .006) * ss(seam - .08, seam - .06, y) * ss(-.08, -.065, z) * (1 - lips) * sm
         strand = .8 + .2 * np.sin(x * 1800 + n2 * 10) + .15 * gr
         a = mix(a, col * strand[..., None], np.clip(k, 0, 1)); ctx['painted'] = np.maximum(ctx['painted'], k.astype(np.float32))
@@ -268,6 +268,37 @@ def grow(head, d, g):
     return p
 
 
+def lashes(p, d):
+    """Which vertices of a source's loose hair are lashes or brows. A fringe hanging over the brow is neither."""
+    import face as faces
+    q = p.v - frame(d); near = (np.abs(q[:, 1] - .01) < .035) & (q[:, 2] > -.012) & (np.abs(q[:, 0]) < .066)
+    lab = faces.islands(p.uv * 8000, p.t, len(p.v)); out = near.copy()
+    for c in np.unique(lab):
+        s = lab == c
+        if near[s].any() and (q[s, 1].max() > .06 or np.abs(q[s, 0]).max() > .075): out[s] = False
+    return out
+
+
+def soften(p, head, d):
+    """Lights loose hair like the head beneath it, so that no card shows as a dark sliver."""
+    src = head.v[head.mouth < .5]; nrm = head.n[head.mouth < .5]
+    dist, i = cKDTree(src).query(p.v, 6); w = 1 / (dist + .004); w /= w.sum(1, keepdims=True)
+    n = (nrm[i] * w[..., None]).sum(1)
+    out = norm(p.v - (frame(d) + [0, .0, -.07]))
+    k = ss(.02, .06, dist[:, 0])[:, None]
+    p.n = norm(norm(n) * (1 - k) + out * k)
+    return p
+
+
+def crop_hair(p):
+    """Trims a hair part's texture to what its triangles use."""
+    H, W = p.col.shape[:2]
+    x0, x1 = int(max(0, p.uv[:, 0].min() * W - 2)), int(min(W, p.uv[:, 0].max() * W + 3))
+    y0, y1 = int(max(0, (1 - p.uv[:, 1].max()) * H - 2)), int(min(H, (1 - p.uv[:, 1].min()) * H + 3))
+    p.uv = np.stack([(p.uv[:, 0] * W - x0) / (x1 - x0), 1 - ((1 - p.uv[:, 1]) * H - y0) / (y1 - y0)], 1)
+    p.col = p.col[y0:y1, x0:x1]; return p
+
+
 def merge_hair(a, b):
     """Puts two hair parts side by side in one texture."""
     if a is None: return b
@@ -359,22 +390,6 @@ def glasses(K, head, d, col='#1a1614', kind='round', lens=None, size=1., th=.002
     K.tube(np.array([[-(ex - rx), yc + .006, zf], [0, yc + .01, zf + .006], [ex - rx, yc + .006, zf]]) + F, th, col, gloss=.7)
 
 
-def tache(K, head, d, col='#2a201a', full=1.):
-    """A little body under a painted moustache."""
-    F = frame(d); P = d['P']; lip = P['MUpperLip'] - F; cor = P['LMouthCorner'] - F
-    q = head.v - F; sel = (q[:, 2] > 0) & (np.abs(q[:, 1] - lip[1]) < .04) & (head.mouth < .5); tree = cKDTree(q[sel][:, :2]); Q = q[sel]
-    w = cor[0] + .004; G = np.zeros((5, 13, 3))
-    for j, u in enumerate(np.linspace(-1, 1, 13)):
-        au = abs(u); lo = lip[1] - .001 - .006 * au ** 3; hi = lip[1] + .014 - .011 * au ** 2
-        for i, s in enumerate(np.linspace(0, 1, 5)):
-            x, y = u * w, lo + (hi - lo) * s; _, k = tree.query([x, y], 4); z = Q[k, 2].max()
-            G[i, j] = [x, y, z + .0035 * full * np.sin(np.pi * s) * (1 - au ** 4) - .001]
-    G += F
-    # follow the upper lip
-    W = None
-    K.sheet(G, col, gloss=.1, out=F + [0, lip[1], -.05])
-
-
 # ------------------------------------------------------------------ borrowed hair
 def tone(a, m, col, root=None, k=1.):
     """Recolours hair by its own light and shade, whatever colour it began."""
@@ -388,7 +403,7 @@ def tone(a, m, col, root=None, k=1.):
     lo, mid, hi = np.percentile(L[sel], [4, 50, 97])
     t = np.where(L < mid, .5 * (L - lo) / max(mid - lo, 1e-3), .5 + .5 * (L - mid) / max(hi - mid, 1e-3))
     t = np.clip(.5 + (t - .5) * k, -.1, 1.15)[..., None]
-    c = C(col) * .92; r = C(root) * .92 if root else c * .45; h = np.minimum(c * 1.2 + .03, 1)
+    c = C(col) * .92; r = C(root) * .92 if root is not None else c * .45; h = np.minimum(c * 1.2 + .03, 1)
     out = np.where(t < .5, r + (c - r) * (t * 2), c + (h - c) * ((t - .5) * 2))
     return mix(a, out, m)
 
@@ -497,7 +512,7 @@ def wig(head, d, g, S=512):
     return merge_hair(A, Bp)
 
 
-ON_HEAD = {'glasses': glasses, 'tache': tache}
+ON_HEAD = {'glasses': glasses}
 ON_BODY = {}
 
 
@@ -516,6 +531,12 @@ def hair_mask(a, x, y, z, hit, skin, o):
     edge = np.interp(ang, [0, .5, .9, 1.15, 1.3, 1.5, 1.75, 2.1, 2.6, 3.15], [.04, .04, .03, .0, -.03, -.03, -.03, -.08, -.12, -.13]) + o.get('scalp', 0)
     zone = ss(edge - .01, edge + .01, y)
     if o.get('longhair'): zone = np.maximum(zone, ((np.abs(x) > .07) | (z < -.1) | (y > .03)) * 1.)
+    if o.get('longhair') == 2:  # dark hair framing the face: everything dark that joins the crown
+        dark = (t > .5) & hit & ~((np.abs(x) < .058) & (y < .03) & (y > -.03) & (z > -.03))
+        lab, n = ndimage.label(dark | ((y > .09) & hit))
+        ids = np.unique(lab[(y > .09) & hit & (lab > 0)])
+        joined = ndimage.binary_dilation(np.isin(lab, ids), iterations=max(2, S // 150))
+        zone = np.maximum(zone, joined * 1.)
     core = scalp_mask(x, y, z, .025)
     m = np.maximum(k * zone, core * (0 if o.get('bald') else 1) * np.maximum(k, ss(.0, .3, t)))
     if o.get('fullscalp'):

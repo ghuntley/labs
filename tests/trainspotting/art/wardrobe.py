@@ -14,13 +14,20 @@ warm = lambda c: c[0] - c[2] > .07
 pale = lambda c: lum(c) > .45
 INNER = {
     'Male_Adult_07': dict(inner=warm, noskin=1), 'Male_Adult_12': dict(inner=pale), 'Male_Adult_04': dict(inner=lambda c: c[2] - c[0] > .15),
-    'Male_Adult_05': dict(inner=lambda c: c[1] > c[0]), 'Male_Adult_13': dict(inner=lambda c: np.abs(c[0] - c[2]) < .03 and lum(c) > .3),
-    'Business_Male_01': dict(inner=pale, tie=lambda c: c[0] - c[1] > .12), 'Business_Male_02': dict(inner=pale, tie=lambda c: c[2] - c[0] > .05 and lum(c) > .2),
+    'Male_Adult_05': dict(inner=lambda c: c[1] > c[0] and lum(c) < .3, noskin=1),
+    'Male_Adult_02': dict(noskin=1), 'Male_Adult_14': dict(noskin=1), 'Male_Adult_01': dict(fix=lambda r, lo, hi, c: 'inner' if r == 'top' and lum(c) < .2 else None, nomix=1),
+    'Female_Adult_01': dict(nomix=1), 'Female_Adult_11': dict(fix=lambda r, lo, hi, c: 'skin' if r == 'low' else None, nomix=1),
+    'Construction_Male_02': dict(inner=lambda c: lum(c) > .35), 'Wood_Male_01': dict(noskin=1),
+    'Business_Male_04': dict(fix=lambda r, lo, hi, c: 'inner' if r == 'top' and (lo[1] > 1.44 or (lo[1] > 1.28 and hi[0] < .1)) else None),
+    'Business_Male_02': dict(inner=pale, tie=lambda c: c[2] - c[0] > .05 and lum(c) > .2, innersleeve=1), 'Male_Adult_13': dict(inner=lambda c: np.abs(c[0] - c[2]) < .03 and lum(c) > .3),
+    'Business_Male_01': dict(inner=pale, tie=lambda c: c[0] - c[1] > .12),
     'Business_Male_03': dict(inner=pale, tie=lambda c: c[1] - c[0] > .03), 'Business_Male_05': dict(inner=lambda c: c[0] - c[1] > .1, tie=lambda c: False),
     'Business_Male_07': dict(tie=lambda c: lum(c) < .5), 'Medical_Male_03': dict(inner=lambda c: lum(c) < .6, tie=lambda c: False),
     'Medical_Male_01': dict(inner=lambda c: lum(c) < .6), 'Medical_Female_02': dict(inner=lambda c: c[2] - c[0] > .06),
-    'Female_Adult_02': dict(inner=lambda c: c[2] - c[0] > .05), 'Female_Adult_05': dict(inner=lambda c: c[2] - c[0] > .03),
-    'Female_Adult_07': dict(inner=lambda c: c[0] - c[1] > .25), 'Female_Adult_09': dict(inner=pale),
+    'Female_Adult_02': dict(inner=lambda c: c[2] - c[0] > .05), 'Female_Adult_05': dict(inner=lambda c: c[2] - c[0] > .03, noskin=1),
+    'Female_Adult_07': dict(inner=lambda c: c[0] - c[1] > .25), 'Female_Adult_09': dict(inner=lambda c: lum(c) > .4, noskin=1),
+    'Female_Adult_15': dict(fix=lambda r, lo, hi, c: 'sock' if r == 'low' and c[0] - c[2] > .15 else None, nomix=1),
+    'Female_Adult_13': dict(fix=lambda r, lo, hi, c: 'low' if r == 'top' and hi[1] < 1.1 else None, nomix=1),
     'Business_Female_01': dict(inner=pale), 'Business_Female_04': dict(inner=lambda c: lum(c) > .3), 'Business_Female_02': dict(inner=lambda c: lum(c) > .3),
     'Male_Adult_03': dict(inner=lambda c: c[0] - c[1] > .08),
 }
@@ -69,6 +76,7 @@ def pieces(B, p, name, o):
         ax = np.abs(v[:, 0]).max()
         if Hn > .6 and K > .3: r = 'skin'
         elif hi[1] < .04: r = 'sole'
+        elif hi[1] < .2 and K > .6 and lo[1] > .02: r = 'skin'  # the instep above a court shoe
         elif hi[1] < .2 or (L > .8 and hi[1] < .5 and rule.get('boots')): r = 'shoe'
         elif K > .6 and not rule.get('noskin') and not (s.sum() < 60 and ax < .15 and lo[1] > 1.3): r = 'skin'
         elif L > .5: r = 'sock' if hi[1] < .55 else 'low'
@@ -80,7 +88,7 @@ def pieces(B, p, name, o):
         if 'fix' in rule: r = rule['fix'](r, lo, hi, mc) or r
         reg[s] = RI[r]
         if r == 'skin' and K <= .6: mixed[s] = True; reg[s] = RI['band']
-        if r in ('top', 'sleeve', 'low', 'inner') and K > .12 and not rule.get('noskin'): mixed[s] = True
+        if r in ('top', 'sleeve', 'low', 'inner') and K > .12 and not rule.get('noskin') and not rule.get('nomix'): mixed[s] = True
     return reg, mixed, ref
 
 
@@ -137,6 +145,8 @@ class Cloth:
         if w.sum() < 5: return np.ones_like(s.L)
         L = s.L; med = max(float(np.median(L[w])), .04)
         r = np.log(np.maximum(L, .015) / med)
+        if med < .16:  # near-black cloth lifted to a paler colour: its noise must not come up with it
+            q = 1 - med / .16; r = ndimage.gaussian_filter(r, s.S / 400 * q + .01) * (1 - .55 * q)
         if flat:
             # keep only soft folds: drop prints, stripes and trim
             q = max(1, s.S // 128); sm = np.where(w, np.clip(r, -.4, .3), 0)[::q, ::q]; ww = w[::q, ::q].astype(np.float32)
@@ -216,6 +226,32 @@ def pattern(K, g, m, limb):
             t = (.5 + .5 * np.sin(u / a * 6.283)) * .5; K.bump += np.sin(u / a * 6.283) * .6 * m
         elif kind == 'quilt':
             t = 1 - ss(.0, .12, np.abs((v / a) % 1 - .5)); K.bump += (np.abs(np.sin(v / a * 3.14)) * 1.5) * m; t = (1 - ss(0, .1, np.abs((v / a + .5) % 1 - .5))) * .7
+        elif kind == 'arrows':  # the broad arrow of old prison cloth
+            du, dv = (u / a + .5 * np.floor(v / a)) % 1 - .5, (v / a) % 1 - .5
+            def stroke(ang, L=.3):
+                ca, sa = np.cos(ang), np.sin(ang); px_, py_ = du * ca - (dv - .25) * sa, du * sa + (dv - .25) * ca
+                return (1 - ss(.05, .07, np.abs(px_))) * ss(-L * 1.7, -L * 1.6, py_) * (1 - ss(0, .03, py_))
+            t = np.maximum(stroke(0), np.maximum(stroke(.7, .25), stroke(-.7, .25)))
+        elif kind == 'tartan':
+            t1 = np.maximum(band(u / a, .3, .03), band(v / a, .3, .03)) * .6 + band(u / a, .3, .03) * band(v / a, .3, .03) * .4
+            c = mix(c, col, t1); t = np.maximum(band(u / a + .35, .05, .02), band(v / a + .35, .05, .02)) * .8; col = C(b or '#d8c060')
+        elif kind == 'splash':  # loud abstract print
+            n = noise3(x, y, z, 1 / a * 2.5, 51) + noise3(x, y, z, 1 / a * 8, 52) * .4
+            c = mix(c, col, ss(.15, .2, n)); n2 = noise3(x * 2, y, z, 1 / a * 3, 53)
+            t = ss(.3, .35, n2 + .3 * np.sin(y * 40 + x * 25)); col = C(b or '#e8c020')
+        elif kind == 'zigzag':
+            zz = np.abs((u / a) % 1 - .5) * a; t = band((v + zz) / a, b or .4)
+        elif kind == 'blocks':  # shell-suit panels
+            q = (y - a) + K.ax * .8 if limb == 'body' else (v - a)
+            c = mix(c, col, ss(0, .005, q)); t = 1 - ss(.03, .035, np.abs(q + .02)); col = C(b or '#f0f0f0')
+        elif kind == 'grad': t = ss(a, b, v)
+        elif kind == 'smiley':
+            if limb == 'body':
+                rr = np.hypot(x, y - a); e1 = np.hypot(K.ax - .035, y - a - .03)
+                t = np.maximum(1 - ss(.012, .015, e1), (1 - ss(.008, .011, np.abs(rr - .065))) * (y < a - .01)) * (z > 0)
+            else: t = np.zeros_like(x)
+        elif kind == 'disc': t = (1 - ss(b, b + .004, np.hypot(x, y - a))) * (z > 0) if limb == 'body' else np.zeros_like(x)
+        elif kind == 'rib': t = (.5 + .5 * np.sin(u / a * 6.283)) * .35; K.bump += np.sin(u / a * 6.283) * .8 * m
         else: raise ValueError(kind)
         c = mix(c, col, np.asarray(t, np.float32) * np.ones_like(x))
     return c
@@ -281,7 +317,6 @@ def garment(K, g, m, limb, extent=None):
     if g.get('oval') and limb == 'body':
         e = np.hypot(x / .1, (y - 1.3 * K.H) / .055); lay(g['oval'], (1 - ss(.95, 1, e)) * (z > 0))
     if g.get('braces') and limb == 'body':
-        bx = .085 + (y - 1.0) * .04 if True else 0
         bx = np.where(z > 0, .09, .09 * np.clip((y - 1.05) / .4, 0, 1))
         lay(g['braces'], 1 - ss(.014, .017, np.abs(K.ax - bx)))
     if g.get('zip') and limb == 'body':
@@ -289,6 +324,15 @@ def garment(K, g, m, limb, extent=None):
     if g.get('buttons') and limb == 'body':
         by = (y % .09) - .045; lay(g['buttons'], (1 - ss(.006, .008, np.hypot(x, by))) * (z > 0))
         c = c * (1 - .18 * ((1 - ss(.012, .016, K.ax)) * (z > 0)))[..., None]
+    if g.get('collar') and limb == 'body': lay(g['collar'], 1 - ss(.03, .034, K.neckd))
+    if g.get('pocket') and limb == 'body':  # a kangaroo pocket
+        py = y - (y0 + .13); t = (1 - ss(0, .004, np.maximum(K.ax - (.12 - np.maximum(py, 0) * .5), np.abs(py) - .08))) * (z > 0)
+        lay(g['pocket'], t)
+    if g.get('waistband') and limb == 'body': lay(g['waistband'], 1 - ss(.018, .022, np.abs(y - g.get('wby', 1.05) * K.H)))
+    if g.get('boots') and limb == 'leg':
+        bc, bh = g['boots']; t = 1 - ss(bh * K.H, bh * K.H + .005, y); lay(bc, t)
+        lace = (1 - ss(.012, .015, np.abs(K.legX))) * (z > .02) * t * (y > .1) * band(y / .02, .5); lay(g.get('lace', '#c8b040'), lace * .8)
+        K.bootm = np.maximum(getattr(K, 'bootm', 0), t * m)
     if g.get('belt') and limb == 'leg':
         lay(g['belt'], ss(y1 - .045, y1 - .04, y))
     if g.get('fade'):  # worn pale over thighs and knees, or elbows and chest
@@ -302,8 +346,8 @@ def garment(K, g, m, limb, extent=None):
     if g.get('stain'):
         st = ss(.62, .75, K.n1 * .6 + K.n2 * .4) * g['stain']; c = mix(c, c * np.array([.62, .55, .45]), st)
     if g.get('crumple'):
-        cr = noise3(x, y, z, 45, 77) + noise3(x, y, z, 80, 78) * .6
-        sh = sh * (1 + cr * .12 * g['crumple']); K.bump += cr * 1.2 * g['crumple'] * m
+        cr = noise3(x, y * 1.6, z, 28, 77) + noise3(x, y * 1.3, z, 55, 78) * .5
+        sh = sh * (1 + cr * .1 * g['crumple']); K.bump += cr * .35 * g['crumple'] * m
     if g.get('close') and limb == 'body':  # a plain front where the source had a placket
         cl = ((1 - ss(.03, .06, K.ax)) * (z > 0)).astype(np.float32) * m
         sh = sh * (1 - cl) + (1 + noise3(x, y * 2.2, z, 16, 41) * .06) * cl; K.flat = np.maximum(K.flat, cl)
@@ -311,6 +355,7 @@ def garment(K, g, m, limb, extent=None):
     out = np.where(out > .85, .85 + .15 * np.tanh((out - .85) / .15), out)
     K.out = mix(K.out, out, m)
     r = g.get('r', fab[4]); K.rough = K.rough * (1 - m) + (r + (K.n2 - .5) * .08 - (sh - 1) * .1) * m
+    if g.get('boots') and limb == 'leg': K.rough = K.rough * (1 - K.bootm) + .4 * K.bootm
     K.flat = np.maximum(K.flat, m * g.get('nflat', min(1, flat * 1.1)))
     K.fabn = K.fabn * (1 - m[..., None]) + nn * fab[3] * .6 * m[..., None]
 
@@ -344,7 +389,12 @@ def dress(B, p, d, name, o, skin_new=None):
         near_ = ndimage.gaussian_filter(ndimage.binary_dilation(near_, iterations=3).astype(np.float32), 1.5) * (sk > .5)
         col = mix(col, K.ref * .97, near_)
     if K.bandm.any(): col = np.where(K.bandm[..., None], K.ref * .95, col); sk = np.maximum(sk, K.bandm)
-    if skin_new is not None: col = col * np.clip(skin_new / np.maximum(K.ref, .05), .3, 2.5)
+    if skin_new is not None:
+        g = np.clip(skin_new / np.maximum(K.ref, .05), .3, 2.5)
+        if g.max() > 1.25:  # lifting dark skin a long way: keep its shading, take the new hue
+            sh = np.clip(lum(col) / max(float(lum(K.ref)), .05), .5, 1.4)[..., None]
+            col = skin_new * (1 + (sh - 1) * .8) * (1 + (sh - 1) * np.array([-.1, .1, .15]))
+        else: col = col * g
     K.out = mix(K.out, col, sk)
     # cloth painted over bare limbs
     bare = sk.copy()
@@ -360,6 +410,14 @@ def dress(B, p, d, name, o, skin_new=None):
     if 'chest' in W:  # fill a low neckline
         g, a = W['chest']; m = ndimage.gaussian_filter((sk * (K.ax < .2) * (K.y > 1.0) * (K.y < a)).astype(np.float32), .7)
         garment(K, {'k': .3, 'flat': .7, **(dict(c=g) if isinstance(g, str) else g)}, m, 'body'); bare = bare * (1 - m)
+    if 'over' in W:  # anything laid over cloth or skin alike: (garment, limb, test(K))
+        for g, limb, test in W['over']:
+            m = ndimage.gaussian_filter(np.asarray(test(K), np.float32) * np.ones_like(K.x), .7)
+            garment(K, {'k': .4, 'flat': .6, **(dict(c=g) if isinstance(g, str) else g)}, m, limb); bare = bare * (1 - m)
+    if 'ink' in W:  # a tattoo on the left forearm
+        m = (sk * (K.x > 0) * (K.y > 1.1) * (np.abs(K.armT - .68) < .07) * (np.abs(K.armA - .6) < .7)).astype(np.float32)
+        m = ndimage.gaussian_filter(m * (noise3(K.x, K.y, K.z, 160, 5) > -.2), 1.)
+        K.out = mix(K.out, C(W['ink']), m * .6)
     cloth = 1 - bare
     if o.get('dirt'):
         m = np.clip((.6 * K.H - K.y) / .5 + (K.n1 - .5) * .8, 0, 1) * o['dirt'] * cloth
