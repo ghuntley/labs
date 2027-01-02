@@ -95,8 +95,9 @@ export default chapter({
         await g.talk(['plan.1', 'plan.2'], { shots: ['close', 'close'] });
         shrek.wear('ogre'); g.sound('cloth');
         donkey.place([-2.0, 0, 0.2, 2.0]); puss.place([2.0, 0, 0.3, -2.1]);
-        cam(g, { pos: [0, 1.4, 3.8], look: [0, 2.2, -3], fov: 55, to: { pos: [0, 1.6, 2.5], look: [0, 12, -4] }, dur: 3 });
-        g.music('wonder', { level: 0.5 }); await g.wait(2.6);
+        cam(g, { pos: [0.4, 1.0, 4.2], look: [0, 2.4, -3], fov: 58, blur: 0.1 });
+        g.music('wonder', { level: 0.5 }); await g.wait(1.0);
+        cam(g, { pos: [0.4, 1.0, 4.2], look: [0, 2.4, -3], fov: 58, to: { pos: [0.2, 1.3, 3.0], look: [0, 13, -4] }, dur: 3, blur: 0.1 }); await g.wait(2.6);
         shrek.lookAt(shrek.at(0, 3.2, 3)); cover(g, shrek, 'medium', { angle: 0.3 }); await g.say('plan.3'); shrek.lookAt(null);
         await g.talk(L('plan', 4, 7), { shots: ['close', 'medium', 'two', 'low'] });
       });
@@ -121,7 +122,7 @@ export default chapter({
         { u: STOPS[1][1], row: STOPS[1][0], color: '#80e040', label: 'Extra Warts', say: ['climb.4', 'climb.5', 'climb.6'] },
         { u: STOPS[2][1], row: STOPS[2][0], color: '#ffa040', label: 'Less Lumpy', say: ['climb.7'] },
       ];
-      stops.forEach((t, i) => { t.p = prop(g, 'stop' + i, 'potion', [...shelfAt(t.u, rowY(t.row), CLIMB_R + 0.45), 0], { size: [0.25, 0.4, 0.25], data: { color: t.color, glow: 1.6 }, scale: 1.4 }); });
+      stops.forEach((t, i) => { t.p = prop(g, 'stop' + i, 'potion', [...shelfAt(t.u, rowY(t.row), CLIMB_R + 0.45), shelfAngle(t.u) + Math.PI], { size: [0.25, 0.4, 0.25], data: { color: t.color, glow: 1.6, label: t.label }, scale: 1.4 }); });
       const B = banter(g); B.add('climb.1');
       await hop(g, puss, shelfAt(0, rowY(0)), { stay: true, dur: 0.6 });
       g.hint('Avoid the wobbling red jars.', 4);
@@ -130,7 +131,7 @@ export default chapter({
         label(g, t.label, { 'Instant Baldness': 'Results in seconds. Not reversible.', 'Extra Warts': 'Now with 20% more warts.', 'Less Lumpy': 'Some lumps may remain.' }[t.label]);
         // Step aside and turn out to read the label aloud,
         // on the side clear of the shelf uprights.
-        const bay = (2 * Math.PI * CLIMB_R) / TOWER.bays, gapTo = u => Math.abs(((u / bay) % 1 + 1.5) % 1 - 0.5) * bay, side = gapTo(t.u - 0.5) < gapTo(t.u + 0.5) ? -1 : 1, u0 = st.u, u1 = t.u + side * 0.5, y0 = st.y; st.row = t.row; st.y = rowY(t.row);
+        const bay = (2 * Math.PI * CLIMB_R) / TOWER.bays, gapTo = u => Math.abs((((u / bay) % 1) + 1) % 1 - 0.5) * bay, side = gapTo(t.u - 0.5) < gapTo(t.u + 0.5) ? -1 : 1, u0 = st.u, u1 = t.u + side * 0.5, y0 = st.y; st.row = t.row; st.y = rowY(t.row);
         g.tween(0.3, k => { st.u = u0 + (u1 - u0) * k; puss.pos = shelfAt(st.u, y0 + (st.y - y0) * k, CLIMB_R + 0.3); puss.yaw = shelfAngle(st.u) + side * 2.4 * k; });
         cam(g, { pos: shelfAt(u1 + side * 0.3, st.y + 0.5, CLIMB_R - 1.5), look: shelfAt(t.u + side * 0.25, st.y + (g.aspect > 1 ? 0.55 : 0.5), CLIMB_R + 0.3), fov: 42, blend: 0.4 });
         B.add(t.say); await g.wait(g.quick ? 0.1 : 1.8); g.overlay(null);
@@ -140,11 +141,11 @@ export default chapter({
       await B.flush(6); g.pickups = [];
       await g.cinema(async () => {
         const P = prizeAt(); byShelf(puss); puss.lookAt(up(P, 0.2));
-        cam(g, { pos: shelfAt(PRIZE.u + 0.5, P[1] + 0.55, CLIMB_R - 1.5), look: mix(up(P, 0.3), eyes(puss), 0.5), fov: 40, dur: 4, to: { fov: 35 } });
+        cam(g, { pos: shelfAt(PRIZE.u + 0.5, P[1] + 0.55, CLIMB_R - 1.5), look: mix(up(P, 0.3), eyes(puss), 0.5), fov: 40, dur: 4, to: { fov: 35 }, light: { key: { from: up(P, 0.3), color: '#60a0ff' } } });
         g.sound('shimmer'); await g.say('climb.8');
         shrek.place([0.3, 0, 0.5]); shrek.turn(P, true); shrek.lookAt(P);
         cover(g, shrek, 'high', { angle: 0.3, zoom: 0.8 }); await g.say('climb.9');
-        cam(g, { pos: shelfAt(PRIZE.u - 0.3, P[1] + 0.55, CLIMB_R - 1.2), look: mix(up(P, 0.3), eyes(puss), 0.6), fov: 42 }); puss.play('point'); await g.say('climb.10'); puss.lookAt(null);
+        cam(g, { pos: shelfAt(PRIZE.u - 0.3, P[1] + 0.55, CLIMB_R - 1.2), look: mix(up(P, 0.3), eyes(puss), 0.6), fov: 42, light: { key: { from: up(P, 0.3), color: '#60a0ff' } } }); puss.play('point'); await g.say('climb.10'); puss.lookAt(null);
         // The lookout.
         donkey.place([0.5, 0, 3.4, N - 0.25]); g.prop('door').set({ state: 1 }); shrek.lookAt(null);
         const jer = g.spawn('jerome', [-0.6, 0, 17, N]); jer.go([-0.6, 0, 10], { speed: 1.6 });

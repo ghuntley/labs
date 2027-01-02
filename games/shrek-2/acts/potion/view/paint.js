@@ -35,15 +35,20 @@ export const roundel = () => painted('roundel', 1024, 1024, (c, w, h, r) => {
   c.setTransform(1, 0, 0, 1, 0, 0); wear(c, w, h, r, 1600, 0.45);
 });
 
-// Bottle labels. 1: the front, 2: the fine print.
+// Bottle labels. 1: the front, 2: the fine print, or any other name to print.
 export const label = n => painted('label' + n, 512, 320, (c, w, h, r) => {
-  c.fillStyle = '#efe2c4'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#e6d6b0'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { const x = r() * w, y = r() * h, q = 20 + r() * 70, g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, `rgba(120,80,30,${0.05 + r() * 0.08})`); g.addColorStop(1, 'rgba(120,80,30,0)'); c.fillStyle = g; c.fillRect(x - q, y - q, q * 2, q * 2); }
+  const e = c.createRadialGradient(w / 2, h / 2, h * 0.4, w / 2, h / 2, w * 0.62); e.addColorStop(0, 'rgba(90,60,20,0)'); e.addColorStop(1, 'rgba(90,60,20,.35)'); c.fillStyle = e; c.fillRect(0, 0, w, h);
   c.strokeStyle = '#8a5a2a'; c.lineWidth = 8; c.strokeRect(10, 10, w - 20, h - 20); c.lineWidth = 2; c.strokeRect(22, 22, w - 44, h - 44);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   const lines = (y0, k) => { c.fillStyle = 'rgba(60,40,20,.55)'; for (let i = 0; i < k; i++) { let x = 50; while (x < w - 80) { const l = 10 + r() * 40; c.fillRect(x, y0 + i * 13, Math.min(l, w - 50 - x), 4); x += l + 7; } } };
   if (n === 2) {
     c.fillStyle = '#a82020'; c.fillRect(40, 40, w - 80, 80); c.fillStyle = '#fff4e0'; c.font = 'bold 60px Georgia, serif'; c.fillText('WARNING!', w / 2, 82);
     lines(140, 4); c.fillStyle = '#3a2410'; c.font = 'bold 34px Georgia, serif'; c.fillText('*Kiss by midnight', w / 2, 222); lines(252, 3);
+  } else if (typeof n === 'string') {
+    const [a, ...b] = n.split(' '); c.fillStyle = '#3a2410'; c.font = 'italic bold 64px Georgia, serif';
+    c.fillText(a, w / 2, 95, w - 90); c.fillText(b.join(' '), w / 2, 165, w - 90); lines(225, 4);
   } else {
     c.fillStyle = '#3a2410'; c.font = 'italic bold 64px Georgia, serif'; c.fillText('Happily', w / 2, 90); c.fillText('Ever After', w / 2, 160);
     c.fillStyle = '#c03050'; c.font = '40px Georgia, serif'; c.fillText('♥', w / 2, 215); lines(250, 3);

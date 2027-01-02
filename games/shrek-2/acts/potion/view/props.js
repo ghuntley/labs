@@ -6,7 +6,7 @@ import { halo, bubbleMat } from './fx.js';
 import { label, reflection } from './paint.js';
 
 const tints = new Map();
-const tinted = (color, glow) => { const k = color + glow; if (!tints.has(k)) tints.set(k, potionMat({ vc: false, color, glow })); return tints.get(k); };
+const tinted = (color, glow) => { const k = color + glow; if (!tints.has(k)) tints.set(k, potionMat({ vc: false, color, glow, glass: true })); return tints.get(k); };
 let glass, floodMat, sphere;
 const clamp = v => Math.min(1, Math.max(0, v));
 
@@ -61,7 +61,7 @@ export async function make(id, V, p) {
 
   const K = await loadKit(R, 'props');
   let name = id;
-  if (id === 'storybook') name += (d.hue || 0) % 3;
+  if (id === 'storybook') name += (d.hue || 0) % 4;
   if (id === 'hanging') name += (d.i || 0) % 3;
   if (id === 'potion' && d.wobble) name = 'jar';
   if (id === 'sidetable' && (p.size3?.[0] || 0) > 0.7) name = 'stand';
@@ -119,7 +119,7 @@ export async function make(id, V, p) {
       break;
     }
     case 'pane': {
-      glass ||= glassMat({ vc: false, opacity: 0.22, color: '#c0e0ff' });
+      glass ||= glassMat({ vc: false, opacity: 0.12, color: '#c0e0ff' });
       const sh = new THREE.Shape([new THREE.Vector2(-0.55, 0), new THREE.Vector2(0.55, 0), new THREE.Vector2(0.55, 0.8), new THREE.Vector2(-0.55, 0.8)]);
       const hole = new THREE.Path(); hole.absarc(0, 0.4, 0.28, 0, Math.PI * 2, true); sh.holes.push(hole);
       const frame = new THREE.Mesh(new THREE.ShapeGeometry(sh, 24), glass), disc = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32), glass);

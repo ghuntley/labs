@@ -33,6 +33,10 @@ export const MATDEFS = {
   crazy2: {"tex": "crazy2", "p": {"pom": 0.04, "grime": 0.3, "wear": 0.1, "macro": 0.5, "clip": false, "noEdges": true, "kind": "stone"}},
   veneer: {"tex": "veneer", "p": {"pom": 0, "grime": 0.1, "wear": 0.3, "macro": 0.2, "kind": "wood"}},
   tiles: {"tex": "tiles", "p": {"pom": 0.004, "grime": 0.1, "wear": 0.05, "macro": 0.15, "clip": false, "kind": "stone"}, "nat": 1},
+  keepwall: {"tex": "keepwall", "p": {"pom": 0.06, "grime": 0.45, "wear": 0.2, "macro": 0.6, "kind": "stone"}},
+  vaultfloor: {"tex": "vaultfloor", "p": {"pom": 0.02, "grime": 0.3, "wear": 0, "macro": 0.4, "clip": false, "noEdges": true, "kind": "stone"}},
+  damask: {"tex": "damask", "p": {"pom": 0, "normal": 0.5, "grime": 0.08, "wear": 0, "macro": 0.2, "noEdges": true, "kind": "cloth"}, "soft": 0.45},
+  rosefloor: {"tex": "tiles", "p": {"pom": 0.004, "grime": 0.1, "wear": 0.05, "macro": 0.15, "clip": false, "kind": "stone"}, "soft": 0.35, "calm": 1, "nat": 1},
   crazy: {"lib": "flagstone", "p": {}},
   cobble: {"lib": "cobble", "p": {}},
   brick: {"lib": "brick", "p": {"grime": 0.5}},
@@ -77,6 +81,7 @@ export const MATDEFS = {
   lamp: {"x": "lamp", "clear": 1},
   glass: {"x": "glass", "clear": 1},
   potion: {"x": "potion", "clear": 1},
+  phial: {"x": "phial", "clear": 1},
   flow: {"x": "flow", "clear": 1},
   brew: {"x": "brew", "clear": 1},
   leaf: {"x": "leaf", "atlas": "leaves", "clear": 1},
@@ -89,5 +94,7 @@ export const MATDEFS = {
   decolit: {"x": "decolit", "atlas": "deco", "clear": 1},
   deco2: {"x": "deco", "atlas": "deco2"},
   deco2lit: {"x": "decolit", "atlas": "deco2", "clear": 1},
+  deco3: {"x": "deco", "atlas": "deco3", "relief": 1},
+  deco3lit: {"x": "decolit", "atlas": "deco3", "clear": 1},
 };
-export const TEXMEAN = {"redbark": [0.167, 0.079, 0.044], "rubble": [0.486, 0.463, 0.419], "flag": [0.452, 0.43, 0.398], "checker": [0.597, 0.597, 0.597], "mosaic": [0.619, 0.592, 0.553], "paving": [0.443, 0.415, 0.405], "oakbark": [0.123, 0.087, 0.061], "mossfloor": [0.095, 0.137, 0.01], "needles": [0.136, 0.084, 0.045], "masonry": [0.479, 0.459, 0.418], "setts": [0.443, 0.432, 0.411], "staves": [0.464, 0.423, 0.345], "hewn": [0.463, 0.419, 0.337], "roundel": [0.118, 0.096, 0.072], "dressed": [0.45, 0.428, 0.397], "reed": [0.483, 0.444, 0.367], "render": [0.468, 0.446, 0.403], "crazy2": [0.439, 0.419, 0.369], "veneer": [0.448, 0.404, 0.325], "tiles": [0.361, 0.264, 0.262]};
+export const TEXMEAN = {"redbark": [0.167, 0.079, 0.044], "rubble": [0.486, 0.463, 0.419], "flag": [0.452, 0.43, 0.398], "checker": [0.597, 0.597, 0.597], "mosaic": [0.619, 0.592, 0.553], "paving": [0.443, 0.415, 0.405], "oakbark": [0.123, 0.087, 0.061], "mossfloor": [0.095, 0.137, 0.01], "needles": [0.136, 0.084, 0.045], "masonry": [0.479, 0.459, 0.418], "setts": [0.443, 0.432, 0.411], "staves": [0.464, 0.423, 0.345], "hewn": [0.463, 0.419, 0.337], "roundel": [0.118, 0.096, 0.072], "dressed": [0.45, 0.428, 0.397], "reed": [0.483, 0.444, 0.367], "render": [0.468, 0.446, 0.403], "crazy2": [0.439, 0.419, 0.369], "veneer": [0.448, 0.404, 0.325], "tiles": [0.361, 0.264, 0.262], "keepwall": [0.478, 0.447, 0.4], "vaultfloor": [0.422, 0.379, 0.311], "damask": [0.593, 0.574, 0.555]};

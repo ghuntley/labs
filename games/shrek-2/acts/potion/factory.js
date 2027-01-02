@@ -154,8 +154,10 @@ export default chapter({
     { id: 'brew', title: 'Something Wicked', film: [2527, 2568], stage: 'pot-study', async run(g) {
       const [shrek, donkey, puss] = trio(g, 'start');
       // Beside the cauldron, so her face shows past the steam.
-      const gm = fairy(g, [-2.3, 1.0, -10.6, 1.15]); const brew = g.prop('brew');
+      const gm = fairy(g, [-1.9, 1.1, -10.4, 0.9]); const brew = g.prop('brew');
       g.music('scheme', { level: 0.5 });
+      g.light({ sun: { intensity: 0.8, color: '#e0c8e8' }, ambient: { intensity: 0.24, color: '#a098c8' }, grade: { target: 50 } });
+      const under = { preset: 'under', key: { from: [0, 1.6, -11.2], color: '#ff4a90' } };
       await g.cinema(async () => {
         cam(g, { pos: shrek.at(0.5, 1.9, 2.6), look: shrek.at(-0.15, 1.85, 0.2), fov: 40, on: [shrek, puss] });
         g.flash(0.5, [0.4, 0.7, 1]); g.sound('shimmer'); await g.wait(0.8); g.flash(0.5, [1, 0.4, 0.9]); await g.wait(0.6);
@@ -164,17 +166,17 @@ export default chapter({
       await g.reach([1, 0, -1.5], { text: 'Creep toward the glow', r: 2 });
       await g.cinema(async () => {
         place3(g, [shrek, donkey, puss], 'guest', 'guest_d', 'guest_p');
-        cam(g, { pos: [1.4, 2.6, -5.4], look: [-1.1, 2.1, -11], fov: 46, dur: 5, to: { pos: [1.0, 2.5, -6.8] } });
-        brew.to({ state: 1 }, 3); gm.play('cast'); g.sound('bubbling');
+        cam(g, { pos: [0.2, 2.5, -3.9], look: [-0.3, 2.7, -11], fov: 54, dur: 5, to: { pos: [0.1, 2.3, -5.2] }, blur: 0.1, light: under });
+        brew.set({ state: 0.4 }); brew.to({ state: 1 }, 2.5); gm.play('cast'); g.sound('bubbling');
         g.after(1.8, () => gm.play('cast'));
         await g.say('cauldron.1');
-        cam(g, { pos: [0.9, 2.5, -8.6], look: mix(eyes(gm), [0, 2.4, -11.2], 0.4), fov: 42 });
+        cam(g, { pos: [0.6, 2.2, -8.4], look: mix(eyes(gm), [0, 2.5, -11.2], 0.42), fov: 44, light: under });
         g.fx('smoke_heart', { pos: [0, 2.2, -11.2], color: '#ff2050' }); g.sound('magic'); await g.say('cauldron.2');
       });
       g.abilities('walk');
       await g.use(null, 'Clear your throat');
       await g.cinema(async () => {
-        shrek.play('cough'); g.sound('grunt'); g.music('none', { fade: 0.1 }); brew.to({ state: 0 }, 1);
+        shrek.play('cough'); g.sound('grunt'); g.music('none', { fade: 0.1 }); brew.to({ state: 0 }, 1); g.light({}, 1.5);
         gm.place('hover'); gm.turn(shrek, true); gm.play('startle'); cover(g, gm, 'close', { from: shrek, zoom: 1.15 }); await g.say('cauldron.3');
         g.music('awkward', { level: 0.4 });
         await g.talk(['cauldron.4', 'cauldron.5'], { shots: ['high', 'low'] });
@@ -182,19 +184,19 @@ export default chapter({
     } },
 
     { id: 'books', title: 'No Ogres Allowed', film: [2568, 2594], stage: 'pot-study', async run(g) {
-      const shrek = g.hero('shrek', 'reader', { control: 'none', cam: { dist: 5.2, pitch: -0.3, fixedYaw: -1.2 } }), donkey = g.spawn('donkey', [4.6, 0, 6.9, -2.2]), puss = g.spawn('puss', [5.4, 0, 7.2, -2.2]);
+      const shrek = g.hero('shrek', 'reader', { control: 'none', cam: { dist: 5.2, pitch: -0.3, fixedYaw: -1.2 } }), donkey = g.spawn('donkey', [-0.6, 0, 1.0, -1.9]), puss = g.spawn('puss', [-1.3, 0, -3.3, -1.3]);
       const gm = fairy(g, 'shelves'); g.music('comedy', { level: 0.6 });
       let n = 0; const book = (at, i) => prop(g, 'book' + n++, 'storybook', at, { size: [0.4, 0.1, 0.5], data: { hue: i } });
       const pile = () => [-3 + g.rand.range(-0.3, 0.3), 0.95 + Math.min(n, 14) * 0.07, -1.5 + g.rand.range(-0.8, 0.8)];
       const toss = async (i, dur = 0.6) => { const b = book([-7, g.rand.range(2, 5), g.rand.range(-6, 6)], i); g.sound('whoosh', { vol: 0.5 }); g.fx('fairy_dust', { pos: b.pos }); await g.arc(b, pile(), dur, { height: 1.2 }); g.sound('thud', { vol: 0.5, pos: b.pos }); g.fx('paper_burst', { pos: b.pos, scale: 0.5 }); };
       await g.cinema(async () => {
-        g.cam.frame(gm, 'full', { angle: 0.5 }); gm.hold('book', 'hand_l'); gm.lookAt(gm.at(-0.2, 1.0, 0.5)); g.sound('page_turn');
+        cam(g, { pos: gm.at(1.2, 1.6, 1.9), look: gm.at(0.1, 1.35, 0), fov: 36, on: gm, dur: 3, to: { fov: 33 } }); gm.hold('book', 'hand_l'); gm.lookAt(gm.at(-0.2, 1.0, 0.5)); g.sound('page_turn');
         await g.say('books.1'); gm.lookAt(null); gm.hold(null, 'hand_l'); gm.play('toss');
-        cam(g, { pos: [1.2, 2.6, 2.4], look: [-4.2, 2.3, -1.8], fov: 55 });
+        cam(g, { pos: [3.2, 1.6, 1.4], look: [-5.5, 3.0, -1.8], fov: 56, blur: 0.1 });
         toss(0); await g.say('books.2');
       });
       // Books come flying.
-      shrek.place([1.5, 0, 0.5, W]); g.setControl('free'); g.abilities(['dodge', 'sprint']); g.cam.follow({ dist: 5.2, pitch: -0.3, yaw: -1.2, fixedYaw: -1.2 });
+      shrek.place([1.5, 0, 0.5, W]); donkey.place([-4.6, 0, 5.0, 2.4]); puss.place([-3.6, 0, 5.8, 2.6]); g.setControl('free'); g.abilities(['dodge', 'sprint']); g.cam.follow({ dist: 5.2, pitch: -0.3, yaw: -1.2, fixedYaw: -1.2 });
       const B = banter(g); B.add('books.3', 1.5, 'books.4', 1.5, 'books.5');
       const spots = ['shelves', 'shelves2', 'shelves3']; let k = 0;
       await survive(g, 13, { text: 'Dodge the flying storybooks!', bar: 'Fairy tales checked', gap: 0.8, r: 1.4, lives: 4, color: '#ff70c8', fill: 'rgba(255,100,200,0.35)', failText: 'Buried under happy endings.',
@@ -207,11 +209,11 @@ export default chapter({
     } },
 
     { id: 'verdict', title: 'No Happy Endings', film: [2594, 2624], stage: 'pot-study', async run(g) {
-      const shrek = g.hero('shrek', 'face_s', { control: 'none' }), donkey = g.spawn('donkey', [-1.6, 0, 4.4, 2.6]), puss = g.spawn('puss', [-0.9, 0, 2.9, 2.7]);
+      const shrek = g.hero('shrek', 'face_s', { control: 'none' }), donkey = g.spawn('donkey', [-0.6, 0, 5.4, -2.2]), puss = g.spawn('puss', [-1.0, 0, 3.9, -2.0]);
       const gm = fairy(g, 'face'); g.music('tension', { level: 0.4 });
       for (let i = 0; i < 10; i++) prop(g, 'b' + i, 'storybook', [-3 + (i % 3) * 0.1, 0.95 + i * 0.08, -2 + (i % 4) * 0.3, i], { size: [0.4, 0.1, 0.5], data: { hue: i } });
       await g.cinema(async () => {
-        g.cam.frame(gm, 'ots', { from: shrek, dur: 4, push: 0.15 }); await g.say('books.6');
+        g.cam.frame(gm, 'ots', { from: shrek, side: -1, dur: 4, push: 0.15 }); await g.say('books.6');
       }, { keepCamera: true });
       cover(g, shrek, 'close', { from: gm });
       await charge(g, { text: 'Hold {act} to stand up to her', label: 'Object', bar: 'Ogre temper', color: '#8fd14f', rate: 0.8, sound: 'grunt' });
@@ -221,7 +223,7 @@ export default chapter({
         g.music('none', { fade: 0.1 });
         const elf = g.spawn('elf2', 'elf:worker', 'outside', { held: { hand_r: 'tray' } });
         g.sound('door_open'); g.prop('door').to({ state: 1 }, 0.5);
-        cam(g, { pos: [4.3, 1.4, 2.9], look: [3, 1.0, 6.2], fov: 42 });
+        cam(g, { pos: [1.6, 1.5, 2.6], look: [3.2, 1.3, 6.4], fov: 46 });
         await elf.go('waiter', { speed: 2.2 }); elf.turn(shrek, true); shrek.turn(elf); elf.play('startle');
         cover(g, elf, 'medium', { from: shrek, zoom: 1.2 }); await g.say('standoff.3');
         shrek.emote('sly'); g.music('scheme', { level: 0.4 });

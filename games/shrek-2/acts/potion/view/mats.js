@@ -60,7 +60,7 @@ async function make(name, v) {
         mu *= vColor.rgb;
         #endif
         float st = texture2D(s2Noise, vec2((vS2W.x + vS2W.z) * .05, vS2W.y * .006)).r, bl = texture2D(s2Noise, vec2(vS2W.x - vS2W.z, vS2W.y) * .012).g;
-        diffuseColor.rgb = mix(diffuseColor.rgb, mu, ${d.soft.toFixed(2)}) * ${d.p.kind === 'stone' ? '(.72 + .4 * st + .2 * bl)' : '(.93 + .14 * bl)'}; }` });
+        diffuseColor.rgb = mix(diffuseColor.rgb, mu, ${d.soft.toFixed(2)}) * ${d.p.kind === 'stone' && !d.calm ? '(.72 + .4 * st + .2 * bl)' : '(.93 + .14 * bl)'}; }` });
     }
     return d.cap ? mossCap(m, d.cap) : m;
   }
@@ -120,10 +120,17 @@ async function special(x, v, d = {}) {
     case 'glass': return glassMat(v);
     case 'brew': return brewMat(v);
     case 'potion': return potionMat(v);
+    case 'phial': return phialMat(v);
     case 'flow': return flowMat({ vc: true, ...v });
     case 'leaf': return leafMat(v);
     case 'deco': case 'decolit': {
-      const map = await tex(d.atlas || 'deco', true, false);
+      if (d.relief && level > 0 && full) {
+        const [c, n, r] = await Promise.all([tex(d.atlas, true, false), tex(d.atlas + '_n', false, false), tex(d.atlas + '_r', false, false)]);
+        const m = new THREE.MeshStandardMaterial({ map: c, vertexColors: true, roughness: 1, metalness: 1, alphaTest: 0.4, normalMap: n, roughnessMap: r, metalnessMap: r, aoMap: r, aoMapIntensity: 0.6 });
+        m.name = 'pot_' + d.atlas; R.shade(m, { kind: 'none', grime: 0.05, wear: 0, macro: 0.1, noEdges: true, sheen: 0.2 });
+        return m;
+      }
+      const map = await tex(d.atlas, true, false);
       const m = lit({ map, vertexColors: true, roughness: 0.65, alphaTest: 0.4 }, x === 'deco' ? { kind: 'none', grime: 0.05, macro: 0.1, noEdges: true } : { lite: true });
       m.name = 'pot_' + x;
       if (x === 'decolit') extend(m, { fpars: 'uniform float potK;', emit: 'totalEmissiveRadiance = diffuseColor.rgb * 1.8 * potG.y * potK; diffuseColor.rgb *= .2;' }, gain);
@@ -166,6 +173,39 @@ export function potionMat(v = {}) {
     float sw = texture2D(s2Noise, vS2W.xy * 1.3 + vS2W.z * .9 + vec2(0., -potT * .12)).g;
     totalEmissiveRadiance = diffuseColor.rgb * 1.5 * potG.x * potK * (.6 + .8 * sw) + mix(diffuseColor.rgb, vec3(1.), .5) * fr * .6 * min(potK, 1.5);
     diffuseColor.rgb *= .25; }` }, { potK: K });
+}
+
+// A whole stoppered bottle in one draw. UV x: 0 liquid, .5 empty glass, 1 cork. UV y: height through the liquid.
+// The strength of the vertex or instance colour sets how brightly that bottle glows.
+export function phialMat(v = {}) {
+  const m = lit({ vertexColors: true, roughness: 0.1, emissive: full ? 0 : 0x201810 }, { lite: true, rim: 0 });
+  m.name = 'pot_phial';
+  const K = (m.userData.K = u(v.glow ?? 1));
+  return extend(m, {
+    vpars: 'varying vec2 potUv;', vbegin: 'potUv = uv;',
+    fpars: 'varying vec2 potUv; uniform float potK; float potZ;',
+    color: 'potZ = potUv.x;',
+    rough: 'roughnessFactor = potZ > .75 ? .9 : .16;',
+    emit: `{
+    vec3 c = diffuseColor.rgb; float g = max(max(c.r, c.g), max(c.b, 1e-3)); vec3 hue = c / g;
+    vec3 vd = normalize(vViewPosition); float nv = saturate(dot(normal, vd)), fr = pow(1. - nv, 3.);
+    float amb = dot(s2Ambient, vec3(.33));
+    float gl = smoothstep(.95, .985, dot(normal, normalize(vec3(-.5, .5, .7)))) + .4 * smoothstep(.96, .99, dot(normal, normalize(vec3(.75, .15, .65))));
+    vec3 spec = vec3(1., .95, .88) * gl * (.08 + amb * .8);
+    if (potZ > .75) { diffuseColor.rgb = vec3(.13, .08, .045); totalEmissiveRadiance = vec3(0.); }
+    else if (potZ > .25) {
+      diffuseColor.rgb = hue * .02 + .01;
+      totalEmissiveRadiance = hue * (fr * .35 + .03 * (1. - potUv.y)) * g * potK * potG.x + spec * .6 + vec3(.5, .48, .45) * fr * amb * .3;
+    } else {
+      float t = potUv.y;
+      float sw = texture2D(s2Noise, vec2(vS2W.x + vS2W.z, vS2W.y - potT * .08) * 1.6).g;
+      float men = smoothstep(.93, 1., t), foot = smoothstep(0., .3, t);
+      vec3 deep = hue * hue * hue;
+      vec3 e = mix(deep * .35, hue * hue * 1.1, nv * nv * nv) * (.6 + .6 * sw) * (.5 + .5 * foot) + hue * men * .25;
+      totalEmissiveRadiance = e * g * g * 1.0 * potK * potG.x + deep * fr * .3 * g * potK + spec * .7;
+      diffuseColor.rgb = deep * .1;
+    } }`,
+  }, { potK: K });
 }
 
 // Leaf cards: soft volume normals on both faces, light through the leaves, wind, and parting around bodies.

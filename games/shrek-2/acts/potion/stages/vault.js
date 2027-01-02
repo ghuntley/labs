@@ -3,7 +3,7 @@
 // climber's right) and height v to a world point.
 import { B, post, ring, walls, N, S, E, W } from './util.js';
 
-export const TOWER = { r: 6, h: 24, base: 1.6, row: 0.9, rows: 18, bays: 16, depth: 0.7 };
+export const TOWER = { r: 6, h: 24, base: 2.0, row: 0.9, rows: 18, bays: 16, depth: 0.7 };
 export const CLIMB_R = TOWER.r - TOWER.depth - 0.18;
 // Facing the wall from inside, the climber's right is decreasing angle.
 export const shelfAngle = u => Math.PI - u / CLIMB_R;
@@ -31,8 +31,16 @@ export default {
     gate: { kind: 'gate', pos: [0, 0, 6.35], yaw: N, size: [3, 3.4, 0.2], state: 0 },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 6, 0], size: 6 }],
-  env: { interior: true, reverb: 'cave', hdri: 'hall', wet: 0, sun: { dir: [0.12, 1, 0.08], color: '#ffe8c0', intensity: 2.6, shadow: 0.8 }, ambient: { color: '#c8b898', intensity: 0.36, ground: '#5a4a30' }, grade: { target: 50, exposure: 0.85 }, fog: { color: '#5a5040', density: 0.012 }, rim: { color: '#ffe0b0', intensity: 0.7 }, vol: 1.2 },
-  variants: { alarm: { lighting: 'alarm', ambience: 'factory_alarm', env: { sun: { dir: [0.12, 1, 0.08] }, ambient: {}, fog: {}, rim: {}, grade: {}, hdri: 'factory' }, emitters: [{ fx: 'alarm_light', pos: [0, 8, 0], size: 6 }] } },
+  env: {
+    interior: true, reverb: 'cave', hdri: 'cellar', wet: 0, outside: 'day',
+    sun: { dir: [0.08, 1, 0.05], color: '#ffdcae', intensity: 2.6, shadow: 0.85, soft: 2 }, ambient: { color: '#bca888', intensity: 0.3, ground: '#4e3e24' },
+    grade: { target: 46, contrast: 1.12, vignette: 0.42, bloom: 0.09, chroma: 0.5 }, fog: { color: '#3a3226', density: 0.012, start: 6 },
+    rim: { color: '#ffd8a0', intensity: 0.7 }, fill: { color: '#f0dcc0', intensity: 0.26 }, bounce: { color: '#c8a070', intensity: 0.2 }, vol: 1.2, haze: 0.7,
+  },
+  variants: { alarm: { lighting: 'alarm', ambience: 'factory_alarm', env: {
+    sun: { dir: [0.08, 1, 0.05], color: '#ffd8c0', intensity: 2.4, shadow: 0.8 }, ambient: { color: '#b0a8a8', intensity: 0.36, ground: '#504038' },
+    fog: { color: '#3a2420', density: 0.012, start: 6 }, rim: { color: '#ff6040', intensity: 1 }, fill: { color: '#ffd0c0', intensity: 0.34 }, bounce: { color: '#c06040', intensity: 0.2 },
+    grade: { from: 'factory', target: 50, contrast: 1.12, vignette: 0.45, chroma: 0.55 }, hdri: 'factory', pulse: 0.35 }, emitters: [{ fx: 'alarm_light', pos: [0, 8, 0], size: 6 }] } },
   assets: ['assets/potion/vault.glb'],
   view: () => import('../view/vault.js'),
 };

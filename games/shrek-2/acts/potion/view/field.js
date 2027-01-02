@@ -8,7 +8,7 @@ import { MATDEFS } from './matdefs.js';
 const MAX = 4; // brightest spill the volume holds
 
 const CODE = {
-  fpars: `uniform highp sampler3D potFA, potFB; uniform vec3 potF0, potF1; uniform vec4 potFK; uniform vec3 potFT;
+  fpars: `uniform vec4 potGP, potGC; uniform highp sampler3D potFA, potFB; uniform vec3 potF0, potF1; uniform vec4 potFK; uniform vec3 potFT;
 vec4 potLa = vec4(0., 0., 0., 1.); vec4 potLb = vec4(0., 0., 0., 1.);`,
   emit: `{
     vec3 gn = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
@@ -28,12 +28,19 @@ vec4 potLa = vec4(0., 0., 0., 1.); vec4 potLb = vec4(0., 0., 0., 1.);`,
     vec3 lv = (viewMatrix * vec4(ld, 0.)).xyz;
     float sh = pow(saturate(dot(normal, normalize(lv + geometryViewDir))), mix(60., 6., material.roughness));
     reflectedLight.indirectSpecular += sp * sh * (1. - material.roughness) * (material.specularColor * 3. + .04) * saturate(dl);
+    if (potGP.w > 0.) {
+      vec3 gd = potGP.xyz - vS2W; float gl = length(gd), gf = saturate(1. - gl / potGP.w); gf *= gf * potGC.a;
+      vec3 gn = gd / max(gl, .01); vec3 gc = potGC.rgb * gf * s2Occ;
+      reflectedLight.indirectDiffuse += material.diffuseColor * gc * (.2 + .9 * saturate(dot(wn, gn) * .8 + .2));
+      reflectedLight.indirectSpecular += gc * pow(saturate(dot(normal, normalize((viewMatrix * vec4(gn, 0.)).xyz + geometryViewDir))), mix(50., 6., material.roughness)) * (1. - material.roughness) * (material.specularColor * 3. + .04);
+    }
   }`,
 };
 
 /* o: { box: [x0,y0,z0,x1,y1,z1], cell, sources: [{pos, color, power, range, to}],
        key(x,y,z) -> 0..2 multiplier on the key light, amb(x,y,z) -> 0..2 on ambient,
-       blocks: [[x0,y0,z0,x1,y1,z1]] that stop spill, gain, keyK, ambK, tint } */
+       blocks: [[x0,y0,z0,x1,y1,z1]] that stop spill, gain, keyK, ambK, tint,
+       glow: { pos, range, color, power } one live source, driven through F.glow (rgb, power) } */
 export function lightField(S, o) {
   if (!S.R.extend || S.level < 1) return null;
   const [x0, y0, z0, x1, y1, z1] = o.box, cell = (o.cell || 1) * (S.level < 2 ? 1.5 : 1);
@@ -82,10 +89,12 @@ export function lightField(S, o) {
     potFA: { value: vol(A) }, potFB: { value: vol(B) },
     potF0: { value: new THREE.Vector3(x0, y0, z0) }, potF1: { value: new THREE.Vector3(1 / (x1 - x0), 1 / (y1 - y0), 1 / (z1 - z0)) },
     potFK: { value: new THREE.Vector4(o.gain ?? 1, o.keyK ?? 1, o.ambK ?? 1, cell * 0.6) }, potFT: { value: new THREE.Color(o.tint ?? 0xffffff) },
+    potGP: { value: new THREE.Vector4(...(o.glow?.pos || [0, 0, 0]), o.glow?.range || 0) }, potGC: { value: new THREE.Vector4(0, 0, 0, o.glow?.power || 0) },
   };
+  if (o.glow) { col.set(o.glow.color || '#ffffff'); Object.assign(U.potGC.value, { x: col.r, y: col.g, z: col.b }); }
   const made = new Map();
   const F = {
-    U, gain: U.potFK.value, tint: U.potFT.value,
+    U, gain: U.potFK.value, tint: U.potFT.value, glow: U.potGC.value,
     apply(root) {
       root.traverse(m => {
         if (!m.isMesh || !m.material?.isMeshStandardMaterial) return;

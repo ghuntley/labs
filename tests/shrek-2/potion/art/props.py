@@ -29,6 +29,16 @@ def tome(m, w, h, d, c, cover):
     m.decal(cover, 0, h + .002, 0, w - .01, d - .01, rx=-90)
 
 
+def storybook(m, w, h, d, c, cover):
+    """A bound storybook with rounded spine, raised bands and a tooled cover."""
+    m.use('leather', c); m.box(0, 0, 0, w, h * .14, d, bev=.004); m.box(0, h * .86, 0, w, h * .14, d, bev=.004)
+    m.lathe([(h / 2, -d / 2), (h / 2, d / 2)], -w / 2 + .01, h / 2, 0, 8, a0=180, a1=360, rx=90, sc=(.6, 1, 1))
+    m.use('paper', '#d8c8a4'); m.box(.008, h * .14, 0, w - .03, h * .72, d - .024, bev=0)
+    m.use('gold', '#c8a050')
+    for k in (-.3, -.1, .1, .3): m.lathe([(h / 2 + .003, -.006), (h / 2 + .003, .006)], -w / 2 + .01, h / 2, k * d, 8, a0=180, a1=360, rx=90, sc=(.6, 1, 1))
+    m.decal(cover, .005, h + .002, 0, w - .02, d - .01, rx=-90)
+
+
 def curved(m, name, R, w, h, y=0, off=.03, mat='deco', tint=None):
     """Decal wrapped on a vertical cylinder whose surface passes through the origin."""
     u0, v0, u1, v1 = DECO[name]; m.use(mat, tint); G, UV = [], []
@@ -44,7 +54,7 @@ def build(B):
 
     # ---------------- bedroom
     tome(P('diary', 0), .25, .06, .3, '#6a3a8a', 'diary')
-    for i, c in enumerate(('#2a4a8a', '#8a2a2a', '#2e6a3a')): tome(P(f'storybook{i}', 0), .4, .08, .5, c, f'cover{i + 1}')
+    for i, c in enumerate(('#2a4478', '#7a2428', '#2a5a3a', '#7a3a6a')): storybook(P(f'storybook{i}', 0), .4, .08, .5, c, f'bk{i}')
 
     c = P('clock', .2, ground=None)  # castle cuckoo clock on a wall
     c.use('paint', '#d8c098'); c.box(0, 0, .05, .6, .42, .24, bev=.01); c.box(0, .4, .03, .3, .35, .2, bev=.01); c.box(0, -.03, .1, .66, .05, .34, bev=.01)
@@ -238,12 +248,14 @@ def build(B):
 
     # hero bottle and a plain jar; 'potion' part is tinted at runtime
     bt = P('potion', 0, ground=None)
-    bt.use('potion', '#ffffff'); bt.lathe([(.07, 0), (.1, .03), (.105, .2), (.08, .25), (.035, .29), (.035, .35)], n=16, sharp=70)
-    bt.use('glass'); bt.lathe([(.105, .2), (.085, .26), (.04, .3), (.04, .36), (.05, .365), (.05, .38)], n=16, sharp=70)
-    bt.use('matte', '#a07848'); bt.cyl(0, .36, 0, .035, .06, 10, r2=.042)
-    bt.use(*GOLD); bt.torus(0, .32, 0, .042, .008, 12, 4)
-    jr = P('jar', 0, ground=None); jr.use('potion', '#ffffff'); jr.lathe([(.12, 0), (.14, .04), (.14, .3), (.1, .36)], n=12, sharp=70)
-    jr.use('matte', '#8a6040'); jr.cyl(0, .35, 0, .11, .08, 10)
+    bt.use('potion', '#ffffff'); bt.lathe([(0, 0), (.07, 0), (.095, .015), (.104, .04), (.105, .2), (.098, .225), (0, .225)], n=24, sharp=70)
+    bt.use('glass'); bt.lathe([(.105, .2), (.1, .235), (.085, .265), (.06, .285), (.042, .305), (.04, .36), (.05, .365), (.05, .38), (.04, .382)], n=24, sharp=70)
+    bt.use('matte', '#a07848'); bt.lathe([(.034, .35), (.04, .41), (.036, .42), (0, .42)], n=12)
+    bt.use(*GOLD); bt.torus(0, .325, 0, .042, .007, 16, 4); bt.torus(0, .34, 0, .042, .005, 16, 4)
+    jr = P('jar', 0, ground=None); jr.use('potion', '#ffffff'); jr.lathe([(0, 0), (.11, 0), (.135, .02), (.14, .06), (.14, .26), (0, .26)], n=16, sharp=70)
+    jr.use('glass'); jr.lathe([(.14, .26), (.135, .31), (.1, .35), (.1, .37)], n=16, sharp=70)
+    jr.use('matte', '#8a6040'); jr.cyl(0, .35, 0, .105, .07, 12, bev=.01)
+    jr.use('paper', '#d8c8a0'); jr.lathe([(.143, .09), (.143, .2)], n=8, a0=-50, a1=50)
 
     pn = P('pane', 0, ground=None); pn.use('wood', '#5a3a24')
     for s_ in (-1, 1): pn.box(s_ * .55, 0, 0, .05, .8, .05, bev=0); pn.box(0, .4 + s_ * .4 - .025, 0, 1.15, .05, .05, bev=0)

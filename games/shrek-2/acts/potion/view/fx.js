@@ -210,3 +210,63 @@ void main(){
   R.fx.layer(mesh);
   return mesh;
 }
+
+// Heavy glowing vapour that wells out of a cauldron, pours over its rim and creeps across the floor,
+// with a thinner column rising above. userData.color and userData.k (strength) can be driven.
+export function cauldronMist(R, pos, o = {}) {
+  if (!R.fx || !R.glsl?.fx || (R.q?.level ?? 0) < 1) return null;
+  const N = Math.round((o.n || 90) * (R.q.level < 2 ? 0.5 : 1)), rad = o.radius || 1.2, P = [], A = [], I = [];
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < N; i++) {
+    const kind = i % 4 === 0 ? 1 : 0, ph = i / N, sd = rnd() * 100;
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(...pos); A.push(x, y, ph, sd + kind * 1000); }
+    I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('pa', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I);
+  const head = R.glsl.fx + 'uniform float potT; uniform vec4 pk; uniform vec3 pc;\nvarying vec4 vA; varying vec4 vC;\n';
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...R.fx.uniforms, potT: G.potT, pc: u(new THREE.Color(o.color || '#ff50c8')), pk: u(new THREE.Vector4(rad, o.drop || 1.5, 1, o.gain ?? 1)) },
+    vertexShader: head + `attribute vec4 pa;
+void main(){
+  float up = step(500., pa.w), sd = mod(pa.w, 1000.);
+  float t = fract(pa.z * 7.31 + potT * (up > .5 ? .09 : .07));
+  vec3 h = fract(sin(vec3(sd * 12.9898, sd * 78.233, sd * 37.719)) * 43758.5453);
+  float an = h.x * 6.2832, R = pk.x, r, y, s, a, glow;
+  // the overflow finds a few ways over the rim
+  if (up < .5) an = floor(h.x * 5.) * 1.2566 + .4 + (h.z - .5) * .9;
+  if (up > .5) {
+    r = R * (.2 + .7 * h.y) * (1. + t * .8); y = .1 + t * 5.; an += t * 1.5; s = R * (.35 + .7 * t);
+    a = smoothstep(0., .15, t) * (1. - smoothstep(.2, .8, t)) * .16; glow = 1. - t;
+  } else {
+    float fall = smoothstep(.16, .52, t), creep = smoothstep(.42, 1., t), swell = .8 + .35 * pk.z;
+    r = R * mix(.2 + .55 * h.y, 1.12 + .3 * h.y, smoothstep(0., .28, t)) + creep * R * (.3 + 1.7 * h.y);
+    y = (.3 + .25 * h.z) * swell * sin(min(t * 3.4, 1.) * 3.14) - (pk.y - .4) * fall + .2 * h.z * fall;
+    an += (fract(h.x * 5.) - .5) * 1.8 * creep; s = R * (.4 + .28 * fall + .55 * creep) * (.7 + .6 * h.z) * swell;
+    a = smoothstep(0., .1, t) * (1. - smoothstep(.5, 1., t)) * .4; glow = 1. - .8 * t;
+  }
+  vec3 c = position + vec3(cos(an) * r, y, sin(an) * r);
+  vec4 w = modelMatrix * vec4(c, 1.); vec4 v = viewMatrix * w;
+  v.xy += pa.xy * s * vec2(1. + (up > .5 ? 0. : .5 * smoothstep(.4, 1., t)), 1.); gl_Position = projectionMatrix * v;
+  vA = vec4(pa.xy, t, sd); vC = vec4(a * pk.z * (1. - s2FogAt(w.xyz).a) * smoothstep(.5, 2.5, -v.z), glow * pk.w, -v.z, s);
+}`,
+    fragmentShader: head + R.glsl.depth + `void main(){
+  float r = length(vA.xy); if (r > 1.) discard;
+  float an = vA.w + vA.z * 2.; vec2 q = mat2(cos(an), sin(an), -sin(an), cos(an)) * vA.xy; vec2 o = vec2(vA.w * .37, vA.w * .11);
+  float d0 = texture2D(s2Noise, q * .13 + o).r, d = d0 * .7 + texture2D(s2Noise, q * .32 + o * 1.3).g * .3;
+  float d2 = texture2D(s2Noise, q * .13 + o + vec2(.02, .03)).r;
+  float a = smoothstep(0., .9, (1. - r * r) * 1.2 + (d - .5) * 1.3 - .35) * min(vC.x, .8) * s2Soft(vC.z, vC.w * .6);
+  if (a < .004) discard;
+  // lit from the brew below and within, so each billow has a bright belly and a dusky crown
+  float l = clamp(.65 - vA.y * .3 + (d0 - d2) * 2.5 + (d - .5) * .6, .2, 1.2);
+  vec3 col = pc * (s2Ambient * .5 + vC.y * (.3 + .95 * l)) + mix(pc, vec3(1.), .5) * vC.y * .15 * smoothstep(.75, 1.2, l);
+  gl_FragColor = vec4(col, a);
+}`,
+    transparent: true, depthWrite: false,
+  });
+  m.userData.noshade = true;
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 15; mesh.userData.ownMat = true;
+  mesh.userData.color = m.uniforms.pc.value; mesh.userData.k = m.uniforms.pk.value;
+  R.fx.layer(mesh);
+  return mesh;
+}

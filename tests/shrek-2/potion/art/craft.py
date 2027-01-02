@@ -464,7 +464,7 @@ def worktable(m, w=2.4, d=1.0, h=.95, mat=OAK, top=OAK2, shelf=True):
 
 
 def signboard(m, name, x, y, z, w, h=None, ry=0, mat=OAK, t=.06, lit=False, tint=None):
-    uv = DECO.get(name) or DECO2[name]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
+    uv = atlas(name)[0]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
     with m.at(x, y, z, ry):
         m.use(*mat); m.box(0, -h / 2 - .05, t / 2, w + .1, h + .1, t, bev=.012)
         m.decal(name, 0, 0, t + .006, w, h, mat='decolit' if lit else 'deco', tint=tint)
@@ -479,5 +479,5 @@ def flat(m, name, x, y, z, w, d=None, ry=0, tint=None, mat='deco'):
 
 def cardx(m, name, x, y, z, w, h=None, ry=0, tint=None, n=2):
     """Crossed cut-out cards hanging from (x, y, z)."""
-    uv = DECO.get(name) or DECO2[name]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
+    uv = atlas(name)[0]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
     for i in range(n): m.decal(name, x, y - h / 2, z, w, h, ry=ry + 180 * i / n, two=True, tint=tint)

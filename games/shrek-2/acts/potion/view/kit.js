@@ -98,7 +98,7 @@ export function instances(node, list, o = {}) {
   for (const p of node.parts) {
     const im = dressMesh(new THREE.InstancedMesh(p.geo, o.mats?.[p.name] || p.mat, list.length), p, o);
     const tint = tinted && (!o.tintOnly || o.tintOnly.includes(p.name));
-    list.forEach((it, i) => { im.setMatrixAt(i, it.m); if (tint) im.setColorAt(i, _c.set(it.c ?? 0xffffff)); });
+    list.forEach((it, i) => { im.setMatrixAt(i, it.m); if (tint) im.setColorAt(i, Array.isArray(it.c) ? _c.setRGB(...it.c) : _c.set(it.c ?? 0xffffff)); });
     im.computeBoundingSphere(); im.computeBoundingBox?.();
     g.add(im);
   }
@@ -209,7 +209,7 @@ export async function stage(ctx, o = {}) {
     for (const v of X.volumes || []) if (fits(v) && S.level > 0) S.volume(v);
     for (const w of X.water || []) if (fits(w)) S.water(w);
     S.decals((X.decals || []).filter(fits));
-    if (X.inst?.length) await placeInstances(S, X.inst.filter((i, n) => (!i[6] || fits(i[6])) && !(o.thin && S.level < 2 && i[6]?.merge && !i[6].keep && i[2] < 0.05 && n % o.thin === 0)));
+    if (X.inst?.length) await placeInstances(S, X.inst.filter((i, n) => (!i[6] || fits(i[6])) && !(o.thin && S.level < 2 && i[6]?.merge && !i[6].keep && i[2] < 0.05 && n % o.thin === 0) && !(o.cull && o.cull(i, n, S.level))).map(i => (o.fold ? o.fold(i, S.level) : i)));
     if (X.air?.length && o.air !== false) { const a = air(R, X.air.filter(fits), o.air || {}); if (a) { S.air = S.add(a); S.onEnd(() => { R.fx.unlayer?.(a); a.geometry.dispose(); }); } }
     if (o.field) S.field = lightField(S, { ...o.field, sources: [...(X.spill || []).filter(fits), ...(o.field.sources || [])] });
   }

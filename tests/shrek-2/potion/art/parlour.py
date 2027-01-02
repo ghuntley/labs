@@ -5,7 +5,7 @@ GILT = ('gold', '#d8a850'); MAHOG = ('veneer', '#5e3624'); WALNUT = ('veneer', '
 
 
 def asp(name):
-    uv = DECO.get(name) or DECO2[name]; return (uv[3] - uv[1]) / (uv[2] - uv[0])
+    uv = atlas(name)[0]; return (uv[3] - uv[1]) / (uv[2] - uv[0])
 
 
 def rect(x, y, w, h): return [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)]
@@ -193,7 +193,7 @@ def shelfrow(m, x0, x1, y, z, h=.3, d=.2, pal=BOOKC, fill=.95):
 
 def folio(m, x, y, z, ry=0, s=1.0, page='ledger', c='#5a2a2a'):
     """An open book with curved pages."""
-    uv = DECO.get(page) or DECO2[page]; mat = 'deco' if page in DECO else 'deco2'
+    uv, mat = atlas(page)
     with m.at(x, y, z, ry, sc=s):
         m.use('leather', c); m.box(0, 0, 0, .52, .012, .36, bev=.004)
         prof = lambda u: .012 + .035 * sin(min(1, u * 1.0) * pi * .85) ** .6 * (1 - .3 * u) + .004
