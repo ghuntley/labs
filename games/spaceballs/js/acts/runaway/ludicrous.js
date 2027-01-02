@@ -56,7 +56,7 @@ const go = scene('go', 'Ludicrous speed! Punch it!', 28, [1700, 1752], 'bridge',
   await g.play('balance', { text: 'Hang on! You really should have worn a seat belt.', style: 'grip', dur: 10, tip: 1.3, label: 'Grip', goalLabel: 'Ludicrous speed',
     onLean: (g, s, v) => {
       const lv = Math.min(3, 1 + Math.floor(s.t / 2.5)); if (lv !== S.level) { S.level = lv; sp2?.set('level', lv); g.sfx('beep', { rate: 1 + lv * 0.3 }); if (lv === 3) { if (own) setFx(g, 'plaid', 1); else { w.stop(); w = g.emitter('plaid', [0, 2, 0]); } } }
-      h.roll = -v * 0.3; h.pitch = -0.1 - Math.abs(v) * 0.15; const q = h.rel(0, 0, -Math.abs(v) * 0.8); h.x = home.x + (q.x - h.x); h.z = home.z + (q.z - h.z);
+      h.roll = -v * 0.3; h.pitch = -Math.abs(v) * 0.1; const q = h.rel(0, 0, -Math.abs(v) * 0.8); h.x = home.x + (q.x - h.x); h.z = home.z + (q.z - h.z);
     } });
   tr(); w.stop(); g.screen(null); g.post({ warp: 0 }, 0);
   // Meanwhile, in Eagle 5.

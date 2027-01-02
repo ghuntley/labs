@@ -10,7 +10,7 @@ export const EASE = {
   bounce: t => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375; return n * (t -= 2.625 / d) * t + 0.984375; },
   elastic: t => (t === 0 || t === 1 ? t : 2 ** (-10 * t) * Math.sin((t * 10 - 0.75) * 2.0944) + 1),
 };
-const LOW = { sit: 0.72, drive: 0.72, ride: 0.8, kneel: 0.68, crouch: 0.62, sneak: 0.75, cower: 0.7, lie: 0.2, sleep: 0.2, faint: 0.2, crawl: 0.3, beg: 0.68, tied: 0.75, play: 0.6, organ: 0.72, eat: 0.72, lounge: 0.7, sitGround: 0.5, carried: 0.25 };
+const LOW = { sit: 0.78, drive: 0.78, ride: 0.8, kneel: 0.68, crouch: 0.62, sneak: 0.75, cower: 0.7, lie: 0.2, sleep: 0.2, faint: 0.2, crawl: 0.3, beg: 0.68, tied: 0.75, play: 0.6, organ: 0.78, eat: 0.78, lounge: 0.7, sitGround: 0.5, carried: 0.25 };
 
 export class Actor {
   constructor(g, id, cast, o = {}) {
