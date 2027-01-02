@@ -87,3 +87,24 @@ test('football rules play a full match and survive the wire', () => {
   for (const p of m.players) assert.ok(Math.abs(p.x) <= R.PITCH.hx && Math.abs(p.z) <= R.PITCH.hz);
   R.leave(m, 7); assert.equal(R.slotOf(m, 7), null);
 });
+
+test('mashing through a brawl costs more than fighting well', async () => {
+  const bout = async (seed, mash) => {
+    let r; const ch = mk('volley', function* (g) { r = yield g.play('brawl', { soft: true }); }, { cast: {} });
+    const d = new Director(ch, {}, { games: GAMES, layouts: await layoutsFor(ch), seed }); d.start();
+    for (let i = 0; i < 4000 && !r; i++) {
+      const G = d.game; let inp = autopilot(d);
+      if (mash && G) { const f = G.foes.filter(f => f.st !== 'ko').sort((a, b) => a.p.dist(d.me) - b.p.dist(d.me))[0]; if (f) { const l = f.p.dist(d.me) || 1; inp = { mx: (f.p.x - d.me.x) / l, mz: (f.p.z - d.me.z) / l, act: i % 5 === 0 }; } }
+      d.update(1 / 30, inp);
+    }
+    return r.score;
+  };
+  let good = 0, bad = 0; for (const s of [1, 2, 3, 4]) { good += await bout(s, false); bad += await bout(s, true); }
+  assert.ok(bad < good - 0.4, `${bad} vs ${good}`);
+});
+
+test('running out of breath in a chase winds you until some comes back', async () => {
+  const d = await live('chase'); d.game.obs = []; d.game.loot = [];
+  run(d, P.chaseStaminaSec + 0.2, { altHeld: true }); assert.ok(d.game.winded);
+  run(d, 0.4, { altHeld: true }); assert.ok(d.game.stam > 0.1);
+});

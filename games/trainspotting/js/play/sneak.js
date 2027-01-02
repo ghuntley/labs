@@ -224,7 +224,7 @@ export class Juggle extends Errand {
     const defs = [{ label: 'Answer the phone', sfx: 'ring', prop: 'g_phone' }, { label: 'Sign the forms', sfx: 'paper', prop: 'g_papers' }, { label: 'Fetch the keys', sfx: 'keys', prop: 'g_wallet' }];
     this.list = this.items(o.demands || this.scatter(3, { r: 4, gap: 2.5, min: 2 }).map((at, i) => ({ at, ...defs[i] })), 3);
     for (const d of this.list) { d.off = true; d.wait = 0; d.every = d.every || P.juggleEverySec; if (d.who) d.person = this.cast(d.who, null, { keep: true }); }
-    this.sec = o.sec || P.juggleSec; this.left = this.sec; this.strikes = 0; this.max = (o.strikes || P.juggleStrikes) + Math.round(this.ease * 4); this.served = 0; this.nextT = 0.5;
+    this.sec = o.sec || P.juggleSec; this.left = this.sec; this.strikes = 0; this.max = (o.strikes || P.juggleStrikes) + Math.round(this.ease * 4); this.served = 0; this.nextT = 0.5; this.heat = 0;
     this.arena(() => this.list.map(d => d.p), { dist: 5, up: 2.6 });
   }
   ringUp(d) { d.off = false; d.wait = 1; d.nag = 0; this.g.sfx(d.sfx || 'ring'); if (d.person) { d.person.act('wave', 1); d.person.face(this.me); } if (d.call) this.bark(d.call); else this.bark(this.o.barks); }
@@ -232,20 +232,22 @@ export class Juggle extends Errand {
     const g = this.g, o = this.o; this.left -= dt; this.nextT -= dt; const u = 1 - this.left / this.sec;
     g.steer(this.cur ? {} : inp, dt, { run: true });
     const open = this.list.filter(d => !d.off);
+    // the pace follows the player: quicker while they keep up, slacker when it gets away from them
+    if (!open.length && this.served) this.nextT = Math.min(this.nextT, P.juggleIdleSec);
     if (this.nextT <= 0 && (this.left > 3 || o.need)) {
-      const free = this.list.filter(d => d.off); if (free.length && open.length < 1 + Math.ceil(u * 2.5)) this.ringUp(this.one(free));
-      const avg = this.list.reduce((s, d) => s + d.every, 0) / this.list.length; this.nextT = this.easier(avg * lerp(0.75, 0.45, u));
+      const free = this.list.filter(d => d.off); if (free.length && open.length < 1 + Math.ceil(u * 2.5) + Math.round(this.heat)) this.ringUp(this.one(free));
+      const avg = this.list.reduce((s, d) => s + d.every, 0) / this.list.length; this.nextT = this.easier(avg * lerp(0.75, 0.45, u) * lerp(1, P.juggleHeatGap, this.heat));
     }
     for (const d of open) {
       if (d.person) { d.p = g.pos(d.person); d.s = d.p; }
-      d.wait -= dt / this.easier(d.patience || o.patience || P.jugglePatienceSec); d.nag -= dt;
+      d.wait -= dt / (this.easier(d.patience || o.patience || P.jugglePatienceSec) * lerp(1, P.juggleHeatPatience, this.heat)); d.nag -= dt;
       if (d.obj) d.obj.rz = Math.sin(this.t * 40) * 0.08;
       if (d.nag <= -2.5) { d.nag = 0; g.sfx(d.sfx || 'ring', 0.5); }
       g.meter('d' + d.i, d.label || 'Wanted', d.wait, { kind: d.wait < 0.35 ? 'bad' : 'warn' });
-      if (d.wait <= 0) { this.close(d); this.strikes++; g.sfx('bad'); g.shake(0.3); g.toast(`Missed: ${d.label || 'a demand'}`, 'bad'); this.bark(o.missBarks); if (this.strikes >= this.max) return this.fail('It all got on top of you'); }
+      if (d.wait <= 0) { this.close(d); this.strikes++; this.heat = Math.max(0, this.heat - P.juggleHeatDown); g.sfx('bad'); g.shake(0.3); g.toast(`Missed: ${d.label || 'a demand'}`, 'bad'); this.bark(o.missBarks); if (this.strikes >= this.max) return this.fail('It all got on top of you'); }
     }
     const it = this.work(dt, inp, this.list, o.serve ?? P.juggleServeSec, 'Deal with it', false);
-    if (it) { this.close(it); this.served++; g.sfx(it.okSfx || 'good', 0.8, 1 + Math.min(this.served, 10) * 0.04); if (it.over) this.bark(it.over); this.call(it.fn, it); this.call(o.onServe, it, this.served); }
+    if (it) { this.close(it); this.served++; if (it.wait > 0.5) this.heat = Math.min(1 - this.ease, this.heat + P.juggleHeatUp); g.sfx(it.okSfx || 'good', 0.8, 1 + Math.min(this.served, 10) * 0.04); if (it.over) this.bark(it.over); this.call(it.fn, it); this.call(o.onServe, it, this.served); }
     this.marks(this.list.filter(d => !d.off), true, 1.6);
     g.timer(this.left); g.count(this.max - this.strikes, this.max, 'chances left'); g.intensity = 0.4 + u * 0.6;
     if (o.need ? this.served >= o.need : this.left <= 0) this.finish(clamp(1 - this.strikes / this.max * 0.7, 0.3, 1), { served: this.served }, 0.4);

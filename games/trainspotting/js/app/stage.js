@@ -177,7 +177,7 @@ export class Stage {
   update(dt, peers = []) {
     const d = this.d; if (!d) return;
     const wdt = d.mode === 'play' ? (d.frozen ? 0 : d.stopT > 0 ? 0 : dt * d.scaleT) : 0;
-    this.v.motion = Math.min(this.opts.motion, this.opts.flash); this.v.flashK = this.opts.flash;
+    d.motion = this.opts.motion; this.v.motion = Math.min(this.opts.motion, this.opts.flash); this.v.flashK = this.opts.flash;
     const key = [...d.tags].sort().join();
     if (key !== this.tagKey) { this.tagKey = key; for (const t in this.v.set.tagged) for (const o of this.v.set.tagged[t]) o.visible = d.tags.has(t); for (const e of this.v.fx.emitters) if (e.t) this.v.fx.tag(e.t, d.tags.has(e.t)); this.seen = null; }
     if (d.lookName !== this.lookName) { this.lookName = d.lookName; this.v.relight(d.lookName); }

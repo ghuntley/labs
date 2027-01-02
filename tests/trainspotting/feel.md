@@ -15,7 +15,7 @@ Numbers live in `games/trainspotting/js/core/tuning.js` (`T`), `js/play/tuning.j
 | Sound | Present. A cue per verb, pitch jitter, rising streaks, ducking under voices, music that follows `g.intensity`. `audio/sound.js` |
 | Fair fights | Present. 650 ms telegraphs with a filling ring, one or two attack tokens, delayed first attacks, a gentler last sliver of health, aim and pool assist. `play/brawl.js`, `play/aim.js` |
 | Teaching | Present. One hint per game, the first chase obstacles introduce vaulting then dodging, late hints when idle. |
-| Mastery | Present. Retry in under a second, a stated reason for each failure, perfect windows, near misses that pay. |
+| Mastery | Present. Retry in under a second, a stated reason for each failure, perfect windows, near misses that pay. Brawlers raise their guard against mashing, an empty sprint winds you, and the pace of juggling follows the player. |
 | Reward | Present. Chapter scores and bests. Moments about giving in to the habit score nothing and play no fanfare (`weight: 0`). |
 | Interface | Present. One press to play, lagging meters, autosave each scene, all text at the edges. |
 | Everyone can play | Present. Remapping, toggle run, sliders to zero for shake, flash and motion, assist, challenge speed, captions, patterns as well as colour on meters and beats. |

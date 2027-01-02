@@ -24,6 +24,7 @@ export const T = {
   shakeDecayPerSec: 1.6, shakeMaxM: 0.14, shakeMaxRad: 0.03, hitStopMs: 70, fadeSec: 0.4,
 
   // retries and scoring
+  mashPerSec: 6, mashAfterSec: 0.25, countUpSec: 0.8, gameIdleSec: 20,
   easePerFail: 0.15, easeMax: 0.45, assistEase: 0.35, retryDelayMs: 900,
   scoreGame: 500, scoreTask: 50, scoreScene: 100, scoreMax: 20000,
   chapterMax: 10000, chapterFloor: 0.4, retryCost: 0.08,
@@ -37,6 +38,9 @@ export const T = {
 
   // audio
   pitchJitter: 0.07, musicFadeSec: 1.2, duckDb: 8, voiceWaitSec: 6,
+
+  // frame rate governor
+  govWindowSec: 3, govSettleSec: 1.5, govMinScale: 0.6, govLowFps: 38, govHighFps: 57, govLowTouchFps: 26, govHighTouchFps: 50, govDropFps: 20,
 
   // network
   sendHz: 8, interpSec: 0.15, retryMs: 1000, retryMaxMs: 15000, aidCooldownSec: 12,

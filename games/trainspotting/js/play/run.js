@@ -77,12 +77,12 @@ export class Chase extends Play {
     this.camRy = dampAngle(this.camRy, d.ry, 4, dt); this.camOff = damp(this.camOff, this.off * 0.7, 5, dt);
     const q = this.R.at(this.s, this.camOff), fx = Math.sin(this.camRy), fz = Math.cos(this.camRy);
     const back = Math.max(1.5, Math.min(P.chaseCamBackM, this.g.w.ray(me.x, me.z, -fx, -fz, P.chaseCamBackM, 1.5)));
-    const bob = Math.sin(this.t * 13) * 0.025;
-    const sway = Math.sin(this.t * 1.7) * 0.12 + Math.sin(this.t * 6.5) * 0.02;
+    const m = this.g.motion ?? 1, bob = Math.sin(this.t * 13) * 0.025 * m;
+    const sway = (Math.sin(this.t * 1.7) * 0.12 + Math.sin(this.t * 6.5) * 0.02) * m;
     return { pos: [q.x - fx * back - fz * sway, me.y + P.chaseCamUpM + bob, q.z - fz * back + fx * sway], at: [q.x + fx * 6, me.y + 1.25, q.z + fz * 6], fov: 60 + clamp((this.v - 6) * 3, 0, 10), roll: -(this.lean || 0) * 0.04 + Math.sin(this.t * 2.3) * 0.008 };
   }
   jump() {
-    this.vy = 2 * P.chaseJumpM / P.chaseJumpSec; this.air = 0.001; this.g.sfx('vault'); this.me.act('vault', 0.55);
+    this.vy = 2 * P.chaseJumpM / P.chaseJumpSec; this.air = 0.001; this.cleared = false; this.g.sfx('vault'); this.me.act('vault', 0.55);
   }
   hit(ob) {
     const g = this.g, me = this.me;
@@ -98,7 +98,8 @@ export class Chase extends Play {
     const g = this.g, me = this.me, R = this.R, u = (this.s - this.s0) / Math.max(1, R.len - this.s0);
     this.trip -= dt; this.mercy -= dt;
     // speed
-    const sprint = (inp.altHeld || inp.run || inp.y > 0.5) && this.stam > 0.02 && this.trip <= 0;
+    if (this.stam <= 0.02) this.winded = true; else if (this.stam >= P.chaseWindedTo) this.winded = false;
+    const sprint = (inp.altHeld || inp.run || inp.y > 0.5) && !this.winded && this.trip <= 0;
     this.stam = clamp(this.stam + (sprint ? -dt / this.easier(P.chaseStaminaSec) : dt * P.chaseStaminaRegen), 0, 1);
     let want = (sprint ? P.chaseSprintMps : P.chaseMps) * this.pace; if (this.trip > 0) want *= P.chaseTripSlow;
     this.v = damp(this.v, want, this.trip > 0 ? 10 : 3, dt);
@@ -109,8 +110,10 @@ export class Chase extends Play {
     this.off = clamp(this.off + x * P.chaseStrafeMps * dt, lo, hi);
     // jumping
     const G = 2 * P.chaseJumpM / P.chaseJumpSec ** 2;
-    if (this.air <= 0 && this.trip <= 0.2 && this.pressed()) this.jump();
-    if (this.air > 0) { this.air += this.vy * dt; this.vy -= G * (this.vy < 0 ? P.chaseFallMul : 1) * dt; if (this.air <= 0) { this.air = 0; this.vy = 0; g.sfx('land', 0.6); g.burst('dust', me, 4, 0.6, 0.1); } }
+    this.landed -= dt;
+    // a hop over nothing costs a moment to gather, unless something is right ahead
+    if (this.air <= 0 && this.trip <= 0.2 && (!(this.landed > 0) || this.obs.some(o => o.low && !o.done && o.s - this.s > -0.5 && o.s - this.s < 2.5 && Math.abs(o.off - this.off) < o.hw + 0.3)) && this.pressed()) this.jump();
+    if (this.air > 0) { this.air += this.vy * dt; this.vy -= G * (this.vy < 0 ? P.chaseFallMul : 1) * dt; if (this.air <= 0) { this.air = 0; this.vy = 0; this.landed = this.cleared ? 0 : P.chaseLandSec; g.sfx('land', 0.6); g.burst('dust', me, 4, 0.6, 0.1); } }
     me.dy = this.air * P.chaseVaultLift; me.roll = -this.lean * 0.12;
     const q = this.put(me, this.s, this.off); me.b.speed = this.v; me.b.vx = q.fx * this.v; me.b.vz = q.fz * this.v;
 
@@ -121,7 +124,7 @@ export class Chase extends Play {
       if (ob.low && inLane && ds > 0 && ds < P.chaseVaultWindowM + 2 && (this.vaults || 0) < 2) this.prompt = 'Vault';
       if (ds < ob.hd && (s0 - ob.s < ob.hd + 0.5 || ob.late)) {
         if (inLane) {
-          if (ob.low && (this.air > 0.25 || ob.late && this.air > 0)) { ob.done = true; this.vaults = (this.vaults || 0) + 1; this.lead = Math.min(this.maxLead, this.lead + 0.6); g.sfx('whoosh', 0.6); continue; }
+          if (ob.low && (this.air > 0.25 || ob.late && this.air > 0)) { ob.done = true; this.cleared = true; this.vaults = (this.vaults || 0) + 1; this.lead = Math.min(this.maxLead, this.lead + 0.6); g.sfx('whoosh', 0.6); continue; }
           // a press just after contact still counts
           ob.late = (ob.late || 0) + dt * 1000;
           if (ob.low && ob.late < P.chaseLateMs) continue;
@@ -131,6 +134,8 @@ export class Chase extends Play {
     }
     for (const l of this.loot) {
       if (l.done) continue; l.p.ry += dt * 4; l.p.y = g.w.height(l.p.x, l.p.z) + 0.8 + Math.sin(this.t * 5 + l.s) * 0.08;
+      // loot within reach flies in to meet the runner
+      if (l.s - this.s < 4 && l.s > this.s - 1 && Math.abs(l.off - this.off) < P.chaseLootM) { const k = clamp(1 - (l.s - this.s) / 4, 0, 1) ** 2, a = R.at(l.s, lerp(l.off, this.off, k)); l.p.x = a.x; l.p.z = a.z; l.p.y += k * 0.3; }
       if (Math.abs(l.s - this.s) < 1 && Math.abs(l.off - this.off) < P.chaseLootM) { l.done = true; l.p.remove(); this.got++; this.streak = (this.streak || 0) + 1; g.sfx('pickup', 0.6, 1 + Math.min(this.streak, 12) * 0.04); g.burst('glint', { x: l.p.x, y: l.p.y, z: l.p.z }, 6); this.stam = Math.min(1, this.stam + 0.2); this.lead = Math.min(this.maxLead, this.lead + 0.5); }
       else if (l.s < this.s - 2) { l.done = true; this.streak = 0; }
     }
@@ -185,7 +190,7 @@ export class Chase extends Play {
   idle(dt) { this.v = damp(this.v, this.caught ? 0 : this.v, 6, dt); this.s += this.v * dt; this.put(this.me, this.s, this.off); this.me.b.speed = this.v; if (this.caught) this.lead = damp(this.lead, 0.8, 5, dt); this.crew(dt); }
   hud() {
     const g = this.g; g.meter('lead', this.lead < 5 ? 'Right behind you!' : 'Lead', this.lead / this.maxLead, { kind: this.lead < 5 ? 'bad' : this.lead < 9 ? 'warn' : 'good', text: `${Math.max(0, Math.round(this.lead))} m` });
-    g.meter('stam', 'Breath', this.stam, { kind: 'good' });
+    g.meter('stam', this.winded ? 'Winded' : 'Breath', this.stam, { kind: this.winded ? 'warn' : 'good' });
     if (this.loot.length) g.count(this.got, this.lootBase + this.loot.length, this.o.unit || 'grabbed');
   }
   auto() {
@@ -220,7 +225,7 @@ export class Dash extends Play {
     for (const l of this.legs) { for (const p of g.w.path(from, l)) { len += dist2(from, p); from = p; path.push(p); } }
     this.len = Math.max(len, 1); this.R = new Route(path);
     this.sec = this.easier(o.sec || Math.ceil(len / this.speed * P.dashSlack + P.dashPadSec), 0.6); this.left = this.sec;
-    this.bump = 0; this.slip = 0; this.cool = 0; this.mercy = 0; this.bumps = 0; this.cramp = 0; this.crampT = this.r(5, 8);
+    this.bump = 0; this.slip = 0; this.cool = 0; this.mercy = 0; this.bumps = 0; this.cramp = 0; this.crampT = Math.min(this.r(5, 8), Math.max(1.2, len / this.speed * P.dashCrampFirst));
     const n = Math.round((o.crowd === false ? 0 : typeof o.crowd === 'number' ? o.crowd : clamp(Math.round(len / (ind ? 2.5 : 5)), 4, 16)) * Math.max(0.6, g.crowdK ?? 1));
     this.folk = [];
     for (let i = 0; i < n; i++) {
