@@ -11,7 +11,7 @@ const sigil = flip => ({ px: 192, draw(c, w, h) {
   ringc(c, 0, 0, h * 0.28, col, 6); ringc(c, 0, 0, h * 0.22, col, 2); c.fillStyle = col; star(c, 0, 0, h * 0.2, 8, 0.5); c.fill(); disc(c, 0, 0, h * 0.07, '#b8ab98');
   text(c, 'Y', -h * 0.06, -h * 0.06, h * 0.12, h * 0.12, { f: 'serif', fill: col, size: 1.2 });
 } });
-const art = {
+export const art = {
   sigilL: sigil(true), sigilR: sigil(false),
   nosol: ink(['NO', 'SOLICITORS'], '#5a4630', { f: 'serif', px: 192, worn: true }),
   mat: ink(['WIPE YOUR', 'FEET'], '#5a4630', { f: 'serif', px: 192, worn: true }),

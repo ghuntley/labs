@@ -12,7 +12,7 @@ export function arms(c, w, h) {
   shieldCrest(c, x, y + R * 0.05, R * 0.55, '#1c2e6a', '#e0b858');
   crown(c, x, y - R * 0.72, R * 0.25, '#e0b858');
 }
-const art = {
+export const art = {
   arms: { px: 512, glow: 0.25, draw: arms },
   decree: { px: 256, draw(c, w, h) { fill(c, w, h, '#e8dcb8'); text(c, 'ROYAL DECREE', w * 0.1, h * 0.06, w * 0.8, h * 0.14, { f: 'serif', fill: '#4a2a18', size: 1 }); text(c, ['Air shield code:', '1 2 3 ...', '(the rest escapes us)'], w * 0.1, h * 0.28, w * 0.8, h * 0.45, { f: 'script', fill: '#3a2a20', size: 0.9 }); disc(c, w * 0.82, h * 0.82, h * 0.1, '#a01818'); } },
   bills: { px: 160, draw(c, w, h) { fill(c, w, h, '#f4f0e4'); text(c, ['WEDDING', 'INVOICE'], w * 0.1, h * 0.06, w * 0.8, h * 0.25, { f: 'serif', fill: '#222', size: 1 }); const r = rnd(2); c.fillStyle = '#666'; for (let i = 0; i < 8; i++) c.fillRect(w * 0.12, h * (0.4 + i * 0.05), w * (0.3 + r() * 0.45), 2); c.save(); c.translate(w / 2, h * 0.7); c.rotate(-0.3); text(c, 'OVERDUE', -w * 0.4, -h * 0.08, w * 0.8, h * 0.16, { f: 'wide', fill: 'rgba(200,20,20,.8)', size: 1 }); c.restore(); } },

@@ -5,7 +5,7 @@ import { outside } from './outside.js';
 
 const hand = (lines, o = {}) => sign(lines, { bg: '#f2ead2', fg: '#2a2a50', f: 'marker', px: 256, ...o });
 
-const art = {
+export const art = {
   glove: ink('GLOVES (NONE INSIDE)', '#3a3028', { px: 256 }),
   switches: ink('AUDIO   VIDEO   WIPERS', '#111', { px: 256 }),
   secret: sign(['SECRET', 'JETS'], { bg: '#e8c020', fg: '#111', px: 160 }),
