@@ -1,4 +1,6 @@
 {
+"beckon": {"name":"P_beckon","prompt":"A person gestures for someone to come closer.","frames":90,"samples":4,"free":1,"fps":30,"model":"ardy","pick":3,"score":0.9424},
+"collapse": {"name":"P_dknee","prompt":"A person collapses to the knees and then falls forward.","frames":150,"samples":8,"fps":30,"model":"ardy","pick":7,"score":0.8738},
 "death_back": {"name":"P_dback","prompt":"A person is shot and falls onto their back.","frames":120,"samples":6,"fps":30,"model":"ardy","pick":1,"score":0.8918},
 "death_back3": {"name":"P_dback","prompt":"A person gets knocked down and falls on their back.","frames":120,"samples":6,"fps":30,"model":"ardy","pick":5,"score":0.8656},
 "death_back4": {"name":"P_dback","prompt":"A person falls backward onto the ground.","frames":120,"samples":6,"fps":30,"model":"ardy","pick":3,"score":0.8604},
@@ -28,10 +30,17 @@
 "hit_shot2": {"name":"P_shot","prompt":"A person is shot and flinches.","frames":60,"samples":8,"fps":30,"model":"ardy","pick":5,"score":0.7898},
 "hit_shot3": {"name":"P_shot","prompt":"A person reacts to being shot in the stomach.","frames":60,"samples":8,"fps":30,"model":"ardy","pick":7,"score":0.8656},
 "hit_shot_v4": {"name":"P_chest","prompt":"A person reacts to an impact from the front.","frames":60,"samples":6,"fps":30,"model":"ardy","pick":1,"score":0.8363},
+"kneel_down": {"name":"P_kneel","prompt":"A person goes down on one knee.","frames":90,"samples":4,"free":1,"fps":30,"model":"ardy","pick":1,"score":0.8651},
+"kneel_up": {"name":"P_kneelup","prompt":"A person kneels on one knee and then stands up.","frames":120,"samples":4,"free":1,"fps":30,"model":"ardy","pick":0,"score":0.9186},
 "knockdown_drop": {"name":"P_ddrop","prompt":"A person legs give way and falls onto their back.","frames":90,"samples":6,"fps":30,"model":"ardy","pick":1,"score":0.9026},
+"look_hands": {"name":"P_hands","prompt":"A person holds up both hands and stares at the palms.","frames":120,"samples":4,"free":1,"fps":30,"model":"ardy","pick":3,"score":0.5319},
+"point": {"name":"P_point","prompt":"A person raises the right arm and points forward.","frames":90,"samples":6,"free":1,"fps":30,"model":"ardy","pick":5,"score":0.9332},
+"recoil": {"name":"P_recoil","prompt":"A person recoils in fear.","frames":60,"samples":6,"free":1,"fps":30,"model":"ardy","pick":0,"score":0.7882},
+"shove": {"name":"P_shove","prompt":"A person pushes someone away with both hands.","frames":60,"samples":6,"free":1,"fps":30,"model":"ardy","pick":3,"score":0.8841},
 "stagger": {"name":"P_heavy","prompt":"A person takes a heavy hit and staggers back.","frames":60,"samples":8,"fps":30,"model":"ardy","pick":0,"score":0.8341},
 "stagger2": {"name":"P_stag","prompt":"A person staggers backward dizzily.","frames":90,"samples":8,"fps":30,"model":"ardy","pick":5,"score":0.8676},
 "stagger3": {"name":"P_stagf","prompt":"A person doubles over in pain and staggers backward.","frames":90,"samples":6,"fps":30,"model":"ardy","pick":1,"score":0.284},
 "stagger_v4": {"name":"P_heavy","prompt":"A person is kicked in the chest and staggers backward.","frames":60,"samples":8,"fps":30,"model":"ardy","pick":2,"score":0.7647},
+"startle": {"name":"P_startle","prompt":"A person is startled and jumps back.","frames":60,"samples":6,"free":1,"fps":30,"model":"ardy","pick":3,"score":0.8183},
 "sweep": {"name":"sweep~0","clip":"sweep","prompt":"A person drops low and performs a spinning leg sweep.","samples":4,"win":[0.1,1.6],"at":[0.775],"dy":0,"tm":[[0,0.1],[0.33,0.775],[0.75,1.6]],"frames":55,"fps":30,"model":"ardy","pick":2,"score":0.2757}
 }

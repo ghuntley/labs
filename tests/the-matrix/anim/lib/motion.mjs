@@ -271,7 +271,9 @@ export const maskOf = (...names) => Float32Array.from(BODY.map(n => (names.some(
 let INDEX = null;
 const cache = new Map();
 export function libIndex() { return (INDEX ||= JSON.parse(readFileSync(join(SRC, 'lib/index.json'), 'utf8'))); }
+export const MOCAP_USED = new Set();
 export function mocap(name) {
+  MOCAP_USED.add(name);
   if (cache.has(name)) return cache.get(name).clone();
   const m = libIndex()[name]; if (!m) throw new Error('no mocap ' + name);
   const buf = readFileSync(join(SRC, 'lib', name + '.bin'));

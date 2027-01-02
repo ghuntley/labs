@@ -50,3 +50,9 @@ test('repeated strikes in a fight vary', async () => {
     assert.ok(seen.size > 1);
   } finally { s.done(); }
 });
+
+test('most acting is performed', () => {
+  const fam = Object.keys(USED).filter(n => /^(idle_|sit_|talk|listen|shrug|wave|point|stand_up|kneel)/.test(n));
+  const done = fam.filter(n => USED[n] !== 'keyed');
+  assert.ok(done.length > fam.length * 0.9, `${done.length}/${fam.length}`);
+});
