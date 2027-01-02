@@ -141,10 +141,10 @@ export const DRIVERS = {
       r.drag = r.fresh ? held : r.drag + (held - (r.drag || 0)) * (1 - Math.exp(-(held ? 8 : 2.5) * dt));
       const d = r.drag || 0, t = r.t;
       r.move3(c.side * 0.5, c.lift * 0.15, c.fwd * 0.5);
-      r.rot('hips', -0.9 * d + c.pitch * 0.5, c.yaw, c.roll * 0.5);
-      r.rot('spine', -0.02 * r.breath + c.crouch * 0.2 + 0.25 * d, sin(t * 0.8) * 0.04, sin(t * 0.6) * 0.03);
-      r.rot('chest', -0.02 * r.breath + 0.2 * d);
-      r.head(0.4 * d);
+      r.rot('hips', -0.55 * d + c.pitch * 0.5, c.yaw, c.roll * 0.5);
+      r.rot('spine', -0.02 * r.breath + c.crouch * 0.2 - 0.45 * d, sin(t * 0.8) * 0.04, sin(t * 0.6) * 0.03);
+      r.rot('chest', -0.02 * r.breath - 0.2 * d);
+      r.head(0.5 * d);
       for (const s of [1, -1]) {
         const up = clamp(s > 0 ? c.armL : c.armR, 0, 1.2), fl = sin(t * 12 + s) * d;
         r.side('fleg1', s, -1.2 * up - 0.8 * c.reach - 1.8 * d + fl * 0.4, 0, 0.5 * up + 0.5 * d + (s > 0 ? r.talk * 0.2 : 0));
