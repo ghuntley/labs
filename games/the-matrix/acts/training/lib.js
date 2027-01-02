@@ -44,7 +44,7 @@ export function cover(g, a, other, kind = 'close', o = {}) {
   const eye = a.eye, lying = /^(lie|dead|down)/.test(a.base);
   let yaw = other ? yawTo(a.pos, other.pos) : a.yaw;
   if (lying || (a.mode === 'fixed' && Math.abs(wrap(yaw - a.yaw)) > 1.3)) yaw = lying ? a.yaw + 0.9 * (o.side ?? 1) : a.yaw + clamp(wrap(yaw - a.yaw), -0.9, 0.9);
-  const side = o.side ?? 1, K = { ecu: [0.6, 30, 0], close: [1.0, 32, -0.05], medium: [1.9, 38, -0.3], low: [1.5, 38, -0.1], high: [1.8, 38, -0.2], full: [3.6, 42, -0.7] };
+  const side = o.side ?? 1, K = { ecu: [0.7, 30, 0], close: [1.25, 32, -0.08], medium: [2.2, 38, -0.35], low: [1.8, 38, -0.15], high: [2.0, 38, -0.25], full: [3.8, 42, -0.7] };
   let pos, look, fov;
   if (kind === 'ots' && other && !lying && !/^(lie|dead|down)/.test(other.base)) {
     const y2 = yawTo(other.eye, eye); pos = local(other.eye, y2, 0.5 * side, 0.08, -0.9); look = [eye[0], eye[1] - 0.08, eye[2]]; fov = 34;

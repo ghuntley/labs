@@ -4,7 +4,7 @@ import { stage, THREE, TX, instances, daySky } from './kit.js';
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-jump');
   S.ambient({ sky: 0xe0ece4, ground: 0x50584e, hemi: 1.6, env: 0.6, fog: [0xc4cec6, 0.0022], sun: { dir: [-0.4, 0.8, 0.5], color: 0xfff4e0, i: 1.8, r: 30, at: [0, 0, 10] } });
-  if (S.fb || !S.R.sky) daySky(S);
+  if (S.fb) daySky(S);
   // elastic street patch
   const geo = S.keep(new THREE.PlaneGeometry(60, 24, 120, 48).rotateX(-Math.PI / 2));
   const mat = S.fb ? TX.fallbackMaterial('asphalt', { tint: '#5a5e5e', scale: 2 }) : S.R.material('asphalt');

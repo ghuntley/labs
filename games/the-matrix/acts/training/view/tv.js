@@ -30,7 +30,7 @@ export function tvScreen() {
   let acc = 1, last = -1;
   const noise = x.createImageData(128, 96), nc = document.createElement('canvas'); nc.width = 128; nc.height = 96; const nx = nc.getContext('2d');
   mat.userData.draw = (chan, t, dt) => {
-    acc += dt; if (acc < 1 / 15 && chan === last) return; acc = 0; last = chan;
+    chan = chan > 0 && chan <= 4 ? chan : chan > 4 ? 3 : 0; acc += dt; if (acc < 1 / 15 && chan === last) return; acc = 0; last = chan;
     if (!chan) { const g = x.createLinearGradient(0, 0, 256, 192); g.addColorStop(0, '#3a403c'); g.addColorStop(1, '#121513'); x.fillStyle = g; x.fillRect(0, 0, 256, 192); }
     else {
       if (chan === 3) { for (let i = 0; i < noise.data.length; i += 4) { const v = Math.random() * 255; noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = v; noise.data[i + 3] = 255; } nx.putImageData(noise, 0, 0); x.drawImage(nc, 0, 0, 256, 192); }

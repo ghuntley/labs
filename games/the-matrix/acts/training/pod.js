@@ -59,14 +59,14 @@ export default {
       await cut(g, async () => {
         g.sfx('boom_low');
         const p = shot(g, [4, 6, 14], [0, 60, 160], D(g, 6), { pos: [6, 3, 18], look: [0, -60, 120] }, 60);
-        g.after(2.5, () => g.fx('lightning', { pos: [40, -80, 140], scale: 6 }));
+        g.after(2.5, () => { ch(g, { bolt: g.time }); g.sfx('thunder', { vol: 0.5 }); });
         await p;
       });
       neo.show(false);
       await lookAround(g, { eye: [0, 1.6, 1.8], yaw: 0, fov: 60, title: 'Take in the abyss', targets: [
         { at: [-60, 40, 120], label: 'A tower of pods', fn: () => g.say('towers.1', { wait: false }) },
         { at: [70, 10, 110], label: 'Lights moving between towers', fn: () => { ch(g, { swarm: 1 }); g.toast('Machines tend the pods.'); } },
-        { at: [10, -80, 40], label: 'Lightning far below', fn: () => { ch(g, { bolt: g.time }); g.fx('lightning', { pos: [10, -90, 50], scale: 8 }); g.sfx('thunder'); } },
+        { at: [10, -80, 40], label: 'Lightning far below', fn: () => { ch(g, { bolt: g.time }); g.sfx('thunder'); } },
       ] });
       await g.until(() => !g.line, 3);
     } },

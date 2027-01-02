@@ -12,7 +12,7 @@ export function isFallback(R) {
   if (fallback === null) fallback = !R.stashSet && String(R.loadModel).includes('root.userData.gltf = g');
   return fallback;
 }
-export const fxFallback = V => String(V.fx?.decal).replace(/\s/g, '').endsWith('{}');
+export const fxFallback = V => !V.fx?.rubber;
 
 let envTex = null;
 function roomEnv(R) { if (!envTex) { const p = new THREE.PMREMGenerator(R.renderer); envTex = p.fromScene(new RoomEnvironment(), 0.04).texture; p.dispose(); } return envTex; }
@@ -113,7 +113,7 @@ export async function stage(ctx, name, o = {}) {
     S.on(() => { if (R.scene.environment !== envTex || R.scene.children.some(c => c.isLight && c.visible)) apply(); });
     S.cleanup = () => { for (const c of R.scene.children) if (c.isLight && c.userData.tv !== undefined) { c.intensity = c.userData.tv; c.visible = c.userData.tvv; delete c.userData.tv; delete c.userData.tvv; } R.scene.environment = null; R.scene.fog = null; };
   };
-  S.setPower = p => { S.power = p; for (const e of S.lights) if (!e.fixed) e.set(p); for (const k in S.emis) if (!S.emis[k].userData.fixed) S.glow(k, 0.08 + 0.92 * p); if (S.hemi) { S.hemi.intensity = S.hemiBase * (0.25 + 0.75 * p); R.scene.environmentIntensity = (S.envBase ??= R.scene.environmentIntensity) * (0.25 + 0.75 * p); } };
+  S.setPower = p => { S.power = p; for (const e of S.lights) if (!e.fixed) e.set(p); for (const k in S.emis) if (!S.emis[k].userData.fixed) S.glow(k, 0.08 + 0.92 * p); if (S.hemi) { S.hemi.intensity = S.hemiBase * (0.2 + 0.8 * p); R.scene.environmentIntensity = (S.envBase ??= R.scene.environmentIntensity) * (0.15 + 0.85 * p); } };
 
   // ---------------------------------------------------------- dressing helpers
   S.sprite = (pos, color, size, opacity = 0.5, parent = root) => {
@@ -135,6 +135,7 @@ export async function stage(ctx, name, o = {}) {
     g.userData.mat = m; g.userData.o = opacity; root.add(g); return g;
   };
   S.motes = (center, size, n = 200, color = 0xffffff, sz = 0.02, opacity = 0.5) => {
+    if (!fxFallback(V) && def.emitters?.some(e => e.fx === 'dust_motes')) return null;
     n = Math.round(n * (q.particles ?? 1)); if (!n) return null;
     const r = TX.rng(n), a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) a[i] = center[i % 3] + (r() - .5) * size[i % 3];
     const geo = S.keep(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
@@ -167,16 +168,20 @@ export async function stage(ctx, name, o = {}) {
 
   if (name) S.model = await S.load(name);
 
-  let gen = -1;
-  const reset = () => { S.ext = {}; S.mix = {}; S.hasExt = false; for (const f of S.resets) f(); };
+  let gen = -1, last = {};
+  const reset = () => { S.ext = {}; S.mix = {}; S.hasExt = false; last = {}; for (const f of S.resets) f(); };
+  // A finished or failed beat keeps its look on screen until the next one starts.
+  const held = g => g.state === 'done' || g.state === 'failed' || g.state === 'error';
+  const sync = g => { S.g = g; if (g.gen !== gen && !held(g)) { gen = g.gen; reset(); } };
   S.done = (x = {}) => ({
     cache: true, noPlaceholders: true, props: S.props, S,
-    update(dt, rdt, g) { S.g = g; S.t += dt; if (g.gen !== gen) { gen = g.gen; reset(); } for (const f of S.ups) f(dt, rdt, g, S.ch()); },
-    resume(g) { S.g = g; gen = g.gen; S.reapply?.(); reset(); for (const f of S.ups) f(0, 0, g, S.ch()); },
+    update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); },
+    resume(g) { S.g = g; gen = g.gen; S.reapply?.(); reset(); last = S.ch(); for (const f of S.ups) f(0, 0, g, last); },
     prop: p => S.makeProp?.(p) || (p.kind === 'none' ? new THREE.Group() : null),
     dispose() { S.cleanup?.(); for (const d of S.own) d.dispose?.(); },
     ...x,
-    hooks: { set(a) { Object.assign(S.ext, a); S.hasExt = true; }, ...x.hooks },
+    // Hook calls arrive before the frame's update, so drop the previous beat's state first.
+    hooks: { set(a) { sync(V.g || S.g); if (a) { Object.assign(S.ext, a); S.hasExt = true; } else reset(); }, ...x.hooks },
   });
   return S;
 }
@@ -213,13 +218,14 @@ export function lightning(S, o = {}) {
       pos.set([px - w, ya, pz, px + w, ya, pz, nx + w, yb, nz, px - w, ya, pz, nx + w, yb, nz, nx - w, yb, nz], i * 18); px = nx; pz = nz;
     }
     geo.attributes.position.needsUpdate = true; t = 0;
+    if (!fxFallback(S.V)) S.V.fx.spawn('lightning', { pos: [x, y0, z], to: [px, y1, pz], scale: 3, screen: false });
     if (o.sky) o.sky.fdir.value.set(x - S.R.camera.position.x, (y0 - S.R.camera.position.y) * 0.6, z - S.R.camera.position.z).normalize();
   };
   S.onReset(() => { t = 9; seen = undefined; });
   S.on((dt, rdt, g, c) => {
     if (c.bolt !== undefined && c.bolt !== seen) { seen = c.bolt; const b = o.where(c, S.R.camera.position); strike(...b); }
     t += dt; const k = t < 0.6 ? Math.max(0, 1 - t / 0.6) * (0.6 + 0.4 * Math.sin(t * 60)) : 0;
-    mesh.visible = k > 0.05; mat.opacity = k;
+    mesh.visible = k > 0.05 && fxFallback(S.V); mat.opacity = k;
     if (o.sky) o.sky.flash.value = k * 1.5 * fk;
     if (light) light.set((o.base ?? 0) + k * fk);
   });

@@ -24,6 +24,7 @@ export const own = [
   def('tr-drain', { look: 'pod', ambience: 'sewer', floor: -8, floorMat: 'water', killY: -50, bounds: [-60, -20, -20, 60, 100, 260],
     anchors: { start: [0, -1.4, 200, S], mouth: [0, 9, 186, S], sump: [0, -1.4, 200, S], hatch: [0, 16, 200, S] },
     props: { claw: { kind: 'claw', pos: [0, 16, 200], size: [1.5, 1.5, 1.5], visible: false } },
+    emitters: [{ fx: 'drip', pos: [0, 12, 200], size: [20, 1, 20], floorY: 0 }],
     env: { interior: true, fog: 0.03 } }),
 
   // Infirmary (x -4..4) with the winch bay to the east (x 6..14).
@@ -38,12 +39,13 @@ export const own = [
     colliders: [clip(0, 12.5, 40, 1), clip(0, -12.5, 40, 1), clip(16, 0, 1, 30), clip(-16, 0, 1, 30)],
     anchors: { start: [-1.1, 0, 0, 0.5], chair_a: [-1.1, 0, 0, 0.5], chair_b: [1.1, 0, 0, -0.5], edge: [0, 0, 10, S], edge_l: [5, 0, 9.5, 0.3], edge_r: [-6, 0, 9, -0.4], relic: [-10, 0, 2, -1.2], morpheus_edge: [1.6, 0, 9.6, -0.2] },
     props: { chair_a: { kind: 'armchair', pos: [-1.1, 0, 0], yaw: 0.5, size: [1, 1.1, 1] }, chair_b: { kind: 'armchair', pos: [1.1, 0, 0], yaw: -0.5, size: [1, 1.1, 1] } },
-    emitters: [{ fx: 'ash', pos: [0, 6, 10], size: [60, 14, 60] }],
+    emitters: [{ fx: 'ash' }, { fx: 'wind_debris', kind: 'grit' }],
     env: { sky: 'storm', fog: 0.004 } }),
 
   def('tr-fields', { look: 'wasteland', ambience: 'pod_field', floorMat: 'dirt', bounds: [-400, -10, -400, 400, 300, 400],
     anchors: { start: [0, 9, -120, S], close: [2, 0, 0, S] },
     props: { harv0: { kind: 'harvester', pos: [18, 6, -40], yaw: N, size: [8, 6, 12] }, harv1: { kind: 'harvester', pos: [-30, 8, 40], yaw: 0.4, size: [8, 6, 12] }, harv2: { kind: 'harvester', pos: [40, 10, 110], yaw: -1, size: [8, 6, 12] } },
+    emitters: [{ fx: 'ash' }],
     env: { sky: 'storm', fog: 0.008 } }),
 
   // Jump program. Near roof at y = 0 (z -30..0), far roof from z = 40, street at y = -120.

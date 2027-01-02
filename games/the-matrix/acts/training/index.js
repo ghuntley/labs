@@ -17,4 +17,4 @@ export const chapters = {
   'cypher': () => import('./cypher.js'),
 };
 const model = n => () => import('./models.js').then(m => m[n]);
-export const models = { tr_stool: model('stool'), tr_tray: model('tray'), tr_neb: model('neb'), tr_sentinel: model('sentinel') };
+export const models = { tr_stool: model('stool'), tr_tray: model('tray'), tr_neb: model('neb'), tr_pad: model('pad'), tr_sentinel: model('sentinel') };

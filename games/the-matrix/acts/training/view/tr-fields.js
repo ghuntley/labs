@@ -1,4 +1,4 @@
-import { stage, THREE, TX, instances, lightning, stormSky, drift } from './kit.js';
+import { stage, THREE, TX, instances, lightning, stormSky, drift, fxFallback } from './kit.js';
 import { fieldPath } from '../sets/own.js';
 
 export async function build(ctx) {
@@ -22,7 +22,7 @@ export async function build(ctx) {
   const gates = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(TX.once('gatering', () => new THREE.TorusGeometry(3.2, 0.06, 6, 48)), S.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2, 1.2), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }))); m.visible = false; S.root.add(m); return m; });
   const fog = []; for (let i = 0; i < 16; i++) { const p = fieldPath(i / 15); fog.push([p[0] + (r() - .5) * 80, 3, p[2] + 30, 50 + r() * 40]); }
   S.haze(fog, 0x8090a0, 0.22);
-  drift(S, 300, 0xa0b0b0, 0.04, 30, [0.5, -0.3, 0]);
+  if (fxFallback(S.V)) drift(S, 300, 0xa0b0b0, 0.04, 30, [0.5, -0.3, 0]);
   S.on((dt, rdt, g, c) => {
     harv.forEach((w, i) => { w.position.set(Math.sin(S.t * 0.1 + i) * 8, Math.sin(S.t * 0.7 + i * 2) * 0.8 + 4, Math.sin(S.t * 0.05 + i * 2) * 25); w.rotation.z = Math.sin(S.t * 0.5 + i) * 0.05; });
     let shown = 0;

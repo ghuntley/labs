@@ -19,11 +19,11 @@ export function buffered(s, inp, ready = true) {
 // ---------------------------------------------------------------- HUD
 const GREEN = '#7dffa8', AMBER = '#ffc46b', RED = '#ff6a5a';
 export function hud(c, w, h, s, g) {
-  const px = clamp(Math.round(h / 34), 13, 22), y0 = h * (s.hudY ?? 0.13) + px * 5.2;
+  const px = clamp(Math.round(h / 34), 13, 22), n = s.gauges?.length || 0, y0 = h * (s.hudY ?? 0.8) - n * px * 2.6;
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 6;
   if (s.title) { c.font = `600 ${px * 1.25}px system-ui, sans-serif`; c.fillStyle = '#f2fff6'; c.fillText(s.title, w / 2, h * 0.13); }
   if (s.sub) { c.font = `${px}px system-ui, sans-serif`; c.fillStyle = '#cfe'; c.fillText(typeof s.sub === 'function' ? s.sub(g) : s.sub, w / 2, h * 0.13 + px * 1.6); }
-  if (s.flashT > 0 && s.flash) { c.globalAlpha = Math.min(1, s.flashT * 2); c.font = `700 ${px * 1.5}px system-ui, sans-serif`; c.fillStyle = s.flashC || GREEN; c.fillText(s.flash, w / 2, y0 + (s.gauges?.length || 0) * px * 2.6 + px); c.globalAlpha = 1; }
+  if (s.flashT > 0 && s.flash) { c.globalAlpha = Math.min(1, s.flashT * 2); c.font = `700 ${px * 1.5}px system-ui, sans-serif`; c.fillStyle = s.flashC || GREEN; c.fillText(s.flash, w / 2, y0 - px * 2.6); c.globalAlpha = 1; }
   const bw = Math.min(360, w * 0.56), x = w / 2 - bw / 2;
   (s.gauges || []).forEach((b, i) => {
     const y = y0 + i * px * 2.6, bh = Math.max(8, px * 0.6);
@@ -67,7 +67,7 @@ const botTap = (s, inp, rate = 8) => { const k = Math.floor(s.t * rate); if (k !
 export function struggle(g, o = {}) {
   const per = TUNE.strugglePerPress * (o.ease || 1) * diff(g) * (g.quick ? 4 : 1);
   return act(g, {
-    kind: 'struggle', max: 40, state: { p: 0, title: o.title, sub: g => `Press ${keyName(g)} repeatedly, or hold`, ring: { v: 0, y: 0.72, pulse: 0 } },
+    kind: 'struggle', max: 40, state: { p: 0, title: o.title, sub: g => `Press ${keyName(g)} repeatedly, or hold`, ring: { v: 0, y: 0.74, pulse: 0 } },
     update(s, dt, g, inp) {
       if (hit(inp)) { s.p += per; s.ring.pulse = 0.5; o.onPress?.(s); }
       else if (held(inp)) s.p += TUNE.struggleHoldPerSec * dt * (g.quick ? 4 : 1);
@@ -171,7 +171,7 @@ export function balance(g, o = {}) {
   return act(g, {
     kind: 'balance', max: o.max ?? 60, real: o.real, touch: ['attack'],
     state: { x: 0, y: 0, p: 0, noise: 0, title: o.title, sub: g => `Keep centred with ${moveName(g)}`, gauges: [{ label: o.label || 'Time', v: 0 }, { label: o.noiseLabel || 'Strain', v: 0, color: RED }],
-      paint(c, w, h, s, g, px) { const R = px * 4, cx = w / 2, cy = h * 0.45; c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.strokeStyle = GREEN; c.beginPath(); c.arc(cx, cy, R * 0.45, 0, 7); c.stroke(); const out = Math.hypot(s.x, s.y) > 0.45; c.fillStyle = out ? RED : '#fff'; c.beginPath(); c.arc(cx + s.x * R, cy - s.y * R, px * 0.45, 0, 7); c.fill(); } },
+      paint(c, w, h, s, g, px) { const R = px * 3.2, cx = w < 700 ? w / 2 : w * 0.84, cy = w < 700 ? h * 0.55 : h * 0.6; c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.strokeStyle = GREEN; c.beginPath(); c.arc(cx, cy, R * 0.45, 0, 7); c.stroke(); const out = Math.hypot(s.x, s.y) > 0.45; c.fillStyle = out ? RED : '#fff'; c.beginPath(); c.arc(cx + s.x * R, cy - s.y * R, px * 0.45, 0, 7); c.fill(); } },
     update(s, dt, g, inp) {
       const k = (o.drift || TUNE.stillDriftPerSec) / diff(g) / assist(s.miss) * (o.intensity?.(s) ?? 1);
       s.x += (Math.sin(s.t * 0.9 + 1) * 0.8 + Math.sin(s.t * 2.3) * 0.4 + s.x * 0.5) * k * dt + inp.mx * TUNE.stillFixPerSec * dt;

@@ -49,6 +49,7 @@ export default {
       g.music('tension', { level: 0.6 });
       g.cam.drive((c, dt) => { const want = [s.pos[0] * 0.7, s.pos[1] + 20, s.pos[2] - 40]; c.pos = want; c.look = [s.pos[0] * 0.6, -12, s.pos[2] * 0.6 + 5]; c.fov = 55; });
       const R = TUNE.landRadiusM * diff(g);
+      g.addProp('pad', { kind: 'pad', model: 'tr_pad', pos: [0, -18, 0], size: [R * 2, 1, R * 2], data: { r: R } });
       // Bring the ship down onto the marked shelf against a cross-current.
       const r = await act(g, { kind: 'land', max: 60, timeout: { off: 9 }, state: { vx: 0, vz: 0, title: 'Help Dozer set her down', sub: g => `Counter the drift. Hold ${keyName(g)} to descend faster`, gauges: [{ label: 'Altitude', v: 1 }, { label: 'Alignment', v: 0, color: AMBER }],
         paint(c, w, h, st, g, px) { const cx = w * 0.85, cy = h * 0.3, k = px * 0.25; c.strokeStyle = '#6cf'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, 25 * k, 0, 7); c.stroke(); c.strokeStyle = GREEN; c.beginPath(); c.arc(cx, cy, R * k, 0, 7); c.stroke(); c.fillStyle = '#fff'; c.fillRect(cx - s.pos[0] * k - 3, cy - s.pos[2] * k - 7, 6, 14); } },
@@ -91,8 +92,8 @@ export default {
       let C = cockpit(g); ch(g, { emp: 1 }); g.music('dread', { level: 0.6 });
       await cut(g, () => talk(g, 'still.1', { kind: 'close', with: 'neo' }), { keepCamera: true });
       let sq = squid(g, [-40, 12, 90], 2);
-      const path = u => [lerp(-45, 30, u), 10 + Math.sin(u * 5) * 2 - u * 4, lerp(90, 14, u)];
-      g.cam.drive(c => { c.pos = [-0.3, 1.65, 0.2]; c.look = mix3([0, 3, 30], sq.pos, 0.5); c.fov = 55; });
+      const path = u => [lerp(-22, 16, u), 5 + Math.sin(u * 5) * 1 - u * 2, lerp(45, 11, u)];
+      g.cam.drive(c => { c.pos = [-0.3, 1.65, 0.2]; c.look = mix3([0, 3, 30], sq.pos, 0.7); c.fov = 50; ch(g, { track: sq.pos }); });
       g.sfx('sentinel'); g.sfx('heartbeat');
       let beat = 0;
       const hold = (sec, title, f) => balance(g, { title, label: 'It passes', noiseLabel: 'Noise', sec, drift: 0.75, missText: 'It heard something', fail: 3, failText: 'The Sentinel found the ship.',
@@ -103,9 +104,9 @@ export default {
       // Exterior: the Sentinel sweeps over the hull.
       let s;
       await to(g, 'sewer', { variant: 'landed', fade: 0, in: 0.2, setup: () => { ghost(g); s = ship(g); s.data.power = 0.05; sq = squid(g, [-30, 0, 60]); } });
-      const sweep = u => [lerp(-25, 20, u) + Math.sin(u * 6) * 4, lerp(4, -2, Math.sin(u * Math.PI)), lerp(60, -60, u)];
+      const sweep = u => [lerp(-14, 8, u) + Math.sin(u * 6) * 3, lerp(2, -3, Math.sin(u * Math.PI)), lerp(40, -40, u)];
       sq.pos = sweep(0);
-      g.cam.drive(c => { c.pos = [16, -8, 18]; c.look = mix3([0, -8, 0], sq.pos, 0.6); c.fov = 55; });
+      g.cam.drive(c => { c.pos = [sq.pos[0] + 12, sq.pos[1] + 1, sq.pos[2] - 12]; c.look = mix3([0, -10, 0], sq.pos, 0.75); c.fov = 55; });
       g.sfx('sentinel');
       await hold(8, 'Hold your breath', sweep);
       await to(g, 'neb-cockpit', { variant: 'dark', ambience: 'hum', fade: 0, in: 0.2, setup: () => { C = cockpit(g); ch(g, { emp: 1 }); } });

@@ -1,4 +1,4 @@
-import { stage, THREE, TX, instances, lightning, stormSky, drift } from './kit.js';
+import { stage, THREE, TX, instances, lightning, stormSky, drift, fxFallback } from './kit.js';
 
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-desert');
@@ -21,7 +21,7 @@ export async function build(ctx) {
   for (let i = 0; i < 6; i++) ribs.push({ p: [(r() - .5) * 300, -60, 60 + r() * 80], yaw: r() * 3, s: 0.8 + r() * 0.6 });
   instances(S, 'ribs', ribs);
   S.haze([[0, -40, 90, 160], [-100, -30, 140, 180], [120, -30, 150, 180], [0, 0, 260, 300]], 0x5a6a70, 0.3);
-  drift(S, 500, 0x8a8a88, 0.04);
+  if (fxFallback(S.V)) drift(S, 500, 0x8a8a88, 0.04);
   let next = 6;
   S.on(dt => { next -= dt; if (next < 0) { next = 5 + Math.random() * 7; L.strike((Math.random() - .5) * 400, 260, -20, 320, 1.4); } });
   return S.done();

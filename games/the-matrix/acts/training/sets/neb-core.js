@@ -36,5 +36,5 @@ export default {
   env: { interior: true },
   assets: ['assets/training/neb-core.glb'], view: () => import('../view/neb-core.js'),
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, 0], size: [12, 5, 12] }],
-  variants: { night: { look: 'real-world', env: { dim: 0.4 } }, alarm: { look: 'alarm', ambience: 'ship_alarm' }, wrecked: { look: 'alarm', ambience: 'ship_alarm', env: { wrecked: true } }, dark: { env: { dim: 0.15 }, ambience: 'hum' } },
+  variants: { night: { look: 'real-world', env: { dim: 0.4 } }, alarm: { look: 'alarm', ambience: 'ship_alarm' }, wrecked: { look: 'alarm', ambience: 'ship_alarm', env: { wrecked: true }, emitters: [{ fx: 'sparks', pos: [-4, 5.3, 2] }, { fx: 'smoke', pos: [-5.5, 0.2, 1.5], scale: 1.2 }, { fx: 'fire', pos: [-6.6, 0, -0.5], radius: 0.5 }, { fx: 'sparks', pos: [1.2, 3, -1] }] }, dark: { env: { dim: 0.15 }, ambience: 'hum' } },
 };

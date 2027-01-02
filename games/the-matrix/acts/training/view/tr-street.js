@@ -9,7 +9,7 @@ export async function build(ctx) {
     pool: () => new THREE.MeshStandardMaterial({ color: 0x1a2a2a, roughness: 0.05, metalness: 0.6 }),
   } });
   S.ambient({ sky: 0xdce8e0, ground: 0x5a5650, hemi: 1.7, env: 0.6, fog: [0xc4cec6, 0.006], sun: { dir: [-0.5, 0.9, 0.3], color: 0xfff4e0, i: 1.5, r: 40 } });
-  if (S.fb || !S.R.sky) daySky(S);
+  if (S.fb) daySky(S);
   const r = TX.rng(3); instances(S, 'car', Array.from({ length: 16 }, (_, i) => ({ p: [i % 2 ? -24 : -32, -0.1, -150 + i * 20 + r() * 8], yaw: i % 2 ? 0 : Math.PI })));
   const view = crowdView(S, 200);
   // extra background walkers outside the simulated band, and an idle crowd for previews

@@ -5,7 +5,7 @@ import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
 const seated = g => [posed(g, NEO, 'chair_a', 'sit'), sit(g, MOR, 'chair_b', 'sit_talk')];
-const bolt = (g, x = 0, z = 250) => { ch(g, { bolt: g.time, boltX: x }); g.fx('lightning', { pos: [x, 120, z], scale: 10 }); g.sfx('thunder'); };
+const bolt = (g, x = 0) => { ch(g, { bolt: g.time, boltX: x }); g.sfx('thunder'); };
 
 export default {
   id: 'construct', lines, sets: ['construct', 'tr-desert', 'tr-fields', 'neb-core', 'neb-quarters'], cast: [NEO, MOR, 'neo:ship', 'morpheus:ship', 'trinity:ship', 'dozer:ship', 'cypher:ship'],
@@ -78,13 +78,13 @@ export default {
       await topics(g, [{ line: 'hist.2', then: ['hist.3'] }, { line: 'war.1', then: ['war.2', () => bolt(g, 60)] }], { kinds: ['close', 'low', 'two'] });
       g.control('none');
       await lookAround(g, { eye: [0, 1.7, 10], yaw: 0, pitch: 0.3, fov: 60, title: 'Look up at the scorched sky', guide: true, targets: [
-        { at: [-100, 160, 200], label: 'Where the sun used to be', fn: () => { bolt(g, -100, 220); g.say('sun.1', { wait: false }); } },
+        { at: [-100, 160, 200], label: 'Where the sun used to be', fn: () => { bolt(g, -100); g.say('sun.1', { wait: false }); } },
         { at: [120, 60, 250], label: 'The dead city', fn: () => { g.vars.city = 1; } },
       ] });
       await g.until(() => !g.line, 8);
       await cut(g, async () => {
         await talk(g, 'sun.2', { kind: 'low', with: 'neo' });
-        const e = mor.eye; bolt(g, 0, 200);
+        const e = mor.eye; bolt(g, 0);
         await shot(g, mor.at(0, 1.75, 1.0), e, D(g, 1.5), mor.at(0.03, 1.75, 0.25), 30);
         g.flash(1); await g.fadeOut(0.3, WHITE);
       }, { keepCamera: true });
@@ -92,10 +92,10 @@ export default {
 
     { id: 'fields', title: 'The fields', film: [2539, 2599], set: 'tr-fields', async run(g) {
       const neo = posed(g, NEO, 'start', 'idle', { visible: false });
-      g.music('wasteland', { level: 0.9 }); bolt(g, 50, 150);
+      g.music('wasteland', { level: 0.9 }); bolt(g, 50);
       const c = chatter(g, ['fields.1', 1, 'fields.2', 'fields.3', 1.5, 'fields.4']);
       let next = 3;
-      g.every(dt => { next -= dt; if (next < 0) { next = g.rand.range(3, 6); bolt(g, g.rand.range(-150, 150), neo.pos[2] + 200); } });
+      g.every(dt => { next -= dt; if (next < 0) { next = g.rand.range(3, 6); bolt(g, g.rand.range(-150, 150)); } });
       g.cam.drive(cm => { cm.pos = [...neo.pos]; cm.look = cm.ahead || [0, 5, 0]; cm.fov = 60; cm.roll = cm.rl || 0; });
       await glide(g, { title: 'Drift over the fields', label: 'The harvest', sec: 24, gates: 6, span: [10, 4], path: fieldPath, hitText: 'Witnessed',
         init: s => ch(g, { gates: s.gates }),
@@ -151,7 +151,7 @@ export default {
       cover(g, C.morpheus, neo, 'close');
       await g.say('panic.6');
       await balance(g, { title: 'Hold on to his voice', label: 'Fading', noiseLabel: 'Panic', sec: 6, drift: 0.8, update: s => g.grade({ blur: 0.2 + s.p * 0.6, vignette: 0.6 + s.p * 0.4 }) });
-      neo.pose('down'); g.sfx('body_fall'); await g.fadeOut(1);
+      neo.anim('vomit', { hold: true }); await W(g, 1); g.sfx('body_fall'); await g.fadeOut(1);
     } },
 
     { id: 'prophecy', title: 'The prophecy', film: [2664, 2798], set: 'neb-quarters', stage: { variant: 'night' }, async run(g) {

@@ -3,7 +3,7 @@ import { stage, THREE } from './kit.js';
 // Channels: power 0..1, contact 0..1 (hostile blip on the hologram), outside (hide vista with false).
 export async function build(ctx) {
   const S = await stage(ctx, 'neb-cockpit');
-  const v = S.variant, base = v === 'dark' ? 0.12 : 1, alarm = v === 'alarm';
+  const v = S.variant, base = v === 'dark' ? 0.05 : 1, alarm = v === 'alarm';
   S.bind('seat', 'seat'); S.bind('radar', 'radar');
   if (alarm) { S.tintGlow('tube', 0xff4030); }
   S.ambient({ sky: 0x6a90b0, ground: 0x101820, hemi: 0.8, env: 0.4, bg: 0x0a141c, fog: [0x0c1820, 0.012] });
@@ -22,6 +22,7 @@ export async function build(ctx) {
   const hg = S.sprite([0, 1.3, 1.5], 0x40b0ff, 0.9, 0.35);
   const em = S.sprite([0.1, 0.8, 1.3], 0xff2010, 0.3, 0);
   if (S.emis.red) S.emis.red.userData.fixed = true;
+  const trk = S.light([0, 8, 20], 0xff5040, 120, 40, { fixed: true, force: true }); trk?.set(0);
   let cur = base;
   S.onReset(() => { cur = base; S.setPower(cur); });
   S.on((dt, rdt, g, c) => {
@@ -31,6 +32,7 @@ export async function build(ctx) {
     const ct = c.contact ?? (alarm ? 0.7 : 0); blip.visible = ct > 0; blip.position.set(0.04, 0.03, 0.25 - ct * 0.22); blip.scale.setScalar(1 + 0.4 * Math.sin(S.t * 10));
     S.mats.screen?.color.setScalar(1.3 * Math.max(0.05, cur));
     const e = c.emp ?? (v === 'dark' ? 1 : 0); em.material.opacity = e * 0.8; S.glow('red', e ? 1.5 : cur);
+    if (trk) { trk.set(c.track ? 1 : 0); if (c.track) trk.l.position?.set(c.track[0], c.track[1] + 3, c.track[2] - 6); }
     if (vista) vista.visible = c.outside !== false; for (const h of haze) h.visible = c.outside !== false;
   });
   S.setPower(base);
