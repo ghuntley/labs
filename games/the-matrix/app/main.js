@@ -225,7 +225,7 @@ function again(g, skip) { result = null; endT = 0; g.post.fade = 0; if (skip) { 
 
 function finish(g) {
   const story = run?.kind === 'story', won = g.state === 'done', R = $('result');
-  R.classList.toggle('dead', !won); R.dataset.kind = g.state; R.dataset.score = 0; $('rgrade').hidden = !won; $('rstats').replaceChildren(); $('ralt').hidden = true;
+  R.classList.toggle('dead', !won); R.dataset.kind = g.state; R.dataset.score = 0; $('rgrade').hidden = !won; $('rstats').replaceChildren(); $('ralt').hidden = true; $('rquit').hidden = false;
   const stat = (k, v) => $('rstats').append(el('dt', '', k), el('dd', '', String(v)));
   const next = (t, s, fn) => { $('rnext').firstChild.textContent = t; $('rnext').lastChild.textContent = s || ''; result = { fn, t: performance.now() }; };
   const alt = (t, fn) => { $('ralt').hidden = false; $('ralt').textContent = t; $('ralt').onclick = () => { sfx('ui_ok'); fn(); }; };
@@ -249,7 +249,7 @@ function finish(g) {
       progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t, g.carry));
       if (finale) { const d = progress.data, top = [...d.g].filter(x => x === '4').length; stat('Chapters cleared', `${P.cleared(d)} / ${CHAPTERS.length}`); if (top) stat('S grades', top); stat('Total score', d.total.toLocaleString('en-US')); }
       const n = CHAPTERS[run.i + 1], id = CHAPTERS[run.i].id;
-      next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
+      $('rquit').hidden = !n; next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
       alt('Replay chapter', () => play(id));
     } else { const id = run.id; if (P.resumeMode(progress.data, id)) progress.checkpoint(P.markMode(progress.data, null)); next('Play again', '', () => (LOADERS[id] ? playMode(id, true) : toTitle())); }
     sfx(lost ? 'fail' : 'success');
@@ -407,14 +407,15 @@ function buildHelp() {
   const tr = (cells, h) => { const r = el('tr'); for (const c of cells) { const d = el(h ? 'th' : 'td'); if (Array.isArray(c)) c.forEach(k => d.append(el('kbd', '', keyName(k)))); else d.textContent = c; r.append(d); } t.append(r); };
   tr(['', 'Keyboard & mouse', 'Touch', 'Gamepad'], true);
   tr(['Move', ['up', 'left', 'down', 'right'].map(k => prefs.keys[k][0]), 'Left stick', 'Left stick']); tr(['Look', 'Mouse', 'Drag on the right', 'Right stick']);
-  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), a === 'sprint' ? 'Push stick far' : a === 'skip' ? 'Hold Skip' : ['aim', 'lock', 'crouch'].includes(a) ? '—' : TOUCHN[a], a === 'skip' ? 'Hold Y' : a === 'attack' ? 'X / RT' : PADN[PAD[a]] || '—']);
+  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), ({ sprint: 'Push stick far', skip: 'Hold Skip', aim: 'Automatic', lock: 'Tap an enemy', crouch: 'Dodge by cover' })[a] || TOUCHN[a], a === 'skip' ? 'Hold Y' : a === 'attack' ? 'X / RT' : PADN[PAD[a]] || '—']);
   tr(['Choose a reply', '1–4', 'Tap', 'D-pad + A']); tr(['Signal crew', prefs.keys.emote, '!', 'Back']); tr(['Pause', ['Escape'], 'II', 'Start']);
 }
 async function loadCredits() {
   const box = $('creditlist'); if (box.textContent) return; box.textContent = 'Loading…';
   const owners = ['app', 'gfx', 'fx', 'cast', 'anim', 'combat', 'audio', ...ACTS.map(a => a.id)];
   const parts = await Promise.all(owners.map(o => fetch(assets.url(`assets/${o}/CREDITS.md`)).then(r => (r.ok ? r.text() : '')).catch(() => '')));
-  box.textContent = parts.filter(Boolean).join('\n\n').replace(/^#+ /gm, '');
+  box.textContent = parts.filter(Boolean).map(t => t.trim()).join('\n\n').replace(/^#+ /gm, '').replace(/\*\*|`/g, '')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)').replace(/^\|[-| :]+\|\n/gm, '').replace(/^\| *(.*?) *\|$/gm, (_, r) => r.split(/ *\| */).join(' · '));
 }
 
 function bindUi() {

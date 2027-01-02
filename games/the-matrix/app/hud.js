@@ -94,7 +94,7 @@ export class Hud {
     if (pr) this.set('pr', pr.action + pr.label + dev.device, () => { $('prompt').firstChild.textContent = dev.label(pr.action); $('prompt').lastChild.textContent = pr.label; });
     const q = u.qte; this.show('qte', q);
     if (q) {
-      this.set('q', q.action + q.label + q.kind + dev.device, () => { const k = $('qte').querySelector('b'), t = dev.device === 'touch' ? (q.kind === 'hold' ? 'HOLD' : 'TAP') : dev.label(q.action); k.textContent = t; k.classList.toggle('long', t.length > 2); $('qte').lastElementChild.textContent = (q.kind === 'mash' ? 'Tap fast · ' : q.kind === 'hold' ? 'Hold · ' : '') + q.label; $('qte').setAttribute('aria-label', q.label || q.kind); });
+      this.set('q', q.action + q.label + q.kind + dev.device, () => { const k = $('qte').querySelector('b'), t = dev.device === 'touch' ? (q.kind === 'hold' ? 'HOLD' : 'TAP') : dev.label(q.action); k.textContent = t; k.classList.toggle('long', t.length > 2); $('qte').lastElementChild.textContent = (q.kind === 'mash' ? (g.opts.autoMash ? 'Tap or hold · ' : 'Tap fast · ') : q.kind === 'hold' ? 'Hold · ' : '') + q.label; $('qte').setAttribute('aria-label', q.label || q.kind); });
       const v = q.kind === 'press' ? 1 - q.p : q.p; $('qtering').style.strokeDashoffset = 276.5 * (1 - Math.max(0, Math.min(1, v)));
     }
     if (u.choices !== this.choices) {

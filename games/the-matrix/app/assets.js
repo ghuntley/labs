@@ -20,10 +20,14 @@ function track(key, make) {
   cache.set(key, p); return p;
 }
 const freeMat = m => { if (!m) return; for (const k in m) if (m[k]?.isTexture) m[k].dispose(); };
+const trimmers = new Set();
+// onTrim(fn): fn(keep) runs between chapters so owners of their own caches can let go.
+export function onTrim(fn) { trimmers.add(fn); return () => trimmers.delete(fn); }
 // Call between chapters, with no set loaded. Frees the GPU copies of set assets the last
 // `keep` chapters did not touch. three.js uploads them again if they are drawn later.
 export function trim(keep = 1) {
   epoch++;
+  for (const f of trimmers) try { f(keep); } catch (e) { console.warn('trim', e); }
   for (const [k, p] of cache) {
     if (epoch - (used.get(k) ?? 0) <= keep || /assets\/(gfx|fx|cast|anim|combat|audio|app)\//.test(k)) continue;
     if (k[0] === 'g') p.then(g => g.scene?.traverse(n => { n.geometry?.dispose(); for (const m of [].concat(n.material || [])) freeMat(m); }), () => {});
@@ -35,7 +39,7 @@ export function release(prefix) { for (const k of [...cache.keys()]) if (k.inclu
 let gltf;
 const loader = () => (gltf ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
 export const assets = {
-  url, release, trim, progress,
+  url, release, trim, onTrim, progress,
   // Resolves to the shared gltf ({scene, animations, ...}). Clone before mutating.
   gltf: path => track('g:' + path, () => loader().loadAsync(url(path))),
   texture: (path, o = {}) => track(`t:${path}:${o.srgb ? 1 : 0}:${o.repeat ? 1 : 0}`, () => new THREE.TextureLoader().loadAsync(url(path)).then(t => {
