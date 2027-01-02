@@ -16,7 +16,7 @@ export const demos = {
   dodge: { pre: g => g.spawn('helmet', 'helmet', [0, -5]), o: { from: 'helmet', n: 7 } },
   tug: { pre: g => { g.player.hold('saberGold'); g.spawn('helmet', 'helmet', [0, 0, -13.4], { held: 'saber' }); }, o: { foe: 'helmet', preset: 'knot' } },
   rhythm: { pre: g => g.cam.frame(g.player, 'full'), o: { style: 'dance' } },
-  focus: { pre: g => { g.prop('statue', { model: 'statue', at: [0, 0, 2], yaw: Math.PI }); g.cam.shot({ pos: [7, 3, -21], at: [0, 4, -4], fov: 55 }); }, o: { style: 'lift', dur: 7, lift: { thing: 'statue', h: 4 } } },
+  focus: { pre: g => { g.prop('statue', { model: 'statue', at: [0, 0, 2], yaw: Math.PI }); g.cam.shot(g.aspect < 1 ? { pos: [5, 3, -24], at: [0, 3, -4], fov: 55 } : { pos: [7, 3, -21], at: [0, 4, -4], fov: 55 }); }, o: { style: 'lift', dur: 7, lift: { thing: 'statue', h: 4 } } },
   balance: { hero: 'barf', o: { style: 'luggage', path: [[0, -5], [4, 5]], drops: 3 } },
   sneak: { o: { preset: 'stealth', to: 'end', guards: [{ path: [[-12, 0], [6, 0]] }, { at: [10, 0, 10, -1.57], sweep: 0.8 }] } },
   search: { o: { items: [[-12, -5], [12, 8], { at: [3, 0], decoy: true }, [0, 15]], scan: true } },

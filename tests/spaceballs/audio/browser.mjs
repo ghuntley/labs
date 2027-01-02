@@ -66,5 +66,24 @@ try {
   assert.ok(r.heat[1] > r.heat[0] * 1.05, 'intensity adds a layer'); assert.ok(r.pan[1] > r.pan[0] * 2, 'pan');
   for (const k of ['live1', 'cut', 'layer', 'amb', 'band', 'bandOff', 'stopped']) assert.ok(r[k], k);
   assert.ok(r.resumed > 0.5); assert.ok(r.voices <= r.max); assert.ok(r.loops <= 6 && r.loopsLeft === 0); assert.ok(r.played > 5 && r.drive > 0); assert.ok(r.kept <= 5);
+  // inside the game
+  const q = await b.newPage({ viewport: { width: 640, height: 360 } });
+  q.on('pageerror', e => errors.push(e.message)); q.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await q.route(/\/(sdk|realtime)\//, r => r.abort());
+  await q.goto(`http://127.0.0.1:${srv.address().port}/games/spaceballs/?q=min`);
+  await q.waitForSelector('body[data-screen=menu]', { state: 'attached', timeout: 60000 });
+  await q.keyboard.press('ShiftLeft'); await q.mouse.click(5, 5);
+  const until = f => q.waitForFunction(f, null, { timeout: 30000 });
+  await until(() => __SB__.mix.sound?.cur?.id === 'theme');
+  await q.evaluate(() => { __SB__.launch('breakout', 0); });
+  await until(() => __SB__.mix.sound.cur && __SB__.mix.sound.cur.id === __SB__.g?.music_ && __SB__.mix.sound.ambCur);
+  await q.evaluate(() => { __SB__.pause(true); }); assert.ok(await q.evaluate(() => __SB__.mix.sound.paused));
+  await q.evaluate(() => { __SB__.pause(false); });
+  await q.evaluate(async () => { const { demoChapter } = await import('/games/spaceballs/js/play/demo.js'); __SB__.launch('dev', 0, 0, { chapter: demoChapter('rhythm'), auto: true }); });
+  await until(() => __SB__.g?.activity?.s.backing && __SB__.mix.sound.groove.i > 8);
+  const drift = await q.evaluate(() => { const S = __SB__.mix.sound, Q = S.groove; return Math.abs(S.c.currentTime - (Q.s.t - Q.s.t0) - Q.zero); });
+  assert.ok(drift < 0.2, `band drift ${drift}`);
+  await until(() => !__SB__.g?.activity && !__SB__.mix.sound.groove);
+  assert.deepEqual(errors, []);
   console.log('audio OK');
 } finally { await b.close(); srv.close(); }

@@ -128,7 +128,7 @@ export const FEEL = {
     camBackM: 5.2, camUpM: 2.7, fovDeg: 60,
   },
 
-  scrub: { fastK: 1.8, rampS: 1.2, magnetPerS: 3 },
+  scrub: { fastK: 1.8, rampS: 1.2, magnetPerS: 5 },
   keypad: { repeatDelayS: 0.25, repeatS: 0.11 },
   steps: { holdS: 0.9, mashN: 6, mashDecayPerS: 0.3, tapS: 1.4 },
 

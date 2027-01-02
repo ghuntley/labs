@@ -19,7 +19,7 @@ Try any of them at `?play=<id>` or `?play=<id>-<variant>` (see `demo.js`), with 
 Every activity also emits `fail` when the take is blown (or let off by `soft`) and `wind` on a second wind.
 Difficulty and timing assist apply everywhere. Each retake of a scene eases damage a little, and after three retakes the activity turns soft unless `soft: false`.
 Feel numbers live in `tuning.js` (`FEEL`, `SWITCH`).
-Tests: `node --test tests/spaceballs/play/*.test.mjs`, and `node tests/spaceballs/play/browser.mjs [keys,pad,touch,mouse] [demo,…]` to play through real input in Chrome.
+Tests: `node --test tests/spaceballs/play/*.test.mjs`, and `node tests/spaceballs/play/browser.mjs [keys,pad,touch,mouse] [demo,…]` and `node tests/spaceballs/play/touch.mjs` to play through real input in Chrome.
 
 ## fly
 On-rails flight. Steer, fire (A), barrel roll through danger (B), boost (C).
@@ -111,7 +111,7 @@ await g.play('rhythm', { bpm: 100, pattern: 'a.b.a--.r.c.', onBeat: (g, s, i, r)
 - `pattern`: `x` or `a b c` for lanes, `.` rest, `-` holds the note before, `r` means freeze (don't press), `|` ignored. Or `beats`. `bpm`, `div` (steps per beat), `repeat`, `lead`.
 - `style`: `plain aisle radar dinks code dance march chant`, each with its own chart, sounds and backing groove (`groove: null` silences it). Without a style the groove follows the scene's music.
 - `names`, `labels` (text on notes), `sfx` (one or per lane), `notes` (sound per note), `act`, `missAct`, `pose`, `who`, `crew`, `crewAct`, `fx`.
-- `to` or `path` walks the performer along, a stride per note.
+- `to` or `path` walks the performer along, a stride per note. `face` (a target or yaw) keeps them turned that way; dancers face the camera.
 - Touch players tap the matching side of the screen. A mouse click plays whichever note is due.
 - `need`, `onBeat(g, s, i, rating)`, `onHold`, `onRest`, `onTick(g, s, beat)`. Events: `hit perfect miss combo freeze`.
 

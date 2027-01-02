@@ -80,7 +80,11 @@ export const rhythm = activity({
     const r = s.route; if (!r) return;
     const prev = r.d; r.d = damp(r.d, r.goal, 7, dt); if (r.goal - r.d < 0.005) r.d = r.goal;
     const q = this.along(s, r.d), sp = (r.d - prev) / (dt || 1);
-    for (const w of s.walkers) { const a = w.a; a.x = q.x + w.dx; a.z = q.z + w.dz; a.y = a.fixed ? a.y : g.world.ground(a.x, a.z, q.y + 0.6); a.speed = damp(a.speed, sp, 12, dt); if (r.L > 0.1) a.yaw = turn(a.yaw, q.yaw, 8, dt); }
+    for (const w of s.walkers) { const a = w.a; a.x = q.x + w.dx; a.z = q.z + w.dz; a.y = a.fixed ? a.y : g.world.ground(a.x, a.z, q.y + 0.6); a.speed = damp(a.speed, sp, 12, dt); let yaw = q.yaw;
+      // dancers keep playing to the house while they travel
+      if (s.o.face !== undefined) { if (s.o.face !== null) { const f = typeof s.o.face === 'number' ? null : g.pos(s.o.face); yaw = f ? Math.atan2(f.x - a.x, f.z - a.z) : s.o.face; } }
+      else if (s.style === 'dance' && g.cam.mode !== 'follow') yaw = Math.atan2(g.cam.pos.x - a.x, g.cam.pos.z - a.z);
+      if (r.L > 0.1) a.yaw = turn(a.yaw, yaw, 8, dt); }
   },
   sound(g, s, n, r) {
     const o = s.o; let name = Array.isArray(o.sfx) ? o.sfx[n.lane % o.sfx.length] : o.sfx || s.G.sfx[n.lane % s.G.sfx.length];

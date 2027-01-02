@@ -46,6 +46,12 @@ export const sneak = activity({
     s.crew = [].concat(o.crew || []).map(c => g.thing(c, true)).filter(Boolean).map(c => ({ a: c, k: keep(c), lead: c.leader }));
     s.crew.forEach((c, i) => { c.a.follow(p, 1.2 + i * 0.8, i % 2 ? 1.1 : -1.1); if (o.pose !== null) c.a.pose(s.pose); });
     if (o.cam || o.style) walkCam(g, s, { dist: 6.5, pitch: 0.5, fov: 55 });
+    else if (!o.keepCam && o.cam !== false && g.cam.mode === 'follow' && !g.cam.opt.fixed) {
+      // a higher eye makes sight lines readable
+      const C = g.cam, base = { ...C.opt }, d = base.dist || 4.5, roof = g.set.room ? g.set.room[4] - p.y - 2 : 9;
+      const pitch = Math.min(0.42, Math.asin(clamp(roof / d, 0, 1)));
+      if (pitch > C.pitch + 0.05) { s.camO = { ...base, pitch, blend: 0.6 }; if (!base.yawRange) delete s.camO.yaw; C.follow(s.camO); }
+    }
   },
   // Does this guard see point p?
   sees(g, s, q, p, slack = 0) {

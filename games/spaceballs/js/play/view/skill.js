@@ -29,7 +29,11 @@ export const rhythmView = staged((S, s, g) => {
     if (s.tapLane !== undefined && performance.now() - s.tapAt > 250) s.tapLane = undefined;
     const ph = (((s.t - s.t0) / s.beat) % 1 + 1) % 1, hot = clamp(s.combo / 10, 0, 1);
     if (!s.out) S.floor(a, (0.7 + (1 - ph) * 0.25) * sc, hot > 0.7 ? 0xffc040 : 0xffffff, 0, 3, 0.35 + hot * 0.5);
-    if (stagey && !S.min) for (let i = 0; i < 3; i++) { const t = S.t * 0.8 + i * 2.1; const b = a.rel((i - 1) * 1.5 * sc, 0, -1.6 * sc + Math.sin(t) * 0.3); S.pillar(b, LANE_HEX[i], 0.3 * sc, 5 * sc, (0.1 + hot * 0.2 + s.flash[i] * 0.4) * S.lum); }
+    if (stagey && !S.min) {
+      // footlights fanned out behind the performer, as the camera sees it
+      const e = S.V.R.cam.position, dx = a.x - e.x, dz = a.z - e.z, d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d, w = Math.min(sc * 1.5, d * 0.28), back = Math.min(1.6 * sc, d * 0.4);
+      for (let i = 0; i < 3; i++) { const t = S.t * 0.8 + i * 2.1, o = (i - 1) * w + Math.sin(t) * w * 0.15; S.pillar({ x: a.x + fx * back - fz * o, y: a.y, z: a.z + fz * back + fx * o }, LANE_HEX[i], w * 0.18, w * 3.4, (0.1 + hot * 0.2 + s.flash[i] * 0.4) * S.lum); }
+    }
     if (s.style === 'aisle' && Math.random() < 0.25 * S.k) S.emit({ x: a.x + (Math.random() - 0.5) * 4, y: a.y + 4, z: a.z + (Math.random() - 0.5) * 4 }, { sys: 'soft', c: 0xffc0d0, vy: -1, vx: 0.3, s0: 0.12, s1: 0.1, life: 4, a: 0.9, drag: 0 });
     // footfalls marked ahead on the route
     if (s.route && !s.out) { const D = g.activity?.def; let n = 0; for (const q of s.notes) { if (q.done || q.rest) continue; if (n++ > 5) break; const p = D.along(s, Math.min(s.route.L, s.route.per * (q.i + 1))); p.y = g.world.ground(p.x, p.z, p.y + 0.6); S.floor(p, 0.28 * sc + 0.05, LANE_HEX[q.lane], n === 1 ? 1 - clamp((q.t - s.t) / s.lead, 0, 1) : 0, 0, 0.8 - n * 0.1); } }
@@ -55,9 +59,10 @@ export const rhythmDraw = overlay((c, w, h, s, g, V, u) => {
 export const focusView = staged((S, s, g) => {
   const col = s.hex, a = s.who;
   const target = () => { const t = s.aimPt || s.target; if (!t) return null; if (t.isActor) return t.chest; if (t.isProp && !s.aimPt) return { x: t.x, y: t.y + (t.def?.ground ? t.size[1] * t.scale * 0.5 : 0), z: t.z }; return t; };
-  const T0 = s.target, size = T0?.isProp ? clamp(Math.max(...T0.size) * (T0.scale || 1) * 0.6, 0.4, 400) : T0?.isActor ? 1.1 : 0.8;
+  const T0 = s.target, small = !!T0?.isProp && !s.lift && (!!T0.o?.item || Math.max(...T0.size) * (T0.scale || 1) < 0.6), size = T0?.isProp ? clamp(Math.max(...T0.size) * (T0.scale || 1) * 0.6, small ? 0.12 : 0.4, 400) : T0?.isActor ? 1.1 : 0.8;
   const styled = !!(s.o.style || s.o.preset || s.o.lift || s.o.target);
-  const shell = T0 && styled ? S.mesh(new THREE.SphereGeometry(1, 32, 20), shellMat(col, 0)) : null;
+  // hand-held things get a glow, not a cage
+  const shell = T0 && styled && !small ? S.mesh(new THREE.SphereGeometry(1, 32, 20), shellMat(col, 0)) : null;
   const rings = T0 && styled ? [0, 1, 2].map(i => S.mesh(new THREE.TorusGeometry(1, 0.015, 6, 64), addMat(col, 2, 0.8))) : [];
   let core;
   if (s.em && s.beamTo) { core = S.mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, 0.5, 0), flowMat(col, 1, 3)); }
@@ -67,6 +72,10 @@ export const focusView = staged((S, s, g) => {
   S.on.done = e => { if (!e.at) return; S.wave(e.at, col, size * 4, 0.7, false); S.wave(e.at, 0xffffff, size * 2.5, 0.5, false); S.burst(e.at, { c: [col, 0xffffff], n: 50, speed: 6, scale: size, grav: 0, life: 0.9 }); S.glow(e.at, col, size * 5, 0.4); S.fovKick = -4; };
   S.ticks.push(dt => {
     const t = target(), k = s.glow * (s.out ? 0.5 : 1);
+    if (small && styled && t) {
+      S.halo(t, col, size * (3 + k * 2), 0.3 + k * 0.7);
+      if (Math.random() < k * 0.6 * S.k + 0.05) S.emit({ x: t.x + (Math.random() - 0.5) * size * 2, y: t.y + (Math.random() - 0.5) * size * 2, z: t.z + (Math.random() - 0.5) * size * 2 }, { c: col, vy: 0.2, s0: 0.05, life: 0.5 });
+    }
     if (shell && t) {
       const r = size * (1.05 + Math.sin(S.t * 5) * 0.03);
       shell.position.set(t.x, t.y, t.z); if (T0.isActor) shell.scale.set(0.8, 1.25, 0.8); else if (s.style === 'dock') shell.scale.setScalar(r); else shell.scale.set(r, T0.isProp ? Math.max(r, T0.size[1] * T0.scale * 0.62) : r, r);
@@ -84,9 +93,11 @@ export const focusView = staged((S, s, g) => {
       const src = s.beamFrom; if (src?.isActor) S.hand(src, A); else A.set(s.em.x, s.em.y, s.em.z);
       const to = g.cam.P(s.beamTo); B.set(to.x, to.y, to.z); const L = A.distanceTo(B) || 1;
       core.position.copy(A); core.quaternion.setFromUnitVectors(up, B.clone().sub(A).normalize());
-      const w = clamp(L * 0.012, 0.03, 6) * (0.4 + k) * (s.em.scale || 1) * (s.surge > 0 ? 1 + Math.random() : 1);
+      // keep long beams from flooding a close camera
+      const eye = S.V.R.cam.position, dA = eye.distanceTo(A), dB = eye.distanceTo(B);
+      const w = Math.min(clamp(L * 0.012, 0.03, 6) * (s.em.scale || 1), Math.max(0.03, dB * 0.012)) * (0.4 + k) * (s.surge > 0 ? 1 + Math.random() : 1);
       core.scale.set(w, L, w); core.material.uniforms.uA.value = k * 1.1; core.material.uniforms.uTime.value = S.t; core.visible = k > 0.05;
-      S.halo(A, col, w * 14, 0.5 + k); S.halo(B, col, w * 22, 0.4 + k);
+      S.halo(A, col, Math.min(w * 14, dA * 0.3), 0.5 + k); S.halo(B, col, Math.min(w * 22, dB * 0.35), 0.4 + k);
     } else if (a && styled && s.posed) S.halo(S.hand(a), col, 0.4 + k * 0.6, 0.5 + k);
   });
 });

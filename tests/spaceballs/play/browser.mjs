@@ -67,7 +67,7 @@ async function drive({ mode, key, limit }) {
     let { x, y } = I;
     if (s.kind === 'rhythm') for (const h of s.holding) I.down[s.btn[h.lane]] = true;
     if (s.kind === 'duel' && s.lock && n % 6 === 0) { I.down.a = false; I.press('a'); } else if (s.kind === 'duel' && s.lock) I.down.a = false;
-    if (mode === 'keys') { const m = Math.max(Math.abs(x), Math.abs(y)); if (m > 0.12) { x /= m; y /= m; } else x = y = 0; if (s.kind === 'scrub' && s.panel?.on) { x = 0; I.press('a'); } if (s.kind === 'scan' && s.best?.ok && !s.lock) { x = y = 0; I.press('a'); } }
+    if (mode === 'keys') { const m = Math.max(Math.abs(x), Math.abs(y)); if (m > 0.12) { x /= m; y /= m; } else x = y = 0; if (s.kind === 'scrub' && s.panel?.on) { x = 0; if (Math.abs(A.def.target(s) - s.v) < 0.012) I.press('a'); } if (s.kind === 'scan' && s.best?.ok && !s.lock) { x = y = 0; I.press('a'); } }
     // undo the response curve so the stick delivers what the autopilot asked for
     const curve = mode === 'keys' ? 0 : { aim: FEEL.aim.stickCurve, fly: FEEL.fly.stickCurve, focus: 1.2 }[s.kind]; if (curve) { const m = Math.hypot(x, y); if (m > 1e-3) { const k = Math.min(1, m) ** (1 / curve) / m; x *= k; y *= k; } }
     if (mode === 'pad' && s.kind === 'aim' && s.best && !s.o.miss && s.cool <= 0 && (s.padT = (s.padT || 0) + dt) > 0.3) { s.padT = 0; I.press('a'); }
