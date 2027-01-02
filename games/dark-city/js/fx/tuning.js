@@ -46,6 +46,12 @@ export const TUNING = {
   beamRadiusM: 0.3, clashRadiusM: 0.42,
   beamRings: 0.32,        // brightness of the rings running down a beam; 0 removes them
   clashFollowPerS: 9, clashTremble: 0.012,
+  // A clash fought up close, above all against a wall, is held back so that it does not flood the frame.
+  clashNearM: 3, clashFullM: 12,   // beam lengths over which full strength returns
+  clashNearK: 0.7,                 // strength left at the shortest range in the open
+  clashWallK: 0.5,                 // and against masonry
+  clashWallLampK: 0.5,             // share of its light kept when it plays on a wall at any range
+  clashWallOffM: 1.2,              // how far off the wall that light is held
   arcsPerS: 14, arcLifeS: 0.09,
 
   // auras

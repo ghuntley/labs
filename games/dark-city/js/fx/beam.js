@@ -34,7 +34,7 @@ void main() {
 }`;
 
 const FS = /* glsl */`
-uniform vec4 bP; uniform float bT, bSeed, bA1, fxLdr, bBend; uniform vec3 bC0, bC1;
+uniform vec4 bP; uniform float bT, bSeed, bA1, bGain, fxLdr, bBend; uniform vec3 bC0, bC1;
 varying vec2 vQ; varying float vLen, vZ, vS; varying vec2 vSide, vAlong;
 ${GLSL_DEPTH}
 void main() {
@@ -76,7 +76,7 @@ void main() {
     g = g * (0.55 + 0.6 * exp(-abs(dc) * 0.5)) + m * body * (0.3 + turb * 1.6);
     C = mix(C, vec3(0.85, 0.95, 1.0), m * 0.5);
   }
-  g *= edge * bA1 * (0.35 + 0.65 * pw);
+  g *= edge * bA1 * bGain * (0.35 + 0.65 * pw);
   vec3 glow = C * g * mix(0.9, 0.85, harsh) * fxGlow;
   glow += vec3(1.0) * max(g - 1.0, 0.0) * 0.6 * fxGlow * harsh;
 
@@ -117,7 +117,7 @@ export class Beams {
 
   make() {
     const fx = this.fx; this.geo ||= stripGeo();
-    const u = { bA: { value: new THREE.Vector3() }, bB: { value: new THREE.Vector3() }, bP: { value: new THREE.Vector4() }, bT: { value: 0 }, bSeed: { value: 0 }, bA1: { value: 0 }, bBend: { value: 1 }, bK: { value: 1 },
+    const u = { bA: { value: new THREE.Vector3() }, bB: { value: new THREE.Vector3() }, bP: { value: new THREE.Vector4() }, bT: { value: 0 }, bSeed: { value: 0 }, bA1: { value: 0 }, bGain: { value: 1 }, bBend: { value: 1 }, bK: { value: 1 },
       bC0: { value: new THREE.Vector3() }, bC1: { value: new THREE.Vector3() } };
     const m = fx.env.material({ vs: VS, fs: FS, u, blend: 'premul', fog: false, side: THREE.DoubleSide, name: 'fxBeam' });
     m.fragmentShader = m.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
@@ -127,7 +127,7 @@ export class Beams {
 
   add(o = {}) {
     const fx = this.fx, B = this.free.pop() || this.make();
-    Object.assign(B, { on: true, t: 0, k: 0, power: 1, pw: num(o.power, 1), clash: num(o.clash, 0.5), cl: num(o.clash, 0.5), kind: 'tune', src: null, dst: null, acc: 0, acc2: 0, arcT: 0, seed: fx.rand(), scale: 1, color: null, color2: null, dead: false, arcs: undefined, probeT: 0, off: null, wall: null });
+    Object.assign(B, { on: true, t: 0, k: 0, power: 1, pw: num(o.power, 1), clash: num(o.clash, 0.5), cl: num(o.clash, 0.5), kind: 'tune', src: null, dst: null, acc: 0, acc2: 0, arcT: 0, seed: fx.rand(), scale: 1, color: null, color2: null, dead: false, arcs: undefined, probeT: 0, off: null, wall: null, calm: -1 });
     const set = p => {
       if (!p || B.dead) return h;
       if (p.from) { B.src = live(p.from) ? p.from : null; track(p.from, B.a); }
@@ -176,13 +176,21 @@ export class Beams {
     for (let i = 0; i < 3; i++) B.mid[i] = B.a[i] + (E[i] - B.a[i]) * at;
     // long beams thicken so they still read across a street; short ones stay fine
     const grow = L < 3 ? clamp(0.35 + L / 5, 0.4, 0.85) : clamp(0.6 + L / 12, 0.85, 4.5);
-    const rad = (clash ? T.clashRadiusM : T.beamRadiusM * (kind === 1 ? 1.2 : 1)) * B.scale * (0.7 + 0.3 * Math.min(1.5, B.pw)) * grow;
+    // `calm` is the share of its full fury a clash is allowed here
+    let calm = 1;
+    if (clash) {
+      const open = clamp((L - T.clashNearM) / (T.clashFullM - T.clashNearM), 0, 1), low = B.wall ? T.clashWallK : T.clashNearK;
+      const want = low + (1 - low) * open * open * (3 - 2 * open);
+      calm = B.calm = B.calm < 0 ? want : damp(B.calm, want, 6, dt);
+    }
+    const size = 0.45 + 0.55 * calm;
+    const rad = (clash ? T.clashRadiusM : T.beamRadiusM * (kind === 1 ? 1.2 : 1)) * B.scale * (0.7 + 0.3 * Math.min(1.5, B.pw)) * grow * size;
     const sc = Math.max(1, rad / (clash ? T.clashRadiusM : T.beamRadiusM));
     // the beam shoots out from its source as it opens
     const reach = B.on && !clash ? Math.min(1, B.t / T.beamInS) : 1;
     const u = B.u;
     u.bA.value.set(ax, ay, az); u.bB.value.set(ax + dx * reach, ay + dy * reach, az + dz * reach);
-    u.bK.value = Math.max(0.6, sc); u.bP.value.set(rad, cl, kind, B.pw); u.bT.value = B.t; u.bSeed.value = B.seed; u.bA1.value = B.k * (B.pw > 0.01 ? 1 : 0);
+    u.bK.value = Math.max(0.6, sc); u.bP.value.set(rad, cl, kind, B.pw); u.bT.value = B.t; u.bSeed.value = B.seed; u.bA1.value = B.k * (B.pw > 0.01 ? 1 : 0); u.bGain.value = 0.3 + 0.7 * calm;
     u.bBend.value = T.on.distortion ? motion : 0;
     const sh = T.on.shimmer ? 1 : 0;
     u.bC0.value.set(c0[0] * sh, c0[1] * sh, c0[2] * sh); u.bC1.value.set(c1[0] * sh, c1[1] * sh, c1[2] * sh);
@@ -191,35 +199,43 @@ export class Beams {
     const cm = clash ? mixc(c0, c1, 0.5) : c0;
     const fl = 0.85 + 0.15 * wob(B.t * 20, B.seed);
     const back = clash ? 0 : Math.min(L * 0.4, 1.0 * sc);
-    B.lamp?.set(mx - d[0] * back, my - d[1] * back, mz - d[2] * back, I * (clash ? 18 * sc : kind ? 5 : 2.5) * fl * (clash ? 0.4 + 0.6 * fx.flashSetting() : 1), cm, clash ? Math.min(30, 12 * sc) : 7 * sc);
+    let lampK = I * (clash ? 18 * sc : kind ? 5 : 2.5) * fl * (clash ? 0.4 + 0.6 * fx.flashSetting() : 1), lx = mx - d[0] * back, lz = mz - d[2] * back;
+    if (clash) {
+      lampK *= calm;
+      if (B.wall) { // held off the masonry, which a light at its face would burn white
+        const gap = Math.max(0, Math.min(T.clashWallOffM * sc, L * 0.5) - (1 - at) * L);
+        lx += B.wall[0] * gap; lz += B.wall[2] * gap; lampK *= T.clashWallLampK;
+      }
+    }
+    B.lamp?.set(lx, my - d[1] * back, lz, lampK, cm, clash ? Math.min(30, 12 * sc) : 7 * sc);
     if (dt <= 0 || I < 0.01) return;
 
     const P = fx.P, [t1, t2] = basis(d);
     // glow at the source
     const tip = Math.min(rad, 0.45 * B.scale);
-    let s = P.sprite(S.GLOW, ax + d[0] * 0.1, ay + d[1] * 0.1, az + d[2] * 0.1, tip * (clash ? 1.4 : 1.0)); tint(s, c0, (clash ? 0.6 : 0.25) * I); s.erode = s.erode1 = 0.6;
+    let s = P.sprite(S.GLOW, ax + d[0] * 0.1, ay + d[1] * 0.1, az + d[2] * 0.1, tip * (clash ? 1.4 : 1.0)); tint(s, c0, (clash ? 0.6 * calm : 0.25) * I); s.erode = s.erode1 = 0.6;
     if (clash) {
-      s = P.sprite(S.GLOW, ...E, rad * 1.6); tint(s, c1, 0.6 * I); s.erode = s.erode1 = 0.6;
-      const fk = 0.35 + 0.65 * fx.flashSetting();
+      s = P.sprite(S.GLOW, ...E, rad * 1.6); tint(s, c1, 0.6 * I * calm); s.erode = s.erode1 = 0.6;
+      const fk = (0.35 + 0.65 * fx.flashSetting()) * calm;
       s = P.sprite(S.GLOW, mx, my, mz, rad * 2.6 * fl); tint(s, mixc(cm, [1, 1, 1], 0.3), 1.0 * I * fk); s.erode = s.erode1 = 1;
-      s = P.sprite(S.HALO, mx, my, mz, rad * 10); tint(s, cm, 0.12 * I * fk);
+      s = P.sprite(S.HALO, mx, my, mz, rad * 10 * size); tint(s, cm, 0.12 * I * fk * calm);
       for (let j = 0; j < 2; j++) { // petals of force, renewed out of step
         const ph = B.t * 2.2 + j * 0.5, cyc = Math.floor(ph), u1 = ph - cyc;
-        s = P.sprite(S.RAYS, mx, my, mz, rad * (5 + u1 * 4)); s.seed = ((cyc * 0.618 + j * 0.31) % 1); s.rot = cyc * 2.4 + j; s.t = u1; s.a = Math.sin(u1 * Math.PI);
+        s = P.sprite(S.RAYS, mx, my, mz, rad * (5 + u1 * 4) * size); s.seed = ((cyc * 0.618 + j * 0.31) % 1); s.rot = cyc * 2.4 + j; s.t = u1; s.a = Math.sin(u1 * Math.PI);
         tint(s, mixc(cm, PALETTE.clash, 0.5), 0.9 * Math.min(1.5, I) * fk);
       }
-      fx.Dz.sprite(D.LENS, B.mid, rad * 5, { c: cm, k: 0.8, a: Math.min(1, I), bend: 0.1, age: B.t * 2, seed: B.seed });
-      fx.Dz.sprite(D.MEMBRANE, B.mid, rad * 3.2, { n: d, c: cm, k: 1.2, a: Math.min(1, I), bend: 0.08, phase: (B.t * 1.7) % 1, age: B.t, seed: B.seed });
+      fx.Dz.sprite(D.LENS, B.mid, rad * 5, { c: cm, k: 0.8 * calm, a: Math.min(1, I), bend: 0.1 * size, age: B.t * 2, seed: B.seed });
+      fx.Dz.sprite(D.MEMBRANE, B.mid, rad * 3.2, { n: d, c: cm, k: 1.2 * calm, a: Math.min(1, I), bend: 0.08, phase: (B.t * 1.7) % 1, age: B.t, seed: B.seed });
       // the blossom where they meet: petals of force thrown out sideways
-      B.acc += dt * 60 * fx.pk * Math.min(1.5, I);
+      B.acc += dt * 60 * fx.pk * Math.min(1.5, I) * size;
       while (B.acc >= 1) {
         B.acc--;
         const an = R() * 6.283, ca = Math.cos(an), sa = Math.sin(an), lean = R.s(0.5);
         const ox = t1[0] * ca + t2[0] * sa + d[0] * lean, oy = t1[1] * ca + t2[1] * sa + d[1] * lean, oz = t1[2] * ca + t2[2] * sa + d[2] * lean;
         const cc = lean < 0 ? c0 : c1, r = R();
         if (r < 0.4) { const sp = rad * R.range(2, 5); const p = K.energy(mx + ox * rad * 0.3, my + oy * rad * 0.3, mz + oz * rad * 0.3, rad * R.range(1.2, 2.2), R.range(0.3, 0.6), mixc(cc, PALETTE.clash, 0.5), (fx.pk < 0.5 ? 0.8 : 0.5) * fk, rad * 3.4); vel(p, ox * sp, oy * sp, oz * sp); p.drag = 3; }
-        else if (r < 0.85) { const sp = R.range(4, 11) * Math.sqrt(sc) * (sc > 1 ? 1.3 : 1); const p = K.spark(mx, my, mz, ox * sp, oy * sp, oz * sp, R.range(0.2, 0.6), mixc(cc, [1, 1, 1], 0.3), 0.022 * sc, 4); tint(p, mixc(cc, [1, 1, 1], 0.4), 4 * fk, cc, 1); p.grav = 3; p.drag = 2; p.aspect = 0.05; }
-        else if (r < 0.93) { const p = K.puff(mx, my, mz, rad * 1.5, R.range(1, 1.8), [0.6, 0.65, 0.7], 0.16, 3); vel(p, ox * 2.5 * sc, oy * 2.5 * sc, oz * 2.5 * sc); }
+        else if (r < 0.85) { const sp = R.range(4, 11) * Math.sqrt(sc) * (sc > 1 ? 1.3 : 1) * size; const p = K.spark(mx, my, mz, ox * sp, oy * sp, oz * sp, R.range(0.2, 0.6), mixc(cc, [1, 1, 1], 0.3), 0.022 * sc, 4); tint(p, mixc(cc, [1, 1, 1], 0.4), 4 * fk, cc, 1); p.grav = 3; p.drag = 2; p.aspect = 0.05; }
+        else if (r < 0.93) { const p = K.puff(mx, my, mz, rad * 1.5, R.range(1, 1.8), [0.6, 0.65, 0.7], 0.16 * calm, 3); vel(p, ox * 2.5 * sc, oy * 2.5 * sc, oz * 2.5 * sc); }
         else { // matter streaming in along either side
           const fromA = R() < 0.5, f = R.range(0.1, 0.8), st = fromA ? B.a : E, q = [0, 1, 2].map(i => st[i] + (B.mid[i] - st[i]) * f * 0.5 + (t1[i] * ca + t2[i] * sa) * rad);
           const p = K.spark(q[0], q[1], q[2], 0, 0, 0, 0.35, fromA ? c0 : c1, 0.02 * sc, 3); p.motion = M.HOME; [p.m0, p.m1, p.m2] = q; [p.cx, p.cy, p.cz] = B.mid; p.m3 = rad; p.ax = ox; p.ay = oy; p.az = oz; p.grav = 0;
@@ -228,7 +244,7 @@ export class Beams {
       B.acc2 += dt;
       if (B.acc2 > 0.35) {
         B.acc2 = 0;
-        K.wave(D.PULSE, B.mid, rad * 6, 0.6, { c: cm, k: 0.35, bend: 0.06 });
+        K.wave(D.PULSE, B.mid, rad * 6, 0.6, { c: cm, k: 0.35 * calm, bend: 0.06 });
         const g = fx.groundAt(mx, mz, my);
         if (my - g < 4 * sc) { K.grit(mx, g, mz, 2 * sc, 6, { rise: 1.2 * sc, hang: 0.8, size: 0.03 * sc }); if (R() < 0.5) K.dustRing(mx, g, mz, 0.5 * sc, 5, { size: 0.6 * sc, speed: 3 * sc, a: 0.15 }); }
         fx.trauma(B.mid, 0.08 * I);
@@ -277,12 +293,12 @@ export class Beams {
     }
 
     // discharges: always in a clash, in the others only when driven hard
-    const arcRate = !T.on.arcs ? 0 : clash ? T.arcsPerS * I : (B.arcs ?? (B.pw > 1.2 || (kind === 1 && B.pw > 0.9))) ? T.arcsPerS * 0.4 * I : 0;
+    const arcRate = !T.on.arcs ? 0 : clash ? T.arcsPerS * I * size : (B.arcs ?? (B.pw > 1.2 || (kind === 1 && B.pw > 0.9))) ? T.arcsPerS * 0.4 * I : 0;
     if (arcRate > 0) {
       B.arcT -= dt * arcRate * (0.3 + 0.7 * fx.flashSetting());
       while (B.arcT < 0) {
         B.arcT += R.range(0.4, 1.6);
-        const fk = 0.3 + 0.7 * fx.flashSetting(), w = 0.05 * Math.max(1, rad * 2.5);
+        const fk = (0.3 + 0.7 * fx.flashSetting()) * (0.4 + 0.6 * calm), w = 0.05 * Math.max(1, rad * 2.5);
         if (clash && R() < 0.6) {
           const b = R.ball(), l = rad * R.range(2, 5);
           let e = [mx + b[0] * l, my + b[1] * l, mz + b[2] * l];

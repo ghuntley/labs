@@ -17,7 +17,7 @@ Colours may be hex numbers, CSS strings, `THREE.Color` or linear `[r, g, b]`. Ev
   `caustics` with a number fills the room around it; with `dir` or a flat box it lies on one surface.
   Extra: `scale` (multiplier instead of `size`), `on`, `warm: false`, `light: false`, `smoke: false`.
 - `fx.beam({ from, to, kind, power, clash })`. `from`/`to` may be arrays, a live `Vector3`, an Object3D, a figure, `{ fig, bone }` or a function.
-  Width follows length. Rings of pressure run down it so that it reads from behind; where it meets a building, dust and grit come off the wall. Extra: `scale`, `color`, `color2`, `arcs`. `handle.point` is where the wills meet.
+  Width follows length. Rings of pressure run down it so that it reads from behind; where it meets a building, dust and grit come off the wall. A clash at close quarters, most of all against a wall, is held back so it does not flood the frame. Extra: `scale`, `color`, `color2`, `arcs`. `handle.point` is where the wills meet.
 - `fx.aura(target, { kind, power })`. Target: Object3D, figure, city building, `Box3`, or `null` with `pos` and `radius`. On large things a held aura gathers about the point where the beam lands. Extra: `color`, `handle.hit(pos, k)`.
 - `fx.debris({ pos, count, kind, size, vel, spread })`. `size` in metres, `vel` a vector or a speed. Without `vel`, heavy pieces (0.4 m and up) placed more than 5 m above the floor drop in a stagger. Extra: `gravity`, `life`, `color`.
 - `fx.shatter(obj, { point, dir, force, kind })` takes ownership of `obj`. `force` 1 is a firm blow, 0 lets it collapse, 3 is violent; `speed` gives m/s directly.
