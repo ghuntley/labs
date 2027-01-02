@@ -272,7 +272,7 @@ export async function boot(q) {
       if ((capT -= dt) <= 0) caption = '';
       if ((markT += dt) > 20) { markT = 0; autosave(); }
       const tags = drawPack(g, dt);
-      hud.update(g, view, { subs: prefs.subs || !sound.length(g.chapter.id, g.line?.id), caption, hints: prefs.hints, tags, instant: QUICK });
+      hud.update(g, view, { subs: prefs.subs || prefs.muted || !sound.audible(g.chapter.id, g.line?.id), caption, hints: prefs.hints, tags, instant: QUICK });
       $('fade').style.opacity = (g.fx.fade * (g.fx.fadeColor[0] > 0.5 ? Math.max(0.3, prefs.flash) : 1)).toFixed(3);
       if (g.state === 'done') finished();
       else if (g.state === 'failed') { if (app.online) pack.detach(); hud.show(false); screen('failed'); ui.failed(); }
