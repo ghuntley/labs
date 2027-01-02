@@ -24,6 +24,7 @@ import { createPost } from './post.js';
 import { createVelocity } from './velocity.js';
 import { createModelLoader } from './model.js';
 import { resolveLook, LOOK_DEFS, merge } from './looks.js';
+import { fitGrade, cinematic, lowKeyParams } from './lookfit.js';
 import { buildState, mixState, lumC } from './lookstate.js';
 import { FlashLimiter, Lightning, comfortPost, comfortOf } from './comfort.js';
 import { MATLIB } from './matlib.js';
@@ -102,7 +103,7 @@ export async function createRenderer(canvas, o = {}) {
   // `exposure` multiplies emissive effect colours so they keep their apparent brightness.
   const fxLight = { sunDir: [0, 1, 0], sunColor: [0, 0, 0], ambient: [0.1, 0.1, 0.1], ground: [0.05, 0.05, 0.05], fog: [0, 0, 0], fogDensity: 0, fog2: [0, 0, 0, 1], fogExp2: false, exposure: 1, lightGain: 1, sceneExposure: 1, steadyExposure: 1, key: 0.13, interior: false, lights: [] };
   // R.exposure is the multiplier from scene light to exposed light, before tone mapping.
-  R.exposure = 1; R.steadyExposure = 1;
+  R.exposure = 1; R.steadyExposure = 1; R.lowered = 0;
   const charLimits = R.charLimits = { light: TUNE.charLightLimit, specular: TUNE.charSpecularLimit, radius: TUNE.charLightRadius };
 
   // ---------------------------------------------------------------- per-set state
@@ -141,7 +142,10 @@ export async function createRenderer(canvas, o = {}) {
   // ---------------------------------------------------------------- looks
   const envFor = () => ({ ...S.env, look: S.def.look });
   function stateFor(id, over) {
-    const env = envFor(), st = buildState(resolveLook(id, env, over || {}), sky, env);
+    const env = envFor(), look = resolveLook(id, env, over || {});
+    if (debug.nofit) look.lookFit = false;
+    const st = buildState(look, sky, env);
+    if (st.fit.on) look.grade = fitGrade(look.grade, st.fit, { skin: TUNE.fitSkin });
     const ch = debug.nohdri || env.void ? null : chooseHdri(st.raw, LOOK_DEFS[st.id]);
     if (ch) {
       ch.rotNow = ch.rot ?? (ch.kind === 'sky' ? alignRot(ch.id, st.sunDir) : 0);
@@ -521,7 +525,7 @@ export async function createRenderer(canvas, o = {}) {
     const base = Math.pow(2, st.exposure);
     const live = (post.metered || S.est) * base, steady = S.est * base;
     R.exposure = fxLight.sceneExposure = globals.U.mxExposure.value = live;
-    R.steadyExposure = fxLight.steadyExposure = steady;
+    R.steadyExposure = fxLight.steadyExposure = steady; R.lowered = post.lowered || 0;
     fxLight.key = st.key;
     return live;
   }
@@ -949,7 +953,8 @@ export async function createRenderer(canvas, o = {}) {
     pushGlobals(st, bk);
     probes.update(camera.position);
     const shadowed = shadows.assign(lights, camera, clock);
-    try { shot.update({ g: f.g, figs: f.figs, focus: f.focus, rdt, cut, st, env: S.env, clock, code: Math.max(st.code, fx.code || 0), idle: !!S.idle || !!S.building }); }
+    frameF.lowKey = lowKeyFor(f, st, rdt, cut || post.snap, Math.max(st.code, fx.code || 0));
+    try { shot.update({ lowered: Math.max(0, post.lowered || 0) * TUNE.lowKeyFace, g: f.g, figs: f.figs, focus: f.focus, rdt, cut, st, env: S.env, clock, code: Math.max(st.code, fx.code || 0), idle: !!S.idle || !!S.building }); }
     catch (e) { if (!shot.failed) { shot.failed = true; console.warn('gfx: shot light', e); } shot.clear(); }
     if (cut) lights.snap = true;
     lights.shareTrim = S.env.shareTrim !== false; lights.easeDt = rdt;
@@ -1011,6 +1016,16 @@ export async function createRenderer(canvas, o = {}) {
     updateTrim(f, st, rdt, cut);
     post.render(camera, frameF);
     publishExposure(st);
+  }
+  // Cutscenes sit darker than play.
+  const lowKey = { level: 0, slope: 0, max: 0, lift: 0 }; let cineK = 0;
+  function lowKeyFor(f, st, rdt, cut, code) {
+    const fit = st.fit; if (!fit?.on || debug.nolowkey || !(fit.max > 0 || fit.lift > 0 || fit.shape > 0)) return null;
+    const want = cinematic(f.g);
+    cineK = cut ? want : cineK + (want - cineK) * (1 - Math.exp(-rdt * TUNE.lowKeyPerSec));
+    lowKeyParams(fit, cineK, st.raw || {}, lowKey);
+    const k = 1 - clamp(code * 2, 0, 1); lowKey.max *= k; lowKey.lift *= k;
+    return lowKey;
   }
   // Grade trims from the set, a standing request and the shot.
   const trimNow = neutralTrim(); let trimStand = null, trimG, trimGen, trimSeen = false, trimTo = neutralTrim();

@@ -25,7 +25,7 @@ export function bridgeProbe(vs) {
     .replace(FILL, 'vec3 fill = MX_KEY1.rgb * lvl * $1 * mix(1.0, MX_SHOT3.w, mxShotW);')
     .replace(SHAPE, '$1 shapeK *= mxKeep.z;')
     .replace(BAL, 'vec3 bal = mix(vec3(1.0), cBalance(ref), mxKeep.x);')
-    .replace(LV, 'float lv = pow(max(cLevel(x), 1e-3), mxKeep.y);')
+    .replace(LV, 'float lv = pow(max(cLevel(x), 1e-3), mxKeep.y); if (lv > 1.0) lv = pow(lv, 1.0 - MX_SKIN2.z);')
     .replace('vec3 g = bal * uSkinC.rgb * lv * even;', 'vec3 g = bal * mix(vec3(1.0), uSkinC.rgb, mxKeep.x) * lv * even;')
     .replace('vec3 g = bal * uEyeG.rgb * lv', 'vec3 g = bal * mix(vec3(1.0), uEyeG.rgb, mxKeep.x) * lv');
 }

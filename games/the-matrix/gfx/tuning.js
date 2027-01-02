@@ -24,11 +24,32 @@ export const TUNE = {
   highlightPull: 1,            // most stops that protection may take away
   exposureReadSec: 0.15,       // how often the metered exposure is read back for R.exposure
 
+  // Lower key (lookfit.js). Frames whose body sits above the look's level are brought down.
+  lowKeyCine: 0.55,            // stops play sits above cutscenes
+  lowKeySlope: 0.85, lowKeySlopePlay: 0.6, // share of the excess taken away
+  lowKeyMax: 1.5, lowKeyMaxPlay: 0.7,      // most stops taken away
+  lowKeyLift: 0.25,            // most stops given to a frame far below the level
+  lowKeyFollow: 0.4,           // how far a set's own key moves the level
+  lowKeyFixed: 0.6,            // share of that correction where exposure was fixed by hand
+  lowKeyPerSec: 1.6, lowKeySettleSec: 0.25, // how fast it follows, and how long after a cut it lands at once
+  lowKeyToe: 0.5,              // share of the reduction the deepest shadows are spared
+  lowKeyHold: 0.3,             // and the lit parts of the frame, which widens the ratio of lit to unlit
+  lowKeyShape: 0.2,            // stops of that shaping every cutscene gets, reduced or not
+  lowKeyFace: 0.6,             // share of it faces follow
+  fitSkin: 0.6,                // share of the grade's skin protection kept
+  // Less of the flat light that veils a frame.
+  veilInside: 0.55, veilOutside: 0.8, // flat ambient fill
+  veilBounce: 0.8,             // bounce light indoors
+  veilHaze: 0.5,               // ambient in volumetric haze
+  veilFog: 0.6,                // glow of indoor fog
+  veilCharFill: 0.75,          // camera-side fill on characters
+  veilBloom: 0.8,              // broad glow around mid tones
+
   // Adaptive levels: remove stray light that lifts the blacks and restore missing range.
-  veilRemoval: 0.6,            // share of the measured veil taken out
+  veilRemoval: 0.65,           // share of the measured veil taken out
   veilMax: 0.3,                // never more than this share of the mean
-  veilFloor: 0.2,              // level the darkest part may sit at untouched, relative to the key
-  rangeStops: 4.5,             // wanted spread between the 5th and 95th percentile
+  veilFloor: 0.18,             // level the darkest part may sit at untouched, relative to the key
+  rangeStops: 4.8,             // wanted spread between the 5th and 95th percentile
   rangeGainMax: 1.2,
   levelsPerSec: 1.2,
 
@@ -188,7 +209,7 @@ export const TUNE = {
   shotUnshapeOpen: 0.2,        // and under one without a shadow map
   shotSkinColor: 0.6,          // how far skin in a lit shot takes the colour of its light
   shotSkinExposure: 0.85,      // and its level
-  skinColor: 0.35,             // the same for skin everywhere
+  skinColor: 0.45,             // the same for skin everywhere
   skinExposure: 0,
 
   // Lightning in storm skies.

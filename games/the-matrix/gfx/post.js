@@ -47,7 +47,7 @@ export function createPost(R, globals) {
   const finalU = {
         tColor: tx(), tBloom: tx(), tExp: tx(), tBlur: tx(), tNoise: globals.U.mxNoise, tLutA: tx(), tLutB: tx(), texel: v2(),
         L0: v4(), L1: v4(), L2: v4(), F0: v4(), F1: v4(), F2: v4(), F3: v4(), F4: v4(), fadeC: v3(0, 0, 0), halC: v3(), flashC: v3(), slowC: v3(0.9, 1.04, 0.98),
-        T0: v4(1, 1, 1, 1), T1: v4(1, 1, 1, 1), T2: v4(1, 1, 1, 0.1), T3: v4(),
+        T0: v4(1, 1, 1, 1), T1: v4(1, 1, 1, 1), T2: v4(1, 1, 1, 0.1), T3: v4(), T4: v4(),
       };
   let T = {};
   const taa = createTAA(R, { pass, draw, rt, NEAR });
@@ -60,7 +60,7 @@ export function createPost(R, globals) {
   // during capture so that output stays deterministic.
   let rbBusy = false, rbGen = 0, rbT = null, rbAge = 0, rbWant = false, cubeT = null;
   const unpack = (b, i = 0) => ((b[i] + b[i + 1] / 255) / 255) * 32 - 16;
-  const take = b => { P.metered = Math.pow(2, unpack(b)); };
+  const take = b => { P.metered = Math.pow(2, unpack(b)); P.lowered = (b[2] / 255) * 6 - 2; };
   function readback(t, snap, rdt) {
     rbAge += rdt;
     if (snap) { rbGen++; rbWant = true; }
@@ -75,9 +75,9 @@ export function createPost(R, globals) {
   }
 
   const P = {
-    metered: 0,
+    metered: 0, lowered: 0, // stops the low-key stage has taken away
     // Forget the metered value; the next frame snaps.
-    resnap(keep = false) { P.snap = true; rbGen++; if (!keep) P.metered = 0; },
+    resnap(keep = false) { P.snap = true; rbGen++; if (!keep) { P.metered = 0; P.lowered = 0; } },
     // Mean luminance around the horizon of a cubemap.
     measureCube(tex) {
       if (!hdr) return 0;
@@ -276,10 +276,10 @@ export function createPost(R, globals) {
         if (T.meter) {
           const auto = TUNE.autoExposure && (L.ev[0] !== 0 || L.ev[1] !== 0) && !D.noexp;
           const lvs = D.nolevels ? 0 : (L.levels ?? 1);
-          if (auto || (lvs > 0 && !D.noexp)) {
+          if (auto || ((lvs > 0 || f.lowKey) && !D.noexp)) {
             const m = pass('meter', S.METER, { tSrc: tx(), cell: v2() });
             m.uniforms.tSrc.value = src.texture; m.uniforms.cell.value.set(1 / 16, 1 / 16); draw(m, T.meter);
-            const a = pass('adapt', S.ADAPT, { tMeter: tx(), tPrev: tx(), ep: v4(), er: v4(), mt: v4(), lv: v4(), lv2: v4() });
+            const a = pass('adapt', S.ADAPT, { tMeter: tx(), tPrev: tx(), ep: v4(), er: v4(), mt: v4(), lv: v4(), lv2: v4(), lk: v4(), lk2: v4() });
             a.uniforms.tMeter.value = T.meter.texture; a.uniforms.tPrev.value = T.exp[expI].texture;
             a.uniforms.ep.value.set(Math.log2(f.key), auto ? L.ev[0] : 0, auto ? L.ev[1] : 0, L.adapt ?? 0.8);
             a.uniforms.mt.value.set(TUNE.meterTrimLow, TUNE.meterTrimHigh, TUNE.meterBias, TUNE.highlightPull);
@@ -289,8 +289,14 @@ export function createPost(R, globals) {
             a.uniforms.er.value.set(1 - Math.exp(-f.rdt * TUNE.adaptUpPerSec * k), 1 - Math.exp(-f.rdt * TUNE.adaptDownPerSec * k), snap ? 1 : 0, Math.log2(f.baseExposure ?? 1));
             a.uniforms.lv.value.set(TUNE.veilRemoval, TUNE.veilMax, L.range ?? TUNE.rangeStops, TUNE.rangeGainMax);
             a.uniforms.lv2.value.set(Math.log2(TUNE.highlightCeiling), Math.log2(TUNE.veilFloor * f.key), 1 - Math.exp(-f.rdt * TUNE.levelsPerSec * k), lvs);
+            const low = f.lowKey;
+            if (low) a.uniforms.lk.value.set(low.level, low.slope, low.max, low.lift); else a.uniforms.lk.value.set(0, 0, 0, 0);
+            // a hard cut takes its own key at once, and for a moment after while lights catch up
+            if (f.cut && hold > 0.5) P.settle = TUNE.lowKeySettleSec; else P.settle = Math.max(0, (P.settle || 0) - f.rdt);
+            const hard = !!low && P.settle > 0 && hold > 0.5;
+            a.uniforms.lk2.value.set(hard ? 1 : 1 - Math.exp(-f.rdt * TUNE.lowKeyPerSec * hold * (auto ? 1 : 0.4)), hard ? 1 : 0, 0, 0);
             expI = 1 - expI; draw(a, T.exp[expI]); expTex = T.exp[expI].texture; P.snap = false;
-            readback(T.exp[expI], snap, f.rdt);
+            readback(T.exp[expI], snap || hard && (f.cut || R.capture), f.rdt);
           } else P.resnap();
         } else P.metered = 0;
 
@@ -366,7 +372,7 @@ export function createPost(R, globals) {
         if (T.down.length > 1 && !D.nobloom && (L.bloom > 0 || C.whiteoutBloom > 0)) {
           const th = L.bloomThreshold * (1 - C.whiteoutBloom * 0.8);
           // an author's `bloomThreshold` moves the broad glow too; code vision keeps its crisp look
-          const soft = L.bloom > 0 && L.bloomThreshold < 5 && !(f.code > 0.5) && L.id !== 'code' ? (TUNE.bloomSoft * Math.sqrt(L.bloom / 0.08)) / (L.bloom * TUNE.bloomGain) : 0;
+          const soft = L.bloom > 0 && L.bloomThreshold < 5 && !(f.code > 0.5) && L.id !== 'code' ? (TUNE.bloomSoft * (L.softGlow ?? 1) * Math.sqrt(L.bloom / 0.08)) / (L.bloom * TUNE.bloomGain) : 0;
           down.uniforms.bs.value.set(TUNE.bloomSoftAt * Math.min(2, Math.max(0.7, L.bloomThreshold / 1.4)), soft, f.key || 0.12, expTex === one ? 0 : 1);
           dn(src, T.down[0], 1, th);
           for (let i = 1; i < T.down.length; i++) dn(T.down[i - 1], T.down[i], 0);
@@ -396,6 +402,7 @@ export function createPost(R, globals) {
         U.T0.value.set(tr.gain[0], tr.gain[1], tr.gain[2], tr.contrast); U.T1.value.set(tr.shadows[0], tr.shadows[1], tr.shadows[2], tr.sat);
         U.T2.value.set(tr.highlights[0], tr.highlights[1], tr.highlights[2], Math.max(0.02, f.key || 0.12) * tk); U.T3.value.set(tr.black, 1, 0, 0);
       } else U.T3.value.y = 0;
+      U.T4.value.set(TUNE.lowKeyToe, TUNE.lowKeyHold, expTex === one || !f.lowKey || !(f.lowKey.slope > 0) ? 0 : 1 - Math.min(1, (f.code || 0) * 2), f.lowKey ? f.lowKey.shape : 0);
       U.L0.value.set(exposure, L.bloom * TUNE.bloomGain * (tr ? tr.bloom : 1), L.halation, P.lutMix);
       const grain = D.nograin ? 0 : L.grain * (R.settings.grain ?? 1) * (tr ? tr.grain : 1);
       U.L1.value.set(L.vignette * (tr ? tr.vignette : 1), grain, L.aberration, L.distortion);

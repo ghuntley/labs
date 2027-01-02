@@ -178,7 +178,7 @@ export function createLights(R, globals) {
       const comfort = comfortOf(R.settings, 'flash');
       if (comfort < 1 && l.flicker && typeof l.flicker !== 'function') { const rest = /strobe|police|beacon|alarm/.test(l.flicker) ? 0.6 : 1; fl = rest + (fl - rest) * comfort; }
       l.level = fl;
-      l.power.copy(l.color).multiplyScalar(Math.max(0, l.intensity) * fl * (l.noDim ? 1 : sys.dim) * sys.gain);
+      l.power.copy(l.color).multiplyScalar(Math.max(0, l.intensity) * fl * (l.noDim ? 1 : sys.dim) * sys.gain * (l.follow ?? 1));
     },
     update(camera, dt, time, shadowed, all) {
       const q = R.q;

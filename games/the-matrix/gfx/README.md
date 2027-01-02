@@ -84,6 +84,7 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `exposure` | Fixed compensation in stops. |
 | `key`, `ev`, `adapt`, `autoExposure` | Target brightness (0.18 mid grey), allowed range in stops, strength 0..1, or `false`. See [Exposure](#exposure). |
 | `levels`, `range` | 0..1 adaptive levels, and the spread in stops they aim for. |
+| `lookFit`, `cineExposure` | Strength of the fitted lower key and grade, and stops cutscenes sit below play. See [Lower key](#lower-key). |
 | `charLimit` | Multiplier on the limits for lamp light on characters; `false` turns them off. |
 | `dim` | 0..1 overall light level, for night and power-cut variants. |
 | `practical`, `lightmap`, `lightmapTint`, `emissive` | Multipliers for placed lights, bakes and library emission. |
@@ -188,7 +189,16 @@ Auto exposure meters the frame and moves toward `key`: `stops = clamp(log2(key /
 
 `adapt` defaults to 0.8. `key` means the same as in the first release. Most real sets settle between +0.5 and +2 stops.
 
-`levels` (default 1, or 0 when auto exposure is off) gently removes a veil that lifts the darkest 5% of the frame and stretches contrast by up to 20% when the spread between the 5th and 95th percentile is under `range` stops (default 4.5).
+`levels` (default 1, or 0 when auto exposure is off) gently removes a veil that lifts the darkest 5% of the frame and stretches contrast by up to 20% when the spread between the 5th and 95th percentile is under `range` stops (default 4.8).
+
+### Lower key
+
+Each look has a level its frames should sit at, fitted on captured frames of the game against the film (`lookfit.js`, refitted with `tests/the-matrix/gfx/fit_looks.py`). After auto exposure, a frame whose body (between its median and 85th percentile) is brighter than that is brought down, by up to 1.5 stops in cutscenes and 0.7 in play. Frames already dark are left alone. Lit parts keep some of what is taken, so the ratio of lit to unlit grows. The same table trims each look's saturation and its colour in shadows, mids and highlights, and fitted looks carry less flat ambient, bounce and haze.
+
+- Cutscenes (`g.cine`, letterbox, or a staged camera without player control) sit about half a stop below play. `env.cineExposure` sets that offset in stops (default -0.55, `0` for none).
+- `env.lookFit` scales all of this: `false` or `0` gives the first release's response, `0.5` half. It works in `g.look()` and `R.setEnv()` too. A set's own `key` moves the wanted level 40% of the way.
+- Where exposure is fixed by hand (`autoExposure: false`) it stays exact and only the grade and the thinner veil apply; set `lookFit` there to get a gentler, slower correction too. `neutral`, `construct`, `code`, `alarm` and voids are untouched.
+- `R.lowered` is the number of stops taken now. `R.exposure` includes it; `R.steadyExposure` does not. `?gfx=nofit` turns it off.
 
 ### Reading the exposure
 
@@ -446,7 +456,7 @@ You may keep library materials and their clones across chapters. Their textures 
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=notaa,noshot,nofaceshadow,noreact,nosharp,noskin,nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=notaa,noshot,nofit,nofaceshadow,noreact,nosharp,noskin,nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 

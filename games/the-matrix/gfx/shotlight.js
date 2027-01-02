@@ -500,6 +500,9 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
   api.update = f => {
     unmute(); lights.reclaim = false;
     const g = f.g, C = g?.cam, cam = R.camera, st = f.st, raw = st.raw || {}, D = R.debug || {};
+    // older rigs hold their faces at a fixed brightness; let those follow a lowered key too
+    const follow = Math.pow(2, -(f.lowered || 0) * 0.7);
+    for (const l of lights.list) if ((l.legacy ??= isLegacyRig(l) && l.desc?.shotRig === undefined)) l.follow = follow;
     // standing requests last for the beat they were made in
     if (standing !== null) {
       if (standG === undefined) { standG = g; standGen = g?.gen; }
@@ -531,7 +534,9 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     skin.color = sc ?? (own ? 0 : TUNE.skinColor); skin.exposure = se ?? (own ? 0 : TUNE.skinExposure);
     skin.asked = sc !== undefined || se !== undefined;
     globals.set(G.SKIN, D.noskin ? 0 : skin.color, D.noskin ? 0 : skin.exposure, 0, 0);
-    globals.set(G.SKIN2, 0, 0, 0, 0);
+    // z: how far faces that would be lifted follow a lowered key instead
+    const lower = clamp((f.lowered || 0) * 1.2, 0, 0.8);
+    globals.set(G.SKIN2, 0, 0, lower, 0);
 
     const asked = saysLight(camD) || saysLight(standing) || saysLight(sim) || !!D.shotlight;
     const claimed = asked || saysLight(envD);
@@ -593,7 +598,7 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     if (cfg.flicker) gain *= flicker(cfg.flicker, f.clock, 3, cfg.rate ?? 1);
     if (typeof cfg.pulse === 'function') { const p = +cfg.pulse(f.clock, g); if (Number.isFinite(p)) gain *= Math.max(0, p); }
     const tone = S.fixed ? 1 : S.group.length ? 0.5 + 0.5 * toneOf(S.who.fig) : toneOf(S.who.fig);
-    const level = keyLevel(st.key) * inv;
+    const level = keyLevel(st.key) * inv * Math.pow(2, -(f.lowered || 0));
     // the further round the key sits, the less of it the lens sees
     const round = cfg.pos ? 1 : 1 + TUNE.shotRound * smooth(60, 120, S.angle);
     const key = Math.max(0, cfg.key) * level * gain * tone * round;
@@ -682,7 +687,7 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     const s8 = globals.get(G.SHOT8); s8[2] = 1; s8[3] = typeof cfg.shadow === 'number' ? clamp(cfg.shadow, 0, 1) : 1;
     // inside the rig the light is meant as given
     globals.get(G.SKIN)[3] = tile >= 0 ? TUNE.shotUnshape : TUNE.shotUnshapeOpen;
-    globals.set(G.SKIN2, sc ?? TUNE.shotSkinColor, se ?? TUNE.shotSkinExposure, 0, 0);
+    globals.set(G.SKIN2, sc ?? TUNE.shotSkinColor, se ?? TUNE.shotSkinExposure, lower, 0);
 
     Object.assign(info, { on: true, strength: k, subject: S.who?.a || S.who?.fig || null, second: S.other?.a || null, side: S.side, angle: S.angle, elevation: S.el, key: key * S.ex, fill: wantFill * S.ex, rim: rim * S.ex, keep: keepL, source: S.src ? S.src.name || (S.src.l ? 'lamp' : 'sun') : null, shadow: tile >= 0, preset: cfg.preset || 'auto' });
     S.at.toArray(info.pos); S.dir.toArray(info.dir); info.color = kc;
