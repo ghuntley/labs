@@ -143,7 +143,7 @@ export async function installTrailer({ view, hud, prefs }) {
       };
       view.camHook = cam => { f(cam, clock, api); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
     },
-    place(x, z, yaw = g.p.yaw) { Object.assign(g.p, { x, z, yaw, vx: 0, vz: 0 }); view.yaw = yaw; view.snap = true; },
+    place(x, z, yaw = g.p.yaw) { Object.assign(g.p, { x, z, yaw, vx: 0, vz: 0 }); view.yaw = yaw; view.snap = true; view.pinned = true; },
     fx(name, v = 1) { const e = { type: 'fx', name, v }; view.event(e); ear.event(e); },
     say(who, text) { g.mode = 'say'; g.goal = null; g.line = { t: 'say', who, text }; g.lineT = 0; },
     // Show a voiced line of the campaign and return its length in seconds.

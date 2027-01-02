@@ -488,47 +488,157 @@ def deane(s):
     s.vista((2.5, 1.8, -1.5), (-0.5, 1.1, -6.5)); s.cam((1.5, 1.7, 7.5), (-1.5, 1.4, 2)); s.cam((-2, 1.6, -8), (1, 1.2, -3))
 
 
+def marquee(s, i, x, y, w, z=0.0, e=1.6):
+    h = w / 4; s.box(plastic('#101014', 0.4), x - w / 2 - 0.04, y - h / 2 - 0.04, z - 0.08, x + w / 2 + 0.04, y + h / 2 + 0.04, z, 0)
+    s.panel(litm('ch_marq', e), x, y, z + 0.005, w, h, 0, ca.marquv(i))
+
+
+def bulbs(s, a, b, n, cols, e=4):
+    a, b = A(a), A(b)
+    with s.mode(lod=1):
+        for i in range(n): p = a + (b - a) * (i + 0.5) / n; s.ball(Mat('plain', cols[i % len(cols)], e=e, mode='pulse', x=0.5 + 0.1 * (i % 3), z=1.0), *p, 0.035, 6)
+
+
 @world('arcade', share={'memory': ''})
 def arcade(s):
-    mem = s.v == 'memory'; R = s.R; H = 4.0
+    mem = s.v == 'memory'; R = s.R; H = 4.6
     s.sound('arcade', 'sad' if mem else 'tense')
-    s.mood('tech', refl=0, reflK=0.6, fog=('#101838', 0.03, 0.6), vol=dict(d=0.025), rim=['#4080ff', 0.2],
-           grade=dict(bloom=0.1, sat=0.8 if mem else 1.12, contrast=1.08, vig=0.5, lift=[0.02, 0.02, 0.05] if mem else [0, 0, 0.01]))
-    s.density = 10
-    s.shell(Mat('polish', '#2a2a34', r=0.2), Mat('concrete', '#3a3a48'), Mat('concrete', '#202028'), h=H, areas=[s.L['areas'][0]], join_=[(-1.3, -20, 1.3, -11)])
+    s.mood('tech', refl=0, reflK=0.7, fog=('#0c1430' if mem else '#0a0e20', 0.022 if mem else 0.014, 0.7), vol=dict(d=0.02 if mem else 0.013, amb=0.5, lights=0.9), rim=['#4080ff', 0.2],
+           grade=dict(bloom=0.1, sat=0.85 if mem else 1.05, contrast=1.04, vig=0.4, lift=[0.008, 0.008, 0.016] if mem else [0.005, 0.005, 0.008], shadows=[0.9, 0.97, 1.15]))
+    s.density = 8; s.lmmax = 1024; s.xk = 1.8; s.knee = 3.0; s.maxpts = 10000; s.env['bounce'] = 1.5
+    wallm = Mat('concrete', '#4a4a58'); blk = paint('#26262e', 0.5)
+    s.shell(Mat('polish', '#2a2a34', r=0.2), wallm, Mat('concrete', '#1c1c24'), h=H, areas=[s.L['areas'][0]], join_=[(-1.3, -20, 1.3, -11)])
     main = s.walls
-    s.shell(Mat('osb', '#a09080', mode='std'), Mat('osb', '#b0a090'), Mat('osb', '#706860'), h=2.8, pad=0.2, areas=[(-1.4, -30, 1.4, -12.5), (-4.5, -29.5, -1, -26.5)], skip=lambda w: w.z > -12.4 and w.faces(N_))
+    osb = Mat('osb', '#a89880')
+    s.shell(Mat('osb', '#807060', mode='std'), osb, Mat('osb', '#706860'), h=2.8, pad=0.2, areas=[(-1.4, -30, 1.4, -12.5), (-4.5, -29.5, -1, -26.5)], skip=lambda w: w.z > -12.4 and w.faces(N_))
     back = s.walls; s.h = H; s.walls = main
-    s.box(Mat('concrete', '#3a3a48'), -1.7, 2.8, -12.4, 1.7, H, -12.2, 0)
-    s.floor(Mat('arcadecarpet', '#a0a0a0'), -4.2, -9.5, 4.2, 5.5, 0.008)
+    s.box(wallm, -1.7, 2.8, -12.4, 1.7, H, -12.2, 0)
+    s.floor(Mat('arcadecarpet', '#a0a0a8'), -4.2, -9.5, 4.2, 5.5, 0.008)
+    for sx in (-1, 1): s.floor(Mat('arcadecarpet', '#a0a0a8'), min(sx * 5.2, sx * 6.6), -9.5, max(sx * 5.2, sx * 6.6), 5.5, 0.008)
     i = 0
-    def cab(x, z, ry):
-        nonlocal i; s.put(f'arcade{(i * 7 + i // 3) % 6}', x, 0, z, ry, light=1.3 if i % 2 == 0 else 0.6); i += 1
-    for z in np.arange(-8.6, 5, 0.78): cab(-4.7, z, E_); cab(4.7, z, W_)
-    for z in np.arange(-5.6, 2, 0.78): cab(-0.42, z, W_); cab(0.42, z, E_)
-    for z in np.arange(-8, 5, 1.6): s.put(f'arcade{int(z * 3) % 6}', -6.8, 0, z, E_, light=0.5, far=1); s.put(f'arcade{int(z * 5) % 6}', 6.8, 0, z + 0.4, W_, light=0.5, far=1)
+    def cab(x, z, ry, n=None, light=1.0):
+        nonlocal i; s.put(f'arcade{n if n is not None else (i * 7 + i // 3) % 6}', x, 0, z, ry + R.uniform(-0.02, 0.02), light=light); i += 1
+    def run(x, z0, n, ry, light=1.0):
+        for j in range(n): cab(x, z0 + j * 0.78, ry, light=light if j % 2 == 0 else light * 0.5)
+
+    # west bank: Wizard's Castle, where Linda plays
+    run(-4.7, -8.6, 4, E_); s.put('ch_bigcab', -4.75, 0, -4.9, E_, 0.95, light=1.2)
+    for j in range(4): cab(-4.7, -3.78 + j * 0.78, E_, 2 if j == 1 else None, 1.3)
+    s.put('ch_claw', -4.7, 0, -0.3, E_); s.put('ch_claw', -4.7, 0, 0.75, E_, light=0.6); run(-4.7, 1.7, 3, E_); s.put('ch_changer', -4.6, 0, 4.3, E_)
+    # east bank: Tank War Europa
+    run(4.7, -8.6, 3, W_); s.put('ch_bigcab2', 4.75, 0, -6.0, W_, 0.95, light=1.2)
+    for j in range(4): cab(4.7, -4.9 + j * 0.78, W_, 5 if j == 0 else None, 1.2)
+    run(4.7, -1.78, 2, W_)
+    s.put('ch_pachi', 4.85, 0, 0.6, W_); run(4.7, 2.0, 4, W_)
+    # the island
+    run(-0.42, -5.6, 5, W_); run(0.42, -5.6, 5, E_)
+    s.put('ch_claw', -0.45, 0, -1.3, W_, 0.9, light=0.8); s.put('ch_claw', 0.45, 0, -1.3, E_, 0.9, light=0.8)
+    run(-0.42, -0.3, 3, W_, 0.8); run(0.42, -0.3, 3, E_, 0.8)
+    s.box(blk, -0.03, 1.9, -6, 0.03, 2.6, 2, 0)
+    for sx in (-1, 1):
+        with s.at(sx * 0.04, 0, -2, sx * PI / 2):
+            for j in range(4): marquee(s, j * 2 + (sx > 0), -3 + j * 2, 2.35, 1.8, 0.08)
+    with s.at(0, 0, 2.0):
+        s.box(blk, -0.7, 2.2, -0.1, 0.7, 2.6, 0, 0.01); marquee(s, 7, 0, 2.4, 1.3, e=1.1); bulbs(s, (-0.7, 2.65, 0), (0.7, 2.65, 0), 8, ['#40f0ff', '#ff40a0'])
+        s.wash((0, 2.4, 0.3), 1.6, 0.5, (0, -0.3, 1), '#40c0ff', 1.5, key=False)
+    # canopies over the side banks
+    for sx, c in ((-1, '#ff4020'), (1, '#3090ff')):
+        s.box(blk, sx * 4.7 - 0.6, 2.75, -9, sx * 4.7 + 0.6, 2.85, 5, 0)
+        s.led((sx * 4.1, 2.74, -9), (sx * 4.1, 2.74, 5), c, 3, 0.03, i=2.5, d=(-sx * 0.3, -1, 0), key=False)
+        with s.at(sx * 4.1, 0, -2, -sx * PI / 2):
+            s.box(blk, -7, 2.75, -0.05, 7, 3.25, 0, 0)
+            for j in range(7): marquee(s, (0, 6, 4, 0, 3, 5, 2)[j] if sx < 0 else (1, 7, 1, 2, 5, 4, 6)[j], -6 + j * 2, 3.0, 1.8, 0.0, 1.0)
+        for z in (-9, 5): s.cb(iron(), sx * 4.7, 0, z, 0.12, 2.8, 0.12, 0); s.led((sx * 4.7, 0.2, z + 0.07), (sx * 4.7, 2.7, z + 0.07), c, 3, 0.03)
+        for z in (-6, 2): s.rod(iron(), (sx * 4.7, 2.85, z), (sx * 4.7, H, z), 0.015, 4)
+    # machines along the outer walls
+    for sx in (-1, 1):
+        x = sx * 6.85; ry = -sx * PI / 2
+        run(x, -10.4, 3, ry, 0.6); s.put('ch_pachi', x, 0, -7.4, ry, light=0.7); s.put('ch_pachi', x, 0, -5.5, ry, light=0.5)
+        run(x, -4.0, 4, ry, 0.6); s.put('ch_claw', x + sx * 0.0, 0, -0.5, ry, light=0.6); s.put('ch_claw', x, 0, 0.6, ry, light=0.4)
+        run(x, 1.8, 4, ry, 0.6); s.put('vending', x, 0, 5.6, ry, light=0.6); s.put('ch_gacha', x, 0, 6.8, ry)
     with s.at(0, 0, -12.3):
-        s.neon("WIZARD'S CASTLE", '#ff3030', -4.3, 3.1, 0.8, i=4, maxw=5); s.neon('TANK WAR EUROPA', '#30a0ff', 4.3, 3.1, 0.8, i=4, maxw=5)
-        s.sign('STAFF ONLY', 0, 3.2, 0.4, fg='#ffffff', bg='#802020', e=1)
+        for sx in (-1, 1):
+            s.box(blk, sx * 4.3 - 2.8, 0, 0, sx * 4.3 + 2.8, H, 0.15, 0, skip='z')
+            for j in range(3): s.monitor(f'game{(j + (3 if sx > 0 else 0)) % 6}', sx * 4.3 - 1.7 + j * 1.7, 2.45, 1.5, 0.9, 0.15, i=1.5 if j == 1 else 0.01, e=1.4)
+            s.neonframe(sx * 4.3, 2.45, 5.3, 1.1, '#ff3030' if sx < 0 else '#30a0ff', 0.25, 3)
+            for j in range(3): s.put('ch_racer' if (j + sx) % 2 else 'ch_racer2', sx * 4.3 - 1.5 + j * 1.5, 0, 0.8, 0, 0.85, light=0.8 if j == 1 else 0.3)
+        s.neon("WIZARD'S CASTLE", '#ff3030', -4.3, 3.75, 0.9, z=0.15, i=5, maxw=5.2); s.neon('TANK WAR EUROPA', '#30a0ff', 4.3, 3.75, 0.9, z=0.15, i=5, maxw=5.2)
+        s.sign('STAFF ONLY', 0, 3.3, 0.4, fg='#ffffff', bg='#802020', e=1)
+        for sx in (-1, 1): s.box(iron('#303036'), sx * 1.6 - 0.1, 0, -0.1, sx * 1.6 + 0.1, 3.0, 0.2, 0.01)
+        s.box(iron('#303036'), -1.7, 2.8, -0.1, 1.7, 3.0, 0.2, 0.01)
+        s.curtainjp(3, 0, 2.8, 2.8, 0.45, 0.1, e=0.1)
     for j in range(6):
-        with s.at(-7.3 if j < 3 else 7.3, 0, -8 + (j % 3) * 5, E_ if j < 3 else W_): s.monitor(f'game{j}', 0, 2.9, 2.4, 1.8, i=2.5, e=1.8)
-    for j, z in enumerate(range(-10, 7, 4)): s.led((-7, 3.95, z), (7, 3.95, z), '#ff30a0' if j % 2 else '#30a0ff', 4, 0.05, i=3, d=(0, -1, 0), key=False)
-    s.tray((-2.4, 3.7, -12), (-2.4, 3.7, 8)); s.duct((2.4, 3.7, -12), (2.4, 3.7, 8), 0.6, 0.4)
-    s.holo('castle', (-2.4, 2.9, -3), '#ff4030', 0.5, 1.4, spin=0.5); s.holo('city', (2.4, 2.8, 0), '#ffc040', 0.6, 1.2, spin=-0.3); s.holo('ball', (2.4, 3.0, -8), '#ff8020', 0.45, 1.5, pulse=0.15, spin=1)
-    s.lamp(-2.4, 2.8, -3, '#ff4030', 3); s.lamp(2.4, 2.8, 0, '#ffc040', 3); s.lamp(2.4, 2.8, -8, '#ff8020', 2)
+        with s.at(-7.3 if j < 3 else 7.3, 0, -8 + (j % 3) * 5, E_ if j < 3 else W_):
+            s.monitor(f'game{j}', 0, 3.4, 2.6, 1.6, i=2.5, e=1.5); s.box(blk, -2.5, 2.3, 0, 2.5, 2.4, 0.3, 0)
+            s.led((-2.4, 2.28, 0.25), (2.4, 2.28, 0.25), ['#ff30a0', '#30c0ff', '#ffb020'][j % 3], 3, 0.03)
+    # ceiling: trusses, hanging screens, projector pods
+    for j, z in enumerate((-10, -6, -2, 2, 6)):
+        s.box(iron('#303038'), -7.2, 4.1, z - 0.1, 7.2, 4.35, z + 0.1, 0)
+        for x in (-2.4, 2.4):
+            s.box(blk, x - 0.5, 3.3, z - 0.05, x + 0.5, 3.95, z + 0.05, 0.01); s.rod(iron(), (x, 3.95, z), (x, 4.1, z), 0.02, 4)
+            s.panel(art.scr(f'game{(j + int(x > 0) * 3) % 6}', 1.3, z=1.0, x=j * 0.2), x, 3.62, z + 0.055, 0.92, 0.58)
+            s.panel(litm('ch_marq', 1.2), x, 3.62, z - 0.055, 0.92, 0.3, PI, ca.marquv(j + int(x)))
+    s.tray((-1.2, 4.4, -12), (-1.2, 4.4, 8)); s.duct((6.0, 4.3, -12), (6.0, 4.3, 8), 0.6, 0.4, steel('#505458'))
+    for z in (-8, 0, 4): s.bundle((-7, 4.0, z), (7, 4.0, z + 1), 3, 0.4)
+    for (x, z, c, shp, sz) in ((-2.4, -3.2, '#ff4030', 'castle', 0.6), (2.4, 0, '#ffc040', 'city', 0.7), (2.4, -8, '#ff8020', 'ball', 0.5), (-2.4, -8, '#4080ff', 'ruins', 0.55)):
+        s.holo(shp, (x, 2.75, z), c, sz, 1.5, spin=0.4 if x < 0 else -0.3, **({'pulse': 0.15} if shp == 'ball' else {}))
+        s.cyl(iron(), x, 3.9, z, 0.3, 0.2, 12, r2=0.2); s.add(lampglow(c, 6), disc(0.2, 12).flip(), T(x, 3.89, z)); s.rod(iron(), (x, 4.1, z), (x, H, z), 0.02, 4)
+        s.key((x, 3.8, z), (x, 0, z), c, 6, 70, vol=1.2); s.shaft((x, 3.85, z), c, 1.4, 3.8, 0.05, top=0.2)
+        s.smoke(x, 2.6, z, 3.5, 1.2, c, 0.05)
+    s.sidekey('linda', '#ff6040', 1.5, side=1, dist=1.5, fwd=0.3); s.sidekey('sailor', '#4080ff', 1.5, side=-1, dist=1.5, fwd=0.3)
+    for z in (-9, -2, 5):
+        for x in (-3, 3): s.fill(x, 3.0, z, '#7080d0', 4.5, 10)
+    # entrance and prize counter
     s.doorat(0, 8.3, N_, w=2.4, h=2.6, kind='glass', double=True)
-    with s.at(0, 0, 8.3, N_): s.panel(winmat('#8090ff', 0.8, 'club'), 0, 1.3, 0.01, 2.4, 2.6)
-    # back hall
-    for z in range(-14, -30, -5): s.fluor(0, 2.8, z, 1.2, '#d0ffe0', 2.2, 'z', flick=z == -24)
-    for z in (-16, -20, -24):
-        s.doorat(-1.6, z, E_, mat=Mat('planks', '#c0b0a0'), frame=wood('#4a3a2a')); s.doorat(1.6, z - 2, W_, mat=Mat('planks', '#c0b0a0'), frame=wood('#4a3a2a'))
-    s.doorat(0, -30.2, S_, mat=Mat('planks', '#c0b0a0'), frame=wood('#4a3a2a'))
-    with s.at(1.6, 0, -16, W_): s.poster('star3', 0, 1.6, 1.0); s.sign('GREECE', 0, 2.25, 0.22, fg='#ffffff', bg='#1a50a0', e=0, d=0)
-    with s.at(1.6, 0, -22, W_): s.decal('tag3', 0, 1.5, 1.6)
-    with s.at(-4.7, 0, -28, E_): s.window(0, 1.5, 1.4, 1.1, '#8090c0', 0.8, 'storage', light=1.5)
+    with s.at(0, 0, 8.3, N_):
+        s.panel(winmat('#8090ff', 0.8, 'club'), 0, 1.3, 0.01, 2.4, 2.6)
+        s.panel(art.M('goods', '#c0b0c0', e=0.2), -4.3, 1.9, 0.02, 3.6, 1.6); s.rectframe(blk, -4.3, 1.9, 3.6, 1.6, 0.1, 0.3)
+        s.counter(-6.0, -2.6, 0.3, 1.0, blk, plastic('#c03070'), z=0.35, kind='flat', rail=False, strip='#ff40a0')
+        s.widesign(1, -4.3, 3.3, 3.0, 0.05, light=1.5)
+        s.collage(4.3, 1.8, 3.0, 2.0, 'ch_flyers', frame=blk); s.glyph(3, 4.3, 3.5, 1.0, light=1.5)
+        s.floormat(-1.3, 0.1, 1.3, 1.2)
+    for _ in range(10): s.fdecal('ch_stubs', R.uniform(-4, 4), R.uniform(-9, 5), 1.4, y=0.01, ry=R.uniform(0, 6), a=0.5, c='#a0a0a0')
+    s.fdecal('ch_scuff', -2.4, -2, 10, 2, 0.01, PI / 2, 0.4); s.fdecal('ch_scuff', 2.4, -2, 10, 2, 0.01, PI / 2, 0.4)
+
+    # back hall: chipboard partitions on studs
+    stud = wood('#8a7050')
+    for z, c, k in ((-14.5, '#ffd8a0', 1.8), (-19.5, '#c8f0d8', 1.5), (-24.5, '#c8f0d8', 1.2), (-28.5, '#ffd8a0', 1.4)): s.fluor(0, 2.8, z, 1.2, c, k, 'z', flick=z == -24.5)
+    doors = {-1: (-16, -20, -24), 1: (-18, -22, -26)}
+    for sx in (-1, 1):
+        with s.at(sx * 1.6, 0, -21.2, -sx * PI / 2):
+            L_ = lambda z: (z + 21.2) * sx
+            for z in np.arange(-29.8, -12.5, 1.22):
+                if sx < 0 and z < -26.2: continue
+                if any(abs(z - d) < 0.7 for d in doors[sx]) or (sx > 0 and abs(z + 16) < 1.0): continue
+                s.box(stud, L_(z) - 0.03, 0, 0, L_(z) + 0.03, 2.8, 0.04, 0, skip='z')
+            a, b = sorted((L_(-12.6), L_(-26.2 if sx < 0 else -30)))
+            s.box(stud, a, 0, 0, b, 0.12, 0.02, 0, skip='z'); s.conduit([(a, 2.55, 0.08), (b, 2.55, 0.08)], 0.02)
+            s.footgrime(a, b, 0.5, 0.6, 0.045)
+        for n, z in enumerate(doors[sx]):
+            with s.at(sx * 1.6, 0, z, -sx * PI / 2):
+                s.door(0, mat=Mat('planks', '#b0a090'), frame=wood('#4a3a2a')); s.panel(art.M('ch_nums'), 0, 1.75, 0.065, 0.14, 0.14, 0, art.sub(n * 5 + sx + 1, 8, 4))
+                if n == 1: s.panel(winmat('#ffd090', 1.0, 'office', 1, 0.2), 0, 1.4, 0.065, 0.4, 0.3)
+    s.doorat(0, -30.2, S_, mat=Mat('planks', '#b0a090'), frame=wood('#4a3a2a'))
+    with s.at(0, 0, -30.2): s.csign('非常口', 0, 2.5, 0.28, fg='#ffffff', bg='#10a050', e=1.5, i=0.8, lc_='#40ff90', f='jp')
+    # the girl's counter, Greece behind her
+    with s.at(1.6, 0, -16, W_):
+        s.box(wood('#4a3a2a'), -0.9, 0.9, 0, 0.9, 2.3, 0.03, 0); s.panel(winmat('#ffd8a0', 0.9, 'office', 1, 0.6), 0, 1.6, 0.035, 1.7, 1.3)
+        s.poster('ch_greece', -0.35, 1.7, 0.95, 0.04, e=0.35)
+        s.rectframe(wood('#4a3a2a'), 0, 1.6, 1.7, 1.3, 0.06, 0.1); s.box(wood('#6a5038'), -0.95, 0.88, 0, 0.95, 0.93, 0.28, 0.01)
+        s.wash((0, 1.8, 0.3), 1.5, 1.0, (0, -0.2, 1), '#ffd8a0', 1.5)
+        s.put('phone', 0.6, 0.93, 0.15, 0.3, lod=1)
+    with s.at(1.6, 0, -20, W_): s.collage(0, 1.6, 0.5, 1.0, 'ch_printout', 0.0, crop=(0, 0, 1, 1)); s.put('extinguisher', 0.9, 0, 0.15, 0, 0.9)
+    with s.at(1.6, 0, -24, W_): s.decal('tag3', 0, 1.5, 1.6, z=0.045)
+    with s.at(-1.6, 0, -18, E_): s.put('powerbox', 0.4, 1.5, 0, 0, 0.7); s.poster('poster5', -0.6, 1.6, 0.9, 0.045, 0.04)
+    with s.at(-1.6, 0, -22, E_): s.collage(0, 1.6, 1.1, 1.1, 'ch_flyers', 0.045)
+    s.pipes((1.2, 2.65, -12.6), (1.2, 2.65, -30), 2, 0.04, side=(-1, 0, 0)); s.cables((-1.3, 2.7, -13), (-1.3, 2.7, -20), 3, 0.25, spread=0.05); s.cables((-1.3, 2.7, -20), (-1.3, 2.7, -29), 3, 0.25, spread=0.05)
+    with s.at(-4.7, 0, -28, E_): s.window(0, 1.5, 1.4, 1.1, '#8090c0', 0.8, 'storage', light=2.0); s.rectframe(stud, 0, 1.5, 1.5, 1.2, 0.08, 0.08)
     s.crates(-3.6, -29.1, 3, ('box', 'crate', 'pcrate')); s.floorcables((-4.6, 0, -29), (-1.8, 0, -27.2), 5, 0.015, ('#c08020', '#c08020', '#151515'))
     s.put('arcade2', -2.4, 0, -29.2, 0.3, light=0, glow=0); s.lamp(-3, 2.3, -28, '#8090c0', 1.5)
-    s.grime(8, back, a=0.6, floor=('stain', 'dirt'), fn=10)
+    s.put('ch_coil', -3.8, 0, -27.2, 1, 1.2); s.put('ch_chipboard', -4.0, 0, -28.6, 0.4, 0.7, lod=1)
+    with s.at(-3, 0, -26.3, N_): s.collage(0.8, 1.5, 0.6, 1.2, 'ch_printout', crop=(0, 0, 1, 1)); s.snaps(-0.3, 1.6, 1.2, 0.8, 6)
+    s.grime(10, back, a=0.6, floor=('stain', 'dirt'), fn=10)
+    for z in (-15, -21, -27): s.debris(R.uniform(-1, 1), z, 1.3, 0.6)
     s.probe(0, 1.6, 4, (-7.3, 0, -12.3, 7.3, H, 8.3)); s.probe(0, 1.5, -20, (-1.6, 0, -30.2, 1.6, 2.8, -12.3))
     s.vista((2.5, 1.9, 7), (-1, 1.6, -6)); s.cam((-2, 1.6, -1), (-4.5, 1.3, -4)); s.cam((0.3, 1.6, -12), (0, 1.4, -28))
 
@@ -536,17 +646,25 @@ def arcade(s):
 @world('coffin')
 def coffin(s):
     s.sound('hum', 'chiba'); R = s.R; s.h = 10; s.density = 6
-    s.mood('grimy', fog=('#1a1c18', 0.01, 0.5), vol=dict(d=0.012), rim=['#c0ffc0', 0.1], grade=dict(sat=0.85))
-    s.floor(Mat('turf', '#3c5236'), -9, -9, 9, 9); s.ceil(Mat('concrete', '#505050'), -9, -9, 9, 9, 10)
-    s.shell(None, Mat('obrick', '#c0b0a0'), None, h=10, pad=0, areas=[(-8.6, -8.6, 8.6, 7.5)])
+    s.mood('grimy', fog=('#12140f', 0.01, 0.6), vol=dict(d=0.012, amb=0.5), rim=['#ffd8a0', 0.14], grade=dict(sat=0.9, contrast=1.08, shadows=[0.92, 1.0, 1.08], highs=[1.05, 1.0, 0.92])); s.xk = 1.1; s.lmmax = 1024; s.maxpts = 10000; s.cell = 0.4
+    s.floor(Mat('turf', '#46583e'), -9, -9, 9, 9); s.ceil(Mat('concrete', '#505050'), -9, -9, 9, 9, 10)
+    s.shell(None, Mat('obrick', '#d8c090'), None, h=10, pad=0, areas=[(-8.6, -8.6, 8.6, 7.5)])
     for t in range(6):
         y = t * 1.45
         for i in range(10):
             o = -6.3 + i * 1.4
             for (x, z, ry, ok) in ((o, -6.75, S_, True), (-6.75, o + 0.7, E_, i < 9), (6.75, o + 0.7, W_, i < 9)):
                 if not ok: continue
-                lit = R.random() < 0.12
-                s.put('coffinlit' if lit else 'coffin', x, y, z, ry, tint='#d8c8a0' if R.random() < 0.15 else None, far=1 if t > 2 else 0, lit='p' if t > 1 else 's')
+                lit = R.random() < 0.2; q = R.random()
+                s.put('coffinlit' if lit else 'coffin', x, y, z, ry, tint='#d8c8a0' if R.random() < 0.25 else '#b8c0b8' if q > 0.85 else None, far=1 if t > 2 else 0, lit='p' if t > 1 else 's')
+                with s.at(x, y, z, ry):
+                    if t < 2: s.panel(art.M('ch_nums'), 0.58, 1.0, 1.025, 0.12, 0.12, 0, art.sub(i + t * 7, 8, 4))
+                    if t < 2:
+                        with s.mode(lod=1):
+                            if q < 0.3:
+                                for o in (-0.12, 0.12): s.cb(leather(R.choice(['#1a1a1a', '#4a2a18', '#a0a0a0'])), o, 0.0, 1.2, 0.1, 0.08, 0.24, 0)
+                            elif q < 0.45: s.cb(cloth(R.choice(['#8a3030', '#30507a', '#c0b8a0'])), 0.2, 0.05, 1.2, 0.4, 0.3, 0.25, 0.05)
+                            elif q < 0.55: s.panel(art.M(f'poster{(i + t) % 12}'), -0.2, 0.6, 0.94, 0.3, 0.42)
     st = steel('#6a6e70')
     for t in range(1, 6):
         y = t * 1.45
@@ -562,14 +680,55 @@ def coffin(s):
     s.lathe(Mat('fiberglass', '#c8c0a8'), 0, 0, 0, pr, 40, a0=-PI * 0.8, a1=PI * 0.8)
     s.lathe(glow('#60ffc0', 3), 0, 0.9, 0, [(1.255, 0), (1.255, 0.04)], 40, a0=-PI * 0.8, a1=PI * 0.8)
     s.put('crt2', 0.6, 1.12, 0.85, N_ + 0.6); s.put('phone', -0.6, 1.12, 0.9, PI); s.put('papers', 0, 1.12, 1.1)
-    for x, z in ((-3, -3), (3, -3), (-3, 3), (3, 3), (0, 0)):
-        s.fluor(x, 10, z, 2.0, '#e8fff0', 0, drop=3.5); s.lamp(x, 6.2, z, '#e8f4ff', 14, r=14, rad=0.5)
-    s.lamp(0, 2.6, 1.5, 3000, 3, r=6)
+    for x, z in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
+        s.fluor(x, 10, z, 2.0, '#d8f0ff', 0, drop=3.5, e=4); s.lamp(x, 6.2, z, '#d8e8ff', 11, r=14, rad=0.5, key=False)
+    # warm strips under each catwalk, a pool over the desk
+    for t in (1, 2, 3):
+        y = t * 1.45 - 0.08
+        s.led((-5.5, y, -5.5), (5.5, y, -5.5), '#ffd0a0', 3, 0.03, i=3 / t, d=(0, -1, 0.3), key=False)
+        for sx in (-1, 1): s.led((sx * 5.5, y, -5), (sx * 5.5, y, 6), '#ffd0a0', 3, 0.03, i=3 / t, d=(-sx * 0.3, -1, 0), key=False)
+    s.pendant(0, 3.2, 0.3, 10, 2900, 9, 0.45, enamel('#2c4a3a'), 'dome', cone=90); s.lamp(0, 2.6, 1.8, 3000, 2.5, r=6)
+    s.sidekey('clerk', 3200, 2.5, side=1, dist=2.2)
+    # towels and washing over the rails
+    with s.mode(lod=1):
+        for _ in range(16):
+            t = R.randint(1, 4); y = t * 1.45 + 0.95; o = R.uniform(-4.5, 4.5); c = cloth(R.choice(['#c8c0b0', '#8a4a40', '#4a6a8a', '#b09040', '#6a8a6a'])); w_, h_ = R.uniform(0.4, 0.7), R.uniform(0.4, 0.8)
+            k = R.randrange(3)
+            with s.at(*[(o, 0, -5.2, 0), (-5.2, 0, o, E_), (5.2, 0, o, W_)][k]):
+                m = drape(w_, h_, 3, 0.015, nx=8, ny=2, seed=t); two(s, c, m, T(0, y - h_, 0.03))
+    # desk dressing
+    s.lathe(Mat('fluted', '#8a8470'), 0, 0.05, 0, [(1.256, 0), (1.256, 0.8)], 40, a0=-PI * 0.8, a1=PI * 0.8)
+    s.lathe(rubber('#202020'), 0, 0, 0, [(1.27, 0), (1.27, 0.12)], 40, a0=-PI * 0.8, a1=PI * 0.8)
+    s.put('register', -1.05, 1.12, 0.2, -1.4, 0.5); s.put('mug', 0.3, 1.12, 1.05, 1, lod=1); s.put('clipboard', -0.25, 1.12, 1.1, 0.4, lod=1)
+    s.lathe(brass(), 1.0, 1.12, 0.45, [(0.05, 0), (0.045, 0.03), (0.02, 0.05), (0, 0.055)], 10)
+    with s.at(0, 0, 0):
+        s.box(iron(), -1.0, 3.9, -0.05, 1.0, 4.5, 0.05, 0.01)
+        for ry in (0, PI):
+            with s.at(0, 0, 0, ry): s.csign('RECEPTION', 0, 4.2, 0.45, z=0.05, fg='#202020', bg='#e8d040', e=1.0, d=0.01, maxw=1.9)
+        for o in (-0.8, 0.8): s.rod(iron(), (o, 4.5, 0), (o, 10, 0), 0.01, 4)
+    # the leaking roof: a grimy skylight and the buckets under it
+    s.ceil(lampglow('#90a8c8', 1.2), -2.5, -2.5, 2.5, 2.5, 9.98)
+    for o in np.linspace(-2.5, 2.5, 6): s.box(iron(), o - 0.04, 9.85, -2.5, o + 0.04, 9.98, 2.5, 0); s.box(iron(), -2.5, 9.85, o - 0.04, 2.5, 9.98, o + 0.04, 0)
+    s.key((0.5, 9.5, -0.5), (-0.5, 0, 0.5), '#90a8d0', 40, 50, vol=1.2, key=False)
+    for (x, z) in ((-4.6, -4.6), (4.7, 4.8)):
+        s.lathe(plastic('#a03020', 0.5), x, 0, z, [(0.14, 0), (0.18, 0.32), (0.17, 0.32), (0.13, 0.02), (0, 0.02)], 12); s.add(water('#202830', 0.2), disc(0.16, 12), T(x, 0.25, z))
+        s.fdecal('stain', x, z, 1.6, a=0.7)
+    # worn paths in the turf
+    s.fdecal('ch_scuff', 0, 4, 5, 1.6, 0, PI / 2, 0.6); s.fdecal('ch_scuff', -2.5, -2.5, 5, 1.4, 0, 0.7, 0.5); s.fdecal('ch_scuff', 0, -4.3, 8, 1.2, 0, 0, 0.5)
+    s.floormat(-1.2, 5.8, 1.2, 7.4)
+    for (x, z) in ((-2, 4.5), (2.5, -1.5), (-3.5, 0.5)): s.debris(x, z, 1.4, 0.6)
     with s.at(0, 0, 7.5, N_):
         s.sign('CHEAP HOTEL', 0, 3.4, 0.9, fg='#202020', bg='#e8d040', e=1.2, i=3); s.door(0, 2, 2.4, kind='metal', double=True)
         s.against('vending', 3.5); s.against('vending', 4.6, tint='#80a0ff'); s.against('locker', -3.5); s.against('locker', -4.5)
         s.poster('poster4', -6, 1.7, 1.2); s.poster('poster9', 6.2, 1.7, 1.2)
+        s.pic('ch_rules', 2.0, 1.6, 0.9, frame='black'); s.collage(-2.2, 1.6, 1.2, 1.2, 'ch_flyers', frame=wood('#4a3a2a'))
+        s.put('extinguisher', -2.8, 0, 0.2)
+        s.pipes((-8, 5, 0.15), (8, 5, 0.15), 3, 0.06, side=(0, 1, 0)); s.put('ch_ac', -4, 6.5, 0, 0, 1.4); s.put('ch_ac', 4, 6.8, 0, 0, 1.4)
+        s.footgrime(-8.5, 8.5, 0.8, 0.7)
     s.pipes((-8.5, 9.3, 0), (8.5, 9.3, 0), 4, 0.1); s.duct((0, 9.5, -8), (0, 9.5, 7), 0.8, 0.5)
+    for sx in (-1, 1): s.pipes((sx * 7.9, 0, -7.9), (sx * 7.9, 9.5, -7.9), 3, 0.08, side=(-sx, 0, 0))
+    s.bundle((-5.2, 8.6, -5.2), (5.2, 8.6, 5), 3, 1.2)
+    s.put('duffel', -4.9, 0, 5.9, 0.4); s.put('suitcase', 4.9, 0, -4.9, 0.8)
     s.steam(3, 0, 4); s.grime(10, floor=('stain', 'dirt'), fn=10); s.litter(-5, -5, 5, 6, 30)
     s.probe(0, 2, 2, (-6, 0, -6, 6, 10, 7.5))
     s.vista((4, 1.5, 6.5), (-1, 3.5, -5)); s.cam((1, 1.7, 4), (-3, 1.5, -3))

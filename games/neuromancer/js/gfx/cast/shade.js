@@ -197,7 +197,7 @@ void main(){
   float near = 1.0-smoothstep(1.0,4.0,dist);
   if (near>0.0 && !eye && !metal && !glass) {
     vec4 dd = texture(tDet, vUv*uTexK*(skin>0.5?vec2(18.0):vec2(30.0)))*2.0-1.0;
-    float k = cls==1?0.18:cls==2||cls==5?0.06:cls<=4?0.2:0.0;
+    float k = cls==1?0.18:cls==2||cls==5?0.06:cls<=4?0.2:cls==18?0.24:cls==17?0.08:0.0;
     mn += (dd.xy*skin*0.16 + (cls==1?dd.xy:dd.zw)*(1.0-skin)*k)*near;
   }
 #endif
@@ -236,7 +236,7 @@ void main(){
   vec3 N = normalize(TBN*tn);
   if (camo>0.5) { rough = 0.35; cls = 2; }
   float wet = uWetC*(1.0-skin*0.5);
-  if (wet>0.0 && !eye && !mouth) { rough = mix(rough, rough*0.55, wet); if (cls<=4) alb *= 1.0-0.25*wet*(1.0-skin); }
+  if (wet>0.0 && !eye && !mouth) { rough = mix(rough, rough*0.55, wet); if (cls<=4||cls==18) alb *= 1.0-0.25*wet*(1.0-skin); }
   rough = clamp(rough, 0.05, 1.0);
   float nv = max(dot(N,V), 1e-3);
   // feet and undersides sit in their own shade
@@ -252,10 +252,10 @@ void main(){
   }
   if (cls==16) { alb *= 0.6; rough = 0.7; }
   vec3 occ = mix(vec3(ao), pow(vec3(max(ao,0.02)), vec3(0.8,1.0,1.1)), skin); // light bleeding into creases stays warm
-  vec3 f0 = metal ? alb : vec3(mix(cls==2||cls==10||glass ? 0.05 : cls==1 ? 0.045 : 0.035, 0.026, skin));
+  vec3 f0 = metal ? alb : vec3(mix(cls==2||cls==10||glass ? 0.045 : cls==1 ? 0.045 : cls==17||cls==18 ? 0.02 : cls==5 ? 0.04 : 0.035, 0.026, skin));
   if (eye) { f0 = vec3(0.028); rough = uEye.w > 0.0 ? mix(0.22, 0.04, cornea) : rough; }
   vec3 dif = metal ? vec3(0.0) : alb;
-  float sheenK = (1.0-skin)*(cls==0?0.5:cls==3?0.35:cls==4?0.8:cls==5?0.9:cls==2?0.25:0.0);
+  float sheenK = (1.0-skin)*(cls==0?0.5:cls==3?0.35:cls==4?0.8:cls==5?0.9:cls==2?0.3:cls==17?1.6:cls==18?0.3:0.0);
   vec3 Nd = normalize(mix(N,G,0.5*skin));
   vec3 E = shAt(Nd)*occ;
   vec3 spc = vec3(0.0), trans = vec3(0.0);
@@ -268,7 +268,7 @@ void main(){
     float self = smoothstep(-0.35, 0.15, ng)*mix(1.0, ao, 0.5);
     // pre-integrated style scattering: red reaches furthest past the terminator
     vec3 w = mix(vec3(0.08), vec3(0.5,0.22,0.14), skin);
-    if (hair) w = vec3(0.25); if (eye) w = vec3(0.2);
+    if (hair) w = vec3(0.25); if (eye) w = vec3(0.2); if (cls==17||cls==4) w = vec3(0.2);
     vec3 d = clamp((vec3(nd)+w)/(1.0+w), 0.0, 1.0); d = d*d*(3.0-2.0*d)*0.5+d*0.5;
     d /= (1.0+w*0.5);
     E += C*d*mix(vec3(1.0), occ, (eye||mouth)?1.0:0.6)*mix(0.4,1.0,smoothstep(-0.6,0.0,ng));
@@ -283,7 +283,14 @@ void main(){
     } else {
       float D = D_GGX(nh,a); if (skin>0.01) D = mix(D, 0.7*D+0.3*D_GGX(nh,min(a*1.8,1.0)), skin);
       spc += C*min(D*V_S(nv,l1,a)*F*l1, vec3(eye?12.0:8.0))*((eye||mouth)?ao*ao:self);
-      if (sheenK>0.0) { float sh = pow(1.0-nh, 4.0)*0.6+0.1; spc += C*(alb*1.5+0.02)*sh*sheenK*l1*0.25*self; }
+      if (sheenK>0.0) {
+        // Charlie sheen for fibres standing off the cloth
+        float s2 = max(1.0-nh*nh, 0.0078125), inv = 1.0/max(a, 0.3); float Ds = (2.0+inv)*pow(s2, inv*0.5)/(2.0*PI);
+        float Vs = 1.0/(4.0*(l1+nv-l1*nv)+0.01);
+        vec3 tintS = cls==17 ? alb*2.5+0.03 : cls==5 ? alb*2.0+0.04 : alb*1.5+0.02;
+        spc += C*tintS*min(Ds*Vs, 4.0)*sheenK*l1*0.35*self;
+      }
+      if (cls==5) spc += C*(alb+0.05)*strand(normalize(TBN[1]+N*0.1), V, L, 24.0)*0.12*l1*self*(1.0-skin);
       // thin flesh glows when lit from behind
       trans += C*skin*vec3(0.6,0.12,0.05)*alb*pow(sat(dot(V,-normalize(L+G*0.4))),4.0)*0.35*(0.4+ao);
     }

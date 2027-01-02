@@ -91,3 +91,38 @@ test('only surfaces without a pattern have their repeats broken up', async () =>
   for (const n of ['asphalt', 'sand', 'grass', 'concrete', 'plaster']) { assert.ok(loose(n)); assert.ok(lib.includes(`T('${n}'`)); }
   for (const n of ['brick', 'tiles', 'cobble', 'raked', 'parquet', 'corr']) assert.ok(!loose(n));
 });
+
+test('the follow camera stops short of walls and eases back out', async () => {
+  const { Follow, boom } = await import('../../games/neuromancer/js/gfx/follow.js');
+  const s = new Sight([box(0, 1.5, -2, 20, 3, 0.2)]), env = { sight: (...a) => s.cast(...a) };
+  assert.ok(Math.abs(boom(env, 0, 1.5, 0, 0, 0, -1, 3.6) - (1.9 - T.camPadM)) < 0.01);
+  assert.equal(boom(env, 0, 1.5, 0, 0, 0, 1, 3.6), 3.6);
+  for (const fps of [30, 60, 144]) {
+    const F = new Follow(), c = { x: 0, y: 1.55, z: 0, floor: 0, yaw: 0, pitch: 0.16, dist: 3.6, shoulder: 0.45, ceil: 9, env, fov: 58 };
+    const f0 = F.frame(c, 0); assert.ok(f0.pos[2] > -1.9 && f0.pos[2] < -1);
+    let f = F.frame({ ...c, yaw: Math.PI }, 1 / fps); assert.ok(f.d < 2.2, 'eases out');
+    for (let i = 0; i < fps * 3; i++) f = F.frame({ ...c, yaw: Math.PI }, 1 / fps);
+    assert.ok(f.d > 3.5);
+    f = F.frame(c, 1 / fps); assert.ok(f.pos[2] > -1.9, 'pulls in at once');
+  }
+});
+
+test('control returns with a view toward the next objective, clear of walls and people', async () => {
+  const { chooseView, Follow, inTheWay } = await import('../../games/neuromancer/js/gfx/follow.js');
+  const p = { x: 0, y: 1.55, z: 0 }, off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  assert.ok(off(chooseView(clear, p, { yaw: 0, goal: 2.5 }).yaw, 2.5) < 0.3);
+  assert.ok(off(chooseView(clear, p, { yaw: 1 }).yaw, 1) < 0.01);
+  // someone standing behind the player
+  const o = { x: 0, z: -1.5 }, v = chooseView({ ...clear, others: [o] }, p, { yaw: 0, goal: 0 });
+  assert.ok(!inTheWay(-Math.sin(v.yaw) * 3, -Math.cos(v.yaw) * 3, 0, 0, o));
+  // back to a wall: step aside and keep the player in view
+  const s = new Sight([box(0, 1.5, -0.8, 30, 3, 0.2)]), env = { sight: (...a) => s.cast(...a) };
+  const w = chooseView(env, p, { yaw: 0, goal: 0, dist: 2.8 });
+  assert.ok(w.sh !== 0 && off(w.yaw, 0) < 1.3);
+  const F = new Follow(); F.open(w, 0, 0);
+  const c = { ...p, floor: 0, yaw: w.yaw, pitch: 0.16, dist: 2.8, shoulder: 0.45, ceil: 9, env, fov: 58, snap: true };
+  const f = F.frame(c, 0); assert.ok(f.d > 1.4 && f.pos[2] > -0.7);
+  assert.ok(off(Math.atan2(-f.pos[0], -f.pos[2]), w.yaw) < 0.6);
+  for (let i = 0; i < 240; i++) F.frame({ ...c, z: i / 40, snap: false }, 1 / 60);
+  assert.equal(F.aside, null); assert.ok(Math.abs(F.sh) <= 0.46);
+});
