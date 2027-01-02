@@ -1,0 +1,116 @@
+# 19 | What Are You? | Part Seven · Olly, Olly, In Come Free
+@about Three men in the pit, and the choice Davy has been running from.
+
+## No negotiation | set=street look=overcast music=tense at=phone
+prof wry (on the phone): Next time, let me pack a bag. What have you done with Cox?
+davy angry: Cox is fine. Let Millie go.
+official cold (on the phone): It is our policy not to negotiate with terrorists. You have taken a hostage.
+davy defiant: You kidnapped an innocent woman! Who's the terrorist here?
+N angry: I slammed the phone down.
+
+## Supper | set=pit look=dusk music=dread at=island
+@cast cox island2 sit
+@cast matar island3 sit
+>take who=cox disarm=1 | Get behind Cox and take his weapon
+<
+>fetch items=food,coffee from=street to=fire | Bring fried chicken and coffee
+<
+cox weary: How long are you keeping me here?
+davy cold: As long as it takes.
+matar cold: What is this?
+davy cold: Food. My mother's name was Mary Niles.
+N bitter: He frowned. He didn't even remember her name.
+davy angry: You killed her in Cyprus.
+matar fear: What are you? You pull things out of thin air.
+davy menace: Maybe I'm a spirit. Maybe something worse.
+
+## The fire | set=pit look=night music=dread at=island fire=1
+@cast cox island2 sit
+@cast matar island3 sit
+>use at=fire | Build a fire
+<
+cox curious: Where are you really from?
+davy flat: Stanville, Ohio. Planet Earth.
+davy plead: Why? Why did you kill her?
+matar scorn: She died for a just cause.
+@do sfx hit
+@do pose matar lie
+N angry: I hit him. And I kept hitting him.
+N grief (horrified at himself): What was I doing? I was worse than Dad.
+>recall to=cliff | Get away from there
+<
+
+## One more | set=main look=night music=dread at=start
+N bitter: Cox took Millie. Matar took Mom. But so had my father.
+@cast dad door
+dad fear: What are you doing here? What do you want?
+>take who=dad to=pit | Bring him to the pit
+<
+
+## My turn? | set=pit look=night music=dread at=island fire=1
+@cast cox island2 sit
+@cast matar island3 sit
+@cast dad island4 lie
+@do sfx hit
+cox wry: Is it my turn next? Should I stand up?
+davy angry: Shut up.
+cox curious: That's your father, isn't it?
+>haunt who=matar n=1 | Dodge Matar's rock
+<
+davy command: Throw it in the water.
+davy cold: Dad, this is the man who killed Mom.
+dad bitter: Then why is he still alive?
+davy cold: Why are you?
+>take who=cox to=city | Send Cox home
+<
+
+## Alone | set=city look=snow music=sad at=start
+@cast cox near
+davy nervous: Are there any more like me?
+cox grave (after a pause): No. Not that we know of.
+N sad: Alone. For good.
+davy resolve: Let Millie go unharmed, and I'll leave your people alone.
+
+## Freefall | set=pit look=night music=dread at=island fire=1
+@cast dad island4 lie
+@cast matar island4
+N surprise: When I came back, Matar was attacking my father.
+>take who=matar to=sky | Pull him off
+<
+
+## Over the city | set=sky look=night music=drive at=start
+@cast matar below
+N cold: A hundred stories above New York, I let him go.
+N grief: For a moment I wanted to watch him fall. Nothing I did would bring her back.
+N resolve: Then I heard Millie's voice in my head. Don't become like him.
+>catch who=matar | Catch him before it's too late
+<
+
+## The grave | set=cemetery look=night music=sad at=grave
+@cast dad near
+dad fear (hoarse): What did you do to him?
+davy cold: Showed him the view. Your turn.
+N grief: I brought him to Mom's grave and took that old belt off him.
+davy angry: Remember this, Dad? How many times?
+>use at=grave | Break the buckle against the stone
+<
+@do sfx clang
+davy grief: Would she be here if you hadn't hurt her? If you'd stopped drinking?
+dad grief (sobbing): I'm sorry. I'm so sorry. I never meant to hurt her. Or you.
+? What do you do with him?
+* Tell him to get up
+davy weary: Get up.
+* Walk away for a moment
+N weary: I walked a few steps away and breathed. Then I came back.
+<
+>take who=dad to=clinic | Take him to Red Pines
+<
+
+## Red Pines | set=clinic look=dawn music=hope at=start
+@cast dad near
+dad plead: I can't. I lost my job. I lost the insurance.
+davy stern: If there was a way to pay, would you go?
+dad resolve (quietly): I'd go. I was going to.
+>fetch items=cash from=cliff to=desk | Pay for his treatment
+<
+N weary: Twelve thousand dollars. I paid in advance.

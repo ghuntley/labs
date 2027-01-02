@@ -1,0 +1,104 @@
+# 15 | Four Lost Guys | Part Five · Searching
+@about With the government on his trail, Davy goes into hiding and prepares to hunt.
+
+## Clearing out | set=stillwater look=night music=tense at=start
+N tense: They knew my name now. I had to clear out of Stillwater before they arrived.
+>fetch items=pans to=door | Stack pans against the door as an alarm
+<
+>fetch items=tapes,cam,books to=cliff | Move your tapes and books to the cliff house
+@0.5 N nervous: My one real worry was Millie. Sooner or later they'd find her name.
+<
+@do sfx clang
+@cast agent door
+>escape from=agent to=airport | Jump
+<
+
+## A careful call | set=airport look=night music=tense at=phone
+millie nervous (on the phone): What's wrong?
+davy tense: I can't say. Do you remember where we had supper the first night I visited?
+millie curious: You mean the...
+davy urgent: Don't say it!
+millie whisper: Is this line bugged?
+davy tense: It might be. Meet me there tomorrow morning. And if anyone asks, we stopped speaking months ago.
+millie wry: We nearly did.
+
+## Christmas morning | set=road look=dawn music=tense at=start
+N tense: Christmas Day. The steakhouse was closed, and the highway was nearly empty.
+>jump at=inside | Jump inside through the glass
+<
+>mark at=inside | Memorize a spot by the kitchen
+<
+N dread: Two cars followed Millie off the exit.
+>jump at=car | Jump into the back of her car
+<
+@cast millie car sit
+davy whisper: Don't turn around. And try not to move your lips.
+millie joke (through clenched teeth): What if they bugged the car?
+davy wry: Merry Christmas to you too. Just drive.
+>ride n=3 | Ride north, staying out of sight
+@0.3 millie wry: They're studying a map. Four lost guys. That would make a good band name.
+@0.6 millie cross: It's fine for you. You can vanish whenever you like. What happens when they come for me?
+<
+davy grave: They'll imagine every terrible thing someone like me could do.
+millie kind (with total certainty): You would never do any of that.
+N awe: She didn't even have to think about it. I nearly cried.
+@do sfx chopper
+davy tense: There's a helicopter following us too. You'll have to act as if we're not friends anymore.
+millie stern: I'll park in my mother's garage in Wichita. Learn it, so you can find me.
+davy resolve: And I'll make sure I'm seen a long way from here.
+
+## A holiday visit | set=den look=day music=tense at=start
+@cast prof door
+prof nervous: I'm surprised you'd come to my home.
+davy cold: Where would Matar go next?
+prof fear: Nobody knows. I spent all night being questioned because of you.
+N tense: He pulled a pistol from behind his back.
+>haunt who=prof n=2 | Dodge him and appear behind him
+@0.5 davy smug: Shoot at what?
+<
+davy stern: Will he do it again?
+prof grave: Yes. He didn't get what he wanted last time. He'll try again.
+@do sfx crash
+@cast agent door2
+davy joke: I hope they buy you a new door.
+>escape from=agent to=library | Vanish
+<
+
+## Microfilm | set=library look=day music=think at=start
+N think: The library was closed for Christmas. I went through years of newspapers on microfilm.
+>gather items=f1,f2,f3 | List the airports where crises have happened
+<
+
+## Fighting back | set=cliff look=night music=home at=inside
+@cast millie couch sit
+>use at=stove | Light the stove
+<
+millie proud: I called the police on them. My brother-in-law is a lawyer, and he's taking them to court. We even found a microphone in the kitchen.
+davy wry: I'd apologize, but you sound like you're enjoying this.
+millie smug: A little. What are you planning?
+davy resolve: To be there the next time Matar tries.
+millie fear: I hate that. You could get killed.
+davy calm: I'll learn a hospital first, so I can jump straight there if I'm hurt.
+millie plead: Why take the risk at all?
+davy bitter: I want him to pay, Millie. I can't just let it go.
+
+## Collecting airports | set=tarmac look=day music=drive at=start
+N think: Rome, then Cyprus. I picked out hiding places through the airplane window.
+>jump at=spot far=1 | Spot a hiding place and jump to it
+<
+>mark at=spot,spot2 rec=1 | Record the site
+<
+>use at=phone | Hire someone to watch the news
+<
+monitor flat (on the phone): We can track that for you. Phone or fax?
+davy wry: Neither. I travel a lot. I'll call you.
+
+## Larnaca | set=tarmac look=dusk music=sad at=start
+@cast pilot near
+pilot sad: It was very bad. There, where the ground is gray. They scrub and scrub, but it never comes clean.
+@do leave pilot
+>go at=spot | Walk to the place
+<
+N grief: It was only a faint stain. But in my head the news footage kept playing.
+N bitter: Would revenge bring her back? So many people had died this way. Why do we do this to each other?
+N cold: What would I do with Matar once I had him? I'd answer that when I did.

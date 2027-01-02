@@ -1,0 +1,127 @@
+# 17 | Playing Tag | Part Six · Playing Tag
+@about When the agency takes Millie, Davy turns the tables.
+
+## Amends | set=main look=day music=home at=start
+N wry: Someone had filmed me on that wing. The tabloids blamed flying saucers, or the ghost of Elvis.
+@cast sue near
+>go at=near | See who's calling you
+<
+sue curious: I know you. Sue Kimmel. You came to my party.
+sue wry: College didn't work out. I just got out of treatment at Red Pines. I'm going to meetings now.
+sue grave: Your dad came twice last month. Left before it started both times. He looked awful. He needs help.
+sue shy: And I'm sorry about how I acted that night. Making amends is part of the program.
+davy sad: My mom said something like that to me once.
+sue kind: I heard about her. I'm really sorry, Davy.
+
+## The offer | set=station look=day music=tense at=phone
+>use at=phone | Call your father
+<
+davy stern: Go get treatment, Dad. Check into Red Pines.
+dad angry (on the phone): Why are you running from the government? Don't you have any respect for your country?
+davy defiant: More than they have. Get help before you ruin anyone else's life.
+@do sfx car
+@cast agent door
+>escape from=agent to=street | Leave the phone hanging and go
+<
+
+## A favor here and there | set=street look=overcast music=tense at=phone
+cox cold (on the phone): Don't hang up, Mister Rice. We want your services.
+davy defiant: No.
+cox sly: You're practically working for us already. We could give you Matar. In exchange for a favor now and then.
+davy angry: I don't work for you.
+>evade who=agent | Lose the agents closing in
+<
+
+## Too late | set=hawaii look=day music=sad at=start
+N weary: Eight hours in the air to Honolulu. By the time I landed, it was over. One of the dead was a woman my mother's age.
+>mark at=spot rec=1 | Record a jump site
+<
+
+## Yourself | set=cliff look=night music=sad at=inside pose=sit
+@cast millie couch sit
+millie kind: You can't be everywhere, Davy.
+davy sad: I know.
+millie grave: You think catching Matar will fix this. I don't think it will.
+millie kind: You can jump away from anything in the world except yourself. Sooner or later you have to face it.
+davy cross: Not the therapist again.
+millie wry: Why is it easier for men to go to war than to see a counselor?
+davy plead: So I just stand by when I could help?
+millie stern: Then join a fire department. Where do you draw the line?
+davy weary: I can't be everywhere.
+N wry: I winced as soon as I heard myself say it.
+
+## Athens | set=tarmac look=day music=tense at=start
+@cast jp near
+jp whisper (excited): It's you. I knew it from the footage!
+davy cold: Keep your voice down or I'm gone. What do you know?
+jp eager: Jean-Paul Corseau. Here's my card. Three captors. Talk to me afterward?
+davy sly: If this works.
+
+## On hold | set=cabin look=dim music=drive at=start
+>drop who=c1,c2,c3 | Clear the cabin
+@0.6 davy calm: Easy. I'm on your side.
+<
+@cast captain cockpit
+captain confused: Where is the third one?
+davy joke: I put him on hold. Back in a second.
+
+## Cairo | set=tarmac look=dusk music=hope at=start
+@cast jp near
+davy curious: Where were you headed?
+jp calm: Cairo. My luggage is already there.
+davy smug: Perfect. Hold still.
+>take who=jp to=terminal friend=1 | Deliver Corseau to Cairo
+<
+
+## The tracker | set=den look=dark music=dread at=start
+@do sfx dart
+N fear: They were waiting in Millie's apartment. Something caught my leg.
+>recall to=clinic | Jump to the hospital
+<
+N dread: A dart with an antenna. A tracker. What had they done with Millie?
+>carry item=dart to=road | Throw the tracker onto a passing truck
+<
+N resolve: I called her lawyer. Then I went shopping.
+
+## The shield | set=office look=day music=drive at=start shield=1
+N smug: A clear plastic cylinder, built for an aquarium. I bolted handles inside and jumped in with it around me.
+@do sfx ricochet
+@cast agent desk2
+= The shield | Inside a clear cylinder, Davy can arrive safely, look around, and jump back out.
+>take who=agent to=coast | Send the agent to the beach
+<
+@cast prof door
+prof fear: What did you do with Barry?
+davy smug: Barry went to the beach. Where's Millie?
+prof nervous: I don't know! Cox runs his own office, in the Pierce Building.
+>take who=prof to=airport | Send the doctor to Ankara
+<
+
+## Scatter | set=house look=day music=drive at=oak shield=1
+N smug: Dad's house was full of agents. So I scattered them across the world.
+>scatter who=a1,a2,a3 | Send the agents to airports around the world
+@0.5 agent fear: Cox is busy with the ambassador in Bonn! You caused that, you know!
+<
+
+## The Pierce Building | set=city look=overcast music=tense at=start
+>climb n=3 | Get onto the roof across the street
+<
+>mark at=lot far=1 | Study the parking lot through binoculars
+<
+davy cold (on the phone): Let's meet. On the Mall, right now.
+cox cold: Give me ten minutes.
+N sly: I had no intention of going. I just wanted him outside.
+@cast cox lot
+>take who=cox to=pit heavy=1 | Grab Cox before he reaches his car
+<
+
+## Like him | set=pit look=dusk music=dread at=island
+@cast cox island2
+cox menace: If I don't report in soon, things will get very unpleasant for your friend.
+N angry: He sounded just like my father. I knocked him down before I'd decided to.
+@do pose cox lie
+>carry item=tracker to=river | Throw his tracker into the Rio Grande
+<
+>fetch items=bag from=main to=island2 | Bring him a sleeping bag
+<
+N bitter: Part of me hoped it hurt. That made me feel petty. It made me feel like Dad.

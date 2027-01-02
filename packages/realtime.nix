@@ -340,6 +340,9 @@ buildNpmPackage {
     mkdir -p "$cove"
     cp ${../games/html-fishgame/js/tide.js} "$cove/tide.js"
     cp ${../games/html-fishgame/js/save.js} "$cove/save.js"
+    # Jumper's co-op rescue is refereed by the same rules the browser runs alone.
+    mkdir -p $out/games/jumper/js
+    cp ${../games/jumper/js/rules.js} $out/games/jumper/js/rules.js
     # Freeflow's referee for live duels and co-op waves.
     mkdir -p $out/games/freeflow/js
     cp ${../games/freeflow/js/referee.js} $out/games/freeflow/js/referee.js
