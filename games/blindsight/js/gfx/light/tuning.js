@@ -40,6 +40,13 @@ export const FRAME = {
   blurShutter: 0.35,       // share of a 60 Hz frame the shutter stays open
   blurMaxPx: 14,           // at 1080p
   sharpen: 0.45,
+  hazeDensity: 0.008,      // scattering per metre at vol = 1, lit by the baked volume
+  hazeReachM: 40,
+  hazeStartM: 1.5,
+  torchShadowPx: 1024,
+  torchOffsetM: [0.32, -0.28, 0.15],
+  torchBeam: 0.0006,
+  vignetteK: 0.6,
   aoRadiusM: 0.7,
   aoStrength: 0.9,
   dofMaxFrac: 0.016,       // widest blur as a share of frame height

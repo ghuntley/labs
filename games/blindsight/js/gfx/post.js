@@ -6,6 +6,7 @@ import { noiseTexture } from './materials.js';
 import { Temporal } from './light/frame.js';
 import { FRAME } from './light/tuning.js';
 import { gtao, Lens, Meter } from './light/lens.js';
+import { G, VOL } from './light/shade.js';
 
 export const MAX_GLOWS = 6, MAX_SHAFTS = 6;
 
@@ -37,7 +38,11 @@ const FOG = `
         if (sky) dist=uFogP.w;
         float k=uFogSun.a; float h0=clamp((uCamP.y-uFogP.x)*k,-3.,30.); float dy=rd.y*dist*k;
         float integ=abs(dy)>1e-3?(1.-exp(-clamp(dy,-20.,40.)))/dy:1.;
-        float amt=1.-exp(-max(uFog.a*exp(-h0)*integ*max(dist-uFogP.z,0.),0.));
+        float fd=max(dist-uFogP.z,0.);
+        #ifdef PRE
+        if (uFogSun.a<=0.) fd=fd*fd/(fd+6.); // clear near the eye, so that planes separate
+        #endif
+        float amt=1.-exp(-max(uFog.a*exp(-h0)*integ*fd,0.));
         amt=min(amt,uFogP.y);
         if (sky) amt*=(1.-smoothstep(-.02,.45,rd.y));
         float sd=max(dot(rd,uSunD),0.);
@@ -169,12 +174,15 @@ export class Post {
     this.vol = {
       tShadow: U(null), uShadowM: U(new THREE.Matrix4()), uCamW: U(new THREE.Matrix4()), uCamP: U(new THREE.Vector3()),
       uL: U(new THREE.Vector3(0, 1, 0)), uLC: U(new THREE.Color(0, 0, 0)), uAir: U(new THREE.Vector4(0, 60, 0, 0)), // density, reach, ground, time
-      uGP: arr(MAX_GLOWS), uGC: arr(MAX_GLOWS), uSA: arr(MAX_SHAFTS), uSB: arr(MAX_SHAFTS), uSC: arr(MAX_SHAFTS), tNoise: U(noiseTexture()),
+      uGP: arr(MAX_GLOWS), uGC: arr(MAX_GLOWS), uGD: arr(MAX_GLOWS), uHaze: U(new THREE.Vector4()), uTorchP: U(new THREE.Vector4()), uTorchD: U(new THREE.Vector4()), uTorchC: U(new THREE.Vector4()),
+      tBsVol: G.tBsVol, uBsVolMin: G.uBsVolMin, uBsVolInv: G.uBsVolInv, uBsVol: G.uBsVol, uBsVolZ: G.uBsVolZ, uSA: arr(MAX_SHAFTS), uSB: arr(MAX_SHAFTS), uSC: arr(MAX_SHAFTS), tNoise: U(noiseTexture()),
     };
     this.rays = pass(DEPTH + `
       uniform sampler2D tSrc, tNoise; uniform highp sampler2DShadow tShadow; uniform vec3 uSun; uniform float uAsp;
       uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uL, uLC; uniform vec4 uAir; uniform float uFrame;
       uniform vec4 uGP[${MAX_GLOWS}], uGC[${MAX_GLOWS}], uSA[${MAX_SHAFTS}], uSB[${MAX_SHAFTS}], uSC[${MAX_SHAFTS}];
+      uniform vec4 uGD[${MAX_GLOWS}], uHaze, uTorchP, uTorchD, uTorchC; // haze: density, reach, start, gain; w of uGD: cone cosine or -2
+      ${q.taa ? VOL : ''}
       float lit(vec3 w){
         vec4 sc=uShadowM*vec4(w,1.); vec3 c=sc.xyz/sc.w;
         if (c.x<0.||c.y<0.||c.x>1.||c.y>1.||c.z>1.) return 1.;
@@ -215,8 +223,28 @@ export class Post {
           float R=uGP[i].w; if (h>R) continue;
           float s=sqrt(R*R-h*h); float t0=max(-b-s,0.), t1=min(-b+s,dist); if (t1<=t0) continue;
           float I=(atan((t1+b)/h)-atan((t0+b)/h))/h;
-          acc+=uGC[i].rgb*I*uGC[i].w*(1.-h/R)*haze(uCamP+rd*clamp(-b,t0,t1));
+          vec3 mid=uCamP+rd*clamp(-b,t0,t1); float cone=1.;
+          if (uGD[i].w>-1.5){ vec3 ld=normalize(mid-uGP[i].xyz+uGD[i].xyz*.3); cone=smoothstep(uGD[i].w-.15,uGD[i].w+.25,dot(ld,uGD[i].xyz)); }
+          acc+=uGC[i].rgb*I*uGC[i].w*(1.-h/R)*haze(mid)*cone;
         }
+        ${q.taa ? `// haze lit by the baked light around it, thicker with distance
+        if (uHaze.x>0. && uBsVol>.5){
+          float reach=min(dist,uHaze.y), st=max(reach-uHaze.z,0.)/12.; vec3 s=vec3(0.);
+          if (st>0.) for(int i=0;i<12;i++){ float t=uHaze.z+(float(i)+j)*st; vec3 w=uCamP+rd*t; vec3 q=bsVolQ(w); vec4 c=bsVolAt(q,0.);
+            vec3 l=c.rgb; if (uBsVolZ.y<.2) l+=bsVolAt(q,4.).rgb*c.a*.6;
+            s+=l*haze(w*2.3)*exp(-t*uHaze.x); }
+          acc+=s*st*uHaze.x*uHaze.w*.318;
+        }
+        // the helmet lamp's beam, cut by what stands in it
+        if (uTorchC.w>0.){
+          float reach=min(dist,18.), s=0.;
+          for(int i=0;i<14;i++){ float t=(float(i)+j)/14.; t=1.5+t*t*reach; if(t>reach) break;
+            vec3 w=uCamP+rd*t, l=w-uTorchP.xyz; float d=length(l); l/=max(d,1e-3);
+            float c=smoothstep(uTorchD.w,uTorchD.w+.12,dot(l,uTorchD.xyz)); if(c<=0.) continue;
+            float seg=2.*(float(i)+.5)/196.*reach;
+            s+=c*lit(w)*seg/(1.5+d*d*.35)*(.4+1.2*textureLod(tNoise,w.xy*.21+w.z*.13+uAir.w*.01,1.).g); }
+          acc+=uTorchC.rgb*s*uTorchC.w;
+        }` : ''}
         // shafts falling through windows and gaps in the leaves
         for(int i=0;i<${MAX_SHAFTS};i++){
           if (uSC[i].w<=0.) continue;

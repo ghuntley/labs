@@ -181,7 +181,7 @@ export class Rig {
         const d = l.d || [0, -1, 0]; G.uBsLD.value[i].set(d[0], d[1], d[2], l.ch + Math.min(0.99, l.f || 0) / 2);
       }
     }
-    this.push(); G.uBsGain.value.x = this.total * (R.dim ?? 1);
+    this.push(); G.uBsGain.value.x = R.hazeK = this.total * (R.dim ?? 1);
     // the nearest lamps, for the haze and contact shadows drawn over the frame
     const c = R.cam.position, src = this.pk.keys || [];
     this.near = src.map(l => { const d = Math.hypot(l.p[0] - c.x, l.p[1] - c.y, l.p[2] - c.z); return { l, s: (l.vol ?? 1) * lum(...l.c) / (4 + d * d) }; }).filter(q => q.s > 0).sort((a, b) => b.s - a.s).slice(0, 6);
@@ -189,7 +189,7 @@ export class Rig {
     this.near.forEach(({ l }, i) => {
       const g = this.gpool[i] ||= { position: new THREE.Vector3(), color: new THREE.Color(), userData: {} }, m = Math.max(...l.c, 1e-4);
       g.position.fromArray(l.p); g.color.setRGB(l.c[0] / m, l.c[1] / m, l.c[2] / m); g.distance = l.r;
-      g.intensity = Math.min(m * 0.6, 14) * this.total * (l.g !== undefined ? this.groups[l.g].k : 1); g.vol = l.vol ?? (l.t === 2 ? 0.3 : l.id === undefined ? 0 : 1); g.src = l; this.glows.push(g);
+      g.intensity = Math.min(m * 0.6, 14) * this.total * (l.g !== undefined ? this.groups[l.g].k : 1); g.vol = l.vol ?? (l.t === 2 ? 0.3 : l.id === undefined ? 0 : 1); g.src = l; g.cone = l.t === 1 ? [...l.d, l.k[0]] : l.t === 2 ? [...l.d, 0.2] : l.f ? [...l.d, 0.1] : null; this.glows.push(g);
     });
     if (!this.pk.sun && this.vol && R.q.shadow) {
       // the dominant key near the focus casts the shadows of characters

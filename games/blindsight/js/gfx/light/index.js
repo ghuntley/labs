@@ -72,6 +72,9 @@ export async function install(hub) {
         S.lights.length = 0;
       }
       use(rig);
+      // the helmet lamp casts shadows from everything in the passages
+      if (S.R.torch.castShadow) { S.R.sun.castShadow = false; S.root.traverse(m => { if (m.isMesh && !m.material?.transparent && !m.material?.isShaderMaterial && !m.material?.isMeshBasicMaterial) m.castShadow = true; }); }
+      else if (S.R.q.shadow) S.R.sun.castShadow = true;
       if (!rig) return;
       rig.S = S; rig.bindTree(S.root, clone, S.set?.root);
       rig.look(S.R, S.env); S.base.sun = S.R.sun.intensity; quiet();
