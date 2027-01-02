@@ -41,6 +41,7 @@ export function keyAt(k, x, y, z, out) {
   let dx = px - x, dy = py - y, dz = pz - z; const d2 = dx * dx + dy * dy + dz * dz, w = win(d2); if (!w) return 0;
   const d = Math.sqrt(d2) || 1e-3; dx /= d; dy /= d; dz /= d; f = w / (d2 + k.n);
   if (k.t === 1) f *= sstep(k.k[0], k.k[1], -(dx * k.d[0] + dy * k.d[1] + dz * k.d[2]));
+  else if (k.t === 0 && k.f) f *= 1 - k.f * (1 - sstep(-0.5, 0.6, -(dx * k.d[0] + dy * k.d[1] + dz * k.d[2])));
   else if (k.t === 2) { const c = -(dx * k.d[0] + dy * k.d[1] + dz * k.d[2]); f *= Math.max(0, k.two ? Math.abs(c) : c); }
   out[0] = dx; out[1] = dy; out[2] = dz; out[3] = d; return f;
 }
@@ -54,6 +55,7 @@ export class Volume {
     this.sun = pk.v.vs || null; this.grp = pk.v.vg || null; this.keys = pk.keys || []; this.ki = pk.v.ki; this.kv = pk.v.kv;
     this.cell = Math.max(...V.step); this.idx = new Int32Array(8); this.w = new Float32Array(8);
     this.tex = null; this.gains = [1, 1, 1];
+    this.vis = pk.v.vv ? undelta(pk.v.vv, n, 4) : null; this.slabs = this.vis ? 6 : 4;
   }
   locate(x, y, z) {
     const { min, step, dims } = this.V;
@@ -93,23 +95,35 @@ export class Volume {
     if (out.length > max) { const cut = out[max].w; for (const q of out) { const t = Math.min(1, (q.w - cut) / (cut * 0.5 + 1e-6)); q.fade = t; } out.length = max; }
     return out;
   }
-  // One 3D texture holding the four bands of total irradiance, stacked along z.
+  // One 3D texture holding the four bands of irradiance, stacked along z.
+  // Hybrid places keep bounced light in rgb, the strength of direct light in alpha, then its colour and four visibility channels.
   texture() {
     const [nx, ny, nz] = this.V.dims, n = this.n;
     if (!this.tex) {
-      this.data = new Uint16Array(n * 16); const t = this.tex = new THREE.Data3DTexture(this.data, nx, ny, nz * 4);
+      this.data = new Uint16Array(n * 4 * this.slabs); const t = this.tex = new THREE.Data3DTexture(this.data, nx, ny, nz * this.slabs);
       t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1;
       this.fill();
     }
     return this.tex;
   }
   fill() {
-    const H = THREE.DataUtils.toHalfFloat, d = this.data, n = this.n;
+    const H = THREE.DataUtils.toHalfFloat, d = this.data, n = this.n, I = this.ind, D = this.dir;
     for (let i = 0; i < n; i++) {
       const k = this.groupK(i);
+      if (this.vis) {
+        const l0 = lum(D[i * 12], D[i * 12 + 1], D[i * 12 + 2]);
+        for (let b = 0; b < 4; b++) {
+          const o = (b * n + i) * 4, s = i * 12 + b * 3;
+          d[o] = H(I[s] * k); d[o + 1] = H(I[s + 1] * k); d[o + 2] = H(I[s + 2] * k); d[o + 3] = H(lum(D[s], D[s + 1], D[s + 2]) * k);
+        }
+        let o = (4 * n + i) * 4; const q = 1 / Math.max(l0, 1e-4);
+        d[o] = H(Math.min(4, D[i * 12] * q)); d[o + 1] = H(Math.min(4, D[i * 12 + 1] * q)); d[o + 2] = H(Math.min(4, D[i * 12 + 2] * q)); d[o + 3] = 0;
+        o = (5 * n + i) * 4; for (let c = 0; c < 4; c++) d[o + c] = H(this.vis[i * 4 + c] / 255);
+        continue;
+      }
       for (let b = 0; b < 4; b++) {
         const o = (b * n + i) * 4, s = i * 12 + b * 3;
-        d[o] = H((this.ind[s] + this.dir[s]) * k); d[o + 1] = H((this.ind[s + 1] + this.dir[s + 1]) * k); d[o + 2] = H((this.ind[s + 2] + this.dir[s + 2]) * k);
+        d[o] = H((I[s] + D[s]) * k); d[o + 1] = H((I[s + 1] + D[s + 1]) * k); d[o + 2] = H((I[s + 2] + D[s + 2]) * k);
         d[o + 3] = b ? 0 : H(this.sun ? this.sun[i] / 255 : 1);
       }
     }
@@ -128,4 +142,28 @@ export function probeTexture(img, P) {
   const L = [[0, 0, P.w, P.w / 2]]; let y = 0;
   for (let i = 1; i < 5; i++) { const lw = P.w >> i; L.push([P.w, y, lw, lw / 2]); y += lw / 2; }
   return { t, w, h, rects: L.map(([a, b, cw, ch]) => [a / w, b / h, cw / w, ch / h]), band: P.w / 2 / h };
+}
+
+// Which light sample each vertex reads: zigzag varint-free deltas in three byte planes.
+export function unindex(src) {
+  const n = src.length / 3, o = new Int32Array(n); let a = 0;
+  for (let i = 0; i < n; i++) { const z = src[i] | (src[n + i] << 8) | (src[2 * n + i] << 16); a += (z >>> 1) ^ -(z & 1); o[i] = a; }
+  return o;
+}
+
+// Spreads clustered samples over the vertices of a mesh and eases the steps between clusters along its edges.
+export function spread(src, w, ix, at, n, index, passes = 2) {
+  let A = new Float32Array(n * w), B = new Float32Array(n * w); const C = new Float32Array(n);
+  for (let j = 0; j < n; j++) { const o = ix[at + j] * w; for (let c = 0; c < w; c++) A[j * w + c] = src[o + c]; }
+  if (!index) return A;
+  for (let p = 0; p < passes; p++) {
+    for (let j = 0; j < n; j++) { C[j] = 2; for (let c = 0; c < w; c++) B[j * w + c] = A[j * w + c] * 2; }
+    for (let t = 0; t < index.length; t += 3) for (let e = 0; e < 3; e++) {
+      const a = index[t + e], b = index[t + (e + 1) % 3]; C[a]++;
+      for (let c = 0; c < w; c++) B[a * w + c] += A[b * w + c];
+    }
+    for (let j = 0; j < n; j++) { const k = 1 / C[j]; for (let c = 0; c < w; c++) B[j * w + c] *= k; }
+    [A, B] = [B, A];
+  }
+  return A;
 }

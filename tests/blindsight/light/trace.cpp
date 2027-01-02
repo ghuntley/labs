@@ -188,6 +188,7 @@ static bool sampleLight(const Light& L, V p, float r1, float r2, LS& s) {
   V d = q - p; float d2 = dot(d, d), dist = sqrtf(d2); d = d * (1 / std::max(dist, 1e-6f));
   float k = 1;
   if (L.type == L_SPOT) { k = sstep(L.cosOut, L.cosIn, -dot(norm(dc), {L.dx, L.dy, L.dz})); if (k <= 0) return false; }
+  if (L.type == L_POINT && L.soft > 0) k = 1 - L.soft * (1 - sstep(-0.5f, 0.6f, -dot(d, {L.dx, L.dy, L.dz})));
   if (L.type == L_TUBE && L.soft > 0) { // directional tube: emission weighted toward d
     float cs = -dot(d, {L.dx, L.dy, L.dz}); k = (1 - L.soft) + L.soft * std::max(0.f, cs) * 2; if (k <= 0) return false;
   }
@@ -217,6 +218,7 @@ static float estimate(const Light& L, V p, const V* n) {
   float I = lum({L.r, L.g, L.b});
   float k = 1;
   if (L.type == L_SPOT) k = sstep(L.cosOut, L.cosIn, -dot(d, {L.dx, L.dy, L.dz}));
+  if (L.type == L_POINT && L.soft > 0) k = 1 - L.soft * (1 - sstep(-0.5f, 0.6f, -dot(d, {L.dx, L.dy, L.dz})));
   if (L.type == L_RECT) {
     V u = {L.ux, L.uy, L.uz}, v = {L.vx, L.vy, L.vz}; float A = 4 * len(cross(u, v));
     float cs = -dot(d, {L.dx, L.dy, L.dz}); if ((int)L.flags & 2) cs = fabsf(cs);
@@ -498,6 +500,7 @@ static float analytic(const Light& L, V p) {
   d = d * (1 / std::max(sqrtf(d2), 1e-5f)); float cs = -dot(d, {L.dx, L.dy, L.dz});
   if (L.type == L_RECT) { float A = 4 * len(cross({L.ux, L.uy, L.uz}, {L.vx, L.vy, L.vz})); if ((int)L.flags & 2) cs = fabsf(cs); return I * A * std::max(cs, 0.f) * w / (d2 + A * 0.3f + 1e-3f); }
   float k = L.type == L_SPOT ? sstep(L.cosOut, L.cosIn, cs) : 1;
+  if (L.type == L_POINT && L.soft > 0) k = 1 - L.soft * (1 - sstep(-0.5f, 0.6f, cs));
   return I * k * w / (d2 + std::max(std::max(L.radius * L.radius, L.pad * L.pad), 0.01f));
 }
 void bk_keys(void* h, int n, const float* P, int spp, float* out) {
@@ -516,6 +519,19 @@ void bk_keys(void* h, int n, const float* P, int spp, float* out) {
     }
     std::sort(ks.begin(), ks.end(), [](const K& a, const K& b) { return a.w > b.w; });
     for (int k = 0; k < 4; k++) { out[i * 8 + k * 2] = k < (int)ks.size() ? ks[k].i : -1; out[i * 8 + k * 2 + 1] = k < (int)ks.size() ? ks[k].v : 0; }
+  }
+}
+// Visibility of each listed light from each point: out[i*k+j] = visible share, or -1 out of reach.
+void bk_vis(void* h, int n, const float* P, int k, const int* which, int spp, float* out) {
+  Scene* S = (Scene*)h;
+#pragma omp parallel for schedule(dynamic, 16)
+  for (int i = 0; i < n; i++) {
+    Rng R(i + 77); V p = ld(P + i * 3);
+    for (int j = 0; j < k; j++) {
+      const Light& L = S->lights[which[j]]; float all = 0, vis = 0;
+      if (analytic(L, p) > 0) for (int s = 0; s < spp; s++) { LS l; if (sampleLight(L, p, (s + 0.5f) / spp, fmodf(s * 0.618034f + 0.3f, 1.f), l)) { float w = lum(l.e) + 1e-9f; all += w; if (lit(S, L, p, l, R)) vis += w; } }
+      out[i * k + j] = all > 0 ? vis / all : -1;
+    }
   }
 }
 // Moves probes that sit too close to a surface away from it.

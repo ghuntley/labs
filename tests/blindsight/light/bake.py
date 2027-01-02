@@ -23,7 +23,7 @@ def log(*a): print('[bake]', *a, flush=True)
 # ------------------------------------------------------------------ encoding
 TOP = (2 ** 12 - 1) / 255
 def scale_for(E):
-    m = float(np.percentile(E.max(-1), 99.8)) if E.size else 1.0
+    m = float(np.percentile(E.max(-1), 99.5)) * 1.5 if E.size else 1.0
     return max(m, 0.05) / TOP
 def enc(E, s): return np.clip(np.log2(1 + np.maximum(E, 0) / s * 255) / 12, 0, 1)
 def u8(a): return (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
@@ -240,14 +240,14 @@ def game_layout(S):
 class Job:
     def __init__(s, S, V, Q, base):
         s.S, s.V, s.Q, s.o = S, V, Q, V['opts']; o = s.o
-        s.env = SC.look_of(o.get('look') or S.d['id'], V['name']) or {}
+        s.env = SC.look_of(o.get('env') or S.d['id'], None if '.' in S.d['id'] else V['name']) or {}
         s.mats = SC.Mats(base, o, s.env); s.W = SC.World(S, V, s.mats)
         s.vol = volume_box(S, s.W, o)
         live = [l for l in V['lights'] if l.get('mode') != 'dynamic']
         for l in live:
             if (l.get('flicker') or l.get('pulse')) and not l.get('group'): l['group'] = str(l.get('id'))
         s.groups = list(o.get('groups', []))
-        for l in live:
+        for l in sorted(live, key=lambda l: not l.get('live')):
             if (l.get('flicker') or l.get('pulse') or l.get('live')) and l.get('group') and l['group'] not in s.groups and l.get('mode') != 'mixed': s.groups.append(l['group'])
         if len(s.groups) > 3: log(f'only three animated groups are kept; {s.groups[3:]} stay steady')
         s.groups = s.groups[:3]
@@ -300,6 +300,18 @@ class Job:
         s.X = float(x) * s.o.get('exposureK', 1.0); s.knee = s.o.get('knee', 8.0)
         log(f'mean irradiance {s.level:.3f}, exposure {s.X:.2f}')
 
+    def group_share(s):
+        """Each group's share of the direct light around every probe; bounced light is assumed to follow it."""
+        if not s.groups: return
+        shp = (int(s.dims[2]), int(s.dims[1]), int(s.dims[0])); r = s.pr[:, 27:31].reshape(*shp, 4).copy(); r[s.bad.reshape(shp)] = 0
+        f = ndimage.gaussian_filter(r, (1.5, 1.5, 1.5, 0)).reshape(-1, 4); whole = r.reshape(-1, 4).sum(0) + 1e-6
+        f = f + whole / whole[3] * 1e-3; s.gshare = f[:, :3] / f[:, 3:]; s.gtree = cKDTree(s.gp)
+
+    def share(s, o, P):
+        if not s.groups: return np.zeros((len(o), 3), np.float32)
+        _, j = s.gtree.query(P); il = o[:, 3:6] @ LUM; tot = np.maximum(o[:, 17] + il, 1e-5)
+        return np.clip((o[:, 14:17] + s.gshare[j] * il[:, None]) / tot[:, None], 0, 1)
+
     # ---- lightmap
     def lightmap(s, G):
         rs = G['rs']; Q = s.Q; t = time.time()
@@ -316,7 +328,7 @@ class Job:
             a = np.zeros((H, W) + v.shape[1:], np.float32); a[ys, xs] = v; return a
         mask = img(valid.astype(np.float32)) > 0; cover = img(np.ones(len(ys), np.float32)) > 0
         D, Ind, dv = o[:, 0:3] * s.X, o[:, 3:6] * s.X, dirvec(o).copy()
-        tot = np.maximum(o[:, 17] + o[:, 3:6] @ LUM, 1e-5); share = o[:, 14:17] / tot[:, None]
+        share = s.share(o, rs['P'])
         if valid.sum() > 64:
             Pv, Nv = rs['P'][valid].astype(np.float32), rs['N'][valid].astype(np.float32)
             tx = np.maximum(np.linalg.norm(rs['Tu'][valid], axis=1), np.linalg.norm(rs['Tv'][valid], axis=1)).astype(np.float32); tx = np.clip(tx, 0.01, 4 * np.median(tx))
@@ -345,8 +357,7 @@ class Job:
         t = time.time(); Q = s.Q; P, N, cell = G['vp'], G['vn'], G['vcell']
         o = s.B.surface(P + N * 0.012, N, spp=s.o.get('spp', Q['spp']) // 2 + 16, dspp=max(12, Q['dspp'] // 2), ao=s.o.get('aoRadius', 0.6))
         o = fix_invalid(P, N, o, o[:, 11] > 0.3)
-        tot = np.maximum(o[:, 17] + o[:, 3:6] @ LUM, 1e-5)
-        V = np.c_[o[:, 0:6], dirvec(o), o[:, 10] if s.sun else o[:, 12], o[:, 14:17] / tot[:, None]]
+        V = np.c_[o[:, 0:6], dirvec(o), o[:, 10] if s.sun else o[:, 12], s.share(o, P)]
         F = smooth_pts(P, N, V, cell * 1.3)
         E = rolloff(((V[:, :3] * 0.5 + F[:, :3] * 0.5) + F[:, 3:6]) * s.X, s.knee)
         log(f'{len(P)} vertex samples in {time.time() - t:.1f}s')
@@ -461,13 +472,15 @@ def geometry(S, Q):
         G['rs'] = lmap.raster(np.concatenate(P), np.concatenate(N), np.concatenate(I), np.concatenate(UV) * [W, H], W, H)
     G['vp'] = np.zeros((0, 3))
     if VP:
-        A, B = np.concatenate(VP), np.concatenate(VN)
-        sp, sn, inv, cell = light_points(A, B, o.get('vertexCell', Q['cell']), o.get('maxPoints', Q['points']))
-        G.update(vp=sp, vn=sn, vcell=cell)
-        # each vertex blends its two nearest compatible samples
-        k = min(4, len(sp)); F = np.c_[sp, sn * cell]; d, j = cKDTree(F).query(np.c_[A, B * cell], k=k, workers=-1); d, j = d.reshape(len(A), k), j.reshape(len(A), k)
-        w = np.exp(-(d / cell) ** 2) * np.clip((sn[j] * B[:, None]).sum(2), 0, 1) ** 2 + 1e-5; w /= w.sum(1, keepdims=True)
-        G['vj'], G['vw'] = j, w; G['vmap'] = {i: (a, n) for i, a, n in spans}
+        A, B = np.concatenate(VP), np.concatenate(VN); L = S.d['lit']
+        sp, sn, inv, cell = light_points(A, B, L.get('vcell') or o.get('vertexCell', Q['cell']), L.get('vmax') or o.get('maxPoints', Q['points']))
+        G.update(vp=sp, vn=sn, vcell=cell, vinv=inv, vmap={i: (a, n) for i, a, n in spans})
+        if 'vix' not in L:
+            # which sample each vertex reads is the same in every variant, so it is stored once in the set
+            L.update(vcell=o.get('vertexCell', Q['cell']), vmax=o.get('maxPoints', Q['points']), vix={str(i): [a, n] for i, a, n in spans}, vn=len(sp))
+            d = np.diff(inv.astype(np.int64), prepend=0); z = ((d << 1) ^ (d >> 63)).astype(np.uint32)
+            G['vix'] = np.ascontiguousarray(z.view(np.uint8).reshape(-1, 4)[:, :3].T).ravel()
+        elif L['vn'] != len(sp): raise RuntimeError('vertex samples changed; rerun with --rewrap')
     return G
 
 
@@ -489,14 +502,12 @@ def write(job, G, base, rel):
             if modes[i] == 'm' and SC.present(p, job.V): M['bind'][i] = dict(map=0)
     R = job.vertices(G)
     if R is not None:
-        s = scale_for(R['E']); blend = lambda a: (a[G['vj']] * G['vw'][..., None]).sum(1) if a.ndim == 2 else (a[G['vj']] * G['vw']).sum(1)
-        E, D, A, Gr = u8(enc(blend(R['E']), s)), u8(blend(R['D']) * 0.5 + 0.5), u8(blend(R['A'])), u8(blend(R['G']))
+        s = scale_for(R['E']); q = lambda a, b: np.minimum(255, (np.round(np.clip(a, 0, 1) * (255 / b)) * b)).astype(np.uint8)
+        E, D, A, Gr = q(enc(R['E'], s), 2), q(R['D'] * 0.5 + 0.5, 8), q(R['A'], 8 if job.sun else 255), q(R['G'], 8)
         allv = np.concatenate([E, A[:, None], D, Gr if job.groups else Gr[:, :0]], 1)
-        rows, at = [], 0
         for i, (a, n) in G['vmap'].items():
-            if not SC.present(S.d['pieces'][i], job.V): continue
-            M['bind'][i] = dict(v=[at, n]); rows.append(allv[a:a + n]); at += n
-        if rows: pk.add('vl', delta8(np.concatenate(rows))); M['vertex'] = dict(n=at, w=allv.shape[1], scale=round(s, 6))
+            if SC.present(S.d['pieces'][i], job.V): M['bind'][i] = dict(v=[a, n])
+        pk.add('vl', delta8(allv)); M['vertex'] = dict(n=len(allv), w=allv.shape[1], scale=round(s, 6), ix=1)
     # volume
     r = job.pr; shp = (int(job.dims[2]), int(job.dims[1]), int(job.dims[0]))
     ind = ndimage.gaussian_filter((r[:, 0:12] * X).reshape(*shp, 12), (0.6, 0.6, 0.6, 0)).reshape(-1, 4, 3); dr = r[:, 12:24].reshape(-1, 4, 3) * X
@@ -506,7 +517,7 @@ def write(job, G, base, rel):
     V['i'] = pack_sh(pk, 'vi', ind); V['d'] = pack_sh(pk, 'vd', dr)
     if job.sun: pk.add('vs', u8(r[:, 24]))
     if job.groups:
-        tot = np.maximum(r[:, 30] + r[:, 0:3] @ LUM, 1e-5); pk.add('vg', u8(r[:, 27:30] / tot[:, None]))
+        il = r[:, 0:3] @ LUM; tot = np.maximum(r[:, 30] + il, 1e-5); pk.add('vg', u8((r[:, 27:30] + job.gshare * il[:, None]) / tot[:, None]))
     # keys: only the lights some probe chose
     K = job.keys; used = sorted({int(k) for k in K[..., 0].ravel() if k >= 0}); ix = {k: n for n, k in enumerate(used)}
     recs = []
@@ -567,7 +578,9 @@ def main(argv=None):
         if prepare(S, Q, a.rewrap):
             save_set(S, path, extra); S, extra = load_set(path)
         rel = os.path.relpath(stem, os.path.abspath(OUT))
+        if S.d.get('baked') and 'vix' not in S.d['lit'] and 'v' in S.d['lit']['modes'] and a.variant: print('[bake] older vertex format; rebaking every variant'); todo = names
         G = geometry(S, Q); baked = S.d.setdefault('baked', {}); sigs = {}
+        if 'vix' in G: extra['lit.vix'] = (G['vix'], None)
         for n in names:
             if n in baked and n not in todo: sigs.setdefault(signature(S, var(n)), baked[n])
         for n in todo:
@@ -577,7 +590,7 @@ def main(argv=None):
                 baked[n] = baked[share]; continue
             sg = signature(S, V)
             if sg in sigs: baked[n] = sigs[sg]; log(f'{n}: same light as {sigs[sg]}'); continue
-            job = Job(S, V, Q, os.path.dirname(path)); job.volume(); job.exposure()
+            job = Job(S, V, Q, os.path.dirname(path)); job.volume(); job.exposure(); job.group_share()
             suf = '' if n == 'default' else '.' + n
             baked[n] = sigs[sg] = write(job, G, stem + suf, rel + suf)
             save_set(S, path, extra)

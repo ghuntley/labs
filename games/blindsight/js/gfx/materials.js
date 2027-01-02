@@ -93,7 +93,7 @@ const SPECIAL = new Set(['glow', 'lamp', 'pane', 'leaf']);
 
 export function material(name, cut = false) {
   const k = name + (cut ? '!' : '');
-  if (!cache.has(k)) cache.set(k, make(name, cut).catch(e => { cache.delete(k); throw e; }));
+  if (!cache.has(k)) cache.set(k, make(name, cut).then(m => { m.name = name; return m; }).catch(e => { cache.delete(k); throw e; }));
   return cache.get(k);
 }
 // Will this surface break its own outline?

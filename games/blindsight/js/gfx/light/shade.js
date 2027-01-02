@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 
 const K = 4;
-export const MAX_PROBES = 8;
+export const MAX_PROBES = 8, MAX_LAMPS = 8;
 const v4s = n => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) });
 
 // Shared by every bound material.
@@ -16,6 +16,7 @@ export const G = {
   tBsProbe: { value: null }, uBsPA: { value: new THREE.Vector4(0, 0, 1, 0) }, // 1/atlas w, 1/atlas h, decode scale, count
   uBsPL: v4s(5), uBsPP: v4s(MAX_PROBES), uBsPLo: v4s(MAX_PROBES), uBsPHi: v4s(MAX_PROBES),
   uBsSunC: { value: new THREE.Color(0, 0, 0) },
+  uBsLP: v4s(MAX_LAMPS), uBsLC: v4s(MAX_LAMPS), uBsLD: v4s(MAX_LAMPS), uBsLN: { value: new THREE.Vector4(0, 1, 0, 0) }, // hybrid lamps: pos+range, colour+softening, dir+focus; count, gain
 };
 
 const DECODE = 'vec3 bsDecode(vec3 c, float s){ return (exp2(c*12.)-1.)/255.*s; }';
@@ -30,8 +31,10 @@ uniform vec4 uBsSH[4]; uniform vec4 uBsKD[${K}]; uniform vec4 uBsKC[${K}]; unifo
 vec3 bsSH(vec3 n){ return max(uBsSH[0].rgb + uBsSH[1].rgb*n.x + uBsSH[2].rgb*n.y + uBsSH[3].rgb*n.z, 0.); }`;
 export const VOL = `
 uniform highp sampler3D tBsVol; uniform vec3 uBsVolMin, uBsVolInv; uniform float uBsVol; uniform vec2 uBsVolZ;
-vec3 bsVolQ(vec3 P){ vec3 q = clamp((P - uBsVolMin)*uBsVolInv, 0., 1.); q.z = clamp(q.z, uBsVolZ.x, 1.-uBsVolZ.x)*.25; return q; }
-vec4 bsVolAt(vec3 q, float k){ return texture(tBsVol, vec3(q.xy, q.z + k*.25)); }`;
+vec3 bsVolQ(vec3 P){ vec3 q = clamp((P - uBsVolMin)*uBsVolInv, 0., 1.); q.z = clamp(q.z, uBsVolZ.x, 1.-uBsVolZ.x)*uBsVolZ.y; return q; }
+vec4 bsVolAt(vec3 q, float k){ return texture(tBsVol, vec3(q.xy, q.z + k*uBsVolZ.y)); }`;
+const HYB = `
+uniform vec4 uBsLP[${MAX_LAMPS}], uBsLC[${MAX_LAMPS}], uBsLD[${MAX_LAMPS}], uBsLN; vec4 bsVis = vec4(1.); vec3 bsDir = vec3(0.); float bsD0 = 0.;`;
 
 const PROBE = `
 uniform sampler2D tBsProbe; uniform vec4 uBsPA; uniform vec4 uBsPL[5]; uniform vec4 uBsPP[${MAX_PROBES}], uBsPLo[${MAX_PROBES}], uBsPHi[${MAX_PROBES}];
@@ -104,7 +107,7 @@ export function bind(mat, o = {}) {
   else h = { uniforms: { tBsMap: { value: o.map || null }, tBsDir: { value: o.dir || null }, tBsGrp: { value: o.grp || null }, uBsS: { value: new THREE.Vector4(o.scale || 1, o.dir ? 1 : 0, o.spec ?? 1, o.ao ?? 0) } } };
   const prev = mat.onBeforeCompile, base = mat.customProgramCacheKey.call(mat);
   const dir = mode === 'map' && !!o.dir, grp = !!o.grp || !!o.groups, sunA = !!o.sun, rimK = KIND[o.kind] ?? 0.8, lean = !!o.lean;
-  const probes = o.probes !== false;
+  const probes = o.probes !== false, hyb = mode === 'hybrid';
   mat.onBeforeCompile = function (sh, r) {
     prev.call(this, sh, r);
     Object.assign(sh.uniforms, G, h.uniforms);
@@ -114,8 +117,9 @@ export function bind(mat, o = {}) {
       pre = `bsOnF = uBsO.x; if (bsOnF > .5) { bsE = bsSH(inverseTransformDirection(normal, viewMatrix)); bsSun = uBsO.y; bsSpec = uBsO.z; bsRef = uBsSH[0].w; }`;
       keys = `if (bsOnF > .5) {
         for (int i = 0; i < ${K}; i++) { if (float(i) >= uBsO.w) break; IncidentLight kl; kl.direction = normalize((viewMatrix*vec4(uBsKD[i].xyz,0.)).xyz);
-          kl.color = uBsKC[i].rgb * mix(1., bsSh, uBsKD[i].w*uBsMisc.w); kl.visible = true;
-          float r0 = material.roughness; material.roughness = max(r0, uBsKC[i].w);
+          float sw = uBsKD[i].w*uBsMisc.w*smoothstep(.8,.97,dot(uBsKD[i].xyz,uBsKey.xyz))*step(.001,uBsKey.w);
+          kl.color = uBsKC[i].rgb * mix(vec3(1.), ${o.kind === 'skin' ? 'pow(vec3(max(bsSh,.001)), vec3(.7,1.,1.15))' : 'vec3(bsSh)'}, sw); kl.visible = true;
+          float r0 = material.roughness; ${o.kind === 'eye' ? '' : 'material.roughness = max(r0, uBsKC[i].w);'}
           RE_Direct(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); material.roughness = r0; }
         ${rimK ? `if (uBsRim.w > 0.) { float fr = pow(1.-saturate(dot(nonPerturbedNormal, geometryViewDir)), 3.);
           vec3 back = normalize(vec3(0., .5, -1.)); float side = saturate(dot(nonPerturbedNormal, back)*.7+.5);
@@ -138,6 +142,11 @@ export function bind(mat, o = {}) {
         fh += 'varying vec4 vBsE; varying vec3 vBsD;' + (grp ? 'varying vec3 vBsG;' : '');
         pre = `{ ${W} bsOnF = 1.; bsE = vBsE.rgb*uBsS.x; bsD = vBsD; float ba = vBsE.a; bsE *= bsRelight(bsD, bsN, bsG); bsSpec = uBsS.z; ${A}
           ${grp ? `vec3 bg = vBsG; ${grpF}` : ''} }`;
+      } else if (hyb) {
+        fh += VOL + HYB;
+        pre = `{ ${W} bsOnF = uBsVol; if (bsOnF > .5) { vec3 q = bsVolQ(bsW + bsG*uBsMisc.z); vec4 c0 = bsVolAt(q, 0.), cx = bsVolAt(q,1.), cy = bsVolAt(q,2.), cz = bsVolAt(q,3.);
+          bsE = max(c0.rgb + cx.rgb*bsN.x + cy.rgb*bsN.y + cz.rgb*bsN.z, c0.rgb*.15); bsSpec = uBsS.z; bsD0 = c0.a;
+          bsDir = bsVolAt(q,4.).rgb * max(c0.a + dot(vec3(cx.a, cy.a, cz.a), bsN), 0.); bsVis = bsVolAt(q,5.); } }`;
       } else {
         fh += VOL;
         pre = `{ ${W} bsOnF = uBsVol; if (bsOnF > .5) { vec3 q = bsVolQ(bsW + bsG*uBsMisc.z); vec4 c0 = bsVolAt(q, 0.);
@@ -146,8 +155,22 @@ export function bind(mat, o = {}) {
           bsD = clamp(vec3(bsLum(cx), bsLum(cy), bsLum(cz))/max(bsLum(c0.rgb)*2., 1e-4), -1., 1.); } }`;
       }
       // characters shade the baked light beneath them
-      keys = `if (bsOnF > .5 && uBsGain.w > .5 && uBsKey.w > 0.) { float f = saturate(dot(inverseTransformDirection(nonPerturbedNormal, viewMatrix), uBsKey.xyz)*1.5+.2);
-        bsE *= 1. - (1.-bsSh)*uBsKey.w*f; }`;
+      keys = `float bsOcc = 1.;
+      if (bsOnF > .5 && uBsGain.w > .5 && uBsKey.w > 0.) { float f = saturate(dot(inverseTransformDirection(nonPerturbedNormal, viewMatrix), uBsKey.xyz)*1.5+.2);
+        bsOcc = 1. - (1.-bsSh)*uBsKey.w*f; ${hyb ? 'bsE *= mix(1., bsOcc, .4);' : 'bsE *= bsOcc;'} }`;
+      if (hyb) keys += `
+      if (bsOnF > .5) { float cov = 0.; vec3 gk = uBsGain.x*uBsTint; float r0 = material.roughness; material.roughness = max(r0, .22);
+        for (int i = 0; i < ${MAX_LAMPS}; i++) { if (float(i) >= uBsLN.x) break;
+          vec3 L = uBsLP[i].xyz - bsW; float d2 = dot(L,L), r2 = uBsLP[i].w*uBsLP[i].w; if (d2 >= r2) continue;
+          L *= inversesqrt(max(d2, 1e-6)); float w = 1.-(d2/r2)*(d2/r2); w *= w;
+          int ch = int(uBsLD[i].w); float fo = fract(uBsLD[i].w)*2.;
+          w *= (1. - fo*(1.-smoothstep(-.5,.6,-dot(L,uBsLD[i].xyz)))) / (d2 + uBsLC[i].w);
+          w *= ch == 0 ? bsVis.x : ch == 1 ? bsVis.y : ch == 2 ? bsVis.z : bsVis.w;
+          vec3 lc = uBsLC[i].rgb*w; cov += bsLum(lc)*.25;
+          IncidentLight kl; kl.direction = normalize((viewMatrix*vec4(L,0.)).xyz); kl.color = lc*gk*bsOcc; kl.visible = true;
+          RE_Direct(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+        material.roughness = r0;
+        bsE += bsDir*saturate(1. - cov/max(bsD0, 1e-4)); }`;
     }
     const lamp = `void bsLamp(IncidentLight L, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight rl){
       if (bsOnF < .5) { RE_Direct(L, p, n, v, cn, m, rl); return; }
@@ -164,6 +187,7 @@ export function bind(mat, o = {}) {
           if (nl > 0.) { float r0 = material.roughness; material.roughness = clamp(max(r0, mix(.75, .32, saturate(l*1.2))), .3, 1.);
             vec3 s = BRDF_GGX(L, geometryViewDir, geometryNormal, material)*material.multiScatteringCompensation; material.roughness = r0;
             reflectedLight.indirectSpecular += min(s*nl, vec3(4.))*e/ng*saturate((l-.15)*1.8)*uBsMisc.x*mix(.35, 1., smoothstep(.1,.5,r0)); } } }`;
+    if (mode !== 'object') f = f.replace('reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO;', 'reflectedLight.indirectDiffuse *= mix(1., vAO, .6); reflectedLight.indirectSpecular *= mix(1., vAO, .6);');
     f = f.replace('#include <lights_fragment_end>', `
       if (bsOnF > .5) { vec3 e = bsE*${gain}; irradiance = e;
         float lv = ${mode === 'object' ? 'bsRef' : 'bsLum(e) + bsLum(uBsSunC)*bsSun*.25'};
@@ -179,7 +203,7 @@ export function bind(mat, o = {}) {
       #include <lights_fragment_end>`);
     sh.fragmentShader = f;
   };
-  const key = base + '|bs' + mode + (dir ? 'd' : '') + (grp ? 'g' : '') + (sunA ? 's' : '') + (lean ? 'l' : '') + (probes ? 'p' : '') + (mode === 'object' ? rimK : '');
+  const key = base + '|bs' + mode + (dir ? 'd' : '') + (grp ? 'g' : '') + (sunA ? 's' : '') + (lean ? 'l' : '') + (hyb ? 'h' : '') + (probes ? 'p' : '') + (mode === 'object' ? rimK : '');
   mat.customProgramCacheKey = () => key;
   mat.userData.bs = h; mat.needsUpdate = true;
   return h;
