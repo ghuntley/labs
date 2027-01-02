@@ -23,7 +23,7 @@ export function job(g, spec, at) {
       else if (how === 'smash') { J.prop.smash(); g.after(2, () => g.removeProp(J.prop)); }
       else if (how !== 'keep') g.removeProp(J.prop);
     }
-    if (J.hold) p.hold(J.hold);
+    if (typeof J.hold === 'string') p.hold(J.hold);
     if (J.toast) g.toast(J.toast, 3);
     if (J.say) S.quip(g, J.say);
     g.score(J.score ?? 25);
@@ -125,7 +125,7 @@ const FIT = {
   steady: (o, L) => ({ dur: Math.max(o.dur || 7, Math.min(L * 0.9, (o.dur || 7) * FEEL.stretchMax)) }),
   charge: (o, L) => ({ rounds: Math.max(o.rounds || 1, Math.min(6, Math.round(L / 2.2))) }),
   // gains shrink so the struggle lasts about as long as the talk
-  tug: (o, L) => { const k = clamp(4 / L, 0.25, 1), s0 = o.start ?? 0.4; let last = s0; return { pull: (o.pull || 0.12) * Math.max(0.5, k), onUpdate: (s, g, dt) => { const d = s.p - last; if (d > 0) s.p = last + d * k; if (s.t > L * 1.3) s.p = Math.min(1, s.p + dt * 0.3); last = s.p; o.onUpdate?.(s, g, dt); } }; },
+  tug: (o, L) => { const k = clamp(4 / L, 0.25, 1), s0 = o.start ?? 0.4; let last = s0; return { pull: (o.pull || 0.12) * Math.max(0.5, k), onUpdate: (s, g, dt) => { const d = s.p - last, left = talkLeft(g); if (d > 0) s.p = Math.min(1, last + (left > 0 ? Math.min(d * k * 1.5, Math.max(d * 0.1, (1 - last) * 0.25 / left)) : d)); if (s.t > L * 1.3) s.p = Math.min(1, s.p + dt * 0.3); last = s.p; o.onUpdate?.(s, g, dt); } }; },
   rhythm: (o, L) => (Array.isArray(o.beats) ? {} : { beats: Math.max(o.beats || 12, Math.min(64, Math.floor((L - 1.5) * (o.bpm || 100) / 60))) }),
 };
 // Play a conversation while the player does something else. Activities inside stretch to fit the lines.
@@ -283,7 +283,7 @@ export async function walkTalk(g, path, spec, o = {}) {
   }
   tick(); g.ui.goal = ''; g.sys.speedMul = was.mul;
   if (lead) { lead.stop(); lead.turn(null); }
-  if (b && o.finish !== false && make && b.left > FEEL.tailSec) { if (lead) lead.follow(p, { gap: 2, side: 1.8 }); await fill(g, b, { ...o, around: p.pos.slice(), text: o.fillText || o.text }); }
+  if (b && o.finish !== false && make && b.left > 3) { if (lead) lead.follow(p, { gap: 2, side: 1.8 }); await fill(g, b, { ...o, around: p.pos.slice(), text: o.fillText || o.text }); }
   for (const a of pals) a.follow(null);
   g.sys.walkOnly = was.walk;
   if (b && o.finish !== false) {

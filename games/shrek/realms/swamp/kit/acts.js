@@ -76,7 +76,7 @@ export async function dodgeRun(g, path, o = {}) {
       for (const st of live) {
         const k = S.clamp(st.t); st.mark.state = k; st.mark.visible = k < 1;
         if (kind === 'fall') st.ob.pos = [st.pos[0], st.pos[1] + (1 - k * k) * 9, st.pos[2]];
-        else if (kind === 'fire') st.ob.state = k < 0.6 ? k * 0.3 : k < 1 ? 0.2 + (k - 0.6) * 2 : Math.max(0, 1 - (st.t - 1) * 1.2);
+        else if (kind === 'fire') { st.ob.state = k < 0.6 ? k * 0.3 : k < 1 ? 0.2 + (k - 0.6) * 2 : Math.max(0, 1 - (st.t - 1) * 1.2); if (k > 0.7 && !st.fire) { st.ob.visible = false; st.fire = g.emit('fire', { pos: st.pos, size: [size[0] * 0.7, size[1] * 0.8, size[0] * 0.7], light: 0.6 }); } if (st.t > 1.15) st.fire?.stop(); }
         else if (kind === 'roll') { st.ob.pos = spot(st.u + (1 - st.t) * 0.08, st.lane); st.ob.rot[0] -= dt * 10; }
       }
       o.onUpdate?.(s, g, dt);
@@ -86,13 +86,13 @@ export async function dodgeRun(g, path, o = {}) {
       st.mark = S.prop(g, 'warn' + st.n, 'k_warn', st.pos, [lane, 0.1, lane], { data: { color: o.color || '#ff5a28' } });
       st.ob = S.prop(g, 'ob' + st.n, Array.isArray(model) ? model[st.n % model.length] : model, st.pos, size, { data: { ...(o.data || {}) } });
       if (kind === 'fall') st.ob.pos = [st.pos[0], st.pos[1] + 9, st.pos[2]];
-      live.push(st); if (live.length > 6) { const old = live.shift(); g.removeProp(old.ob); g.removeProp(old.mark); }
+      live.push(st); if (live.length > 6) { const old = live.shift(); old.fire?.stop(); g.removeProp(old.ob); g.removeProp(old.mark); }
       if (o.warnFx) g.fx(o.warnFx, { pos: st.pos, scale: 1.5 }); o.onWarn?.(g, st, s);
     },
     onHit: (g, st, s) => { g.fx(o.fx || 'hit', { pos: p.chest }); p.play('hit', { dur: 0.4 }); if (kind !== 'fire') st.ob.smash(); o.onHit?.(g, st, s); },
     onDodge: (g, st, s) => { if (kind !== 'block') g.fx(o.fx || (kind === 'fire' ? 'fire_burst' : 'dust'), { pos: st.pos, scale: 1.2 }); o.onDodge?.(g, st, s); },
   }));
-  for (const st of live) { g.removeProp(st.ob); g.removeProp(st.mark); }
+  for (const st of live) { st.fire?.stop(); g.removeProp(st.ob); g.removeProp(st.mark); }
   p.roll = 0; tr.end(); p.stance = was; return r;
 }
 
@@ -228,11 +228,30 @@ export function throwAt(g, targets, o = {}) {
 }
 
 // A brawl with foes arriving in a ring around a centre. waves: [{ knight: 3 }, { foes: {...}, text, start, end, until, who, hp }]
+// Newcomers come in from out of view, or from `o.from` points, or drop from above with `o.drop`.
 export function brawl(g, text, centre, waves, o = {}) {
-  const r = o.r ?? 8;
+  const r = o.r ?? 8, c0 = g.pos(centre), c = S.ground(g, c0[0], c0[2], c0[1]);
   const W = waves.map((w, i) => { const F = w.foes || w; return { text: w.text || text, start: w.start, end: w.end, until: w.until, foes: Array.isArray(F) ? F : Object.entries(F).filter(([k]) => typeof F[k] === 'number' && k !== 'hp').map(([type, n], k) => ({ type, n, at: S.around(g, centre, r, n, i + k * 1.3), hp: w.hp || o.hp, ...(w.who ? { who: w.who } : {}), ...(o.foe?.[type] || {}) })) }; });
-  const { foe, r: _r, hp, ...rest } = o;
-  return g.brawl({ text, waves: W, ...rest });
+  const { foe, r: _r, hp, from, drop, ...rest } = o;
+  delete g.sys.spawn; delete g.sys.reset; const spawn = g.sys.spawn, reset = g.sys.reset, done = () => { delete g.sys.spawn; delete g.sys.reset; }; let n = 0;
+  g.sys.reset = function () { done(); return reset.call(this); };
+  const entry = at => {
+    if (from) { const p = g.pos(from[n++ % from.length]), a = n * 2.4; return S.ground(g, p[0] + Math.sin(a) * 1.2, p[2] + Math.cos(a) * 1.2, p[1]); }
+    const p = g.pos(at), y0 = S.heading(c, p);
+    for (const d of [r, r + 4, r + 8]) for (const k of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
+      const q = S.offset(c, y0 + k, 0, 0, d), e = S.ground(g, q[0], q[2], c[1]);
+      if (!S.inView(g, [e[0], e[1] + 1, e[2]]) && !g.world.push([...e], 0.5) && g.world.walkable(c, e, 0.4)) return e;
+    }
+    return p;
+  };
+  g.sys.spawn = function (d, i) {
+    if (d.actor || d.type === 'ally' || d.side === 'hero') return spawn.call(this, d, i);
+    const a = spawn.call(this, { ...d, at: drop ? d.at : entry(d.at) }, i);
+    if (drop) { const to = [...a.pos], brain = a.brain; a.brain = null; a.place([to[0], to[1] + drop, to[2]]); a.mode = 'fixed'; g.arc(a, to, 0.6, { height: 0, walk: true, ease: 'in' }).then(() => { a.brain = brain; g.fx('dust', { pos: to }); }); }
+    else if (S.inView(g, a.chest)) g.fx('dust', { pos: a.pos, scale: 2 });
+    return a;
+  };
+  return g.brawl({ text, waves: W, ...rest }).finally(done);
 }
 
 // Sing or dance along while lines play.
@@ -256,7 +275,7 @@ export async function kiss(g, a, b, o = {}) {
 }
 
 // Enter through a door prop.
-export async function enter(g, a, door, to) { await S.swing(g, door, 1, 0.5); await go(g, a, to, { max: 4, direct: true }); }
+export async function enter(g, a, door, to) { await S.swing(g, door, 1, 0.5); await S.go(g, a, to, { max: 4, direct: true }); }
 
 // Little reactions.
 export const react = (a, face, clip) => { a.emote(face); if (clip) return a.play(clip); };

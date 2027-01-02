@@ -276,13 +276,14 @@ function nearest(g, a) { let best = null, d = 12; if (a) for (const b of g.actor
 function option(g, x, i, o) {
   const c = Array.isArray(x) ? { text: x[0], line: x[1], then: x[2], value: x[3], react: x[4] } : { ...x };
   const R = c.react || (c.me || c.them || c.sound || c.flag || c.toast || c.fx ? c : null);
-  const then = c.then && (typeof c.then === 'function' ? c.then : () => talk(g, c.then, o.talk || {}));
+  // A long reply gets cutscene coverage of its own.
+  const then = c.then && (typeof c.then === 'function' ? c.then : () => (!g.cine && talkLen(g, c.then) > FEEL.tailSec ? g.film(() => talk(g, c.then, o.talk || {})) : talk(g, c.then, o.talk || {})));
   const key = o.flag || (R && `${g.chapter.id}.${o.id || g.scene.id}`);
   if (!R) return { text: c.text, line: c.line || undefined, value: c.value ?? i, then: then || undefined };
   return { text: c.text, value: c.value ?? i, then: async () => {
     remember(g, key, c.value ?? i);
     const r = reaction(g, R, o);
-    if (c.line) { await g.wait(g.quick ? 0 : 0.25); await talk(g, c.line, { cam: g.cine || !!g.cam.back, shots: ['medium'], ...(o.talk || {}) }); }
+    if (c.line) { await g.wait(g.quick ? 0 : 0.25); const say = () => talk(g, c.line, { cam: g.cine || !!g.cam.back, shots: ['medium'], ...(o.talk || {}) }); await (!g.cine && talkLen(g, c.line) > FEEL.tailSec ? g.film(say) : say()); }
     await r; if (then) await then(g);
   } };
 }
@@ -295,7 +296,7 @@ export async function choose(g, ask, opts, o = {}) {
 // Try options until the right one; wrong ones are used up. opts: [[label, line, reply, right, react]] or { ..., right }
 export async function persuade(g, ask, opts, o = {}) {
   await settleTalk(g);
-  let left = opts.map((x, i) => { const c = Array.isArray(x) ? { text: x[0], line: x[1], then: x[2], right: x[3], react: x[4] } : x; return { c, i, opt: option(g, { ...c, value: i }, o) }; }), tries = 0;
+  let left = opts.map((x, i) => { const c = Array.isArray(x) ? { text: x[0], line: x[1], then: x[2], right: x[3], react: x[4] } : x; return { c, i, opt: option(g, { ...c, value: i }, i, o) }; }), tries = 0;
   for (;;) {
     const auto = left.findIndex(e => e.c.right);
     const pick = await g.choose(left.map(e => e.opt), { ask, auto: Math.max(0, auto) });
@@ -455,12 +456,11 @@ export function glide(g, who, pts, dur, o = {}) {
 export async function transform(g, a, costume, o = {}) {
   const kind = o.kind || (/ogre/.test(costume) ? 'sunset' : 'sunrise');
   g.sound('transform', { at: a }); g.fx('transform', { at: a, up: a.h * 0.5, scale: o.scale ?? 1, kind, dur: o.dur ?? 2.6 });
-  const e = g.emit('magic_swirl', { actor: a, up: a.h * 0.5, kind });
   a.fx('magic', 1); a.play('transform', { dur: o.dur ?? 2.6 }); g.grade({ glow: 0.6 });
   await g.wait((o.dur ?? 2.6) / 2);
   g.flash(0.5); g.fx('magic_burst', { at: a, up: a.h * 0.5 }); a.wear(costume);
   await g.wait((o.dur ?? 2.6) / 2);
-  e.stop(); a.fx('magic', 0); g.grade({ glow: 0 });
+  a.fx('magic', 0); g.grade({ glow: 0 });
 }
 export function breathe(g, dragon, to, dur = 1.6, o = {}) {
   dragon.play('fire_breath', { dur: Math.max(dur, 1.2) });

@@ -68,7 +68,10 @@ Show the action in the world:
 | `duet(g, caller, o)` | call and response with rising notes |
 | `wind(g, prop|at)`, `wipe(g, at)` | turning and scrubbing |
 | `dodgeRun(g, path, { kind: 'block'|'fall'|'fire'|'roll', model })` | real obstacles in three lanes |
-| `sneakUp`, `balanceOn`, `catchHere`, `throwAt`, `perform`, `brawl` | staged set pieces |
+| `sneakUp`, `balanceOn`, `catchHere`, `throwAt`, `perform`, `brawl` | staged set pieces. `brawl` brings foes in out of view, from `from` points, or dropping in with `drop` |
+| `bounce(g, path, other)`, `swingOn(g, pivot, to, { kind })`, `haul(g, who, path)` | rhythmic bouncing, pendulum swinging, dragging someone along |
+| `coax(g, who, path)`, `roundUp(g, actors)`, `tagAlong(g, who, loop)` | leading a nervous companion, catching fleeing critters, tagging a runner |
+| `steadyOn`, `combo` | holding steady with a visible reaction; chains of physical prompts |
 
 Raw toys in `toys.js`: `scrub crank trace echo cook catcher creep hush evade pluck pour swat`. Pass `world` and animate props in `onUpdate`. For something new use `toy(g, kind, o, def)`.
 
@@ -77,7 +80,7 @@ Raw toys in `toys.js`: `scrub crank trace echo cook catcher creep hush evade plu
 - Outdoors use a `nature` biome. Keep play areas open with `clearings: [glade(x, z, r), lane(path)]`, not large `avoid` discs. Paint small worn patches with `worn` and `footpath`; `trailway` shapes a broad trail with a narrow painted path. Add `dress([...])` for clutter and `solid(kind, pts, r)` for trees that block.
 - `screen` and `pillar` block only the camera. `span` gives colliders for `look.bridge`.
 - `look` takes `glb inst props lights shafts decals cloth ropes lava bridge crowds signs` (see `view.js`).
-- Runtime models `k_*` are in `live.view.js` and `things.view.js`; `k_shape` and `k_plant` cover one-offs.
+- Runtime models `k_*` are in `live.view.js` and `things.view.js` (`k_rope` and `k_cloth` use fx simulation); `k_shape` and `k_plant` cover one-offs.
 
 ## Checks
 ```

@@ -3,3 +3,4 @@ export * from './stage.js';
 export * from './toys.js';
 export * from './acts.js';
 export * from './flow.js';
+export * from './moves.js';

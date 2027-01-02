@@ -71,7 +71,8 @@ export const make = {
     let sim = null; try { sim = V.fx?.rope({ from: end(p), to: p.pos, kind: p.data.kind || 'rope', width: p.data.r ? p.data.r * 2 : undefined, sag: p.data.sag ?? 0.05 }); } catch {}
     if (sim?.at) {
       g.userData.noGi = true;
-      g.userData.update = (dt, pr) => { if (sim.object) sim.object.visible = pr.visible; sim.set(end(pr), pr.pos); };
+      let cut = false;
+      g.userData.update = (dt, pr) => { if (sim.object) sim.object.visible = pr.visible; if (pr.data.cut && !cut) { cut = true; sim.cut(pr.data.cut); } if (!cut) sim.set(end(pr), pr.pos); };
       g.addEventListener('removed', () => sim.remove());
       return g;
     }
@@ -80,6 +81,26 @@ export const make = {
     const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const fit = pr => { a.fromArray(pr.pos); if (pr.data.to) b.fromArray(pr.data.to); else b.set(a.x, a.y + pr.size[1], a.z); g.rotation.set(0, 0, 0); const d = b.sub(a); m.scale.y = Math.max(0.01, d.length()); m.quaternion.setFromUnitVectors(up, d.normalize()); };
     fit(p); g.userData.update = (dt, pr) => fit(pr); g.userData.noGi = true; return g;
+  },
+  // Simulated cloth hanging from the prop origin. state opens a curtain; data.drop lets it fall.
+  k_cloth(V, p) {
+    const g = new THREE.Group(), [w, h] = p.size, d = p.data; g.userData.noGi = true;
+    let sim = null; try { sim = V.fx?.cloth({ kind: 'curtain', ...d, w, h, pos: p.pos, yaw: p.rot[1] }); } catch {}
+    if (sim?.push) {
+      let open = -1, fell = false, at = '', vis = true;
+      g.userData.update = (dt, pr) => {
+        const k = pr.pos.join() + pr.rot[1]; if (k !== at) { at = k; sim.set({ pos: pr.pos, yaw: pr.rot[1] }); }
+        if (pr.state !== open) { open = pr.state; sim.set({ open }); }
+        if (pr.visible !== vis) { vis = pr.visible; sim.set({ visible: vis }); }
+        if (pr.data.drop && !fell) { fell = true; sim.release(); }
+      };
+      g.addEventListener('removed', () => sim.remove());
+      return g;
+    }
+    sim?.remove?.();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, -h / 2, 0), new THREE.MeshStandardMaterial({ color: d.color || '#8a2030', side: THREE.DoubleSide, roughness: 0.9 })); g.add(m);
+    g.userData.update = (dt, pr) => { m.scale.x = 1 - pr.state * 0.8; m.visible = !pr.data.drop; };
+    return g;
   },
   // Constellation: data.pts [[x,y,z]] relative; state = number of points lit.
   k_stars(V, p) {

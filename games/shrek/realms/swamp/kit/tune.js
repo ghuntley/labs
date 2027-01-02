@@ -30,11 +30,19 @@ export const FEEL = {
   strollMinMps: 1.25, strollMaxMps: 2.6, strollStopSec: 6, strollMaxStops: 6, strollSideM: 5, strollPauseSec: 2.2, strollPauseEvery: 3,
   strollLeadM: 3.5, strollWaitM: 9, tailSec: 5,
   // how far an activity may stretch to carry its conversation
-  stretchMax: 3.5, stretchTailSec: 2.5,
+  stretchMax: 3.5, stretchTailSec: 1.5,
   // reactions to choices
   reactSec: 0.9,
   // quick mode length for tests
   quickSec: 1.2,
   // toggles for optional feel layers
   on: { shake: true, hitStop: true, dust: true, idleLife: true, lookAhead: true, bodyToys: true, strollPauses: true, coverWarps: true },
+};
+// Set-piece moves.
+export const MOVE = {
+  bouncePeriodSec: 1.1, bounceWindow: 0.22, bounceGain: 0.2, bounceHeightM: 1.4,
+  swingPeriodSec: 2.4, swingPump: 0.16, swingLoss: 0.03,
+  haulMps: 1.6, haulSlipMps: 0.5,
+  critterFleeMps: 3.2, critterScareM: 5, critterTireSec: 3,
+  coaxMps: 2.2, coaxGapM: 4,
 };

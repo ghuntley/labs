@@ -83,3 +83,22 @@ test('span colliders follow the deck', () => {
   const S = span({ from: [0, 0, 0], to: [0, 0, -40], sag: 3, width: 2 });
   assert.equal(S.y(0.5), -3); assert.equal(S.colliders({ id: 'b' }).length, 20);
 });
+
+test('set-piece moves finish and hand control back', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [-12, 0, -20, 0]), d = g.add('donkey', [-12, 0, -22, 0]);
+    await K.coax(g, d, [[-12, -5]]);
+    await K.bounce(g, [[-12, 0, -5], [-12, 0, 10]], d);
+    await K.haul(g, d, [[-12, 18]]);
+    await K.swingOn(g, [-12, 10, 10], [-12, 0, 2], { kind: 'chain' });
+    assert.ok(s.distTo([-12, 2]) < 0.5);
+    await K.tagAlong(g, d, [[-20, 0], [-20, 12], [-8, 12]]);
+    const rats = [0, 1, 2].map(i => g.add('critter:rat', [-14 + i * 3, 0, 6, 0]));
+    assert.equal(await K.roundUp(g, rats, { need: 2, around: [-12, 6] }), 2);
+    await K.steadyOn(g, { dur: 1 }); await K.combo(g, [['Go', 'punch', () => {}]]);
+    assert.equal(await K.persuade(g, '?', [{ text: 'No', me: 'sad sigh' }, { text: 'Yes', right: true, me: 'grin nod' }], { with: d }), 2);
+    await K.brawl(g, 'Fight', [-12, 0], [{ merryman: 2 }]);
+    assert.equal(s.mode, 'walk'); assert.equal(d.mode, 'walk'); assert.equal(g.control, 'walk');
+    assert.ok(!Object.hasOwn(g.sys, 'spawn'));
+  }, { pick: 0, limit: 400 });
+});
