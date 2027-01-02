@@ -175,8 +175,8 @@ const FRAG_NRM = `#include <normal_fragment_maps>
 #if C_FIN > 1
 {
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-  vec3 g = sign(det) * (dFdx(cHt) * r1 + dFdy(cHt) * r2) / max(abs(det), 1e-10) * 0.004;
-  normal = normalize(normal - g / max(1.0, length(g) * 2.5));
+  vec3 g = sign(det) * (dFdx(cHt) * r1 + dFdy(cHt) * r2) / max(abs(det), 1e-10) * 0.0012;
+  normal = normalize(normal - g / max(1.0, length(g) * 6.0));
 }
 #endif`;
 // cloth brightens softly toward its silhouette
