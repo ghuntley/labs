@@ -6,3 +6,5 @@ Poly Haven (polyhaven.com): leather_white, rough_linen
 
 Fonts (SIL Open Font License 1.1), rasterised into textures
 Barlow Condensed, Share Tech Mono, Michroma, Saira Stencil One, Architects Daughter
+
+Photographic surface layers (surf_c.webp) were made for this project with an image generation tool.
