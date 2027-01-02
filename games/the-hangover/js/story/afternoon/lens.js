@@ -19,6 +19,8 @@ const GAIT = { sneak: 'sneak', walk_tired: 'idle_tired', push: 'push', drag: 'dr
 const TIGER = { idle: [0.97, 0.85], sit: [1.1, 0.74], lie: [0.58, 0.87], sleep: [0.2, 0.9], eat: [0.35, 0.95], stalk: [0.6, 0.81], groom: [0.45, 0.95] };
 const FALL = /knock|fall|collapse|tackled|faint|lie/;
 export const lying = a => !a.creature && (/^(down|lie)/.test(a.pose) || !!(a.act?.hold && FALL.test(a.act.clip)));
+// Face down, the face is best seen from beyond the head.
+const prone = a => a.pose === 'lie_front' || a.act?.clip === 'fall_front';
 const bulk = a => ({ big: 1.15, heavy: 1.12 }[PEOPLE[a.who]?.build] || 1);
 export const facingOf = a => (a.fixed || a.facing == null ? a.heading : typeof a.facing === 'number' ? a.facing : headingTo(a.pos, a.facing.pos));
 const seated = a => a.fixed || /^sit/.test(a.pose);
@@ -95,8 +97,7 @@ function dressing(g) {
 // Distance along a ray before it meets dressing without collision.
 function dressHit(g, o, u, L) {
   let best = L;
-  const list = g.director?.block?.length ? [...dressing(g), ...g.director.block] : dressing(g);
-  for (const [x, z, hx, hz, top, y0 = 0] of list) {
+  for (const [x, z, hx, hz, top, y0 = 0] of dressing(g)) {
     const dx = x - o[0], dz = z - o[2];
     if (Math.abs(dx) > L + hx + hz + 1 || Math.abs(dz) > L + hx + hz + 1) continue;
     let t0 = 0, t1 = best;
@@ -142,6 +143,16 @@ function crowdIn(g, pos, at, skip, look, fov, soft) {
     else if (look && s < Math.min(3, L * 0.7)) { // a big shape looming in the foreground
       const v = onScreen(g, [e[0], e[1] - 0.2, e[2]], pos, look, fov);
       if (v && Math.abs(v[0]) < 1.1 && Math.abs(v[1]) < 1.3) cost += (2.2 * (1.2 - Math.abs(v[0])) + 0.6) * clamp(2.4 / Math.max(0.8, s), 0.6, 1.6);
+    }
+  }
+  // Parked cars: keep out of them and off the far side of them.
+  for (const t of g.things.values()) {
+    if (!t.vehicle || t.visible === false || !t.size || flat(t.pos, pos) > L + 8) continue;
+    const sn = Math.sin(t.heading), cs = Math.cos(t.heading), hw = t.size[0] / 2 + 0.15, hl = t.size[2] / 2 + 0.15;
+    for (let s = 0; s < L - 0.4; s += 0.5) {
+      const x = pos[0] + u[0] * s - t.pos[0], z = pos[2] + u[2] * s - t.pos[2], y = pos[1] + u[1] * s - t.pos[1];
+      if (y > t.size[1] + 0.1 || Math.abs(x * sn + z * cs) > hl || Math.abs(x * cs - z * sn) > hw) continue;
+      cost += s < 0.6 ? 8 : 4; break;
     }
   }
   for (const o of g.world.solids) {
@@ -195,7 +206,7 @@ const distFor = (H, fov) => H / (2 * Math.tan(fov * RAD / 2));
 function sideFor(g, a, b, side) {
   const D = g.director; if (!D || !b) return side ?? 1;
   const h = headingTo(a.pos, b.pos);
-  if (side !== undefined || !D.axis || flat(D.axisAt, a.pos) > 8) {
+  if (side !== undefined || !D.axis || (D.axisAt && flat(D.axisAt, a.pos) > 8)) {
     const s = side ?? 1, n = h + s * PI / 2; D.axis = [Math.sin(n), Math.cos(n)]; D.axisAt = [...a.pos]; return s;
   }
   const n = h + PI / 2; return Math.sin(n) * D.axis[0] + Math.cos(n) * D.axis[1] >= 0 ? 1 : -1;
@@ -289,7 +300,7 @@ function downShot(g, a, o, side) {
   const e = eyeOf(a), at = mixV(e, [a.pos[0], e[1], a.pos[2]], 0.25), out = [];
   const wide = /full|wide|play|medium/.test(o.kind0 || '') ? 1.35 : 1;
   [0.7, -0.7, 1.3, -1.3, 0.2, 2.0, -2.0].forEach((t, i) => {
-    const p = offset(at, a.heading + t * side, 0, 1.5 * wide, 1.35 * wide), re = (q, f) => aim(g, q, at, f, 0, 0.1 + (o.lift || 0));
+    const p = offset(at, a.heading + (prone(a) ? PI : 0) + t * side, 0, (prone(a) ? 1.0 : 1.5) * wide, 1.35 * wide), re = (q, f) => aim(g, q, at, f, 0, 0.1 + (o.lift || 0));
     out.push({ p, at: re(p, 40), fov: 40, re, subj: [at], skip: [a], pen: i * 0.2, kind: 'down' });
   });
   return out;
@@ -311,11 +322,11 @@ export function compose(g, a, kind = 'medium', o = {}) {
   else {
     if (kind === 'over') {
       const gap = flat(a.pos, b.pos), off = Math.abs(wrapAngle(headingTo(a.pos, b.pos) - facingOf(a)));
-      if (lying(b) || b.creature || a.creature || gap < 1.1 || gap > 5 || off > 0.9 || Math.abs(eyeOf(a)[1] - eyeOf(b)[1]) > 0.45 || aspectOf(g) < 1.2) kind = 'medium';
+      if (lying(b) || b.creature || a.creature || gap < 1.1 || gap > 4 || off > 0.9 || Math.abs(eyeOf(a)[1] - eyeOf(b)[1]) > 0.45 || aspectOf(g) < 1.2) kind = 'medium';
       else cands = [...over(g, a, b, o, side), ...single(g, a, b, 'medium', o, side, 2.5)];
     }
     if (kind === 'two') {
-      if (aspectOf(g) < 0.8 && flat(a.pos, b.pos) > 2.5 && !o.force) kind = 'medium';
+      if (!o.force && ((aspectOf(g) < 0.8 && flat(a.pos, b.pos) > 2.5) || Math.abs(eyeOf(a)[1] - eyeOf(b)[1]) > 0.7)) kind = 'medium';
       else cands = [...two(g, a, b, o, side), ...(o.force ? [] : single(g, a, b, o.lift ? 'play' : 'medium', o, side, 2.0))];
     }
     if (!cands.length) cands = single(g, a, b, kind, o, side);
@@ -341,7 +352,7 @@ export function frame(g, a, kind = 'medium', o = {}) {
   return take(g, c, o, a);
 }
 // Hold several points or bodies in one frame, seen from heading `yaw` (from the subject toward the camera).
-export function hold2(g, list, yaw, o = {}) {
+function hold2(g, list, yaw, o = {}) {
   const pts = [], skip = [], subj = [];
   for (const x of list) {
     const b = Array.isArray(x) ? null : body(g, x);
@@ -386,7 +397,7 @@ export function rider(g, a, how = 'one') {
   if (how === 'pair' && mate && !tall) return mount(g, c, rear ? 'bench' : 'dash');
   if (how === 'out') return mount(g, c, 'door', { rel: [s * 1.75, y + 0.08, f + (rear ? 0.75 : 0.6)], relAt: [r, y - 0.08, f], fov: 34 });
   if (rear) return mount(g, c, 'bench', { rel: [-s * 0.12, 1.22, -0.3], relAt: [r * 0.85, y - 0.07, f + 0.05], fov: 52 });
-  return mount(g, c, 'dash', { rel: [-s * 0.22, 1.18, 0.6], relAt: [r * 0.95, y - (s < 0 ? 0.04 : 0.09), f + (s < 0 ? -0.1 : 0.06)], fov: 50 });
+  return mount(g, c, 'dash', { rel: [-s * 0.08, 1.2, 0.62], relAt: [r * 1.05, y - (s < 0 ? 0.04 : 0.09), f + (s < 0 ? -0.1 : 0.06)], fov: 48 });
 }
 
 // ---------------------------------------------------------------- conversation
@@ -462,7 +473,9 @@ export async function cover(g, ids, o = {}) {
         else {
           let k = l.cam || (o.by && o.by[id]) || kinds[n % kinds.length];
           if (Array.isArray(k)) { // a hand-placed shot for this line
-            g.cam.shot({ from: k[0], at: k[1], fov: k[2] ?? 40, blur: 0.35, sec: g.length(l) + 0.6, ease: 'linear', to: K.on.pushIn ? { from: mixV(k[0], k[1], 0.05) } : undefined });
+            let at = k[1];
+            if (aspectOf(g) < 1) { const e = eyeOf(a), v = onScreen(g, e, k[0], at, k[2] ?? 40); if (v && Math.abs(v[0]) > 0.45 && Math.abs(v[0]) < 3.5) at = aim(g, k[0], e, k[2] ?? 40, clamp(v[0], -0.25, 0.25), clamp(v[1], 0, 0.5)); }
+            g.cam.shot({ from: k[0], at, fov: k[2] ?? 40, blur: 0.35, sec: g.length(l) + 0.6, ease: 'linear', to: K.on.pushIn ? { from: mixV(k[0], at, 0.05) } : undefined });
             if (D) { D.subject = a; D.kind = 'set'; }
             held = null; prev = a; if (D) { D.last = a; D.other = b; D.lastT = g.clock; }
             n++; await g.say(id, { gap: o.gap ?? K.lineGapSec }); continue;
@@ -509,8 +522,8 @@ export function roam(g, o) {
 }
 // Stop the director touching the camera (true) or let it again (false).
 export function lock(g, on = true) { if (g.director) g.director.lock = on; }
-// Extra things for the camera to keep clear of: [[x, z, halfX, halfZ, top]].
-export function avoid(g, list) { if (g.director) g.director.block = list || []; }
+// Keep coverage on one side of every conversation: `yaw` is the heading from the people toward the camera.
+export function axis(g, yaw) { const D = g.director; if (D) { D.axis = yaw == null ? null : [Math.sin(yaw), Math.cos(yaw)]; D.axisAt = null; } }
 
 function zoneAt(g, p) {
   const D = g.director, S = SETS[g.placeId] || {};
@@ -527,9 +540,9 @@ function goalOf(g) {
 function startRoam(g, blend = K.roamBlendSec) {
   const D = g.director, me = g.me; if (!me) return;
   if (!K.on.roam || me.ride || D.roam === false) { D.mode = null; return D.raw.chase({ blend }); }
-  const st = { zone: undefined, piv: null, ahead: [0, 0], turn: 0, ctl: null, yaw: 0 };
+  const st = { zone: undefined, piv: null, ahead: [0, 0], turn: 0, ctl: null, yaw: 0, swing: 0, want: 0, probe: 0 };
   const enter = (z, a) => {
-    st.zone = z; st.turn = 0;
+    st.zone = z; st.turn = 0; st.dx = 0; st.swing = st.want = st.probe = st.side = st.around = 0;
     const Z = z || {}, goal = Z.to !== undefined ? g.where(Z.to).pos : goalOf(g);
     const way = goal && flat(goal, a.pos) > 1.5 ? headingTo(a.pos, goal) : a.heading;
     if (Z.yaw !== undefined) st.yaw = Z.yaw;
@@ -552,7 +565,29 @@ function startRoam(g, blend = K.roamBlendSec) {
     }
     const Z = z || {}, tall = aspectOf(g) < 1;
     if (inp.lookX && !Z.at) st.turn -= inp.lookX;
-    const yaw = st.yaw + st.turn, H = Z.h ?? 1.25;
+    const H = Z.h ?? 1.25;
+    // Outdoors, rise over low obstacles before giving up distance.
+    if (!Z.at && !Z.box && !Z.free) {
+      if ((st.probe -= dt) <= 0 || snap) {
+        st.probe = 0.2; const D0 = Z.dist ?? 5.5, o = [a.pos[0], a.pos[1] + H + 0.2, a.pos[2]];
+        const room = (lift, t) => { const d = sub(offset(o, st.yaw + st.turn + t, Z.shift || 0, (Z.up ?? 1.0) + lift, -D0), o), L = length(d); return reach(g, o, unit(d), L, 0.2) / L; };
+        let best = 0, bs = -1, side = 0;
+        for (const lift of [0, 1.5, 3, 4.5]) {
+          const r = room(lift, 0);
+          if (r - lift * 0.06 > bs) { bs = r - lift * 0.06; best = lift; }
+          if (r > 0.8) break;
+        }
+        // Backed against something tall: swing round it.
+        if (bs < 0.45) for (const t of [0.7, -0.7, 1.4, -1.4, 2.2, -2.2, PI]) {
+          const sc = room(0.5, t) - Math.abs(t) * 0.12 + (t === st.side ? 0.2 : 0);
+          if (sc > bs + 0.15) { bs = sc; best = 0.5; side = t; }
+        }
+        st.want = best; st.side = side;
+      }
+      st.swing = snap ? st.want : follow(st.swing, st.want, st.want > st.swing ? 5 : K.roamTurnRate, dt);
+      st.around = snap ? st.side || 0 : follow(st.around || 0, st.side || 0, 2.5, dt);
+    }
+    const yaw = st.yaw + st.turn + (st.around || 0);
     const sp = Math.min(1, a.speed / 3), ahead = (Z.ahead ?? K.roamLookAheadM) * sp;
     const want = [a.pos[0], a.pos[1] + H, a.pos[2]];
     if (snap) { st.piv = want; st.ahead = [0, 0]; st.cur = null; }
@@ -560,12 +595,14 @@ function startRoam(g, blend = K.roamBlendSec) {
       st.ahead = [follow(st.ahead[0], a.vel[0] / Math.max(1, a.speed) * ahead, K.roamAheadRate, dt), follow(st.ahead[1], a.vel[2] / Math.max(1, a.speed) * ahead, K.roamAheadRate, dt)];
       const gap = flat(st.piv, want), k = gap < K.roamDeadM ? K.roamFollowRate * 0.3 : K.roamFollowRate * (1 + gap);
       st.piv = [follow(st.piv[0], want[0], k, dt), follow(st.piv[1], want[1], 3, dt), follow(st.piv[2], want[2], k, dt)];
+      // Don't let the lagging pivot cut through a corner.
+      if (gap > 0.2 && !Z.at && !Z.free) { const d = sub(st.piv, want); if (g.world.ray(want, unit(d), gap + 0.15)) st.piv = want; }
     }
     let look = [st.piv[0] + st.ahead[0], st.piv[1], st.piv[2] + st.ahead[1]];
     // Lean the frame toward where we are going, or toward the heart of the set.
     const pull = Z.look || (Z.lead && st.goal);
     if (pull) {
-      const q = Z.look || goalOf(g) || st.goal, w = Z.lead ?? 0.3, dx = (q[0] - look[0]) * w, dz = (q[2] - look[2]) * w, l = Math.hypot(dx, dz), m = Math.min(1, (Z.maxLead ?? 2) / (l || 1));
+      const q = Z.look || goalOf(g) || st.goal, w = Z.lead ?? 0.3, dx = (q[0] - look[0]) * w, dz = (q[2] - look[2]) * w, l = Math.hypot(dx, dz), m = Math.min(1, (Z.maxLead ?? 2) * (tall ? 0.4 : 1) / (l || 1));
       look = [look[0] + dx * m, Z.look && Z.look[1] !== undefined ? mix(look[1], Z.look[1], w) : look[1], look[2] + dz * m];
     }
     if (st.foe && !st.foe.gone) look = mixV(look, [st.foe.pos[0], look[1], st.foe.pos[2]], 0.4);
@@ -573,9 +610,17 @@ function startRoam(g, blend = K.roamBlendSec) {
     if (Z.at) {
       pos = Z.rail ? mixV(Z.at, [look[0] + Z.at[0] - Z.rail[0], Z.at[1], look[2] + Z.at[2] - Z.rail[1]], Z.slide ?? 0.5) : [...Z.at];
     } else {
-      const D0 = (Z.dist ?? 5.5) * (tall ? 1.15 : 1), up = Z.up ?? 1.0;
+      const D0 = (Z.dist ?? 5.5) * (tall ? 1.15 : 1), up = (Z.up ?? 1.0) + st.swing;
       const from = [st.piv[0], st.piv[1] + 0.2, st.piv[2]];
       let want2 = offset(from, yaw, Z.shift || 0, up, -D0);
+      // Slide sideways to keep pillars out from in front of the player.
+      if (Z.posts) {
+        const clear = dx => Z.posts.every(([x, z]) => { const t = (z - from[2]) / (want2[2] - from[2]); return t <= 0 || t >= 1 || Math.abs(from[0] + (want2[0] + dx - from[0]) * t - x) > 0.75; });
+        let dx = st.dx || 0;
+        if (!clear(dx)) dx = [0, 1, -1, 2, -2, 3, -3, 4, -4].sort((p, q) => Math.abs(p - dx) + Math.abs(p) * 0.5 - Math.abs(q - dx) - Math.abs(q) * 0.5).find(clear) ?? 0;
+        else if (dx && clear(0) && clear(dx * 0.5)) dx = 0;
+        st.dx = dx; want2[0] += dx;
+      }
       if (Z.box) {
         // Slide along the walls of the room before giving up distance.
         const [x0, z0, x1, z1] = Z.box; let t = 1;
@@ -587,14 +632,19 @@ function startRoam(g, blend = K.roamBlendSec) {
         want2 = [clamp(mix(q[0], want2[0], slide), x0, x1), want2[1], clamp(mix(q[2], want2[2], slide), z0, z1)];
       }
       const d = sub(want2, from), L = length(d) || 1, u = unit(d);
-      const l = Z.free ? L : Math.max(0.8, Math.min(L, reach(g, from, u, L + 0.25, 0.2) - 0.25));
-      st.cur = st.cur == null || snap ? l : l < st.cur ? follow(st.cur, l, 14, dt) : follow(st.cur, l, 2.5, dt);
+      const l = Z.free ? L : Math.max(0.5, Math.min(L, reach(g, from, u, L + 0.25, 0.1) - 0.25));
+      st.cur = st.cur == null || snap ? l : l < st.cur ? Math.min(l + 0.15, follow(st.cur, l, 14, dt)) : follow(st.cur, l, 2.5, dt);
       pos = along(from, u, st.cur);
       const full = Math.hypot(D0, up), got = Math.max(0.8, st.cur);
       if (got < full) fov = Math.min(66, Math.max(fov, fovFor(g, tanV(g, fov) * Math.min(1.6, Math.sqrt(full / got)))));
       if (Z.box && got < 1.6) pos[1] += (1.6 - got) * 0.5;
     }
-    if (snap || !st.pos) st.pos = pos; else st.pos = mixV(st.pos, pos, 1 - Math.exp(-8 * dt));
+    if (snap || !st.pos) st.pos = pos;
+    else {
+      st.pos = mixV(st.pos, pos, 1 - Math.exp(-8 * dt));
+      // Never glide through a wall or a vent on the way.
+      if (!Z.at && !Z.free) { const o = [st.piv[0], st.piv[1] + 0.2, st.piv[2]], d = sub(st.pos, o), L = length(d); if (L > 0.5 && g.world.ray(along(o, unit(d), 0.2), unit(d), L - 0.1)) st.pos = pos; }
+    }
     c.pos = [...st.pos]; c.fov = snap || !st.fov ? fov : follow(st.fov, fov, 3, dt); st.fov = c.fov;
     c.look = aim(g, c.pos, look, c.fov, Z.sx || 0, Z.sy ?? -0.05);
     c.focusAt = dist(c.pos, st.piv);
@@ -799,8 +849,8 @@ export function direct(g) {
       return P.minigame(def);
     };
   }
-  Object.assign(D, { mode: null, roam: null, lock: false, block: [], goal: null, axis: null, last: null, other: null, lastT: -99, piece: null, talking: null, over: false, fresh: false, own: false, still: false, follow: null, idle: 0, subject: null, st: null });
-  g.on('place', () => Object.assign(D, { mode: null, roam: null, lock: false, block: [], goal: null, axis: null, last: null, other: null, fresh: false, subject: null, st: null }));
+  Object.assign(D, { mode: null, roam: null, lock: false, goal: null, axis: null, last: null, other: null, lastT: -99, piece: null, talking: null, over: false, fresh: false, own: false, still: false, follow: null, idle: 0, subject: null, st: null });
+  g.on('place', () => Object.assign(D, { mode: null, roam: null, lock: false, goal: null, axis: null, last: null, other: null, fresh: false, subject: null, st: null }));
   g.on('cut', e => { if (e.on) D.over = false; else D.fresh = false; });
   g.every(dt => {
     if (D.mode !== 'held' || g.cine || D.lock) return;

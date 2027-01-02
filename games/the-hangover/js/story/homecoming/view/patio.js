@@ -12,7 +12,16 @@ export async function build(ctx) {
   k.at(0, 0, 12, PI, () => houseFront(k, 40, { lit: 0.8, door: 0 }));
   k.dress({
     ...FURN,
-    patiosofa(k, w, h, d) { const n = Math.round(w / 1.05); for (let i = 0; i < n; i++) k.model('wicker', -w / 2 + (i + 0.5) * w / n, 0, 0, 0, [w / n, 1, d / 0.9]); },
+    patiosofa(k, w, h, d) {
+      const weave = k.m('fabric', { color: '#3a3028', scale: 2 }), cush = k.m('fabric', '#c8bca8'), n = Math.max(1, Math.round((w - 0.3) / 0.8)), cw = (w - 0.3) / n;
+      k.box(weave, 0, 0.06, 0, w, 0.26, d); k.box(weave, 0, 0.06, -d / 2 + 0.07, w, 0.74, 0.14);
+      for (const s of [-1, 1]) { k.box(weave, s * (w / 2 - 0.075), 0.06, 0, 0.15, 0.56, d); for (const t of [-1, 1]) k.box('wood_dark', s * (w / 2 - 0.08), 0, t * (d / 2 - 0.08), 0.08, 0.06, 0.08); }
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + 0.15 + (i + 0.5) * cw;
+        k.soft(cush, x, 0.32, 0.07, cw - 0.02, 0.14, d - 0.16, 0.05);
+        k.soft(cush, x, 0.44, -d / 2 + 0.22, cw - 0.03, 0.46, 0.16, 0.06, { rx: -0.15 });
+      }
+    },
     firebowl() { k.model('firebowl'); },
   });
   // flames
@@ -20,6 +29,7 @@ export async function build(ctx) {
   k.tick((dt, t) => flames.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(t * (7 + i * 2.3) + i) * 0.2 + Math.sin(t * 13 + i * 2) * 0.1; f.rotation.y = t * 0.5 * (i - 1); }));
   k.light([0, 1.1, 0.4], '#ff9040', 14, 10, { flicker: 0.4, priority: 3 });
   k.light([0, 3.5, 5], '#ffc890', 10, 10, { priority: 2, glow: 0.2 });
+  k.light([1.5, 3.2, 7.5], '#ffd0a0', 12, 10, { priority: 2, glow: 0 });
   k.light([-5, 4, -4], '#7090ff', 12, 14, { glow: 0 });
   // lanterns and railing
   const lantern = k.m('lampshade', { color: '#fff0d8', glow: '#ffc080', glowK: 2.4 });
@@ -42,7 +52,7 @@ export async function build(ctx) {
   k.crowd(8, { kind: 'wedding', area: [-22, -30, -10, -22] });
   // trees hung with lanterns
   const globes = [];
-  for (const [x, z] of [[12, -10], [16, -22], [6, -34], [-12, -8], [14, 2], [-14, 3], [24, -8], [-28, -14]]) {
+  for (const [x, z] of [[12, -10], [16, -22], [6, -34], [-12, -8], [15, 7], [-15, 8], [24, -8], [-28, -14], [-18, -2], [18, -1]]) {
     tree(k, x, z, 1.5);
     for (let i = 0; i < 6; i++) globes.push([x + r.range(-3, 3), r.range(3, 5.5), z + r.range(-3, 3), 0, r.range(0.9, 1.4)]);
   }

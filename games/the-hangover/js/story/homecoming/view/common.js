@@ -19,6 +19,30 @@ export function tiedDrape(k, mat, x, z, top, w = 1.4, ry = 0, dir = 1) {
     return [dir * u * w * (1 - 0.85 * g), y, 0.07 * Math.sin(u * 5 * TAU) * (1 - g * 0.6)];
   }, { su: w, sv: top }));
 }
+// A great curtain of silk hung from a beam, billowing down into a tie at x = 0. `dir` points away from the opening.
+export function greatDrape(k, mat, top, tie, w, dir, o = {}) {
+  const folds = o.folds || 9, nu = k.lo ? 18 : 40, nv = k.lo ? 10 : 20, neck = 0.2, back = o.back || 0, lean = o.lean || 0;
+  const at = (u, v) => {
+    const y = top * v;
+    let inner, outer, full;
+    if (y >= tie) {
+      const q = (y - tie) / (top - tie);               // 0 at the tie, 1 at the beam
+      const belly = 1 - (1 - q) ** 2.6;                 // swells out quickly above the tie
+      inner = -neck - (w * 0.62 - neck) * belly - lean * q;
+      outer = neck + (w * 0.38 - neck) * (1 - (1 - q) ** 1.8);
+      full = 0.25 + 0.75 * Math.min(1, q * 2.2);
+    } else {
+      const q = 1 - y / tie;
+      inner = -neck - 0.42 * q ** 1.4; outer = neck + 0.3 * q ** 1.4; full = 0.25 + 0.5 * q;
+    }
+    const x = inner + (outer - inner) * u, ph = u * folds * TAU + Math.sin(u * 9 + 0.7) * 1.1 + Math.sin(u * 5 + v * 4) * 0.6;
+    const amp = (0.02 + 0.05 * full) * (0.7 + 0.45 * Math.sin(u * 17.3 + 1));
+    const bulge = Math.sin(u * PI) * 0.28 * full;
+    const pool = y < 0.12 ? (0.12 - y) * 1.5 : 0;
+    return [dir * (x + (u - 0.5) * pool), y, Math.sin(ph) * amp + bulge + back + pool];
+  };
+  k.grid(mat, nu, nv, at, { su: w * 1.6, sv: top, flip: dir < 0 });
+}
 // Festoon of bulbs.
 export function festoon(k, a, b, sag = 0.5, gap = 0.6, mat = k.glow('#ffc070', 5)) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.round(L / (k.lo ? gap * 1.6 : gap)));

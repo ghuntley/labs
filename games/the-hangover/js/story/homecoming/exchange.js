@@ -84,9 +84,9 @@ export default {
         f.chow.name = 'Mr. Chow'; await k.talk(g, 'polite.r'); g.clue('chow');
       }, { keepCam: true });
       // Size up the other side before handing anything over.
-      await k.spot(g, { from: [0.4, 1.7, 3.2], fov: 40, text: 'Size up Chow’s crew before you pay', label: 'Size up', idle: 'Look them over', count: 2, spots: [
+      await k.spot(g, { from: [0.2, 1.65, 1.2], fov: 44, text: 'Size up Chow’s crew before you pay', label: 'Size up', idle: 'Look them over', count: 2, spots: [
         { at: f.t1, label: 'The big one', note: 'Cracking his knuckles. Impatient.' },
-        { at: [0, 1.2, -8], label: 'The SUV', note: 'Tinted windows. Doug must be inside.' },
+        { at: [0.9, 1.5, -8], label: 'The SUV', note: 'Tinted windows. Doug must be inside.' },
         { at: f.t2, label: 'The other one', note: 'Keeps glancing back at the SUV.' },
       ] });
       await g.cut(async () => {
@@ -97,7 +97,7 @@ export default {
         await k.go(g, { hostage: [[2.4, 0, -9], HELD], thug2: [[3, 0, -9], [1.9, 0, -5.4, 0]] }, { speed: 2.2 }); f.suv.tween({ open: 0 }, 0.6);
         await k.talk(g, 'threat');
       });
-      await g.play('toss', { item: 'money_bag', at: f.t1, from: f.stu, label: 'Throw the bag', text: 'Throw over the ransom', view: [[5.5, 1.7, 3.0], [-0.8, 1.3, -1.2], 46], onHit: () => { f.t1.play('catch', { upper: true }); g.effect('cash', { pos: f.t1.chest, scale: 0.4 }); } });
+      await g.play('toss', { item: 'money_bag', at: f.t1, from: f.stu, label: 'Throw the bag', text: 'Throw over the ransom', view: [[6.4, 1.7, -0.4], [-0.8, 1.4, -1.2], 50], onHit: () => { f.t1.play('catch', { upper: true }); g.effect('cash', { pos: f.t1.chest, scale: 0.4 }); } });
       f.t1.hold('money_bag');
       await k.talk(g, 'paid.1', { with: f.chow });
     } },
@@ -133,7 +133,7 @@ export default {
         k.frame(g, f.phil, 'close', { lift: k.K.playLift });
       }, { keepCam: true });
       await k.press(g, 'Snap out of it', { kind: 'mash', count: 5 });
-      k.roam(g, { yaw: -2.1, dist: 6, up: 0.6, fov: 46, lead: 0.4 }); g.cam.chase({ blend: 0.5 });
+      k.roam(g, { yaw: -1.35, dist: 7, up: 0.5, fov: 46, lead: 0.4, maxLead: 2.5 }); g.cam.chase({ blend: 0.5 });
       await g.reach([1.5, 0, -5.5], { text: 'Demand a refund', r: 2 });
       await g.cut(async () => {
         f.chow.place([2.2, 0, -8.6, 0]); f.phil.place([1.4, 0, -5.6]); f.chow.turn(f.me, true); f.phil.turn(f.chow, true); od.place([3.0, 0, -5.4]); od.turn(f.chow, true);
@@ -183,7 +183,7 @@ export default {
         { text: 'You pay $80,000 for the wrong man', short: 'Paid', time: 'Sunrise' },
       ] });
       await g.cut(async () => {
-        g.cam.shot({ from: [o[0] + 3.4, 1.6, o[2] + 0.6], at: [o[0], 1.6, o[2]], fov: 30, blur: 0.7 });
+        g.cam.shot({ from: [o[0] + 2.6, 1.65, o[2] - 0.7], at: [o[0], 1.55, o[2]], fov: 26, blur: 0.7, sec: 8, ease: 'linear', to: { from: [o[0] + 2.1, 1.65, o[2] - 0.55] } });
         await k.talk(g, ['call.7', 'call.8', 'call.9', 'call.10'], { cam: false });
         await k.talk(g, 'muse', { with: { otherdoug: f.stu, alan: f.od } });
       });

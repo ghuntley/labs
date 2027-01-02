@@ -32,8 +32,8 @@ const PROPS = {
   vetkit(k) { k.box(k.m('plastic', '#b8281e'), 0, 0, 0, 0.4, 0.26, 0.15, { b: 0.02 }); k.box(k.m('plastic', '#8a1a14'), 0, 0.26, 0, 0.16, 0.05, 0.03); for (const s of [-1, 1]) { k.box(k.m('plastic', '#ffffff'), 0, 0.07, s * 0.077, 0.05, 0.13, 0.005, { b: 0 }); k.box(k.m('plastic', '#ffffff'), 0, 0.11, s * 0.077, 0.13, 0.05, 0.005, { b: 0 }); } },
   // Dressing for the lost-night snapshots.
   veil(k) {
-    const m = k.m('linen', { color: '#ffffff', double: true, opacity: 0.75, local: true, glow: '#ffffff', glowK: 0.15 });
-    k.grid(m, 16, 8, (u, v) => { const a = (u - 0.5) * 3.8, r = 0.13 + (1 - v) * 0.42 + Math.sin(u * 40) * 0.02 * (1 - v); return [Math.sin(a) * r, -1.0 * (1 - v) - 0.03, -Math.cos(a) * r - (1 - v) * 0.12]; });
+    const m = k.m('linen', { color: '#ffffff', double: true, opacity: 0.7, local: true, glow: '#ffffff', glowK: 0.2 });
+    k.grid(m, 24, 10, (u, v) => { const d = 1 - v, a = (u - 0.5) * (2.6 + d * 1.4), r = 0.1 + Math.sqrt(d) * 0.36 + Math.sin(u * 50) * 0.025 * d; return [Math.sin(a) * r, -0.95 * d - 0.02, -Math.cos(a) * r * 0.8 - 0.03 - d * 0.1]; });
     k.torus('gold', 0, -0.04, 0, 0.115, 0.012); for (let i = -2; i <= 2; i++) k.ball('gold', Math.sin(i * 0.4) * 0.115, -0.01 + (2 - Math.abs(i)) * 0.012, Math.cos(i * 0.4) * 0.115, 0.018);
   },
   chiptower(k) { ['#c02020', '#1e7a48', '#202024', '#e0b020', '#6a3aa0'].forEach((c, i) => { for (let j = 0; j < 6; j++) k.cyl(k.vc('plastic', j % 2 ? c : '#f0f0f0'), Math.sin(i * 1.7) * 0.012, (i * 6 + j) * 0.012, 0, 0.05, 0.012, { seg: 14 }); }); },

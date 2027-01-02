@@ -24,9 +24,9 @@ export default {
       k.open(g, 'sneak', 'Forty minutes on the clock');
       await k.talk(g, 'rps');
       await g.play('fiddle', { kind: 'rps', lose: true, with: f.phil, label: 'Loser feeds the tiger', view: g => k.frame(g, f.stu, 'two', { with: f.phil, force: true, yaw: 0.1, lift: k.K.menuLift }) });
-      await k.talk(g, 'lost', { with: { phil: f.stu }, shots: ['medium', 'close', 'two', 'medium'] });
+      await k.talk(g, 'lost', { with: { phil: f.stu }, shots: ['close', 'close', 'two', 'medium'] });
       k.put(g, { phil: [5.75, 0, 3.4, -0.9], stu: [4.6, 0, 3.0, 1.2] }); f.phil.hold('pepper');
-      await k.talk(g, 'pepper', { turn: false });
+      await k.talk(g, 'pepper', { turn: false, with: { phil: f.stu }, by: { 'pepper.1': [[5.9, 1.65, 2.2], [4.6, 1.5, 3.0], 36], 'pepper.2': [[4.9, 1.65, 1.9], [5.75, 1.5, 3.4], 36] } });
       f.phil.turn(STEAK, true);
       const close = [[5.2, 1.75, 3.55], [STEAK[0], 1.1, STEAK[2]], 38]; k.cam(g, close[0], close[1], { fov: 38, push: 0 });
       await g.play('timing', { rounds: 3, label: 'Grind pepper', text: 'Help season the steak', sound: 'crunch', onHit: () => g.effect('puff', { pos: [STEAK[0], 1.2, STEAK[2]], scale: 0.15, color: 0x222222 }) });
@@ -160,11 +160,10 @@ export default {
 
     { id: 'comet', title: 'Waiting for a comet', place: 'outskirts', with: { variant: 'night' }, script: [2007, 2038], film: [3828, 3905], async run(g) {
       const f = k.aboard(g, ['phil', 'stu', 'alan'], 'rough', { lane: 1, z: -180, seats: ['phil', 'alan', 'stu'] });
-      // Curled up in its own half of the back seat.
-      const t = g.add('tiger', f.car.pos); f.car.seat(t, 3); t.mount(f.car, [0.7, 0.4, -1.0], 0);
+      const t = g.add('tiger', f.car.pos); f.car.seat(t, 3); t.mount(f.car, [0.35, 0.4, -1.0], k.E);
       k.open(g, 'lounge');
       const ride = k.cruise(g, f.car, 14);
-      await g.cut(async () => { await k.carTalk(g, f.car, ['comet.1', 'comet.2', 'comet.3'], { n: 1 }); });
+      await g.cut(async () => { await k.carTalk(g, f.car, ['comet.1', 'comet.2', 'comet.3'], { n: 1, by: { 'comet.2': { rel: [0.15, 1.25, 0.62], relAt: [-0.36, 1.38, -0.25], fov: 50 }, 'comet.3': { rel: [0.0, 1.28, -0.25], relAt: [0, 1.05, -1.0], fov: 72 } } }); });
       ride.stop(); f.car.solid = true; f.car.sync();
       await g.play('drive', { car: f.car, to: [5.5, 0, -690], careful: true, bumps: 3, traffic: 0.25, hazards: 0, maxSpeed: 22, lines: ['comet.4', 'comet.5', 'comet.6'], text: 'Drive gently. Don’t wake the tiger',
         onBump: () => { g.sound('tiger_growl'); g.effect('sparks', { pos: f.car.at(0, 0.5, 2.3), scale: 0.6 }); }, stop: true });
@@ -186,7 +185,7 @@ export default {
         k.loose(g, { what: ['soda', 'paper', 'shoes'], n: 3, pos: f.car.at(1.1, 0.8, 0), vel: [2, 1.5, 0], jit: 1 });
         f.phil.wear('scratched');
         await k.talk(g, 'bail', { shots: ['medium', 'close', 'group'], gaze: false });
-        k.cam(g, [13.5, 1.7, z + 4.5], [8.5, 1.1, z], { fov: 50 });
+        k.cam(g, [12.5, 1.8, z - 4.5], [8.8, 1.1, z + 0.3], { fov: 50 });
         t.play('roar'); g.sound('tiger_roar', { at: t }); for (const a of f.all) a.play('recoil');
         await k.wait(g, 1);
       });
@@ -196,19 +195,19 @@ export default {
       const c = k.car(g, 'car', 'classic', [6, 0, -700, k.N], 'wrecked', { lights: true });
       const t = g.add('tiger', c.pos); t.fixed = true; t.solid = false; t.setPose('lie'); t.mount(c, [0, 0.45, -1.0], k.E);
       c.data.hazard = true;
-      const f = k.crew(g, ['phil', 'alan', 'stu'], [9.4, 0.12, -697.4, k.W], 'hurt', { spots: [[10.6, 0.12, -698.6, k.W], [10.9, 0.12, -696.6, k.W]], swap: false, still: true });
-      k.look(f.all, [10.0, 0, -697.6], true);
+      const f = k.crew(g, ['phil', 'alan', 'stu'], [9.2, 0.12, -698.2, k.W], 'hurt', { spots: [[10.8, 0.12, -698.8, k.W], [12.2, 0.12, -698.0, k.W]], swap: false, still: true });
+      k.look(f.all, [10.7, 0, -697.0], true); k.axis(g, k.S);
       k.lamp(g, { follow: c, off: [3, 3.4, -2], color: '#ffd8b0', power: 16, range: 14 });
       k.open(g, 'sneak');
       await g.cut(async () => {
-        await k.talk(g, 'steer');
+        await k.talk(g, 'steer', { with: { alan: f.phil }, turn: false, shots: ['medium', 'medium'] });
         await k.ask(g, 'Get Alan to the wheel', [['shine.a', null, { need: 'stu', good: true }], ['shine.b', null, { need: 'phil', good: true }]], { kind: 'medium' });
-        await k.talk(g, 'shine.r');
+        await k.talk(g, 'shine.r', { with: f.stu, turn: false });
       });
       g.music('caper', { energy: 0.6 });
       g.after(g.quick ? 0 : 2, () => k.bg(g, 'push'));
-            await g.play('push', { car: c, pushers: [f.alan, f.phil, f.stu], distance: 40, heaves: 12, text: 'Push the car to the Champ’s gate',
-        follow: g => k.dolly(g, c, { cuts: [[0, [-6.5, 1.5, 1.5], [0, 1.0, 1.0], 42], [14, [-4.5, 1.2, -5.5], [-0.3, 1.0, 0.8], 42], [28, [-5, 1.8, 6], [0, 1.0, 0.8], 44]] }) });
+      await g.play('push', { car: c, pushers: [f.alan, f.phil, f.stu], distance: 40, heaves: 12, text: 'Push the car to the Champ’s gate',
+        follow: g => k.dolly(g, c, { cuts: [[0, [-6.5, 1.5, 1.5], [0, 1.0, 1.0], 42], [14, [-5.2, 1.4, -6.2], [-0.2, 1.0, 0.6], 46], [28, [-5, 1.8, 6], [0, 1.0, 0.8], 44]] }) });
       await k.quiet(g, 4);
       await g.fadeOut(0.6);
     } },

@@ -93,7 +93,7 @@ export default {
       await g.cut(async () => {
         k.cam(g, ...ROOM, { fov: 50 }); await k.wait(g, 1);
         await k.talk(g, 'ask', { with: { jade: f.phil } });
-        await k.ask(g, 'How do you ask about Doug?', [['doug.a', null, { need: 'phil', good: true }], ['doug.b', null, { need: 'alan' }]], { key: 'opener' });
+        await k.ask(g, 'How do you ask about Doug?', [['doug.a', null, { need: 'phil', good: true }], ['doug.b', null, { need: 'alan' }]], { key: 'opener', kind: 'medium', with: j });
         await k.talk(g, ['doug.r', 'doug.1']); g.clue('bestman');
         await k.talk(g, 'doug.2', { shots: ['medium'] }); await k.beat(g, f.stu, 'confused');
         g.sound('baby_fuss'); b.setPose('fuss'); j.setPose('rock_baby'); await k.talk(g, 'fuss');

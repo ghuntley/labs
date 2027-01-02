@@ -59,7 +59,7 @@ export function withStage(V, g, fn) {
 // o: { what: id | [ids], n, pos, spread, vel, jit, spin, life, rest, knock, breakAt, stuff, scale, name, ignore }
 export function loose(V, S, o) {
   const r = random(o.seed || ++S.n * 7 + 3), list = [].concat(o.what), low = (V.q?.detail ?? 2) < 2;
-  const n = Math.max(1, Math.round((o.n || 1) * (low && o.n > 2 ? 0.5 : 1))), out = [];
+  const want = o.n || o.at?.length || 1, n = Math.max(1, Math.round(want * (low && want > 2 ? 0.5 : 1))), out = [];
   for (let i = 0; i < n; i++) {
     const id = list[i % list.length], at = o.at?.[i] || o.pos, sp = o.at ? 0 : o.spread ?? (n > 1 ? 0.25 : 0);
     const m = spawn(V, id, o, S.n * 31 + i); if (!m) continue;

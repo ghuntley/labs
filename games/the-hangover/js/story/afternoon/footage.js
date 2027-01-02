@@ -21,8 +21,18 @@ function tape(g) {
   return T;
 }
 const CAMS = { drive: [[-4.5, 3.2, 8], [-8, 0.9, 15.5], 38], fountain: [[5.5, 3.6, 27], [1.2, 0.9, 20.8], 44], gate: [[7.5, 4.0, 8], [13.5, 0.8, 16.5], 44], lawn: [[8.5, 3.4, 31.5], [12, 0.9, 26], 44] };
-function onTape(g, which) {
-  g.look('cctv'); g.grade({ cctv: 1, mono: 0.8 }, true); g.sound('switch'); const [a, b, fov] = CAMS[which]; g.cam.shot({ from: a, at: b, fov, blur: 0 });
+// On a tall screen the camera pans after whoever matters.
+function tapeCam(g, which, track) {
+  const [a, b, fov] = CAMS[which];
+  if (!track || (g.aspect || 1.78) >= 1.2) return g.cam.shot({ from: a, at: b, fov, blur: 0 });
+  let look = null;
+  g.cam.manual((c, dt) => {
+    const t = track(), want = [t.pos[0], b[1] + 0.3, t.pos[2]], r = look ? 1 - Math.exp(-14 * dt) : 1;
+    look = (look || want).map((v, i) => k.mix(v, want[i], r)); c.pos = [...a]; c.look = [...look]; c.fov = fov;
+  });
+}
+function onTape(g, which, track) {
+  g.look('cctv'); g.grade({ cctv: 1, mono: 0.8 }, true); g.sound('switch'); const b = CAMS[which][1]; tapeCam(g, which, track);
   g.tapeLight?.stop(); g.tapeLight = k.lamp(g, { name: 'tape', pos: [b[0], 5, b[2]], color: '#e0f0ff', power: 60, range: 18 });
 }
 // Push in on whoever is talking on the tape.
@@ -64,7 +74,7 @@ export default {
         k.hold(f.all); k.put(g, { phil: [0.3, 0, 2.3, k.N], stu: [-1.1, 0, 2.7, 2.7], alan: [1.5, 0, 2.9, -2.6] });
         const le = g.add('leonard', 'leo_door'); k.cam(g, [2.6, 2.0, 5.2], [0, 1.5, 0.8], { fov: 45 });
         await k.wait(g, 0.6); await k.door(g, 'frontdoor', 1, 1); await le.walk([0, 0, 0.5, k.S], { limit: 2 });
-        await k.talk(g, ['door.1', 'door.2', 'door.3']);
+        await k.talk(g, ['door.1', 'door.2', 'door.3'], { shots: ['medium', 'medium', 'close'] });
         g.sound('tiger_growl', { at: c }); await k.talk(g, 'door.4');
         le.go([[2, 0, -3], 'den_door']); await k.wait(g, 1); await g.fadeOut(0.5);
       });
@@ -79,7 +89,7 @@ export default {
         along(T.alan, [[-7.5, 21.5], [-6.3, 17.5], [-5.2, 13]], u, mv); along(T.doug, [[-17, 21], [-13, 18], [-9.5, 14.5], [-6.8, 10.5]], seg(u, 0.3, 0.9), mv);
         T.doug.show(u > 0.4); T.phil.gait = 'walk_drunk';
       };
-      onTape(g, 'drive'); seek1(0, 0);
+      seek1(0, 0); onTape(g, 'drive', () => (T.doug.visible ? T.doug : T.phil));
       // Clean up the picture first.
       await k.focus(g, { text: 'Sharpen the security footage', label: 'Sharpen' });
       await g.cut(() => tv(g, 'strut.1')(), { keepCam: true });
@@ -94,7 +104,7 @@ export default {
         along(T.doug, [[6.5, 21], [4.6, 19.5]], seg(u, 0, 0.5), mv); along(T.stu, [[-5, 24], [-2.6, 21.2]], seg(u, 0, 0.5), mv); along(T.phil, [[-2, 25.5], [-1.2, 22.2]], seg(u, 0, 0.5), mv);
         if (u > 0.5) for (const a of [T.doug, T.stu, T.phil]) a.turn(T.alan, true);
       };
-      onTape(g, 'fountain'); seek2(0, 0); T.phil.gait = '';
+      seek2(0, 0); onTape(g, 'fountain', () => T.alan); T.phil.gait = '';
       await g.cut(() => tv(g, 'cannon.1')(), { keepCam: true });
       await k.scrub(g, { seek: seek2, clock: CLOCK + 200, label: 'CAM 2 · FOUNTAIN', marks: [{ at: 0.3, text: 'Find Alan lining up his run' }, { at: 0.54, text: 'Freeze the tape at the top of Alan’s jump' }] });
       await g.cut(async () => {
@@ -113,7 +123,7 @@ export default {
         along(T.car, [[9.5, 34], [9.5, 24], [12, 13]], seg(u, 0, 0.5)); T.car.siren = u > 0.2 && u < 0.8; T.car.doors = u > 0.5 ? 1 : 0;
         T.all.forEach((a, i) => { a.show(u > 0.5); along(a, [[13.6 + (i % 2) * 0.4, 12 + i * 0.9], [17.2 - (i % 2) * 0.8, 15.5 + i * 1.4]], seg(u, 0.5, 1), Math.abs(v) > 0.05); });
       };
-      onTape(g, 'gate'); seek1(0, 0);
+      seek1(0, 0); onTape(g, 'gate', () => (T.doug.visible ? T.doug : T.car));
       await k.scrub(g, { seek: seek1, from: 0.9, clock: CLOCK - 300, label: 'CAM 3 · GATE', marks: [{ at: 0.45, text: 'Rewind to see how you arrived' }, { at: 0.7, text: 'See who got out of the cruiser' }] });
       // Pick the evidence out of the frozen frame.
       await k.spot(g, { from: [9.5, 3.2, 10.5], fov: 42, text: 'Pick out the evidence in this frame', label: 'Mark', idle: 'Scan the frame', count: 2, spots: [

@@ -58,7 +58,7 @@ export const K = {
   holdIdleSec: 2.5,          // a held shot gives way to the walking camera after this long with nothing to do
 
   dustEverySec: 0.35,
-  cabinLight: 1.6,
+  danceCutSec: 4,            // how long each angle on the dance floor holds
 
   // a little more to do
   focusRate: 0.7,

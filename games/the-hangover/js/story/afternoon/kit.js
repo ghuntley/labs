@@ -1,6 +1,6 @@
 // Staging helpers shared by the afternoon and homecoming acts. Pure simulation.
 import { K } from './tuning.js';
-import { frame, mount as mount0, rider, roam, lock, avoid, eyeOf, hold2, lying, cover, onScreen, dolly } from './lens.js';
+import { frame, mount, rider, roam, lock, axis, eyeOf, lying, cover, onScreen, dolly } from './lens.js';
 import { clamp, mix, mixV, flat, headingTo, offset, wrapAngle, toward, follow, hash, sub } from '../../core/math.js';
 
 export { K, clamp, mix, follow };
@@ -92,7 +92,7 @@ export async function establish(g, from, at, to, o = {}) {
   await g.cam.shot({ from, at, fov: o.fov ?? 48, sec: g.quick ? 0.03 : o.sec ?? K.establishSec, blur: 0.05, ease: 'inOut', to: { from: to || mixV(from, at, 0.15), at: o.at2 || at, fov: o.fov2 ?? o.fov ?? 48 } });
 }
 // ---------------------------------------------------------------- coverage (see lens.js)
-export { frame, rider, roam, dolly, lock, avoid, eyeOf, hold2 as shotOf, lying };
+export { frame, mount, rider, roam, dolly, lock, axis };
 // Speak with coverage while staying in play: for finds made while searching.
 export async function over(g, parts, o = {}) {
   const D = g.director, l = L(g, parts);
@@ -156,7 +156,7 @@ export async function ask(g, title, opts, o = {}) {
   const first = list.find(c => c.line), who = first && g.cine && !g.skipping && o.cam !== false && g.speaker(g.lineOf(first.line));
   if (who) {
     const to = g.lineOf(first.line).to, D = g.director, b = o.with || (to && g.actors.get(to)) || (D && (D.last !== who ? D.last : D.other));
-    if (who.ride) { if (who.ride.host.vehicle) { cabin(g, who.ride.host); rider(g, who, 'pair'); } }
+    if (who.ride) { if (who.ride.host.vehicle) rider(g, who, 'pair'); }
     else frame(g, who, o.kind || (b && b !== who && flat(b.pos, who.pos) < 3.5 ? 'two' : 'medium'), { with: b && b !== who ? b : null, lift: K.menuLift, side: o.side });
   }
   const i = await g.choose(list.map((c, i) => ({ line: c.line || undefined, text: c.text, need: c.need, tag: c.tag, value: i })), { title, limit: o.limit ? o.limit * (g.easy ? K.easyScale : 1) : 0, auto: best, timeout: best });
@@ -308,21 +308,16 @@ export function roll(g, c, points, o = {}) {
     c.speed = (o.reverse ? -1 : 1) * (d - prev) / Math.max(1e-3, g.dt || 0.016); prev = d; c.brake = !o.through && raw > 0.75;
   }, 'linear').then(() => { c.pos = [...pts[pts.length - 1]]; if (!o.through) c.speed = 0; c.steer = 0; c.brake = false; if (o.face !== undefined) c.heading = o.face; c.solid = solid; c.sync(); return true; });
 }
-// A soft light in the cabin after dark.
-function cabin(g, c) {
-  if (c.lit || !/night|dawn|dusk/.test(g.lookId)) return; c.lit = true;
-  lamp(g, { follow: c, off: [0, 1.3, 0.35], color: '#ffd2a0', power: K.cabinLight, range: 3.5 });
-}
-export function mount(g, c, kind, o) { cabin(g, c); return mount0(g, c, kind, o); }
 // Talk in a moving car, cutting between the cabin and the road.
 export async function carTalk(g, c, parts, o = {}) {
-  let n = o.n || 0, prev = null; cabin(g, c);
+  let n = o.n || 0, prev = null;
   for (const id of L(g, parts)) {
     if (typeof id !== 'string') { await g.talk([id], { cam: false }); continue; }
     const l = g.lineOf(id), a = g.speaker(l), to = (l.to && g.actors.get(l.to)) || (prev !== a ? prev : null);
     if (a && to && to !== a) { if (a.pose !== 'sit_drive') a.watch(to); if (to.pose !== 'sit_drive') to.watch(a); }
     if (!g.skipping) {
-      if (!a?.ride || a.ride.socket) mount(g, c, 'hood');
+      if (o.by?.[id]) mount(g, c, 'dash', o.by[id]);
+      else if (!a?.ride || a.ride.socket) mount(g, c, 'hood');
       else if (a.ride.host !== c) rider(g, a);
       else if (n % 6 === 5) mount(g, c, o.out || 'door');
       else rider(g, a, n % 4 === 0 ? 'pair' : n % 7 === 3 && !/trashed|ruined|wrecked/.test(c.state) ? 'out' : 'one');

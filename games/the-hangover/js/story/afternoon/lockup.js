@@ -62,7 +62,7 @@ export default {
         await k.talk(g, 'tour.1', { cam: false }); g.sound('crowd_laugh'); recs.forEach((a, i) => i % 2 || a.play('laugh', { upper: true }));
         recs[0].hold('phone'); recs[0].turn(f.alan, true); await k.talk(g, 'tour.2', { with: f.alan });
       });
-      k.frame(g, f.alan, 'medium', { with: recs[0], lift: k.K.playLift });
+      k.frame(g, f.alan, 'play', { angle: -0.25, lift: k.K.playLift });
       const r = await k.press(g, 'Strike a pose', { once: true });
       await g.cut(async () => {
         if (r !== 'miss') { f.alan.emote('grin'); await k.talk(g, 'tour.3', { with: recs[0] }); }
@@ -190,7 +190,7 @@ export default {
       k.open(g, 'caper');
       await g.cut(async () => {
         await k.establish(g, [11.5, 2.4, -0.8], [6, 1.2, -9], [9, 2.0, -1.5], { sec: 2.5 });
-        await k.talk(g, ['demo.1', 'demo.2']);
+        await k.talk(g, ['demo.1', 'demo.2'], { with: { stu: f.fr }, shots: ['medium', 'medium'] });
         await f.ga.walk('close', { speed: 2.5 }); await k.talk(g, 'demo.3');
         await zap(g, f.ga, f.stu); cheer(g, f);
         await k.talk(g, 'zapped');
@@ -212,7 +212,7 @@ export default {
       k.open(g, 'caper');
       g.photo('mugshot', 'photo2');
       await g.cut(() => k.talk(g, 'alan.1'));
-      k.roam(g, { at: [4.2, 1.7, -6.5], fov: 52 });
+      k.roam(g, { at: [7.8, 1.7, -8.0], fov: 52 });
       await g.reach('front', { text: 'Step up to the whiteboard', r: 1 });
       await k.talk(g, 'alan.2');
       f.alan.place('front'); f.alan.turn(f.fr, true);

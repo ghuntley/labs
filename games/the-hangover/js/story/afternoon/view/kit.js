@@ -411,6 +411,7 @@ export class Kit {
       if (spots && !o.area) { const xs = spots.map(s => s[0]), zs = spots.map(s => s[1]); o = { ...o, area: [Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1] }; }
       const c = this.people.crowd(n, { seed: this.rand.int(1, 999), ...o });
       if (c?.root) { this.root.add(c.root); this.crowds.push(c); }
+      if (c) c.pinned = n;
       if (c?.set && spots) for (let i = 0; i < n; i++) { const [x, z, h, clip, y = 0] = spots[i]; c.set(i, [x, y, z], h, clip || 'idle'); }
       return c;
     } catch (e) { console.warn(e); return null; }

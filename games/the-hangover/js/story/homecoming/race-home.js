@@ -90,7 +90,7 @@ export default {
         await k.wait(g, 0.8); await k.talk(g, 'arrive', { with: guests[0] });
       });
       k.lead(g, f.doug, { snap: true }); g.music('wedding', { energy: 0.4 });
-      k.roam(g, { yaw: 2.2, dist: 6.5, up: 0.8, fov: 46, lead: 0.4 });
+      k.roam(g, { yaw: 1.9, dist: 5.5, up: 0.5, fov: 46, lead: 0.4, maxLead: 2 });
       g.photo('joyride', [-9, 0, -2]);
       await g.reach('steps', { text: 'Get to your wedding', r: 1.8 });
       await g.fadeOut(0.5);
