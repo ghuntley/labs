@@ -49,6 +49,8 @@ export class Builder {
     }
     return out;
   }
+  // Whatever is drawn now is thrown away.
+  discard() { this.buf = (this._none ||= new Buf(null, { none: true })); this.col = [1, 1, 1]; this.occ = 0; return this; }
   // Unlit light. With vertex colours one material serves every glowing piece.
   glowMat() {
     if (!this._glow) {

@@ -58,7 +58,7 @@ export class Stage {
     // Selects a sheet and returns the uv rect of a picture on it.
     b.pic = (name, sheet) => {
       sheet ||= Object.keys(s.sheets).find(q => s.sheets[q].rects[name]) || 'paper';
-      const m = s.sheetMat[sheet]; if (!m) { b.use('paper'); return undefined; }
+      const m = s.sheetMat[sheet]; if (!m) { if (sheet === 'clear' || sheet === 'add') b.discard(); else b.use('paper'); return undefined; }
       b.use(m); return s.sheets[sheet].uv(name);
     };
     b.card = (name, x, y, z, w, h, o) => { const uv = b.pic(name, o?.sheet); if (o?.rz || o?.rx || o?.yaw) { b.push(x, y, z, o.yaw || 0, o.rx || 0, o.rz || 0); b.face(0, 0, 0, w, h, { uv, ...o }); b.pop(); } else b.face(x, y, z, w, h, { uv, ...o }); return b; };
