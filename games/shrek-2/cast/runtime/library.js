@@ -1,7 +1,7 @@
 // Loads packs and textures, caches assembled looks, and hands out figures.
 import * as THREE from '../../vendor/three.module.min.js';
 import { readPack } from './pack.js';
-import { castMaterial, setDetail } from './shade.js';
+import { castMaterial, setDetail, groomDepth } from './shade.js';
 import { assemble, createFigure, freeGroup } from './figure.js';
 import { extraMaterial } from './extras.js';
 
@@ -29,6 +29,8 @@ export function createLibrary(R, o = {}) {
         const [pack] = await Promise.all([A.buffer(base + name + '.glb').then(readPack), loadCommon()]);
         if (pack.tex) [pack.map, pack.surfMap, pack.maskMap] = await Promise.all([tex(pack.tex + '_c.webp', true), tex(pack.tex + '_s.webp', false), pack.mask ? tex(pack.tex + '_m.webp', false) : null]);
         if (pack.card) pack.cardMap = await tex(pack.card + '.webp', true);
+        if (pack.crease && level > 0) pack.creaseMap = await tex(pack.tex + '_k.webp', false);
+        if (Object.values(pack.parts).some(p => p.kind === 'groom')) lib.strands ||= await tex('strands.webp', false);
         for (const k in pack.parts) if (pack.parts[k].ex.tex) { const t = pack.parts[k].ex.tex; pack.parts[k].map = await tex(t + '.webp', true); }
         return (e.pack = pack);
       })());
@@ -41,11 +43,14 @@ export function createLibrary(R, o = {}) {
 
   const lib = {
     R, level, sockets: o.sockets, minLod: level === 0 ? 2 : level === 1 ? 1 : 0, lodBias: [1, 0.8, 1, 1.25, 1.6][level] ?? 1, tex, base,
-    material(g, U, def, fur) {
+    fringe: level >= 2, strands: null,
+    groomDepth() { return groomDepth(lib.strands); },
+    material(g, U, def, fur, fringe) {
       let m;
-      if (g.kind === 'body' || g.kind === 'face') {
+      if (g.kind === 'groom') m = castMaterial({ U, low: level === 0, side: THREE.DoubleSide, fringe, groom: { map: lib.strands, cut: lib.fringe ? 0.5 : 0.4, ...g.ex } });
+      else if (g.kind === 'body' || g.kind === 'face') {
         const card = /cards$/.test(g.ex.group || '');
-        m = castMaterial({ map: g.pack.map, surf: g.pack.surfMap, mask: g.pack.maskMap, U, low: level === 0, fur, card, side: g.ex.double || card ? THREE.DoubleSide : THREE.FrontSide });
+        m = castMaterial({ map: g.pack.map, surf: g.pack.surfMap, mask: g.pack.maskMap, U, low: level === 0, fur, card, side: g.ex.double || card ? THREE.DoubleSide : THREE.FrontSide, crease: g.pack.creaseMap && g.ex.crease && !fur ? { map: g.pack.creaseMap, k: g.ex.crease, rect: g.pack.crease } : null });
       } else m = extraMaterial(g, U, def, lib);
       return lib.hook ? lib.hook(m, g, def) : m;
     },
@@ -73,7 +78,7 @@ export function createLibrary(R, o = {}) {
       for (const [k, L] of looks) if (!L.live && L.groups && epoch - L.used > keep) { for (const g of L.groups) freeGroup(g); looks.delete(k); }
       const need = new Set(); for (const L of looks.values()) for (const s of L.def.parts) need.add(split(s)[0]);
       // GPU copies only; three re-uploads if the texture is used again
-      for (const [k, e] of packs) if (!need.has(k) && e.pack && epoch - e.used > keep) { e.pack.map?.dispose(); e.pack.surfMap?.dispose(); e.pack.maskMap?.dispose(); }
+      for (const [k, e] of packs) if (!need.has(k) && e.pack && epoch - e.used > keep) { e.pack.map?.dispose(); e.pack.surfMap?.dispose(); e.pack.maskMap?.dispose(); e.pack.creaseMap?.dispose(); }
     },
     stats() { const r = {}; for (const [k, L] of looks) if (L.groups) r[k] = { draws: L.groups.length, tris: [0, 1, 2].map(i => L.groups.reduce((s, g) => s + g.tris[i], 0)) }; return r; },
   };

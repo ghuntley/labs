@@ -19,6 +19,7 @@ from mats import MATS
 V = Vector
 LEAF = json.load(open(os.path.join(HERE, 'leaves.json')))
 LEAF2 = json.load(open(os.path.join(HERE, 'leaves2.json'))) if os.path.exists(os.path.join(HERE, 'leaves2.json')) else {}
+DECO2 = json.load(open(os.path.join(HERE, 'deco2.json'))) if os.path.exists(os.path.join(HERE, 'deco2.json')) else {}
 DECO = json.load(open(os.path.join(HERE, 'deco.json'))) if os.path.exists(os.path.join(HERE, 'deco.json')) else {}
 
 
@@ -455,7 +456,7 @@ class Mesh:
 
     def quad(s, x, y, z, w, h, uv=(0, 0, 1, 1), ry=0, rx=0, rz=0, two=False, base=False, m=None, c=None):
         """Textured card centred at x,y,z facing +Z. uv may be an atlas name."""
-        if isinstance(uv, str): uv = DECO.get(uv) or LEAF[uv]
+        if isinstance(uv, str): uv = DECO.get(uv) or DECO2.get(uv) or LEAF[uv]
         u0, v0, u1, v1 = uv; o = h / 2 if base else 0
         vs = [(-w / 2, o - h / 2, 0), (w / 2, o - h / 2, 0), (w / 2, o + h / 2, 0), (-w / 2, o + h / 2, 0)]
         uvs = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
@@ -463,8 +464,11 @@ class Mesh:
         return s.tris(vs, f, uvs=uvs, xf=m if m is not None else M(x, y, z, ry, rx, rz), cols=None if c is None else [lin(c)] * 4)
 
     def decal(s, name, x, y, z, w, h=None, **k):
-        uv = DECO[name]; asp = (uv[3] - uv[1]) / (uv[2] - uv[0])
-        old = s.mat, s.tint; s.use(k.pop('mat', 'deco'), k.pop('tint', None))
+        two_ = name in DECO2 and name not in DECO
+        uv = DECO2[name] if two_ else DECO[name]; asp = (uv[3] - uv[1]) / (uv[2] - uv[0])
+        mat = k.pop('mat', 'deco')
+        if two_ and mat in ('deco', 'decolit'): mat = mat.replace('deco', 'deco2')
+        old = s.mat, s.tint; s.use(mat, k.pop('tint', None))
         s.quad(x, y, z, w, h or w * asp, uv, **k); s.mat, s.tint = old
 
     def card(s, c, ax, ay, uv, center=None, shade=1.0, bend=0.0, n=1, shade0=None, nfix=None):

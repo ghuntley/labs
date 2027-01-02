@@ -391,7 +391,7 @@ function scatter(n, area, rand) {
   return out;
 }
 
-export function createCrowds(R) {
+export function createCrowds(R, common) {
   const level = R?.q?.level ?? 3, geos = new Map(), live = new Set();
   let serial = 0;
   const geoOf = (name, P, q) => { const k = name + q; if (!geos.has(k)) { const b = new Build(q); SHAPES[name](b, P); geos.set(k, b.geo()); } return geos.get(k); };
@@ -527,7 +527,7 @@ export function createCrowds(R) {
     live.add(crowd);
     return crowd;
   }
-  const people = createPeople(R, { moodName: n => MOODS[moodIndex(n)], fallback: create });
+  const people = createPeople(R, { moodName: n => MOODS[moodIndex(n)], fallback: create, common });
   return {
     create(n, o = {}) { return !o.simple && canCrowd(R, KINDS[o.kind] ? o.kind : 'town') ? people.create(n, o) : create(n, o); },
     ready: () => people.ready(),

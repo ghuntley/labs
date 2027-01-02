@@ -1,7 +1,7 @@
 // Feel values for animation. Lengths given as `Frac` are shares of a limb or body length.
 export const ANIM = {
   // switches
-  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true },
+  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true, mocap: true, steps: true, lips: true, face: true, listen: true },
 
   // blending
   poseBlendSec: 0.28,        // between base poses
@@ -26,7 +26,17 @@ export const ANIM = {
   walkArmSwing: 0.32, runArmSwing: 0.5,
   hipTwistRad: 0.1, chestTwistRad: 0.16,
   leanPerAccel: 0.012, maxLeanRad: 0.16, runLeanRad: 0.2, turnLeanPerRadps: 0.035, maxTurnLeanRad: 0.2,
+  shortStrideGain: 0.15,     // extra stride for stubby legs
+  runBiasFrac: 0.08,         // runners land nearer under the hips
+  skirtLift: 0.45,           // heel kick kept under a long skirt
+  gaitSwayFrac: 0.018,       // sideways shift of weight added to captured cycles
   turnStepRad: 0.5,          // turning in place beyond this takes a step
+
+  // starts, stops, turns and planted feet
+  startLean: 0.14, stopLean: 0.16, stopDip: 0.1, settleHz: 2.4, transitionAmt: 0.6,
+  pivotRadps: 7, turnLagShare: 0.7, turnLagMaxRad: 0.7, turnLagRate: 9,
+  stepAfterFrac: 0.16, stepSettleFrac: 0.07, stepSec: [0.2, 0.32], stepLiftFrac: 0.13, lockSlipFrac: 0.2, releaseSec: 0.18,
+  stopBlendRate: 7,
   groundMaxFrac: 0.35,       // largest slope correction under a foot
   groundRate: 14,
 
@@ -35,7 +45,7 @@ export const ANIM = {
 
   // idle
   breathHz: 0.26, breathRad: 0.022, swayHz: 0.11, swayFrac: 0.03,
-  fidgetAfterSec: [6, 12], fidgetSec: 2.6,
+  fidgetAfterSec: [6, 12], fidgetSec: 2.6, idleLife: 1.2,
 
   // gaze
   gazeRate: 7, gazeMaxYawRad: 1.25, gazeMaxPitchRad: 0.6, gazeGiveUpRad: 2.3, gazeChestShare: 0.25,
@@ -43,7 +53,17 @@ export const ANIM = {
 
   // talking
   talkInRate: 6, talkOutRate: 3, beatMinSec: 0.28, beatDecay: 7, gestureEverySec: [1.1, 2.2], gestureBlendRate: 7,
-  talkNodRad: 0.07, talkAmp: 1,
+  talkNodRad: 0.09, talkAmp: 1,
+  gestureLeadSec: 0.05,      // a stroke lands this long before its stressed syllable
+  gestureGapSec: [0.8, 1.5], // least time between gestures, lively to calm
+  gestureInSec: 0.22, gestureOutSec: 0.4, gestureMixSec: 0.25, gestureHoldSec: 0.5,
+  gestureBig: 1.1,           // extra reach of captured gestures
+  authoredShare: 0.45,       // chance a telling word gets its own authored gesture
+  talkLeanRad: 0.1, talkShiftFrac: 0.06, talkStepFrac: 0.2,
+  reactLagSec: 0.3, listenNodRad: 0.14, listenAmt: 1,
+
+  // face
+  lipLeadSec: 0.04, feelInRate: 12, feelOutRate: 5, feelLingerSec: 1.6, rigSpeechLife: 0.6,
 
   // pairs
   pairRangeBodies: 1.25, pairMaxShiftFrac: 0.45,

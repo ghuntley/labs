@@ -75,6 +75,8 @@ def bake_piece(p, P, N):
         fr = sstep(0.2, 0.7, rad[:, 2])[:, None]
         D = norm(lerp(lerp(N, rad, 0.6), A(0, 0, 1), fr * 0.7))
         R = 0.06 * S.rig.k
+    if p.extra.get('hand'):
+        T.col[:] = 0.5; T.W[:, SI['skin']] = 1; T.kind[:] = C_SKIN; T.rough[:] = 0.55; return T
     t, i, bc = B.cast(P + D * R, -D, R * 2)
     # ignore back faces met first (the far side of a thin shell seen from within is fine; a neighbour's inside is not)
     fn = norm(hi.fnormals())

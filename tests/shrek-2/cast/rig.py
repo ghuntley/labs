@@ -151,6 +151,7 @@ class Pack:
             m.a['cls4'] = np.tile([CLS[mat.cls] / 255, 1.0, mat.kw.get('p1', 0.0), mat.emit], (len(m.v), 1))
             if 'ao' in m.a: m.a['cls4'][:, 1] = np.round(np.clip(m.a['ao'], 0, 1) * 48) / 48
             if 'p1' in m.a: m.a['cls4'][:, 2] = m.a['p1']
+            if 'emit' in m.a: m.a['cls4'][:, 3] = m.a['emit']
             mode = m.meta.get('uvmode', mat.kw.get('uvmode'))
             if mode == 'auto': m.a.pop('kuv', None)
             elif 'kuv' not in m.a and m.meta.get('grid') and 'uv' in m.a: m.a['kuv'] = m.a['uv'] - m.a['uv'].min(0)
@@ -181,6 +182,18 @@ class Pack:
             mp = os.path.join(OUT, self.name + '_m.webp')
             if has_mask: save_img(mp, S[..., 3], quality - 10, max(64, self.size // 2))
             elif os.path.exists(mp): os.remove(mp)
+            kp = os.path.join(OUT, self.name + '_k.webp')
+            if bake.crease is not None:
+                # keep only the patch of the atlas that holds creases
+                act = np.abs(bake.crease - 0.5).max(2) > 0.03; ys, xs = np.where(act)
+                if len(ys):
+                    n_ = self.size; side = min(n_, int(max(np.ptp(ys), np.ptp(xs)) * 1.1) + 8)
+                    y0 = int(np.clip((ys.min() + ys.max()) // 2 - side // 2, 0, n_ - side)); x0 = int(np.clip((xs.min() + xs.max()) // 2 - side // 2, 0, n_ - side))
+                    from scipy.ndimage import gaussian_filter
+                    K_ = gaussian_filter(bake.crease[y0:y0 + side, x0:x0 + side], (1.0, 1.0, 0))
+                    save_img(kp, K_, 90, min(512, side)); self.extras['crease'] = [round(x0 / n_, 5), round(y0 / n_, 5), round(n_ / side, 5)]
+                elif os.path.exists(kp): os.remove(kp)
+            elif os.path.exists(kp): os.remove(kp)
             if debug: save_img(f'/tmp/s/{self.name}_c.png', C); save_img(f'/tmp/s/{self.name}_s.png', S[..., :3])
             self.extras['tex'] = self.name; self.extras['mask'] = bool(has_mask)
             # metres per uv unit, for detail tiling
@@ -210,11 +223,17 @@ class Pack:
             attr = dict(POSITION=put(g.v, 'f32', 3), NORMAL=put(g.n, 'f32', 3), TEXCOORD_0=put(np.round(np.clip(g.a['st'], 0, 1) * 16383) * 4, 'u16', 2),
                         JOINTS_0=put(J, 'u8', 4), WEIGHTS_0=put(Wt, 'u8', 4), _SURF=put(np.round(np.clip(g.a['cls4'], 0, 1) * 255), 'u8', 4))
             for k in ('_SURF', 'TEXCOORD_0', 'WEIGHTS_0'): attr[k]['norm'] = True
+            if any('aux' in m.a for m in ms):
+                attr['_AUX'] = put(np.round(np.clip(np.vstack([m.a['aux'] if 'aux' in m.a else np.zeros((len(m.v), 4)) for m in ms]), 0, 1) * 255), 'u8', 4); attr['_AUX']['norm'] = True
             if any('duv' in m.a for m in ms):
                 uvm = self.extras.get('uvm', 1.0); dv = np.vstack([m.a['duv'] if 'duv' in m.a else m.a['st'] * uvm for m in ms])
                 attr['_DUV'] = put(np.round(np.clip(dv * 2048, -32767, 32767)), 'i16', 2)
             ex = dict(kind=p['kind'], joints=[p['skel'].names[i] for i in used], **p['extras'])
-            e = dict(name=p['name'], nv=len(g.v), attr=attr, idx=put(g.f, 'u32'), extras=ex, lods=[dict(ratio=r, err=er) for r, er in (p['lods'] or [])])
+            e = dict(name=p['name'], nv=len(g.v), attr=attr, idx=put(g.f, 'u32'), extras=ex, lods=[dict(ratio=min(r, cap / max(1, len(g.f))) if cap else r, err=er) for r, er, *c_ in (p['lods'] or []) for cap in [c_[0] if c_ else 0]])
+            if any('lodk' in m.a for m in ms):
+                # explicit thinning: a face survives level l while its 'lodk' is at least l
+                lk_ = np.concatenate([m.a['lodk'] if 'lodk' in m.a else np.full(len(m.v), 9.) for m in ms]); fk = lk_[g.f].min(1)
+                e['lods'] = [dict(idx=put(g.f[fk >= l - 1e-3], 'u32')) for l in (1, 2)]
             if morphs:
                 e['morphs'] = []
                 for k, lst in morphs.items():

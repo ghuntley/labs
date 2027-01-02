@@ -34,9 +34,9 @@ export default chapter({
       const puss = g.spawn('puss', M[0]); puss.ride(donkey, 'saddle2');
       g.music('triumph', { level: 0.8 }); g.ambience('crowd_cheer');
       const along = (t, s = 0) => offset(mix(M[0], M[4], t), dir, s, 0, 0);
-      for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) { const a = along(k / 4, sd * (side - 1)), b = along(k / 4 + 0.25, sd * (side + 1)); crowd(g, 45, { kind: 'town', area: [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])], y: a[1], mood: 'cheer', face: dir - sd * Math.PI / 2 }); }
+      for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) { const a = along(k / 4, sd * (side - 1)), b = along(k / 4 + 0.25, sd * (side + 1)); crowd(g, 45, { kind: 'town', area: [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])], y: a[1], mood: 'cheer', face: dir + sd * Math.PI / 2 }); }
       const fans = [];
-      for (let i = 0; i < 12; i++) { const sd = i % 2 ? 1 : -1, p = along(0.12 + i * 0.075, sd * (side - 2.5)); const id = i === 1 ? 'w1' : i === 4 ? 't1' : 'fan' + i; fans.push(g.spawn(id, i === 4 ? 'townsman' : ['townswoman', 'townswoman:commoner', 'townsman:commoner', 'townswoman'][i % 4], [...p, dir - sd * Math.PI / 2], { pose: 'cheer_loop', face: 'love' })); }
+      for (let i = 0; i < 12; i++) { const sd = i % 2 ? 1 : -1, p = along(0.12 + i * 0.075, sd * (side - 2.5)); const id = i === 1 ? 'w1' : i === 4 ? 't1' : 'fan' + i; fans.push(g.spawn(id, i === 4 ? 'townsman' : ['townswoman', 'townswoman:commoner', 'townsman:commoner', 'townswoman'][i % 4], [...p, dir + sd * Math.PI / 2], { pose: 'cheer_loop', face: 'love' })); }
       await g.cinema(async () => {
         // One admirer spots him first.
         const fan = fans[1]; donkey.go(along(0.2), { speed: 5 });

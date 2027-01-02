@@ -16,9 +16,11 @@ export function terrain(x, z) {
 }
 
 // Lighting inside the bakehouse.
-export const INSIDE = ['forge', { interior: true, sun: { dir: [0.35, 0.8, 0.45], color: '#ffc890', intensity: 1.5, shadow: 0.6 },
-  ambient: { color: '#c0a088', intensity: 0.42, ground: '#6a4a30' }, fog: { color: '#3e2c22', density: 0.008, max: 0.5, start: 6, falloff: 0.01 },
-  fill: { color: '#ffd8b8', intensity: 0.4 }, rim: { color: '#ffa060', intensity: 0.8 }, haze: 0.7, vol: 0.5, shadowRange: 30, wind: [0.1, 0, 0.1] }];
+// Moonlight through the high windows and the oven's fire carry the room.
+export const INSIDE = ['forge', { interior: true, outside: 'night', hdri: 'hearth', sun: { dir: [-0.55, 0.75, 0.35], color: '#f0dcc8', intensity: 1.25, shadow: 0.8 },
+  ambient: { color: '#8c8c9c', intensity: 0.22, ground: '#5a3c28', hdriMix: 0.5 }, fog: { color: '#2a201c', density: 0.008, max: 0.5, start: 6, falloff: 0.01 },
+  fill: { color: '#ffd8b8', intensity: 0.22 }, bounce: { color: '#c89870', intensity: 0.22 }, rim: { color: '#ffa868', intensity: 0.8 }, haze: 0.5, vol: 0.4, shape: 0.4, glow: 1,
+  grade: { target: 52, contrast: 1.12, vignette: 0.45, saturation: 0.95 }, shadowRange: 30, wind: [0.1, 0, 0.1] }];
 
 export default {
   id: 'bal-bakery', lighting: 'night', ambience: 'bakery', floor: 0, surface: 'wood', bounds: [-16, -2, -36, 16, 30, 36],
@@ -55,10 +57,11 @@ export default {
     tray: { kind: 'tray', pos: [0, 0, BAKE.tray], size: [10, 0.5, 5.8], state: 0 },
     oven: { kind: 'ovendoor', pos: [0, 0, BAKE.oven], size: [12, 10, 0.4], state: 0 },
   },
-  emitters: [{ fx: 'fireflies', pos: [0, 1.5, 22], size: 16 }, ...BAKE.stacks.map(pos => ({ fx: 'chimney', pos, scale: 1.5 })), { fx: 'dust_motes', pos: [0, 5, -16], size: [20, 8, 20] }],
-  env: { interior: false, reverb: 'hall', autoLights: false, sun: { dir: [-0.5, 0.6, 0.6], color: '#9ab0ff', intensity: 1.8 },
-    sky: { top: '#0a1230', mid: '#1a2a58', horizon: '#34487a', clouds: 0.7, cloudColor: '#5a6a9a', cloudShade: '#141c3a', moonDir: [-0.55, 0.4, -0.75], moonSize: 5 },
-    ambient: { color: '#6a80c8', intensity: 0.42 }, fog: { color: '#24325a', density: 0.006, falloff: 0.03, start: 15 }, rim: { color: '#90b0ff', intensity: 1 }, wind: [0.8, 0, 0.3], shadowRange: 40 },
+  emitters: [...BAKE.stacks.map(pos => ({ fx: 'chimney', pos, scale: 1.5 })), { fx: 'dust_motes', pos: [0, 5, -16], size: [20, 8, 20] }],
+  env: { interior: false, reverb: 'hall', autoLights: false, sun: { dir: [-0.6, 0.55, 0.5], color: '#88a4e8', intensity: 1.2 },
+    sky: { top: '#060c20', mid: '#101e3c', horizon: '#22345a', clouds: 0.85, cloudColor: '#34466c', cloudShade: '#0c1428', moonDir: [-0.55, 0.4, -0.75], moonSize: 4, stars: 0.4 },
+    ambient: { color: '#5470b0', intensity: 0.3 }, fog: { color: '#18243e', density: 0.007, falloff: 0.03, start: 15 }, rim: { color: '#90b0ff', intensity: 0.9 }, wind: [0.8, 0, 0.3], shadowRange: 40,
+    grade: { target: 38, contrast: 1.1, vignette: 0.45 } },
   assets: ['assets/ball/bakery.glb'],
   view: () => import('../view/bakery.js'),
 };

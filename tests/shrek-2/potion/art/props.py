@@ -2,6 +2,7 @@
 from arch import *
 from furn import *
 from flora import *
+import craft as K
 
 GOLD = ('gold', None); IRON = ('metal', '#4a4644'); CREAM = ('paint', '#ece4d4')
 
@@ -208,20 +209,32 @@ def build(B):
     # ---------------- heist
     ca = P('cart', .4); ca.use('cloth', '#8a8a78')
     ca.box(0, .35, 0, 1.15, .05, 1.7, bev=0)
-    for s_ in (-1, 1):
-        ca.box(s_ * .58, .35, 0, .04, .7, 1.7, bev=.01); ca.box(0, .35, s_ * .85, 1.15, .7, .04, bev=.01)
+    def canvas(L, x, z, ry):
+        # slack canvas bellied between the frame posts
+        G, C = [], []
+        for i in range(6):
+            t = i / 5; row, rc = [], []
+            for j in range(11):
+                u = j / 10; bel = sin(pi * u) * sin(pi * min(1, t * 1.1)) * .05 + .012 * sin(u * 19 + t * 3)
+                row.append(((u - .5) * L, .36 + t * .7, bel)); k = .7 + .3 * t + bel * 2; rc.append((k, k, k))
+            G.append(row); C.append(rc)
+        ca.grid(G, None, C, xf=M(x, 0, z, ry), sharp=100)
+    for s_ in (-1, 1): canvas(1.72, s_ * .58, 0, 90 * s_); canvas(1.18, 0, s_ * .85, 0 if s_ > 0 else 180)
+    ca.use('cloth', '#6e6e5e')
+    for s_ in (-1, 1): ca.box(s_ * .6, 1.0, 0, .06, .1, 1.76, bev=.02); ca.box(0, 1.0, s_ * .87, 1.24, .1, .06, bev=.02)
     ca.use('metal', '#6a6a68')
     for s_ in (-1, 1):
         for q in (-1, 1):
-            ca.rod((s_ * .6, .2, q * .87), (s_ * .6, 1.1, q * .87), .025, 6)
-            ca.cyl(s_ * .5 - .04, .12, q * .7, .12, .08, 10, rz=-90)
-        ca.rod((s_ * .6, 1.08, -.87), (s_ * .6, 1.08, .87), .025, 6); ca.rod((-.6, 1.08, s_ * .87), (.6, 1.08, s_ * .87), .025, 6)
-        ca.tube(spline([(s_ * .5, 1.0, -.87), (s_ * .5, 1.15, -1.1), (s_ * .5, 1.1, -1.2)], 2), .02, 5)
-    ca.rod((-.5, 1.1, -1.2), (.5, 1.1, -1.2), .025, 6)
-    ca.use('matte', '#15120f'); ca.box(0, .5, .875, .6, .4, .01, bev=0)
-    fl = B.sub(ca, 'flap', (0, .5, .89), 0); fl.use('cloth', '#7a7a68'); fl.box(0, 0, 0, .62, .42, .02, bev=0)
-    ld = B.sub(ca, 'lid', (0, 1.08, 0), 0); ld.use('cloth', '#9a9a88'); ld.cushion(0, -.05, 0, 1.2, .14, 1.75, .2, 3)
-    for i in range(5): bottle(ld, -.3 + (i % 3) * .3, .08, -.3 + (i // 3) * .5, .3, POTC[i], i)
+            ca.rod((s_ * .6, .2, q * .87), (s_ * .6, 1.1, q * .87), .025, 8)
+            ca.cyl(s_ * .5 - .04, .12, q * .7, .12, .08, 14, rz=-90, bev=.015); ca.box(s_ * .5, .12, q * .7, .12, .14, .06, bev=0)
+        ca.rod((s_ * .6, .3, -.87), (s_ * .6, .3, .87), .025, 6); ca.rod((-.6, .3, s_ * .87), (.6, .3, s_ * .87), .025, 6)
+        ca.tube(spline([(s_ * .5, 1.0, -.87), (s_ * .5, 1.15, -1.1), (s_ * .5, 1.1, -1.2)], 3), .02, 6)
+    ca.use('hewn', '#7a5a3c'); ca.rod((-.5, 1.1, -1.2), (.5, 1.1, -1.2), .03, 8)
+    ca.use('matte', '#15120f'); ca.box(0, .5, .905, .6, .4, .01, bev=0)
+    fl = B.sub(ca, 'flap', (0, .5, .915), 0); fl.use('cloth', '#7a7a68'); fl.box(0, 0, 0, .62, .42, .02, bev=0)
+    ld = B.sub(ca, 'lid', (0, 1.08, 0), 0); ld.use('cloth', '#9a9a88'); ld.cushion(0, -.05, 0, 1.2, .14, 1.75, .2, 4)
+    with ld.at(0, .06, 0, 90): K.crate2(ld, 1.0, .16, .6, '#7a5c40', seed=2, lid=False)
+    for i in range(6): K.flask(ld, -.15 + (i % 2) * .3, .12, -.32 + (i // 2) * .32, .3, POTC[i], i, 10)
 
     # hero bottle and a plain jar; 'potion' part is tinted at runtime
     bt = P('potion', 0, ground=None)
@@ -239,16 +252,18 @@ def build(B):
     ht.use('leather', '#6a3a20'); ht.lathe([(.113, .04), (.11, .07)], n=16)
     ht.use('matte', '#f0c040'); ht.tube(spline([(.08, .08, .05), (.15, .2, -.05), (.12, .26, -.22), (.05, .22, -.32)], 3), [.008] + [.022] * 7 + [.012, .004], 6, flat=1.8)
 
-    bm = P('beam', .3); bm.use('timber', '#7a5a3a'); bm.box(0, .2, 0, 4, .45, .45, bev=.04)
+    bm = P('beam', .3); bm.use('hewn', '#7a5c40'); K.hewn(bm, (-2, .43, 0), (2, .43, 0), .46, .46, wob=.02, bev=.05)
     bm.use(*IRON)
-    for x in (-1.8, 0, 1.8): bm.box(x, 0, 0, .2, .7, .5, bev=.02)
-    bm.use('paint', '#d8a020')
-    for i in range(8): bm.cbox(-1.5 + i * .43, .43, .23, .15, .4, .02, bev=0, rz=30)
+    for x in (-1.8, 0, 1.8): bm.box(x, 0, 0, .2, .7, .52, bev=.02)
+    for s_ in (-1, 1):
+        for x in (-.9, .9): bm.decal('stripes', x, .43, s_ * .245, 1.5, .3, ry=0 if s_ > 0 else 180)
     vt = P('vent', 0); vt.use(*IRON); vt.box(0, 0, 0, 4, .05, 1.2, bev=.01)
     vt.use('glow', '#ff6020')
     for i in range(10): vt.box(-1.7 + i * .378, .05, 0, .15, .01, .9, bev=0)
-    vt.use('copper')
-    for s_ in (-1, 1): vt.cyl(s_ * 2.15, -.3, 0, .15, 1.2, 8); vt.rod((s_ * 2.15, .8, 0), (s_ * 1.9, .8, 0), .1, 6)
+    for s_ in (-1, 1):
+        K.duct(vt, [(s_ * 2.15, -.3, 0), (s_ * 2.15, .8, 0), (s_ * 1.9, .8, 0)], .13, K.COP, .15, 0, 10)
+        vt.use(*K.BRASS); K.collar(vt, (s_ * 2.15, .3, 0), (0, 1, 0), .14, 10)
+        K.valve(vt, s_ * 2.15, .5, .22, .16)
 
     tr = P('trolley', 0, ground=None)
     with tr.at(0, .1, 0, 90): wheel(tr, .22, .08, 6, IRON, None)
@@ -258,28 +273,30 @@ def build(B):
     for i in range(3):
         hg = P(f'hanging{i}', 0, ground=None)
         with hg.at(0, 1.2, 0):
-            if i == 0: crate(hg, 1.5)
+            if i == 0: K.crate2(hg, 1.5, col='#80644a', mark='st1', seed=7)
             elif i == 1:
                 for k in range(3):
-                    with hg.at(cos(k * 2.1) * .4, 0, sin(k * 2.1) * .4): barrel(hg, .4, 1.1)
-                hg.use('planks'); hg.cyl(0, -.1, 0, .9, .1, 12)
+                    with hg.at(cos(k * 2.1) * .42, 0, sin(k * 2.1) * .42): K.keg(hg, .4, 1.1)
+                hg.use('hewn', '#6a5040'); hg.cyl(0, -.1, 0, .95, .1, 14)
+                K.hoop(hg, .86, .6, .06, .02, 14, ('rope', None))
             else:
-                hg.use('cloth', '#c8bca8'); hg.lathe([(0, -.2), (.6, 0), (.8, .7), (.6, 1.4), (.15, 1.8)], n=12, sharp=80, wob=.1)
-        top = 1.2 + (1.5, 1.1, 1.8)[i]
+                with hg.at(0, -.5, 0): K.hanging_sack(hg, 1.5, '#8a7c68', 0)
+        top = 1.2 + (1.5, 1.1, 2.5)[i]
         hg.use('rope')
-        for k in range(4): a = k * pi / 2 + .78; hg.rod((cos(a) * .7, top - .3, sin(a) * .7), (0, top + .8, 0), .025, 4, cap=False)
-        hg.rod((0, top + .8, 0), (0, 16, 0), .03, 4, cap=False)
+        if i < 2:
+            for k in range(4): a = k * pi / 2 + .78; hg.rod((cos(a) * .8, top - .1, sin(a) * .8), (0, top + .8, 0), .025, 4, cap=False)
+            hg.rod((0, top + .8, 0), (0, 16, 0), .03, 4, cap=False)
+        else: hg.rod((0, top - .3, 0), (0, 16, 0), .035, 4, cap=False)
 
     gm = P('gem', 0, ground=None); gm.use('potion', '#ffffff'); gm.lathe([(0, 0), (.22, .3), (.14, .45), (0, .45)], n=8, smooth=False)
 
     ms = P('mess', .3)
-    with ms.at(0, .3, 0, 30, rx=80): barrel(ms, .3, .7)
-    with ms.at(.5, 0, .3, 20): crate(ms, .45, mark=False)
-    ms.use('wood', '#8a6440')
-    for i in range(6): ms.box(r.uniform(-.7, .7), .01, r.uniform(-.7, .7), r.uniform(.4, .8), .04, .12, bev=0, ry=r.uniform(0, 180))
+    with ms.at(-.2, .3, -.2, 30, rx=84): K.keg(ms, .3, .7)
+    with ms.at(.5, 0, .3, 20): K.crate2(ms, .45, col='#80644a', seed=3, lid=False)
+    for i in range(8): ms.use('hewn', mulc('#80644a', r.uniform(.7, 1.1))); ms.box(r.uniform(-.7, .7), .01, r.uniform(-.7, .7), r.uniform(.4, .8), .04, .12, bev=0, ry=r.uniform(0, 180), rz=r.uniform(-8, 8))
     for i in range(5):
-        with ms.at(r.uniform(-.6, .6), .07, r.uniform(-.6, .6), r.uniform(0, 360), rx=85): bottle(ms, 0, 0, 0, .28, POTC[i], i)
-    ms.use('potion', '#a050d0'); ms.blob(0, 0, 0, .8, (1, .04, .9), 1, .3)
+        with ms.at(r.uniform(-.6, .6), .07, r.uniform(-.6, .6), r.uniform(0, 360), rx=85): K.flask(ms, 0, 0, 0, .28, POTC[i], i, 8, glass=False)
+    K.flat(ms, 'spill0', 0, .03, 0, 2.4, 2.2, 30, (.35, .12, .6)); K.flat(ms, 'feathers', .2, .04, .1, 1.8, 1.8, 0, .8)
 
     cb = P('clipboard', 0); cb.use('wood', '#6a4a30')
     for i in range(3): a = i * 2.1; cb.rod((cos(a) * .3, 0, sin(a) * .3), (0, 1.0, 0), .02, 5)

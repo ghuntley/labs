@@ -79,3 +79,72 @@ void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float s = .6 + .6
   gl_FragColor = vec4(bc * bk * pow(f, 2.) * s * (1. - vU.y) * smoothstep(0., .05, vU.y), 1.); }`, { bc: u(new THREE.Color(color)), bk: u(k) }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 16; mesh.userData.k = m.uniforms.bk; mesh.userData.ownMat = true; return mesh;
 }
+
+// ---------------------------------------------------------------- batched air
+// Many soft sprites in one draw: halos around lamps, vapour off vats, drifting motes and embers.
+// list: [{ pos, color, size, k, kind: 'halo'|'vapour'|'mote'|'ember', n, rise, spread, speed }]
+const AIR = { halo: 0, vapour: 1, mote: 2, ember: 3 };
+export function air(R, list, o = {}) {
+  if (!list?.length || !R.fx || !R.glsl?.fx || (R.q?.level ?? 0) < 1) return null;
+  const P = [], C = [], A = [], B = [], D = [], I = []; let n = 0, seed = 1;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const dens = (R.q.level < 2 ? 0.5 : 1) * (o.density ?? 1);
+  for (const s of list) {
+    const kind = AIR[s.kind || 'halo'], c = new THREE.Color(s.color || '#ffc080').multiplyScalar(s.k ?? 1);
+    const cnt = kind ? Math.max(1, Math.round((s.n || 8) * dens)) : 1;
+    for (let i = 0; i < cnt; i++) {
+      const ph = (i + rnd() * 0.8) / cnt, sd = rnd() * 100;
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        P.push(...s.pos); C.push(c.r, c.g, c.b); A.push(x, y, ph, sd);
+        B.push(s.size || 1, kind, s.rise ?? 3, s.spread ?? 1); D.push(s.speed ?? 0.1, 0);
+      }
+      I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setAttribute('pa', new THREE.Float32BufferAttribute(A, 4)); g.setAttribute('pb', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('pd', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(I);
+  const head = R.glsl.fx + 'uniform float potT; uniform vec4 potAir;\nvarying vec4 vA; varying vec3 vC; varying vec3 vD;\n';
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...R.fx.uniforms, potT: G.potT, potAir: u(new THREE.Vector4(1, 1, 1, o.gain ?? 1)) },
+    vertexShader: head + `attribute vec4 pa, pb; attribute vec2 pd; attribute vec3 color;
+void main(){
+  float kind = pb.y, t = fract(pa.z + potT * pd.x), sd = pa.w, s = pb.x, a = 1.;
+  vec3 h = fract(sin(vec3(sd * 12.9898, sd * 78.233, sd * 37.719)) * 43758.5453);
+  vec3 c = position;
+  if (kind > .5) {
+    float ang = h.x * 6.283 + t * 1.5;
+    c += vec3(cos(ang), 0., sin(ang)) * pb.w * sqrt(h.y);
+    c.y += pb.z * t;
+    c.x += sin(potT * .7 + sd) * pb.w * .3 * t; c.z += cos(potT * .6 + sd * 1.3) * pb.w * .3 * t;
+    a = smoothstep(0., .15, t) * (1. - smoothstep(.5, 1., t));
+    if (kind < 1.5) s *= .5 + 1.3 * t;
+    else if (kind < 2.5) { c.y = position.y + pb.z * (h.z - .5) + sin(potT * .3 + sd) * .4; c.x += sin(potT * .21 + sd * 2.) * .6; a = .5 + .5 * sin(potT * (1. + h.x * 2.) + sd); }
+    else a *= .6 + .4 * sin(potT * 9. + sd * 5.);
+  }
+  vec4 w = modelMatrix * vec4(c, 1.); vec4 v = viewMatrix * w;
+  float r = kind > .5 && kind < 1.5 ? sd + t : 0.;
+  v.xy += mat2(cos(r), sin(r), -sin(r), cos(r)) * pa.xy * s;
+  if (kind < .5) v.z += min(s * .5, max(-v.z - .5, 0.));
+  gl_Position = projectionMatrix * v;
+  float d = -v.z;
+  a *= smoothstep(s * .5, s * 2.5 + 1., d) * (1. - s2FogAt(w.xyz).a);
+  vA = vec4(pa.xy, t, sd); vC = color * a * potAir.rgb * potAir.a; vD = vec3(d, kind, s);
+}`,
+    fragmentShader: head + R.glsl.depth + `void main(){
+  float r = length(vA.xy); if (r > 1.) discard;
+  float a;
+  if (vD.y < .5) a = pow(1. - r, 3.) + .6 * pow(1. - r, 10.);
+  else if (vD.y < 1.5) { vec2 q = vA.xy * .35 + vA.w; float nz = texture2D(s2Noise, q + vec2(0., -vA.z * .3)).r * .65 + texture2D(s2Noise, q * 2.3 + .4).g * .35;
+    a = smoothstep(1., .1, r) * smoothstep(.3, .75, nz + .25 * (1. - r)) * (1. - vA.z * .6); }
+  else a = pow(1. - r, 2.);
+  a *= s2Soft(vD.x, vD.y < .5 ? vD.z * .6 : max(vD.z, .2));
+  gl_FragColor = vec4(vC * a, 1.);
+}`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  m.userData.noshade = true;
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 16; mesh.userData.ownMat = true; mesh.userData.air = m.uniforms.potAir.value;
+  R.fx.layer(mesh);
+  return mesh;
+}
