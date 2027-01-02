@@ -4,7 +4,7 @@ import { ROSTER } from '../core/net.js';
 
 export const sets = { 'p-glade': arena };
 export const models = {};
-export const LIVE = { title: { set: 'p-glade', center: [0, 0, 0], stage: { look: 'golden' } }, brawl: { set: 'p-glade', center: [0, 0, 0], radius: 15 }, rush: { set: 'p-glade', center: [0, 0, 0], radius: 17, stage: { variant: 'day' } } };
+export const LIVE = { title: { set: 'p-glade', center: [0, 0, 0], stage: { variant: 'title' } }, brawl: { set: 'p-glade', center: [0, 0, 0], radius: 15 }, rush: { set: 'p-glade', center: [0, 0, 0], radius: 17, stage: { variant: 'day' } } };
 export const HELP = ['Tap attack repeatedly for a combo. A heavy blow after two hits becomes a launcher; hold heavy to charge it.', 'Roll through an attack just before it lands for a perfect dodge.', 'Grab lighter foes or crates and throw them. Shields break under heavy blows.', 'Landing hits fills your power meter. Each hero has a different special move.'];
 
 const SP = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'];

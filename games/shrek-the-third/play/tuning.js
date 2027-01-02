@@ -14,7 +14,7 @@ export const TUNE = {
   // fighting
   actionBufferMs: 220, comboResetSec: 0.7, comboDropSec: 3,
   magnetRangeM: 4.2, magnetConeRad: 1.1, lungeMaxM: 3, cancelAfterSec: 0.08, heavyRecoverSec: 0.42, juggleLimit: 6,
-  hitStopLightMs: 40, hitStopHeavyMs: 85, hitStopKoMs: 120, flashSec: 0.08,
+  hitStopLightMs: 40, hitStopHeavyMs: 85, hitStopKoMs: 120, flashSec: 0.08, flashK: 0.55, hitFxScale: 0.7,
   knockDecayK: 9, mercyInvSec: 0.9, hurtStunSec: 0.28, hurtboxFrac: 0.8,
   dodgeSec: 0.34, dodgeMps: 11, dodgeInvSec: 0.4, dodgeCoolSec: 0.25, perfectDodgeSec: 0.2, perfectSlowFrac: 0.35, perfectSlowSec: 0.6,
   finalSlowFrac: 0.3, finalSlowSec: 0.7,

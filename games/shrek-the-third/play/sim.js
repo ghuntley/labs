@@ -362,10 +362,10 @@ class Play {
     t.flinch = { dir, k: o.heavy ? 1 : 0.6, seq: (t.flinch?.seq || 0) + 1 };
     if (!o.quiet) {
       const at = [lerp(t.pos[0], src?.pos?.[0] ?? t.pos[0], 0.25), t.chest[1], lerp(t.pos[2], src?.pos?.[2] ?? t.pos[2], 0.25)];
-      g.fx(o.heavy ? 'hit_heavy' : F.arch?.gentle ? 'poof' : 'hit', { pos: at, dir, scale: clamp(t.height / 1.8, 0.5, 1.6) });
+      g.fx(o.heavy ? 'hit_heavy' : F.arch?.gentle ? 'poof' : 'hit', { pos: at, dir, scale: clamp(t.height / 1.8, 0.5, 1.6) * U.hitFxScale });
       g.sfx(o.sfx && o.sfx !== 'clang' ? o.sfx : F.arch?.gentle ? 'squeaky' : o.heavy ? 'punch_heavy' : o.blade ? 'swish' : 'punch', { pos: t.pos, rate: 0.92 + g.rand() * 0.16 });
       if (o.blade) g.sfx('thud', { pos: t.pos, vol: 0.6 });
-      t.effect('flash', 1); F.flash = U.flashSec; if (!t.f) t.effect('flash', 0);
+      t.effect('flash', U.flashK); F.flash = U.flashSec; if (!t.f) t.effect('flash', 0);
     }
     if (me) {
       this.combo = 0; this.power = Math.min(1, this.power + U.powerPerHurt); g.post.hurt = 0.55; g.postTarget.hurt = 0; g.shake(o.heavy ? 0.5 : 0.3);
