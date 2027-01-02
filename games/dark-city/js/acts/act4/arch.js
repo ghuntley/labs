@@ -269,3 +269,56 @@ export function drum(m, x, y, z, mat = ['painted', { color: 0x4a3a2a, seam: fals
 }
 // Bollard.
 export function bollard(m, x, y, z, s = 1, mat = 'iron') { m.lathe(mat, [[0.2, 0], [0.2, 0.06], [0.13, 0.12], [0.11, 0.6], [0.17, 0.68], [0.17, 0.74], [0.1, 0.8], [0, 0.82]].map(p => [p[0] * s, p[1] * s]), x, y, z, { seg: 12 }); }
+
+// ---------------------------------------------------------------- outdoors
+// Half of a broken arch springing from x = 0 toward +x. span is the full width it once crossed.
+export function brokenArch(m, mat, span, spring, rise, top, depth, reach = 0.45, o = {}) {
+  const r = span / 2, n = 10, end = reach * span, pts = [[-(o.pier || 2), 0], [0, 0], [0, spring]];
+  let last = [0, spring];
+  for (let i = 1; i <= n; i++) { const a = PI - (i / n) * PI, px = r + Math.cos(a) * r, py = spring + Math.sin(a) * rise; if (px > end) break; pts.push(last = [px, py]); }
+  const steps = 5; for (let i = 1; i <= steps; i++) { const t = i / steps; pts.push([last[0] + (m.r() - 0.3) * 0.8 - t * (o.lean ?? 0.8), last[1] + (top - last[1]) * t]); }
+  pts.push([-(o.pier || 2), top]);
+  m.ext(mat, pts, depth);
+  if (o.trim) m.mould(o.trim, PROF.cap(0.5, 0.35), -(o.pier || 2), last[0] - 1, top - 0.5, depth / 2, { caps: false });
+}
+// A full arch bridge across local x, centred.
+export function bridge(m, mat, span, spring, rise, top, depth, o = {}) {
+  const pier = o.pier || 2;
+  archWall(m, mat, span + pier * 2, top, span, spring + rise, depth, { rise, n: 16 });
+  if (o.trim) for (const s of [1, -1]) m.at(0, 0, 0, s > 0 ? 0 : PI, () => { archRing(m, o.trim, span, spring + rise, 0.6, 0.3, { rise, z: depth / 2 + 0.05, jambs: false, n: 17 }); m.mould(o.trim, PROF.cap(0.5, 0.4), -span / 2 - pier, span / 2 + pier, top - 0.5, depth / 2, { caps: false }); });
+  for (const s of [-1, 1]) { if (o.rail) railing(m, o.rail, [[-span / 2 - pier, s * (depth / 2 - 0.2)], [span / 2 + pier, s * (depth / 2 - 0.2)]], top, 1.1, { gap: 2, round: true, t: 0.07 }); else m.b(mat, span + pier * 2, 1, 0.4, 0, top, s * (depth / 2 - 0.2)); }
+}
+// Timber mooring post.
+export function piling(m, x, y, z, h = 3, r = 0.2, mat = ['wood', { color: 0x3a3028 }]) {
+  m.at(x, y, z, m.r() * 6, () => { m.cyl(mat, r, h, 0, 0, 0, { seg: 10, r2: r * 0.9 }); if (!m.lo) { m.cyl('iron', r * 1.04, 0.08, 0, h - 0.5, 0, { seg: 10 }); m.cyl('iron', r * 1.04, 0.08, 0, h - 1.2, 0, { seg: 10 }); } }, (m.r() - 0.5) * 0.12, (m.r() - 0.5) * 0.12);
+}
+// A wall lantern on a bracket, in a wall frame. Returns nothing; the bulb sits at (x, y, out).
+export function bracketLamp(m, x, y, out = 0.8, o = {}) {
+  const mat = o.mat || 'iron';
+  m.rod(mat, [x, y + 0.4, 0], [x, y + 0.4, out], 0.03); m.rod(mat, [x, y - 0.2, 0], [x, y + 0.4, out * 0.7], 0.02);
+  m.rod(mat, [x, y + 0.4, out], [x, y + 0.2, out], 0.015);
+  m.cyl(mat, 0.2, 0.12, x, y + 0.12, out, { r2: 0.04, seg: 10 });
+  m.noShadow(() => m.ball(o.off ? 0x555555 : glow(o.col || 0xffd890, o.k || 5), 0.13, x, y, out, { seg: 10 }));
+}
+// Ladder against a wall.
+export function ladder(m, x, y0, y1, z = 0.15, mat = 'iron') {
+  for (const s of [-0.22, 0.22]) m.b(mat, 0.04, y1 - y0, 0.05, x + s, y0, z, { bevel: 0 });
+  for (let y = y0 + 0.2; y < y1; y += m.lo ? 0.6 : 0.32) m.box(mat, 0.44, 0.03, 0.03, x, y, z, { bevel: 0 });
+}
+// Chimney stack.
+export function stack(m, mat, x, y, z, r, h, o = {}) {
+  m.cyl(mat, r, h, x, y, z, { r2: r * 0.65, seg: 16 });
+  m.cyl(o.trim || mat, r * 0.78, r * 0.5, x, y + h - r * 0.6, z, { seg: 16 }); m.cyl(o.trim || mat, r * 0.72, r * 0.3, x, y + h - r * 1.4, z, { seg: 16 });
+  if (!m.lo) for (let t = 0.2; t < 0.9; t += 0.15) m.cyl('iron', r * (1 - 0.35 * t) * 1.02, 0.15, x, y + h * t, z, { seg: 16, open: true });
+}
+// Rooftop water tank on legs.
+export function waterTank(m, x, y, z, s = 1) {
+  m.at(x, y, z, 0, () => {
+    const wood = ['wood', { color: 0x5a4a3c }];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) m.b('iron', 0.2, 3, 0.2, a * 1.3, 0, b * 1.3);
+    m.beam('iron', [-1.3, 0, 1.3], [1.3, 3, 1.3], 0.08); m.beam('iron', [1.3, 0, -1.3], [-1.3, 3, -1.3], 0.08);
+    m.b('iron', 3.6, 0.2, 3.6, 0, 3, 0); m.cyl(wood, 2, 3.6, 0, 3.2, 0, { seg: 20, r2: 1.9 });
+    for (let i = 0; i < 4; i++) m.cyl('iron', 2.02 - i * 0.025, 0.06, 0, 3.6 + i * 0.9, 0, { seg: 20, open: true });
+    m.cyl(['roof', 0x3a3a3a], 2.2, 1.4, 0, 6.8, 0, { r2: 0.1, seg: 20 });
+  }, 0, 0, s);
+}

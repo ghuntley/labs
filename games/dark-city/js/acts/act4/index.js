@@ -1,13 +1,18 @@
 // Refinements for act 4. See contract in tests/dark-city/ACTS.md.
 import edge from './edge.js';
+import canal from './canal.js';
 import scenes from './scenes.js';
 
 const rebuild = build => base => ({ ...base, build });
 const pic = n => `act4/${n}.webp`;
 
 export default {
-  sets: { edge: rebuild(edge) },
-  dress: {},
+  sets: {
+    edge: rebuild(edge),
+    canal: rebuild(canal),
+  },
+  dress: {
+  },
   scenes,
   images: {
     a4mural: pic('mural'), a4guide: [1, 2, 3, 4].map(i => pic('guide' + i)),

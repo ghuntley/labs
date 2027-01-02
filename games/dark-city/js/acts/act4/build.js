@@ -244,6 +244,11 @@ export function model(k, fn, o = {}) {
     try { hooks = await fn(m, c); } catch (e) { console.warn('act4 model', e?.stack || e); }
     const g = m.build(c.root);
     if (o.at) g.position.set(...o.at);
+    if (o.far && o.cell) { // chunks beyond sight are not drawn
+      const up = hooks?.update, cp = new THREE.Vector3();
+      for (const me of g.children) { me.geometry.computeBoundingSphere(); }
+      hooks = { ...hooks, update(dt, t) { up?.(dt, t); c.R.camera.getWorldPosition(cp); for (const me of g.children) { const s = me.geometry.boundingSphere; me.visible = s.center.distanceTo(cp) - s.radius < o.far; } } };
+    }
     if (o.yaw) g.rotation.y = o.yaw;
     hooks = hooks || {};
     return { ...hooks, dispose() { hooks.dispose?.(); if (--S.users <= 0) { for (const x of S.own) x.dispose?.(); S.own.length = 0; S.mats.clear(); S.geo.clear(); shared.delete(c.kit || c); } } };
@@ -340,4 +345,28 @@ export function noise2(seed = 1) {
   const f = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
   f.fbm = (x, y, o = 4) => { let s = 0, a = 0.5, t = 0; for (let i = 0; i < o; i++) { s += f(x, y) * a; t += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= 0.5; } return s / t; };
   return f;
+}
+
+// Many soft glows in one draw: [[x, y, z, size, color, k], ...]. They swell in fog like lamps do.
+export function glows(c, list, o = {}) {
+  const n = list.length, P = new Float32Array(n * 12), C = new Float32Array(n * 16), Q = new Float32Array(n * 8), I = [], col = new THREE.Color();
+  list.forEach(([x, y, z, s, cc = 0xffc880, k = 1], i) => {
+    col.set(cc);
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], j) => { const v = i * 4 + j; P.set([x, y, z], v * 3); Q.set([a, b], v * 2); C.set([col.r * k, col.g * k, col.b * k, s], v * 4); });
+    I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4)); g.setAttribute('aQ', new THREE.BufferAttribute(Q, 2)); g.setIndex(I);
+  const m = own(c, new THREE.ShaderMaterial({ uniforms: { uK: { value: o.k ?? 1 }, uFog: { value: o.fog ?? 0.01 }, uT: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec4 aC; attribute vec2 aQ; uniform float uFog; varying vec2 vQ; varying vec3 vC; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = -mv.z; mv.xy += aQ * aC.w; mv.z += min(aC.w, 1.0) * 0.5; vQ = aQ; vC = aC.rgb * exp(-d * uFog); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uK; varying vec2 vQ; varying vec3 vC; void main(){ float r = length(vQ); float a = max(1.0 - r, 0.0); a = a * a * a * 0.6 + exp(-r * 9.0) * 1.5; gl_FragColor = vec4(vC * a * uK, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+  const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.userData.own = true; me.renderOrder = 5; (o.parent || c.root).add(me);
+  return me;
+}
+// Instanced copies of one geometry. Returns { mesh, put(i, x, y, z, rx, ry, rz, sx, sy, sz), done() }.
+export function many(c, g, spec, n, o = {}) {
+  const im = new THREE.InstancedMesh(g, material(c, spec), n), O = new THREE.Object3D();
+  im.userData.own = true; im.frustumCulled = false; im.castShadow = im.receiveShadow = (c.R.q?.shadows ?? 0) > 0 && o.shadow !== false;
+  (o.parent || c.root).add(im);
+  return { mesh: im, put(i, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix(); im.setMatrixAt(i, O.matrix); },
+    tint(i, v) { im.setColorAt(i, _c.setScalar(v)); }, done() { im.instanceMatrix.needsUpdate = true; } };
 }
