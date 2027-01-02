@@ -27,8 +27,9 @@ anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{
 - **Faces** through `fig.face` and `fig.mouth`. Emotion builds or bursts over a line and lingers after it. Brows, cheeks and lids answer stressed words, eyes glance away to gather a thought and lead the head, and blinks fall on changes of thought. Figures with `fig.faceRig` receive `fig.gaze`.
 - **Character**: `style.js` sets weight, bounce, bearing, idle stance and manner of speaking per character.
 - **Partners**: `hug kiss dip_kiss dance_slow dance_ball hold_hands tug handshake` find the nearest partner in front and close the gap. A one-sided `dip_kiss`, `hug` or `handshake` is answered by the other person. Two people hovering face to face hold hands.
-- **Carrying**: anyone with a rider on the `carry` socket holds them.
-- **Props** in `hand_r` and `hand_l` are carried and turned to suit.
+- **Contact**: once a pose is final, hands, lips and bodies are brought onto real surfaces. Surfaces come from `fig.proxy` (capsules on bones) or are built from `fig.body`. Hugs close until the trunks meet, kisses and dips search for the lean that joins the lips, and hands wrap round partners, clasp, rest on thighs, tables and one's own hips, belly and face. `give` and `take` meet when played together, and `pat` finds whoever is in front.
+- **Carrying and riding**: anyone with a rider on the `carry` socket holds them under the back and knees. `carry` also grips parcels and loose stage props held in front. Riders' legs drape round the mount.
+- **Props** in `hand_r` and `hand_l` are measured once loaded. Cups and food meet the lips, trumpets sit at the mouth, books, crossbows, brooms and levelled polearms take both hands, and polearms stand on the floor.
 - **Level of detail**: small and off-screen figures update less often.
 
 ## Hints from gameplay
@@ -37,6 +38,7 @@ anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{
 | --- | --- |
 | `actor.data.seat` | Seat or mattress height. Below 0.3 leg lengths the body sits on the floor. |
 | `actor.data.climb` | Negative climbs downward. |
+| `actor.data.shave` | `think` becomes a shaving stroke down alternate cheeks and the chin. |
 | `actor.data.perch` | A hanging Pinocchio holds his right arm out level, for a passenger. |
 | `actor.data.chained` | A quadruped's `struggle` happens in shackles. |
 | `play(name, { hitAt })` | Share of the move (0..1) at which its first contact lands. |
@@ -65,6 +67,7 @@ anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{
 | `motion.js`, `crowd.js` | Captured motion bank, fitting to each body, baking for crowds |
 | `steps.js` | Planted feet, starts, stops and turns |
 | `biped.js`, `gait.js`, `hold.js`, `pairs.js` | Biped controller and its layers |
+| `proxy.js`, `contact.js`, `touch.js`, `handle.js` | Body volumes, the contact solver, and what touches what in each move and with each prop |
 | `speech.js`, `act.js`, `talk.js`, `face.js` | Reading lines, lip sync, performance in conversation, authored gestures, facial life |
 | `quad.js`, `quadmoves.js` | Quadruped controller and library |
 | `life.js` | Sensing, attention, speech rhythm and listening |

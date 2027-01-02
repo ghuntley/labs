@@ -111,6 +111,7 @@ export class Body {
     this.face = b.faceSize || this.H * 0.16;
     this.headR = clamp(Math.max(this.face * 0.3, (this.top - this.eye.y) * 0.8), this.H * 0.05, this.H * 0.25);
     const g = sock(fig, 'hand_l', this.k); this.grip = g.p.clone(); this.palm = Math.max(0.02 * this.k, Math.abs(g.p.x));
+    this.thick = clamp(Math.abs(g.p.y) * 0.7, this.palm * 0.15, this.palm * 0.5);   // palm surface below the hand bone
     const c = sock(fig, 'carry', this.k); this.carry = (J[c.bone] || J.upperchest).rest.clone().add(c.p);
     // How far out the hanging hand rests.
     const down = ((b.armDown ?? 74) * Math.PI) / 180;
@@ -166,6 +167,15 @@ export class Body {
   onHead(out, x, y, z) { const h = this.S.j.head; return out.set(x - this.head.x, y - this.head.y, z - this.head.z).applyQuaternion(h.q).add(h.p); }
 
   solve(v, o = {}) {
+    const S = this.S;
+    this.core(v, o);
+    for (let k = 0; k < 2; k++) this.solveArm(k, k ? -1 : 1, v, ARM0 + k * ARMN, o.fingers !== false);
+    for (let k = 0; k < 2; k++) this.solveLeg(k, k ? -1 : 1, v, LEG0 + k * LEGN);
+    for (let i = 0; i < this.tails.length; i++) { const j = this.tails[i]; euler(j.l, v[C.tailUp] * 0.4, v[C.tail] * (0.5 + i * 0.3), 0); S.fk(j); }
+    S.write();
+  }
+  // Everything but the limbs.
+  core(v, o = {}) {
     const S = this.S, J = S.j;
     this.trunk(v);
     // Lower the hips when a planted foot is out of reach.
@@ -191,12 +201,27 @@ export class Body {
       const lift = clamp((v[a + A.y] - this.sh.y) / this.arm + 0.3, 0, 1.2) * 0.22, reach = clamp((v[a + A.z] - this.sh.z) / this.arm - 0.4, 0, 0.6) * 0.25;
       const up = v[k ? C.shR : C.shL] + lift, fw = v[k ? C.fwdR : C.fwdL] + reach;
       cl.l.setFromAxisAngle(Z, up * s); q1.setFromAxisAngle(Y, -fw * s); cl.l.premultiply(q1); S.fk(cl);
-      this.solveArm(k, s, v, a, o.fingers !== false);
+      S.place(this.arms[k].a);
     }
-    for (let k = 0; k < 2; k++) this.solveLeg(k, k ? -1 : 1, v, LEG0 + k * LEGN);
-    for (let i = 0; i < this.tails.length; i++) { const j = this.tails[i]; euler(j.l, v[C.tailUp] * 0.4, v[C.tail] * (0.5 + i * 0.3), 0); S.fk(j); }
-    S.write();
+    for (let k = 0; k < 2; k++) S.place(this.legs[k].a);
   }
+  // Re-solve one arm onto a wrist target and hand rotation in model space.
+  placeArm(k, target, pole, q, w = 1) {
+    const L = this.arms[k], S = this.S;
+    tT.copy(L.end).lerp(target, w); q4.copy(L.c.q).slerp(q, w);
+    tP.subVectors(L.mid, L.a.p).normalize().lerp(t1.copy(pole).normalize(), w);
+    L.solve(tT, tP, 0.01); L.twist(q4, 0.55); S.set(L.c, q4);
+  }
+  placeLeg(k, target, pole) {
+    const L = this.legs[k], S = this.S, toe = S.j[k ? 'toe_r' : 'toe_l'];
+    q4.copy(L.c.q); L.solve(tT.copy(target), pole, 0.01); S.set(L.c, q4); if (toe) S.fk(toe);
+  }
+  // Hand rotation for fingers along f and the palm facing n.
+  handQ(out, k, f, n) { return align(out, k ? NX : X, NY, f, n); }
+  // Centre of the palm's surface, in model space.
+  palmOf(out, k) { const h = this.arms[k].c; return out.set((k ? -1 : 1) * this.palm, -this.thick, 0).applyQuaternion(h.q).add(h.p); }
+  gripOf(out, k) { const h = this.arms[k].c; return out.set((k ? -1 : 1) * this.grip.x, this.grip.y, this.grip.z).applyQuaternion(h.q).add(h.p); }
+  lips(out) { return this.onHead(out, this.mouth.x, this.mouth.y, this.mouth.z); }
 
   solveArm(k, s, v, a, fingers) {
     const L = this.arms[k], S = this.S;
@@ -234,15 +259,16 @@ export class Body {
     }
     L.twist(q4, 0.55);
     S.set(hand, q4);
-    if (fingers) {
-      const F = this.fingers[k], c = v[a + A.curl], i = v[a + A.idx], th = v[a + A.thumb];
-      if (F[0]) F[0].l.setFromAxisAngle(Z, -i * 1.35 * s);
-      if (F[1]) F[1].l.setFromAxisAngle(Z, -i * 1.5 * s);
-      if (F[2]) F[2].l.setFromAxisAngle(Z, -c * 1.4 * s);
-      if (F[3]) F[3].l.setFromAxisAngle(Z, -c * 1.55 * s);
-      if (F[4]) { F[4].l.setFromAxisAngle(Y, th * 0.7 * s); q1.setFromAxisAngle(Z, -th * 0.5 * s); F[4].l.multiply(q1); }
-      if (F[5]) F[5].l.setFromAxisAngle(Y, th * 0.8 * s);
-    }
+    if (fingers) this.curl(k, v[a + A.curl], v[a + A.idx], v[a + A.thumb]);
+  }
+  curl(k, c, i = c, th = c * 0.7) {
+    const F = this.fingers[k], s = k ? -1 : 1;
+    if (F[0]) F[0].l.setFromAxisAngle(Z, -i * 1.35 * s);
+    if (F[1]) F[1].l.setFromAxisAngle(Z, -i * 1.5 * s);
+    if (F[2]) F[2].l.setFromAxisAngle(Z, -c * 1.4 * s);
+    if (F[3]) F[3].l.setFromAxisAngle(Z, -c * 1.55 * s);
+    if (F[4]) { F[4].l.setFromAxisAngle(Y, th * 0.7 * s); q1.setFromAxisAngle(Z, -th * 0.5 * s); F[4].l.multiply(q1); }
+    if (F[5]) F[5].l.setFromAxisAngle(Y, th * 0.8 * s);
   }
 
   solveLeg(k, s, v, g) {

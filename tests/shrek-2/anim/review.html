@@ -18,6 +18,7 @@ scene.add(sun, back, new THREE.HemisphereLight(0xdfe8ff, 0x403428, 0.4));
 const floor = new THREE.Mesh(new THREE.CircleGeometry(80, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6a6d70, roughness: 0.9 })); scene.add(floor);
 const grid = new THREE.GridHelper(80, 160, 0x888888, 0x7a7d80); grid.position.y = 0.002; scene.add(grid);
 const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.8 })); scene.add(box);
+const slab = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.8 })); scene.add(slab); let solid = null;
 const R = { assets, renderer, scene, camera, q: { level: +(Q.get('level') ?? 1) }, settings: {}, shade: m => m };
 const lib = await libraries(R);
 const S = await stage(lib, { root: scene });
@@ -31,16 +32,21 @@ function cam(at, ext, yaw, pitch) {
 // One cell: { ref, move, u, pose, held, heldL, speed, yaw, pitch, zoom, pair, pairMove, pairPose, gap, mount, seat, say, face, seatH, mode, y }
 async function cell(o) {
   if (o.next && cur) { advance(o.t); draw(); return; }
-  S.clear(); box.visible = false; S.g.time = 10;
+  S.clear(); box.visible = slab.visible = false; S.g.time = 10; if (solid) { S.g.world.remove(solid); solid = null; }
   const refs = [o.ref, o.pair, o.mount].filter(Boolean); await lib.preload(refs);
+  if (o.held || o.heldL) await lib.beasts.preload([]);
   const info = MOVES[o.move] || {}, looped = info.loop;
-  const a = S.add(o.ref, [0, o.y || 0, 0, 0], { pose: o.pose || (looped ? o.move : 'idle'), face: o.face, mode: o.mode || (o.y ? 'fixed' : 'ground'), data: o.seatH !== undefined ? { seat: o.seatH } : {} });
+  const a = S.add(o.ref, [0, o.y || 0, 0, 0], { pose: o.pose || (looped ? o.move : 'idle'), face: o.face, mode: o.mode || (o.y || o.table ? 'fixed' : 'ground'), data: o.seatH !== undefined ? { seat: o.seatH } : {} });
+  if (o.table) { // [height, distance] of a table top in front
+    const [h, z] = o.table; solid = S.g.world.add({ box: [0, h / 2, z + 0.5, 1.6, h, 1] }); slab.visible = true; slab.scale.set(1.6, 0.06, 1); slab.position.set(0, h - 0.03, z + 0.5);
+  }
   if (o.held) a.hold(o.held); if (o.heldL) a.hold(o.heldL, 'hand_l');
   let b = null, m = null;
   if (o.mount) { m = S.add(o.mount, [0, 0, 0, 0], { pose: o.mountPose || 'idle' }); a.ride(m, o.seat || 'saddle', { pose: o.pose || (looped ? o.move : undefined) }); }
   if (o.pair) {
     const gap = o.gap ?? 0.9; a.place([0, o.y || 0, -gap / 2, 0]);
-    b = S.add(o.pair, [0, o.y || 0, gap / 2, Math.PI], { pose: o.pairPose || (looped ? o.move : 'idle'), mode: a.mode });
+    if (o.beside) a.place([-gap / 2, o.y || 0, 0, 0]);
+    b = S.add(o.pair, o.beside ? [gap / 2, o.y || 0, 0, 0] : [0, o.y || 0, gap / 2, Math.PI], { pose: o.pairPose || (looped ? o.move : 'idle'), mode: a.mode });
   }
   for (const f of S.figs.values()) { f.fig.detail?.(0.5); if (f.fig.faceRig) f.fig.faceRig.auto = false; }
   const body = m || a;

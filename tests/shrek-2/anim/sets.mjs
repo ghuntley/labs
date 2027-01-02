@@ -11,7 +11,33 @@ const TS = [0.3, 0.6, 0.9, 1.3, 1.8, 2.3, 2.9, 3.6];
 const say = (name, ref, who, mood, text, o = {}) => seq(name, ref, { ref: who, yaw: 25, zoom: 1.2, ...o, script: [[0, 'say', mood, text, o.power ?? 0.8]] }, o.ts || TS);
 const hear = (name, ref, who, other, mood, text, o = {}) => seq(name, ref, { ref: who, pair: other, gap: 1.8, yaw: 50, zoom: 1.25, at: [0, 1.05, -0.9], look: 1, ...o, script: [[0, 'say2', mood, text, 0.9]] }, [0.2, 0.5, 0.8, 1.1, 1.4, 1.8, 2.4, 3.2]);
 
+// One moment seen from several sides.
+const around = (name, ref, o, yaws = [90, 50, 130, 20, 160, 230, 270, 320]) => ({ name, ref, cells: yaws.map((yaw, i) => ({ zoom: 1.15, ...o, yaw, label: i ? `${yaw}°` : name })) });
+const doing = (id, m) => `g.actor('${id}').move?.name === '${m}'`;
+
 export const SETS = {
+  touch: {
+    rows: [
+      around('hug', 880, { ref: 'lillian', pair: 'fiona', move: 'hug', gap: 1.1, u: 0.6 }),
+      around('kiss', 286, { ref: 'shrek', pair: 'fiona', move: 'kiss', gap: 1.2, u: 0.6 }),
+      around('dip', 4455, { ref: 'charming:ball', pair: 'fiona:ball', move: 'dip_kiss', gap: 1.0, u: 0.6 }),
+      move('ballroom', 4452, { ref: 'charming:ball', pair: 'fiona:ball', move: 'dance_ball', gap: 1.0, yaw: 60, zoom: 1.15 }, 0.2, 3),
+      around('carried', 170, { ref: 'fiona:white', mount: 'shrek', seat: 'carry', pose: 'carried', zoom: 1.3 }, [0, 30, 60, 90, 150, 210, 270, 320]),
+      around('riding', 3395, { ref: 'shrek:human', mount: 'donkey:stallion', zoom: 1.2 }, [0, 30, 60, 90, 150, 180, 270, 320]),
+      grid('seated', 913, [{ ref: 'shrek', move: 'sit_table', seatH: 0.52, table: [0.9, 0.55], yaw: 60 }, { ref: 'harold', move: 'sit_table', seatH: 0.52, table: [0.9, 0.38], yaw: 60 }, { ref: 'fiona', move: 'sit_table', seatH: 0.52, table: [0.9, 0.35], yaw: 40 }, { ref: 'lillian', move: 'sit_table', seatH: 0.52, table: [0.9, 0.32], yaw: 70 },
+        { ref: 'shrek', move: 'sit', yaw: 30 }, { ref: 'fiona', move: 'sit', yaw: 40 }, { ref: 'charming', move: 'sit_floor', yaw: 50 }, { ref: 'shrek', move: 'kneel', yaw: 40 }].map(o => ({ zoom: 1.15, ...o }))),
+      grid('food and drink', 2984, [{ ref: 'shrek', move: 'drink', held: 'potion', u: 0.6, yaw: 25 }, { ref: 'shrek', move: 'drink', held: 'mug', u: 0.5, yaw: 30 }, { ref: 'fiona:human', move: 'drink', held: 'teacup', u: 0.55, yaw: 40 }, { ref: 'harold', move: 'drink', held: 'goblet', u: 0.6, yaw: -50 },
+        { ref: 'puss', move: 'drink', held: 'mug', u: 0.5, yaw: -50 }, { ref: 'charming', move: 'eat', held: 'burger', u: 0.27, yaw: -50 }, { ref: 'harold', move: 'eat', held: 'food', u: 0.27, yaw: -40 }, { ref: 'lillian', move: 'eat', held: 'fork', u: 0.27, yaw: -50 }].map(o => ({ frame: 'bust', zoom: 0.95, label: `${o.ref} ${o.held}`, ...o }))),
+      grid('two-handed props', 426, [{ ref: 'herald:trumpeter', move: 'play_trumpet', held: 'trumpet', yaw: -60 }, { ref: 'shrek', move: 'read', held: 'diary', yaw: 30 }, { ref: 'lillian', move: 'read', held: 'book', yaw: 30 }, { ref: 'fiona', move: 'idle', held: 'book', yaw: 30 },
+        { ref: 'guard', move: 'crossbow_aim', held: 'crossbow', yaw: 50 }, { ref: 'servant', move: 'sweep_floor', held: 'broom', yaw: -50 }, { ref: 'guard', move: 'fence_idle', held: 'spear', yaw: -60 }, { ref: 'guard', move: 'idle', held: 'halberd', yaw: -30 }].map(o => ({ zoom: 1.1, label: `${o.move} ${o.held}`, ...o }))),
+      grid('hands on oneself', 1936, [{ ref: 'shrek', move: 'hands_hips' }, { ref: 'fiona', move: 'beg' }, { ref: 'shrek', move: 'facepalm' }, { ref: 'harold', move: 'cry' }, { ref: 'lillian', move: 'gasp' }, { ref: 'shrek', move: 'think' }, { ref: 'charming', move: 'think' }, { ref: 'charming', move: 'yawn' }].map(o => ({ frame: 'bust', zoom: 0.8, yaw: 25, ...o }))),
+    ],
+    game: [
+      { id: 'touch-carry', ch: 'honeymoon', scene: 0, line: 'cottage.1', at: 0.9, ref: 170 },
+      { id: 'touch-hug', ch: 'arrival', scene: 6, until: doing('fiona', 'hug'), at: 1.0, warm: 1.0, ref: 880 },
+      { id: 'touch-dip2', stage: 'palace-front', cast: 'charming:ball,fiona:ball', ref: 4455, at: 1.4, warm: 1.4, eval: `const p = g.player, f = g.actor('npc0'); p.place([0, 0, 10, 0]); f.place([0, 0, 11, Math.PI]); p.play('dip_kiss', { hold: true });`, lens: '({ pos: p.at(3.6, 1.4, 1.6), look: p.at(0, 1.0, 0.5), fov: 40 })' },
+    ],
+  },
   loco: {
     rows: [
       gait('Shrek walks', 1981, { ref: 'shrek', speed: 1.7 }),

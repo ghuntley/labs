@@ -9,7 +9,10 @@ import { Life, cutShort } from './life.js';
 import { styleOf } from './style.js';
 import { LIB, idle, FIDGETS, air } from './moves.js';
 import { Acting } from './act.js';
-import { holdProp, gripOf, seatProp } from './hold.js';
+import { Proxy, bipedCaps } from './proxy.js';
+import { Contact } from './contact.js';
+import { choose } from './touch.js';
+import { holdProp, gripOf, seatProp, shapeOf } from './hold.js';
 import { pairUp } from './pairs.js';
 import { ANIM as T } from './tuning.js';
 import { V } from './skel.js';
@@ -28,11 +31,11 @@ export class Biped {
     this.P = mk(); this.Q = mk(); this.R = mk(); this.out = buf(); this.from = buf(); this.baseFrom = buf(); this.base = buf();;
     this.eyes = [0, 0, 0]; this.eyeL = V().copy(this.B.eye);
     this.c = { B: this.B, st: this.st, a, life: this.life, me: this, seed: this.life.seed, side: 1, v: Math.floor(this.life.rand() * 4) };
-    this.act = new Acting(this);
+    this.act = new Acting(this); this.proxy = new Proxy(fig, this.B.S, () => bipedCaps(this.B)); this.touch = new Contact(this);
     this.reset();
   }
   reset() {
-    this.life.reset(); this.steps.reset(); this.act.reset();
+    this.life.reset(); this.steps.reset(); this.act.reset(); this.touch.reset();
     Object.assign(this, { key: '', seq: -1, mname: '', fade: 1, fadeDur: 0.2, bfade: 1, bfadeDur: 0.3, moving: 0, baseT: this.life.rand() * 10, fidget: null, fidgetT: 0,
       nextFidget: this.life.rand.range(...T.fidgetAfterSec), gOff: [0, 0], turnAcc: 0, stepping: 0, wasDown: false, wasFront: false, liftW: 0 });
     this.c.pair = null; this.c.carrying = 0;
@@ -56,12 +59,14 @@ export class Biped {
     if (a.mode === 'fly' && pose === 'idle') pose = 'hover';
     if (pose === 'ride' && a.mount && L.speed > 6) pose = 'ride_gallop';
     if (pose === 'idle' && a.mount && typeof a.mount.seat === 'string' && a.mount.on?.char) pose = a.mount.seat === 'carry' ? 'carried' : 'ride_shoulder';
+    c.held = a.held || {}; c.prop = c.held.hand_r || null; c.propL = c.held.hand_l || null;
     let D = LIB[pose];
     if (D.alt) { const alt = D.alt(c, a); if (alt) { pose = alt; D = LIB[alt]; } }
 
     // context for the authors
-    c.t = L.t; c.dt = dt; c.speed = L.speed; c.g = g; c.pose = pose; c.held = a.held || {};
-    c.prop = c.held.hand_r || null; c.propL = c.held.hand_l || null;
+    c.t = L.t; c.dt = dt; c.speed = L.speed; c.g = g; c.pose = pose;
+    const sh = (c.shapes ||= [null, null]);
+    sh[0] = c.propL && T.on.contact ? shapeOf(ctx.held?.hand_l) : null; sh[1] = c.prop && T.on.contact ? shapeOf(ctx.held?.hand_r) : null; c.seated = !!D.lock;
     c.seat = this.seat(a, D); c.mounted = !!a.mount; c.over = null; c.overW = 1;
     c.mountW = a.mount?.on?.char ? this.mountWidth(a.mount.on) : 0.16 * B.H;
     c.aloft = a.mode === 'fly' || !!a.mount || !!a.f?.held; c.tilt = 0; c.hat = null;
@@ -141,7 +146,7 @@ export class Biped {
 
     // ---- speech
     const talkable = c.pair ? 0 : D.talk ?? (free ? 1 : 0);
-    this.talkW = L.talk;
+    this.talkW = L.talk; this.act.took[0] = this.act.took[1] = 0;
     if (T.on.talk && (lod < 2 || L.talk > 0.01) && (this.act.busy() || a.line || L.hearing)) this.act.apply(dt, P, talkable, c.pair ? QUIET : D, fresh);
 
     // ---- one-shot
@@ -238,7 +243,12 @@ export class Biped {
     // tail
     if (B.tails.length) { v[C.tail] += sin(L.t * 1.7 + c.seed) * 0.25 + sin(this.gait.ph * TAU) * 0.2 * this.moving - clamp(L.turn * 0.08, -0.5, 0.5); v[C.tailUp] += this.moving * 0.2; }
 
-    B.solve(v, { lookYaw: L.lookYaw * (1 - share), lookPitch: L.lookPitch, fingers: lod === 0 && !this.coarse });
+    const so = (this.so ||= {}); so.lookYaw = L.lookYaw * (1 - share); so.lookPitch = L.lookPitch; so.fingers = lod === 0 && !this.coarse;
+    c.ctx = ctx;
+    if (T.on.contact && lod < 2) choose(this, D, M, mv, load);
+    else { this.touch.begin(null, 0, null); this.touch.hasRaw = false; }
+    if (this.touch.active) this.touch.solve(v, so, dt, fresh);
+    else { B.solve(v, so); this.proxy.moved(); }
 
     // squash and stretch, scaled about the feet
     const sq = T.on.squash ? clamp(v[C.squash] + (L.land * 0.5 - (L.inAir ? clamp((a.vel?.[1] || 0) * 0.08, -0.3, 0.6) : 0)) * T.squashAmt * (this.st.weight < 0.8 ? 1.6 : 1), -0.3, 0.5) : 0;
@@ -248,7 +258,7 @@ export class Biped {
       hips.scale.set(xz, y, xz); hips.position.y *= y;
     }
 
-    if (ctx.held) { seatProp(B, -1, ctx.held.hand_r, c.tilt); seatProp(B, 1, ctx.held.hand_l, c.tilt); }
+    if (ctx.held) { seatProp(B, -1, ctx.held.hand_r, c.tilt, this.touch); seatProp(B, 1, ctx.held.hand_l, c.tilt, this.touch); }
     if (this.fig.motion?.hat) this.fig.hatOff = c.hat ?? undefined;
 
     // publish where the eyes are

@@ -6,7 +6,7 @@ import { createAnim } from '../../../games/shrek-2/anim/index.js';
 import { nodeStage } from './node.mjs';
 
 const sel = process.argv[2] || 'all', dt = 1 / 10;
-const { lib } = await nodeStage();
+const { lib } = await nodeStage([], { props: true });
 const faults = new Map(), drift = {};
 let frames = 0, ms = 0;
 for (const ch of CHAPTERS.filter(c => sel === 'all' || c.id === sel || c.act === sel)) {
@@ -15,12 +15,13 @@ for (const ch of CHAPTERS.filter(c => sel === 'all' || c.id === sel || c.act ===
   await autoplay(ch.id, { dt, each: g => {
     ctx.g = g; ctx.world = g.world;
     for (const [a, f] of figs) if (a.gone || f.ref !== a.char + ':' + a.look) { f.an?.dispose(); f.fig.dispose(); figs.delete(a); }
-    for (const a of g.actors.values()) {
+    for (const a of [...g.actors.values()].sort((x, y) => !!x.mount - !!y.mount)) {
       if (!a.visible || a.rig === 'custom') continue;
       let f = figs.get(a);
       try {
         if (!f) { const ref = a.char + ':' + a.look, fig = lib.create(ref, { seed: a.seed }); f = { ref, fig, an: anim.bind(fig, a), w: a.warped, held: {} }; figs.set(a, f); }
         const r = f.fig.root; r.position.fromArray(a.pos); r.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ'); r.scale.setScalar(a.size);
+        if (a.mount && typeof a.mount.seat === 'string') { const m = figs.get(a.mount.on)?.fig, s = m?.socket?.(a.mount.seat); if (s) { m.root.updateMatrixWorld(true); s.getWorldPosition(r.position); r.position.y += a.data.lift || 0; } }
         if (f.w !== a.warped) { f.w = a.warped; f.an.reset(); }
         for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
         for (const s in a.held) if (!f.held[s]) { const obj = lib.beasts.prop(a.held[s], { char: a.char, look: a.look, height: f.fig.height, socket: s }); if (obj) f.fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }
