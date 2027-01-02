@@ -132,7 +132,12 @@ const DEF = {
     c.strokeStyle = '#e8e0d0'; c.lineWidth = 14; c.strokeRect(0, 0, w, h); grime(c, w, h, r, 120, 0.06);
   }) },
 };
+/** Signs an area module brings along. A key ending in `*` matches a prefix and passes the rest to `make(rest)`. */
+const more = [];
+export function addDecals(table) { for (const [k, v] of Object.entries(table)) if (k.endsWith('*')) more.push([k.slice(0, -1), v]); else DEF[k] = v; }
+export const paint = { fit, grime, board, spray, SERIF, SANS };
 function def(name) {
+  for (const [p, make] of more) if (name.startsWith(p)) return make(name.slice(p.length));
   if (DEF[name]) return DEF[name];
   let m;
   if ((m = /^win(\d)/.exec(name))) return shopWindow(+m[1]);
@@ -150,8 +155,8 @@ export function decalMat(name) {
     const m = new THREE.MeshStandardMaterial({ map, roughness: 0.7, vertexColors: !d.glow, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     if (d.alpha) Object.assign(m, { transparent: true, depthWrite: false });
     if (d.glow) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = map; m.emissiveIntensity = d.glow; }
-    if (/^(pinup|art|num)/.test(name)) m.userData.gloss = true;
-    m.userData.finish = /^(poster|playbill|calendar|drawing|notice)/.test(name) ? { kind: 'organic', sss: 0.15 } : name === 'plaque' ? { kind: 'wood' } : /^num/.test(name) ? { kind: 'metal' } : { kind: 'painted' };
+    if (d.gloss ?? /^(pinup|art|num)/.test(name)) m.userData.gloss = true;
+    m.userData.finish = d.finish || (/^(poster|playbill|calendar|drawing|notice)/.test(name) ? { kind: 'organic', sss: 0.15 } : name === 'plaque' ? { kind: 'wood' } : /^num/.test(name) ? { kind: 'metal' } : { kind: 'painted' });
     return m;
   });
 }

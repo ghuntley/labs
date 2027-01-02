@@ -29,6 +29,7 @@ import { emitters } from './emitters.js';
 import { rope, cloth } from './soft.js';
 import * as surfaces from './surfaces.js';
 import { gpuCaps } from './compat.js';
+import { FireVolumes } from './volume.js';
 
 export { TUNE, CODE_GLSL };
 
@@ -69,7 +70,7 @@ export async function createFx(R) {
   // ------------------------------------------------------------ context helpers
   const view = () => (typeof window !== 'undefined' && window.__MX__?.V?.R === R ? window.__MX__.V : null);
   const game = () => ctx.g || view()?.g || null;
-  ctx.game = game; ctx.setView = () => view()?.set || null;
+  ctx.game = game; ctx.view = view; ctx.setView = () => view()?.set || null;
   ctx.floorAt = (x, y, z) => ctx.col.ground(x, y, z, 0.05);
   ctx.floorOr = p => { const f = ctx.col.ground(p[0], p[1], p[2], 0.3); return isFinite(f) ? f : p[1]; };
   ctx.camDist = p => dist(p, ctx.camPos);
@@ -133,6 +134,7 @@ export async function createFx(R) {
   ctx.destr = new Destruction(ctx);
   ctx.bullets = new Bullets(ctx);
   ctx.blobs = new Blobs(ctx);
+  ctx.vfx = new FireVolumes(ctx);
   ctx.codeRain = o => codeRain(ctx, o);
   ctx.waterSheet = () => surfaces.waterSheet(ctx);
 
@@ -334,13 +336,14 @@ export async function createFx(R) {
     if (dt > 0) { ctx.vol.update(dt); ctx.spr.update(dt); ctx.dist.update(dt); ctx.phys.update(dt); }
     ctx.debris.update(dt); ctx.destr.update(dt); ctx.decals.update(dt); ctx.blobs.update(dt);
     ctx.bullets.draw();
-    ctx.vol.draw(ctx.cam || FALLBACK_CAM); ctx.light.fireGrade?.update(ctx.vol.burning > 0, rdt, !!R.capture); ctx.spr.draw(); ctx.dist.draw(); ctx.rib.flush(); ctx.bolts.flush(); ctx.eruption.draw(); ctx.debris.draw();
+    ctx.vfx.update(dt);
+    ctx.vol.draw(ctx.cam || FALLBACK_CAM); ctx.light.fireGrade?.update(ctx.vol.burning > 0 || ctx.vfx.burning > 0, rdt, !!R.capture); ctx.spr.draw(); ctx.dist.draw(); ctx.rib.flush(); ctx.bolts.flush(); ctx.eruption.draw(); ctx.debris.draw();
     ctx.screen.update(dt, rdt);
   }
 
   function clearTransient() {
     for (const t of ctx.tasks) finish(t); ctx.tasks = []; deferred.length = 0; marks.length = 0; gates.clear(); wear.clear(); heat = 0; haze = 0; ctx.blaze = null;
-    ctx.vol.clear(); ctx.spr.clear(); ctx.dist.clear(); ctx.debris.clear(); ctx.bullets.clear(); ctx.blobs.clear(); ctx.screen.clear(); ctx.light.clear(); ctx.decals.clear(false);
+    ctx.vfx.clear(); ctx.vol.clear(); ctx.spr.clear(); ctx.dist.clear(); ctx.debris.clear(); ctx.bullets.clear(); ctx.blobs.clear(); ctx.screen.clear(); ctx.light.clear(); ctx.decals.clear(false);
     ctx.rib.begin(); ctx.rib.flush(); ctx.bolts.begin(); ctx.bolts.flush(); ctx.eruption.clear();
     for (const h of [...ctx.tracked]) if (!h.persist) drop(h);
     ctx.destr.clear(false);
@@ -380,7 +383,11 @@ export async function createFx(R) {
   const F = {
     group, world: null, tune: TUNE, ctx,
     names: { fx: Object.keys(E), emitters: Object.keys(M) },
+    // Resolves once effects asked for along the way have their data.
+    settle: () => Promise.all([...(ctx.loads || [])]),
     async preload(names) {
+      const want = (names || []).some(n => /^(explosion|explode|fireball|fire|volume)/.test(n)) ? ctx.vfx.load() : null;
+      if (want) await want;
       // Compile the shared programs up front so the first shot does not hitch.
       if (!R.renderer?.compile || ctx.warm || ctx.detail < 1) return; ctx.warm = true;
       try {
@@ -400,6 +407,7 @@ export async function createFx(R) {
       ctx.baseWet = ctx.wet = +(env.wet ?? env.wetness ?? 0) || 0;
       ctx.light.setWorld(def); ctx.exposure.reset(); ctx.reflDirty = true; ctx.light.look = game()?.lookId || def?.look || 'neutral';
       ctx.rng.seed(hashStr(String(def?.id || 'world')) ^ 1999); ctx.resets = 0;
+      if (env.fx?.volumes || VOLUME_SETS.test(def?.id || '')) ctx.vfx.load();
       readCam(R.camera);
     },
     spawn, emit,
@@ -424,7 +432,7 @@ export async function createFx(R) {
     setWind(w) { ctx.wind = typeof w === 'number' ? [w, 0, 0] : vec(w) || [0, 0, 0]; },
     setLighting(o) { ctx.light.override = o; ctx.light.scanT = 0; },
     register(name, fn) { E[name] = e => fn(e, K, ctx); },
-    stats: () => ({ volumes: ctx.vol.count, sprites: ctx.spr.count, distortions: ctx.dist.count, debris: ctx.debris.count, bodies: ctx.phys.bodies.length, awake: ctx.phys.awake, decals: ctx.decals.count, emitters: live.size, tasks: ctx.tasks.length, bullets: ctx.bullets.map.size, grab: { color: ctx.grab.colorOk, depth: ctx.grab.depthOk } }),
+    stats: () => ({ volumes: ctx.vol.count, marched: ctx.vfx.groups.length, sprites: ctx.spr.count, distortions: ctx.dist.count, debris: ctx.debris.count, bodies: ctx.phys.bodies.length, awake: ctx.phys.awake, decals: ctx.decals.count, emitters: live.size, tasks: ctx.tasks.length, bullets: ctx.bullets.map.size, grab: { color: ctx.grab.colorOk, depth: ctx.grab.depthOk } }),
     update(dt, rdt, cam) { try { update(dt, rdt, cam); } catch (e) { warn('frame', e); } },
     clear() {
       clearTransient();
@@ -434,12 +442,12 @@ export async function createFx(R) {
     // Frees memory that only matters while a chapter is on screen. Safe to call between chapters.
     trim() {
       clearTransient(); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
-      ctx.destr.clear(true); ctx.grab.release(); ctx.glitterSeeds = null; ctx.eruption.trim(); ctx.light.fireGrade?.restore();
+      ctx.destr.clear(true); ctx.grab.release(); ctx.glitterSeeds = null; ctx.eruption.trim(); ctx.light.fireGrade?.restore(); ctx.vfx.trim();
       for (const P of [ctx.vol.pool, ctx.spr.pool]) P.free.length = 0;
     },
     dispose() {
       clearTransient(); for (const h of [...ctx.tracked]) drop(h); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
-      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.grab.dispose(); ctx.exposure.dispose(); ctx.light.dispose();
+      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.vfx.dispose(); ctx.grab.dispose(); ctx.exposure.dispose(); ctx.light.dispose();
       group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); o.material?.dispose?.(); if (o.isInstancedMesh) o.dispose(); } }); group.removeFromParent();
       ctx.reflMats.clear(); ctx.glitterSeeds = null; ctx.blobs.geo.dispose(); ctx.eruption.trim();
       for (const k in tex) if (tex[k]?.isTexture && k !== 'glyphs') { tex[k].dispose(); tex[k].image?.close?.(); }
@@ -449,4 +457,6 @@ export async function createFx(R) {
   return F;
 }
 const FAR_CULL = new Set(['smoke', 'steam', 'sparks', 'drip', 'sprinkler', 'embers', 'flies', 'waterfall']);
+// Sets whose chapters stage blasts, in case a chapter does not list them.
+const VOLUME_SETS = /^gov-(lobby|shaft|air)$/;
 const FALLBACK_CAM = new THREE.PerspectiveCamera();

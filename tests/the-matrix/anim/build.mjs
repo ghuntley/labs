@@ -9,7 +9,7 @@ import { DEFS, CLIPS } from './lib/registry.mjs';
 import { encode } from './lib/encode.mjs';
 import { weight } from './lib/weight.mjs';
 import { feelFor } from './lib/feel.mjs';
-import { Seq, Pose, SRC, pos, B, despike, clearFeet } from './lib/motion.mjs';
+import { Seq, Pose, SRC, pos, B, despike, clearFeet, MOCAP_USED } from './lib/motion.mjs';
 import { RATE } from './lib/key.mjs';
 import { saveBuilt, loadBuilt, GUIDE, FROZEN } from './lib/store.mjs';
 import * as PF from './lib/perform.mjs';
@@ -105,6 +105,7 @@ for (const [n, d] of Object.entries(DEFS)) {
   sources[n] = seq.src;
   (packs[PACKS[d.group] || 'combat'] ||= {})[n] = { seq, info, tol: m.tol || (seq.loop && seq.dur > 2.5 ? 0.0016 : 0.001) };
 }
+{ const f = join(SRC, 'mocap-used.json'), all = new Set([...(existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : []), ...MOCAP_USED]); writeFileSync(f, JSON.stringify([...all].sort())); }
 mkdirSync(game + '/assets/anim', { recursive: true });
 let total = 0;
 for (const [k, clips] of Object.entries(packs)) {

@@ -20,7 +20,7 @@ Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa
 | `fx.cracks` | A standing actor holding this effect is drawn into a held, trembling pose: arms flung wide, chest forward, head a little back. See below. |
 | `baseSpeed` | Playback rate of the base loop. `climb` and `shimmy` pace themselves to movement. |
 
-`actor.data` switches: `seat` (seat or bed height in metres), `style` (overrides fields in `style.js`), `gestures: false`, `glance: false`, `stance: false` (no automatic fight stance), `ragdoll: false` (no death physics), `phone: true|false`, `shift: false` (no automatic posture transitions), `vary: false` (no crowd variants), `fidget: false`.
+`actor.data` switches: `seat` (seat or bed height in metres), `style` (overrides fields in `style.js`), `gestures: false`, `glance: false`, `stance: false` (no automatic fight stance), `ragdoll: false` (no death physics), `phone: true|false`, `shift: false` (no automatic posture transitions), `vary: false` (no crowd variants), `fidget: false`, `listen: false` (no listening performance), `avert: false` (no glances away while speaking), `sway: false` (no shifts of weight).
 
 ## Automatic adaptation
 
@@ -28,6 +28,8 @@ Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa
 - **Posture.** Gestures layer over sitting, kneeling and lying. `spasm`, `electrocute`, `struggle` and `wake` have seated, bound, lying and jack-chair versions. An actor moved more than 0.5 m off a seat or bed gets the standing version. `get_up` and `stand_up` rise from whatever posture the actor was just in. `come_on` and `get_up` keep a fight stance. `loop: true` on `spasm` or `electrocute` loops seamlessly.
 - **Posture changes.** Switching `base` directly between standing and `kneel`, `sit`, `down` or `sit_floor` plays the move between them, unless the camera cut at the same moment.
 - **Life.** Each actor plays ambient loops at a slightly different pace. Extras (`civilian`, `cop`, `guard`, `soldier` and the like) get varied sitting, dancing and corpse poses, and diners eat out of step. Idle and seated actors fidget now and then. `face` carries into the posture, and listeners lean in and nod.
+- **Conversation.** Each line gets one of several captured takes for its emotion, posture and character, and consecutive lines differ. The take is started and paced so that its gestures land on the stressed words of the text, and head, chest and hands beat with those words. Speakers sometimes glance away and return for the end of the line. Listeners nearby take on a listening manner that fits the mood, hold it through pauses, and now and then answer with a nod or a shake of the head. Standing actors shift their weight from leg to leg.
+- **Faces over time.** The expression a line brings builds, bursts or fades through it, peaks on stressed words and lingers briefly afterwards. Listeners' faces answer. Figures with the richer face channels (`cast.faceChannels`) also get finer expressions, brow emphasis, one-sided brows and asymmetry.
 - **Staying seated.** An actor in `fixed` mode who is seated and then given `offer_hands`, `phone_talk`, `smoke`, `struggle`, `hands_head`, `arms_crossed`, `talk` or similar stays in the seat.
 - **Phones and drinks.** Holding a `cellphone` while speaking, or after `phone_answer`, raises it to the ear. A `handset` is always at the ear, with its mouthpiece by the mouth. `drink` brings the rim of a `glass_drink`, `mug` or `bottle` to the lips and tips it. `glasses_on` and `glasses_off` pinch the corners of the frame, and a held `glasses` prop sits between the hands on the way.
 - **Partners.** `handshake`, `embrace`, `kiss` and `give`/`take` find the nearest partner within 1.9 m and close small gaps. `embrace` wraps the arms around the partner's back. When one partner sits or kneels, `give`/`take` and `handshake` meet at a point both can reach, and whoever stands steps in. `take` or `give` alone reaches for a `lookAt` point within 1.2 m. `kiss` facing someone lying down becomes `kiss_over` and closes the last few centimetres. One-armed gestures use the left hand when only it holds something.
@@ -135,7 +137,7 @@ Origins are on the floor; offsets are in the actor's frame.
 ## Runtime extras
 
 `V.anim.tuning` (live values and switches, see `tuning.js`), `V.anim.onStep = (actor, side, pos, speed) => …`, `V.anim.sample(clip, t)`, `V.anim.list()`.
-Weapon models may set `userData.gripL` for the support hand. Switches in `tuning.js` include `contact`, `autoPair`, `variety`, `easeTurns`, `autoShift`, `bearing`, `fitProps`, `liftComp`, `touch`, `trueSpeed`, `strain` and `aerial`. `tremorRad: 0` stills the tremor.
+Weapon models may set `userData.gripL` for the support hand. Switches in `tuning.js` include `contact`, `autoPair`, `variety`, `easeTurns`, `autoShift`, `bearing`, `fitProps`, `liftComp`, `touch`, `trueSpeed`, `strain`, `aerial`, `stressSync`, `listening` and `faceLife`. `tremorRad: 0` stills the tremor.
 
 Rebuild with `tests/the-matrix/anim/` (see its README).
 
