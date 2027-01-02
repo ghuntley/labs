@@ -22,7 +22,7 @@ if (process.argv[1]?.endsWith('play.mjs')) {
   let bad = 0;
   for (const c of CHAPTERS.filter(c => a === 'all' || c.id === a || c.act === a)) {
     const r = await check(c.id, { game: { quick: !real, ...(skip ? { input: g => ({ skip: g.t > 0.3 }) } : {}) } });
-    console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${c.id}${r.ch.stub ? ' (stub)' : ''}: ${r.ch.scenes.length} scenes, ${r.g.time.toFixed(0)}s, $${r.g.score}, fails ${r.g.stats.fails}${r.unused.length ? `, unused dialogue: ${r.unused.join(' ')}` : ''}`);
+    console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${c.id}: ${r.ch.scenes.length} scenes, ${r.g.time.toFixed(0)}s, $${r.g.score}, fails ${r.g.stats.fails}${r.unused.length ? `, unused dialogue: ${r.unused.join(' ')}` : ''}`);
     if (process.argv.includes('-v')) r.ch.scenes.forEach((s, i) => console.log(`     ${i} ${s.id} [${s.set}] ${(r.g.times[i] || 0).toFixed(1)}s`));
     for (const p of r.problems) { bad++; console.log('   ', p); }
   }
