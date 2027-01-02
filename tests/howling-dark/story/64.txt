@@ -1,0 +1,37 @@
+# 64 | A Devil's Bargain | 516-522
+: Offer an emissary and be chosen by Aranata himself.
+^ {tense} We returned to the pavilion with one last offer to make.
+@ pavilion | The pavilion
+> quiz varro | Untangle the mistranslations | 516-518
+smythe: {firm} We wish to send an emissary to live among you, to be returned unharmed.
+aranata: {mock} A gift with conditions! Are you sulan or huratimn?
+Q {tense} What is Aranata asking?
++ Are you wolves or sheep?
+- Are you rich or poor?
+- Are you young or old?
+Q {doubt} The translator renders "We are men" as...
++ We are vermin
+- We are equals
+- We are friends
+Q {curious} The Cielcin word for child, "fruit of the body", reveals that...
++ Aranata bore Nobuta himself
+- Nobuta was adopted
+- Nobuta is a servant
+>>
+~{awe} Their grammar marked not male and female but master and mastered. While they saw us as the latter, no bargain was possible.
+> debate aranata 1 | Bargain for Tanaran | 518-520
+aranata: {command} Give me the dark one. A lord is a worthy gift.
++ {firm} Then give us Tanaran. One for the other. | aranata: {think} I will consider it.
+- {act} Kneel and accept. | ~{cold} I would not.
+>>
+oalicomn: {angry} Soldiers in the Bahali imnal Akura? They'll murder us in our sleep!
+tanaran: {firm} Marlowe can be trusted. He fought his own kind to bring me home.
+aranata: {cold} We accept your gift. Send him at once.
+> here | Ask for Valka's help | 521-522
+smythe: {angry} How do we negotiate with that?
+lin: {bitter} Perhaps we can't.
+hadrian: {think} Let Doctor Onderra attend. She has studied xenobites all her life.
+crossflane: {angry} The witch?
+jinan: {calm} We should let the doctor look.
+smythe: {firm} Very well. Bring her tomorrow.
+= Ailing heir | {curious} Nobuta's trembling lips and bluish eyes suggested illness.

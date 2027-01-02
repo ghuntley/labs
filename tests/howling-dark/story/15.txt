@@ -1,0 +1,37 @@
+# 15 | The First Treason | 124-129
+: Slip aboard the Balmung and say a hidden farewell to Jinan.
+^ {whisper} We came aboard the Balmung quietly, like thieves in our own house.
+@ hangar | The Balmung, loading bay
++ switch okoyo
+> talk switch | Collect the disguise from Switch | 124-125
+switch: {nervous} Here's your cloak.
+hadrian: {firm} Siran, Crim, you know the way. Keep the engines warm.
+valka: {calm} I'll fetch the rest of my things.
+= The loading bay | {awe} Two hundred yards of black deck beneath the drive cluster, with Sparrowhawks racked overhead.
+> debate brux 1 | Talk past the dock master | 125-126
+brux: {surprise} Lord Marlowe? You're not leaving with the Normans? Has the captain signed your manifest?
++ {joke} Just moving my things to the Pharaoh. I'm off to say goodnight to Jinan. | brux: {joke} Say no more, my lord.
+- {cold} Stand aside. That's an order. | brux: {nervous} I still need a signature, sir.
+- {joke} Yes, I'm deserting. | brux: {fear} Beg pardon?
+> sneak guard*2 | Make your way toward the cubiculum | 126
+~{tense} Fear is a poison, Gibson used to say. I trusted Valka to blind the cameras.
+& switch: {whisper} I still hate this, Had.
+> talk jinan | Face Jinan and Lin in the corridor | 127-128
+jinan: {curious} Hadrian! Did Siran agree to stay?
+lin: {doubt} Was that Doctor Okoyo? I sent her to the Mistral hours ago.
+? {tense} I kept the cloak hidden beneath my coat.
+* guile | {calm} She's overseeing the last frozen transfers. | lin: {doubt} I see. I came to watch the final shuttles myself.
+* mercy | {sad} No, Siran won't stay. Not after Ghen. | jinan: {sad} I understand.
+.
+hadrian: {sad} We'll be parted at Coritani, won't we?
+lin: {sad} I expect so.
+hadrian: {warm} It's all right, Bassander. You're doing what you believe is right. That's all any of us can do.
+> here | Say goodbye | 128-129
+hadrian: {sad} We'll talk at Coritani?
+jinan: {tender} Yes. Love you, mia qal.
+? {grief1} One last kiss, and I knew it for what it was.
+* guile | {warm} Well, you aren't wrong. Dream of me, my captain. | jinan: {joke} I never do.
+* mercy | {act} Hold her a moment longer. | jinan: {tender} Go on. We'll have time.
+.
+~{grief slow} I kissed her, and in kissing her betrayed her. I did not look back.
+= Last in red | {sad} Jinan alone still wore the company's crimson. Lin had returned to Legion black.

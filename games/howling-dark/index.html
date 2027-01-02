@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Howling Dark · The Sun Eater</title>
+<meta name="description" content="Play all eighty chapters of Christopher Ruocchio's Howling Dark as a fully voiced action RPG. Lead the Red Company to Vorgossos, bargain with the Undying and face the Cielcin, alone or with a live company.">
+<meta name="theme-color" content="#07070a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=f0959c02">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/arena.js":"./js/arena.js?v=491b5c09",
+"./js/audio.js":"./js/audio.js?v=c08170f6",
+"./js/board.js":"./js/board.js?v=16574f8d",
+"./js/bot.js":"./js/bot.js?v=218e2be2",
+"./js/campaign.js":"./js/campaign.js?v=1e48e03f",
+"./js/cast.js":"./js/cast.js?v=a0ef4703",
+"./js/dressing.js":"./js/dressing.js?v=ecbe98a3",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=b143b4f6",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=d75f4471",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=790b0dd6",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=d50a7fad",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=eabc56d6",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=73b6ae55",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=2bb6f1b8",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=3a022dd2",
+"./js/gfx/post.js":"./js/gfx/post.js?v=0be3b8b1",
+"./js/gfx/reliefglsl.js":"./js/gfx/reliefglsl.js?v=668e19f7",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=981f9118",
+"./js/gfx/rigs.js":"./js/gfx/rigs.js?v=b436310f",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=4b8693e3",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=285f7aa9",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=f2d8fe2a",
+"./js/input.js":"./js/input.js?v=4ff8dd9d",
+"./js/live.js":"./js/live.js?v=34194c6e",
+"./js/looks.js":"./js/looks.js?v=4618991f",
+"./js/main.js":"./js/main.js?v=1e479ac0",
+"./js/nav.js":"./js/nav.js?v=a897e1dd",
+"./js/net.js":"./js/net.js?v=b8e8fa7e",
+"./js/pack.js":"./js/pack.js?v=bc8c0963",
+"./js/places.js":"./js/places.js?v=09026320",
+"./js/relief.js":"./js/relief.js?v=4f641763",
+"./js/rpg.js":"./js/rpg.js?v=b42ab744",
+"./js/sheet.js":"./js/sheet.js?v=bcd6a379",
+"./js/sim.js":"./js/sim.js?v=56f333e9",
+"./js/story.js":"./js/story.js?v=fb189818",
+"./js/surfaces.js":"./js/surfaces.js?v=3235d528",
+"./js/tracks.js":"./js/tracks.js?v=b7b881f7",
+"./js/trailer.js":"./js/trailer.js?v=987f66c5",
+"./js/trials.js":"./js/trials.js?v=fd76c68a",
+"./js/tuning.js":"./js/tuning.js?v=cccd322f",
+"./js/util.js":"./js/util.js?v=904260ad",
+"./js/view.js":"./js/view.js?v=b3b1780b",
+"./js/world.js":"./js/world.js?v=e7b0b449"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=1e479ac0"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div id="chapter" class="lbl"></div>
+      <div id="scenename"></div>
+      <div id="goal"></div>
+      <div class="bar"><i id="goalbar"></i></div>
+      <div id="goalcount"></div>
+      <div id="warn" role="alert"></div>
+      <div id="judge" aria-live="polite"></div>
+    </section>
+    <section id="tr">
+      <div class="row">
+        <span id="net" class="pill">Solo</span>
+        <button id="sheetbtn" class="icon" aria-label="Character" title="Character (T)"><svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c5 0 9 2.2 9 5v3H3v-3c0-2.8 4-5 9-5z"/></svg><i id="sheetdot" hidden></i></button>
+        <button id="journalbtn" class="icon" aria-label="Journal" title="Journal (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="score">0</div>
+      <div id="party" hidden>
+        <div class="lbl">Company resolve</div>
+        <div class="bar faith"><i id="faithbar"></i></div>
+        <ol id="roster" aria-label="Company"></ol>
+        <button id="rally" hidden>Rally</button>
+      </div>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+    <section id="boss" hidden><div id="bossname"></div><div class="bar red"><i id="bossbar"></i></div></section>
+    <section id="vitals" hidden>
+      <div class="gauge"><span class="lbl">Health</span><div class="bar hp"><i id="hplag"></i><i id="hpbar"></i></div><b id="hpv">100</b></div>
+      <div class="gauge" id="shieldrow" hidden><span class="lbl">Shield</span><div class="bar"><i id="shieldbar"></i></div><b id="shieldv"></b></div>
+      <div class="gauge" id="resolverow" hidden><span class="lbl">Resolve</span><div class="bar"><i id="resolvebar"></i></div><b id="resolvev"></b></div>
+      <div class="gauge" id="g2" hidden><span class="lbl" id="g2label"></span><div class="bar"><i id="g2bar"></i></div><b id="g2v"></b></div>
+      <div id="skills"></div>
+    </section>
+    <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+    <div id="low">
+      <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+      <div id="hint"></div>
+    </div>
+
+    <section id="board" hidden aria-labelledby="boardtitle">
+      <div class="panel scroll">
+        <div class="lbl" id="boardkicker"></div>
+        <h2 id="boardtitle"></h2>
+        <p id="boardhelp"></p>
+        <div id="boardbody"></div>
+        <div id="boardnote" aria-live="polite"></div>
+        <div id="boardfoot" class="row"></div>
+      </div>
+    </section>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <div id="talkwho"></div>
+        <p id="talktext"></p>
+        <div id="pips" hidden></div>
+        <div id="choices"></div>
+        <div id="talkbar">
+          <button id="insight" hidden>◈ Read the room</button>
+          <button id="auto" aria-pressed="true" title="Advance dialogue automatically">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <div id="rrank" hidden><div id="rranktext"></div><div class="bar"><i id="rrankbar"></i></div></div>
+        <dl id="rstats"></dl>
+        <div id="rnotes" class="scroll"></div>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="rsheet" hidden>Learn talents</button><button id="ralt" hidden>Skip this</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <button id="focuspad" data-game-controls aria-label="Focus" hidden></button>
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="art" aria-pressed="false"><span>Art</span></button>
+      <button data-act="special" aria-pressed="false"><span>Stun</span></button>
+      <button data-act="alt" aria-pressed="false"><span>Parry</span></button>
+      <button data-act="dodge" aria-pressed="false"><span>Dodge</span></button>
+      <button data-act="act" id="t-act" aria-pressed="false"><span>Strike</span></button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Christopher Ruocchio</div>
+      <h1><span>Howling</span> <span>Dark</span></h1>
+      <div class="tag">Seek peace with the enemy of mankind. Pay whatever it costs.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <div class="row duo"><button id="sheet"><b>Character</b><small id="sheetsub"></small></button><button id="arena"><b>The Pit</b><small id="arenasub"></small></button></div>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Live company</button>
+        <button id="m-solo" role="radio" aria-checked="false">Go alone</button>
+      </div>
+      <div class="row"><button id="journal">Journal</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="builtwith">Built with Fish Audio</span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <div id="virtues"></div>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="sheet2"><b>Character</b><small id="sheetsub2"></small></button>
+        <div class="row"><button id="restart">Restart chapter</button><button id="skipscene">Skip objective</button></div>
+        <div class="row"><button id="journal2">Journal</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">Bound for Forum</div>
+      <h2>Halfmortal</h2>
+      <p id="etext"></p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Read the journal</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Journal</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-sheet" aria-labelledby="h-sheet">
+    <header><h2 id="h-sheet">Hadrian Marlowe</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="sheetbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Commandant's guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>The road to Vorgossos</h3>
+      <ul>
+        <li><b>Follow</b> the golden marker to the next person or place, or keep pace with a companion who leads the way. Blue markers can be examined in any order. Small golden shards hold optional memories, which are also kept in the journal.</li>
+        <li><b>Choose</b> how Hadrian answers. Mercy adds health, Guile widens the timing of parries and focus, and Valor makes your blows heavier. Some answers open only to those who have earned enough of a virtue.</li>
+        <li><b>Grow</b> in rank as you earn renown. Each rank grants a talent in one of three schools, and you carry one art into battle. Open the Character screen to choose.</li>
+        <li><b>Persuade</b> by finding the arguments that move your listener, <b>question</b> others on the topics you care about, and <b>deduce</b> by pairing clues. Wrong turns cost only points.</li>
+        <li><b>Fight</b> with a three-cut chain. An amber ring and <b>!</b> mark a cut you can parry just before it lands; <b>!!</b> warns of several in a row. Red shapes and <b>✕</b> mark blows you must dodge. A parried foe takes extra damage, and a weakened one falls to a single riposte.</li>
+        <li><b>Hold strike</b> to gather a heavy blow that breaks any guard. Duellists and armoured champions turn light cuts aside.</li>
+        <li>Your <b>shield</b> absorbs gunfire until it is spent. The stunner stops one foe at range. <b>Resolve</b> builds as you fight well; when it is full, unleash your art.</li>
+        <li><b>Focus</b> as the closing ring meets the circle, <b>break free</b> with quick presses, and <b>hold steady</b> by keeping the needle in the band. Ciphers, star charts and druaja each explain themselves.</li>
+        <li>Every chapter is open from the start and any objective can be skipped from the pause menu. Progress saves itself as you go, down to the line being spoken.</li>
+        <li><b>The Pit of Memory</b> sends wave after wave of foes for as long as you can stand.</li>
+      </ul>
+      <h3>The live company</h3>
+      <ul>
+        <li>Up to eight players share a company. Those in the same place fight beside you, and their blows weaken your foes.</li>
+        <li><b>Rally</b> heals everyone else. When a vision of the Quiet comes, press Rally to hold fast together.</li>
+        <li>Fighters in the Pit stand together. Enter while others are there to join their wave; each foe they fell restores a little of your health and resolve.</li>
+        <li>Deeds fill the company's resolve. When it is full, everyone is healed and rewarded. Pause to join another player's chapter.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Howling Dark</i> by Christopher Ruocchio (2019). The text is an original retelling; some material is abridged or omitted. Models built in Blender for this game. Characters adapted from the Microsoft Rocketbox library (MIT). Animation from Quaternius (CC0). Textures and skies from Poly Haven (CC0). Voices: <b>Built with Fish Audio</b> (Drama 3), from original voices designed with Qwen3-TTS (Apache 2.0). Music rendered with the FluidR3 soundfont. Fonts: Cinzel and Alegreya Sans (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Howling Dark</div><div id="loadtext">Waking from the long cold</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Lost in the Dark</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Howling Dark needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

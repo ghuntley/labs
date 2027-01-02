@@ -1,0 +1,46 @@
+# 6 | The Road to Vorgossos | 55-62
+: Wake as the Painted Man's captive and talk your way toward an escape.
+@ cabin | An unfamiliar, swaying room
+> struggle 2 | Fight off the stunner's numbness | 55
+painted: {mock} Make yourself comfortable. You can't walk, and we have some way to go.
+> talk painted | Question your captor | 55-57
+hadrian: {cold} What do you intend to do with me?
+painted: {angry} Ransom you. You wrecked most of my SOMs, and they cost a fortune. Pretty sword, this.
+hadrian: {firm} A Maeskolos of Jadd gave it to me. Where are my friends?
+painted: {mock} Dead. Or perhaps not. You did leave them behind. The big one is certainly gone.
+~ {fear} Its face swelled and darkened into Ghen's.
+painted: {joke} Shame you were too slow, eh, boss?
+? {angry} Rage burned through the numbness.
+* valor | {angry} One more word and you'll regret the vat you came from. | painted: {mock} I'd enjoy watching you try.
+* guile | {act} Say nothing. Keep testing your legs. | painted: {cold} Just as I thought.
+= SOMs | {cold} The Painted Man's name for its thralls: human bodies hollowed out and driven by machines.
+= Eudoran masks | {curious} Bright theatrical masks crowd the walls of the cramped room.
+> debate painted 3 | Keep it talking while your legs recover | 58-61
++ {cold} You came from Vorgossos. No. You escaped it. | painted: {cold} You know nothing.
++ {plead} Put us on the road there. We'll pay. Please. | painted: {mock} Another pilgrim? Your kind always came begging the Undying for youth and endless life.
++ {curious} How do you change your shape? | painted: {proud} I am a Painted Man. I am whatever is required.
+- {proud} I'll wait quietly for my rescue. | painted: {wry} Boring. Perhaps I should stun you again.
+- {cold} We are nothing alike. | painted: {mock} Then which vat did you crawl out of, little lord?
+>>
+hadrian: {sad} You remind me of an old story. A scholar builds a creature and flees from what he made. Even the devil had companions. You have none.
+painted: {wry} Are you always this theatrical?
+hadrian: {joke} Always. Ask anyone.
+= Pilgrims of the Undying | {sly} Palatines travel in secret to Vorgossos for youth, immortality and whatever else the Empire forbids.
+= Meteorites | {curious} Pitted lumps of iridium sit on a side table. One must mass thirty-five kilos.
+> focus 1 | Hurl the meteorite | 61
+>>
+$ fx boom
+$ painted stagger
+hadrian: {proud} You should have kept me stunned. And you told me we had a way to go. This is a private cable car.
+hadrian: {menace} You should never have worn Ghen's face.
+~{cold} I brought the munitions chest down and did not look beneath it.
+> search | Recover your gear | 62
+- Olorin's sword [sword] | ~{relief} The hilt lay where it was tossed on the couch.
+- Shield belt [crate] | ~{think} Tucked among bottles and crystal storage chips on the shelf.
+- Silver terminal [terminal] | ~{curious} The disc the creature had wired into its skull. I took it, and its strange looped stunner.
+> escape | Cut through the door and leap to the scaffolding | 62
+>>
+hadrian: {urgent} Come on, Marlowe.
+~{awe} Three metres of open air, thirty feet above the street. I jumped.
+= Passing billboards | {wry} Advertisements for groundcars, liquor and cut-price genetic work slide past the open door.
+% Sexual taunts omitted; the killing is kept brief.

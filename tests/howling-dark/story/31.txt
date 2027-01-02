@@ -1,0 +1,31 @@
+# 31 | Tartarus | 255-261
+: Meet the golem Yume and discover the true price of a second life.
+^ {tired} Ten days passed in that gilded hall before the golem came for one of us.
+@ supplicants | The hall of suppliants, ten days on
+> talk yume | Petition the golem | 255-257
+yume: {flat} Lady Catherine Harfleur, Baroness of Varadeto. The Master will see you now.
+hadrian: {firm} One moment. May I send word to my companions?
+yume: {flat} You are not permitted. Your companions are well.
+? {tense} The golem was turning away. Should I press further?
+* valor | {angry} When will I see your master? | yume: {flat} When you are sent for. If you cannot wait, you may leave.
+* guile | {proud} Then tell him my business can't wait. | yume: {flat} Others have more pressing needs, Lord Marlowe.
+.
+song: {whisper} You shouldn't have done that. Now you'll wait longer.
+= A golden tear | {curious} Filigree runs like a tear from Yume's single painted eye.
+> search | Pass the days in study | 257-258
+- Impatian's History [book] | ~{tired} All four volumes on the Jaddian Wars.
+- Valka's notes [letter] | ~{curious} Quiet ruins at Calagah, Ozymandias and Sadal Suud.
+- The remembered vision | ~{fear} A black ship plunging into white fire. The Cielcin host arrayed like a leviathan.
+> talk countess | Talk with the old countess | 258-260
+countess: {warm} How nice to see a young man reading. What is it?
+hadrian: {calm} The excavations on Ozymandias. Some think an older people built the arches.
+countess: {happy} The Anunna tales! There were operas about them when I was a girl. But why are you here?
+hadrian: {curious} For longer life, like you?
+countess: {cold} We have nothing left to extend. He grows new bodies and raises them until they're ready.
+hadrian: {dread} You're talking about children.
+countess: {cold} I'm talking about another me.
+> here | Remember Saturn | 260-261
+~{dread} Years later the Emperor showed me Goya's Saturn devouring his child. The titan knew his crime and would not stop. So did everyone in that hall.
+song: {happy} I do hope I'm called below soon. Another game, Lord Marlowe?
+= Twelve Abominations | {cold} Cloning was added to the Chantry's gravest sins after clones upset successions.
+= The Arch-Builders | {curious} Like the Irchtani of Judecca and the Cavaraad of Sadal Suud, perhaps only tenants of older works.

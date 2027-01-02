@@ -1,0 +1,29 @@
+# 59 | No Man an Island | 481-486
+: Dream of Gibson and learn who you are beneath your names.
+^ {tired} Sleep brought me no rest that night, only an old and familiar voice.
+@ delos | A dream of Gibson
+> talk gibson | Speak with the apparition | 481-483
+gibson: {warm} Bad dreams, Hadrian?
+hadrian: {tired} I wish it were over. It's too much.
+gibson: {firm} Kwatz! You hope to reconcile two species. Why should that be light?
+hadrian: {whisper} Seek hardship.
+gibson: {calm} These fears are clouds. Walk through them.
+> quiz gibson | Pass Gibson's examination | 484-485
+Q {think} To what end should one play the game?
++ To keep playing, and protect the self
+- To win
+- To punish your opponents
+Q {curious} What part of his ship could Theseus never replace?
++ Theseus himself
+- The keel
+- The sail
+>>
+ghen/ghost: {joke} Your Radiance!
+valka/ghost: {joke} Barbarian!
+jinan/ghost: {tender} Mia qal!
+gibson: {tender} You are what remains when all those names fall away.
+> focus 1 | Cut the Gordian knot | 485-486
+gibson: {calm} The thread is tangled? Alexander took his sword...
+>>
+hadrian: {firm} And cut the knot in two.
+= The cloister well | {warm} Even in exile I helped the brothers dig a well. No one is wholly alone.

@@ -1,0 +1,13 @@
+# 77 | Theseus Himself | 633-635
+: Gather your keepsakes and leave the Demiurge.
+@ infirmary | The Demiurge, infirmary
++ none
+> search | Gather your belongings | 633-635
+soldier: {nervous} The shuttle's nearly ready, my lord.
+- Reflection | ~{relief} Same face. Same violet eyes. Every piece of me had been taken and returned, and I was still myself.
+- Fragment of shell [relic] | ~{awe} Lost with my coat, yet here in my pouch. I couldn't crush it or throw it away.
+- The prince's ring [relic] | ~{curious} A garnet, though I had thought all his stones were blue. I wore it where my old scar had been.
+>>
+hadrian: {calm} Lead on, lieutenant.
+~{awe} The Demiurge slid away like an empire in motion, and vanished.
+= Theseus | {calm} Replace every plank of the ship. The one thing Theseus could not replace was himself.

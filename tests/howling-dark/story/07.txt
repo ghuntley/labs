@@ -1,0 +1,52 @@
+# 7 | Things Unseen, Things Remembered | 63-69
+: Alone in Arslan, gather yourself and call for Jinan.
+@ arslan | Arslan, back alleys
+> here | Take stock | 63
+hadrian: {wry} My terminal was in my coat. And my coat is on a terrace full of dead machines. Brilliant, Marlowe.
+> go | Find water in a side alley | 63-64
+& ~ {tired} Every alley looked like the last. I walked because stopping was worse.
+>>
+~{sad} The face in the rain barrel wore blood that wasn't mine. Behind my eyes I saw all the others: Gilliam, Uvanari, Bordelon.
+hadrian: {tired} Hold together. You're alive.
+@ delos | Devil's Rest, long ago
+> talk gibson | Remember Gibson's lesson | 64-65
+gibson: {tender} It's all right to be sad, lad. Or angry, or frightened. Only don't let it crush you.
+gibson: {think} Grief is deep water. You can't fight the whole sea. Float with it, and you stay master of yourself.
+? {sad} I was eight years old, standing outside my grandmother's vigil.
+* mercy | {calm} Grief is deep water. | gibson: {warm} Good. Say it whenever you need it.
+* valor | {firm} I can swim. | gibson: {wry} Nobody swims forever, Hadrian.
+= The porphyry chamber | {sad} Crispin and I slipped past Sir Roban's vigil to see our grandmother before the pyre.
+@ arslan | Arslan, late afternoon
+> steady 2 | Steady your grief | 65
+hadrian: {whisper} Grief is deep water.
+> go | Find a public comm booth | 65-66
+& hadrian: {tense} There must be a working booth somewhere.
+>>
+hadrian: {urgent} The others? Did they make it back?
+jinan/off: {relief} All of them. Switch, Crim, Ilex, the troopers. Even Greenlaw.
+hadrian: {wry} Pity about that last one. And Ghen's body?
+jinan/off: {sad} No. I'm sorry.
+hadrian: {sad} He died so far from home. I never even asked if he had family.
+jinan/off: {firm} Stay where you are, mia qal. I'm coming down myself.
+= Peeling sticker | {calm} The Free Traders Union offers quantum telegraph service to members.
+> talk waitress | Wait in the café beneath the freighter | 66-67
+waitress: {firm1} If you're going to sit, sir, you'll have to order.
+hadrian: {surprise} Oh. Forgive me. The noodles, please.
+~{calm} A plain bowl of broth and fish. I used to steal fish with Cat in Borosevo. Food helps.
+= The company sigil | {proud} A devil's trident through a five-pointed star, borrowed from the arms of House Marlowe.
+= Rescue on Pharos | {warm} Jinan once came alone to free me from Whent's compound. We kept each other alive for a month.
+> talk jinan | Wake to a familiar voice | 67-68
+jinan: {joke} You look dreadful, love.
+hadrian: {surprise} Is that my coat?
+jinan: {joke} Good evening to you as well. Switch rescued it. Samir got away.
+hadrian: {tired} I killed it, Jinan. Whatever that thing was.
+jinan: {tender} I would have pulled this city apart to find you. Ti ahba.
+? {tender} Her hand lay warm over mine.
+* mercy | {warm} I love you too. Keep the coat. | jinan: {joke} So there is some chivalry in you after all.
+* guile | {joke} I love you. Now may I have my coat? | jinan: {joke} Some gallant Imperial knight you are!
++ jinan
+> follow jinan | Walk with Jinan to the shuttle | 69
+& jinan: {tender} Lean on me if you must. No one is watching.
+>>
+~{warm} For one quiet walk I forgot my friend was dead. Grief never shrinks. We only learn to float on it together.
+% An intimate recollection is kept off-screen.

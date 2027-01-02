@@ -1,0 +1,22 @@
+# 52 | Bora | 424-429
+: Hear Corvo's account of the long wait and decide what to do about Switch.
+^ {relief} My own cabin again. I had almost forgotten the smell of it.
+@ cabinroom | Hadrian's cabin
+> talk corvo | Brief Captain Corvo | 424-426
+corvo: {tired} We thought you were dead.
+hadrian: {wry} Early days yet. Why didn't you leave?
+corvo: {angry} They never let go. We couldn't even open our own airlocks. What have you dragged us into?
+hadrian: {wry} Lin thinks he has Sagara on a leash. The trouble with a leash is holding the other end.
+hadrian: {nervous} If we survive, does your offer stand?
+corvo: {sad} I doubt either of us walks away. Your blood is all that's shielding us.
+> here | Ask after Switch | 426-429
+corvo: {cold} Lin's people took him for his own safety. He asked to come back.
+hadrian: {bitter} I can't forgive this.
+corvo: {firm} It's a small ship. Don't do anything you'll regret.
+? {bitter} What was I to do with him?
+* mercy | {calm} I won't hurt him, Otavia. | corvo: {firm} See that you don't.
+* valor | {angry} He risked all your lives. | corvo: {firm} I know.
+.
+hadrian: {sad} The wind is changing.
+corvo: {wry} Good. It's been against us long enough.
+= Four months | {tired} The length of our captivity, by Valka's count.

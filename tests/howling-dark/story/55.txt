@@ -1,0 +1,37 @@
+# 55 | The Verge of History | 446-455
+: Defend yourself before Smythe and warn her about Kharn.
+@ stateroom | ISV Schiavona, Smythe's stateroom
+> here | Hear Lin's protest | 446-449
+lin: {angry} He committed treason. Why isn't he in chains?
+smythe: {firm} Justice bends to circumstance. If he brings us peace, the Empire will be grateful.
+lin: {bitter} You could have sent me instead.
+smythe: {calm} You'd have gone straight to Hauptmann.
+crossflane: {wry} Our translator, Tor Varro, admired your unusual methods on Emesh.
+lin: {angry} The witch must not be involved!
+smythe: {command} Peace, Captain.
+= Chalcenterites | {calm} An ascetic order of scholiasts. Gibson belonged to the older Zenoan order.
+> debate smythe 2 | Advise the tribune | 450-452
+smythe: {wry} You surprise me. My brother used to play Kharn Sagara as a boy. Pity we can't use your three hundred.
++ {firm} Leave the Mistral where she is. Her crew could help if things go wrong. | crossflane: {wry} If.
++ {firm} Switch couldn't have found those coordinates. The daimon leaked them. | lin: {think} Sagara didn't seem to expect us.
+- {act} Hand the Mistral to the Obdurate. | ~{nervous} That would end any chance of escape.
+>>
+smythe: {firm} And this daimon of his. What is it?
+crossflane: {angry} Answer the tribune, boy.
+hadrian: {cold} Lord, not boy. It was made of many people, once. It wears them.
+smythe: {cold} Then Vorgossos must be destroyed.
+hadrian: {urgent} He'll know that. You're underestimating him!
+lin: {angry} I have served all my life!
+$ fx clash
+~{surprise} Smythe hurled her cane against the wall.
+smythe: {command} Enough. I need you both. Set this feud aside.
+? {doubt} Was I to offer him a truce?
+* mercy | {act} Extend your hand in silence. | lin: {cold} As you command, ma'am.
+* guile | {act} Bow to Smythe. | lin: {cold} I will obey, ma'am.
+> here | Speak with Smythe alone | 453-455
+smythe: {wry} You really are a cliché.
+hadrian: {firm} Why bring me if you wanted another Bassander? I'll answer for the Balmung if I must.
+smythe: {warm} I hope it won't come to that. We stand on the edge of history.
+crossflane: {calm} Peace in our time.
+smythe: {warm} Your sword, I believe. Don't lose it again. And tell Corvo to ready her people.
+= A wager | {wry} Crossflane paid Smythe a gold coin. He had bet I would grovel.

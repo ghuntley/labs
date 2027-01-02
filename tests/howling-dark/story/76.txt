@@ -1,0 +1,48 @@
+# 76 | The Three Immortals | 620-632
+: Wake with a new arm and trade questions with two incarnations of Kharn Sagara.
+@ infirmary | The Demiurge, infirmary
++ none
+> here | Wake | 620-622
+okoyo: {calm} The infection has cleared. He'll be fine.
+kharn: {calm} What dreams came to you?
+ren: {cold} Your friends say you died.
+hadrian: {surprise} Both of you?
+kharn: {calm} Both of us.
+suzuha: {calm} The children are asleep. Your friend's stunner split our passage. For now, we are two.
+hadrian: {sad} I'm sorry Vorgossos lies open to the Empire.
+suzuha: {wry} Vorgossos will survive. We always do.
+ren: {mock} And we've profited handsomely.
+> struggle 2 | Try to move your new fingers | 623-625
+suzuha: {calm} You shielded us. Gallant as any knight.
+hadrian: {firm} I'm no knight.
+kharn: {firm} Yes, you are.
+>>
+hadrian: {awe} You grew this?
+kharn: {proud} I grow armies. An arm is easy.
+ren: {calm} Adamant bones, carbon tendons. Nothing that will ever break.
+hadrian: {wry} How many more parts before I'm like you?
+suzuha: {cold} You're welcome.
+hadrian: {nervous} Forgive me. I'm grateful.
+> debate suzuha 2 | Ask about the Quiet | 626-630
+suzuha: {menace} In all my years I've never seen a miracle. I put you together. I can take you apart.
++ {sly} Surely your cameras recorded it. | suzuha: {tense} Our regeneration took every resource.
++ {curious} I came back. Tell me what you know about the Quiet. | kharn: {surprise} You know of them?
+- {nervous} Your soldiers imagined it. | suzuha: {cold} Lies don't live long, Marlowe.
+>>
+suzuha: {calm} The machines believed the Quiet abandoned matter to live as pure force.
+kharn: {wry} Did you think men defeated the machines alone?
+kharn: {calm} After fifteen thousand years, I've learned every story is true. We need only make it so.
+suzuha: {dread} Brethren named you the one who brings the end.
+ren: {dread} There are things out there that hunt through dreams. Perhaps your Quiet isn't alone in the future.
+> here | Answer the oldest question | 630-632
+hadrian: {calm} Have you seen the darkness, Kharn?
+ren: {calm} For us it's like sleep.
+suzuha: {calm} Without dreams.
+ren: {curious} Could you do it again?
+hadrian: {firm} It wasn't me. You're already immortal. What more do you want?
+suzuha: {proud3} Everything.
+suzuha: {nervous} Should I truly die, what becomes of me?
+? {think} What could I tell the Undying?
+* mercy | {sad} I've died, and I still don't know what happened to me. | ~{sad} Undying, yes. But not deathless.
+* guile | {calm} Perhaps some questions are meant to be lived with. | ~{calm} We build temples and write books to keep asking.
+= Ciehedto | {curious} The Watchers, the Cielcin name for the Quiet. Kharn recalled tales of angels guiding King William against the machines.

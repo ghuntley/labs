@@ -1,0 +1,31 @@
+# 30 | The Suppliants | 247-254
+: Wake among aged nobles waiting for an audience with the Undying.
+^ {tired} I woke among strangers, old and richly dressed, all of them waiting.
+@ supplicants | The hall of suppliants
+> talk song | Speak with Baron Song | 247-249
+song: {warm} Ah, you're awake. Kim Hae Song, formerly Baron of Munshin.
+hadrian: {tired} Hadrian Marlowe of Delos. Where are my companions?
+song: {surprise} Delos? Of which constellation?
+hadrian: {calm} Victoria.
+song: {awe} The Peerage! Forgive me, my lord. But you're so young to be here.
+hadrian: {curious} What kind of prison is this?
+song: {wry} Prison? There are none here. Offenders become soldiers or freeze on the surface.
+> search | Listen to the other suppliants | 249-251
+- Archibald | archibald: {angry} Two weeks I've waited!
+- The Marquise of Sarmatia | marquise: {angry} I am the Marquise of Sarmatia! This is an outrage!
+- The Grand Duke of Milinda | duke: {wry} And I'm the Grand Duke of Milinda. So what?
+- A spice merchant | merchant: {joke} I'm only a spice merchant, and Pardos here paints.
+>>
+marquise: {curious} He reminds me of Prince Faustinus. The Emperor's seventy-eighth son.
+= Star Victoria | {proud} The Imperial constellation. A princess married into Delos millennia ago.
+= Missing sword | {tense} The guards took Olorin's blade.
+> puzzle druaja | Play druaja with Baron Song | 252-254
+song: {warm} Your move. Take all the food you can. There's never enough.
+>>
+song: {tired} The Undying sends his golem, Yume, when it pleases him. I've waited months.
+hadrian: {curious} You truly believe he can cure death?
+song: {happy} A new brain! A new body! How old are you?
+hadrian: {calm} Thirty-five.
+song: {joke} A child! No wonder you play so boldly. At your age there were no Cielcin at all.
+= Druaja | {curious} Labyrinth chess. Race to the centre or take the enemy emperor, shifting the walls as you capture.
+= The limit of memory | {sad} Even palatines rarely pass eight hundred years. The mind fails before the body.

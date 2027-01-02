@@ -1,0 +1,30 @@
+# 74 | Howling Dark | 607-611
+: Drift beyond death and find the way back.
+@ void | Beyond the dark
++ none
+> collect 4 | Gather the fragments of your name | 607-608
+~{whisper} Darkness. I was nothing, adrift in deep water.
+quiet: {whisper} Hadrian.
+& quiet: {whisper} Remember.
+>>
+~{awe} Sea wind along the walls of Devil's Rest. Gibson in his chair. Cat's laughter. Valka beside me in the cold.
+hadrian: {whisper} My name is Hadrian.
+> go | Approach the figure in black | 608-609
+>>
+~{awe} He wore my face and an emperor's armour. He shook his head and pointed to a single white star.
+~{calm} The way forward is the way back.
+> steady 1 | Close your hand around the star | 609
+>>
+$ fx light
+~{awe} It was no star. It was the fragment of shell. Light poured through the hole it left, and I fell.
+@ stream | A stream in the Garden
+> talk gibson | Speak with the apparition | 610-611
+gibson: {wry} You look comfortable.
+~{surprise} My left arm was gone. My right, the one I had lost, still held Olorin's sword.
+hadrian: {surprise} Gibson? What happened to me?
+gibson: {calm} You died.
+hadrian: {pain} That isn't what I meant.
+gibson: {firm} We are not done with you.
+hadrian: {urgent} What do you want?
+quiet: {whisper} To exist.
+= The other Hadrian | {awe} Black armour bearing the sigil of the Red Company, framed in laurels and raven wings.

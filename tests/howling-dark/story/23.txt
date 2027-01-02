@@ -1,0 +1,40 @@
+# 23 | The Pilot | 193-200
+: Fly to an empty rendezvous and answer a knock on the hull.
+^ {tense} We left March Station behind and flew toward an empty patch of nothing.
+@ bridge | The Mistral, leaving March Station
+> talk durand | Hear Durand's misgivings | 193-194
+durand: {nervous} One vial of blood buys passage? It's like a fairy tale. This is how ships get taken.
+ilex: {calm} Exalted ships rarely dock. They're far too large.
+corvo: {firm} Keep the warp drive hot. Garone, ready your security team.
+> talk ilex | Talk with Ilex at the viewport | 194-195
+ilex: {warm} I worked a rigger like that as a child. Dryads were made for work in the Dark.
+hadrian: {curious} Have you met the Exalted?
+ilex: {bitter} Once or twice. They're hardly human now. Still more human than me.
+? {tender} She said it lightly, and meant every word.
+* mercy | {warm} Don't say that. You're as human as any of us. | ilex: {joke} Just a bit more tree.
+* guile | {warm} I'd take you over any of them. | ilex: {warm} That's kind of you.
+= Dryads | {calm} Bred to live on air and sunlight for early voyages. An Emperor Titus later banned making them as slaves.
+> puzzle cipher | Tune the light-probes sweeping the void | 196-197
+pilot: {nervous} Nothing on the probes. No heat, no gravity trace.
+durand: {fear} It's a trap!
+$ fx rumble
+>>
+pallino/off: {tense} Captain, something odd at the airlock. Sounds like knocking. From outside.
+ilex: {cold} You're assuming it's a person.
+corvo: {command} Shields up, stunners ready. Open the outer door.
+hadrian: {firm} Wait for me. Those are my people too.
+@ ship | The Mistral, airlock
++ switch pallino
+> go | Hurry down to the airlock | 198-199
+valka: {angry} I can look after myself!
+hadrian: {urgent} You don't have a shield!
+& pallino: {tense} Whatever's out there, it's patient.
+>>
+switch: {fear} Stand back, Hadrian.
+hadrian: {firm} Open it.
+> talk nazzareno | Confront the thing in the airlock | 200
+$ hadrian aim
+hadrian: {shout} Hold! What are you, man or machine?
+nazzareno: {joke} Permission to come aboard? You must be from the Empire. I'm Nazzareno. Sorry to startle you. I'm your pilot for the Enigma of Hours.
+$ hadrian stand
+= Light-probes | {curious} Five hundred tiny sensors flung outward by laser fire.

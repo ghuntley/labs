@@ -1,0 +1,51 @@
+# 8 | The Council of Captains | 70-80
+: Fight to keep the mission alive when Lin orders a return to the fleet.
+@ council | The Pharaoh, council chamber
+> here | Hear Lin's verdict | 70-73
+lin: {angry3} Four dead and nothing to show for it!
+switch: {angry} You weren't there, Captain. Those things weren't human.
+valka: {cold} SOMs. Surrogate Operating Media. They were human once. Retreating was wise.
+lin: {firm} Strategos Hauptmann is mustering at Coritani. We have orders to return.
+corvo: {scorn} I didn't sign on for a fleet battle. My people won't go.
+lin: {angry} You have a contract!
+corvo: {angry} It's our worlds burning out here. Hadrian promised us peace!
+lin: {command} Hadrian does not command this company. I do. We lost Tyras. Seven million dead while we chase fairy tales for this lunatic.
+jinan: {command} That is enough, Lin.
+= Bordelon's table | {wry} A slab of black marble on dragon-clawed legs, the one extravagance Lin kept.
+= Otavia Corvo | {proud} Nearly seven feet tall, golden-maned, and the only true mercenary among our captains.
+= Tyras | {sad} House Jurnau, its cities and orbital factories, all gone. Seven million lives.
+> debate lin 3 | Rally the council | 74-76
+~{sly} My father always let his councillors exhaust themselves before he spoke. I struck the table.
+$ fx shake
++ {dread} Today I met a creature that changed its face and commanded the dead. It came from Vorgossos. | ~{tense} Ten pairs of eyes fixed on me.
++ {firm} How would the Cielcin on Emesh know of a hidden human world unless it is real? | corvo: {think} He has a point.
++ {proud} This is no sideshow. This is the heart of the war. Here, and now. | ~{proud} Corvo and Durand were nodding. Jinan's face gave nothing away.
+- {angry} You're a coward, Lin. | lin: {angry} Sit down, Marlowe.
+- {tired} Fine. Take us home. | ~{sad} I bit the words back.
+>>
+hadrian: {proud} This is the Painted Man's terminal. Ilex, see what you can open. It mentioned a March Station.
+ilex: {curious} I've never seen one like it. I'll try.
+corvo: {think} A trading post. I've heard the name, never been.
+durand: {nervous} Somewhere between the stars. Without coordinates it's hopeless.
+lin: {firm} Then the fleet can decide. The mission has changed.
+> here | Look to Jinan for support | 76-78
+jinan: {sad} And after that, Hadrian? Another clue? Perhaps Captain Lin is right.
+~{sad} The floor seemed to open beneath me.
+? {grief1} Even Jinan had turned. What was left to say?
+* valor | {grief3} Forty-eight years! What was it all for? | lin: {cold} Long enough, Marlowe.
+* guile | {urgent} At least telegraph Smythe and wait for orders. | jinan: {calm} We should. Your tribune may think differently.
+* mercy | {act} Say nothing. | ~{sad} Words had deserted me.
+.
+corvo: {firm} Sail for the fleet and you sail without the Mistral.
+lin: {menace} The Mistral belongs to the Empire. Leave, and I'll put you ashore on Rustam.
+jinan: {firm} We hold here and wait for word. Are we agreed?
+= The eleven | {calm} Lin, Greenlaw, Jinan, Hanas, Corvo, Durand, Valka, Switch, Crim, Ilex and I.
+@ ship | The Pharaoh, corridors
+> talk jinan | Face Jinan in the corridor | 78-80
+jinan: {angry} What is wrong with you? I proposed nothing unreasonable.
+hadrian: {angry} You backed Lin. If Ilex cracks that terminal, maybe Ghen didn't die for nothing.
+jinan: {tender} Oh, mia qal. Forgive me. I didn't think.
+hadrian: {grief} It wore his face. That's why I killed it.
+hadrian: {tired} I'll stay here tonight. I need to be alone.
+= Ghen of Emesh | {sad} A convict sent to the pits, the loudest voice in any room. Only Siran knew him better.
+= The walled garden | {fear} For all its cruelty, the Empire kept such horrors beyond its borders. Out here I was afraid.

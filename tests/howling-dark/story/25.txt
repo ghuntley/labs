@@ -1,0 +1,32 @@
+# 25 | Becalmed in Motion | 207-214
+: Overhear Switch's doubts and show Tanaran the inside of the Sojourner.
+@ enigma | The Mistral's observatory, inside the Enigma
+> here | Listen from the stairwell | 207-208
+switch: {doubt} Feels like a trap. And I think Had's wrong, turning on Lin and Jinan for that demon.
+corvo: {wry} I never took you for a patriot.
+switch: {firm} I'm not. But human is human.
+corvo: {calm} These people are still people.
+switch: {dread} That's what frightens me.
+= Nine thousand times light | {tired} Three days in the Exalted's keeping, and still no leave to disembark.
+> search | Identify the docked ships | 209-210
+- Durantine galleons | ~{awe} Sail housings like spires, thirty thousand light-years from home.
+- Jaddian cruiser | ~{calm} Whale-curved black ceramic trimmed in brass.
+- Imperial crests | ~{wry} Noble arms I couldn't name. Crispin would have known them all.
+> talk corvo | Consider your future | 210-211
+corvo: {curious} Thought about what comes after Vorgossos? You could stay with us.
+? {think} A fugitive's best refuge was a moving ship.
+* mercy | {warm} One day I may accept. | corvo: {joke} I've got decks that need scrubbing.
+* valor | {tired} I can't see past Vorgossos yet. | corvo: {calm} Fair enough.
+.
+switch: {scorn} We should've frozen that thing again. Have you seen its teeth?
+hadrian: {cold} From very close, thank you.
+> ask tanaran 2 | Show Tanaran the view | 211-214
+tanaran: {awe} This reminds me of home. Almost as large.
+- Your home | valka: {curious} You grew up on such a ship?
+tanaran: {proud1} We hollow out asteroids. We build deep, in layers.
+- The silver ship | valka: {warm} That silver ship is from Tavros, my people.
+- Why they gather | tanaran: {curious} Why are they all here?
+hadrian: {calm} To trade. The Exalted are merchants.
+tanaran: {scorn} Merchants. Untouchables.
+= Hasimnka | {curious} Cielcin outcasts who belong to no one and own no one. Merchants rank among them.
+= Six-fingered print | {awe} Tanaran's hand leaves a film on the glass. Valka reckons the ship forty thousand times its height.

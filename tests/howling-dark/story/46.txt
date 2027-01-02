@@ -1,0 +1,32 @@
+# 46 | The Long Cold | 385-392
+: Pass months in captivity and talk with Valka about freedom.
+^ {tired} The months crawled past. I wore a path across that narrow floor.
+@ prison | The cell, months later
+> talk valka | Stop pacing | 385-387
+hadrian: {angry} Surely there's something to be done!
+valka: {tired} Sometimes there isn't. That thing said the Cielcin are coming. So wait.
+hadrian: {sad} Do you think Corvo left?
+valka: {calm} I hope so.
+> search | Scratch faces into the wall | 387-388
+- Gibson [sketch] | ~{warm} The lion's mane and the slit nostril.
+- Family [sketch] | ~{sad} Father, Mother, Crispin, and the towers of Devil's Rest.
+- Companions [sketch] | ~{wry} Olorin, Pallino, Switch, Jinan. Even Bassander.
+>>
+valka: {curious} If the galaxy were at peace, what would you do?
+? {think} For once I tried to answer honestly.
+* guile | {tired} Study to be a scholiast. Or... no. I'm not sure anymore. | valka: {wry} You're a soldier. You told that girl so yourself.
+* mercy | {joke} Keep a spice shop on Ubar. | valka: {joke} You, selling spices?
+* valor | {firm} See this through. | valka: {warm} And that is why you're a soldier.
+> debate valka 2 | Argue about freedom | 389-391
+valka: {warm} Come with me instead. Judecca, Ozymandias, Sadal Suud. We could hunt for Akterumu.
++ {think} Freedom is like the open sea. Without a heading you drown. | valka: {wry} Dreadful analogy.
++ {firm} Every choice gives up other freedoms. That's how a life takes shape. | valka: {tired} Why can't you just answer the question?
+- {cold} Freedom is worthless. | valka: {angry} Spoken like a barbarian.
+>>
+hadrian: {sad} I have to finish this.
+valka: {warm} That's why you're a soldier.
+> steady 2 | Draw Valka on the wall | 392
+valka: {joke} You haven't drawn me.
+hadrian: {wry} The others can't criticise.
+valka: {joke} Since when does that stop you?
+= The Book of the Mind | {wry} Imore's teachings, which Gibson drilled into me.

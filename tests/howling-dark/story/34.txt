@@ -1,0 +1,33 @@
+# 34 | In the House of Kharn Sagara | 279-286
+: Explore the ancient installation alone and find the Orchid Stair.
+^ {calm} Alone in the house of the Undying, I had nothing left to do but wait.
+@ palace | Kharn's palace
+> talk yume | Ask Yume for another audience | 279-280
+yume: {flat} You have waited twenty-three days and a little over four hours. You may explore within bounds.
+hadrian: {curious} May I speak with Lord Sagara again?
+yume: {flat} The Master will speak in his own time.
+> search | Examine Kharn's collection | 280-282
+- Ancient legion armour [relic] | ~{curious} Bulky early suits and horsehair-crested helms beside a plumed Martian Guard.
+- Foreign arms [mask] | ~{wry} Mirrored Jaddian masks next to crude Lothrian iron.
+- Shattered White Sword [sword] | ~{cold} It ended the pretender Boniface, some five thousand years into the Empire.
+- Golden roundel [relic] | ~{awe} Said to come from the armour of Prince Cyrus the Golden.
+= The installation | {tense} Bare concrete and blast doors. An ancient fortress, older in feeling than any alien ruin.
+= Old legend | {whisper} They say Sagara took a Mericanii daimon from the Exalted when he conquered Vorgossos.
+> go | Follow the sound of birdsong | 282
+& ~ {curious} Somewhere in that fortress of concrete, a bird was singing.
+@ garden | The Orchid Stair
+> go | Descend the nine terraces | 282-283
+& ~ {awe} Nine terraces of orchids spilled down into the earth, under a sun that was no sun at all.
+= Drone bees | {curious} Tiny machines drift among hummingbirds under artificial sunlight.
+> here | Study the sealed door | 283-285
+~{fear} Two serpents wound down a tree in a double helix, their fangs sunk in a kneeling man.
+yume: {flat} Lord Marlowe, your meal is ready.
+hadrian: {curious} What is this place?
+yume: {flat} This is the Orchid Stair. It leads to the Garden. The Master keeps gardens for the children.
+hadrian: {dread} What children?
+yume: {flat} You know what this place is.
+= Twenty-seven levels | {tense} That far below the outer gate, and the sea lies much deeper still.
+@ palace | Hadrian's suite
+> here | Sit down to supper | 285-286
+$ hadrian sit
+~{calm} Spiced fish, wine, and a painting of cottages beneath a swirling sky. For a moment I forgot everything. Then arms closed around me from behind.

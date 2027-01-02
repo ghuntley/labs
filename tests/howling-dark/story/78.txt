@@ -1,0 +1,33 @@
+# 78 | The First Strategos | 636-645
+: Meet the architect of the ambush and receive an unexpected summons.
+^ {cold} The man who had planned it all was waiting to receive me.
+@ office | ISV Sieglinde, the strategos's office
++ none
+> talk hauptmann | Meet First Strategos Hauptmann | 636-638
+hauptmann: {warm} Marlowe! Titus Hauptmann, at your service. Lin says you slew that chieftain yourself.
+hadrian: {bitter} Why send Lin to wreck the talks?
+hauptmann: {firm} Intelligence judged peace impossible. I've fought this war nearly four hundred years. Sixty billion dead. Forgive my impatience.
+hadrian: {sad} I'd rather have brought you peace.
+hauptmann: {firm} We have peace.
+hadrian: {bitter} You're mistaking quiet for peace.
+hauptmann: {wry} Who can tell them apart anymore? Lin did warn me you were dramatic.
+> search | Examine the trophies | 639-640
+- Hunting trophies [relic] | ~{curious} A white lion, a rhinoceros, the jaws of a xanarth.
+- Heraldic spears | hauptmann: {proud} Salvaged from their wrecks. I hope they find Otiolo's.
+- Books on the sideboard [book] | ~{warm} Aurelius, Musashi, Impatian. He had been tutored by a scholiast too.
+>>
+hauptmann: {curious} Was he truly Kharn Sagara? And my men swear you died out there.
+? {doubt} How much dared I admit?
+* guile | {calm} It was a near thing. Lin wasn't there. | ~{tense} I kept the truth to myself.
+* mercy | {warm} Doctor Onderra's plan saved us. | hauptmann: {warm} Modest, too.
+* guile 13 | {sly} Soldiers see many things in a fog, Excellency. | hauptmann: {wry} And courtiers see even more. You'll do well at Forum.
+> talk emperor | Receive word from Forum | 641-645
+hauptmann: {proud} I've recommended you for a knighthood and the Order of Merit.
+hadrian: {surprise} Me, Your Excellency?
+emperor: {proud} Greetings, Hadrian of House Marlowe. Your valour pleases us.
+emperor: {command} You shall be inducted into our Royal Victorian Knights. Attend us at Forum. Come at once.
+hadrian: {awe} The Royal Victorians. I don't deserve it.
+hauptmann: {wry} His Radiance disagrees. The youngest I've heard of, princes aside. Nobody counts them.
+hadrian: {firm} May I bring my Red Company?
+hauptmann: {warm} Of course. Now off with you. Don't keep the Emperor waiting.
+= Royal Victorian Knights | {proud} Fewer than a thousand knights sworn personally to House Avent.

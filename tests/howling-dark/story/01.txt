@@ -1,0 +1,80 @@
+# 1 | The Red Company | 1-12
+: Wake from six years of cryonic sleep and face Commodore Lin over the fate of the mission.
+^ {dread slow} Darkness. [pause] Then the weight of being alive again, and the faces of the dead rising to meet me.
+@ vision | The cold between lives
+> search | Gather the fragments of memory | 1-2
+- Bordelon's face | ~{cold} A hologram flaring white. I had burned Emil Bordelon's ship out of the sky over Pharos.
+- Gilliam Vas | ~{sad} A sneer in a field of bone-grass on Emesh. The duel I fought for Valka's honour ended in his death.
+- Uvanari | ~{sad} The Cielcin captain I killed in a Chantry cell. Mercy, I told myself.
+- A basement on Pharos | ~{warm} Smoke, shared ration bars, and a dark-haired woman beside me while Admiral Whent's hunters searched above.
+>>
+~{tense} Green eyes watched through the fog. Somewhere a crowd roared in the Colosso, and Cat slipped beneath the canals of Borosevo.
+> talk gibson | Approach the old scholiast | 2
+~ {awe} Tor Gibson, my old tutor, stood over me in his green robes. I had long believed him dead.
+hadrian: {surprise} Dead? Which of us?
+gibson: {think} Neither, for now. There may yet be a way around it.
+okoyo/off: {urgent} Hold still, Lord Commandant. Your sight hasn't come back from the freeze.
+gibson: {think slow} The performer knows the boards beneath him. The role he plays knows nothing of them.
+$ fx flash
+@ medica | ISD 16219 · The Pharaoh, medica
+> talk okoyo | Find your bearings with Doctor Okoyo | 2-4
+hadrian: {tired} The Pharaoh. We took her on Pharos.
+okoyo: {warm} Good. And who am I?
+hadrian: {tired} Doctor Okoyo. No cryoburn, I hope.
+okoyo: {wry} Stay down until the antifreeze is out of you. Commodore Lin would have my hide, and your people mean that literally.
+? {dread} It was November of the year sixteen thousand two hundred and nineteen. Forty-eight years since Emesh, and only twelve of them lived.
+* mercy | {warm} You needn't have come yourself, Doctor. | okoyo: {wry} Tell that to the Commodore.
+* valor | {urgent} Any word on the dealer the Sanoran pirates named? | okoyo: {angry1} Sit up again and you'll faint. You've been frozen for six years.
+* guile | {curious} Where exactly are we? | okoyo: {cold} That question belongs to the Commodore.
+= Thawing | {tired} Deep blue antifreeze drained from my veins while bags of blood went back in.
+= Burgundy fatigues | {proud} I designed the Red Company's uniform myself, down to the flapped pockets and piped sleeves.
+= The Pharos affair | {cold} Hired to arm rebels against the dictator Marius Whent, I was sold out by Bordelon. Whent surrendered, and Bordelon's own crew turned on him at my urging.
+@ ship | The Pharaoh, conning spire
+> debate lin 2 | Persuade Lin to send you planetside | 4-8
+~ {tired} Bassander Lin had commanded our hunt for Vorgossos, the hidden world where men and Cielcin were said to trade. We had been hunting a long time.
+lin: {firm} Corvo thinks she has found our contact. A fixer named Samir, who fronts for the Painted Man.
+lin: {bitter} We are outnumbered six to one by your hired Normans. This posting is a punishment, Marlowe, and I want you watching Corvo, not leading another landing.
++ {firm} Only an Imperial can speak for the Empire. That leaves you or me, and you can't go. | lin: {doubt} Go on.
++ {warm} Peace with a single Cielcin clan would change this war more than any battle. | lin: {tired} Perhaps. Heaven forgive me for agreeing.
+- {tired} Then let Corvo and Jinan handle it. | lin: {angry} Neither of them is of the Empire. Think.
+- {act} Offer to buy daimons. That will get his attention. | lin: {angry} Thinking machines? Have you lost your mind? We're posing as buyers of atomics.
+>>
+lin: {grief1} Thirteen colonies burned since we left. Bannatia, Lycia, Idun. Another report is coming over the telegraph now.
+hadrian: {curious} How long have you been awake, Bassander?
+lin: {cold} Take your shuttle to the Balmung. And remember this is a military operation, not a ferry for your romances.
+? {angry1} The insult landed, and my hands closed into fists.
+* guile | {mock} One woman hardly makes a court, Captain. | ~{mock} I didn't look back. Calling him Captain was answer enough.
+* valor | {angry} Leave Jinan out of this. | lin: {angry} Then keep her out of my operations.
+* mercy | {warm} Get some sleep, Bassander. | lin: {tired} When someone else is holding this fleet together.
+= Bordelon's desk | {wry} Lin stripped the old owner's rooms to a bare cot, but the gaudy carved desk and oversized chair remain.
+= Whent's sword | {cold} The highmatter blade at Lin's hip once belonged to the dictator of Pharos.
+= Security wall | {tense} Lin watches every corridor of the Pharaoh through a mosaic of camera feeds.
++ switch
+> talk switch | Meet your lictor in the corridor | 8-10
+switch: {joke} You look like a sparring post. And it's morning, by the way.
+hadrian: {curious} Who went down to the surface?
+switch: {think} Crim. Jinan woke me three weeks ago when Corvo sent him.
+hadrian: {wry} Better him than Soisson or Dulia.
+switch: {joke} Unless Lin wanted another fire started.
+? {tender1} Then Switch let slip that things with Etienne were over.
+* mercy | {warm} I'm sorry, Switch. | switch: {warm} Don't be. He earned it.
+* guile | {wry} At least he serves on a different ship. | switch: {wry} That's the one mercy in it.
+= Three captains | {firm} Lin holds the Pharaoh, Jinan Azhar the old destroyer Balmung, and Otavia Corvo the interceptor Mistral. Each crew is mixed so that everyone watches everyone.
+= Knife-shaped flagship | {awe} The Pharaoh is a two-mile Uhran capital ship with a towering conning spire and two dozen Sparrowhawk lighters.
+> follow switch | Take the lift down to the shuttle bay | 10-11
+& switch: {wry} Lin looked like he'd swallowed a lemon. Your doing?
+& hadrian: {wry} I may have called him Captain.
+& switch: {joke} [laughs] Remind me to stand well clear of you.
+>>
+pilot: {flat} Cutting artificial gravity. Umbilical away.
+@ orbit | Above Rustam
+> talk switch | Look down on the wounded world | 11-12
+~{sad} Below hung the brown disc of Rustam. Near the line of night, a black wound marked where a city used to be.
+switch: {sad} The Cielcin erased the ruling house ten years ago. Lin guesses two million dead. Twice that survived.
+hadrian: {tired} Maybe Lin is right. Maybe we're too slow.
+? {think} Switch waited for the rest.
+* mercy | {warm} We can still keep it from happening again. | ~{sad} We both knew another world was burning somewhere as I spoke.
+* valor | {firm} Then we stop wasting time. | switch: {firm} That's more like it.
+* guile | {act} Look away and say nothing. | ~{tense} I closed my eyes and found a deeper dark waiting.
+= Scar of Rustam | {sad} The old capital was gouged from the bedrock. Survivors rebuilt on the far side of the planet.
+% Passing reference to Switch's abusive childhood and Bordelon's explicit decor omitted.

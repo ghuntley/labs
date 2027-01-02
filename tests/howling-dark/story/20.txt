@@ -1,0 +1,32 @@
+# 20 | The Bonecutter | 166-173
+: Pose as a client at Cento's Biotechnic to learn who sails for Vorgossos.
+@ clinic | Cento's Biotechnic
++ crim switch siran
+> here | Enter the clinic | 166-167
+machine: {happy} Welcome to Cento Biotechnic, leader in genetic recombination! Someone will be with you shortly.
+switch: {nervous} Are they even open?
+= Flesh for sale | {tense} Signs outside offered new eyes, extra fingers, bought memories and rented dreams.
+> talk cento | Meet Yevgeni Cento | 168-170
+cento: {happy} Welcome! Imperial, yes? So tall! Palatine! What brings palatine to Cento?
+hadrian: {sly} Call me Gibson. There are things the Empire can't cure.
+cento: {curious} Children? With this woman?
+hadrian: {surprise} No! Nothing of the sort.
+cento: {curious} Cryoburn! Cento grows whole new skin. Twenty thousand marks.
+? {wry} The little surgeon was circling me like a tailor.
+* guile | {sly} It's life I'm after, doctor. | cento: {curious} So young? Come, come. Guards wait here.
+* valor | {angry} Stop pawing at me and listen. | cento: {nervous} Of course, of course.
++ none
+> debate cento 2 | Get a name out of Cento | 170-173
+cento: {think} Genes stretch only so far. Perhaps abstraction. Machines get no cancer. Now, a sample.
++ {firm} No machines and no blood. I want another life if this one ends. | cento: {nervous} Cento cannot do this. No one here can.
++ {whisper} I'll pay for a referral. I hear that on Vorgossos... | cento: {fear} Say no more!
+- {act} Hand over your blood. | ~{fear} A virus keyed to me alone. My eyes in other faces. Never.
+- {act} Ask for a cheaper skin. | cento: {wry} Then why waste Cento's time?
+>>
+cento: {dread} You don't know what you're asking. Only the Undying's Exalted know the way.
+hadrian: {firm} Give me a name.
+cento: {nervous} The traders at the docks. Shipping companies. Cento is only a doctor.
+= Abstraction | {cold} Replacing failing flesh with machinery, the path the Exalted follow.
+= The Exalted | {tense} Villains of my mother's operas, who gave so much of themselves to machines that little remained.
+= Rothsbank card | {wry} Three golden helms on black. Here only coin matters, not blood.
+% Sexualised body modification and a reference to abuse are omitted.

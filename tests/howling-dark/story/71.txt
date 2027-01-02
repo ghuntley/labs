@@ -1,0 +1,34 @@
+# 71 | Hope Is a Cloud | 577-584
+: Face what you have done, devise a counterattack, and rally the legion.
+@ imperial | ISV Schiavona
+> steady 1 | Steady yourself | 577-579
+cartier: {tense} Highmatter can cut through the ventral hull. It's ceramic.
+hadrian: {cold} If the children wake, tell them I saved them. Not the Empire.
+valka: {tender} Breathe. Just breathe.
+>>
+hadrian: {grief} It wasn't right, Valka. It wasn't right.
+valka: {sad} You shouldn't have done it. Now there's no hope of peace.
+hadrian: {bitter} There is no peace. You saw what they did.
+@ impbridge | ISV Schiavona, bridge
+> debate sciarra 2 | Plan the counterattack | 579-582
+sciarra: {nervous} Hundreds of those serpents are drilling through the hull. No word from Lin.
++ {urgent} Aim the floodlights at them. The Cielcin hate bright light. | sciarra: {nervous} There are twice as many of them!
++ {act} Hear Valka out. | valka: {firm} Vent the coolant from the fuel containment. It'll freeze the air into a cloud.
+- {act} Wait for the Red Company. | valka: {urgent} The drills won't wait.
+>>
+sciarra: {surprise} Forgive me, aren't you a linguist?
+hadrian: {proud} She captained a ship in the Tavrosi home guard.
+@ hold | ISV Schiavona, hold
+> here | Rally the legionnaires | 582-584
+~{tense} Who stands when those whose duty it is are gone? Those who can.
+hadrian: {command3} Hear that? That is death, coming for all of us!
+? {tense} How was I to move them?
+* valor | {shout} We can't choose whether we live. We can choose to fight! | hadrian: {shout} We won't die cowering like rats! We'll teach them fear!
+* mercy | {shout} Fight for the soldier beside you! | hadrian: {shout} They took our friends. Stand with me for the ones still here!
+* valor 12 | {command3} They think we're prey. Show them what prey becomes when it's cornered! | soldier: {shout} For the Schiavona!
+.
+soldier: {doubt} Who are you?
+hadrian: {proud3} Only a man who bleeds red like you, and who won't die today!
+hadrian: {command3} With me! Fight for yourselves, and forget Earth and Emperor!
+$ soldier cheer
+= Hope is a cloud | {wry} Gibson's warning. This time a cloud of frozen vapour was our only hope.

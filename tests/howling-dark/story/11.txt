@@ -1,0 +1,42 @@
+# 11 | Your Radiance | 95-102
+: Visit Siran aboard the Mistral and tell her how Ghen died.
+^ {sad} Someone had to carry the news of Ghen's death to Siran. It fell to me.
+@ shuttle | Shuttle to the Mistral
+> talk switch | Confide in Switch | 95-97
+switch: {warm} Want me to come in with you?
+hadrian: {sad} I'm losing Jinan. If we go back, she returns to her people and Smythe keeps me.
+switch: {bitter} The Empire takes what it likes. Still better than ending up one of those drones.
+? {think} A thought was forming in my mind. Did I dare voice it?
+* guile | {tired} Glance at the pilot's bulkhead. "Nothing. Forget it." | switch: {tired} If you say so.
+* valor | {firm} I won't go back a failure, William. | switch: {nervous} What are you getting at?
+.
+switch: {warm} So I'll ask once more. Do you want me with you?
+= The Mistral | {proud} A silver spearhead three hundred and fifty metres long, built when Uhra still had kings. Eight hundred times lightspeed.
+@ hangar | The Mistral
++ switch
+> talk durand | Greet Commander Durand | 97-98
+durand: {calm} Welcome aboard, my lord. The captain is with Ilex. The terminal is encrypted, and even Doctor Onderra is stumped.
+trooper: {nervous} Back in the ice already, lord? We only just woke up!
+= Captured standards | {proud} More than a dozen fallen banners hang over the hold, Whent's eight-winged black angel among them.
+= Corvo's crew | {wry} Torn sleeves, bright tattoos, unbuttoned collars. The Mistral runs looser than the other ships.
+> talk siran | Tell Siran the truth | 98-100
+siran: {flat} Was it bad?
+hadrian: {sad} He fought bravely.
+siran: {angry} Don't lie to me, Marlowe. That isn't what I asked.
+~{sad} So I told her all of it. The stairs, the stolen face, the vengeance.
+siran: {bitter} Thank you. For finishing that bastard.
+switch: {joke} Is that vodka? It isn't even noon!
+siran: {joke} Crim sent up a case.
+> ask siran 2 | Hear Siran's advice | 100-102
+- What of Jinan? | siran: {wry} Sounds like Jinan's decided and won't say so. She's a captain too, you know.
+switch: {doubt} She's stuck between the two of them. Cut her some slack.
+- How is Pallino? | switch: {wry} Same as ever. Nothing makes the old man blink.
+hadrian: {joke} With one eye, that's hardly a blink.
+switch: {angry1} Go to hell.
+- What would you do? | siran: {sly} Have you tried going over their heads to Smythe?
+>>
+switch: {wry} I know that grin. Stop it.
+siran: {joke} Ignore him, Your Radiance. I like you like this. Now, a drink to send Ghen off.
+$ siran drink
+~{sad} Your Radiance. She turned away before she saw my eyes.
+= Siran of Emesh | {sad} Convict, pit fighter, centurion. She has shaved her head in mourning.

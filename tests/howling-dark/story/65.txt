@@ -1,0 +1,26 @@
+# 65 | Of Gods and Engines | 523-529
+: Wander the night Garden and learn the secret of the Demiurge's arsenal.
+^ {tense} I could not sleep, so I wandered down through the dark Garden toward the water.
+@ lakeshore | The Garden at night
+> go | Walk down to the black pool | 523-524
+& ~ {dread} The water lay perfectly still, as though something beneath it were listening.
+>>
+hadrian: {urgent} Brethren? Show yourself!
+suzuha: {cold} They aren't here. Father keeps them below. He says they'd devour the stars aboard this ship.
+> debate suzuha 2 | Draw out the story of the machines | 525-527
++ {sly} Tell me about the Mericanii, and I'll tell you Vorgossos's fate. | suzuha: {calm} Men built the machines, until the machines began building men.
++ {curious} What became of their weapons? | suzuha: {dread} Weapons that eat stars and burn worlds. Engines of cold. Father keeps them chained.
+- {act} Threaten her. | ~{cold} That would end the conversation.
+>>
+ren: {happy} Some called them guardian angels!
+suzuha: {proud} They wanted us as animals in their garden. So we rebelled, and sacrificed Earth to survive.
+> here | Warn Suzuha | 527-529
+yume: {flat} That is quite enough, Mistress Suzuha.
+suzuha: {nervous} What happens to Vorgossos?
+hadrian: {cold} The Empire will destroy it.
+suzuha: {mock} Is that all? Send a thousand legions. Father commands their war machines.
+? {wry} I could not resist having the last word.
+* valor | {proud} We beat the daimons once. We'll do it again. | ~{sad} I should not have boasted.
+* mercy | {warm} I hope you're right, for your sake. | suzuha: {cold} You Sollans think too much of yourselves.
+* guile 11 | {sly} Then why does your father need the Empire's gifts? | suzuha: {doubt} Because he chooses to accept them.
+= Colchis | {calm} The cloister where the old exile writes these pages.

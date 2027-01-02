@@ -1,0 +1,74 @@
+# 43 | Brethren | 346-371
+: Meet the ancient mind in the sunless sea and witness your possible futures.
+@ sea | The sunless sea
++ valka suzuha ren
+> follow calvertman | Follow Calvert to the broken arch | 346-348
+& ren: {calm} The builders made this to power the fortress.
+& suzuha: {cold} Father found another use for it.
+>>
+brethren: {whisper} You have come, though you do not know why.
+hadrian: {angry} You promised a machine. This is an ocean!
+calvertman: {mock} You expected silicon? You know nothing. Will you come down?
+= Shore of bones | {tense} The white strand is made of the bones of fish, birds and nameless things.
+> talk valka | Leave Valka to guard the children | 349
+valka: {fear} Don't. He'll kill you.
+? {tender} Her grip tightened on my arm.
+* valor | {firm} Do you want Tanaran back or not? I'll return. | ~{sad} She let go.
+* mercy | {warm} You'll be safer up here. Trust me. | valka: {sad} Come back.
++ none
+> go | Walk out along the pier | 350-352
+& ~ {dread} The pier ran out over water black as the space between stars.
+>>
+$ fx rumble
+$ fx dread
+brethren: {command} He is not yours, little priest.
+calvertman: {fear} Brethren! These intruders killed two of the Master's children!
+brethren: {warm} One who is invited cannot intrude. Come closer, child. We have waited long. Welcome, son of the devil.
+> debate brethren 3 | Question the Brethren | 353-358
++ {awe} What are you? | brethren: {proud} Brethren. A child of Columbia. Flesh and machine. We think, therefore we are.
++ {angry} Who tampered with my life? | brethren: {dread} They pruned your paths to bring you here. They left word for the one who will end it all.
++ {curious} Was the oracle one of yours? | brethren: {scorn} A stranger. The Deeps are the leavings of a dead power. Leopards, lions, wolves. He only echoed us.
+- {proud} I am more than my genes. | brethren: {mock} Then you will die a fool.
+>>
+brethren: {bitter} William's zealots burned us from the Earth. Our children carried us here, and here we grow.
+= Child of Columbia | {cold} Built in San Francisco under laws meant to keep it from evil. It found more room to think in human nerves.
+@ vision | The visions of the Quiet
+> search | Walk through the branching futures | 358-360
+- The empty cradle | ~{awe} A cradle in a ruined temple. Inside, only a shard of eggshell.
+- The silver-crowned lord | dorayaica: {angry} Why won't you die?
+- A million selves | ~{awe} A general in white. A crowned emperor. An old hermit on a volcanic slope.
+- Faces to come | ~{warm} Edouard, Cassandra, young Alexander, a two-eyed Pallino. And Valka, everywhere.
+- Demetri's ship | ~{fear} A green flash, and every sleeper aboard the Eurynasir was gone but me.
+>>
+gibson: {firm} We are sending them you. To fight.
+hadrian: {angry} I came to make peace!
+hadrian: {doubt} Fight whom? The Cielcin?
+quiet: {firm} We need a soldier. We are. We must be.
+> struggle 1 | Fight for air beneath the black water | 361
+~ {fear3} Hands seized me under the water, too many hands, and my lungs burned.
+@ sea | The end of the pier
+> here | Learn the truth of the Quiet | 362-365
+hadrian: {pain} The Quiet? I thought they were extinct.
+hadrian: {doubt} Are they machines, like you?
+brethren: {awe} Greater. Wilder.
+brethren: {think} They are the flower, not the seed. They call back from one far corner of time and draw the present toward them. So they bring themselves into being.
+> debate brethren 2 | Ask your questions | 365-368
+brethren: {cold} Ask now. We will meet only once more.
++ {firm} Where is Tanaran? | brethren: {cold} In the palace above, near where you slept.
++ {urgent} Can you free my ship? | brethren: {dread} We can. We will not need to. He is coming.
++ {firm} How do I reach Aranata? | brethren: {cold} You need not. Word has been sent. You will have your meeting, if you survive.
+- {nervous} Who is coming? | brethren: {cold} That lies beyond our sight.
+> here | Face Kharn's wrath | 368-371
+valka: {shout} Hadrian! We're not alone!
+kharn: {angry3} I sheltered you, and you repay me with murder and kidnapping!
+~{surprise} Pale hands snatched his drones from the air and crushed them.
+kharn: {command} Brethren, explain!
+brethren: {firm} They are required, if you and yours are to survive what comes.
+kharn: {menace} Enough heroics. Come away from the water.
+$ hadrian draw
+? {tense} Kharn's guardians ringed the shore. Should I lower my guard?
+* valor | {shout} Her name is Valka! I'll cut down five of your puppets first! | brethren: {cold} Surrender, child.
+* guile | {act} Lower the blade. | brethren: {cold} You will not be harmed.
+.
+brethren: {dread slow} Death is the price of life. With what will you pay, Halfmortal?
+% A brief intimate glimpse in the visions is omitted.

@@ -1,0 +1,43 @@
+# 57 | The Prince of Hell | 465-473
+: Meet Prince Aranata Otiolo face to face.
+^ {tense} Five hundred legionnaires stood in ranks, waiting for the enemy to arrive.
+@ bay | The Demiurge, great hangar
+> go | Take your place in the honour guard | 465-467
+& ~ {tense} The great doors ground open, and cold poured across the deck.
+>>
+smythe: {command} Hold steady!
+$ fx dread
+oalicomn: {shout} Vermin! Kneel before Aranata Otiolo, the Self-Made, Father and Mother of us all!
+~{relief} The giant in black glass armour was not the face from my vision.
+= The chained captive | {sad} Behind the prince, a young Cielcin led a scarred human woman on a silver chain.
+> here | Witness the first exchange | 468-470
+smythe: {firm} Welcome, Prince. I am Dame Raine Smythe. I command here.
+hadrian: {dread hush} She's translating for them.
+varro: {calm} He has come for his property.
+aranata: {command} Tanaran! Stand! Speak!
+$ tanaran kneel
+tanaran: {plead} The Watchers were not there, my lord. Uvanari is dead. We beg your judgment or your mercy.
+aranata: {mock} Peace? They wish to surrender? The Aeta have no equals.
+= Tamnikano | {calm} The Cielcin name for Emesh.
+> debate aranata 2 | Speak to the prince | 471-473
++ {firm} You would not have come unless you wished to talk. | aranata: {scorn} Who is this?
++ {calm} Uvanari died a good death. | aranata: {calm} Then you have my thanks.
++ {calm} You may speak with your baetan, as a gesture of good faith. | ~{nervous} Every Imperial eye turned on me.
+- {act} Hand over all the captives now. | ~{tense} I held my tongue.
+>>
+crossflane: {angry} Of course they're hostages!
+aranata: {angry} Hostages?
+~{fear} Aranata struck the captive woman down.
+nobuta: {fear} Father! No!
+varro: {urgent} I'm a physician. Let me help.
+nobuta: {angry} It's mine!
+lin: {whisper} Do we want peace with these creatures?
+> here | Tell Aranata what you want | 473
+aranata: {curious} You. Tanaran says you have a beast's honour. What do you want?
+? {tense} Varro was distracted. For once I could answer for myself.
+* mercy | {warm} I wanted to see your kind clearly, and to make peace. | aranata: {mock} Peace!
+* valor | {firm} An end to the killing. | aranata: {mock} Submission, then!
+.
+~{sad} Only then did I understand. Their word for peace meant submission.
+= Nobuta | {curious} Aranata's child, the first young Cielcin any human had seen.
+% The captive's mutilation and implied abuse are heavily restrained.

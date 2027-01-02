@@ -1,0 +1,43 @@
+# 12 | A Journey's End | 103-112
+: Plead one last time for the mission as the Red Company splits apart.
+^ {tired} The star chart we had bled for lay open before us, and it told us almost nothing.
+@ council | The Pharaoh, Lin's quarters
+> puzzle chart | Trace the recovered star chart | 103-104
+ilex: {tense} The chart was buried under three layers of cipher. Help me plot the routes.
+>>
+~ {tired} Seventeen Extrasolarian outposts scattered through the Veil and the Expanse. Kremnoi, Tanais, and March Station, eighteen months off. No Vorgossos.
+ilex: {curious} I don't know why it named March Station in particular.
+corvo: {calm} Bigger, maybe. Or tied to Vorgossos.
+> debate lin 2 | Demand the Balmung and the prisoners | 104-108
+lin: {angry} You promised Vorgossos. This mission has failed.
++ {firm} Leave me the Balmung with the captives, and I'll carry on alone. | lin: {scorn} You couldn't fly a rusted tub without my officers.
++ {plead} Uvanari named Vorgossos. They must know how to reach Tanaran's fleet. | lin: {firm} I can't hand over a Cielcin noble.
++ {angry} They speak, they reason, they know honour. How often has that been denied to other peoples? | lin: {angry3} They eat us, Marlowe! They are not people!
+- {tired} You're right. Hold Tanaran hostage and wait. | ~{tense} That would throw away everything.
+- {act} Insult him in front of the Normans. | lin: {menace} Careful, palatine.
+>>
+corvo: {firm} Then I'll take him.
+lin: {mock} I understand. You fear being sent back to Lady Anaïs. I'll keep you safe from her.
+~{sad} I believed then that words could bridge any gulf. There are other devils than mankind. I learned that too late.
+= Imperial blood | {wry} Through my mother I am a distant cousin of Emperor William the Twenty-Third. House Mataro wanted that blood.
+= Fifteen years | {tired} The voyage back to the fleet at Coritani.
+> talk jinan | Ask Jinan to decide | 108-110
+hadrian: {urgent} I promised to take them home. It's time to choose, Captain.
+jinan: {sad} We go to Coritani.
+? {grief1} Her hand slipped out of mine.
+* valor | {plead3} Jinan, no! Listen to me! | jinan: {firm} No, you listen. Bassander is right.
+* mercy | {sad} Is this truly what you want? | jinan: {sad} The fleet can search every outpost at once.
+* guile | {act} Remember this moment. | ~{cold} Something in me had already decided.
+* guile 3 | {sly} Then go. But remember who first believed this was possible. | jinan: {sad} I will remember everything, Hadrian.
+.
+hadrian: {angry} You're destroying my company!
+lin: {shout} There is no company! It was a fiction!
+> here | Watch Corvo break away | 111-112
+corvo: {cold} If there's no company, I have no contract. I'm taking my ship.
+lin: {angry} You'd make war on the Empire, Norman?
+corvo: {menace} Call me Norman once more and see what happens.
+jinan: {shout} Enough! Let them have the ship. We can't fight each other.
+lin: {bitter} Go, then.
+jinan: {calm} Anything else?
+corvo: {cold} An apology.
+% Graphic atrocities and hints of Bordelon's abuse are omitted.

@@ -1,0 +1,43 @@
+# 80 | Halfmortal | 651-656
+: Return to your people and receive the name foretold for you.
+^ {warm} After so long away, I was going back to my own people.
+@ imperial | ISV Schiavona, vestibule
++ valka
+> talk valka | Rejoin Valka | 651-652
+valka: {warm} I sent the others ahead.
+hadrian: {tender} How did I ever earn you?
+valka: {joke} Presumptuous. You don't.
+valka: {curious} It really is you? Not one of Sagara's clones?
+hadrian: {calm} He wouldn't have questioned his own creature. And there's this. The shell came back with me.
+valka: {happy} I'll study it and tell you if you're right.
+> talk lin | Meet Lin one more time | 652-653
+lin: {cold} What's that?
+valka: {calm} Jewellery. A trifle.
+lin: {awe} Every time I see you, I see you cut down. I've never witnessed anything like it.
+hadrian: {firm} I didn't do anything, Bassander. I don't understand it.
+lin: {awe} Then it truly is a miracle.
+@ hold | ISV Schiavona, above the hold
+> go | Step onto the catwalk | 653-655
+& ~ {awe} Below the catwalk, hundreds of faces turned up toward me.
+>>
+lin: {awe} Perhaps Earth sent you. You died, Marlowe. I saw it.
+soldier: {happy3} So did I! A miracle!
+lin: {awe} Maybe you're the one who'll end all this. You're immortal.
+crim: {joke} He's half mortal!
+$ soldier cheer
+$ crim cheer
+soldier: {shout} Halfmortal! Hadrian Halfmortal!
+~{awe} The name Brethren had whispered over the sunless sea.
+> focus 1 | Raise your hand to the crowd | 655-656
+>>
+? {awe} How was I to answer them?
+* valor | {act} Raise your fist high. | ~{proud} I was young, and alive, and hailed by everyone who knew me.
+* mercy | {act} Beckon Valka to your side. | ~{warm} She smiled and stayed in the shadows.
+.
+~{dread} I didn't know then that the road led on toward Gododdin, toward light and fire.
+~{think slow} Some endings are beginnings. I left my scars and my dream of peace beside that lake. You know where this road ends, reader. I'll walk on alone.
+= Halfmortal | {awe} Born as a joke on a catwalk, foretold by a daimon beneath Vorgossos.
+_ mercy | {warm} The histories will call me a devil. Those who stood beside me remember the hand I held out, again and again, when a blade would have been easier.
+_ guile | {wry} The histories will call me a devil. Few will ever know how many of my victories were won with a quiet word in the right ear.
+_ valor | {proud} The histories will call me a devil. I never hid behind another. Every door I passed through, I broke down myself.
+_ none | {think} The legionnaires chanted the name Brethren had foretold. The Schiavona carried me toward the Emperor, and the war went on.

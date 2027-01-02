@@ -1,0 +1,29 @@
+# 63 | The Apostol | 508-515
+: Consider Smythe's midnight offer to become ambassador to the Cielcin.
+^ {curious} The summons from Smythe came deep in the ship's night.
+@ stateroom | ISV Schiavona, ship's night
+> talk smythe | Share a brandy with Smythe | 508-509
+smythe: {tired} Did it work?
+hadrian: {calm} It had some effect. How old are you, if I may ask?
+smythe: {wry} Nearly three hundred. My mother fixed solar panels. To Earth and Emperor.
+$ smythe drink
+smythe: {firm} I have a proposal. An ambassador posted to the Aeta's court.
+> debate smythe 2 | Challenge the offer | 510-512
++ {angry} You mean to give me to him, like those colonists. | smythe: {angry} Don't you dare. I thought he'd put them to honest work. I was wrong.
++ {nervous} And if he treats me as he treats that captive? | smythe: {firm} You'd have guards, a staff, a ship. Is this not what you fought for?
+- {act} Refuse outright. | smythe: {cold} After all this?
+>>
+hadrian: {think} May I keep the Red Company? And not Lin.
+smythe: {wry} We'll find a captain whose hand you haven't removed.
+? {bitter} The mention of Lin stung.
+* mercy | {sad} I regret it. I'd like the names of the men who died. | smythe: {warm} I'll have the list sent.
+* valor | {tired} Lin has his reasons. | smythe: {calm} He's a fine officer. You bring out something wild in him.
+* guile 11 | {wry} I'm told I have that effect on most captains. | smythe: {joke} [chuckles] So I've noticed.
+> ask smythe 2 | Hear what the posting entails | 513-515
+- Who else is watching? | smythe: {proud1} Even His Radiance may wish to see you.
+hadrian: {awe} The Emperor?
+- Why me? | smythe: {firm} Now you see why you can't refuse. Might the prince part with his son?
+hadrian: {nervous} Nobuta is a child. Tanaran would be wiser.
+>>
+smythe: {firm} You'll take this posting when it comes.
+= Nessus | {calm} Seat of the Centaurine Primarchate, where the Emperor was last reported.

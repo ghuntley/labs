@@ -1,0 +1,22 @@
+# 51 | Lost Time | 419-423
+: Cross the Demiurge to the Mistral and confront old memories.
+^ {awe} The halls of Kharn's great ship swallowed sound and light alike.
+@ demiurge | Inside the Demiurge
+> follow soldier | Follow the escort through the black halls | 419-420
+& ~ {awe} We passed through the gaping mouth of a giant carved in stone, and on into the dark.
+= ISV Schiavona | {proud} A lean, costly interceptor of black and brass.
+@ ship | The Mistral
+> talk pallino | Greet your friends | 420-421
+pallino: {happy} There he is! Who did that to your face? Lin?
+hadrian: {sad} Jinan. No worse than I earned.
+ilex: {warm} We were so worried.
+pallino: {proud} Corvo wasn't going anywhere.
+crim: {curious} What now, boss?
+hadrian: {tired} I need rest. Our troubles will keep.
+@ cabinroom | Hadrian's cabin
+> search | Unpack old memories | 421-423
+- Nagramma [holo] | ~{sad} Jinan kissing my cheek on a mountain above an ancient temple.
+- The Arthur Buddha [relic] | ~{calm} A tiny figure in black beneath the bearded king on his lotus.
+- Champak blossoms [holo] | ~{sad} Jinan laughing with flowers in her hair.
+>>
+~{sad} I threw a shirt over the projector and let sleep take me.

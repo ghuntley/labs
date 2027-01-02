@@ -1,0 +1,31 @@
+# 47 | One Villain and Another | 393-399
+: Summoned from your cell, discover who has come for you.
+@ prison | The cell
+> here | Answer the summons | 393
+yume: {flat} Stand and come with me. The Master requires you.
+hadrian: {curious} What's changed?
+yume: {flat} I am to give no details.
+@ vision | Brethren's monolith
+> go | Walk toward the red eye | 394-397
+& brethren: {whisper} Hadrian.
+& hadrian: {firm} Here I am!
+>>
+brethren: {urgent} Guard the children. They will be needed.
+hadrian: {doubt} Sagara's children?
+hadrian: {angry} Why help me? Why can't you speak plainly?
+brethren: {bitter} They left us no choice. Find them where the world is lowest and the ground is highest. Seek hardship.
+brethren: {whisper} Lucifer and Prometheus are one.
+= The old city | {awe} Ruins of the Foundation War, older than the fall of the Mericanii.
+@ throne | The throne of Kharn Sagara
++ valka
+> talk kharn | Stand before Kharn once more | 397-399
+kharn: {mock} I trust your stay was comfortable.
+hadrian: {wry} Your hospitality wants work.
+valka: {angry} Why now, after so long?
+kharn: {cold} You don't know the meaning of long, girl. There has been a development.
+~{tense} I expected a Cielcin prince. Instead came Imperial banners and bone-white armour.
+$ lin enter
+$ fx dread
+lin: {cold} Lord Sagara. On behalf of the Emperor and Strategos Hauptmann, we thank you for returning these fugitives.
+hadrian: {surprise} Bassander?
+= Restored hand | {wry} Bassander saluted with the hand I had cut off.

@@ -1,0 +1,26 @@
+# 61 | Valka Again | 495-502
+: Confide your doubts to Valka after days of fruitless talks.
+^ {tired} Day after day of fruitless talk. I walked back through the empty ship alone.
+@ observatory_dark | The Mistral, starboard gallery
+> go | Trudge back through the empty ship | 495-496
+& ~ {tired} [sighs] Another day of words that went nowhere.
+> talk valka | Join Valka by the window | 496-498
+valka: {wry} You finally have what you wanted, and you're miserable.
+hadrian: {tired} I don't understand how they think. We share words for stone and fire, never for hope or exchange.
+hadrian: {dread} My visions show war. Does that mean we fail here?
+valka: {warm} Breathe. One thing at a time.
+> here | Ask the question | 499-500
+hadrian: {sad} I've lost Switch. I've lost Jinan. Am I a good man?
+valka: {tender} That you're asking is a good sign. You're good to me.
+? {tender} Then she thanked me for standing up to Calvert.
+* mercy | {warm} You took care of me too. | valka: {warm} You're always kind.
+* guile | {wry} I thought you hated being defended. | valka: {wry} I hate having my battles fought for me. Help is different.
+.
+valka: {sad} I should have left years ago. I don't know why I stayed.
+> here | Let her choose | 500-502
+hadrian: {sad} I wouldn't blame you for leaving.
+valka: {tender soft} I don't want you to die.
+hadrian: {sad} I don't want the visions to be true.
+~{awe} She pulled me close and kissed me, and every future fell away.
+hadrian: {surprise} Valka, are you sure?
+valka: {firm3} Listen. You won't die. I won't allow it.

@@ -1,0 +1,31 @@
+# 44 | Understanding | 372-378
+: Imprisoned with Valka, tell her everything and find proof from the vision.
+^ {tired} They locked us in a cell beneath the seawall, with only our questions for company.
+@ prison | A cell beneath the seawall
+> talk valka | Tell Valka what Brethren said | 372-375
+valka: {urgent} What in hell was that thing?
+hadrian: {tired} A Mericanii daimon, grown from human nerve. This place must have been one of their forts.
+valka: {surprise} Impossible. Their colonies lay within fifty light-years of Earth.
+~{calm} I told her about the Quiet and the futures I had seen.
+hadrian: {nervous} You think I'm mad.
+valka: {joke} After that? I think we both are.
+= Stripped of everything | {wry} My sword, pencils and terminal were taken. Valka's lace could not be.
+> debate valka 2 | Piece together the mystery | 375-376
++ {tense} On the Enigma I met an oracle changed by something in dark water. | valka: {curious} The Deeps? Of course I know them. I'm a xenologist.
++ {curious} Are they the work of the Quiet? | valka: {think} No. Far older. A dozen worlds in Upper Centaurus, with almost nothing left.
+- {tired} Forget I mentioned it. | valka: {firm} Hadrian.
+>>
+valka: {tired} It's freezing in here.
+? {tender} I had little left to offer her.
+* mercy | {warm} Take my coat. | valka: {warm} Are you sure?
+* valor | {firm} Brethren said Kharn needs us. We'll live. | valka: {wry} Comforting.
+> search | Explore the cell | 377
+- Ration crate [crate] | ~{tired} Bars as hard as old leather.
+- Ancient sink [cup] | ~{wry} Bitter, oily water. I tried not to think where it came from.
+> talk valka | See what Valka found in your pocket | 377-378
+valka: {curious} What's this? A tile?
+hadrian: {awe} That's impossible. It's the shell from the cradle in my vision. As white as Calagah's stone is black.
+valka: {doubt} It could be a million things.
+hadrian: {firm} It's all true. They said I must fight. What am I supposed to do?
+valka: {firm} We are fighting.
+= Porphyry busts | {calm} Imore, Zeno, Hypatia, Lovelace. The same faces watch over the desk where I write this in exile.

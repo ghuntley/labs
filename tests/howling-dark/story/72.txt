@@ -1,0 +1,39 @@
+# 72 | The Pit | 585-594
+: Lead the sortie into the frozen fog and hold until help arrives.
+@ frost | The frozen hangar
++ none
+> fight nahute*4 cielcin*2 brute*1 | Charge into the fog | 585-587
+& soldier: {shout} For the Schiavona!
+~{tense} White fog, white light, and the Cielcin burning red in my helmet's sight.
+> collect 1 | Recover your lost sword | 588-589
+hadrian: {fear} Stupid, stupid. Where's my sword?
+>>
+~{relief} My hand closed on the hilt just as the warrior fell upon me.
+> survive 25 nahute | Hold the line at the ramp | 590-591
+soldier: {shout} Fall back to the ramp! Form a line!
+& soldier: {urgent} Hold the line!
+>>
+~{fear} A serpent clamped onto my helmet. My sight went black.
++ valka
+> talk valka | Thank your rescuer | 591-592
+hadrian: {surprise} Valka? What are you doing here?
+valka: {wry} Saving your life, you idiot.
+hadrian: {surprise} The drones?
+valka: {proud} I found the off switch. Why else would I spend all those years talking to Tanaran?
+hadrian: {warm} I could kiss you.
+valka: {joke} Maybe later. You dropped this.
+hadrian: {joke} Twice today.
+valka: {warm} You're wasting time, barbarian.
+@ demiurge_dark | The halls
++ pallino lin crim
+> go | Join the Red Company | 592-594
+& crim: {happy} Boss! Over here!
+>>
+lin: {cold} Your orders were to stay aboard.
+hadrian: {firm} You'll need someone who can speak to them.
+lin: {bitter} Very well.
+pallino: {joke} You look terrible, Had.
+hadrian: {tired} I feel it.
+siran: {firm} Battle's not over, boys.
+hadrian: {firm} Right. Forward.
+= The age of the sword | {calm} Stray shots aboard starships and Royse shields brought the blade back to war.

@@ -1,0 +1,42 @@
+# 32 | Saturn or Dis | 262-271
+: Descend to the hanging pyramid and plead your case before Kharn Sagara.
+^ {tense} Down and down I followed the golem, into the buried heart of Vorgossos.
+@ bunker | Beneath the palace of the Undying
+> follow yume | Follow Yume down through the labyrinth | 262-263
+& hadrian: {awe} It's true. He really is Kharn Sagara.
+& yume: {flat} You did not believe. None ever do.
+& yume: {flat} The builders set their city above an underground sea, five miles below us.
+= The bronze relief | {tense} A boy enthroned on the wreckage of machines, clutching something like a bottle.
+@ throne | The throne of Kharn Sagara
+> here | Address the silent king | 264-265
+hadrian: {firm} My lord, I am Hadrian Marlowe, cousin to the Emperor. I come on behalf of the Cielcin of Itani Otiolo.
+hadrian: {angry1} You summoned me. I have waited nearly a month!
+> search | Study the relics in the gloom | 265
+- Hinged Madonna [relic] | ~{awe} A cloaked woman opens to shelter a bearded father holding a broken son. On one wing an infant, on the other the son restored.
+- Faded canvases [sketch] | ~{awe} Paintings so old they may have come from Earth itself.
+- Cables [console] | ~{tense} Great ropes of cable pour from every corner into the throne.
+>>
+$ fx dread
+kharn: {cold} Beautiful, is it not? A tree of life. That is why your kind comes. To live again. Not you.
+> debate kharn 3 | Make your case to the Undying | 266-270
+kharn: {command} Knowledge, then. Speak, ambassador.
++ {firm} Four centuries of war. I hold a Cielcin priest and seek peace with Prince Aranata. | kharn: {doubt} Why?
++ {warm} To save lives. The galaxy has room for both our peoples. | kharn: {wry} A tiger ranges for miles, and no lamb is safe in its single pasture.
++ {urgent} What if the Cielcin turn on you? This war touches everyone. | kharn: {tired} Wars end. War does not. This storm will pass like the others.
+- {proud} The Emperor commands your aid. | kharn: {mock} What do I care who sits on your throne?
+- {firm} Take my sword as payment. | kharn: {wry} I thought swordmasters never parted with their blades.
+>>
+kharn: {cold} I have traded with the Cielcin for five hundred years. Otiolo, Hasurumn, Dorayaica.
+hadrian: {surprise} That's before first contact! Do so many deaths mean nothing to you?
+kharn: {scorn} Flesh is the cheapest thing in the universe. It spends faster than gold.
+? {tense} What does one say to the oldest man alive?
+* valor | {angry} Then why cling so hard to your own life? | kharn: {mock} I have lived four hundred of your lifetimes, boy.
+* mercy | {firm} I don't believe that. | kharn: {cold} Because you are a child.
+* guile | {wry} Dante kept the hottest hell for those who stayed neutral. | kharn: {wry} Had you read him, you'd know the deepest pit is frozen.
+* valor 6 | {firm3} Spend me, then. But spend me on something that matters. | kharn: {curious} Bold. I had forgotten that your kind could be bold.
+> here | Accept your sword back | 270-271
+kharn: {cold} Take your blade. Enjoy my hospitality. Yume.
+yume: {flat} Here, Master.
+kharn: {curious} One moment. Your prisoner is a baetan? Bring it. We will hear its case.
+= Ten thousand eyes | {tense} Leaf-shaped drones with single blue eyes speak in chorus for their master.
+= Before Cressgard | {surprise} The Empire dates first contact to the Battle of Cressgard. Kharn was trading with the Cielcin long before.

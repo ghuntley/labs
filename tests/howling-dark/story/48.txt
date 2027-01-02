@@ -1,0 +1,33 @@
+# 48 | A Red Reunion | 400-404
+: Confront Bassander Lin and learn of the Empire's bargain with Kharn.
+^ {tense} Once more they marched us before the throne of Kharn Sagara.
+@ throne | The throne of Kharn Sagara
++ valka
+> talk lin | Face Bassander | 400-401
+hadrian: {angry} You.
+lin: {wry} Me. You look dreadful, Marlowe.
+? {wry} I groped for what was left of my wit.
+* guile | {mock} Fitting. How's the hand? | ~{proud} A muscle jumped in his jaw.
+* valor | {angry} How did you find us? | lin: {cold} Titus Hauptmann sends his regards, traitor.
+.
+kharn: {angry} An Imperial ship above my world. In fifteen thousand years your kind never found my door.
+> ask lin 2 | Learn what is happening | 401-402
+- Raine Smythe | lin: {firm} The Obdurate is on its way.
+- The fleet | kharn: {scorn} With your whole wretched fleet behind it, no doubt.
+lin: {firm} No. As we arranged, my lord, the fleet stays away.
+- How he found us | valka: {doubt} How did you find this place?
+~ {dread} Brethren had said word would be sent. I did not like where that thought led.
+>>
+kharn: {bitter} You left me no choice.
+hadrian: {tense} What accord? The Cielcin?
+kharn: {wry} The captain drives a hard bargain.
+kharn: {cold} We will take my ship to meet your flagship.
+> struggle 2 | Struggle against the guards | 403-404
+hadrian: {plead3 loud} What about Corvo? Switch? Pallino? Answer me, Lin!
+valka: {urgent} Hadrian, calm down!
+>>
+kharn: {command} Now, my payment.
+lin: {firm} When you deliver the introduction, as agreed.
+kharn: {dread hush} Whatever my pet told you, Marlowe, know that they are never wrong.
+hadrian: {proud} Good.
+= The accord | {calm} The Empire will keep its fleet away in exchange for a meeting with the Cielcin.

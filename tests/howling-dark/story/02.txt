@@ -1,0 +1,91 @@
+# 2 | Suspended and Undead | 13-22
+: Return to the Balmung, where frozen prisoners and old friends wait.
+^ {tense} Below decks on the Balmung, eleven of the enemy lay sleeping in the frost.
+@ cubiculum | The Balmung, cubiculum
+> search | Check the frozen Cielcin prisoners | 13
+- Etanitari [console] | ~{think} A name in my own hand on a frosted livestock crèche. Blue lights: stable.
+- Oanatoro [console] | ~{think} One of eleven survivors of the ship that crashed on Emesh.
+- Svatarom | ~{tense} Ice crackled under my boots. The cold reminded me of the family tombs beneath Devil's Rest.
+- Tanaran [console] | ~{warm} Their leader, a priest or noble of some kind. It had consented to this sleep. Nearly there, I whispered. You're going home.
+> talk valka | Turn to face the voice behind you | 14-16
+~ {wry} Doctor Valka Onderra, xenologist of Tavros, had a gift for arriving unheard.
+valka: {wry} You still believe that?
+hadrian: {wry} Not you as well. I've had this from Lin already.
+valka: {bitter} He may have a point. Years without a single new fact, and he won't let me wake even one of them.
+? {think} Valka had waited a long time for an answer.
+* guile | {whisper} Draw her into an alcove. "We have a lead." | valka: {surprise} Truly? Is that why Lin thawed you?
+* mercy | {sad} I'm sorry, Valka. I know what this has cost you. | valka: {sad} Then give me a reason to keep waiting.
+* valor | {tired} Later. I've only just woken. | valka: {angry} It has been years of later, Hadrian.
+.
+hadrian: {firm} Crim found someone who can reach the Extrasolarians. Lin needs me down there.
+valka: {wry} That sounds more believable. Bad dreams again?
+hadrian: {tired} Bordelon. Gilliam. Uvanari.
+valka: {wry} Thawing stirs up old refuse. Mine is stored elsewhere, anaryan.
+hadrian: {firm} If this lead holds, I'll ask Lin to wake one.
+valka: {command} The leader.
+= Neural lace | {tense} Valka carries a computer woven through her mind. The Chantry would call her possessed. I had relied on it on Emesh, Ardistama and Pharos.
+= Tavrosi peace | {wry} The clans of Tavros each hold enough firepower to end the others, and call that restraint.
+> quiz valka | Brush up on the Cielcin tongue | 16
+valka: {mock} I already speak it better than you. Shall we prove it?
+Q {sly} What is a Cielcin prince-chieftain called?
++ Aeta
+- Ichakta
+- Baetan
+Q {wry} And the captain of a Cielcin ship?
++ Ichakta
+- Scahari
+- Itani
+Q {mock1} What do the Cielcin call a priest-historian?
++ Baetan
+- Tiatari
+- Coteliho
+@ imperial | The Balmung, observation gallery
++ valka
+> follow valka | Walk with Valka through the black and brass halls | 16-17
+& valka: {wry} The Mistral is in low orbit. Corvo sent people to Arslan. I doubt Jinan trusts me with more than that.
+& hadrian: {warm1} Give her time.
+= The Balmung | {calm} An antique Legion destroyer of gloss black and brass, the oldest ship in the company and the only one that can hold the prisoners' crèches.
+> talk ghen | Greet your old pit-mates | 17-18
+ghen: {joke} Any freezer burn on you, Your Radiance?
+$ ghen wave
+? {warm} Ghen spread his arms wide.
+* valor | {joke} Still better looking than you. | ghen: {joke} I'd flatten you for that if you didn't fancy yourself Emperor.
+* mercy | {warm} It's good to see you, Ghen. | ghen: {warm} Course it is. Come here.
+.
+pallino: {wry} Captain's in the ventral observatory. How's our Mandari friend?
+hadrian: {tired} He wants to turn back to the fleet.
+pallino: {think} A man who puts principle ahead of orders. Not the worst sort, but it buries people.
+ghen: {joke} Nobody lands till Crim calls in anyway.
+valka: {surprise} You knew about this?
+ghen: {joke} I was on the bridge. Isn't that why we're out here?
+= Gold stripes | {warm} Three gold bands on the sleeve mark Ghen and Pallino as centurions. Both once fought beside me in the Borosevo pits.
+= Pallino's eye | {joke} Forty years in the Legions cost Pallino an eye. Valka has a habit of standing on that side.
+@ observatory | The Balmung, ventral observatory
++ none
+> sneak | Creep up on Captain Azhar | 18-19
+>>
+jinan: {wry} Were you hoping to surprise me?
+hadrian: {joke} Never. Though a captain shouldn't sit with her back to the door.
+> talk jinan | Embrace Jinan | 19-21
+jinan: {tender} I missed you, mia qal. Alessandro woke me two months ago. Lin refused to let me wake you sooner.
+hadrian: {tender} I'm here now.
+jinan: {joke} Who taught you to kiss like that, udhreha?
+? {tender} She toyed with the blue ribbon in her braid.
+* guile | {joke} Someone foreign. You wouldn't know her. | ~{warm} Jinan laughed and rested her head on my shoulder.
+* mercy | {warm} Only you, dear captain. | jinan: {joke} Flatterer.
+> search | Study the reports on the table | 21
+- Star chart [holo] | ~{think} The Rustam system turns slowly above the projector.
+- Invasion records [terminal] | ~{sad} Accounts of the Cielcin assault pulled from what remains of the local datasphere.
+- Map of Arslan [holo] | ~{think} The survivors' new city, built after the attack.
+- Blurred dossier [letter] | ~{curious} Samir: round, hairless, sharp-eyed. Jinan thinks he looks grown rather than born.
+>>
+jinan: {curious} Karim says this man is frightened, like a mouse.
+hadrian: {firm} Skittish. It comes with the trade.
+= Fifty-mile wound | {sad} Through the glass floor the scar on Rustam looks branded into the ochre plains and yellow seas.
+> talk jinan | Ask Jinan what she really thinks | 21-22
+hadrian: {nervous} Bassander and Valka both call this a waste. Tell me they're wrong.
+jinan: {sad} I see why they say it. We are far out in the Dark with no end in view.
+jinan: {firm} But I am not ready to quit, mia qal.
+~{warm} For a little while, between two storms, the sky held.
+= Reflection in black glass | {sad} The boy from Delos is gone. Beggar, pit fighter, courtier, translator and commandant looked back at me.
+% The intimate close of the chapter is kept off-screen.

@@ -1,0 +1,35 @@
+# 56 | Like Castles of Ice | 456-464
+: Watch the Cielcin worldship arrive and discover the price the Empire paid.
+@ warroom | The Demiurge, ancillary bridge
+> here | Study the projection | 456-457
+crossflane: {tense} The Cielcin are here.
+hadrian: {awe} Mother Earth protect us.
+smythe: {calm} That's one of the big ones.
+kharn: {cold} Two hundred thousand miles. Now you see why we meet far from my world.
+> puzzle chart | Plot the worldship's approach | 458
+~ {tense} The tactical plot swam with contacts. I traced the giant's course toward us.
+= The worldship | {awe} A hollowed moon sheathed in glittering ice, bristling with alien spires.
+= ISV Obdurate | {awe} A squat supercarrier a hundred miles long.
+> quiz oalicomn | Translate the herald's words | 459-461
+oalicomn: {shout} We speak to Sagara alone! I come for Aeta Aranata Otiolo, who freed us from the chains of Utaiharo! You promised no fleet!
+Q {tense} What does Kharn tell the herald?
++ The humans will hold position, and only envoys are aboard
+- The fleet is here to destroy them
+- The ships belong to Vorgossos
+Q {dread} What gift does Kharn offer?
++ Five thousand human slaves
+- Five freighters of fuel
+- Tanaran's freedom
+> here | Confront Smythe | 461-462
+hadrian: {angry} What have you done? Is that what you paid him?
+smythe: {cold} Twenty thousand. From the colonial stores.
+? {dread} Twenty thousand frozen colonists.
+* valor | {angry} And you dared call me a traitor? | smythe: {firm} Twenty thousand for the whole Empire. Yes, it was worth it.
+* mercy | {sad} Was it worth it? | smythe: {sad} I thought you understood.
+.
+oalicomn: {angry} Where is Tanaran? Is this a trick?
+kharn: {calm} No trick, Oalicomn. The humans hold it.
+> here | Resist Kharn's whisper | 463-464
+kharn: {sly hush} See what your fine friends will sell. See what they are.
+~{firm} Between human monsters and alien ones, I would choose the human every time.
+= Colonial stores | {sad} Millions of settlers sleep in Imperial vaults, waiting for new worlds.

@@ -1,0 +1,36 @@
+# 27 | Valka | 226-233
+: Escort Valka along the concourse and learn the secret of her past.
+@ enigma | The Enigma of Hours, concourse
++ valka
+> here | Accept Valka's invitation | 226-227
+valka: {joke} I need an escort. Isn't that what swaggering Imperial boys are for?
+hadrian: {nervous} You're not leaving?
+valka: {surprise} Leaving? No!
+= Nine worlds | {curious} Deeps are known on nine scattered worlds. No one knows whether they evolved or were made.
+> follow valka | Walk with Valka toward the Tavrosi ship | 227-229
+& valka: {curious} An hour and you haven't argued once.
+& hadrian: {wry} You want me to argue?
+& valka: {joke} Of course. That's why we're friends. Are the Exalted frightening you?
+& hadrian: {firm} Yes. At least I can read Tanaran.
+& valka: {cold} You have an understanding with it. That isn't the same as understanding it.
+= The Jayavarman | {calm} A white Tavrosi ship out of New Angkor.
+> search | Browse the bookstall | 230
+- Golden Age poetry [book] | ~{warm} Classical English verse, its pages gone the colour of gold.
+- Winston the Good [book] | ~{wry} A biography of an Emperor, oddly at home in an Extrasolarian shop.
+- A missing book [book] | ~{sad} No copy of The King With Ten Thousand Eyes, the book Gibson gave me.
+> talk valka | Hear Valka's confession | 230-232
+valka: {warm} Otavia's right. You need to think beyond Vorgossos. I'm worried about you.
+hadrian: {joke} If you'd like my company, you need only ask.
+valka: {angry} I said no such thing.
+valka: {grief1} I flew for the Orbital Guard. Terrorists seized a ship to smash Edda's mirrors. Two thousand captives aboard. Command ordered me to fire. I did.
+? {sad} She turned away from me.
+* mercy | {tender} You saved lives. You did what was right. | valka: {sad} No one should ever have to make that choice.
+* valor | {sad} I understand. I've given that order too. | valka: {sad} No one should understand.
+> here | Answer her question | 233
+hadrian: {calm} Better that good people do this than bad ones.
+valka: {curious} Are we good?
+hadrian: {warm} Asking is a good sign. Besides, someone has to stop me making a fool of myself.
+valka: {joke} And that's my job?
+hadrian: {joke} Someone has to do it.
+= Edda's mirrors | {calm} Edda orbits far from its star and depends on orbital mirrors for warmth.
+= The Prachar | {cold} Religious nationalists who hijacked a Durantine cog.

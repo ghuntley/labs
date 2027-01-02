@@ -1,0 +1,34 @@
+# 14 | Conspiracy | 116-123
+: Recruit Otavia Corvo for a raid to steal Tanaran from the Balmung.
+^ {tense} I packed only what I could not bear to lose. By morning I would be a traitor.
+@ ship | The Mistral, during the transfer
+> search | Gather what you can't leave behind | 116
+- Red glasses [relic] | ~{warm} Survivors from Emesh, packed beside my dented pit helmet.
+- Five journals [sketch] | ~{proud} Sketches in charcoal and ink. My proudest possessions after my sword.
+- Washing basin [cup] | ~{sad} A gift from Jinan.
+> talk crim | Ask Crim for the captain | 117
+crim: {whisper} Why are you here, boss? She's in the ready room with the doctor. Valka means to stay with us. Says she's had enough of barbarians.
+@ council | The Mistral, ready room
+> debate corvo 3 | Win Corvo to your plan | 117-121
+hadrian: {firm3} Captain, I want to hire you. Damn the orders, and damn the Empire if it stands in my way.
+corvo: {wry} What else do you need?
++ {urgent} Help me take six or seven of the Cielcin. Today. | corvo: {surprise} Are you mad? Those pods weigh half a ton.
++ {firm} One, then. Only Tanaran. | corvo: {think} That might work.
++ {warm} It's your worlds burning. I'm asking as a friend, not calling in a debt. | corvo: {warm} All right. Who do you need?
+- {proud} I'll pay you a fortune. | corvo: {wry} With what? The Legions held the purse.
+- {cold} You owe me for Bordelon. | corvo: {menace} Is that how it is?
+>>
+valka: {curious} You mean to wake it.
+corvo: {surprise} Bring that thing onto my ship? For free?
+hadrian: {joke} We'll travel much faster.
+= Switch's doubts | {sad} Switch hated turning on our own. He moved my things anyway, with Etienne's help.
+= Left behind | {sad} Pallino and the others would stay with Lin. I told myself he had earned his peace.
+> talk valka | Settle the plan | 121-123
+corvo: {firm} We wait until every one of my people is aboard.
+valka: {wry} You've forgotten the cameras. I'll come. I can blind them from the shuttle.
+hadrian: {surprise} I thought you were leaving.
+valka: {joke} Damn the Empire, wasn't it? And I get my Cielcin.
+? {tense} The plan was set.
+* valor | {happy} This is going to be fun! | corvo: {wry} You call this fun?
+* guile | {sly} We go with the last wave of shuttles. | valka: {calm} Then we'd best be ready.
+* mercy | {warm} Thank you. Both of you. | corvo: {warm} Thank me when we're clear.

@@ -1,0 +1,27 @@
+# 69 | Divide and Conquer | 557-562
+: Trapped aboard the Schiavona, devise a plan and watch Lin take command.
+@ hold | ISV Schiavona, hold
+> here | Count the survivors | 557-558
+hadrian: {grief1} Smythe is dead. Crossflane too.
+varro: {calm} Seventy-three of us remain.
+hadrian: {dread} The children collapsed the moment you killed Kharn. He's moving into them.
+lin: {scorn} You'd know, witch.
+? {angry} Rage rose in me.
+* valor | {shout} This is your doing! Smythe is dead because of you! | ~{cold} He didn't even look up.
+* mercy | {act} Bite it back. Not now. | ~{sad} He looked as hollow as I felt.
+> debate cartier 2 | Find a way out | 558-559
+cartier: {nervous} The hangar doors are dead and we can't signal out.
++ {urgent} Corvo has three hundred fighters on the Mistral. | cartier: {sad} We can't reach them.
++ {firm} The service umbilical is still attached. A few of us could slip out. | varro: {firm} And catch the Cielcin between two forces.
+- {act} Charge down the ramp. | jinan: {firm} That would be suicide.
+>>
+~{tense} Had Smythe foreseen this? Had the colonists been bait all along?
+> talk lin | Watch Lin take command | 560-562
+lin: {command} No. I command here now. So I'll go myself.
+lin: {command} I need volunteers!
+jinan: {firm} I'll go.
+lin: {firm} Greenlaw, my kit.
+~{sad} No answer came. Something in him folded without moving.
+hadrian: {nervous} Captain, what should I do?
+lin: {scorn} Talk to them. It's all you're good for.
+= Adamant hull | {tense} An inch and a half of adamant. Jinan warned they always find a way in.

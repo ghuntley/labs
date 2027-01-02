@@ -1,0 +1,32 @@
+# 50 | The Devil and the Honest Man | 412-418
+: Trade accusations with Bassander Lin across an interrogation table.
+^ {cold} Now it was the Empire that held me, in a cell of black and brass.
+@ brig | ISV Schiavona, interrogation room
+> debate lin 2 | Warn Lin about Sagara | 412-413
+lin: {firm} She shouldn't have struck you. What happened down there?
++ {tense} Sagara commands a Mericanii daimon. I think it let Switch's message through. | lin: {doubt} Why would it betray its master?
++ {urgent} You underestimate him. He knows you mean to move against him. | lin: {wry} One planet against the Legions?
+- {act} Tell him about your visions. | ~{nervous} He would have me declared mad.
+>>
+lin: {cold} We're docked inside the Demiurge, bound to meet your Cielcin friends.
+> here | Answer for the Balmung | 413-415
+lin: {bitter} Did Smythe order you to murder my men? To maim me?
+hadrian: {sad} No.
+lin: {sad} They were good men.
+hadrian: {angry} I found Vorgossos! Where did I fail?
+lin: {mock} You were rotting in a cell.
+hadrian: {wry} We were still negotiating.
+lin: {curious} Was it truly him?
+hadrian: {dread} Once, perhaps. He moves from body to body through his own children.
+= The Demiurge | {awe} The name of Kharn's colossal ship.
+> talk lin | Learn everyone's fate | 415-418
+lin: {cold} Your friend William begged for his life. He feared the Chantry would kill you all.
+hadrian: {angry} Coward. And the others?
+lin: {firm} Confined to the Mistral. Onderra goes free. Smythe wants you with them.
+hadrian: {surprise} You're serious?
+lin: {menace} When am I not? If Smythe dies for this, you won't live to see a scaffold.
+? {relief} The manacles fell open.
+* valor | {cold} I understand you perfectly. | ~{cold} I stood and looked down on him.
+* mercy | {warm} Thank you for keeping them safe. | lin: {cold} Thank the tribune.
+* guile 9 | {sly} You need me alive, Captain. Smythe's plan dies with me. | lin: {bitter} Don't mistake necessity for mercy.
+= Whent's sword again | {wry} Back on Lin's belt, beside the white scar circling his wrist.
