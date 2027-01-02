@@ -34,7 +34,7 @@ export const T = {
   // dodge
   dodgeWarnS: 1.25, dodgeEveryS: 1.3, dodgeRadiusM: 1.9,
   // co-op
-  coopNodes: 6, coopRoundS: 150, coopWireS: 2.2, coopWireM: 2.4, coopSweepEveryS: 7, coopSweepWarnS: 2.2, coopSweepM: 4.5, coopStunS: 1.6, coopSurgeS: 15, coopHelpS: 12, coopRestS: 8, coopBotMps: 2.6,
+  coopWireS: 3, coopWireM: 2.6, coopFindM: 14, coopBumpM: 3.5, coopStunS: 1.6, aidCooldownS: 12, aidS: 8, autosaveS: 10, skipGuardS: 0.25,
   // flow
   lineGapS: 0.35, readCharsPerS: 15, minLineS: 1.6, retryS: 0.6,
   // scoring

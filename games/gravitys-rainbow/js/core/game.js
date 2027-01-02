@@ -21,6 +21,12 @@ export class Game {
   score(n) { this.points = Math.min(T.maxScore, this.points + Math.round(n * this.mult)); }
   unsettle(k) { const was = this.paranoia; this.paranoia = clamp(was + k, 0, 1); if (was < 0.6 && this.paranoia >= 0.6) this.quip('high'); }
   calm(k) { const was = this.paranoia; this.paranoia = clamp(was - k, 0, 1); if (was > 0.4 && this.paranoia <= 0.4) this.quip('calm'); }
+  // Help from another player: steadier nerves, a clue, and slower watchers for a while.
+  aid(sec = T.aidS) {
+    this.aidT = Math.max(this.aidT || 0, sec); this.calm(0.5); const t = this.task;
+    if (t) { t.idle = Math.max(t.idle, T.hintAfterS * 2); if (t.maxNerve) t.nerve = Math.min(t.maxNerve, t.nerve + 1); if (t.alert) t.alert *= 0.4; }
+  }
+  surge(sec) { this.aid(sec); this.surgeT = sec; this.mult = 2; }
   hint(text) { this.hintText = text; this.emit('hint', { text }); }
   lineLen(l) { return this.o.lineLen?.(l) || Math.max(T.minLineS, l.t.length / T.readCharsPerS); }
 
@@ -152,6 +158,8 @@ export class Game {
   // ---------------------------------------------------------------- step
   step(dt, I = IDLE) {
     this.time += dt;
+    if (this.aidT > 0) this.aidT -= dt;
+    if (this.surgeT > 0 && (this.surgeT -= dt) <= 0) this.mult = 1;
     for (const c of Object.values(this.cast)) if (c.dest) {
       const d = dist(c, c.dest), s = 1.6 * dt;
       if (d <= s) { Object.assign(c, { x: c.dest.x, z: c.dest.z, yaw: c.dest.yaw, dest: null, moving: 0 }); }

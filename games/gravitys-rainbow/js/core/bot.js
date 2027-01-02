@@ -92,6 +92,20 @@ export class Bot {
         for (const goal of w) { const gm = t.steps(goal); for (const b of t.at.nb) { const s = gm.get(b) + (im ? (im.get(b) <= 1 ? 50 : im.get(b) === 2 ? 3 : 0) : 0); if (s < bs) { bs = s; best = b; } } }
         if (best) I.pick = best.id; break;
       }
+      case 'coop': {
+        if (g.w.over) break;
+        const live = g.sweeps.filter(h => !h.hit), threat = live.find(h => dist(h, p) < 4.6);
+        if (threat) {
+          let best = null, bs = -1;
+          for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, x = p.x + Math.cos(a) * 3, z = p.z + Math.sin(a) * 3; if (!g.world.clear(p.x, p.z, x, z)) continue; const s = Math.min(...live.map(h => Math.hypot(h.x - x, h.z - z))); if (s > bs) { bs = s; best = a; } }
+          if (best != null) { I.wx = Math.cos(best); I.wz = Math.sin(best); I.my = 1; I.run = true; if (threat.k > 0.5) I.dash = true; }
+          this.route = null; break;
+        }
+        if (t.near >= 0) { I.actHeld = true; this.lookAt(I, g.nodes[t.near], 0.1); break; }
+        const n = g.nodes.filter(n => n.st === 0 || n.st === 1).sort((a, b) => dist(p, a) - dist(p, b))[0];
+        if (n) { this.goTo(I, n, 1.5); if (n.st === 0 && dist(p, n) < 12) I.altHeld = true; else I.run = true; }
+        break;
+      }
       case 'dodge': {
         const live = t.haz.filter(h => !h.hit), threat = live.find(h => dist(h, p) < h.r + 0.6);
         if (threat) {

@@ -4,7 +4,7 @@ import { T, FEEL } from './tuning.js';
 import { clamp, damp, dampAngle, wrap, dist, approach, rng, lerp } from './util.js';
 import { CLUES, SONGS } from './clues.js';
 
-class Task {
+export class Task {
   constructor(g, d) {
     this.g = g; this.d = d; this.kind = d.k; this.t = 0; this.done = false; this.failed = null; this.cues = [...(d.cues || [])];
     this.R = rng(`${g.sceneKey}:${d.k}:${d.goal}`); this.walks = true; this.targets = []; this.focus = null; this.idle = 0;
@@ -240,7 +240,7 @@ class Sneak extends Task {
       else if (n > 0 && this.alert > 0.3) { w.speed = 0; w.yaw = dampAngle(w.yaw, Math.atan2(g.p.x - w.x, g.p.z - w.z), 5, dt); } else w.step(dt);
     }
     const was = this.alert;
-    this.alert = clamp(this.alert + (seen ? seen * T.alertUpPerS : -T.alertDownPerS) * dt, 0, 1); this.peak = Math.max(this.peak, this.alert);
+    this.alert = clamp(this.alert + (seen ? seen * T.alertUpPerS * (g.aidT > 0 ? 0.5 : 1) : -T.alertDownPerS) * dt, 0, 1); this.peak = Math.max(this.peak, this.alert);
     if (was < 0.25 && this.alert >= 0.25) { g.emit('noticed'); g.quip('watched'); }
     if ((this.re = (this.re || 0) - dt) <= 0) { this.re = 0.5; const r = g.world.path(g.p.x, g.p.z, this.to.x, this.to.z); if (r) { let s = 0, a = g.p; for (const q of r) { s += dist(a, q); a = q; } this.left = Math.min(this.left, s); } }
     if (this.alert >= 1) { g.quip('caught'); if (g.assist) { this.alert = 0.4; g.emit('hurt', {}); } else return this.fail('A watcher got a good look at you. Wait for them to turn away, and keep to cover.'); }
