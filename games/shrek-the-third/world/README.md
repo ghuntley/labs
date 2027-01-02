@@ -44,7 +44,7 @@ Fires, candles, fountains, chimneys, cauldrons and flags carry their own effects
 
 ## Many props
 
-`world.scatter(kind, list, o)` instances one kind with distance LODs. Entries are `[x, y, z, yaw, scale]`, `[x, z]`, the `[x, z, yaw, scale]` output of `core/kit.js` `scatter()`, or `{ pos, yaw, scale, variant, tint }`. Options: those of `prop`, plus `height` or `y` for 2D entries, `sink`, `variants` (count or list), `tints`, `tilt`, `near` and `far` distances, `thin`.
+`world.scatter(kind, list, o)` instances one kind with distance LODs. Entries are `[x, y, z, yaw, scale]`, `[x, z]`, the `[x, z, yaw, scale]` output of `core/kit.js` `scatter()`, or `{ pos, yaw, scale, variant, tint }`. Options: those of `prop`, plus `height` or `y` for 2D entries, `sink`, `variants` (count or list), `tints`, `tilt`, `near` and `far` distances, `thin`, `cull: false`. Larger fields skip copies outside the view and the shadow area.
 
 `world.batch([{ kind, pos, yaw, scale, variant, tint }])` merges mixed static props into a few draw calls.
 

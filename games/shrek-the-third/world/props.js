@@ -6,12 +6,15 @@ import { loadBundle, getModel, merged, mergeGeos } from './kit.js';
 import { leafMaterial, leafDepthMaterial, picMaterial, glassMaterial, loadAtlases } from './mats.js';
 import { hash, rng } from '../core/math.js';
 import { carry, REST } from './carry.js';
+import { createCuller, cullable, cull } from './cull.js';
 
 export const TUNE = { lodNearM: 30, lodPerM: 3, cullSmallM: 70, cullPerM: 60, hysteresis: 0.1, openRate: 6, rebucketM: 2, maxCloth: 24, pickupM: 0.6, unseenS: 30, maxChimneys: 8 };
 // Kinds whose variants are interchangeable, so a row of them mixes by position.
 const MIXED = /^(oak|pine|birch|apple_tree|cypress|palm|fern|reeds|rocks|stump|house|shopfront|sign_hanging|painting|stall)$/;
 // Kinds that look wrong when mixed at random in one field.
 const UNIFORM = /^(fence|hedge|bridge|pillar|rug|tent|flag|banner|bunting|door|door_grand|gate|bars|chair|bench|table.*|stool|lamppost|candelabra|chandelier|keep_tower|castle_far|ship|wagon|carriage|cart|piano|statue|suit_of_armour|fountain|well|target|dummy|weapon_rack|bed|sofa|armchair|wardrobe|dresser|bookshelf|fireplace|cauldron|campfire|bollard|onion_patch|balloons|signpost|outhouse|pram|throne|rowboat|brazier|fish_crate|candle|tapestry_hang|cake_tier|feast|mushrooms|log|crate)$/;
+// Small ground plants thin out on the lightest tiers.
+const SPARSE = /^(flowers|fern|reeds|mushrooms|lilypad)$/;
 // Options read from a game prop when the engine did not pass them along.
 // Only values of the expected type are taken, since `data` belongs to the caller.
 const num = v => typeof v === 'number', flag = v => typeof v === 'boolean', amt = v => num(v) || flag(v), str = v => typeof v === 'string';
@@ -27,7 +30,7 @@ const shown = o => { for (; o; o = o.parent) { if (!o.visible) return false; if 
 export function split(kind) { const m = /^([^:.@#]+)[:.#](.+)$/.exec(kind || ''); return m && !MANIFEST[kind] ? [m[1], m[2]] : [kind, undefined]; }
 
 export function createProps(R) {
-  const live = new Set(), fields = new Set(), batches = new Set();
+  const live = new Set(), fields = new Set(), batches = new Set(), culler = createCuller(R);
   let counter = 0;
 
   const need = kinds => {
@@ -280,7 +283,7 @@ export function createProps(R) {
       else { [x, y, z] = it.pos || [it.x, it.y || 0, it.z]; yaw = it.yaw ?? it.ry ?? 0; s = it.scale ?? it.s ?? 1; iv = it.variant; tint = it.tint; }
       return { x, y, z, yaw, s: s * (o.scale || 1), iv, tint: tint ?? (o.tints ? o.tints[i % o.tints.length] : null), tilt: o.tilt ? [(r() - 0.5) * o.tilt, (r() - 0.5) * o.tilt] : null, r: r() };
     });
-    const thin = o.thin ?? 1; if (thin < 1) items = items.filter(it => it.r < thin);
+    const thin = o.thin ?? (R.q.detail <= 1 && items.length > 20 && SPARSE.test(k) ? [0.4, 0.6][R.q.detail] : 1); if (thin < 1) items = items.filter(it => it.r < thin);
     // cap the number of distinct variants in one field to bound draw calls
     const cap = Math.min(nv, (typeof o.variants === 'number' && o.variants) || (UNIFORM.test(k) ? 1 : items.length > 12 ? 3 : 2)), pick = Array.isArray(o.variants) ? o.variants.map(x => variantOf(k, { variant: x })) : null;
     for (const it of items) {
@@ -306,6 +309,10 @@ export function createProps(R) {
         }
         S.lods.push(L);
       });
+      S.center = new THREE.Vector3((m.lo[0] + m.hi[0]) / 2, (m.lo[1] + m.hi[1]) / 2, (m.lo[2] + m.hi[2]) / 2);
+      S.radius = Math.hypot(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]) / 2;
+      S.leafy = !!merged(m).leaf;
+      if (o.cull !== false) cullable(R, g, S);
       F.sets.push(S); F.dirty = true;
       rebucket(F, R.camera.position);
     });
@@ -328,11 +335,26 @@ export function createProps(R) {
         if (l !== it.lod) { it.lod = l; changed = true; }
       }
       if (!changed) continue;
+      if (F.culled && S.proxies) { F.gen = -1; continue; }
       for (const it of S.its) { if (it.lod > 1) continue; const i = n[it.lod]++; for (const im of S.lods[it.lod]) { im.setMatrixAt(i, it.m); if (it.c) im.setColorAt(i, it.c); } }
       S.lods.forEach((L, li) => { for (const im of L) { im.count = n[li]; im.visible = n[li] > 0; if (n[li]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); } } });
     }
   }
-  function dropField(F) { fields.delete(F); for (const S of F.sets) for (const L of S.lods) for (const im of L) im.dispose(); F.g.removeFromParent(); }
+  function dropField(F) { fields.delete(F); for (const S of F.sets) for (const L of [...S.lods, ...(S.proxies || [])]) for (const im of L) im.dispose(); F.g.removeFromParent(); }
+  // Culling starts with the first drawn frame, so whatever reads the field while the set loads sees all of it.
+  R.onBeforeRender?.((r, sc, cam) => {
+    if (!fields.size) return;
+    const gen = culler.update(cam);
+    for (const F of fields) {
+      if (!inScene(F.g)) continue;
+      F.g.updateWorldMatrix(true, false);
+      const e = F.g.matrixWorld.elements, key = e[12] + e[13] * 3 + e[14] * 7 + e[0] * 11 + e[2] * 13;
+      if (F.gen === gen && F.key === key && !F.dirty) continue;
+      if (F.dirty || F.at.distanceToSquared(cam.position) > TUNE.rebucketM ** 2) rebucket(F, cam.position);
+      F.culled = true; F.gen = gen; F.key = key;
+      for (const S of F.sets) cull(culler, F.g, S);
+    }
+  });
 
   // Many different static props merged into a few draw calls. items: [{ kind, x, y, z, yaw, s, variant, tint, rx, rz }]
   function batch(items, o = {}) {

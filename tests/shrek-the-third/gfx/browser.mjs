@@ -62,6 +62,87 @@ try {
     ok(px[mid + 1] > 120 && px[mid + 1] > px[mid] + 60, 'R.patch hooks run');
     green.dispose();
 
+    // ------------------------------------------------------------ techniques: each one must visibly change the frame
+    const q = R.q, U = R.uniforms, lvl = q.detail;
+    const mesh = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; V.root.add(m); return m; };
+    const lib = (id, o = {}) => R.material(id, { unique: true, ...o });
+    const frame = () => { R.render({ dt: 0, time: 1, realTime: 1, post: {}, focus: cam.focus || 4, aperture: cam.aperture || 0 }); return grab(); };
+    const cam = {};
+    const view = (pos, look, fov = 45) => { R.camera.position.set(...pos); R.camera.fov = fov; R.camera.updateProjectionMatrix(); R.camera.lookAt(...look); R.camera.updateMatrixWorld(); };
+    const look = async (id, env = {}) => { await R.setLook(id, { grain: 0, cloudShadow: 0, ...env }, 0); await R.ready(); };
+    // Renders with a setting changed and back again, and records how much moved.
+    const probe = async (name, off, on, min = 0.15) => { await R.ready(); const a = frame(); await off(); const b = frame(); await on(); const d = diff(a, b); info[name] = +d.toFixed(2); ok(d >= min, `${name} has no visible effect (${d.toFixed(3)})`); };
+    const swap = (m, other) => { const was = m.material; return [() => { m.material = other; }, () => { m.material = was; }]; };
+    const uni = (u, k, v) => { const was = u.value[k]; return [() => { u.value[k] = v; }, () => { u.value[k] = was; }]; };
+    const env = async (name, id, base, off, min) => { await look(id, base); await probe(name, () => look(id, { ...base, ...off }), () => look(id, base), min); };
+    const clear = () => { for (const c of [...V.root.children]) c.removeFromParent(); };
+
+    await H.stage(C, { look: 'day', floor: 0, build() {} });
+    const day = { sun: { el: 35, az: 60 }, fog: false, volumetrics: 0, rays: 0 };
+    await look('day', day);
+    ok(!!R.scene.environment, 'HDRI probe lights the scene');
+    await R.loadMaterials(['stone_rough', 'brick', 'iron', 'wood_fine', 'plaster']);
+
+    // materials
+    const block = mesh(new T.BoxGeometry(2, 2, 2), lib('stone_rough', { grime: 0, wear: 0 }), 0, 1, 0); R.prepare(block);
+    view([2.6, 1.9, 3.2], [0, 1, 0], 40);
+    if (lvl > 0) {
+      ok(!!block.geometry.attributes.s3e, 'edges found for carving');
+      await probe('parallax', ...uni(block.material.u.uP, 'x', 0), 1);
+      await probe('normals', ...uni(block.material.u.uP, 'y', 0), 0.5);
+      // carving removes pixels along the outline
+      const count = img => { let n = 0; for (let i = 0; i < img.length; i += 4) if (img[i] > img[i + 2] + 8) n++; return n; };
+      const carved = count(frame()); block.material.u.uF.value.w = 0; const whole = count(frame()); block.material.u.uF.value.w = 1;
+      info.carved = whole - carved; ok(whole - carved > 5, `silhouette carving trims the outline (${whole - carved})`);
+      await probe('weathering', ...uni(block.material.u.uA, 'x', 1), 0.3);
+      await probe('moss', ...uni(block.material.u.uA, 'z', 1), 0.3);
+      block.material = lib('iron', { grime: 0.3, wear: 1 });
+      await probe('edgeWear', ...uni(block.material.u.uP, 'w', 0), 0.05);
+      block.material = lib('wood_fine', { grime: 0, wear: 0 });
+      const wear = U.tWear.value; await probe('imperfections', () => { U.tWear.value = U.tNoise.value; }, () => { U.tWear.value = wear; }, 0.05);
+    }
+    clear();
+
+    // lighting
+    const floor = mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), lib('plaster', { tint: '#a09890' }), 0, 0, 0); floor.castShadow = false;
+    mesh(new T.BoxGeometry(1.5, 1.5, 1.5), lib('brick'), 0, 0.75, 0);
+    mesh(new T.BoxGeometry(8, 4, 0.4), lib('plaster', { tint: '#b0a898' }), 0, 2, -1.2);
+    view([1.5, 2.2, 4.5], [0, 0.8, 0], 50);
+    await env('bounce', 'day', day, { bounce: 0 });
+    if (q.ao) {
+      await env('ambientOcclusion', 'day', day, { ao: 0 }, 0.1);
+      // small things the shadow map misses, lit from the side
+      const pebbles = Array.from({ length: 12 }, (_, i) => { const m = mesh(new T.BoxGeometry(0.25, 0.3, 0.25), lib('brick'), -1.5 + (i % 6) * 0.6, 0.15, 1.6 + Math.floor(i / 6) * 0.7); m.castShadow = false; return m; });
+      view([0, 2.4, 4.2], [0, 0, 1.9], 45);
+      await env('contactShadows', 'day', { ...day, sun: { el: 25, az: 80 }, contact: 1 }, { contact: 0 }, 0.05);
+      pebbles.forEach(m => m.removeFromParent()); view([1.5, 2.2, 4.5], [0, 0.8, 0], 50);
+    }
+    if (q.gi) await env('screenBounce', 'day', day, { gi: 0 }, 0.1);
+    if (q.vol) await env('volumetricLight', 'day', { ...day, sun: { el: 20, az: 170 }, volumetrics: 1.5 }, { volumetrics: 0 });
+    await look('day', day);
+    const shaft = R.addVolume({ type: 'shaft', pos: [0, 5, 1], to: [0, 0, 1], radius: 1 });
+    await probe('lightShaft', () => shaft.set({ visible: false }), () => shaft.set({ visible: true }), 0.1); shaft.remove();
+    const decal = V.world.decal('scorch', { pos: [1.2, 0, 1.8], size: 2 }); V.root.add(decal);
+    await probe('decals', () => { decal.visible = false; }, () => { decal.visible = true; }, 0.1);
+    await env('fog', 'day', { ...day, fog: { density: 0.08 } }, { fog: false }, 1);
+    clear();
+
+    const skin = o => R.shade(new T.MeshStandardMaterial({ color: '#c89878', roughness: 0.6 }), { kind: 'skin', character: true, fill: 0, ...o });
+    const ball = mesh(new T.SphereGeometry(1, 48, 32), skin({ rim: 1, sss: 1 }), 0, 1, 0);
+    view([0, 1.2, 3.4], [0, 1, 0], 45);
+    await probe('rim', ...swap(ball, skin({ rim: 0, sss: 1 })), 0.1);
+    if (lvl > 0) await probe('subsurface', ...swap(ball, skin({ rim: 1, sss: 0 })), 0.3);
+    clear();
+
+    // post
+    const lamp = mesh(new T.SphereGeometry(0.3, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(12, 8, 4) }), 0, 1, 0); lamp.userData.s3skip = true;
+    mesh(new T.BoxGeometry(30, 20, 0.5), lib('brick', { scale: 2 }), 0, 5, -12);
+    await look('night');
+    if (q.bloom) await env('bloom', 'night', { bloom: 0.1 }, { bloom: 0 }, 0.1);
+    await look('day', day);
+    if (q.dof) { cam.focus = 3.4; cam.aperture = 1; await probe('depthOfField', () => { cam.aperture = 0; }, () => { cam.aperture = 1; }, 0.3); cam.aperture = 0; }
+    const hot = frame(); ok(hot[(67 * 240 + 120) * 4] > 200, 'bright light survives tone mapping');
+
     ok(gl.getError() === 0, 'no GL errors');
     return { bad, info, faults: V.faults };
   });

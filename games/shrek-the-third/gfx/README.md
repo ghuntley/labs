@@ -160,7 +160,7 @@ Types: `shaft` (sunbeam), `beam`/`cone`/`spot`, `fog` (a bank filling `size`), `
 `R.addWater({ kind:'sea'|'pond'|'swamp'|'river'|'fountain', y, pos, size:[w,d] | radius, round, yaw, waves, color, shallow, flow:[x,z], foam, ripple, scum, opacity, reflect, ground, geometry })`
 → `{ object, heightAt(x, z), set(o), remove() }`. A `sea` without `size` reaches the horizon. With `def.terrain` (or `ground(x, z)`) shores get depth colour and foam. `R.waterAt(x, z)` returns the surface height or null.
 
-`R.addReflector({ pos, size:[w,h], yaw | normal, round, tint, strength })` makes a mirror. `R.addReflector({ object, strength: 0.4, floor: true })` lays reflections over an existing floor. Below `medium` mirrors fall back to a polished material.
+`R.addReflector({ pos, size:[w,h], yaw | normal, round, tint, strength })` makes a mirror. `R.addReflector({ object, strength: 0.4, floor: true })` lays reflections over an existing floor. Below `medium` mirrors fall back to a polished material. Reflections are drawn only while their surface is in view; `R.noReflect(obj)` leaves fine detail out of water and floor reflections.
 
 ## Frame and quality
 

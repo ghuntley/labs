@@ -211,7 +211,7 @@ export function createGrass(R, ctx) {
     const mat = grassMaterial(K, o, fade);
     const protos = [clumpGeometry(K, lvl, false)]; if (K.flowers > 0) protos.push(clumpGeometry(K, lvl, true));
     const cheap = lvl > 0 ? protos.map((_, i) => clumpGeometry(K, lvl, !!i, true)) : protos, nearM = fade[0] * T.nearK;
-    const seed = seedOf(o.seed, 5), C = T.chunkM;
+    const seed = seedOf(o.seed, 5), C = lvl <= 1 ? T.chunkM * 1.5 : T.chunkM;
     const ncx = Math.ceil((b[2] - b[0]) / C), ncz = Math.ceil((b[3] - b[1]) / C);
     const F = { g, chunks: new Map(), at: new THREE.Vector3(1e9, 0, 0), mat, protos, seen: false };
     const maxSlope = Math.tan(Math.min(89.5, o.maxSlope ?? T.maxSlopeDeg) * Math.PI / 180);

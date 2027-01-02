@@ -155,6 +155,13 @@ export async function createRenderer(canvas, o = {}) {
   }
 
   // ------------------------------------------------------------ geometry and adoption
+  // The view's draw list is gathered before shadows are drawn, so objects on their own layer can join just that pass.
+  const drawShadows = renderer.shadowMap.render;
+  renderer.shadowMap.render = function (lights, sc, cam) {
+    const mask = cam.layers.mask; cam.layers.enable(SHADE_LAYER);
+    try { drawShadows.call(this, lights, sc, cam); } finally { cam.layers.mask = mask; }
+  };
+
   const prepared = new WeakMap();
   function prepare(mesh) {
     const g = mesh.geometry, m = mesh.material;
@@ -304,6 +311,8 @@ export async function createRenderer(canvas, o = {}) {
     _drop(t) { things.delete(t); },
     // Fine ground detail (grass, decals) is left out of water and floor reflections.
     noReflect(obj) { unmirrored.add(obj); return obj; },
+    // An object drawn only into the shadow map.
+    shadowOnly(obj) { obj.layers.set(SHADE_LAYER); return obj; },
 
     setLook(id, over = {}, dur = 0) {
       if (id && typeof id === 'object') { dur = typeof over === 'number' ? over : 0; over = id; id = to?.id || 'neutral'; }
@@ -480,6 +489,7 @@ export async function createRenderer(canvas, o = {}) {
   return R;
 }
 
+const SHADE_LAYER = 30;
 const ORIGIN = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
 function setV(v, c, d) { if (Array.isArray(c)) v.set(c[0], c[1], c[2]); else if (c !== undefined && c !== null) { const k = new THREE.Color(c); v.set(k.r, k.g, k.b); } else v.set(d, d, d); }
 function flipV(g) {

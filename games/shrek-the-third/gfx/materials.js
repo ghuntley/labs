@@ -124,9 +124,13 @@ const SURFACE = /* glsl */`
   {
     vec2 wp2 = abs(gWN.y) > .7 ? vW.xz : vec2(vW.x + vW.z, vW.y);
     vec3 n1 = texture2D(tNoise, wp2 * .23 + 3.1).rgb;
-    vec3 n2 = texture2D(tNoise, wp2 * 1.3 + 7.7).rgb;
     vec3 wr = texture2D(tWear, q0 * .9 + .37).rgb;
+    #if S3Q > 1
+    vec3 n2 = texture2D(tNoise, wp2 * 1.3 + 7.7).rgb;
     float mac = texture2D(tNoise, vW.xz * .031 + vW.y * .02).r;
+    #else
+    vec3 n2 = vec3(wr.b, n1.b, wr.r); float mac = n1.r;
+    #endif
     bool hard = kind == 0 || kind == 1 || kind == 2 || kind == 6 || kind == 9;
     bool soft = kind == 3 || kind == 8;
     a *= mix(1., .84 + .32 * mac, sM.z * (kind == 4 ? 1.6 : 1.)) * mix(1., .93 + .14 * n1.g, sM.z);
@@ -142,7 +146,11 @@ const SURFACE = /* glsl */`
       // grime in hollows and creases, streaks down walls, damp at the foot
       float grime = hollow * .5 + cav * 1.2;
       if (hard && kind != 6) {
+        #if S3Q > 1
         float streak = texture2D(tNoise, vec2((vW.x + vW.z) * .8, vW.y * .06)).g * texture2D(tNoise, vec2((vW.x - vW.z) * .21, vW.y * .04 + .4)).r;
+        #else
+        float streak = texture2D(tNoise, vec2((vW.x + vW.z) * .8, vW.y * .06)).g * n1.r;
+        #endif
         float gy = vW.y - uEnvK.y;
         grime += smoothstep(.28, .55, streak) * wall * .35 + (1. - smoothstep(0., .9 + n1.r, gy)) * step(-.3, gy) * wall * .6 * sGround;
       }
