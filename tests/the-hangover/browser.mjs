@@ -216,3 +216,45 @@ try {
   console.log('Trailer hook: deterministic and offline OK');
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
+
+// WEBKIT=1 also plays on an iPhone and an iPad in WebKit (npx playwright-core install webkit).
+if (process.env.WEBKIT) {
+  const { webkit, devices } = await (await import('./tools/chrome.mjs')).playwright();
+  const wk = await webkit.launch();
+  try {
+    for (const name of ['iPhone 13', 'iPad (gen 7) landscape']) {
+      const ctx = await wk.newContext({ ...devices[name], deviceScaleFactor: 1 }), p = await ctx.newPage();
+      p.setDefaultTimeout(90000);
+      p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|404/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
+      await p.goto(url + Q); await until(p, { screen: 'title' });
+      await p.tap('#chapters'); await until(p, { menu: 'chapters' });
+      await p.tap('.chap[data-id="wake-up"]'); await p.tap('#startChapter');
+      await until(p, { screen: 'play', chapter: 'wake-up' }, 120000);
+      await wait(p, () => __game.g.clock > 1.5);
+      assert.deepEqual(await crowded(p), []);
+      assert.deepEqual(await peek(p, () => __game.view.faults), []);
+      // Recorded speech and effects must decode.
+      const heard = await peek(p, async () => {
+        const { assets } = await import('./js/ui/assets.js'), { BANK } = await import('./js/sound/bank.js');
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new O(1, 1, 24000), out = [];
+        const v = __game.sound.locate('wake-up', Object.keys(__game.g.lines)[0]), e = BANK.shots.win[0];
+        for (const [path, at, n] of [['assets/sound/fx.mp3', e[0], e[1]], ...(v ? [[v.path, v.offset, v.bytes]] : [])]) {
+          const b = await (await fetch(assets.url(path))).arrayBuffer();
+          out.push(await new Promise((ok, no) => { c.decodeAudioData(b.slice(at, at + n), d => ok(d.duration), no)?.catch?.(no); }));
+        }
+        return out;
+      });
+      assert.ok(heard.every(d => d > 0.1));
+      await p.tap('#pauseBtn'); await until(p, { screen: 'pause' }); await p.tap('#quit'); await until(p, { screen: 'title' });
+      await peek(p, () => { __game.app.play('yard'); }); await until(p, { screen: 'play', chapter: 'yard', who: 'phil' });
+      await p.tap('.tb-swap'); await until(p, { who: 'stu' });
+      await put(p, 'c'); await p.waitForSelector('#prompt'); await p.waitForTimeout(250); await p.tap('#prompt');
+      await p.waitForSelector('#menu .opt'); await p.waitForTimeout(400); assert.deepEqual(await crowded(p), []);
+      await p.tap('#menu .opt:nth-child(2)'); await until(p, { cine: 1 });
+      await ctx.close();
+      console.log(`WebKit ${name}: menus, a real chapter, audio decoding and touch OK`);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await wk.close(); }
+}

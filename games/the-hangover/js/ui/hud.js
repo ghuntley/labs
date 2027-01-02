@@ -164,7 +164,8 @@ export class Hud {
     c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); this.dirty = !!s?.draw;
     if (!s?.draw) return;
     const top = $('top').getBoundingClientRect().bottom, low = $('low').getBoundingClientRect();
-    const ui = overlay(c, w, h, g, { touch, top: Math.max(16, top + 8), bottom: Math.max(h - low.top + 8, touch && h > w && !g.ui.menu ? 180 : 0), project: p => { const r = view.project(p); return r && [r[0] * w, r[1] * h]; } });
+    const pk = $('pack'), right = !pk.hidden && !pk.classList.contains('alone') && h > 500 ? pk.getBoundingClientRect().bottom + 8 : 0;
+    const ui = overlay(c, w, h, g, { touch, right, top: Math.max(16, top + 8), bottom: Math.max(h - low.top + 8, touch && h > w && !g.ui.menu ? 180 : 0), project: p => { const r = view.project(p); return r && [r[0] * w, r[1] * h]; } });
     try { c.save(); s.draw(c, w, h, s, ui); } catch (e) { if (!s.drawFailed) { s.drawFailed = true; console.error(e); } } finally { c.restore(); }
   }
 }
