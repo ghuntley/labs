@@ -1,6 +1,6 @@
 // Modelled architecture for the outdoor sets. Builders work in the kit's current frame; fronts face +z.
 import * as THREE from '../gfx/three.js';
-import { skin, orn, meanOf } from '../gfx/exteriors_assets.js';
+import { skin, orn, meanOf, painted } from '../gfx/exteriors_assets.js';
 import { ORN } from '../gfx/exteriors_orn.js';
 import { ALBEDO } from '../gfx/albedo.js';
 import { obb } from '../gfx/edges.js';
@@ -9,9 +9,9 @@ import { SURF } from '../gfx/mats.js';
 import { rng, clamp, lerp, smooth } from '../util.js';
 import { fbm, vn } from '../gfx/exteriors_land.js';
 
-const PI = Math.PI;
+const PI = Math.PI, UP = new THREE.Vector3(0, 1, 0);
 // Resolve a surface name; ours and the shared ones are used alike.
-export const M = (k, n) => (SURF[n] || !isNaN(+n) ? n : skin(k, n));
+export const M = (k, n) => (n === 'painted' ? painted(k) : SURF[n] || !isNaN(+n) ? n : skin(k, n));
 
 // Collects faces for one surface in local coordinates, with texture coordinates in metres.
 export class Geo {
@@ -282,7 +282,7 @@ const tints = new Map();
 // The tint that brings a surface's mean colour to `hex`.
 export function tint(mat, hex) {
   const key = mat + hex; if (tints.has(key)) return tints.get(key);
-  const c = new THREE.Color(hex), m = ALBEDO[mat] || (MEAN[mat] || mat === 'glaze' || mat === 'citybrick' ? meanOf(mat) : null);
+  const c = new THREE.Color(hex), m = ALBEDO[mat === 'painted' ? 'steel' : mat] || (MEAN[mat] || mat === 'glaze' || mat === 'citybrick' ? meanOf(mat) : null);
   const t = m ? [c.r / m[0], c.g / m[1], c.b / m[2]] : [c.r, c.g, c.b]; tints.set(key, t); return t;
 }
 export class Model {
@@ -302,6 +302,8 @@ export class Model {
     for (const s of which) { const [a, b, r, L] = F[s]; this.at(x + a, y, z + b, r, () => f(L, s)); }
     return this;
   }
+  // Where a point of the current frame ends up in the kit.
+  world(x, y, z) { const [ox, oy, oz, ry] = this.origin || [0, 0, 0, 0], v = new THREE.Vector3(x, y, z).applyMatrix4(this.stack[this.stack.length - 1]); return v.applyAxisAngle(UP, ry).add(new THREE.Vector3(ox, oy, oz)); }
   // Tell the lighting and dressing that something solid stands here.
   foot(x, y, z, w, h, d) { this.feet.push([this.stack[this.stack.length - 1], x, y + h / 2, z, w / 2, h / 2, d / 2]); return this; }
   done(x = 0, y = 0, z = 0, ry = 0) {
@@ -326,7 +328,7 @@ class Sub extends Geo {
     G.u.push(u, w); return G.k++;
   }
 }
-export const model = (k, x, y, z, ry, f) => { if (k.dry) return; const m = new Model(k); f(m); m.done(x, y, z, ry); };
+export const model = (k, x, y, z, ry, f) => { if (k.dry) return; const m = new Model(k); m.origin = [x, y, z, ry]; f(m); m.done(x, y, z, ry); };
 
 // ---------------------------------------------------------------- the loess country
 // Lattice window of a northern farmhouse, filling a rectangle in the plane z.
@@ -339,12 +341,28 @@ export function lattice(g, x, y, z, w, h, n = 6, m = 5, t = 0.035) {
 export function yaodong(k, x, y, z, ry, { n = 4, bay = 5.2, lit = 0, seed = 3 } = {}) {
   model(k, x, y, z, ry, m => {
     const R = rng(seed), W = n * bay, lo = m.lo, seg = lo ? 6 : 12;
-    const face = m.g('adobe', 0xf0e6d8), earth = m.g('earthwall', 0xffffff), wood = m.g('satin', 0x5a3a26), paper = m.g('matte', 0xcfc4a8), dark = m.g('matte', 0x1c1612), stone = m.g('greybrick', 0xc8b8a0);
+    const face = m.c('adobe', 0xb8a07c), wood = m.g('satin', 0x5a3a26), paper = m.g('matte', 0xcfc4a8), dark = m.g('matte', 0x1c1612), stone = m.g('greybrick', 0xc8b8a0);
     const holes = []; for (let i = 0; i < n; i++) holes.push({ x: (i - (n - 1) / 2) * bay, y: 0.02, w: 3.3, h: 3.9, arch: 1 });
     face.wall(-W / 2 - 0.8, -0.5, W / 2 + 0.8, 5.2, 0, holes, 1.2, 1, seg);
-    // cheeks of earth closing the cut at both ends
-    for (const s of [-1, 1]) earth.grid(lo ? 4 : 10, lo ? 4 : 8, (u, v) => { const t = s > 0 ? u : 1 - u; return [s * (W / 2 + 0.8 + t * 5), lerp(-0.5, 5.4 + t * 2, v), -t * 6 + (vn(u * 5, v * 4 + s) - 0.5) * t]; }, { su: 6, sv: 6 });
-    earth.grid(8, 2, (u, v) => [(u - 0.5) * (W + 1.6), 5.3 + v * 1.5, -0.3 - v * 8], { su: W, sv: 8 });
+    // the bluff itself: a fluted face of loess that wraps the cut and runs back into the hill
+    const half = W / 2 + 0.8, span = half + 22, cl = m.c('earthwall', 0xb89a70);
+    const flute = (x, y) => (fbm(x * 0.3 + seed, y * 0.04, 3) - 0.5) * 3.0 - Math.abs(vn(x * 0.9 + y * 0.03, 7.5) - 0.5) * 1.6 + (fbm(x * 1.5, y * 0.15 + 3, 2) - 0.5) * 0.6;
+    const crest = x => 11 + (fbm(x * 0.09 + 4, 1.7, 3) - 0.5) * 4 + (fbm(x * 0.5, 3.1, 2) - 0.5) * 1.5 - smooth(half + 3, span, Math.abs(x)) * 11.5;
+    const faceZ = (x, y) => {
+      const out = Math.abs(x) - half, wing = smooth(-0.2, 2.5, out);
+      // over the caves the face stands back from the parapet; beside them it bulges forward
+      const back = -2.2 - Math.max(0, y - 5) * 0.28, side = 0.6 + smooth(0, 6, out) * 0.8 - smooth(3, 22, out) * 16 - Math.max(0, y) * 0.12 + Math.max(0, 1.5 - y) * 0.5;
+      return lerp(back, side, wing) + flute(x, y) * (0.4 + 0.6 * Math.max(wing, smooth(5, 8, y)));
+    };
+    const P = (u, v) => {
+      const x = (u - 0.5) * span * 2, top = Math.max(1, crest(x)), t = Math.min(1, v / 0.75), r = Math.max(0, (v - 0.75) / 0.25);
+      const y = lerp(-0.6, top, t) + Math.sin(r * PI / 2) * 1.6 * smooth(1, 6, top) - r * 3 * smooth(6, 1, top);
+      return [x, y, faceZ(x, Math.min(y, top)) - (1 - Math.cos(r * PI / 2)) * 2.5 - r * 14 + (r ? (fbm(x * 0.3, r * 6) - 0.5) : 0)];
+    };
+    cl.grid(lo ? 56 : 170, lo ? 12 : 28, P, { uvf: (u, v, p) => [p[0] * 0.6, (-p[1] + p[2] * 0.6) * 0.45], shade: (u, v, p) => { const f = flute(p[0], p[1]) + 0.4, band = 0.95 + 0.08 * Math.sin(p[1] * 1.3 + fbm(p[0] * 0.2, 0) * 4); return clamp((0.95 + f * 0.18) * band * (0.8 + 0.2 * smooth(0, 3, p[1])), 0.55, 1.2); } });
+    // cheeks closing the gap between the cut face and the bluff
+    for (const s of [-1, 1]) cl.qn([s * half, -0.5, 0], [s * half, -0.5, -4], [s * half, 5.2, -4], [s * half, 5.2, 0], [-s, 0, 0], 0.8);
+    cl.q([-half, 5.2, 0], [half, 5.2, 0], [half, 5.2, -4], [-half, 5.2, -4], 0.9);
     // parapet and drip course
     stone.box(0, 5.0, 0.05, W + 1.8, 0.18, 0.5, 1, ''); stone.box(0, 5.18, -0.2, W + 1.6, 0.5, 0.3);
     if (!lo) for (let i = 0; i < W / 0.6; i++) stone.box(-W / 2 + i * 0.6 + 0.3, 5.68, -0.2, 0.3, 0.14, 0.3);
@@ -366,7 +384,7 @@ export function yaodong(k, x, y, z, ry, { n = 4, bay = 5.2, lit = 0, seed = 3 } 
       if (!lo) for (let j = -6; j <= 6; j++) { const hh = Math.sqrt(Math.max(0, 1.6 ** 2 - (j * 0.25) ** 2)); wood.box(o.x + j * 0.25, 2.3, zf - 0.01, 0.03, hh, 0.03, 1, 'tbk'); }
       // strings of maize and chillies by the door, a chimney above
       if (!lo && R() < 0.7) for (let j = 0; j < 4; j++) m.g('satin', j % 2 ? 0xc89020 : 0x9a1a10).lathe(o.x + 2.1 + (j % 2) * 0.22 - 0.1 + (j > 1 ? -4.3 : 0), 1.5, 0.12, [[0.01, 0], [0.08, 0.15], [0.09, 0.8], [0.02, 1.0]], 6);
-      if (i % 2 === 0) { face.box(o.x + 1.5, 5, -1.2, 0.6, 1.8, 0.6); stone.box(o.x + 1.5, 6.8, -1.2, 0.75, 0.12, 0.75, 1, ''); }
+      if (i % 2 === 0) { stone.box(o.x + 1.5, 5, -1.0, 0.6, 2.0, 0.6); stone.box(o.x + 1.5, 7.0, -1.0, 0.75, 0.12, 0.75, 1, ''); }
     });
   });
 }

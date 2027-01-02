@@ -175,4 +175,19 @@ export function skyline(k, { cx = 0, cz = 0, r0 = 150, r1 = 900, n = 120, arc = 
   }
   return C;
 }
+// Low blocks and podiums packing the ground between the towers, laid out on a street grid.
+export function infill(k, { box, pitch = 90, seed = 4, avoid, y = 0 } = {}) {
+  if (k.dry) return;
+  const C = cityOf(k), R = rng(seed), step = k.lo ? pitch * 1.6 : pitch;
+  for (let x = box[0]; x < box[2]; x += step) for (let z = box[1]; z < box[3]; z += step) {
+    const n = R.int(1, 3);
+    for (let i = 0; i < n; i++) {
+      const w = step * R.range(0.25, 0.6) / (n > 1 ? 1.4 : 1), d = step * R.range(0.2, 0.4), px = x + R.range(0.2, 0.8) * step, pz = z + (i + 0.5) / n * step * 0.8, h = R.range(8, 24), q = R();
+      if (q < 0.15 || avoid?.(px, pz)) continue;
+      C.seed = R(); C.H = h; C.lit = R.range(0.6, 1.2);
+      C.at(px, y, pz, 0, () => { C.box(0, 0, 0, w, h, d, q < 0.6 ? F.flats : F.curtain, q < 0.6 ? R.pick(FLATS) : 0x6a747c); C.box(w * 0.2, h, 0, w * 0.2, 3, d * 0.4, F.plain, 0x7a7874); });
+    }
+  }
+  C.lit = 1;
+}
 export { cityOf, F, rect, chamfer, ngon };

@@ -1,13 +1,13 @@
 // Scenery helpers for the outdoor sets: planting, ground cover, loose stones and timber.
 import * as THREE from '../gfx/three.js';
 import { plant, sprig, frond, meadow, woodOf, leafOf, CELL, SPECIES, WIND } from '../gfx/exteriors_flora.js';
-import { land, range, Path, form, flowAt, fbm, vn } from '../gfx/exteriors_land.js';
+import { land, range, Path, form, softForm, flowAt, fbm, vn } from '../gfx/exteriors_land.js';
 import { defer, skin, built, adopt } from '../gfx/exteriors_assets.js';
 import { Soup, tube } from '../gfx/exteriors_mesh.js';
 import { rng, smooth, clamp, lerp } from '../util.js';
 import { BOUNDS } from '../gfx/modelindex.js';
 
-export { plant, sprig, frond, meadow, woodOf, leafOf, CELL, SPECIES, land, range, Path, form, flowAt, fbm, vn, defer, skin, built, adopt, Soup, tube, rng, smooth, clamp, lerp };
+export { plant, sprig, frond, meadow, woodOf, leafOf, CELL, SPECIES, land, range, Path, form, softForm, flowAt, fbm, vn, defer, skin, built, adopt, Soup, tube, rng, smooth, clamp, lerp };
 
 // Distance from (x,z) to the walkable area.
 export function away(S, x, z) {
@@ -93,9 +93,9 @@ function stone(v, det) {
   return stones[id] = N;
 }
 // A weathered stone of radius s, bedded into the ground.
-export function stoneAt(S, R, x, y, z, s, { c = 0xbbbbbb, mat = 'crag', sy = 1, tilt = 0.3 } = {}) {
+export function stoneAt(S, R, x, y, z, s, { c = 0xbbbbbb, mat = 'crag', sy = 1, tilt = 0.3, det: d0 } = {}) {
   const k = S.k; if (k.dry) return;
-  const det = k.lo ? (s > 1 ? 2 : 1) : s > 1.5 ? 5 : s > 0.5 ? 3 : s > 0.15 ? 2 : 1;
+  const det = d0 ?? (k.lo ? (s > 1 ? 2 : 1) : s > 1.5 ? 5 : s > 0.5 ? 3 : s > 0.15 ? 2 : 1);
   const key = skin(k, mat);
   k.geo(key, c, stone(R.int(0, 5), det), x, y + s * 0.12 * sy, z, { sx: s, sy: s * sy, sz: s, ry: R() * 6.28, rx: R.range(-tilt, tilt), rz: R.range(-tilt, tilt), uvk: s * 0.8 });
 }

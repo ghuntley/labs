@@ -229,10 +229,11 @@ function conifer(G, o) {
   const tr = [], nT = lod ? 4 : 10, bx = R.range(-0.3, 0.3), bz = R.range(-0.3, 0.3);
   for (let i = 0; i <= nT; i++) { const t = lod ? i / nT : (i / nT) ** 1.6; tr.push([bx * t * t, -0.4 + (H + 0.4) * t, bz * t * t]); }
   const atY = y => { const t = y / H; return [bx * t * t, y, bz * t * t]; };
-  G.trunk(tr, o.r, 0.03, { taper: 0.9, flare: 0.6 });
+  if (o.part !== 'crown') G.trunk(tr, o.r, 0.03, { taper: 0.9, flare: 0.6 });
   const y0 = H * o.base * R.range(0.85, 1.2);
   // dead stubs below the live crown
-  if (!lod) for (let i = 0; i < (o.stubs || 0); i++) { const y = R.range(1.8, y0), p = atY(y); G.wood_(limb(R, p, polar(R() * 6.28, R.range(-0.3, 0.1)), R.range(0.4, 1.4), 2, -0.2, 0.15), 0.035, 0.008, 3, { shade: 0.7 }); }
+  if (!lod && o.part !== 'crown') for (let i = 0; i < (o.stubs || 0); i++) { const y = R.range(1.8, y0), p = atY(y); G.wood_(limb(R, p, polar(R() * 6.28, R.range(-0.3, 0.1)), R.range(0.4, 1.4), 2, -0.2, 0.15), 0.035, 0.008, 3, { shade: 0.7 }); }
+  if (o.part === 'stem') { G.card(atY(H * 0.9), [0, 1, 0], 0.3, { w: 0.2 }); return G.finish({ c: [0, H * 0.7, 0], e: [1, 3, 1] }); }
   const step = o.step * [1, 1.7, 2.8][lod]; let a = R() * 6;
   for (let y = y0; y < H - 0.4; y += step * R.range(0.8, 1.2)) {
     const t = (y - y0) / (H - y0), n = Math.max(3, Math.round(o.whorl * [1, 0.8, 0.7][lod]));
@@ -331,7 +332,9 @@ export const SPECIES = {
   sapling: { grow: broadleaf, cell: CELL.poplar, bark: 'greybark', imp: 'poplar', iw: 0.6, h: 2.4, r: 0.035, fork: 0.4, leader: true, shape: 'egg', lean: 0.1, wob: 0.03, limbs: 4, clumps: 8, spread: 0.6, gnarl: 0.1, cards: 4, leaf: 0.6, flare: 0.2, sway: 0.06 },
   willow: { grow: broadleaf, cell: CELL.willow, bark: 'darkbark', imp: 'broad', iw: 1.25, h: 10, r: 0.36, fork: 0.4, lean: 0.8, wob: 0.2, limbs: 5, clumps: 22, spread: 4.4, gnarl: 0.2, bow: 0.2, cards: 10, leaf: 1.9, hang: true, sway: 0.2 },
   jungle: { grow: broadleaf, cell: CELL.tropic, bark: 'greybark', wc: [1.5, 1.45, 1.35], imp: 'jungle', iw: 1.4, h: 17, r: 0.5, fork: 0.55, shape: 'flat', lean: 1, wob: 0.3, limbs: 5, clumps: 26, spread: 8, gnarl: 0.2, bow: 0.1, cards: 9, leaf: 3.4, flare: 1.3 },
+  canopy: { grow: broadleaf, cell: CELL.broad, mixc: CELL.tropic, bark: 'greybark', wc: [1.3, 1.25, 1.15], imp: 'broad', iw: 1.25, h: 14, r: 0.4, fork: 0.3, shape: 'egg', lean: 0.8, wob: 0.25, limbs: 5, clumps: 24, spread: 6.5, gnarl: 0.2, bow: 0.12, cards: 8, leaf: 3.0, flare: 1.0, vmin: -0.8 },
   larch: { grow: conifer, cell: CELL.larch, bark: 'larchbark', imp: 'larch', iw: 0.55, h: 18, r: 0.3, base: 0.3, step: 0.62, whorl: 5, spread: 4.0, env: t => (1 - t) ** 0.8 * (0.75 + 0.25 * Math.sin(t * 8)) + 0.08, el: -0.15, el2: 0.5, pull: 0.45, wide: 0.75, bend: 0.12, tufts: 1.9, gaps: 0.1, stubs: 10 },
+  oldlarch: { grow: conifer, cell: CELL.larch, bark: 'larchbark', imp: 'larch', iw: 0.55, h: 18, r: 0.34, base: 0.32, step: 0.62, whorl: 5, spread: 3.8, part: 'crown', env: t => (1 - t) ** 0.8 * (0.8 + 0.2 * Math.sin(t * 8)) + 0.1, el: -0.1, el2: 0.5, pull: 0.45, wide: 0.75, bend: 0.12, tufts: 1.9, gaps: 0.1, stubs: 10 },
   fir: { grow: conifer, cell: CELL.fir, bark: 'darkbark', imp: 'fir', iw: 0.5, h: 14, r: 0.26, base: 0.1, step: 0.7, whorl: 6, spread: 3.2, env: t => (1 - t) ** 0.95 + 0.05, el: -0.1, el2: 0.45, pull: 0.25, wide: 0.8, bend: 0.15, stubs: 0 },
   pine: { grow: scotsPine, cell: CELL.pine, bark: 'larchbark', imp: 'pine', iw: 0.8, h: 15, r: 0.3, base: 0.55, spread: 3.8, gnarl: 0.06 },
   oldpine: { grow: scotsPine, cell: CELL.pine, bark: 'larchbark', wc: [0.8, 0.8, 0.85], imp: 'pine', iw: 1.0, h: 10, r: 0.36, base: 0.4, spread: 4.5, gnarl: 0.16 },
@@ -343,12 +346,15 @@ export const SPECIES = {
   tropicbush: { grow: shrub, cell: CELL.tropic, bark: 'darkbark', h: 1.8, spread: 1.2, leaf: 1.6, sway: 0.05 },
 };
 
+// the stem of the same larch, which outlasts its crown when felled
+SPECIES.oldstem = { ...SPECIES.oldlarch, part: 'stem', like: 'oldlarch', stubs: 8 };
+
 const grown = new Map();
 export function specimen(name, variant = 0, lod = 0) {
   const key = `${name}:${variant}:${lod}`;
   if (!grown.has(key)) {
     const sp = SPECIES[name]; if (!sp) throw new Error('no species ' + name);
-    let seed = 7; for (const ch of name) seed = seed * 31 + ch.charCodeAt(0) >>> 0;
+    let seed = 7; for (const ch of sp.like || name) seed = seed * 31 + ch.charCodeAt(0) >>> 0;
     const o = { ...sp, seed: variant * 1.7 };
     grown.set(key, sp.grow(new Grower(sp, rng(seed + variant * 977), lod), o));
   }
@@ -482,7 +488,7 @@ export function growNow(S, o) {
   {
     const { box, n = 8000, cell = CELL.grass, h = [0.3, 0.6], at = () => 1, ground = S.land?.h || (() => 0), c0 = [1, 1, 1], c1 = c0, seed = 5, chunk = 24, aspect = 1.3, cards = 3, fade = 70, size, grid } = o;
     const R = rng(seed), count = Math.round(n * (LOOK.tier ? S.dens : 0.25) * (k.lo && LOOK.tier ? 0.6 : 1)), bins = new Map();
-    const [x0, z0, x1, z1] = box, grow = k.lo ? 1.35 : 1;
+    const [x0, z0, x1, z1] = box, grow = k.lo ? 1.35 : 1, bin = k.lo ? chunk * 2.5 : chunk;
     let cols = 0, sp = 0; if (grid) { sp = Math.sqrt((x1 - x0) * (z1 - z0) / count); cols = Math.ceil((x1 - x0) / sp); }
     for (let i = 0; i < count; i++) {
       const x = grid ? x0 + (i % cols + R()) * sp : R.range(x0, x1), z = grid ? z0 + (Math.floor(i / cols) + R()) * sp : R.range(z0, z1);
@@ -490,7 +496,7 @@ export function growNow(S, o) {
       if (r >= d) continue;
       const y = ground(x, z); if (!isFinite(y)) continue;
       const sc = hh * grow * (size ? size(x, z, d) : 0.55 + 0.45 * Math.min(1, d));
-      const id = Math.floor(x / chunk) + ',' + Math.floor(z / chunk);
+      const id = Math.floor(x / bin) + ',' + Math.floor(z / bin);
       let b = bins.get(id); if (!b) bins.set(id, b = []);
       b.push(x, y, z, sc, ry, t);
     }

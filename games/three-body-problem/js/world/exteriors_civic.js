@@ -2,6 +2,7 @@
 import { model } from './exteriors_arch.js';
 import { roof, palette, brackets, architrave } from './exteriors_palace.js';
 import { rng, lerp } from '../util.js';
+import { leafOf, cellUV, CELL } from '../gfx/exteriors_flora.js';
 
 const PI = Math.PI;
 // moulding profiles [out, up]
@@ -412,14 +413,32 @@ export function bed(m, x, z, w, d, { h = 0.4, c = 0x9a968e, y = 0 } = {}) {
   m.foot(x, y, z, w, h, d);
 }
 
-// A clipped hedge along local x.
+// A clipped hedge: a dark core clothed in sprays of leaf.
 export function hedge(m, x0, z0, x1, z1, { h = 0.9, w = 0.8, y = 0, c = 0x34461e, seed = 1 } = {}) {
   const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), G = m.c('grass', c);
   m.at((x0 + x1) / 2, y, (z0 + z1) / 2, a, () => {
     const n = Math.max(2, Math.round(len / (m.lo ? 1.5 : 0.5)));
     const sec = [[0.5, 0], [0.55, 0.5], [0.5, 0.85], [0.3, 1], [-0.3, 1], [-0.5, 0.85], [-0.55, 0.5], [-0.5, 0]];
-    const P = (u, v) => { const f = v * 7, i = Math.min(6, Math.floor(f)), t = f - i, X = (u - 0.5) * len, e = Math.min(1, Math.min(u, 1 - u) * len / 0.3), j = 1 + 0.06 * Math.sin(X * 5.1 + v * 9 + seed) + 0.04 * Math.sin(X * 11.3 - v * 7); return [X, lerp(sec[i][1], sec[i + 1][1], t) * h * j * (0.7 + 0.3 * e), lerp(sec[i][0], sec[i + 1][0], t) * w * j * (0.5 + 0.5 * e)]; };
-    G.grid(n, 7, P, { uvf: (u, v) => [u * len * 2, v * 4], shade: (u, v) => 0.45 + 0.6 * Math.sin(v * PI) });
+    const P = (u, v, k = 0.9) => { const f = v * 7, i = Math.min(6, Math.floor(f)), t = f - i, X = (u - 0.5) * len, e = Math.min(1, Math.min(u, 1 - u) * len / 0.3), j = 1 + 0.06 * Math.sin(X * 5.1 + v * 9 + seed) + 0.04 * Math.sin(X * 11.3 - v * 7); return [X, lerp(sec[i][1], sec[i + 1][1], t) * h * j * k * (0.7 + 0.3 * e), lerp(sec[i][0], sec[i + 1][0], t) * w * j * k * (0.5 + 0.5 * e)]; };
+    G.grid(n, 7, (u, v) => P(u, v), { uvf: (u, v) => [u * len * 2, v * 4], shade: (u, v) => 0.25 + 0.35 * Math.sin(v * PI) });
+    const R = rng(Math.abs(Math.round(seed * 31 + len * 7)) + 1), o = m.world(0, 0, 0), S = leafOf(m.k, o.x, o.z);
+    const far = Math.hypot(o.x, o.z) > 55, size = (far ? 0.9 : 0.55) * (m.lo ? 1.4 : 1), count = Math.round(len * (2 * h + w) / (size * size) * 2.2);
+    for (let i = 0; i < count; i++) {
+      const u = R(), v = R.range(0.04, 0.96), p = P(u, v, 0.97), q = P(u, Math.min(1, v + 0.03), 0.97);
+      // outward normal of the section
+      let ny = -(q[2] - p[2]), nz = q[1] - p[1]; const l = Math.hypot(ny, nz) || 1; ny /= l; nz /= l;
+      const C = m.world(p[0], p[1], p[2]), N = m.world(p[0] + R.range(-0.5, 0.5), p[1] + ny, p[2] + nz).sub(C).normalize();
+      // a card lying roughly along the surface, turned at random
+      const A = m.world(p[0] + 1, p[1], p[2]).sub(C).normalize(), B = N.clone().cross(A).normalize(); A.crossVectors(B, N);
+      const r = R() * 6.28, cs = Math.cos(r), sn = Math.sin(r), s = size * R.range(0.8, 1.25) / 2, lift = R.range(0.1, 0.45);
+      const U = A.clone().multiplyScalar(cs).addScaledVector(B, sn), V = A.clone().multiplyScalar(-sn).addScaledVector(B, cs).addScaledVector(N, lift).normalize();
+      const [u0, v0, u1, v1] = cellUV(R() < 0.6 ? CELL.birch : CELL.broad), b = S.k, t = R.range(0.6, 0.95), open = 0.35 + 0.65 * Math.sin(v * PI) ** 0.7;
+      for (const [i2, j2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const X = C.x + (U.x * i2 + V.x * j2) * s, Y = Math.max(o.y, C.y + (U.y * i2 + V.y * j2) * s), Z = C.z + (U.z * i2 + V.z * j2) * s;
+        S.v(X, Y, Z, N.x + U.x * i2 * 0.3, N.y + 0.35, N.z + U.z * i2 * 0.3, i2 < 0 ? u0 : u1, j2 < 0 ? v0 : v1, t * 0.85, t, t * 0.8, 0.01, 0.004, open, 0);
+      }
+      S.quad(b, b + 1, b + 2, b + 3);
+    }
   });
 }
 

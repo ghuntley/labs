@@ -28,6 +28,27 @@ export function form(name, x, z, scale = 1000, ox = 0, oz = 0) {
   const F = EXT.land?.[name]; if (!F) return fbm(x / scale * 6, z / scale * 6);
   return bil(F.h, EXT.land.n, x / scale + ox, z / scale + oz);
 }
+// The same landform with its finest crests worn away; `r` is the blur in cells.
+export function softForm(name, r = 6) {
+  const F = EXT.land?.[name]; if (!F) return (x, z, scale = 1000) => fbm(x / scale * 6, z / scale * 6);
+  const id = 'soft' + r, n = EXT.land.n, M = n - 1;
+  if (!F[id]) {
+    let a = F.h.slice(), b = new Float32Array(n * n);
+    for (let pass = 0; pass < 2; pass++) for (const [s, t] of [[1, n], [n, 1]]) {
+      for (let j = 0; j < n; j++) {
+        let sum = 0; const o = j * t;
+        for (let i = -r; i <= r; i++) sum += a[o + (i & M) * s];
+        for (let i = 0; i < n; i++) { b[o + i * s] = sum / (2 * r + 1); sum += a[o + ((i + r + 1) & M) * s] - a[o + ((i - r) & M) * s]; }
+      }
+      [a, b] = [b, a];
+    }
+    let lo = 1, hi = 0; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    for (let i = 0; i < a.length; i++) a[i] = (a[i] - lo) / (hi - lo || 1);
+    F[id] = a;
+  }
+  const A = F[id];
+  return (x, z, scale = 1000, ox = 0, oz = 0) => bil(A, n, x / scale + ox, z / scale + oz);
+}
 export function flowAt(name, x, z, scale = 1000, ox = 0, oz = 0) {
   const F = EXT.land?.[name]; return F ? bil(F.f, EXT.land.n, x / scale + ox, z / scale + oz) : 0.3;
 }
@@ -106,12 +127,13 @@ vec3 n1 = texture2D(tNoise, lp * uLp.y * 0.25).rgb, n2 = texture2D(tNoise, lp * 
 vec3 n4 = texture2D(tNoise, lp * 0.21).rgb;
 vec2 suv = (lp - uSplat.xy) * uSplat.zw; vec2 se = min(suv, 1.0 - suv); float inside = smoothstep(0.0, 0.06, min(se.x, se.y));
 vec4 sp = texture2D(tSplat, suv) * inside;
+${o.inside ? 'float vIn = 1.0 - inside;' : 'float vIn = 1.0;'}
 float jit = (n4.g - 0.5) * 0.5 + (n1.g - 0.5) * 0.4;
 float cv = (n1.r * 0.55 + n2.r * 0.3 + n4.r * 0.15 - 0.5) * 2.6 + uLp.x;
-float wB = clamp(smoothstep(0.15, 0.85, cv) + sp.r + vL.x, 0.0, 1.0);
+float wB = clamp(smoothstep(0.15, 0.85, cv) + sp.r + vL.x * vIn, 0.0, 1.0);
 wB *= 1.0 - vL.w;
 float wC = clamp(sp.g + jit * 0.5 * step(0.01, sp.g), 0.0, 1.0);
-float wD = clamp(max(sp.b, vL.y) + jit * 0.6 * step(0.01, max(sp.b, vL.y)), 0.0, 1.0);
+float wD = clamp(max(sp.b, vL.y * vIn) + jit * 0.6 * step(0.01, max(sp.b, vL.y * vIn)), 0.0, 1.0);
 float wE = smoothstep(uLp.z + 0.06, uLp.z - 0.1, lN.y + (n1.g - 0.5) * 0.25 + (n2.g - 0.5) * 0.2);
 vec2 gx = dFdx(lp), gy = dFdy(lp); float gyw = dFdy(vW.y), gxw = dFdx(vW.y);
 // two scales of the same cover hide the repeat
@@ -162,7 +184,7 @@ float lAO = (1.0 - sp.a) * vL.z;
 diffuseColor.rgb = col;
 `;
   patch(m, 'ground', {
-    key: 'land' + LOOK.tier + (o.id || ''), laid: true, wet: o.wet ?? 0.3, macro: 0, u,
+    key: 'land' + LOOK.tier + (o.id || '') + (o.inside ? 'i' : ''), laid: true, wet: o.wet ?? 0.3, macro: 0, u,
     vpars: 'attribute vec4 aL; varying vec4 vL;\n', vmain: 'vL = aL;', fpars: pars,
     frag: [
       ['#include <color_fragment>', body + '#include <color_fragment>'],

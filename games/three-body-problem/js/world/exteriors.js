@@ -1,11 +1,12 @@
 // Campuses, forests, villages and the places between.
-import { shader, fxMesh, ADD, PI, N, E, W, face, THREE, pine, fern, block, works, skyline, streetlamp, motes, smoke, smooth, rng, damp, win, gap, frame, item, beams, crowd, CIV, hall, rail, boulder, swarm, flock, curtain, flags } from './common.js';
+import { shader, fxMesh, ADD, PI, N, E, W, face, THREE, pine, fern, block, works, skyline, streetlamp, motes, smoke, smooth, rng, damp, win, gap, frame, item, beams, crowd, CIV, hall, boulder, swarm, flock, curtain, flags } from './common.js';
 import { Kit } from '../gfx/kit.js';
 import { slicedShip } from './slices.js';
 import * as X from './exteriors_kit.js';
 import * as A from './exteriors_arch.js';
 import * as PAL from './exteriors_palace.js';
 import * as SET from './exteriors_sets.js';
+import * as WORKS from './exteriors_works.js';
 
 const WARM = 0xffc890;
 const GUARDS = ['guardm', 'guard', 'soldier67', 'corpsf', 'magang', 'cadre'];
@@ -63,8 +64,9 @@ function ground(S, era) {
   // the platform, knocked together from planks and hung with cloth
   k.box('planks', 0xcccccc, 0, 0, -14, 14, 1.2, 6);
   curtain(S, 0, 0.05, -10.9, 14, 1.12, 0x8a1410, { fold: 0.35, depth: 0.05 });
-  for (const s of [-1, 1]) { k.box('wood', 0x998877, s * 6.8, 0, -16.8, 0.2, 7, 0.2); F.push([s * 8.5, 0, -12, 6, 0xb01810]); S.prop('loudspeaker', s * 11, -12, 0, undefined, { solid: false }); }
-  k.box('wood', 0x998877, 0, 6.8, -16.8, 14, 0.2, 0.2, { skip: '' }); k.box('fabric', 0x5a5a52, 0, 1.2, -17.1, 13.6, 5.6, 0.05);
+  WORKS.platform(S);
+  for (const s of [-1, 1]) { F.push([s * 8.5, 0, -12, 6, 0xb01810]); S.prop('loudspeaker', s * 11, -12, 0, undefined, { solid: false }); }
+  k.box('fabric', 0x5a5a52, 0, 1.2, -17.1, 13.6, 5.8, 0.05);
   curtain(S, 0, 1.2, -16.98, 13.6, 5.6, 0x6e1c18, { fold: 0.6, depth: 0.1 });
   S.pic('banner', 0, 6.1, -16.72, 12); S.pic('banner', 0, 6.1, -17.15, 12, PI, { v: 2 });
   for (const s of [-1, 1]) { S.pic('banner2', s * 5.8, 3.4, -16.74, 0.8, 0, { v: s + 2 }); S.stairs('planks', 0xcccccc, -15, s * 9.5, s * 7, 1.6, 0, 1.2, { axis: 'x', walk: false }); }
@@ -75,7 +77,7 @@ function ground(S, era) {
     k.cyl('metal', 0x333333, 0.75, 1.2, -11.9, 0.14, 0.03, { n: 10 }); k.cyl('metal', 0x777777, 0.75, 1.2, -11.9, 0.012, 1.45, { n: 5 }); k.rod('metal', 0x444444, [0.75, 2.65, -11.9], [0.68, 2.72, -12.05], 0.025);
   }
   S.solid(0, -14, 14, 6);
-  for (let i = 0; i < 6; i++) { const x = (i % 2 ? 1 : -1) * 24, z = -20 + (i >> 1) * 16; k.box('planks', 0xbbbbbb, x, 0, z, 0.15, 2.6, 8); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z, 4, -Math.sign(x) * E, { v: i }); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z + 2.5, 3, -Math.sign(x) * E, { v: i + 7 }); }
+  for (let i = 0; i < 6; i++) { const x = (i % 2 ? 1 : -1) * 24, z = -20 + (i >> 1) * 16; k.box('planks', 0xbbbbbb, x, 0.35, z, 0.15, 2.25, 8); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z, 4, -Math.sign(x) * E, { v: i }); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z + 2.5, 3, -Math.sign(x) * E, { v: i + 7 }); }
   for (const x of [-11.7, -3.9, 3.9, 11.7]) S.pic('banner2', x, 9.5, -73.4, 1.4, 0, { v: Math.round(x + 20) });
   S.pic('banner', 0, 17.95, -73.0, 18, 0, { v: 3 });
   X.cover(S, { box: [-50, -66, 50, 70], n: 14000, h: [0.15, 0.4], wide: 1.4, at: (x, z) => { const d = oval(x, z); return d > 8.5 ? 0.7 : d < -0.5 ? smooth(-8, -1, d) * X.patchy(0.15, 0.4, 0.6)(x, z) : 0; }, c1: [1.2, 1.1, 0.8] });
@@ -99,7 +101,7 @@ function compound(S, night) {
 
 function loess(S, felled) {
   S.setMood(felled ? 'golden' : 'day', felled ? { az: 285, el: 13, fog: 0.0011, fall: 0.006, sunK: 3.0, sun: '#ffc8a0', top: '#34486e', hor: '#c8b0a0', glow: '#ffa070', glowK: 0.3, fogC: '#9894a4', sat: 0.95, exp: 1.2, rays: 0.3, amb: 0.6, env: 1.3 }
-    : { az: 115, el: 34, fog: 0.0009, fall: 0.004, top: '#3a6aa0', hor: '#d8d0c0', fogC: '#c4c4c0', sunK: 3.6, exp: 1.0, amb: 0.5 });
+    : { az: 75, el: 30, fog: 0.0011, fall: 0.004, top: '#3a6aa0', hor: '#d8d0c0', fogC: '#c4c4c0', sun: '#fff0dc', sunK: 3.6, exp: 1.0, amb: 0.5, cloud: 0.4 });
   // the grove stands on a rise to the north; this is the ground people walk on
   const g = (x, z) => smooth(10, -22, z) * 7;
   S.zone(-12, -40, 12, 26, 0, 0, 'z', { fn: g });
@@ -108,48 +110,75 @@ function loess(S, felled) {
   // after the felling only a ragged core of the wood is left standing
   const left = (x, z) => (felled ? smooth(0.62, 0.5, Math.hypot((x + 14) / 40, (z + 62) / 22) + (X.fbm(x * 0.1, z * 0.1) - 0.5) * 0.6) : 1);
   const drag = felled ? [new X.Path([[0, -20], [14, -30], [30, -40], [50, -44]], 3, { ruts: 0.8 }), new X.Path([[-2, -18], [-16, -26], [-30, -30], [-50, -26]], 3, { ruts: 0.8 })] : [];
+  // side paths to the caves and the farmyard
+  const lanes = [new X.Path([[1.5, 18], [-8, 16], [-15, 15]], 1.6, { soft: 1, k: 0.8 }), new X.Path([[1.5, 16], [10, 15], [17, 14]], 1.6, { soft: 1, k: 0.8 })];
+  const yards = (x, z) => Math.max(smooth(9, 4, Math.hypot((x + 15) * 1.2, (z - 15) * 0.4)), smooth(12, 6, Math.hypot(x - 21, z - 9)), smooth(5, 2.5, Math.hypot(x - 9, z - 20)), smooth(4, 2, Math.hypot(x, z - 21)));
+  // rough grass on the open ground, thinning toward the trail
+  const sward = (x, z) => (1 - yards(x, z)) * smooth(1.5, 5, trail.dist(x, z)) * (0.25 + 0.75 * smooth(0.38, 0.6, X.fbm(x * 0.09 + 2, z * 0.09, 3)));
+  // where the hillsides have been cut into terraces
+  const terraced = (x, z) => { const r = Math.hypot(x, (z + 10) * 0.8); return smooth(70, 120, r) * smooth(900, 600, r) * smooth(0.4, 0.5, X.fbm(x * 0.006 + 11, z * 0.006, 3)); };
   const G = X.land(S, {
-    core: [-50, -80, 50, 50], step: 1.25, ext: 1800, grow: 1.06, like: 'dirt', likeC: 0xe0c8a0,
-    shape: () => (x, z) => {
-      const d = X.away(S, x, z), base = g(x, z);
-      if (d <= 0) return base;
-      // the knoll falls away behind the grove into a gully
-      const knoll = base * (1 - smooth(70, 120, -z + Math.abs(x) * 0.3)) * (1 - smooth(45, 90, Math.abs(x)));
-      const r = Math.hypot(x, (z + 10) * 0.8);
-      const small = smooth(1, 12, d) * (X.fbm(x * 0.05, z * 0.05) - 0.45) * 3;
-      // the bluff the caves are cut into runs the length of the valley side
-      const face = -19 - Math.max(0, Math.abs(z - 15) - 11) * 0.5 - (X.fbm(z * 0.08, 5.5) - 0.3) * 8 * smooth(10, 16, Math.abs(z - 15));
-      const bank = smooth(face - 0.8, face - 5, x) * (9 + 5 * X.fbm(z * 0.03, x * 0.03)) * smooth(-30, -5, z) + smooth(face - 6, face - 60, x) * 25 * smooth(-40, 0, z);
-      const f = X.form('loess', x, z, 1200, 0.13, 0.4), f2 = X.form('hills', x, z, 500, 0.5, 0.1);
-      let far = smooth(45, 330, r) * (20 + 150 * f) + smooth(20, 90, r) * (f2 - 0.4) * 14 + smooth(500, 1400, r) * 120 * X.form('hills', x, z, 3000);
-      // terraces on the lower slopes
-      const tw = smooth(60, 110, r) * smooth(260, 160, r) * smooth(0.4, 0.55, X.fbm(x * 0.01, z * 0.01));
-      const t = far / 5, terr = (Math.floor(t) + smooth(0.7, 1, t - Math.floor(t))) * 5;
-      far += (terr - far) * tw;
-      const gully = -smooth(90, 150, r) * smooth(260, 160, r) * 12 * (1 - f);
-      const yard = Math.max(smooth(14, 6, Math.hypot(x - 23, z - 9)), smooth(16, 8, Math.hypot((x + 14) * 1.5, (z - 15) * 0.6)), x < -14 ? smooth(-30, -5, z) : 0);
-      return knoll + (small + far + gully) * (1 - yard) * smooth(0, 10, d) * (1 - smooth(0.2, 0.8, grove(x, z)) * 0.85) + Math.max(0, bank - knoll) * (1 + (f2 - 0.5) * 0.5) + (x < -14 ? smooth(-30, -5, z) * far : 0);
+    id: felled ? 'felled' : 'loess', core: [-50, -80, 50, 50], step: 1.5, ext: 1800, grow: 1.055, like: 'dirt', likeC: 0xe0c8a0,
+    shape: () => {
+      const soft = X.softForm('loess', 4), worn = X.softForm('hills', 3);
+      return (x, z) => {
+        const d = X.away(S, x, z), base = g(x, z);
+        if (d <= 0) return base;
+        // the knoll falls away behind the grove into a gully
+        const knoll = base * (1 - smooth(70, 130, -z + Math.abs(x) * 0.3)) * (1 - smooth(45, 100, Math.abs(x)));
+        const r = Math.hypot(x, (z + 10) * 0.8);
+        const small = smooth(1, 12, d) * (X.fbm(x * 0.05, z * 0.05) - 0.45) * 3;
+        // the bluff the caves are cut into runs the length of the valley side
+        const off = Math.abs(z - 15), face = -21.5 - Math.max(0, off - 12) * 0.45 - (X.fbm(z * 0.05, 5.5) - 0.4) * 14 * smooth(14, 30, off);
+        const run = smooth(-35, -5, z) * smooth(110, 60, z);
+        const bank = (smooth(face + 0.5 - smooth(14, 30, off) * 6, face - 6 - smooth(14, 30, off) * 8, x) * (8 + 5 * X.fbm(z * 0.03, x * 0.03)) + smooth(face - 6, face - 90, x) * 30) * run;
+        // rounded loess ridges with gullies between them
+        const f = soft(x, z, 1000, 0.13, 0.4), fine = X.form('loess', x, z, 1000, 0.13, 0.4), f2 = worn(x, z, 700, 0.5, 0.1);
+        const dome = smooth(0.15, 0.85, f) * 0.65 + fine * 0.35;
+        // lower behind the grove, where the swallows are watched
+        const gapN = smooth(1.1, 0.1, Math.abs(x - 6) / Math.max(1, -z - 26)) * smooth(-60, -200, z);
+        let far = smooth(70, 400, r) * (20 + 125 * dome) * (1 - gapN * 0.3) + smooth(20, 100, r) * (f2 - 0.4) * 12 + smooth(450, 1300, r) * 170 * worn(x, z, 3000);
+        const t = far / 6, terr = (Math.floor(t) + smooth(0.6, 1, t - Math.floor(t))) * 6;
+        far += (terr - far) * terraced(x, z) * 0.8;
+        const gully = -smooth(90, 160, r) * smooth(300, 170, r) * 10 * (1 - f);
+        const yard = Math.max(smooth(14, 6, Math.hypot(x - 23, z - 9)), smooth(16, 8, Math.hypot((x + 14) * 1.5, (z - 15) * 0.6)), x < -14 ? smooth(-30, -5, z) : 0);
+        return knoll + (small + far + gully) * (1 - yard) * smooth(0, 10, d) * (1 - smooth(0.2, 0.8, grove(x, z)) * 0.85) + Math.max(0, bank - knoll) * (1 + (f2 - 0.5) * 0.5) + (x < -14 ? smooth(-30, -5, z) * far : 0);
+      };
     },
-    layers: [{ n: 'loess', to: 0xc4a67c }, { n: 'cracked', to: 0xb89c74 }, { n: 'packed', to: 0x9c8262 }, felled ? { n: 'turf', to: 0x8a7a50 } : { n: 'meadow', to: 0x66702e }, { n: 'loesswall', to: 0xb89a70, t: 12 }], cover: 0.22, slope: 0.78, paths: [trail, ...drag], macro: 0.14, strata: 0.5,
+    layers: [{ n: 'loess', to: 0xc4a67c }, { n: 'cracked', to: 0xb49a72 }, { n: 'packed', to: 0xa48a68 }, felled ? { n: 'turf', to: 0x84785a } : { n: 'turf', to: 0x7c7a48 }, { n: 'loesswall', to: 0xb89a70, t: 12 }], cover: 0.2, slope: 0.7, paths: [trail, ...lanes, ...drag], macro: 0.16, strata: 0.4, inside: true,
     far: { d0: 50, d1: 350, k: 8 },
     paint: (x, z, y, o) => {
       const w = grove(x, z);
-      o[2] = felled ? w * (0.35 + 0.5 * X.fbm(x * 0.2, z * 0.2)) : w * (0.55 + 0.6 * X.fbm(x * 0.15, z * 0.15));
-      o[0] = smooth(0.6, 0.75, X.fbm(x * 0.05 + 7, z * 0.05)) * 0.6;
+      o[2] = Math.max(felled ? w * (0.3 + 0.5 * X.fbm(x * 0.2, z * 0.2)) : w * (0.55 + 0.6 * X.fbm(x * 0.15, z * 0.15)), sward(x, z) * (felled ? 0.6 : 0.85));
+      o[0] = smooth(0.58, 0.72, X.fbm(x * 0.05 + 7, z * 0.05)) * 0.6;
+      o[1] = Math.max(o[1], smooth(7, 3, Math.hypot((x + 16) * 1.3, (z - 15) * 0.35)) * 0.7);
     },
     vert: (x, z, y, ny, o, c) => {
-      const f = X.flowAt('loess', x, z, 1200, 0.13, 0.4), n = X.fbm(x * 0.02, z * 0.02);
-      o[1] = grove(x, z) * 0.8;
-      o[2] *= X.clamp(1.2 - f * 0.8, 0.65, 1);
+      const f = X.flowAt('loess', x, z, 1000, 0.13, 0.4), n = X.fbm(x * 0.02, z * 0.02), r = Math.hypot(x, z);
+      // scrub holds the gullies and the gentler slopes
+      o[1] = Math.max(grove(x, z) * 0.8, smooth(40, 90, r) * X.clamp((n - 0.45) * 2.2 + (f - 0.45) * 1.5, 0, 0.7) * (1 - terraced(x, z) * 0.5));
+      o[2] *= X.clamp(1.2 - f * 0.8, 0.7, 1);
       c.multiplyScalar(0.9 + 0.2 * n);
     },
+    glsl: `{ // contour terraces on the far slopes, each strip sown differently
+      float rr = length(vec2(lp.x, (lp.y + 10.0) * 0.8));
+      float tw = smoothstep(70.0, 130.0, rr) * (1.0 - smoothstep(700.0, 1300.0, rr)) * smoothstep(0.42, 0.55, n3.r * 0.8 + n2.r * 0.3) * (1.0 - smoothstep(0.97, 0.995, lN.y));
+      float ty = (vW.y + n2.r * 3.0) / 3.0, ti = floor(ty), tf = fract(ty), fw = fwidth(ty);
+      float hsh = fract(sin(ti * 12.9898 + floor(n3.g * 6.0) * 7.1) * 43758.5453);
+      vec3 crop = hsh < 0.25 ? vec3(0.2, 0.19, 0.08) : hsh < 0.6 ? vec3(0.36, 0.28, 0.13) : hsh < 0.8 ? vec3(0.24, 0.17, 0.1) : vec3(0.2, 0.2, 0.09);
+      float riser = smoothstep(0.62, 0.7, tf) * (1.0 - smoothstep(0.95, 1.0, tf));
+      vec3 tc = mix(crop * (0.8 + 0.4 * n4.r), col * 0.72, riser);
+      tc = mix(tc, mix(vec3(0.24, 0.21, 0.1), col * 0.85, 0.4), smoothstep(0.25, 0.7, fw));
+      col = mix(col, tc, tw * ${felled ? '0.5' : '0.7'});
+      bn.y += tw * (riser - 0.3) * -0.8 * (1.0 - smoothstep(0.25, 0.7, fw)); }`,
   });
   const h = (x, z) => G.h(x, z);
   // cave dwellings cut into the bluff, and more along the far side of the gully
   A.yaodong(S.k, -17.5, 0, 15, E, { n: 4, lit: felled ? 0.6 : 0 });
   A.farmhouse(S.k, 20, 0, 14, -E, { w: 8, d: 5, lit: felled ? 1 : 0, seed: 2 });
   A.farmhouse(S.k, 27, 0, 2, -E - 0.3, { w: 6, d: 4.5, roof: 'thatch', rc: 0xcccccc, seed: 5 });
-  S.prop('haystack', 16, 24, 0, undefined, { solid: false }); S.prop('cart', 9, 20, 0.5);
+  WORKS.rick(S.k, 17, 0, 24, 1); S.prop('cart', 9, 20, 0.5);
+  WORKS.loessYard(S, felled);
   const R = rng(12), clear = (x, z) => Math.hypot(x - 1, z + 26) < 5 || Math.hypot(x + 6, z + 32) < 5;
   // the same trunks stand, solid, where they always did inside the walkable ground
   const keep = [];
@@ -173,7 +202,22 @@ function loess(S, felled) {
     }
   });
   if (!felled) {
-    X.later(S, () => { const Q = rng(5); for (let i = 0; i < 14; i++) { const x = -13 + i * 2 + Q.range(-0.3, 0.3), z = -12.5 - (i % 2) * 2.2; if (trail.dist(x, z) < 1.8) continue; X.plant(S.k, 'sapling', x, h(x, z), z, { s: Q.range(0.7, 1.1), R: Q }); G.blob(x, z, 0.7, 1, 0.7); X.log(S.k, [x + 0.15, h(x, z) - 0.1, z], [x + 0.12, h(x, z) + 1.3, z], 0.02, 0.015, { bark: 'greybark', n: 4 }); } });
+    X.later(S, () => {
+      // this spring's planting, each sapling in a crescent pit that catches the rain
+      const Q = rng(5);
+      A.model(S.k, 0, 0, 0, 0, m => {
+        const E2 = m.c('dirt', 0xa88c68);
+        for (let j = 0; j < 5; j++) for (let i = 0; i < 14; i++) {
+          const x = -24 + i * 3.6 + (j % 2) * 1.8 + Q.range(-0.8, 0.8), z = -13 + j * 3.8 + Math.sin(i * 0.5) * 1.5 + Q.range(-0.8, 0.8), sc = Q.range(0.32, 0.5) * (1 - j * 0.08), r = Q();
+          if (trail.dist(x, z) < 2.8 || r < j * 0.15 || yards(x, z) > 0.1 || (x < -12 && z > -12)) continue;
+          const y = h(x, z);
+          X.plant(S.k, 'young', x, y, z, { s: sc, R: Q, lod: Math.abs(x) < 12 ? 0 : 1, c: [1.2, 1.25, 1.0] }); G.blob(x, z, 0.9, 1, 0.75); G.blob(x, z, 0.8, 3, 0.35);
+          X.log(S.k, [x + 0.15, y - 0.1, z], [x + 0.12, y + 1.3, z], 0.018, 0.012, { bark: 'greybark', n: 4 });
+          const arc = []; for (let a = 0; a <= 8; a++) { const t = 0.1 + a / 8 * (PI - 0.2), px = x + Math.cos(t) * 0.75, pz = z + Math.sin(t) * 0.75; arc.push([px, h(px, pz) - 0.02, pz]); }
+          E2.tube(arc, t => 0.03 + 0.1 * Math.sin(t * PI), 6, 0.95);
+        }
+      });
+    });
     flock(S, 24, 10, 40, -80, { r: 14, s: 2.5, speed: 0.5 });
   } else {
     for (let i = 0; i < 110; i++) { const x = R.range(-35, 35), z = R.range(-70, -16), s = R.range(0.35, 0.6); if (clear(x, z)) continue; const a = R() * 6; if (!S.dry && Math.abs(x) < 14 && z > -42 && left(x, z) < 0.5) X.stumpAt(S.k, x, g(x, z), z, s * 0.25, s * 0.8, { bark: 'darkbark', seed: i + (a | 0) }); }
@@ -185,12 +229,18 @@ function loess(S, felled) {
   }
   // grass under the trees, thorn and scrub on the open slopes
   X.cover(S, { box: [-40, -70, 40, 40], n: 22000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => grove(x, z) * (felled ? 0.35 : 0.9) * (clear(x, z) ? 0.4 : 1), c0: [0.9, 1, 0.85], c1: [1.25, 1.1, 0.75] });
-  X.cover(S, { box: [-40, -40, 40, 45], n: 12000, cell: X.CELL.dry, h: [0.2, 0.5], wide: 1.2, at: (x, z) => (1 - grove(x, z)) * X.patchy(0.07, 0.52, 0.72, 3)(x, z) * (Math.hypot(x + 15, (z - 15) * 0.5) < 6 || x < -17 && z > 0 && z < 30 ? 0 : 1), c0: [0.95, 0.9, 0.8], c1: [0.8, 0.85, 0.6], seed: 4 });
-  if (!felled) X.cover(S, { box: [-30, -60, 30, -16], n: 2500, cell: X.CELL.weeds, h: [0.3, 0.5], at: X.patchy(0.2, 0.5, 0.65, 1), seed: 6 });
-  X.stand(S, 160, [-120, -120, 120, 100], (R, x, z) => (X.away(S, x, z) < 3 || grove(x, z) > 0.2 || Math.hypot(x + 20, z - 15) < 16 || Math.hypot(x - 23, z - 9) < 12 || trail.dist(x, z) < 3 ? null : 'scrub'), { s: [0.6, 1.6], turn: R => R.range(0, 0.5), cap: 16, near: 12, mid: 30, far: 90, seed: 12 });
-  X.stand(S, 60, [-200, -200, 200, 150], (R, x, z) => (Math.hypot(x, z) < 45 || grove(x, z) > 0 ? null : R() < 0.5 ? 'locust' : 'poplar'), { s: [0.6, 1], cap: 4, near: 10, mid: 40, far: 80, seed: 13 });
+  const open = (x, z) => (x < -17 && z > -12 && z < 42 ? 0 : (1 - grove(x, z)) * sward(x, z));
+  X.cover(S, { box: [-40, -30, 40, 45], n: 26000, h: [0.15, 0.4], wide: 1.5, at: (x, z) => open(x, z) * 0.8, c0: [1.3, 1.15, 0.8], c1: [1.6, 1.3, 0.85], vary: (x, z) => X.fbm(x * 0.1, z * 0.1, 2), seed: 14 });
+  X.cover(S, { box: [-40, -40, 40, 45], n: 14000, cell: X.CELL.dry, h: [0.25, 0.65], wide: 1.2, at: (x, z) => open(x, z) * X.patchy(0.12, 0.4, 0.65, 3)(x, z), c0: [0.95, 0.9, 0.8], c1: [0.8, 0.85, 0.6], seed: 4 });
+  X.cover(S, { box: [-30, -60, 30, 30], n: 3000, cell: X.CELL.weeds, h: [0.25, 0.5], at: (x, z) => (felled ? open(x, z) * 0.5 : Math.max(grove(x, z), open(x, z))) * X.patchy(0.2, 0.5, 0.65, 1)(x, z), seed: 6 });
+  X.stand(S, 420, [-120, -120, 120, 100], (R, x, z) => (X.away(S, x, z) < 1.5 || grove(x, z) > 0.2 || (x < -12 && x > -32 && z > -14 && z < 46) || Math.hypot(x - 23, z - 9) < 12 || Math.hypot(x - 10, z - 32) < 8 || trail.dist(x, z) < 3 ? null : 'scrub'), { s: [0.6, 1.7], turn: R => R.range(0, 0.4), cap: 24, near: 14, mid: 35, far: 90, seed: 12 });
+  // a few low bushes inside the walkable slope, kept off the way up
+  X.stand(S, 120, [-12, -10, 12, 26], (R, x, z) => (trail.dist(x, z) < 5 || yards(x, z) > 0.05 || sward(x, z) < 0.6 ? null : 'scrub'), { s: [0.4, 0.75], turn: R => R.range(0, 0.25), cap: 12, seed: 21 });
+  X.stand(S, 500, [-450, -500, 450, 250], (R, x, z) => (Math.hypot(x, z) < 50 || grove(x, z) > 0 || X.fbm(x * 0.015, z * 0.015, 3) < 0.5 ? null : R() < 0.6 ? 'locust' : 'poplar'), { s: [0.7, 1.2], cap: 6, near: 10, mid: 50, far: 140, seed: 13 });
+  for (const [x, z] of [[-30, 8], [-32, 24], [-27, -6], [-34, 36]]) X.one(S, 'locust', x, z, { s: 0.7, lod: 1 });
   X.one(S, 'elm', -13, 36, { s: 0.8 }); X.one(S, 'locust', 19, -6, { s: 0.8 });
-  X.strew(S, 80, [-30, -40, 30, 40], (x, z, R) => { if (trail.dist(x, z) > 1 && !clear(x, z)) X.stoneAt(S, R, x, h(x, z), z, R.range(0.04, 0.14), { c: new THREE.Color(1.8, 1.5, 1.1) }); });
+  X.strew(S, 160, [-30, -40, 30, 40], (x, z, R) => { if (trail.dist(x, z) > 1 && !clear(x, z)) X.stoneAt(S, R, x, h(x, z), z, R.range(0.04, 0.16), { c: new THREE.Color(1.8, 1.5, 1.1) }); });
+  X.strew(S, 40, [-20, -10, -13, 42], (x, z, R) => { if (Math.abs(z - 15) > 12) X.stoneAt(S, R, x, h(x, z) - 0.1, z, R.range(0.25, 0.8), { mat: 'earthwall', c: new THREE.Color(0.95, 1.15, 1.5), sy: 0.8 }); }, 7);
   S.solid(-8, -36, 5, 4, 0.6);
   A.farmhouse(S.k, -8, 7, -36, 0.6, { w: 5, d: 4, h: 2.6, roof: 'thatch', rc: 0xcccccc, lit: felled ? 1 : 0, seed: 9, rh: 1.5 });
   S.prop('woodtable', -4.5, -31.5, 0.6, undefined, { y: 7 }); S.on('books', -4.6, 7.775, -31.5, 0.3); S.on('books', -4.2, 7.775, -31.7, 1); S.on('book', -4.4, 7.775, -31.2, 2, 0x6a2a24);
@@ -234,7 +284,7 @@ export const EXTERIORS = {
     S.L.amb = 'crowd'; S.L.surface = 'soft'; S.cam('open', [3.2, 3.0, 6.5], [0, 2.6, -13], 45);
   },
   stageafter(S) {
-    S.setMood('dusk', { az: 230, el: 8, fog: 0.006, sat: 0.6, stars: 0, sunK: 1.6 }); flags(S, ground(S, 'then'), { wind: 0.25, droop: 0.6 });
+    S.setMood('dusk', { az: 250, el: 9, fog: 0.003, sat: 0.7, stars: 0, sunK: 2.4, sun: '#d8b0a8', top: '#2a3450', hor: '#a08888', glow: '#d08060', glowK: 0.25, amb: 0.7, env: 1.6 }); flags(S, ground(S, 'then'), { wind: 0.25, droop: 0.6 });
     S.zone(-10, -10.5, 10, 14); S.start(1, 8, N);
     S.mark('down', 0, -8.5, 1.2, { pose: 'lie', r: 1.8 }); S.spot('press', 0.3, -8.5, 0.3);
     S.cam('press', [2.6, 1.6, -5.6], [0.2, 0.5, -8.2], 40);
@@ -249,8 +299,8 @@ export const EXTERIORS = {
     S.L.amb = 'wind'; S.L.surface = 'soft'; S.cam('open', [10, 3, 10], [0, 1.5, -8], 45);
   },
   forest(S) {
-    S.setMood('golden', { az: 250, el: 26, fog: 0.0016, fall: 0.03, rays: 0.35, fogC: '#8494a4', sun: '#ffd8a8', hor: '#b8bcc0', glowK: 0.2, exp: 1.15, sat: 1.12, contrast: 1.08 });
-    S.zone(-14, -16, 14, 14); S.shadowR = 36; X.air(S, 0.55);
+    S.setMood('golden', { az: 262, el: 30, fog: 0.0016, fall: 0.03, rays: 0.3, fogC: '#8494a4', sun: '#ffdcb4', hor: '#b8bcc0', glowK: 0.15, exp: 1.15, sat: 1.05, contrast: 1.08 });
+    S.zone(-14, -16, 14, 14); S.shadowR = 36; X.air(S, 0.45);
     // the felling site opens south-east onto stripped slopes; standing forest closes in to the north and west
     const felled = (x, z) => smooth(-0.1, 0.25, (x * 0.6 + z * 0.8) / 60 + (X.fbm(x * 0.03, z * 0.03) - 0.5) * 0.8) * smooth(18, 30, Math.hypot(x, z));
     const edge = (x, z) => Math.hypot(x * 0.9, z) + (X.fbm(x * 0.08, z * 0.08) - 0.5) * 10;
@@ -273,19 +323,26 @@ export const EXTERIORS = {
       vert: (x, z, y, ny, o, c) => { const f = felled(x, z); o[0] = 0.6 * (1 - f); o[1] = f * 0.8; o[3] = f; },
     });
     const g = (x, z) => G.h(x, z);
+    WORKS.forestCamp(S);
+    const camp = (x, z) => Math.hypot(x + 18, z + 7) < 8 || Math.hypot(x - 20, z + 7) < 5 || Math.hypot(x + 12, z + 17.5) < 3;
     const gold = (R, sp) => (sp === 'larch' ? R.range(0.1, 0.65) : sp === 'birch' ? R.range(0.3, 0.8) : sp === 'aspen' ? R.range(0.4, 0.9) : 0);
     const mixF = (R, x, z) => { const q = R(), grove = X.fbm(x * 0.05 + 3, z * 0.05); return grove > 0.58 ? (q < 0.7 ? 'birch' : 'aspen') : q < 0.6 ? 'larch' : q < 0.8 ? 'pine' : q < 0.93 ? 'fir' : 'birch'; };
-    X.stand(S, 260, [-60, -60, 60, 60], (R, x, z) => (edge(x, z) < 21 || felled(x, z) > 0.4 || track.dist(x, z) < 4 ? null : mixF(R, x, z)), { s: [0.9, 1.35], gap: 4, turn: gold, cap: 40, near: 22, seed: 4 });
+    X.stand(S, 260, [-60, -60, 60, 60], (R, x, z) => (edge(x, z) < 21 || camp(x, z) || felled(x, z) > 0.4 || track.dist(x, z) < 4 ? null : mixF(R, x, z)), { s: [0.9, 1.35], gap: 4, turn: gold, cap: 40, near: 22, seed: 4 });
     X.stand(S, 2600, [-400, -400, 400, 400], (R, x, z) => (Math.max(Math.abs(x), Math.abs(z)) < 58 || felled(x, z) > 0.5 ? null : mixF(R, x, z)), { s: [1.1, 1.6], turn: gold, cap: 10, near: 0, mid: 70, far: 120, seed: 5 });
-    X.stand(S, 90, [-40, -40, 40, 40], (R, x, z) => (edge(x, z) < 15 || track.dist(x, z) < 3 ? null : R() < 0.5 ? 'shrub2' : 'shrub'), { s: [0.7, 1.5], turn: R => R.range(0, 0.9), cap: 30, near: 10, mid: 30, far: 60, seed: 6 });
+    X.stand(S, 90, [-40, -40, 40, 40], (R, x, z) => (edge(x, z) < 15 || camp(x, z) || track.dist(x, z) < 3 ? null : R() < 0.5 ? 'shrub2' : 'shrub'), { s: [0.7, 1.5], turn: R => R.range(0, 0.9), cap: 30, near: 10, mid: 30, far: 60, seed: 6 });
     // the larch that falls
-    const T = mover(S, k => X.plant(k, 'larch', 0, -0.3, 0, { s: 1.15, v: 1, ry: 0.4, turn: 0.4, R: rng(5) })); T.position.set(-3, 0.6, -9);
+    const hero = { s: 1.1, v: 1, ry: 0.4, turn: 0.4 };
+    const T = mover(S, k => X.plant(k, 'oldstem', 0, -0.3, 0, { ...hero, R: rng(5) })); T.position.set(-3, 0.6, -9);
+    const crown = mover(S, k => X.plant(k, 'oldlarch', 0, -0.3, 0, { ...hero, R: rng(5) })); crown.position.copy(T.position);
+    // once down, the crown lies crushed and spread along the ground
+    const down = mover(S, k => X.plant(k, 'oldlarch', 0, 0, 0, { ...hero, R: rng(5) })); down.visible = false;
+    down.rotation.order = 'YXZ'; down.rotation.x = 1.5; down.scale.set(0.75, 0.62, 0.32); down.position.set(-3.6, 0.35, -9 + 18 * 1.1 * 0.32 * 0.5);
     S.layer('fall', () => {}, { rate: 0.5 }); S.cam('fall', [12, 3, 12], [-3, 6, -2], 55);
-    S.tick(() => { const v = S.lv('fall'); T.rotation.x = v * v * 1.5; });
+    S.tick(() => { const v = S.lv('fall'), e = v * v; T.rotation.x = crown.rotation.x = e * 1.5; T.scale.set(1, 1 - 0.2 * smooth(0.95, 1, v), 1); crown.visible = v < 0.97; down.visible = v >= 0.97; });
     S.prop('stump', -3, -9, 0, undefined, { s: 1.2 }); S.solid(-3, 0, 0.8, 17);
     S.spot('b3', -3, -9, 0.8); S.spot('b1', -2.6, 0, 0.8); S.spot('b2', -2.6, 5, 0.6);
     const R = rng(4); for (let i = 0; i < 16; i++) { const x = R.range(-18, 18), z = R.range(-18, 18); if (Math.abs(x) < 6 || Math.hypot(x - 6, z + 4) < 4) continue; S.prop('stump', x, z, i, undefined, { s: R.range(0.7, 1.1) }); }
-    S.prop('logpile', 10, 6, 0.4); S.prop('logpile', -11, 4, -0.2); S.prop('trunk', 12, -10, 1.2, undefined, { solid: false, s: 0.8 });
+    for (const [x, z, a] of [[10, 6, 0.4], [-11, 4, -0.2]]) { S.solid(x, z, 2.4, 4.6, a); X.logStack(S.k, x, -0.03, z, a + E, { len: 4.8, rows: 4, r: 0.24, seed: x + 20 }); } S.prop('trunk', 12, -10, 1.2, undefined, { solid: false, s: 0.8 });
     S.prop('stump', 5, -3, 0, undefined, { s: 0.8 }); item(S, 'book', 'book', 5, 0.5, -3, 0.4);
     S.extra('civm2', 9, -6, 2, 'idle', { chop: true, tint: [0.8, 0.9, 0.7] }); S.extra('corpsf', -9, -4, 1, 'idleF', { chop: true });
     S.start(1, 10, N); S.mark('stump', 8, -12, 0, { to: 'stumpIn', pace: 2.2 }); S.mark('stumpIn', 3.6, -2); S.mark('side', 13, 0, W, { to: 'sideIn', pace: 2.2 }); S.mark('sideIn', 4.5, 0.5); S.mark('exitFor', 10, -14, N);
@@ -293,16 +350,16 @@ export const EXTERIORS = {
       const free = X.clearance(S), k = S.k, R = rng(31);
       const lane = (x, z) => Math.abs(x + 3) < 2.5 && z > -11 && z < 14;
       // stumps of the trees already taken
-      for (let i = 0; i < 160; i++) { const x = R.range(-30, 90), z = R.range(-30, 90); if (edge(x, z) < 17 && X.away(S, x, z) < 1) continue; if (felled(x, z) < 0.3 && edge(x, z) > 22) continue; if (track.dist(x, z) < 3 || !free(x, z, 1)) continue; X.stumpAt(k, x, g(x, z), z, R.range(0.18, 0.35), R.range(0.3, 0.6), { seed: i }); }
+      for (let i = 0; i < 160; i++) { const x = R.range(-30, 90), z = R.range(-30, 90); if (edge(x, z) < 17 && X.away(S, x, z) < 1) continue; if (felled(x, z) < 0.3 && edge(x, z) > 22) continue; if (track.dist(x, z) < 3 || camp(x, z) || !free(x, z, 1)) continue; X.stumpAt(k, x, g(x, z), z, R.range(0.18, 0.35), R.range(0.3, 0.6), { seed: i }); }
       X.logStack(k, 20, 0, 14, 1.9, { len: 6, rows: 4, r: 0.24, ground: g }); X.logStack(k, 24, 0, 24, 2.1, { len: 6, rows: 3, r: 0.26, ground: g, seed: 5 });
       X.logStack(k, -19, 0, 10, 0.3, { len: 5, rows: 3, r: 0.22, ground: g, seed: 8 });
-      for (const [x, z, a] of [[-8, 12, 0.4], [17, -2, 1.4], [-15, -14, 2.2], [2, -19, 0.1]]) { const dx = Math.cos(a) * 5, dz = Math.sin(a) * 5; if (X.away(S, x, z) < 0.5 && !free(x, z, 3)) continue; X.log(k, [x - dx, g(x - dx, z - dz) + 0.25, z - dz], [x + dx, g(x + dx, z + dz) + 0.2, z + dz], 0.3, 0.2); }
-      for (const [x, z] of [[-7, -12], [-6.5, 8], [12, 13], [-13, -6], [6, -15], [18, 4], [-17, 2], [10, 20], [26, 8]]) X.slash(k, R, x, g(x, z), z, R.range(1.3, 2.2));
+      for (const [x, z, a] of [[-8, 12, 0.4], [17, 0, 1.4], [-22, 4, 1.6], [2, -20, 0.1]]) { const dx = Math.cos(a) * 5, dz = Math.sin(a) * 5; if (X.away(S, x, z) < 0.5 && !free(x, z, 3)) continue; X.log(k, [x - dx, g(x - dx, z - dz) + 0.25, z - dz], [x + dx, g(x + dx, z + dz) + 0.2, z + dz], 0.3, 0.2); }
+      for (const [x, z] of [[-7, -12], [-7.5, 8], [12, 13], [-13, -6], [6, -15], [18, 4], [-16, 16], [10, 20], [26, 8]]) X.slash(k, R, x, g(x, z), z, R.range(1.3, 2.2));
       for (let i = 0; i < 70; i++) { const x = R.range(-20, 20), z = R.range(-20, 20); if (free(x, z, 0.3) && !lane(x, z)) X.stick(k, R, x, g(x, z), z, R.range(0.6, 2), R.range(0.015, 0.04), { ground: g }); }
-      for (let i = 0; i < 40; i++) { const x = R.range(-35, 35), z = R.range(-35, 35); if (X.away(S, x, z) > 0.5 || (free(x, z, 1) && !lane(x, z) && i % 4 === 0)) X.stoneAt(S, R, x, g(x, z), z, X.away(S, x, z) > 0.5 ? R.range(0.3, 1.1) : R.range(0.1, 0.22), { mat: 'mossrock' }); }
-      for (let i = 0; i < (k.lo ? 80 : 220); i++) { const x = R.range(-32, 32), z = R.range(-32, 32); if (edge(x, z) < 12 + R() * 8 || !free(x, z) || track.dist(x, z) < 2.5) continue; fern(k, R, x, z, R.range(0.6, 1.2), g(x, z), R() < 0.3 ? 0xd8b070 : 0xffffff); }
-      X.cover(S, { box: [-36, -36, 36, 36], n: 26000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => (lane(x, z) ? 0.1 : 0.3 + 0.7 * X.patchy(0.1, 0.35, 0.6)(x, z)), c0: [0.85, 0.95, 0.8], c1: [1.2, 1.05, 0.7] });
-      X.cover(S, { box: [-36, -36, 36, 36], n: 5000, cell: X.CELL.dry, h: [0.3, 0.7], c0: [0.8, 0.8, 0.75], at: X.patchy(0.08, 0.5, 0.65, 2), seed: 8 });
+      for (let i = 0; i < 40; i++) { const x = R.range(-35, 35), z = R.range(-35, 35); if (camp(x, z)) continue; if (X.away(S, x, z) > 0.5 || (free(x, z, 1) && !lane(x, z) && i % 4 === 0)) X.stoneAt(S, R, x, g(x, z), z, X.away(S, x, z) > 0.5 ? R.range(0.3, 1.1) : R.range(0.1, 0.22), { mat: 'mossrock' }); }
+      for (let i = 0; i < (k.lo ? 80 : 220); i++) { const x = R.range(-32, 32), z = R.range(-32, 32); if (edge(x, z) < 12 + R() * 8 || camp(x, z) || !free(x, z) || track.dist(x, z) < 2.5) continue; fern(k, R, x, z, R.range(0.6, 1.2), g(x, z), R() < 0.3 ? 0xd8b070 : 0xffffff); }
+      X.cover(S, { box: [-36, -36, 36, 36], n: 26000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => (lane(x, z) || camp(x, z) ? 0.1 : 0.3 + 0.7 * X.patchy(0.1, 0.35, 0.6)(x, z)), c0: [0.85, 0.95, 0.8], c1: [1.2, 1.05, 0.7] });
+      X.cover(S, { box: [-36, -36, 36, 36], n: 5000, cell: X.CELL.dry, h: [0.3, 0.7], c0: [0.8, 0.8, 0.75], at: (x, z) => (camp(x, z) ? 0 : X.patchy(0.08, 0.5, 0.65, 2)(x, z)), seed: 8 });
       X.cover(S, { box: [-30, -30, 30, 30], n: 1500, cell: X.CELL.weeds, h: [0.3, 0.5], at: X.patchy(0.15, 0.55, 0.7, 4), seed: 9 });
     }, 3);
     motes(S, -12, 0, -12, 12, 6, 12, 0xffd8a0, 10, 0.02);
@@ -472,26 +529,25 @@ export const EXTERIORS = {
   village(S) {
     S.setMood('golden', { az: 200, el: 20, fog: 0.003 }); S.L.sky = 'stable'; S.skies = { stable: { el: 20, fog: 0.003, cloud: 0.4 }, dusk: { fog: 0.003, sunK: 1.6 } }; S.skyAz = 200;
     const yard = (x, z) => Math.max(Math.abs(x) - 11, z - 13, -12 - z);
-    const G = X.hillLand(S, { r0: 45, amp: 140, seed: 5, y0: -0.03, core: [-45, -45, 45, 50], like: 'dirt', layers: [{ n: 'packed', to: 0x7e6c58 }, { n: 'soil', to: 0x6e5e4c }, { n: 'soil', to: 0x6a5a48 }, 'turf', 'rock'], cover: 0.3,
+    const G = X.hillLand(S, { r0: 45, amp: 140, seed: 5, y0: -0.03, core: [-45, -45, 45, 50], like: 'dirt', inside: true, layers: [{ n: 'packed', to: 0x7e6c58 }, { n: 'soil', to: 0x6e5e4c }, { n: 'soil', to: 0x6a5a48 }, 'turf', 'rock'], cover: 0.3,
       flat: (x, z) => smooth(30, 45, Math.hypot(x, z)), paths: [new X.Path([[0, 60], [0, 13], [1, 4], [1.5, -5]], 2, { k: 0.7 }), new X.Path([[-40, 18], [0, 17], [40, 16]], 3.5, { ruts: 0.9 })],
-      paint: (x, z, y, o) => { const d = yard(x, z); o[2] = smooth(0, 4, d) * (0.4 + 0.6 * X.fbm(x * 0.1, z * 0.1)); o[0] = 0.3 * X.fbm(x * 0.3, z * 0.3); }, vert: (x, z, y, ny, o) => { o[1] = 0.8; } });
+      paint: (x, z, y, o) => { const d = yard(x, z); o[2] = Math.max(smooth(0, 4, d) * (0.4 + 0.6 * X.fbm(x * 0.1, z * 0.1)), smooth(-2.5, -0.3, d) * 0.6 * X.fbm(x * 0.4, z * 0.4)); o[0] = 0.5 * X.fbm(x * 0.3, z * 0.3); o[1] = Math.max(o[1], smooth(3, 1.5, Math.hypot(x + 6, z - 6)) * 0.8); }, vert: (x, z, y, ny, o) => { o[1] = 0.8; } });
     const g = (x, z) => G.h(x, z);
     // a farmhouse open to its yard
-    const r = S.room(8, 6, 3.2, { cz: -8, wall: 'oldplaster', wc: 0xd8c8a8, floor: 'dirt', fc: 0xa89888, ceil: 'planks', cc: 0xcccccc, trim: null, holes: { s: [gap(5.5, 1.6, 2.3), win(2, 1.8, 1.1, 2.3)] } });
+    const r = S.room(8, 6, 3.2, { cz: -8, wall: 'oldplaster', wc: 0xd8c8a8, floor: 'dirt', fc: 0xa89888, ceil: 'planks', cc: 0xcccccc, trim: null, frame: 0x4a3626, holes: { s: [gap(5.5, 1.6, 2.3), win(2, 1.8, 1.1, 2.3)] } });
     S.zone(-10, -4.8, 10, 12); S.zone(0.8, -5.7, 2.2, -4.1, 0, 0, 'z', { h: 2.3, room: true });
-    beams(S, r, 1.6); S.k.gable('thatch', 0xcccccc, 0, 3.25, -8, 8.4, 2.2, 6.4, 'oldplaster', 0xd8c8a8, 0.6);
+    beams(S, r, 1.6);
     S.prop('kang', -2.3, -9.9); S.spot('stove', -2.3, -9.2, 0.9, { r: 2.4 }); S.on('oilamp', -1.4, 0.8, -10.4); S.light(-1.4, 1.4, -10, 0xffa050, 7, 1.4, { p: 10, fl: 1 });
     S.against(r, 'e', 1.5, 'chest'); S.on('thermos', 3.6, 0.65, -9.5); S.wallPic(r, 'n', 6, 1.8, 'art', 1, { frame: 0x8a1a14, v: 3 }); S.wallPic(r, 'e', 4, 1.7, 'lattice', 1.2);
     S.prop('woodtable', 2.6, -8.2, E); S.on('meal', 2.6, 0.775, -8.2, E); S.bulb(0.5, 3.2, -7.5, WARM, { r: 7, p: 8 });
-    for (let i = 0; i < 6; i++) S.k.cyl('satin', i % 2 ? 0xc8a020 : 0xa01810, -3.5 + i * 0.25, 1.8, -4.75, 0.06, 0.7);
     // the yard
-    for (const [x, z, w, d] of [[-11, 3, 0.4, 20], [11, 3, 0.4, 20], [-6.5, 13, 9, 0.4], [6.5, 13, 9, 0.4], [-7.5, -7, 7, 0.4], [7.5, -7, 7, 0.4]]) { S.k.box('oldplaster', 0xc8b898, x, 0, z, w, 1.8, d); S.k.box('roof', 0x777777, x, 1.8, z, w + 0.3, 0.2, d + 0.3); }
-    S.prop('well', -6, 6); S.spot('yard', -6, 6, 1.3, { r: 2.6 }); S.prop('haystack', 8, 9); S.prop('cart', 7, 1, 2.6); S.prop('logpile', -9, -3, 0, undefined, { s: 0.6 });
+    WORKS.farmyard(S);
+    S.prop('well', -6, 6); S.spot('yard', -6, 6, 1.3, { r: 2.6 }); S.solid(8.6, 10.2, 2.2, 2.2); WORKS.rick(S.k, 8.6, 0, 10.2, 0.85); S.prop('cart', 7.5, 2.5, 2.6); S.solid(-9, -3, 1.4, 2.8); X.logStack(S.k, -9, 0, -3, E, { len: 2.8, rows: 4, r: 0.14, bark: 'darkbark', seed: 2 });
     X.one(S, 'elm', -7, 0, { s: 1.05, turn: 0.45, y: 0 }); S.solid(-7, 0, 0.7, 0.7);
     [[-24, 4, E, 1], [24, -2, W, 0], [6, 30, PI, 1], [-14, -24, 0.3, 0], [-30, -14, 1.2, 0], [28, 22, -2, 1]].forEach(([x, z, a, t], i) => A.farmhouse(S.k, x, 0, z, a, { w: 8, d: 5, h: 3, lit: 1, seed: i + 20, rh: 2, ...(t ? { roof: 'thatch', rc: 0xcccccc } : {}) }));
-    smoke(S, -24, 5.5, 6, { size: 0.8, rate: 2, life: 8, up: 1 }); smoke(S, 24, 5.5, 0, { size: 0.8, rate: 2, life: 8, up: 1 });
+    smoke(S, -3.6, 6.6, -9.5, { size: 0.5, rate: 2, life: 7, up: 1, a: 0.18 }); smoke(S, -24, 5.5, 6, { size: 0.8, rate: 2, life: 8, up: 1 }); smoke(S, 24, 5.5, 0, { size: 0.8, rate: 2, life: 8, up: 1 });
     X.stand(S, 1600, [-260, -260, 260, 260], (R, x, z) => (Math.hypot(x, z) < 38 ? null : R.pick(['larch', 'birch', 'birch', 'pine', 'elm', 'aspen'])), { s: [0.9, 1.3], cap: 16, near: 40, turn: (R, sp) => (sp === 'pine' ? 0 : R.range(0.2, 0.8)) });
-    X.cover(S, { box: [-40, -40, 40, 45], n: 20000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => { const d = yard(x, z); return d > 0.5 ? 0.8 : d > -1.5 && z > -6 ? 0.35 : 0; }, c1: [1.35, 1.15, 0.75] });
+    X.cover(S, { box: [-40, -40, 40, 45], n: 20000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => { const d = yard(x, z); return d > 0.5 ? 0.8 : d > -1.8 && z > -6 ? 0.5 * smooth(-1.8, -0.4, d) : 0; }, c1: [1.35, 1.15, 0.75] });
     S.start(1, 6, N); S.mark('a', -0.8, 4.6); S.mark('b', 0.6, -8.6);
     S.L.surface = 'soft'; S.L.amb = 'garden'; S.cam('open', [8, 3.5, 12], [-1, 1.5, -6], 50);
   },
@@ -501,69 +557,76 @@ export const EXTERIORS = {
   },
   felled(S) { loess(S, true); S.spot('stump', 1, -25.5, 1, { r: 2.5, a: N }); },
   deck(S) {
-    S.setMood('golden', { az: 150, el: 16, fog: 0.0006, fall: 0.002 });
-    { const hull = (x, z) => Math.max(Math.abs(x) - 15 + Math.max(0, -85 - z), z - 75, -100 - z); S.water = { y: -12, amp: 0.9, deep: 0x08202e, shallow: 0x1c5060, chop: 1.1, scale: 1.3, foam: 0.8, foamW: 4, caps: 0.8,
+    S.setMood('golden', { az: 112, el: 17, fog: 0.0006, fall: 0.002, sun: '#ffd4a4', glowK: 0.3 });
+    { const hull = (x, z) => Math.max(Math.abs(x) - WORKS.beam(z), z - 80, -100 - z); S.water = { y: -12, amp: 0.9, deep: 0x08202e, shallow: 0x1c5060, chop: 1.1, scale: 1.3, foam: 0.7, foamW: 3, caps: 0.8,
       map: { box: [-80, -160, 80, 140], depth: () => 30, shore: hull, max: 30, reach: 40 } }; }
-    const k = S.k;
     // the foredeck of Judgment Day; the bow points to -z
-    k.box('plate', 0x9a6a60, 0, -14, 0, 30, 14, 150, { top: 'plate', topC: 0xa88a80 });
-    k.box('plate', 0x9a6a60, 0, -14, -85, 30, 14, 22, { ry: PI / 4, top: 'plate', topC: 0xa88a80 }); k.box('plate', 0x9a6a60, 0, -14, -78, 26, 14, 10, { top: 'plate', topC: 0xa88a80 });
-    for (const s of [-1, 1]) { rail(S, s * 14.8, -75, s * 14.8, 75, 0, { c: 0xcccccc, every: 3 }); for (let z = -60; z < 60; z += 20) { k.cyl('satin', 0x5a6a60, s * 9, 0, z, 1.2, 0.6); k.cyl('satin', 0x333333, s * 13.5, 0, z + 8, 0.3, 0.7); } }
-    for (const x of [-13, -12.2]) k.rod('satin', 0x8a8a80, [x, 0.5, -70], [x, 0.5, 70], 0.3, 8);
+    WORKS.tanker(S);
     S.prop('bigdish', 0, 40, PI, undefined, { s: 0.8, solid: false });
-    for (let i = 0; i < 5; i++) { k.box('satin', 0xd8d8d0, 0, i * 3.4, 70, 24 - i * 2.5, 3.4, 14 - i); k.panel('glass', 0x303840, 0, i * 3.4 + 1.4, 70 - (14 - i) / 2 - 0.02, 20 - i * 2.5, 1.1, PI); }
-    k.cyl('satin', 0xdddddd, 0, 0, -80, 0.5, 16, { r2: 0.25 });
-    // dais
-    k.box('steel', 0x777777, 0, 0, -30, 8, 0.9, 5); S.stairs('steel', 0x777777, 0, -25.5, -27.5, 3, 0, 0.9);
+    S.stairs('steel', 0x777777, 0, -25.5, -27.5, 3, 0, 0.9);
     S.zone(-1.5, -25.5, 1.5, 6); S.zone(-4, -32.5, 4, -27.5, 0.9); S.zone(-3, 0, 3, 8);
-    S.pic('game', 0, 4, -32.4, 3.4, 0, { frame: 0x111111 }); for (const s of [-1, 1]) k.cyl('metal', 0x444444, s * 1.8, 0.9, -32.5, 0.06, 5.5);
+    S.pic('game', 0, 4, -32.42, 3.4, 0, { frame: 0x111111 });
     S.start(0, 6, N); S.mark('a', 1.5, 4);
-    crowd(S, 500, -12, -24, 12, 20, { at: [0, -30], avoid: (x, z) => Math.abs(x) < 2, real: 8, cheer: 0.15, bodies: [...CIV, 'exec', 'writer'], raised: ['fist', 'cheer'], stances: ['idle', 'crossed', 'listen', 'behind', 'angry', 'idle2'] });
+    crowd(S, 500, -12, -24, 12, 20, { at: [0, -30], avoid: (x, z) => Math.abs(x) < 2 || Math.abs(x) > 10 || Math.hypot(Math.abs(x) - 9.4, z - 14) < 1.4, real: 8, cheer: 0.15, bodies: [...CIV, 'exec', 'writer'], raised: ['fist', 'cheer'], stances: ['idle', 'crossed', 'listen', 'behind', 'angry', 'idle2'] });
     S.spot('bow', 0, -29, 1.5, { r: 1.5, a: 0 }); S.L.arrive = { bow: [['evans', 'a2']] }; S.mark('a2', 2.2, -29.5, 0);
     S.L.surface = 'metal'; S.L.amb = 'sea'; S.L.speed = 1.3; S.cam('open', [40, 14, -70], [0, 4, 0], 50);
   },
   canal(S) {
-    S.setMood('golden', { az: 62, el: 20, fog: 0.0006, fall: 0.003, sat: 1.05, cloud: 0.5, sun: '#ffd6a8', hor: '#d8c4a8', glowK: 0.28, fogC: '#a8b0b0', rays: 0.4 });
-    // the cut runs along x; the watchers stand on the south bank. Beyond the works the channel bends away.
-    const bend = x => smooth(300, 1400, Math.abs(x)) * (x < 0 ? -320 : 260);
-    const wob = (x, s) => ((X.fbm(x * 0.012, s * 7.1, 3) - 0.5) * 16 + (X.vn(x * 0.08, s) - 0.5) * 2.5) * smooth(15, 70, Math.abs(x)) * (s < 0 && x > 0 && x < 260 ? 0.3 : 1);
-    const bankD = (x, z) => { const q = z - bend(x); return Math.abs(q) - 45 - smooth(300, 1200, Math.abs(x)) * 40 - wob(x, q < 0 ? -1 : 1); };
+    S.setMood('golden', { az: 62, el: 22, fog: 0.0007, fall: 0.003, sat: 1.08, cloud: 0.5, sun: '#ffdcb4', hor: '#d8c8b0', glowK: 0.25, fogC: '#a8b4b4', rays: 0.35 });
+    // the cut runs along x; the watchers stand on the south bank
+    const { bankD, siteAt } = WORKS, Y = 15;
+    // distance outside the levelled observation post
+    const pad = (x, z) => Math.hypot(Math.max(0, Math.abs(x) - 10), Math.max(0, Math.abs(z - 105) - 7));
     const g = (x, z) => {
       const d = bankD(x, z); if (d < 0) return Math.max(-15, d * 0.6);
-      const nat = smooth(20, 90, Math.hypot(x, (z - 80) * 0.7));
-      return Math.min(d * 0.5, 3) * (1 - nat * 0.4) + smooth(25, 52, d) * 11.8 * (1 - nat) + smooth(5, 90, d) * 14 * nat;
+      const nat = smooth(20, 110, Math.hypot(x, (z - 80) * 0.7)), n = X.fbm(x * 0.02 + 5, z * 0.02, 3) - 0.5;
+      // a rounded toe, a berm, then the long rise
+      const toe = 3.2 * (1 - Math.exp(-d / 5)) * (1 - nat * 0.3);
+      return toe + smooth(18 + n * 16, 56, d) * 11.8 * (1 - nat) + smooth(4, 100 + n * 60, d) * 16 * nat;
     };
     // stretches of fresh cutting where the canal is being widened
-    const works = (x, z) => smooth(0.47, 0.56, X.fbm(x * 0.005 + 3, z * 0.006)) * smooth(320, 200, bankD(x, z)) * (z > 0 && Math.abs(x) < 80 ? 0.3 : 1);
+    const works = (x, z) => Math.max(siteAt(x, z, 30), smooth(0.5, 0.58, X.fbm(x * 0.005 + 3, z * 0.006)) * smooth(320, 200, bankD(x, z)) * smooth(60, 120, Math.abs(x)) * 0.8);
     X.land(S, {
-      core: [-60, 60, 60, 150], mesh: [-160, -180, 160, 180], step: 4, ext: 2400, grow: 1.06, like: 'grass', reflect: true, water: 0, shore: 2.5,
-      shape: () => (x, z) => {
-        const d = bankD(x, z), b = g(x, z); if (d < 20) return b;
-        const keep = smooth(10, 40, Math.hypot(x, z - 104));
-        const f = X.form('hills', x, z, 1600, 0.2, 0.6), f2 = X.form('range', x, z, 3200, 0.5, 0.2);
-        let up = smooth(50, 700, d) * (20 + 260 * f * f) + smooth(600, 2000, d) * 280 * f2;
-        // benches left by the excavators
-        const t = up / 12, terr = (Math.floor(t) + smooth(0.55, 1, t - Math.floor(t))) * 12;
-        up += (terr - up) * 0.85 * works(x, z);
-        return b + up + keep * smooth(20, 60, d) * (X.fbm(x * 0.04, z * 0.04) - 0.5) * 5;
+      core: [-60, 60, 60, 150], mesh: [-200, -180, 240, 180], step: 5, ext: 2400, grow: 1.07, like: 'grass', reflect: true, water: 0, shore: 2.5,
+      shape: () => {
+        const soft = X.softForm('hills', 3);
+        return (x, z) => {
+          const d = bankD(x, z); let b = g(x, z);
+          if (d > 0) {
+            const st = siteAt(x, z, 22);
+            if (d >= 12) {
+              const f = soft(x, z, 1600, 0.2, 0.6), f2 = X.form('range', x, z, 3200, 0.5, 0.2);
+              let up = smooth(50, 700, d) * (20 + 240 * f * f) + smooth(600, 2000, d) * 260 * f2;
+              // benches left by the excavators
+              const t = up / 12, terr = (Math.floor(t) + smooth(0.5, 1, t - Math.floor(t))) * 12;
+              up += (terr - up) * 0.7 * works(x, z);
+              b += up + smooth(14, 60, d) * (X.fbm(x * 0.04, z * 0.04) - 0.5) * 6 + smooth(6, 20, d) * (X.vn(x * 0.15, z * 0.15) - 0.5) * 0.8;
+            }
+            if (st > 0) b = X.lerp(b, WORKS.SITE_Y, st * smooth(2, 12, d));
+            const p = pad(x, z);
+            if (p < 40) b = X.lerp(Y, b, smooth(0, 34, p + (X.vn(x * 0.1, z * 0.1) - 0.5) * 8 * smooth(0, 8, p)));
+          }
+          return b;
+        };
       },
-      layers: [{ n: 'meadow', to: 0x56682a, t: 4 }, { n: 'turf', to: 0x80783e }, { n: 'packed', to: 0x9a7a50 }, { n: 'soil', to: 0x9c8458, t: 6 }, { n: 'loesswall', to: 0x8a7656, t: 14 }],
-      cover: 0.4, slope: 0.62, canopy: 0.85, canopyC: 0x2c4418, far: { d0: 80, d1: 500, k: 8 }, strata: 0.7,
-      paths: [new X.Path([[-80, 112], [-20, 110], [0, 111], [30, 108], [80, 116]], 3, { ruts: 1 })],
-      paint: (x, z, y, o) => { o[2] = smooth(16, 8, Math.hypot(x, z - 104)) * 0.8; },
-      vert: (x, z, y, ny, o, c) => { const d = bankD(x, z), w = works(x, z); o[1] = Math.max(w, smooth(7 + X.vn(x * 0.05, 2) * 8, 2, d) * 0.9, smooth(14, 8, Math.hypot(x, Math.abs(z) - 54))); o[3] = Math.max(w, smooth(60, 30, d)); },
+      layers: [{ n: 'meadow', to: 0x4e6028, t: 4 }, { n: 'turf', to: 0x76703c }, { n: 'packed', to: 0x8a7050 }, { n: 'soil', to: 0x8e6a48, t: 6 }, { n: 'loesswall', to: 0x86704e, t: 14 }],
+      cover: 0.3, slope: 0.6, canopy: 0.95, canopyC: 0x2a4018, far: { d0: 60, d1: 400, k: 8 }, strata: 0.6,
+      paths: [new X.Path([[-80, 116], [-30, 113], [-12, 110], [0, 109], [14, 110], [30, 109], [80, 118]], 3.4, { ruts: 1 })],
+      paint: (x, z, y, o) => { const p = pad(x, z) + (X.fbm(x * 0.3, z * 0.3) - 0.5) * 6; o[2] = smooth(2, -3, p) * 0.75; o[1] = Math.max(o[1], smooth(8, 3, Math.hypot(x, z - 104)) * 0.85); },
+      vert: (x, z, y, ny, o, c) => { const d = bankD(x, z), w = works(x, z); o[1] = Math.max(w, smooth(3 + X.vn(x * 0.05, 2) * 7, 0.5, d) * 0.85, smooth(16, 10, Math.hypot(x, Math.abs(z) - 55))); o[3] = Math.max(w, smooth(30, 12, d), smooth(30, 10, pad(x, z))); },
     });
-    S.water = { y: 0, amp: 0.1, deep: 0x1e2c1c, shallow: 0x4a5430, bed: 0x7a6440, murk: 0.5, chop: 0.8, scale: 1.6, flow: [0.4, 0.05], foam: 0.3, foamW: 1.2, refl: 1.1,
+    S.water = { y: 0, amp: 0.1, deep: 0x1e2c1c, shallow: 0x4a5430, bed: 0x7a6440, murk: 0.5, chop: 0.8, scale: 1.6, flow: [0.4, 0.05], foam: 0.25, foamW: 1.0, refl: 1.1, scum: 0.25,
       map: { box: [-1600, -500, 1600, 500], depth: (x, z) => -g(x, z), shore: (x, z) => -bankD(x, z), max: 16, reach: 40 } };
-    const clearCut = (x, z) => Math.abs(x) < 30 && z < 170 && z > 0;
-    X.stand(S, 5200, [-1100, -800, 1100, 700], (R, x, z) => { const d = bankD(x, z); return d < 62 || clearCut(x, z) || works(x, z) > 0.4 || Math.hypot(x - 120, z - 80) < 20 || Math.hypot(x - 150, z - 95) < 20 ? null : R() < 0.8 ? 'jungle' : 'elm'; }, { s: [0.8, 1.5], from: [0, 104], cap: 24, near: 70, mid: 160, far: 320, seed: 3 });
-    X.stand(S, 900, [-500, -200, 500, 200], (R, x, z) => { const d = bankD(x, z); return d < 10 || d > 110 || (Math.abs(x) < 28) || (z > 0 && x > -60 && x < 170 && d < 75) || works(x, z) > 0.5 ? null : R() < 0.35 ? 'palm' : R() < 0.5 ? 'jungle' : 'elm'; }, { s: [0.5, 0.9], from: [0, 104], cap: 10, near: 50, mid: 120, far: 220, seed: 8 });
-    X.stand(S, 500, [-120, 60, 120, 180], (R, x, z) => (bankD(x, z) < 12 || Math.hypot(x, z - 104) < 11 || (Math.abs(x) < 14 + (104 - z) * 0.5 && z < 104) || Math.hypot(x - 10, z - 95) < 8 ? null : R() < 0.7 ? 'tropicbush' : 'palm'), { s: [0.8, 1.8], cap: 40, near: 25, mid: 60, far: 150, seed: 9 });
-    X.cover(S, { box: [-50, 70, 50, 140], n: 24000, h: [0.3, 0.8], wide: 1.4, at: (x, z) => smooth(7, 12, Math.hypot(x, (z - 104) * 1.2)), c0: [0.9, 1.05, 0.8], c1: [1.3, 1.2, 0.8], fade: 90 });
-    const Y = 15; S.zone(-6, 100, 6, 108, Y); S.fieldY = Y;
-    // a levelled pad of packed earth held by a timber edge
-    S.k.box('dirt', 0xc8a880, 0, Y - 6, 104, 14, 6, 10, { top: 'gravel', topC: 0xb8a080 });
-    for (let i = 0; i < 4; i++) X.log(S.k, [-7.2, Y - 0.2 - i * 0.4, 98.9], [7.2, Y - 0.2 - i * 0.4, 98.9], 0.2, 0.2, { bark: 'darkbark' });
+    S.zone(-6, 100, 6, 108, Y); S.fieldY = Y;
+    WORKS.canalWorks(S, Y);
+    // keep the sight lines of the cameras and the pillars' swing clear
+    const sight = (x, z) => (Math.abs(x) < 12 && Math.abs(z) < 95) || (z < 100 && z > 0 && Math.abs(x) < 10 + (100 - z) * 0.6) || pad(x, z) < 3 || Math.hypot(x - 10, z - 95) < 8 || Math.hypot(x - 150, z - 95) < 14 || (x > 50 && x < 130 && Math.abs(z - (80 - (120 - x) * 0.41)) < 14);
+    const wood = (R) => { const q = R(); return q < 0.45 ? 'jungle' : q < 0.9 ? 'canopy' : 'palm'; };
+    X.stand(S, 9000, [-1100, -800, 1100, 700], (R, x, z) => { const d = bankD(x, z); return d < 40 || (Math.abs(x) < 40 && z > 0 && z < 170) || works(x, z) > 0.35 ? null : wood(R); }, { s: [0.9, 1.6], from: [0, 104], cap: 10, near: 60, mid: 150, far: 300, seed: 3 });
+    X.stand(S, 2600, [-450, -230, 450, 230], (R, x, z) => { const d = bankD(x, z); return d < 12 + X.vn(x * 0.03, 4) * 14 || sight(x, z) || (z > 0 && Math.abs(x) < 45 && z < 150) || works(x, z) > 0.4 ? null : R() < 0.12 ? 'palm' : R() < 0.3 ? 'jungle' : 'canopy'; }, { s: [0.6, 1.1], from: [0, 60], cap: 10, near: 120, mid: 170, far: 300, seed: 8 });
+    X.stand(S, 1400, [-260, -130, 260, 170], (R, x, z) => { const d = bankD(x, z); return d < 7 || sight(x, z) || works(x, z) > 0.5 || (Math.abs(z - 112) < 3 && Math.abs(x) < 80) ? null : R() < 0.85 ? 'tropicbush' : 'palm'; }, { s: [1.0, 2.6], from: [0, 100], cap: 36, near: 30, mid: 80, far: 240, seed: 9 });
+    X.cover(S, { box: [-50, 70, 50, 140], n: 26000, h: [0.3, 0.9], wide: 1.4, at: (x, z) => Math.max(smooth(-3, 4, pad(x, z) + (X.fbm(x * 0.3, z * 0.3) - 0.5) * 6), 0.5 * smooth(3, 7, Math.hypot(x, z - 104)) * X.patchy(0.4, 0.45, 0.6)(x, z)), c0: [0.9, 1.05, 0.8], c1: [1.3, 1.2, 0.8], fade: 90 });
+    X.strew(S, 160, [-30, 85, 30, 130], (x, z, R, i) => { const y = S.land.h(x, z); if (pad(x, z) < 1) { if (X.away(S, x, z) > 0.3) X.stoneAt(S, R, x, y, z, R.range(0.05, 0.15)); return; } if (i % 4) fern(S.k, R, x, z, R.range(1, 1.8), y); else X.stoneAt(S, R, x, y, z, R.range(0.3, 0.9), { mat: 'mossrock' }); });
     S.prop('canopy', -3, 106, 0, undefined, { y: Y }); S.prop('trestle', -3, 106.5, 0, undefined, { y: Y }); S.on('radio', -3, Y + 0.83, 106.5); S.on('laptop', -3.6, Y + 0.76, 106.5, PI);
     S.prop('telescope', 3, 101, PI, undefined, { y: Y }); S.prop('fieldkit', 4.5, 106, 0.3, undefined, { y: Y });
     S.start(0.5, 102, N); S.mark('a', -1.3, 102.3);
@@ -648,13 +711,13 @@ export const EXTERIORS = {
       a *= smooth(0.7, 1.5, path.dist(x, z) + edgeN * 0.5) * smooth(2.6, 3.8, Math.hypot(x, z - 5) + edgeN) * smooth(2.2, 3.4, Math.hypot(x + 1, z + 22.5) + edgeN);
       // balks between holdings and a farm track
       const bx = Math.abs(((x + 60) % 120 + 120) % 120 - 60), bz = Math.abs(((z + 110) % 160 + 160) % 160 - 80);
-      return Math.min(1, a) * smooth(0.8, 2, 60 - bx) * (z < -60 ? smooth(1.5, 3, bz) : 1);
+      return Math.min(1, a) * (1 - WORKS.reaped(x, z)) * smooth(0.8, 2, 60 - bx) * (z < -60 ? smooth(1.5, 3, bz) : 1);
     };
     const G = X.land(S, {
       id: 'wheat', core: [-60, -80, 60, 40], step: 2, ext: 2200, grow: 1.12, like: 'drygrass',
       shape: () => (x, z) => { const d = X.away(S, x, z), r = Math.hypot(x, z); return smooth(5, 60, d) * smooth(6, 20, Math.abs(z - 14)) * ((X.fbm(x * 0.01, z * 0.01) - 0.5) * 3) + smooth(700, 2000, r) * smooth(0, -800, x - 400) * 220 * X.form('range', x, z, 3000); },
       layers: ['turf', 'meadow', { n: 'packed', to: 0x8a7458 }, { n: 'turf', to: 0xa88a48, t: 5 }, 'rock'], cover: 0.35, paths: [path],
-      paint: (x, z, y, o) => { o[2] = crop(x, z); o[3] = o[2] * 0.45; o[1] = Math.max(o[1], smooth(6.5, 4.5, Math.abs(z - 14)) * 0.8); },
+      paint: (x, z, y, o) => { o[2] = Math.max(crop(x, z), WORKS.reaped(x, z) * 0.8); o[3] = crop(x, z) * 0.45; o[1] = Math.max(o[1], smooth(6.5, 4.5, Math.abs(z - 14)) * 0.8); },
       vert: (x, z, y, ny, o, c) => {
         // a patchwork of holdings running to the horizon
         const i = Math.floor((x + 60) / 120), j = Math.floor((z + 110) / 160), q = X.vn(i * 7.3 + 0.5, j * 3.1 + 0.5);
@@ -668,16 +731,26 @@ export const EXTERIORS = {
         col *= mix(1.0, (0.8 + 0.25 * mix(rows, 0.5, lFar) ) * (0.75 + 0.5 * fine) * (0.92 + 0.16 * wave), wD); }`,
     });
     S.k.box('asphalt', 0xaaaaaa, 0, -0.3, 14, 1600, 0.32, 8, { raw: true });
+    SET.road(S, 14, 8, { x0: -800, x1: 800, y: 0.025, lanes: 2, kerb: false });
+    WORKS.harvest(S);
     S.prop('santana', -5, 11.5, E, undefined, { solid: false });
-    const vary = (x, z) => X.fbm(x * 0.06, z * 0.06, 2);
-    X.meadow(S, { box: [-26, -44, 26, 9], n: 30000, grid: true, cell: X.CELL.wheat, h: [0.85, 1.1], aspect: 1.1, at: crop, size: (x, z, d) => 0.7 + 0.3 * d, c0: [0.95, 0.9, 0.8], c1: [1.25, 1.15, 0.95], vary, fade: 80, wind: 1.3, chunk: 16 });
-    X.meadow(S, { box: [-110, -170, 110, 9], n: 26000, grid: true, cell: X.CELL.wheat, h: [0.9, 1.15], aspect: 2.2, cards: 2, at: (x, z) => (Math.abs(x) < 25 && z > -43 ? 0 : crop(x, z)), c0: [0.95, 0.9, 0.8], c1: [1.25, 1.15, 0.95], vary, fade: 220, chunk: 60, seed: 6 });
-    X.meadow(S, { box: [-110, 19, 110, 120], n: 12000, grid: true, cell: X.CELL.wheat, h: [0.9, 1.15], aspect: 2.2, cards: 2, at: crop, c0: [0.95, 0.9, 0.8], c1: [1.25, 1.15, 0.95], vary, fade: 200, chunk: 60, seed: 7 });
+    const vary = (x, z) => smooth(0.35, 0.65, X.fbm(x * 0.06, z * 0.06, 3));
+    // wind has laid the crop flat in places
+    const laid = (x, z) => smooth(0.6, 0.7, X.fbm(x * 0.11 + 8, z * 0.11, 2)) * smooth(4, 8, path.dist(x, z));
+    const tall = (x, z, d) => (0.7 + 0.3 * d) * (0.88 + 0.24 * X.vn(x * 0.25, z * 0.25)) * (1 - 0.55 * laid(x, z));
+    const W0 = { grid: true, cell: X.CELL.wheat, c0: [0.85, 0.86, 0.68], c1: [1.3, 1.14, 0.9], vary, size: tall };
+    const inner = (x, z) => Math.abs(x) < 9 && z > -32;
+    X.meadow(S, { ...W0, box: [-9, -32, 9, 9], n: 9000, h: [0.85, 1.1], aspect: 1.1, at: crop, fade: 60, wind: 1.3, chunk: 16 });
+    X.meadow(S, { ...W0, box: [-28, -50, 28, 9], n: 13000, h: [0.85, 1.1], aspect: 1.5, cards: 2, at: (x, z) => (inner(x, z) ? 0 : crop(x, z)), fade: 80, wind: 1.3, chunk: 28, seed: 4 });
+    X.meadow(S, { ...W0, box: [-110, -170, 110, 9], n: 16000, h: [0.9, 1.15], aspect: 2.8, cards: 2, at: (x, z) => (Math.abs(x) < 27 && z > -49 ? 0 : crop(x, z)), fade: 200, chunk: 80, seed: 6 });
+    X.meadow(S, { ...W0, box: [-90, 19, 90, 90], n: 6000, h: [0.9, 1.15], aspect: 2.8, cards: 2, at: crop, fade: 160, chunk: 90, seed: 7 });
+    // weeds along the path and the headland
+    X.cover(S, { box: [-20, -30, 20, 10], n: 2500, cell: X.CELL.weeds, h: [0.2, 0.45], at: (x, z) => { const c = crop(x, z); return c > 0.05 && c < 0.8 ? 0.8 : 0; }, seed: 11 });
     X.cover(S, { box: [-50, 7, 50, 21], n: 5000, h: [0.2, 0.45], wide: 1.4, at: (x, z) => (Math.abs(z - 14) < 4.3 ? 0 : 0.8) });
     // shelterbelts of poplar along the field boundaries, a village in the haze
     X.later(S, () => {
       const R = rng(3), k = S.k, g = G.h;
-      const row = (x0, z0, x1, z1, gap) => { const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / gap); for (let i = 0; i <= n; i++) { if (R() < 0.08) continue; const x = X.lerp(x0, x1, i / n) + R.range(-0.5, 0.5), z = X.lerp(z0, z1, i / n) + R.range(-0.5, 0.5), d = Math.hypot(x, z); X.plant(k, R() < 0.9 ? 'poplar' : 'willow', x, g(x, z) - 0.2, z, { s: R.range(0.9, 1.25), R, lod: d < 130 ? 1 : 3 }); } };
+      const row = (x0, z0, x1, z1, gap) => { const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / gap); for (let i = 0; i <= n; i++) { if (R() < 0.08) continue; const x = X.lerp(x0, x1, i / n) + R.range(-0.5, 0.5), z = X.lerp(z0, z1, i / n) + R.range(-0.5, 0.5), d = Math.hypot(x, z); X.plant(k, R() < 0.9 ? 'poplar' : 'willow', x, g(x, z) - 0.2, z, { s: R.range(0.9, 1.25), R, lod: d < 125 ? 2 : 3 }); } };
       row(-500, -110, 500, -110, 5); row(-60, -110, -60, -600, 7); row(60, -110, 60, -600, 7); row(-180, -110, -180, -600, 9); row(180, -110, 180, -600, 9); row(-600, -270, 600, -270, 9); row(-600, -430, 600, -430, 12);
       row(-500, 60, -60, 60, 8); row(60, 130, 500, 130, 8); row(-180, 20, -180, 400, 9);
       for (let i = 0; i < 40; i++) { const x = R.range(-260, -150), z = R.range(-230, -170); if (i < 16) A.farmhouse(k, x, g(x, z), z, R.range(-0.1, 0.1), { w: 9, d: 5, wall: 'brick', wc: 0xd0c0b0, seed: i }); else X.plant(k, 'elm', x, g(x, z), z, { s: 1.3, R, lod: 3 }); }

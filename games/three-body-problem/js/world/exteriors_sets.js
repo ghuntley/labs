@@ -89,11 +89,16 @@ export function cityLot(S) {
   const slab = (x, z) => Math.max(Math.abs(x - 2) - 12, Math.abs(z - 2) - 10) + (X.fbm(x * 0.25, z * 0.25) - 0.5) * 6;
   const track = new X.Path([[20, -64], [14, -40], [-6, -30], [-30, -36]], 4, { ruts: 1.1, soft: 1 });
   X.land(S, {
-    core: [-50, -64, 60, 30], step: 1.5, ext: 2500, grow: 1.3, like: 'dirt', paths: [track],
+    id: 'citylot', core: [-50, -64, 60, 30], step: 1.5, ext: 2500, grow: 1.3, like: 'dirt', paths: [track],
+    glsl: `{ // streets, yards and planted strips under the distant city
+      float cf = max(step(lp.y, -66.0), smoothstep(120.0, 160.0, length(lp)));
+      vec2 gq = abs(fract(lp / 90.0) - 0.5) * 90.0; float st = smoothstep(38.0, 40.0, max(gq.x, gq.y));
+      vec3 yard = mix(vec3(0.16, 0.155, 0.15), vec3(0.06, 0.08, 0.035), smoothstep(0.45, 0.6, n2.r));
+      col = mix(col, mix(yard, vec3(0.07), st) * (0.8 + 0.4 * n1.r), cf); }`,
     shape: () => (x, z) => { const d = X.away(S, x, z); if (d <= 0 || z < -64) return z < -64 ? -0.05 : 0; const heap = (cx, cz, r, h) => h * smooth(r, 0, Math.hypot(x - cx, z - cz)); return smooth(1, 8, d) * ((X.fbm(x * 0.08, z * 0.08) - 0.45) * 1.2 + heap(-30, -52, 12, 4) + heap(36, -50, 10, 3) + heap(-34, 10, 9, 2.5)); },
     layers: [{ n: 'packed', to: 0x857868 }, { n: 'scree', to: 0x7c766e, t: 1.6 }, { n: 'soil', to: 0x5e5044 }, { n: 'turf', to: 0x6e6c48 }, 'rock'], cover: 0.5,
     paint: (x, z, y, o) => { o[2] = smooth(0.5, 0.65, X.fbm(x * 0.07 + 3, z * 0.07)) * 0.9; o[0] = smooth(6, 0, Math.hypot(x + 4, z + 9)) * 0.8; },
-    vert: (x, z, y, ny, o, c) => { if (z < -64 || Math.hypot(x, z) > 120) c.setRGB(0.45, 0.45, 0.45); },
+    
   });
   model(k, 0, 0, 0, 0, m => {
     const R = rng(11), Cc = m.c('concrete', 0x8e8a82), Ru = m.c('metal', 0x6a3a24);
@@ -178,6 +183,7 @@ export function cityLot(S) {
   const fixed = [[tx, tz, 130], [150, -300, 50], [-190, -290, 50], [250, -380, 50], [-300, -360, 60], [110, -560, 50], [-190, -560, 50], [-150, -215, 50], [200, -210, 50]];
   T.skyline(k, { r0: 260, r1: 1600, n: 260, arc: [PI * 0.5, PI * 1.5], cores: [[200, -650, 350, 220], [-450, -600, 300, 160]], h0: 30, h1: 80, avoid: (x, z) => z > -230 || fixed.some(f => Math.hypot(x - f[0], z - f[1]) < f[2]) });
   T.skyline(k, { r0: 250, r1: 900, n: 60, arc: [-PI * 0.5, PI * 0.5], h0: 20, h1: 60, seed: 9 });
+  T.infill(k, { box: [-1300, -1500, 1300, 900], avoid: (x, z) => (z > -215 && z < 130 && x > -120 && x < 240) || (z > -160 && z < -60) || fixed.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * 0.8) });
 }
 
 // ---------------------------------------------------------------- the square before St Joseph's

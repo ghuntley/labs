@@ -141,6 +141,40 @@ export function derive(base, key, { map, normalMap, u, edit, props = {} } = {}) 
 
 export const meanOf = n => MEAN[OWN[n]?.[3] || n] || [0.2, 0.2, 0.2];
 
+// Ship's plating under weathered paint: the shared steel without its bare-metal sheen, streaked with rust.
+export function painted(k) {
+  if (k.dry) return 'steel';
+  const key = 'x:painted';
+  if (k.custom[key]) return key;
+  k.need.add('steel'); want(k, 'painted', () => loadSurfs(['steel']));
+  k.custom[key] = own.get(key) || stand();
+  defer(k, () => {
+    if (!own.has(key)) {
+      const base = surf('steel');
+      const m = derive(base, 'painted', {
+        props: { metalness: 0.08 },
+        u: s => { if (s.uniforms.uRel) { const r = s.uniforms.uRel.value.clone(); r.y = 4; r.z = 6; r.w = 2.5; s.uniforms.uRel = { value: r }; } },
+        edit: s => {
+          s.vertexShader = s.vertexShader.replace('vEdge = aEdge; vForm = aForm;', 'vEdge = vec4(4096.0); vForm = vec2(0.06, 0.0);').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv *= 0.5;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv *= 0.5;\n#endif');
+          s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `{
+            float wall = 1.0 - smoothstep(0.5, 0.8, abs(vWN.y)); vec2 q = wall > 0.5 ? vec2(vW.x + vW.z, vW.y) : vW.xz;
+            float broad = texture2D(tCloud, q * 0.021).r, fine = texture2D(tNoise, q * 0.23).g;
+            float run = texture2D(tNoise, vec2(q.x * 0.11, q.y * 0.006)).r * 0.7 + texture2D(tNoise, vec2(q.x * 0.4, q.y * 0.02)).g * 0.4;
+            float rust = mix(smoothstep(0.62, 0.8, broad * 0.6 + fine * 0.55), smoothstep(0.64, 0.82, run) * smoothstep(0.4, 0.65, broad), wall);
+            diffuseColor.rgb *= 0.86 + 0.28 * broad;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.065, 0.025) * (0.6 + 0.8 * fine), rust * 0.4);
+            roughnessFactor = clamp(0.52 + (roughnessFactor - 0.5) * 0.5 + rust * 0.3 + (fine - 0.5) * 0.15, 0.35, 1.0);
+          }
+          #include <lights_physical_fragment>`);
+        },
+      });
+      if (base.map) { m.userData.shared = true; own.set(key, m); }
+      k.custom[key] = m;
+    } else k.custom[key] = own.get(key);
+  }, -10);
+  return key;
+}
+
 // Painted ornament, glazing and signs share one atlas. `glow` > 0 lights it from within.
 export function orn(k, glow = 0) {
   if (k.dry) return 'matte';
