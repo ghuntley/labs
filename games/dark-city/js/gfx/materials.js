@@ -6,11 +6,13 @@ import { SURFACES, ALIASES, KINDS, KIND_ALIAS } from './surfaces.js';
 import { U, solid } from './shared.js';
 import * as L from './glsl.js';
 import * as SG from './surface-glsl.js';
+import * as L2 from './glsl2.js';
 
 const inc = n => `#include <${n}>`;
 const before = (s, n, code) => s.replace(inc(n), `${code}\n${inc(n)}`);
 const after = (s, n, code) => s.replace(inc(n), `${inc(n)}\n${code}`);
 const swap = (s, n, code) => s.replace(inc(n), code);
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'];
 const DEFAULTS = { color: [1, 1, 1], edge: [0, 0, 0, 0], surf: [0, 0, 0, 0], uv: [0, 0] };
 
 export const resolve = id => (SURFACES[id] ? id : ALIASES[id] || null);
@@ -25,26 +27,9 @@ function lightsBegin(C, o) {
   const fn = o.std ? 'gDirect' : 'RE_Direct';
   const shade = id => (o.rshadow ? `if (gShadowId == ${id}) directLight.color *= gShadow;` : '');
   const parts = s.split(call);
-  // order in the chunk: point, spot, (sun,) directional
-  if (parts.length === 5) parts.splice(2, 2, parts[2] + call + parts[3]);
-  const gobo = o.spots ? `
-    #if ( UNROLLED_LOOP_INDEX < 4 )
-    if (directLight.visible && uSpotG[ i ].x > 0.5) {
-      vec3 sd = -inverseTransformDirection(spotLight.direction, viewMatrix), wl = -inverseTransformDirection(directLight.direction, viewMatrix);
-      vec3 bx, by; gBasis(sd, bx, by); float cs = max(dot(sd, wl), 1e-3);
-      vec2 q = vec2(dot(wl, bx), dot(wl, by)) / cs * uSpotG[ i ].zw;
-      float gd = length(spotLight.position - geometryPosition);
-      directLight.color = spotLight.color * gFall(gd, spotLight.distance) * gGobo(uSpotG[ i ].x, q, uSpotG[ i ].y, 0.03 + gd * 0.008);
-    }
-    #endif` : '';
   const run = `${fn}( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );`;
-  if (parts.length === 4) {
-    let p0 = parts[0].replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight );
-      if (directLight.visible) directLight.color = pointLight.color * gFall(length(pointLight.position - geometryPosition), pointLight.distance > 0.0 ? pointLight.distance : 1e4);`);
-    let p1 = parts[1].replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', `getSpotLightInfo( spotLight, geometryPosition, directLight );
-      if (directLight.visible) directLight.color = spotLight.color * getSpotAttenuation(spotLight.coneCos, spotLight.penumbraCos, dot(directLight.direction, spotLight.direction)) * gFall(length(spotLight.position - geometryPosition), spotLight.distance > 0.0 ? spotLight.distance : 1e4);${gobo}`);
-    s = p0 + shade('-1 - UNROLLED_LOOP_INDEX') + run + p1 + shade('-11 - UNROLLED_LOOP_INDEX') + run + parts[2] + shade('-50') + 'if (directLight.color != vec3(0.0)) ' + run + parts[3];
-  }
+  const di = s.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'), de = s.indexOf(call, di);
+  if (di > 0 && de > 0) s = s.slice(0, de) + shade('-50') + (o.rig ? 'directLight.color *= gRigKeep(uRig[8].y);' : '') + 'if (directLight.color != vec3(0.0)) ' + run + s.slice(de + call.length);
   const pre = `
   int gBase = gCell(-vViewPosition);
   ${o.rshadow ? `if (rD > 0.003 && uOn.y > 0.0) { // the strongest light here casts the relief's shadow
@@ -52,20 +37,6 @@ function lightsBegin(C, o) {
     #define G_TRY(ID, DIR, W) { float w_ = (W) * saturate(dot(DIR, rN) + 0.1); if (w_ > best) { best = w_; bl = DIR; gShadowId = ID; } }
     #if NUM_DIR_LIGHTS > 0
     G_TRY(-50, directionalLights[0].direction, dot(directionalLights[0].color, vec3(0.33)))
-    #endif
-    #if NUM_POINT_LIGHTS > 0
-    #pragma unroll_loop_start
-    for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
-      { vec3 v = pointLights[ i ].position - geometryPosition; float d = length(v); G_TRY(-1 - UNROLLED_LOOP_INDEX, v / d, dot(pointLights[ i ].color, vec3(0.33)) * gFall(d, max(pointLights[ i ].distance, 0.01))) }
-    }
-    #pragma unroll_loop_end
-    #endif
-    #if NUM_SPOT_LIGHTS > 0
-    #pragma unroll_loop_start
-    for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
-      { vec3 v = spotLights[ i ].position - geometryPosition; float d = length(v); G_TRY(-11 - UNROLLED_LOOP_INDEX, v / d, dot(spotLights[ i ].color, vec3(0.33)) * gFall(d, max(spotLights[ i ].distance, 0.01)) * step(spotLights[ i ].coneCos, dot(v / d, spotLights[ i ].direction))) }
-    }
-    #pragma unroll_loop_end
     #endif
     for (int t = 0; t < ${C.texels}; t++) { vec4 ids = gCellIds(gBase, t); if (ids.x < 0.0) break;
       for (int j = 0; j < 4; j++) { if (ids[j] < 0.0) break; int id = int(ids[j]);
@@ -85,12 +56,35 @@ function lightsBegin(C, o) {
         ${o.std && o.streak ? `if (gWetK > 0.0) gStreak(id, Lw, d, geometryNormal, geometryViewDir, reflectedLight);` : ''}
         if (c.r + c.g + c.b <= 1e-5) continue;
         ${o.rshadow ? 'if (id == gShadowId) c *= gShadow;' : ''}
+        ${o.ext ? `vec4 X = gqX(id);
+        ${o.rig ? 'if (gRigW > 0.0) c *= mix(gRigKeep(uRig[8].x), 1.0, X.z);' : ''}
+        float vis = 1.0;
+        ${o.bake ? 'if (X.y > 0.0) vis = bkVis(X.y);' : ''}
+        ${o.shade ? `if (X.x != 0.0 && receiveShadow && vis > 0.01 && ${o.through ? 'true' : 'dot(Lw, gWN) > -0.2'}) vis = min(vis, gqLampShade(X, gP, gWN, Lw));` : ''}
+        c *= vis;` : ''}
         directLight.color = c; directLight.direction = mat3(viewMatrix) * Lw; directLight.visible = true;
         ${run}
       }
     }
-  }`;
-  return s.replace('IncidentLight directLight;', `IncidentLight directLight;\n${pre}\n${loop}`);
+  }
+  ${o.rig ? `if (gRigW > 0.0) {
+    vec3 Lw; vec3 c = gRigKey(gP, Lw) * gRigW;
+    ${o.shade ? `if (gRigB < 0.5 && uRig[3].w > 0.5) c *= mix(1.0, gqShade(int(uRig[3].w) - 1, gP, gWN, uRig[13].z), uRig[7].w);` : ''}
+    if (gRigB < 0.5 && uRig[12].z > 0.5) {
+      vec3 ax = normalize(uRig[0].xyz - uRig[2].xyz), bx, by; gBasis(ax, bx, by); float cs = max(dot(-Lw, ax), 0.05);
+      vec2 gq = vec2(dot(-Lw, bx), dot(-Lw, by)) / cs * uRig[13].xy;
+      if (uRig[12].z < 1.5) { // slats run on past the head
+        float sl = fract((gq.y * 0.5 + 0.5) * uRig[12].w);
+        c *= smoothstep(0.0, 0.2, sl) * (1.0 - smoothstep(0.5, 0.7, sl));
+      } else c *= gGobo(uRig[12].z, gq, uRig[12].w, 0.06);
+    }
+    directLight.color = c; directLight.direction = mat3(viewMatrix) * Lw; directLight.visible = true;
+    vec3 s0 = reflectedLight.directSpecular;
+    ${run}
+    reflectedLight.directSpecular = s0 + (reflectedLight.directSpecular - s0) * uRig[5].w;
+  }` : ''}`;
+  const begin = (o.rig ? `gRigBegin(gP, ${o.fig ? '1.0' : '0.0'});\n` : '') + (o.bake ? `bkBegin(gP, gWN, normalize(cameraPosition - gP), ${o.fig ? '1.0' : '0.0'});\n` : '');
+  return s.replace('IncidentLight directLight;', `IncidentLight directLight;\n${begin}${pre}\n${loop}`);
 }
 
 // Streaks reach further than the pool of light under a lamp.
@@ -121,7 +115,24 @@ export class Materials {
     this.noOwn = U(0);
     this.maxUnits = R.renderer.capabilities.maxTextures;
     this.reflect = T.reflect ? (this.level >= 3 ? 2 : 1) : 0;
-    this.lp = L.lightPars(C) + 'uniform vec4 uSpotG[4];\n';
+    this.ext = !this.simple;
+    this.lp = L.lightPars(C) + (this.ext ? L2.extPars(C) + L2.RIG_PARS : '');
+    this.seam = null;
+  }
+  // Takes on the code through which light traced ahead of time reaches every surface.
+  seamFor(spec) { return this.seam && spec.bake !== false ? this.seam : null; }
+  // Whether a compiled-to-be shader has samplers to spare for the seam.
+  seamFits(m, f) {
+    let n = 2 + (this.T.atlas ? 1 : 0); // environment and the sun's shadow map
+    for (const k of MAPS) if (m[k]) n++;
+    for (const d of f.matchAll(/uniform\s+(?:(?:highp|mediump|lowp)\s+)?[iu]?sampler\w+\s+([^;]+);/g)) n += d[1].split(',').length;
+    return n + (this.seam.units ?? 2) <= this.maxUnits;
+  }
+  setSeam(seam) {
+    if (this.simple || (seam || null) === this.seam) return;
+    this.seam = seam || null;
+    if (seam) Object.assign(this.G, seam.uniforms || {});
+    for (const m of this.all) m.needsUpdate = true;
   }
 
   // ---- textures
@@ -202,7 +213,7 @@ export class Materials {
       get: () => (outer ? wrapped : inner),
       set: fn => { if (fn === inner) outer = null; else if (fn !== wrapped) outer = fn; } });
     const key = `g${this.level}|${spec.key}|${spec.ext.map(e => e.key).join('|')}`;
-    m.customProgramCacheKey = () => key;
+    m.customProgramCacheKey = () => (self.seamFor(spec) ? key + '|' + self.seam.key : key);
     m.clone = () => this.cloneOf(m);
     m.addEventListener('dispose', () => this.all.delete(m));
     m.needsUpdate = true;
@@ -224,7 +235,7 @@ export class Materials {
     const defs = (spec.defs || []).map(d => `#define ${d}\n`).join('');
     v = defs + after(v, 'common', L.COMMON + (spec.vpars || ''));
     if (spec.vmain) v = before(v, 'project_vertex', spec.vmain);
-    let pars = L.COMMON + L.STATE + this.lp + (spec.fpars || '');
+    let pars = L.COMMON + L2.TAA_PARS + L.STATE + this.lp + (spec.fpars || '');
     f = defs + after(f, 'common', pars);
     f = before(f, 'map_fragment', `gP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;
       #ifdef FLAT_SHADED
@@ -242,17 +253,24 @@ export class Materials {
     for (const k in spec.post || {}) f = after(f, k, spec.post[k]);
     sh.vertexShader = v; sh.fragmentShader = f;
     for (const e of spec.ext) e.fn.call(m, sh, r);
+    spec.mat = m;
     return () => this.finish(spec, sh, std, o);
   }
   finish(spec, sh, std, o) {
     let f = sh.fragmentShader;
     for (const k in spec.repl || {}) f = swap(f, k, spec.repl[k]);
     // lighting goes in last, around whatever the extensions left
-    const lb = lightsBegin(this.C, { ...o, std, spots: this.T.spots });
+    const A = this.T.atlas, seam = std && this.seamFor(spec) && this.seamFits(spec.mat, f) ? this.seam : null;
+    o = { ...o, ext: this.ext, rig: this.ext && std, fig: !!spec.actor, shade: !!A, bake: !!seam, through: !spec.lib || !!o.sss || spec.ext.length > 0 };
+    let more = '';
+    if (A) more += L2.shadePars(A.taps);
+    if (seam) { more += seam.pars + '\n'; Object.assign(sh.uniforms, seam.uniforms || {}); }
+    if (more) f = f.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, m => `${more}\n${m}`);
+    const lb = lightsBegin(this.C, { ...o, std });
     f = swap(f, 'lights_fragment_begin', lb);
     if (std) {
       f = swap(f, 'lights_fragment_maps', THREE.ShaderChunk.lights_fragment_maps.replace(/(clearcoatRadiance|radiance) \+= getIBL\w*Radiance[^;]*;/g, ''));
-      f = swap(f, 'lights_fragment_end', L.indirect(o) + inc('lights_fragment_end') + L.AFTER);
+      f = swap(f, 'lights_fragment_end', L.indirect(o) + inc('lights_fragment_end') + (o.rig ? L.AFTER_RIG : '') + L.AFTER);
     } else {
       f = swap(f, 'lights_fragment_end', `{ vec3 wN = inverseTransformDirection(geometryNormal, viewMatrix); irradiance += mix(uGndAmb, uSkyAmb, wN.y * 0.5 + 0.5) * gAO; }\n${inc('lights_fragment_end')}
         if (gRimK > 0.0) { float fr = 1.0 - saturate(dot(geometryNormal, geometryViewDir)); reflectedLight.indirectDiffuse += uRim.rgb * fr * fr * fr * gRimK * (0.35 + diffuseColor.rgb); }`);
@@ -278,7 +296,7 @@ export class Materials {
       let v = defs + after(lib.vertexShader, 'common', L.COMMON + (spec.vpars || ''));
       if (spec.vmain) v = before(v, 'project_vertex', spec.vmain);
       fake.vertexShader = v;
-      fake.fragmentShader = defs + after(lib.fragmentShader, 'common', L.COMMON + L.STATE + (spec.fpars || ''));
+      fake.fragmentShader = defs + after(lib.fragmentShader, 'common', L.COMMON + L2.TAA_PARS + L.STATE + (this.ext ? L2.RIG_PARS : '') + (spec.fpars || ''));
       const f0 = fake.fragmentShader;
       for (const e of spec.ext) e.fn.call(m, fake, r);
       v = fake.vertexShader;
@@ -473,11 +491,15 @@ export class Materials {
   link(m) {
     if (!m || this.info.has(m) || m.isRawShaderMaterial) return m;
     const G = this.G, fu = { gFogX: G.gFogX, gFogSun: G.gFogSun, gFogDir: G.gFogDir };
-    if (m.isShaderMaterial) { if (m.fog && m.uniforms) Object.assign(m.uniforms, fu); this.info.set(m, { foreign: true, ext: [] }); return m; }
+    if (m.isShaderMaterial) {
+      if (m.fog && m.uniforms) Object.assign(m.uniforms, fu);
+      if (m.uniforms) { const src = m.fragmentShader + m.vertexShader; for (const k of ['uTaa', 'uRig']) if (!m.uniforms[k] && src.includes(k)) m.uniforms[k] = G[k]; }
+      this.info.set(m, { foreign: true, ext: [] }); return m;
+    }
     const prev = m.onBeforeCompile, own = prev !== THREE.Material.prototype.onBeforeCompile;
     const k0 = m.customProgramCacheKey();
     const add = m.blending === THREE.AdditiveBlending;
-    m.onBeforeCompile = function (s, r) { Object.assign(s.uniforms, fu); if (add) s.fragmentShader = '#define G_FOG_ADD\n' + s.fragmentShader; if (own) prev.call(this, s, r); };
+    m.onBeforeCompile = function (s, r) { Object.assign(s.uniforms, fu); if (add) s.fragmentShader = '#define G_FOG_ADD\n' + s.fragmentShader; if (own) { prev.call(this, s, r); s.uniforms.uTaa ||= G.uTaa; s.uniforms.uRig ||= G.uRig; } };
     m.customProgramCacheKey = () => `gf${add ? 'a' : ''}|${k0}`;
     this.info.set(m, { foreign: true, ext: [] });
     m.needsUpdate = true;
@@ -525,8 +547,8 @@ export class Materials {
     const sss = fin.sss ?? (kind === 'soft' ? 0.8 : kind === 'leaf' ? 0.4 : 0);
     const trans = fin.trans ?? (kind === 'leaf' ? 0.4 : fin.kind === 'hair' ? 0.2 : 0);
     const sheen = fin.sheen ?? (kind === 'cloth' && !m.sheen ? 0.4 : 0);
-    const maps = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'].filter(k => m[k]).length;
-    const budget = this.maxUnits - maps - (2 + 1 + 1 + this.T.spots + this.T.points) - (o.reserve || 0);
+    const maps = MAPS.filter(k => m[k]).length;
+    const budget = this.maxUnits - maps - (2 + 1 + 1 + (this.T.atlas ? 1 : 0)) - (o.reserve || 0);
     const grime = this.simple || kind === 'none' ? 0 : (fin.grime ?? (actor ? 0 : 0.6));
     const wear = this.simple || kind === 'none' ? 0 : (fin.wear ?? (actor ? 0 : 0.6));
     const useWear = !this.simple && budget > 1 && (grime > 0 || wear > 0 || fin.wet);
@@ -591,7 +613,7 @@ export class Materials {
       roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);
     }` + fin3;
     else if (fin.wet) fin3 = `diffuseColor.rgb *= 1.0 - gFin3.x * gFin2.w; roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.25), gFin2.w * 0.75);` + fin3;
-    const spec = { key: `A${useWear ? 'w' : ''}${edges ? 'e' : ''}${actor ? 'a' : ''}${so.sss ? 's' : ''}${reflect}${pomKey}${!useWear && fin.wet ? 'W' : ''}${pic ? 'P' : ''}`, o: so, uniforms, ext, vpars, vmain, fpars, pre, post, repl, noShadowExt: true, adopted: true };
+    const spec = { key: `A${useWear ? 'w' : ''}${edges ? 'e' : ''}${actor ? 'a' : ''}${so.sss ? 's' : ''}${reflect}${pomKey}${!useWear && fin.wet ? 'W' : ''}${pic ? 'P' : ''}`, o: so, uniforms, ext, vpars, vmain, fpars, pre, post, repl, noShadowExt: true, adopted: true, actor };
     spec.repl.lights_physical_fragment = fin3 + '\n' + inc('lights_physical_fragment');
     return this.install(m, spec);
   }
@@ -629,6 +651,8 @@ export class Materials {
     }
     const s3 = this.info.get(out);
     s3.noShadowExt = o.shadow === false; s3.shadowClip = !!o.shadowClip;
+    if (o.bake !== undefined) s3.bake = o.bake;
+    if (o.actor !== undefined && !s3.lib) s3.actor = !!o.actor;
     if (o.uniforms) Object.assign(s3.uniforms, o.uniforms);
     out.userData.ext = key;
     this.anyExt = true;
