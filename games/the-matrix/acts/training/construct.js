@@ -48,10 +48,10 @@ export default {
       await cut(g, async () => {
         g.sfx('click'); tune(g, 1, 0);
         shot(g, [0.3, 1.1, 1.2], [0, 0.86, 3], 5, [0.2, 1.0, 1.6], 35);
-        g.after(D(g, 2.4), () => { if (ch(g).tvShot === 0) tune(g, 1, 1); });
+        g.after(g.lineDur(g.lineDef('tv.1')) * 0.55, () => { if (ch(g).tvShot === 0) tune(g, 1, 1); });
         await talk(g, 'tv.1', { cam: false });
         // Night traffic on the screen dissolves into code as he names it.
-        tune(g, 1, 2); shot(g, [-0.15, 0.95, 1.5], [0, 0.86, 3], 4, [-0.05, 0.9, 1.85], 35);
+        tune(g, 1, 2); shot(g, [-0.15, 0.95, 1.5], [0, 0.86, 3], 5, [-0.05, 0.9, 1.8], 35);
         await talk(g, 'tv.2', { cam: false });
         g.sfx('click'); g.sfx('glitch'); tune(g, 3);
         shot(g, [0, 1.2, -1.5], [0, 0.86, 3], 3, [0, 1.1, -0.8], 40); await talk(g, 'tv.3', { cam: false });

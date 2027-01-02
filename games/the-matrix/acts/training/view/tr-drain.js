@@ -1,5 +1,6 @@
 import { stage, THREE, TX, pool, fxFallback } from './kit.js';
 import { pipePath } from '../sets/own.js';
+import { surface, FILM } from './pbr.js';
 
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-drain');
@@ -14,20 +15,21 @@ export async function build(ctx) {
   const water = pool(S, { kind: 'water', pos: [0, 0, 200], w: 36, d: 36, seg: 48, color: 0x0c2028, glow: 0x02080c, opacity: 0.88, amp: 0.06, freq: 1.7, fxo: { opacity: 0.85, foam: 0.25, glow: [0.004, 0.02, 0.028], flow: [0.2, 0, 0.6], wave: { amp: 0.12, speed: 3, len: 1.2, decay: 1.5, width: 1.5 } } });
   let rip = 0;
   // Torrent down the pipe floor: churning water with streaks of foam, lit by the lamps that ride along.
-  const tu = { t: { value: 0 }, tex: { value: TX.noise4() }, gain: { value: S.fb ? 0.8 : 0.4 } };
-  const tm = S.keep(new THREE.ShaderMaterial({ uniforms: tu, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    vertexShader: 'varying vec2 vU; varying float vD; void main(){ vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vD=-p.z; gl_Position=projectionMatrix*p; }',
-    fragmentShader: `uniform float t,gain; uniform sampler2D tex; varying vec2 vU; varying float vD;
-    void main(){ vec2 q=vU*vec2(1.3,.22);
-      float a=texture2D(tex,q-vec2(0.,t*.7)).r, b=texture2D(tex,q*vec2(2.3,1.6)+vec2(.3,-t*1.2)+a*.2).g, c=texture2D(tex,vec2(vU.x*4.,vU.y*.2-t*1.1)).b;
-      float e=abs(vU.x-.5)*2.; float foam=smoothstep(.55,1.05,a*.5+b*.5+c*.45+e*.3);
-      float lamp=.55+.45*sin(vU.y*1.05);
-      vec3 col=mix(vec3(.02,.07,.1)*(.6+b),vec3(.6,.78,.9),foam*foam)*(lamp*.6+.5)*gain;
-      float al=smoothstep(1.,.7,e+(a-.5)*.3)*(.6+.4*foam)*(1.-smoothstep(25.,60.,vD));
-      gl_FragColor=vec4(col,al);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` }));
+  const tu = { tT: { value: 0 }, tTex: { value: TX.noise4() }, tGain: { value: S.fb ? 0.8 : 0.4 } };
+  const tm = S.keep(surface('ripple', { ...FILM.params, name: 'torrent', color: 0x1c3a44, rough: 0.12, tile: 1, ao: 0, detail: S.q.detail ?? 2, side: THREE.DoubleSide, hook: {
+    key: 'torrent', uniforms: tu, pars: FILM.pars + 'uniform float tT, tGain; uniform sampler2D tTex; vec3 tGlow; vec3 tN;\n',
+    surf: `{ vec2 q=pbU*vec2(1.3,.22);
+      float a=texture2D(tTex,q-vec2(0.,tT*.7)).r, b=texture2D(tTex,q*vec2(2.3,1.6)+vec2(.3,-tT*1.2)+a*.2).g, c=texture2D(tTex,vec2(pbU.x*4.,pbU.y*.2-tT*1.1)).b;
+      float e=abs(pbU.x-.5)*2.; float foam=smoothstep(.55,1.05,a*.5+b*.5+c*.45+e*.3);
+      float lamp=.55+.45*sin(pbU.y*1.05);
+      tGlow=mix(vec3(.02,.07,.1)*(.6+b),vec3(.6,.78,.9),foam*foam)*(lamp*.6+.5)*tGain;
+      tN=vec3((texture2D(normalMap,pbU*vec2(1.5,.6)-vec2(0.,tT*1.6)).xy*2.-1.)*1.5,1.);
+      roughnessFactor=mix(roughnessFactor,.7,foam*foam);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.7,.75),foam*foam*.6);
+      pbCover=smoothstep(1.,.7,e+(a-.5)*.3)*(.6+.4*foam)*(1.-smoothstep(25.,60.,length(vViewPosition)));
+      pbSpec=pbCover; }`,
+    normal: 'normal=normalize(tbn*normalize(tN));', emit: 'totalEmissiveRadiance+=tGlow*pbCover;', post: FILM.post, fog: FILM.fog } }));
+  tm.userData.atmosphere = false;
   const pos = [], uv = [], idx = [], NS = 110, NW = 8;
   for (let i = 0; i <= NS; i++) {
     const u = -0.05 + 1.1 * i / NS, p = pipePath(u), q = pipePath(u + 0.005), f = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(r, f);
@@ -37,8 +39,8 @@ export async function build(ctx) {
       if (i < NS && j < NW) { const k = i * (NW + 1) + j; idx.push(k, k + 1, k + NW + 1, k + 1, k + NW + 2, k + NW + 1); }
     }
   }
-  const fg = S.keep(new THREE.BufferGeometry()); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx);
-  const torrent = new THREE.Mesh(fg, tm); torrent.renderOrder = 2; S.root.add(torrent);
+  const fg = S.keep(new THREE.BufferGeometry()); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
+  const torrent = new THREE.Mesh(fg, tm); torrent.renderOrder = 2; torrent.userData.noGI = true; S.root.add(torrent);
   // Lamps that hop along the bore ahead of the camera, matching the fixtures on the ribs.
   const lamps = [0, 1, 2, 3].map(i => S.light([0, 60, 0], i === 3 ? 0xff5040 : 0x80c8ff, 14, 22, { bounce: 0, priority: 3, volumetric: 0.6, fxShare: 0 }));
   const key = S.light([0, 60, 0], 0xb8dcff, 10, 14, { bounce: 0, priority: 4, volumetric: 0.2, fxShare: 0 });
@@ -54,7 +56,7 @@ export async function build(ctx) {
   beams.push(S.shaft([0, 17, 200], [0, 0, 200], 3.6, 5, 0xd0e8ff, 0.03));
   const claw = new THREE.Group(), head = S.node('claw'), fin = S.node('finger'); head.removeFromParent(); fin.removeFromParent(); claw.add(head);
   const fingers = [0, 1, 2, 3].map(i => { const p = new THREE.Group(); p.rotation.y = i * Math.PI / 2 + 0.78; const f = fin.clone(true); f.position.set(0.3, 0.7, 0); p.add(f); claw.add(p); return f; });
-  const line = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.05, 0.05, 40, 6).translate(0, 21.6, 0)), S.keep(new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.6, roughness: 0.4 }))); claw.add(line);
+  const line = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.05, 0.05, 40, 6).translate(0, 21.6, 0)), S.keep(new THREE.MeshStandardMaterial({ color: 0x555a5c, metalness: 1, roughness: 0.4 }))); claw.add(line);
   S.root.add(claw); S.props.claw = claw;
   const junk = S.node('junk'); junk.removeFromParent();
   const junks = Array.from({ length: 8 }, () => { const j = junk.clone(true); j.visible = false; j.scale.setScalar(1.3); S.root.add(j); return j; });
@@ -63,7 +65,7 @@ export async function build(ctx) {
   const bub = S.motes([0, -3, 200], [8, 6, 8], 300, 0xa0d0ff, 0.03, 0.7);
   S.haze([[0, 3, 195, 20], [5, 6, 205, 18]], 0x406070, 0.15);
   S.on((dt, rdt, g, c) => {
-    tu.t.value += dt; rip -= dt; if (rip <= 0) { rip = 0.4; water.ripple([(Math.random() - .5) * 4, 0, 191 + Math.random() * 2], 1); }
+    tu.tT.value += dt; rip -= dt; if (rip <= 0) { rip = 0.4; water.ripple([(Math.random() - .5) * 4, 0, 191 + Math.random() * 2], 1); }
     const cam = S.R.camera.position, inPipe = cam.z < 160;
     const lift = !!c.lift; follow?.set(inPipe || lift ? 0 : 1); side?.set(lift ? 0.15 : 1); if (!inPipe) follow?.move(cam.x, cam.y + 1.5, cam.z + 4);
     torrent.visible = inPipe; key?.set(inPipe ? 1 : 0);

@@ -33,6 +33,8 @@ export async function stage(ctx, name, o = {}) {
   S.on = f => { S.ups.push(f); return f; };
   S.onReset = f => { S.resets.push(f); };
 
+  // Library materials belong to the renderer.
+  const own = m => (m.userData?.mx ? m : S.keep(m));
   S.load = async (n, parent = root) => {
     const path = `assets/training/${n}.glb`;
     const src = await V.assets.gltf(path);
@@ -47,7 +49,7 @@ export async function stage(ctx, name, o = {}) {
       const nm = c.material.name || '';
       if (nm.startsWith('rt_')) {
         const key = nm.slice(3).split('.')[0];
-        S.mats[key] ||= S.keep(o.rt?.[key]?.(S) || (key === 'screen' ? screenMat() : key === 'plaque' ? new THREE.MeshStandardMaterial({ map: TX.plaqueTex(), roughness: .4, metalness: .6 }) : new THREE.MeshStandardMaterial({ color: 0x444444 })));
+        S.mats[key] ||= own(o.rt?.[key]?.(S) || (key === 'screen' ? screenMat() : key === 'plaque' ? new THREE.MeshStandardMaterial({ map: TX.plaqueTex(), roughness: .4, metalness: .6 }) : new THREE.MeshStandardMaterial({ color: 0x444444 })));
         c.material = S.mats[key]; c.castShadow = false;
       } else if (nm.startsWith('em_')) {
         const key = nm.slice(3).split('.')[0];
@@ -268,7 +270,7 @@ export function lightning(S, o = {}) {
 export function liquid(S, { w = 10, d = 10, seg = 32, color = 0x882244, glow = 0x000000, opacity = 0.85, amp = 0.03, freq = 3, circle = false, rough = 0.08 } = {}) {
   const geo = S.keep(circle ? new THREE.CircleGeometry(w / 2, seg) : new THREE.PlaneGeometry(w, d, seg, seg)); geo.rotateX(-Math.PI / 2);
   const u = { uT: { value: 0 }, uAmp: { value: amp }, uF: { value: freq } };
-  const m = S.keep(new THREE.MeshStandardMaterial({ color, emissive: glow, roughness: rough, metalness: 0.2, transparent: opacity < 1, opacity, side: THREE.DoubleSide }));
+  const m = S.keep(new THREE.MeshStandardMaterial({ color, emissive: glow, roughness: rough, metalness: 0, transparent: opacity < 1, opacity, side: THREE.DoubleSide }));
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'uniform float uT,uAmp,uF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += uAmp*(sin(position.x*uF+uT*1.7)+sin(position.z*uF*1.3-uT*1.3)+sin((position.x+position.z)*uF*2.1+uT*2.3)*.5);');
@@ -328,40 +330,6 @@ export function drift(S, n = 500, color = 0x999999, size = 0.05, box = 30, vel =
   p.frustumCulled = false; S.root.add(p);
   S.on(dt => { const c = S.R.camera.position; p.position.set(c.x - box / 2, c.y - box / 2, c.z - box / 2); for (let i = 0; i < n * 3; i++) { const j = i % 3; a[i] = (a[i] + vel[j] * dt * (0.6 + (i % 7) / 7) + box) % box; } geo.attributes.position.needsUpdate = true; });
   return p;
-}
-
-// Translucent organic membrane lit from within: pod hulls and gestation sacs.
-// Light gathers in the middle of `core` ([x, y, z, radius] in object space) and dies toward the edges.
-export function membrane(S, { color = 0x5a1018, glow = 0xc02028, rim = 0x608890, k = 1, opacity = 0.75, veins = 1, scale = 3, side = THREE.FrontSide, core = [0, 0.5, 0, 1.2], stretch = [1, 1, 0.5], bump = 1, rough = 0.22 } = {}) {
-  const u = { uT: { value: 0 }, uGlow: { value: new THREE.Color(glow).multiplyScalar(k) }, uRim: { value: new THREE.Color(rim) }, uTex: { value: TX.noise4() }, uP: { value: new THREE.Vector4(veins, scale, 1, bump) },
-    uCore: { value: new THREE.Vector4(...core) }, uStr: { value: new THREE.Vector3(...stretch) } };
-  const m = S.keep(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side }));
-  m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'varying vec3 vL; varying float vSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-vL=position; vSeed=0.;
-#ifdef USE_INSTANCING
-vSeed=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.9,78.2,37.7)))*437.5);
-#endif`);
-    sh.fragmentShader = 'uniform float uT; uniform vec3 uGlow,uRim,uStr; uniform vec4 uP,uCore; uniform sampler2D uTex; varying vec3 vL; varying float vSeed;\n' + sh.fragmentShader
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec2 mq=(vL.xy+vL.z*vec2(.61,.83))*uP.y*.16+vSeed*3.7;
-      vec4 mA=texture2D(uTex,mq); vec4 mB=texture2D(uTex,mq*2.7+mA.ra*.12+vec2(uT*.004,0.));
-      float mH=mA.a*.5+mB.a*.35+mB.b*.15;
-      { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1)*faceDirection;
-        vec2 dh=vec2(dFdx(mH),dFdy(mH))*.03*uP.w; vec3 gr=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal-gr); }`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float vein=max(mA.b,mB.b*.7)*uP.x; float fr=1.-abs(dot(normalize(normal),normalize(vViewPosition)));
-        vec3 dc=(vL-uCore.xyz)*uStr/uCore.w; float body=exp(-dot(dc,dc)*.9);
-        float cloud=smoothstep(.2,.85,mA.r*.65+mB.g*.45);
-        float pulse=(.88+.12*sin(uT*1.7+vSeed*40.))*(.75+.5*vSeed);
-        vec3 deep=uGlow*vec3(.45,.25,.3), hot=uGlow*vec3(1.25,1.5,1.1);
-        totalEmissiveRadiance+=mix(deep,hot,cloud)*(.2+body*1.1)*(.4+cloud)*(1.-fr*.75)*(1.-vein*.6)*pulse*uP.z+uRim*pow(fr,4.)*.5*uP.z;
-        diffuseColor.rgb*=(.6+.7*cloud)*(1.-vein*.45); diffuseColor.a=clamp(diffuseColor.a*(.75+.5*cloud)+fr*fr*.45+vein*.25,0.,1.); }`);
-  };
-  m.customProgramCacheKey = () => 'tr-membrane2';
-  m.userData.u = u; S.on(dt => { u.uT.value += dt; });
-  return m;
 }
 
 // Liquid surface: the fx library's when present, else our own. Returns {object, level(y), amp(a), ripple(p,k)}.

@@ -56,6 +56,8 @@ class Kit:
         self.inst = []
         self.extra = {}
         self.mat = None
+        self.wrap = set()    # material names whose curved parts get continuous UVs in metres
+        self.micro = 0       # automatic chamfer on plain boxes, in metres
 
     # ------------------------------------------------------------ state
     @contextmanager
@@ -100,7 +102,12 @@ class Kit:
         return self.r.choice(seq)
 
     # ------------------------------------------------------------ raw
-    def add(self, mat, verts, faces, smooth=False, uv=None):
+    def wraps(self, mat):
+        mat = mat or self.mat
+        return bool(self.wrap) and mat.name in self.wrap
+
+    def add(self, mat, verts, faces, smooth=False, uv=None, fuv=None):
+        """uv: one per vertex. fuv: one list per face."""
         mat = mat or self.mat
         key = (self.g, mat.name)
         self.mats[mat.name] = mat
@@ -115,7 +122,7 @@ class Kit:
             if len(set(f)) < 3:
                 continue
             ff = [o + j for j in f]
-            u = [uv[j] for j in f] if uv is not None else None
+            u = list(fuv[i]) if fuv is not None else [uv[j] for j in f] if uv is not None else None
             if flip:
                 ff.reverse()
                 if u: u.reverse()
@@ -189,6 +196,27 @@ class Kit:
             self.add(mat, [(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [(0, 1, 2, 3)], False,
                      uv or [(0, 0), (1, 0), (1, 1), (0, 1)])
 
+    def skin(self, mat, v, F, rows, cols, closed, smooth=True):
+        """Add a rows x cols lattice of vertices whose faces run (i, j), (i, j+1), (i+1, j+1), (i+1, j),
+        with UVs in metres: u around each row, v along the rows."""
+        P = [Vector(q) for q in v]
+        around = [0.0]
+        mid = (rows // 2) * cols
+        for j in range(1, cols + (1 if closed else 0)):
+            around.append(around[-1] + (P[mid + j % cols] - P[mid + j - 1]).length)
+        along = [0.0]
+        for i in range(1, rows):
+            c0 = sum((P[(i - 1) * cols + j] for j in range(cols)), Vector()) / cols
+            c1 = sum((P[i * cols + j] for j in range(cols)), Vector()) / cols
+            d = (c1 - c0).length
+            if d < 1e-5: d = (P[i * cols] - P[(i - 1) * cols]).length
+            along.append(along[-1] + d)
+        fuv, w = [], cols if closed else cols - 1
+        for i in range(rows - 1):
+            for j in range(w):
+                fuv.append([(around[j], along[i]), (around[j + 1], along[i]), (around[j + 1], along[i + 1]), (around[j], along[i + 1])])
+        self.add(mat, v, F, smooth, fuv=fuv)
+
     def lathe(self, mat, prof, x=0, y=0, z=0, n=16, a0=0, a1=TAU, smooth=True, sx=1, sz=1, cap=False, uv=False):
         """Revolve [(r, y), ...] around Y. Profile runs bottom to top for outward faces."""
         full = abs(a1 - a0 - TAU) < 1e-6
@@ -207,7 +235,11 @@ class Kit:
             i2 = (i + 1) % cols
             for j in range(m - 1):
                 F.append((i * m + j, i2 * m + j, i2 * m + j + 1, i * m + j + 1))
-        self.add(mat, v, F, smooth, U if uv else None)
+        if not uv and self.wraps(mat):
+            circ = max(r for r, _ in prof) * (a1 - a0) * (sx + sz) / 2
+            fuv = [[(circ * i / n, acc[j]), (circ * (i + 1) / n, acc[j]), (circ * (i + 1) / n, acc[j + 1]), (circ * i / n, acc[j + 1])] for i in range(n) for j in range(m - 1)]
+            self.add(mat, v, F, smooth, fuv=fuv)
+        else: self.add(mat, v, F, smooth, U if uv else None)
         if cap and full:
             for j, up in ((0, False), (m - 1, True)):
                 r, h = prof[j]
@@ -263,7 +295,8 @@ class Kit:
             for k in range(n):
                 k2 = (k + 1) % n
                 F.append((i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k))
-        self.add(mat, v, F, smooth)
+        if self.wraps(mat): self.skin(mat, v, F, len(P), n, True, smooth)
+        else: self.add(mat, v, F, smooth)
         if cap:
             self.add(mat, v[:n], [list(range(n))[::-1]]); self.add(mat, v[-n:], [list(range(n))])
 
@@ -329,6 +362,11 @@ class Kit:
                 a = j * (nu + 1) + i
                 q = (a, a + 1, a + nu + 2, a + nu + 1)
                 F.append(q[::-1] if flip else q)
+        if uv is None and self.wraps(mat):
+            P = [Vector(q) for q in vs]; w = nu + 1; A, C = [0.0], [0.0]
+            for i in range(1, w): A.append(A[-1] + (P[(nv // 2) * w + i] - P[(nv // 2) * w + i - 1]).length)
+            for j in range(1, nv + 1): C.append(C[-1] + (P[j * w + nu // 2] - P[(j - 1) * w + nu // 2]).length)
+            U = [(A[i], C[j]) for j in range(nv + 1) for i in range(w)]
         self.add(mat, vs, F, smooth, U if uv else None)
 
     def loft(self, mat, rings, smooth=True, closed=True, caps=True, uv=None):
@@ -338,7 +376,8 @@ class Kit:
             for k in range(n if closed else n - 1):
                 k2 = (k + 1) % n
                 F.append((i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k))
-        self.add(mat, vs, F, smooth, uv)
+        if uv is None and self.wraps(mat): self.skin(mat, vs, F, len(rings), n, closed, smooth)
+        else: self.add(mat, vs, F, smooth, uv)
         if caps and closed:
             self.add(mat, list(rings[0]), [list(range(n))[::-1]]); self.add(mat, list(rings[-1]), [list(range(n))])
 

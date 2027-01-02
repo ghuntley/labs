@@ -1,4 +1,5 @@
 import { stage, THREE, TX } from './kit.js';
+import { relief } from './pbr.js';
 
 // Abstract brush marks for the hanging scrolls.
 const scroll = () => TX.once('scroll', () => TX.canvas(256, 512, (x, w, h) => {
@@ -12,27 +13,46 @@ const scroll = () => TX.once('scroll', () => TX.canvas(256, 512, (x, w, h) => {
 }));
 
 // Woven mats in long rows: one 3 m tile holds three rows, each edged by a single narrow cloth seam.
+// The normal map carries height in blue: each mat swells gently and sinks into its seams.
 function mats(S) {
   const t = TX.once('mats', () => {
-    const N = S.q.detail ? 1024 : 512, r = TX.rng(21), n = TX.noise(31, 256, 4, 4), A = new Uint8ClampedArray(N * N * 4), B = new Uint8ClampedArray(N * N * 4);
-    const rowH = N / 3, strands = 300, tone = [1, 0.97, 1.02], jit = Array.from({ length: strands * 3 }, () => 0.93 + r() * 0.12);
+    const N = S.q.detail ? 1024 : 512, r = TX.rng(21), n = TX.noise(31, 256, 4, 4), A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 4), C = new Uint8Array(N * N * 4), H = new Float32Array(N * N);
+    const rowH = N / 3, strands = N / 4 | 0, tone = [1, 0.97, 1.02], jit = Array.from({ length: strands * 3 + 3 }, () => 0.93 + r() * 0.12);
+    const DEPTH = 0.008, px = 3 / N;
     for (let j = 0; j < N; j++) {
-      const row = Math.min(2, Math.floor(j / rowH)), v = (j - row * rowH) / rowH, e = Math.min(v, 1 - v), seam = e < 0.02, stitch = (v * 24) % 1 < 0.12 ? 0.96 : 1;
+      const row = Math.min(2, Math.floor(j / rowH)), v = (j - row * rowH) / rowH, e = Math.min(v, 1 - v), seam = e < 0.02, st = (v * 24) % 1, stitch = st < 0.12 ? 0.96 : 1;
+      const swell = Math.min(1, Math.max(0, (e - 0.012) / 0.05)), crown = swell * swell * (3 - 2 * swell), bind = Math.sin(st * Math.PI);
       for (let i = 0; i < N; i++) {
         const k = (j * N + i) * 4, u = i / N * strands, si = Math.floor(u), f = u - si, nz = n[((j * 256 / N) | 0) * 256 + ((i * 256 / N) | 0)];
-        if (seam) { const w = 0.9 + 0.2 * (((i >> 2) + (j >> 2)) & 1); A[k] = 52 * w; A[k + 1] = 42 * w; A[k + 2] = 30 * w; B[k] = 128; B[k + 1] = 128; B[k + 2] = 255; }
-        else {
-          const c = jit[row * strands + si] * tone[row] * stitch * (0.9 + (nz - 0.5) * 0.35 + 0.12 * Math.sin(f * Math.PI)) * (0.9 + 0.1 * Math.min(1, (e - 0.02) * 40));
+        if (seam) {
+          const w = 0.9 + 0.2 * (((i >> 2) + (j >> 2)) & 1); A[k] = 52 * w; A[k + 1] = 42 * w; A[k + 2] = 30 * w; C[k] = 190; C[k + 1] = 235;
+          H[j * N + i] = 0.25 * Math.min(1, e / 0.012) * 0.6 + crown * 0.3;
+        } else {
+          const reed = Math.sin(f * Math.PI), edge = Math.min(1, (e - 0.02) * 40);
+          const c = jit[row * strands + si] * tone[row] * stitch * (0.9 + (nz - 0.5) * 0.35 + 0.12 * reed) * (0.9 + 0.1 * edge);
           A[k] = 178 * c; A[k + 1] = 170 * c; A[k + 2] = 136 * c;
-          B[k] = 128 + Math.cos(f * Math.PI) * -50; B[k + 1] = 128; B[k + 2] = 245;
+          H[j * N + i] = 0.1 + crown * 0.6 + reed * 0.22 * crown + bind * 0.06 * crown;
+          // The crowns of the reeds and the trodden patches are polished; the gaps and stitches stay matte.
+          C[k] = 255 * (0.8 + 0.2 * reed) * (0.85 + 0.15 * edge);
+          C[k + 1] = Math.min(255, 255 * (0.8 - 0.1 * reed + (nz - 0.5) * 0.4 + (jit[row * strands + si] - 0.99) * 0.6 + (stitch < 1 ? 0.08 : 0)));
         }
-        A[k + 3] = B[k + 3] = 255;
+        A[k + 3] = B[k + 3] = C[k + 3] = 255;
       }
     }
-    const mk = (d, srgb) => { const x = TX.canvas(N, N, c => c.putImageData(new ImageData(d, N, N), 0, 0), { repeat: true, srgb }); x.anisotropy = 8; return x; };
-    return { map: mk(A, true), nrm: mk(B, false) };
+    const g = DEPTH / px * 0.5;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = (j * N + i) * 4, dx = (H[j * N + (i + 1) % N] - H[j * N + (i + N - 1) % N]) * g, dy = (H[((j + 1) % N) * N + i] - H[((j + N - 1) % N) * N + i]) * g, l = Math.hypot(dx, dy, 1);
+      B[k] = 127.5 - dx / l * 127.5; B[k + 1] = 127.5 - dy / l * 127.5; B[k + 2] = H[j * N + i] * 255;
+    }
+    const mk = (d, srgb) => {
+      const x = new THREE.DataTexture(d, N, N); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter;
+      x.generateMipmaps = true; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return x;
+    };
+    return { map: mk(A, true), nrm: mk(B, false), orm: mk(C, false) };
   });
-  return new THREE.MeshStandardMaterial({ map: t.map, color: 0xd8ccb8, normalMap: t.nrm, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.72 });
+  const m = new THREE.MeshStandardMaterial({ name: 'pbr_mats', map: t.map, color: 0xd8ccb8, normalMap: t.nrm, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: t.orm, aoMap: t.orm, roughness: 1 });
+  m.userData.finish = { kind: 'fabric', imperfect: 0.4, weather: 0.3, wear: 0.3 };
+  return relief(m, 0.008, { silhouette: false });
 }
 
 export async function build(ctx) {

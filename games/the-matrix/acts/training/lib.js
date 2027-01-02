@@ -52,6 +52,7 @@ const EYES = { kneel: [1.26, 0.15], kneel_both: [1.15, 0.15], cower: [1.19, 0.2]
   tread: [1.63, 0.08], swim: [1.44, 0.7], hang: [1.75, 0], choked: [1.69, -0.15], choke: [1.6, 0.3], struggle: [1.58, 0.28], operate: [1.64, 0.18], fight_idle: [1.54, 0.1], fight_idle_b: [1.5, 0],
   stance_wide: [1.49, 0.1], pistol_aim: [1.63, 0.16], lean_wall: [1.6, -0.11], idle_tense: [1.66, 0.12] };
 export function eyeOf(a) {
+  if (a.data?.eye) return a.data.eye;
   const e = EYES[a.base]; if (!e) return a.eye;
   const k = a.height / 1.8, s0 = e[2], s = s0 === undefined ? 0 : (a.data.seat ?? s0);
   return s0 === undefined ? local(a.pos, a.yaw, 0, e[0] * k, e[1] * k) : local(a.pos, a.yaw, 0, s + (e[0] - s0) * k, e[1] * k);

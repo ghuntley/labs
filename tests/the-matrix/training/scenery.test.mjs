@@ -6,6 +6,7 @@ import { SETS } from '../../../games/the-matrix/core/registry.js';
 import { TV_ATLAS, TV_GRID, TV_CHANNELS, tvChannel, tvFrame } from '../../../games/the-matrix/acts/training/broadcast.js';
 import { makeCity, bakeLight, HEROES, AVENUE, MAP } from '../../../games/the-matrix/acts/training/city.js';
 import { scatter, opening, fieldPath, laneX, laneY, uAt, SPAN, LEN, HERO_SAC, HARVESTERS } from '../../../games/the-matrix/acts/training/fields.js';
+import { POSES, BODY, GEL, solved, podHalf, podT, perform, moveTo, scrub, poseAt, solve } from '../../../games/the-matrix/acts/training/womb.js';
 
 test('the jump city stays in budget and clear of the towers and the avenue', () => {
   const low = makeCity({ detail: 1 }), mid = makeCity({ detail: 2 });
@@ -69,4 +70,25 @@ test('ship variants other acts use keep the stock light', () => {
   assert.deepEqual(live('neb-core', 'dark'), { interior: true, dim: 0.15 });
   assert.deepEqual(live('neb-cockpit', 'alarm'), { interior: true });
   for (const id of ['neb-core', 'neb-cockpit', 'neb-quarters', 'neb-mess', 'tr-infirmary']) assert.ok(SETS[id].env.grade?.bands, `${id} has its own grade`);
+});
+
+test('poses in the pod stay inside its hull and blend smoothly', () => {
+  for (const [name, p] of Object.entries(POSES)) {
+    const S = solved(name), eye = S.mark('eye');
+    assert.ok(S.local.length === BODY.length && S.local.every(q => q.every(Number.isFinite)), name);
+    assert.ok(Math.abs(eye[0]) < podHalf(podT(eye[2])), `${name}: head outside the pod`);
+    if (name === 'asleep') assert.ok(eye[1] < GEL, 'asleep under the gel'); else if (name !== 'claw') assert.ok(eye[1] > GEL + 0.1, `${name}: head under the gel`);
+    for (const [k, b, s] of [['L', 'handL', 1], ['R', 'handR', -1]]) if (!p[k].on) {
+      const w = S.at(b, [0.08 * s, -0.025, 0]);
+      assert.ok(Math.hypot(...w.map((v, i) => v - p[k].at[i])) < 0.03, `${name}: ${b} misses its mark`);
+    }
+  }
+  const st = perform('pant', 0); moveTo(st, 'skull', 1, 0.5);
+  let prev = solve(poseAt(st, 1)).mark('eye');
+  for (let t = 1; t <= 1.6; t += 1 / 60) {
+    const e = solve(poseAt(st, t)).mark('eye');
+    assert.ok(Math.hypot(...e.map((v, i) => v - prev[i])) < 0.05, 'jump in a blend'); prev = e;
+  }
+  const mid = solve(poseAt(scrub(perform('claw'), 'claw', 'tent', 0.5), 0)).mark('eye')[1];
+  assert.ok(mid > solved('claw').mark('eye')[1] && mid < solved('tent').mark('eye')[1]);
 });

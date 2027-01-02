@@ -69,7 +69,7 @@ vec3 signal(vec2 p){
   }
   if(look>3.5){
     // The city gives way to falling code.
-    float k=smoothstep(.6,2.4,uAge);
+    float k=smoothstep(.8,3.,uAge);
     vec2 cell=vec2(48.,30.), id=floor(p*cell), f=fract(p*cell);
     float sp=.4+h1(vec2(id.x,1.))*.8, head=fract(h1(vec2(id.x,7.))+uT*sp*.5);
     float d=fract(head-(1.-id.y/cell.y));
