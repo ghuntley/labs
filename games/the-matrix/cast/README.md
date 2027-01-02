@@ -22,7 +22,7 @@ Characters, hand props and crowds. `await createCast(R)` returns `{preload, crea
 - `lens.js` holds what sunglasses mirror in proportion to the light on the face, so lenses stay dark in bright or featureless surroundings (`lens*`). The `glassesLens` mesh keeps its name and size.
 - Light spreads under the skin past the edge of shadows (`skinScatter`, `skinBleed`). Light from behind shines red through ears, the wings of the nose and fingers (`skinThrough`). Under the game renderer that back light is measured with the rest of the light on the face.
 - The renderer's rim light on skin is taken over in `skinlight.js` (`skinRim`): held near the outline, in proportion to the light on the face, with its sheen tinted by the skin. It also feeds the light through the ears.
-- Lighting added by another package just before `vec3 totalDiffuse = …` in a character's fragment shader still applies on top. `cAO`, `C_SKIN`, `C_EYE` and `C_HAIR` are defined there. On eyes, light added that way is dimmed and its glints are kept inside the opening of the lids (`eyeLate`).
+- Lighting added by another package just before `vec3 totalDiffuse = …` in a character's fragment shader still applies on top. `cAO`, `C_SKIN`, `C_EYE` and `C_HAIR` are defined there. On eyes, light added that way is dimmed and its glints are kept inside the opening of the lids (`eyeLate`). Inside the mouth the light is soft and even, and teeth are lit as one curved row (`mouthLight`).
 - `FX_SLOTS` and the `L.range` layout of `fig.headPart` and `fig.lods[]` are stable; fx and rescue read them.
 
 ## Surface finish

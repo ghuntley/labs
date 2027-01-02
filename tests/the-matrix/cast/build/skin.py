@@ -874,22 +874,43 @@ def eye_tex(n=512):
 
 
 def mouth_tex(n=512):
+    """Teeth, gums and tongue. Light inside the mouth is soft and bounced, so each row of teeth is shaded as one
+    gentle band: the gaps between teeth only dim a little, and the row fades evenly toward the corners."""
     H = gnm.head(); V = H.V
     k = H.faces(H.g('upper_teeth_and_gums', 'lower_teeth_and_gums')); kt = H.faces(H.g('tongue'))
     T = np.concatenate([H.T[k], H.T[kt]]); uv = np.concatenate([H.TUV[k] * [1, 0.75] + [0, 0.25], H.TUV[kt] * [0.5, 0.25]])
     src, uv, TT = split_uv(T, uv); m = UVMap(uv, TT, n)
     A = adjacency(T, len(V))
-    teeth = smooth((H.G['teeth'] > 0.5).astype(float) * (1 - 0.5 * H.G['gums']), A, 1)
+    ist = H.G['teeth'] > 0.5
+    teeth = smooth(ist.astype(float), A, 1)
     Nn = vnormals(V, T); idx = np.unique(T)
     ao = np.ones(len(V)); ao[idx] = ao_points(V[idx], Nn[idx], V, T, 32, 0.01, 512, 0.0004)
-    depth = ss(0.085, 0.124, V[:, 2])
-    col = lerp(np.array([0.52, 0.26, 0.24]), np.array([0.70, 0.65, 0.57]), teeth[:, None])
-    col[H.g('tongue')] = [0.55, 0.28, 0.26]
-    # the lips shade the teeth toward the corners and over the lower row
-    side = 1 - 0.4 * ss(0.008, 0.026, np.abs(V[:, 0]))
-    low = np.where(H.g('lower_teeth_and_gums'), 0.72, 1.0)
-    col = col * ((0.5 + 0.5 * ao) * (0.25 + 0.75 * depth) * side * low)[:, None]
-    save_img(m.bake(col, T), 'skin/mouth.webp', 88)
+    ao = smooth(ao, A, 2)
+    # per tooth: position across its width (-1..1) and along its crown (0 at the gum, 1 at the biting edge)
+    across, crown, tone = np.zeros(len(V)), np.full(len(V), 0.5), np.ones(len(V))
+    rng = np.random.default_rng(7)
+    import teeth as T_
+    for i, o, out, tan, up in T_.each_tooth():
+        P = V[i]
+        a = (P - o) @ tan; across[i] = a / max(np.abs(a).max(), 1e-4)
+        h = (P[:, 1] - P[:, 1].min()) / max(np.ptp(P[:, 1]), 1e-4)
+        crown[i] = 1 - h if up else h
+        tone[i] = rng.uniform(0.97, 1.03)
+    P = m.get(V, T); t = ss(0.25, 0.75, m.get(teeth, T)); oc = m.get(ao, T)
+    ac, cr, tn = m.get(across, T), m.get(crown, T), m.get(tone, T)
+    low = m.get(H.g('lower_teeth_and_gums').astype(float), T) > 0.5; tongue = m.get(H.g('tongue').astype(float), T) > 0.5
+    enamel = lerp(np.array([0.62, 0.53, 0.43]), np.array([0.66, 0.60, 0.52]), ss(0.1, 0.6, cr)[:, None])
+    enamel = lerp(enamel, np.array([0.59, 0.56, 0.52]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
+    enamel = enamel * (tn * (1 - 0.14 * np.abs(ac) ** 2.5))[:, None]
+    col = lerp(np.array([0.46, 0.24, 0.22]), enamel, t[:, None])
+    col[tongue] = [0.50, 0.26, 0.24]
+    # the lips shade the teeth toward the corners, under the upper lip and over the lower row
+    depth = ss(0.085, 0.122, P[:, 2])
+    side = 1 - 0.35 * ss(0.010, 0.028, np.abs(P[:, 0]))
+    lip = np.where(low, 0.78 * (0.85 + 0.15 * ss(0.0, 0.7, cr)), 0.82 + 0.18 * ss(0.1, 0.8, cr))
+    lip = np.where(tongue, 0.8, lip)
+    col = col * ((0.86 + 0.14 * oc) * (0.3 + 0.7 * depth) * side * lip)[:, None]
+    save_img(m.img(col), 'skin/mouth.webp', 90)
 
 
 def _one(name):
@@ -972,6 +993,7 @@ if __name__ == '__main__':
     if 'all' in args: args = ['albedo']; shared_maps(); pore_tile(); eye_tex(); mouth_tex()
     if 'body' in args: body_maps()
     if 'misc' in args: eye_tex(); mouth_tex()
+    if 'mouth' in args: mouth_tex()
     names = [a for a in args if a in SKINS] or (list(SKINS) if 'albedo' in args else [])
     if names:
         common(); transfer()

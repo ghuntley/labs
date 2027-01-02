@@ -112,27 +112,56 @@ def cuff(F, g, side, t0=1.76, t1=1.985, slot=0, bslot=4):
     return c + attach(bt, c)
 
 
-def soft_shoulders(g, F, drop=0.018, slim=0.2):
-    """Let the shoulder line fall away from the neck and take the bulk off the deltoid. The skin beneath is hidden."""
+def sleeve_frame(F, V, sd):
+    """Along the upper arm (0 shoulder, 1 elbow), and offsets outward and forward from its axis."""
+    sg = 1 if sd == 'L' else -1
+    a, b = F.J['upperArm' + sd], F.J['foreArm' + sd]; L = np.linalg.norm(b - a); ax = (b - a) / L
+    out = norm(np.array([sg * abs(ax[1]), abs(ax[0]), 0.0])); out = norm(out - ax * (out @ ax)); fw = np.cross(out, ax) * sg
+    t = (V - a) @ ax / L; r = V - a - np.outer(t * L, ax)
+    return t, r @ out, r @ fw, out, fw
+
+
+def soft_shoulders(g, F, drop=0.016, slim=0.22, taper=0.9):
+    """Let the shoulder line fall away from the neck and take the bulk off the deltoid, so that the sleeve runs
+    from the shoulder to the elbow in one even taper. The skin beneath is hidden."""
     s = F.s; C = coords(g, F); V = g.V.copy(); D = np.zeros_like(V); cap = np.zeros(len(V))
     for sd, sg in (('L', 1), ('R', -1)):
-        a, b = F.J['upperArm' + sd], F.J['foreArm' + sd]; ax = norm(b - a); L = np.linalg.norm(b - a)
+        a = F.J['upperArm' + sd]
         mine = (V[:, 0] * sg > 0).astype(float)
-        t = (V - a) @ ax / L; cen = a + np.outer(t * L, ax); r = V - cen
-        out = norm(np.array([sg * abs(ax[1]), abs(ax[0]), 0.0]))  # across the arm, toward the outside of the shoulder
-        along = ss(-0.3, 0.0, t) * (1 - 0.55 * ss(0.2, 0.7, t)) * ss(1.1, 0.7, t)
-        outer = ss(-0.04, 0.03, r @ out)
-        k = along * outer * mine * ss(0.14, 0.10, np.linalg.norm(r, axis=1)) * ss(0.1, 0.5, C['arm'] + 0.3 * outer)
-        D -= r * (slim * k)[:, None]
+        t, u, w, out, fw = sleeve_frame(F, V, sd)
+        near = mine * ss(0.16, 0.12, np.hypot(u, w))
+        # the sleeve's extent in each direction along the arm
+        ts = np.linspace(-0.1, 1.0, 23); on = (near > 0.5) & (C['arm'] > 0.3)
+        def extent(q, o):
+            e = np.array([q[on & (np.abs(t - c) < 0.06) & (np.abs(o) < 0.035)].max(initial=-1.0) for c in ts])
+            ok = e > 0; return ndimage.gaussian_filter1d(np.interp(ts, ts[ok], e[ok]), 1.5, mode='nearest')
+        for q, o, d, k in ((u, w, out, 1.0), (-w, u, -fw, 0.6), (w, u, fw, 0.35)):
+            e = extent(q, o)
+            e0, e1 = np.interp(0.05, ts, e), np.interp(taper, ts, e)
+            want = lerp(e0 * (1 - slim * k), e1, np.clip((ts - 0.05) / (taper - 0.05), 0, 1))
+            sc = np.minimum(want / e, 1.12)
+            sc = ndimage.gaussian_filter1d(sc, 2.0, mode='nearest')
+            f = np.interp(t, ts, sc) - 1
+            f = f * ss(-0.35, 0.05, t) * ss(taper + 0.15, taper - 0.1, t) * near * ss(0.05, 0.4, C['arm'] + 0.25 * ss(0.0, 0.04, q))
+            D += d * (np.maximum(q, 0) * f)[:, None]
         # slope of the trapezius
         x = V[:, 0] * sg
         top = ss(a[1] - 0.08 * s, a[1] + 0.03 * s, V[:, 1])
-        D[:, 1] -= drop * s * ss(0.09 * s, 0.22 * s, x) * ss(0.38 * s, 0.25 * s, x) * top * mine
-        cap = np.maximum(cap, np.exp(-(np.linalg.norm(V - a - [0, 0.03, 0], axis=1) / 0.10) ** 2))
-    g.V = V + smooth(D, g.A, 10)
-    # round off the cap and let it follow the arm more gradually
-    g.V = taubin(g.V, g.A, 30, mask=cap)
-    g.W = smooth(g.W, g.A, 16, 0.5, mask=cap)
+        D[:, 1] -= drop * s * ss(0.09 * s, 0.22 * s, x) * ss(0.40 * s, 0.24 * s, x) * top * mine
+        cap = np.maximum(cap, mine * ss(0.9, 0.4, t) * ss(-0.5, -0.1, t) * near)
+    g.V = V + smooth(D, g.A, 12)
+    # carry the top of the shoulder out in one straight fall, without a dip before the sleeve
+    xs = np.linspace(0.10, 0.24, 15) * s; E = np.zeros(len(V))
+    for sg in (1, -1):
+        x = g.V[:, 0] * sg; y = g.V[:, 1]
+        h = np.array([y[np.abs(x - c) < 0.008].max() for c in xs])
+        q = (xs - xs[0]) / (xs[-1] - xs[0]); want = lerp(h[0], h[-1], q ** 1.25)
+        lift = np.interp(x, xs, ndimage.gaussian_filter1d(np.clip(want - h, -0.006, 0.008), 1.0, mode='nearest'), 0, 0)
+        E += lift * ss(0.07, 0.0, np.interp(x, xs, h) - y)
+    g.V = g.V + np.outer(smooth(E, g.A, 6), [0, 1, 0])
+    # even out the join and let it follow the arm more gradually
+    g.V = taubin(g.V, g.A, 60, mask=cap)
+    g.W = smooth(g.W, g.A, 30, 0.5, mask=cap)
     return g
 
 
@@ -155,7 +184,8 @@ def parts(name):
     g = shell(F, field, ease, relax=12, drape=0.85, loose=0.45, fall=0.12)
     g.W = smooth(g.W, g.A, 4)
     C = coords(g, F)
-    add_folds(g, F, 0.55, 11, 0.5, np.where(C['arm'] > 0.5, ss(1.8, 1.6, C['ta']), ss(wy + 0.02, wy + 0.08, g.V[:, 1])))
+    calm = ss(0.3, 0.8, C['ta'])  # the cloth lies smooth over the shoulders
+    add_folds(g, F, 0.55, 11, 0.5, np.where(C['arm'] > 0.5, ss(1.8, 1.6, C['ta']) * calm, ss(wy + 0.02, wy + 0.08, g.V[:, 1]) * (1 - 0.7 * ss(F.y(1.34), F.y(1.44), g.V[:, 1]))))
     tuck(g, F, WAIST + 0.005, 0.004, 0.07)
     # draw the neckline in under the collar stand
     h, th, x, z = F.neck_coords(g.V); r = np.hypot(x, z); lim = N.r(h, th) + 0.004 * s
@@ -219,6 +249,12 @@ def office(F, name):
     def paint(B):
         C = B.C; x, y, z = B.P.T; w = max(0.0012, B.texel * 0.8)
         fr, bk, ar = frontm(B, F), backm(B, F), armm(B)
+        # seams: down the sides, around each armhole and under the sleeve, kept faint over the shoulder
+        tor = B.main & (C['arm'] < 0.4) & (y > F.y(0.85))
+        B.h *= np.where(B.main, lerp(0.35, 1.0, np.where(C['arm'] > 0.5, ss(0.3, 0.8, C['ta']), ss(F.y(1.44), F.y(1.34), y))), 1.0)
+        B.seam(np.where(tor, (np.abs(C['th']) - 1.62) * 0.15, 1.0), w, 0.001, 0.0)
+        B.seam(np.where(B.main & (C['ra'] < 0.14), (C['ta'] - 0.04) * 0.28, 1.0), w, 0.0006, 0.0)
+        B.seam(np.where(B.main & (C['arm'] > 0.6), (np.abs(C['aa']) - 2.3) * 0.05, 1.0), w, 0.001, 0.0)
         placket(B, F, 0.016 * s)
         B.h += torm(B) * creases(C['th'] * 0.15, y, 0.94, gathers) * ss(wy, wy + 0.03, y)
         B.h += ar * creases(C['aa'] * 0.05, C['ta'] * 0.28, 0.31, sleeve)
@@ -244,7 +280,7 @@ def office(F, name):
         B.seam(np.where(k & (C['tl'] < 0.3), x, 1), w, 0.001, 0.0)
         B.seam(np.where(f2 & (y > wy - 0.2), C['ax'] - (0.12 * s + (wy - y) * 0.35), 1), w, 0.0012, 0.0)
         B.seam(np.where(k & (z < zc(F)) & (np.abs(C['ax'] - 0.09 * s) < 0.06), y - (wy - 0.09), 1), w, 0.0015, 0.0)
-    return finish(F, name, [g, col, *cf, p, waist_belt(F, p)], paint, 11, 0.9, 1024, 0.004, 'top')
+    return finish(F, name, [g, col, *cf, p, waist_belt(F, p)], paint, 11, 0.9, 1024, 0.004, 'none')
 
 
 def under_shoulders(F, P):

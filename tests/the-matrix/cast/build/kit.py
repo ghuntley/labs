@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from scipy.spatial import cKDTree
 from geo import *
-import gnm, faces, lashes, topo, shape, lids
+import gnm, faces, lashes, topo, shape, lids, teeth
 from body import body
 from rig import *
 
@@ -54,11 +54,12 @@ def build(bodies, heads):
     # ---------------- face vertex space: skin + mouth + lashes
     fv = np.concatenate([ht.vid, mt.vid]); nf = len(fv) + len(anc)
     base = np.concatenate([H.V[fv], lpos])
+    rest = np.concatenate([(H.V + teeth.tidy())[fv], lpos])  # head shapes stay relative to the template
     def fdelta(D, shut=0.0):
         return np.concatenate([D[fv], lashes.morph(D, shut)])
     nb = neck_blend()
     blend = np.concatenate([nb[fv], np.ones(len(anc))])
-    pk.meta['face'] = dict(n=nf, nskin=ht.nv, nmouth=mt.nv, nlash=len(anc), pos=qpos(pk, base, 1 / 60000), ps=1 / 60000,
+    pk.meta['face'] = dict(n=nf, nskin=ht.nv, nmouth=mt.nv, nlash=len(anc), pos=qpos(pk, rest, 1 / 60000), ps=1 / 60000,
                            blend=pk.add(np.round(blend * 255), 'u1'))
     def part(p, off=0):
         return dict(src=pk.add(p.src + off, 'u2', 1), uv=pk.add(np.round(np.clip(p.uv, 0, 1) * 65535), 'u2', 2),

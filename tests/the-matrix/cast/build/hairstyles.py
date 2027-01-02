@@ -305,4 +305,9 @@ imp('beard', 'elvs_scruffy_beard1', tris=2500, scalp=False)
 imp('chinstrap', 'culturalibre_faun_beard', tris=1200, n=256, scalp=False)
 imp('tache', 'rehmanpolanski_moustache_viking', tris=800, n=256, scalp=False)
 
+# ------------------------------------------------------------------ groomed for one character
+import beard, locks
+style(lambda: beard.goatee(CUR), 'goatee')
+style(lambda: locks.set_hair(CUR), 'reddress')
+
 for _n in ['slick', 'bob2', 'shoulder', 'tousled', 'swept', 'chinstrap', 'tache']: STYLES.pop(_n)

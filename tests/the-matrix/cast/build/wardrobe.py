@@ -501,29 +501,8 @@ add('oracle_dress', 'f_heavy', oracle_outfit, hide=no_skirt)
 add('robe', 'f_lean', wrap_robe, hide=lambda F, P: P[:, 1] > F.y(0.6))
 
 # Woman in red
-def red_dress(F, n):
-    s = F.s
-    nk = F.nk; y0, y1 = F.y(1.33), nk['c'][1] - 0.01
-    def f(C):  # halter: one panel narrowing from the bust to the neck, bare shoulders and an open back
-        t = np.clip((C['y'] - y0) / (y1 - y0), 0, 1)
-        half = lerp(0.17, nk['rx'] * 0.95, t ** 0.75) * 1.0
-        front = np.maximum(y0 - C['y'], half - C['ax'])
-        back = F.y(1.20) + (y0 - F.y(1.20)) * ss(0.03, 0.15, C['ax']) - C['y']
-        return lerp(back, front, ss(-0.03, 0.02, C['z'] - zc(F)))
-    def straps(g, F):
-        return collar(F, None, 0.022, 0.009, 0.0, 0, 0.0, n=32, rise=0.006, thick=0.003, hug=1.0)
-    def cowl(B):
-        x, y, z = B.P.T; m = frontm(B, F)
-        u = (y - F.y(1.40) + 0.05 * np.exp(-(x / 0.09) ** 2) * 1.0) / 0.035
-        B.h += m * 0.0008 * np.sin(u * 2 * np.pi) * ss(-3.5, -1.5, u) * ss(0.14, 0.06, np.abs(x))
-        # soft gathers at the waist sides
-        w = np.exp(-((y - F.y(1.10)) / 0.07) ** 2) * ss(0.05, 0.13, np.abs(x))
-        B.h += (torm(B) | B.issk) * w * 0.0012 * np.sin(y * 150 + (fbm3(B.P, 10, 2, 3) - 0.5) * 12)
-    return dress(F, n, 0.50, 1.08, -0.01, 0.006, 0.0, False, 56, field=f, folds=0.3, famp=0.002, skease=0.012, fall=0.3, n=1024, drape=0.7, front=0.0, follow=0.75,
-                 extra=[straps], paint=cowl, rise=0.012)
-
-
-add('reddress', 'f_lean', red_dress, hide=lambda F, P: P[:, 1] > F.y(0.75))
+import halter
+add('reddress', 'f_lean', halter.red_dress, hide=lambda F, P: P[:, 1] > F.y(0.75))
 
 # generic womenswear
 add('f_skirt', 'f_avg', lambda F, n: plain_skirt(F, n, 1.05, 0.50, True, ease=0.014, flare=0.03, seed=61, stiff=0.12, maxD=0.12), hide=False)
@@ -682,20 +661,41 @@ def ballcap(n):
 hadd('cap', ballcap, hat=1)
 
 
+def chin_strap(width=0.010, thick=0.0022, gap=0.002, slot=1):
+    """One flat strap from inside the helmet, down just ahead of the ear, along the underside of the jaw and
+    under the chin."""
+    from hair import scalp
+    S = scalp().S
+    half = np.array([[0.076, 0.318, 0.044], [0.075, 0.290, 0.044], [0.072, 0.262, 0.045], [0.067, 0.236, 0.049], [0.059, 0.217, 0.057],
+                     [0.048, 0.202, 0.070], [0.034, 0.190, 0.086], [0.017, 0.183, 0.099]])
+    P = spline(np.vstack([half, [[0, 0.180, 0.104]], half[::-1] * [-1, 1, 1]]), 41)
+    free = ss(0.285, 0.315, P[:, 1])[:, None]  # the ends rise into the helmet
+    top = P + np.sign(P) * [0.012, 0, 0]
+    for _ in range(12):
+        ti, bw, _ = S.closest(P); q = S.point(ti, bw); N = norm(S.interp(S.N, ti, bw))
+        P = lerp(q + N * (gap + thick), top, free)
+        P[1:-1] = 0.5 * P[1:-1] + 0.25 * (P[:-2] + P[2:])
+    ti, bw, _ = S.closest(P); N = norm(ndimage.gaussian_filter1d(norm(S.interp(S.N, ti, bw)), 2.0, axis=0, mode='nearest'))
+    t = norm(np.gradient(P, axis=0)); sd = norm(np.cross(t, N)); N = norm(np.cross(sd, t))
+    # a little wider where it cups the chin
+    w = (width * (1 + 0.5 * np.exp(-(P[:, 0] / 0.02) ** 2)))[:, None]
+    g = grid(np.stack([P - sd * w / 2 - N * 0.0008, P, P + sd * w / 2 - N * 0.0008], 1), slot=slot)
+    if (g.N * np.repeat(N, 3, 0)).sum() < 0: g.flip()
+    return solidify(g, thick)
+
+
 def helmet(n, kind='army'):
     rim = rimline(0.345, 0.300 if kind == 'army' else 0.285, 0.275)
     g = dome_shell(rim, 0.022, 0.012, 12, 40, flare=0.012 if kind == 'army' else 0.004, thick=0.008)
     parts = [g, tube(g.rim, 0.005, 5, closed=True, slot=1)]
-    for sg in (1, -1):
-        P, _ = on_head([[sg * 0.08, 0.30, 0.045], [sg * 0.07, 0.24, 0.05], [sg * 0.04, 0.195, 0.09], [0, 0.185, 0.10]], 0.006)
-        parts.append(tube(spline(np.vstack([P[0] + [sg * 0.02, 0.01, 0], P[1:]]), 10), 0.006, 4, flat=0.4, slot=1))
+    parts.append(chin_strap())
     if kind == 'swat':
         parts.append(rbox([0, 0.385, 0.135], [0.04, 0.035, 0.015], 0.004, 1, slot=2))
     return head_finish(n, parts)
 
 
-hadd('helmet', helmet, hat=1)
-hadd('helmet2', lambda n: helmet(n, 'swat'), hat=1)
+hadd('helmet', helmet, hat=1, hug=[0.30, 0.27])
+hadd('helmet2', lambda n: helmet(n, 'swat'), hat=1, hug=[0.30, 0.27])
 
 
 def headset(n):
