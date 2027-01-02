@@ -1,0 +1,4 @@
+Rorschach and the scramblers
+
+All meshes, textures and motion in this folder were generated procedurally for
+this game by the scripts in tests/blindsight/alien/. No third-party assets.
