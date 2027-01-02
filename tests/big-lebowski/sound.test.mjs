@@ -7,12 +7,13 @@ import { allLines } from '../../games/big-lebowski/js/core/lines.js';
 import { ROLES } from '../../games/big-lebowski/js/core/roster.js';
 import { lipTrack, lipsAt, LIPS_HZ } from '../../games/big-lebowski/js/core/lips.js';
 import { MOODS, FACES, faceOf } from '../../games/big-lebowski/js/core/moods.js';
-import { pages, pageAt } from '../../games/big-lebowski/js/core/subs.js';
+import { pages, pageAt, teaser } from '../../games/big-lebowski/js/core/subs.js';
 import { MUSIC, TEMPO, AMBIENCE, LOOPS, SFX } from '../../games/big-lebowski/js/core/cues.js';
 import { TRACKS, SAMPLES, BEDS, LOOPED } from '../../games/big-lebowski/js/sound/tracks.js';
 import { Synth } from '../../games/big-lebowski/js/sound/synth.js';
 import { CAPTIONS } from '../../games/big-lebowski/js/sound/index.js';
 import { parsePack } from '../../games/big-lebowski/js/app/voice.js';
+import { decodeTrack } from '../../games/big-lebowski/js/core/speech.js';
 import { rhythm } from '../../games/big-lebowski/js/core/games.js';
 import { league } from '../../games/big-lebowski/js/bowl/league.js';
 
@@ -35,6 +36,9 @@ test('every line of every chapter has its recording', () => {
       assert.ok(cs > 15 && cs < 6000, `odd length ${cs}: ${l.text}`);
       const perChar = cs / Math.max(14, l.text.length); assert.ok(perChar > 2.5 && perChar < 40, `odd pace ${perChar.toFixed(1)}: ${l.text}`);
       assert.ok(MOODS[mood], `unknown mood: ${l.text}`);
+      const tr = e[5] && decodeTrack(new Uint8Array(pk.buf, pk.base + e[4], e[5]));
+      assert.ok(tr && tr.t.length > 1, `no lip sync: ${l.text}`);
+      assert.ok(tr.t[tr.t.length - 1] < cs / 100 + 0.3 && tr.t.every((t, i) => !i || t >= tr.t[i - 1]), `lip sync out of step: ${l.text}`);
     }
   }
   assert.equal(readdirSync(new URL('voice/', A)).length, voiced.length);
@@ -64,6 +68,10 @@ test('rhythm notes land on the beat of the music', () => {
   const at = 12.34, G = rhythm({ n: 4 }); G.start({ music: 'psych', h: { beat: () => at } });
   for (const n of G.notes) { const k = (at + n.t) * TEMPO.psych / 60; assert.ok(Math.abs(k - Math.round(k)) < 1e-6); }
   const H = rhythm({ n: 2, bpm: 60 }); H.start({ music: null, h: {} }); assert.equal(H.notes[1].t - H.notes[0].t, 2);
+});
+
+test('prompts for long lines are cut short cleanly', () => {
+  for (const max of [40, 52, 80, 120]) for (const l of all) { const t = teaser(l.text, max); assert.ok(t.length > 0 && t.length <= max + 2, t); }
 });
 
 test('long lines are paged without losing a word', () => {
