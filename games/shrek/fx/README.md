@@ -70,11 +70,12 @@ import { span } from '../../../fx/span.js';
 const B = { from: [x, y, z], to: [x, y, z], width: 2.6, sag: 2.5 };
 colliders: [...span(B).colliders(undefined, { id: 'bridge' })]
 // in the view
-const b = fx.bridge({ ...B, rail: 1.1, gaps: [[.4, .43]], missing: .03, posts: true, persist: false });
+const b = fx.bridge({ ...B, rail: 1.1, gaps: [[.4, .43]], missing: .03, posts: true, persist: false, flimsy: 0..1 });   // flimsy: thin gappy planks, sparse zig-zag lashings
 b.heightAt(u); b.pointAt(u, side); b.project(pos);   // u 0..1 along the span
 b.sway(1); b.set({ loads: [{ pos | u, weight }] });  // characters standing on it load it automatically
 b.burn(u | pos, { speed, max, collapse: seconds }); b.burning(u);
-b.drop(u?); b.reset(); b.remove();
+b.heave(u, { y, x, roll, w: 8 });                   // hold the deck displaced around u; heaveK(u, c, w / len) in span.js gives the share felt elsewhere
+b.drop(u?, { shed: .35, wall, now }); b.reset(); b.remove();   // wall: metres out from `from` where the falling half comes to rest
 ```
 The deck dips and sways a little around the resting curve, so walkers on `span().colliders()` stay planted. The bridge rebuilds itself between scenes unless `persist`. Turn its colliders off with `g.world.toggle('bridge', false)` when it falls.
 

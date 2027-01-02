@@ -1,7 +1,7 @@
 // Rope bridge: loose planks on simulated ropes that sag and sway under load, burn and collapse.
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, random } from '../engine/math.js';
-import { span } from './span.js';
+import { span, heaveK } from './span.js';
 import { Verlet, Tube } from './soft.js';
 import { flame, fire, ember, plume, v } from './kit.js';
 import { TUNE } from './tune.js';
@@ -31,16 +31,18 @@ export function createBridge(R, F, K, o = {}) {
   const M = clamp(Math.round(len / 1), 8, 48) + 1, V = new Verlet(M); V.drag = .01;
   const dip = new Float32Array(M), dipV = new Float32Array(M), roll = new Float32Array(M), rollV = new Float32Array(M), goal = new Float32Array(M), goalR = new Float32Array(M);
   let sway = 0, swayV = 0, bob = 0, bobV = 0, t = 0, loads = [], dropped = false, cut = -1, acc = 0;
-  const reset = () => { for (let i = 0; i < M; i++) V.put(i, ...S.pointAt(i / (M - 1))); V.w.fill(1); V.w[0] = V.w[M - 1] = 0; V.links = []; for (let i = 0; i < M - 1; i++) V.link(i, i + 1); dip.fill(0); dipV.fill(0); roll.fill(0); rollV.fill(0); sway = swayV = bob = bobV = 0; dropped = false; cut = -1; };
+  const fl = +o.flimsy || 0, heave = { u: .5, y: 0, x: 0, roll: 0, w: 8 }; let wall = null;
+  const reset = () => { for (let i = 0; i < M; i++) V.put(i, ...S.pointAt(i / (M - 1))); V.w.fill(1); V.w[0] = V.w[M - 1] = 0; V.links = []; for (let i = 0; i < M - 1; i++) V.link(i, i + 1); dip.fill(0); dipV.fill(0); roll.fill(0); rollV.fill(0); sway = swayV = bob = bobV = 0; dropped = false; cut = -1; wall = null; heave.y = heave.x = heave.roll = 0; };
   reset();
 
   // planks
-  const pitch = o.pitch || (lvl < 1 ? .6 : .36), NP = Math.max(2, Math.floor(len / pitch));
+  const pitch = o.pitch || (lvl < 1 ? .6 : .36 + fl * .06), NP = Math.max(2, Math.floor(len / pitch));
   const planks = [];
   const gaps = o.gaps || [];
   for (let i = 0; i < NP; i++) {
     const u = (i + .5) / NP, miss = gaps.some(g => (Array.isArray(g) ? u >= g[0] && u <= g[1] : Math.abs(u - g) < .5 / NP)) || (o.missing && r() < o.missing);
-    planks.push({ u, miss, w: width * (1 + r() * .12), d: pitch * (.72 + r() * .16), th: .06 + r() * .03, off: (r() - .5) * .08, tw: new THREE.Quaternion().setFromEuler(E.set((r() - .5) * .08, (r() - .5) * .1, (r() - .5) * .05)), tone: .7 + r() * .45, fire: -1, char: 0, fall: null, p: new THREE.Vector3(), q: new THREE.Quaternion() });
+    const j = 1 + fl * 1.2, stub = fl && r() < .08 * fl ? .7 : 1;
+    planks.push({ u, miss, w: width * (1 + r() * .12 * j) * stub, d: pitch * (.72 - fl * .16 + r() * .16), th: (.06 + r() * .03) * (1 - fl * .3), off: (r() - .5) * .08 * j + (1 - stub) * width * .5, tw: new THREE.Quaternion().setFromEuler(E.set((r() - .5) * .08 * j, (r() - .5) * .1 * j, (r() - .5) * .05 * j)), tone: .7 + r() * .45, fire: -1, char: 0, fall: null, p: new THREE.Vector3(), q: new THREE.Quaternion() });
   }
   const burnAttr = new THREE.InstancedBufferAttribute(new Float32Array(NP * 2), 2); burnAttr.setUsage(THREE.DynamicDrawUsage);
   const pg = plankGeometry(); pg.setAttribute('aBurn', burnAttr);
@@ -66,9 +68,9 @@ export function createBridge(R, F, K, o = {}) {
   const sides = lvl >= 2 ? 6 : 4, rr = o.rope || .045;
   const lines = [];
   const line = (side, up, rad) => { for (const part of [0, 1]) { const tb = new Tube(M, sides, ropeMat); tb.mesh.castShadow = lvl >= 2; root.add(tb.mesh); lines.push({ tb, side, up, rad, part, pts: new Float32Array(M * 3) }); } };
-  for (const s of [-1, 1]) { line(s * (half - .12), -.1, rr * 1.3); if (rail) { line(s * (half + .08), rail, rr); if (lvl >= 1) line(s * (half + .02), rail * .5, rr * .6); } }
+  for (const s of [-1, 1]) { line(s * (half - .12), -.1, rr * 1.3); if (rail) { line(s * (half + .08), rail, rr); if (lvl >= 1 && !fl) line(s * (half + .02), rail * .5, rr * .6); } }
   // hangers between rail and deck
-  const NH = rail ? Math.max(2, Math.floor(len / (lvl >= 2 ? .9 : 1.8))) : 0;
+  const NH = rail ? Math.max(2, Math.floor(len / (fl ? 1.3 : lvl >= 2 ? .9 : 1.8))) : 0;
   const hg = new THREE.CylinderGeometry(rr * .6, rr * .6, 1, 5, 1, true);
   const hangers = NH ? new THREE.InstancedMesh(hg, ropeMat, NH * 4) : null;
   if (hangers) { hangers.frustumCulled = false; hangers.userData.noGi = true; root.add(hangers); }
@@ -106,6 +108,8 @@ export function createBridge(R, F, K, o = {}) {
     pointAt(u, side = 0) { node(u, _p); frameAt(u, _x, _y, _z); return _p.addScaledVector(_x, side).toArray(); },
     project: S.project,
     sway(amount = 1) { swayV += amount * (r() < .5 ? -1 : 1); bobV -= amount * .8; return H; },
+    // Hold the deck displaced around u: { y, x (sideways), roll, w (reach in metres) }. Scenes drive it in step with whoever bounces.
+    heave(u = .5, q = {}) { heave.u = u; heave.y = q.y || 0; heave.x = q.x || 0; heave.roll = q.roll || 0; heave.w = q.w || 8; return H; },
     // set({ loads: [[x,y,z] | { pos, weight } | { u, weight }], sway, burn, drop })
     set(q = {}) {
       if (Array.isArray(q)) q = { loads: q };
@@ -124,13 +128,16 @@ export function createBridge(R, F, K, o = {}) {
     },
     burning: u => { const p = planks[clamp(Math.floor(u * NP), 0, NP - 1)]; return p.fire >= 0 && !p.fall; },
     // Collapse. u is where the ropes part (default: the first fire, else the middle).
-    drop(u) {
+    // opt: { shed: share of planks lost, wall: metres out from the near anchor that the falling half stops at, now: hang at once }
+    drop(u, opt = {}) {
       if (dropped) return H;
       if (Array.isArray(u)) u = S.project(u).u;
       u ??= fires[0]?.u ?? .5;
       dropped = true; cut = clamp(Math.floor(u * (M - 1)), 0, M - 2);
       V.links = V.links.filter(l => l.a !== cut); V.o.set(V.p);
-      for (const p of planks) if (!p.fall && !p.miss && (Math.abs(p.u - u) * len < 4 || r() < .35)) release(p, 2);
+      for (const p of planks) if (!p.fall && !p.miss && (Math.abs(p.u - u) * len < 4 || r() < (opt.shed ?? .35))) release(p, 2);
+      wall = opt.wall ?? null;
+      if (opt.now) for (let i = 1; i < M - 1; i++) { const near = i <= cut, a = near ? S.from : S.to, k = near ? 1 : -1, d = (near ? i : M - 1 - i) / (M - 1) * len, out = Math.min(d, wall ?? 1); V.put(i, a[0] + S.dir[0] * out * k, a[1] - d, a[2] + S.dir[2] * out * k); }
       const at = node(u, _p).toArray();
       F.spawn('splinters', { pos: at, scale: 2 }); if (fires.length) F.spawn('embers_burst', { pos: at, scale: 2 });
       return H;
@@ -153,7 +160,8 @@ export function createBridge(R, F, K, o = {}) {
     remove() { if (!root.parent) return; root.removeFromParent(); lamps.forEach(l => l.remove()); deck.dispose(); hangers?.dispose(); owned.forEach(g => g.dispose()); lines.forEach(l => l.tb.g.dispose()); F.drop(H); },
   };
 
-  function offsetY(u) { const f = clamp(u) * (M - 1), i = Math.min(M - 2, Math.floor(f)), k = f - i; return -(dip[i] + (dip[i + 1] - dip[i]) * k) + bob * 4 * u * (1 - u); }
+  function offsetY(u) { const f = clamp(u) * (M - 1), i = Math.min(M - 2, Math.floor(f)), k = f - i; return -(dip[i] + (dip[i + 1] - dip[i]) * k) + bob * 4 * u * (1 - u) + heave.y * heaveAt(u); }
+  function heaveAt(u) { return heaveK(u, heave.u, heave.w / len); }
 
   function gather() {
     goal.fill(0); goalR.fill(0);
@@ -177,6 +185,10 @@ export function createBridge(R, F, K, o = {}) {
   function step(dt) {
     if (dropped) {
       V.integrate(dt, 0, -TUNE.gravity, 0); V.solve(12);
+      if (wall !== null) for (let i = 1; i <= cut; i++) {
+        const d = (V.p[i * 3] - S.from[0]) * S.dir[0] + (V.p[i * 3 + 2] - S.from[2]) * S.dir[2], lim = Math.min(wall, i / (M - 1) * len);
+        if (d < lim) { V.p[i * 3] += S.dir[0] * (lim - d); V.p[i * 3 + 2] += S.dir[2] * (lim - d); V.o[i * 3] = V.p[i * 3]; V.o[i * 3 + 2] = V.p[i * 3 + 2]; }
+      }
       for (let i = 0; i < M; i++) roll[i] *= .98;
       return;
     }
@@ -188,8 +200,9 @@ export function createBridge(R, F, K, o = {}) {
       const u = i / (M - 1), k = 4 * u * (1 - u);
       dipV[i] += ((goal[i] * Math.min(1, k * 3) - dip[i]) * 50 - dipV[i] * 7) * dt; dip[i] += dipV[i] * dt;
       rollV[i] += ((clamp(goalR[i], -.12, .12) + sway * .25 * k - roll[i]) * 30 - rollV[i] * 5) * dt; roll[i] += rollV[i] * dt;
-      const s = sway * k;
-      V.p[i * 3] = S.from[0] + S.dir[0] * len * u + S.left[0] * s; V.p[i * 3 + 1] = S.heightAt(u) - dip[i] + bob * k; V.p[i * 3 + 2] = S.from[2] + S.dir[2] * len * u + S.left[2] * s;
+      const hv = heave.y || heave.x || heave.roll ? heaveAt(u) : 0, s = sway * k + heave.x * hv;
+      if (hv) roll[i] += (heave.roll * hv - roll[i]) * .2;
+      V.p[i * 3] = S.from[0] + S.dir[0] * len * u + S.left[0] * s; V.p[i * 3 + 1] = S.heightAt(u) - dip[i] + bob * k + heave.y * hv; V.p[i * 3 + 2] = S.from[2] + S.dir[2] * len * u + S.left[2] * s;
     }
   }
 
@@ -250,6 +263,15 @@ export function createBridge(R, F, K, o = {}) {
       const at = (u, s, up, out) => { frameAt(u, _x, _y, _z); return node(u, out).addScaledVector(_x, s * (up ? half + .08 : half - .12)).addScaledVector(_y, up ? rail - Math.sin(u * Math.PI) * .1 : -.1); };
       for (let i = 0; i < NH; i++) for (const s of [-1, 1]) {
         const u0 = i / NH, u1 = (i + 1) / NH, gone = cut >= 0 && u0 * (M - 1) < cut + 1 && u1 * (M - 1) > cut;
+        if (fl) {
+          // one slack diagonal per bay, zig-zagging, with the odd one snapped
+          if (gone || (i * 7 + (s > 0 ? 3 : 0)) % 11 === 5) { hangers.setMatrixAt(k++, _m.makeScale(0, 0, 0)); continue; }
+          const odd = (i + (s > 0 ? 1 : 0)) % 2;
+          at(odd ? u1 : u0, s, 0, a); at(odd ? u0 : u1, s, 1, b);
+          _y.subVectors(b, a); const l = _y.length(); _q2.setFromUnitVectors(UP, _y.divideScalar(l || 1));
+          hangers.setMatrixAt(k++, _m.compose(_p.addVectors(a, b).multiplyScalar(.5), _q2, _s.set(1, l, 1)));
+          continue;
+        }
         for (const flip of lvl >= 2 ? [0, 1] : [0]) {
           if (gone) { hangers.setMatrixAt(k++, _m.makeScale(0, 0, 0)); continue; }
           at(flip ? u1 : u0, s, 0, a); at(lvl >= 2 ? (flip ? u0 : u1) : u0, s, 1, b);

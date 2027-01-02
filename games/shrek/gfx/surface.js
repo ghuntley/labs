@@ -62,7 +62,7 @@ vForm.x /= max(length(modelMatrix[0].xyz), 1e-4);
 // sS: rgb subsurface colour, w transmission
 // sM: channel mask for height
 // sT: x sheen, y glow, z anti-tiling, w silhouette carving
-// sK: x rock strata, y share of crater glow, z strata scale
+// sK: x rock strata, y share of crater glow, z strata scale, w share of the flat face normal
 // Optional features are switched by uniforms so that materials share programs.
 export const FRAG_HEAD = /* glsl */`
 varying vec4 vEdge; varying vec2 vForm; varying vec2 vSUv; varying vec3 vObj;
@@ -94,6 +94,11 @@ vec3 sN = normalize(vNormal);
 #ifdef DOUBLE_SIDED
 sN *= sFace;
 #endif
+if (sK.w > 0.) {
+  // faceting worked out per pixel, so chiselled rock can ship with shared vertices
+  vec3 fn = cross(dFdx(sP), dFdy(sP)); float fl = length(fn);
+  if (fl > 1e-12) { fn /= fl; if (dot(fn, sN) < 0.) fn = -fn; sN = normalize(mix(sN, fn, sK.w)); }
+}
 vec3 sWN = inverseTransformDirection(sN, viewMatrix);
 #ifdef S_LIB
 vec2 sUv0 = vSUv * sA.x;
