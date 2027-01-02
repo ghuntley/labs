@@ -5,7 +5,7 @@
 // id: [display name, height m, build, costumes (first is default)]
 export const CAST = {
   neo: ['Neo', 1.85, 'm', ['coat', 'casual', 'office', 'black', 'ship', 'dojo', 'pod', 'shirtless']],
-  trinity: ['Trinity', 1.74, 'f', ['leather', 'coat', 'ship', 'club']],
+  trinity: ['Trinity', 1.74, 'f', ['leather', 'coat', 'ship', 'club', 'dress', 'assault']],
   morpheus: ['Morpheus', 1.87, 'M', ['coat', 'suit', 'ship', 'dojo', 'captive']],
   smith: ['Agent Smith', 1.86, 'm', ['suit', 'noglasses']],
   brown: ['Agent Brown', 1.85, 'm', ['suit']],
