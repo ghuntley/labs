@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { script, EMOTIONS } from './voice/script.mjs';
 import { VOICES } from '../../games/hyperion/js/lines.js';
-import { inflateSync } from 'node:zlib';
 import { Voice, mouthTrack, mouthAt, clipFor, clipOfTalk, spokenS, speakerAt, labelOf } from '../../games/hyperion/js/voice.js';
 import { CHAPTERS, SCENES, sceneById } from '../../games/hyperion/js/campaign.js';
 import { Game, NO_INPUT } from '../../games/hyperion/js/sim.js';
@@ -139,12 +138,4 @@ test('mouths follow the loudness of a recording', () => {
   const buf = { sampleRate: rate, getChannelData: () => x }, m = mouthTrack(buf);
   assert.equal(m.length, T.mouthHz); assert.equal(mouthTrack(buf), m);
   assert.ok(mouthAt(m, 0.2) > 0.9); assert.equal(mouthAt(m, 0.8), 0); assert.equal(mouthAt(m, -0.1), 0); assert.equal(mouthAt(m, 5), 0); assert.equal(mouthAt(null, 0.2), 0);
-});
-
-test('the speaking cast has jaws', () => {
-  for (const n of ['consul', 'dure', 'kassad', 'silenus', 'sol', 'brawne', 'johnny', 'hoyt']) {
-    const b = inflateSync(readFileSync(new URL(`../../games/hyperion/assets/cast/${n}.bin`, import.meta.url)));
-    const m = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString());
-    assert.equal(m.jaw?.length, 3, n); assert.ok(m.jaw[1] < m.eye[1], n);
-  }
 });

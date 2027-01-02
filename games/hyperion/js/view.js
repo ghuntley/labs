@@ -4,7 +4,8 @@ import { Renderer, QUALITY, LEVELS } from './gfx/renderer.js';
 import { FX } from './gfx/fx.js';
 import { Scenery, beamMaterial, domeMaterial } from './gfx/scenery.js';
 import { model, instance } from './gfx/kit.js';
-import { loadBody, loadClips, Figure, LIB } from './gfx/actors.js';
+import { loadBody, loadClips, trimBodies, Figure, look as faceLight } from './gfx/actors.js';
+import { moodAt } from './acting.js';
 import { U, settings, tierKey } from './gfx/materials.js';
 import { Contacts } from './gfx/contact.js';
 import { CAST, same, PILGRIMS } from './cast.js';
@@ -72,7 +73,6 @@ export class View {
     const kit = new Set(['shard']);
     for (const w of who) {
       if (carries(g, w)) kit.add('baby');
-      if (CAST[w]?.hat) kit.add(CAST[w].hat);
       for (const k of ['gun', 'melee']) for (const r of ['foe', 'me']) for (const m of Object.values(armsFor(g, w, r, k))) if (m) kit.add(m);
     }
     if (L.battle) kit.add('sword');
@@ -86,7 +86,7 @@ export class View {
   pursuer(g) { return { data: 'phage', squid: 'squid', mat: 'skimmer' }[g.o.vehicle] || 'skimmer'; }
   async preload(g) {
     const n = this.needs(g);
-    await Promise.all([loadClips(), ...n.bodies.map(async b => { this.B[b] = await loadBody(b); }), ...n.kit.map(async k => { this.K[k] = await model(k); })]);
+    await Promise.all([loadClips(), ...n.bodies.map(async b => { const d = await loadBody(b); if (!d.gone) this.B[b] = d; }), ...n.kit.map(async k => { this.K[k] = await model(k); })]);
   }
   // Builds the world for a game. Resolves false when superseded.
   async load(g, reuse = false) {
@@ -96,6 +96,7 @@ export class View {
     if (!(reuse && this.sc.root && this.sc.L === g.L && this.sc.dressed?.tier === tierKey())) { if (!await this.sc.build(g.L, alive)) return false; }
     await pre;
     if (!alive()) return false;
+    for (const b of trimBodies(this.needs(g).bodies, this.R.q.detail ? T.bodiesKept : T.bodiesKeptLow)) delete this.B[b];
     this.setup(g);
     this.R.canvas.dataset.fx = this.features().join(' ');
     return true;
@@ -106,7 +107,7 @@ export class View {
     for (const p of this.peerFigs.values()) p.f?.dispose();
     this.figs.clear(); this.extras = []; this.peerFigs.clear(); this.objs.clear();
     if (this.root) { this.root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.ownMat) o.material.dispose(); }); this.R.scene.remove(this.root); this.root = null; }
-    this.hero = this.craft = null; this.g = null; this.contact.begin(); this.contact.end();
+    this.hero = this.craft = null; this.g = null; this.mood = ''; delete this.R.canvas.dataset.face; delete this.R.canvas.dataset.mood; this.contact.begin(); this.contact.end();
   }
   own(geo, mat, parent = this.root) { const m = new THREE.Mesh(geo, mat); m.userData.own = m.userData.ownMat = true; parent.add(m); return m; }
   glow(color, i = 4) { return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: i, roughness: 0.35 }); }
@@ -117,14 +118,12 @@ export class View {
     const g = this.g, carry = carries(g, who) && !extra.gun && !extra.hand;
     const f = new Figure(this.B[d.body], { ...d, ...extra, carry, gun: extra.gun === 'rifle' });
     f.who = who;
-    const J = f.def.J, j = n => V3(J[LIB.B[n] * 3], J[LIB.B[n] * 3 + 1], J[LIB.B[n] * 3 + 2]);
     const hold = (m, side) => { const o = this.prop(m, 1, f.bone('hand' + side)); o.position.set(side === 'R' ? -0.08 : 0.08, -0.03, 0); o.rotation.z = Math.PI / 2; return o; };
     if (extra.hand) hold(extra.hand, 'R');
     if (extra.off === 'blade') hold('blade', 'L');
     if (extra.off === 'shield') { f.shield = this.prop('shield', 0.9, f.root); }
     if (extra.gun) { f.gun = this.prop(extra.gun, extra.gun === 'pistol' ? 1.3 : 1, f.root); }
     if (carry) { f.baby = this.prop('baby', 1, f.root); }
-    if (d.hat && this.K[d.hat]) { const o = this.prop(d.hat, 1, f.bone('head')); o.position.set(0, f.def.eye[1] - j('head').y + 0.07, 0.01); }
     this.root.add(f.root);
     return f;
   }
@@ -149,7 +148,7 @@ export class View {
         else if (L.crowdRing) { const a = r() * 6.28; x = Math.cos(a) * L.crowdRing; z = Math.sin(a) * L.crowdRing; }
         else { const b = L.bounds; x = lerp(b.x0 + 1, b.x1 - 1, r()); z = lerp(b.z0 + 1, b.z1 - 1, r()); }
       } while (tries++ < 20 && (L.blocked(x, z, 0.8) || g.stops.some(s => Math.hypot(s.x - x, s.z - z) < 3) || Math.hypot(x - g.p.x, z - g.p.z) < 4 || (g.center && Math.hypot(x - g.center.x, z - g.center.z) < 6)));
-      const f = this.figure(r.pick(L.crowdOf || CROWD), { idle: r.pick(['idle', 'idle2', 'idle3']) });
+      const f = this.figure(r.pick(L.crowdOf || CROWD), { idle: r.pick(['idle', 'idle2', 'idle3', 'stand', 'look', 'think']) });
       const roam = !L.crowdAt && !L.crowdRing;
       this.extras.push({ f, kind: 'crowd', x, z, hx: x, hz: z, tx: x, tz: z, yaw: roam ? r() * 6.28 : Math.atan2(-x, -z), wait: r() * 5, roam, speed: 0 });
     }
@@ -356,6 +355,19 @@ export class View {
     const lookAt = (a, b) => (b && b !== a ? wrap(Math.atan2(b.x - a.x, b.z - a.z) - a.yaw) : 0);
     const frozen = g.stopT > 0 ? 0 : 1;
     const mouth = a => (g.voice ? (a === saying ? g.voice.mouth || 0 : 0) : undefined);
+    // everyone in a conversation takes on something of its feeling
+    const clip = g.voice?.c || (g.talk ? clipOfTalk(g) : clipFor(g.bark)), lead = spk || (g.talk ? this.speaker(g, true) : null);
+    const mood = clip ? moodAt(clip.id, g.voice?.c ? g.voice.t : (g.talk?.t || 0)) : null;
+    this.mood = lead && mood ? mood.emo : '';
+    const act = (s, a, f) => {
+      s.far = Math.hypot(a.x - cam.x, a.z - cam.z) > T.faceFarM;
+      if (a === saying) s.tone = g.voice?.tone;
+      if (a === lead) { s.mood = mood; s.feelK = a === saying ? 1 : 0.7; }
+      else if (g.talk && mood) { s.mood = mood; s.feelK = T.hearFeelK; }
+      s.hear = !!g.talk && a !== saying && !s.combat && !f.gun;
+      s.still = !!f.baby;
+      return s;
+    };
     if (this.hero) {
       const s = { speed: p.speed, act: p.act, actT: p.actT, key: p.key, move: p.move, lead: p.lead, combat: g.fighting && g.arms !== 'rifle' && !g.done && !g.talk, aim: p.aimT > 0, talk: saying === p && !!g.talk, mouth: mouth(p), crouch: p.crouch || (g.hz === 'wind' && g.holding && g.gust.st === 'blow'), look: g.talk ? lookAt(p, spk) : 0 };
       if (g.mode === 'rhythm') {
@@ -367,7 +379,13 @@ export class View {
       }
       if (g.failed && (g.mode === 'rhythm' || g.mode === 'stealth')) s.act = null;
       if (p.speed > 0.5 && Math.abs(wrap(Math.atan2(p.vx, p.vz) - p.yaw)) > 2) s.back = true;
-      this.animate(this.hero, p, dt * frozen, s);
+      act(s, p, this.hero);
+      const sh = g.talk && !this.cine && this.shot?.subj === p && this.shot.other ? this.shot : null;
+      if (sh) { // cheat toward the lens
+        const to = Math.atan2(sh.other.x - p.x, sh.other.z - p.z), tc = Math.atan2(sh.pos.x - p.x, sh.pos.z - p.z);
+        s.look = 0;
+        this.animate(this.hero, { ...p, yaw: to + wrap(tc - to) * 0.5 }, dt * frozen, s);
+      } else this.animate(this.hero, p, dt * frozen, s);
       this.hero.root.visible = !this.hideHero;
       if (p.shift > 0 && p.speed > 2 && Math.random() < 0.6) fx.emit(p.x + rnd(0.3), p.y + 0.4 + Math.random() * 1.3, p.z + rnd(0.3), { color: 0xc0d8ff, i: 2, s0: 0.12, s1: 0, life: 0.5, a: 0.7 });
       if (p.speed > 6.5 && L.terrain && !L.walk && Math.random() < dt * 8) fx.puff(at(p, 0.1), { n: 1, size: 0.35, a: 0.18, life: 0.7 });
@@ -386,7 +404,8 @@ export class View {
         if (a.act === 'follow' && a.move2 === 'charge') { s.clip = 'lunge'; s.clipT = a.actT; }
         if (a.act === 'down') s.slow = !g.o.nonlethal && a.id % 2 === 0;
       }
-      if (a.who === 'shrike' && !a.act) { s.combat = false; }
+      act(s, a, f);
+      if (a.who === 'shrike') { s.hear = false; s.menace = this.revealT > 0 || s.combat ? 1 : 0; if (!a.act) s.combat = false; }
       if (a.role === 'listen' && g.o.song === 'mud') { s.clip = 'work'; }
       if (g.talk && this.shot?.subj === a && this.shot.other) { // cheat toward the lens
         const o = this.shot.other, c = this.shot.pos, to = Math.atan2(o.x - a.x, o.z - a.z), tc = Math.atan2(c.x - a.x, c.z - a.z);
@@ -408,7 +427,7 @@ export class View {
     // bystanders
     for (const e of this.extras) {
       const f = e.f, far = Math.hypot(e.x - cam.x, e.z - cam.z) > 90; f.root.visible = !far; if (far) continue;
-      if (e.kind === 'holo') { f.root.rotation.y = turn(f.root.rotation.y, Math.atan2(p.x - e.x, p.z - e.z), 2, dt); const on = g.voice ? g.voice.on && g.voice.who === 'gladstone' : g.line?.s === 'gladstone'; f.update(dt, { talk: on, mouth: g.voice ? (on ? g.voice.mouth || 0 : 0) : undefined }); continue; }
+      if (e.kind === 'holo') { f.root.rotation.y = turn(f.root.rotation.y, Math.atan2(p.x - e.x, p.z - e.z), 2, dt); const on = g.voice ? g.voice.on && g.voice.who === 'gladstone' : g.line?.s === 'gladstone'; f.update(dt, { talk: on, mouth: g.voice ? (on ? g.voice.mouth || 0 : 0) : undefined, tone: on ? g.voice?.tone : null, mood: on ? mood : null }); continue; }
       if (e.kind === 'duel') { e.t += dt; const k = Math.floor(e.t / 1.1); this.animate(f, { x: e.x, y: L.ground(e.x, e.z), z: e.z, yaw: e.yaw }, dt, { combat: true, act: 'strike', move: k % 2 ? 'slash' : 'slash2', actT: e.t % 1.1, lead: 0.3, key: k, rate: 1 }); continue; }
       if (e.roam) {
         const dx = e.tx - e.x, dz = e.tz - e.z, d = Math.hypot(dx, dz);
@@ -416,7 +435,7 @@ export class View {
         else { e.speed = damp(e.speed, 1.3, 4, dt); const st = Math.min(d, e.speed * dt); e.x += dx / d * st; e.z += dz / d * st; e.yaw = turn(e.yaw, Math.atan2(dx, dz), 5, dt); }
       }
       e.acc = (e.acc || 0) + dt; if (e.acc < 0.05 && dt > 0 && Math.hypot(e.x - cam.x, e.z - cam.z) > 30) continue;
-      this.animate(f, { x: e.x, y: L.ground(e.x, e.z), z: e.z, yaw: e.yaw }, e.acc, { speed: e.speed, talk: !e.roam && (e.hx * 7 | 0) % 2 === 0 }); e.acc = 0;
+      this.animate(f, { x: e.x, y: L.ground(e.x, e.z), z: e.z, yaw: e.yaw }, e.acc, { speed: e.speed, talk: !e.roam && (e.hx * 7 | 0) % 2 === 0, far: Math.hypot(e.x - cam.x, e.z - cam.z) > 12 }); e.acc = 0;
     }
 
     // markers and pickups
@@ -530,13 +549,14 @@ export class View {
         if (g.mode === 'flight') o = this.makeCraft(g, true);
         else {
           const who = PILGRIMS.filter(w => !same(w, g.scene.who))[pr.id % 6], body = CAST[who].body;
-          if (!this.B[body]) { loadBody(body).then(b => { this.B[body] = b; }).catch(() => {}); continue; }
+          if (!this.B[body]) { loadBody(body).then(b => { if (!b.gone) this.B[body] = b; }).catch(() => {}); continue; }
           if (carries(g, who) && !this.K.baby) { model('baby').then(m => { this.K.baby = m; }).catch(() => {}); continue; }
           o = { f: this.figure(who), t: 0, a: -1 };
         }
         this.peerFigs.set(pr.id, o);
       }
       if (g.mode === 'flight') { o.root.position.set(pr.x, pr.y, pr.z); o.root.rotation.y = Math.PI; o.f?.update(dt, { clip: g.veh.rider }); o.root.visible = Math.abs(pr.z - g.p.z) < 400; continue; }
+      o.f.root.visible = true;
       if (o.a !== pr.a) { o.a = pr.a; o.t = 0; o.key = (o.key || 0) + 1; } o.t += dt;
       const act = { [ACT.strike]: 'strike', [ACT.roll]: 'roll', [ACT.down]: 'down' }[pr.a] || null;
       this.animate(o.f, { x: pr.x, y: g.L.ground(pr.x, pr.z), z: pr.z, yaw: pr.yaw, act }, dt, { speed: pr.speed, act, actT: o.t, key: o.key, move: 'cross', crouch: pr.a === ACT.crouch, talk: pr.a === ACT.talk });
@@ -573,6 +593,19 @@ export class View {
     return to;
   }
 
+  // Whoever stands between the lens and the speaker of a framed shot steps out of it.
+  clearShot(g) {
+    const s = this.shot; if (!g.talk || this.cine || !s?.subj || g.mode === 'flight' || g.mode === 'rhythm') return;
+    const c = s.pos, o = s.subj, vx = o.x - c.x, vz = o.z - c.z, l2 = vx * vx + vz * vz || 1, keep = o === g.p ? this.hero : this.figs.get(o.id);
+    const one = f => {
+      if (!f || f === keep || !f.root.visible) return;
+      const a = f.root.position, u = ((a.x - c.x) * vx + (a.z - c.z) * vz) / l2;
+      if (u > -0.2 && u < 0.85 && Math.hypot(c.x + vx * u - a.x, c.z + vz * u - a.z) < 0.45 + (1 - u) * 0.5) f.root.visible = false;
+    };
+    one(this.hero); for (const f of this.figs.values()) one(f);
+    for (const e of this.extras) one(e.f); for (const q of this.peerFigs.values()) one(q.f);
+  }
+
   // A framed shot of whoever is speaking.
   talkShot(g) {
     const p = g.p, spk = this.speaker(g, true), key = g.talk.i + (g.talk.reply ? 'r' : '') + (spk ? ':' + (spk.id ?? 'p') : '');
@@ -588,10 +621,12 @@ export class View {
     const portrait = this.w < this.h;
     if (g.shrike && !g.shrike.hidden && this.revealT > 0 && !this.shownShrike) {
       this.shownShrike = true; const s = g.shrike, d = V3(p.x - s.x, 0, p.z - s.z).normalize(), dist = Math.min(7, dist2(p, s) * 0.8 + 2);
-      pos = at(s, 1.2).addScaledVector(d, Math.max(4, dist)).add(V3(d.z * 1.5, 0, -d.x * 1.5)); look = at(s, 2); fov = 50;
+      pos = at(s, 1.2).addScaledVector(d, Math.max(4, dist)).add(V3(d.z * 1.5, 0, -d.x * 1.5)); look = at(s, 2); fov = 50; subj = s; other = null;
     } else if (subj && other && i % 4 !== 3) {
       const face = Math.atan2(other.x - subj.x, other.z - subj.z), sgn = i % 2 ? 1 : -1;
-      const h = hOf(subj), dist = (portrait ? 3.4 : 2.6) + (i % 3) * 0.3, eye = at(subj, h * 0.9);
+      // close on the strongest lines, looser between them
+      const clip = clipOfTalk(g), mood = clip && moodAt(clip.id, 0.5), ask = g.line?.q && !g.talk.reply, close = (mood?.k > 1 || i % 3 === 1) && !ask;
+      const h = hOf(subj), dist = (close ? T.shotCloseM : T.shotMidM + (i % 2) * 0.3) * (portrait ? 1.1 : 1), eye = at(subj, h * 0.9);
       // try a few angles and keep the clearest line of sight
       let best = -1e9;
       for (const off of [0.4, -0.4, 0.7, -0.7, 0.15, -0.15]) for (const k of [1, 0.75]) {
@@ -600,12 +635,15 @@ export class View {
         for (const o of [p, ...cast]) {
           if (o === subj) continue;
           const vx = q.x - subj.x, vz = q.z - subj.z, l2 = vx * vx + vz * vz || 1, u = clamp(((o.x - subj.x) * vx + (o.z - subj.z) * vz) / l2, 0, 1.3);
-          const gap = Math.hypot(subj.x + vx * u - o.x, subj.z + vz * u - o.z); if (gap < 0.7) sc -= (0.7 - gap) * 6;
+          const gap = Math.hypot(subj.x + vx * u - o.x, subj.z + vz * u - o.z); if (gap < 0.9) sc -= (0.9 - gap) * 6;
         }
         if (sc > best) { best = sc; pos = q; }
       }
-      look = at(subj, h * (portrait ? 0.7 : 0.8));
-      fov = 38;
+      // the face sits in the upper third, clear of the words below; a wall behind the lens widens it
+      const d = pos.distanceTo(eye), base = portrait ? 34 : 36;
+      fov = Math.min(60, base * Math.max(1, T.shotCloseM * 0.85 / d));
+      const span = 2 * d * Math.tan(fov * (portrait ? 1.3 : 1) * Math.PI / 360);
+      look = at(subj, h - 0.14 - span * ((portrait ? 0.24 : 0.16) + (ask ? 0.08 : 0)));
     } else {
       const c = g.center || { x: (p.x + (g.talk.at?.x ?? p.x)) / 2, y: p.y, z: (p.z + (g.talk.at?.z ?? p.z)) / 2, r: 1.5 };
       const r = (c.r || 2) * (portrait ? 2.6 : 1.9) + 2.5;
@@ -684,6 +722,7 @@ export class View {
       if (g.done && g.endT > 0) this.yaw += dt * 0.15 * this.opts.motion;
     }
     if (!g.talk && this.shot) { this.shot = null; this.snap = true; }
+    this.cut = this.snap;
     if (this.snap) { this.camPos.copy(pos); this.camAt.copy(look); this.fov = fov; this.snap = false; }
     else { const a = 1 - Math.exp(-k * dt); this.camPos.lerp(pos, a); this.camAt.lerp(look, a); this.fov = damp(this.fov, fov, 5, dt); }
     cam.position.copy(this.camPos); cam.lookAt(this.camAt);
@@ -721,10 +760,23 @@ export class View {
     C.end();
   }
 
+  // While people talk, a soft light from beside the camera fills in faces the sun or lamps leave dark.
+  lightFaces(g, dt) {
+    const R = this.R, on = (g.talk || (this.cine && this.dof > 0.2)) && g.mode !== 'flight';
+    let want = 0;
+    if (on) {
+      const d = R.cam.getWorldDirection(V3()), back = clamp(0.5 + 0.5 * (d.x * R.sunDir.x + d.z * R.sunDir.z), 0, 1);
+      const sun = clamp(R.sun.intensity / 2.5, 0, 1), exp = R.post.grade.uExp.value || 1;
+      want = T.faceKeyK * lerp(0.75, lerp(0.25, 1, back), sun) / Math.max(0.6, exp);
+    }
+    this.keyV = dt > 0 && this.keyV !== undefined && !this.cut ? damp(this.keyV, want, 6, dt) : want;
+    faceLight.key.value.copy(R.sun.color).lerp(WHITE, 0.6).multiplyScalar(this.keyV);
+  }
+
   render(g, dt) {
     if (this.g !== g || !this.root) return;
     this.time += dt;
-    this.place(dt); this.camera(dt);
+    this.place(dt); this.camera(dt); this.clearShot(g);
     const R = this.R, G = R.post.grade;
     if (this.fx.storm && !g.L.ceil) { this.boltT -= dt; if (this.boltT <= 0) { this.boltT = 5 + Math.random() * 7; this.strike(); } }
     this.lightning = Math.max(0, this.lightning - dt * 3);
@@ -740,7 +792,22 @@ export class View {
     G.uFx.value.set(g.veh && (g.boosting || g.kick > 0) ? 0.05 * this.opts.motion : 0, Math.max(this.hurtV * 0.8, low, heat) * Math.max(0.3, fl), this.flashV * fl * 0.6, this.fade);
     G.uDof.value.set(this.dofAt, this.dof * this.opts.focus, this.dofFar);
     this.groundShadows(g);
+    this.lightFaces(g, dt);
     R.render(dt, this.focus);
+    this.report(g);
+  }
+
+  // What the cast is acting, and how far down the screen the framed face sits.
+  report(g) {
+    const d = this.R.canvas.dataset, s = g.talk && !this.cine && this.shot;
+    let face = '';
+    if (s?.subj && s.other) {
+      const f = s.subj === g.p ? this.hero : this.figs.get(s.subj.id);
+      if (f) { this.R.cam.updateMatrixWorld(); face = String(Math.round(this.project(s.subj.x, s.subj.y + f.height - 0.14, s.subj.z).y / this.h * 100)); }
+    }
+    const mood = g.mode === 'flight' ? '' : this.mood || '';
+    if (d.mood !== mood) d.mood = mood;
+    if (d.face !== face) d.face = face;
   }
 
   // Screen position of a world point, or null behind the camera.
@@ -749,5 +816,5 @@ export class View {
     return { x: (v.x * 0.5 + 0.5) * this.w, y: (-v.y * 0.5 + 0.5) * this.h, behind: v.z > 1 };
   }
 }
-const seenLock = new Set();
+const seenLock = new Set(), WHITE = new THREE.Color(1, 0.97, 0.93);
 const inside0 = L => !!(L.roomSize || L.ceil || L.ceil === 0);

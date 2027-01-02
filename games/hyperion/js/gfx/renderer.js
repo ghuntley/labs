@@ -54,7 +54,7 @@ export class Renderer {
     this.post?.dispose();
     this.post = new Post(this.r, q);
     if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, this.post.rayRT, ...(this.post.giRT || []), ...(this.post.volRT || [])]) if (t) t.texture.type = THREE.UnsignedByteType;
-    cfg.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); cfg.half = !q.detail; settings.detail = !!q.detail; settings.maps = level !== 'min'; setRelief(q.pom);
+    cfg.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); cfg.half = !q.detail; settings.detail = !!q.detail; settings.maps = level !== 'min'; settings.msaa = q.msaa > 0; setRelief(q.pom);
     this.r.shadowMap.enabled = q.shadow > 0; this.sun.castShadow = q.shadow > 0;
     if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     this.sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512);

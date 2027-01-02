@@ -1,29 +1,48 @@
-// Skinned figures driven by motion capture. Model space: +y up, facing +z.
+// Skinned figures driven by motion capture. Faces speak and act; hems and capes trail with movement.
+// Model space: +y up, facing +z.
 import * as THREE from './three.js';
-import { pack, tex } from './assets.js';
+import { pack, tex, forget } from './assets.js';
 import { undelta, interleave } from '../pack.js';
 import { clamp, lerp, damp, smooth } from '../util.js';
 import { T as TUNE } from '../tuning.js';
+import { SHAPES, visemes } from '../acting.js';
 import { U, settings, scatter, BOUNCE, noiseTexture } from './materials.js';
 
 const NB = 26;
 export const LIB = { clips: null, B: {}, par: [] };
-let UPPER, TMP, TMP2;
-export const look = { rim: { value: new THREE.Color(0.1, 0.1, 0.12) }, fill: { value: new THREE.Color(0.05, 0.05, 0.05) }, detail: true };
+let UPPER, TMP, TMP2, TMP3;
+// key: a soft light beside the camera that keeps faces readable while people talk
+export const look = { rim: { value: new THREE.Color(0.1, 0.1, 0.12) }, fill: { value: new THREE.Color(0.05, 0.05, 0.05) }, key: { value: new THREE.Color(0, 0, 0) }, keyDir: { value: new THREE.Vector3(-0.55, 0.45, 0.7).normalize() }, weave: { value: null }, detail: true };
 
 export async function loadClips() {
   if (LIB.clips) return;
-  const pk = await pack('anim.bin'), m = pk.meta;
+  const [pk, weave] = await Promise.all([pack('anim.bin'), tex('tex/weave.webp', { srgb: false })]);
+  if (LIB.clips) return;
+  const m = pk.meta; look.weave.value = weave;
   LIB.q = Float32Array.from(pk.i16n(m.q), v => v / 32767);
   LIB.h = Float32Array.from(pk.i16n(m.h), v => v / 32767 * 4);
   LIB.par = m.par; LIB.names = m.bones;
   m.bones.forEach((b, i) => { LIB.B[b] = i; });
   UPPER = Float32Array.from(m.bones, b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.6 : 1));
-  TMP = newPose(); TMP2 = newPose();
+  TMP = newPose(); TMP2 = newPose(); TMP3 = newPose();
   LIB.clips = m.clips;
 }
 
-const bodies = new Map();
+const bodies = new Map(), held = new Map();
+let gen = 0;
+// Let go of figures that have not been needed for a while. Returns their names.
+export function trimBodies(keep, max) {
+  gen++; const out = [];
+  for (const n of keep) { const h = held.get(n); if (h) h.gen = gen; }
+  for (const [n, h] of [...held].sort((a, b) => a[1].gen - b[1].gen)) {
+    if (held.size <= max || h.gen === gen) break;
+    const d = h.def; d.gone = true; d.g.dispose(); d.face?.tex.dispose();
+    forget(`cast/${n}.bin`, `cast/${n}.webp`, `cast/${n}_n.webp`);
+    held.delete(n); bodies.delete(n); out.push(n);
+  }
+  return out;
+}
+
 export function loadBody(name) {
   if (!bodies.has(name)) {
     const job = (async () => {
@@ -35,73 +54,138 @@ export function loadBody(name) {
       for (let i = 0; i < p.length; i++) pos[i] = p[i] / 32767 * m.sc;
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(interleave(pk.i8(m.nr), 3), 3, true));
-      g.setAttribute('uv', new THREE.BufferAttribute(undelta(pk.i16(m.uv), 2, Uint16Array).map(v => v * 8), 2, true));
-      g.setAttribute('rm', new THREE.BufferAttribute(interleave(pk.u8(m.rm), 2), 2, true));
       g.setAttribute('skinIndex', new THREE.BufferAttribute(interleave(pk.u8(m.j), 4), 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(interleave(pk.u8(m.w), 4), 4, true));
-      g.setAttribute('skin', new THREE.BufferAttribute(skinMask(name, g), 1, true));
+      let face = null, sways = false;
+      if (m.bare) g.setAttribute('rm', new THREE.BufferAttribute(interleave(pk.u8(m.rm), 2), 2, true));
+      else {
+        g.setAttribute('uv', new THREE.BufferAttribute(undelta(pk.i16(m.uv), 2, Uint16Array).map(v => v * 8), 2, true));
+        const mt = interleave(pk.u8(m.mt), 4); // roughness, surface class, sway, occlusion
+        g.setAttribute('mt', new THREE.BufferAttribute(mt, 4, false));
+        for (let i = 2; i < mt.length; i += 4) if (mt[i]) { sways = true; break; }
+        if (m.shapes) face = faceShapes(pk, m, g);
+      }
       const idx = undelta(pk.i16(m.i), 1, Uint16Array);
       g.setIndex(new THREE.BufferAttribute(idx, 1));
       g.addGroup(0, m.op, 0);
       if (idx.length > m.op) g.addGroup(m.op, idx.length - m.op, 1);
-      return { name, g, map, nmap, J: Float32Array.from(m.J), leg: m.J[1], female: !!m.f, eye: m.eye, jaw: m.jaw, s: m.s || 1, bare: !!m.bare, hair: idx.length > m.op, makeMaterial: m.bare ? chromeMaterial : null };
+      const def = { name, g, map, nmap, face, sways, dyed: !!m.dyed, extra: m.extra || [], J: Float32Array.from(m.J), leg: m.J[1], female: !!m.f, eye: m.eye, s: m.s || 1, bare: !!m.bare, hair: idx.length > m.op, makeMaterial: m.bare ? chromeMaterial : null };
+      held.set(name, { def, gen });
+      return def;
     })();
     job.catch(() => bodies.delete(name));
     bodies.set(name, job);
   }
-  return bodies.get(name);
+  return bodies.get(name).then(def => { const h = held.get(name); if (h) h.gen = gen; return def; });
 }
 
-// Where light passes into flesh: heads are authored at roughness 0.55; bare hands are found by their bones.
-const GLOVED = new Set(['kassad', 'knight', 'trooper', 'ouster', 'moneta', 'archer']);
-function skinMask(name, g) {
-  const rm = g.attributes.rm.array, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, n = rm.length / 2, out = new Uint8Array(n);
-  const hand = new Set(LIB.names.map((b, i) => (/^(hand|fing)/.test(b) ? i : -1)));
+// Facial shapes live in a small table: one row per moving vertex, one texel per shape.
+function faceShapes(pk, m, g) {
+  const si = undelta(pk.i16(m.si), 1, Uint16Array), sd = pk.i8(m.sd), n = si.length, K = m.shapes.length;
+  const data = new Uint8Array(n * K * 4), row = new Float32Array(m.n);
   for (let i = 0; i < n; i++) {
-    if (rm[i * 2 + 1] > 10) continue;
-    if (Math.abs(rm[i * 2] - 140) <= 2) { out[i] = 255; continue; }
-    if (GLOVED.has(name) || rm[i * 2] > 200) continue;
-    let w = 0; for (let k = 0; k < 4; k++) if (hand.has(J[i * 4 + k])) w += W[i * 4 + k];
-    out[i] = w > 150 ? 128 : 0; // confirmed by skin tone in the shader
+    row[si[i]] = i + 1;
+    for (let k = 0; k < K; k++) for (let c = 0; c < 3; c++) data[(i * K + k) * 4 + c] = sd[(k * 3 + c) * n + i] + 128;
   }
-  return out;
+  const t = new THREE.DataTexture(data, K, n); t.needsUpdate = true;
+  g.setAttribute('frow', new THREE.BufferAttribute(row, 1));
+  return { tex: t, K, at: Object.fromEntries(m.shapes.map((s, i) => [s, i])) };
 }
 
+const is = (c, k) => `(1. - step(.5, abs(${c} - ${k}.)))`;
 function skinMaterial(def, u, hair) {
-  const mat = new THREE.MeshStandardMaterial({ map: def.map, normalMap: def.nmap, roughness: 1, metalness: 1 });
-  if (hair) { mat.alphaTest = 0.4; mat.side = THREE.DoubleSide; mat.normalMap = null; }
-  const rich = settings.maps; noiseTexture();
+  const rich = settings.maps, fine = settings.detail && !hair; noiseTexture();
+  const mat = new THREE.MeshStandardMaterial({ map: def.map, normalMap: rich && !hair ? def.nmap : null, roughness: 1, metalness: 1 });
+  if (hair) { mat.alphaTest = 0.4; mat.side = THREE.DoubleSide; mat.alphaToCoverage = !!settings.msaa; }
+  const K = def.face?.K || 0, sway = def.sways && !hair;
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uRim: look.rim, uFill: look.fill, uBounce: U.uBounce, uSunV: U.uSunV, uNoise: U.uNoise });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rm; attribute float skin; varying vec2 vRM; varying float vSkin;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm; vSkin = skin;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM; varying float vSkin; uniform vec4 uDye; uniform vec4 uFx; uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uBounce; uniform vec3 uSunV; uniform sampler2D uNoise;')
+    Object.assign(sh.uniforms, u, { uRim: look.rim, uFill: look.fill, uKey: look.key, uKeyD: look.keyDir, uBounce: U.uBounce, uSunV: U.uSunV, uNoise: U.uNoise, tWeave: look.weave, tAux: { value: def.nmap } });
+    if (K) sh.uniforms.tFace = { value: def.face.tex };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec4 mt; varying vec4 vM; varying vec3 vBind; varying vec3 vBN;
+      ${K ? `attribute float frow; uniform sampler2D tFace; uniform float uFace[${K}];` : ''}
+      ${sway ? 'uniform vec4 uSway;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vM = vec4(mt.x / 255., mt.y, mt.z / 255., mt.w / 255.); vBind = position; vBN = normal;
+      ${K ? `if (frow > .5) { int r = int(frow) - 1; for (int k = 0; k < ${K}; k++) if (uFace[k] != 0.) transformed += (texelFetch(tFace, ivec2(k, r), 0).xyz * 255. - 128.) * (uFace[k] * ${(0.04 / 127).toFixed(7)}); }` : ''}`)
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      ${sway ? `if (vM.z > 0.) { // loose cloth trails behind and stirs in the air
+        float ph = uSway.w * 2.3 + position.x * 9. + position.z * 7.;
+        vec3 air = vec3(sin(ph), 0., cos(ph * 1.3 + position.y * 5.)) * (.012 + length(uSway.xz) * .25);
+        transformed += (uSway.xyz + air) * vM.z;
+      }` : ''}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec4 vM; varying vec3 vBind; varying vec3 vBN;
+      uniform vec4 uDye; uniform vec4 uFx; uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uBounce; uniform vec3 uSunV; uniform vec3 uKey; uniform vec3 uKeyD;
+      uniform sampler2D uNoise; uniform sampler2D tWeave; uniform sampler2D tAux;
+      ${fine ? '#define FINE' : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-        vec3 nrmTex = vec3(.5,.5,0.);
-        #ifdef USE_NORMALMAP
-        nrmTex = texture2D(normalMap, vNormalMapUv).xyz;
+        vec3 aux = texture2D(tAux, vMapUv).xyz;
+        float cls = floor(vM.y + .5);
+        float isSkin = ${is('cls', 6)}, isHair = ${is('cls', 7)}, isEye = ${is('cls', 8)} + ${is('cls', 10)}, isMetal = ${is('cls', 4)};
+        float isLeath = ${is('cls', 2)}, isFur = ${is('cls', 3)}, isSilk = ${is('cls', 5)}, isCord = ${is('cls', 9)};
+        float isDyed = ${is('cls', 11)}, isWool = ${is('cls', 1)} + isDyed, isCloth = isWool + isCord + isFur;
+        float onHead = step(vMapUv.x, .5) * step(.3334, vMapUv.y);
+        float dyeM = ${def.dyed ? '(1. - onHead)' : '0.'};
+        float gloss = mix(aux.b, .4, dyeM);
+        float chrome = uFx.y, flesh = isSkin * (1. - chrome) * (1. - uFx.z);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uDye.rgb, max(aux.b * dyeM, isDyed) * uDye.a) * uTint;
+        float wv = .5, nearK = 1. - smoothstep(2.5, 9., length(vViewPosition));
+        #ifdef FINE
+        vec3 bw = pow(abs(normalize(vBN)), vec3(4.)); bw /= bw.x + bw.y + bw.z;
+        float wsc = mix(mix(14., 8., isLeath), 6., isCord);
+        vec3 w3 = texture2D(tWeave, vBind.zy * wsc).rgb * bw.x + texture2D(tWeave, vBind.xz * wsc).rgb * bw.y + texture2D(tWeave, vBind.xy * wsc).rgb * bw.z;
+        wv = mix(mix(w3.r, w3.g, isLeath + isMetal + isFur), w3.b, isCord);
+        float woven = (isWool * .6 + isCord * .8 + isLeath * .6 + isFur) * nearK;
+        diffuseColor.rgb *= 1. + (wv - .5) * woven * .45;
+        // dust gathers toward the feet
+        float dust = (1. - smoothstep(.05, .5, vBind.y)) * (isCloth + isLeath) * smoothstep(.3, .7, texture2D(uNoise, vBind.xy * 3. + vBind.z).r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .13), dust * .3);
         #endif
-        vec3 raw = diffuseColor.rgb; float tone = saturate((raw.r - raw.b) / max(raw.r, .02) * 3. - .6) * step(raw.g, raw.r * 1.02);
-        float flesh = (vSkin > .75 ? mix(.35, 1., tone) : vSkin * 2. * tone) * (1. - uFx.y) * (1. - uFx.z);
-        float pore = ${rich && !hair ? 'texture2D(uNoise, vMapUv * 9.).b - .5' : '0.'};
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uDye.rgb, nrmTex.b * uDye.a) * uTint;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8,.82,.86), uFx.y);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(vRM.x - flesh * .08 + pore * .16, .16, uFx.y), .05, 1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(vRM.y, 1., uFx.y);')
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8,.82,.86), chrome);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(vM.x + (.45 - gloss) * mix(.3, .4, isSkin) + (wv - .5) * .25 * (isLeath + isMetal), .16, chrome), .06, 1.);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(isMetal * .95, 1., chrome);')
+      .replace('#include <normal_fragment_begin>', hair ? '#include <normal_fragment_begin>\nnormal *= faceDirection; nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
-        vec3 mapN = vec3(nrmTex.xy*2.-1., 0.); mapN.z = sqrt(max(1.-dot(mapN.xy,mapN.xy), .05));
+        vec3 mapN = vec3(aux.xy*2.-1., 0.); mapN.z = sqrt(max(1.-dot(mapN.xy,mapN.xy), .05));
         normal = normalize(tbn * mapN);
         #endif
-        ${rich ? `sssMask = ${hair ? '.6' : 'flesh'};` : ''}`)
-      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + (rich ? (hair ? scatter('1.,.8,.6', 0.5, 0.6) : scatter('1.,.32,.18', 0.55, 0.35)) : ''))
-      .replace('#include <aomap_fragment>', rich ? BOUNCE : '#include <aomap_fragment>')
+        #ifdef FINE
+        { // relief of the weave, from its slope across the screen
+          vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+          float hx = dFdx(wv), hy = dFdy(wv);
+          vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+          vec3 grad = sign(det) * (hx * r1 + hy * r2);
+          normal = normalize(abs(det) * normal - grad * woven * .0006);
+        }
+        #endif
+        ${rich ? 'sssMask = flesh + isHair * .5;' : ''}`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        { // cloth and hair throw back little sharp light
+          float sp = mix(1. - isCloth * .6 - isHair * .65 - isSkin * .25, 1., chrome);
+          material.specularColor *= sp; material.specularF90 *= mix(1. - isHair * .8 - isCloth * .7, 1., chrome);
+        }`)
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + (rich ? (hair ? scatter('1.,.8,.6', 0.5, 0.5) : scatter('1.,.32,.18', 0.55, 0.35)) : ''))
+      .replace('#include <aomap_fragment>', `${rich ? BOUNCE : ''}
+        { float occ = vM.w;
+          reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ * occ;
+          reflectedLight.directDiffuse *= mix(1., occ, .5); reflectedLight.directSpecular *= mix(1., occ, .6);
+          float sv = 1. - saturate(dot(normal, normalize(vViewPosition)));
+          vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+          // the soft sheen of fibres at grazing angles
+          reflectedLight.indirectDiffuse += (lit * 1.4 + uFill * .5) * sv * sv * sv * (isCloth * .6 + isFur * .6 + isSilk * .8 + isHair * .5) * (1. - chrome);
+        }`)
       .replace('#include <opaque_fragment>', `{
-        float nv = saturate(dot(normal, normalize(vViewPosition)));
-        outgoingLight += diffuseColor.rgb * uFill * (.4 + .6*nv) * (1.-metalnessFactor);
-        float edgeL = pow(1.-nv, 3.);
-        outgoingLight += uRim * edgeL * (.5 + .5*normal.y);
-        ${rich ? `outgoingLight += uRim * edgeL * ${hair ? '.5' : '1.'} * saturate(dot(normal, uSunV) + .3) * (.3 + diffuseColor.rgb);` : ''}
-        outgoingLight += vec3(1.,.85,.7) * uFx.x;
+        vec3 V = normalize(vViewPosition);
+        float nv = saturate(dot(normal, V)), occ = vM.w;
+        outgoingLight += diffuseColor.rgb * uFill * (.4 + .6*nv) * (1.-metalnessFactor) * occ;
+        float kl = saturate(dot(normal, uKeyD) * .65 + .35);
+        outgoingLight += diffuseColor.rgb * uKey * kl * kl * (1. - metalnessFactor * .6) * occ * mix(vec3(1.), vec3(1.06, .98, .94), isSkin);
+        outgoingLight += uKey * isEye * 6. * pow(saturate(dot(reflect(-uKeyD, normal), V)), 60.);
+        float edgeL = pow(1. - saturate(dot(nonPerturbedNormal, V)), 3.) * (1. - isHair * .6) * occ;
+        outgoingLight += uRim * edgeL * (.5 + .5*normal.y) * .8;
+        ${rich ? 'outgoingLight += uRim * edgeL * saturate(dot(normal, uSunV) + .3) * (.3 + diffuseColor.rgb);' : ''}
+        outgoingLight += vec3(1.,.85,.7) * uFx.x * (.4 + 1.2 * (1. - nv));
         if (uFx.z > 0.) { // hologram
           float scan = .65 + .35*sin(gl_FragCoord.y*1.3 + uFx.w*6.);
           vec3 h = vec3(.25,.6,1.) * (.25 + 1.6*pow(1.-nv,2.) + dot(diffuseColor.rgb, vec3(.33))*1.5) * scan;
@@ -110,7 +194,7 @@ function skinMaterial(def, u, hair) {
       }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'skin' + (hair ? 'h' : '') + (rich ? 'r' : '');
+  mat.customProgramCacheKey = () => `skin${hair ? 'h' : ''}${rich ? 'r' : ''}${fine ? 'f' : ''}${K}${sway ? 's' : ''}${def.dyed ? 'd' : ''}`;
   return mat;
 }
 
@@ -165,13 +249,34 @@ function rot(P, bone, ax, ay, az, ang) {
 }
 const rx = (P, b, a) => rot(P, b, 1, 0, 0, a), ry = (P, b, a) => rot(P, b, 0, 1, 0, a), rz = (P, b, a) => rot(P, b, 0, 0, 1, a);
 export const clipLength = n => LIB.clips?.[n]?.d ?? 1;
+const EU = new THREE.Euler(), QQ = new THREE.Quaternion();
+function set(P, bone, x, y = 0, z = 0, order = 'YXZ') { QQ.setFromEuler(EU.set(x, y, z, order)); QQ.toArray(P.q, LIB.B[bone] * 4); }
+// An arm set outright: `down` lowers it from the T, `fwd` swings it forward, `bend` folds the elbow.
+function arm(P, s, down, fwd, bend, twist = 0, curl = 0.5) {
+  const g = s === 'L' ? 1 : -1;
+  set(P, 'clav' + s, 0); set(P, 'ua' + s, twist, -g * fwd, -g * down, 'YZX'); set(P, 'fa' + s, 0, -g * bend, 0); set(P, 'hand' + s, 0, 0, -g * 0.2);
+  set(P, 'fing' + s, 0, 0, -g * curl); set(P, 'fing2' + s, 0, 0, -g * curl);
+}
+// The Shrike at rest: hunched, arms held out and ready, claws flexing, head turning in sudden jerks.
+function loom(P, t, k) {
+  const br = Math.sin(t * 1.3), jerk = Math.floor(t / 2.3), snap = smooth(clamp((t / 2.3 - jerk) * 8, 0, 1));
+  const h = i => Math.sin(i * 12.9898) * 0.5;
+  rx(P, 'spine', 0.14); rx(P, 'chest', 0.14 + br * 0.025); rx(P, 'neck', -0.16); rx(P, 'head', -0.08);
+  ry(P, 'head', lerp(h(jerk), h(jerk + 1), snap) * 0.7); rz(P, 'head', lerp(h(jerk + 7), h(jerk + 8), snap) * 0.5);
+  for (const [s, o] of [['L', 0], ['R', 1.7]]) {
+    const w = Math.sin(t * 0.9 + o), f = 0.35 + 0.3 * Math.sin(t * 2.1 + o);
+    arm(P, s, 1.05 - k * 0.4 + w * 0.05, 0.45 + k * 0.4 + w * 0.06, 0.95 + k * 0.3 + br * 0.08, 0.6, f);
+  }
+}
+
+const LIPS = ['aa', 'oo', 'ee', 'ff'];
 
 // ------------------------------------------------------------------ figure
 export class Figure {
   // o: { dye, tint, scale, chrome, holo, idle, carry, prop, width }
   constructor(def, o = {}) {
     this.def = def; this.o = o;
-    this.u = { uDye: { value: new THREE.Vector4(1, 1, 1, 0) }, uFx: { value: new THREE.Vector4(0, o.chrome ? 1 : 0, o.holo ? 1 : 0, 0) }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) } };
+    this.u = { uDye: { value: new THREE.Vector4(1, 1, 1, 0) }, uFx: { value: new THREE.Vector4(0, o.chrome ? 1 : 0, o.holo ? 1 : 0, 0) }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uSway: { value: new THREE.Vector4() } };
     if (o.dye !== undefined) { const c = new THREE.Color(o.dye).multiplyScalar(3.2); this.u.uDye.value.set(c.r, c.g, c.b, 1); }
     const J = def.J;
     this.bones = LIB.names.map((n, i) => {
@@ -180,11 +285,13 @@ export class Figure {
       return b;
     });
     this.bones.forEach((b, i) => { if (LIB.par[i] >= 0) this.bones[LIB.par[i]].add(b); });
-    if (def.jaw) { // jaw, eyelids and brows ride on the head
-      const h = LIB.B.head * 3, face = [0, 1, 2].map(() => { const b = new THREE.Bone(); this.bones[LIB.B.head].add(b); this.bones.push(b); return b; });
-      [this.jaw, this.lids, this.brows] = face;
-      this.jaw.position.set(def.jaw[0] - J[h], def.jaw[1] - J[h + 1], def.jaw[2] - J[h + 2]);
+    this.extra = {};
+    const at = i => (i < NB ? [J[i * 3], J[i * 3 + 1], J[i * 3 + 2]] : def.extra[i - NB].slice(2));
+    for (const [n, p, x, y, z] of def.extra) { const b = new THREE.Bone(), q = at(p); b.position.set(x - q[0], y - q[1], z - q[2]); this.bones[p].add(b); this.bones.push(b); this.extra[n] = b; }
+    if (def.face) {
+      this.u.uFace = { value: new Float32Array(def.face.K) };
       this.open = 0; this.stress = 0; this.blinkT = 1 + Math.random() * TUNE.blinkEveryS;
+      this.feel = {}; this.lips = {}; this.tone = [0, 0, 0]; this.gaze = 0; this.gazeTo = 0; this.gazeT = 0;
     }
     this.mats = def.makeMaterial ? [def.makeMaterial(this.u)] : [skinMaterial(def, this.u, false)];
     if (def.hair) this.mats.push(skinMaterial(def, this.u, true));
@@ -199,10 +306,13 @@ export class Figure {
     mesh.scale.set(this.scale * w, this.scale, this.scale * w);
     this.cur = newPose(); this.from = newPose(); this.tgt = newPose();
     this.t = Math.random() * 5; this.phase = Math.random(); this.sp = 0; this.move = 0; this.guard = 0; this.talkW = 0; this.aimW = 0;
-    this.state = ''; this.fade = 1; this.fadeT = 0.15; this.init = false; this.lookA = 0; this.flash = 0; this.flinch = 0; this.lean = 0;
-    this.idle = o.idle || (def.female ? 'idleF' : 'idle');
+    this.state = ''; this.fade = 1; this.fadeT = 0.15; this.init = false; this.lookA = 0; this.lookP = 0; this.flash = 0; this.flinch = 0; this.lean = 0;
+    this.idle = o.idle ? this.clipFor(o.idle) : def.female ? 'idleF' : 'idle';
+    this.alt = Math.random() < 0.5; this.gesture = this.clipFor(this.alt ? 'say2' : 'say'); this.was = null; this.swap = 1;
+    this.hear = null; this.hearW = 0; this.loomW = 0; this.drift = new THREE.Vector3(); this.last = null; this.lastYaw = 0;
     this.height = (def.eye[1] + 0.12) * this.scale;
   }
+  clipFor(n) { return this.def.female && LIB.clips[n + 'F'] ? n + 'F' : LIB.clips[n] ? n : 'talk'; }
   bone(n) { return this.bones[LIB.B[n]]; }
   hit(k = 1) { this.flash = k; this.flinch = 1; }
   attach(n, obj, x = 0, y = 0, z = 0) { obj.position.set(x, y, z); this.bone(n).add(obj); return obj; }
@@ -213,14 +323,27 @@ export class Figure {
     this.sp = this.init ? damp(this.sp, sp, 12, dt) : sp;
     const v = this.sp / (this.def.leg * this.scale);
     const walk = C[this.o.walk || (F ? 'walkF' : 'walk')], jog = C[F ? 'jogF' : 'jog'], run = C[F ? 'runF' : 'run'];
-    let a = walk, b = jog, k;
+    let a = walk, b = walk, k;
     if (v > run.v) { a = run; b = C.sprint; k = clamp((v - run.v) / (C.sprint.v - run.v), 0, 0.6); }
     else if (v > jog.v) { a = jog; b = run; k = (v - jog.v) / (run.v - jog.v); }
-    else k = clamp((v - walk.v * 1.3) / (jog.v * 0.9 - walk.v * 1.3), 0, 1);
+    else { b = jog; k = clamp((v - walk.v * 1.3) / (jog.v * 0.9 - walk.v * 1.3), 0, 1); }
     this.phase += (s.back ? -1 : 1) * dt * Math.min(v, 11) / lerp(a.v * a.d, b.v * b.d, k);
     sample(C[this.idle], this.t, P);
+    // listening, then speaking, each in the manner of the moment
+    const mood = s.mood;
+    if (s.hear) { const c = this.clipFor(mood?.hear || 'listen'); if (!this.hear || this.hearW < 0.05 || c !== this.hear) { if (this.hear && c !== this.hear && this.hearW > 0.3) this.crossfade(0.5); this.hear = c; } }
+    this.hearW = damp(this.hearW, s.hear && !s.talk ? 1 : 0, 3, dt);
+    if (this.hearW > 0.01 && this.hear) blend(P, sample(C[this.hear], this.t, TMP), this.hearW * 0.85);
+    if (s.talk) {
+      const g = this.clipFor(!mood || mood.say === 'say' ? (this.alt ? 'say2' : 'say') : mood.say);
+      if (g !== this.gesture) { this.was = this.talkW > 0.05 ? this.gesture : null; this.swap = this.was ? 0 : 1; this.gesture = g; }
+    }
     this.talkW = damp(this.talkW, s.talk ? 1 : 0, 4, dt);
-    if (this.talkW > 0.01) blend(P, sample(C.talk, this.t, TMP), this.talkW);
+    if (this.talkW > 0.01) {
+      sample(C[this.gesture], this.t, TMP);
+      if (this.swap < 1) { this.swap = Math.min(1, this.swap + dt * 2.5); blend(TMP, sample(C[this.was], this.t, TMP3), 1 - smooth(this.swap)); }
+      blend(P, TMP, this.talkW * (s.still ? 0.3 : 0.9));
+    }
     this.guard = damp(this.guard, s.combat ? 1 : 0, 8, dt);
     if (this.guard > 0.01) blend(P, sample(C[this.o.guard || 'guard'], this.t, TMP), this.guard);
     this.move = this.init ? damp(this.move, clamp((sp - 0.1) / 0.6, 0, 1), 14, dt) : clamp((sp - 0.1) / 0.6, 0, 1);
@@ -233,24 +356,46 @@ export class Figure {
     this.aimW = damp(this.aimW, s.aim ? 1 : 0, 14, dt);
     if (this.o.gun) blend(P, sample(C.gun, this.t, TMP), 0.85, UPPER);
     if (this.aimW > 0.01) blend(P, sample(C.aim, 0, TMP), this.aimW, UPPER);
+    if (this.def.bare) { TMP.q.set(P.q); TMP.h.set(P.h); loom(TMP, this.t, s.menace || 0); blend(P, TMP, 1 - this.move * 0.6); }
   }
+  crossfade(t) { if (this.init) { this.from.q.set(this.cur.q); this.from.h.set(this.cur.h); this.fade = 0; this.fadeT = t; } }
 
-  // Lips follow the recording; without one they move to a made-up rhythm.
+  // Lips follow the recording; without one they move to a made-up rhythm. The face wears the feeling of the line.
   face(dt, s) {
-    let want = s.mouth;
-    if (want === undefined) want = s.talk ? Math.max(0, Math.sin(this.t * 13) * 0.5 + Math.sin(this.t * 7.3) * 0.4) * (Math.sin(this.t * 1.7) > -0.5 ? 0.8 : 0) : 0;
-    if (s.act === 'down') want = 0;
-    this.open = damp(this.open, want, want > this.open ? 30 : 18, dt);
+    let want = s.mouth; const tone = this.tone;
+    if (want === undefined) {
+      want = s.talk ? Math.max(0, Math.sin(this.t * 13) * 0.5 + Math.sin(this.t * 7.3) * 0.4) * (Math.sin(this.t * 1.7) > -0.5 ? 0.8 : 0) : 0;
+      tone[0] = Math.max(0, Math.sin(this.t * 5.1)); tone[1] = Math.max(0, Math.sin(this.t * 3.7 + 2)); tone[2] = 0;
+    } else for (let i = 0; i < 3; i++) tone[i] = damp(tone[i], s.tone ? s.tone[i] : 0, 25, dt);
+    const down = s.act === 'down';
+    if (down) want = 0;
+    const mood = down ? null : s.mood;
+    want *= mood ? mood.open : 1;
+    this.open = damp(this.open, want, want > this.open ? 36 : 26, dt);
     this.stress = damp(this.stress, want, 5, dt);
     this.blinkT -= dt;
     if (this.blinkT < -TUNE.blinkS) this.blinkT = TUNE.blinkEveryS * (0.5 + Math.random());
-    const shut = s.act === 'down' ? 1 : this.blinkT < 0 ? Math.sin(-this.blinkT / TUNE.blinkS * Math.PI) : 0;
-    this.jaw.rotation.x = this.open * TUNE.jawOpenRad;
-    this.lids.position.set(0, -shut * TUNE.lidDropM, shut * 0.002);
-    this.brows.position.y = this.stress * TUNE.browLiftM;
+    const shut = down ? 1 : this.blinkT < 0 ? Math.sin(-this.blinkT / TUNE.blinkS * Math.PI) : 0;
+    const W = this.u.uFace.value, S = this.def.face.at, k = (mood ? mood.k : 0) * (s.feelK ?? 1) * TUNE.feelK;
+    const hurt = s.act === 'hurt' ? 1 : s.combat ? 0.45 : 0;
+    for (const n of SHAPES) {
+      let v = (mood?.face[n] || 0) * k;
+      if (n === 'frown') v = Math.max(v, hurt); if (n === 'sneer' && s.act === 'hurt') v = 0.6;
+      this.feel[n] = damp(this.feel[n] || 0, Math.min(1.1, v), n === 'frown' && hurt === 1 ? 20 : TUNE.feelPerS, dt);
+      W[S[n]] = this.feel[n] < 0.01 ? 0 : this.feel[n];
+    }
+    W[S.blink] = Math.max(shut, this.feel.blink);
+    // a stressed syllable lifts the brows
+    W[S.wide] = Math.min(1.2, W[S.wide] + Math.max(0, this.open - this.stress) * 0.5 * (1 - this.feel.frown));
+    const L = visemes(this.open * TUNE.mouthK, tone, this.lips);
+    for (const n of LIPS) W[S[n]] = L[n] < 0.01 ? 0 : L[n];
+    // eyes dart a little, and lead the head when it turns
+    this.gazeT -= dt; if (this.gazeT < 0) { this.gazeT = 0.6 + Math.random() * 2.2; this.gazeTo = (Math.random() - 0.5) * 0.5; }
+    this.gaze = damp(this.gaze, down ? 0 : clamp(this.gazeTo + ((s.look || 0) - this.lookA) * 3, -1, 1), 18, dt);
+    W[S.gaze] = this.gaze;
   }
 
-  // s: { speed, act, actT, lead, clip, clipT, wind, combat, talk, aim, look, crouch, key, mouth }
+  // s: { speed, act, actT, lead, clip, clipT, wind, combat, talk, hear, mood, aim, look, crouch, key, mouth, tone, far }
   update(dt, s) {
     const C = LIB.clips, P = this.tgt;
     this.t += dt;
@@ -281,8 +426,11 @@ export class Figure {
     rx(P, 'spine', this.lean);
     this.lookA = damp(this.lookA, clamp(s.look || 0, -1.1, 1.1), 5, dt);
     if (Math.abs(this.lookA) > 0.01) { ry(P, 'neck', this.lookA * 0.4); ry(P, 'head', this.lookA * 0.6); }
-    if (this.jaw) {
-      this.face(dt, s);
+    const pitch = (s.mood && key === 'loco' ? s.mood.pitch * s.mood.k * (s.feelK ?? 1) : 0) + (s.pitch || 0);
+    this.lookP = damp(this.lookP, pitch, 3, dt);
+    if (Math.abs(this.lookP) > 0.005) rx(P, 'head', this.lookP);
+    if (this.feel) {
+      if (!s.far) this.face(dt, s);
       if (this.stress > 0.01 && key === 'loco') { rx(P, 'head', (this.open - this.stress) * TUNE.nodRad); rz(P, 'head', Math.sin(this.t * 1.3) * this.stress * TUNE.nodRad); }
     }
     if (s.over) s.over(P, { rx, ry, rz });
@@ -294,8 +442,34 @@ export class Figure {
     const q = this.cur.q, h = this.cur.h, L = this.def.leg;
     for (let i = 0; i < NB; i++) this.bones[i].quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize();
     this.bones[0].position.set(h[0] * L, h[1] * L, h[2] * L + this.def.J[2]);
+    if (this.extra.loL) this.lowerArms(dt, s);
+    if (this.def.sways && dt > 0) this.trail(dt);
     this.flash = Math.max(0, this.flash - dt * 8);
     this.u.uFx.value.x = this.flash * 0.16; this.u.uFx.value.w = this.t;
+  }
+  // The Shrike's second pair of arms moves against the first.
+  lowerArms(dt, s) {
+    const X = this.extra, t = this.t, hit = s.act === 'strike' || s.act === 'follow' ? Math.sin(clamp((s.actT || 0) / 0.5, 0, 1) * Math.PI) : 0;
+    this.loomW = damp(this.loomW, Math.max(hit, (s.menace || 0) * 0.6), 10, dt);
+    for (const [n, g, o] of [['L', 1, 0], ['R', -1, 2.1]]) {
+      const w = Math.sin(t * 1.1 + o), k = this.loomW;
+      X['lo' + n].rotation.set(-0.15 - k * 0.7 + w * 0.08, 0, g * (0.1 + k * 0.5 + w * 0.06));
+      X['lf' + n].rotation.set(-0.2 - k * 0.3 + Math.sin(t * 1.7 + o) * 0.12, g * (0.25 - k * 0.4), 0);
+    }
+  }
+  // Loose cloth lags behind the body's motion and turning.
+  trail(dt) {
+    const p = this.root.position, yaw = this.root.rotation.y;
+    if (!this.last) { this.last = p.clone(); this.lastYaw = yaw; }
+    const vx = (p.x - this.last.x) / dt, vy = (p.y - this.last.y) / dt, vz = (p.z - this.last.z) / dt;
+    let spin = yaw - this.lastYaw; spin = Math.atan2(Math.sin(spin), Math.cos(spin)) / dt;
+    this.last.copy(p); this.lastYaw = yaw;
+    const c = Math.cos(yaw), sn = Math.sin(yaw), far = Math.hypot(vx, vz) > 20;
+    const lx = far ? 0 : vx * c - vz * sn, lz = far ? 0 : vx * sn + vz * c, K = TUNE.clothTrail;
+    const d = this.drift;
+    d.x = damp(d.x, clamp(-lx * K - spin * 0.01, -0.15, 0.15), 5, dt); d.z = damp(d.z, clamp(-lz * K, -0.22, 0.12), 5, dt);
+    d.y = damp(d.y, clamp(Math.abs(lz) * K * 0.25 - (far ? 0 : vy) * K, -0.05, 0.1), 5, dt);
+    this.u.uSway.value.set(d.x, d.y, d.z, this.t);
   }
   dispose() { this.root.removeFromParent(); this.mats.forEach(m => m.dispose()); this.mesh.skeleton.dispose(); }
 }

@@ -6,6 +6,7 @@ import { Bot } from './bot.js';
 import { sceneById } from './campaign.js';
 import { Synth, cuesFor } from './audio.js';
 import { rng, lerp } from './util.js';
+import { toneTrack, toneAt } from './acting.js';
 import { Voice, clipFor, clipOfTalk, speakerAt, spokenS, mouthTrack, mouthAt } from './voice.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -62,7 +63,7 @@ export async function installTrailer({ view, hud }) {
       const s = o.scene ? sceneById(o.scene) : g.scene, b = i === undefined ? g.line : s.beats[i];
       const c = i === undefined ? clipOfTalk(g) : clipFor(b, o.pick ?? null); if (!c) return null;
       const buf = await lips.decode(c);
-      said = { c, t0: clock - (o.from || 0), mouth: buf && mouthTrack(buf) };
+      said = { c, t0: clock - (o.from || 0), mouth: buf && mouthTrack(buf), tone: buf && toneTrack(buf) };
       if (i !== undefined && b.t && showHud && o.sub !== false) { g.bark = b; g.barkT = c.dur; g.holdBark = true; hud.handle(g, { type: 'bark', b }); }
       log.push({ t: clock, clip: c.id, ch: c.ch, off: c.off, len: c.len, dur: c.dur, from: o.from || 0 });
       return { id: c.id, dur: c.dur, who: c.who, turns: c.turns };
@@ -76,7 +77,7 @@ export async function installTrailer({ view, hud }) {
         if (g.mode !== 'flight' && !view.cine) view.autoYaw = g.fighting && g.arms === 'rifle' ? inp.yaw : g.p.speed > 1 ? g.p.yaw : view.autoYaw;
         g.step(h, inp); acc -= h; api.each?.(g, h, clock);
       }
-      if (said) { const t = clock - said.t0; g.voice = { c: said.c, who: speakerAt(said.c, t), on: t < said.c.dur, t, mouth: mouthAt(said.mouth, t) }; }
+      if (said) { const t = clock - said.t0; g.voice = { c: said.c, who: speakerAt(said.c, t), on: t < said.c.dur, t, mouth: mouthAt(said.mouth, t), tone: toneAt(said.tone, t) }; }
       const ev = g.events.splice(0);
       for (const e of ev) {
         view.handle(g, e); if (showHud) hud.handle(g, e);

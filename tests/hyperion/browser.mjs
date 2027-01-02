@@ -125,6 +125,11 @@ try {
     // measure that sound really reaches the voice bus
     await ev(v, () => { const an = HYP.sound.c.createAnalyser(); HYP.sound.vox.connect(an); window.level = () => { const d = new Float32Array(2048); an.getFloatTimeDomainData(d); return Math.max(...d.map(Math.abs)); }; });
     await wait(v, () => window.level() > 0.02);
+    // the speaker's face and body act the line
+    await wait(v, () => { const f = HYP.view.hero, W = f.u.uFace.value, S = f.def.face.at; return f.open > 0.2 && W[S.aa] + W[S.oo] + W[S.ee] > 0.1; });
+    await wait(v, () => { const f = HYP.view.hero; return f.feel.smile > 0.2 && f.talkW > 0.5 && f.gesture.startsWith('say'); });
+    assert.equal(await v.getAttribute('#scene', 'data-mood'), 'joke');
+    await wait(v, () => [...HYP.view.figs.values()].some(f => f.hearW > 0.5 && f.feel.smile > 0.05 && f.feel.smile < HYP.view.hero.feel.smile));
     await v.keyboard.press('Escape'); await screen(v, 'paused');
     const at = await ev(v, () => HYP.voice.time); await v.waitForTimeout(400);
     assert.equal(await ev(v, () => HYP.voice.time), at); assert.equal(await ev(v, () => HYP.voice.speaking), false);
@@ -327,7 +332,7 @@ try {
     await wait(p1, () => HYP.link.world.faith > 0);
     await ev(p1, () => { const g = HYP.game, f = g.aid.bind(g); g.aid = (...a) => { window.aided = true; f(...a); }; });
     await wait(p2, () => { HYP.link.emit(1); return true; }); await wait(p1, () => window.aided);
-    await go(p2, 'keats'); await wait(p1, () => HYP.view.peerFigs.size === 0 || HYP.link.here.length < HYP.link.peers.size);
+    await go(p2, 'keats'); await wait(p1, () => { const k = HYP.SCENES.findIndex(s => s.id === 'keats'); return [...HYP.link.peers.values()].some(q => q.scene === k) && HYP.view.peerFigs.size <= HYP.link.here.length; });
     await p1.click('#pause'); await p1.click('#follow button'); await playing(p1, 'keats');
     await wait(p2, () => HYP.link.here.length >= 1);
     await p2.keyboard.press('Escape'); await screen(p2, 'paused'); await wait(p1, () => HYP.link.here.length === 0);
@@ -373,6 +378,14 @@ try {
       assert.ok(s.contact > 0, 'figures cast contact shadows');
     }
     const out = await look('woods', 'medium'); assert.ok(out.dressed.props > 50 && out.dressed.decals > 10 && out.spread > 3);
+    // figures left behind are released, and come back when needed
+    const kept = await ev(r, async () => {
+      const A = window.__TRAILER__, v = A.view;
+      for (const id of ['table', 'asquith', 'bb', 'crypt', 'transline', 'office', 'oleg', 'bishop', 'merlin', 'savanna']) await A.scene(id, { warm: 0 });
+      const gone = !v.B.consul; await A.scene('table', { warm: 0.2 }); A.step();
+      return { gone, back: !!v.B.consul && !!v.hero, n: Object.keys(v.B).length, err: v.R.gl.getError() };
+    });
+    assert.ok(kept.gone && kept.back && kept.n <= 14 && kept.err === 0, JSON.stringify(kept));
     const min = await look('ciceros', 'min'); assert.ok(!min.fx.includes('relief') && !min.fx.includes('clutter') && min.spread > 3);
     await r.context().close();
     console.log('render: relief, wear, decals, clutter, light and post effects at every tier OK');

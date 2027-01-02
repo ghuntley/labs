@@ -3,6 +3,7 @@
 import { VOICES } from './lines.js';
 import { CHAPTERS } from './story.js';
 import { T } from './tuning.js';
+import { toneTrack, toneAt } from './acting.js';
 
 const index = new Map();
 for (const c of CHAPTERS) {
@@ -43,8 +44,14 @@ export function mouthTrack(buf) {
     e[i] = Math.sqrt(s / Math.max(1, c));
   }
   const top = Float32Array.from(e).sort()[Math.floor(m * 0.95)] || 1;
-  for (let i = 0; i < m; i++) e[i] = Math.min(1, Math.max(0, (e[i] / top - 0.12) / 0.8));
-  return (buf.mouth = e);
+  for (let i = 0; i < m; i++) e[i] = Math.min(1, Math.max(0, (e[i] / top - 0.12) / 0.7));
+  // deepen the dips between syllables so that the lips meet there
+  const w = Math.round(T.mouthHz * 0.12), out = new Float32Array(m);
+  for (let i = 0; i < m; i++) {
+    let peak = 0; for (let j = Math.max(0, i - w); j <= Math.min(m - 1, i + w); j++) peak = Math.max(peak, e[j]);
+    out[i] = peak > 0 ? e[i] * (0.35 + 0.65 * (e[i] / peak) ** 2) : 0;
+  }
+  return (buf.mouth = out);
 }
 // The mouth leads the sound a little, as lips do.
 export function mouthAt(track, t) {
@@ -103,7 +110,7 @@ export class Voice {
     this.decode(c).then(buf => {
       if (tok !== this.token) return;
       if (!buf) { cur.state = 'lost'; return; }
-      cur.buf = buf; cur.mouth = mouthTrack(buf); cur.state = 'ready';
+      cur.buf = buf; cur.mouth = mouthTrack(buf); cur.tone = toneTrack(buf); cur.state = 'ready';
       if (!this.paused) this.start(cur, cur.delay);
     });
     return cur;
@@ -168,7 +175,8 @@ export class Voice {
     }
     const now = this.cur, mine = now && c && now.c === c;
     g.holdBark = !!(mine && !k && this.busy);
-    g.voice = mine ? { c, who: speakerAt(c, this.time), on: this.busy, t: this.time, mouth: now.state === 'playing' ? mouthAt(now.mouth, this.sound.c.currentTime - now.t0) : 0 } : null;
+    const at = mine && now.state === 'playing' ? this.sound.c.currentTime - now.t0 : -1;
+    g.voice = mine ? { c, who: speakerAt(c, this.time), on: this.busy, t: this.time, mouth: mouthAt(now.mouth, at), tone: toneAt(now.tone, at, this.tone ||= [0, 0, 0]) } : null;
     this.duckT = this.busy ? 0.6 : Math.max(0, this.duckT - dt);
     this.sound.setVoice?.(this.duckT > 0);
     if (!auto || hold || !k || !mine || now.state !== 'ended' || (b.q && !k.reply)) return false;

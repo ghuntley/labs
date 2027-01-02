@@ -2,7 +2,7 @@
 # Model space: +y up, facing +z, left side +x.
 import json, re, glob, os
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 BONES = ['hips', 'spine', 'chest', 'chest2', 'neck', 'head', 'clavL', 'uaL', 'faL', 'handL', 'fingL', 'fing2L',
          'clavR', 'uaR', 'faR', 'handR', 'fingR', 'fing2R', 'thL', 'shL', 'ftL', 'toeL', 'thR', 'shR', 'ftR', 'toeR']
@@ -57,9 +57,37 @@ def frame(d, side):
     return np.stack([x, y, z], 1)
 
 
+def tpose(S, sj):
+    R = [np.eye(3)] * NB; T = S.copy()
+
+    def chain(a, b, rot):
+        R[a] = rot; T[b] = T[a] + rot @ (S[b] - S[a])
+    for s, sg in (('L', 1), ('R', -1)):
+        ua, fa, ha, f1, f2 = [B[k + s] for k in ('ua', 'fa', 'hand', 'fing', 'fing2')]
+        out = np.array([sg, 0, 0.])
+        side = sj(f'Bip01 {s} Finger1') - sj(f'Bip01 {s} Finger4')
+        fwd = np.array([0, 0, 1.])
+        hd = S[f1] - S[ha]
+        Rh = frame(out, fwd) @ frame(hd, side).T
+        # share the twist along the forearm
+        Ru = rot_between(S[fa] - S[ua], out)
+        Rf0 = rot_between(S[ha] - S[fa], out)
+        tw = Rh @ Rf0.T
+        ang = np.arctan2(tw[2, 1], tw[1, 1])
+        Rf = axis_rot([1, 0, 0], ang * 0.6) @ Rf0
+        chain(ua, fa, Ru); chain(fa, ha, Rf); chain(ha, f1, Rh)
+        chain(f1, f2, frame(out, fwd) @ frame(S[f2] - S[f1], side).T)
+        R[f2] = frame(out, fwd) @ frame(sj(f'Bip01 {s} Finger22') - S[f2], side).T
+        th, sh, ft, toe = [B[k + s] for k in ('th', 'sh', 'ft', 'toe')]
+        for a, b in ((th, sh), (sh, ft)):
+            v = S[b] - S[a]; chain(a, b, rot_between(v, np.array([0, v[1], v[2]])))
+        v = S[toe] - S[ft]; chain(ft, toe, rot_between(v, np.array([0, v[1], v[2]])))
+    return R, T
+
+
 class Raw:
     def __init__(self, cache, name):
-        d = np.load(f'{cache}/raw/{name}.npz'); meta = json.loads(str(d['meta']))
+        d = np.load(f'{cache}/face/{name}.npz'); meta = json.loads(str(d['meta']))
         self.name, self.dir = name, f'{cache}/rb/{name}'
         self.female = 'Female' in name
         bones, par = meta['bones'], meta['par']
@@ -75,30 +103,7 @@ class Raw:
             M[i, t] = 1
         W = W0 @ M; W /= W.sum(1, keepdims=True) + 1e-9
         S = np.array([sj(src_name(b)) for b in BONES])
-        R = [np.eye(3)] * NB; T = S.copy()
-
-        def chain(a, b, rot):
-            R[a] = rot; T[b] = T[a] + rot @ (S[b] - S[a])
-        for s, sg in (('L', 1), ('R', -1)):
-            ua, fa, ha, f1, f2 = [B[k + s] for k in ('ua', 'fa', 'hand', 'fing', 'fing2')]
-            out = np.array([sg, 0, 0.])
-            side = sj(f'Bip01 {s} Finger1') - sj(f'Bip01 {s} Finger4')
-            fwd = np.array([0, 0, 1.])
-            hd = S[f1] - S[ha]
-            Rh = frame(out, fwd) @ frame(hd, side).T
-            # share the twist along the forearm
-            Ru = rot_between(S[fa] - S[ua], out)
-            Rf0 = rot_between(S[ha] - S[fa], out)
-            tw = Rh @ Rf0.T
-            ang = np.arctan2(tw[2, 1], tw[1, 1])
-            Rf = axis_rot([1, 0, 0], ang * 0.6) @ Rf0
-            chain(ua, fa, Ru); chain(fa, ha, Rf); chain(ha, f1, Rh)
-            chain(f1, f2, frame(out, fwd) @ frame(S[f2] - S[f1], side).T)
-            R[f2] = frame(out, fwd) @ frame(sj(f'Bip01 {s} Finger22') - S[f2], side).T
-            th, sh, ft, toe = [B[k + s] for k in ('th', 'sh', 'ft', 'toe')]
-            for a, b in ((th, sh), (sh, ft)):
-                v = S[b] - S[a]; chain(a, b, rot_between(v, np.array([0, v[1], v[2]])))
-            v = S[toe] - S[ft]; chain(ft, toe, rot_between(v, np.array([0, v[1], v[2]])))
+        R, T = tpose(S, sj)
         P = conv(d['P'].astype(float)); N = conv(d['N'].astype(float))
         P2 = np.zeros_like(P); N2 = np.zeros_like(N)
         for i in range(NB):
@@ -107,6 +112,8 @@ class Raw:
             P2 += w * ((P - S[i]) @ R[i].T + T[i]); N2 += w * (N @ R[i].T)
         self.P, self.N, self.W, self.J = P2, norm(N2), W, T
         self.UV = d['UV'].astype(float); self.M = d['M']
+        self.S = d['S']; self.keys = meta['keys']
+        self.sj = lambda n: SJ[idx['Bip01 ' + n]].copy()
         self.eye = sj('Bip01 LEye') if 'Bip01 LEye' in idx else T[5] + [0.03, 0.1, 0.09]
         self.kinds = []
         for m in self.mats:
@@ -118,11 +125,15 @@ class Raw:
         c = np.repeat(sel, 3)
         return self.P[c].copy(), self.N[c].copy(), self.UV[c].copy(), self.W[c].copy()
 
+    def shapes(self, kind):
+        sel = np.isin(self.M, [i for i, k in enumerate(self.kinds) if k == kind])
+        return conv(self.S[np.repeat(sel, 3)].astype(np.float32))
+
     def image(self, kind, what='color', size=1024, which=None):
         for i, (m, k) in enumerate(zip(self.mats, self.kinds)):
             if k != kind or (which and which not in m['name']): continue
             stem = m['name']
-            cands = sorted(glob.glob(f'{self.dir}/{stem}*_{what}*.tga')) or sorted(glob.glob(f'{self.dir}/*{stem.split("_", 1)[1]}*{what}*.tga'))
+            cands = sorted(glob.glob(f'{self.dir}/{stem}*_{what}*.tga'), key=len) or sorted(glob.glob(f'{self.dir}/*{stem.split("_", 1)[1]}*{what}*.tga'), key=len)
             if not cands: return None
             im = Image.open(cands[0])
             im = im.convert('RGBA' if kind == 'hair' else 'RGB')
@@ -135,10 +146,23 @@ class Raw:
         return self.P[c].copy(), self.N[c].copy(), self.UV[c].copy(), self.W[c].copy()
 
 
-def raster(UV, val, size=256, fill=None):
-    """Rasterise per-triangle values (n x 3) into UV space."""
-    im = Image.new('RGB', (size, size), fill or (0, 0, 0)); d = ImageDraw.Draw(im)
-    t = (np.stack([UV[:, 0], 1 - UV[:, 1]], 1) * size).reshape(-1, 6)
-    v = (np.clip(val, 0, 1) * 255).astype(int)
-    for q, c in zip(t.tolist(), v.tolist()): d.polygon(q, fill=tuple(c))
-    return im
+def raster_smooth(UV, val, size=256):
+    """Rasterise per-corner values (n*3 x c) into UV space with interpolation. Returns (image, mask)."""
+    c = val.shape[1]
+    out = np.zeros((size, size, c), np.float32); mask = np.zeros((size, size), bool)
+    T = (np.stack([UV[:, 0], 1 - UV[:, 1]], 1) * size - .5).reshape(-1, 3, 2); V = val.reshape(-1, 3, c)
+    for t, v in zip(T, V):
+        x0, y0 = np.maximum(np.floor(t.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(t.max(0)).astype(int), size - 1)
+        if x1 < x0 or y1 < y0: continue
+        (ax, ay), (bx, by), (cx, cy) = t
+        det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(det) < 1e-9: continue
+        yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1]
+        w0 = ((by - cy) * (xx - cx) + (cx - bx) * (yy - cy)) / det
+        w1 = ((cy - ay) * (xx - cx) + (ax - cx) * (yy - cy)) / det
+        w2 = 1 - w0 - w1
+        m = (w0 >= -.02) & (w1 >= -.02) & (w2 >= -.02)
+        if not m.any(): continue
+        out[yy[m], xx[m]] = w0[m, None] * v[0] + w1[m, None] * v[1] + w2[m, None] * v[2]
+        mask[yy[m], xx[m]] = True
+    return out, mask

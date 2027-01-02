@@ -17,7 +17,7 @@ export const U = {
   uBounce: C3(), uRimC: C3(), uDust: C3(0.3, 0.27, 0.22),
 };
 // detail: full shading; maps: normal maps; pom: 0 off .. 3 full
-export const settings = { detail: true, maps: true, pom: 2 };
+export const settings = { detail: true, maps: true, pom: 2, msaa: false };
 
 // roughness scale, metalness, normal strength
 const SURF = {

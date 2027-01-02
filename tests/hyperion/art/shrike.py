@@ -21,6 +21,7 @@ for s, sg in (('L', 1), ('R', -1)):
     for k in ('fa', 'hand', 'fing', 'fing2'): J[B[k + s], 0] = o + (J[B[k + s], 0] - o) * 1.18
 CH, DK, EYE = M('chrome'), M('dark'), M('eye')
 parts = {}
+EXTRA = []
 r = random.Random(7)
 def P(b):
     if b not in parts: parts[b] = Model(b, 0, False)
@@ -64,14 +65,18 @@ for s in (-1, 1):
         P('chest2').tube(CH, curve([o, o + X * s * .12 + F * .03 + U * .02, o + X * s * .2 - F * .06 + U * .05], 3), taper(7, .03, .005), 4, False, .4)
     thorn('chest2', c2 + U * .08 + F * .12 + X * s * .07, F + U * .3 + X * s * .2, .2, .03)
     thorn('chest2', c2 + U * .12 - F * .1 + X * s * .1, -F + U + X * s * .5, .38, .045, bend=U * .05)
-    # lower pair of arms
-    sh = c1 + U * .06 + X * s * .15; el = sh + X * s * .26 - U * .2 + F * .08; wr = el + X * s * .12 - U * .12 + F * .3
+    # lower pair of arms, on bones of their own
+    side = 'L' if s > 0 else 'R'; lo, lf = 'lo' + side, 'lf' + side
+    sh = c1 + U * .06 + X * s * .15; el = sh + X * s * .2 - U * .26 + F * .06; wr = el + X * s * .06 - U * .1 + F * .32
+    for b, par, at in ((lo, 'chest', sh), (lf, lo, el)):
+        B[b] = len(BONES); BONES.append(b); EXTRA.append([b, B[par], round(at.x, 4), round(at.z, 4), round(-at.y, 4)])
     P('chest').ball(DK, *sh, .05)
-    seg('chest', sh, el, [(0, .04), (.3, .05), (1, .03)], 8); seg('chest', el, wr, [(0, .035), (.3, .045), (1, .025)], 8)
-    thorn('chest', el, -F - U * .3, .18, .03)
+    seg(lo, sh, el, [(0, .04), (.3, .05), (1, .03)], 8); seg(lf, el, wr, [(0, .035), (.3, .045), (1, .025)], 8)
+    P(lf).ball(DK, *el, .035)
+    thorn(lf, el, -F - U * .3, .18, .03)
     for f in range(4):
         d = (wr - el).normalized() + X * s * (f - 1.5) * .25 + U * (f - 1.5) * .15
-        thorn('chest', wr, d, .24, .016, bend=-U * .04)
+        thorn(lf, wr, d, .24, .016, bend=-U * .04)
 thorn('chest2', c2 + U * .1 + F * .13, F + U * .5, .26, .035)
 # neck and head
 core('neck', nk - U * .03, hd + U * .05, .045)
@@ -144,6 +149,6 @@ jj = np.zeros((4, len(u)), 'u1'); jj[0] = u[:, 8]; ww = np.zeros((4, len(u)), 'u
 pk = Pack()
 out = {'J': np.round(J, 4).ravel().tolist(), 'eye': [0.038, round(hc.z, 3), round(-hc.y + .1, 3)], 'f': 0, 'sc': 2.5, 's': 1.62, 'n': len(u), 'bare': 1,
        'p': pk.add(dl(u[:, :3])), 'nr': pk.add(u[:, 3:6].T, 'i1'), 'rm': pk.add(u[:, 6:8].T, 'u1'), 'uv': pk.add(np.zeros((2, len(u))), '<i2'),
-       'j': pk.add(jj), 'w': pk.add(ww), 'i': pk.add(dl(inv[:, None])), 'op': len(inv)}
+       'j': pk.add(jj), 'w': pk.add(ww), 'i': pk.add(dl(inv[:, None])), 'op': len(inv), 'extra': EXTRA}
 pk.save(f'{GAME}/assets/cast/shrike.bin', out)
 print('SHRIKE', len(u), len(inv) // 3)

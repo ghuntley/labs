@@ -53,6 +53,7 @@ export const ui = extract(({ document: d, window: w }) => {
     clicks, small, middle,
     drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
     quality: canvas?.dataset.quality ?? '', fx: (canvas?.dataset.fx ?? '').split(' ').filter(Boolean),
+    mood: canvas?.dataset.mood ?? '', face: canvas?.dataset.face ? Number(canvas.dataset.face) : -1,
     locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     chapters: el('chaplist')?.children.length ?? 0, picked: d.querySelectorAll('#chaplist [aria-current="true"]').length, scenes: el('scenelist')?.children.length ?? 0,
     company: d.querySelectorAll('.seg [aria-checked="true"]').length,

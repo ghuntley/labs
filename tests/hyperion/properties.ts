@@ -27,4 +27,7 @@ export const at_most_seven_pilgrims = live(u => u.peers >= 0 && u.peers <= 6);
 export const voice_state_is_known = live(u => ['on', 'done', 'off'].includes(u.voice) && (u.voice === 'off') === (u.clip === ''));
 export const unvoiced_lines_keep_subtitles = live(u => u.voice === 'on' || (u.subs === '1' && !u.hushed));
 export const questions_are_never_hidden = live(u => !u.talk || !u.asking || (!u.hushed && u.who.length > 0));
+// The framed speaker's face stays in the upper part of the view, above the words.
+export const speakers_are_framed_above_their_words = live(u => u.face === -1 || (u.state === 'talk' && u.face >= 8 && u.face <= 50));
+export const feelings_end_with_the_line = live(u => u.state === 'talk' || u.mode !== 'talk' || u.mood === '');
 export const voice_volume_stays_in_range = ok(u => u.volume >= 0 && u.volume <= 1);

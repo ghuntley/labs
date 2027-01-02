@@ -16,6 +16,7 @@ Every spoken line, question, reply and deduction is performed by a synthetic cas
 | `record.py` | Plans jobs, reviews the chosen takes, queues retakes and writes finished audio. `picks.json` holds hand-chosen takes and tolerances. |
 | `finish.py` | Trims, levels and colours the chosen take. |
 | `pack.py` | Writes `games/hyperion/assets/voice/<chapter>.mp3` and `games/hyperion/js/lines.js`. |
+| `moods.mjs` | Writes each line's direction to `games/hyperion/js/moods.js`, which `js/acting.js` turns into expressions and gestures. |
 
 The strongest lines get at least two takes. A take that misses its feeling is tried again with a plainer, stronger direction and then with a note relative to the best take so far (`[angrier versus previous]`).
 
@@ -39,6 +40,7 @@ $PY record.py retake $Q $Q/script.json c1-again --round 1
 touch $Q/STOP
 $PY record.py finish $Q $Q/script.json $Q/parts
 $PY pack.py $Q/script.json $Q/parts
+node moods.mjs
 node ../stamp.mjs
 ```
 

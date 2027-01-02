@@ -3,6 +3,7 @@
 # wear.webp   tileable: R smudges and grime, G scratches, B rain streaks
 # grain.webp  tileable: RG micro normal, B roughness variation
 # foliage_n.webp  normal and roughness for the leaf atlas
+# weave.webp  tileable: R cloth, G leather, B corduroy, for the cast
 # decals.webp 4x4 atlas of stains, cracks, scorch, puddles, litter and markings (see js/gfx/dressing.js)
 import os, math
 import numpy as np
@@ -186,5 +187,20 @@ def foliage():
     gy, gx = np.gradient(h)
     Image.fromarray(u8(np.stack([.5 - gx * 2.5, .5 + gy * 2.5, np.clip(1.1 - l, .6, 1)], -1))).save(f'{OUT}/foliage_n.webp', quality=80, method=6)
 
+def weave():
+    """Close-up relief for what people wear: R woven cloth, G leather, B corduroy."""
+    n = 256; y, x = (np.mgrid[0:n, 0:n] + .5) / n
+    def scan(name):
+        a = np.asarray(Image.open(f'{OUT}/{name}.webp').convert('L').resize((n, n), Image.LANCZOS), np.float32) / 255
+        a = a - ndimage.gaussian_filter(a, 12, mode='wrap'); return a / (a.std() + 1e-9)
+    # twill: threads crossing on a diagonal
+    k = 32; u, v = x * k, y * k; over = ((np.floor(u) + np.floor(v)) % 4) < 2
+    twill = np.where(over, np.sin((v % 1) * math.pi), np.sin((u % 1) * math.pi) * .8)
+    cloth = (twill - twill.mean()) * 1.6 + fbm(n, 8, 4) * .5 + scan('cloth') * .4
+    leather = scan('leather') + fbm(n, 24, 3) * .4
+    cord = np.sin(x * math.pi * 2 * 24) * 1.2 + fbm(n, 32, 3) * .35
+    Image.fromarray(u8(np.stack([cloth, leather, cord], -1) * .2 + .5)).save(f'{OUT}/weave.webp', quality=88, method=6)
+
 if __name__ == '__main__':
-    wear(); decals(); foliage()
+    import sys
+    for f in sys.argv[1:] or ['wear', 'decals', 'foliage', 'weave']: globals()[f]()

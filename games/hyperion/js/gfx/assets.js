@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { inflate, decode } from '../pack.js';
 
-const REV = '92b20653'; // set by tests/hyperion/stamp.mjs
+const REV = 'd76f42f6'; // set by tests/hyperion/stamp.mjs
 const base = new URL('../../assets/', import.meta.url);
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 
@@ -40,4 +40,11 @@ export function tex(name, { srgb = true, repeat = true, flip = true, clampV = fa
     t.flipY = flip; t.anisotropy = cfg.aniso; t.needsUpdate = true;
     return t;
   });
+}
+// Release cached packs and textures.
+export function forget(...names) {
+  for (const n of names) {
+    const t = cache.get('t:' + n); if (t) { t.then(x => x.dispose(), () => {}); cache.delete('t:' + n); }
+    cache.delete('p:' + n);
+  }
 }

@@ -14,6 +14,9 @@ https://github.com/microsoft/Microsoft-Rocketbox
 Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
 
 ANIMATION
+Speaking, listening and idle motion capture: Microsoft Rocketbox Avatar
+Library, Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
 Universal Animation Library and Universal Animation Library 2 by Quaternius
 https://quaternius.com
 CC0 1.0 Universal.
