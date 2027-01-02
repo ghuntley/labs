@@ -25,5 +25,8 @@ export const T = {
   throwSec: 0.7,               // Schreber's flight across the street
   rageShake: 0.5,
 
+  // the square of the Midnight Shift
+  clockRunMinPerSec: 1.5,      // how fast the great clock runs on once a round is over
+
   on: { faceLight: true, halos: true, titleWorks: true, upheaval: true },
 };

@@ -184,3 +184,18 @@ test('the Goodwins house grows and the Strangers door opens, however the scene i
   assert.equal(h.things.pdoor.v, 1); assert.ok(h.things.specs.show); assert.ok(!h.actor('schreber').fixed);
   const tail = resumed('goodwins', 0, 3); assert.equal(tail.actor('sleeper').pose, 'sleepSlump'); assert.equal(tail.things.grow.v, 0);
 });
+
+test('the district keeps its buildings and open ground, and a round can still be won', () => {
+  const A = buildSet(district, {}), B = buildSet(sets.district, {});
+  for (const b of A.world.city.list.filter(b => /^[kp]\d/.test(b.id))) {
+    const c = B.world.city.get(b.id);
+    for (const f of ['x', 'z', 'w', 'd', 'h', 'yaw', 'min', 'max', 'walk', 'fixed', 'tunable']) assert.equal(c[f], b[f], `${b.id}.${f}`);
+  }
+  assert.deepEqual(B.marks.start, A.marks.start); assert.deepEqual(B.world.bounds, A.world.bounds);
+  // only the fountain and the lamp posts stand in the way
+  for (const s of B.world.solids) if (!s.tag) assert.ok(Math.hypot(s.x, s.z) < 1 || Math.max(s.hw, s.hd) < 0.3, `obstacle at ${s.x}, ${s.z}`);
+  const g = game(shiftChapter, 0, { seed: 3 }); let end;
+  for (let i = 0; i < 30 * 170 && !end; i++) { g.update(1 / 30, botInput(g)); end = g.events.find(e => e.type === 'roundEnd'); g.events.length = 0; }
+  assert.ok(end?.won, JSON.stringify(end));
+  run(g, 0.5); assert.equal(g.things.works.v, 0);
+});
