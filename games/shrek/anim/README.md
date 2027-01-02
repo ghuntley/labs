@@ -1,0 +1,23 @@
+# Biped animation
+
+`createAnimator(R)` → `{ preload(), bind(fig, actor) → { update(dt, actor, ctx), reset(), dispose() } }`.
+
+Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion capture from `assets/anim/clips.bin`, authored motion solved with IK on the body at hand, or both. Rebuild the pack with `tests/shrek/anim/`. Review with `node tests/shrek/anim/sheet.mjs --who shrek --clips idle,roar`.
+
+## For scene authors
+
+- Walking, running, jumping, landing, strafing and sneaking are automatic. `actor.pose('strut' | 'stomp' | 'tiptoe' | 'march' | 'trudge' | 'limp' | 'reel' | 'scamper' | 'skip' | 'balance' | 'carry_walk')` changes the gait.
+- Speakers gesture according to the line's `mood` and `power`; listeners glance and nod. `actor.data.still = true` turns that off; `actor.data.calm = true` only stops idle fidgets.
+- Gestures layer over walking and sitting. A full right hand moves one-handed gestures to the left.
+- `actor.data.seat` is the seat or mattress height in metres above `actor.pos`. `sit`, `sit_table` default to chair height. `sit_ground`, `sit_edge`, `bathe`, `lie`, `lie_front`, `sleep`, `stargaze` default to the floor. Lying bodies have their hips over `actor.pos` and their head behind it (`lie_front`: ahead).
+- A held clip (`sit_down`, `lie_down`, `knockdown`, `propose`, or `play(c, { hold: true })`) stays until the next clip, a change of stance, or walking away.
+- `actor.attach(carrier)` rides a creature's seat. `actor.attach(shrek, { socket: 'shoulder' })` drapes someone over a shoulder; give the carrier `pose('carry_shoulder')`.
+- `actor.reach = { handR: [x, y, z] }` pulls a hand to a world point. `point` aims at whatever the actor is looking at.
+- Extra clips: `flourish` (Fiona tidying her hair in mid-air), `carry_shoulder`, `hoisted`, `stargaze`, `sad`, `angry`, `nervous`, `wait`, `read`, `work`, `squat`, `eavesdrop`, `chop_wood`, `cast`, `cough`, `brush_off`, `uppercut`, `axe_kick`.
+
+## For figure authors
+
+- `fig.bones` follows `PARENT` in `engine/rig.js` with identity bind rotations. Nodes above `hips` must be unrotated. `fig.rest[name]` is each bone's bind position. Bones may arrive after `create`.
+- Optional: `fig.girth` 0..1; `fig.body = { belly: [halfWidth, halfDepth], head: radius, mouth: [x, y, z] }` in metres, `mouth` relative to the head bone; `fig.style` = `'m' | 'f' | 'ogre' | 'short' | 'stiff'`.
+- The animator writes bone rotations and `hips.position`, then calls `setFace({ [face]: w, blink })`, `setMouth(open, viseme)` and `setGaze(point | null)`. It leaves `jaw` and the eyes to the figure. `fig.motion = { speed, phase, air, clip, talk, lean, bank }` is there for secondary motion.
+- Hand props may set `userData.grip`: `upright weapon pole bow gun hang two shield read small`.
