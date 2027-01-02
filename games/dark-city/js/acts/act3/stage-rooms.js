@@ -115,7 +115,7 @@ export default {
     s.init = [guest({ k: 0.6 }), put('hand', byPhoto), g => { g.actor('hand').lookAt = up(rel(g, 'byphoto', 0.6, 0.6), g.pos('byphoto')[1] + 1.3); }, put('wall', g => at(g, -2.4, 0.7)), turn('wall', 'hand'), put('sleep', g => at(g, -1.7, -0.3)), turn('sleep', 'hand')];
     watched(s, 0, c => {
       const L = said(c);
-      return [cam(flatWide({ push: 0.12, dur: 4 })), 1.4, L[0], look('hand', 'photo'), act('hand', 'reach'), 0.6, L[1]];
+      return [cam(flatWide({ push: 0.12, dur: 4 })), 1.4, L[0], look('hand', 'photo'), 0.6, L[1]];
     }, flatWide());
     watched(s, 1, c => [look('hand', null), send('wall', g => toward(g, 'hand', 'wall', 1.7), { speed: 1.4 }), meet('hand', 'wall'), ...said(c)], mid('wall', { with: 'hand', a: 0.7, d: 2.2 }));
     watched(s, 2, c => [cam(close('hand', { with: 'wall', a: -0.5, d: 1.2, fov: 32, push: 0.15, dur: 3 })), look('hand', 'photo'), 1.0, ...c, look('hand', 'wall'), mood('hand', 'smug'),
