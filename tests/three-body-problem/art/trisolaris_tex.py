@@ -206,14 +206,14 @@ def checker():
     vein = 1 - ss(0, .08, np.abs(np.sin((x * .5 + y * .25 + w * .35) * math.pi * 2)))
     vein2 = 1 - ss(0, .05, np.abs(fbm(S, 222, 2.4, 4)))
     cloud = fbm(S, 223, 2.2, 3) * .06
-    light = .62 + cloud - vein * .12 - vein2 * .06
-    deep = .2 + cloud * .6 + vein * .14 + vein2 * .05
+    light = .56 + cloud - vein * .12 - vein2 * .06
+    deep = .36 + cloud * .6 + vein * .1 + vein2 * .05
     bev = ss(1, 5, d)
     c = (light * (1 - dark) + deep * dark) * (.5 + .5 * bev)
     c = c[..., None] * np.where(dark[..., None] > 0, np.float32([.95, 1, 1.08]), np.float32([1.04, 1, .94]))
     h = (bev * .9 + .1 * (1 - vein2 * .3)).astype(f32)
     wear = ss(-.5, 1.5, fbm(S, 224, 2.4, 2))
-    pack('checker', c, nrm(blur(h, 1), 2.5), np.clip(.28 + wear * .25 + (1 - bev) * .5, 0, 1), h, cav(h))
+    pack('checker', c, nrm(blur(h, 1), 2.5), np.clip(.4 + wear * .25 + (1 - bev) * .4, 0, 1), h, cav(h))
 
 
 def canvas(S, bg=0):
@@ -282,25 +282,26 @@ def frieze():
 
 
 def glyphs():
-    """Columns of invented seal-script signs cut into a slab."""
-    S = 1024; im, d = canvas(S, 255); rng = np.random.default_rng(5)
-    for col in range(8):
-        x0 = col * 128; d.line([(x0, 0), (x0, S)], 90, 5)
-        for row in range(8):
-            y0 = row * 128; g = lambda: (x0 + 30 + rng.integers(0, 5) * 17, y0 + 26 + rng.integers(0, 5) * 19)
-            kind = rng.integers(0, 4)
-            cx, cy = x0 + 64, y0 + 64
-            if kind == 0: d.ellipse([cx - 26, cy - 30, cx + 26, cy + 22], outline=0, width=7); d.ellipse([cx - 6, cy - 10, cx + 6, cy + 2], 0)
-            elif kind == 1: d.arc([cx - 34, cy - 30, cx + 34, cy + 40], 180, 360, 0, 7); d.line([(cx - 34, cy + 5), (cx + 34, cy + 5)], 0, 7)
-            elif kind == 2: d.line([(cx, cy - 38), (cx, cy + 38)], 0, 7); d.line([(cx - 26, cy - 20), (cx, cy), (cx + 26, cy - 20)], 0, 7)
-            else: d.rectangle([cx - 24, cy - 32, cx + 24, cy + 30], outline=0, width=7)
-            for _ in range(3):
-                a = g(); b = (a[0] + int(rng.integers(-2, 3)) * 14, a[1]) if rng.random() < .5 else (a[0], a[1] + int(rng.integers(-2, 3)) * 14)
-                d.line([a, b], 0, 6)
+    """Columns of small invented seal-script signs incised in a slab."""
+    S = 1024; im, d = canvas(S, 255); rng = np.random.default_rng(5); C = 64
+    for col in range(16):
+        x0 = col * C; d.line([(x0, 0), (x0, S)], 150, 2)
+        for row in range(16):
+            cx, cy = x0 + 32, row * C + 32; kind = rng.integers(0, 6); w = 4
+            if kind == 0: d.ellipse([cx - 13, cy - 15, cx + 13, cy + 11], outline=0, width=w); d.ellipse([cx - 3, cy - 5, cx + 3, cy + 1], 0)
+            elif kind == 1: d.arc([cx - 17, cy - 14, cx + 17, cy + 20], 180, 360, 0, w); d.line([(cx - 17, cy + 3), (cx + 17, cy + 3)], 0, w)
+            elif kind == 2: d.line([(cx, cy - 19), (cx, cy + 19)], 0, w); d.arc([cx - 14, cy - 30, cx + 14, cy], 0, 180, 0, w)
+            elif kind == 3: d.rounded_rectangle([cx - 12, cy - 16, cx + 12, cy + 15], 6, outline=0, width=w)
+            elif kind == 4:
+                for k in (-1, 0, 1): d.line([(cx - 16 + t * 4, cy + k * 10 + 4 * math.sin(t)) for t in range(9)], 0, 3)
+            else: d.polygon([(cx, cy - 18), (cx + 15, cy + 12), (cx - 15, cy + 12)], outline=0, width=w)
+            for _ in range(2):
+                a = (cx + int(rng.integers(-2, 3)) * 7, cy + int(rng.integers(-2, 3)) * 8); L = int(rng.choice([-1, 1])) * 12
+                d.line([a, (a[0] + L, a[1]) if rng.random() < .5 else (a[0], a[1] + L)], 0, 3)
     s = scan('rock_face', S); l = lum(s['c'])
-    h = np.clip(blur(arr(im), 1.6) * .8 + .1 + (norm01(s['h']) - .5) * .15, 0, 1)
-    c = (.6 * (l / l.mean()) ** .7 * (.4 + .6 * ss(.2, .85, h)))[..., None] * np.ones(3, f32)
-    pack('glyphs', c, mixn(nrm(h, 6), s['n'], .4), np.full_like(h, .8), h, cav(h, 2))
+    h = np.clip(blur(arr(im), 1.2) * .5 + .4 + (norm01(s['h']) - .5) * .15, 0, 1)
+    c = (.6 * (l / l.mean()) ** .6 * (.62 + .38 * ss(.45, .85, h)))[..., None] * np.ones(3, f32)
+    pack('glyphs', c, mixn(nrm(h, 5), s['n'], .4), np.full_like(h, .8), h, cav(h, 1.5))
 
 
 # ---------------------------------------------------------------- Trisolaris
@@ -432,6 +433,127 @@ def flame():
     save(np.dstack([a * .18 + .5, b * .18 + .5, w1 * .18 + .5]), 'flame', 88)
 
 
-JOBS = dict(land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, smoke=smoke, flame=flame)
+def savew(a, name, q=82):
+    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}/{name}.webp', quality=q, method=6)
+
+
+def glass():
+    """Stained glass: two lancets on the left, a rose on the right. 1024 x 512."""
+    K = 2; W, H = 1024 * K, 512 * K; im = Image.new('RGB', (W, H)); d = ImageDraw.Draw(im); rng = np.random.default_rng(12)
+    pal = [(150, 28, 30), (30, 52, 140), (196, 140, 40), (34, 100, 70), (90, 40, 120), (200, 190, 160), (40, 110, 150)]
+    jit = lambda c, k=1: tuple(int(np.clip(v * k * rng.uniform(.75, 1.15), 0, 255)) for v in c)
+    lead = (12, 10, 10)
+    for L in range(2):
+        x0 = L * 256 * K; w = 256 * K; main, alt = (pal[1], pal[0]) if L == 0 else (pal[0], pal[1])
+        s = 32 * K
+        for j in range(-1, 18):
+            for i in range(-1, 10):
+                cx, cy = x0 + i * s + (j % 2) * s // 2, j * s
+                d.polygon([(cx, cy - s), (cx + s // 2, cy), (cx, cy + s), (cx - s // 2, cy)], jit(main, .7), lead, 3 * K)
+        d.rectangle([x0, 0, x0 + w, H], outline=None)
+        for j in range(16):
+            for xx in (x0, x0 + w - 22 * K): d.rectangle([xx, j * 32 * K, xx + 22 * K, j * 32 * K + 32 * K], jit(pal[2] if j % 2 else alt), lead, 3 * K)
+        cx = x0 + w // 2
+        for m, cy in enumerate((150 * K, 290 * K, 425 * K)):
+            r = 78 * K
+            for k in range(12): d.pieslice([cx - r, cy - r, cx + r, cy + r], k * 30, k * 30 + 30, jit(alt if k % 2 else pal[2], .9), lead, 3 * K)
+            r2 = 52 * K; d.ellipse([cx - r2, cy - r2, cx + r2, cy + r2], jit(pal[5], .8), lead, 4 * K)
+            if (m + L) % 3 == 0:
+                for k in range(3):
+                    a = k * 2.094 - 1.57; ox, oy = cx + math.cos(a) * 24 * K, cy + math.sin(a) * 24 * K
+                    d.ellipse([ox - 17 * K, oy - 17 * K, ox + 17 * K, oy + 17 * K], jit([pal[2], pal[0], (220, 110, 30)][k]), lead, 3 * K)
+            elif (m + L) % 3 == 1:
+                d.polygon([(cx, cy - 40 * K), (cx + 38 * K, cy + 28 * K), (cx - 38 * K, cy + 28 * K)], jit(pal[2]), lead, 3 * K); d.line([(cx, cy - 40 * K), (cx + 10 * K, cy + 28 * K)], lead, 3 * K)
+            else:
+                d.ellipse([cx - 30 * K, cy - 30 * K, cx + 30 * K, cy + 30 * K], jit(pal[6]), lead, 3 * K); d.ellipse([cx - 14 * K, cy - 32 * K, cx + 38 * K, cy + 24 * K], jit(pal[5], .8), lead, 3 * K)
+        for j in range(1, 8): d.line([(x0, j * 64 * K + 20 * K), (x0 + w, j * 64 * K + 20 * K)], lead, 4 * K)
+    cx, cy = 768 * K, 256 * K
+    def ring(r0, r1, n, cols, off=0):
+        for k in range(n):
+            a0, a1 = (k + off) / n * math.tau, (k + 1 + off) / n * math.tau
+            pts = [(cx + math.cos(a0 + (a1 - a0) * t / 4) * r1, cy + math.sin(a0 + (a1 - a0) * t / 4) * r1) for t in range(5)] + [(cx + math.cos(a1 - (a1 - a0) * t / 4) * r0, cy + math.sin(a1 - (a1 - a0) * t / 4) * r0) for t in range(5)]
+            d.polygon(pts, jit(cols[k % len(cols)]), lead, 3 * K)
+    ring(0, 60 * K, 12, [pal[2], (220, 120, 30)]); ring(60 * K, 110 * K, 12, [pal[0], pal[1]], .5); ring(110 * K, 150 * K, 24, [pal[1], pal[6], pal[1], pal[4]])
+    ring(150 * K, 205 * K, 24, [pal[0], pal[1]]); ring(205 * K, 256 * K, 48, [pal[1], pal[2], pal[3], pal[2]])
+    for k in range(12):
+        a = k / 12 * math.tau; ox, oy = cx + math.cos(a) * 178 * K, cy + math.sin(a) * 178 * K
+        d.ellipse([ox - 22 * K, oy - 22 * K, ox + 22 * K, oy + 22 * K], jit(pal[5], .85), lead, 3 * K); d.ellipse([ox - 10 * K, oy - 10 * K, ox + 10 * K, oy + 10 * K], jit(pal[k % 3]), lead, 2 * K)
+    for k in range(3):
+        a = k * 2.094 - 1.57; ox, oy = cx + math.cos(a) * 26 * K, cy + math.sin(a) * 26 * K; d.ellipse([ox - 18 * K, oy - 18 * K, ox + 18 * K, oy + 18 * K], (250, 220, 150), lead, 3 * K)
+    a = np.asarray(im.resize((1024, 512), Image.LANCZOS)).astype(f32) / 255
+    n = np.tile(fbm(512, 801, 1.8, 6), (1, 2)); g = np.tile(fbm(512, 802, 2.6, 2), (1, 2))
+    savew(a * np.clip(.85 + n[..., None] * .12 + g[..., None] * .12, .4, 1.3), 'glass')
+
+
+def wheel():
+    """King Wen's calendar wheel: yin and yang inside the sixty-four hexagrams. Cut lines in a height field."""
+    S = 1024; K = 2; im = Image.new('L', (S * K, S * K), 0); d = ImageDraw.Draw(im); c = S * K / 2
+    P = lambda r, a: (c + math.cos(a) * r * K, c + math.sin(a) * r * K)
+    for r, w in ((500, 8), (470, 4), (300, 6), (285, 3), (170, 6)): d.ellipse([c - r * K, c - r * K, c + r * K, c + r * K], outline=255, width=w * K)
+    for i in range(64):
+        a = i / 64 * math.tau; code = (i * 37 + 11) % 64
+        for b in range(6):
+            r = 318 + b * 24; hw = .036
+            segs = [(-hw, hw)] if code >> b & 1 else [(-hw, -.008), (.008, hw)]
+            for s0, s1 in segs: d.polygon([P(r, a + s0), P(r, a + s1), P(r + 13, a + s1), P(r + 13, a + s0)], 255)
+        d.line([P(474, a), P(496 if i % 8 == 0 else 484, a)], 255, 3 * K)
+    for i in range(8):
+        a = i / 8 * math.tau
+        for b in range(3):
+            r = 195 + b * 28; hw = .2
+            for s0, s1 in ([(-hw, hw)] if (i >> b) & 1 else [(-hw, -.04), (.04, hw)]): d.polygon([P(r, a + s0), P(r, a + s1), P(r + 16, a + s1), P(r + 16, a + s0)], 255)
+    R = 150 * K
+    d.pieslice([c - R, c - R, c + R, c + R], 90, 270, 255); d.ellipse([c - R / 2, c - R, c + R / 2, c], 255); d.ellipse([c - R / 2, c, c + R / 2, c + R], 0)
+    d.ellipse([c - R / 7, c - R / 2 - R / 7, c + R / 7, c - R / 2 + R / 7], 0); d.ellipse([c - R / 7, c + R / 2 - R / 7, c + R / 7, c + R / 2 + R / 7], 255)
+    d.ellipse([c - R, c - R, c + R, c + R], outline=255, width=5 * K)
+    m = arr(im.resize((S, S), Image.LANCZOS))
+    s = scan('rock_face', S); l = lum(s['c']); g = (l / l.mean()) ** .6
+    h = np.clip(.8 - blur(m, 1.5) * .6 + (norm01(s['h']) - .5) * .12, 0, 1)
+    col = (.5 * g)[..., None] * (1 - m[..., None]) + m[..., None] * np.float32([.78, .6, .32]) * (.8 + .2 * g[..., None])
+    pack('wheel', col, mixn(nrm(h, 5), s['n'], .3), .8 - m * .45, h, cav(h), m)
+
+
+def banners():
+    """Four hanging cloths side by side, 1024 x 1024: black and gold, crimson, ochre, indigo."""
+    K = 2; im = Image.new('RGB', (1024 * K, 1024 * K)); d = ImageDraw.Draw(im)
+    sets = [((22, 20, 22), (176, 132, 52), (130, 24, 20)), ((112, 20, 18), (206, 160, 70), (30, 20, 18)), ((150, 104, 50), (60, 30, 20), (120, 30, 20)), ((28, 40, 84), (200, 180, 130), (150, 30, 30))]
+    for i, (bg, fg, ac) in enumerate(sets):
+        x0 = i * 256 * K; w = 256 * K; H = 1024 * K; cx = x0 + w // 2
+        d.rectangle([x0, 0, x0 + w, H], bg)
+        for o, t, col in ((14, 8, fg), (32, 3, fg)):
+            d.rectangle([x0 + o * K, o * K, x0 + w - o * K, H - o * K], outline=col, width=t * K)
+        d.rectangle([x0 + 22 * K, 22 * K, x0 + w - 22 * K, 90 * K], ac)
+        for k in range(5): fret(d, x0 + (30 + k * 40) * K, 38 * K, 32 * K, 4 * K, fg)
+        cy = 330 * K
+        if i == 0:  # a coiled water dragon suggested by rings and waves
+            d.ellipse([cx - 80 * K, cy - 80 * K, cx + 80 * K, cy + 80 * K], outline=fg, width=8 * K)
+            for k in range(3):
+                a = k * 2.094 - 1.57; ox, oy = cx + math.cos(a) * 34 * K, cy + math.sin(a) * 34 * K; d.ellipse([ox - 22 * K, oy - 22 * K, ox + 22 * K, oy + 22 * K], ac if k else fg)
+            for r in range(6):
+                for k in range(4): d.arc([x0 + (48 + k * 40) * K, (700 + r * 36) * K, x0 + (88 + k * 40) * K, (740 + r * 36) * K], 180, 360, fg, 4 * K)
+        elif i == 1:
+            for k in range(16):
+                a = k / 16 * math.tau; d.polygon([(cx + math.cos(a - .12) * 50 * K, cy + math.sin(a - .12) * 50 * K), (cx + math.cos(a) * (92 if k % 2 else 74) * K, cy + math.sin(a) * (92 if k % 2 else 74) * K), (cx + math.cos(a + .12) * 50 * K, cy + math.sin(a + .12) * 50 * K)], fg)
+            d.ellipse([cx - 46 * K, cy - 46 * K, cx + 46 * K, cy + 46 * K], fg); d.ellipse([cx - 30 * K, cy - 30 * K, cx + 30 * K, cy + 30 * K], ac)
+        elif i == 2:
+            for b in range(6):
+                y = (200 + b * 50) * K
+                if (45 >> b) & 1: d.rectangle([cx - 70 * K, y, cx + 70 * K, y + 28 * K], fg)
+                else: d.rectangle([cx - 70 * K, y, cx - 14 * K, y + 28 * K], fg); d.rectangle([cx + 14 * K, y, cx + 70 * K, y + 28 * K], fg)
+        else:
+            d.polygon([(cx, cy - 100 * K), (cx + 80 * K, cy + 60 * K), (cx - 80 * K, cy + 60 * K)], outline=fg, width=8 * K)
+            d.ellipse([cx - 26 * K, cy - 10 * K, cx + 26 * K, cy + 42 * K], ac, fg, 5 * K)
+            for k in range(3): d.ellipse([cx - 90 * K + k * 70 * K, 560 * K, cx - 50 * K + k * 70 * K, 600 * K], fg)
+        if i != 2:
+            for b in range(3):
+                y = (470 + b * 26) * K if i != 3 else (660 + b * 30) * K
+                d.rectangle([cx - 50 * K, y, cx + 50 * K, y + 10 * K], fg)
+    a = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(f32) / 255
+    y, x = np.mgrid[0:1024, 0:1024]
+    weave = (np.sin(x * 1.6) * np.sin(y * 1.6)) * .05 + fbm(1024, 811, 2.2, 3) * .08
+    savew(a * (1 + weave[..., None]) * (1 - .25 * ss(.6, 1, y / 1024))[..., None], 'banners')
+
+
+JOBS = dict(glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, smoke=smoke, flame=flame)
 if __name__ == '__main__':
     for j in sys.argv[1:] or JOBS: JOBS[j](); print(j, flush=True)

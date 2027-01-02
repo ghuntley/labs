@@ -21,6 +21,7 @@ const SKIN = {
   glyphs: ['precast', 3, 0.03, 1, 0, 0.15],
   alloy: ['steel', 4, 0.03, 1, 0.55, 0.08],
   deck: ['floor', 5, 0.012, 1, 0.35, 0.1],
+  wheel: ['hangar', 8, 0.03, 1, 0, 0.05],
 };
 // Kit material name for one of our surfaces. Geometry is laid in the stand-in, so it is bevelled and carved like any other.
 export const M = Object.fromEntries(Object.entries(SKIN).map(([n, s]) => [n, s[0]]));
@@ -48,7 +49,7 @@ export function skins(S, names, o = {}) {
       const from = group ? group.children.length : 0, g = build(group, opt);
       for (const n of names) {
         const s = SKIN[n]; if (!s) continue;
-        const scale = SURF[s[0]][0] / s[1];
+        const scale = SURF[s[0]][0] / (s[1] * (o[n]?.scale || 1));
         for (const m of g.children.slice(from)) {
           if (m.name !== s[0] && m.name !== s[0] + ':g') continue;
           const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.array.length; i++) uv.array[i] *= scale;
@@ -66,8 +67,8 @@ export function skins(S, names, o = {}) {
 export const uvk = n => SKIN[n][1] / SURF[SKIN[n][0]][0];
 
 function skinMat(n, ground, o = {}) {
-  const [base, tile, depth, rough, metal, macro] = SKIN[n], glowC = o.glow;
-  return shared(`tri:${n}:${ground}:${glowC || ''}`, () => {
+  const [base, tile0, depth0, rough, metal, macro] = SKIN[n], glowC = o.glow, tile = tile0 * (o.scale || 1), depth = depth0 * (o.depth ?? 1);
+  return shared(`tri:${n}:${ground}:${JSON.stringify(o)}`, () => {
     const m = new THREE.MeshStandardMaterial({ map: TX[n], normalMap: TX[n + '_n'], metalness: o.metal ?? metal, roughness: 0.8, vertexColors: true });
     m.normalScale.set(1, -1);
     const kind = RELIEF[base][1], frag = [];
@@ -499,4 +500,26 @@ export function ranges(x, z, { r0 = 300, r1 = 1400, amp = 300, f = 0.0022, seed 
   let h = (ridge(wx + w * 0.8, wz - w * 0.6, 5) * 1.05 + fbm(wx * 1.3, wz * 1.3, 4) * 0.45) * (0.4 + fbm(wx * 0.4 + 9, wz * 0.4, 2) * 1.2);
   h = h * amp * k;
   return step ? h + (terrace(h, step, 0.55) - h) * 0.7 : h;
+}
+
+// ---------------------------------------------------------------- pictures, cloth and glass
+// A lit or glowing sheet carrying one of our painted textures.
+export function artMat(name, { glow = 0, rough = 0.8, side = THREE.FrontSide, metal = 0 } = {}) {
+  return shared(`triart:${name}:${glow}:${side}`, () => {
+    const m = new THREE.MeshStandardMaterial({ map: TX[name], roughness: rough, metalness: metal, vertexColors: true, side });
+    if (glow) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = TX[name]; m.emissiveIntensity = glow; m.color.setScalar(0.15); m.userData.noShadow = true; }
+    return patch(m, 'decal', { key: 'triart' + (glow ? 'g' : ''), frag: glow ? [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;']] : [] });
+  });
+}
+// Builder whose output wears `make()` once textures are in.
+export function artGeo(S, make, { shadow = false, parent } = {}) {
+  const g = new Geo(null, 'art', 1);
+  S.after(() => { if (!g.i.length) return; const m = new THREE.Mesh(g.geometry(), make()); m.name = 'art'; m.receiveShadow = true; m.castShadow = shadow; (parent ? S.layers[parent].group : S.group).add(m); });
+  return g;
+}
+// A disc or rectangle of picture in the builder's xy plane, facing +z. rect: [u0, v0, u1, v1] with v down.
+export function card(g, x, y, z, w, h, [u0, v0, u1, v1] = [0, 0, 1, 1]) { g.quad([x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z], [u0, v1, u1, v1, u1, v0, u0, v0]); }
+export function disc(g, x, y, z, r, [u0, v0, u1, v1] = [0, 0, 1, 1], n = 48) {
+  const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, c = g.v(x, y, z, 0, 0, 1, cu, cv);
+  for (let i = 0; i <= n; i++) { const a = i / n * PI * 2, s = Math.sin(a), k = Math.cos(a); g.v(x + k * r, y + s * r, z, 0, 0, 1, cu + k * (u1 - u0) / 2, cv - s * (v1 - v0) / 2); if (i) g.tri(c, c + i, c + i + 1); }
 }

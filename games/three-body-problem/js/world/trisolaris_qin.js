@@ -25,10 +25,10 @@ export function layout() {
   add(-0.24, 0.12, 0.24, 0.24, REG, 12, 3, 0.005, 1.3);     // stack
   // cache ring
   for (let i = 0; i < 8; i++) {
-    const a = -0.46 + i * 0.115, b = a + 0.105;
-    if (Math.abs(a + 0.05) > 0.06) { add(a, -0.46, b, -0.29, i % 2 ? MEM : REG, 2, 4, 0.006, 1.2); add(a, 0.29, b, 0.46, i % 2 ? REG : MEM, 2, 4, 0.006, 1.2); }
-    if (a > -0.36 && b < 0.36) { add(-0.46, a, -0.29, b, MEM, 4, 2, 0.006, 1.2); add(0.29, a, 0.46, b, ADD_, 3, 3, 0.006, 1.2); }
+    const a = (i < 4 ? -0.465 : 0.03) + (i % 4) * 0.11, b = a + 0.1;
+    add(a, -0.46, b, -0.29, i % 2 ? MEM : REG, 2, 4, 0.006, 1.2); add(a, 0.29, b, 0.46, i % 2 ? REG : MEM, 2, 4, 0.006, 1.2);
   }
+  for (let i = 0; i < 5; i++) { const a = -0.275 + i * 0.112, b = a + 0.102; add(-0.46, a, -0.29, b, MEM, 4, 2, 0.006, 1.2); add(0.29, a, 0.46, b, ADD_, 3, 3, 0.006, 1.2); }
   // outer banks
   const bank = (x0, z0, x1, z1, nx, nz) => {
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
@@ -50,6 +50,38 @@ export function layout() {
 }
 
 const LIFT = 'float lift(vec2 p, float up, float s){ return up * (40. + 500. * smoothstep(-300., -2600., p.y)) * (.6 + .4 * sin(p.x * .004 + uTime * .3)) * (.7 + .6 * s); }';
+
+const PATTERN = `void pattern(float kind, float sd, float grp, float live, vec2 q, vec2 f, vec2 p, vec2 sz, out vec3 hi, out vec3 lo, out float bit, out float mean){
+          vec3 black = vec3(.022, .02, .022), white = vec3(.6, .57, .5), gold = vec3(.75, .45, .08);
+          hi = white; lo = black;
+          // squads of the formation; each squad answers as one bit
+          vec2 sq = floor(q / 9. + 50.), id = sq + floor(sd * 97.);
+          float tick = floor(uT * (.5 + grp * 1.5) + sd * 10.) * step(.01, live);
+          float wave = .5 + .5 * sin(length(p) * 26. - uT * 4. + grp * 6.);
+          if (kind < .5) { // memory: orderly words, a few coloured
+            // each company holds one word, written as bars across its ranks
+            float word = hash12(vec2(sd * 91., tick * step(.6, hash12(vec2(grp, floor(uT * .7))))));
+            float along = sz.x > sz.y ? f.x : f.y, nb = 6.;
+            bit = step(word * .8 + .1, hash12(vec2(floor(along * nb), sd * 37.)));
+            mean = .9 - word * .8;
+            float hue = hash12(vec2(grp, 7.)); if (hue > .9) hi = vec3(.62, .42, .1); else if (hue > .84) hi = vec3(.14, .28, .4);
+          } else if (kind < 1.5) { // adders: carries rippling along the rows
+            float run = sq.x - floor(uT * 8.) * step(.01, live);
+            bit = step(.5, hash12(vec2(floor(run / 2.), sq.y + sd * 50.))); mean = .5; hi = mix(white, gold, .65);
+          } else if (kind < 2.5) { // registers: whole bars set and cleared
+            float t2 = floor(uT * 3. + sd * 9.) * step(.01, live);
+            bit = step(.45, hash12(vec2(sd * 71., t2 + floor(f.y * 2.)))); mean = bit; hi = mix(white, vec3(.9, .5, .2), .35 + .4 * live);
+          } else if (kind < 3.5) { // logic, restless as burning powder
+            float t3 = floor(uT * 6.) * step(.01, live);
+            mean = mix(.25 + .5 * sd, wave, live); bit = step(hash12(id * 1.3 + t3), mean); hi = mix(vec3(.85, .6, .3), vec3(1., .42, .1), live * .8);
+          } else if (kind < 4.5) { // scholars over pale paper
+            bit = step(.25, hash12(id)); mean = .75; hi = vec3(.72, .64, .46); lo = vec3(.2, .13, .08);
+          } else if (kind < 5.5) { // display: a green bar of progress, red on a fault
+            float prog = fract(uT * .05) * live; bit = step(p.x / 1.2 + .5, max(prog, .04)); mean = bit;
+            hi = mix(vec3(.08, .6, .12), vec3(.9, .06, .03), uS.z); lo = vec3(.03, .05, .035);
+            if (uS.z > .1) { bit = step(abs(p.x), .2) * step(.5, fract(uTime * 1.5)); mean = bit; }
+          } else { bit = mod(floor(sq.x / 2.) + floor(sq.y / 2.), 2.); mean = .5; hi = vec3(.6, .16, .08); }
+}`;
 
 export function humanComputer(S, H) {
   S.need.add('tb_qinman'); S.need.add('tb_standard'); S.need.add('hewn');
@@ -102,47 +134,21 @@ export function humanComputer(S, H) {
         void main(){ vA = iA; vB = iB; vN = normal;
           vec2 p = (iA.xy - vec2(0., ${CZ}.)) / ${HALF}.; float r = max(abs(p.x), abs(p.y));
           float on = smoothstep(0., 1., clamp((uS.x * 1.3 - r - iB.y * .08) * 6., 0., 1.));
-          vec3 sz = vec3(iA.z, 4.5 * iB.w, iA.w) * vec3(1., on, 1.);
+          vec3 sz = vec3(iA.z, 2.2 * iB.w, iA.w) * vec3(1., on, 1.);
           vP = position * sz; vec3 w = vec3(iA.x, ${(y0 + 1).toFixed(1)}, iA.y) + vP * step(.001, on);
           w.y += lift(iA.xy, uS.w, iB.y); w.xz += (vec2(iB.y, fract(iB.y * 7.)) - .5) * uS.w * 200.;
           vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
       fragmentShader: COMMON + FOG_GLSL + "varying vec3 vW;\n" + FOG + `uniform vec4 uS; uniform float uT, uTime; uniform vec3 uSun, uAmb, uKey; uniform sampler2D tC, tN;
         varying vec3 vN, vP; varying vec4 vA, vB;
+        ${PATTERN}
         // share of a cell covered by a centred box of half size b, filtered
         float cells(vec2 q, vec2 b){ vec2 w = fwidth(q) + 1e-4; vec2 a = q - w * .5, c = q + w * .5;
           vec2 i = (floor(c) * 2. * b + clamp(fract(c) - .5 + b, vec2(0.), 2. * b)) - (floor(a) * 2. * b + clamp(fract(a) - .5 + b, vec2(0.), 2. * b)); i /= w; return i.x * i.y; }
         void main(){
           float kind = vB.x, sd = vB.y, grp = vB.z, live = uS.y * (1. - uS.z);
           vec2 f = vP.xz / vA.zw + .5, p = (vW.xz - vec2(0., ${CZ}.)) / ${HALF}.;
-          vec3 black = vec3(.022, .02, .022), white = vec3(.78, .74, .66), terra = vec3(.16, .085, .05), red = vec3(.42, .04, .025), gold = vec3(.75, .45, .08);
-          vec3 hi = white, lo = black; float bit, mean;
-          // squads of the formation; each squad answers as one bit
-          vec2 sq = floor(vP.xz / 9. + 50.), id = sq + floor(sd * 97.);
-          float tick = floor(uT * (.5 + grp * 1.5) + sd * 10.) * step(.01, live);
-          float wave = .5 + .5 * sin(length(p) * 26. - uT * 4. + grp * 6.);
-          if (kind < .5) { // memory: orderly words, a few coloured
-            // each company holds one word, written as bars across its ranks
-            float word = hash12(vec2(sd * 91., tick * step(.6, hash12(vec2(grp, floor(uT * .7))))));
-            float along = vA.z > vA.w ? f.x : f.y, nb = 6.;
-            bit = step(word * .8 + .1, hash12(vec2(floor(along * nb), sd * 37.)));
-            mean = .9 - word * .8;
-            float hue = hash12(vec2(grp, 7.)); if (hue > .9) hi = vec3(.62, .42, .1); else if (hue > .84) hi = vec3(.14, .28, .4);
-          } else if (kind < 1.5) { // adders: carries rippling along the rows
-            float run = sq.x - floor(uT * 8.) * step(.01, live);
-            bit = step(.5, hash12(vec2(floor(run / 2.), sq.y + sd * 50.))); mean = .5; hi = mix(white, gold, .65);
-          } else if (kind < 2.5) { // registers: whole bars set and cleared
-            float t2 = floor(uT * 3. + sd * 9.) * step(.01, live);
-            bit = step(.45, hash12(vec2(sd * 71., t2 + floor(f.y * 2.)))); mean = bit; hi = mix(white, vec3(.9, .5, .2), .35 + .4 * live);
-          } else if (kind < 3.5) { // logic, restless as burning powder
-            float t3 = floor(uT * 6.) * step(.01, live);
-            mean = mix(.25 + .5 * sd, wave, live); bit = step(hash12(id * 1.3 + t3), mean); hi = mix(vec3(.85, .6, .3), vec3(1., .42, .1), live * .8);
-          } else if (kind < 4.5) { // scholars over pale paper
-            bit = step(.25, hash12(id)); mean = .75; hi = vec3(.72, .64, .46); lo = vec3(.2, .13, .08);
-          } else if (kind < 5.5) { // display: a green bar of progress, red on a fault
-            float prog = fract(uT * .05) * live; bit = step(p.x / 1.2 + .5, max(prog, .04)); mean = bit;
-            hi = mix(vec3(.08, .6, .12), vec3(.9, .06, .03), uS.z); lo = vec3(.03, .05, .035);
-            if (uS.z > .1) { bit = step(abs(p.x), .2) * step(.5, fract(uTime * 1.5)); mean = bit; }
-          } else { bit = mod(floor(sq.x / 2.) + floor(sq.y / 2.), 2.); mean = .5; hi = vec3(.6, .16, .08); }
+          vec3 hi, lo; float bit, mean; pattern(kind, sd, grp, live, vP.xz, f, p, vA.zw, hi, lo, bit, mean);
+          vec3 terra = vec3(.16, .085, .05), red = vec3(.42, .04, .025);
           vec2 fw = fwidth(vP.xz / 9.); float farK = sat(max(fw.x, fw.y) * 1.4 - .35);
           float v = mix(bit, mean, farK * (kind < .5 ? .4 : kind > 1.5 && kind < 2.5 || kind > 4.5 && kind < 5.5 ? 0. : .85));
           vec3 flag = mix(lo, hi, v);
@@ -154,10 +160,10 @@ export function humanComputer(S, H) {
           vec3 Lk = normalize(uKey);
           if (vN.y > .5) {
             vec2 q = vP.xz / vec2(4., 6.);
-            float men = cells(q, vec2(.4, .3));
+            float men = cells(q, vec2(.36, .26));
             float shad = cells(q + Lk.xz * .25, vec2(.36, .3));
             vec3 soil = vec3(.17, .12, .08) * (1. - .6 * shad);
-            alb = mix(soil, mix(flag, rimC, rim * .7), men);
+            alb = mix(soil, mix(flag, rimC, rim * .7), mix(men, .75, sat(fwidth(q.y) - .3)));
             alb *= .88 + .24 * hash12(floor(q)) * (1. - sat(fwidth(q.x) * 2.));
             diff = .55 + .45 * Lk.y;
           } else {
@@ -185,11 +191,51 @@ export function humanComputer(S, H) {
       vertexShader: `attribute vec4 iA, iB; uniform vec4 uS; uniform vec3 uKey; varying float vO;
         void main(){ vec2 p = (iA.xy - vec2(0., ${CZ}.)) / ${HALF}.; float r = max(abs(p.x), abs(p.y));
           vO = clamp((uS.x * 1.3 - r - iB.y * .08) * 6., 0., 1.) * (1. - sat1(uS.w * 8.));
-          vec2 off = -uKey.xz / max(uKey.y, .25) * 4.5 * iB.w;
+          vec2 off = -uKey.xz / max(uKey.y, .25) * 2.2 * iB.w;
           vec2 w = iA.xy + position.xz * (iA.zw + abs(off)) + off * .5;
           gl_Position = projectionMatrix * viewMatrix * vec4(w.x, ${(y0 + 1.6).toFixed(1)}, w.y, 1.); }`.replace('void main', 'float sat1(float x){return clamp(x,0.,1.);}\nvoid main'),
       fragmentShader: 'varying float vO; void main(){ gl_FragColor = vec4(0., 0., 0., .5 * vO); }' });
     S.add(fxMesh(sg, sm, 2));
+
+    // ---- files of soldiers standing proud of the nearer companies, each holding up a flag
+    {
+      const cap = S.R.q.look === 0 ? 0 : lo ? 6000 : 24000, F1 = [], F2 = [], F3 = [];
+      const order = L.filter(c => c[1] > CZ - 350).sort((m, n) => n[1] - m[1]);
+      // thin the files with distance so that the budget reaches the heart
+      let area = 0; for (const c of order) area += c[2] * c[3];
+      const pitch = Math.max(6, Math.sqrt(area / Math.max(cap, 1) / 2.5));
+      if (cap) for (const c of order) {
+        const nx = Math.max(1, Math.floor(c[2] / (pitch * 2.5))), nz = Math.max(1, Math.floor(c[3] / pitch));
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = ((i + 0.5) / nx - 0.5) * c[2], z = ((j + 0.5) / nz - 0.5) * c[3]; F1.push(c[0], c[1], c[2], c[3]); F2.push(c[4], c[5], c[6], c[7]); F3.push(x, z, c[2] / nx, pitch); }
+      }
+      if (F3.length) {
+        // a file seen as one hedge of bodies under a row of raised flags: [x, y, part]
+        const P = [], I = [];
+        const quad = (x0, x1, ya, yb, part, z = 0) => { const o = P.length / 4; P.push(x0, ya, 0, part, x1, ya, 0, part, x1, yb, z, part, x0, yb, z, part); I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+        quad(-0.5, 0.5, 0, 0.55, 0); quad(-0.5, 0.5, 0.55, 1, 1); quad(-0.5, 0.5, 1, 0.9, 2, 1);
+        const rg = new THREE.InstancedBufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P.length / 4 * 3), 3));
+        rg.setAttribute('aQ', new THREE.Float32BufferAttribute(P, 4)); rg.setIndex(I);
+        rg.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(F1), 4)); rg.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(F2), 4)); rg.setAttribute('iF', new THREE.InstancedBufferAttribute(new Float32Array(F3), 4));
+        rg.instanceCount = F3.length / 4;
+        const rm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...u, ...fogU, uTime: U.uTime, tC: U.tCloud },
+          vertexShader: COMMON + `attribute vec4 aQ, iA, iB, iF; uniform vec4 uS; uniform float uT, uTime; uniform sampler2D tC; varying vec3 vW, vC; varying vec3 vQ; ${LIFT} ${PATTERN}
+            void main(){ vec2 p0 = (iA.xy - vec2(0., ${CZ}.)) / ${HALF}.; float r = max(abs(p0.x), abs(p0.y));
+              float on = clamp((uS.x * 1.3 - r - iB.y * .08) * 6., 0., 1.), live = uS.y * (1. - uS.z);
+              vec2 at = iA.xy + iF.xy; vec3 hi, lo; float bit, mean;
+              pattern(iB.x, iB.y, iB.z, live, iF.xy, iF.xy / iA.zw + .5, (at - vec2(0., ${CZ}.)) / ${HALF}., iA.zw, hi, lo, bit, mean);
+              float hgt = min(iF.w * .6, 5.) * on, wav = sin(uTime * 6. + at.x * .3 + at.y) * (.3 + live);
+              vec3 w = vec3(at.x + aQ.x * iF.z * .96, ${(y0 + 1).toFixed(1)} + 2.2 * iB.w * on + aQ.y * hgt, at.y - aQ.z * hgt * .45 + (aQ.w > .5 ? wav * .4 : 0.));
+              w.y += lift(iA.xy, uS.w, iB.y); w.xz += (vec2(iB.y, fract(iB.y * 7.)) - .5) * uS.w * 200.;
+              float cl = .72 + .28 * smoothstep(.38, .55, texture2D(tC, at * .00035 + uTime * .004).r);
+              vC = (aQ.w < .5 ? vec3(.13, .075, .05) : mix(lo, hi, bit)) * cl; vC *= aQ.w > 1.5 ? 1.15 : aQ.w > .5 ? .8 : .5 + aQ.y;
+              vQ = vec3(aQ.x * iF.z / 3., aQ.y, aQ.w); vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
+          fragmentShader: COMMON + FOG_GLSL + "varying vec3 vW;\n" + FOG + `uniform vec3 uSun, uAmb; varying vec3 vC; varying vec3 vQ;
+            void main(){ float fw = fwidth(vQ.x), s = abs(fract(vQ.x) - .5);
+              float gapw = vQ.z < .5 ? .28 : .36; if (fw < .5 && s > gapw + (vQ.z < .5 && vQ.y > .42 ? -.12 : 0.)) discard;
+              vec3 c = vC * (uSun * .8 + uAmb); gl_FragColor = vec4(mix(c, fogged(c), .6), 1.); }` });
+        S.add(fxMesh(rg, rm, 0));
+      }
+    }
 
     // ---- war standards over every legion, streaming in one wind
     const R = rng(4), poles = [];
