@@ -171,9 +171,15 @@ def cloak(o, col, length=None, line=None, trimc=None, cls='cloth', clasp=GOLD, *
     return r
 
 
-def hooded(o, col, line=None, cls='cloth', slot=None, extra=(), **kw):
-    G = hood(o.c, **kw)
-    return wear_hood(o, FB(col, slot, cls, extra=[lining(line or shade_of(col, 0.55), dm=0 if line else 3), folds(0.003, 60, (0.3, 1, 0.2), 2, 1, 0.08), *extra]), G)
+def hooded(o, col, line=None, cls='cloth', slot=None, extra=(), grow=0.025, low=-0.17, open_=58, brow=0.06, flare=0.05, peak=0.0, fwd=0.0):
+    """Cloth hood framing the face."""
+    fp = o.fp; G, _ = helm_shell(fp, grow, low, 28, 10, open_, brow, flare, peak, fwd)
+    c = A(0, 0, fp.I['zc']); m = two_sided(G, True, 0.006, c)
+    rim = sweep(G[-1], 0.008, 4, closed=True)
+    w = to_world(fp, merge([m, rim])); L = w.a['lp']
+    hw = sstep(fp.I['chin'] - 0.06, fp.I['chin'] + 0.03, L[:, 1])
+    o.sk.blend(w, {'head': hw, 'neck': (1 - hw) * 0.4, 'upperchest': (1 - hw) * 0.6}); w.meta['nohelp'] = True
+    return o.add(w, FB(col, slot, cls, extra=[lining(line or shade_of(col, 0.55), dm=0 if line else 3), folds(0.003, 60, (0.3, 1, 0.2), 2, 1, 0.08), *extra]), name='hood')
 
 
 # ------------------------------------------------------------------ hats
@@ -248,11 +254,11 @@ def under(o, L=0.07, vol=0.012, col=HAIR, **kw):
 def hair(o, style, col=HAIR, **kw): return put_hair(o, style, col, slot='hair' if col == HAIR else None, **kw)
 
 
-def pigtails(o, L=0.2, w=0.026, kind='braid', col=HAIR, tiec='#8a2a2a', at=(115, -15)):
+def pigtails(o, L=0.2, w=0.026, kind='braid', col=HAIR, tiec='#8a2a2a', at=(125, -15)):
     st, _ = gathered(o.fp, (180, -20)); hair(o, st, col)
     for s, n in ((1, 'pigl'), (-1, 'pigr')):
         r = radial(o.fp, [s * at[0]], [at[1] / 400.0], 0.012)[0]
-        put_tail(o, r, (s * 0.6, -0.6, 0.1), L, w, kind, col, slot='hair' if col == HAIR else None, tiec=tiec, name=n)
+        put_tail(o, r, (s * 0.15, -1, -0.1), L, w, kind, col, slot='hair' if col == HAIR else None, tiec=tiec, name=n, gap=0.02)
 
 
 def flowercrown(o, cols=('#d84a5a', '#e8c040', '#e8e0e8'), n=12, off=0.03, r=0.016):

@@ -44,7 +44,7 @@ def mob2(o):
 
 
 def cowl(o):
-    hooded(o, '#5a4a36', None, 'felt', 'b', vol=0.03, peak=0.03, open_=(0.08, 0.11), drop=0.08, fwd=0.02)
+    hooded(o, '#5a4a36', None, 'felt', 'b', grow=0.025, peak=0.03, open_=56, brow=0.055, flare=0.06)
 
 
 def straw(o):

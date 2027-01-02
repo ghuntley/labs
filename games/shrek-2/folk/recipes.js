@@ -79,4 +79,39 @@ export const RECIPES = {
   'elf:hazmat': { base: 'small', parts: P('elves', 'hazmat', 'hood') },
   'elf:worker': { base: 'small', parts: [...SMALL, ...P('elves', 'worker', 'cap')], pick: [P('elves', 'elf1', 'elf2', 'elf3')], folk: 'elves', vary: { a: ['#4e5e7c', '#56607a', '#46586a', '#5a5e74'] }, moods: MOODS },
   'jerome:clerk': { base: 'small', parts: [...SMALL, ...P('elves', 'jerome', 'clerk', 'clerkcap')], dye: who_(fair, '#6a4a30'), eyes: 'grey', face: { rest: { ...both('frown', 0.2), browUpL: 0.2 } } },
+
+  // ---- named women
+  'reporter:gala': { base: 'woman', parts: [...WOMAN, ...P('ladies', 'reporter', 'gown', 'updo')], dye: who_(light, '#c8a060'), eyes: 'green', face: { rest: both('smile', 0.45) } },
+  'maiden:jill': { base: 'woman', parts: [...WOMAN, ...P('ladies', 'jill', 'dress1', 'crownbraid')], dye: who_(fair, '#b08a48'), eyes: 'blue', face: { rest: both('smile', 0.3) } },
+  'maiden:maiden': { base: 'woman', parts: [...WOMAN, ...P('ladies', 'molly', 'dress2', 'wimple')], dye: who_(light, '#6a4428'), eyes: 'hazel', face: { rest: both('smile', 0.25) } },
+  'maiden:maiden2': { base: 'woman', parts: [...WOMAN, 'women/heart', ...P('ladies', 'dress3', 'loose')], dye: who_(warm, '#3a2418'), eyes: 'brown', face: { rest: both('smile', 0.25) } },
+  'priscilla:uniform': { base: 'woman', parts: [...WOMAN, ...P('ladies2', 'priscilla', 'uniform', 'cap')], dye: who_(fair, '#a85a2a'), eyes: 'green', face: { rest: both('smile', 0.4) } },
+  'beauty:gown': { base: 'woman', parts: [...WOMAN, 'women/plain', ...P('ladies2', 'royal', 'tiara')], dye: who_(fair, '#c8a458'), eyes: 'blue' },
+  'witch:witch': { base: 'woman', parts: [...WOMAN, ...P('ladies2', 'witch', 'robe', 'hat')], eyes: 'hazel', pal: [{ skin: '#a8a880', hair: '#2a2624', a: '#3a3040' }, { skin: '#b8a48c', hair: '#8a8680', a: '#3a4030' }, { skin: '#b0a488', hair: '#6a2a1a', a: '#4a2e30' }], face: { rest: { smileL: 0.4, browDnR: 0.3 } } },
+
+  // ---- children and tiny guests
+  'redhood:hood': { base: 'small', parts: [...SMALL, ...P('kids', 'girl', 'redhood', 'hood')], dye: who_(fair, '#7a4a28'), eyes: 'brown', face: { rest: both('smile', 0.3) } },
+  'kid:hansel': { base: 'small', parts: [...SMALL, ...P('kids', 'boy', 'hansel', 'hat')], dye: who_(fair, '#b08a48'), eyes: 'blue', face: { rest: both('smile', 0.3) } },
+  'kid:gretel': { base: 'small', parts: [...SMALL, ...P('kids', 'girl', 'gretel', 'braids')], dye: who_(fair, '#b08a48'), eyes: 'blue', face: { rest: both('smile', 0.3) } },
+  'tiny:tom': { base: 'man', parts: [...MAN, 'men/round', 'town/gala', 'town/beret'], dye: { ...who_(light, '#6a4024'), a: '#2e7a4a', b: '#e0c060', c: '#d8ccb0' }, eyes: 'green' },
+  'tiny:thumbelina': { base: 'woman', parts: [...WOMAN, 'women/heart', 'gowns/gala', 'women/bun', 'gowns/circlet'], dye: { ...who_(fair, '#d0aa60'), a: '#d87aa0', b: '#f0d8e0' }, eyes: 'blue', face: { rest: both('smile', 0.4) } },
+
+  // ---- broad folk
+  'doris:barmaid': { base: 'stout', parts: [...STOUT, ...P('stout', 'doris', 'barmaid', 'updo')], dye: who_('#c89070', '#5a3420'), eyes: 'brown', face: { rest: { smileL: 0.3, browUpR: 0.25 } } },
+  'muffinman:baker': { base: 'stout', parts: [...STOUT, ...P('stout', 'baker', 'bakercoat', 'toque')], dye: who_('#d49a80', '#5a3a24'), eyes: 'brown', face: { rest: both('smile', 0.45) } },
+  'chef:chef': { base: 'stout', parts: [...STOUT, ...P('stout', 'chef', 'chefcoat', 'toque2')], dye: who_('#c48a6c', '#2e2018'), eyes: 'dark', face: { rest: both('browDn', 0.3) } },
+  'henchman:suit': { base: 'stout', parts: [...STOUT, 'stout2/suit'], pick: [P('stout2', ['thug1', 'crop'], ['thug2'])], folk: 'any', face: { rest: both('frown', 0.3) } },
+  'lord:finery': { base: 'stout', parts: [...STOUT, ...P('stout2', 'lord', 'finery', 'quiff')], dye: who_('#d8a088', '#b8b4ac'), eyes: 'blue' },
+  'lord:undies': { base: 'stout', parts: [...STOUT, ...P('stout2', 'lord', 'undies', 'quiff')], dye: who_('#d8a088', '#b8b4ac'), eyes: 'blue', face: { rest: { ...both('browIn', 0.5), ...both('frown', 0.3) } } },
+  'cyclops:doorman': { base: 'stout', parts: P('stout2', 'cyclops', 'doorman'), eyes: 'hazel', face: { rest: { ...both('frown', 0.3), browDnL: 0.3 } } },
+
+  // ---- named men and rogues
+  'kyle:chauffeur': { base: 'man', parts: ['men/yoke', ...P('gents', 'kyle', 'chauffeur', 'slick')], dye: who_(warm, '#241a14'), eyes: 'brown', face: { rest: both('smile', 0.3) } },
+  'cedric:servant': { base: 'man', parts: [...MAN, ...P('gents', 'cedric', 'livery', 'cap')], dye: who_(light, '#7a4a28'), eyes: 'hazel' },
+  'heir:finery': { base: 'man', parts: [...MAN, ...P('gents', 'heir', 'finery'), 'men/bob'], dye: who_(light, '#6a4428'), eyes: 'blue' },
+  'heir:undies': { base: 'man', parts: [...MAN, ...P('gents', 'heir', 'undies'), 'men/bob'], dye: who_(light, '#6a4428'), eyes: 'blue', face: { rest: { ...both('browIn', 0.5), ...both('frown', 0.3) } } },
+  'hook:captain': { base: 'man', parts: ['men/yoke', ...P('rogues', 'hook', 'captain', 'tricorn')], dye: who_(light, '#1e1816'), eyes: 'brown', face: { rest: { smileL: 0.4, browUpR: 0.3 } } },
+  'pirate:pirate': { base: 'man', parts: [...MAN, 'rogues/pirate'], pick: [P('rogues', ['salt', 'bandana'], ['salt2', 'tricorn2'], ['salt', 'tricorn2'], ['salt2', 'bandana'])], folk: 'rustic',
+    pal: [{ a: '#4a3a30', b: '#7a2a2a', c: '#8a2a2a' }, { a: '#3a3a44', b: '#2e3e6a', c: '#6a5a2a' }, { a: '#5a3a2a', b: '#3a5a4a', c: '#3a5a4a' }], moods: STERN },
+  'horseman:horseman': { base: 'man', parts: ['rogues/horseman'], top: 0.8 },
 };

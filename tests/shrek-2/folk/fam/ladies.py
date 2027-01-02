@@ -47,7 +47,7 @@ def jill_hair(o):
 
 def molly_hair(o):
     under(o, 0.05, 0.012, a0=55)
-    hooded(o, '#a89c80', '#8a8068', vol=0.025, peak=0.01, open_=(0.078, 0.115), drop=0.10, fwd=0.01, drape_=0.05)
+    hooded(o, '#a89c80', '#8a8068', grow=0.02, open_=62, brow=0.065, flare=0.05)
 
 
 def bess_hair(o):
