@@ -7,6 +7,7 @@ import { LENS_PARS, LENS_SURF, LENS_DIRECT, LENS_LIGHT } from './lens.js';
 import { SKIN_PARS, SKIN_PRE, SKIN_LIGHT, skinHook } from './skinlight.js';
 import { IND_PARS, INDIRECT } from '../../gfx/materials.js';
 import { HOST_U } from './host.js';
+import { FUR_VPARS, FUR_VMAIN, FUR_VPOST, FUR_PARS, FUR_SURF } from './fur.js';
 import { WEAR_VPARS, WEAR_VMAIN, WEAR_PARS, WEAR_SURF, PROP_VPARS, PROP_PARS, PROP_SURF } from './surface.js';
 
 export const FX_SLOTS = ['ash', 'paint', 'grime', 'glow', 'dissolve', 'wet', 'mud', 'sweat', 'mouthseal', 'flash', 'ghost', 'dust', 'frost', 'coat', 'soot', 'x2'];
@@ -100,7 +101,7 @@ const FX_SURFACE = /* glsl */`
   }
 #if !defined(C_EYE) && !defined(C_LENS) && !defined(C_MOUTH)
   // ash blown onto the front of the body
-  float ash = FX(0);
+  float ash = max(FX(0), FX(11));
   if (ash > 0.0) {
     float m = smoothstep(1.25 - ash * 0.8, 1.75 - ash * 0.8, nz.r * 0.45 + nf.g * 0.3 + fwd * 0.55 + up * 0.2 + smoothstep(0.4, 0.9, hN) * 0.25);
     float fleck = smoothstep(0.7, 0.85, cTex(vRest, vRestN, 30.0).b) * ash * fwd;
@@ -432,6 +433,7 @@ diffuseColor = vec4(uLashC, clamp(a, 0.0, 1.0)); roughnessFactor = 0.9; cSpec = 
 cAO = 0.4;`,
 };
 KINDS.lens = { fpars: LENS_PARS, surf: LENS_SURF };
+KINDS.fur = { vpars: FUR_VPARS, vmain: FUR_VMAIN, vpost: FUR_VPOST, fpars: FUR_PARS, surf: FUR_SURF };
 KINDS.plain = { vpars: PROP_VPARS, vmain: `vCol = aCol; vMat = aMat;`, fpars: PROP_PARS, surf: PROP_SURF };
 
 // Custom diffuse and specular for skin and hair. Used by RE_Direct and by the renderer's clustered lights.
@@ -518,18 +520,14 @@ export function castMaterial(kind, o = {}) {
   const m = phys ? new THREE.MeshPhysicalMaterial({ ...params, clearcoat: 1, sheen: 1, sheenColor: new THREE.Color(1, 1, 1) }) : new THREE.MeshStandardMaterial(params);
   const U = { ...HOST_U, ...EXPOSURE, ...(o.fx || {}), ...(o.uniforms || {}) };
   m.userData.u = U; m.userData.kind = kind;
-  // characters carry their own surface finish
-  m.userData.finish = false;
   const defs = { ...(o.defines || {}) };
   if (kind === 'skin' || kind === 'body' || kind === 'mouth') defs.C_SKIN = 1;
   if (kind === 'skin') defs.C_HEAD = 1;
   if (kind === 'body') defs.C_BODY = 1;
   if (kind === 'mouth') defs.C_MOUTH = 1;
-  // skin and eyes meter their own light
-  if (defs.C_SKIN || kind === 'eye') m.userData.charLimits = false;
   if (kind === 'eye') defs.C_EYE = 1;
   if (kind === 'lash') defs.C_LASH = 1;
-  if (kind === 'hair') defs.C_HAIR = 1;
+  if (kind === 'hair' || kind === 'fur') defs.C_HAIR = 1;
   if (kind === 'lens') defs.C_LENS = 1;
   if (kind === 'wear') defs.C_WEAR = 1;
   if (o.fxOn) defs.C_FX = 1;

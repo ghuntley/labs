@@ -9,8 +9,10 @@ const { A, make } = await cast(1);
 const K = A.castKit();
 const { ROSTER } = await mod('cast/fig/roster.js');
 const { BUILT } = await mod('cast/manifest.js');
-const { MODELS } = await mod('core/roster.js');
-const { MOVES, ONCE, GAITS, BOWL, SEAT } = await mod('core/moves.js');
+const { MODELS, ANIMALS } = await mod('core/roster.js');
+const { MOVES, ONCE, GAITS, BOWL, SEAT, ANIMAL_MOVES } = await mod('core/moves.js');
+const C = await mod('cast/index.js');
+const beast = await mod('cast/anim/beast.js');
 const { MOODS, faceOf } = await mod('core/moods.js');
 const { known, moveFor, MOVES: LIB } = await mod('cast/anim/animator.js');
 const { findClip } = await mod('cast/anim/clips.js');
@@ -22,8 +24,15 @@ const { GRIPS } = await mod('cast/anim/grips.js');
 
 const finite = f => [...f.an.pose.q, ...f.an.pose.p, ...f.an.pose.c].every(Number.isFinite);
 
+test('every model has a body of its own', () => {
+  for (const id of [...Object.keys(MODELS), ...ANIMALS]) { assert.ok(BUILT.includes(id), `${id} is built`); assert.equal(C.fileOf(id), id); }
+  assert.ok(ROSTER[C.fileOf('somebody-new')], 'an unknown model still gets a body');
+  for (const n in MOVES) assert.equal(C.resolve(n), n);
+});
+
 test('every built model has its body, head, skin, hair and clothes', () => {
   for (const id of BUILT) {
+    if (ANIMALS.includes(id)) continue;
     const r = ROSTER[id]; assert.ok(r, `${id} is in the roster`); assert.ok(MODELS[id], `${id} is a known model`);
     assert.ok(K.K.bodies[r.body], `${id}: body ${r.body}`); assert.ok(K.K.heads[r.head], `${id}: head ${r.head}`);
     assert.ok(fs.existsSync(path.join(GAME, `assets/cast/skin/${r.skin.tex}.webp`)), `${id}: skin`);
@@ -96,5 +105,30 @@ test('seated poses sit at the agreed heights', async () => {
     const y = f.an.P.at('thighL')[1];
     assert.ok(y > SEAT[n] && y < SEAT[n] + 0.15, `${n}: ${y}`);
   }
+  f.dispose();
+});
+
+test('the animals play every move, walk and run', async () => {
+  for (const id of ANIMALS) {
+    const f = C.make(await C.load(id), id);
+    assert.ok(f.animal);
+    const ok = what => { for (const b of f.list) assert.ok([...b.quaternion.toArray(), ...b.position.toArray()].every(Number.isFinite), `${id} ${what} ${b.name}`); };
+    for (const m of ANIMAL_MOVES) {
+      assert.ok(beast.MOVES[m], m);
+      f.anim = m; for (let i = 0; i < 20; i++) { f.update(0.1); ok(m); }
+      assert.equal(f.cur.name, m);
+      const h = f.bonePos('head'); assert.ok(h.y > 0 && h.y < 0.7, `${id} ${m}: head at ${h.y}`);
+    }
+    f.anim = 'idle';
+    for (const v of [0.5, 1.5, 4]) { f.speed = v; for (let i = 0; i < 20; i++) { f.update(0.03); ok(`speed ${v}`); } assert.ok(f.an.moveW > 0.9); }
+    f.dispose();
+  }
+});
+
+test('effects asked for at run time reach the shaders', async () => {
+  const f = await make('walter');
+  f.params = { dust: 0.4 }; f.update(0.02);
+  assert.equal(f.fig.fx.dust, 0.4);
+  assert.ok(f.fig.mats.filter(m => m.userData.kind).every(m => m.defines.C_FX));
   f.dispose();
 });

@@ -265,6 +265,10 @@ export class Figure {
     const i = FX_SLOTS.indexOf(name); if (i < 0) return;
     v = Math.max(this.rec.fx?.[name] || 0, Math.min(1, +v || 0)); this.fx[name] = v;
     this.fxU.uFx.value[i >> 2].setComponent(i & 3, v);
+    if (v > 0 && !this.fxOn) { // the effect code joins the shaders the first time it is wanted
+      this.fxOn = true;
+      for (const m of this.mats) if (m.userData.kind) { m.defines.C_FX = 1; m.needsUpdate = true; }
+    }
   }
   setGlasses(on) { this.glassesOn = !!on; if (on && !this.hasGlasses) this.C.W?.glasses(this); this.vis(); }
   setWind(v) {

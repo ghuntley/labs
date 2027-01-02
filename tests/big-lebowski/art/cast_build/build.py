@@ -1,4 +1,4 @@
-"""Builds the cast assets.  python build.py [kit] [skin] [wear]"""
+"""Builds the cast assets.  python build.py [kit] [skin] [wear] [animals]"""
 import sys, os, json
 import numpy as np
 from geo import *
@@ -24,7 +24,7 @@ def kit():
 
 
 if __name__ == '__main__':
-    steps = sys.argv[1:] or ['kit', 'skin', 'wear']
+    steps = sys.argv[1:] or ['kit', 'skin', 'wear', 'animals']
     for s in steps:
         if s == 'kit': kit()
         else: __import__(s).main()

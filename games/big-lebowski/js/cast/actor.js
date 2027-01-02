@@ -88,6 +88,7 @@ export class Actor {
   get name() { return this.an.cur?.name; }
   get loco() { return this.an.loco; }
   get time() { return this.an.time; }
+  get rp() { return this.an.pose.p; }
 
   play(name, fade = 0.35, o = {}) {
     const was = this.an.cur;

@@ -68,7 +68,7 @@ await page.evaluate(async o => {
     m.position.copy(f.root.position); m.position.y += hgt / 2; m.rotation.y = f.root.rotation.y; m.receiveShadow = true; T.stage.add(m); S.props.push(m);
   };
   S.pose = (f, name, u) => {
-    if (f.animal) { f.anim = name; for (let i = 0; i < 40; i++) f.update(1 / 30); return; }
+    if (f.animal) { f.play(name, 0, { restart: true }); f.t = u * f.cur.dur; f.update(0.001); return; }
     const r = C.resolve(name);
     if (o.over) { f.play(o.over, 0); f.update(0.02); f.setOverlay(r); f.update(0.001); f.an.overW = 1; f.an.overT = f.an.over.dur * u; f.update(0.001); S.seat(f, o.over); return; }
     f.play(r, 0, { restart: true });
@@ -87,8 +87,8 @@ await page.evaluate(async o => {
   S.frame = (f, yaw = 0, zoom = 1) => {
     const p = f.animal ? f.root.position.clone().setY(f.root.position.y + 0.15) : f.bonePos('hips');
     const d = [p.x - base.x, p.z - base.z], x = d[0] * right[0] + d[1] * right[1], z = d[0] * fwd[0] + d[1] * fwd[1];
-    const y = f.animal ? 0.15 : Math.max(0.5, p.y - base.y) + Math.max(0, zoom - 1) * 0.6;
-    S.cam(x, y, z, (f.animal ? 1.3 : 4.6) / zoom, yaw, f.animal ? 0.3 : 0.3);
+    const y = f.animal ? f.hip * 1.1 : Math.max(0.5, p.y - base.y) + Math.max(0, zoom - 1) * 0.6;
+    S.cam(x, y, z, (f.animal ? 1.25 : 4.6) / zoom, yaw, f.animal ? 0.25 : 0.3);
   };
   S.close = (f, yaw = 0.3, zoom = 1) => {
     const p = f.bonePos('head'), d = [p.x - base.x, p.z - base.z];
@@ -137,8 +137,7 @@ if (mode === 'line') {
 } else if (mode === 'strip') {
   for (const m of moves) for (let i = 0; i < o.n; i++) await shot(`${m} ${i + 1}/${o.n}`, async (S, [id, m, u, o]) => {
     S.clear(); const f = await S.add(id, 0, o.yaw); S.frame(f, 0, o.zoom);
-    if (f.animal) { f.anim = m; for (let k = 0; k < 10 + u * 40; k++) f.update(1 / 30); }
-    else { S.pose(f, m, u); }
+    S.pose(f, m, u);
     S.frame(f, 0, o.zoom); f.update(0.02);
   }, [who, m, i / (o.n - 1) * 0.98 + 0.01, o]);
   cols ||= o.n;
@@ -151,7 +150,7 @@ if (mode === 'line') {
   for (const m of moves) for (let i = 0; i < o.n; i++) await shot(`${m} ${i + 1}`, async (S, [id, m, u, o]) => {
     S.clear(); const f = await S.add(id, 0, o.yaw); S.frame(f, 0, o.zoom);
     f.gait = m; f.speed = /run/.test(m) ? 4 : /jog/.test(m) ? 2.8 : o.speed;
-    if (f.animal) { f.anim = 'idle'; for (let k = 0; k < 20 + u * 15; k++) f.update(1 / 30); }
+    if (f.animal) { f.speed = /run/.test(m) ? 3.5 : Math.min(o.speed, f.an.K.runFrom * 0.8); f.update(0.03); f.an.phase = u; f.update(0.0001); }
     else { f.move(0); for (let k = 0; k < 10; k++) f.update(0.03); f.an.phase = u; f.update(0.0001); }
   }, [who, m, i / o.n, o]);
   cols ||= o.n;

@@ -265,7 +265,7 @@ export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/por
 const CAPS = [[256, 256, 0], [512, 512, 1280], [512, 512, 1280], [1280, 512, 0], [0, 0, 0]];
 const SHARP = [0, 4, 8, 0, 0];
 const SHARED = {
-  'fx/noise.png': { repeat: true, fill: 'grey' }, 'skin/body.webp': { fill: 'grey' }, 'skin/body_n.webp': { fill: 'normal' },
+  'fx/noise.png': { repeat: true, fill: 'grey' }, 'fx/fur.webp': { repeat: true, fill: 'grey' }, 'fx/tuft.webp': { fill: 'clear' }, 'skin/body.webp': { fill: 'grey' }, 'skin/body_n.webp': { fill: 'normal' },
   'skin/eye.webp': { fill: 'grey' }, 'skin/lash.webp': { fill: 'clear' }, 'skin/mouth.webp': { srgb: true, fill: 'grey' },
 };
 /** Options for a cast texture. `lead` marks characters the camera lingers on. */

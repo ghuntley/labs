@@ -101,7 +101,14 @@ M('stir', (P, t) => { const a = t * 7; P.head(0.35); P.spine(0.1); P.reachTo(1, 
 M('polish', (P, t) => { const a = t * 9; P.head(0.35); P.arm(0, [0.0, -0.28, 0.3], { f: [-0.6, 0, 0.8], p: [0, 1, 0], g: 'cup' }); P.arm(1, [0.02 + Math.cos(a) * 0.05, -0.16 + Math.sin(a) * 0.03, 0.3 + Math.sin(a) * 0.04], { f: [-0.6, -0.2, 0.8], p: [0, -1, 0], g: 'flat' }); P.look(0.2); });
 M('windUp', P => { P.spine(-0.1, -0.5); P.head(0, 0.45); P.arm(1, [0.35, 0.3, -0.05], { f: [0, 1, -0.3], p: [-0.2, 0.2, 1], e: [1, -0.2, -0.2], g: 'grip' }); P.arm(0, [0.2, -0.05, 0.4], { ...PALM_DOWN, g: 'open' }); });
 M('feel', (P, t) => { P.spine(0.3); P.head(0.3); P.arm(1, [0.1 + wave(t, 0.5) * 0.08, -0.35, 0.5], { ...PALM_DOWN, g: 'open' }); P.look(0.2); }, { mask: 'sideR' });
-M('cradle', (P, t) => { const s = wave(t, 0.35); P.spine(0, s * 0.07, s * 0.03); P.head(0.3); P.arm(0, [-0.05, -0.25, 0.28], { f: [-1, 0.1, 0.1], p: [0, 1, -0.4], g: 'cup' }); P.arm(1, [0.08, -0.24, 0.33], { f: [-1, 0.25, 0.1], p: [0, 0.4, -1], g: 'cup' }); P.look(0.3); });
+// both hands under something small held out in front, its underside near (0, 1.2, 0.38)
+M('cradle', (P, t) => {
+  const s = wave(t, 0.35); P.spine(0, s * 0.03, s * 0.02); P.head(0.3);
+  const y = 1.19 + wave(t, 0.5) * 0.006, z = 0.38;
+  P.reachTo(0, [0.07, y, z + 0.02], { f: [-0.6, 0.15, 1], p: [-0.4, 1, 0], e: [0.6, -1, -0.2], g: 'cup' });
+  P.reachTo(1, [-0.07, y, z - 0.02], { f: [-0.6, 0.15, 1], p: [-0.4, 1, 0], e: [0.6, -1, -0.2], g: 'cup' });
+  P.look(0.3);
+});
 M('grab', (P, t) => { P.spine(0.15); P.arms([0.14, -0.05, 0.5], { f: [-0.2, 0.2, 1], p: [-1, 0, 0], g: 'claw' }); P.emote('angry', 0.5); });
 M('grapple', (P, t, p, A) => {
   const a = n1(t * 1.5, A.seed), b = n1(t * 1.2, A.seed + 3);
