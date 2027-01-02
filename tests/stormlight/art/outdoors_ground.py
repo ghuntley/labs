@@ -1,6 +1,6 @@
 """Scanned ground and paving for outdoor places, from Poly Haven (CC0), written to assets/outdoors/.
 
-  python outdoors_ground.py [OUT_DIR]
+  python outdoors_ground.py [OUT_DIR [name,name]]
 
 Each <name>.webp is colour with occlusion folded in, <name>_n.webp normal xy + roughness, <name>_h.webp height.
 avg.json holds the mean colour of each.
@@ -12,6 +12,7 @@ from scipy import ndimage
 
 SRC = os.environ.get('SL_SRC', '/tmp/src') + '/outdoors'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '../../../games/stormlight/assets/outdoors'
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None
 
 # name: (asset, target mean colour or None, saturation, contrast kept at broad scale, colour size)
 SCANS = {
@@ -27,10 +28,14 @@ SCANS = {
     'bedrock': ('rock_ground', (0.47, 0.42, 0.37), 0.9, 0.5, 1024),
     'snow': ('snow_02', (0.80, 0.82, 0.86), 0.8, 0.6, 512),
     'litter': ('forest_ground_04', (0.34, 0.29, 0.23), 0.9, 0.5, 1024),
+    'basalt': ('dark_rock_02', (0.20, 0.20, 0.23), 0.4, 0.5, 1024),
+    'cave': ('rock_face_04', (0.40, 0.38, 0.37), 0.5, 0.5, 1024),
+    'hewn': ('rock_01', (0.55, 0.53, 0.50), 0.5, 0.4, 512),
+    'flags': ('monastery_stone_floor', (0.45, 0.42, 0.39), 0.6, 0.5, 1024),
 }
 
 # how much of each scan's contrast is kept
-CALM = {'setts': 0.7, 'slabs': 0.6, 'fan': 0.65, 'beach': 0.55, 'shingle': 0.8, 'bedrock': 0.6}
+CALM = {'setts': 0.7, 'slabs': 0.6, 'fan': 0.65, 'beach': 0.55, 'shingle': 0.8, 'bedrock': 0.6, 'flags': 0.7, 'cave': 0.85}
 
 
 def curl(url, dst=None):
@@ -71,6 +76,8 @@ def build(k):
 
 if __name__ == '__main__':
     os.makedirs(SRC, exist_ok=True); os.makedirs(OUT, exist_ok=True)
-    with cf.ThreadPoolExecutor(8) as ex: list(ex.map(fetch, SCANS.items()))
-    with cf.ProcessPoolExecutor(4) as ex: avg = dict(ex.map(build, SCANS))
+    todo = {k: v for k, v in SCANS.items() if not ONLY or k in ONLY}
+    with cf.ThreadPoolExecutor(8) as ex: list(ex.map(fetch, todo.items()))
+    avg = json.load(open(f'{OUT}/avg.json')) if ONLY else {}
+    with cf.ProcessPoolExecutor(4) as ex: avg.update(ex.map(build, todo))
     json.dump(avg, open(f'{OUT}/avg.json', 'w')); print(json.dumps(avg))

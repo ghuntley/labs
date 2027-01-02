@@ -216,7 +216,7 @@ export async function city(O) {
     if (Math.abs(((px % 85) + 85) % 85) < 8 || Math.abs(((pz % 85) + 85) % 85) < 8 || R() < 0.12) continue;
     if (kind === 'thaylen' && pz > 150) continue;
     const w = R.range(8, pitch - 3), near = d < 150;
-    M.farHouse(O.far, R, px, gy(px, pz), pz, (R() < 0.5 ? 0 : Math.PI / 2) + R.range(-0.1, 0.1), { w, d: R.range(8, pitch - 4), h: R.range(7, 16) * (near ? 1.25 : 1) + (R() < 0.1 ? 8 : 0), c: tint(R.pick(S.wall), R.range(0.6, 0.8)), roof: S.bronze ? '#9a6a34' : tint(R.pick(S.roof), 0.8), kind: R() < 0.06 ? 'tower' : R.pick(roofs.slice(0, 4)) });
+    M.farHouse(O.far, R, px, gy(px, pz), pz, (R() < 0.5 ? 0 : Math.PI / 2) + R.range(-0.1, 0.1), { w, d: R.range(8, pitch - 4), h: R.range(7, 16) * (near ? 1.25 : 1) + (R() < 0.1 ? 8 : 0), c: tint(R.pick(S.wall), R.range(0.6, 0.8)), roof: S.bronze ? '#9a6a34' : tint(R.pick(S.roof), 0.8), kind: R() < 0.06 ? 'tower' : R.pick(roofs.slice(0, 4)), fine: O.hi && d < 220 });
   }
   // ---- landmarks
   const F0 = (x, z, ry, s, dy = 0) => O.far.at(x, gy(x, z) + dy, z, ry, s);

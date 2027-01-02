@@ -98,3 +98,7 @@ Foliage and ground cover atlases were generated for this game. Ground and paving
 - Rock Ground by Rob Tuytel
 - Snow 02 by Rob Tuytel
 - Forest Ground 04 by Rob Tuytel, Rico Cilliers
+- Dark Rock 02 by Amal Kumar
+- Rock Face 04 by Dimitrios Savva
+- Rock 01 by Rob Tuytel
+- Monastery Stone Floor by Amal Kumar

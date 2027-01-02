@@ -28,6 +28,16 @@ export async function facadeMat(O, key = 'facade', { bay = 4, storey = 5, win = 
       vec3 nz = texture2D(tNz, q*0.013).rgb, nz2 = texture2D(tNz, vec2(q.x*0.08, q.y*0.006)).rgb;
       vec3 alb = vColor.rgb*mix(vec3(1.0), clamp(tc, 0.4, 1.8), 0.6)*(0.82 + 0.36*nz.r)*(0.88 + 0.24*nz2.g);
       ${strata ? `float sb = texture2D(tNz, vec2(q.x*0.002, wP.y*0.02 + nz.g*0.05)).r; alb *= mix(vec3(0.86, 0.8, 0.78), vec3(1.12, 1.04, 0.94), smoothstep(0.35, 0.65, sb));` : ''}
+      // courses of tile and weathering on roofs
+      if (wN.y > 0.25 && vMU.y < -500.0) {
+        vec2 along = normalize(vec2(-wN.z, wN.x) + 1e-4); float sl = 1.0 - wN.y;
+        vec2 rq = vec2(dot(wP.xz, along), wP.y/max(sqrt(max(1.0 - wN.y*wN.y, 0.0)), 0.2));
+        float px = fwidth(rq.y)*2.5, fadeR = 1.0 - smoothstep(0.3, 1.0, px);
+        float row = floor(rq.y*2.5), tileH = mh(vec2(floor(rq.x*1.6 + row*0.5), row));
+        float pitched = smoothstep(0.03, 0.1, sl);
+        alb *= mix(1.0, (0.82 + 0.3*tileH)*(0.8 + 0.25*fract(rq.y*2.5)), fadeR*pitched);
+        vec3 st = texture2D(tNz, wP.xz*0.09).rgb; alb *= 0.8 + 0.4*st.r; alb = mix(alb, alb*vec3(0.85, 0.95, 0.8), smoothstep(0.55, 0.7, st.g)*0.6);
+      }
       float wm = 0.0, on = 0.0;
       if (vMU.y > -500.0 && abs(wN.y) < 0.6) {
         vec2 cellS = vec2(${f(bay)}, ${f(storey)}), c = vMU/cellS, id = floor(c), u = fract(c) - 0.5;
@@ -195,15 +205,49 @@ export function temple(g, { c = '#c0a888', roof = '#a87840', kind = 'azir', lo =
   }
 }
 
+/** A hipped roof over a w by d plan, ridge along the longer side. */
+function hip(g, K, w, d, y, rise, c, o = 0.4) {
+  const hw = w / 2 + o, hd = d / 2 + o, along = w >= d, rx = along ? hw - hd * 0.8 : 0, rz = along ? 0 : hd - hw * 0.8;
+  const A = [-hw, y, hd], B = [hw, y, hd], C = [hw, y, -hd], D = [-hw, y, -hd], P = [-rx, y + rise, along ? 0 : rz], Q = [rx, y + rise, along ? 0 : -rz];
+  solid(g, K, () => {
+    if (along) { g.quad(K, A, B, Q, P, c, 0.8, 1); g.quad(K, C, D, P, Q, c, 0.8, 1); g.tri(K, B, C, Q, c, 0.9); g.tri(K, D, A, P, c, 0.9); }
+    else { g.quad(K, B, C, Q, P, c, 0.8, 1); g.quad(K, D, A, P, Q, c, 0.8, 1); g.tri(K, A, B, P, c, 0.9); g.tri(K, C, D, Q, c, 0.9); }
+  });
+}
+/** A gabled roof with overhanging eaves and walled ends. */
+function gable(g, K, w, d, y, rise, c, wall, o = 0.4) {
+  g.in(0, 0, 0, w > d ? Math.PI / 2 : 0, g => {
+    const hw = Math.min(w, d) / 2, hd = Math.max(w, d) / 2, e = hw + o, f = hd + o, lo = y - (o * rise) / hw;
+    solid(g, K, () => {
+      g.quad(K, [e, lo, f], [e, lo, -f], [0, y + rise, -f], [0, y + rise, f], c, 0.8, 1); g.quad(K, [-e, lo, -f], [-e, lo, f], [0, y + rise, f], [0, y + rise, -f], c, 0.8, 1);
+      g.tri(K, [-hw, y, hd], [hw, y, hd], [0, y + rise, hd], wall); g.tri(K, [hw, y, -hd], [-hw, y, -hd], [0, y + rise, -hd], wall);
+    });
+  });
+}
 /** One distant house for filling out a city. */
-export function farHouse(g, R, x, y, z, ry, { w = 9, d = 9, h = 10, c = '#b0a490', roof = '#6a5a50', kind = 'flat' } = {}) {
+export function farHouse(g, R, x, y, z, ry, { w = 9, d = 9, h = 10, c = '#b0a490', roof = '#6a5a50', kind = 'flat', fine = false } = {}) {
   const K = 'facade';
   g.in(x, y, z, ry, g => {
-    block(g, K, w, h + 4, d, 0, -4, 0, c, { roofC: tint(c, 0.7) });
-    if (kind === 'dome') solid(g, K, () => dome(g, K, 0, h, 0, Math.min(w, d) * 0.38, roof, { seg: 8, finial: false }));
-    else if (kind === 'gable') solid(g, K, () => g.prism(K, [[-w / 2 - 0.3, h], [w / 2 + 0.3, h], [0, h + w * 0.4]], -d / 2 - 0.3, d / 2 + 0.3, roof));
-    else if (kind === 'slope') g.in(0, 0, 0, -Math.PI / 2, g => solid(g, K, () => g.prism(K, [[-d / 2, h], [d / 2, h], [d / 2, h + 3], [0, h + 3]], -w / 2, w / 2, roof)));
+    block(g, K, w, h + 4, d, 0, -4, 0, c, { roofC: tint(c, 0.62), ao: 0.55 });
+    if (fine) block(g, K, w + 0.3, 0.35, d + 0.3, 0, h - 0.35, 0, tint(c, 1.08), { win: false, ao: 0.7, roofC: tint(c, 0.62) });
+    const rise = Math.min(w, d) * (0.3 + ((x * 0.37 + z * 0.11) % 1 + 1) % 1 * 0.15);
+    if (kind === 'dome') { const r = Math.min(w, d) * 0.36; drum(g, K, 0, h, 0, r, r, 1.2, c, { seg: 8, cap: false }); solid(g, K, () => dome(g, K, 0, h + 1.2, 0, r * 1.04, roof, { seg: 8, finial: false })); }
+    else if (kind === 'gable') gable(g, K, w, d, h, rise, roof, c);
+    else if (kind === 'hip') hip(g, K, w, d, h, rise, roof);
+    else if (kind === 'slope') g.in(0, 0, 0, -Math.PI / 2, g => solid(g, K, () => {
+      // the curved storm back of a Rosharan house
+      const P = [0, 0.3, 0.6, 0.85, 1].map(t => [-d / 2 - 0.2 + t * (d + 0.4), h + Math.sin(t * 1.5708) * Math.min(3.2, d * 0.35)]);
+      g.prism(K, [[-d / 2 - 0.2, h - 0.1], [d / 2 + 0.2, h - 0.1], ...P.slice().reverse().slice(0, 4)], -w / 2 - 0.2, w / 2 + 0.2, roof, { side: roof });
+    }));
     else if (kind === 'tower') { drum(g, K, 0, h, 0, w * 0.3, w * 0.26, h * 0.8, c, { seg: 8 }); turn(g, K, [[w * 0.34, h * 1.8], [0, h * 1.8 + w * 0.9]], 0, 0, 0, roof, 8); }
-    else if (R() < 0.5) block(g, K, w * 0.5, 3.5, d * 0.5, w * 0.15, h, 0, tint(c, 0.95));
+    else {
+      if (fine) for (const [bw, bd, bx, bz] of [[w, 0.4, 0, d / 2 - 0.2], [w, 0.4, 0, -d / 2 + 0.2], [0.4, d, w / 2 - 0.2, 0], [0.4, d, -w / 2 + 0.2, 0]]) block(g, K, bw, 0.8, bd, bx, h, bz, tint(c, 1.05), { win: false });
+      if (R() < 0.5) block(g, K, w * 0.5, 3.2, d * 0.5, w * 0.15, h, 0, tint(c, 0.95), { roofC: tint(c, 0.6) });
+    }
+    if (fine) {
+      if (kind !== 'dome' && kind !== 'tower' && R() < 0.6) block(g, K, 0.9, rise + 1.2, 0.9, w * 0.25, h, d * 0.1, tint(c, 0.8), { win: false });
+      // a lower wing
+      if (R() < 0.35) { const ww = w * 0.5, wd = d * 0.6, wh = h * 0.6; block(g, K, ww, wh + 4, wd, w / 2 + ww / 2 - 0.2, -4, 0, tint(c, 0.93), { ao: 0.55, roofC: tint(c, 0.6) }); if (kind === 'gable' || kind === 'hip') g.in(w / 2 + ww / 2 - 0.2, 0, 0, 0, g => hip(g, K, ww, wd, wh, 1.6, tint(roof, 0.9), 0.3)); }
+    }
   });
 }
