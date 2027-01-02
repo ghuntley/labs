@@ -2,27 +2,35 @@
 import * as THREE from '../vendor/three.js';
 import { STRIDE, REC, FREC } from './layout.js';
 
-export class Table {
-  constructor(rec, cap = 64) {
-    this.rec = rec; this.uniform = { value: null }; this.alloc(cap); this.free = []; this.top = 0; this.dirty = true;
-  }
-  alloc(cap) {
-    const rows = Math.max(1, Math.ceil(cap * this.rec / 256));
-    const data = new Float32Array(256 * rows * 4);
-    if (this.data) data.set(this.data);
+// One float texture holds every building record and every facade descriptor.
+export class Store {
+  constructor(rows = 16) { this.uniform = { value: null }; this.used = 0; this.alloc(rows); this.dirty = true; }
+  alloc(rows) {
+    const data = new Float32Array(256 * rows * 4); if (this.data) data.set(this.data);
     this.uniform.value?.dispose();
     const t = new THREE.DataTexture(data, 256, rows, THREE.RGBAFormat, THREE.FloatType);
     t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
-    this.data = data; this.cap = Math.floor(256 * rows / this.rec); this.uniform.value = t;
+    this.data = data; this.rows = rows; this.uniform.value = t;
   }
-  take() { if (this.free.length) return this.free.pop(); if (this.top >= this.cap) this.alloc(this.cap * 2); return this.top++; }
-  give(i) { this.data.fill(0, i * this.rec * 4, (i + 1) * this.rec * 4); this.free.push(i); this.dirty = true; }
-  at(i) { return i * this.rec * 4; }
+  // Returns the first texel of a fresh run.
+  take(n) { const at = this.used; this.used += n; if (this.used > this.rows * 256) { let r = this.rows * 2; while (this.used > r * 256) r *= 2; this.alloc(r); } return at; }
   flush() { if (this.dirty) { this.uniform.value.needsUpdate = true; this.dirty = false; } }
   dispose() { this.uniform.value.dispose(); }
 }
-export const buildingTable = n => new Table(REC, n);
-export const facadeTable = n => new Table(FREC, n);
+// Slots handed out are texel offsets.
+export class Table {
+  constructor(rec, store = new Store()) { this.rec = rec; this.store = store; this.free = []; }
+  get data() { return this.store.data; }
+  get uniform() { return this.store.uniform; }
+  set dirty(v) { this.store.dirty = v; }
+  take() { return this.free.length ? this.free.pop() : this.store.take(this.rec); }
+  give(i) { this.data.fill(0, i * 4, (i + this.rec) * 4); this.free.push(i); this.dirty = true; }
+  at(i) { return i * 4; }
+  flush() { this.store.flush(); }
+  dispose() { this.store.dispose(); }
+}
+export const buildingTable = (n, s) => new Table(REC, s);
+export const facadeTable = (n, s) => new Table(FREC, s);
 
 export function templateGeometry(m) {
   const g = new THREE.InstancedBufferGeometry();

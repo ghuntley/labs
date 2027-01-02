@@ -5,7 +5,7 @@ import { TUNE } from './tuning.js';
 import { plan, emit, styleOf } from './arch.js';
 import { Motion, Courses } from './motion.js';
 import { Facades, FACES } from './builder.js';
-import { BatchSet, buildingTable, facadeTable, templateGeometry } from './batch.js';
+import { BatchSet, Store, buildingTable, facadeTable, templateGeometry } from './batch.js';
 import { buildKit } from './kit.js';
 import { buildingMaterials } from './material.js';
 
@@ -21,7 +21,7 @@ export class Buildings {
   constructor(R, city, root, T, U, signs, o = {}) {
     Object.assign(this, { R, city, root, T, U, signs, o });
     this.level = R.q?.level ?? 2; this.qk = R.q?.city ?? 0.75;
-    this.tables = { b: buildingTable(Math.max(64, city.list.length + 16)), f: facadeTable(256) };
+    const store = new Store(32); this.tables = { b: buildingTable(0, store), f: facadeTable(0, store) };
     this.facades = new Facades(this.tables.f);
     this.mats = buildingMaterials(R, T, U, this.tables, signs);
     this.set = new BatchSet(root, useKit(), this.mats, (R.q?.shadows || 0) > 0);
@@ -93,6 +93,13 @@ export class Buildings {
       Ly.cache.set(key, pc);
     }
     return pc;
+  }
+
+  // Where a planned building spills light on the pavement, thinned to a handful.
+  lightsFor(Ly) {
+    const all = emit(Ly.P, { lod: 1, storeys: 1, facades: this.facades, signs: this.signs }).lights;
+    const out = []; for (const l of all.sort((a, b) => b.k - a.k)) if (out.length < 5 && !out.some(q => Math.hypot(q.x - l.x, q.z - l.z) < 7)) out.push(l);
+    return out;
   }
 
   // Follows style, style2 and morph, and re-plans when the footprint outgrows its layout.
@@ -186,7 +193,8 @@ export class Buildings {
       if (live !== it.live) { it.live = live; this.dirty = true; }
       if (m.started) this.events.push({ type: 'start', it });
       if (m.stopped) this.events.push({ type: 'stop', it });
-      let ch = moving || it.fresh || !!it.auto;
+      let ch = moving || it.fresh || !!it.auto || !!it.touch; it.touch = false;
+      if (it.B !== it.wasB) { it.wasB = it.B; ch = true; if (!it.B) this.events.push({ type: 'restyled', it }); }
       const goal = b.anim?.goal?.h ?? b.goal?.h;
       for (const Ly of [it.A, it.B]) if (Ly) {
         if (m.cut || it.fresh) Ly.C.reset(b.h);
@@ -286,7 +294,7 @@ export class Buildings {
   }
 
   dispose() {
-    this.set.dispose(); this.tables.b.dispose(); this.tables.f.dispose();
+    this.set.dispose(); this.tables.b.dispose();
     for (const M of this.mats) { M.mat.dispose(); M.depth.dispose(); M.dist.dispose(); }
     freeKit();
   }

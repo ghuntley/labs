@@ -1,13 +1,12 @@
 // Shader code for every building in the city.
 import { TUNE } from './tuning.js';
 import { S, MAXSURF } from './textures.js';
-import { REC, FREC } from './layout.js';
+import { LIGHTMAP_GLSL } from './lightmap.js';
 
 const f = v => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(5)));
 
 export const COMMON = /* glsl */`
 uniform highp sampler2D tBld;
-uniform highp sampler2D tFac;
 uniform vec4 uCyT;    // time, daylight, wet, night (1 - daylight)
 uniform vec4 uCyK;    // window, shop, sign, glow gains
 uniform vec4 uCyL;    // street glow, street glow height, sky fill, flood
@@ -19,8 +18,8 @@ uniform vec4 uCyN;    // twist step, morph swell, tremor, overshoot
 float cyH1(float n){ n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
 float cyH2(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 cyH3(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
-vec4 cyB(int s, int i){ int k = s * ${REC} + i; return texelFetch(tBld, ivec2(k & 255, k >> 8), 0); }
-vec4 cyF(int s, int i){ int k = s * 8 + i; return texelFetch(tFac, ivec2(k & 255, k >> 8), 0); }
+vec4 cyB(int s, int i){ int k = s + i; return texelFetch(tBld, ivec2(k & 255, k >> 8), 0); }
+vec4 cyF(int s, int i){ int k = s + i; return texelFetch(tBld, ivec2(k & 255, k >> 8), 0); }
 vec3 cyCol(float c){ c = floor(c + 0.5); vec3 v = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return v * v; }
 vec2 cyRot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(p.x * c + p.y * s, p.y * c - p.x * s); }
 
@@ -327,10 +326,11 @@ ${VARY}
 #define CY_POM ${textured ? pom : 0}
 ${textured ? '#define CY_TEX' : ''}
 uniform highp sampler2DArray tAlb, tNor;
-uniform sampler2D tNoise, tRooms, tFront, tSigns;
+uniform sampler2D tNoise, tRooms, tSigns;
 uniform vec4 uSurf[${MAXSURF}];
 uniform vec4 uSurfM[${MAXSURF}];
 uniform vec4 uCyW; // activity, frozen, haze, exposure trim
+${LIGHTMAP_GLSL}
 
 struct CyS { vec3 alb; float rough; float metal; vec3 nT; vec3 emit; float ao; vec3 add; float glass; };
 
@@ -387,10 +387,10 @@ void cySurf(int s, vec2 uv, vec2 gx, vec2 gy, vec3 vt, float fade, inout CyS o, 
 }
 
 vec3 cyRoom(float id, vec2 uv, float lod){
-  vec2 cell = vec2(mod(id, 4.0), 3.0 - floor(id / 4.0));
+  vec2 cell = vec2(mod(id, 4.0), 7.0 - floor(id / 4.0));
   uv = clamp(uv, 0.01, 0.99);
 #ifdef CY_TEX
-  return textureLod(tRooms, (cell + uv) * 0.25, lod).rgb;
+  return textureLod(tRooms, (cell + uv) * vec2(0.25, 0.125), lod).rgb;
 #else
   return vec3(0.42, 0.33, 0.22) * (0.6 + 0.6 * uv.y);
 #endif
@@ -415,9 +415,9 @@ vec3 cyInterior(vec2 p, vec3 rd, vec3 R, float id, float lod, float cut, float f
       vec2 m = (p + rd.xy * tm) / R.xy; m.x *= flip;
       vec2 uv = clamp(m * 0.5 + 0.5, 0.01, 0.99);
       vec2 cell = vec2(mod(cut, 4.0), 1.0 - floor(cut / 4.0));
-      vec2 a = (cell + uv) * vec2(0.25, 0.25);
-      float cov = textureLod(tFront, a, lod).r;
-      vec3 fc = textureLod(tFront, a + vec2(0.0, 0.5), lod).rgb;
+      vec2 a = (cell + uv) * vec2(0.25, 0.125);
+      float cov = textureLod(tRooms, a, min(lod, 4.0)).g;
+      vec3 fc = textureLod(tRooms, a + vec2(0.0, 0.25), min(lod, 4.0)).rgb;
       c = mix(c, fc * 1.3, cov);
     }
   }
@@ -440,6 +440,8 @@ vec3 cyEnv(vec3 r, float rough){
   return mix(c, uStreetC * 0.25 * uCyT.w + uSkyC * 0.2, smoothstep(0.0, -0.3, up));
 }
 
+// Soot over everything: pulls colours down and toward one another.
+vec3 cyTone(vec3 c){ float l = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(vec3(l), c, 0.72); return c * (0.62 / (1.0 + l * 0.9)); }
 float cySpiral(vec2 p, float t){
   float r = length(p), a = atan(p.y, p.x);
   return 0.5 + 0.5 * sin(a * 2.0 + log(r + 0.5) * 9.0 - t);
@@ -511,7 +513,7 @@ void cyWindow(inout CyS o, vec2 p, float hw, float h, float d, vec2 id, int fd, 
       o.alb *= 1.0 - cyLine(p.y - dh, 0.04, aa);
     } else if (type == 6.0) { // roller shutter
       float s = p.y / 0.11; float sl = sin(s * 6.2832) * (1.0 - smoothstep(0.02, 0.06, aa));
-      o.alb = c * (0.8 + 0.2 * sl) * (0.7 + 0.5 * cyNoise(p * 0.4 + id).g); o.rough = 0.55; o.metal = 0.5; o.nT.y += sl * 0.5;
+      o.alb = c * (0.8 + 0.2 * sl) * (0.6 + 0.6 * cyNoise(p * 0.4 + id).g); o.rough = 0.6; o.metal = 0.3; o.nT.y += sl * 0.5;
     } else {
       o.alb *= 0.7; o.ao *= 0.8;
     }
@@ -558,7 +560,7 @@ void cyWindow(inout CyS o, vec2 p, float hw, float h, float d, vec2 id, int fd, 
   float cut = rnd2.x < 0.55 ? floor(rnd2.x * 10.9) : -1.0;
   if (set > 2.5 && set < 3.5) cut = rnd2.x < 0.5 ? 6.0 + floor(rnd2.x * 4.0) : (rnd2.x < 0.7 ? 3.0 : -1.0);
   if (set > 1.5 && set < 2.5) cut = -1.0;
-  float lod = clamp(log2(max(aa * 256.0 / (roomW * 2.0), 1.0)), 0.0, 6.0);
+  float lod = clamp(log2(max(aa * 256.0 / (roomW * 2.0), 1.0)), 0.0, 5.0);
   vec3 room;
   float bright = 0.35 + 1.25 * rnd.y * rnd.y;
   vec3 lamp = cyLamp(F5.y, rnd2.y);
@@ -566,7 +568,7 @@ void cyWindow(inout CyS o, vec2 p, float hw, float h, float d, vec2 id, int fd, 
 #if CY_Q == 0
   room = vec3(0.30, 0.25, 0.18) * (0.7 + 0.5 * uv.y);
 #else
-  if (aa > 0.25) room = cyRoom(rid, vec2(0.5), 6.0) * (0.75 + 0.5 * uv.y);
+  if (aa > 0.25) room = cyRoom(rid, vec2(0.5), 5.0) * (0.75 + 0.5 * uv.y);
   else room = cyInterior(rp, rd, vec3(roomW, roomH, F6.x), rid, lod, aa < 0.08 ? cut : -1.0, rnd.y > 0.5 ? 1.0 : -1.0);
 #endif
   vec3 inside = room * lamp * 1.9 * bright;
@@ -694,7 +696,7 @@ void cyFacade(inout CyS o, int fd, vec2 c, vec2 cell, vec2 id, vec2 uv, vec2 gx,
       m = cyAA(abs(p.y - h * 0.5) - h * 0.5 - 0.12, aa);
     }
     if (m > 0.001) {
-      CyS t = o; t.alb = F4.rgb; t.nT = vec3(0.0, 0.0, 1.0); t.ao = 1.0; float th;
+      CyS t = o; t.alb = cyTone(F4.rgb); t.nT = vec3(0.0, 0.0, 1.0); t.ao = 1.0; float th;
       cySurf(int(F6.z + 0.5), uv, gx, gy, gV, 0.0, t, th);
       o.alb = mix(o.alb, t.alb, m); o.rough = mix(o.rough, t.rough, m); o.metal = mix(o.metal, t.metal, m);
       o.nT.xy = mix(o.nT.xy, t.nT.xy + bump, m);
@@ -739,12 +741,12 @@ void cyFacade(inout CyS o, int fd, vec2 c, vec2 cell, vec2 id, vec2 uv, vec2 gx,
       float sw = min(hw, (cell.x - gw) * 0.5 - 0.05);
       float sd = cyBox(vec2(ax - ghw - sw * 0.5 - 0.03, p.y - h * 0.5), vec2(sw * 0.5, h * 0.5));
       float k = cyAA(sd, aa);
-      if (k > 0.01) { float lv = sin(p.y * 80.0) * (1.0 - smoothstep(0.01, 0.03, aa)); o.alb = mix(o.alb, tcol * (0.8 + 0.2 * lv), k); o.nT.y = mix(o.nT.y, lv * 0.6, k); o.rough = mix(o.rough, 0.6, k); }
+      if (k > 0.01) { float lv = sin(p.y * 80.0) * (1.0 - smoothstep(0.01, 0.03, aa)); o.alb = mix(o.alb, cyTone(tcol) * (0.8 + 0.2 * lv), k); o.nT.y = mix(o.nT.y, lv * 0.6, k); o.rough = mix(o.rough, 0.6, k); }
       tcol = vec3(0.32, 0.3, 0.26);
     }
     o.ao *= 1.0 - 0.45 * sh * lodK; o.alb *= 1.0 - 0.3 * sh * lodK;
     if (m > 0.001) {
-      CyS t = o; t.alb = tcol; t.nT = vec3(0.0, 0.0, 1.0); t.ao = 1.0; float th;
+      CyS t = o; t.alb = cyTone(tcol); t.nT = vec3(0.0, 0.0, 1.0); t.ao = 1.0; float th;
       cySurf(int(F6.w + 0.5), uv, gx, gy, gV, 0.0, t, th);
       o.alb = mix(o.alb, t.alb, m); o.rough = mix(o.rough, t.rough, m); o.metal = mix(o.metal, t.metal, m); o.nT.xy = mix(o.nT.xy, t.nT.xy + bump * lodK, m);
     }
@@ -940,6 +942,7 @@ void cyMain(vec3 V, vec3 N, vec3 Pv){
   vec3 nz2 = cyNoise(uv * 0.31 + 0.5);
 
   bool wall = kind == 0 || kind == 1 || kind == 6 || kind == 11 || kind == 14;
+  if (wall || kind == 2) o.alb = cyTone(o.alb);
   if (kind == 1 && side > 3.5) { kind = 6; surf = ${S.roof}; o.alb = vec3(0.075, 0.072, 0.068); }
   if (wall) {
     float fade = (1.0 - smoothstep(10.0, 26.0, gDist));
@@ -985,7 +988,7 @@ void cyMain(vec3 V, vec3 N, vec3 Pv){
     float d = cyOpen(q, Q.x, h, F1.x);
     if (d > 0.0) { // spandrel of an arched head
       vec4 F3 = cyF(fd, 3), F6 = cyF(fd, 6);
-      if (F3.w > 0.5) { o.alb = F3.rgb; surf = int(F6.w + 0.5); }
+      if (F3.w > 0.5) { o.alb = cyTone(F3.rgb); surf = int(F6.w + 0.5); }
       cySurf(surf, uv, gx, gy, gV, 0.0, o, hgt); o.ao *= 0.8;
     } else cyWindow(o, q, Q.x, h, d, R4.xy, fd, R4.z, R4.w, Q.y, 1.0);
   } else if (kind == 3) {
@@ -1181,7 +1184,7 @@ void cyMain(vec3 V, vec3 N, vec3 Pv){
     if (Q.z > 0.0) { // a lit room behind shaped glazing
       vec3 rr = cyH3(vec2(seed, 3.0));
       vec2 q = vec2(vCyE.w, fuv.y - fsz.y * 0.5);
-      vec3 room = cyInterior(q, vec3(-gV.x, -gV.y, gV.z), vec3(max(fsz.x * 0.6, 1.6), fsz.y * 0.5, 4.0), floor(rr.x * 8.0), clamp(log2(max(gAA * 80.0, 1.0)), 0.0, 6.0), rr.y < 0.5 ? floor(rr.y * 12.0) : -1.0, 1.0);
+      vec3 room = cyInterior(q, vec3(-gV.x, -gV.y, gV.z), vec3(max(fsz.x * 0.6, 1.6), fsz.y * 0.5, 4.0), floor(rr.x * 8.0), clamp(log2(max(gAA * 80.0, 1.0)), 0.0, 5.0), rr.y < 0.5 ? floor(rr.y * 12.0) : -1.0, 1.0);
       float cur = smoothstep(0.25, 0.5, abs(fract(q.x / 1.6 + rr.z) - 0.5)) * 0.8;
       vec3 lc = cyLamp(1.0, rr.z);
       o.emit = mix(room * lc * 1.9, lc * 0.25, cur) * Q.x * uCyK.x * mix(0.15, 1.0, night) * (1.0 - gB15.x) + room * 0.02;
@@ -1282,7 +1285,12 @@ void cyMain(vec3 V, vec3 N, vec3 Pv){
   float fall = exp(-hg / uCyL.y);
   float facing = 0.55 - 0.45 * up;
   float pool = 0.65 + 0.7 * cyNoise(vec2((P.x + P.z) * 0.02 + gSeed, 0.3)).r;
-  vec3 amb = uStreetC * uCyL.x * fall * facing * pool * night * B14.w;
+  vec3 Pw = cameraPosition - Vw * gDist;
+  vec4 cm = cyMap(Pw.xz + Nw.xz * 3.0);
+  vec3 amb = (uStreetC * 0.45 * pool * B14.w + cm.rgb * 1.6) * uCyL.x * fall * facing * night;
+  // deep between close walls less sky reaches down
+  float canyon = mix(mix(0.55, 1.0, cm.a), 1.0, smoothstep(0.0, 25.0, hg));
+  o.ao *= canyon; gS.ao = o.ao;
   amb += uSkyC * uCyL.z * (0.6 + 0.4 * up) * (0.5 + 0.5 * clamp(hg / 40.0, 0.0, 1.0));
   // floodlights grazing crowns and towers from their ledges
   if (gB12.w > 0.0) {
@@ -1334,13 +1342,18 @@ export const SURFACE = /* glsl */`
 #endif
   normal = gNw; nonPerturbedNormal = normalize(mix(nonPerturbedNormal, gNw, 0.5));
   totalEmissiveRadiance = gS.emit;
+#ifdef CY_GFX
+  gAO = gS.ao; gCav = gS.ao; gRimK = 0.25 * (1.0 - gS.glass);
+#endif
 }
 `;
 
 export const LIGHT = /* glsl */`
 {
+#if !defined(CY_GFX) || !defined(CY_PBR)
   reflectedLight.indirectDiffuse *= gS.ao;
   reflectedLight.indirectSpecular *= gS.ao;
+#endif
   reflectedLight.directDiffuse *= mix(1.0, gS.ao, 0.6);
   reflectedLight.directSpecular *= mix(1.0, gS.ao, 0.6);
   reflectedLight.indirectDiffuse += gS.add * gS.alb * (1.0 - gS.metal * 0.6) * gS.ao;
@@ -1350,8 +1363,10 @@ export const LIGHT = /* glsl */`
   vec3 env = cyEnv(gRefl, gS.rough);
   reflectedLight.indirectSpecular += env * (fr * sm * 0.8 + gS.glass * 0.025) * uCyW.w * gS.ao;
   reflectedLight.indirectSpecular += (env * 0.5 + gS.add * 0.5) * gS.alb * gS.metal * (1.0 - gS.rough * 0.7) * 0.6 * gS.ao * uCyW.w;
+#ifndef CY_GFX
   // a breath of rim so that masses part from the dark behind them
   reflectedLight.indirectDiffuse += uSkyC * pow(1.0 - nv, 4.0) * uCyL.z * 1.5 * (gS.alb + 0.03) * gS.ao;
+#endif
 }
 `;
 

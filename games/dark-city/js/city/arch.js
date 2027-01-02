@@ -292,16 +292,13 @@ function dress(B, P, t, ti, faces, k1, yTop) {
     }
     if (P.balcony && main) for (let k = t.k0 + 1; k < k1; k++) {
       if (k % 2 && P.r % 2) continue;
-      for (let c = (k + P.r) % 2; c < cols; c += P.r % 3 ? 2 : 3) F.prop(lod === 0 ? 'balcony' : 'balconyLo', -span / 2 + (c + 0.5) * cw, yOf(P, k) + S0 * P.win.sill - 0.25, 0, { sc: [Math.min(1, cw / 3.1), 0.9, 0.8], ...trim, f: F_ATTACH | F_LOOSE });
+      for (let c = (k + P.r) % 2; c < cols; c += P.r % 3 ? 2 : 3) F.prop(lod === 0 ? 'balcony' : 'balconyLo', -span / 2 + (c + 0.5) * cw, yOf(P, k) + S0 * P.win.sill - 0.16, 0, { sc: [Math.min(1, cw / 3.1), 0.9, 0.8], ...trim, f: F_ATTACH | F_LOOSE });
     }
     if (lod === 0) {
       for (let k = t.k0; k < k1; k++) if (['tenement', 'warehouse', 'brownstone', 'industrial', 'victorian'].includes(P.style)) F.prop('downpipe', -F.width / 2 + 0.35, yOf(P, k), 0, { sc: [1.2, S0 / 3.4, 1.2] });
       if (P.quoins) for (let k = t.k0; k < k1; k++) { const [x, z] = F.at(F.width / 2, 0); B.prop('quoins', x, yOf(P, k), z, { yaw: F.yaw, sc: [1.3, S0 / 3.4, 1.3], ...trim }); }
     }
-    if (st.buttress && outer && lod < 2) for (let c = 0; c <= cols; c += 2) {
-      const u = clamp(-span / 2 + c * cw, -F.width / 2 + 0.5, F.width / 2 - 0.5);
-      F.put('buttress', u, 0, -0.05, 0.9, Math.min(P.G + S0 * 2.5, P.H * 0.5), 1.1, { vm: V_BASE, c: shadec(P.col, 0.95) });
-    }
+    if (st.buttress && outer && lod < 2) for (const s of [-1, 1]) F.put('buttress', s * (F.width / 2 - 0.45), 0, -0.05, 0.9, Math.min(P.G + S0 * 1.5, P.H * 0.4), 0.8, { vm: V_BASE, c: shadec(P.col, 0.95) });
     if (st.pipes && !main && lod < 2) {
       const u = r.range(-0.3, 0.3) * F.width;
       for (let i = 0; i < 3; i++) riser(B, P, t, k1, F, u + i * 0.7, 0.5, 0.45 - i * 0.1, 0.45 - i * 0.1, { s: i === 1 ? 'metal' : 'iron', c: i === 1 ? 0x6a4a38 : 0x3a3c3c, over: 1.5 }, 'cyl8');
@@ -354,7 +351,7 @@ function base(B, P) {
   if (kind === 'shops') gd = { w: 0.86, h: 0.6, sill: 0.1, type: 2, set: 3, px: 2, py: 1, fw: 0.08, frame: r.pick(PAL.shop), depth: 0.3, room: 6, dress: 0, alt: 0 };
   else if (kind === 'lobby' || kind === 'portal') gd = { w: 0.6, h: 0.62, sill: 0.14, type: 5, set: 24, shape: kind === 'portal' || P.r % 2 ? 1 : 0, px: 3, py: 3, frame: 0x4a3a24, depth: 0.45, room: 7, dress: 0, trim: 3, trimC: P.trim, alt: 4, k: 0.7 };
   else if (kind === 'grand') gd = { w: 0.4, h: 0.6, sill: 0.2, type: 0, set: 4, shape: 1, px: 2, py: 4, frame: P.frame, depth: 0.35, trim: 3, trimC: P.trim, alt: 4, lit: 1.5 };
-  else if (kind === 'dock') gd = { w: 0.7, h: 0.72, sill: 0.0, type: 6, frame: r.pick([0x4a5048, 0x5a3a30, 0x3a4048, 0x6a6050]), depth: 0.3, skip: 0.3, alt: 2, altC: shadec(P.col, 0.8), altS: P.surf };
+  else if (kind === 'dock') gd = { w: 0.7, h: 0.72, sill: 0.0, type: 6, frame: r.pick([0x2e322e, 0x3a2620, 0x262a30, 0x3c3830]), depth: 0.3, skip: 0.35, alt: 2, altC: shadec(P.col, 0.8), altS: P.surf };
   else if (kind === 'marquee') gd = { w: 0.7, h: 0.5, sill: 0.02, type: 5, set: 24, px: 4, py: 1, frame: 0x6a5030, depth: 0.5, room: 6, dress: 0 };
   else gd = { ...P.win, w: Math.min(P.win.w, 0.5), h: 0.5, sill: kind === 'stoop' ? 0.36 : 0.25, bars: kind === 'entry' ? 1 : 0, n: 1, alt: kind === 'stoop' ? 4 : 0, lit: 1.2 };
   const bayG = kind === 'shops' ? r.range(4.5, 6.5) : kind === 'dock' ? 6 : kind === 'lobby' || kind === 'portal' ? Math.max(3.6, P.bay * 1.6) : kind === 'marquee' ? 5 : P.bay;
@@ -453,7 +450,7 @@ function shop(B, P, F, u, cw, ch, rec, r, isDoor, named) {
   const word = named && P.word ? P.word : r.pick(WORDS);
   const fascia = clamp(ch * 0.2, 0.6, 0.95), gh = ch - fascia, pier = 0.22;
   const open = r() < 0.72 || named;
-  const fd = B.fac({ type: open ? 2 : (r() < 0.5 ? 6 : 2), set: 10 + roomFor(word, r), frame: open ? col : 0x55585a, px: cw > 5 ? 3 : 2, py: 1, fw: 0.07, room: 6, lit: open ? 3 : 0, k: r() < 0.5 ? 1.1 : 0.8, dress: 0 });
+  const fd = B.fac({ type: open ? 2 : (r() < 0.5 ? 6 : 2), set: 10 + roomFor(word, r), frame: open ? col : 0x34383a, px: cw > 5 ? 3 : 2, py: 1, fw: 0.07, room: 6, lit: open ? 3 : 0, k: r() < 0.5 ? 1.1 : 0.8, dress: 0 });
   const w = cw - pier * 2;
   F.put('cell', u, 0, 0, cw, gh, rec, { ...paint, k: L.K_PANE, f: F_SX, q: [w / 2 - 0.05, 0.55, gh - 0.12, fd], r: [Math.round(u * 3) + 50, 400 + F.i, cw, gh + 0.4] });
   F.box(u, gh, cw, fascia, 0.12, { ...paint, f: F_SX });

@@ -1,7 +1,7 @@
 """Paints the interiors seen through the city's windows.
 python build_rooms.py [SRC=/tmp/src]
-rooms.webp  4x4 tiles, each a one-point view into a lit room; the back wall fills the middle half.
-front.webp  eight cut-outs that stand halfway into a room: colour in the top half, coverage below.
+rooms.webp  4x8 tiles. The top 4x4 are one-point views into lit rooms whose back wall fills the middle half.
+            Below them eight cut-outs that stand halfway into a room, and below those their coverage.
 Tile order is read by js/city/glsl.js."""
 import os, sys, math
 import numpy as np
@@ -308,8 +308,6 @@ rooms.append(room(b, l, r, boards('#4a3424'), ceiling('#8a7a60'), amb=(.3, .25, 
 
 sheet = Image.new('RGB', (T * 4, T * 4))
 for i, im in enumerate(rooms): sheet.paste(im, ((i % 4) * T, (i // 4) * T))
-sheet.save(f'{OUT}/rooms.webp', 'WEBP', quality=84, method=6)
-sheet.save('/tmp/rooms.jpg')
 
 # ---- things standing in the middle of the room
 F = 256
@@ -369,6 +367,6 @@ for i, c in enumerate(cuts):
     # bleed colour outward so that filtering leaves no black fringe
     col = c.im.resize((F, F), Image.LANCZOS); m = c.m.resize((F, F), Image.LANCZOS)
     fs.paste(col, ((i % 4) * F, (i // 4) * F)); fs.paste(m.convert('RGB'), ((i % 4) * F, (i // 4 + 2) * F))
-fs.save(f'{OUT}/front.webp', 'WEBP', quality=85, method=6)
-fs.save('/tmp/front.jpg')
-for n in ('rooms', 'front'): print(n, os.path.getsize(f'{OUT}/{n}.webp') // 1000, 'K')
+both = Image.new('RGB', (T * 4, T * 8)); both.paste(sheet, (0, 0)); both.paste(fs, (0, T * 4))
+both.save(f'{OUT}/rooms.webp', 'WEBP', quality=84, method=6)
+print('rooms', os.path.getsize(f'{OUT}/rooms.webp') // 1000, 'K')

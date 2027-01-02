@@ -77,28 +77,26 @@ async function load(R) {
   if (lvl > 0) {
     const size = lvl >= 3 ? 512 : lvl === 2 ? 512 : 256, nsize = lvl >= 3 ? 512 : 256;
     const rows = Math.ceil(SURF.length / SHEET.cols), aniso = Math.min(lvl >= 3 ? 8 : 2, R.renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-    const max = lvl >= 3 ? 2048 : lvl === 2 ? 1024 : 512;
     try {
-      const [a, n, noise, rooms, front, glyphs] = await Promise.all([
+      const [a, n, noise, rooms, glyphs] = await Promise.all([
         pixels('city/surf_a.webp', size * SHEET.cols, size * rows),
         pixels('city/surf_n.webp', nsize * SHEET.cols, nsize * rows),
         assets.texture('city/noise.webp', { srgb: false, repeat: true }),
-        assets.texture('city/rooms.webp', { max: Math.max(512, max) }),
-        assets.texture('city/front.webp', { max: 512 }),
+        assets.texture('city/rooms.webp', { max: lvl >= 2 ? 2048 : 1024 }),
         assets.bytes('city/glyphs.bin').then(assets.unpack),
       ]);
       add('albedo', toArray(a, size, SURF.length, true, aniso));
       add('normal', toArray(n, nsize, SURF.length, false, aniso));
-      add('noise', noise); add('rooms', rooms); add('front', front);
+      add('noise', noise); add('rooms', rooms);
       T.glyphs = glyphs;
     } catch (e) { console.warn('city: textures unavailable', e); T.textured = false; }
   }
   if (!T.textured) {
     add('albedo', flatArray(137, 137, 137)); add('normal', flatArray(128, 128, 128));
-    add('noise', flat(128, 128, 128)); add('rooms', flat(150, 120, 90)); add('front', flat(0, 0, 0));
+    add('noise', flat(128, 128, 128)); add('rooms', flat(150, 120, 90));
     T.glyphs = null;
   }
-  Object.assign(T.uniforms, { tAlb: { value: T.albedo }, tNor: { value: T.normal }, tNoise: { value: T.noise }, tRooms: { value: T.rooms }, tFront: { value: T.front } });
+  Object.assign(T.uniforms, { tAlb: { value: T.albedo }, tNor: { value: T.normal }, tNoise: { value: T.noise }, tRooms: { value: T.rooms }});
   return T;
 }
 

@@ -59,16 +59,23 @@ export const TUNE = {
   glowColor: [1.0, 0.78, 0.46],
   strainColor: [1.0, 0.62, 0.32],
   glowPulseHz: 0.45,
-  streetGlowK: 0.55, // warm light thrown up the walls from the street
+  streetGlowK: 0.5, // warm light thrown up the walls from the street
   streetGlowM: 9,
-  skyFillK: 0.10,
-  floodK: 0.9,
-  lampK: 26,
-  lampRangeM: 20,
-  maxLamps: [0, 6, 10, 16, 24],
+  skyFillK: 0.12,
+  floodK: 0.35,
+  lampK: 60, // three.js units for one street lamp
+  lampRangeM: 22,
+  maxLamps: [0, 8, 14, 24, 32],
+  poolK: 0.5, // light one lamp leaves in the ground map
+  glintK: 6,
+  mapK: 1,
+
+  // skyline
+  churnRate: 1,
+  skylineFog: 1,
 
   // streets and traffic
-  kerbM: 0.14,
+  kerbM: 0.1,
   walkM: 3.2,
   lampSpacingM: 26,
   trafficPerKm: 9,

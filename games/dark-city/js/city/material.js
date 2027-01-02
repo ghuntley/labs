@@ -38,12 +38,12 @@ export function refreshUniforms(R, U, s) {
 
 export function buildingMaterials(R, T, U, tables, signs) {
   const level = R.q?.level ?? 2;
-  const uniforms = { ...T.uniforms, ...U, tBld: tables.b.uniform, tFac: tables.f.uniform, tSigns: { value: signs.tex } };
+  const uniforms = { ...T.uniforms, ...U, tBld: tables.b.uniform, tSigns: { value: signs.tex } };
   const make = cut => {
     const hooks = { defines: '#define CY_HASNORMAL' + (cut ? '\n#define CY_CUT' : ''), uniforms, vhead: vertexHead(), vertex: vertexMain(),
       fhead: fragHead(level, T.textured) + fragBody(), surface: SURFACE, light: LIGHT, ...depthHooks() };
     const key = `bld${level}${T.textured ? 't' : ''}${cut ? 'c' : ''}`;
-    const mat = hostMaterial(R, key, hooks, { lambert: level === 0 });
+    const mat = hostMaterial(R, key, hooks, { lambert: level === 0, units: 7 });
     const [depth, dist] = depthMaterials(key, hooks);
     return { mat, depth, dist };
   };
