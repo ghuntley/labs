@@ -176,6 +176,7 @@ const hooks = {
 function onEvent(g, e) {
   if (g !== app.g) return;
   if (e.type === 'beat' && run) { run.stats = { ...g.stats }; if (app.screen !== 'loading') autosave(g); }
+  else if ((e.type === 'line' || e.type === 'lineSkipped') && run && !e.line.bark) { const L = (run.log ||= []); if (L.at(-1)?.id !== e.line.id) { L.push({ id: e.line.id, who: e.line.who === 'narrator' ? '' : e.line.name, text: e.line.text }); if (L.length > 14) L.shift(); } }
   else if (e.type === 'sfx') { if (prefs.captions) captions.hear(g, e.name, e.o); }
   else if (e.type === 'hit') { if (e.target === g.player) dev.rumble(0.5, 90); else if (e.src === g.player && e.dmg > 15) dev.rumble(0.25, 40); }
   else if (e.type === 'shake' && e.v > 0.4) dev.rumble(Math.min(1, e.v), 200);
@@ -211,6 +212,9 @@ function pause() {
   $('pnote').textContent = (g.ui.objective || b?.title || '') + (story && !AUTO ? `${g.ui.objective || b?.title ? ' · ' : ''}Progress is saved from the start of this scene.` : '');
   $('restart').hidden = !story && run?.kind !== 'mode'; $('skipbeat').hidden = !story; $('restartch').hidden = !story || g.beat === 0;
   $('pcrew').replaceChildren(...(crewSeen.length ? [el('div', 'lbl', 'Crew online'), ...crewSeen.map(c => { const bt = el('button', '', `Join ${c.name} · ${CHAPTERS[c.ch].title}`); bt.onclick = () => play(CHAPTERS[c.ch].id, c.b); return bt; })] : []));
+  const log = run?.log || [], pl = $('plog'); pl.hidden = !log.length; pl.open = false;
+  pl.lastElementChild.replaceChildren(...log.map(l => { const li = el('li'); if (l.who) li.append(el('b', '', l.who)); li.append(l.text); return li; }));
+  pl.ontoggle = () => { pl.lastElementChild.scrollTop = 1e6; };
   if (dev.device !== 'touch') $('resume').focus({ preventScroll: true });
 }
 function resume() { if (app.screen !== 'paused') return; audio.pause(false); show('play'); last = performance.now(); acc = 0; if (session && prefs.online) live.attach(session); }
