@@ -1,0 +1,349 @@
+# 2.1 | Two Thousand Years from Home | holsten | A classicist is thawed aboard the ark ship Gilgamesh to read a signal from the dark.
+@ talk cryo 27-30 | The Oldest Man in History
+= cast=lain
+> Holsten Mason wakes freezing in a box barely larger than his body. Trapped! Then the seal hisses and the ship's lamps glare in.
+Lain: Happy birthday! You're now the oldest man in history. Get your feet under you. We need you.
+> Isa Lain, chief engineer of the Gilgamesh. Hard, lined face, hair cropped to stubble like his own.
+? You try for a joke about never expecting her to need you.
+* Mumble it anyway. | Lain: Needing you and wanting you are different things, old man. Up you get. Button that suit.
+* Ask how long. | > The words come out thick. "How long? How far out?"
+Lain: Eighteen hundred and thirty-seven years, Mason. At least, the Gilgamesh claims so.
+Holsten: How's he holding up? The cargo, the others?
+Lain: I've been up nine days. It's all satisfactory. Four per cent chamber failure amongst the cargo. Could have been worse.
+> "Cargo" means a very large fraction of the surviving human race.
+Holsten: And you need me for what?
+Lain: There's a signal.
+~ The Gilgamesh | An ark ship built from every scrap of craft and science wrested from the vacuum-withered hands of the Old Empire. Its Key Crew sleeps in a cramped suspension room; the colonists are called cargo.
+~ The Last Ark Ships | Earth spat out a handful of ark ships on different courses before the spreading poison swallowed it. Most of those left behind were never given the chance to play.
+
+@ run corridor 30-30 | Follow Lain to Comms
+= guide=lain len=short
+> Lain sets a punishing pace. Your legs try to betray you every few steps.
+
+@ puzzle comms 30-32 | Decode the Signal
+= kind=decode n=3 cast=guyen,lain
+Guyen: It's faint and badly distorted. See if you can wring any sense out of it.
+> Commander Vrie Guyen: small-framed, with a nose and mouth salvaged from a broader face.
+Holsten: Is it where we thought it would be?
+> Guyen nods. The Old Empire's star maps were true.
+Guyen: Maybe it's a warning. Worst comes to worst, we slingshot past their sun to the next world.
++ Clean up the distortion | A short message, repeating without end.
++ Find the encoding | Words leap out in a formal, antique tongue. ;; Holsten: Imperial C.
++ Translate | Holsten: It's a distress beacon.
+!
+Lain: Distress as in "Go away"?
+Holsten: Distress as in "Come and get me". Even if there's no one there, there will be functioning tech. Waiting thousands of years, just for us.
+Guyen: Good work. We've won our gamble. Back to your slabs, both of you.
+~ Star Maps of the Old Empire | Looted from dead satellites and broken orbital stations that vacuum preserved while ice scoured the Earth. The Gilgamesh follows them toward worlds the ancients walked.
+~ Imperial C | One of the more common known languages of the Old Empire, a formal tongue that died before the ice came. Holsten Mason is the classicist who reads it.
+
+@ talk cupola 33-34 | Half a Watch
+= cast=lain
+Holsten: Just half a watch out of the cold. I only want to see the stars.
+> Because it's cold. Because it's like being dead. Because you're afraid they won't wake you. Guyen, who never wanted a classicist in Key Crew, grudgingly agrees.
+> In the cupola an alien starfield wheels overhead. Lain joins you and says nothing for fifteen fidgety minutes.
+? Neither of you can quite say it.
+* Stay beside her. | > A raised eyebrow, a hand half offered. For one night, two thousand years from home, neither of you is alone.
+* Ask what she thinks is out there. | Lain: Ask me in a century, old man. ;; > She stays anyway, and the night belongs to the two of you.
+
+# 2.2 | Earth's Other Children | portia | Fifty days from home, three explorers travel the high roads of the forest.
+@ run canopy 35-37 | Cross the High Roads
+= allies=bianca,male
+> Call her Portia. Her name has a simple form in palp gestures and a longer one stamped out in vibration.
+> She is half a metre from fangs to spinnerets. The gap ahead is too wide for her. Bianca waits at the trunk; the nervous male hangs below.
+Portia: Come here! Bridge across. Quick now.
+^ > The male makes the jump easily, despite all his trepidation, and begins the bridgework.
+!
+Bianca: Look below. I'm hungry. Shall we break our journey?
+~ A Larger Spider | Half a metre long, braced by internal cartilage, with muscles that pump air over her book-lungs. Portia's kind have a boosted metabolism, regulated body heat and principal eyes larger than a human's.
+~ Palps and Footfalls | The basic content of spider speech is a rapid semaphore of the palps. Stamping and shivering feet add mood, tense and rank. A female never uses a male's name.
+~ The Unchanged | Mice, birds, dwarf deer and snakes survive on the green world. Kern's designers made vertebrates reject the nanovirus so the monkeys would face no rivals. Nobody considered the invertebrates.
+
+@ hunt forest 37-39 | Lure the Ground-Hunter
+= prey=tarantula ally=bianca lure=1
+> A walking carpet creeps through the litter, a tarantula's descendant as bulky as six Portias. The virus gave it size and little else.
+> Its threads lace the forest floor. Play them and conjure a phantom prey.
+^ > Its abdomen lifts, ready to shake out a cloud of barbed hairs.
+^ > Suggest that the prey is escaping.
+!
+> It rushes at nothing. Bianca drops on its back, bites where the legs meet the body, and springs clear.
+Male: May I feed?
+Portia: Finish your work first.
+
+@ run forest 39-40 | Withdraw from the Spitters
+= foes=scytodes:6 allies=bianca,male hazard=spit
+Male: Danger coming! Danger! Spitters!
+> The male lands almost on top of you. Eight uplifted Scytodes spread out through the undergrowth, after the same kill.
+> You weigh your secret new weapon. Eight is too many, and your task comes first. Signal the retreat slowly enough for their weak eyes.
+^ Bianca: We could have fought them.
+!
+> The Spitters hold off. After untold generations both species know the other is less than kin and more than prey.
+~ Spitters | The Scytodes have grown alongside Portia's kind. They hunt in packs and spray sticky, venomous webbing. Their unseen presence keeps hatchlings close to the nest.
+
+@ talk canopy 41-42 | The Traveller in the Sky
+= cast=bianca,male time=night
+> By dark you have taken an orb-weaver and the male a mouse. Bianca lets out her four live aphids to drink sap and give honeydew.
+> You spin a tent in the canopy with warning lines in every direction. The others nestle close for warmth.
+? The aphids, and the male, are within reach. You are still hungry.
+* Look ahead. | > Eating them now would cost the journey later. Your lineage has always looked ahead.
+* Look up. | > Through the canopy the stars trace their slow, predictable paths.
+> One light hurries across the sky, a genuine traveller like you. You feel a kinship with that solitary moving speck.
+~ Honeydew | Portia's people keep live aphids for their honeydew. It sustains travellers who would otherwise have to stop and hunt. In extremis the aphids become the meal.
+~ The Traveller | One light in the night sky crosses far faster than the stars. Portia lends it as much of a spider's personality as she can imagine.
+
+# 2.3 | Enigma Variations | holsten | Key Crew wakes in the promised system, and a second signal hides in the static.
+@ talk briefing 43-46 | We've Made It
+= cast=guyen,vitas,karst,lain
+Guyen: We've arrived. Five per cent of the cargo lost, three per cent wear on the systems. Never has the human spirit been so thoroughly vindicated.
+Guyen: What most of you don't know is that we intercepted a distress beacon. It comes from a satellite around a planet in the sweet spot.
+Vitas: Slightly smaller than Earth. Oxygen, carbon, water, minerals. We're loath to commit.
+Karst: So why not say it?
+> Big Karst of Security, his face raw and peeling. He refused to shave his beard for suspension.
+Vitas: I don't trust it. No planet should resemble Earth that closely.
+? Every look says: what does the classicist want now?
+* "It's a terraforming project." | Vitas: There's no evidence the ancients ever practised terraforming. ;; Holsten: There is. Out there. We're heading straight towards it.
+* Offer to walk her through the archives. | Holsten: It's mentioned a hundred times in their writings. And the evidence is right in front of us.
+Guyen: Right! Vitas, check the instruments. Lain, watch the systems. Karst, ready your kit. Mason, monitor that signal.
+~ Key Crew | Command under Vrie Guyen, Engineering under Isa Lain, Science under Renas Vitas, Security under Karst, and one classicist nobody much likes.
+
+@ talk comms 46-49 | Cultural Specificity
+= cast=lain
+Lain: We're thawing five hundred colonists to repair their coffins, then telling them to go back in. Security's been called. Who's in distress?
+Holsten: No specifics. It's a standard beacon. It's waiting for a response it recognises.
+Lain: So say "Hi" to it.
+? She is in no mood for a lecture.
+* Explain cultural specificity. | Lain: Don't lecture me, old man. ;; Holsten: I'm seven years older than you. Eight? ;; Lain: You're still the oldest man in the universe.
+* Needle her about her long hours. | Holsten: Keep pulling those hours and you'll catch up. ;; > Her expression turns grave and thoughtful. No civilization can be run like this.
+Holsten: The Empire never built its tech to talk to primitives. To them we're background static.
+Lain: So Karst goes over with a cutting torch. Have you forgotten how little I like the man?
+Holsten: Wait. I need your help. I think there's a second signal clashing with the first.
+
+@ puzzle comms 50-51 | Isolate the Second Signal
+= kind=tune n=3 cast=lain
++ Filter the beacon | Lain: Mason? You're right. It is another signal.
++ Trace its source | Lain: It's from the planet. Much more complex. It must be live talk.
++ Check for repetition | Lain: It repeats. I think it's bounce. The satellite is signalling the planet.
+!
+Holsten: A different message for the planet than for the rest of the universe. Maybe someone is down there.
+Lain: I'm off to fetch Guyen.
+~ Cultural Specificity | Holsten knows the beacon only because early spacers reactivated Imperial relics in Earth orbit. He doubts anyone could recognise a truly alien transmission. Many died in those early years prying at Empire tech.
+
+@ puzzle comms 52-53 | Answer the Test
+= kind=math n=4 cast=guyen,lain,karst
+Holsten: It's a series of mathematics problems. An intelligence test.
+Karst: Pointed at the planet?
+Lain: Am I the only one thinking it? Send in the answers.
+Guyen: Do it.
+!
+> Seven minutes out. Seven minutes back. Karst cracks his knuckles.
+> Just over fourteen minutes after you transmit, the distress beacon falls silent.
+
+# 2.4 | Poor Relations | portia | Sent by the Great Nest, Portia bargains with a backwoods family for news of the north.
+@ explore forest 54-55 | Survey Claimed Territory
+= cast=bianca,male props=webs
+> Most wanderers are outcasts seeking a nesting ground. You have been sent, following rumours, and you mean to return home.
++ Maintained web bridges | Patterns in the silk announce, to the eye and to the nose, that someone already hunts here.
++ High lookout | To the north the canopy thins into cleared ground. Beyond it stand trees of another kind, spaced with jarring regularity.
++ Trip lines | A neat nest hangs between two trees. Seven locals, five females and two males, signal you to approach openly.
++ Communal crèche | Two dozen spiderlings hunt and crawl straight from the egg. Perhaps three or four will reach adulthood.
+~ The Great Nest | Several hundred spiders live by the Western Ocean. Aphid husbandry lets the nest grow without the shortages that usually split families apart. Nests trade food and, more often, knowledge.
+
+@ talk forest 56-60 | The Speaking Web
+= cast=chief,bianca,male props=web
+> A local spins a broad web so everyone can rest their feet on its anchors and follow the talk.
+Portia: The Great Nest beside the Western Ocean sends its greetings. Ours has been a long road, full of wonders.
+Chief: Why have you come? You do not belong here.
+Portia: We have not come to hunt or to settle. What draws us lies past your borders.
+Chief: It is not to be travelled. Why should we tell you?
+? The locals are uneasy in a way you cannot account for.
+* Offer to tell them things. | > Mere telling is the lesser currency.
+* Offer Understanding. | > The locals step off the web to confer in soft, private steps.
+Male: They're afraid. Whatever is ahead, they fear we will stir it up.
+> Of course a male's thoughts turn to fear. Even so, you think he is right.
+Chief: Show us your Understanding.
+> Bianca milks an aphid and you set a parcel of honeydew in the centre of the web.
+Portia: Two beasts for a full account. The skill to raise them costs more. He has the Understanding. We want yours in return: how to live here.
+Chief: Then your Great Nest means to come regardless. By tomorrow your kin will be hunting here. Leave now, or fight.
+~ Understandings | The nanovirus writes learned skills and knowledge into its hosts' offspring. Spiderlings hatch knowing language and ragged fragments of their forebears' lives. Traded between nests, Understandings are currency and a web of kinship across the world.
+~ An Impossible Goal | The nanovirus was built to stop once its host reached a primate ideal. A spider can never reach it, so the virus keeps striving, and each host is a vehicle for its onward journey.
+
+@ fight forest 60-62 | Duel on the Web
+= foes=chief:1 allies=bianca goal=boss weapon=sling props=web
+> Bianca charges in with a battle hymn in her feet, curved wooden shields glued to her palps in clashing colours.
+> String your silk slingshot in a taut V between front feet and hind legs. This trick is too new to inherit.
+^ > Bianca takes the fang-strike on her shields and is knocked onto her back.
+!
+> Your stone knocks the big female off the web. Bianca finishes it. The survivors crouch in submission.
+Local: What do you want?
+Portia: Good. Let us trade. Tell us about your neighbours.
+~ The Silk Slingshot | A Great Nest innovation: a silk sling strung between the front and hind legs. Because any bite between spiders can be fatal, their culture usually settles disputes with display. Bianca's dyed wooden shields and this sling upset that balance.
+
+@ talk forest 62-63 | News from the North
+= cast=local,bianca,male props=web
+> Each side weighs what to share. The two males exchange silk-wrapped packets of Understanding, tying this family to the Great Nest for generations.
+Local: Go and see for yourself. We will lend you a guide.
+> Alarming, and intriguing. The plan requires a closer look.
+
+# 2.5 | All These Worlds Are Yours | holsten | The satellite answers, and it does not want visitors.
+@ talk comms 64-66 | Unauthorized Biohazard
+= cast=guyen,lain,karst,vitas
+Holsten: It's a warning. We're transmitting from incorrect coordinates. We're forbidden here.
+Scientist: Its reactor is increasing output.
+Guyen: Tell it we're responding to its distress call.
+Holsten: It calls itself the Second Brin Sentry Habitat. It wants us to divert. It calls us an unauthorized biohazard.
+Karst: How big is this thing?
+Scientist: A little under twenty metres.
+Karst: Bring it on. I'm launching drones for the satellite and the planet.
+Guyen: You're the classicist. Work out the codes.
+? There is no single Old Empire password.
+* Throw archived greetings at it. | > You pare ID codes from surviving fragments and fling them out at random. Nothing gets through.
+* Protest. | Holsten: It doesn't work like that. ;; Guyen: Strip some protocols from the archives, Mason.
+
+@ fly orbit 66-68 | Fly Karst's Last Drone
+= craft=drone goal=dodge pov=karst foes=laser
+Karst: There she is. Starting our run.
+Vitas: Look at that colour. That's old Earth colour. Green.
+Holsten: "This planet is claimed by the Exaltation Program. Any interference is forbidden." The exaltation of beasts was one of the sins of the ancients.
+Karst: Everything heading for the satellite just died!
+^ Lain: Now that was a shot. That atomised it.
+^ Karst: Keep the curve of the horizon between us and that thing!
+!
+Karst: Drone's in the atmosphere. Anyone fancy a look at our new home?
+> A world so green that someone asks if the picture has been recoloured. The Earth they remember never looked like this.
+~ The Exaltation Program | Holsten's rendering of the satellite's purpose. In the old myth cycle the Empire fell into sin, and one of those sins was the exaltation of beasts.
+
+@ puzzle comms 68-73 | Speak So It Listens
+= kind=deduce cast=lain,guyen
+Lain: We can't deviate. Too much momentum. We're plotted for orbit.
+Holsten: It says leave or it will destroy us. "Travellers in distress" isn't getting through.
++ What will the satellite recognise? | Its own distress call | An archived greeting | A louder warning | Lain: Send it back its own distress call! ;; Holsten: "Please hold for further communication."
++ What is the wall of gibberish? | Audio. Speech. | An attack | Static | Lain: Gilgamesh matched the encoding. Everyone want to hear this?
++ What rides beneath the message? | A second voice | The planet signal | Engine noise | Whisper: so cold so very long waiting why won't they come Eliza why won't you answer me
+!
+Habitat: You are heading for a quarantine planet. Tamper with Kern's World in any way and you will be struck down at once.
+Guyen: Send this: This is the ark ship Gilgamesh, with half a million humans aboard. The survival of the species depends on establishing a presence on your planet.
+Holsten: It's not going to work. And we may have a problem.
+
+@ talk comms 74-78 | Eliza's Sister
+= cast=guyen,lain,vitas
+Holsten: It asks if we want to speak to Eliza.
+Eliza: Greetings, travellers. This is Eliza Kerns, a composite expert system. I'm sorry, but approaching Kern's World is under absolute interdiction.
+Whisper: what are you doing in my mind Eliza has stolen my mind
+Guyen: Same words from a different computer. Find a way through, Mason.
+? Find a way through.
+* Appeal to its duty to save lives. | Eliza: I cannot permit you to compromise the exaltation experiment. ;; Whisper: is it Sering's Earth or my Earth let me out
+* Try something lateral. | Guyen: Will it get us killed any sooner than planned? ;; Holsten: I don't think so.
+Holsten: Is there anybody else there we could talk to?
+Lain: You're joking.
+Holsten: Better ideas?
+Lain: I'm Engineering. We don't do ideas.
+Eliza: Would you like to speak to my sister?
+Whisper: please please please please
+Vitas: Why would they have two systems?
+Holsten: A failsafe?
+Guyen: We've seen this planet. This is going to be our home. Tell it.
+> The Gilgamesh groans into orbit. Deceleration ends, rotation begins, and the floor becomes the wall while the crew scrambles for footing.
+
+@ talk comms 79-83 | History for a Lost Traveller
+= cast=lain,karst,vitas,guyen
+Kern: I am Doctor Avrana Kern, chief scientist of the Second Brin Exaltation Project. What are you? Whose Earth? Sering's Earth or my Earth?
+Kern: You are not human. Why won't my eyes open where have my eyes gone where have they gone
+Holsten: I don't think it's a computer.
+Karst: It's completely deranged.
+Kern: Did Sering send you? Which side won? Have you come to complete his work?
+Vitas: What's Sering? A warship?
+Lain: Don't tell her. That'll push her over the edge.
+Holsten: Earth is no longer habitable.
+Kern: Nonsense. Explain.
+? How do you begin?
+* With the civil war. | Holsten: Both sides unleashed weapons I do not understand. The colonies died in the cold, often still fighting.
+* With the ice. | Holsten: A choked sky brought a midnight winter. Perhaps ten thousand people survived around the equator.
+Holsten: When the ice retreated it released the Empire's poisons, kept like insects in amber. We built the ark ships. Nothing else is left to us. Please, let us make a home on your world.
+Lain: It's in the Gilgamesh control system! It's got full control!
+~ The Long Winter | After the Empire's war, a recovering industrial society may have lasted a century before the ice came. As few as ten thousand humans may have endured it. The thaw freed ancient poisons and doomed the reborn world.
+
+@ talk comms 84-86 | Monkeys of a Lesser Order
+= cast=kernface,guyen,lain,vitas fx=alarm
+> A face fills every screen: bony, long-jawed, dark hair drawn back. It speaks your own language now.
+Kern: This world is mine. Whatever humanity you are, you are not mine, only a baser sort of monkey. Mine are untainted, and you will not spoil them.
+Guyen: Are you condemning the last survivors of your species to death?
+Kern: You are not my responsibility. This planet is.
+Lain: I don't know if you're human or machine, but we need your help.
+Whisper: I must be human. Surely I am. Or am I only the machine? Only the upload?
+Kern: I shall help you on your way. Take the rest of the universe, but leave me this one world.
+Lain: I'm back in. It's dumped data on us. Star maps.
+Holsten: Other terraforming projects. Maybe even access codes. It's giving us the keys to the next system.
+Vitas: Just under two light years. Just a step, really.
+
+# 2.6 | Metropolis | portia | Beyond the forest's edge lies the world's first superstate, and atop its mound a gleaming eye.
+@ explore plantation 87-90 | Scout the Plantation
+= cast=fabian,bianca,male
+> The locals lend you a guide, a small, impudent male who insists on a name: Fabian. He has been displaying for Bianca all the way north.
++ Felled trees | Blackened, chewed and cleanly cut, roots dug out so nothing regrows. ;; Fabian: I remember more trees. It goes faster now than in my mother's time.
++ Foreign groves | Squat, bulbous trees with fleshy leaves and warty trunks, set in stands divided by firebreaks. A plantation.
++ The mound | A steep-sided mound rises beyond the groves under a pall of smoke. Ten times any colony near Great Nest.
++ Fabian | Fabian: Once several colonies warred here. One won and made the others extensions of itself.
+!
+> This super-colony is far from Great Nest for now. Looking ahead, you see the danger. You must go in and learn more.
+~ The Ant Colony | No single ant thinks and no hive mind rules. A colony is a vast biological difference engine that experiments, breeds new castes and invents technology without understanding any of it. Spiders manage colonies by narrowing their options until cooperation pays.
+~ Stomatopods of the Western Ocean | Fierce, sharp-eyed sea hunters uplifted alongside the spiders. The two peoples have nothing to compete over and trade gifts in the shallows: fruits of the land for fruits of the sea.
+~ The First Superstate | A dominant northern colony absorbed its rivals, taking their food and their inventions. Its clearings advance faster every generation.
+
+@ fight plantation 91-92 | Take the Logging Party
+= foes=ant:5,sawant:2 allies=fabian,bianca,male
+> Ants cut timber with acid and jaws. One caste wears gleaming toothed sleeves over its mandibles. Kill them before a general alarm spreads.
+^ Fabian: Take their scent glands. Carry the heads.
+!
+> Masked in ant scent, you cross above their heads, bridging each firebreak with silk. Fabian lances a wart on a trunk and sweet sap flows.
+~ Forged Mandibles | Centuries of chemically lit fires in metal-rich ground led the ants from charcoal to accidental smelting to forged tools. Their tunnels use heat to drive airflow, and at night some entrances glow.
+
+@ hunt ants 93-96 | Infiltrate the Mound
+= prey=ant n=6 goal=reach
+Portia: I will go alone. If I do not return, go home and report.
+> Drift between the packed ant roads like wind-blown debris. If a cleaner comes too close, bluff with a dead ant's antennae.
++ The packed roads | You ghost past the near-blind workers.
++ The slope | The sun sets and outdoor traffic thins.
++ The spire | Atop a stumpy spire sits a pale crystal, translucent in the moonlight.
+!
+> Ants pour out and link into a living net. One small ant touches the crystal with a hair-fine metal wire, and the whole host dances in waves of rhythm.
+> When the traveller star sinks below the horizon, the dance ends at once. You climb for the crystal. The small ant touches your foot and screams alarm in scent.
+~ The Crystal | A pale crystal on the ants' spire. Touched by a fine wire, it catches a distant radio signal, and thousands of linked ants shiver to its arithmetic. The dance ends when the swift star sets.
+
+@ fly ants 97-97 | Steal the Eye of Their God
+= craft=kite goal=reach time=night
+> You seize the crystal and the fallen ant's head, leap from the spire and kick open a sail of folded silk.
+!
+> The wind carries you over a sea of raised metal mandibles. Your descendants will tell the tale of Portia, who walked into the ants' temple and carried off their god's eye.
+
+# 2.7 | Exodus | holsten | Guyen yields to the mad goddess, and quietly plants a foothold.
+@ talk comms 98-101 | A Foothold
+= cast=guyen,lain,vitas,kernface
+Guyen: We'll go. We're grateful for your help, Doctor Avrana Kern. The planet stays in your keeping.
+Kern: Naturally you will. Take that barrel of monkeys of yours somewhere else.
+Lain: What is this business about monkeys?
+Holsten: An animal the Empire experimented on. They looked something like people.
+Vitas: The mathematics signal. Are they expecting the monkeys to respond?
+Guyen: Re-plot. I want an orbit around the gas giant.
+> Kern's face vanishes. Lain finds no trace of her in the systems, which guarantees nothing.
+Guyen: An entire universe for the taking, and the single world fit to live on is barred to us. Humanity needs a foothold in this system. On this moon.
+Vitas: You mean to offer this rock as the future of our species?
+Guyen: The future, no. A future, yes.
+Lain: Frozen oxygen, frozen water, tidal heating. The automated base will need decades.
+Vitas: Those systems had limited testing, Commander.
+Guyen: The Old Empire had its colonies.
+? You know how those colonies ended.
+* Keep the thought to yourself. | > Which all died. You won't be living there if you have any choice.
+* Say it aloud. | Holsten: And they all died. ;; Guyen: Wake me when it's near completion.
+~ The Moon Colony | Guyen's insurance policy: an automated base on a pallid blue moon of the system's gas giant, with power, heat and hydroponics. Science and Engineering will be woken in rotation over decades to check on it.
+
+@ fly forest 102-103 | Look for a Monkey
+= craft=drone goal=reach pov=karst end=web
+Lain: Base module ready. Hot and cold running methane in every room.
+Karst: First off, who wants to see a monkey?
+> The drone corkscrews down into a vaulted cathedral of forest. The crew stares, hungry and bitter, at an Eden not made for them.
+^ Lain: What's that ahead?
+^ Karst: Nothing. Just a visual glitch.
+!
+> The drone snags on glinting threads. A vast hand-like shadow, bristling legs, two hooked fangs. Static.
+Lain: That creature was nearly a metre from end to end.
+Karst: That was no monkey.

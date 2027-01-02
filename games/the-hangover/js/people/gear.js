@@ -158,22 +158,23 @@ const STYLES = {
   big: { w: 0.03, h: 0.025, sq: 0.75, r: 0.0028, frame: 'tort', lens: 'lensBrown' },
 };
 function eyewear(K, F, style, dark) {
-  const H = F.head, k = H.k || 1, S = STYLES[style] || STYLES.rect, grow = dark && style === 'rect' ? 1.15 : 1;
-  const ex = Math.max(H.eye[0], 0.03 * k) + 0.002, ey = H.eye[1] - 0.002 * k, z0 = Math.max(H.front + 0.004, H.bridge - 0.004);
+  const H = F.head, k = H.k || 1, S0 = STYLES[style] || STYLES.rect, grow = dark && style === 'rect' ? 1.15 : 1, fine = !!H.lid;
+  const S = fine ? { ...S0, r: S0.r * 0.72, w: S0.w * 0.95, h: S0.h * 0.95 } : S0, seg = fine ? 40 : 24, sides = fine ? 8 : 5;
+  const ex = Math.max(H.eye[0], 0.03 * k) + 0.002, ey = H.eye[1] - 0.002 * k, z0 = Math.max(H.front + (fine ? 0.002 : 0.004), H.bridge - 0.004);
   const w = S.w * k * grow, h = S.h * k * grow, f = v => Math.sign(v) * Math.abs(v) ** S.sq;
   const zAt = x => z0 - 0.012 * k * (Math.abs(x) / (0.07 * k)) ** 2;
   for (const sg of [1, -1]) {
     const O = [];
-    for (let i = 0; i < 24; i++) {
-      const t = (i / 24) * Math.PI * 2, u = f(Math.cos(t)), v = f(Math.sin(t));
+    for (let i = 0; i < seg; i++) {
+      const t = (i / seg) * Math.PI * 2, u = f(Math.cos(t)), v = f(Math.sin(t));
       let y = v * h; if (S.drop && v < 0) y += S.drop * k * v * (0.5 - u * 0.5) * 1.2; if (S.lift && v > 0 && u > 0) y += S.lift * k * u * v;
       const x = sg * (ex + u * w); O.push([x, ey + y, zAt(x)]);
     }
-    K.use(S.frame, B.head).tube(O, S.r * k, 5, true);
+    K.use(S.frame, B.head).tube(O, S.r * k, sides, true);
     if (dark) K.use(S.lens).disc(O, 0.003 * k);
     // temple arm back to the ear
     const ox = sg * (ex + w), tx = sg * Math.max(H.temple + 0.004, ex + w * 0.9), ear = [sg * (H.ear[0] + 0.002), H.ear[1] + 0.006, H.ear[2]];
-    K.use(S.frame).tube(curve([[ox, ey + h * 0.5, zAt(ox)], [tx, ey + h * 0.5, z0 - 0.03 * k], [mix(tx, ear[0], 0.7), mix(ey + h * 0.5, ear[1], 0.6), mix(z0, ear[2], 0.6)], ear, [ear[0], ear[1] - 0.02 * k, ear[2] - 0.02 * k]], 10), Math.max(0.0012, S.r * 0.8) * k, 4);
+    K.use(S.frame).tube(curve([[ox, ey + h * 0.5, zAt(ox)], [tx, ey + h * 0.5, z0 - 0.03 * k], [mix(tx, ear[0], 0.7), mix(ey + h * 0.5, ear[1], 0.6), mix(z0, ear[2], 0.6)], ear, [ear[0], ear[1] - 0.02 * k, ear[2] - 0.02 * k]], fine ? 16 : 10), Math.max(0.0012, S.r * 0.8) * k, fine ? 6 : 4);
   }
   const ix = ex - w;
   K.use(S.frame).tube(curve([[-ix, ey + h * 0.3, zAt(ix)], [0, ey + h * 0.55, Math.max(z0, H.bridge + 0.002)], [ix, ey + h * 0.3, zAt(ix)]], 6), S.r * k, 4);

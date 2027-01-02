@@ -54,7 +54,7 @@ export function facade(k, kind = 'cream', o = {}) {
   const h = k.custom(`fac_${night ? 'n' : dusk ? 'd' : 'l'}`, T => {
     const t = facadeSheet(k.lite ? 64 : k.lo ? 128 : 256);
     const m = new T.MeshStandardMaterial({ map: t.map, roughness: 0.7, metalness: 0, color: night ? 0x50505c : 0xffffff });
-    if (night || dusk) { m.emissive = new T.Color(0xffffff); m.emissiveMap = t.em; m.emissiveIntensity = night ? 1.3 : 0.5; }
+    if (night || dusk) { m.emissive = new T.Color(0xffffff); m.emissiveMap = t.em; m.emissiveIntensity = night ? 1.3 : 1.1; }
     m.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;').replace('#include <uv_vertex>', '#include <uv_vertex>\n{ float id = floor((uv.x + 500.0) / 1000.0); vFac = vec3(uv.x - id * 1000.0, uv.y, id); }');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>

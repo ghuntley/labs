@@ -31,6 +31,11 @@ const spot = (p, i) => ev(p, i => { const G = FND.stage.gal; G.offsetX = G.tx ||
 const skipCard = p => ev(p, () => { if (FND.story.cardT > 0) FND.story.endCard(); });
 const projected = p => p.waitForSelector('#rad[data-final="1"]', { state: 'attached' });
 const finishChapter = p => ev(p, () => { const c = FND.chron; FND.story.endCard(); for (let n = 0; n < 100; n++) { if (c.ready && c.b === c.ch.beats.length - 1) break; c.auto(); } FND.story.render(); FND.story.next(); });
+// Open the page that holds a set piece.
+const toPiece = (p, id) => ev(p, id => {
+  const is = b => b.task?.kind === 'play' && b.task.args[0] === id, ch = FND.book.chapters.find(c => c.beats.some(is));
+  FND.play(ch.i, ch.beats.findIndex(is)); FND.story.endCard();
+}, id);
 
 try {
   if (want('desk')) {
@@ -230,6 +235,123 @@ try {
     console.log('touch: scrolling, drag, pinch, cancel, select, intervene, landing, projection, settings, chronicle, landscape, offline OK');
   }
 
+  if (want('pieces')) {
+    // The seven set pieces, played with real keys, mouse and touch.
+    const g = await open(desk, { offline: true });
+    const T_ = (p, f) => ev(p, `(() => { const U = FND.story.trial, t = U.t; return ${f}; })()`);
+    const field = p => ev(p, () => { const U = FND.story.trial; FND.lay.measure(); U.stamp = FND.lay.stamp; U.measure(); FND.frame(0); return U.F; });
+    const enter = async (p, id, press = s => p.click(s)) => {
+      await toPiece(p, id);
+      if (await ev(p, () => !FND.chron.due)) { assert.ok(await p.isHidden('#taskgo')); await press('#choices button >> nth=0'); await p.waitForSelector('#outcome:not([hidden])'); }
+      await press('#taskgo'); await p.waitForSelector(`body[data-piece=${id}]`, { state: 'attached' });
+      await wait(p, () => !FND.story.trial.loading); await ev(p, () => { FND.T.trialEndSec = 0.1; });
+      return field(p);
+    };
+    const finish = async (p, press = s => p.click(s)) => {
+      await ev(p, () => { const U = FND.story.trial; for (let i = 0; i < 400 && !U.t.won; i++) U.autoplay(0.5); U.endT = Math.min(U.endT, 0.1); });
+      await p.waitForSelector('#task[data-state=done]'); await press('#taskdo'); await view(p, 'scene');
+      assert.ok(await p.isHidden('#field')); assert.equal(await p.getAttribute('#story', 'data-task'), 'done');
+    };
+    await g.click('#chronicle'); await screen(g, 'chronicle');
+
+    let F = await enter(g, 'plan'); await view(g, 'trial');
+    await g.keyboard.down('ArrowUp'); await wait(g, () => FND.story.trial.t.to < 0.4); await g.keyboard.up('ArrowUp');
+    assert.equal(await T_(g, 't.dir'), 0);
+    await g.mouse.move(F.x + 100, F.y + F.h * 0.8); await g.mouse.down(); await g.mouse.move(F.x + 100, F.y + F.h * 0.7); await g.mouse.up();
+    assert.ok(Math.abs(await T_(g, 't.to') - 0.7) < 0.05);
+    // pausing holds the piece; stepping back keeps it
+    await g.click('#smenu'); const x0 = await T_(g, 't.x'); await g.waitForTimeout(300); assert.equal(await T_(g, 't.x'), x0); await g.click('#resume');
+    await g.keyboard.press('Escape'); await view(g, 'scene'); await g.keyboard.press('Enter'); await view(g, 'trial');
+    assert.ok(await T_(g, 't.x') >= x0);
+    await finish(g); assert.match(await g.textContent('#outcome'), /Masterfully/);
+
+    await enter(g, 'logic');
+    await g.click('.clause[data-i="1"]'); assert.match(await g.textContent('#tasknote'), /Binding/);
+    await g.click('.clause[data-i="0"]'); await g.keyboard.press('Digit3'); assert.equal(await T_(g, 't.struck'), 2);
+    await g.click('#taskhint'); await g.click('.clause.want'); assert.equal(await T_(g, 't.struck'), 3);
+    await finish(g); assert.match(await g.textContent('#outcome .after'), /Well played/);
+
+    await enter(g, 'balance'); await view(g, 'map'); assert.ok(await g.isHidden('#tools'));
+    await g.click('.realm.want'); assert.equal(await T_(g, 't.checks'), 1);
+    await wait(g, () => FND.story.trial.t.best() >= 0); await g.keyboard.press('Digit' + (1 + await T_(g, 't.best()')));
+    await wait(g, () => FND.story.trial.t.best() >= 0); await field(g);
+    await g.mouse.click(...await T_(g, 'U.V.spots[t.best()].slice(0, 2)')); assert.equal(await T_(g, 't.checks'), 3);
+    await finish(g);
+
+    F = await enter(g, 'curse');
+    await wait(g, () => FND.story.trial.t.rest <= 0);
+    await ev(g, () => { const t = FND.story.trial.t; t.p = 0.1; }); await g.keyboard.press('Space'); assert.equal(await T_(g, 't.misses'), 1);
+    await ev(g, () => { FND.T.curseWindowSec = 5; });
+    await g.mouse.click(F.x + F.w / 2, F.y + F.h / 2); assert.equal(await T_(g, 't.i'), 1);
+    await ev(g, () => { FND.story.trial.t.rest = 0.01; }); await wait(g, () => FND.story.trial.t.rest <= 0);
+    await g.click('#tmain'); assert.equal(await T_(g, 't.i'), 2);
+    await finish(g); assert.ok(await ev(g, () => FND.stage.space.power < 0.1 && !FND.stage.space.camPath));
+
+    F = await enter(g, 'gold'); assert.equal(await ev(g, () => FND.stage.view), 'dio');
+    await g.keyboard.down('Space'); await wait(g, () => FND.story.trial.t.v > 0.3); await g.keyboard.up('Space'); assert.equal(await T_(g, 't.on'), false);
+    await g.mouse.move(F.x + 200, F.y + 200); await g.mouse.down(); assert.equal(await T_(g, 't.on'), true); await g.mouse.up(); assert.equal(await T_(g, 't.on'), false);
+    await g.click('#ttoggle'); assert.equal(await T_(g, 't.on'), true); await g.keyboard.press('KeyF'); assert.equal(await T_(g, 't.on'), false);
+    await ev(g, () => FND.stage.setQuality('low')); await wait(g, () => FND.stage.dio.cur?.name === 'gold' && FND.stage.dio.state.live);
+    await ev(g, () => FND.stage.setQuality('min')); await wait(g, () => !!FND.stage.dio.cur);
+    await finish(g);
+
+    F = await enter(g, 'record');
+    await g.click('#tmain'); assert.equal(await T_(g, 't.misses'), 1);
+    await g.keyboard.down('ArrowRight'); await wait(g, () => FND.story.trial.t.pos > 0.15); await g.keyboard.up('ArrowRight');
+    const K = await T_(g, 'U.V.track(U.F)');
+    await g.mouse.move(K.x + K.w * 0.3, K.y); await g.mouse.down(); await g.mouse.move(K.x + K.w * 0.68, K.y, { steps: 4 }); await g.mouse.up();
+    await g.keyboard.press('Enter'); assert.equal(await T_(g, 't.phase'), 1);
+    F = await field(g); const [hx, hy] = await T_(g, '[t.clues[0].x, t.clues[0].y]');
+    await g.mouse.click(F.x + hx * F.w, F.y + hy * F.h); await g.mouse.move(F.x + 20, F.y + 20); assert.ok(await T_(g, 't.near()?.id') === 'hand'); await g.click('#tmain');
+    await finish(g);
+
+    await enter(g, 'embargo');
+    await g.click('#tbegin'); await wait(g, () => FND.story.trial.t.ships.length > 0); await field(g);
+    await g.mouse.click(...await T_(g, 'Object.values(U.V.spots)[0]')); assert.equal(await T_(g, 't.recalled'), 1);
+    await g.click('#taid'); assert.ok(await T_(g, 't.cool') > 0);
+    await ev(g, () => { FND.story.trial.t.years = 0.61; }); await g.click('#thold'); assert.equal(await T_(g, 't.demand'), 0);
+    await g.click('#taskskip'); await view(g, 'scene'); assert.match(await g.textContent('#outcome .after'), /Passed over/);
+    await g.click('#smap'); await view(g, 'map'); assert.ok(await g.isVisible('#tools'));
+    await g.context().close();
+
+    // touch
+    const m = await open(phone, { offline: true }), tap = s => m.tap(s);
+    const cdp = await m.context().newCDPSession(m);
+    const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 0]) => ({ x, y, id })) });
+    const mid = async sel => { const b = await m.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    await m.tap('#chronicle'); await screen(m, 'chronicle');
+    F = await enter(m, 'plan', tap);
+    await touch('touchStart', [F.x + 150, F.y + F.h * 0.5]); for (let i = 1; i <= 5; i++) await touch('touchMove', [F.x + 150, F.y + F.h * (0.5 - i * 0.05)]); await touch('touchEnd');
+    assert.ok(await T_(m, 't.to') < 0.3);
+    await touch('touchStart', await mid('[aria-label="Steer down"]')); await wait(m, () => FND.story.trial.t.dir === 1); await touch('touchEnd'); assert.equal(await T_(m, 't.dir'), 0);
+    await finish(m, tap);
+    F = await enter(m, 'gold', tap);
+    await touch('touchStart', await mid('#tmain')); assert.equal(await T_(m, 't.on'), true); await touch('touchEnd'); assert.equal(await T_(m, 't.on'), false);
+    await touch('touchStart', [F.x + 100, F.y + 100, 0]); await touch('touchStart', [F.x + 100, F.y + 100, 0], [F.x + 200, F.y + 150, 1]);
+    assert.equal(await T_(m, 't.on'), true); await touch('touchCancel'); assert.equal(await T_(m, 't.on'), false);
+    await finish(m, tap);
+    await enter(m, 'balance', tap); await m.tap('#tbegin'); await m.tap('.realm.want'); assert.equal(await T_(m, 't.checks'), 1);
+    await wait(m, () => FND.story.trial.t.best() >= 0); await field(m);
+    await m.touchscreen.tap(...await T_(m, 'U.V.spots[t.best()].slice(0, 2)')); assert.equal(await T_(m, 't.checks'), 2);
+    await m.tap('#taskback'); await view(m, 'scene');
+    await enter(m, 'curse', tap); await ev(m, () => { FND.T.curseWindowSec = 5; FND.T.curseRestSec = 0.05; });
+    for (let i = 1; i <= 3; i++) { await wait(m, () => FND.story.trial.t.rest <= 0); await m.touchscreen.tap(200, 250); assert.equal(await T_(m, 't.i'), i); }
+    await finish(m, tap);
+    await enter(m, 'record', tap);
+    const K2 = await T_(m, 'U.V.track(U.F)'); await m.touchscreen.tap(K2.x + K2.w * 0.68, K2.y); await m.tap('#tmain');
+    F = await field(m); const [mx, my] = await T_(m, '[t.clues[0].x, t.clues[0].y]');
+    await m.touchscreen.tap(F.x + mx * F.w, F.y + my * F.h); assert.equal(await T_(m, 't.won'), false);
+    await m.tap('#tmain'); await finish(m, tap);
+    await m.context().close();
+
+    // without its models a piece can still be played
+    const n = await open({ viewport: { width: 800, height: 500 } }, { offline: true });
+    await n.route(/assets\/figures\.bin/, r => r.abort());
+    await n.click('#chronicle'); await enter(n, 'record'); assert.equal(await T_(n, 'U.V.flat'), true); await finish(n);
+    await n.context().close();
+    console.log('pieces: seven set pieces by key, mouse and touch, pause, resume, quality, fallback OK');
+  }
+
   if (want('live')) {
     const small = { viewport: { width: 900, height: 600 } };
     const p1 = await open(small), p2 = await open(small);
@@ -271,7 +393,7 @@ try {
     await v.click('#smenu'); await wait(v, () => !document.body.dataset.voice);
     await v.click('#resume'); await speaking('^c00\\.0\\.l0');
     assert.ok(await ev(v, () => FND.voice.cur.clip.at > 0), 'resumes mid-line');
-    await v.click('#srad'); await v.waitForSelector('#subs:not([hidden])'); assert.match(await v.textContent('#subt'), /Gaal Dornick/); await v.click('#taskback'); await view(v, 'scene');
+    await v.click('#srad'); await v.waitForSelector('#subs:not([hidden])'); assert.match(await v.textContent('#subt'), /Gaal Dornick|Hari Seldon/); await v.click('#taskback'); await view(v, 'scene');
     await v.click('#taskgo'); await speaking('^c00\\.0\\.t'); assert.ok(await v.isHidden('#subs'), 'the task panel carries its own text');
     await v.click('#taskskip'); await view(v, 'scene');
     await ev(v, () => FND.voice.skip()); await wait(v, () => FND.chron.b === 1); // auto page turn
@@ -290,6 +412,11 @@ try {
     await ev(v, () => FND.play(0, 0)); await skipCard(v); await speaking('^c00\\.0\\.l0');
     await v.click('#details button >> nth=0'); await speaking('^c00\\.0\\.d0');
     await v.click('#details button >> nth=0'); await speaking('^c00\\.0\\.l0');
+    // a set piece that follows a choice is announced after its outcome, and its cast is subtitled
+    await toPiece(v, 'balance'); await ev(v, () => FND.story.choose(FND.chron.choices.findIndex(c => c.q === 2)));
+    await speaking('\\.r0\\.'); await ev(v, () => { FND.voice.queue = FND.voice.queue.filter(q => q.k === 't'); FND.voice.skip(); }); await speaking('\\.t\\.0');
+    await v.click('#taskgo'); await v.click('#tbegin'); await speaking('\\.s_start\\.'); await v.waitForSelector('#subs:not([hidden])');
+    assert.match(await v.textContent('#subt'), /each king/);
     await ev(v, () => FND.launch('solo')); await speaking('^galaxy\\.'); await v.waitForSelector('#subs:not([hidden])');
     await ev(v, () => FND.toTitle()); assert.equal(await ev(v, () => document.body.dataset.voice), '');
     await v.context().close();
@@ -348,7 +475,39 @@ try {
       await press('#taskskip'); await view(p, 'scene'); await press('#next');
       await ev(p, () => FND.voice.stop()); await press('#choices button >> nth=0'); await p.waitForSelector('#outcome:not([hidden])'); await audit(p, at + ' outcome'); await reach(p, at, '#next');
       await ev(p, () => { FND.play(16, 5); FND.story.endCard(); FND.story.enter('radiant'); }); await audit(p, at + ' projection task'); await reach(p, at, '#taskdo', '#radtoggle');
-      await ev(p, () => FND.story.leaveTask()); await finishChapter(p); await audit(p, at + ' summary'); await reach(p, at, '#dnext', '#dquit');
+      for (const id of ['plan', 'logic', 'balance', 'curse', 'gold', 'record', 'embargo']) {
+        await toPiece(p, id);
+        await ev(p, () => { const c = FND.chron; if (!c.due) FND.story.choose(0); FND.voice.stop(); });
+        await audit(p, `${at} ${id} page`); await reach(p, `${at} ${id}`, '#taskgo');
+        await ev(p, async () => { FND.story.enter(FND.chron.due.view); await FND.story.trial.ready; FND.voice.stop(); });
+        const controls = async when => {
+          await audit(p, `${at} ${id} ${when}`);
+          const n = await ev(p, () => [...document.querySelectorAll('#trial button')].filter(b => (delete b.dataset.n, true)).filter(b => b.getClientRects().length).map((b, i) => (b.dataset.n = i, i)).length);
+          assert.ok(n > 0, `${at} ${id} ${when} has controls`);
+          await reach(p, `${at} ${id} ${when}`, ...Array.from({ length: n }, (_, i) => `#trial [data-n="${i}"]`), '#taskskip', '#taskback');
+          // Whatever must be touched on the field lies clear of the panels.
+          const hidden = await ev(p, () => {
+            const U = FND.story.trial, t = U.t, G = FND.stage.gal, F = (FND.lay.measure(), U.measure(), U.F);
+            G.offsetX = G.tx || 0; G.offsetY = G.ty || 0; G.update(0, true); FND.frame(0);
+            const pts = U.P.view === 'map' ? U.task.at.map(i => { const q = U.V.at(i); return [q.x, q.y]; })
+              : U.id === 'curse' ? [0, 1, 2, 3, 4].map(i => U.hull(i)) : U.id === 'record' ? t.clues.map(c => [F.x + c.x * F.w, F.y + c.y * F.h]) : [];
+            return pts.filter(([x, y]) => document.elementFromPoint(x, y)?.id !== 'field').map(q => q.map(Math.round).join(','));
+          });
+          assert.deepEqual(hidden, [], `${at} ${id} ${when}: targets in the open`);
+        };
+        await controls('start');
+        await ev(p, () => {
+          const U = FND.story.trial; U.act('begin');
+          if (U.id === 'record') U.autoplay(); if (U.id === 'embargo') U.t.years = 0.61;
+          U.t.tell('A smuggler reached Korell with spare parts, and the Council grumbled about it.'); U.update(0.02);
+          document.getElementById('subt').textContent = 'Attack them, Mallow! The people demand action!'; document.getElementById('subs').hidden = false;
+        });
+        await controls('play');
+        await ev(p, () => { document.getElementById('subs').hidden = true; const U = FND.story.trial; for (let i = 0; i < 400 && !U.t.won; i++) U.autoplay(0.5); FND.voice.stop(); U.endT = 0.01; U.update(0.02); FND.voice.stop(); });
+        await audit(p, `${at} ${id} won`); await reach(p, `${at} ${id} won`, '#taskdo');
+        await ev(p, () => FND.story.leaveTask());
+      }
+      await ev(p, () => FND.play(16, 5)); await finishChapter(p);      await ev(p, () => FND.story.leaveTask()); await finishChapter(p); await audit(p, at + ' summary'); await reach(p, at, '#dnext', '#dquit');
       await ev(p, () => { FND.launch('solo'); document.getElementById('subt').textContent = 'The exiles have landed on Terminus. Guide the Foundation through a thousand years of night.'; document.getElementById('subs').hidden = false; });
       await audit(p, at + ' galaxy'); await reach(p, at, '#menu', '#v-rad', '#speeds [data-sp="0"]', '#find', '#modes [data-m="tech"]', '#realmhead');
       await ev(p, () => { document.getElementById('subs').hidden = true; FND.command([6, 0, 0]); for (let i = 0; i < 6; i++) FND.hud.push(i, 'Anacreon stirs against the Empire and crowns a king.', 'revolt', 2); });
@@ -411,12 +570,17 @@ try {
       const pom = G.q.pom; without('pom', () => set({ POM: 0 }), () => set({ POM: pom }));
       without('shadow', () => set({ PCF: 0 }), () => set({ PCF: G.q.pcf }));
       await A.setup({ kind: 'space', shot: { space: 'trade', kind: 'terra' } }); grab(); res.space = mean(grab()); res.lit = !!G.fx;
+      await A.setup({ kind: 'dio', shot: { name: 'gold' } }); grab(); const idle = grab(); res.gold = mean(idle);
+      Object.assign(st.dio.state, { live: true, power: 0.6, fill: 0.5 }); res.powered = diff(idle, grab());
+      await A.setup({ kind: 'dio', shot: { name: 'record', pos: 0.1 } }); grab(); const early = grab(); res.record = mean(early);
+      Object.assign(st.dio.state, { pos: 0.68, glint: 1 }); res.moved = diff(early, grab());
       await A.setup({ kind: 'story', chapter: 9 }); res.story = A.state().stage;
       return res;
     });
     assert.ok(out.mean > 30 && out.mean < 220, JSON.stringify(out)); assert.ok(out.same < 0.5, JSON.stringify(out));
     for (const k of ['ao', 'contact', 'fog', 'vol', 'dof', 'uBounceC', 'uRimC', 'uAmb', 'uGrime', 'uDust', 'pom', 'shadow']) assert.ok(out[k] > 0.02, `${k} has no visible effect: ${JSON.stringify(out)}`);
     assert.ok(out.space > 5 && out.lit); assert.equal(out.story, 'site');
+    assert.ok(out.gold > 20 && out.gold < 220 && out.record > 15 && out.record < 220 && out.powered > 0.3 && out.moved > 0.3, JSON.stringify(out));
     await g.context().close();
     // quality and depth of field change under a landed player; a failed load returns to orbit
     const q = await open({ viewport: { width: 480, height: 270 } }, { offline: true });

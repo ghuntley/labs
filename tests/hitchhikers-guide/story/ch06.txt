@@ -1,0 +1,96 @@
+# 6 | Mostly Harmless | A jump through hyperspace, a very odd fish, and the Earth's entry in the Guide.
+
+== tannoy | This is your captain speaking
+set hold
+music vogon
+play arthur floor lie
+cast ford ford
+talk
+! sfx static
+0 jeltz:annoyed/guttural, then snapping into officious speech | Growl, howl, gurgle. [officious] Having a good time. Repeating. Your captain here. Stop what you're doing and attend.
+0 jeltz:menace/false friendliness over menace | First, I see we have a pair of hitchhikers aboard. Hello, wherever you are. You are not in the least welcome.
+0 jeltz:indignant | I did not claw my way up to captain of a Vogon ship in order to run a taxi service for degenerate freeloaders. A search party is on its way.
+0 jeltz:smug/relishing the threat | If you're very lucky, I may read you some of my poetry first.
+1 jeltz:annoyed/petty and sulky | Next, we jump shortly for Barnard's Star. Nobody goes ashore. My romance has ended badly, and I won't have the rest of you enjoying yourselves.
+2-4 arthur:sarcastic/weakly, from the floor | Delightful chap. Makes me wish I had a daughter, purely to ban her from marrying one.
+5 ford:wry | No need. They've got all the charm of a traffic accident. [urgent] Stay down. Brace for hyperspace. It's unpleasantly like being drunk.
+6 arthur:curious | What's unpleasant about being drunk?
+~ 7 ford:deadpan | Ask a glass of water.
+8-11 arthur:think/after a long pause | Ford. What is this fish doing in my ear?
+12-13 ford:tell | Translating. It's a Babel fish. Look it up.
+! pose ford crouch
+! warp hyper
+end
+
+== hyper | Hyperspace
+set cosmos hyper
+music improb
+play arthur start
+opt {"vision":true}
+talk
+14-17 narr:tense/dizzy, disorienting | Arthur's thoughts fell through a trapdoor. His vision inverted, his toes seemed to sprout from his scalp, and the cabin creased up like paper.
+! guide The Babel fish
+end
+game fly jump | Ride out hyperspace
+pages 14-25
+cfg {"course":"hyper","craft":"none","gates":12,"speed":50,"color":"#ffe040"}
+tip Follow the rings through hyperspace while the Guide explains the Babel fish.
+cue 0.0 18 guide:explain/calm and measured | The Babel fish is small, yellow, leech-like, and probably the strangest creature in the universe. It feeds on the brainwaves of those around its host.
+cue 0.18 18 guide:explain | Put one in your ear and you instantly understand anything said to you, in any language.
+cue 0.3 19 guide:wry | That something so useful arose by chance strikes some thinkers as final proof that God does not exist.
+cue 0.42 20 god:pompous/booming, lofty | I shall offer no proof of my existence. Proof destroys faith, and lacking faith, I am nothing.
+cue 0.55 21 gag:smug/cocky debater | Ah, but the Babel fish gives you away. It proves you exist, so by your own logic, you don't.
+cue 0.68 22 god:sheepish/deflated | Oh dear. I hadn't thought of that.
+cue 0.75 22-23 guide:deadpan | And vanishes in a puff of logic. For an encore, Man proves that black is white, and is run over on the next zebra crossing.
+cue 0.88 24-25 guide:wry | Meanwhile the poor Babel fish, by removing every barrier to communication, has started more wars than anything else in history.
+end
+
+== earth | The entry for Earth
+set hold
+music gloom
+play arthur floor lie
+cast ford corner sit
+talk
+26-27 narr:sad/quiet and heavy | To his dismay Arthur had survived, six light years out from an empty patch of space.
+28 think:sad/numb, groping for feeling | The whole Earth. It's too big. I can't take it in. My parents, my sister. // Nothing.
+end
+game mix memory | Try to grasp what is gone
+pages 28-30
+cfg {"theme":"memory","label":"Remember","rounds":[{"name":"Start small","need":["A stranger in a queue","The supermarket","Nelson's Column"],"decoy":["The whole planet","The Milky Way"]},{"name":"Then a little larger","need":["England","The dollar","Every Bogart film"],"decoy":["All of America","The universe"]}]}
+tip Arthur can only take it in one small thing at a time. Choose the memories in order.
+cue 0.0 28 think:shock/sudden stab of grief | The supermarket's gone. Nelson's Column is gone! And there'll be no outcry, because there's nobody left to make one.
+cue 0.4 28-29 think:grief1/hollow | England only exists in my head now. New York? I never really believed in New York anyway.
+end
+talk
+29 think:shock/mounting horror | Every Bogart film, wiped out. There is no such thing any more as // a McDonald's hamburger.
+30 narr:sad/gentle, with the faintest irony | He fainted. A moment later he came round, sobbing for his mother.
+! pose arthur idle
+31-32 arthur:urgent | Ford!
+33-34 ford:breezy | Yeah?
+35 arthur:urgent | You were researching Earth for that book. You must have gathered material.
+36 ford:sheepish1 | I did manage to extend the original entry a little.
+37-39 arthur:urgent | Show me. I have to see it.
+! sfx beep
+40 arthur:indignant | There's no entry!
+41-42 ford:tell | Sure there is. Right at the bottom. Just under Eroticon Six.
+! guide Earth
+43-44 arthur:indignant3/exploding in disbelief | Harmless? That's all it says? Harmless! One word!
+45-46 ford:explain/shrugging | A hundred billion stars, Arthur, and limited memory. Nobody knew much about Earth.
+47 arthur:annoyed | Well, I hope you put that right.
+48 ford:bluff/evasive | Oh yes. Sent the editor a whole new entry. He had to trim it slightly, but it's an improvement.
+49 arthur:doubt | And what does it say now?
+~ 50 ford:sheepish/embarrassed little cough | {cough} Mostly harmless.
+> 51 arthur:indignant3 | Mostly harmless!
+> 52 ford:whisper/sharp hiss | What was that noise?
+> 53 arthur:angry | That was me, shouting!
+54-55 ford:tense | No, shut up! I think we're in trouble.
+! sfx march
+! music vogon
+56-57 arthur:whisper | The Dentrassi?
+58 ford:whisper/grim | No. Those are steel-capped boots.
+! sfx knock
+59-60 arthur:whisper | Then who?
+61 ford:grim | With luck, it's only the Vogons, here to chuck us overboard.
+62 arthur:nervous | And if we're unlucky?
+~ 63 ford:dread/low and ominous | If we're unlucky, the captain was serious about reading us his poetry first.
+end

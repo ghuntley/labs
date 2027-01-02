@@ -1,0 +1,65 @@
+# 9 | Degrees of Freedom | Interstellar space · 21 March 4082 | On the long road to Fomalhaut, Blanca finds a universe outside the universe.
+
+== hull | The Hull
+set hull
+music voyage
+body yat
+cast bla bla near
+cast eni eni near2
+cast mer mer near3
+talk
+n:wry/lightly amused | While nearly everyone slept through the voyage to Fomalhaut, Blanca stayed awake, and once a year paid a visit to the Star Puppies.
+eni:joy/bounding with excitement | Blanca! You're awake! One year to the day!
+bla:wry/deadpan mischief | I've decided to be your spring equinox.
+eni:wonder/rapturous | Our dark sun, rising again!
+end
+roam Tour the imaginary hull with the Star Puppies
+need mer | Merak
+mer:wonder/blissful and breathless | Can't you feel it? Procyon has moved a sixth of a degree. We're travelling through the stars!
+done
+need nose | The bow
+eni:tender/reverent | Fomalhaut. Right there ahead of us.
+bla:wry/privately amused | At this speed the sky should be ringed with colour. They'd rather not look.
+done
+end
+
+== plain | The Distance Problem
+set glassplain
+music crystals
+body yat
+cast bla bla near
+talk
+n:think/measured | On a plain of cracked glass, Blanca's failed theories stretched to the horizon. Back on Earth, Kozuch's hidden dimensions had become a joke.
+! cue appear koz
+bla:weary/stubborn | What is the longest a wormhole can be?
+koz:cross/impatient | Half the way around the standard fibre. As I told you the last thirty-six times.
+bla:plead/persistent | Show me again. From the beginning.
+end
+play tune fiber | Guide paths through the wormhole without letting them collide
+@0.3 koz:think/crisp lecturer | Every path meets at the centre. Give each one its own place in a hidden dimension, and they cross without touching.
+end
+talk
+bla:curious/probing | One hidden dimension would do that. Why did you use two?
+koz:firm/matter of fact | One keeps the paths apart. The second holds the mouths at a distance.
+bla:think/thinking aloud | And if those two jobs were separate?
+koz:wry/dismissive | Then I'd have needed twelve dimensions instead of six. Absurdly extravagant. Six was hard enough to sell.
+bla:surprise/stunned, dawning | Twelve. Extravagant then. But now?
+! cue vanish koz
+end
+
+== macro | The macrosphere
+set macro
+music cosmos
+body mote
+talk
+n:wonder/rising revelation | Six small dimensions to shape each particle. Six vast ones to give each tunnel its length.
+end
+play flight macro | Follow a wormhole out through the stack of universes
+@0.3 bla:wonder/exhilarated discovery | Our whole universe is a single point inside something immeasurably larger.
+@0.7 bla:joy/triumphant | A macrosphere. And every point within it is another universe.
+end
+talk
+bla:wry/wistful amusement | No one at home will believe a word. I'll send it anyway.
+bla:tender/softly hopeful | The rest can wait for Gabriel. We'll explore it together.
+n:sad/quiet foreboding | Blanca set a cluster of shining spheres turning in the dark, and slept, waiting to see his face.
+end

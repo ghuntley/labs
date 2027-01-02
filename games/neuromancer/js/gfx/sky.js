@@ -1,7 +1,7 @@
 // Sky domes: weather, the Freeside interior, deep space and the matrix void.
 import * as THREE from './three.js';
 import { U, NOISE } from './materials.js';
-import { canvasTex } from './assets.js';
+import { canvasTex, loadTex, texCfg } from './assets.js';
 import { rng } from '../../core/util.js';
 
 const VS = `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.0); }`;
@@ -21,8 +21,17 @@ const SKIES = {
     if (K.z>0.0){ float st = h21(floor(gl_FragCoord.xy*0.5)+floor(uTime*12.0)*7.0); c *= 1.0+(st-0.5)*K.z; }
     gl_FragColor = vec4(c,1.0); }`,
   // Inside the spindle. Axis along z. K: night, haze
-  spindle: `uniform sampler2D tFace;
-    vec3 land(vec2 p){ float n = fbm(p*0.3); float lake = smoothstep(0.57,0.6,fbm(p*0.18+3.0));
+  spindle: `uniform sampler2D tFace; uniform sampler2D tLand; uniform float hasLand;
+    vec3 land(vec2 p){
+      if (hasLand > 0.5) {
+        vec2 uv = p*0.5; vec2 m = abs(fract(uv*0.5)*2.0-1.0); vec2 m2 = abs(fract(uv.yx*0.31+0.2)*2.0-1.0);
+        vec3 a = texture2D(tLand, m).rgb, b = texture2D(tLand, m2).rgb; float k = smoothstep(0.4,0.6,fbm(p*0.15+5.0));
+        vec3 g = mix(a,b,k); float lake = smoothstep(0.6,0.63,fbm(p*0.12+3.0));
+        g = mix(g, vec3(0.03,0.16,0.26)+0.05*fbm(p*2.0), lake);
+        float l = dot(g, vec3(0.33)); float bld = smoothstep(0.18,0.4,l)*(1.0-lake);
+        vec2 cell = floor(p*40.0); float r = h21(cell);
+        vec3 night = g*0.03 + bld*step(0.4,r)*mix(vec3(1.0,0.65,0.35),vec3(0.5,0.7,1.0),step(0.85,h21(cell+2.0)))*1.2;
+        g = mix(vec3(dot(g,vec3(0.33))), g, 0.85); return mix(g*1.35, night, K.x); } float n = fbm(p*0.3); float lake = smoothstep(0.57,0.6,fbm(p*0.18+3.0));
       vec3 g = mix(vec3(0.07,0.16,0.05), vec3(0.2,0.27,0.09), n);
       vec2 cell = floor(p*7.0); float town = smoothstep(0.45,0.55,fbm(p*0.4+7.0));
       vec2 f = fract(p*7.0); float r = h21(cell);
@@ -41,6 +50,7 @@ const SKIES = {
       float ang = atan(hit.x,-hit.y);
       vec3 L = land(vec2(along*4.0, ang*4.0));
       float haze = clamp(0.25+t*0.35*K.y+smoothstep(1.5,7.0,abs(along))*0.6,0.0,1.0);
+      if (hasLand > 0.5) haze = max(haze, (1.0-smoothstep(-0.05,0.3,d.y))*0.85*(1.0-K.x*0.5));
       vec3 sky = mix(cHor,cTop,clamp(d.y*1.2,0.0,1.0));
       vec3 c = mix(L, sky, haze);
       float off = abs(d.x)/max(length(d.xy),1e-3);
@@ -51,33 +61,47 @@ const SKIES = {
         vec2 m = vec2(along,ang)*6.0; vec2 mc = floor(m), mf = fract(m)-0.5; float kind = h21(mc+4.0);
         float shape = kind<0.25 ? abs(max(abs(mf.x),abs(mf.y))-0.22) : kind<0.5 ? abs(abs(mf.x)+abs(mf.y)-0.3) : kind<0.75 ? min(abs(mf.y-0.2)+step(0.2,abs(mf.x)), min(abs(abs(mf.x)-mf.y*0.9)*step(0.0,mf.y)+step(mf.y,0.0), abs(mf.x)+step(0.0,mf.y)+step(mf.y,-0.25))) : abs(length(mf)-0.2);
         float con = step(kind,0.9)*step(0.5,h21(mc+11.0))*(1.0-smoothstep(0.0,0.025,shape))*(0.4+0.6*step(0.6,fract((mf.x+mf.y*1.3)*14.0)));
-        vec3 sc = vec3(0.7,0.8,1.0)*(star*1.6+con*1.2)*(1.0-uStars);
+        vec3 sc = vec3(0.7,0.8,1.0)*(star*1.6+con*1.2*(1.0-K.z))*(1.0-uStars);
         if (uStars>0.0 && d.z<0.0){ vec3 fd = normalize(vec3(0.0,0.8,-1.0)); vec3 up = normalize(cross(vec3(1.0,0.0,0.0),fd)); vec2 fp = vec2(d.x, dot(d,up))/max(dot(d,fd),0.1)/0.42;
           if (abs(fp.x)<1.0&&abs(fp.y)<1.0){ vec2 gq = floor(fp*40.0); float v = texture2D(tFace, (gq+0.5)/80.0+0.5).r;
             vec2 ff = fract(fp*40.0)-0.5+(vec2(h21(gq),h21(gq+7.0))-0.5)*0.3; sc += vec3(0.75,0.85,1.0)*step(h21(gq+3.0)*0.9,v)*(1.0-smoothstep(0.05,0.45,length(ff)))*(0.6+3.5*v*v)*uStars; } }
         c += sc*K.x*smoothstep(0.05,0.25,d.y); }
       gl_FragColor = vec4(c,1.0); }`,
-  space: `uniform sampler2D tEarth; void main(){ vec3 d = normalize(vD);
-    vec3 c = vec3(0.0);
-    for (int i=0;i<2;i++){ vec3 q = d*(160.0+float(i)*150.0); vec3 g = floor(q); float r = h31(g);
-      vec3 f = fract(q)-0.5; c += step(0.996,r)*(1.0-smoothstep(0.0,0.5,length(f)))*(0.6+3.0*fract(r*977.0))*mix(vec3(1.0,0.8,0.7),vec3(0.7,0.8,1.0),fract(r*331.0)); }
-    float band = exp(-pow(abs(dot(d,normalize(vec3(0.3,1.0,0.4))))*3.0,2.0)); c += vec3(0.025,0.03,0.045)*band*fbm(d.xy*0.8+d.z);
+  space: `uniform sampler2D tEarth, tEarthX; uniform float hasLand;
+    vec3 stars(vec3 d, float sc, float th){ vec3 q = d*sc; vec3 g = floor(q); float r = h31(g);
+      vec3 f = fract(q)-0.5-(vec3(fract(r*91.0),fract(r*57.0),fract(r*33.0))-0.5)*0.4;
+      return step(th,r)*(1.0-smoothstep(0.0,0.3,length(f)))*(0.4+4.0*pow(fract(r*977.0),6.0))*mix(vec3(1.0,0.78,0.62),vec3(0.68,0.8,1.0),fract(r*331.0)); }
+    void main(){ vec3 d = normalize(vD);
+    float band = exp(-pow(abs(dot(d,normalize(vec3(0.3,1.0,0.4))))*3.2,2.0));
+    vec2 bp = d.xz*0.9+d.y*0.7;
+    float dust = fbm(bp*1.3)*0.7+fbm(bp*4.0)*0.3;
+    vec3 c = mix(vec3(0.02,0.025,0.045), vec3(0.05,0.038,0.03), smoothstep(0.4,0.7,dust))*band*smoothstep(0.3,0.75,dust)*1.6;
+    c += stars(d,170.0,0.9965) + stars(d,330.0,0.997-band*0.006)*0.6;
     float s = max(dot(d,sunD),0.0); c += cSun*(smoothstep(0.9995,0.9998,s)*40.0+pow(s,200.0)*2.0+pow(s,12.0)*0.06);
     vec3 ec = normalize(cTop)*K.x; float R = K.y; float b = dot(d,ec); float h = b*b-dot(ec,ec)+R*R;
     float limb = sqrt(max(dot(ec,ec)-b*b,0.0))-R;
     if (b>0.0){ if (h>0.0){ vec3 p = d*(b-sqrt(h)); vec3 n = normalize(p-ec);
-        vec2 uv = vec2(atan(n.z,n.x)/6.2832+0.5+uTime*0.001, asin(clamp(n.y,-1.0,1.0))/3.1416+0.5);
-        vec2 q = uv*vec2(2.0,1.0); float w1 = fbm(q*1.5), w2 = fbm(q*5.0+w1*0.4);
-        vec3 e = texture2D(tEarth, uv+(vec2(w1,w2)-0.5)*vec2(0.03,0.05)).rgb; float l = smoothstep(-0.1,1.0,dot(n,sunD));
-        float land = smoothstep(0.0,0.03,e.g-e.b*0.6+(w2-0.5)*0.08);
-        vec3 sea = mix(vec3(0.008,0.03,0.09), vec3(0.02,0.12,0.18), smoothstep(0.08,0.2,e.g)*0.7);
-        vec3 ground = mix(e, vec3(dot(e,vec3(0.33))), 0.25)*(0.55+0.9*w2);
-        vec2 cq = q*vec2(2.0,3.0)+vec2(uTime*0.0008,0.0); float cw = fbm(cq*0.7+3.0);
-        float cl = smoothstep(0.5,0.78,fbm(cq+cw*0.5)*0.75+fbm(cq*3.1)*0.3);
-        vec3 col = mix(mix(sea, ground, land)*1.3, vec3(0.85), cl*0.85)*l*1.5; float fr = pow(1.0-clamp(dot(n,-d),0.0,1.0),3.0);
-        col += cSun*pow(max(dot(reflect(d,n),sunD),0.0),60.0)*0.5*(1.0-land)*(1.0-cl);
-        c = col + vec3(0.15,0.4,1.0)*(fr*0.6+0.03)*(0.05+l*1.0) + (1.0-smoothstep(0.0,0.15,l))*step(0.72,nz(uv*400.0))*land*vec3(1.0,0.7,0.3)*0.4; }
-      else c += vec3(0.2,0.45,1.0)*exp(-limb*60.0/R)*0.6*clamp(dot(normalize(d*b-ec),sunD)+0.4,0.0,1.0); }
+        float ndl = dot(n,sunD); float l = smoothstep(-0.12,0.9,ndl);
+        float fr = pow(1.0-clamp(dot(n,-d),0.0,1.0),3.0);
+        vec3 col;
+        if (hasLand > 0.5) {
+          vec3 m = vec3(n.x, n.y*0.92-n.z*0.39, n.z*0.92+n.y*0.39);
+          vec2 uv = vec2(fract(atan(m.z,m.x)/6.2832+0.5+0.62+uTime*0.0006), 0.5-asin(clamp(m.y,-1.0,1.0))/3.1416);
+          vec3 e = textureLod(tEarth, uv, 0.0).rgb; vec3 x = textureLod(tEarthX, uv, 0.0).rgb;
+          float cl = textureLod(tEarthX, uv+vec2(uTime*0.0002,0.0), 0.0).r; cl = smoothstep(0.12,0.85,cl);
+          float sh = smoothstep(0.12,0.85,textureLod(tEarthX, uv+vec2(uTime*0.0002+0.002,0.0015), 0.0).r);
+          float sea = smoothstep(0.85,0.98,x.b);
+          vec3 ground = mix(e*1.5, vec3(0.006,0.025,0.07)+e*0.25, sea);
+          vec3 term = mix(vec3(1.0,0.45,0.2), vec3(1.0), smoothstep(0.0,0.35,ndl));
+          col = mix(ground*(1.0-sh*0.5), vec3(0.9), cl*0.92)*l*term*1.7;
+          col += cSun*pow(max(dot(reflect(d,n),sunD),0.0),80.0)*0.7*sea*(1.0-cl);
+          col += vec3(1.0,0.62,0.28)*x.g*x.g*3.0*(1.0-smoothstep(-0.15,0.1,ndl))*(1.0-cl*0.7);
+        } else {
+          vec2 uv = vec2(atan(n.z,n.x)/6.2832+0.5, asin(clamp(n.y,-1.0,1.0))/3.1416+0.5);
+          col = texture2D(tEarth, uv).rgb*l*1.5; }
+        c = col + vec3(0.12,0.35,1.0)*(fr*0.9+0.04)*(0.03+l*1.1); }
+      else { float lit = clamp(dot(normalize(d*b-ec),sunD)+0.35,0.0,1.0); float g = max(limb,0.0)/R;
+        c += vec3(0.2,0.45,1.0)*(exp(-g*70.0)*0.9+exp(-g*18.0)*0.12)*lit + vec3(1.0,0.5,0.25)*exp(-g*150.0)*1.2*lit*(1.0-lit); } }
     gl_FragColor = vec4(c,1.0); }`,
   matrix: `void main(){ vec3 d = normalize(vD); float h = abs(d.y);
     vec3 c = mix(cHor, cTop, pow(h,0.45));
@@ -89,7 +113,14 @@ const SKIES = {
     gl_FragColor = vec4(c,1.0); }`,
 };
 
-export const faceTex = { value: null }, earthTex = { value: null }, starsU = { value: 0 };
+export const faceTex = { value: null }, earthTex = { value: null }, starsU = { value: 0 }, earthX = { value: null }, realEarth = { value: 0 };
+let earthJob;
+// NASA imagery for the planet; the painted stand-in shows until it arrives.
+export function loadEarth() {
+  const max = texCfg.max >= 1024 ? 2048 : 1024;
+  return earthJob ||= Promise.all([loadTex('world/sky/earth.webp', { max, repeat: true }), loadTex('world/sky/earthx.webp', { max, repeat: true, srgb: false })])
+    .then(([a, b]) => { earthTex.value = a; earthX.value = b; realEarth.value = 1; }).catch(() => { earthJob = null; });
+}
 
 // Safari has no canvas filters, so soften those canvases by hand.
 const canBlur = x => typeof x.filter === 'string';
@@ -149,14 +180,14 @@ function makeFace() {
 }
 
 export function makeSky(kind, o = {}) {
-  if (kind === 'space' && !earthTex.value) earthTex.value = makeEarth();
+  if (kind === 'space' && !earthTex.value) { earthTex.value = makeEarth(); loadEarth(); }
   if (kind === 'spindle' && !faceTex.value) faceTex.value = makeFace();
   const C = (c, k = 1) => ({ value: new THREE.Color(c).multiplyScalar(k) });
   const m = new THREE.ShaderMaterial({
     vertexShader: VS, fragmentShader: HEAD + SKIES[kind], side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: { cTop: C(o.top || '#203040', o.k ?? 1), cHor: C(o.hor || '#8090a0', o.k ?? 1), cBot: C(o.bot || '#202020', o.k ?? 1), cSun: C(o.sun || '#000000', o.sunK ?? 1),
       sunD: { value: new THREE.Vector3(...(o.dir || [0.3, 0.3, -1])).normalize() }, K: { value: new THREE.Vector4(...(o.p || [0.5, 0.3, 0, 0])) },
-      uTime: U.uTime, uNoise: U.uNoise, uStars: starsU, tFace: faceTex, tEarth: earthTex },
+      uTime: U.uTime, uNoise: U.uNoise, uStars: starsU, tFace: faceTex, tEarth: earthTex, tEarthX: earthX, tLand: { value: null }, hasLand: kind === 'space' ? realEarth : { value: 0 } },
   });
   if (kind === 'space') m.uniforms.cTop.value.setRGB(...(o.earth || [0.3, -0.5, -1]));
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), m);

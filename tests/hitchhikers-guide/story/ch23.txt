@@ -1,0 +1,23 @@
+# 23 | So Long | Things are not always what they seem, least of all dolphins.
+
+== dolphins | The last message
+set ocean
+music wonder
+play dolphin=dolphin start
+opt {"ride":"dolphin"}
+talk
+0 narr:wry/wise storyteller | Here is a well-loved and valuable truth: appearances deceive.
+0 narr:explain/building to the turn | Man assumed he was cleverer than dolphins because he had invented the wheel, New York and wars, while dolphins merely splashed about enjoying themselves. [sly] The dolphins believed they were cleverer than man, // for exactly the same reasons.
+end
+game fly dolphins | Deliver the dolphins' warning
+pages 1-2
+cfg {"course":"ocean","craft":"dolphin","gates":12,"speed":30,"color":"#60e0ff"}
+tip Leap through the hoops to pass on the dolphins' final message.
+cue 0.0 1 narr:tell | The dolphins had long known the Earth was doomed, and tried many times to warn mankind.
+cue 0.35 1 narr:wry | Their warnings were taken for charming attempts to punch footballs or beg for snacks. In the end they gave up and left.
+cue 0.7 2 narr:joke | Their final message was mistaken for a remarkably sophisticated double backward somersault through a hoop, while whistling a national anthem.
+end
+talk
+~ 2 narr:warm/fond farewell | What it actually said was: // So long, and thanks for all the fish.
+3 narr:sly/conspiratorial | Only one species on Earth was cleverer still. It spent its days in laboratories, running in wheels and conducting exquisitely subtle experiments on man. That man had it backwards was entirely part of the plan.
+end

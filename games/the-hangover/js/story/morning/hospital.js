@@ -12,7 +12,7 @@ function huddle(g, x) {
   K.stage(g, { valsh: [x, 0, 4.4, -1.2], phil: [x - 1.7, 0, 4.3, 1.5], stu: [x - 1.9, 0, 5.4, 2.0], alan: [x - 3.0, 0, 4.8, 1.7] });
 }
 // From the doctor's far side, so that his shoulder frames the friends.
-const hall = (g, x) => K.shot(g, [x + 2.6, 1.65, 5.9], [x - 1.6, 1.35, 4.7], { fov: 46, sec: 8, fit: 2.4 });
+const hall = (g, x) => K.shot(g, [Math.min(35.5, x + 4.5), 1.6, 5.5], [x - 1.6, 1.4, 4.7], { fov: 26, sec: 8, fit: 2.4, blur: 0.5, push: 0.04 });
 
 export default {
   id: 'hospital', lines, places: ['mor-hospital'], cast: ['phil:rough', 'stu:rough', 'alan:rough', 'baby', 'valsh', 'felix', 'woman:nurse'],
@@ -32,7 +32,7 @@ export default {
       const doc = g.add('valsh', 'doc', { hold: 'clipboard' }); staff(g);
       K.open(g, 'Bedside Manner', 'Desert Valley Medical', 'mystery'); g.energy(0.2);
       await g.cut(async () => {
-        K.shot(g, [0.3, 1.6, 0.5], [-0.9, 1.35, -2.0], { fov: 56, sec: 5, fit: 3 });
+        K.shot(g, [0.9, 1.55, 1.0], [-0.7, 1.35, -1.6], { fov: 36, sec: 5, fit: 2.6, blur: 0.4, subject: doc });
         await g.wait(1); doc.turn(phil); await g.talk('exam');
         alan.place([-0.9, 0, 1.3, 2.6]);
       });
@@ -40,7 +40,7 @@ export default {
       await g.cut(async () => { K.stage(g, { phil: 'a', stu: 'b', alan: 'c' }, doc.pos); doc.turn(stu); await g.talk('count'); });
       g.clue('admitted');
       await g.cut(async () => { doc.turn(felix); await g.talk('felix'); });
-      K.shot(g, [0.1, 1.55, 0.4], [-0.8, 1.3, -1.8], { fov: 54, sec: 10, fit: 2.6 });
+      K.shot(g, [0.8, 1.5, 0.6], [-0.7, 1.25, -1.5], { fov: 40, sec: 10, fit: 2.4, blur: 0.4 });
       g.note('Dr. Valsh hands you the reflex hammer');
       await g.play('timing', { label: 'Tap the knee', rounds: 3, sound: 'beep', onHit: () => felix.play('nod', { upper: true }), text: 'Help with Felix’s reflex test' });
       g.sound('beep'); felix.play('thumbs_up');
@@ -71,7 +71,7 @@ export default {
       phil.hold('cash');
       await g.react({ label: 'Palm him the cash', sec: 2.2 });
       await g.cut(async () => {
-        phil.play('give'); g.sound('cash'); await g.wait(0.6); phil.hold(null);
+        phil.play('give', { with: doc }); g.sound('cash'); await g.wait(0.6); phil.hold(null);
         await g.talk(K.seq(g, 'bribe', 'walk'));
       });
     } },
@@ -83,7 +83,7 @@ export default {
       await g.cut(async () => {
         // walk and talk
         for (const a of [doc, ...c.all]) { a.place([a.pos[0] - 6, 0, a.pos[2], K.PI / 2]); a.walk([a.pos[0] + 6, 0, a.pos[2], K.PI / 2], { speed: 1.1, direct: true }); }
-        g.cam.manual(cam => { cam.pos = [doc.pos[0] + 3.0, 1.65, 5.2]; cam.look = [doc.pos[0] - 1, 1.5, 4.8]; cam.fov = 40; });
+        g.cam.manual(cam => { cam.pos = [doc.pos[0] + 6.0, 1.6, 5.1]; cam.look = [doc.pos[0] - 1, 1.45, 4.8]; cam.fov = 17; cam.blur = 0.55; cam.focusAt = 6; }, 0, { subject: doc });
         await g.talk('chart', { cam: false });
         huddle(g, 20); await g.talk('doctor');
       }, { keepCam: true });
@@ -112,7 +112,7 @@ export default {
       await g.use(doc, 'Ask one last question', { text: 'Don’t let him leave yet', r: 2.5 });
       doc.stop(); const x = Math.min(31, Math.max(25, doc.pos[0]));
       await g.cut(async () => { huddle(g, x); await g.talk(K.seq(g, 'more', 'grab.1')); }, { keepCam: true });
-      c.phil.play('grab'); hall(g, x);
+      c.phil.play('grab', { with: doc }); hall(g, x);
       await g.react({ label: 'Hold Phil back', sec: 2.2 });
       await g.cut(async () => {
         await g.talk(['grab.2', 'chapel.1']); g.clue('chapel');

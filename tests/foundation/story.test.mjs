@@ -37,10 +37,12 @@ test('every beat is well formed and staged with a real asset', () => {
       else assert.ok(['orbit', 'voyage', 'approach', 'fleet', 'trade'].includes(st.space), at);
       const t = makeTask(b.task);
       if (t) {
-        assert.ok(['goto', 'route', 'act', 'proj', 'guess'].includes(t.kind) && t.text, at);
+        assert.ok(['goto', 'route', 'act', 'proj', 'guess', 'play'].includes(t.kind) && t.text, at);
         for (const i of t.ids || []) assert.ok(Number.isInteger(i), at);
         if (t.kind === 'act') assert.ok(Number.isInteger(t.act));
         if (t.kind === 'proj') assert.ok(PROJ_TASKS[t.focus]);
+        if (t.after) assert.ok(b.choices.length > 0, at);
+        for (const i of t.at || []) assert.ok(Number.isInteger(i), at);
       }
     }
   }
@@ -101,7 +103,9 @@ test('a journal restores every page of the Chronicle exactly', () => {
       n++;
       c.beat.details.forEach((_, k) => (n + k) % 2 && c.look(k));
       const t = c.task;
+      if (t?.after) { check(); c.choose(n % c.choices.length); check(); c.slip(); c.slip(); }
       if (t) {
+        if (t.kind === 'play' && !t.after) c.slip();
         if (t.ids) { c.visit(t.ids.includes(100) ? 101 : 100); if (t.kind === 'route') c.visit(t.ids[1]); }
         if (t.kind === 'guess') t.value = Math.round((t.lo + 3.3) * 10) / 10;
         check();

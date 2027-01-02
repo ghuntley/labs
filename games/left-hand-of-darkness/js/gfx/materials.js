@@ -2,13 +2,28 @@
 import * as THREE from './three.js';
 import { tex, touch } from './assets.js';
 import { ALBEDO } from './baked.js';
+import { DEPTH } from './relief.js';
+import { SURF_VHEAD, SURF_VBEGIN, SCATTER, surfaceUniforms, surfHead, surfMap, surfColor, surfNormal, surfLight, SURF_ROUGH, SURF_METAL } from './surface.js';
 
 export const U = {
   uTime: { value: 0 }, uWind: { value: 1 }, uWet: { value: 0 }, uGlow: { value: 1 }, uPlayer: { value: new THREE.Vector3() },
   uNoise: { value: null }, uLeafTint: { value: new THREE.Color(1, 1, 1) }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) },
   uSnow: { value: 0 }, uBake: { value: 1 }, uLoose: { value: new THREE.Color(0, 0, 0) }, uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uSee: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlick: { value: 1 }, uAmb: { value: new THREE.Color(0.3, 0.3, 0.35) },
+  // relief steps, reach in metres, self-shadow steps, silhouette cutting
+  uPom: { value: new THREE.Vector4(0, 0, 0, 0) }, uLamp: { value: new THREE.Vector4() }, tWear: { value: null },
+  uBounce: { value: new THREE.Color(0, 0, 0) }, uRimC: { value: new THREE.Color(0, 0, 0) }, uGreen: { value: new THREE.Vector3() },
 };
-export const settings = { detail: true };
+// tier: 0 bare, 1 phones, 2 tablets and laptops, 3 and 4 desktops
+export const settings = { detail: true, tier: 2 };
+const POM = [[0, 0, 0, 0], [6, 8, 0, 0], [10, 16, 3, 1], [20, 28, 6, 1], [32, 44, 10, 1]];
+export function setTier(t, detail) { settings.tier = t; settings.detail = detail; easeRelief(1); }
+// When frames run long the relief is marched more coarsely and less far.
+export function easeRelief(k) { const [n, r, s, c] = POM[settings.tier]; U.uPom.value.set(n && Math.max(4, Math.round(n * k)), r * k, k < 0.8 ? 0 : s, c); }
+const DIRECT = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
+// Adds light scattered beneath the surface to every direct light.
+export function scatter(src, tint, k) {
+  return src.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(DIRECT, DIRECT + SCATTER(tint, k)));
+}
 
 // roughness scale, metalness, normal strength
 const SURF = {
@@ -64,15 +79,16 @@ export function patch(mat, key, o = {}) {
         #endif
         vW = (modelMatrix * wp4).xyz; vWN = normalize(mat3(modelMatrix) * wn);`);
     let f = sh.fragmentShader.replace('#include <common>', FHEAD + (o.baked ? 'varying vec3 vBake;' : '') + (o.see ? 'uniform vec4 uSee;' : '') + (o.fhead || ''))
-      .replace('#include <map_fragment>', (o.see ? SEE : '') + (o.map || '#include <map_fragment>'))
+      .replace('#include <map_fragment>', o.seeLate ? (o.map || '') + SEE : (o.see ? SEE : '') + (o.map || '#include <map_fragment>'))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.color || ''))
       .replace('#include <roughnessmap_fragment>', `vec3 nT = vec3(.5,.5,1.);
         #ifdef USE_NORMALMAP
-        nT = texture2D(normalMap, vNormalMapUv).xyz;
+        nT = ${o.nTap || 'texture2D(normalMap, vNormalMapUv).xyz'};
         #endif
         float roughnessFactor = roughness * nT.b;
         ${o.rough || ''}
         roughnessFactor = clamp(mix(roughnessFactor, .12, uWet * .7 * smoothstep(.6, .95, inverseTransformDirection(normalize(vNormal), viewMatrix).y)), .04, 1.);`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.metal || ''))
       .replace('#include <normal_fragment_maps>', o.normal || `#ifdef USE_NORMALMAP
         vec3 mapN = vec3((nT.xy*2.-1.)*normalScale, 0.); mapN.z = sqrt(max(1.-dot(mapN.xy,mapN.xy), .05));
         normal = normalize(tbn * mapN);
@@ -81,6 +97,7 @@ export function patch(mat, key, o = {}) {
         reflectedLight.indirectSpecular *= clamp(dot(vBake, vec3(.33)) * 1.5, 0., 1.5);` : `reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO; reflectedLight.directDiffuse *= mix(1., vAO, .35);`) + `
         ${o.light || ''}`)
       .replace('#include <opaque_fragment>', (o.out || '') + '\n#include <opaque_fragment>');
+    if (o.sss) f = scatter(f, o.sss[0], o.sss[1]);
     sh.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => key;
@@ -92,8 +109,34 @@ const cache = new Map();
 export const isTex = n => n in ALBEDO;
 export const useMaterial = m => { for (const t of m.userData.maps || []) touch(t); return m; };
 
+// Surfaces that read the shape of the model they cover.
+const BARE = /^(ice|peak|thrust|glow|pane|cinder|lava|glass|hull|leaf|banner|tent|fur|polyskin|canvas|pool|skin)$/;
+export const shaped = name => settings.tier > 0 && !BARE.test(name);
+export const reliefOf = name => DEPTH[name] || 0;
+const wearMap = async () => (U.tWear.value = await tex('tex/wear.webp', { srgb: false }));
+const TINT = { snow: 'vec3(.5,.75,1.)', drift: 'vec3(.5,.75,1.)' };
+
+// The full surface: relief, wear, weathering and scattered light around a base material.
+async function rich(mat, name, baked, { see = false, snow = '', color = '', light = '' } = {}) {
+  const tier = settings.tier, textured = !!mat.map, pom = !!DEPTH[name] && textured, cut = pom && DEPTH[name] >= (tier >= 3 ? 0.015 : tier === 2 ? 0.03 : 1);
+  const [, h] = await Promise.all([wearMap(), pom ? tex(`tex/${name}_h.webp`, { srgb: false }) : null]);
+  const fam = name in TINT ? 'snow' : 'warm', sss = /^(snow|drift|wool|fleece|brocade|carpet)$/.test(name) || (!textured && name === 'plain');
+  const uniforms = surfaceUniforms(THREE, name, baked); if (h) uniforms.tH = { value: h };
+  const key = `rich${tier}${pom ? 'p' : ''}${cut ? 'c' : ''}${textured ? 't' : ''}${see ? 's' : ''}${baked ? 'B' : ''}${sss ? fam : ''}`;
+  patch(mat, key, {
+    baked, see, seeLate: see, uniforms, vhead: SURF_VHEAD, vbegin: SURF_VBEGIN, fhead: surfHead(pom),
+    map: surfMap(tier, pom, textured, cut), nTap: 'textureGrad(normalMap, sUv, sDx, sDy).xyz',
+    color: color + surfColor(tier, pom, baked) + snow,
+    rough: SURF_ROUGH + SNOWR, metal: SURF_METAL + SNOWM, normal: surfNormal(pom, textured),
+    light: surfLight(baked) + light,
+    sss: sss ? [TINT[name] || 'vec3(1.,.7,.5)', 'gSss'] : null,
+  });
+  mat.userData.maps.push(U.tWear.value);
+  return mat;
+}
+
 export function material(name, baked = false) {
-  const k = name + (baked ? '*' : '');
+  const k = name + (baked ? '*' : '') + (settings.tier >= 2 ? '2' : settings.tier);
   if (!cache.has(k)) cache.set(k, make(name, baked).catch(e => { cache.delete(k); throw e; }));
   return cache.get(k);
 }
@@ -112,7 +155,14 @@ if (uSnow > 0.) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82,.86,.92)*(.92+.12*sn), snowK);
 }`;
 const SNOWR = 'roughnessFactor = mix(roughnessFactor, .75, snowK);';
+const SNOWM = 'metalnessFactor *= 1. - snowK;';
+// Fine wear on surfaces that carry no scanned maps: `grit` varies roughness and tilts the normal.
+const GRIT = s => `vec3 gw = abs(normalize(vWN)); vec2 gp = (gw.y > .6 ? vW.xz : gw.x > gw.z ? vW.zy : vW.xy) * ${s};
+  vec3 grit = texture2D(uNoise, gp).rgb - .5;`;
+const GRITN = k => `normal = normalize(normal + vec3(grit.gb * ${k} * (1. - smoothstep(6., 30., length(vViewPosition))), 0.));`;
 const NOSNOW = 'float snowK = 0.;';
+const CLOTH = 'diffuseColor.rgb *= .86 + .28 * texture2D(uNoise, vMapUv * .37).r;';
+const SHEEN = 'reflectedLight.indirectDiffuse += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * .6;';
 
 async function make(name, baked) {
   const base = { vertexColors: true }, K = baked ? 'B' : '', snow = baked ? NOSNOW : SNOW;
@@ -120,8 +170,8 @@ async function make(name, baked) {
   if (name === 'ice') {
     const [map, nmap, crag] = await Promise.all([tex('tex/ice.webp'), settings.detail ? tex('tex/ice_n.webp', { srgb: false }) : null, tex('tex/cragface_n.webp', { srgb: false })]);
     const mat = new THREE.MeshStandardMaterial({ ...base, map, normalMap: nmap, roughness: 0.35, metalness: 0 });
-    return P(mat, 'ice', {
-      uniforms: { tCrag: { value: crag } }, fhead: 'uniform sampler2D tCrag;',
+    return P(mat, 'ice' + (settings.tier ? 't' : ''), {
+      uniforms: { tCrag: { value: crag } }, fhead: 'uniform sampler2D tCrag; float gIce = 1.;',
       color: `vec3 vd = normalize(cameraPosition - vW); vec3 iw = normalize(vWN);
         vec3 tw = pow(abs(iw), vec3(4.)); tw /= tw.x + tw.y + tw.z;
         // triplanar so tall faces never smear
@@ -138,7 +188,7 @@ async function make(name, baked) {
         float cr = smoothstep(.3, .65, dot(texture2D(map, su * .3).rgb, vec3(.33)));
         float rime = smoothstep(.45, .8, streak * .4 + deep * .5 + cragT.b * .3);
         diffuseColor.rgb = mix(mix(iceC, vec3(.7, .8, .88), cr * .35), vec3(.78, .84, .9), rime * .45) * vColor.rgb;
-        ${snow}`,
+        ${snow} gIce = 1. - snowK;`,
       rough: 'roughnessFactor = mix(.1 + deep * .25 + rime * .4, .8, snowK);',
       normal: `{ vec2 bx = (cx_.xy * 2. - 1.) * tw.x, by = (cy_.xy * 2. - 1.) * tw.y, bz = (cz_.xy * 2. - 1.) * tw.z;
         vec3 pw = vec3(0., bx.y, bx.x) + vec3(by.x, 0., by.y) + vec3(bz.x, bz.y, 0.);
@@ -147,6 +197,7 @@ async function make(name, baked) {
         float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 2.);
         reflectedLight.indirectDiffuse += iceC * vec3(.7, 1., 1.25) * (uAmb * .4 + uSunC * (.05 + .14 * back)) * (1.-snowK) * vColor.rgb * vAO;
         reflectedLight.indirectSpecular += uAmb * fr * .5 * (1.-snowK); }`,
+      sss: settings.tier ? ['vec3(.4,.8,1.)', '.7 * gIce'] : null,
     });
   }
   if (name === 'peak') {
@@ -170,7 +221,7 @@ async function make(name, baked) {
   }
   if (isTex(name)) {
     const [r, m, n] = SURF[name] || [1, 0, 1];
-    const [map, nmap] = await Promise.all([tex(`tex/${name}.webp`), settings.detail ? tex(`tex/${name}_n.webp`, { srgb: false }) : null]);
+    const [map, nmap] = await Promise.all([tex(`tex/${name}.webp`), settings.detail || settings.tier ? tex(`tex/${name}_n.webp`, { srgb: false }) : null]);
     // tints are authored against a mid albedo, so lift very dark scans a little
     const a = ALBEDO[name], l = a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1;
     const white = name === 'snow' || name === 'drift';
@@ -178,7 +229,10 @@ async function make(name, baked) {
     const mat = new THREE.MeshStandardMaterial({ ...base, map, normalMap: nmap, roughness: r * (nmap ? 1 : 0.8), metalness: m, normalScale: new THREE.Vector2(n, n) });
     mat.color.setScalar(k);
     const see = !baked && /^(scan|bark|basalt)/.test(name);
-    return P(mat, white ? 'snowsurf' : see ? 'wild' : 'surf', white ? { color: NOSNOW, light: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uAmb * vec3(.1,.16,.25);' } : { see, color: WEATHER + snow, rough: SNOWR, light: baked ? '' : 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uLoose;' });
+    if (settings.tier) return rich(mat, name, baked, white
+      ? { snow: NOSNOW, light: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uAmb * vec3(.1,.16,.25);' }
+      : { see, color: WEATHER, snow: baked ? NOSNOW : SNOW.replace('(sn-.5)*.5', '(sn-.5)*.5 + (hgt-.55)*.2 + .02*step(1e-6, vShell.x)'), light: baked ? '' : 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uLoose;' });
+    return P(mat, white ? 'snowsurf' : see ? 'wild' : 'surf', white ? { color: NOSNOW, light: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uAmb * vec3(.1,.16,.25);' } : { see, color: WEATHER + snow, rough: SNOWR, metal: SNOWM, light: baked ? '' : 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uLoose;' });
   }
   switch (name) {
     case 'thrust': case 'glow': {
@@ -227,16 +281,24 @@ async function make(name, baked) {
     }
     case 'cinder': {
       // Distant volcanic flanks: ash, scree and snow caught in the gullies.
-      const mat = new THREE.MeshStandardMaterial({ ...base, roughness: 0.95 });
+      const [map, nmap] = await Promise.all([tex('tex/cragface.webp'), tex('tex/cragface_n.webp', { srgb: false })]);
+      const mat = new THREE.MeshStandardMaterial({ ...base, map, roughness: 0.95 });
       return P(mat, 'cinder', {
-        vhead: 'varying vec2 vCU;', vbegin: 'vCU = uv;', fhead: 'varying vec2 vCU;',
-        color: `vec2 cu = vec2(vCU.x*14., vCU.y*1.6);
-          float g1 = texture2D(uNoise, cu).r, g2 = texture2D(uNoise, cu*vec2(3.,4.)).g, g3 = texture2D(uNoise, vCU*vec2(90.,30.)).b;
-          float gg = g1*.55+g2*.3+g3*.15;
-          vec3 ash = mix(vec3(.035,.03,.03), vec3(.13,.1,.09), gg) * vColor.rgb;
-          float sn = smoothstep(.56,.66, gg + (1.-vCU.y)*.22 - .12 + uSnow*.12 - smoothstep(.75,1.,vCU.y)*.4);
-          diffuseColor.rgb = mix(ash, vec3(.7,.74,.8)*(.8+.3*g3), sn*.9);`,
-        normal: `{ float bx = texture2D(uNoise, cu+vec2(.02,0.)).r-g1; normal = normalize(normal + vec3(bx*5., (g2-.5)*.4, 0.)); }`,
+        uniforms: { tCrag: { value: nmap } },
+        vhead: 'varying vec2 vCU;', vbegin: 'vCU = uv;', fhead: 'varying vec2 vCU; uniform sampler2D tCrag;',
+        map: `vec3 iw = normalize(vWN); vec3 tw = pow(abs(iw), vec3(3.)); tw /= tw.x + tw.y + tw.z; float sc = .009;
+          vec3 rc = texture2D(map, vW.zy * sc).rgb * tw.x + texture2D(map, vW.xz * sc).rgb * tw.y + texture2D(map, vW.xy * sc).rgb * tw.z;
+          vec3 rx_ = texture2D(tCrag, vW.zy * sc).xyz, rz_ = texture2D(tCrag, vW.xy * sc).xyz, ry_ = texture2D(tCrag, vW.xz * sc).xyz;
+          float rl = dot(rc, vec3(.33));`,
+        color: `vec2 cu = vec2(vCU.x*12., vCU.y*2.4);
+          float w = texture2D(uNoise, vCU*vec2(3.,1.5)).g-.5;
+          float g1 = texture2D(uNoise, cu+w*.6).r, g2 = texture2D(uNoise, cu*vec2(3.,3.)+w).g, g3 = texture2D(uNoise, vCU*vec2(70.,24.)).b;
+          float gg = g1*.5+g2*.32+g3*.18;
+          vec3 ash = mix(vec3(.035,.03,.03), vec3(.14,.11,.1), gg) * (.55 + rl*6.) * vColor.rgb;
+          float sn = smoothstep(.55,.7, gg + (1.-vCU.y)*.2 - .12 + uSnow*.12 - smoothstep(.75,1.,vCU.y)*.4 + (rl-.07)*2.2 + (iw.y-.75)*.5);
+          diffuseColor.rgb = mix(ash, vec3(.7,.74,.8)*(.75+.35*g3), sn*.9);`,
+        normal: `{ vec2 bx = (rx_.xy * 2. - 1.) * tw.x, bz = (rz_.xy * 2. - 1.) * tw.z, by = (ry_.xy * 2. - 1.) * tw.y;
+          normal = normalize((viewMatrix * vec4(normalize(iw + (vec3(0., bx.y, bx.x) + vec3(bz.x, bz.y, 0.) + vec3(by.x, 0., by.y)) * 1.3), 0.)).xyz); }`,
       });
     }
     case 'lava': {
@@ -254,19 +316,34 @@ async function make(name, baked) {
       mat.customProgramCacheKey = () => 'lava';
       return mat;
     }
-    case 'glass': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.08, metalness: 0.8, envMapIntensity: 1.4 });
-    case 'gloss': return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.3, metalness: 0.1 }), 'gloss', { color: snow, rough: SNOWR });
-    case 'steel': return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.36, metalness: 1 }), 'steel', {
-      color: snow, rough: "roughnessFactor += (texture2D(uNoise, vW.xy*1.7+vW.z).r-.5)*.3;" + SNOWR });
+    case 'glass': return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.1, metalness: 0.8, envMapIntensity: 1.4 }), 'glass', {
+      color: GRIT('.6') + 'float smudge = smoothstep(.45, .8, texture2D(uNoise, gp * 2.3 + .4).g);', rough: 'roughnessFactor += max(grit.r, 0.) * .3 + smudge * .18;', normal: GRITN('.06') });
+    case 'gloss': if (settings.tier) return rich(new THREE.MeshStandardMaterial({ ...base, roughness: 0.3, metalness: 0.1 }), 'gloss', baked, { snow });
+      return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.3, metalness: 0.1 }), 'gloss', {
+      color: GRIT('1.4') + snow, rough: 'roughnessFactor += grit.r * .16;' + SNOWR, metal: SNOWM, normal: GRITN('.08') });
+    case 'steel': if (settings.tier) return rich(new THREE.MeshStandardMaterial({ ...base, roughness: 0.36, metalness: 1 }), 'steel', baked, { snow });
+      return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.36, metalness: 1 }), 'steel', {
+      color: GRIT('1.7') + snow, rough: 'roughnessFactor += grit.r * .3;' + SNOWR, metal: SNOWM, normal: GRITN('.12') });
     case 'hull': return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.28, metalness: 0.9, envMapIntensity: 1.4 }), 'hull', {
-      color: `{ vec2 g = abs(fract(vec2(atan(vW.x, vW.z)*6., vW.y*.25))-.5); diffuseColor.rgb *= .75+.25*smoothstep(.0,.03,min(g.x,g.y));
-        float frost = smoothstep(.4,.7,texture2D(uNoise, vW.xy*.08+vW.z*.05).r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8), frost*.5); }`,
-      rough: 'roughnessFactor += texture2D(uNoise, vW.xy*.3+vW.z*.2).r*.3;' });
+      vhead: 'varying vec3 vO;', vbegin: 'vO = position;', fhead: 'varying vec3 vO; uniform vec3 uRimC;',
+      color: `vec2 hp = vec2(atan(vO.x, vO.z) * 6., vO.y * .25); hp.x += mod(floor(hp.y), 2.) * .5;
+        vec2 hc = floor(hp), hf = fract(hp) - .5; float hid = fract(sin(dot(hc, vec2(12.9, 78.2))) * 437.5);
+        vec2 g = .5 - abs(hf); float hseam = 1. - smoothstep(.0, .025, min(g.x, g.y));
+        // some plates split again, and rivets run inside the seams
+        if (hid > .6) hseam = max(hseam, (1. - smoothstep(.0, .015, abs(hf.y))) * .7);
+        vec2 rv = vec2(fract(hp.x * 8.) - .5, (g.y - .06) * 8.); float rivet = smoothstep(.22, .1, length(rv));
+        float scorch = texture2D(uNoise, vec2(hp.x * .15, hp.y * .03)).g * (1. - smoothstep(5., 45., vO.y));
+        diffuseColor.rgb *= (.86 + .24 * hid) * (1. - hseam * .45) * (1. + rivet * .15) * (1. - scorch * .6);
+        float frost = smoothstep(.4,.7,texture2D(uNoise, vO.xy*.08+vO.z*.05).r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8), frost*.5);`,
+      rough: 'roughnessFactor += texture2D(uNoise, vO.xy*.3+vO.z*.2).r*.3 + (hid - .5) * .15 + hseam * .3 + frost * .3;',
+      metal: 'metalnessFactor *= 1. - frost * .5;',
+      normal: '{ vec2 e = (1. - smoothstep(.0, .05, g)) * sign(hf); normal = normalize(normal + vec3(e * .35 + (vec2(hid, fract(hid * 7.)) - .5) * .04, 0.)); }',
+      light: 'reflectedLight.indirectSpecular += uRimC * 2. * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 4.);' });
     case 'leaf': {
       const map = await tex('tex/foliage.webp', { repeat: false });
       const mat = new THREE.MeshStandardMaterial({ ...base, map, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 });
       mat.shadowSide = THREE.DoubleSide;
-      return P(mat, 'leaf', {
+      return P(mat, 'leaf' + (settings.tier ? 't' : ''), {
         see: !baked, vhead: '', fhead: 'uniform vec3 uLeafTint;',
         vbegin: `{ vec3 ip = vec3(0.);
           #ifdef USE_INSTANCING
@@ -281,16 +358,18 @@ async function make(name, baked) {
         normal: 'normal = normalize(vNormal);',
         light: `{ float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 3.);
           reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * (back*.2 + .03); }`,
+        sss: settings.tier ? ['vec3(.8,1.,.5)', '.5'] : null,
       });
     }
     case 'banner': case 'tent': {
-      const map = await tex('tex/wool.webp');
-      const mat = new THREE.MeshStandardMaterial({ ...base, map, side: THREE.DoubleSide, roughness: 0.9 });
+      const [map, nmap] = await Promise.all([tex('tex/wool.webp'), settings.detail || settings.tier ? tex('tex/wool_n.webp', { srgb: false }) : null]);
+      const mat = new THREE.MeshStandardMaterial({ ...base, map, normalMap: nmap, side: THREE.DoubleSide, roughness: nmap ? 1 : 0.9, normalScale: new THREE.Vector2(0.8, 0.8) });
       mat.color.setScalar(2.2);
-      return P(mat, name, name === 'banner' ? {
+      return P(mat, name + (settings.tier ? 't' : ''), name === 'banner' ? {
         vbegin: 'transformed += normal * (sin(uTime*3.1 + position.x*1.3 + position.y*1.1 + position.z*.9) * .07 + sin(uTime*5.3+position.y*3.)*.02) * uWind;',
-        light: 'reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * .12 * saturate(dot(-normal, uSunV));',
-      } : { light: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uAmb * .4;' });
+        light: 'reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * .12 * saturate(dot(-normal, uSunV));' + SHEEN,
+        color: CLOTH, sss: settings.tier ? ['vec3(1.,.8,.6)', '.6'] : null,
+      } : { light: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uAmb * .4;' + SHEEN, color: CLOTH, sss: settings.tier ? ['vec3(1.,.7,.5)', '.8'] : null });
     }
     case 'fur': return P(new THREE.MeshStandardMaterial({ ...base, roughness: 1 }), 'fur', {
       fhead: `float pelt(vec2 p){ vec2 w = texture2D(uNoise, p*.9).rg - .5; vec2 q = mat2(.8,.6,-.6,.8)*p + w*.25;
@@ -341,8 +420,9 @@ async function make(name, baked) {
     case 'pool': return P(new THREE.MeshStandardMaterial({ ...base, color: 0x020508, roughness: 0.12 }), 'pool', {
       normal: '{ vec2 w = texture2D(uNoise, vW.xz*.8+uTime*.05).rg-.5; normal = normalize(normal+vec3(w*.25,0.)); }',
       light: 'reflectedLight.indirectSpecular *= .25; reflectedLight.directSpecular *= .5;' });
-    case 'skin': return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.55 }), 'hide');
-    default: return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.7 }), 'plain', {
-      color: 'diffuseColor.rgb *= .88 + .24*texture2D(uNoise, vW.xz*.7+vW.y*.6).r;' + snow, rough: SNOWR });
+    case 'skin': return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.55 }), 'hide', { sss: ['vec3(1.,.4,.25)', '1.'] });
+    default: if (settings.tier) return rich(new THREE.MeshStandardMaterial({ ...base, roughness: 0.7 }), 'plain', baked, { snow, color: 'diffuseColor.rgb *= .88 + .24*texture2D(uNoise, vW.xz*.7+vW.y*.6).r;' });
+      return P(new THREE.MeshStandardMaterial({ ...base, roughness: 0.7 }), 'plain', {
+      color: GRIT('2.2') + 'diffuseColor.rgb *= .88 + .24*texture2D(uNoise, vW.xz*.7+vW.y*.6).r;' + snow, rough: 'roughnessFactor += grit.r * .25;' + SNOWR, normal: GRITN('.15') });
   }
 }

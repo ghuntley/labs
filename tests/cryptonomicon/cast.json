@@ -1,0 +1,3905 @@
+[
+ {
+  "id": "randy",
+  "name": "Randy Waterhouse",
+  "sex": "male",
+  "age": 34,
+  "build": "average",
+  "appearance": "Heavyset programmer",
+  "hair": "dark hair and a full beard",
+  "manner": "self-deprecating",
+  "lines": 67,
+  "costumes": [
+   {
+    "body": "randy",
+    "head": "randy",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1.06,
+    "chapters": [
+     2,
+     4,
+     6,
+     8,
+     10,
+     13,
+     18,
+     20,
+     23,
+     26,
+     31,
+     34,
+     36,
+     38,
+     41,
+     44,
+     46,
+     49,
+     53,
+     56,
+     59,
+     63,
+     65,
+     68,
+     70,
+     72,
+     74,
+     76,
+     78,
+     80,
+     82,
+     92,
+     95,
+     97,
+     99,
+     102
+    ]
+   },
+   {
+    "body": "randy",
+    "head": "randy",
+    "top": "#8a8478",
+    "bottom": "#5a5650",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1.06,
+    "chapters": [
+     84,
+     86,
+     88,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "id": "shaftoe",
+  "name": "Bobby Shaftoe",
+  "sex": "male",
+  "age": 23,
+  "build": "average",
+  "appearance": "Broad-shouldered, hard and wiry Marine from Wisconsin",
+  "hair": "short light-brown crop",
+  "manner": "blunt and cocky",
+  "lines": 58,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "bobby",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1.06,
+    "chapters": [
+     0,
+     3,
+     7
+    ]
+   },
+   {
+    "body": "marine",
+    "head": "bobby",
+    "top": "#5c5a3c",
+    "bottom": "#5c5a3c",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1.06,
+    "chapters": [
+     9,
+     11,
+     15,
+     17,
+     24,
+     30,
+     32,
+     33,
+     43,
+     47,
+     69,
+     79,
+     83,
+     85,
+     87
+    ]
+   },
+   {
+    "body": "marine",
+    "head": "bobby",
+    "top": "#5a5048",
+    "bottom": "#3e3a36",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1.06,
+    "chapters": [
+     52,
+     55,
+     58,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lawrence",
+  "name": "Lawrence Waterhouse",
+  "sex": "male",
+  "age": 25,
+  "build": "slight",
+  "appearance": "Tall, gangling, absent-looking mathematician",
+  "hair": "short fair hair",
+  "manner": "earnest and precise",
+  "lines": 45,
+  "costumes": [
+   {
+    "body": "vest",
+    "head": "lawrence",
+    "top": "#5a6070",
+    "bottom": "#4a4a48",
+    "hat": null,
+    "hair": null,
+    "height": 1.03,
+    "width": 0.96,
+    "chapters": [
+     1
+    ]
+   },
+   {
+    "body": "khaki",
+    "head": "lawrence",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": null,
+    "hair": null,
+    "height": 1.03,
+    "width": 0.96,
+    "chapters": [
+     5,
+     12,
+     14,
+     16,
+     19,
+     21,
+     25,
+     28,
+     32,
+     35,
+     40,
+     45,
+     50,
+     54,
+     57,
+     61,
+     64,
+     67,
+     89,
+     91,
+     93,
+     98,
+     100
+    ]
+   }
+  ]
+ },
+ {
+  "id": "avi",
+  "name": "Avi",
+  "sex": "male",
+  "age": 36,
+  "build": "average",
+  "appearance": "Tall, lean, intense founder",
+  "hair": "short dark hair, trimmed beard",
+  "manner": "intense and articulate",
+  "lines": 42,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "avi",
+    "top": "#2a2c34",
+    "bottom": "#2a2c34",
+    "hat": null,
+    "hair": null,
+    "height": 1.04,
+    "width": 1,
+    "chapters": [
+     4,
+     10,
+     13,
+     18,
+     31,
+     34,
+     36,
+     44,
+     46,
+     63,
+     74,
+     92,
+     95,
+     97,
+     102
+    ]
+   }
+  ]
+ },
+ {
+  "id": "goto",
+  "name": "Goto Dengo",
+  "sex": "male",
+  "age": 25,
+  "build": "average",
+  "appearance": "Sturdy, earnest Japanese engineer",
+  "hair": "short black hair",
+  "manner": "earnest and steady",
+  "lines": 33,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "goto",
+    "top": "#7d6c45",
+    "bottom": "#7d6c45",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     3,
+     37,
+     66,
+     71,
+     73,
+     75,
+     77,
+     81,
+     85,
+     96,
+     100
+    ]
+   },
+   {
+    "body": "goto",
+    "head": "goto",
+    "top": "#6a6048",
+    "bottom": "#6a6048",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     42,
+     48,
+     51,
+     62
+    ]
+   }
+  ]
+ },
+ {
+  "id": "root",
+  "name": "Enoch Root",
+  "sex": "male",
+  "age": 45,
+  "build": "average",
+  "appearance": "Ageless, composed priest",
+  "hair": "red hair going grey, short beard",
+  "manner": "unhurried and enigmatic",
+  "lines": 30,
+  "costumes": [
+   {
+    "body": "root",
+    "head": "root",
+    "top": "#6a5440",
+    "bottom": "#6a5440",
+    "hat": null,
+    "hair": "#6a3420",
+    "height": 1.03,
+    "width": 1,
+    "chapters": [
+     9,
+     15,
+     17,
+     24,
+     30,
+     35,
+     43,
+     47,
+     55,
+     58,
+     60,
+     96
+    ]
+   }
+  ]
+ },
+ {
+  "id": "amy",
+  "name": "Amy Shaftoe",
+  "sex": "female",
+  "age": 26,
+  "build": "average",
+  "appearance": "Athletic, sun-browned salvage diver",
+  "hair": "brown hair tied back",
+  "manner": "direct and teasing",
+  "lines": 27,
+  "costumes": [
+   {
+    "body": "amy",
+    "head": "amy",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": "#3e2a1c",
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     10,
+     13,
+     49,
+     56,
+     65,
+     68,
+     72,
+     82,
+     84,
+     97,
+     99,
+     102
+    ]
+   }
+  ]
+ },
+ {
+  "id": "doug",
+  "name": "Doug Shaftoe",
+  "sex": "male",
+  "age": 52,
+  "build": "heavy",
+  "appearance": "Big, weathered former SEAL",
+  "hair": "greying hair and stubble",
+  "manner": "gravelly and laconic",
+  "lines": 25,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "doug",
+    "top": "#7a7458",
+    "bottom": "#5a5440",
+    "hat": null,
+    "hair": "#8a8680",
+    "height": 1.04,
+    "width": 1.08,
+    "chapters": [
+     13,
+     49,
+     53,
+     56,
+     59,
+     80,
+     97,
+     99,
+     102
+    ]
+   }
+  ]
+ },
+ {
+  "id": "oldroot",
+  "name": "Enoch Root",
+  "sex": "male",
+  "age": 80,
+  "build": "average",
+  "appearance": "The same man, older and greyer",
+  "hair": "white hair and beard",
+  "manner": "unhurried and enigmatic",
+  "lines": 20,
+  "costumes": [
+   {
+    "body": "root",
+    "head": "oldroot",
+    "top": "#5a4a3c",
+    "bottom": "#5a4a3c",
+    "hat": null,
+    "hair": "#a8a49c",
+    "height": 1.03,
+    "width": 1,
+    "chapters": [
+     86,
+     88,
+     90,
+     97,
+     99,
+     103
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bischoff",
+  "name": "Günter Bischoff",
+  "sex": "male",
+  "age": 34,
+  "build": "average",
+  "appearance": "Dashing, sardonic U-boat captain",
+  "hair": "under a naval cap",
+  "manner": "theatrical and irreverent",
+  "lines": 19,
+  "costumes": [
+   {
+    "body": "navy",
+    "head": "bischoff",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     47,
+     55,
+     58,
+     60,
+     94,
+     98,
+     101
+    ]
+   }
+  ]
+ },
+ {
+  "id": "alan",
+  "name": "Alan Turing",
+  "sex": "male",
+  "age": 28,
+  "build": "average",
+  "appearance": "Lean English mathematician",
+  "hair": "dark, untidy hair",
+  "manner": "quick and eager",
+  "lines": 18,
+  "costumes": [
+   {
+    "body": "knit",
+    "head": "alan",
+    "top": "#6a6458",
+    "bottom": "#4a4a4a",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     1,
+     16,
+     40,
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rudy",
+  "name": "Rudy von Hacklheber",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "Tall, elegant German aristocrat",
+  "hair": "neat light-brown hair",
+  "manner": "cool and exact",
+  "lines": 16,
+  "costumes": [
+   {
+    "body": "shirt",
+    "head": "rudy",
+    "top": "#b8b4a8",
+    "bottom": "#3a3a40",
+    "hat": null,
+    "hair": "#6a5030",
+    "height": 1.06,
+    "width": 1,
+    "chapters": [
+     1
+    ]
+   },
+   {
+    "body": "shirt",
+    "head": "rudy",
+    "top": "#6a6458",
+    "bottom": "#3a3834",
+    "hat": null,
+    "hair": "#6a5030",
+    "height": 1.06,
+    "width": 1,
+    "chapters": [
+     58,
+     60,
+     94,
+     98,
+     101
+    ]
+   }
+  ]
+ },
+ {
+  "id": "cantrell",
+  "name": "John Cantrell",
+  "sex": "male",
+  "age": 33,
+  "build": "average",
+  "appearance": "Lean, bearded cryptographer",
+  "hair": "brown hair and beard",
+  "manner": "laconic and wary",
+  "lines": 13,
+  "costumes": [
+   {
+    "body": "randy",
+    "head": "cantrell",
+    "top": "#4a4a50",
+    "bottom": "#34405a",
+    "hat": null,
+    "hair": null,
+    "height": 1.03,
+    "width": 1,
+    "chapters": [
+     18,
+     26,
+     31,
+     36,
+     38,
+     41,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "id": "comstock",
+  "name": "Earl Comstock",
+  "sex": "male",
+  "age": 45,
+  "build": "heavy",
+  "appearance": "Heavy, blustering Army officer",
+  "hair": "thinning hair",
+  "manner": "bluff and self-important",
+  "lines": 11,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "comstock",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.02,
+    "width": 1.08,
+    "chapters": [
+     22,
+     29,
+     67,
+     91,
+     100
+    ]
+   }
+  ]
+ },
+ {
+  "id": "tom",
+  "name": "Tom Howard",
+  "sex": "male",
+  "age": 35,
+  "build": "heavy",
+  "appearance": "Big, quiet engineer",
+  "hair": "receding hair",
+  "manner": "blunt and gruff",
+  "lines": 8,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "tom",
+    "top": "#6a6a58",
+    "bottom": "#4a4a40",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1.1,
+    "chapters": [
+     18,
+     23,
+     26,
+     38,
+     44,
+     80,
+     97
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chattan",
+  "name": "Colonel Chattan",
+  "sex": "male",
+  "age": 45,
+  "build": "average",
+  "appearance": "Upright British officer",
+  "hair": "short hair",
+  "manner": "crisp and dryly amused",
+  "lines": 8,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "chattan",
+    "top": "#7a6848",
+    "bottom": "#7a6848",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.04,
+    "width": 1,
+    "chapters": [
+     14,
+     32,
+     35,
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "id": "oldgoto",
+  "name": "Goto Dengo",
+  "sex": "male",
+  "age": 78,
+  "build": "slight",
+  "appearance": "Frail, dignified elder",
+  "hair": "white hair",
+  "manner": "dignified and gentle",
+  "lines": 6,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "oldgoto",
+    "top": "#34363c",
+    "bottom": "#34363c",
+    "hat": null,
+    "hair": "#b0aca4",
+    "height": 0.95,
+    "width": 0.95,
+    "chapters": [
+     95,
+     102
+    ]
+   }
+  ]
+ },
+ {
+  "id": "macarthur",
+  "name": "General MacArthur",
+  "sex": "male",
+  "age": 64,
+  "build": "average",
+  "appearance": "Tall, commanding general",
+  "hair": "dark hair under a peaked cap",
+  "manner": "commanding and dignified",
+  "lines": 6,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "macarthur",
+    "top": "#9a8a62",
+    "bottom": "#9a8a62",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.05,
+    "width": 1,
+    "chapters": [
+     69,
+     85
+    ]
+   }
+  ]
+ },
+ {
+  "id": "noda",
+  "name": "Captain Noda",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "Stern Japanese captain",
+  "hair": "short black hair",
+  "manner": "stern and hard",
+  "lines": 6,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "noda",
+    "top": "#6e6040",
+    "bottom": "#6e6040",
+    "hat": "peaked",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     66,
+     71,
+     73,
+     77
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wing",
+  "name": "Wing",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "Strong Chinese prisoner and ally",
+  "hair": "short black hair",
+  "manner": "quiet and watchful",
+  "lines": 6,
+  "costumes": [
+   {
+    "body": "worker",
+    "head": "wing",
+    "top": "#7a7468",
+    "bottom": "#5a564c",
+    "hat": null,
+    "hair": null,
+    "height": 1.03,
+    "width": 1,
+    "chapters": [
+     71,
+     73,
+     75,
+     81
+    ]
+   }
+  ]
+ },
+ {
+  "id": "eb",
+  "name": "Eberhard Föhr",
+  "sex": "male",
+  "age": 32,
+  "build": "average",
+  "appearance": "Tall German mathematician",
+  "hair": "light-brown hair",
+  "manner": "quick and precise",
+  "lines": 5,
+  "costumes": [
+   {
+    "body": "scholar",
+    "head": "eb",
+    "top": "#3a4a5a",
+    "bottom": "#3a3a40",
+    "hat": null,
+    "hair": "#8a6a40",
+    "height": 1.05,
+    "width": 1,
+    "chapters": [
+     18,
+     31,
+     34
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kepler",
+  "name": "Dr. Kepler",
+  "sex": "male",
+  "age": 60,
+  "build": "average",
+  "appearance": "Wealthy, watchful investor",
+  "hair": "grey hair",
+  "manner": "cold and calculating",
+  "lines": 5,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "kepler",
+    "top": "#3a3c44",
+    "bottom": "#3a3c44",
+    "hat": null,
+    "hair": "#9a9a9a",
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     34,
+     38,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "id": "glory",
+  "name": "Glory",
+  "sex": "female",
+  "age": 20,
+  "build": "average",
+  "appearance": "Young Filipina nursing student",
+  "hair": "long black hair",
+  "manner": "playful and warm",
+  "lines": 5,
+  "costumes": [
+   {
+    "body": "glory",
+    "head": "glory",
+    "top": "#c8b8a0",
+    "bottom": "#c8b8a0",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     3,
+     7,
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "id": "julieta",
+  "name": "Julieta Kivistik",
+  "sex": "female",
+  "age": 25,
+  "build": "average",
+  "appearance": "Young Finnish-Estonian woman",
+  "hair": "short blonde hair",
+  "manner": "frank and guarded",
+  "lines": 5,
+  "costumes": [
+   {
+    "body": "mary",
+    "head": "julieta",
+    "top": "#4a5a6a",
+    "bottom": "#4a5a6a",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     52,
+     55,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "id": "furu",
+  "name": "Goto Furudenendu",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old Japanese executive speaking polished English with a light Japanese accent",
+  "hair": "as modelled",
+  "manner": "polished and courteous",
+  "lines": 5,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "furu",
+    "top": "#30343c",
+    "bottom": "#30343c",
+    "hat": null,
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     23,
+     26,
+     95
+    ]
+   }
+  ]
+ },
+ {
+  "id": "pekka",
+  "name": "Pekka",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old Finnish man",
+  "hair": "as modelled",
+  "manner": "flat",
+  "lines": 5,
+  "costumes": [
+   {
+    "body": "scholar",
+    "head": "pekka",
+    "top": "#2a2a2e",
+    "bottom": "#2a2e3a",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     41
+    ]
+   }
+  ]
+ },
+ {
+  "id": "beck",
+  "name": "Oberleutnant Beck",
+  "sex": "male",
+  "age": 27,
+  "build": "average",
+  "appearance": "A 27-year-old German naval officer speaking English with a German accent",
+  "hair": "dyed #8a7048",
+  "manner": "stiff and dutiful",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "shirt",
+    "head": "beck",
+    "top": "#6a6e70",
+    "bottom": "#2a2e36",
+    "hat": null,
+    "hair": "#8a7048",
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     43,
+     47
+    ]
+   }
+  ]
+ },
+ {
+  "id": "loeb",
+  "name": "Andrew Loeb",
+  "sex": "male",
+  "age": 32,
+  "build": "slight",
+  "appearance": "Thin, intense lawyer",
+  "hair": "longish brown hair",
+  "manner": "nasal and obsessive",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "root",
+    "head": "loeb",
+    "top": "#6a5a40",
+    "bottom": "#4a4034",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 0.92,
+    "chapters": [
+     4,
+     76
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chester",
+  "name": "Chester",
+  "sex": "male",
+  "age": 35,
+  "build": "heavy",
+  "appearance": "Heavy, cheerful engineer",
+  "hair": "dark hair",
+  "manner": "boisterous",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "randy",
+    "head": "chester",
+    "top": "#6e3a34",
+    "bottom": "#34405a",
+    "hat": null,
+    "hair": "#4a3424",
+    "height": 0.98,
+    "width": 1.2,
+    "chapters": [
+     4,
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "id": "monkberg",
+  "name": "Lt. Monkberg",
+  "sex": "male",
+  "age": 26,
+  "build": "average",
+  "appearance": "A 26-year-old American officer",
+  "hair": "as modelled",
+  "manner": "queasy but game",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "beck",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "id": "otto",
+  "name": "Otto",
+  "sex": "male",
+  "age": 62,
+  "build": "heavy",
+  "appearance": "Thickset, gruff smuggler",
+  "hair": "bald",
+  "manner": "rough and cunning",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "otto",
+    "top": "#4a4a3a",
+    "bottom": "#3a3630",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1.12,
+    "chapters": [
+     55,
+     60,
+     94,
+     98
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mary",
+  "name": "Mary cCmndhd",
+  "sex": "female",
+  "age": 23,
+  "build": "average",
+  "appearance": "Small, freckled Qwghlmian",
+  "hair": "red hair",
+  "manner": "spirited",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "mary",
+    "head": "mary",
+    "top": "#5a7a6a",
+    "bottom": "#5a7a6a",
+    "hat": null,
+    "hair": "#6a3420",
+    "height": 0.95,
+    "width": 1,
+    "chapters": [
+     61,
+     64
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rod",
+  "name": "Rod",
+  "sex": "male",
+  "age": 27,
+  "build": "heavy",
+  "appearance": "A 27-year-old Australian commando",
+  "hair": "dyed #6a3420",
+  "manner": "easygoing",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "cantrell",
+    "top": "#8a7a50",
+    "bottom": "#8a7a50",
+    "hat": "bushhat",
+    "hair": "#6a3420",
+    "height": 1.01,
+    "width": 1.08,
+    "chapters": [
+     61,
+     64
+    ]
+   }
+  ]
+ },
+ {
+  "id": "robin",
+  "name": "Robin Shaftoe",
+  "sex": "male",
+  "age": 18,
+  "build": "slight",
+  "appearance": "An 18-year-old young man from the Tennessee mountains",
+  "hair": "as modelled",
+  "manner": "keen and polite",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "gi2",
+    "top": "#4a5060",
+    "bottom": "#4a5060",
+    "hat": null,
+    "hair": null,
+    "height": 0.94,
+    "width": 0.92,
+    "chapters": [
+     65,
+     68,
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "id": "alejandro",
+  "name": "Attorney Alejandro",
+  "sex": "male",
+  "age": 50,
+  "build": "heavy",
+  "appearance": "A 50-year-old Filipino lawyer speaking English with a refined Filipino accent",
+  "hair": "as modelled",
+  "manner": "smooth and knowing",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "pragasu",
+    "top": "#4a4a50",
+    "bottom": "#4a4a50",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1.08,
+    "chapters": [
+     84
+    ]
+   }
+  ]
+ },
+ {
+  "id": "padre",
+  "name": "The Padre",
+  "sex": "male",
+  "age": 50,
+  "build": "average",
+  "appearance": "A 50-year-old Filipino priest speaking English with a gentle Filipino accent",
+  "hair": "as modelled",
+  "manner": "gentle and compassionate",
+  "lines": 4,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "bald",
+    "top": "#232326",
+    "bottom": "#232326",
+    "hat": null,
+    "hair": null,
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     83,
+     85
+    ]
+   }
+  ]
+ },
+ {
+  "id": "reagan",
+  "name": "Lt. Ronald Reagan",
+  "sex": "male",
+  "age": 32,
+  "build": "average",
+  "appearance": "A 32-year-old American man",
+  "hair": "dyed #1e1814",
+  "manner": "friendly and upbeat",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "young",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": null,
+    "hair": "#1e1814",
+    "height": 1.04,
+    "width": 1,
+    "chapters": [
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "id": "beryl",
+  "name": "Beryl Hagen",
+  "sex": "female",
+  "age": 48,
+  "build": "average",
+  "appearance": "Brisk finance chief",
+  "hair": "short brown hair",
+  "manner": "brisk and unflappable",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "woman",
+    "head": "beryl",
+    "top": "#5a3a4a",
+    "bottom": "#3a3a40",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     18,
+     31,
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ethridge",
+  "name": "Lt. Ethridge",
+  "sex": "male",
+  "age": 25,
+  "build": "average",
+  "appearance": "A 25-year-old American naval academy officer",
+  "hair": "as modelled",
+  "manner": "fussy and eager",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "gi2",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.03,
+    "width": 1,
+    "chapters": [
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "id": "benjamin",
+  "name": "Corporal Benjamin",
+  "sex": "male",
+  "age": 22,
+  "build": "average",
+  "appearance": "A 22-year-old American Marine radioman",
+  "hair": "as modelled",
+  "manner": "by the book",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "eb",
+    "top": "#5c5a3c",
+    "bottom": "#5c5a3c",
+    "hat": "helmet",
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     24,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "id": "schoen",
+  "name": "Commander Schoen",
+  "sex": "male",
+  "age": 50,
+  "build": "average",
+  "appearance": "A 50-year-old American naval codebreaker",
+  "hair": "dyed #8a8a8a",
+  "manner": "intense and fraying",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "kepler",
+    "top": "#5e3a38",
+    "bottom": "#5e3a38",
+    "hat": null,
+    "hair": "#8a8a8a",
+    "height": 1.03,
+    "width": 1,
+    "chapters": [
+     5
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mori",
+  "name": "Lt. Mori",
+  "sex": "male",
+  "age": 24,
+  "build": "slight",
+  "appearance": "A 24-year-old Japanese lieutenant speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "clipped and zealous",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "macarthur",
+    "top": "#74663f",
+    "bottom": "#74663f",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1,
+    "width": 0.95,
+    "chapters": [
+     62,
+     66,
+     71,
+     77
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sultan",
+  "name": "The Sultan",
+  "sex": "male",
+  "age": 50,
+  "build": "heavy",
+  "appearance": "A 50-year-old Southeast Asian monarch educated at Oxford",
+  "hair": "as modelled",
+  "manner": "suave and regal",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "sultan",
+    "top": "#b8a070",
+    "bottom": "#b8a070",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1.08,
+    "chapters": [
+     36
+    ]
+   }
+  ]
+ },
+ {
+  "id": "marcus",
+  "name": "Marcus Aurelius Shaftoe",
+  "sex": "male",
+  "age": 19,
+  "build": "heavy",
+  "appearance": "A 19-year-old broad-shouldered young man from Tennessee",
+  "hair": "as modelled",
+  "manner": "earnest and folksy",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "gi",
+    "top": "#5a5a44",
+    "bottom": "#5a5a44",
+    "hat": null,
+    "hair": null,
+    "height": 0.97,
+    "width": 1.08,
+    "chapters": [
+     65,
+     68
+    ]
+   }
+  ]
+ },
+ {
+  "id": "packard",
+  "name": "Harry Packard",
+  "sex": "male",
+  "age": 26,
+  "build": "average",
+  "appearance": "A 26-year-old English codebreaker",
+  "hair": "as modelled",
+  "manner": "friendly",
+  "lines": 3,
+  "costumes": [
+   {
+    "body": "tie",
+    "head": "chester",
+    "top": null,
+    "bottom": "#4a4a50",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     19
+    ]
+   }
+  ]
+ },
+ {
+  "id": "yamamoto",
+  "name": "Admiral Yamamoto",
+  "sex": "male",
+  "age": 58,
+  "build": "average",
+  "appearance": "A 58-year-old Japanese admiral speaking fluent English with a light Japanese accent",
+  "hair": "as modelled",
+  "manner": "grave and measured",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "navy",
+    "head": "furu",
+    "top": "#2a3038",
+    "bottom": "#2a3038",
+    "hat": "navycap",
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "id": "goring",
+  "name": "Reichsmarschall Göring",
+  "sex": "male",
+  "age": 50,
+  "build": "heavy",
+  "appearance": "A 50-year-old German official speaking English with a German accent",
+  "hair": "as modelled",
+  "manner": "menacing",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "navy",
+    "head": "chester",
+    "top": "#7a8698",
+    "bottom": "#7a8698",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1.3,
+    "chapters": [
+     58
+    ]
+   }
+  ]
+ },
+ {
+  "id": "charlene",
+  "name": "Charlene",
+  "sex": "female",
+  "age": 34,
+  "build": "average",
+  "appearance": "A 34-year-old American academic woman",
+  "hair": "as modelled",
+  "manner": "cool and sharp",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "woman",
+    "head": "charlene",
+    "top": "#2e2e34",
+    "bottom": "#2e2e34",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kivistik",
+  "name": "Dr. Kivistik",
+  "sex": "male",
+  "age": 52,
+  "build": "average",
+  "appearance": "A 52-year-old American professor affecting a pompous, plummy British-tinged accent",
+  "hair": "as modelled",
+  "manner": "pompous",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "old",
+    "top": "#5a5040",
+    "bottom": "#4a443a",
+    "hat": null,
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "robson",
+  "name": "Lt. Robson",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old British Royal Marine officer with a hearty English accent",
+  "hair": "as modelled",
+  "manner": "long-suffering",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "gi",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": "peaked",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     14,
+     35
+    ]
+   }
+  ]
+ },
+ {
+  "id": "flanagan",
+  "name": "Private Flanagan",
+  "sex": "male",
+  "age": 20,
+  "build": "average",
+  "appearance": "A 20-year-old American Marine from Boston",
+  "hair": "as modelled",
+  "manner": "cheeky",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "pekka",
+    "top": "#5c5a3c",
+    "bottom": "#5c5a3c",
+    "hat": "helmet",
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     24
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wiley",
+  "name": "Private Wiley",
+  "sex": "male",
+  "age": 19,
+  "build": "average",
+  "appearance": "A 19-year-old American Marine driver from the South",
+  "hair": "as modelled",
+  "manner": "eager",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "gi",
+    "top": "#5c5a3c",
+    "bottom": "#5c5a3c",
+    "hat": "helmet",
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "frick",
+  "name": "Sergeant Frick",
+  "sex": "male",
+  "age": 48,
+  "build": "heavy",
+  "appearance": "A 48-year-old grizzled American Marine sergeant",
+  "hair": "as modelled",
+  "manner": "raspy and mean",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "tom",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": null,
+    "hair": null,
+    "height": 1.03,
+    "width": 1.12,
+    "chapters": [
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nino",
+  "name": "Lt. Ninomiya",
+  "sex": "male",
+  "age": 28,
+  "build": "average",
+  "appearance": "A 28-year-old Japanese surveyor speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "dry and thoughtful",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "furu",
+    "top": "#6e6040",
+    "bottom": "#6e6040",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     71
+    ]
+   }
+  ]
+ },
+ {
+  "id": "general",
+  "name": "The General",
+  "sex": "male",
+  "age": 58,
+  "build": "average",
+  "appearance": "A 58-year-old Japanese general speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "imperious",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "furu",
+    "top": "#6a5c3c",
+    "bottom": "#6a5c3c",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.02,
+    "width": 1.05,
+    "chapters": [
+     73
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rodolfo",
+  "name": "Rodolfo",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old Filipino man speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "steadfast",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "manu",
+    "top": "#c8c0a8",
+    "bottom": "#6a6050",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     75,
+     81
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bong",
+  "name": "Bong",
+  "sex": "male",
+  "age": 20,
+  "build": "average",
+  "appearance": "A 20-year-old Filipino man speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "eager",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "noda",
+    "top": "#c8c0a8",
+    "bottom": "#6a6050",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     81
+    ]
+   }
+  ]
+ },
+ {
+  "id": "grandma",
+  "name": "Grandma Waterhouse",
+  "sex": "female",
+  "age": 78,
+  "build": "average",
+  "appearance": "An elderly 78-year-old Australian grandmother with an Australian country accent",
+  "hair": "dyed #c0c0c0",
+  "manner": "fond and knowing",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "mary",
+    "head": "aunt",
+    "top": "#6a7a8a",
+    "bottom": "#6a7a8a",
+    "hat": null,
+    "hair": "#c0c0c0",
+    "height": 0.93,
+    "width": 1,
+    "chapters": [
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "id": "li",
+  "name": "Harvard Li",
+  "sex": "male",
+  "age": 45,
+  "build": "heavy",
+  "appearance": "A 45-year-old Taiwanese businessman speaking English with a Taiwanese Mandarin accent",
+  "hair": "as modelled",
+  "manner": "eager and brisk",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "noda",
+    "top": "#3a3a44",
+    "bottom": "#3a3a44",
+    "hat": null,
+    "hair": null,
+    "height": 0.99,
+    "width": 1.1,
+    "chapters": [
+     36
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nina",
+  "name": "Aunt Nina",
+  "sex": "female",
+  "age": 62,
+  "build": "average",
+  "appearance": "A 62-year-old American woman",
+  "hair": "dyed #9a9a9a",
+  "manner": "shrewd",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "mary",
+    "head": "lady4",
+    "top": "#7a5a6a",
+    "bottom": "#7a5a6a",
+    "hat": null,
+    "hair": "#9a9a9a",
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "id": "fidel",
+  "name": "Fidel",
+  "sex": "male",
+  "age": 16,
+  "build": "slight",
+  "appearance": "A 17-year-old Filipino young man speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "eager",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "wing",
+    "top": "#8a8068",
+    "bottom": "#5a5040",
+    "hat": null,
+    "hair": null,
+    "height": 0.93,
+    "width": 0.92,
+    "chapters": [
+     83
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bongbong",
+  "name": "Bong-Bong Gad",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old Filipino jeepney driver speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "cheerful",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "manu",
+    "top": "#6a8aa0",
+    "bottom": "#3a3a40",
+    "hat": null,
+    "hair": null,
+    "height": 1.03,
+    "width": 1,
+    "chapters": [
+     59
+    ]
+   }
+  ]
+ },
+ {
+  "id": "navylt",
+  "name": "Naval Lieutenant",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old Japanese naval officer speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "sullen",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "macarthur",
+    "top": "#6e6040",
+    "bottom": "#6e6040",
+    "hat": "peaked",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bandsman",
+  "name": "Bandsman",
+  "sex": "male",
+  "age": 22,
+  "build": "average",
+  "appearance": "A 22-year-old American Navy musician",
+  "hair": "as modelled",
+  "manner": "brash",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "officer",
+    "head": "officer",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     5
+    ]
+   }
+  ]
+ },
+ {
+  "id": "colonel",
+  "name": "The Colonel",
+  "sex": "male",
+  "age": 52,
+  "build": "average",
+  "appearance": "A 52-year-old American Marine colonel",
+  "hair": "as modelled",
+  "manner": "gruff and scheming",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "tom",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": "peaked",
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mainguy",
+  "name": "The Main Guy",
+  "sex": "male",
+  "age": 60,
+  "build": "heavy",
+  "appearance": "A 60-year-old British official",
+  "hair": "as modelled",
+  "manner": "formal",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "bald",
+    "top": "#2a2a30",
+    "bottom": "#2a2a30",
+    "hat": null,
+    "hair": null,
+    "height": 0.99,
+    "width": 1.12,
+    "chapters": [
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "id": "don",
+  "name": "The Don",
+  "sex": "male",
+  "age": 55,
+  "build": "average",
+  "appearance": "A 55-year-old Oxford professor",
+  "hair": "as modelled",
+  "manner": "dry",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "vest",
+    "head": "kepler",
+    "top": "#5a5040",
+    "bottom": "#4a4a48",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bpilot",
+  "name": "British Pilot",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old RAF pilot",
+  "hair": "as modelled",
+  "manner": "unflappable",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "otto",
+    "top": "#4a5668",
+    "bottom": "#4a5668",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "id": "woadmire",
+  "name": "Lord Woadmire",
+  "sex": "male",
+  "age": 65,
+  "build": "average",
+  "appearance": "A 65-year-old eccentric British duke",
+  "hair": "as modelled",
+  "manner": "grandiose",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "kepler",
+    "top": "#3a3a44",
+    "bottom": "#3a3a44",
+    "hat": null,
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qrtt",
+  "name": "Harriett Qrtt",
+  "sex": "female",
+  "age": 58,
+  "build": "heavy",
+  "appearance": "A 58-year-old island landlady",
+  "hair": "dyed #6a5a50",
+  "manner": "inquisitive",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "mary",
+    "head": "aunt",
+    "top": "#6a5a48",
+    "bottom": "#6a5a48",
+    "hat": null,
+    "hair": "#6a5a50",
+    "height": 1.03,
+    "width": 1.1,
+    "chapters": [
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ghnxh",
+  "name": "Ghnxh",
+  "sex": "male",
+  "age": 75,
+  "build": "average",
+  "appearance": "A 75-year-old butler",
+  "hair": "dyed #b0b0b0",
+  "manner": "disdainful",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "bald",
+    "top": "#232326",
+    "bottom": "#232326",
+    "hat": null,
+    "hair": "#b0b0b0",
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "id": "margaret",
+  "name": "Margaret",
+  "sex": "female",
+  "age": 22,
+  "build": "average",
+  "appearance": "A 22-year-old woman who works on a farm",
+  "hair": "dyed #5a3a24",
+  "manner": "playful",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "mary",
+    "head": "lady4",
+    "top": "#4a4a50",
+    "bottom": "#4a4a50",
+    "hat": null,
+    "hair": "#5a3a24",
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "id": "pilot",
+  "name": "Pilot",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old Japanese bomber pilot speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "focused",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "tom",
+    "top": "#5a4a38",
+    "bottom": "#5a4a38",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "id": "eden",
+  "name": "Commander Eden",
+  "sex": "male",
+  "age": 45,
+  "build": "average",
+  "appearance": "A 45-year-old British naval commander",
+  "hair": "as modelled",
+  "manner": "blustering",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "navy",
+    "head": "bischoff",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "id": "shales",
+  "name": "Mr. Shales",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old English radio specialist",
+  "hair": "as modelled",
+  "manner": "understated",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "argyle",
+    "head": "bald",
+    "top": "#4a4a44",
+    "bottom": "#3a3a3a",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "id": "villager",
+  "name": "Villager",
+  "sex": "male",
+  "age": 45,
+  "build": "average",
+  "appearance": "A 45-year-old New Guinea villager speaking simple English",
+  "hair": "as modelled",
+  "manner": "suspicious",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "manu",
+    "top": "#7a6a50",
+    "bottom": "#5a4a38",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     48
+    ]
+   }
+  ]
+ },
+ {
+  "id": "jsgt",
+  "name": "Sergeant",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old Japanese infantry sergeant speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "coarse",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "macarthur",
+    "top": "#7d6c45",
+    "bottom": "#7d6c45",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     48
+    ]
+   }
+  ]
+ },
+ {
+  "id": "joff",
+  "name": "Japanese Officer",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old starving Japanese officer speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "hollow",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "wing",
+    "top": "#6e6040",
+    "bottom": "#6e6040",
+    "hat": "peaked",
+    "hair": null,
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "amajor",
+  "name": "Army Major",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old American Army staff major",
+  "hair": "as modelled",
+  "manner": "condescending",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "chattan",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": "peaked",
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ferdinand",
+  "name": "Father Ferdinand",
+  "sex": "male",
+  "age": 50,
+  "build": "average",
+  "appearance": "A 50-year-old European Jesuit missionary",
+  "hair": "as modelled",
+  "manner": "wry and cultured",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "otto",
+    "top": "#232326",
+    "bottom": "#232326",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     62
+    ]
+   }
+  ]
+ },
+ {
+  "id": "customs",
+  "name": "Customs Officer",
+  "sex": "male",
+  "age": 45,
+  "build": "average",
+  "appearance": "A 45-year-old American customs officer",
+  "hair": "as modelled",
+  "manner": "gruff",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "tom",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     63
+    ]
+   }
+  ]
+ },
+ {
+  "id": "graves",
+  "name": "Sergeant Graves",
+  "sex": "male",
+  "age": 32,
+  "build": "average",
+  "appearance": "A 32-year-old American Army sergeant",
+  "hair": "as modelled",
+  "manner": "discreet",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "gi2",
+    "top": "#6b6040",
+    "bottom": "#6b6040",
+    "hat": "helmet",
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     67
+    ]
+   }
+  ]
+ },
+ {
+  "id": "boatman",
+  "name": "Boatman",
+  "sex": "male",
+  "age": 60,
+  "build": "average",
+  "appearance": "A 60-year-old Filipino boatman speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "weathered",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "pragasu",
+    "top": "#c8c0a8",
+    "bottom": "#6a6050",
+    "hat": null,
+    "hair": null,
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "id": "surgeon",
+  "name": "Oral surgeon",
+  "sex": "male",
+  "age": 32,
+  "build": "average",
+  "appearance": "A 32-year-old man, an enthusiastic surgeon",
+  "hair": "as modelled",
+  "manner": "bubbly",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "shirt",
+    "head": "doc",
+    "top": "#6a9aa0",
+    "bottom": "#6a9aa0",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     86
+    ]
+   }
+  ]
+ },
+ {
+  "id": "escort",
+  "name": "Army escort",
+  "sex": "male",
+  "age": 22,
+  "build": "average",
+  "appearance": "A 22-year-old American soldier",
+  "hair": "as modelled",
+  "manner": "plain",
+  "lines": 2,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "gi",
+    "top": "#6b6040",
+    "bottom": "#6b6040",
+    "hat": "helmet",
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     89
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sinkov",
+  "name": "Abraham Sinkov",
+  "sex": "male",
+  "age": 36,
+  "build": "average",
+  "appearance": "A 36-year-old American man from New York",
+  "hair": "as modelled",
+  "manner": "courteous",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "loeb",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     57
+    ]
+   }
+  ]
+ },
+ {
+  "id": "jon",
+  "name": "Jon",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old American man",
+  "hair": "as modelled",
+  "manner": "timid",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "scholar",
+    "head": "young",
+    "top": "#5a4a5a",
+    "bottom": "#34363c",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mikulski",
+  "name": "Private Mikulski",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A huge 30-year-old Polish-British commando with a Polish-tinged British accent",
+  "hair": "as modelled",
+  "manner": "growling",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "young",
+    "top": "#5c5a3c",
+    "bottom": "#5c5a3c",
+    "hat": "helmet",
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "id": "jack",
+  "name": "Uncle Jack",
+  "sex": "male",
+  "age": 55,
+  "build": "average",
+  "appearance": "A 55-year-old American expatriate businessman",
+  "hair": "as modelled",
+  "manner": "jovial",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "old",
+    "top": "#c8bca0",
+    "bottom": "#c8bca0",
+    "hat": null,
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     7
+    ]
+   }
+  ]
+ },
+ {
+  "id": "juan",
+  "name": "Juan",
+  "sex": "male",
+  "age": 28,
+  "build": "average",
+  "appearance": "A 28-year-old Filipino man speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "helpful",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "doc",
+    "top": "#c8c0a8",
+    "bottom": "#6a6050",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     75
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mcteague",
+  "name": "Mrs. McTeague",
+  "sex": "female",
+  "age": 55,
+  "build": "heavy",
+  "appearance": "A 55-year-old Australian landlady",
+  "hair": "dyed #8a8a8a",
+  "manner": "motherly",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "mary",
+    "head": "aunt",
+    "top": "#5a5060",
+    "bottom": "#5a5060",
+    "hat": null,
+    "hair": "#8a8a8a",
+    "height": 0.98,
+    "width": 1.1,
+    "chapters": [
+     57
+    ]
+   }
+  ]
+ },
+ {
+  "id": "prag",
+  "name": "Dr. Pragasu",
+  "sex": "male",
+  "age": 42,
+  "build": "average",
+  "appearance": "A 42-year-old Southeast Asian government minister educated in California",
+  "hair": "as modelled",
+  "manner": "relaxed and witty",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "pragasu",
+    "top": "#4a4a50",
+    "bottom": "#4a4a50",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "id": "red",
+  "name": "Uncle Red",
+  "sex": "male",
+  "age": 60,
+  "build": "average",
+  "appearance": "A 60-year-old American mathematics professor",
+  "hair": "as modelled",
+  "manner": "pedantic",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "kepler",
+    "top": "#6a5a48",
+    "bottom": "#4a4a50",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "id": "jackie",
+  "name": "Jackie Woo",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old Malaysian Chinese bodyguard speaking English with a clipped Singaporean accent",
+  "hair": "as modelled",
+  "manner": "terse and alert",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "macarthur",
+    "top": "#8a8a70",
+    "bottom": "#4a4a40",
+    "hat": null,
+    "hair": null,
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     59
+    ]
+   }
+  ]
+ },
+ {
+  "id": "organist",
+  "name": "The Organist",
+  "sex": "male",
+  "age": 68,
+  "build": "average",
+  "appearance": "A 68-year-old American church organist",
+  "hair": "as modelled",
+  "manner": "kindly",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "otto",
+    "top": "#232326",
+    "bottom": "#232326",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "examiner",
+  "name": "Navy Examiner",
+  "sex": "male",
+  "age": 45,
+  "build": "average",
+  "appearance": "A 45-year-old American Navy recruiter",
+  "hair": "as modelled",
+  "manner": "bored",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "navy",
+    "head": "bischoff",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gate",
+  "name": "Gate Attendant",
+  "sex": "female",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old Filipina airline attendant speaking English with a light Filipino accent",
+  "hair": "as modelled",
+  "manner": "polite",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "glory",
+    "head": "filipina",
+    "top": "#2a3a5a",
+    "bottom": "#2a3a5a",
+    "hat": null,
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "immig",
+  "name": "Immigration Officer",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old Filipino immigration officer speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "officious",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "beck",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "pascual",
+  "name": "Mr. Pascual",
+  "sex": "male",
+  "age": 55,
+  "build": "average",
+  "appearance": "A 55-year-old Filipino gentleman speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "gracious",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "furu",
+    "top": "#c8c0a8",
+    "bottom": "#6a6050",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mrspascual",
+  "name": "Mrs. Pascual",
+  "sex": "female",
+  "age": 50,
+  "build": "average",
+  "appearance": "A 50-year-old Filipina mother speaking English with a Filipino accent",
+  "hair": "dyed #5a5a5a",
+  "manner": "anxious",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "glory",
+    "head": "lady2",
+    "top": "#5a5a6a",
+    "bottom": "#5a5a6a",
+    "hat": null,
+    "hair": "#5a5a5a",
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bellman",
+  "name": "Bellman",
+  "sex": "male",
+  "age": 65,
+  "build": "average",
+  "appearance": "A 65-year-old Filipino hotel bellman speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "courteous",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "eb",
+    "top": "#6a2c2c",
+    "bottom": "#6a2c2c",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "calesa",
+  "name": "Calesa Driver",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old Filipino carriage driver speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "wheedling",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "noda",
+    "top": "#c8c0a8",
+    "bottom": "#6a6050",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "carson",
+  "name": "Mary Ann Carson",
+  "sex": "female",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old American businesswoman",
+  "hair": "as modelled",
+  "manner": "polished",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "glory",
+    "head": "lady5",
+    "top": "#8a78a8",
+    "bottom": "#8a78a8",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "id": "raider",
+  "name": "Marine Raider",
+  "sex": "male",
+  "age": 24,
+  "build": "average",
+  "appearance": "A 24-year-old American Marine",
+  "hair": "as modelled",
+  "manner": "hoarse",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "young",
+    "top": "#56603c",
+    "bottom": "#56603c",
+    "hat": "bushhat",
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "id": "major",
+  "name": "The Major",
+  "sex": "male",
+  "age": 42,
+  "build": "average",
+  "appearance": "A 42-year-old American Marine staff officer",
+  "hair": "as modelled",
+  "manner": "clipped",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "comstock",
+    "top": "#8a7a55",
+    "bottom": "#8a7a55",
+    "hat": "peaked",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "id": "royalmarine",
+  "name": "Royal Marine",
+  "sex": "male",
+  "age": 28,
+  "build": "average",
+  "appearance": "A 28-year-old British Royal Marine with a rough Cockney accent",
+  "hair": "as modelled",
+  "manner": "gruff",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "beck",
+    "top": "#6e5c3c",
+    "bottom": "#6e5c3c",
+    "hat": "brodie",
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ernesto",
+  "name": "Ernesto",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old Filipino boat pilot speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "steady",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "doc",
+    "top": "#6a8aa0",
+    "bottom": "#3a3a40",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "commuter",
+  "name": "Commuter",
+  "sex": "male",
+  "age": 50,
+  "build": "average",
+  "appearance": "A 50-year-old London commuter",
+  "hair": "as modelled",
+  "manner": "wry",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "argyle",
+    "head": "otto",
+    "top": "#8a7a60",
+    "bottom": "#3e3a36",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rafguard",
+  "name": "RAF Guard",
+  "sex": "male",
+  "age": 25,
+  "build": "average",
+  "appearance": "A 25-year-old British airman with a Welsh accent",
+  "hair": "as modelled",
+  "manner": "brisk",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "tom",
+    "top": "#4a5668",
+    "bottom": "#4a5668",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wren",
+  "name": "Wren",
+  "sex": "female",
+  "age": 24,
+  "build": "average",
+  "appearance": "A 24-year-old British naval servicewoman",
+  "hair": "as modelled",
+  "manner": "crisp",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "wren",
+    "head": "lady",
+    "top": "#b8c0cc",
+    "bottom": "#1e2433",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rider",
+  "name": "Dispatch Rider",
+  "sex": "male",
+  "age": 21,
+  "build": "average",
+  "appearance": "A 21-year-old British dispatch rider with a Scottish accent",
+  "hair": "as modelled",
+  "manner": "hurried",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "young",
+    "top": "#6e5c3c",
+    "bottom": "#6e5c3c",
+    "hat": "brodie",
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     19
+    ]
+   }
+  ]
+ },
+ {
+  "id": "homeguard",
+  "name": "Home Guard",
+  "sex": "male",
+  "age": 70,
+  "build": "average",
+  "appearance": "A 70-year-old island Home Guard volunteer",
+  "hair": "as modelled",
+  "manner": "creaky",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "young",
+    "top": "#6e5c3c",
+    "bottom": "#6e5c3c",
+    "hat": "brodie",
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ausguard",
+  "name": "Australian Guard",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old Australian soldier",
+  "hair": "as modelled",
+  "manner": "laconic",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "old",
+    "top": "#8a7a50",
+    "bottom": "#8a7a50",
+    "hat": "bushhat",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "id": "steve",
+  "name": "Steve",
+  "sex": "male",
+  "age": 24,
+  "build": "average",
+  "appearance": "A 24-year-old Southeast Asian guide speaking English with a light Malay accent",
+  "hair": "as modelled",
+  "manner": "upbeat",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "beck",
+    "top": "#c07a28",
+    "bottom": "#3a4250",
+    "hat": "hardhat",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "id": "radiosgt",
+  "name": "Radio Platoon Sergeant",
+  "sex": "male",
+  "age": 32,
+  "build": "average",
+  "appearance": "A 32-year-old Japanese sergeant speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "exhausted",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "argyle",
+    "head": "noda",
+    "top": "#8a7a60",
+    "bottom": "#3e3a36",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "id": "photog",
+  "name": "Photographer",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old American army technician",
+  "hair": "as modelled",
+  "manner": "fussy",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "argyle",
+    "head": "comstock",
+    "top": "#a8a090",
+    "bottom": "#3e3a36",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     29
+    ]
+   }
+  ]
+ },
+ {
+  "id": "navoff",
+  "name": "Naval Officer",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old American naval officer",
+  "hair": "as modelled",
+  "manner": "urgent",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "officer",
+    "head": "officer",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     32
+    ]
+   }
+  ]
+ },
+ {
+  "id": "harvey",
+  "name": "Harvey",
+  "sex": "male",
+  "age": 20,
+  "build": "average",
+  "appearance": "A 20-year-old American sailor",
+  "hair": "as modelled",
+  "manner": "nervous",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "khaki",
+    "head": "eb",
+    "top": "#4a5a78",
+    "bottom": "#2c3650",
+    "hat": "sailorcap",
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kulu",
+  "name": "Kulu Soldier",
+  "sex": "male",
+  "age": 18,
+  "build": "average",
+  "appearance": "An 18-year-old naive Japanese country boy speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "naive",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "furu",
+    "top": "#7d6c45",
+    "bottom": "#7d6c45",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     37
+    ]
+   }
+  ]
+ },
+ {
+  "id": "okinawan",
+  "name": "Okinawan Soldier",
+  "sex": "male",
+  "age": 28,
+  "build": "average",
+  "appearance": "A 28-year-old Okinawan soldier speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "parched",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "macarthur",
+    "top": "#7d6c45",
+    "bottom": "#7d6c45",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "id": "tokyo",
+  "name": "Tokyo Soldier",
+  "sex": "male",
+  "age": 19,
+  "build": "average",
+  "appearance": "A 19-year-old Japanese city boy speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "frightened",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "macarthur",
+    "top": "#7d6c45",
+    "bottom": "#7d6c45",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "id": "geng",
+  "name": "German Engineer",
+  "sex": "male",
+  "age": 45,
+  "build": "average",
+  "appearance": "A 45-year-old German engineer speaking English with a strong German accent",
+  "hair": "as modelled",
+  "manner": "boastful",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "shirt",
+    "head": "bald",
+    "top": "#b0b8c0",
+    "bottom": "#4a4a50",
+    "hat": "hardhat",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "id": "elmer",
+  "name": "Elmer",
+  "sex": "male",
+  "age": 50,
+  "build": "heavy",
+  "appearance": "A 50-year-old American academic",
+  "hair": "as modelled",
+  "manner": "booming",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "otto",
+    "top": "#5a5048",
+    "bottom": "#5a5048",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1.1,
+    "chapters": [
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "id": "jcorp",
+  "name": "Corporal",
+  "sex": "male",
+  "age": 22,
+  "build": "average",
+  "appearance": "A 22-year-old Japanese corporal speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "desperate",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "furu",
+    "top": "#7d6c45",
+    "bottom": "#7d6c45",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 0.97,
+    "width": 1,
+    "chapters": [
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "aurora",
+  "name": "Aurora Taal",
+  "sex": "female",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old glamorous Filipina socialite",
+  "hair": "as modelled",
+  "manner": "silken",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "glory",
+    "head": "lady3",
+    "top": "#7a3440",
+    "bottom": "#7a3440",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     56
+    ]
+   }
+  ]
+ },
+ {
+  "id": "angelo",
+  "name": "Angelo",
+  "sex": "male",
+  "age": 28,
+  "build": "average",
+  "appearance": "A 28-year-old Italian pilot speaking English with an Italian accent",
+  "hair": "dyed #1a1410",
+  "manner": "gentle",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "shirt",
+    "head": "doc",
+    "top": "#8a8478",
+    "bottom": "#3a3a3a",
+    "hat": null,
+    "hair": "#1a1410",
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     58
+    ]
+   }
+  ]
+ },
+ {
+  "id": "doctor",
+  "name": "Doctor",
+  "sex": "male",
+  "age": 55,
+  "build": "average",
+  "appearance": "A 55-year-old Swedish country doctor speaking English with a Swedish accent",
+  "hair": "as modelled",
+  "manner": "sober",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "old",
+    "top": "#cfcabb",
+    "bottom": "#4a4d52",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nun",
+  "name": "Nun",
+  "sex": "female",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old Filipina nun speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "soothing",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "glory",
+    "head": "lady2",
+    "top": "#c8c8c0",
+    "bottom": "#c8c8c0",
+    "hat": "veil",
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     62
+    ]
+   }
+  ]
+ },
+ {
+  "id": "moto",
+  "name": "Motorcycle Driver",
+  "sex": "male",
+  "age": 23,
+  "build": "average",
+  "appearance": "A 23-year-old Japanese soldier speaking English with a Japanese accent",
+  "hair": "as modelled",
+  "manner": "chatty",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "goto",
+    "head": "macarthur",
+    "top": "#7d6c45",
+    "bottom": "#7d6c45",
+    "hat": "fieldcap",
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     62
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mnrh",
+  "name": "Rev. Dr. Mnrh",
+  "sex": "male",
+  "age": 55,
+  "build": "average",
+  "appearance": "A 55-year-old stout minister in Australia",
+  "hair": "as modelled",
+  "manner": "genial",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "old",
+    "top": "#232326",
+    "bottom": "#232326",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     64
+    ]
+   }
+  ]
+ },
+ {
+  "id": "drkh",
+  "name": "Mr. Drkh",
+  "sex": "male",
+  "age": 70,
+  "build": "average",
+  "appearance": "A 70-year-old church organist",
+  "hair": "as modelled",
+  "manner": "cantankerous",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "old",
+    "head": "tom",
+    "top": "#4a4038",
+    "bottom": "#4a4038",
+    "hat": null,
+    "hair": null,
+    "height": 1.01,
+    "width": 1,
+    "chapters": [
+     64
+    ]
+   }
+  ]
+ },
+ {
+  "id": "airman",
+  "name": "Airman",
+  "sex": "male",
+  "age": 22,
+  "build": "average",
+  "appearance": "A 22-year-old American airman",
+  "hair": "as modelled",
+  "manner": "breezy",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "marine",
+    "head": "gi2",
+    "top": "#6b6040",
+    "bottom": "#6b6040",
+    "hat": "helmet",
+    "hair": null,
+    "height": 0.99,
+    "width": 1,
+    "chapters": [
+     69
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bruce",
+  "name": "Bruce",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old American programmer",
+  "hair": "as modelled",
+  "manner": "mild",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "shirt",
+    "head": "chester",
+    "top": "#3e5a50",
+    "bottom": "#34363c",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     76
+    ]
+   }
+  ]
+ },
+ {
+  "id": "devorah",
+  "name": "Devorah",
+  "sex": "female",
+  "age": 34,
+  "build": "average",
+  "appearance": "A 34-year-old woman",
+  "hair": "dyed #2a1e18",
+  "manner": "composed",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "woman",
+    "head": "lady7",
+    "top": "#7a6a5a",
+    "bottom": "#3a3a44",
+    "hat": null,
+    "hair": "#2a1e18",
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     78
+    ]
+   }
+  ]
+ },
+ {
+  "id": "pedro",
+  "name": "Pedro",
+  "sex": "male",
+  "age": 30,
+  "build": "average",
+  "appearance": "A 30-year-old Filipino guerrilla speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "tough",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "furu",
+    "top": "#c8c0a8",
+    "bottom": "#6a6050",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "id": "calagua",
+  "name": "Mr. Calagua",
+  "sex": "male",
+  "age": 55,
+  "build": "average",
+  "appearance": "A 55-year-old Filipino bank manager speaking English with a Filipino accent",
+  "hair": "as modelled",
+  "manner": "careful",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "doc",
+    "top": "#c8c0b0",
+    "bottom": "#6a6458",
+    "hat": null,
+    "hair": null,
+    "height": 1,
+    "width": 1,
+    "chapters": [
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "id": "insp",
+  "name": "Customs inspector",
+  "sex": "male",
+  "age": 40,
+  "build": "average",
+  "appearance": "A 40-year-old Southeast Asian customs inspector speaking English with a light accent",
+  "hair": "as modelled",
+  "manner": "stern",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "suit",
+    "head": "comstock",
+    "top": null,
+    "bottom": null,
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     82
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gu",
+  "name": "Mr. Gu",
+  "sex": "male",
+  "age": 60,
+  "build": "average",
+  "appearance": "A 60-year-old Chinese merchant in Manila speaking English with a Chinese accent",
+  "hair": "as modelled",
+  "manner": "patient",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "civ",
+    "head": "noda",
+    "top": "#a8a090",
+    "bottom": "#4a4a48",
+    "hat": null,
+    "hair": null,
+    "height": 0.98,
+    "width": 1,
+    "chapters": [
+     91
+    ]
+   }
+  ]
+ },
+ {
+  "id": "engineer",
+  "name": "Engineer",
+  "sex": "male",
+  "age": 35,
+  "build": "average",
+  "appearance": "A 35-year-old British man, a signals engineer",
+  "hair": "as modelled",
+  "manner": "matter-of-fact",
+  "lines": 1,
+  "costumes": [
+   {
+    "body": "vest",
+    "head": "furu",
+    "top": "#6a6458",
+    "bottom": "#3e3a36",
+    "hat": null,
+    "hair": null,
+    "height": 1.02,
+    "width": 1,
+    "chapters": [
+     93
+    ]
+   }
+  ]
+ }
+]

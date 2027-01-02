@@ -1,0 +1,164 @@
+# 11 | Wang's Carpets | Orpheus, orbiting Vega · 10 September 4309 | Beneath an alien ocean, living mathematics dreams in sixteen dimensions.
+
+== chimes | Three chimes
+set pool
+music orpheus
+body yat
+cast pao pao near
+talk
+! sfx chimes3
+pao:joy/laughing with delight | {laugh} Three chimes! There's life here!
+n:wonder/bright | Vega burned blue and white, and below turned Orpheus, a cloudless world of deep water.
+! cue appear ele
+ele:tease/playful ambush | Got you! I've been waiting forever, sleepyhead.
+pao:joke/mock indifference | I woke the moment there was something worth seeing.
+ele:sad/more serious | The Fomalhaut ship was lost on the way. And I only wake for the first life we find. Every other you will be without me.
+pao:tease/tender teasing | Does that make you worth a thousand Elenas?
+ele:warm/smiling | Five hundred. There's still the pair of us on Earth. But five hundred isn't very poetic.
+end
+
+== pinatubo | Satellite Pinatubo
+set pinatubo
+music orpheus
+body yat
+cast pao pao near
+cast ele ele near2
+cast her her near3
+cast lie lie near4
+cast kar kar near5
+talk
+her:joke/flamboyant host | Welcome to Satellite Pinatubo! We'd have met on the surface, but some people think even pretending is reckless.
+lie:cross/earnest protest | Hermann wants to pour machines into that ocean before we know what's living in it.
+kar:wry/dry | And we never will know, if you get your way.
+end
+roam Hear out the crew on the frame above Orpheus
+need lie | Liesl
+lie:plead/sincere | Those drifting carpets may be simple. Something smaller and stranger might not be. Give it a few centuries.
+done
+need ele | Elena
+ele:firm/impatient | The probes are tiny and harmless. If we won't take the smallest risk, why did we come?
+done
+need sun | A faint yellow star
+pao:tender/homesick wonder | There, near Sirius. That faint one is our sun.
+done
+end
+talk
+pao:brave/deciding | This world is precious, and so is this moment. Whatever lives down there could vanish while we hesitate.
+lie:sad/quietly firm | And if we harm it, that would be a tragedy.
+end
+
+== father | Father and son
+set dodeca
+music orpheus
+body yat
+cast pao pao near
+cast orl orl2 near2
+talk
+n:think/reflective | A message from the Paolo left on Earth had followed him across the dark.
+earth:think/thoughtful, searching | Any future is open to us. That's why we need to meet others who have faced the same freedom, and learned how to live.
+orl:proud/zealous | First alien life! This is the hook that will drag the other cities out of their dreams.
+pao:cross/needling | Caring about the real universe is just one choice among many, Father.
+orl:bitter/wounded | You take far too much for granted.
+end
+
+== descent | Descent
+set descent
+music orpheus
+body mote
+talk
+n:calm/brisk | The vote passed narrowly. Ceramic seeds no wider than a thumb fell toward the sea.
+end
+play flight descent | Dive with the probes into the deep ocean of Orpheus
+@0.6 her:joy/jubilant | They're down! This calls for a party!
+end
+
+== heart | The Heart
+set heart
+music heart
+body yat
+cast pao pao near
+cast her her near2
+cast kar kar near3
+talk
+her:sly/gossiping | Strange flares around Sirius. Rumour says your old robot friends plan to tow away a white dwarf.
+kar:wry/deadpan | I don't listen to rumours.
+! sfx chime
+n:wonder/astonished | Then the first images arrived. Each carpet was a single molecule, a folded sheet weighing twenty-five thousand tonnes.
+pao:confused/baffled | How does a thing like that grow?
+her:think/fascinated | Twenty thousand kinds of tile. Each edge builds the next piece to match.
+kar:sly/with quiet delight | Wang tiles. After two thousand years, an old mathematician's puzzle has come alive.
+end
+play tiles carpet | Grow the carpet by matching each tile to its neighbours
+end
+talk
+kar:proud/pleased | We'll call them Wang's Carpets.
+end
+
+== garden | Orlando's garden
+set garden
+music grief
+body yat
+cast pao pao near
+cast orl orl2 near2
+talk
+orl:calm/subdued | There's something you should hear. The other me, back on Earth, chose to end his life.
+pao:surprise/shocked | What? Why?
+orl:weary/heavy | He left no reason. Perhaps he trusted us. Perhaps he couldn't bear the waiting.
+pao:shy/awkwardly comforting | Things are better there now. When this news arrives...
+orl:joke/gruff, breaking into a laugh | Don't fuss. Leave the future in your hands? I'd have to be out of my mind.
+end
+
+== secret | The secret ocean
+set tiles
+music secret
+body mote
+talk
+kar:tense/barely contained excitement | These tiles compute, Paolo. Each row is the next step of a calculation. The whole carpet is a living computer.
+pao:wry/skeptical | So is a glass of water. What's it computing?
+kar:sly/mysterious | Come and see.
+end
+play flight tiles | Rise over the growing edge of the carpet
+@0.4 kar:tease/leading him on | One dimension. Nothing interesting could happen here. Right?
+end
+
+== hyper | Sixteen dimensions
+set hyper
+music secret
+body mote
+talk
+! sfx burstsoft
+pao:surprise/overwhelmed | Sixteen dimensions? Karpal, you used to be a robot!
+kar:cross/offended | Why do you think I joined you people? I thought you were flexible!
+pao:wry/giving in | {sigh} Nobody hears about this. Show me how to see it.
+end
+roam Shift through hidden dimensions and find the life inside the carpet
+slices 3
+need coral | Drifting coral
+pao:wonder/breathless awe | It's moving. Branching like coral, in directions I never had before.
+done
+need jelly | A drifting bloom
+n:wonder/enchanted | Jellyfish trailing impossible tendrils. Flowers with no stems. Knots of glittering claws.
+done
+then squid | The squid
+kar:warm/proudly | I call them squid. There's no light here. They speak by touch.
+pao:whisper/hardly daring | Are they aware?
+kar:firm/quietly certain | They hold pictures of each other's minds, and of their own. I'd call that a mind.
+done
+end
+talk
+pao:bitter/laughing in dismay | The first alien minds, and they live sealed inside a computer. Everything we set out to disprove.
+kar:proud/cheerful spin | Or proof that only by crossing real space could we find something stranger than any dream back home.
+end
+
+== farewell | Toward Regulus
+set pinatubo2
+music grief
+body yat
+cast pao pao near
+cast ele ele near2
+talk
+n:calm/wistful | A copy of Elena rode a beam of light out toward the other ships.
+ele:hope/confident | There will be stranger worlds than this one.
+pao:sad/plaintive | Then where is someone we could speak with? Someone to teach us?
+ele:joke/sudden soft laugh | {laugh} I was just thinking. Perhaps the squid are asking the very same thing.
+end

@@ -1,0 +1,49 @@
+# 17 | Partition of Unity | U*, the macrosphere | Forty-six go onward. One father stays behind.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near
+talk
+pao:sad/heavy with regret | That should have been my burden.
+yat:tender/consoling | It didn't destroy him. And perhaps no one else could have done it.
+pao:bitter/quietly | It still cost too much.
+yat:think/gently | Better that than being carried along as baggage.
+pao:wry/rueful | Tell me about it.
+end
+
+== gate | The second gate
+set facility
+music voyage
+body yat
+cast orl orl2 near
+cast pao pao near2
+talk
+n:calm/steady | The Transmuters had marked their next door with a slab of impossibly pure stone. Forty-six travellers made ready to follow.
+pao:plead/hopeful | Are you sure? It's ordinary space on the other side. Galaxies. Planets.
+orl:firm/resolved | If our galaxy can't be saved, I'll carry the proof home myself. Then I'll come. Not before.
+end
+roam Say farewell before passing through the gate
+need orl | Orlando
+yat:joke/calling cheerfully | I'll save you a planet, Orlando! New Atlanta!
+orl:wry/gruffly fond | Keep your planet. Find me one small island.
+done
+then gate | The gate
+done
+end
+talk
+! cue appear clone
+clone:hope/encouraging | They'll find the answer. You should be glad.
+orl:bitter/gloomy | The answer will probably be beyond us.
+clone:warm/smiling | Nothing is beyond us.
+orl:tender/without hesitation | Come back to me. All of you. I'll take every one of you in.
+clone:sad/gently | The last of us wants to stay with the Hermits. The others would rather end.
+clone:shy/softly | But I would come home, if you'll have me.
+orl:curious/searching | What will you bring with you?
+clone:tender/tender | A faint ache, so you remember holding something larger than yourself.
+orl:wry/touched | So I'll dream in five dimensions?
+clone:warm/smiling | Now and then.
+end
+play flight gate | Pass through into the second macrosphere
+end

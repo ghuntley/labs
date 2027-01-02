@@ -88,12 +88,13 @@ export function shot(g, from, look, o = {}) {
     const d = Math.hypot(from[0] - L[0], from[1] - L[1], from[2] - L[2]), k = 1 + (1.2 - g.aspect) * 0.75;
     fov = Math.max(fov, Math.min(75, 2 * Math.atan(o.fit / 2 / d / g.aspect) * 180 / PI) / k); push = 0;
   }
-  return g.cam.shot({ from, at: L, fov, sec, blur: o.blur ?? 0.15, ease: o.ease || 'linear', to: o.to || (push ? { from: mixV(from, L, push) } : undefined), ...o.x });
+  const subject = o.subject ?? (Array.isArray(look) ? undefined : look);
+  return g.cam.shot({ from, at: L, fov, sec, blur: o.blur ?? 0.15, ease: o.ease || 'linear', subject, light: o.light, focus: o.focus, to: o.to || (push ? { from: mixV(from, L, push) } : undefined), ...o.x });
 }
 // Establishing move that the scene waits on.
 export async function establish(g, from, look, to, o = {}) {
   const sec = g.quick ? 0.05 : o.sec ?? FEEL.establishSec;
-  await g.cam.shot({ from, at: look, fov: o.fov ?? 50, sec, blur: 0.05, ease: 'inOut', to: { from: to || mixV(from, look, 0.15), at: o.look2 || look, fov: o.fov2 ?? o.fov ?? 50 } });
+  await g.cam.shot({ from, at: look, fov: o.fov ?? 50, sec, blur: o.blur ?? 0.05, subject: o.subject, light: o.light, ease: 'inOut', to: { from: to || mixV(from, look, 0.15), at: o.look2 || look, fov: o.fov2 ?? o.fov ?? 50 } });
 }
 // Conversation in a cutscene.
 export const scene = (g, ids, o = {}) => { const l = seq(g, ids); return g.cine ? g.talk(l, o) : g.cut(() => g.talk(l, o), o); };
@@ -105,7 +106,7 @@ export async function react(g, a, face, o = {}) {
   a = g.find(a); if (!a) return;
   if (face) a.emote(face, o.w ?? 0.9);
   if (o.clip) a.play(o.clip, { upper: o.upper });
-  if (g.cine && o.cam !== false) g.cam.frame(a, o.cam || 'close', { sec: 2, side: o.side ?? 1, with: o.with });
+  if (g.cine && o.cam !== false) g.cam.frame(a, o.cam || 'close', { sec: 2, side: o.side ?? 1, fixedSide: o.side !== undefined, with: o.with, light: o.light });
   await g.wait(o.sec ?? FEEL.reactHoldSec);
   if (!o.keep) a.emote('neutral');
 }
@@ -159,47 +160,75 @@ export function cruise(g, car, mps = 22, o = {}) {
 // Cameras fixed to a car. rel and relAt are [right, up, fwd], measured against the real cabins:
 // the convertible's windscreen tops out at 1.44 m with its mirror at 1.34 m, and the cruiser has a cage 0.36 m behind its middle.
 export const CARCAM = {
-  hood: { rel: [0, 1.32, 3.0], relAt: [0, 1.12, -0.3], fov: 30 },
-  grille: { rel: [0.6, 0.9, 9], relAt: [0, 0.9, 0], fov: 24 },
-  driver: { rel: [0.2, 1.24, 0.5], relAt: [-0.38, 1.13, -0.2], fov: 46 },
-  rider: { rel: [-0.2, 1.24, 0.5], relAt: [0.38, 1.13, -0.2], fov: 46 },
+  hood: { rel: [0.35, 1.5, 5.2], relAt: [0, 1.08, -0.4], fov: 13, blur: 0.5 },
+  grille: { rel: [1.4, 0.9, 14], relAt: [0, 0.85, 0], fov: 15, blur: 0.4 },
+  driver: { rel: [0.2, 1.24, 0.5], relAt: [-0.38, 1.13, -0.2], fov: 40 },
+  rider: { rel: [-0.2, 1.24, 0.5], relAt: [0.38, 1.13, -0.2], fov: 40 },
   rear: { rel: [0, 1.5, -0.15], relAt: [0, 1.1, -1.0], fov: 60 },
-  side: { rel: [4.2, 1.25, 0.4], relAt: [0, 0.95, -0.3], fov: 38 },
-  sideL: { rel: [-4.2, 1.25, 0.4], relAt: [0, 0.95, -0.3], fov: 38 },
-  chase: { rel: [0.8, 2.2, -6.5], relAt: [0, 1, 4], fov: 50 },
-  dash: { rel: [0, 1.21, 0.6], relAt: [0, 1.11, -0.3], fov: 66 },
+  side: { rel: [7, 1.2, 1.2], relAt: [0, 0.95, -0.3], fov: 21, blur: 0.45 },
+  sideL: { rel: [-7, 1.2, 1.2], relAt: [0, 0.95, -0.3], fov: 21, blur: 0.45 },
+  quarter: { rel: [2.6, 1.5, 3.6], relAt: [0, 1.1, -0.5], fov: 17, blur: 0.5 },
+  chase: { rel: [0.8, 1.9, -9], relAt: [0, 1, 4], fov: 36 },
+  dash: { rel: [0, 1.21, 0.6], relAt: [0, 1.11, -0.3], fov: 62 },
   back: { rel: [0, 1.5, -0.15], relAt: [0, 1.1, -1.0], fov: 60 },
 };
 // The same for a closed cabin.
 export const CABCAM = {
-  hood: { rel: [-2.4, 1.6, 3.2], relAt: [0, 1.05, -0.2], fov: 40 },
-  grille: { rel: [0.6, 1.0, 9], relAt: [0, 0.95, 0], fov: 24 },
-  driver: { rel: [0.3, 1.28, 0.7], relAt: [-0.4, 1.22, 0.05], fov: 50 },
-  rider: { rel: [-0.3, 1.3, 0.7], relAt: [0.4, 1.2, 0.1], fov: 50 },
-  rear: { rel: [0.4, 1.38, -0.43], relAt: [-0.4, 1.2, -0.85], fov: 60 },
-  side: { rel: [2.2, 1.5, 2.6], relAt: [0, 1.1, -0.2], fov: 42 },
-  sideL: { rel: [-2.2, 1.5, 2.6], relAt: [0, 1.1, -0.2], fov: 42 },
-  chase: { rel: [0.8, 2.2, -6.5], relAt: [0, 1, 4], fov: 50 },
-  dash: { rel: [0, 1.28, 0.72], relAt: [0, 1.17, 0], fov: 64 },
-  back: { rel: [0.4, 1.38, -0.43], relAt: [-0.4, 1.2, -0.85], fov: 60 },
+  hood: { rel: [0.5, 1.3, 4.6], relAt: [0, 1.2, 0.1], fov: 12, blur: 0.5 },
+  grille: { rel: [1.2, 1.0, 13], relAt: [0, 0.95, 0], fov: 16, blur: 0.4 },
+  driver: { rel: [0.6, 1.3, 0.6], relAt: [-0.4, 1.22, 0.08], fov: 36 },
+  rider: { rel: [-0.6, 1.3, 0.6], relAt: [0.4, 1.21, 0.08], fov: 36 },
+  rear: { rel: [0.55, 1.35, -0.45], relAt: [-0.4, 1.2, -0.85], fov: 44 },
+  side: { rel: [2.3, 1.3, 0.75], relAt: [-0.1, 1.2, 0.1], fov: 18, blur: 0.5 },
+  sideL: { rel: [-2.3, 1.3, 0.75], relAt: [0.1, 1.2, 0.1], fov: 18, blur: 0.5 },
+  quarter: { rel: [-3.6, 1.5, 5], relAt: [0, 1.0, -0.2], fov: 24, blur: 0.4 },
+  chase: { rel: [0.8, 2.0, -9], relAt: [0, 1, 4], fov: 36 },
+  dash: { rel: [0, 1.28, 0.72], relAt: [0, 1.17, 0], fov: 60 },
+  back: { rel: [0.55, 1.35, -0.45], relAt: [-0.4, 1.2, -0.85], fov: 44 },
 };
 const closedCar = car => car.model !== 'classic';
 const inCabin = rel => Math.abs(rel[0]) < 0.9 && Math.abs(rel[2]) < 1.4;
 const flip = c => ({ ...c, rel: [-c.rel[0], c.rel[1], c.rel[2]], relAt: [-c.relAt[0], c.relAt[1], c.relAt[2]] });
 export function carCam(g, car, kind = 'hood', o = {}) {
   const c = { ...(closedCar(car) ? CABCAM : CARCAM)[kind], ...o };
-  return g.cam.shot({ mount: car, rel: c.rel, relAt: c.relAt, fov: c.fov, blur: o.blur ?? (inCabin(c.rel) ? 0.25 : 0.3), from: car.at(...c.rel), at: car.at(...c.relAt) });
+  return g.cam.shot({ mount: car, rel: c.rel, relAt: c.relAt, fov: c.fov, blur: c.blur ?? (inCabin(c.rel) ? 0.4 : 0.3), subject: c.subject, light: c.light, from: car.at(...c.rel), at: car.at(...c.relAt) });
 }
-// A single on whoever sits in one seat. `alt` picks the second angle.
+// A mount at `rel` holding `h` metres of height around the point `e`, which lands `sx` across the frame (-1 left, 1 right).
+function aimMount(rel, e, h, sx = 0, o = {}) {
+  const dx = e[0] - rel[0], dy = e[1] - rel[1], dz = e[2] - rel[2], d = Math.hypot(dx, dy, dz), l = Math.hypot(dx, dz) || 1;
+  const k = -sx * h * 0.89, A = o.aspect || 1.78, widen = A < 1.2 ? 1 + (1.2 - A) * 0.75 : 1;
+  const fov = 2 * Math.atan((A < 1.2 ? Math.max(h, 0.55 / A) : h) / 2 / d) * 180 / PI / widen;
+  // screen right in car space is (dz, -dx)
+  return { rel, relAt: [e[0] + dz / l * k, e[1] - h * (o.drop ?? 0.13), e[2] - dx / l * k], fov: clamp(fov, 7, 64), blur: o.blur ?? 0.6 };
+}
+const seatEye = (car, a) => [a.ride.off[0], a.eye[1] - car.pos[1] - 0.02, a.ride.off[2] + 0.04];
+// A single on whoever sits in one seat, from inside the cabin or close beside it. `alt` picks the second angle.
 export function seatCam(car, a, alt = false) {
   const [x, , z] = a.ride.off, s = x < 0 ? -1 : 1, eye = a.eye[1] - car.pos[1];
   if (closedCar(car)) {
     // behind the cage the only clear view is across the bench from the far corner
-    if (z < -0.4) return { rel: [-s * (alt ? 0.3 : 0.42), 1.39, -0.43], relAt: [x, eye - 0.06, z], fov: alt ? 62 : 58 };
-    return { rel: [-s * (alt ? 0.42 : 0.3), 1.29, alt ? 0.63 : 0.7], relAt: [x, eye - 0.08, z - 0.03], fov: 50 };
+    if (z < -0.4) return { rel: [-s * (alt ? 0.5 : 0.6), 1.35, alt ? -0.55 : -0.45], relAt: [x, eye - 0.07, z], fov: alt ? 40 : 36 };
+    return { rel: [-s * (alt ? 0.45 : 0.62), 1.3, alt ? 0.7 : 0.6], relAt: [x, eye - 0.08, z - 0.02], fov: alt ? 40 : 34 };
   }
-  if (z < -0.5) return { rel: [-s * (alt ? 0.3 : 0.12), alt ? 1.4 : 1.42, alt ? -0.42 : -0.25], relAt: [x, eye - 0.09, z], fov: alt ? 52 : 50 };
-  return alt ? { rel: [s * 1.5, 1.3, 0.5], relAt: [x, eye - 0.08, z - 0.05], fov: 32 } : { rel: [-s * 0.2, 1.24, 0.5], relAt: [x, eye - 0.07, z - 0.05], fov: 46 };
+  if (z < -0.5) return { rel: [-s * (alt ? 0.3 : 0.12), alt ? 1.4 : 1.42, alt ? -0.42 : -0.25], relAt: [x, eye - 0.08, z], fov: alt ? 44 : 42 };
+  return alt ? { rel: [s * 1.5, 1.3, 0.5], relAt: [x, eye - 0.08, z - 0.05], fov: 28 } : { rel: [-s * 0.2, 1.24, 0.5], relAt: [x, eye - 0.07, z - 0.05], fov: 40 };
+}
+// Long-lens mounts outside the car for one seat, best first. Each is [across, up, fwd, height, place]:
+// `across` is positive on the passenger's own side, `place` is where the face sits for someone on the left.
+const LONG = {
+  open: {
+    front: [[-1.15, 1.42, 3.1, 0.56, -0.3], [1.1, 1.5, 3.2, 0.56, 0.3], [2.6, 1.3, 0.9, 0.6, 0.3], [-1.0, 1.38, 3.4, 0.8, -0.2]],
+    rear: [[-2.3, 1.36, 0.3, 0.58, -0.3], [-2.2, 1.42, 0.7, 0.6, -0.3], [-2.6, 1.3, -0.15, 0.6, -0.3]],
+  },
+  closed: {
+    front: [[-2.1, 1.3, 0.7, 0.64, -0.3], [-0.3, 1.25, 3.2, 0.66, -0.25]],
+    rear: [],
+  },
+};
+export function longCams(car, a, o = {}) {
+  const [x, , z] = a.ride.off, s = x < 0 ? -1 : 1, e = seatEye(car, a), A = o.aspect || 1.78;
+  const list = LONG[closedCar(car) ? 'closed' : 'open'][z < -0.4 ? 'rear' : 'front'];
+  return list.map(([ac, up, fw, h, sx]) => aimMount([s * ac, up, fw], e, h * (o.zoom || 1), A < 1.1 ? 0 : -s * sx, { aspect: A }));
 }
 // Is an outside mount clear of walls, other vehicles and bystanders?
 export function mountClear(g, car, c) {
@@ -208,11 +237,20 @@ export function mountClear(g, car, c) {
   if (l > 0.1 && g.world.ray(from, d.map(v => v / l), l + 0.2)) return false;
   for (const t of g.things.values()) {
     if (t === car || !t.vehicle || !t.visible || t.gone) continue;
-    const dx = p[0] - t.pos[0], dz = p[2] - t.pos[2], co = Math.cos(t.heading), si = Math.sin(t.heading);
-    const lx = dx * co - dz * si, lz = dx * si + dz * co, ahead = t.speed ? 3 : 0.4;
-    if (Math.abs(lx) < t.size[0] / 2 + 0.5 && Math.abs(lz) < t.size[2] / 2 + ahead) return false;
+    const co = Math.cos(t.heading), si = Math.sin(t.heading), ahead = t.speed ? 3 : 0.4;
+    // the lens itself and the line of sight to it
+    for (const u of [1, 0.75, 0.5]) {
+      const q = u === 1 ? p : car.at(c.rel[0] * u, 0, c.rel[2] * u), dx = q[0] - t.pos[0], dz = q[2] - t.pos[2];
+      const lx = dx * co - dz * si, lz = dx * si + dz * co, m = u === 1 ? 0.5 : 0.1;
+      if (Math.abs(lx) < t.size[0] / 2 + m && Math.abs(lz) < t.size[2] / 2 + ahead) return false;
+    }
   }
-  for (const a of g.actors.values()) if (a.visible && !a.ride && !a.creature && flat(a.pos, p) < 0.9) return false;
+  for (const a of g.actors.values()) {
+    if (!a.visible || a.ride || a.creature) continue;
+    if (flat(a.pos, p) < 0.9) return false;
+    const rx = a.pos[0] - car.pos[0], rz = a.pos[2] - car.pos[2], vx = p[0] - car.pos[0], vz = p[2] - car.pos[2], L = Math.hypot(vx, vz) || 1, t = (rx * vx + rz * vz) / L;
+    if (t > 0.5 && t < L && Math.abs(rx * vz - rz * vx) / L < 0.5) return false;
+  }
   return true;
 }
 // Turn a passenger's eyes toward a point that travels with the car.
@@ -220,13 +258,24 @@ export function glance(a, car, rel) {
   if (!a || !FEEL.on.carGlance) return;
   a.gaze = rel ? { car: true, get eye() { return car.at(...rel); }, get gone() { return car.gone || a.ride?.host !== car; } } : null;
 }
+// The best clear mount on one passenger. `n` rotates through the choices.
+export function rideCam(g, car, a, n = 0, o = {}) {
+  const A = g.aspect || 1.78, long = longCams(car, a, { aspect: A, zoom: o.zoom });
+  const order = closedCar(car) ? [null, ...long] : long;
+  for (let i = 0; i < order.length; i++) {
+    const c = order[(n + i) % order.length];
+    if (!c) break;
+    if (mountClear(g, car, c)) return { ...c, subject: a };
+  }
+  return { ...seatCam(car, a, !closedCar(car) ? false : n % 2 === 1), subject: a };
+}
 // Talk in a car, cutting between mounts by seat.
 export async function carTalk(g, car, ids, o = {}) {
   const list = seq(g, ids), closed = closedCar(car), T = closed ? CABCAM : CARCAM, narrow = (g.aspect || 1.78) < 1;
   const riders = [...g.actors.values()].filter(a => a.ride?.host === car && !a.creature);
   let n = o.n || 0, prev = null, wides = 0;
   const wide = () => {
-    const order = closed ? ['dash', 'side', 'dash', 'hood'] : ['hood', 'side', 'dash', 'grille'];
+    const order = closed ? ['hood', 'side', 'quarter', 'dash'] : ['hood', 'quarter', 'side', 'grille'];
     for (let i = 0; i < order.length; i++) {
       const c = T[order[(wides + i) % order.length]];
       if (narrow && c === T.dash) continue;
@@ -234,25 +283,29 @@ export async function carTalk(g, car, ids, o = {}) {
     }
     return riders[0] ? seatCam(car, riders[0]) : T.dash;
   };
+  const seen = {};
   for (const id of list) {
     if (typeof id !== 'string') { await g.talk([id], { cam: false }); continue; }
     const l = g.lineOf(id), a = g.speaker(l);
     if (!g.skipping && o.cam !== false) {
-      const seated = a?.ride?.host === car;
+      const seated = a?.ride?.host === car, cut = g.cam.cover?.cuts?.[id];
       let c;
-      if (seated && (n % 4 !== 3 || narrow || a.ride.off[2] < -0.5)) { // rear passengers are hidden in the wide shots
-        c = seatCam(car, a, n % 4 === 2 || (n >> 2) % 2 === 1);
-        if (!mountClear(g, car, c)) c = seatCam(car, a);
-      } else if (a && !a.ride && !a.fixed && o.outside !== false && flat(a.pos, car.pos) < 8 && n % 4 !== 3) { g.cam.frame(a, 'medium', { sec: g.length(l) + 0.4 }); c = null; }
-      else if (!seated && narrow && (prev || riders[0])) c = seatCam(car, prev || riders[0]);
+      if (cut?.mount) c = { ...(T[cut.mount] || cut), subject: seated ? a : undefined, light: cut.light };
+      else if (seated && (cut || n % 4 !== 3 || narrow || a.ride.off[2] < -0.5)) { // rear passengers are hidden in the wide shots
+        const k = seen[a.id] = (seen[a.id] ?? (n >> 2) - 1) + 1;
+        c = rideCam(g, car, a, cut?.i ?? k, { zoom: cut?.zoom ?? ((l.power || 2) >= 3 ? 0.85 : 1) });
+        if (cut?.light !== undefined) c.light = cut.light;
+      } else if (a && !a.ride && !a.fixed && o.outside !== false && flat(a.pos, car.pos) < 8 && n % 4 !== 3) { g.cam.frame(a, 'mcu', { sec: g.length(l) + 0.4 }); c = null; }
+      else if (!seated && narrow && (prev || riders[0])) c = rideCam(g, car, prev || riders[0]);
       else c = wide();
       if (c) carCam(g, car, 'hood', c);
       if (seated && c) {
         // look across toward the listener, or just off the lens from the back seat
         const s = a.ride.off, to = (l.to && g.actors.get(l.to)) || (prev !== a && prev) || riders.find(r => r !== a);
-        const eye = a.eye[1] - car.pos[1];
-        if (s[2] < -0.4 && inCabin(c.rel)) glance(a, car, [mix(c.rel[0], s[0], 0.25), eye, c.rel[2] + 0.15]);
+        const eye = a.eye[1] - car.pos[1], out = !inCabin(c.rel);
+        if (s[2] < -0.4) glance(a, car, out ? [mix(s[0], c.rel[0], 0.6), eye, s[2] + 0.9] : [mix(c.rel[0], s[0], 0.25), eye, c.rel[2] + 0.15]);
         else if (s[0] > 0 && to?.ride?.host === car && to.ride.off[2] > -0.4) glance(a, car, [mix(s[0], to.ride.off[0], 0.6), eye, s[2] + 0.8]);
+        else if (s[0] > 0 && out && Math.abs(c.rel[0]) > 1.8) glance(a, car, [mix(s[0], c.rel[0], 0.4), eye, s[2] + 1.2]);
       }
     }
     n++;

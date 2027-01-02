@@ -1,0 +1,115 @@
+# 16 | Duality | U*, the macrosphere | In a universe with two extra directions, a bridge must be built out of minds.
+
+== beacon | The fading beacon
+set island2
+music void
+body yat
+cast orl orl2 near
+talk
+n:solemn/lonely | Behind them, the beacon marking the doorway home dwindled with unnatural speed. Their whole universe was now a single point.
+orl:firm/bracing himself | Sweep the sky.
+end
+play tune sweep | Sweep your narrow view across the four-dimensional sky
+@0.6 orl:wonder/quietly | There. That red one. Poincaré.
+end
+talk
+orl:brave/steeling himself | Now show me all of it.
+! sfx burstsoft
+orl:fear/gasping, overwhelmed | {gasp} Too much. There are directions that aren't up, or across, or ahead.
+orl:tense/strained | Enough. Put me back.
+n:think/reflective | If the Transmuters had made this place their home, someone would have to meet them halfway.
+end
+
+== approach | Poincaré
+set poincare
+music macro
+body mote
+talk
+n:grand/awestruck | Poincaré was a rust-red sun, its glowing seas crowded with drifting continents of crystal.
+end
+play orbit well5b | Hold a powered orbit around Poincaré against five-dimensional gravity
+@0.3 pao:curious/excited | Elena's found strange chemistry along the coasts.
+@0.7 orl:cross/impatient | Just say it. Life.
+end
+
+== deck | The flight deck
+set deck
+music macro
+body yat5
+cast pao pao5 near
+cast orl orl5 near2
+talk
+n:wry/lightly | To stand upright in five dimensions, the travellers had given themselves four legs and four arms.
+pao:wry/sour | Back home they've started carving a copy of the city into a planet, in case the blast comes.
+orl:firm/defiant | If we all have to flee out here for good, so be it.
+n:sad/gently | But each step further into this world cost Orlando something of the old one, and he could feel the limit approaching.
+end
+
+== council | The Hermits
+set deck
+music macro
+body yat5
+cast ele ele5 near
+cast kar kar5 near2
+cast orl orl5 near3
+cast pao pao5 near4
+talk
+ele:firm/persuasive | One species here has no predators, no disease, no famine. We've never seen one born or die. The whole living world seems arranged to shelter them.
+kar:wry/skeptical | Lucky slugs in burrows. We should be searching the deserts.
+orl:scorn/scornful | If their paradise is sitting in a hole waiting for dinner, what could they tell us?
+ele:cross/sharply | Could you judge our library by looking at the outside of the hull?
+pao:joke/playfully | Maybe the Hermits are living cities, and the Transmuters moved in.
+end
+
+== forest | The Janus forest
+set janus
+music macro
+body yat5
+talk
+n:wonder/lush | Along the molten shore stood forests of Janus trees, drinking light from below. Their leaves burned yellow, then violet, then faded to grey.
+end
+roam Explore the hypersurface and find the Hermits' burrows
+slices 3
+need tree | A Janus tree
+think:wonder/fascinated | Each rank of trees feeds on the light the rank before it lets through.
+done
+need flyer | A gliding hunter
+think:curious/alert | Eight limbs, counting the wings. Everything here runs warm.
+done
+then burrow | A Hermit's burrow
+n:eerie/mysterious | The Hermits lived sealed in shells half grown and half dug. When two met, they waved slender stalks at one another.
+done
+end
+
+== slip | The slip
+set cabin
+music dread
+body yat
+cast orl orl2 near
+talk
+n:tense/troubling | For months Orlando crept about in a puppet Hermit, waving signals no one answered. Then word came from home.
+orl:fear/shaken | The doorway slipped. Nearly three hundred years gone in an instant. A few more slips and we'll miss the blast entirely.
+orl:grief/whispering in despair | Better if Atlanta had taken me too.
+liana2:cross/brisk, loving, ghostly | Nobody should have died. And nobody should die this time. So stop moaning and do something useful.
+orl:firm/gathering resolve | Pretending isn't enough. One mind can't stretch this far. So I'll break it into steps.
+end
+
+== chain | A bridge of selves
+set chain
+music secret
+body mote
+talk
+orl:brave/nervous laugh | {laugh} No jokes about mirrors, Liana. Please.
+clone:firm/steeling | Now take away everything I remember of my old body.
+end
+play bridge clones | Pass understanding along a chain of seven changing minds
+@0.5 n:sad/elegiac | With each link, more of Earth fell away, until only urgency remained, and the faint ache of having once belonged somewhere.
+end
+talk
+clone:calm/measured | They're intelligent. Elena was right. They shaped their world so that nothing can ever dislodge them.
+orl:dread/dreading the answer | Are they the Transmuters?
+clone:warm/gently amused | No. They were born here. This is their refuge. Their own Atlanta, made safe forever.
+clone:hope/lifting | They haven't forgotten the Transmuters, though. They can tell us the way.
+orl:urgent/desperate hope | Where?
+clone:wry/with a wistful smile | Further up. The good news is that the next universe has only four dimensions.
+end

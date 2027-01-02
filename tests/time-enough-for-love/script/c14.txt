@@ -1,0 +1,89 @@
+# 14 | Somewhere in France | The Western Front · 1918
+@about Lead a nervous private through the wire under the star shells, and find out who comes looking when the letters stop.
+@narr laz
+@kind journey
+
+## Volunteers | set=trench mood=night music=war me=laz body=lazTrench
+@alias Corporal Bronson
+@cast lieutenant b
+@cast dinkowski c
+@cast schultz d
+N wry: My sergeant's stripes didn't survive the trip. Seems the Army dislikes being told it's wrong.
+lieutenant cross: Bronson. Wire-cutting party tonight. I want you to volunteer.
+laz calm: I volunteered in April of last year, sir. Used up my quota.
+lieutenant angry: What is it, Bronson? Hoping to live forever?
+~laz wry: You have no idea, Lieutenant.
+lieutenant cold: Then it's an order. Take three men.
+= No man's land | The churned ground between the trench lines, strung with barbed wire. Before an attack, small parties crawled out at night to cut gaps through it.
+schultz calm: I'll go, Corporal.
+dinkowski fear: Take me too, Corporal. Please. I want to do my share.
+~laz weary: Bravest thing I heard all war, from the clumsiest kid in France.
+laz warm: Stay close to me, Dinkowski. When a flare goes up, you freeze.
+
+## Star shells | set=noman mood=night music=peril me=laz body=lazTrench
+@alias Corporal Bronson
+>play trek course=noman mate=dinkowski flares=1 len=300 goal="Crawl out to the wire and freeze under the flares"
+@0.05 laz hushed: Belly down. Nice and slow.
+@0.35 dinkowski fear: Corporal, I can't see the way back.
+@0.45 laz hushed: Find the Dipper. Follow it to the North Star. That's home.
+@0.75 dinkowski hope: I see it. I've got it, Corporal.
+<
+
+## Going back | set=noman mood=night music=peril me=laz body=lazTrench
+@alias Corporal Bronson
+@cast dinkowski c ground
+@do sfx flare
+dinkowski fear: Corporal! Help! I'm hit!
+~laz fierce: He's one of mine. I'm going back for him.
+>play rite kind=hold skin=rope n=2 goal="Drag Dinkowski into the shell hole"
+@0.3 laz fierce: Hold on to me. I've got you!
+<
+@do sfx boom
+@do pose laz lie
+N weary: Something hit me like a falling wall. Then I was on my back, looking at the stars.
+@do sfx geese
+@do cam sky
+N tender: And high up, I heard the wild geese calling.
+@do fade
+
+## The gray voice | set=void mood=void music=wonder me=laz body=lazTrench
+gray calm: There is no time and no space. Only the game, and you play both sides.
+laz cross: Then let me see your face.
+gray wry: Find a mirror. Or change the rules and play again.
+= A newspaper clipping | The Kansas City Post, 7 November 1918. The clipping in the Archives is brief, and the editor declines to vouch for it.
+
+## Pickup | set=bridge mood=bright music=wonder me=laz body=lazTrench
+@cast laz bedA lie
+@cast ishtar b
+@cast galahad c
+@cast ira d
+@cast justin e
+galahad urgent: Got him! Pull us up, now!
+ishtar fierce: Out of my light, all of you. Galahad, keep him with us.
+>play rite kind=hold skin=mend n=2 goal="Hold on while your friends bring you back"
+@0.2 ishtar fierce: You are not going anywhere, you stubborn old man.
+@0.7 galahad hope: Pulse is coming up. He's stabilizing.
+<
+ira warm: Justin worked it out. Your letters stopped, so we knew exactly where to look.
+justin wry: For once, careful records were of some practical use.
+laz weary: Bad dream. Did anybody... write that down?
+ira joke: {laugh} Every word.
+= The finder | A locator implanted before the trip went quiet in France in 1918. That silence, and the gap in the Delay Mail, told the rescue party when and where to come.
+
+## The editor's note | set=garden mood=golden music=theme me=laz
+@cast justin b
+@cast ira c
+@narr justin
+N story: So ends the record, as far as I am able to vouch for it.
+briggs cold: A note from his successor. The foregoing account is plainly impossible and should not be taken seriously.
+= Carolyn Briggs | The Chief Archivist who followed Justin Foote. She printed the tale of the rescue under protest.
+justin curious: One last question for the Archives, Lazarus. After everything, what is the secret?
+>parley with=justin temper=scholar need=1 resist=1 goal="Have the last word"
+! justin joy: Perfect. I have my closing line.
+? justin warm: What have twenty-three centuries taught you?
++ dodge | warm: That there's always one more road. Now switch that thing off and come watch the sunset. | justin warm: Recorder off. Good night, Lazarus.
+- plain | grave: Write this down. The meaning of it all is...
+- yarn | proud: Chapter one. In the beginning, I was born brilliant.
+<
+@do sfx geese
+laz joy: Hear those geese, Ira? I reckon it's time I was going somewhere.

@@ -1,6 +1,8 @@
 // Splits Chronicle text into the pieces one voice speaks at a time.
 // Shared by the voice builder (tests/foundation/voice) and the player.
 
+import { PIECES } from './pieces.js';
+
 const words = s => (s.match(/[A-Za-z0-9]+/g) || []).length;
 
 // Returns [{ t, q, a, b, who? }]: t is the spoken text, q marks a quotation and
@@ -69,6 +71,7 @@ export const detailItems = beat => beat.details.map((d, i) => ({ k: 'd' + i, src
 
 // What the narrator says once a task is done.
 export function taskLine(t, sectors, acts) {
+  if (t.kind === 'play') return PIECES[t.piece].done;
   if (t.kind === 'guess') return `Seldon's figure is ${t.target}%.`;
   if (t.kind === 'proj') return t.note;
   if (t.kind === 'act') return ACT_DONE[acts[t.act].id] || `${acts[t.act].name}: ${sectors[t.ids[0]].name}. The currents of history shift.`;

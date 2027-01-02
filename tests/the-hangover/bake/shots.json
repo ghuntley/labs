@@ -1,0 +1,20 @@
+[
+{"id": "02-study", "ch": "fitting", "scene": 1, "line": "offer.2", "ref": 310},
+{"id": "03-couch", "ch": "pickup", "scene": 4, "line": "worry.1", "ref": 500},
+{"id": "05-hall", "ch": "check-in", "scene": 1, "at": 2, "cam": [0, 2.2, 11, 0, 1.4, 0, 50], "ref": 855},
+{"id": "05-villa", "ch": "check-in", "scene": 2, "line": "villa.1", "at": 0.5, "ref": 983},
+{"id": "07-tooth", "ch": "wake-up", "scene": 0, "ref": 1593, "line": "mirror.2"},
+{"id": "07-wreck", "ch": "wake-up", "scene": 0, "line": "glasses.2", "at": 1.2, "ref": 1410},
+{"id": "08-lift", "ch": "clues", "scene": 0, "ref": 1733, "line": "lift.1"},
+{"id": "10-corridor", "ch": "hospital", "scene": 2, "ref": 2120, "line": "chart.1", "at": 2},
+{"id": "10-exam", "ch": "hospital", "scene": 0, "line": "exam.1", "ref": 2050},
+{"id": "11-eddie", "ch": "chapel", "scene": 1, "ref": 2275, "line": "nohug.1"},
+{"id": "11-merch", "ch": "chapel", "scene": 2, "line": "merch.1", "ref": 2350},
+{"id": "13-demo", "ch": "lockup", "scene": 5, "ref": 2990, "line": "demo.2"},
+{"id": "13-interview", "ch": "lockup", "scene": 3, "line": "news.2", "ref": 2855},
+{"id": "15-champ", "ch": "champ", "scene": 1, "ref": 3580, "line": "hush.3"},
+{"id": "16-cart", "ch": "tiger", "scene": 3, "at": 4, "ref": 3813},
+{"id": "16-piano", "ch": "tiger", "scene": 2, "ref": 3763, "line": "song.3"},
+{"id": "19-casino", "ch": "blackjack", "scene": 0, "at": 1.2, "ref": 4410},
+{"id": "19-walk", "ch": "blackjack", "scene": 0, "ref": 4438, "line": "walk.2"}
+]

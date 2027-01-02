@@ -1,0 +1,200 @@
+# 17
+s dread-
+## sched hope
+b hope
+e resolve
+n joy explain
+## drill think
+b think
+e joy-
+n0 explain
+## outline focus
+b focus
+i0 explain
+i1 @watney proud- = Markers won't work out here. Hammock cord and duct tape will.
+i2 focus
+i3 @watney joke = I'd rather not have the drill fired at my face.
+n0 tell = JPL approves the outline. Your reply leaves Venkat with two weary words. // @venkat annoyed = Seriously, Mark?
+## drilling focus
+b focus
+c15 @watney weary- = Seven hundred and sixty holes. This is going to take a while.
+c65 @watney weary = Drill. Cool. Repeat. Forever.
+e proud- = 357 holes by Sol 195. // @watney annoyed = Venkat thinks I should have more. Well, I have an opinion about Venkat.
+n sheepish joke joke hope
+## autopsy dread
+b dread
+i0 think
+i1 @watney dread- = Metal on metal.
+i2 think
+i3 explain
+i4 @watney shock = Nine thousand milliamps, through circuits built for fifty.
+d0 @watney think = Its insulation is untouched. The power came from somewhere else.
+d1 @watney doubt = The Hab lights never flickered.
+e grief
+n grim sad explain
+
+# 18
+s warm-
+## pf grim
+b grim
+i0 @watney grim
+i1 @watney resolve
+e resolve
+## ninjas joke
+b joke
+e @watney smug = From 69.2 down to about one. Most of life's problems yield to a box of pure radiation.
+n explain explain grim
+## tow focus
+b focus
+i0 @watney proud = Holds 25 km/h even loaded. Remarkable machine.
+i1 think
+i2 @watney annoyed = Call it 50 km a day. With air stops, that's 92 sols. Too long.
+e pain
+n0 joke
+## bath warm
+b think
+i0 @watney warm = Water comes out warm. Thermodynamics behaves for once.
+i1 explain
+i2 focus
+i3 tell
+i4 @watney relief+ = My first bath since Earth. Why did it take me so long to think of this?
+d0 @watney joke = Warm, certainly. Also not advisable.
+n0 wry
+## panels think
+b think
+e proud
+n explain wry wry
+## brackets focus
+b resolve
+i0 focus
+i1 explain
+i2 @watney smug = Science!
+i3 focus
+e proud
+n proud- explain
+n2 @watney nervous = The resupply launches in two days. I'm more frightened for them than for myself.
+
+# 19
+s tender
+## calls tender
+b tender-
+i0 tender
+i1 excited-
+i2 warm = He knows exactly what you like.
+o2.0 joy
+r2.0 warm
+o2.1 annoyed
+r2.1 joke
+i3 warm
+i4 nervous
+i5 plead-
+i6 sincere
+n weary
+## jiuquan warm-
+b curious
+i0 warm
+i1 relief+
+i2 proud
+i3 wry
+o3.0 wry
+r3.0 joke
+o3.1 warm-
+r3.1 cold-
+i4 disgust-
+i5 joke
+n explain sincere
+## families sad
+b sad
+i0 angry-
+i1 sad = What can you possibly tell her?
+o1.0 tender
+r1.0 sad
+o1.1 cold
+r1.1 angry
+i2 plead
+i3 sincere
+i4 grief-
+i5 tender
+n dread explain tense-
+## taiyang hope
+b hope
+c0 @control excited- = Liftoff from Jiuquan!
+c30 @venkat nervous = Come on, come on. Keep climbing.
+c60 @guo proud- = Stage separation is nominal.
+e joy = A flawless ascent. The control room cheers in two languages. // @venkat joy = A perfect launch!
+n0 sad // @zhu sad ^"A net // @venkat sincere ^"A net gain
+## dock tense
+b tense
+c0 @lewis firm = All right, Martinez. Bring it in.
+c30 @johanssen focus = Forty-three metres. Angle is good.
+c65 @johanssen focus = Twenty-two metres and closing.
+c85 @martinez smug = Come to Papa.
+e @martinez relief = Docking complete. // @johanssen relief = Seal is tight. // @lewis warm = Beck, your services won't be needed.
+n tense- tell joke
+
+# 20
+s warm
+## balloon focus
+b proud-
+i0 focus
+i1 @watney proud- = Sealed from the inside, it swells into a nice roomy dome.
+i2 explain
+i3 focus
+i4 @watney weary- = One four-hour EVA a day, and rest when my back complains.
+d0 @watney doubt = It has to live inside the pressure hull.
+## reservoir focus
+b focus
+i0 @watney joke = Or, as civilians call it, a plastic box.
+i1 explain
+i2 explain
+i3 @watney proud- = A degree a minute. Mixes nice and evenly.
+d0 @watney wry = I need a reservoir, not a kettle.
+n0 curious
+## pirate joke
+b curious
+i0 smug
+i1 curious
+o1.0 joy+
+r1.0 joke > Arrr, matey!
+o1.1 tell
+r1.1 annoyed-
+o1.2 curious
+r1.2 smug
+n0 joke
+## route awe-
+b awe-
+i0 @watney warm-
+i1 @watney joy- = An ancient river valley, aimed almost straight at my goal. It's a gift.
+i2 @watney grim
+i3 @watney think
+e resolve
+## bedroom think
+b think
+e proud-
+n weary explain joke
+## cutHab wry
+b wry
+i0 @watney firm = Not losing another three hundred litres.
+i1 focus
+i2 tense-
+i3 @watney explain = No right angles. Pressure vessels hate corners.
+i4 @watney annoyed- = Like pitching a tent from inside. While wearing armour.
+i5 focus
+e nervous
+n0 weary
+## bed2 focus
+b focus
+i0 explain
+i1 focus
+i2 @watney wry = The suit objects that its helmet is missing. Muting that alarm.
+i3 @watney joy = Fills in three seconds and holds. First try!
+d0 @watney explain = Seams are the weak points.
+n nervous wry
+## ready nervous
+b nervous
+i0 wry
+i1 curious
+o1.0 joke
+r1.0 warm
+o1.1 doubt = I suppose I could wait for a committee.
+r1.1 wry

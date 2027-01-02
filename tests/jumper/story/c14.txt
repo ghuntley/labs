@@ -1,0 +1,73 @@
+# 14 | No Harm to Your Planet | Part Five · Searching
+@about The trail leads to the Algerian coast and into the sights of the NSA.
+
+## A lead | set=cafe look=night music=tense at=table pose=sit
+@cast theo table2 sit
+theo cold: Your man was seen on holiday in Tigzirt, along the coast. The authorities made a deal with him, and they'll honor it.
+theo stern: You aren't planning anything foolish, I hope?
+davy cold: I don't know what I'll do. For now I just want to find him.
+
+## Tigzirt | set=coast look=day music=tense at=start
+@cast desk desk
+@cast server terrace
+N think: A crowded bus along the sea brought me to Tigzirt.
+>use at=desk | Ask at the hotel desk
+<
+desk nervous: I do not know this person.
+>use at=terrace | Show the waiter the photograph
+<
+server fear: No. No, I have never seen him. Please.
+N wry: The mint tea was far too sweet.
+@cast gendarme door
+gendarme command: You there! Stop!
+>escape from=gendarme to=stillwater | Get out of sight and jump
+<
+
+## December in Stanville | set=main look=snow music=home at=start
+N wry: Back in Ohio, someone had painted a call for revolution on a lamppost. Someone else had added, whenever.
+N confused: Outside Gil's Tavern, the meter on my father's car had run out.
+>use at=meter | Feed the meter
+<
+N wry: Half my change was foreign. I don't know why I did it.
+@cast dad door
+dad fear: Davy?
+N bitter: The fear on his face only made me angrier. I knocked the coins from his hand and was gone.
+
+## The blue funnel | set=coast look=dusk music=tense at=beach
+@cast tourist beach2
+>use at=beach2 | Ask along the beach
+<
+tourist think: The man with bodyguards? He stayed on a big yacht with a blue funnel. It's gone now. Ask at the harbor.
+@do sfx shutter
+N tense: Down the street, a man with a long lens was pointing it at me.
+>sneak at=dock | Lose the photographer and reach the dock
+<
+@cast dock dock2
+dock sly: Ah, the big boat. She left last night. For Sicily, I think.
+@cast gendarme pier
+N cross: He kept glancing up the pier. He'd called the police, and I was trapped at the end of it.
+>fall n=1 | Drop off the pier and jump before you hit the water
+<
+
+## Christmas Eve | set=station look=day music=home at=start
+@cast sleeper near
+N kind: Christmas Eve at Union Station. An old man limped past the holiday crowds.
+>fetch items=gift from=cliff to=near | Bring him something from Texas
+<
+N hope: Twenty thousand dollars. I hoped it would do him some good.
+
+## Mister Cox | set=office look=day music=dread at=start
+@cast prof door
+@cast cox desk sit
+cox cold: Please, come in. We've been waiting for you. I'm Brian Cox, National Security Agency.
+cox stern: What were you doing in Algeria, Mister Rice?
+davy defiant: Looking for the man who killed my mother. You know that.
+cox cold: This photograph was taken in Algeria six hours ago.
+cox angry (slamming the desk): How did you get to Washington in six hours?
+davy nervous: I want my lawyer.
+@cast agent door2
+cox smug: The doctor works with us. Who do you think called?
+N resolve: Five witnesses. I might as well make it count.
+davy flat (perfectly deadpan): Please tell your superiors. We intend no harm to your planet.
+>escape from=agent to=cliff | Jump
+<

@@ -1,0 +1,82 @@
+Blindsight: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Blindsight
+by Peter Watts (2006). Dialogue and narration are paraphrased and
+abridged for this game.
+
+Ships, creatures, buildings, props, trees, effects, sound, the map of Big Ben
+and the score were made for this game. The following freely licensed assets
+and models were used, adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the compressed drama3-small edition (https://huggingface.co/pentacoxian-dev/drama3-small-GGUF),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS
+MakeHuman base mesh, targets, rig, skins and system assets, and the MPFB 2 data
+(https://static.makehumancommunity.org, https://github.com/makehumancommunity/mpfb2).
+CC0 1.0 Universal.
+Community assets from the MakeHuman CC0 packs: clothing and hair by
+Margaret Toigo, MatCreator and culturalibre, and face units by Mika Suominen.
+culturalibre_hair_01, matcreator_mc-scifi-armor_jupiter7, matcreator_mc-skinsuit_2022,
+toigo_ankle_boots_female, toigo_curled_under_bob,
+toigo_female_suit, toigo_female_suit_2, toigo_fisherman_sweater,
+toigo_inverted_bob, toigo_male_suit_3, toigo_wool_pants
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+TEXTURES, SKIES AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aircraft_workshop_01, bank_vault, bark_willow,
+beige_wall_001, belfast_sunset_puresky, blue_metal_plate, clean_asphalt,
+concrete_tunnel, concrete_wall_008, dark_rock_02, dirty_carpet, farm_soil,
+floral_tent, hotel_room, industrial_pipe_and_valve_01, knitted_fleece,
+laminate_floor_02, large_grey_tiles, leafy_grass, leather_white, marble_01,
+metal_plate, modern_buildings_night, moon_lab, neon_photostudio,
+oak_veneer_01, qwantani_moonrise_puresky, rectangular_facade_tiles,
+red_brick_03, rock_boulder_cracked, rough_linen, rubber_tiles,
+rusty_metal_02, small_cave, smooth_concrete_floor, surgery, terrazzo_tiles,
+velour_velvet, warm_bar, white_home_studio, wood_table_worn
+
+SCANNED FURNITURE, MACHINERY AND ROCKS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Simplified and
+combined for this game.
+boulder_01, cardboard_box_01, ceramic_vase_01, concrete_road_barrier,
+desk_lamp_arm_01, dining_table, industrial_microscope,
+industrial_pastic_container, medical_box, metal_stool_02, metal_tool_chest,
+metal_toolbox, metal_trash_can, mid_century_lounge_chair,
+modern_arm_chair_01, modern_coffee_table_01, modern_wooden_cabinet,
+plastic_crate_01, plastic_jerrycan, pot_enamel_01, propane_tank, rock_07,
+side_table_01, sofa_02, tool_cart, utility_box_01, wooden_bowl_01
+
+FOLIAGE, WEAR, GRIME AND DECALS
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+AsphaltDamage001, Fingerprints002, Grate002, LeafSet010, LeafSet016,
+LeafSet019, LeafSet024, LeafSet027, LeafSet028, LeafSet030, Leaking001,
+Leaking003, Leaking006, Leaking008, Leaking012A, ManholeCover007,
+Scratches001, Scratches003, Scratches005, Smear002, SurfaceImperfections003,
+SurfaceImperfections008, SurfaceImperfections013
+
+PLANETS
+Earth: NASA Blue Marble and Blue Marble cloud composite (public domain).
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Chakra Petch (The Chakra Petch Project Authors). ConSensus Sans and ConSensus
+Mono are subsets derived from IBM Plex Sans and IBM Plex Mono (IBM Corp.).
+SIL Open Font License 1.1. See fonts/OFL.txt.
+
+ENGINE
+three.js r170, MIT License.

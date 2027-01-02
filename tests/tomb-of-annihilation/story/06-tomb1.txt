@@ -1,0 +1,207 @@
+# tomb1 | Rotten Halls | The Tomb of the Nine Gods, levels one and two
+
+= tomb1 | The Black Obelisk | obelisk | 125-133 | lvl=8
+@ enter
+n.dread(slow descent into horror): The Tomb of the Nine Gods. Vines strangle a black obelisk, and the jungle around it has forgotten how to sing.
+bram.grim: Whatever happens in there, we came in together. We leave together.
+
+@ warn | Acererak's warning | obelisk
+acererak.eerie(reading an ancient inscription): Foes stand against foes. One stands between. In darkness it hides. Wear the mask or be seen. The keys turn only from within.
+! +warn1 xp+50
+
+@ gallery | Gallery of tricksters | statues
+n.eerie: In a hidden gallery the nine gods stand in rival pairs. As you pass, your cubes light their braziers. Unkh stands alone at the end.
+n.curious: Around the stone snail's neck hangs a small golden eye. It tugs gently toward the cliff.
+! item:eye +gallery xp+75
+
+@ false | Skull-carved door | door
+n.sly: A grand door with eight sockets. Only eight.
+? Search the cliff for another way. [per 13] {wise}
+  n.relief: Behind a curtain of vines, the true entrance. Nine sockets.
+  ! +truedoor xp+100
+  ~
+  n.urgent: Gas hisses from the skulls as a block of stone drops behind you!
+  ! hp-10
+  ! +truedoor
+? Follow the pendant's pull. [if has:eye] {wise}
+  ! +truedoor xp+100
+? Check the Yellow Banner's letter. [if banner] {wise}
+  ! +truedoor xp+100
+? Try the eight cubes here.
+  n.urgent: The tunnel seals and poison floods in. You barely heave the block aside.
+  ! hp-12
+  ! +truedoor
+
+@ door | The true door | door | if=truedoor main
+ione.think: Rivals across from one another. And the one with no enemies in the middle.
+! play grid rivals
+n.solemn: Stone grinds on stone. An hourglass turns, and a devil's mouth gapes around an iron lever.
+? Pull the lever before the sand runs out. {bold}
+  n.relief: The floor holds. Beyond lies stale, ancient dark.
+? Wait and watch. {wise}
+  n.urgent: The floor drops away onto poisoned spikes!
+  ! hp-10
+! go level1
+
+= level1 | Level 1: Rotten Halls | tomb | 133-139 | lvl=8
+@ enter
+n.dread: The Rotten Halls. Roots split the ceiling, and somewhere below, water drips into water.
+n.tense: A skeleton skitters past on the ceiling. Its skull is carved into a triangle.
+
+@ face | Devil face | devilface
+n.eerie: A bearded devil face yawns in the wall, its mouth filled with perfect darkness.
+? Shine a light inside. [arc 14] {wise}
+  n.relief: The darkness tears like cloth, and the demon hiding in it shrieks away.
+  ! xp+100
+  ~
+  ! fight shadowdemon
+? Reach in. {bold}
+  ! fight shadowdemon
+
+@ fountain | Fountain of three maidens | fountain
+n.sly: Three marble maidens pour glittering water.
+? Drink. {bold}
+  n.surprise: Warmth floods your limbs. You feel marvelous. Suspiciously marvelous.
+  ! heal charm:vigor
+? Leave it. {wise}
+  ione.firm: Rule one of archaeology. Never drink the ambience.
+
+@ obo | Obo'laka's tomb | sarcophagus | main
+n.tense: Six dead nobles sit enthroned in feathered masks. A bronze disc covered in eyes swivels toward you.
+? Put on a feathered mask. {clever}
+  n.sly: The eyes pass over you, satisfied.
+? Cover the disc. [ste 14]
+  n.relief: Under a heavy cloak, the eyes go blind.
+  ~
+  ! fight wight wight wight
+n.eerie: Inside the sarcophagus, a ring glints among tiny bones. Something timid peers out of it.
+obolaka.nervous: Oh! Oh no. Are you looters? You look like looters. Please don't touch anything. Except me. Take me with you.
+? Welcome Obo'laka. {god:obolaka}
+  obolaka.relief: Thank you. I'll keep watch. I always keep watch. I never stop keeping watch.
+? Refuse her. {free}
+
+@ moa | Moa's tomb | crystal | main
+n.sad: A crystal box holds a small skull. A frightened young voice asks if someone has finally come to take her home.
+? Comfort her gently. {kind}
+  n.tender: You tell her she is safe now, and hum until the little voice grows sleepy and still.
+  ! bondall+2 xp+100
+? Tell her the truth. {honest}
+  n.dread: The skull ignites with a wail of green fire.
+  ! fight flameskull swarm
+n.eerie: A staff lies coiled on the serpent bones.
+moa.warm: I am Moa. I cannot lie, so believe this. I am glad you came, and you are in terrible danger.
+? Welcome Moa. {god:moa}
+  moa.firm: Then let us be honest together, and brave.
+? Refuse him. {free}
+
+@ wongo | Wongo's tomb | chests | main
+n.grim: Three chests. Onyx, rusty iron, silver. Their keyholes are on the inside of the lids.
+bram.cross: To lock one, somebody has to climb inside. I hate this architect.
+? Work the keys with mage hand and mirrors. [arc 14] {clever}
+  n.relief: Click, click, click. The sarcophagus turns to glass and shatters.
+  ~
+  ! hp-10
+? Climb in and trust your friends. {bold}
+  n.tense: Frost, rust and thunder hammer the chests. Your friends haul you out singed but whole.
+  ! hp-8 bondall+2
+! fight mummy
+wongo.manic: Finally! A body with hands! Give me something to smash!
+? Welcome Wongo. {god:wongo}
+  wongo.cackle: Oh, we're going to break so many things!
+? Refuse him. {wise}
+
+@ key1 | Triangle skull | keyskull | main
+n.tense: You corner the skittering skeleton. Up close, its skull is unmistakably a key.
+! fight keyskull
+! key+1
+
+@ down | Grand staircase | stairs | if=key>=1 main
+! go level2
+
+= level2 | Level 2: Dungeon of Deception | tomb2 | 139-146 | lvl=8
+@ enter
+n.dread: Deeper. The air reeks of dust and old wine. Another bronze plaque greets you.
+acererak.eerie: Walk the ring to find another tomb. Sunlight offends the dead. A jewel alone will tame the frog. Bow the way the dead god commanded. Go down into the dark.
+
+@ gravity | Ring of gravity | ring
+n.wonder: The corridor bends upward until you are walking on the ceiling. A dead mage in a yellow sash lies where the floor should be.
+n.sad: His journal names him Devlin of the Yellow Banner. They were thrown in here unarmed, as food for something below.
+! gold+150 +devlin xp+75
+>banner
+  ! xp+100
+
+@ false2 | Tomb bathed in sunlight | sarcophagus
+n.sly: Impossible sunlight fills a chamber around a gilded coffin. Its plaque invites you to drown your sorrows.
+? Dispel the false sun. [arc 14] {wise}
+  n.relief: The light dies, and with it the trap. You pocket the gold leaf in peace.
+  ! gold+150 xp+75
+  ~
+  ! jump wine
+? Open the coffin. {bold}
+  ! jump wine
+? Leave. [leave]
+@ wine | | | hidden
+n.urgent: The doors seal and wine gushes from the gargoyles' mouths, rising fast and taking shape!
+! fight weird weird weird
+
+@ papa | Papazotl's tomb | chariot | main
+n.grand: A bronze chariot, cauldrons of bone, and four bronze soldiers. One has no face. The shield reads: bow before no one.
+? Bow to the faceless soldier. {clever}
+  n.sly: No one. You bow to no one, and the tomb accepts the joke.
+? Refuse to bow. {bold}
+  n.urgent: Glass shatters. The hungry dead climb out of every cauldron.
+  ! fight skeleton skeleton skeleton skeleton
+papazotl.smug: At last, a vessel. Straighten your spine. You carry Papazotl now.
+? Welcome Papazotl. {god:papazotl}
+  papazotl.command: Kneel to no one. Except, in spirit, to me.
+? Refuse him. {free}
+
+@ nang | Nangnang's tomb | urn | main
+n.eerie: A pentagram of salt surrounds a painted urn. Claw marks score the floor inside the circle.
+? Step carefully around the salt. [acr 13] {wise}
+  n.relief: Not one grain disturbed.
+  ~
+  n.urgent: The salt smears, and a gray slaad blinks into view, grinning.
+  ! fight slaad
+n.wry: The moment you touch the urn, your feet begin to dance.
+? Let a friend pull you free. {kind}
+  dengo.joke: Nice footwork. Terrible timing.
+nangnang.cross: Mine. This tomb is mine. That egg is mine. You look useful. You can be mine too.
+? Welcome Nangnang. {god:nangnang}
+  nangnang.smug: Good. Don't expect me to share.
+? Refuse her. {kind}
+
+@ genie | Dusty bottle | bottle
+n.curious: In a stoppered bottle, a tiny furious noblewoman bangs on the glass.
+? Free her. {kind}
+  n.wonder: Keshma al-Wazir, dao of the endless earth, stretches to her full height and offers a bargain for her freedom.
+  ? Ask for healing and protection. {charm:stoneskin heal}
+  ? Ask for gems. {greedy gold+500}
+  n.wry: She snaps her fingers to leave, frowns when nothing happens, and stalks off to find the stairs.
+? Leave her. {cruel}
+
+@ forge | Forge of the tomb dwarves | anvil
+n.grim: Masked dwarves, long dead, hammer at a hulking shape of stitched flesh and iron.
+! fight tombdwarf tombdwarf guardian
+n.tender: On a hook hangs a lantern holding a ghostly light. The spirit inside calls herself the Starfallen.
+! item:lantern
+
+@ withers | Withers' office | withers | if=done:forge
+n.eerie: Severed hands scuttle over a desk piled with journals. Behind it sits a withered figure in a bronze mask.
+withers.wry(fussy politeness): Ah, the new arrivals. You've been breaking my mechanisms. I do wish you wouldn't.
+withers.proud: My traps were always the finest. When I was a living engineer, they called me Gorra. My master chose to keep me.
+? Who is your master? {wise}
+  withers.eerie: Acererak. He is raising a god in the cradle below. A god of death, fed on all your little souls.
+  ! +knowatropal xp+100
+? Your shift is over, caretaker. {bold}
+withers.cold: Pity. I had such hopes for your corpses.
+! fight withers claw claw
+n.grim: His journals confirm it. The Soulmonger feeds an atropal, a stillborn god. In the margins: two words for a mirror. Khomara. Blackfire.
+! +mirrorword +knowatropal gold+200 xp+200
+
+@ key2 | Square skull | keyskull | main
+! fight keyskull skeleton
+! key+1
+
+@ down | Grand staircase | stairs | if=key>=2 main
+! go level3

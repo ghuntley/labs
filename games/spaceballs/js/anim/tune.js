@@ -1,0 +1,25 @@
+// Tuning for bodies in motion. Units are in the names.
+export const A = {
+  // blending
+  fadeS: 0.25, fadeFastS: 0.08, fadeSlowS: 0.45, actInS: 0.12, actOutS: 0.22, gestureFadeS: 0.35,
+  // locomotion
+  speedPerS: 12, moveInPerS: 12, moveFromMps: 0.1, moveFullMps: 0.6, maxCadence: 2.2,
+  leanPerMps2: 0.03, leanMaxRad: 0.14, bankPerRadS: 0.035, bankMaxRad: 0.15,
+  strafeMaxRad: 1.1, turnStepRadS: 1.5,
+  // grounding
+  groundMaxM: 0.4, groundPerS: 14, groundFarM: 20,
+  // looking
+  lookPerS: 6, lookMaxRad: 1.35, lookSpine: 0.25, lookNeck: 0.3, pitchMaxRad: 0.5, noticeM: 6,
+  // talking
+  talkPerS: 5, hearPerS: 3, nodRad: 0.07, gestureK: 0.85, gestureEveryS: 3.2, hearK: 0.45,
+  // idling
+  breathHz: 0.27, breathRad: 0.012, ticEveryS: 9, ticS: 2.2,
+  // face
+  mouthK: 0.95, mouthOpenPerS: 38, mouthClosePerS: 26, tonePerS: 25, blinkS: 0.15, blinkEveryS: 3.6, feelK: 1.1, feelPerS: 8, dartPerS: 22,
+  // secondary motion
+  clothTrail: 0.035, springHz: 3.2, springDamp: 0.35, wagHz: 3.2, wagRad: 0.5, flinchPerS: 9,
+  // crowds
+  crowdFarM: 14, crowdSkip: 2,
+};
+// Switches for each layer.
+export const ON = { ground: true, look: true, tics: true, gestures: true, springs: true, squash: true, notice: true, strafe: true };

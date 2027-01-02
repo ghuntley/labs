@@ -111,6 +111,17 @@ test('only moves that reveal nothing can be taken back', () => {
   assert.ok(S.advise()); assert.ok(S.danger().size > 0);
 });
 
+test('a strong rival thinks in slices and plays the same turn', () => {
+  const make = () => new Session({ s: E.createGame({ seed: 4, players: [{ pr: 2 }, { pr: 2, ai: { lv: 3 } }] }) });
+  const A = make(), B = make(); A.act({ t: 'end' }); B.act({ t: 'end' });
+  const before = JSON.stringify(A.s);
+  let n = 0; while (A.think(0.001) && n++ < 5000);
+  assert.ok(n > 0); assert.equal(JSON.stringify(A.s), before);
+  while (A.step(0.001) && n++ < 9000);
+  while (B.step() && n++ < 9100);
+  assert.ok(A.mine); assert.equal(JSON.stringify(A.s), JSON.stringify(B.s));
+});
+
 test('all six lesser games finish, and skill tells', () => {
   for (const G of LESSER) {
     let w = 0, l = 0;

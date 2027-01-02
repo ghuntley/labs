@@ -1,0 +1,72 @@
+// 20. No Parking. Film 3503-3654. Player: Barf, then Lone Starr. Actors `guard` (thin) and `guard2` (stout).
+
+== approach
+barf (awe1): Dead ahead, boss. Spaceball City.
+starr (resolve): Strap in. Taking her down.
+
+== parked
+guard (confuse): Will you look at that heap?
+guard2 (think: slowly): Appears to be a camper van. With wings stuck on.
+guard (anger): Hey, flyboy! This is a restricted zone!
+guard2 (annoy): Yeah! Sound it out. No. Parking.
+
+// Player picks how Barf provokes them.
+== taunt
+barf (jokey: cheeky): Is that a no parking sign? I read it as free valet!
+barf (disgust: raspberry): Pbbbbt! Come and tow me, chrome cones!
+barf (flirt: mocking): Love the matching outfits, fellas. Did you call each other this morning?
+
+== arrest
+guard (anger): Why, that flea-bitten
+@stomp
+guard (command): Reach for the ceiling! You are under arrest for parking without a permit!
+guard2 (command1): What he said!
+@brawl
+
+== suited
+starr (smug1: tugging the uniform): How do I look?
+barf (pain1: squeezed in): Like yours came with room to breathe.
+* starr (wry): Barf. Your tail's hanging out the back.
+barf (jokey): Consider it a built-in air freshener.
+
+== sneakBarks
+starr (sneaky: whispering): Walk like you belong here.
+barf (sneaky: whispering): I'm belonging. This is my belonging walk.
+starr (sneaky: whispering): Act bored. Guards are always bored.
+== spotted
+trooper (surprise1) {as=patrol}: Hey! Hold it right there!
+== passed
+@doubletake
+trooper (think) {as=patrol}: Was that a tail?
+~ trooper (calm: dismissing it) {as=patrol}: Naaah. Long shift.
+
+== cells
+starr (sneaky): Royal prisoners, maximum security. This has to be the block.
+barf (confuse): Terrific. Forty doors and no directory.
+== cellMiss
+barf (calm1): Nope.
+starr (calm1): Not this one.
+barf (disgust1): Nope. And he should close the curtain.
+starr (nervous1): Sorry. Wrong cell. As you were.
+
+== song
+vespa (sad: singing a slow, absurdly deep bass lament) {vo deep}: Locked away in a lonesome cell.
+starr (curious): Hear that? Over there.
+barf (confuse): That foghorn? Can't be.
+vespa (sad: singing a slow, absurdly deep bass lament) {vo deep}: Nobody visits, nobody writes.
+@peek
+starr (triumph1): It's her, all right.
+* barf (awe: impressed): Would you listen to that range. The girl's a baritone.
+vespa (solemn: singing a deep bass flourish) {deep}: Oh, lonesome, lonesome me!
+
+== freed
+@door
+@tailpinch
+barf (pain3: yelping): Yipe! Tail! Tail in the door!
+vespa (anger): What now, you goons?
+starr (warm): Easy. Look again.
+barf (joy): Special delivery!
+vespa (joy): Lone Starr! How in the stars did you track me down?
+starr (command1): Story later. Running now.
+barf (command1): Lots of running.
+dot (surprise: delighted): Barf, you shaggy genius!

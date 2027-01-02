@@ -1,6 +1,7 @@
 // Surfaces of the cast. One shader per figure part reads a class per vertex (cloth, skin, leather, metal, eye...)
 // and gives each its own response: scattering in skin, fuzz on cloth, wet eyes, sheen along hair.
 import * as THREE from '../../vendor/three.js';
+import * as SKIN from './skin.js';
 
 // Classes written by tests/the-hangover/people/mesh.py.
 export const KIND = { cloth: 0, skin: 1, leather: 2, metal: 3, eye: 4, mouth: 5, hair: 6, satin: 7, gloss: 8, knit: 9, denim: 10, glow: 11, tooth: 12, glass: 13 };
@@ -47,6 +48,11 @@ export function figureUniforms() {
     ppGap: { value: new THREE.Vector4(0, 0, 0, 0) }, ppGapH: { value: 0 },
     ppHat: { value: new THREE.Vector4(0, 9, 0, 0) },           // hair above this plane is tucked under a hat
     ppCut: { value: new THREE.Vector4(0.42, 0, 0, 0) },        // x: where opaque hair is cut, y: 1 for groomed locks
+    ppLid: { value: new THREE.Vector4(0.3, -0.35, -0.7, 0.85) }, // opening of the eye in eyeball radii: top, bottom, inner, outer
+    ppGaze: { value: new THREE.Vector4() },                    // eye yaw and pitch, lid closure, lid lift
+    ppFold: { value: new THREE.Vector4() }, ppFold2: { value: new THREE.Vector4() }, // wrinkles on the left and right; w mouth opening
+    ppAim: { value: 0 },
+    ppWear: { value: new THREE.Vector4() },                    // what a variant adds: tired, flushed
   };
 }
 
@@ -104,17 +110,20 @@ const DIRECT = `
 void ppDirectLight(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in PhysicalMaterial M, inout ReflectedLight out_) {
   float nl = dot(N, L.direction); float d = saturate(nl);
   vec3 irr = L.color * ppDirect;
+#if defined(PP_FACE) || defined(PP_STRAND)
+${SKIN.DIRECT}
+#else
   #ifdef PP_HAIR
     // light wraps through a head of hair; two highlights run along the strands
     float w = saturate((nl + 0.45) / 1.45);
-    out_.directDiffuse += irr * w * w * 1.1 * M.diffuseColor * RECIPROCAL_PI;
+    out_.directDiffuse += irr * w * w * 1.1 * M.diffuseContribution * RECIPROCAL_PI;
     vec3 H = normalize(L.direction + V);
     vec3 T1 = normalize(ppTan + N * (0.08 + ppSheen * 0.4)), T2 = normalize(ppTan - N * (0.15 - ppSheen * 0.4));
     float a1 = dot(T1, H), a2 = dot(T2, H);
     float s1 = pow(sqrt(max(0.0, 1.0 - a1 * a1)), 60.0), s2 = pow(sqrt(max(0.0, 1.0 - a2 * a2)), 16.0);
     float vis = smoothstep(-0.1, 0.5, nl) * ppAO * ppAO;
-    out_.directSpecular += irr * vis * (s1 * 0.018 * vec3(1.0, 0.95, 0.9) + s2 * 0.12 * (M.diffuseColor + 0.01)) * ppSpecK;
-    out_.directDiffuse += irr * pow(saturate(dot(V, -L.direction)), 4.0) * M.diffuseColor * 0.25 * ppAO;
+    out_.directSpecular += irr * vis * (s1 * 0.018 * vec3(1.0, 0.95, 0.9) + s2 * 0.12 * (M.diffuseContribution + 0.01)) * ppSpecK;
+    out_.directDiffuse += irr * pow(saturate(dot(V, -L.direction)), 4.0) * M.diffuseContribution * 0.25 * ppAO;
   #else
     if (ppSSS > 0.0) {
       // pre-integrated style scattering: red light travels furthest past the terminator
@@ -123,8 +132,8 @@ void ppDirectLight(const in IncidentLight L, const in vec3 P, const in vec3 N, c
       vec3 sc = saturate((vec3(mix(nl, ns, 0.8), mix(nl, ns, 0.4), nl) + wr) / (1.0 + wr));
       sc = sc * sc * (3.0 - 2.0 * sc) * 0.5 + sc * 0.5;
       sc *= 1.0 / (1.0 + wr * 0.35);
-      out_.directDiffuse += irr * sc * M.diffuseColor * RECIPROCAL_PI;
-      if (ppTrans > 0.0) out_.directDiffuse += irr * pow(saturate(dot(V, -normalize(L.direction + N * 0.4))), 4.0) * ppTrans * vec3(1.0, 0.3, 0.15) * M.diffuseColor * RECIPROCAL_PI;
+      out_.directDiffuse += irr * sc * M.diffuseContribution * RECIPROCAL_PI;
+      if (ppTrans > 0.0) out_.directDiffuse += irr * pow(saturate(dot(V, -normalize(L.direction + N * 0.4))), 4.0) * ppTrans * vec3(1.0, 0.3, 0.15) * M.diffuseContribution * RECIPROCAL_PI;
       out_.directSpecular += irr * d * BRDF_GGX(L.direction, V, N, M);
       #if PP_Q >= 2
       PhysicalMaterial M2 = M; M2.roughness = M.roughness * 0.62;
@@ -132,16 +141,17 @@ void ppDirectLight(const in IncidentLight L, const in vec3 P, const in vec3 N, c
       #endif
     } else {
       float wrap = ppFuzz * 0.25;
-      out_.directDiffuse += irr * saturate((nl + wrap) / (1.0 + wrap)) * M.diffuseColor * RECIPROCAL_PI;
+      out_.directDiffuse += irr * saturate((nl + wrap) / (1.0 + wrap)) * M.diffuseContribution * RECIPROCAL_PI;
       out_.directSpecular += irr * d * BRDF_GGX(L.direction, V, N, M);
       if (ppFuzz > 0.0) {
         // cloth fibres catch light at grazing angles
         vec3 H = normalize(L.direction + V); float nh = saturate(dot(N, H));
         float s = pow(1.0 - nh * nh, 2.5) * 1.6 + pow(1.0 - saturate(dot(N, V)), 3.0) * 0.6;
-        out_.directDiffuse += irr * saturate(nl + 0.2) * s * ppFuzz * (M.diffuseColor * 0.9 + 0.025) * RECIPROCAL_PI;
+        out_.directDiffuse += irr * saturate(nl + 0.2) * s * ppFuzz * (M.diffuseContribution * 0.9 + 0.025) * RECIPROCAL_PI;
       }
     }
   #endif
+#endif
 }
 #undef RE_Direct
 #define RE_Direct ppDirectLight
@@ -320,17 +330,25 @@ const OCCL = `
 
 const inc = n => `#include <${n}>`;
 
+const shared = { ppWrinkle: { value: null }, ppPores: { value: null } };
+
 function patch(sh, o, U) {
   Object.assign(sh.uniforms, U, { ppDetail: { value: detail() } });
-  const defs = `#define PP_Q ${o.q}\n${o.hair ? '#define PP_HAIR\n' : ''}${o.soft ? '#define PP_SOFT\n' : ''}${o.a2c ? '#define PP_A2C\n' : ''}`;
+  if (o.face) Object.assign(sh.uniforms, shared, { ppCav: { value: o.cav || detail() } });
+  const defs = `#define PP_Q ${o.q}\n${o.hair ? '#define PP_HAIR\n' : ''}${o.soft ? '#define PP_SOFT\n' : ''}${o.a2c ? '#define PP_A2C\n' : ''}${o.face ? '#define PP_FACE\n' : ''}${o.strand ? '#define PP_STRAND\n' : ''}${o.taa ? '#define PP_TAA\n' : ''}`;
+  const real = o.face || o.strand;
   sh.vertexShader = defs + sh.vertexShader
-    .replace(inc('common'), inc('common') + VPARS)
-    .replace(inc('begin_vertex'), inc('begin_vertex') + VMAIN + VMOVE)
-    .replace(inc('skinning_vertex'), inc('skinning_vertex') + VSWAY);
-  let f = defs + sh.fragmentShader.replace(inc('common'), inc('common') + FPARS).replace(inc('lights_physical_pars_fragment'), inc('lights_physical_pars_fragment') + DIRECT);
+    .replace(inc('common'), inc('common') + VPARS + (real ? 'uniform vec4 ppEye;\n' + SKIN.VPARS : ''))
+    .replace(inc('begin_vertex'), inc('begin_vertex') + VMAIN + VMOVE + (real ? SKIN.VMOVE : ''))
+    .replace(inc('skinning_vertex'), inc('skinning_vertex') + VSWAY + (real ? SKIN.VSKIN : ''));
+  let f = defs + sh.fragmentShader.replace(inc('common'), inc('common') + FPARS + (real ? SKIN.FPARS : '')).replace(inc('lights_physical_pars_fragment'), inc('lights_physical_pars_fragment') + DIRECT);
   if (o.hair) {
-    f = f.replace(inc('alphatest_fragment'), '').replace(inc('metalnessmap_fragment'), inc('metalnessmap_fragment') + SURFACE + HAIR)
+    f = f.replace(inc('alphatest_fragment'), '').replace(inc('metalnessmap_fragment'), inc('metalnessmap_fragment') + SURFACE + (o.strand ? SKIN.HAIR : HAIR))
       .replace(inc('normal_fragment_maps'), HAIRN);
+    // coverage that changes every frame, for temporal antialiasing to resolve
+    if (o.taa) f = f.replace(inc('lights_physical_fragment'), 'if (!hgCover(ppCover, ppCut.x)) discard;\n' + inc('lights_physical_fragment'));
+  } else if (o.face) {
+    f = f.replace(inc('metalnessmap_fragment'), inc('metalnessmap_fragment') + SURFACE + SKIN.SURFACE).replace(inc('normal_fragment_maps'), SKIN.NORMAL);
   } else {
     f = f.replace(inc('metalnessmap_fragment'), inc('metalnessmap_fragment') + SURFACE + BODY).replace(inc('normal_fragment_maps'), BODYN);
   }
@@ -364,7 +382,7 @@ export function makeShading(R) {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, ...params });
     const opt = { q, hg, ssao: !!R.q?.ao, ...o };
     m.onBeforeCompile = sh => patch(sh, opt, U);
-    const key = `pp${q}${o.hair ? 'h' : 'b'}${o.soft ? 's' : ''}${o.a2c ? 'a' : ''}`;
+    const key = `pp${q}${o.hair ? 'h' : 'b'}${o.soft ? 's' : ''}${o.a2c ? 'a' : ''}${o.face ? 'f' : ''}${o.strand ? 't' : ''}${o.taa ? 'd' : ''}`;
     m.customProgramCacheKey = () => key;
     m.name = o.hair ? 'people_hair' : 'people_body';
     R.treat?.(m, { kind: 'character' });
@@ -377,15 +395,21 @@ export function makeShading(R) {
       m.normalScale.set(1, -1);
       return m;
     },
-    hair(map, U) {
-      const q = level(), a2c = (R.q?.msaa || 0) > 0;
-      const m = make({ hair: true, a2c }, U, { map, side: THREE.DoubleSide, alphaTest: 0.42 });
+    common(w, p) { shared.ppWrinkle.value = w; shared.ppPores.value = p; },
+    face(map, nrm, cav, U) {
+      const m = make({ face: true, cav }, U, { map, normalMap: level() >= 1 ? nrm : null });
+      m.normalScale.set(1, -1); m.name = 'people_face';
+      return m;
+    },
+    hair(map, U, strand = false) {
+      const taa = strand && !!R.q?.taa, a2c = !taa && (R.q?.msaa || 0) > 0;
+      const m = make({ hair: true, a2c, strand, taa }, U, { map, side: THREE.DoubleSide, alphaTest: 0.42 });
       if (a2c) m.alphaToCoverage = true;
       return m;
     },
     // A second, blended pass softens the cut edges of hair close up.
-    hairSoft(map, U) {
-      const m = make({ hair: true, soft: true }, U, { map, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true });
+    hairSoft(map, U, strand = false) {
+      const m = make({ hair: true, soft: true, strand }, U, { map, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true });
       return m;
     },
   };

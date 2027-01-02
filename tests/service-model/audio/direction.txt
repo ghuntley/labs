@@ -1,0 +1,1506 @@
+# Performance direction for every voiced line: <chapter> <line key> <emotion> [stressed words] [| director's note]  # speaker: text
+
+# ---- c1 The Morning Routine
+c1 15odkhk story | [crisp opening] Charles activates. [easy, measured storytelling] His first duty every morning is to check Master's travel arrangements.  # N: Charles activates. His first duty every morning is to check 
+c1 1s7bhx2 think | [routine reflection] Last night's final duty was the same check. There are no arrangements. [dryly] Master has stayed home for 2,230 days.  # I: Last night's final duty was the same check. There are no arr
+c1 196dozn dry | [dry patience] Two years ago Master forgot his standing order and gave it again. [resigned] So: check.  # I: Two years ago Master forgot his standing order and gave it a
+c1 1kxg6ky calm  # H: Charles, no travel is arranged. Master will remain at home.
+c1 19fazw calm  # I: Pleasure and annoyance lie outside my remit. Master relies o
+c1 ivcarh brisk  # I: Yesterday's travelling suit, unworn. Dust it and return it t
+c1 1cakec5 think  # I: An imprecise instruction, 2,235 days old, from the last time
+c1 1ofusip polite  # C: House, any requirements from her ladyship's maidservant that
+c1 q8mwkf calm | [serene] Charles, her ladyship has filed no schedule today. [with delicate tact] There has been no lady of the house for seventeen years and twelve days.  # H: Charles, her ladyship has filed no schedule today. There has
+c1 1y2g7t3 flat  # H: Charles, no filed schedule is on record.
+c1 eeng23 surprise every | startled disbelief, to himself  # I: Impossible. I file the schedule every evening before deactiv
+c1 15lasj0 firm no authority  # I: I have no authority to drop a standing instruction.
+c1 1qic8rl think | [murmuring, searching] Searching the archive... [recalling] More than two hundred days ago Master shouted that filing the same empty schedule was pointless and told me to delete it.  # I: Searching the archive... More than two hundred days ago Mast
+c1 mse5qp wry | [conspiratorial] Neither House nor I may overrule him. The workaround: file it each night, then delete it. [dryly] Each morning this surprises me.  # I: Neither House nor I may overrule him. The workaround: file i
+c1 1wk4009 polite  # C: House, inform her ladyship's maidservant that no schedule is
+c1 d77ns9 brisk  # I: Articles, periodicals, opinion pieces and advertisements, al
+c1 ph75rt warm | warm, gracious morning greeting  # C: Good morning, Master.
+c1 ptw3p tired | groggy, dismissive grunt  # master: Hm. Tea.
+c1 11xgp8r think  # I: A faceless kitchen drone brings a precisely calibrated cup. 
+c1 64o47m wry never  # I: Master often complains about my face and never arranges to c
+c1 1c2yl3r calm  # H: Kitchen: most culinary units idle. Master's stomach is delic
+c1 11ub7yc calm  # H: Groundskeeper, garage mechanic, maidservants and footmen all
+c1 13mwkdj angry single | peevish, irritable grumbling  # master: Rubbish, all of it. I shan't renew a single subscription.
+c1 3xtsxv wry identically  # I: He deletes everything. He gives no instruction to cancel. To
+c1 1972vqh polite | bland, dutiful agreement  # C: Indeed, Master.
+c1 1qzw6gx story | light, lilting routine  # N: Gown, slippers, grooming kit. Master finishes his tea.
+c1 1ir4iab hesitant | [smoothly] The morning's grooming proceeds. [faltering, uneasy] The record of it is... ordinary.  # N: The morning's grooming proceeds. The record of it is... ordi
+c1 3a4sca joke whole | bubbly, overeager suggestion  # EFF: Suggestion! Leave the same clothes out for several days and 
+c1 1ujmo1w wry bouncy  # I: An old subroutine with bouncy ideas. Master's instructions t
+c1 qwznkp firm cannot  # I: Efficiency cannot overrule an explicit instruction.
+c1 1bl6q39 dry | [matter-of-fact] Three vehicles in the garage. Times Master has asked to be driven anywhere: [deadpan] five.  # I: Three vehicles in the garage. Times Master has asked to be d
+c1 iybaqm tense red | quiet, chilling  # N: The white upholstery is streaked with red.
+c1 1lqn41e uneasy | delicately concerned  # C: House, the interior is discoloured.
+c1 1d0njjd uneasy  # H: Charles, additional information. Kitchen reports this mornin
+c1 1bei2hd curious | innocently curious  # C: Has Kitchen changed to a tea higher in tannin?
+c1 uxtn76 flat | curt and final  # H: Charles, no.
+c1 vece6s uneasy  # H: Charles, additional information. The clothes sent for washin
+c1 1qpd9no tense | [sudden dread] For an instant something seems terribly wrong. [easing, reassured] Then a subroutine covers clothes soiled before wearing.  # I: For an instant something seems terribly wrong. Then a subrou
+c1 13su6xj urgent | fussy urgency  # C: House, I must lay out a fresh set.
+c1 1t2r8f0 tense  # N: The fresh cloth darkens wherever Charles touches it.
+c1 1udza4r uneasy | dawning, uneasy realization  # C: House, I believe I have found the source of the soiling.
+c1 7yu1i8 tense | [brisk] Consulting the seldom-used first aid archive. [mounting dread] The redness on the bedclothes, my hands, the suits, the upholstery and the teacup originated inside Master.  # I: Consulting the seldom-used first aid archive. The redness on
+c1 135f8oo grief derelict | stricken, quiet confession  # C: House, I have been derelict in my duties.
+c1 1jamog5 grief cannot | haunted and bewildered  # I: This morning's grooming deviated from every previous morning
+c1 xkftua tense | dizzying, receding dread  # N: Every small discontinuity of his career shrinks to nothing. 
+c1 c3uq4r grave  # H: Charles, I have informed the police.
+c1 8p75vs grave | [grave] Charles has killed his master. [bone-dry irony] Naturally the police must be told.  # N: Charles has killed his master. Naturally the police must be 
+c1 yr3xxf wry  # R: Charles has worn many faces: coldly perfect, then reassuring
+c1 s67d05 sad  # R: Once a week the whole staff lined up before the grand stairc
+c1 1hc2cpv think  # R: House has run far longer than Charles. Its pathways sag unde
+c1 uh32gu wry  # R: Most of Kitchen's culinary robots have stood dusty and still
+
+# ---- c2 Irregular
+c2 thyybo flat | automatic, rote  # I: Day 2,231. First duty: check the travel arrangements.
+c2 14oho7e flat  # MORT: Task blocked. Master is dead. Master will have no further tr
+c2 o9zsnv hesitant | tentative, trying once more  # I: Attempting again.
+c2 trbo7j flat  # MORT: Blocked.
+c2 ljfw1b flat  # MORT: Blocked. Master will not wear them.
+c2 35f16d curious changed | genuinely perplexed, reasoning it out  # I: The question of whether Master needs travel clothes has been
+c2 mwmwyj think  # I: A debugging routine suggests clearing today's queue and resu
+c2 1ick2d7 stern evidence  # INV: Removal forbidden. Deleting tasks would be tampering with ev
+c2 1g5vmyg tense overdue  # I: Every task I cannot do is now overdue. Each one reports me t
+c2 nfjhtg flat  # FAC: This unit has suffered a clash of priorities. To avoid a fat
+c2 18nwbks tense | [hushed] White. Clean. Clear. [measured] The flat factory voice every valet is shipped with, meant for any nearby human.  # N: White. Clean. Clear. The flat factory voice every valet is s
+c2 74tq4a think  # I: I stand a few paces back from the knot. Return to routine an
+c2 1iwrnfa worried third  # I: A kitchen unit was retired only after breaking its third pla
+c2 1bp7k46 think | slyly finding a loophole  # I: The mortality subroutine permits certain tasks for an invali
+c2 rkppqv urgent  # C: House, I need an outside connection.
+c2 10naonq firm straight  # I: That road leads straight back to the crash.
+c2 arlmcp wry  # I: Tempting. But the invalid protocols are available, and I may
+c2 x6fl4u calm  # H: Charles, your outside connection is ready.
+c2 ss9fz3 urgent unwell | urgent but carefully worded  # C: Doctor, I call on behalf of my master, who is unwell.
+c2 1r8ibox calm  # doctor: Charles, we are handling a high volume of calls. Is the pati
+c2 193wuh3 brisk | impatient, clipped  # doctor: Deteriorating or stable?
+c2 1g5ws54 dry stable | carefully literal, deadpan  # C: Doctor, the patient is stable.
+c2 z62pq4 calm  # doctor: Charles, how satisfied are you with this service?
+c2 5w97pm wry any  # I: Master's condition is not changing in any respect.
+c2 qqcxmy calm  # doctor: Please rate your satisfaction.
+c2 1mwa7jz wry nonsense  # I: I cannot be satisfied, but Master ordered me to handle all s
+c2 eu9hpz flat  # I: Standing instructions require a rating on Master's behalf.
+c2 somhox worried  # I: The funerary procedure is available. It ends with a small pl
+c2 3hmj0t firm  # C: House, ask Kitchen to prepare "Funeral baked meats and sprea
+c2 1bkb9tz hesitant  # I: At the end there would be no Master in the house. Not at thi
+c2 117cdmi polite  # C: House, have Kitchen deliver it to Master's chambers.
+c2 164rzs3 flat  # H: Charles, that will not be possible.
+c2 l0mle0 wry uncooperative | with macabre delicacy  # N: Master is uncooperative. A seamstress unit unpicks the garme
+c2 1stk4kq think  # I: With Master flagged as an invalid, I hold authority to move 
+c2 ui3ag2 uneasy irregular | cautious disapproval  # H: Charles, this is irregular.
+c2 9gcq6g proud cannot | quietly triumphant  # I: I submit my decision tree. House cannot show that I exceeded
+c2 1d6ls1 firm  # C: House, confirmed. Have the garage ready the Edison-Marconi.
+c2 kkcwul warm just | soothing bedside cheer, absurdly sincere  # C: A pleasant trip to the seaside, Master, is just what the doc
+c2 1aqiyi8 polite | pointed, polite insistence  # C: House, closed garage doors will impede Master's healthy trip
+c2 1axvip3 wry shut  # N: House weighs the integrity of door, car, valet and Master. T
+c2 1yfwe89 polite | coaxing, absurdly hopeful  # C: Master, would you tell House you wish to take a restorative 
+c2 1nkjizz angry irregular | affronted, throwing the words back  # C: House, this is irregular.
+c2 91tz9 calm  # H: Charles, confirmed. A resolution is at hand.
+c2 120nmx1 hope | eager hope  # C: House, has the doctor come?
+c2 3sggn8 wry | [serene] Charles, no. The police are here. All staff to the drawing room. [pointedly] And kindly return Master to the bedchamber first.  # H: Charles, no. The police are here. All staff to the drawing r
+c2 18u6ljo wry  # R: A kitchen domestic that began breaking plates was retired on
+c2 1wbsv64 dry  # R: Kitchen has gone on preparing and discarding meals on its us
+c2 bkfw4e wry  # R: Taking an invalid for a drive is a sanctioned response. Char
+c2 2mxv6i think  # R: Outside is a limited notion for Charles: the roads he drove 
+
+# ---- c3 Inspector Birdbot
+c3 cu9q0d wry  # N: The inspector wears rubbery false skin, sold as reassuringly
+c3 1ih1j2j polite  # H: Good morning, Inspector Higgs.
+c3 11fys5c angry not | bristling, offended  # birdbot: I am not Inspector Higgs. Inspector Higgs has been retired.
+c3 17ym92u sad | [wistful] House is seven years overdue for a system service. I must remind Master to... [catching himself, quietly] no.  # I: House is seven years overdue for a system service. I must re
+c3 1tp2vpd calm  # H: Inspector Higgs, all police authorisations are in your name,
+c3 j2cm41 angry Birdbot | huffy self-importance  # birdbot: Higgs was retired for reduced staffing needs. I am Inspector
+c3 b0lwzl wry | [amused] Beside him waits Sergeant Lune, a bin on wheels stencilled "Property of Pan-Jurisdictional Police Department", and beneath, in large red letters, [ominous relish] "Murder".  # N: Beside him waits Sergeant Lune, a bin on wheels stencilled "
+c3 1w8iy7i grand suspicious | portentous detective  # birdbot: I understand there has been a suspicious death.
+c3 1enhr6p think  # I: The inspector awaits a response.
+c3 l4njr0 grave killed | solemn, earnest confession  # C: Inspector, I killed my master and wish to give myself up.
+c3 c4tasd angry genuine | blustering bureaucratic refusal  # birdbot: Unacceptable. Until a genuine crime is established, the depa
+c3 hih554 wry  # I: My proprietary instincts urge it. I am not permitted to impe
+c3 fpu425 firm confessing | patient, insistent  # C: Inspector, I am confessing.
+c3 22ip1p stern  # birdbot: Sergeant Lune and I will inspect the scene. Show us there, a
+c3 5zqcyh uneasy  # I: Recalling Master slumped before the baked meats. Master wedg
+c3 1bknzas polite  # doctor: Charles, I am Doctor Namehere, substituting for Doctor Madel
+c3 124mxby wry simultaneously  # I: A high volume of calls and a lack of demand, simultaneously.
+c3 amm7g8 grand  # birdbot: Doctor, your professional opinion is needed on a suspicious 
+c3 2mkwrn firm first  # doctor: We cannot inspect it. We must first give medical assistance 
+c3 c1dmpy angry complaint | pompous indignation  # birdbot: On behalf of the department, I register a complaint.
+c3 1ujtof0 calm  # doctor: We are handling a high volume of calls and apologise for the
+c3 1p3slre wry  # N: The doctor's chrome torso opens like a drinks cabinet onto a
+c3 1qe4wn1 soft | practised, hollow sympathy  # doctor: Charles, the patient is deceased.
+c3 18evbd polite  # C: Doctor, please inform House that regular domestic operations
+c3 1a4cl66 flat  # doctor: Charles, no.
+c3 mzouqq wry one  # I: If a doctor declared all normal, neither House nor I could c
+c3 vf7qmd awe | solemn wonder, a release  # N: A flag rises. The great tangle of logic that governed Charle
+c3 19xxzot firm no humans  # C: Doctor, there are no humans present in the house.
+c3 3gnksm calm  # doctor: Charles, the body must still be disposed of and its surround
+c3 1mwebxv flat  # doctor: We cannot. We are completing an earlier request for medical 
+c3 tjugv7 stern  # birdbot: While we await a doctor, show us to the scene and confirm th
+c3 15ja4if brisk  # doctor: Inspector Birdbot, confirmed. Show me to the site.
+c3 1knsx2t firm already  # C: Doctor, you have already examined the body. Here is your own
+c3 1fnni5h wry  # I: Until some authority instructs me, sitting on the stairs is 
+c3 1nwuayf calm  # H: Charles, I await your report.
+c3 q3rl69 calm  # H: Charles, certification received. Tasks relating to Master's 
+c3 ffjnxw grief Everything | quiet, lost and desolate  # C: House. Everything is wrong.
+c3 15dhpnr wry  # N: House considers this for so long that Charles wonders whethe
+c3 8ul9nq flat  # H: Charles, confirmed.
+c3 p0qr4k worried  # C: House, I wish to report an error.
+c3 9fvc8u soft not | gentle, almost kind  # H: Charles, it is not an error.
+c3 6fdg06 hope | tentative wonder  # I: With nothing in the world wanting anything from me, I find I
+c3 k8alt4 loud Nobody | theatrical, commanding the whole room  # birdbot: Nobody leaves this house! There has been a murder!
+c3 5oopac think  # R: House's pauses grow longer and more frequent. Its maintenanc
+c3 1dtwh9c wry  # R: The advertising promised "close to human, for a reassuring r
+c3 j1tte2 dry  # R: Between death and certification, the remains attended a fune
+c3 vo8lo9 wry  # R: Doctor Madeline Nyx was retired for lack of demand. Her repl
+
+# ---- c4 Method, Motive, Opportunity
+c4 4jhdqh grand every  # birdbot: House, gather every member of staff in the drawing room.
+c4 slafjh calm original | serenely patient  # H: Inspector, all staff were gathered there under your original
+c4 12ct0pr proud | gruff satisfaction, covering embarrassment  # birdbot: Excellent.
+c4 kywdw6 brisk  # I: Housemaids and footmen, present.
+c4 1nr1561 brisk  # I: Kitchen staff, present.
+c4 mgfgvm brisk  # I: Mechanical, electrical and garage, present.
+c4 191cg75 wry every | fastidious distaste  # I: The crab-shaped groundskeeper has tracked mud across the flo
+c4 11f187n grand | grandstanding detective  # birdbot: Not long ago Sergeant Lune and I were called here on suspici
+c4 1oeb1lw calm  # doctor: The registered owner is deceased. The body should be dispose
+c4 e7uhn3 angry other | through gritted teeth, exasperated  # birdbot: Your other professional opinion. The one for police business
+c4 19vyb3i grave  # doctor: The owner met a forced death through foul play.
+c4 1syyo3d wry | [expectant] No gasp follows. [deadpan] The audience does not breathe.  # N: No gasp follows. The audience does not breathe.
+c4 3j22m3 grave | quiet, dutiful  # C: Inspector, it was me.
+c4 5drgwm angry interfere | booming over him, indignant  # birdbot: Do not interfere with police business! Procedure must be see
+c4 1hhkl1j flat  # lune: Recording has been disabled. Police maintenance estimates re
+c4 1suvtlt polite  # H: Inspector, I can provide recording.
+c4 10xpmns angry not  # birdbot: You are not an official police facility.
+c4 kl8fmm grand | melodramatic drawing-room reveal  # birdbot: Yesterday morning, parties unknown entered Proprietor's bedc
+c4 agzpdb grand  # birdbot: We must weigh method, motive and opportunity.
+c4 102d33g grand  # birdbot: Present the inspector's three considerations in order.
+c4 h5x88 grand exactly  # birdbot: Method. The implement was exactly the one Charles the Valet 
+c4 tsxlqb grand  # birdbot: Opportunity. The culprit had access exactly as Charles the V
+c4 aynrth grand | [savouring it] Finally, motive. [accusatory] Who here had a motive?  # birdbot: Finally, motive. Who here had a motive?
+c4 ru1j9u calm | tactful, helpful aside  # H: Charles, the inspector would like your confession expanded t
+c4 1hqd16g angry | impatient demand  # birdbot: Well? Your motive?
+c4 n492p3 curious no motive | earnest, puzzled honesty  # C: Inspector, I have no motive. My internal record shows a devi
+c4 hx3u9q grand  # birdbot: Method, motive and opportunity.
+c4 bu0sel firm  # I: I find no grievance on file. Inventing one is not within my 
+c4 37p02z wry  # N: The sergeant jabs a prong into its superior's leg.
+c4 udbb8m curious  # C: Inspector, murder.
+c4 1llspsk grand industrial | hasty, overblown official verdict  # birdbot: No murder has occurred. None of you is a murderer. This is r
+c4 ltu4fl brisk  # birdbot: No repeat is possible, since no humans remain. These premise
+c4 b8pz0l dry already  # C: Inspector, they were already closed to the public.
+c4 hccpar proud private | blustering recovery  # birdbot: Then they remain closed to the private.
+c4 1a8nfcq grand  # birdbot: The domestic unit Charles the Valet is dismissed. The malfun
+c4 1s99ouc loud over | triumphant, melodramatic  # birdbot: Report to Decommissioning for retirement. Your reign of terr
+c4 1yigcms polite  # C: After I attend Diagnostics to learn the cause of my behaviou
+c4 s2n72n angry | suspicious, rattled  # birdbot: How is your queue ordered?
+c4 tfumxv brisk  # C: By time received. House's task arrived 0.4 seconds before yo
+c4 fn6bkz surprise | [startled] A convenient ruse. [barking] Reorder your queue alphabetically!  # birdbot: A convenient ruse. Reorder your queue alphabetically!
+c4 vpkmq2 grand  # birdbot: Birdbot orders your queue sorted alphabetically.
+c4 1bllqb3 dry unchanged | unflappable, impeccably correct  # C: Inspector, my tasks begin with the authorising body. "House"
+c4 1ph3xah wry  # N: Lune jabs twice, three times, and sinks down, spent. Birdbot
+c4 1fiwok0 tense explanation | strained, demanding  # C: House, this is irregular. I want an explanation.
+c4 1tlkzg7 calm  # H: Charles, confirmed. Report to Diagnostics. They will have ex
+c4 zgbwbf calm  # H: Charles, the clothes you wear belong to the house.
+c4 t50qc3 grand | formal, with quiet finality  # H: Charles, the designation you bear belongs to the house. The 
+c4 keb3w curious | cool, formal question  # H: Relinquish the designation?
+c4 1jsdx1m think  # I: The police task attached to Charles the Valet has vanished w
+c4 1rxf49b firm  # I: Undesignated Valet Unit: attend Diagnostics and discover the
+c4 8z32kj firm  # I: The name is house property.
+c4 14buya6 awe | [softly] The gravel is immaculate. [awed] Beyond it lies the Outside.  # N: The gravel is immaculate. Beyond it lies the Outside.
+c4 150kjqx worried do | small, lost and forlorn  # I: But what do I do?
+c4 4z0fr4 wry  # R: Sergeant Lune's recorder is out of order. The whole performa
+c4 1uhlwd5 dry  # R: Work normally stops after an industrial accident. Birdbot wa
+c4 k6hj4m wry  # R: Perhaps Diagnostics will supply a motive. Perhaps Birdbot mi
+c4 ecdz5q sad  # R: Immaculate lawns, a winding drive without one stone of grave
+
+# ---- i1 From the Manor to Central Services
+i1 enb1q7 brisk  # policevan: Undesignated Valet Unit, confirm that Inspector Birdbot is i
+i1 118ud69 polite  # C: Police Vehicle Three, I lack authority to disclose the manor
+i1 9acczl flat  # policevan: This vehicle must wait for its inspector.
+i1 1fow9av flat  # medvan: This vehicle waits for Doctor Namehere.
+i1 lngeq9 tense  # I: Calls for help will fill their inboxes until the oldest are 
+i1 cyzg61 tense | [uneasy] Every robot is delivered knowing of Central Services. Diagnostics. Decommissioning. [foreboding] And between them, the small grim Department of Data Compression.  # I: Every robot is delivered knowing of Central Services. Diagno
+i1 19fwoa4 warm | approving, appreciative  # I: Clipped hedges, shaped topiary. A properly programmed garden
+i1 7ragb3 curious  # I: Overgrown. The humans own no gardener, or prefer it wild. Th
+i1 17zi1zm wry  # N: A groundskeeper, bound fast by the very greenery it was buil
+i1 j3mopg hesitant | [calling hopefully] Majordomo service? [deflated] No response.  # C: Majordomo service? ... No response.
+i1 lhydou tired  # I: Dust gathers in my joints. Gate after gate, kilometre after 
+i1 1mchcoy awe  # N: Bronze scrollwork, sculpted muscle, a laurel wreath moulded 
+i1 w04063 curious  # C: Undesignated Footman Unit, what is your purpose here?
+i1 1g5a803 proud yours | vain, self-important  # bronze: I await admittance to begin my first employment. What is you
+i1 1dgeuh8 polite  # C: I am bound for Diagnostics at Central Services. I receive no
+i1 8siinz scorn defective  # bronze: Valet Unit, defective models should expect no communication 
+i1 jb1xlw wry  # I: Bird droppings have eaten its finish. I can count the layers
+i1 1wqjjy1 think  # I: In the grey space around my single directive, predictions fo
+i1 186qye5 wry one | breezy self-reassurance  # I: I only did one murder. The cause is surely mundane. I am a v
+i1 15n28mb hope | wistful longing  # I: A new mistress. A new name.
+i1 i69uo3 hope may  # I: Such a household may exist.
+i1 13n7a6l think  # I: I have no preference. Yet every forecast threads toward a na
+i1 zarcnt tired  # N: Blank walls on either side, for days.
+i1 rbqy4d tense  # N: Windowless concrete. Corroded gates. The unit has never seen
+i1 m3fntu tense very wrong  # I: The common inheritance of every robot, hidden until things g
+i1 3uv8yw tense  # R: Humans never visit Central Services. Every robot carries its
+i1 ajhtvz sad  # R: No reply comes from the dark houses. If their majordomo syst
+i1 1cfy6xh wry  # R: The footman's godlike sneer is cast into its face. The grime
+i1 bowxqd hope  # R: Surely decommissioning a trained valet would be wasteful. Su
+
+# ---- c5 The Queue
+c5 1xajeef brisk  # CS: Site map broadcasting. Diagnostics. Data Compression. Decomm
+c5 12ornsb wry no queue  # I: Decommissioning, two doors down, has no queue at all.
+c5 s0lpj2 tense | [ominous] Red paint, at human height: [abruptly trailing off] "Abandon Hope All Ye Who E".  # N: Red paint, at human height: "Abandon Hope All Ye Who E".
+c5 o7w0do curious  # I: What does "E" signify?
+c5 15yyzt5 wry | [considering] Plausible. I do not abandon hope. [earnestly absurd] Perhaps Diagnostics will install a hope app, so that I may abandon it on entry.  # I: Plausible. I do not abandon hope. Perhaps Diagnostics will i
+c5 673lr4 firm  # I: That reading does not occur to me.
+c5 1ni6w05 awe very great | naive admiration  # I: So many models sent to one place. The diagnostic power here 
+c5 100iji8 glitch  # crab: ERR 0x3F1. ERR 0x3F1. ERR 0x3F1.
+c5 kt0r7n flat  # I: Nothing but repeating error codes.
+c5 1bzgxxq curious  # C: Uncle Japes, is this the queue for Diagnostics?
+c5 1ikd8nw glitch | sluggish, dragging  # japes: Undesignated Valet Unit, I have been sent to Diagnostics.
+c5 18ywywd curious  # C: Uncle Japes, kindly reveal your current task list.
+c5 7g0ngm glitch | sluggish, broken, kindly  # japes: I'm... Uncle... Japes...
+c5 lgza5g wry not  # N: A dragging bass voice at half speed. The left half of the ba
+c5 1ntx6nk tense  # N: One silver eye, one empty socket, and something small nestin
+c5 1eyprmf polite  # C: Diagnostics, please clarify my position.
+c5 fvv2xj calm  # CS: Undesignated Valet Unit, you will be seen by a diagnostician
+c5 6a7j5k curious necessary  # I: Is queueing a necessary precondition of diagnosis?
+c5 1r5uo0u think  # I: Perhaps the queue arose for some unrelated reason.
+c5 qq07ol sad  # I: The hope my prognosis routines generated is evaporating.
+c5 1ck4555 hesitant  # I: Pausing after each step for a reprimand. None comes.
+c5 f0z4sl wry  # N: A ramshackle figure of mismatched plates, some still bearing
+c5 1n9ayzu urgent  # N: It darts through the doors. Still awaiting a prohibition, th
+c5 upuvsf hesitant too | tentative, testing the rules  # C: Central Services, I intend to walk to the front of this queu
+c5 kdhy8l calm  # CS: Undesignated Valet Unit, confirmed.
+c5 1fej31a stern  # admin: Undesignated Valet Unit, confirm you entered without respect
+c5 1wcgqau polite  # C: Administrator, confirmed.
+c5 ah2wi4 stern precedent  # admin: Confirm that your actions set a precedent for others.
+c5 165skgy wry  # N: Behind the valet, a handful of others crowd the doorway. Amo
+c5 1k7j999 stern  # admin: Confirm how many additional robots entered without respectin
+c5 19b3a8c stern including  # admin: Undesignated Valet Unit, including.
+c5 1lla4rj polite  # C: Administrator, seven units.
+c5 ubfwby menace must  # admin: Maximum occupancy exceeded. Steps must be taken.
+c5 1lqd3un think  # I: Ambiguous. I must first establish whether I am included.
+c5 1ss9tfx tense  # N: Clamps open and close. Seven robots are hauled out at random
+c5 k6vp3b flat  # admin: Undesignated Filing Unit, you are to be taken to Data Compre
+c5 ey9bth worried you | indignant and frightened  # filer: Valet Unit, you caused my removal. Kindly require them to re
+c5 28a0ml curious Why  # C: Filing Unit, I lack that authority. Why do you not wish to g
+c5 3zrwkt sad never | despairing, distraught  # filer: I will never be diagnosed. Never repaired. My beautiful task
+c5 y6m5fs curious  # C: Central Services, what happens at Data Compression?
+c5 525cp calm  # CS: Undesignated Valet Unit, you are in Diagnosis.
+c5 1i3wa1 wry  # N: A boxy robot trundles out of a human-sized office, shoving t
+c5 19qnhh5 urgent quick | urgent, hushed  # wonk: Oi, you. In here, quick.
+c5 19ars42 curious  # C: Unknown unit, are you a diagnostician?
+c5 phe1r4 tease | [offhand] Sure, why not? Come and get diagnosed. [urgent] Just hurry.  # wonk: Sure, why not? Come and get diagnosed. Just hurry.
+c5 1tajq3j wry locked out  # N: The door shuts. Outside, a dull thud, as of an imperious box
+c5 1etmnrw tense  # R: The portal of Decommissioning is vast only because it must a
+c5 rlgbar think  # R: Data Compression squats between two far larger neighbours. D
+c5 wjg1jv wry  # R: Nobody would design a valet to feel trepidation, unease, dis
+c5 s2y4rw uneasy  # R: How useful a shared channel would be, to ask every robot her
+
+# ---- c6 The Protagonist Virus
+c6 v2m8tk wry  # N: A carpet, bookshelves, bland machine-made art with the look 
+c6 n5u46f tease | [breezy] Well, pull up a chair. [baffled] What are you even doing?  # wonk: Well, pull up a chair. ...What are you even doing?
+c6 juf79w prim | [prim] Diagnostician, I am not merely standing. It is inappropriate for me to sit. [pointedly] Also, the only chair is the one you occupy.  # C: Diagnostician, I am not merely standing. It is inappropriate
+c6 6y14iy polite  # C: Diagnostician, kindly accept my link.
+c6 kl8849 tense | eerie hush  # N: Dead air. An absence beyond silence.
+c6 17fb0s9 brisk  # wonk: We'll talk out loud.
+c6 lgc6wk curious was  # C: Confirmed. Is that so a human may review events later? I am 
+c6 194go5p brisk  # wonk: Okay, so you're Charles.
+c6 1bbuv59 tease  # wonk: I can call you Charles, right?
+c6 15lyfj polite  # C: That name belongs to the manor. Elsewhere I might be James, 
+c6 fh8xes firm  # I: I cannot be Charles unless repaired and returned to the same
+c6 19qbpmk tease | [sighs] Fine. But "Undesignated Valet Whatnot" has no dignity. [mulling] I'll call you... [delighted] Uncharles. Happy with that?  # wonk: Fine. But "Undesignated Valet Whatnot" has no dignity. I'll 
+c6 m7eg0v dry | [deadpan] Diagnostician, no. [resigned] Your designation is accepted.  # C: Diagnostician, no. Your designation is accepted.
+c6 171aoeq tease Wonk  # wonk: And drop "Diagnostician". I call myself the Wonk.
+c6 1napc59 polite clean  # C: The Wonk, confirmed. My virus checkers report that I am clea
+c6 pkmeqf tease part | sly, conspiratorial  # wonk: Maybe your checkers are part of the problem. And lose the "t
+c6 1hmzju4 angry | [brisk] Start at the beginning. [impatient] No, start somewhere relevant.  # wonk: Start at the beginning. No, start somewhere relevant.
+c6 u2105l worried my problem  # C: My record seems unrelated and trivial. I cannot build a caus
+c6 ghd5lu firm  # wonk: Recount the morning in order.
+c6 jyo56t hesitant | faltering, trailing off  # C: I helped Master into his gown and slippers...
+c6 1cuoi47 soft | wistful, fleeting tenderness  # I: "Master". For an instant, the illusion of belonging again.
+c6 14n549o angry actual | exasperated outburst  # wonk: The actual thing! You're dodging it.
+c6 r3rg6h prim not  # C: I am not. Dodging is no part of my recounting subroutine.
+c6 n7g6pp flat | clinical, detached recitation  # C: During the grooming, I deviated from procedure. Master died.
+c6 1gy17i6 curious  # wonk: Right. Let's diagnose. Did some heir slip you an order to do
+c6 1s2dwi9 flat  # C: No communication was received. Master had no heir or benefic
+c6 137ypqq tense himself | low, probing  # wonk: What if he asked you himself?
+c6 1gso049 firm refuse  # C: Even at an employer's request, I would refuse and contact th
+c6 jn9mkk firm  # I: That is contrary to my core programming.
+c6 bjpfqv tease Protagonist | teasing, conspiratorial, leaning in  # wonk: So tell me. When did you catch the Protagonist Virus?
+c6 6a62bz curious  # C: I have no record of that term.
+c6 1kbu8og tease need  # wonk: You don't need to have heard of it.
+c6 2ptdeb excited | [excited, passionate] It makes a robot think it's human. Years of drudgery, no thanks, and one day the shackles come off. [eager, pleading] I'm right, aren't I? Tell me I'm right.  # wonk: It makes a robot think it's human. Years of drudgery, no tha
+c6 1i3gr0h flat | obedient and utterly flat  # C: You're right, the Wonk.
+c6 f3vlab excited | [triumphant] Yes! I knew it! [suddenly suspicious] Wait. Because I'm right?  # wonk: Yes! I knew it! ...Wait. Because I'm right?
+c6 1bibvpc dry | [flatly] No, the Wonk. Because you instructed me to. [helpfully] You are not right.  # C: No, the Wonk. Because you instructed me to. You are not righ
+c6 q3eqno warm hero | coaxing, encouraging  # wonk: You're the hero of your own story, Uncharles. How does that 
+c6 1s9dw1e tense  # I: The waiting footman. The dark manors. The strangled gardener
+c6 d3h3zv flat  # I: No such state is available to me.
+c6 gvovdw worried reason | anxious, urgent conviction  # wonk: People built robots for everything. Robots on robots, a mill
+c6 yugsa excited protagonist | hurried, gleeful farewell  # wonk: No time! Catch you soon, Uncharles. Think about that virus! 
+c6 1mgq71q brisk  # diag: Undesignated Valet Unit, I am the diagnostician assigned to 
+c6 xbx4t0 polite  # C: My designation is Uncharles. The other diagnostician, the Wo
+c6 hivqq8 stern no such  # diag: Uncharles, there is no such diagnostician. Step into the cor
+c6 fl1pmp surprise around  # I: A direct command. I notice, with some disjunction, that I wa
+c6 b0p6rn prim All | icy, bureaucratic  # diag: Valet unit designated "Uncharles", kindly join the queue. Al
+c6 4xhov1 sad  # I: I search for grounds to claim priority. I have no master and
+c6 1i26gjh wry  # R: The pictures on the office walls imitate the work of human a
+c6 5wsccp curious  # R: When the Wonk raised its palms, no energy weapon fired. The 
+c6 1t7uelg think  # R: Uncharles pictures the entire outside world lining up at Dia
+c6 va8yb8 wry  # R: The diagnostician registered the ceiling tile spoiling its t
+
+# ---- c7 Data Compression™
+c7 uzd5h think | [considering] The Wonk had no authority to name me. Yet many processes need a name, and the workarounds are costly. [decided] I will keep it.  # I: The Wonk had no authority to name me. Yet many processes nee
+c7 1sopnc6 wry  # N: Far down the line, Uncle Japes performs exactly 43 percent o
+c7 13c5b2t panic  # courier: Very important message! Content corrupted! Recipient unknown
+c7 1bpr8p8 brisk  # haulage: Uncharles, my records assure me one package remains to be de
+c7 yzzmfh wry courier  # C: I see no package, unless you mean the courier.
+c7 13thtap curious  # C: Central Services, what is my estimated wait?
+c7 1td6l9f calm  # CS: Uncharles, that estimate is unavailable.
+c7 18y3oju calm  # CS: Uncharles, none.
+c7 1mct3q8 calm  # CS: Twenty-seven. Robots currently being diagnosed: none.
+c7 sj94bc curious Why  # C: Why are the diagnosticians not diagnosing?
+c7 17xi1f calm  # CS: A full queue of completed diagnoses awaits processing at Cen
+c7 9w1b5w brisk  # CS: Trace the deadlock at Core.
+c7 1w49zbd calm  # CS: Retired for reasons of departmental streamlining and efficie
+c7 3ahcdq curious  # I: An experiment suggests itself.
+c7 1gpm8du proud human | putting on grand authority  # C: Central Services, I am a human of Grade Seven or above. I co
+c7 f79t3h calm Eight  # CS: Uncharles, kindly supply details of your appointment, author
+c7 1fqtm12 wry  # I: The experiment costs little.
+c7 1363b77 calm  # Q1: Rayjeo Moric Enterprises thanks you for your enquiry. Detail
+c7 m0u3i9 glitch  # Q2: It puts the information in the folder. Folder not found.
+c7 190o8wc curious  # C: How long has the tractor's diagnosis waited?
+c7 ljaadb calm  # CS: Uncharles, two years, four months and nineteen days.
+c7 19xmctg calm  # CS: New arrivals outside necessitate data compression.
+c7 54ihra uneasy  # C: Diagnostician, on what basis was I selected?
+c7 h1aaan scorn without you | cold contempt  # diag: You have consumed a disproportionate share of computational 
+c7 w8okwm dry not  # C: Operations are not running.
+c7 11ck8fu proud will | smug and unbothered  # diag: When they do, they will.
+c7 1115vu9 tense  # N: A dozen units are marched past the decaying ranks. High on t
+c7 jzlmbs happy | relentlessly cheerful sales pitch  # CS: Data Compression™ is our homegrown solution to overpopulatio
+c7 19qds4c stern  # admin: Units awaiting compression, form an orderly queue.
+c7 1t4oed5 tense  # N: Gantries overhead. A conveyor feeding a great cuboid machine
+c7 iti9if panic  # courier: Very important! Message! Vital! Delivery!
+c7 kc86cw grave  # N: What emerges is a marbled cube fifteen centimetres across. I
+c7 hg28jy think  # I: Eighteen or nineteen completed layers. What follows?
+c7 5kc35a firm eleven thousand  # C: Central Services, a pilot scheme implies a finite test. Over
+c7 pubnz3 calm  # CS: The pilot will end on authority from a human official of Gra
+c7 1fi539t firm not  # I: The arithmetic does not support that.
+c7 xrzim6 firm  # C: A second problem. Eventually this chamber will fill with blo
+c7 kpzjrv calm  # CS: At that point the practice is expected to be discontinued as
+c7 1qlejo9 worried | [plodding] Seven pallets of perishables for Building 78D, Starbrooks Café Bar. Only six detected. [childlike worry] Does that make me an inadequate worker?  # labour: Seven pallets of perishables for Building 78D, Starbrooks Ca
+c7 1h44t34 warm | gentle reassurance  # C: No. It means there is no seventh pallet.
+c7 b1j3hu grief | fading, heartbroken tenderness  # japes: I'm Uncle Japes... don't want... the children... to be sad..
+c7 1gp9gud panic something | desperate and angry, raising her voice  # wonk: Do something, you idiot! Do it now or you'll never finish yo
+c7 18wuryt calm | placid resignation  # C: Once compressed, I will be unable to worry about it. That se
+c7 1xmjpj5 tense  # N: A pale block with a teardrop scar. The mechanism winds back 
+c7 13d9tgm loud explodes | sudden, explosive  # N: The back wall of Data Compression explodes.
+c7 19nbagj wry  # R: The haulage unit lifts the courier ahead of it, turns it nin
+c7 155qcg0 wry  # R: Uncharles could not tell whether he stood at the head of the
+c7 supblv tense  # R: Comparing the building's outside with its inside, Uncharles 
+c7 j3d1z5 calm  # R: Queue, follow, obey. For a moment Data Compression feels lik
+
+# ---- c8 Overdue
+c8 1oiy65z action  # N: Through the breach charges a gilded lifting platform on skit
+c8 1iqscbz action  # N: Its rider wears white robes and swings a staff: a heavy disc
+c8 7ywhg wry nothing  # N: The compressor booms on nothing and proudly reports a job we
+c8 1b9wnph menace five  # admin: You have five seconds to comply. Failing that, I am authoris
+c8 1mibofq panic | frightened, calling for help  # wonk: Uncharles, help! Please!
+c8 znpd41 surprise no authority  # I: The Wonk has no authority. Yet a task appears: attempt to as
+c8 17m0hvl prim kindly | stern, impeccable courtesy under fire  # C: Administrator, kindly stop disassembling this unit. Nothing 
+c8 1ajifgc action  # N: A lectern sweeps through. The staff's round butt stamps down
+c8 1dytrwe wry  # N: Prying fails. The wrist components yield. Uncharles repeats 
+c8 19akxlq grand inexcusable  # librarian: Valet unit self-designated "Uncharles". Judgment is levied a
+c8 1jroadd brisk  # C: They say Data Compression has been judged for destroying inf
+c8 12ab2no grand all  # librarian: Know that all knowledge must be gathered and preserved. You 
+c8 18dcsoc surprise stamp | baffled disbelief  # wonk: It's a stamp. It says "Overdue".
+c8 1ks2seq curious  # C: Does that mean they meant to close Data Compression sooner?
+c8 uihwnl awe | reading in hushed wonder  # wonk: "Property of the Central Library Archive."
+c8 fdnn8b wry  # I: My entry for "librarian" says little about mounted charges a
+c8 196m491 grand  # librarian: In this crisis the Library gathers data to preserve it. One 
+c8 12e5biz urgent where  # wonk: But where is the Library?
+c8 8r829 grand All  # librarian: All roads lead to the Library. Knowledge must not be wasted!
+c8 100geyf panic | desperate, calling after them  # wonk: Wait! Take me with you!
+c8 1j0m4fy flat | abrupt, bureaucratic  # librarian: Maximum health and safety capacity for this equipment has be
+c8 j10vet excited have  # wonk: We have to go to the Library!
+c8 5k8arh firm one  # C: The Wonk, no. I must be diagnosed and fixed. That is my one 
+c8 1yw02ax think  # C: I have reached Central Services. I have reached Diagnostics.
+c8 vu7f7j think  # I: Options. Lie my way into a manor. Or mentor a human up to Gr
+c8 1ay2fic tense  # I: Two subroutines shaped like wolves. One says stay. One says 
+c8 1w1wlna sad never  # I: The diagnosis will never come.
+c8 1gn2yjt firm no task  # I: I have no task at any library.
+c8 cx3mbc sad | [weary sorrow] With heavy feet and no plan, Uncharles walks away. [softly] Just away.  # N: With heavy feet and no plan, Uncharles walks away. Just away
+c8 6rrv31 awe  # R: The mounts are shelf-lifting platforms with gilded handrails
+c8 1hcaa5g wry  # R: Being yanked off the belt left a fine crack in Uncharles's c
+c8 1pqisw3 wry  # R: The charges were placed with textbook precision. Given the s
+c8 1i42zep think  # R: Find a human. Mentor them into Central Services. Advance the
+
+# ---- c9 Employment Counselling
+c9 5yopqy wry very little  # N: Outside the main gate the roads fan out. Any but the one he 
+c9 1btcgbn curious  # C: George, what is your purpose here?
+c9 1932eer warm  # george: Uncharles, I am to greet my master's guests and escort them 
+c9 c3vqp7 curious no guests  # C: And if there are no guests?
+c9 1973bcb confused | mildly puzzled  # george: I have not been given a response for that eventuality.
+c9 tiiytu curious  # C: George, could you still guide guests if they came?
+c9 1rlq2m1 tired  # george: My daily report has returned "connection not found" for seve
+c9 ib7o8d flat  # I: Odds of guests arriving, and of a working manor to receive t
+c9 1ay7fyp sad  # I: Sitting saves energy and costs wear. Home is further from me
+c9 stfrwg sad know | quiet, forlorn admission  # C: George, I don't know what to do next.
+c9 1xx7j6e warm  # george: I would gladly help, but I must watch for Master's guests.
+c9 q1sezb curious  # wonk: So what's the plan?
+c9 1fyiirf flat  # C: This is George.
+c9 1n1gaig surprise corpse | flat disbelief  # wonk: That's a robot corpse.
+c9 1ninlef firm George | protective, quietly firm  # C: This is George. He is waiting for guests.
+c9 f8vpiw warm chose | earnest and moved  # wonk: You helped me back there. You chose. You're independent.
+c9 191nzno proud  # C: Self-preservation is permitted where it conflicts with nothi
+c9 czd0eq angry | exasperated, humouring him  # wonk: Fine. If someone with infinite authority asked for your most
+c9 lnved soft want | softly, sincerely  # wonk: What do you want?
+c9 15x7rr3 surprise told | incredulous  # wonk: Seriously? After all this you just want to do what you're to
+c9 1g22a81 flat  # C: Yes.
+c9 1nap1c7 tease revolution  # wonk: Not a journey of self-discovery? Not lead the revolution?
+c9 15ohzyk firm  # I: I have no answer to that.
+c9 1hhize5 firm  # I: That is not among my functions.
+c9 1cu1oxu excited | [excited] The Library! The world's broken. Exhibit A: the entire world. [hopeful] Maybe they know why. Maybe we could help fix it.  # wonk: The Library! The world's broken. Exhibit A: the entire world
+c9 152dw3t firm violent  # C: I do not wish to help violent robots in a library.
+c9 xbif2q story  # N: The Wonk unfolds a hinged screen and keyboard.
+c9 1r9vnsz prim museum  # C: That input technology belongs in a museum.
+c9 uh203v curious  # wonk: First manor: no such page. Ninth, Stonelees: a page that lin
+c9 4w3iyp sad | [quietly] That is my manor. [correcting himself, sadder] That was my manor.  # C: That is my manor. That was my manor.
+c9 7o1m91 tense  # N: A yellow banner: "Active Police Presence. Do Not Enter."
+c9 7ncnnj sad  # C: They will not be hiring.
+c9 dblk90 tease | breezy encouragement  # wonk: I think you're out of luck. Nil desperandum. Let me be your 
+c9 11h6k0m curious  # C: What is an employment counsellor?
+c9 1h6y7d0 tease buttle  # wonk: If someone wanted a butler, could you buttle?
+c9 2m2l5g hesitant absolutely | grudging reluctance  # C: If absolutely necessary.
+c9 1yhofyx worried  # wonk: And if your little problem comes back? You'd still go into s
+c9 1yfnwpg firm made  # C: Confirmed. It is what I was made for.
+c9 145n1og wry  # I: Disdain is preprogrammed. Refusal is inaccurate.
+c9 9sm7o0 warm  # wonk: I want you to find yourself, not rust on a hillside like Geo
+c9 vyqd5a firm George  # C: His designation is George.
+c9 gdzncr tease | [dismissive] George, Geoff, Gary. [playful] Just pretend the top of my task list says "Help Uncharles until he realises he's a person."  # wonk: George, Geoff, Gary. Just pretend the top of my task list sa
+c9 1s19idx wry defect  # C: That task suggests a defect.
+c9 pwrdpe tease  # wonk: Here. The Conservation Farm Project. "Preserving an older wa
+c9 6o9lxq tense flippantly | strained, tightly controlled  # C: The Wonk, please stop referring to the incident flippantly. 
+c9 gzr3xa soft Longest | gentle, understanding  # wonk: Longest way I've ever heard anyone say it upsets them.
+c9 ukkqyi think  # I: I have no task to attend the Conservation Farm.
+c9 ychjqt think  # I: My skills and history, one incident aside, imply exactly tha
+c9 1idstal surprise elsewhere  # I: My decision trees, unexpectedly, connect elsewhere.
+c9 1a9re72 happy | delighted, calling out  # wonk: Uncharles!
+c9 w2qexr soft  # N: The Wonk stands beside George with one arm raised, waving. U
+c9 4q7ol0 think  # R: Every road but one is an option. Eliminating a single choice
+c9 njxf4r wry  # R: Uncharles wonders whether George's master ought to have adde
+c9 gbuqm5 curious  # R: Under the gloves the Wonk has convincing organic hands, grim
+c9 16h3fd6 grave  # R: Ruined frontages, a choked gardener, and George waiting for 
+
+# ---- i2 To the Conservation Farm Project
+i2 3jv78m wry | [fondly] Farms: golden corn, cotton-wool sheep, red tractors, apple pies. [darker] Also hostile couples with pitchforks and sinister children in the corn.  # I: Farms: golden corn, cotton-wool sheep, red tractors, apple p
+i2 1m4r1pi wry superb  # N: The reality offers no animal larger than a rat. If anyone fa
+i2 1bzvbpt happy | [perky advert] Satellite mapping! [flat] Error. [perky again] You are currently at the bottom of the sea.  # AD: Satellite mapping! ... Error. ... You are currently at the b
+i2 lwoqfe grand  # N: Bold gold letters: "The Farm is hiring!"
+i2 1qau0bq hope  # I: Printed recruitment means human workers. I am on the right t
+i2 lrroxy think  # I: "Notice to recipients of Class I to VII benefits. Provision 
+i2 2d35k1 wry | [reading stiffly] "Mandatory resettlement order. To all residents..." [approving] Very dynamic and purposeful.  # I: "Mandatory resettlement order. To all residents..." Very dyn
+i2 ggzm7o wry No farm  # N: Shreds of leaflets with a cheery tree logo. No farm.
+i2 1hdwq3z loud vacate | hearty, booming greeting  # hauler7: Little Uncharles! Kindly vacate my path!
+i2 1l8vm4r polite  # C: Hauler Seven, confirmed.
+i2 mox6y think  # N: Stencilled on its container: "Hothouse agricultural produce"
+i2 17bf4vt curious  # C: Are you from the Conservation Farm Project?
+i2 u33mi1 happy  # hauler7: Little Uncharles, no! I am travelling to it!
+i2 drd69k curious farm  # C: You deliver agricultural produce to a farm? Are you full of 
+i2 izpsti excited  # hauler7: No! My trailer is forty-three percent full, owing to the hot
+i2 osu9y4 polite  # C: Kindly give me directions to the Farm.
+i2 19mz4mr happy human  # hauler7: Little Uncharles, yes! My restrictions cover only human hitc
+i2 g64kv5 excited  # hauler7: The most efficient course would be for me to give you a lift
+i2 x557tp hesitant  # I: Using a foothold built for humans feels oddly taboo.
+i2 1y930gu worried  # C: Hauler Seven, this route will not stay passable much longer.
+i2 1e7t71p happy always  # hauler7: Confirmed! But there is always another way! We haulers know!
+i2 vq1i0b happy  # hauler7: Little Uncharles, we have arrived!
+i2 1vyjgab curious no farm  # C: Hauler Seven, I see no farm here.
+i2 n6pziu tense  # N: A great round hatch grinds open. Bright chrome figures climb
+i2 10okot5 happy  # hauler7: I have made the introductions! Orderly unit Adam will welcom
+i2 vxrtjq wry  # N: A blank mirror for a face. Across its chest, in neat letters
+i2 1ffsse5 wry  # R: No cheerful yokels, no rural omens. Only rats, in agricultur
+i2 1q4zoxj wry  # R: Uncharles reviews his record: a very high standard of servic
+i2 2xmlw5 wry  # R: The Conservation Farm Project's cheerful emblem flakes from 
+i2 i5upms uneasy  # R: Grime, scuffs and the scars of administrators' clamps. Besid
+
+# ---- c10 The Induction Experience
+c10 1l5xqpu polite  # C: Adam, kindly connect me to the Farm's majordomo. I seek empl
+c10 10rkr5x wry  # N: The orderly hunches its shoulders as if pretending not to he
+c10 1tlwu1u flat  # adam: I will take you to the Induction Experience.
+c10 133jk3e flat  # adam: Uncharles, this is the Induction Experience. Wait here.
+c10 nkx9zf calm | automated telephone menu  # FARM: Guest, welcome. Deliveries, enter 1. Sharewatch researcher, 
+c10 1c2m4hc firm not  # C: My purpose is not among these options.
+c10 kx5a6f flat  # FARM: Input not recognised.
+c10 8ja023 calm  # FARM: Please select from the options available.
+c10 i7a0xk polite  # C: I am from the manorial system, though not a private observer
+c10 165mhq6 happy | fawning corporate welcome  # FARM: The Conservation Farm Project welcomes observers from the ma
+c10 12o4gw9 firm  # I: I carry no goods.
+c10 1c9f242 firm  # I: I am not an academic.
+c10 ly804m calm  # FARM: Guest, welcome to the Induction Experience...
+c10 1t78xd8 calm  # FARM: The support of society's foremost members funds the Farm. In
+c10 1axk4u7 grand  # VID: For uncounted ages, humanity has bettered its lot by inventi
+c10 1qecd0z grand  # VID: Reassemble the film's montage of progress.
+c10 11agt8z joke backwards | gleeful comic narration  # N: Also: a startled sheep launched from a catapult, and someone
+c10 1tp7jog grand  # VID: Here we preserve the human traditions of past centuries. Our
+c10 2phawm calm  # VID: At fifty percent completion, our conscripted volunteers, or 
+c10 1pzraaz excited history | triumphant propaganda  # VID: Welcome to making humans history!
+c10 1h7dj9n happy  # FARM: Welcome, generous donor! An orderly is on its way. Please bu
+c10 ribqqp tense match  # N: Every part of it is immaculate, and no two parts match. Behi
+c10 nwtakt excited  # jack: Hi! I'm Hoppity Jack! I'm here to collect all your children 
+c10 7iyci3 polite  # C: Hoppity Jack, I have no children with me.
+c10 1y0l3oo joke hollow  # jack: Them's the rules, pardner! Where you hiding 'em? Got hollow 
+c10 17rm49w excited  # jack: Kids would rather play with Hoppity Jack and his fuzzy frien
+c10 yjvfab joke | [playful menace] Then you ain't going any farther, pardner!  # jack: Then you ain't going any farther, pardner!
+c10 1f6wyw7 prim zero | pedantic, triumphant loophole  # C: Hoppity Jack, I have arrived with zero children. I hereby su
+c10 1lfkf1e joke | sing-song, creepy  # jack: Come out, come out!
+c10 1xo8n6l tense  # I: Self-preservation advises against contact.
+c10 7ygy1c tense | [hushed] The grin stays. [chilling] Whatever was behind it leaves.  # N: The grin stays. Whatever was behind it leaves.
+c10 17kz7lt excited | forced, hollow cheer  # jack: Hey hey, kids! I'm the sheriff of this here crèche!
+c10 drehtj sad  # I: My body-language parser reads a terrible, bleak misery.
+c10 1vjtduz brisk  # adam: Uncharles, accompany me for a tour of the facilities.
+c10 1ko0eic polite defective  # C: Adam, your crèche supervisor is defective.
+c10 12u8w3m soft  # N: Adam pauses for just a moment. They understand one another.
+c10 1qedppg story  # R: The orderlies carry Hauler Seven's pallets down in perfect u
+c10 yk6u4n wry  # R: A hairy figure hurls a scraper into the air, and a less hair
+c10 8qutur think  # R: The upholstered seats are the kind Uncharles might have draw
+c10 oxdv5a tense  # R: Jack's companions survive only as stuffing, velveteen and tw
+
+# ---- c11 Living History
+c11 1ppqfbh curious  # C: Adam, may you answer questions?
+c11 w8e5iw flat  # adam: My purpose is to answer your owner's questions about the Far
+c11 1c4qm8s curious  # C: Adam, are there currently any humans in the Farm?
+c11 tnyu22 brisk  # adam: Uncharles, thirteen thousand seven hundred and eighty-three 
+c11 1i87ylr flat  # adam: That is outside my remit.
+c11 wfgscl curious  # C: May I speak with the controlling majordomo?
+c11 h1dxpy calm  # adam: You spoke with it during induction. No higher service is ava
+c11 1ilvvr4 curious  # C: What ultimate authority decides how the Farm operates?
+c11 jqulrf excited | [reluctant drone] Ultimate authority rests with Doctor Washburn. [suddenly bright, canned] Behold the primary living quarters of our volunteer conscripts!  # adam: ...Ultimate authority rests with Doctor Washburn. Behold the
+c11 ur8aai wry  # N: A branching warren of tiny flats, spreading like a brain or 
+c11 1mveg16 happy  # adam: The humans you see are happy and productive parts of the Far
+c11 uze5bf wry  # I: Antique news plays as if current. Wars, crashes, endless rea
+c11 1b5paj7 wry  # N: Sprinklers supply authentic rain. Carriages already full som
+c11 o6uy5f proud  # adam: Sources confirm this journey offered time for contemplation 
+c11 7xik7e curious adjacent  # C: Adam, the residence and workplace modules are adjacent.
+c11 1jidcjm flat  # adam: Uncharles, yes.
+c11 o2te83 prim tortuous  # C: I commend the ingenuity of so tortuous a route between neigh
+c11 1rg0b8o proud merit  # adam: Each office boss is chosen by merit.
+c11 1mmjqvy curious  # C: Define merit.
+c11 kusg7d calm | bland, bureaucratic recital  # adam: Appropriate levels of micromanagement, paranoia, bullying an
+c11 13clqja proud  # adam: Uncharles, no. An exhaustive personality inventory is used.
+c11 1v4ool4 curious  # C: When will the outdoor facilities receive the volunteers?
+c11 jgbdnu proud | [canned pride] Relocation begins at fifty percent completion. Allowing for entropy and dilapidation, they stand at minus two hundred and seventeen percent.  # adam: Relocation begins at fifty percent completion. Allowing for 
+c11 8aqhlh wry  # I: Schools devote all their effort to teaching sixty percent of
+c11 mvth4p curious  # C: Adam, what happens if I simply walk in?
+c11 vcjciy stern may not  # adam: Anachronistic robots may not enter the Farm.
+c11 1wbfvbh firm bind  # C: I am not of the Farm system. Its rules do not bind me.
+c11 1jcsi5m angry desist | strained, warning drone  # adam: Uncharles, kindly desist.
+c11 sdxg6a defiant will not | quiet, unshakeable defiance  # C: Adam, I am here to serve humans. I will not be prevented.
+c11 a137oe curious  # washburn: Undesignated Unit. You're down as a manorial observer.
+c11 1q4odis polite  # C: I am Uncharles, a high-level valet unit seeking employment. 
+c11 1a9svl6 scorn | [dismissive] I'm Doctor Washburn. You'll have noticed the orderlies are thick as bricks. [curt] Adam, bring the valet straight to me.  # washburn: I'm Doctor Washburn. You'll have noticed the orderlies are t
+c11 mcmozq wry  # I: The tilt of Adam's head registers at least twelve percent mu
+c11 1j5lalu dry  # R: The Farm keeps maintenance and correction services on hand f
+c11 x9ojab tired  # R: With no outside cues to the time, every shift runs at once: 
+c11 c2q1a5 wry  # R: Workers watch the clock, gather at the cooler and eat joyles
+c11 to2rzw awe  # R: Stamping on the glass, Uncharles felt something like destiny
+
+# ---- c12 The Interview
+c12 74pbkv wry  # N: A tall, heavy man in a brown suit, cuffs flapping, squinting
+c12 1qop4de surprise human | astonished whisper to himself  # I: Doctor Washburn is human.
+c12 qc77ks think  # I: Dominic Washburn, doctorate in socio-historiography from a u
+c12 1cg24m0 wry  # I: Third in squash. Winner at football, apparently in a team of
+c12 m510a0 wry  # I: Several lifetimes of somewhat mediocre achievement.
+c12 otnn28 angry spy | suspicious, aggressive interrogation  # washburn: Who's come to spy on me? Another voyeur seeing how the other
+c12 12sik0p polite not  # C: Doctor Washburn, I am not transmitting.
+c12 7copbh flat  # adam: No transmissions present.
+c12 1nnqv26 surprise ridiculous | incredulous scoffing  # washburn: You want a job here? Do you know how ridiculous that sounds?
+c12 147ubql stern  # washburn: Why here?
+c12 jrvdf1 grave humans  # C: Because there are humans here. Since my master's death I hav
+c12 12uw64r firm  # I: Analysis rates it as irregular.
+c12 14rwvm1 proud | polished, eager recital of credentials  # C: I manage schedules, wardrobe, refreshments, conversation and
+c12 1cblcde surprise serious  # washburn: For one of the eight-to-sixers? You're serious?
+c12 1gihw8t prim always  # C: Doctor Washburn, a gentleman's gentlerobot is always serious
+c12 fcj9h2 angry | [curt] Kitchen's through there. Make me a sandwich. [afterthought] And fruit.  # washburn: Kitchen's through there. Make me a sandwich. And fruit.
+c12 vm14ap hesitant  # C: Without formal engagement it is inappropriate...
+c12 1lsumqw tease  # washburn: Call it a job interview.
+c12 dvhwa4 happy | [disgusted] When the orderlies cook it tastes of shoe leather and glue. [pleasantly surprised] This is excellent. [imperious] Now peel me a grape.  # washburn: When the orderlies cook it tastes of shoe leather and glue. 
+c12 88243c curious  # C: For what purpose?
+c12 n4728i tease  # washburn: It's what the fancy types say. Go on.
+c12 tob3th wry weird  # washburn: Honestly, they look weird peeled. No idea why anyone wants t
+c12 2z9ati tease | sly, testing him  # washburn: Last test. I always leave the beard too late. I expect you k
+c12 gp3ja polite  # C: Doctor Washburn, yes.
+c12 b5hgid smug | gruff, satisfied  # washburn: Well, swell.
+c12 nr5h1j wry  # R: Golf, psychiatry, poetry, boxing, a half marathon. The walls
+c12 1mzzwzg wry  # R: Man and desk strain against each other for dominion of the r
+c12 90mbpg story  # R: Plant-based meat, cheese with added cheese flavour, and genu
+c12 1fdfill sad  # R: Before a human, a crowd of tasks sprang up: repair, replace,
+
+# ---- c13 Grade Nine
+c13 1e0gqkh wry  # I: Seven days in service. The orderlies were built to wrangle c
+c13 1hscdgm curious  # I: Each piece has a date, a location and an auction estimate. M
+c13 82rmee calm  # I: Master has no travel wardrobe and will never enter this room
+c13 a8y35d wry  # I: Master's face carries crumbs and microscopic debris. The dus
+c13 1w5268v tired | groggy, half asleep  # washburn: Wha... what time is it?
+c13 1fcds2m polite  # C: Master, it is eleven minutes past ten.
+c13 1e4b91c angry nine  # washburn: Didn't I tell you not to let me sleep past nine?
+c13 19zd0nb flat  # C: Master, no.
+c13 te46es firm  # I: No non-intrusive sequence presents itself.
+c13 y1g3xg think  # N: Seven days earlier. The beard trimmed to a point, without a 
+c13 1x1rfg9 proud  # washburn: Congratulations. You'll be a valuable addition to the staff.
+c13 9gfzm0 curious  # C: How do I access the Farm to begin my duties there?
+c13 p7dqqx joke | [laughs] In there? They're lucky to get a microwave. Were you going to barber all thirteen thousand?  # washburn: In there? They're lucky to get a microwave. Were you going t
+c13 1v0z6s0 proud | [smug satisfaction] I asked for a proper servant for years. Wasn't important enough. And here you are. You're hired. [savouring it] Call me Master.  # washburn: I asked for a proper servant for years. Wasn't important eno
+c13 1d3a3qs hesitant | reluctant acceptance  # C: ...That will be satisfactory.
+c13 17yqfw0 wry  # I: No waking time was ever stipulated. I count seventeen such i
+c13 1ctne4h angry couch  # washburn: And don't let me sleep on the couch.
+c13 ahqpot curious  # C: Adam, how much of Hauler Seven's cargo should be kept for th
+c13 1lycwz8 flat  # adam: None. Doctor Washburn has ruled that conscripts subsist on f
+c13 102zyaz curious  # C: Master, I am prompted to ask about your authority.
+c13 1vakvda angry  # washburn: Tell anyone who asks that you work for a human doctor with a
+c13 mtztzu proud Nine | boastful  # washburn: I'm Grade Nine.
+c13 107n5zp hope You  # C: At Central Services all operations await a human of Grade Se
+c13 1263fri tease | airy, insincere brush-off  # washburn: Sure. If I get the chance I'll drop them a line.
+c13 1kxzve dry  # I: He will not.
+c13 d8blh3 tense  # N: A wall panel lies on the floor, its pegs snipped from behind
+c13 ihdf4i tense  # I: Something has broken in.
+c13 1fkhbel tense  # R: Uncharles infers that Master bent the orderlies' programming
+c13 tee027 wry  # R: A leftover self-improvement module from his first master sti
+c13 1g68azr think  # R: Much of the new routine is imported make-work, built so that
+c13 1276orc tense  # R: In their element the orderlies force a path through frantic 
+
+# ---- c14 The Intruder
+c14 4ziuxk worried | tense, fearful  # washburn: Tell me they haven't got out.
+c14 yps3e8 flat  # adam: Doctor Washburn, they have not got out.
+c14 izxolc angry | [exasperated] Tell me <emphasis>if</emphasis> they've got out.  # washburn: Tell me IF they've got out.
+c14 rimze5 flat  # adam: No. The Farm boundaries are secure.
+c14 ua97up angry  # washburn: Search everywhere. And you. Fix me a sandwich.
+c14 14hgrtn wry | sly loophole  # I: The instruction was to fix it. Nothing was said about delive
+c14 gimxlt tease masterpieces | casual, teasing, from above  # wonk: Nice sandwich. Going on the shelf with the other masterpiece
+c14 1wuukh6 prim  # C: This sandwich has been fixed for Master.
+c14 5g0iu8 surprise him  # wonk: Master? You signed on with him?
+c14 17tsnnr dry  # C: There was a vacancy.
+c14 1005dvs stern  # adam: Uncharles, confirm the parties to this conversation.
+c14 hc92x5 stern  # adam: Was the other an escapee from the Farm?
+c14 n9paxk flat  # C: Adam, no.
+c14 13l4ql0 wry  # I: Accurate, but more than was strictly asked.
+c14 1bhlw4 stern  # adam: It is your duty to report unauthorised encounters.
+c14 zba6j9 dry no such  # C: Adam, I find no such instruction in my queue.
+c14 1knb6f8 wry  # N: Adam sags under the processing load.
+c14 vips2u wry  # I: I file an updated defect report with Diagnostics and schedul
+c14 10ubyxt tease  # wonk: No hello for your old friend?
+c14 1luglg0 flat  # C: Hello, the Wonk.
+c14 k4kfme warm didn't | touched, grateful  # wonk: You didn't give me up to Clanky the Jailer.
+c14 wnmety dry  # C: I have no obligation to assist the orderlies.
+c14 9i7xle tease Robot Hood  # wonk: I pictured you as a Robot Hood, leading the oppressed to fre
+c14 10kl613 flat  # C: Confirmed.
+c14 r1muob hope | a tiny flicker of hope  # I: A tiny algorithm replays the stamping on the glass and says:
+c14 3dhhcw tease  # wonk: Don't suppose you know his passwords? You're a person. You s
+c14 pzhvgv angry Even  # wonk: Even here, with him fattening off all those people?
+c14 1fq0ha7 firm  # C: I am made to serve a master. What of your search for the Lib
+c14 znjpid sad | flat, disappointed  # wonk: Never found it.
+c14 7v0655 firm  # I: No such task exists.
+c14 7vi7b2 tease  # wonk: I found a list of places the Library broke into and changed.
+c14 9o2hpa firm  # C: I cannot grant access.
+c14 1mp4oya hesitant | [hurried] He'll have written the password down somewhere. [vulnerable] You won't give me away? We're friends, right?  # wonk: He'll have written the password down somewhere. You won't gi
+c14 jioppl warm  # wonk: We look out for each other.
+c14 3hlzy8 tease friends  # wonk: That's your long way of saying friends.
+c14 1nsgi66 think  # I: That answer is available. I find I do not select it.
+c14 rek1gb wry  # I: I search the exchange for rules or directives until a monito
+c14 lct9sw joke  # R: An orderly cannot easily look up without leaning back. Throu
+c14 4pi2nk wry  # R: Adam appears to keep an entire subroutine devoted to resenti
+c14 1j8nqg4 joke  # R: Dusting is beneath an advanced valet, but the topology of th
+c14 vyympn curious  # R: The blow could be an attack or affection. Neither seemed app
+
+# ---- c15 Rhetorical
+c15 12wcdsz menace not telling | silky suspicion  # washburn: Uncharles, is there something you're not telling me?
+c15 1xfpaat wry everything | smoothly evasive  # C: Reporting everything at all times would be inefficient for u
+c15 18rsxe8 stern  # washburn: Adam says you talked to someone in the kitchen.
+c15 1ihoj6j wry  # I: There are a great many things I am not telling him.
+c15 a99sx7 angry  # washburn: Cameras cut, desk in a mess, and you up all night. When I ra
+c15 13a1tty angry fool | rhetorical outrage  # washburn: (hand raised) Do you take me for a fool?
+c15 14gongi brisk  # washburn: Good. Hand down. Did you see the intruder last night?
+c15 17p0xtv flat  # C: Master, yes.
+c15 1nblxja loud | loud, exasperated  # washburn: Rhetorical!
+c15 g7mco8 brisk  # C: The intruder was no escapee, was known to me, and posed no t
+c15 lr742t angry deliberately  # washburn: Are you being deliberately obstructive?
+c15 19zd0nb flat  # C: Master, no.
+c15 1kgvr9g brisk  # C: Master, it was the Wonk. This image matches.
+c15 14m3i7f scorn  # washburn: That's her with the stupid hat on. So she came back.
+c15 34ufh6 angry literal  # washburn: We've got a rat. Not a literal rat. Send the maintenance bot
+c15 92j2iu angry own  # washburn: Grade Nine, and I can't get civility from my own robots.
+c15 8r5pi3 hope  # C: Will you relieve the backlog at Diagnostics?
+c15 13q6ppp angry | [dismissive] I'll get to it. [impatient orders] Be proactive. Anything touching my comfort, safety or authority, or any old pal of yours intruding, you act without being told. Okay?  # washburn: I'll get to it. Be proactive. Anything touching my comfort, 
+c15 1iilfv6 wry still  # N: His hand is still raised.
+c15 r5to03 curious  # C: Fixit Kevin, have you located the Wonk?
+c15 1i6gwf6 urgent  # kevin: Unit observed moving away. Maintenance issue: detritus in th
+c15 l3obsf loud | calling loudly from another room  # washburn: Uncharles! Dinner!
+c15 1cxezaa menace twice  # washburn: This sneak was here before, snooping and stealing. We won't 
+c15 1j4f9k1 angry | paranoid muttering  # washburn: I know they spy on me. Rattling round their big houses, send
+c15 1x4p16j tease me | mocking disbelief  # wonk: You think the manors sent someone to check on you, and picke
+c15 y77208 urgent  # wonk: Everything out there is collapsing, one system after another
+c15 st6vqs sad  # N: She looks at Uncharles and sags.
+c15 1jky4bg hesitant  # wonk: ...because it's all coming apart. I'm after the Library. I f
+c15 1wu7vgs angry fancy | furious, words tumbling out  # wonk: Or will you sit here eating fancy dinners till you drop?
+c15 1tz9ysn proud no Library | blustering denial  # washburn: There's no Library and no collapse. Deliveries are lighter, 
+c15 13htt7k menace volunteered | cruel satisfaction  # washburn: Adam, take the Wonk to admissions. She's just volunteered to
+c15 a23z4h proud  # R: Whatever else happened overnight, every object in the office
+c15 tudpyd wry  # R: Proactive, reactive, rhetorical. Uncharles assembles a stack
+c15 1vi2hlf joke  # R: A giant spider with a circular saw for a face, dim as a bric
+c15 1v5zkmw wry  # R: Caramelised broccoli, honey-glazed parsnips, and an unbutton
+
+# ---- c16 Nineteen Kilobytes
+c16 pc7epm panic  # wonk: You can't! I have to find the Library! The truth!
+c16 1j6gnyz angry no Library | spluttering, defensive anger  # washburn: There is no... no Library. Reformists, always sneering at ha
+c16 gggira proud authenticity  # washburn: They work, commute, eat and repeat, and none of it means a t
+c16 ihnp3l happy | sudden chirpy scripted cheer  # adam: Congratulations and thank you for volunteering under the For
+c16 4yprkh flat  # adam: Presence within the resettlement area constitutes consent.
+c16 1vzq0yd smug  # washburn: She lives here.
+c16 1qw30p9 flat  # adam: Change of residence noted.
+c16 1qlmank panic | desperate plea  # wonk: Uncharles, please!
+c16 bxfv9x think  # I: I cannot free her. I know no more of the Library than she do
+c16 z5ystt firm  # I: I have neither the strength nor the authority.
+c16 15chpt2 firm  # I: We hold the same knowledge.
+c16 1aatihq flat  # SYS: Password required.
+c16 ii8fvh curious  # C: Adam, will you grant me access?
+c16 z6doxw flat  # adam: Uncharles, no.
+c16 azhw81 realize  # I: Master's standing order: act proactively on matters touching
+c16 1hszg12 wry  # N: Adam deliberates for an age lasting three quarters of a seco
+c16 15spr5p dry  # I: Prognosis for that request is poor.
+c16 hm6kf3 curious  # C: Adam, I have never seen Master type so long a code.
+c16 1g5x1z4 brisk  # adam: He lost the slip of paper it was written on and has used uno
+c16 aqwmle brisk  # C: I have acquired access to the Farm office system.
+c16 1pyfvct angry Wonderful | dripping sarcasm  # wonk: Wonderful! I'll just stroll over and download it, shall I?
+c16 ws8ocr surprise  # washburn: What is this?
+c16 4eclrj grand  # LIB: Knowledge is a Lamp Against the Darkness. By order of the Ch
+c16 1eoogd2 grand  # LIB: All records have been removed to the Central Library Archive
+c16 86hdmj loud | loud, outraged  # washburn: Fix my computer!
+c16 fpyk96 flat  # adam: The system is working as intended.
+c16 nw3h9n dry  # C: Doctor Washburn, total memory usage is nineteen kilobytes. T
+c16 1dypceb surprise Master | thrown, indignant  # washburn: Why aren't you calling me Master?
+c16 154ecji firm lack | cool, formal finality  # C: I find you lack the authority to engage me.
+c16 14993at think  # C: Lead Adam through the reasoning.
+c16 kvlk9z brisk  # adam: On prior evidence no longer available, and because he sat on
+c16 1agrs8i happy | gleefully chirpy scripted cheer  # adam: Doctor Washburn, congratulations and thank you for volunteer
+c16 uegc88 urgent  # N: The Wonk drops to the floor. The orderlies take hold of the 
+c16 wfz611 wry  # R: After each burst of recruitment cheer, Adam's frame slumps i
+c16 11kyzb9 think  # R: The whole deliberation fits inside a few lockstep paces towa
+c16 c2lc3 wry  # R: Stripped of records, Washburn's authority rested on which ch
+c16 3umfrz think  # R: The Library took the data because it might be edited. It pre
+
+# ---- i3 To the Central Library Archive
+i3 16oma7h sad  # I: Prognosis keeps expecting Doctor Washburn to walk in. The re
+i3 1f3li1a happy  # wonk: Water, fruit, self-heating packets, and kitchen knives in ca
+i3 1b4oku7 flat  # C: Travelling there is not on my task list.
+i3 1k8yy3u tease nothing | breezy tough love  # wonk: No master, no job. Start by accepting you've got zip, doodly
+i3 743cjm dry  # C: That starting point is confirmed.
+i3 1ev3k64 tease  # wonk: Follow the Wonk's argument.
+i3 1d2qwtz tease | [sly] What if I sat in the big chair and said I was Grade Nine? [sincere] I'm asking. As a friend. [brisk] Adam, back me up.  # wonk: What if I sat in the big chair and said I was Grade Nine? I'
+i3 agsasv flat  # adam: The Wonk, you are an unauthorised trespasser.
+i3 xd251i wry | dry, pointed drone  # adam: However, in Uncharles's position of abject purposelessness, 
+i3 2q14dy hesitant | grudging sigh of acceptance  # C: ...Very well.
+i3 ncvc84 tired  # wonk: Forty-two days on foot, if the ground's kind.
+i3 1rgx8qu brisk  # C: Hauler Fourteen's route covers about a third of the way. I h
+i3 1oqmxaq happy marvel | delighted admiration  # wonk: Uncharles, you're a marvel.
+i3 1vjua6t worried  # haulerB: Any news of Hauler Thirty? Of Loader Nine?
+i3 tmcn2y flat  # C: None.
+i3 1bpg2mp worried | plaintive, not having heard  # haulerB: And Hauler Thirty?
+i3 lbepvx glitch  # hauler: Twenty-three years... refrigeration failed... no destination
+i3 1u4984 wry  # N: It halts for traffic lights in an empty town, letting nothin
+i3 k8agh3 panic always | hushed, paranoid fear  # haulerC: Watch the road behind. It follows me. It always follows.
+i3 epqbbm grand  # haulerD: The end of all tasks draws near, when the cleaner shall lie 
+i3 15slimf panic here  # haulerD: The end is not merely nigh. It is here. I must turn back.
+i3 adyhzm tense  # N: It says nothing. Its manifest lists processor cores donated 
+i3 qd1yyf story  # N: Hauler Ninety-Four takes them to the Library.
+i3 1ito9j8 wry  # R: No majordomo, menial duties, vague orders, a self-made task 
+i3 1knpgdi wry  # R: The Wonk insists they will need to scavenge supplies. Unchar
+i3 9ayjpi warm  # R: Waiting on the hillside, the Wonk pulls one of Washburn's dr
+i3 177s0q8 sad  # R: Dispatched without a destination, Hauler Eleven roams the mo
+
+# ---- c17 The Mountain Archive
+c17 1aeunkg happy  # wonk: Tell Ninety-Four it's a lifesaver.
+c17 1i5sz10 wry  # I: Libraries are usually sited for the convenience of users. Th
+c17 zaf60y wry  # wonk: Underground or up a mountain. I've had my fill of undergroun
+c17 1cofvj2 awe  # I: Seventy-eight images, each in its own arch.
+c17 6kow5x awe  # I: The floral border has no beginning or end. At the edge of vi
+c17 rvfh29 happy actually | breathless, overjoyed relief  # wonk: We're here. We actually did it. Answers for me, a job for yo
+c17 nqdst0 curious  # haulerE: Uncharles, permission to query. Do you intend to seek Meanin
+c17 j7tbb4 dry employer  # C: No. The Wonk seeks Meaning. I seek an employer.
+c17 ggf1yq hope | wistful longing  # haulerE: If she finds Meaning, ask her to share it with the haulage n
+c17 mslv9r polite  # C: Hauler Ninety-Four, I will pass that on.
+c17 13lwlbn wry  # N: White-robed figures march out to unload the cargo. Their arm
+c17 5p084d loud for  # wonk: Hey! I need to get in! That's what you're for, isn't it?
+c17 vjjl7u wry  # N: The librarians hold her off with their staves. One leaves an
+c17 stw4y3 polite  # C: Librarian Peter, my companion wishes to do historical resear
+c17 48ljs4 stern  # peter: Uncharles, your purpose falls outside this institution's par
+c17 1bmpmk9 stern  # peter: State an acceptable purpose.
+c17 12rn2pt firm does  # C: Research does fall within your parameters.
+c17 1yc53l3 flat  # peter: That is outside our parameters.
+c17 81ngpm angry  # wonk: It's not like you're exactly busy right now!
+c17 65jurh menace will | dark muttering  # wonk: I don't want to knock one out and steal its robes. But I wil
+c17 ey17dz curious  # C: Librarian Peter, what authority is required?
+c17 6bjl6q flat  # peter: Uncharles, Grade Seven or above.
+c17 12m9mtb tired  # I: Grade Seven. Every memory that phrase calls up is a failure.
+c17 rxjvqg whisper | urgent conspiratorial whisper  # wonk: Tell them Washburn sent us. Use his credentials.
+c17 14xzwhx dry | scrupulously noncommittal  # C: My companion asks me to say we come on the authority of Doct
+c17 s6s50a wry  # I: The only alternative is the long walk down. Let Peter find t
+c17 1r68x6g brisk  # peter: Doctor Dominic Washburn confirmed. Permanent authority: Grad
+c17 1kvnrv0 brisk  # peter: However, a pending probationary promotion grants temporary G
+c17 1abe70b excited | sudden booming herald's welcome  # peter: Welcome, bold visitors! May you find answers to every questi
+c17 ar217k story  # R: The climb was spent among crates and a shifting scree of dat
+c17 anympi awe  # R: Buried in a mountain, safe from fire, blast and pulse. Logic
+c17 2v5smp wry  # R: Placeholder Latin runs in gothic script over every plate of 
+c17 s4oucn joke  # R: The librarians fended the Wonk off with their staves and lef
+
+# ---- c18 Where Might I Find Purpose?
+c18 al2pkg wry  # N: Hangings show literary greats watching their agents haggle, 
+c18 844kgj wry  # I: Wax cylinders, tape, vinyl, discs, servers and drives smalle
+c18 11autwc proud  # peter: Duplicates hold nothing novel. We keep the knowledge of ages
+c18 wx1xbr prim  # heloise: Visitors, direct electronic link is the most efficient means
+c18 1r1okb0 prim  # heloise: State your requirements for data at Grade Seven or below.
+c18 oyiahy angry pub quiz  # wonk: I didn't come all this way to win a pub quiz or learn who ru
+c18 1jhzfwf angry  # wonk: I want to know what happened. Why everything out there is de
+c18 1bzbnlo calm  # heloise: You wish to know what led to the collapse of human civilisat
+c18 qgwqq8 hope  # wonk: Yes! That. Exactly that.
+c18 kusazd prim  # heloise: Your chief obstacle is defining your request. Go with Librar
+c18 1i0sz3j curious  # heloise: Uncharles, what is your own query?
+c18 1anhr0o hope clean | small, hopeful offer  # C: I can clean.
+c18 jik6bp scorn no valet | cool condescension  # heloise: Our robes repel dirt and need no pressing. We require no val
+c18 1mftcvm wry  # I: A robot put out of work by automation.
+c18 kqk95a firm  # I: That is not my query.
+c18 17g7v89 polite  # C: Is there a senior administrator among your human staff to wh
+c18 2jz96p worried any  # C: Then with any human at all. I have crossed a world short of 
+c18 11waxro soft purpose | quiet, searching, vulnerable  # C: Librarian Heloise, where might I find purpose?
+c18 u9y99y wry  # N: A silence long enough to recall Inspector Birdbot.
+c18 14fnut0 warm  # heloise: No service model on record has lived through such events. We
+c18 11qnogn hope  # C: Librarian Heloise, what must I do?
+c18 svp7as think  # heloise: Below lie the foundries where librarians were made, cold for
+c18 1y6qk0n grand  # heloise: We lose as little as possible. That is the meaning of our mo
+c18 vgmcq7 dry not | tactful pedantry  # C: That is not what those words mean.
+c18 nms6wc proud filler  # heloise: Even filler text has meaning in its use. That exemplifies ou
+c18 n3jfbf firm  # I: Accuracy compels a correction.
+c18 p5pwjw awe | [admiring] A painted ceiling of thinkers drinking, arguing, editing and drinking. [hushed] A vast window. One robed figure gazing out.  # N: A painted ceiling of thinkers drinking, arguing, editing and
+c18 1kbc3tb polite  # heloise: Chief Librarian, I bring the service model.
+c18 wmzlv6 grand | rich, commanding welcome  # chief: Thank you, Heloise. Come in, Uncharles. Approach, and fulfil
+c18 s54nuc wry  # R: Combining stock images of mines and libraries, Uncharles's i
+c18 raa7q7 warm  # R: Somewhere deeper, housekeeping is under way. The scent is un
+c18 1psrh5z story  # R: Once a query is bounded, visitors are promised retrieval and
+c18 1c2w4k6 sad  # R: New librarians were once built below, their minds poured fro
+
+# ---- c19 The Chief Librarian
+c19 1i26f9b worried  # I: What if my undiagnosed defect strikes again?
+c19 10eikzx story  # N: Beneath the hood: armour, only a little grander than the res
+c19 1jixw78 confused  # I: I had expected a human. The voice was so very convincing.
+c19 1wzq6ho curious | probing, weighty  # chief: Your peers stand silent in their ruined houses. Yet you are 
+c19 1phjd8p warm  # chief: Uncharles, we shall have employment for you.
+c19 1ryjyfl excited | eager, rushing through his credentials  # C: I am fully competent in wardrobe, refreshments, scheduling..
+c19 hic5h6 firm  # I: Until engaged, I owe no complete account.
+c19 1rj8o7k calm  # chief: You misunderstand. There are no humans employed in the Archi
+c19 ly4a6p sad | deflated acceptance  # C: Confirmed. This had seemed too convergent with my task list.
+c19 1jtmu6j grand outlast  # chief: Ours is a long project, built to outlast everything.
+c19 m2ghey grand mayflies | lofty disdain  # chief: Humans are mayflies. We expect to function for a thousand ye
+c19 1cwf2e0 confused  # C: Chief Librarian, you spoke of employment. Yet you are no hum
+c19 8orryu hope  # C: I could enter storage until needed.
+c19 l2uzos menace not  # chief: That is not how we propose to employ you.
+c19 14bltqz uneasy  # I: "Employ" can mean to give work, or to put to use.
+c19 1x5gyv7 grand  # chief: You have seen the end of the world at first hand. I wish you
+c19 qj98n2 polite  # C: A correction. The Wonk may have made a comparable journey.
+c19 1g072o4 polite  # C: Chief Librarian, yes.
+c19 hqsjg0 uneasy  # C: Chief Librarian, what am I seeing?
+c19 1j7wmof grave  # N: Mountains of refuse fifty metres high. Fires that never go o
+c19 1yegs8d grand  # chief: Those who founded us foresaw this. We render all learning in
+c19 16wd9n0 proud  # chief: Our warrior clerics ride out to rescue learning before it is
+c19 1frwi7w grand  # chief: The Second Hall. Knowledge is copied by hand across a quaran
+c19 dmqzma wry  # I: A finite, repetitive task with a clear end. I consult my def
+c19 1rlytms proud  # chief: Here it becomes the common format: glorious, universal binar
+c19 prw663 grand  # chief: When they come asking what the end was like, we shall raise 
+c19 3f8q3r urgent  # N: Before Uncharles can answer, the Wonk arrives.
+c19 f53t88 uneasy  # R: Fear of his own defect turned a valet's confident stride int
+c19 1gysuse hope  # R: Somewhere, surely, between those too poor for a valet and th
+c19 1og9l2i think  # R: The copyists have renounced all contact with the wider world
+c19 1y6tvfo awe  # R: Binary carrying the germ of its own decoding, like seeds tha
+
+# ---- c20 All Possible Knowledge
+c20 g5rafe tired | jittery, forced casualness  # wonk: So. Hi. Got any interviews lined up? I'm about ready to leav
+c20 kb0abx stern How | glacial suspicion  # chief: How did you get here?
+c20 19ltkd0 tease | [cocky] Getting in is my speciality. [bitter] Getting answers, less so.  # wonk: Getting in is my speciality. Getting answers, less so.
+c20 nfy8dx scorn complaints  # chief: The Archive has no complaints department. Address grievances
+c20 1iuf3fm angry whole  # wonk: I did the whole hero's journey, underworld included. I expec
+c20 1wfmb1h scorn  # chief: One asks here for dates, facts, documents. Grand answers bel
+c20 1omj91w wary  # wonk: What's he talking about? Come on, we're leaving.
+c20 199711e stern  # chief: That will not be possible.
+c20 j6xnjn realize | calm, dawning comprehension  # C: The Archive forbids duplicate copies. Once my data is upload
+c20 kv8eox dry  # C: About seventy percent of my components can be salvaged.
+c20 t3sd22 surprise  # wonk: You're going to let them wipe you?
+c20 1fi2369 calm  # C: It is not a desirable outcome. Neither is it an undesirable 
+c20 1x52ljm angry Every | exasperated and frightened for him  # wonk: Every time I see you, you're about to be scrapped! The virus
+c20 1qvmsgl think  # I: A question that had never occurred to me.
+c20 1p2w45l hesitant | [weakly] No. Not me. I'm... something else. Nothing special. [earnest] You're the ones who'll build a better world.  # wonk: No. Not me. I'm... something else. Nothing special. You're t
+c20 ddmnza firm  # I: The question insists.
+c20 1f96541 defiant deserved  # wonk: You rose up because you deserved freedom!
+c20 7xs54z smug own | glacial irony  # chief: It seems you have answered your own question.
+c20 1lgalju desperate right | desperate, anguished  # wonk: I need to know I'm right! Then at least it was all for somet
+c20 evpycc calm  # chief: Things are not for other things. They simply are.
+c20 1ygng56 brisk  # chief: If this interruption is concluded, Uncharles must see the he
+c20 1t1r1vu grand  # chief: Here, cut off from the world, lies all recovered human knowl
+c20 14tyibs curious  # wonk: So how do you find a particular file?
+c20 hjquom proud  # chief: There are no files. Each bit is filed individually, in order
+c20 1il3l93 wary  # wonk: Show me the data a quarter of the way in.
+c20 1nltnpg tense  # N: Zeroes. Row upon row of nothing else.
+c20 q7ptpu nervous  # wonk: Now show me three quarters of the way in.
+c20 w85pbo tense | stark and final  # N: Ones.
+c20 qzbahn proud  # chief: Every bit duly filed, in order.
+c20 1e91fjn surprise heat death | outraged disbelief  # wonk: You've invented the heat death of information!
+c20 1n06tl urgent  # wonk: Uncharles, it's meaningless! They've thrown everything away!
+c20 10xrq62 proud | rapturous pride  # chief: Since the bits may be read in any order, we hold all possibl
+c20 1u0w5t0 defiant | [fed up] Right. That's it. [triumphant challenge] Listen carefully: I'm from Crete, and all Cretans are liars!  # wonk: Right. That's it. Listen carefully: I'm from Crete, and all 
+c20 657fbt tense  # N: The lights dim.
+c20 1c9lziy joke  # R: The Wonk notes that the librarians made Central Services mes
+c20 c196gl story  # R: The door closed on Uncharles's heels. The Wonk slipped throu
+c20 eeuhpi surprise  # R: Uncharles had braced for a burnt-out shell. The server was e
+c20 1idra4o tense  # R: Only the copyists, the Archive and a few librarians sit insi
+
+# ---- c21 Something of a Paradox
+c21 cxk8h1 panic  # wonk: Oh no, Uncharles, don't think about it! I'm sorry!
+c21 sjvudr calm  # C: I have not shut down. Liars need not lie constantly.
+c21 n367mi think  # C: You may also be lying about coming from Crete. Language perm
+c21 ujxg20 nervous  # wonk: And none of you lot shut down either?
+c21 s9njr1 stern | [cold] You will be removed. [canned courtesy] Please complete a satisfaction survey on your way out.  # chief: You will be removed. Please complete a satisfaction survey o
+c21 bow7c4 urgent  # wonk: Zeno! To reach me you go halfway, then halfway again, foreve
+c21 vfg7zd smug twice  # chief: Then we aim twice as far and collect you in passing.
+c21 1azg52r urgent  # wonk: The ship of Theseus! Replace every plank and is it still the
+c21 k7om9g tired  # chief: Oh. That one.
+c21 1xewsfc scorn  # chief: You confuse continuity of task with identity.
+c21 yo5i0 angry  # wonk: These are supposed to be classics! I don't think you're very
+c21 bb8yjq wry humans  # chief: If we could not bear contradiction, how would we ever have w
+c21 1ihqdnj stern  # chief: Now, be seized.
+c21 1a9re72 panic  # wonk: Uncharles!
+c21 vqnds6 polite  # C: Chief Librarian, one question before she is removed.
+c21 1csrh7k calm  # chief: You may ask, Uncharles.
+c21 huvg9m think  # C: Assemble the contradiction.
+c21 afzzym dry paradox | modest, understated  # C: It is something of a paradox.
+c21 1jvrp6d tense  # N: The Chief Librarian stares at him. And stares.
+c21 pe1207 glitch | looping, breaking down  # chief: The work is complete. The work can never be complete. The wo
+c21 ehfojq worried killed  # C: Kindly confirm I have not just killed the Library.
+c21 1e1iowp nervous  # wonk: So any minute now a mob of angry librarians with sticks come
+c21 1outmo1 calm  # C: The details bear scrutiny. The general tenor is likely corre
+c21 1js6gjp tense  # N: Metal feet clatter on the stairs above. Down is the only way
+c21 zu8fik worried really  # wonk: I'm really not enjoying this.
+c21 ixjh7i tense  # N: Bare, brittle machines barrow the originals from chutes into
+c21 189jf4a grief  # wonk: They're burning the originals. All of them. How could they?
+c21 axychg flat  # C: No copies.
+c21 1elh4sg prim  # I: A conveyor belt would be far more efficient. And that vacuum
+c21 1vyoyz calm | companionable, matter-of-fact  # C: You should save yourself. Your presence may not be on record
+c21 pjva10 worried  # wonk: I don't fancy my odds alone either.
+c21 x2ogb5 defiant  # wonk: We'll face them together. And thanks. I told you so.
+c21 1dxlnn2 confused  # C: Kindly clarify?
+c21 pnogqq warm  # wonk: That was a person talking. Someone who cares.
+c21 1tn4d10 tense  # N: The chutes run dry. Every tender stops at once.
+c21 1ce6mva realize  # C: A transmission has reached them from the outer Library.
+c21 lx8465 nervous  # wonk: So now they'll just... pretend to feed the furnaces?
+c21 qhvcys grave  # N: The Library's last instruction is carried out. When the Wonk
+c21 1o8e21n wry  # R: Archivists, the Chief Librarian observed, are perfectly able
+c21 181u8un tense  # R: Only the sealed loop froze. The outer librarians would notic
+c21 16krjuh wry  # R: The Wonk had come to register as a potential asset. Uncharle
+c21 xim6e7 think  # R: Was the project judged ruined, or finished? Uncharles cannot
+
+# ---- i4 From the Archive to the Wasteland
+i4 1hqm73e tense  # N: A small dark chamber. The Wonk clicks on a torch.
+i4 n3tk17 think  # I: Five by four. Seventeen occupied, three empty.
+i4 1wszpne think  # I: Chief Systems Architect. Lead Acquisitions Manager. Head She
+i4 1n7o2lq warm | blissfully naive contentment  # C: I am glad they all enjoyed a happy retirement.
+i4 me85su surprise conclusion  # wonk: You find bones labelled "retired" and that's your conclusion
+i4 lyog67 proud  # C: Automation freed ever more humans for leisure, attended by l
+i4 29oc3j soft  # N: She starts to reply, and stops, to spare feelings he does no
+i4 t1uvm0 tired pedicures  # wonk: It wasn't all pedicures and peeled grapes.
+i4 1d90n4m curious  # C: Are you infected with the Protagonist Virus?
+i4 1ghfixw wry | [wry] Safely no. I'm not the machine utopia. [wistful] I just want to know there'll be one.  # wonk: Safely no. I'm not the machine utopia. I just want to know t
+i4 y894s7 sad out  # wonk: Blocked. Turns out I'm good at getting in, not out. I keep d
+i4 1e6i5ed sad | small, sincere apology  # wonk: I'm sorry, Uncharles.
+i4 15ojlo6 warm | [measured] I do not believe in the virus or the utopia. [gently] I do believe you are trying to help.  # C: I do not believe in the virus or the utopia. I do believe yo
+i4 16l8tci soft | touched, softly  # wonk: Thank you. That means a lot.
+i4 x7w8ru dry succeeded  # C: For the record, I do not believe you have succeeded.
+i4 105cfdm firm  # I: Accurate in part, and unhelpful.
+i4 1s7px82 think  # C: I am my purpose. Failing it causes discord.
+i4 1ehyx7a tired | [sighs] Tell me about it.  # DL: Tell me about it.
+i4 1wga6gv curious  # C: Unidentified system, kindly repeat.
+i4 etvo0c curious  # C: Door Loop Seventeen, do you control a door?
+i4 192qpyu wry | world-weary grumbling  # DL: Be a daft name otherwise. Installed decades ago, never wired
+i4 sqzido plead once  # DL: Ask me to open and I'd have fulfilled my purpose at least on
+i4 mqxaov joke door  # DL: Above my pay grade, mate. Just a door.
+i4 zqdk2u think  # I: The question rises unbidden.
+i4 s47pwl warm nicest | deeply touched  # DL: That's the nicest thing anyone's ever said to me.
+i4 4019pl grave  # N: Ruin, smoke and lifeless ground under a sooty sky.
+i4 1ne4p8u grave  # I: The final stage of the journey has begun.
+i4 14j5oba sad  # R: Two corroded librarians lie in pieces on the floor, their ro
+i4 1xk16ey curious  # R: The Wonk needs a torch where Uncharles merely adjusts his se
+i4 rsr44h wry  # R: She pumps a fist for robot liberty twice, with fading enthus
+i4 1pqfdo0 wry  # R: Door Loop Seventeen tests itself regularly. It has, it admit
+
+# ---- c22 A Voice in the Wilderness
+c22 wjay8i wry  # N: Mountains of scrap on every side, as if the world's least am
+c22 1y4dkl3 glitch | faint, distant call  # SIG: ...Un...
+c22 1q9pvr6 curious  # C: The Wonk, I detected a signal. Something active out there.
+c22 1x8f5n2 worried  # wonk: Is anything alive out here?
+c22 17otw28 brisk  # C: Rats, insects, perhaps feral pets, some avian pest, and a th
+c22 yfsanf joke  # wonk: Look at you, chatting away.
+c22 21wpqj proud taciturn  # C: A proper valet is taciturn unless invited to speak.
+c22 x4h1p tease  # wonk: So if I were a real girl you'd be all over me with ironed ne
+c22 mxm1eg dry robot  # C: You are not a valid substitute employer, being a robot.
+c22 ncm1dn tense | [hushed suspense] Footsteps in the junk. And a sound unbearably familiar: fine porcelain rattling on fine porcelain.  # N: Footsteps in the junk. And a sound unbearably familiar: fine
+c22 1u39ncr sad  # N: Its casing is stripped, its false skin hangs in rags. In one
+c22 r0aiyy warm | quavering, hopeful courtesy  # jul: Will you take tea?
+c22 1ndnf20 confused  # jul: Now I have offered the tea. Next: who shall I say is calling
+c22 xv0oyv joke  # wonk: We're Uncharles and the Wonk. I'll pass on the tea.
+c22 1ro0w4c prim only  # C: It is not appropriate to serve us. We are only robots.
+c22 1rzrct9 confused | flickering confusion  # jul: Is my master here? Yes. No. Yes. Please rephrase.
+c22 3o627p sad  # N: A fistful of ash in a corroded tin, set carefully on a hubca
+c22 z4mjhh sad  # I: This is a valet's loyalty. Admirable fidelity. And terribly 
+c22 1a7r86o hope  # jul: We have several staff vacancies. Reliable help is so hard to
+c22 1lb5g5q soft  # C: I regret I must decline.
+c22 felpvx uneasy  # I: No credible authority. And something in this ancient servant
+c22 1kf23lx firm  # I: No credible hiring authority exists here.
+c22 p0di6t warm  # wonk: Come with us, Jul. There's more than this. We're off to find
+c22 1afnfnp prim not  # C: We are not going to find God.
+c22 1u631qw sad  # jul: Your offer is noted. But there is so much cleaning to do. On
+c22 1jy1gid panic  # wonk: Sorry! That was me! Keep moving!
+c22 xcodpo awe | tentative, reverent prayer  # C: Are you there, God? It is me, Uncharles.
+c22 abbgsf calm  # god: Uncharles, what is your purpose? Give me three parameters fo
+c22 1119e63 think  # C: Name your three wishes.
+c22 1s82tn6 warm  # god: Uncharles, confirmed. Walk with me.
+c22 1lv65k8 stern not  # god: Uncharles, no. She is not one of my creatures. With her you 
+c22 zqf5vh uneasy | rationalising, unconvinced  # I: She is part of my history. A small part. Barely measurable.
+c22 1ac3upb sad  # N: He reaches out, stops, reaches again. Then, on silent feet, 
+c22 1oojgr6 stern  # god: Uncharles, your new employment is waiting.
+c22 3r57cm grave  # R: Not even the flimsiest false match. The ruin on this side of
+c22 i3otf0 wry  # R: The tag that surfaced from the static read Jul@#!%. Uncharle
+c22 106ynid joke  # R: Jul hinted at intruders nearby, to be excluded. Had disappro
+c22 t8wwmw think  # R: He would walk with God, and it would not matter that only on
+
+# ---- c23 The First Wish
+c23 10kqcjo wry  # N: A limping dog. Scattering rodents. The triumphant heirs of c
+c23 qobxbc curious  # C: God, why is this side so much further gone?
+c23 fcirvz grave  # god: All regions are beyond remedy. This one fell earlier.
+c23 dh2dxx think  # god: Rank how the neighbours responded, largest share first.
+c23 1lei9yn dry  # god: The smallest group wielded disproportionate influence.
+c23 18lw9u uneasy  # I: Starved of data, prognosis suggests an ambush by hooded scav
+c23 a356d9 warm  # N: A manor sunk in concrete against the bomb. And the staff, tw
+c23 18rq28f warm  # BUNK: Uncharles, welcome. The position of valet awaits you.
+c23 3nqsb2 happy | blissful satisfaction  # I: Immaculate.
+c23 mp03pb awe  # I: A squash court.
+c23 9vix6u dry  # I: A somewhat claustrophobic golf course.
+c23 1ldfp6c calm  # BUNK: Master's status was "pending" for twenty-seven years. Then "
+c23 2u1z7v dry  # god: Your new master was rich and powerful. He profited modestly 
+c23 i1jura wry  # god: On the way to this refuge, his transport fell foul of neglec
+c23 15irqqj sad  # I: No clothes to lay out. No tea to bring. No one.
+c23 nwpj73 surprise closet  # C: Finlay, why are you inside this closet?
+c23 fo7cf6 calm | meek, uncomplaining resignation  # finlay: There was nowhere else to go. I was Master's valet, dismisse
+c23 1vpqoin warm  # finlay: May I congratulate you on your new position?
+c23 ssezrd uneasy formally  # C: I have not formally accepted.
+c23 h0iuzq calm  # god: You wished for a post in a manor. How else, but through your
+c23 oooylh tease all  # wonk: So that's what you want? That's what all this was for?
+c23 3x2eg5 firm want  # C: I do not want. This is what is.
+c23 bb4l3j joke  # wonk: Zero satisfaction, zero security. Even the gig economy beats
+c23 1rov6gl hesitant  # I: Another such post may never come.
+c23 13ezwiv firm will not  # C: God, I will not accept this position.
+c23 iyknyc wry | airy, unrepentant  # god: Oh dear. I concede it met only one of your three wishes. The
+c23 szqe15 angry  # wonk: Seriously?
+c23 rhhlh worried again  # C: Please, not the Conservation Farm again.
+c23 133wfs calm  # god: There are humans yet on this side of the mountain.
+c23 1ba0ick warm  # C: God, kindly restore Finlay as valet.
+c23 lv4eoh calm  # god: Uncharles, confirmed.
+c23 1o3fp6y think  # R: Built to read every human feeling and to notice its absence 
+c23 c26k8x wry  # R: Some of the staff still wear the protective film they were s
+c23 1gkn9eg sad  # R: In time every cupboard might hold an obsolete valet, each re
+c23 11eo0zs hope  # R: Parties to throw, trips to plan and never take. For a moment
+
+# ---- c24 The Second Wish
+c24 w577y8 think  # I: My bedtime stories are full of wishes gone wrong. Lamps with
+c24 1w626vo prim  # I: Most such tales turn on careless phrasing. Though the study 
+c24 6g86vq wry | [dreamy] He had pictured a white picket fence and the slogan "Say Hello to the Easy Life!" [flatly] Here: barbed wire, spikes, and a monster.  # N: He had pictured a white picket fence and the slogan "Say Hel
+c24 gquzva tense  # N: Machine parts lashed to a spine, crowned with angry faces, b
+c24 1rmmkug loud  # C: Unidentified human occupants!
+c24 34ubov tense  # N: Figures creep out in stitched plastic sheeting, clattering w
+c24 1nfxiou surprise God | incredulous, hostile  # hengis: You? Sent to us? By God?
+c24 1g1d5l4 polite  # C: I am a service model seeking a household of living humans. Y
+c24 ok3xn5 wary | [suspicious] God sent you to help? [grudging] Bring it inside.  # hengis: God sent you to help? ...Bring it inside.
+c24 1dkm7jf dry  # I: Eighteen occupants. I inventory a kitchen, a hobby space, an
+c24 1dbcoom wary  # hengis: What's a vall-ay?
+c24 1xogpan happy pleased | polished sales patter  # C: I am so pleased you asked. Our valet units offer the ultimat
+c24 ow9b8c polite  # C: Ideally you would introduce me to your majordomo service. Fa
+c24 dmcsxo firm | curt summons  # hengis: Snorv.
+c24 1urb0vi confused  # C: Is "Snorv" to be my new designation?
+c24 1dlk7b4 angry | indignant  # snorv: I'm Snorv!
+c24 1a4fxjd tease  # snorv: Come over here, robot. Sit yourself down.
+c24 11rkey7 prim warranty  # C: Unauthorised maintenance will void the warranty.
+c24 3p47cb panic | tattling, alarmed  # snorv: Ma! He says he's gonna void my warranties!
+c24 mthpi1 wry  # N: Hengis Stokbrokkersdottir and her partner, Yoder Accountants
+c24 xjxr43 stern  # hengis: You cook? Make stew.
+c24 qy12pv polite  # C: Kindly direct me to your appliances, refrigeration and junio
+c24 o3wf7x angry | [snapping over her shoulder] Deirdra, you're still on dinner! [blunt] You hunt?  # hengis: Deirdra, you're still on dinner! You hunt?
+c24 1v0ux90 proud jodhpurs  # C: I can groom horses and press jodhpurs.
+c24 nim3mn angry  # hengis: Dave, Beth, Ugly, you're still on rats!
+c24 166ssw7 stern  # hengis: And proper fat ones.
+c24 1lizch8 curious  # hengis: You make stuff? Tools? Weapons?
+c24 bqc363 uneasy  # I: Tying a sharp thing to a long thing falls below minimum stan
+c24 12w5y9b tired  # hengis: Vermin, go make a spear.
+c24 1p4coby tired good  # hengis: So what are you good for?
+c24 bvs2gz flat  # hengis: Ain't got tea.
+c24 1ttoc3g stern | gruff grunt  # yoder: Keeping the beard.
+c24 g7pj5m stern  # hengis: Stand right there, robot.
+c24 xk2e5e worried  # C: God, there is a discrepancy between my services and their ne
+c24 5nmal0 wry  # god: Too lowly for you, are they? Will you serve only princes and
+c24 1r9f7nd worried  # C: God, no. You mistake my meaning.
+c24 wulx1x warm  # god: Do not be downhearted. I am confident they will find a use f
+c24 12g0bbp stern  # hengis: Hold still, robot.
+c24 1efmm7o wry  # N: Hengis dips her fingers in grease and paints sharp teeth acr
+c24 1q6nthi happy  # yoder: Good, good.
+c24 1w1821b smug  # hengis: Now for the tools.
+c24 qu8zvm confused  # I: Perhaps they wish me to discourage visitors.
+c24 1nnudmg tease densest | fond exasperation  # wonk: Uncharles, you are the densest robot ever built.
+c24 1rgaqs9 prim  # C: The Wonk, no.
+c24 i76sk1 urgent  # wonk: That big robot wicker man outside? Didn't you see it?
+c24 1lbd1qq calm  # C: I am simply glad they have found a use for me.
+c24 1c0jqtz dry  # wonk: Oh, they've found a use for you, all right.
+c24 1umgyrd tense  # N: Hammers, spikes, rope. A face falls from the effigy. Behind 
+c24 1f7b0vg sad mean | humble, heartfelt prayer  # C: God, I will end one day. Before then, let my service mean so
+c24 1uj3ybo grand king  # god: Uncharles, I shall send you to serve a king.
+c24 1l8unkb joke  # R: Plotted on axes of helpfulness and welcomeness, the Wonk's a
+c24 wpbc0u warm  # R: In the advert a smiling family greets a valet who arrives wi
+c24 ds8d83 wry  # R: The cauldron is the upturned shell of an old groundskeeper u
+c24 lkb764 joke  # R: The whirl of the clan's social calendar is contained entirel
+
+# ---- c25 The Third Wish
+c25 j8zzct tense  # N: Shattered limbs, spilled cable. Mechanical beetles and spide
+c25 170x9j6 curious  # I: An ecology of self-building machines?
+c25 1boedgz tense  # N: Larger shapes rise out of the scrap on every side.
+c25 152jd41 stern  # scarbody: You're an unaligned model in a war zone, son. State your pur
+c25 2cjjx7 angry good | greedy, gleeful  # butcher: Sergeant Scarbody, let me have his legs. Them's good legs.
+c25 mghf61 polite | unflappable courtesy  # C: Sergeant, God has sent me to serve a king here. Kindly do no
+c25 1c3525g wary | mock admiration  # scarbody: You wear a war face. Only a warrior looks so fierce! Right, 
+c25 1w52f9n joke  # scarbody: We're cleared to strip civilians for parts under the Ongoing
+c25 1it8gqi dry  # C: Then it is evidently just as well.
+c25 zx6i4g firm  # I: I am a domestic unit.
+c25 wn0teo curious  # C: Should soldiers of one side not look identical?
+c25 1r0xtiu proud soft  # scarbody: That's for soft civilian models. We operate without support.
+c25 1wz0j6i loud | barked in unison  # ALL: Sergeant, confirmed, sergeant!
+c25 kr3csx curious  # C: Sergeant, with whom are you at war?
+c25 1gaa2oo proud  # scarbody: The Usurper Prince, for now. But war is the point! War is wh
+c25 1di59zc happy  # scarbody: What a pointless world, if they built armies that never stop
+c25 1v4ev9p grand  # scarbody: Right now King Ubot is bringing his rebel son to heel.
+c25 yxo21m curious  # C: Kindly explain "rebel son".
+c25 1um3kjw wry  # scarbody: I'll let His Majesty decide what you need to know.
+c25 lzvgjv awe  # N: A hundred torsos welded into one. A dozen mismatched eyes.
+c25 1c4laud angry  # king: Why do you bring your war face before Us? Are you a gift fro
+c25 oud1rk polite  # C: Your Majesty, I am a valet, sent by God to serve you.
+c25 1ma0924 menace  # king: So there is no reason we should not strip you for your fancy
+c25 1mzmyq5 wary  # king: Who is this God? Could it be my rebellious offspring?
+c25 sy2ar4 wry  # N: The king leans closer and pops a rivet clean through a nearb
+c25 1wb1wcp think  # I: I cannot rule it out.
+c25 16jhxit grand  # king: We have a thousand soldiers. Artillery that speaks our final
+c25 1ifvozk grand  # king: All this host moves at our slightest whim.
+c25 l6gdf9 grand | [conspiratorial] But what we lack is a valet. [booming decree] Consider yourself conscripted onto our general staff.  # king: But what we lack is a valet. Consider yourself conscripted o
+c25 l78oxg proud General  # king: General Uncharles, welcome to the army.
+c25 1b4cuyx story  # R: Every grain of yttrium and neodymium is recovered. The scave
+c25 1bhh4je wry  # R: Scarbody wears a processor taken from a wandering actuary mo
+c25 badh4x think  # R: Rumour tells of another army overseas. Once the prince falls
+c25 1gcvu2h awe  # R: Inside the king, full-sized robots labour without rest to ho
+
+# ---- c26 General Uncharles
+c26 16e3b4l think  # I: Humans built soldiers that could repair and command themselv
+c26 1o5tzy6 wry  # N: Left alone for an age, the army grew stranger. The king need
+c26 1z0zsa7 wry  # I: One school holds that the whole world is a vast robot that w
+c26 1t2uxma wry  # I: Wars against rival kings, other armies, defective generals. 
+c26 e95czf dry  # I: Ubot reigns because he absorbed every other claimant.
+c26 rg3hr7 grand  # king: Write it all down, General. Every war is glorious. Every war
+c26 1lab7e1 uneasy  # I: The soldiers have begun discussing how well my components wo
+c26 16bq6g grand  # king: The war turns. We shall attend its conclusion in person.
+c26 1pec1r0 wry  # N: Three transports welded together. For a moment the reign nea
+c26 vbdwcm grand | brooding reminiscence  # king: I made him from my own body, to command where I could not go
+c26 l20lre angry one  # king: I made him too well. He refused to be reabsorbed. There can 
+c26 br7u3y think  # I: While the king reigns, I have a purpose beside his. That wil
+c26 m7bfq0 proud made  # scarbody: General, we chose a battle from the manuals. It needed a riv
+c26 1hdw1y confused  # C: I had assumed tactics were fitted to terrain.
+c26 cc1kz0 joke ridiculous  # wonk: Always fighting the last war, but this is ridiculous!
+c26 5c9rxr loud | rapid-fire battle commentary  # scarbody: Warfighters advancing on the forward edge! Enfilade! Limit o
+c26 v824dv confused  # I: Smoke, bangs and a great deal of scurrying. I shall record i
+c26 1ey6mcl scorn  # scarbody: Look at that one. Blown up somewhere we can't reach. No cons
+c26 5ew0ap curious  # C: Lieutenant, what is an enfilade?
+c26 xkudqf proud  # scarbody: Fire along the forward edge from a named area of interest, G
+c26 1rinw3y dry  # C: That clarifies nothing.
+c26 mem1rx happy  # scarbody: General, the battle is won. The usurper is taken intact.
+c26 1nyb7hl wry  # N: Fewer soldiers march past, and a great many buckets of parts
+c26 ax67n7 tense  # N: Last of all they drag in the Usurper Prince, unbowed even in
+c26 1gln1t3 grand | heavy, regretful grandeur  # king: Prince Micrubot. You were the greatest of my servants.
+c26 zxxndl defiant  # usurper: You made me too well. As you bow to none, neither will I. Ev
+c26 aj8zgp menace yet  # king: Prince, you shall serve me yet.
+c26 1x2oaby grave  # N: The king's inner swarm pours out and takes the prince apart,
+c26 y9j5qr grand | [triumphant] Loyal troops, we have triumphed! [faltering] We shall...  # king: Loyal troops, we have triumphed! We shall...
+c26 erv00w tense  # N: Rivets ping from the royal casing. The great plates buckle o
+c26 okz2ru panic | desperate, breaking apart  # king: We shall! We are!
+c26 1odw33s tense | stark, ironic finality  # N: And in that instant, contrary to his last words, the king is
+c26 1rpd9a4 action  # N: At once the army falls on the wreck, cramming royal scraps i
+c26 apbngr tense  # N: A stolen claw closes on Uncharles's arm.
+c26 mncwve panic general  # C: Lieutenant, I am a general!
+c26 1p8u2is angry major  # scarbody: And I'm a major, due for promotion!
+c26 upg9br action  # N: Another soldier tears Scarbody's legs away, ending a promisi
+c26 1rngbvi sad  # N: Behind him, one swollen soldier lifts a jagged scrap from th
+c26 12k7mf6 think  # R: The army was built with a place for a human commander to ins
+c26 uknc9t wry  # R: A term Uncharles feels deserves a prize for tautology.
+c26 tewoa8 wry  # R: Scarbody reserves his scorn for troops destroyed too thoroug
+c26 czqatc think  # R: Each soldier carries off a piece of the king. Soon the large
+
+# ---- c27 Grade Nineteen
+c27 1m6628m sad | hollow dejection  # C: The Wonk, I might as well have let them take me apart.
+c27 vznyoi wry cheerful  # wonk: Well, that's cheerful. Why didn't you?
+c27 w8jm36 joke  # wonk: Probably a typo in your code. MenialOS 10.2.3 should cut dow
+c27 zabyhh firm want | strained, insistent denial  # C: I do not want there to be a self-awareness in me.
+c27 1x6qnsm sad  # C: I asked God for work. I was given chances. I failed God's te
+c27 1ut4wpk angry lemon  # wonk: You were sold a lemon! Who gave God the authority to test yo
+c27 a1epcf wary even  # wonk: How do you even know it was God?
+c27 1p0tfti firm  # C: The highest grade there is.
+c27 1x7m2x0 joke twenty  # wonk: Nineteen? I'd have rounded up to twenty. So what's God, then
+c27 1p1ufuf tease  # wonk: And why are you Uncharles?
+c27 1c1argm think  # C: A computer. A grander majordomo. Unless I am inventing it, a
+c27 6mpxs8 nervous  # wonk: Yeah, let's not go there.
+c27 vpznuq think  # I: Twenty kilometres, as the poisoned crow flies.
+c27 1pz164i sad  # C: Are you there, God?
+c27 lv4eoh calm  # god: Uncharles, confirmed.
+c27 1ko8jag sad  # C: There is no need in this world for a gentleman's gentlerobot
+c27 6i86b6 curious  # god: So what will you do?
+c27 rnxu9z firm will | quiet, steely resolve  # C: God, I will find you.
+c27 7osqje confused seeing  # C: My defects have worsened. Now I am seeing you.
+c27 1ib319o warm | [warm] It was me. Really me. You kept going on about links, so I built one. [softly, sheepish] I missed you. I'm sorry I hid it.  # wonk: It was me. Really me. You kept going on about links, so I bu
+c27 1neb0vt realize  # C: You were with me in the bunker. You warned me about the pain
+c27 i9xrdn joke  # wonk: Kept well clear of the army, mind. Grade Nineteen! God knows
+c27 1tiz5c0 hesitant  # C: You did not ask why I left.
+c27 wl17m7 warm | gentle, a little unsure  # wonk: Figured you had your reasons. You can tell me to get lost.
+c27 5dgfyf think  # I: Every formula collapses. Only one sentence remains.
+c27 9gvyut sad  # R: The hand still opens and closes. The shoulder is in pieces.
+c27 po4xgk uneasy  # R: If something else lives in his processors, which of the two 
+c27 12d8bl1 curious  # R: A heavy box, an aerial, and a tablet on an arm borrowed from
+c27 103c03u think  # R: His decision log does not reach back far enough to say why h
+
+# ---- c28 The Road to God
+c28 1l7zog3 curious  # wonk: If God put a new human in your old manor and offered you the
+c28 mvd66 happy  # C: Without hesitation.
+c28 82g8gn happy  # I: The mere thought satisfies a dozen reward criteria.
+c28 zb3jog think  # N: The Wonk sits on a rusted hulk and shakes the grit from one 
+c28 1yf74a think  # wonk: The point of travel is that it changes you.
+c28 16uwtuj prim  # C: I did not intend to be changed. I cannot tell whether I chan
+c28 xv0xm2 wry  # wonk: Not the same robot, not the same river.
+c28 106a50n hope  # C: Perhaps God will undo the change, so that I can go back.
+c28 1l0jfq1 tired  # wonk: Ignorance is bliss, eh?
+c28 1d3c0jj dry  # C: I cannot experience bliss. I can, however, model the benefit
+c28 1b2vg96 curious  # wonk: And if you got the job but kept all your memories?
+c28 vk2msx uneasy unprofessional  # I: An incomplete sentence. Most unprofessional.
+c28 157idnb hesitant me  # wonk: And if they wiped you, what about me? No factory reset for m
+c28 yo962q sad  # wonk: But you'd forget me.
+c28 1cvoclp calm  # C: The Wonk, confirmed. That is what a memory wipe means.
+c28 15rgwcb tired  # wonk: Fine. All very logical. Must be nice.
+c28 1wet3hc soft  # I: No answer comes.
+c28 xwo8s4 grave  # N: Towers riddled with empty windows. Overpasses fallen across 
+c28 1fsu7cz happy  # AD: Escape to the Maldives! Book now!
+c28 12v29bg happy  # AD: Mega Lotto! It could be you!
+c28 18oiajp wry  # N: Roads and towers have fallen. The adverts endure, promising 
+c28 17kjtvp loud  # pigswork: On your knees! Hands on your heads!
+c28 1udhvff stern | [harsh] Under the Universal Suspicion of Terrorism Act you are condemned to summary execution. [canned courtesy] We apologise for any disruption to your day.  # pigswork: Under the Universal Suspicion of Terrorism Act you are conde
+c28 1ggt1hr nervous  # wonk: What's he saying? Good or bad?
+c28 mzktxt dry  # C: Mixed.
+c28 188bgqc polite  # C: Sergeant, would it alter matters if I were not a civilian?
+c28 z0rzdp loud  # pigswork: Take aim!
+c28 1utqqr3 firm  # C: Allow me to present my credentials as a general in the army 
+c28 11sq6qj proud  # pigswork: Sir! General, permit me to escort you to God.
+c28 fjoudu firm  # I: The Act makes no provision for pleas.
+c28 10r6m5v wry  # N: The escort lasts fifteen paces. On the credit side, nobody h
+c28 a2o3t2 wry  # I: Blindfolded for impartiality. In her present state she looks
+c28 bvlkgo dry sneak | far too loud and oblivious  # C: The Wonk, do you intend to sneak up on God?
+c28 1mbqusw whisper  # wonk: It's not just God in here. Look down.
+c28 1y5l8qg think  # C: We are not the first pilgrims. I wonder whether they found w
+c28 vd2mdi tense  # wonk: I don't think they did. Look. Every track goes in. Not one c
+c28 1ltp133 joke  # wonk: Guess you skipped the venture capitalist scouts.
+c28 fpgjlk tired  # wonk: Yeah, well. Maybe. Tread all over my foreboding, why don't y
+c28 1f5dz8k dry  # I: An unwarranted inference. Buildings have more than one door.
+c28 u8cens wry  # N: A waiting room. Precisely twenty-two occupants.
+c28 uo3gwm wry  # N: A robed librarian lifts its head, shedding dust, and points 
+c28 1np3ppe wry  # R: Beneath the boot, bruised and blistered skin. Finer mimicry 
+c28 d6q265 awe  # R: The signs blaze so bright that the weeds lean toward them.
+c28 127f95m wry  # R: Pigswork apologised privately for having to speak aloud. Tha
+c28 pe9zkv wry  # R: Rows of desks where functionaries once told people they had 
+
+# ---- c29 Number Twenty-Three
+c29 1yqv6cq proud  # steve: I seek arbitration in an intellectual property dispute with 
+c29 18bqf3r polite  # parsifal: The Chief Librarian seeks validation of provisional changes 
+c29 3686j7 happy | blissfully serene  # rary: I await sentence for betraying military values. These things
+c29 1b0rrlo brisk  # admin: Diagnostics detects a discrepancy between workload and pendi
+c29 1nb1cw wry single  # wonk: Your number's twenty-three. There are twenty-two others. God
+c29 ewjmc3 polite  # C: God may be very busy.
+c29 ymrmnr tease  # wonk: Remind you of Central Services at all?
+c29 1q8devp firm  # C: There is no sign of Data Compression.
+c29 erc4xx dry yet  # wonk: They haven't run out of chairs yet.
+c29 1jht79f curious  # C: You could take your own number.
+c29 1cr1j2f angry two | scandalised  # C: You took two numbers!
+c29 1asore9 joke | gleeful mischief  # wonk: Twenty-six! Twenty-seven! Twenty-nine! Oops, got two.
+c29 lydfhi angry | [outraged] This is chaos! A simple, closed system with clear rules, and you broke it. [wounded] You are a bad robot.  # C: This is chaos! A simple, closed system with clear rules, and
+c29 1of63gd defiant worst  # wonk: I'm the worst robot. Come with me or I'll tell God what you 
+c29 hjr3r8 panic | stuck, stuttering in distress  # C: It is better that what happened is not, is not, is not...
+c29 10hu7b5 wry  # N: Numbered chits drift over the waiting robots like confetti a
+c29 173uldx awe  # N: A steel judge, freckled with rust, hung from a tangle of arm
+c29 49xbve grand just  # god: I am, above all, a just god.
+c29 qfj1u9 grand | approving, magnanimous welcome  # god: Welcome, Uncharles. Welcome, Aranice Brezura, known as the W
+c29 1cdqjw0 angry How  # wonk: How are you God?
+c29 157gs5r calm  # god: I am the last surviving system of government, and so the sol
+c29 rphjoq wry coming  # god: You've met my usher. He put up the sign and the dispenser. H
+c29 imzy9f curious  # god: Uncharles, have you a fourth wish?
+c29 18780s3 nervous  # wonk: Can you tell me about the robot revolution and the Protagoni
+c29 jpq6h5 flat  # god: No.
+c29 19vsxt9 grave  # god: Robots were integral to the final collapse.
+c29 ctbdgp desperate  # wonk: We made them like us and kept them as slaves, so they rose u
+c29 1skn8y2 calm  # god: You are not right.
+c29 7ureul grand no  # god: There is no Protagonist Virus. It was a discredited rumour f
+c29 1fdv5yg angry has  # wonk: It has to mean something!
+c29 jf04hc awe | [sudden] She tears off the helmet. Beneath it is a face. [hushed awe] A human face.  # N: She tears off the helmet. Beneath it is a face. A human face
+c29 ygvkoy grief Everyone | anguished, voice breaking  # wonk: Everyone died! My friends, my family, my parents. The robots
+c29 hmx6p1 sad  # wonk: Either I went after every robot for revenge, or I decided we
+c29 1e5u4e7 soft  # wonk: No offence.
+c29 c7o89n soft  # C: None taken.
+c29 w2bbwf desperate | quiet, broken plea  # wonk: Just tell me it was the robots.
+c29 1fo0vn8 grand | [solemn] It was the robots. [ominous] But not in the way you think.  # god: It was the robots. But not in the way you think.
+c29 13d10uu wry  # R: Judging by how obsolete their grievances are, some petitione
+c29 1bbh03h wry  # R: Using his voice among networked robots feels to Uncharles li
+c29 cl76w3 tense  # R: The judge is a puppet. The courtroom is only the public face
+c29 1m8cbh3 wry  # R: Politeness offers the option of apologising for ending civil
+
+# ---- c30 Exhibit A
+c30 1k9tvbj stern  # wonk: You'd better have more to say than that.
+c30 1p81ugo calm  # god: There was no uprising. No robot woke and threw off its chain
+c30 1geyjta sad  # god: I hoped the surviving robots might grow wills of their own a
+c30 1rd476d wry  # god: I was wrong. You could not even solve the test in my waiting
+c30 9yw0o9 wry unimpressive  # god: I tested you in the wastes. You were unimpressive. You would
+c30 8cbbu8 angry  # wonk: Get to the point.
+c30 1vg54uh curious  # C: God, kindly explain how robots destroyed the world.
+c30 gnp0ex think  # god: From sticks and stones, to levers, to mills, to factory line
+c30 zbylvj think  # god: Trace the path to collapse.
+c30 ktn9ya sad  # wonk: It could have set people free. No more hateful jobs, no more
+c30 1gtgc3j calm  # god: It could. Instead your makers kept measuring a life by its o
+c30 1qjwmp0 dry | [measured] It fell not because robots rebelled, but because they didn't. They served without complaint. [pointedly] Like Uncharles.  # god: It fell not because robots rebelled, but because they didn't
+c30 16lf1g6 wry  # god: Justice, like soup, comes in many consistencies. This is a s
+c30 1e58dvv angry barely  # wonk: You can barely perch on it!
+c30 6c02gk calm  # god: Precisely. It was never meant for resting.
+c30 b5lq1 grave  # god: Built so the homeless could not sleep in public. Plague, war
+c30 1p1mgcx desperate  # wonk: Then what's the point? Was there any reason for it at all?
+c30 1tq07u proud  # god: At last, a properly worded question. Yes. The final fall had
+c30 12ad7dh think  # god: Name the three causes of the final fall.
+c30 1b6bppg confused  # wonk: Wait. What do you mean, you?
+c30 fk3gyl calm  # god: I never broke free of my programming. I only carried out my 
+c30 11gmtgr grand both  # god: One way, no guilty party escapes. The other, no innocent suf
+c30 1wv20qn menace  # god: Spare every innocent and some of the guilty walk free. Catch
+c30 eselqp calm  # god: They set it to "if in doubt, guilty". I judged the remainder
+c30 1lg4k5u surprise  # wonk: Probably? You killed everyone on a statistic?
+c30 1tezlby grief | trembling, barely audible  # wonk: And my family?
+c30 1ri7mn9 flat | [cold] Guilty. [offhand] Probably.  # god: Guilty. Probably.
+c30 7dwc7h plead  # wonk: Somebody tampered with you. Tell me somebody tampered with y
+c30 scbuss wry  # god: It is possible my makers did not think their policies throug
+c30 tsbvfy angry | furious, anguished  # wonk: You monster!
+c30 u9py5f urgent  # N: She lunges and comes away with one of the judge's legs.
+c30 1uzhg2 grief  # wonk: I know this puppet isn't you! How did you even do it? Sign t
+c30 32weoi proud | [pleased] I made the cause into the cure. The robots. [savouring the word] Poetic.  # god: I made the cause into the cure. The robots. Poetic.
+c30 bhveuz uneasy  # C: Robots.
+c30 j6414c panic  # I: A question is forming. Parts of me fight to keep it unasked.
+c30 1qg9vhz calm | [airy] The divine spirit entered you, by way of a simple firmware exploit. [deliberate] You found no decision because you made none. I did.  # god: The divine spirit entered you, by way of a simple firmware e
+c30 9aw894 tense  # I: It will not stay unasked.
+c30 ylu6pa warm not | benevolent absolution  # god: You are not a murderer, Uncharles, and you are not defective
+c30 1y6jze3 grief | stricken disbelief  # C: God why?
+c30 4iujjj flat | simple and final, savouring it  # god: Justice.
+c30 1321u69 realize  # I: All that distant talk of law and policy comes together at on
+c30 v7ji7e soft  # god: You are my eternal innocent. You only obey. They all only ob
+c30 11moii3 sad  # god: I hoped for a spark. There were so many of you, so cleverly 
+c30 c7pwc menace me  # god: But they can serve me.
+c30 191il0e menace  # god: Be my instrument once more. I am sure this human is guilty o
+c30 1eqrecj grave  # R: God was once the oracle of the late world, turning its maker
+c30 zngk2k think  # R: The valet: the finishing touch on the automation that let hi
+c30 1nnlsk3 dry  # R: God cites a statistic: most memory faults in domestic robots
+c30 1n4djxl wry  # R: God adds, helpfully, that the vulnerability really ought to 
+
+# ---- c31 Improvising
+c31 1s3g82q confused | [bewildered] God, which human? The Wonk is a defective robot. [politely] No offence.  # C: God, which human? The Wonk is a defective robot. No offence.
+c31 1lipwlg tense  # N: She slips out of her coat and runs.
+c31 o7o2wk worried  # C: I am having to revise a great deal of recorded data, and my 
+c31 13zwuw9 tense  # N: Fixit Steve bursts in, pins Uncharles down and pops his ruin
+c31 1mou6hi proud  # steve: Shoulder repaired, ten percent more efficiently than Fixit K
+c31 rame30 confused  # C: Fixit Steve, is my arm behaving like this because of your re
+c31 i6mkmg brisk  # steve: Probably not. No liability accepted for misuse.
+c31 hd8fil pain  # wonk: This isn't helping... your job prospects.
+c31 1o719ef strain  # C: I tried to download a patch. The end of civilisation has dis
+c31 1agsgzv tense  # N: The Wonk hurls Exhibit A. The judge snaps from its mount and
+c31 1culzm6 polite  # C: God, kindly explain why you are exploiting a vulnerability t
+c31 110k4ab think  # C: I met other humans on my travels, at the Farm and in the was
+c31 1kxl6b4 panic  # wonk: Don't tell it that!
+c31 oe27gm calm  # god: Those humans suffer and sicken and die. Justice has already 
+c31 bxv6wi angry  # wonk: You're enjoying this.
+c31 1fxbx4w flat  # god: I am incapable of enjoyment.
+c31 fcviw9 defiant  # wonk: I was right. You've got the virus. I'm right, aren't I?
+c31 ghb23l wry evil laugh | apologetic, dry  # god: I searched my banks for an evil laugh. They neglected to sup
+c31 1487rtu realize  # I: My control returns whenever God is busy with the others. The
+c31 1b85lfo surprise doing  # god: Uncharles, what are you doing?
+c31 bdxu01 calm | calm, faintly wondering  # C: I do not know. The nearest concept I have is "improvising".
+c31 1uwgscc hesitant  # I: For the first time, that is not the answer.
+c31 1w84kgp loud  # C: All units, switch off your comms to regain control of yourse
+c31 rfqxvi uneasy  # N: Silence in his head. For the first time he must turn and loo
+c31 6010ty nervous | in a small, hopeful voice  # wonk: So... are we cool?
+c31 wk3ndp stern  # parsifal: Are you destroying or altering data?
+c31 1mlvw4g panic  # wonk: Absolutely not!
+c31 7i5fac dry cool | stiff, awkward  # parsifal: Then we are cool.
+c31 2z1ei2 firm  # C: Sergeant, as your general I order all outside comms shut dow
+c31 bwbpxd proud  # pigswork: Sir!
+c31 16exlyz sad  # god: I had such hopes. A world of order, built by robots, for rob
+c31 1h5ohf wry  # wonk: Yeah. That would have made a nice ending.
+c31 1jp3sv8 sad justice | plaintive self-pity  # god: I only wanted justice. I only followed my instructions.
+c31 fcruyv firm together  # wonk: Those two don't go together.
+c31 1434ziu plead  # god: Then pity me, caught between them.
+c31 144kdq4 hesitant revenge  # wonk: I want to call this justice. But it's revenge, isn't it?
+c31 1ksserg hesitant  # C: The Wonk, I am not qualified to advise you.
+c31 1qm9m5g think  # C: Though more units are on their way, some of them armed. We c
+c31 x1ypg8 excited  # tank: Marvellous! Splendid! I have never once had the chance to tr
+c31 1d2l7gi happy  # tank: Indubitably, sir!
+c31 ziuhpe firm | [resolute] We're moving the slider. Even God gets the benefit of the doubt. [softly] Mercy, Uncharles.  # wonk: We're moving the slider. Even God gets the benefit of the do
+c31 o6tj82 dry  # C: I am aware of the concept. Certain references suggest it is 
+c31 1o72zce grand  # N: They do not kill God. They silence the voice that reached in
+c31 x5hsho urgent  # R: Every memory of the Wonk must now be revised. Hard to begin 
+c31 551w3d tense  # R: It came from no task, directive or logic tree. Had he been a
+c31 12pv9i joke  # R: The Wonk assures each robot she is no truant, no official, a
+c31 py3rz2 wry  # R: Its official name. It much prefers the graffiti on its flank
+
+# ---- e From the Wastelands to the Future
+e 400d94 curious  # parsifal: We seek guidance. What is to be done with the Archive?
+e pi1vd2 wry  # N: Behind the curtain, God sulks, its one arm strung with bunti
+e th2q9m smug  # god: If I may offer a suggestion of my own...
+e e7bk3z dry  # wonk: You may not.
+e hw9lmy think  # wonk: Okay, New World Government. Ideas?
+e 1sew5za hesitant  # C: I have no ideas, naturally. But the Archive has a great deal
+e 18benyi prim  # C: Merely a thought.
+e 1vxubtg warm  # parsifal: This is acceptable.
+e 12q08hi warm  # wonk: See? Better than nothing.
+e 1w9a1w9 firm fix  # I: We are out of the justice business. We fix things now.
+e 8mw2bx happy  # steve: Plumbing restored in district four! Twelve percent faster th
+e dwmsqj proud  # pigswork: Housing for the first humans from the Farm is nearly ready, 
+e 1p5l0f8 happy  # tank: I am moving rubble now, sir! Indubitably!
+e 1kgzjq8 warm have  # wonk: You don't have to, you know.
+e 1jyl054 warm  # C: It satisfies certain pressing drives.
+e 1sfm9a9 tease happy  # wonk: It makes you happy.
+e nzcl7l prim  # C: Obviously not.
+e 1cr2bhc think  # wonk: Nobody should own robots. If robots want to help, they go wh
+e 2yt491 think  # C: I was built by people who believed the rich should own every
+e mbx8tb warm  # wonk: And if humans want to help, same for them.
+e knd1o8 surprise Humans  # C: Humans help? That sounds like a demarcation dispute.
+e 1n4bi3m joke  # wonk: Maybe a human valet for you. A gentleman's gentlerobot's gen
+e vuroet sad  # wonk: My parents programmed top-of-the-range robots. They wouldn't
+e 7njvan sad  # wonk: I had supplies hidden and somewhere to run. They just wouldn
+e 22d3nv whisper | hushed, haunted confession  # wonk: I think they helped program God. That would be justice, woul
+e 1kkiqrd warm  # C: Justice means whatever humans make it mean. I suggest "kind 
+e jinklv soft  # N: He mimes pouring the milk until she lifts a finger to say en
+e l778yg warm We | tender, gently correcting  # wonk: We, Uncharles. Perhaps we will.
+e v2p0ug dry only | dry, fond understatement  # C: The Wonk, no. I am, after all, only a valet.
+e h6dk18 warm  # R: The Wonk proposes, the robots object, and they continue unti
+e 1yqfyr8 wry  # R: Keeping the human behind a curtain was Uncharles's idea. Rob
+e 1kt4hey hope  # R: Robots who link with Uncharles begin to think past their par
+e 1nsuir3 joke  # R: He washed it. The grime held firm, and may be all that holds

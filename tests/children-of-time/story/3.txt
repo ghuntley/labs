@@ -1,0 +1,426 @@
+# 3.1 | Rude Awakening | holsten | Holsten wakes into a mutiny he slept straight through.
+@ talk cryo 104-106 | I Don't Want to Go
+= cast=scoles,nessel,gunman
+> Lain. Green planet. Imperial C. Eliza. Kern. Moon colony. They are sending you to the moon.
+Holsten: I don't want to go! You can't make me!
+> The lid is wrenched up. Four strangers in shipsuits. The squat man at the hatch holds a pistol.
+Scoles: You hear that? He doesn't want to go. How about that, eh?
+Gunman: Scoles, let's move.
+> Every other Key Crew chamber stands empty. You were the only one left asleep.
+
+@ run corridor 107-108 | Hustled Through the Firefight
+= guide=scoles hazard=gunfire fx=alarm
+Nessel: We need you—
+Scoles: Shut up.
+^ Holsten: Who's shooting at us?
+^ Scoles: Your friends.
+^ > Tinny pistols answer the thunder of disruptors. The withered-faced man falls and does not get up.
+^ Scoles: Shut up or I will hurt you.
+!
+> They shove you into a cramped systems room. Bound against a console sits Isa Lain.
+~ Disruptors | Crowd-control weapons that detonate packets of air. Theoretically non-lethal and safer for a hull than the pistols the Gilgamesh carried from Earth anyway.
+
+@ talk systems 109-112 | Join the Club
+= cast=lain,scoles,nessel
+> There are new lines on Lain's face. She is catching you up.
+Holsten: Who are these maniacs?
+Lain: Colonists. They don't want to be colonists. They got into the armoury first. So much for Karst's security.
+Scoles: "I don't want to go," was it? Join the club. Nobody signed on to freeze in some death-trap on an airless moon.
+? Scoles's hands clench. Something has kept him awake for far too long.
+* Offer to help, if it saves your skin. | Scoles: Not up to me. But you know very valuable things. Hundreds of lives are at stake.
+* Ask what he could want with a classicist. | Scoles: Trust me, you know plenty. Like it or not, you're involved.
+Guyen: I assume you have no intention of surrendering your weapons.
+Scoles: You need your classicist for that old tech. And Nessel here is the next best thing in the cargo. So let's talk.
+Guyen: Engineer Lain's team can cover for her. We have the codes. I don't bargain with people who defy me.
+> The screen goes dark. Scoles stares at it, fists clenched.
+
+# 3.2 | Fire and the Sword | portia | Generations later, the ant superstate marches on the city of Seven Trees.
+@ puzzle temple 113-115 | Knot the Holy Numbers
+= kind=math n=3
+> Another Portia, a warrior of Great Nest, waits with a dozen sisters in Seven Trees. Lookouts count down the time until the enemy comes.
+> In the Temple atop the central tree you spin knots that make a language of numbers, a holy text consumed when you rise.
+!
+> Whatever happens today, there is more. You back out of the Temple and go to arm yourself.
+~ The Messenger | The swift star is now the Messenger. Its mathematical riddles, heard through crystals in the greatest nests, are scripture and civic duty. Votive priestesses dance out the celestial arithmetic for their congregations.
+~ Seven Trees | A spider city of silk tents strung through far more than seven trunks. Tensioned coils carry speech for kilometres, and a great watertight reservoir hangs in the high centre.
+
+@ fight battle 116-119 | Hold the Killing Ground
+= foes=ant:10,soldier:3 allies=knight,knight2 weapon=sling
+> Springlines, deadfalls and pits take their toll. Expendable scouts throw themselves on every trap. The local ants sally out to meet them.
+> Pick off the scouts with stones, then drop and tear apart their living ladders.
+^ > The main column arrives: shock-troopers with barbed metal blades and head-shields.
+^ > Infiltrators flood the local nest with scents that turn its defenders.
+!
+> The males left behind cut the ground lines and haul water from the reservoir.
+~ Knights of Great Nest | Dedicated warriors in silk coats and soft wooden plates that snare saw-toothed jaws. Their technology is silk, wood and stored tension. What little metal they own is stolen from the ants.
+
+@ fight battle 120-121 | Break the Column
+= foes=soldier:6,flamer:3,artillery:2 allies=knight,knight2 weapon=scent fx=fire
+> Switch to scent globules. Where they burst, ants lose speech, thought and identity, and turn on one another.
+^ > Flame sprays from the fire caste. In this rich air it ignites on contact.
+^ > Glass grenades arc overhead from spring-masked artillery.
+!
+> Seven Trees starts to burn.
+~ Castes of War | The super-colony fields expendable scouts, shielded shock-troopers, infiltrators that co-opt rival nests, fire-sprayers and artillery ants that flick glass incendiaries from springy metal tongues.
+
+@ fly battle 122-122 | Ride the Thermals
+= craft=kite goal=reach fx=fire
+> Shed your armour, climb against the flames and spin. The heat of the burning city will lift your parachute clear.
+!
+> Safe, for the moment. The army marches on toward Great Nest, and beyond Great Nest lies nothing but sea.
+
+# 3.3 | Rock and a Hard Place | holsten | Bound beside Lain, Holsten hears the mutineers' side and learns why they took him.
+@ talk systems 123-126 | We Brought Our Own Time
+= cast=lain,nessel
+Lain: Shut up.
+Holsten: Nessel, is it?
+Nessel: Brenjit Nessel. And you're Doctor Holsten Mason. I read your papers, back when. I was a student. If I'd followed it up, maybe we'd be in each other's places.
+Holsten: What's going to happen to us?
+Nessel: If we win, you go free. You do, anyway.
+? Nessel looks at Lain with open distaste.
+* "She and I aren't part of this." | Nessel: Her? She oversaw every detail of shipping us down there. Shooting her would be justice.
+* "Surely you see this is crazy." | Nessel: Crazy is an icebox on a moon so Guyen can plant a flag.
+Nessel: We slept together and stopped the clock. Down there we'll live whole lives in those boxes, generations forgetting who we were, while you wake in two hundred years as if it's tomorrow.
+Lain: Guyen wants to spread our chances as a species.
+Nessel: Then let him stay. And you can stay with him.
+~ Nobody Likes a Classicist | Studying the Old Empire was once the lifeblood of the world. In Earth's last toxic days, praising the ancients whose weapons and waste had doomed everyone seemed in poor taste.
+
+@ talk systems 126-129 | Plan B
+= cast=lain,scoles,nessel
+Lain: I'm sorry. There are at least two dozen. Guyen's pioneers, meant to go down awake. Karst has a dozen, and military he could wake.
+? You have been turning this over.
+* "You're finished if you can't pay the army." | Holsten: We have no culture, no economy. The only currency is freedom, and Guyen won't hand that out. ;; Lain: Oh, get lost, historian.
+* "What happens when he loses?" | Holsten: A penal colony for life? What do we hope to find when we come back?
+Scoles: We control a shuttle bay. If all else fails, we leave, and you're coming with us.
+Nessel: There's somewhere in this system made for us.
+Holsten: You're mad. There are monsters there. And the satellite.
+Scoles: Monsters can be fought. She told us about the satellite. That's why we have you.
+Holsten: You told them I could get them past Kern?
+Lain: I warned them it was impossible! That with you aboard we only just survived.
+> Scoles stamps on her ankle.
+Scoles: You're coming along, Chief Engineer. For once, put that expertise to work keeping yourself alive.
+
+# 3.4 | By the Western Ocean | portia | Portia brings the survivors of Seven Trees home to Great Nest.
+@ explore city 130-135 | Return to Great Nest
+= cast=peer,knight
+> You lead defeated stragglers home and picture your birthplace burning. The ants spread blindly, but they will reach the coast.
+Portia: Seek out your peers. Await the call.
++ Artificial trees | Silk-sheathed pillars carry the city out over the sea. Their sunken bases have become reefs for the stomatopods.
++ Farmland | Aphids for honeydew, mice for meat, and groves of blister-trunked trees stolen from the ants.
++ Diving bell | A silk balloon fills with air in the bay, an embassy to the sea-dwellers. The two peoples share a simple language of gestures.
++ Surviving males | Lighter males glide further. For a moment you imagine arming them all. Even then you would be a drop against an ocean.
++ Peer house | New chambers since you left. Dancing males attend your friends. Building more only means more to lose.
++ Moulting cocoon | A senior sister sheds her skin while the others stroke messages of support through the silk. ;; Peer: What happened to Seven Trees cannot happen here.
+~ Peer Houses | Spiderlings from the same crèche band together for protection, and those bonds last for life. Peer groups keep houses of silk chambers and tend one another's eggs. Males attach themselves to the edges, trading errands and flattery for scraps.
+~ Moulting | To grow, a spider must shed her skin. A large female retires to her peer house, where sisters spin a cocoon to support her until the new shell hardens.
+~ Courtship and Status | An entourage of elegant dancing males marks an important female. A chosen suitor may be eaten, which is called an honour. Hunting males in the lower city is frowned upon and quietly overlooked.
+
+@ run city 136-136 | Climb to the Temple
+= len=short
+Peer: Hurry. Plenty of others will be after the same thing.
+
+@ talk temple 136-137 | A Stumble in the Dance
+= cast=priestess,male props=crystal,crowd
+> The Temple has no walls. At its heart sits the crystal your ancestress took from the ants. Reach inward and you can touch her own memory of it.
+> Refugees crowd the floor. The Messenger will not reach down to save them, but its message proves there is more, and salvation may hide in that more.
+> The priestess dances her proofs. Then she halts. Stumbles. Unease ripples through the congregation.
+? Is there a variation in the eternal message?
+* An inexperienced priestess. | > You tell yourself so, and leave more shaken than reassured.
+* The heavens reflect our doom. | > Dread settles deep inside you.
+Male: You are needed. Bianca asks for you.
+Portia: Lead me.
+
+# 3.5 | Bearing a Flaming Sword | holsten | The mutineers seize a shuttle and stake everything on Holsten talking them past Kern.
+@ talk systems 138-139 | Times Like These
+= cast=lain,scoles,gunman
+Holsten: It's times like these...
+Lain: How many times like these have you had? Or is academia more interesting than I thought?
+Holsten: A death sentence on Earth, then a mad computer-person. It's been times like these all the way.
+Lain: I'm sorry I got you into this.
+Holsten: Not half as sorry as I am.
+> Scoles bursts in handing out oxygen masks.
+Lain: Karst's got control of the air vents.
+Scoles: Cut him loose. He's coming with us. Shoot her.
+? The gun swings toward Lain.
+* "You need the chief engineer." | Holsten: She's the best engineer on this ship. Against that killer satellite, you need her.
+* "Kill her and I'll fight you to my last breath." | Holsten: I'll sabotage the shuttle. Keep her alive and I'll do everything I can to keep us all alive.
+Scoles: Get them both masks. We're getting off this ship.
+
+@ run corridor 140-144 | Race to the Shuttle Bay
+= guide=scoles allies=lain hazard=gunfire fx=alarm
+^ Lain: Four tabs by your tongue. Second for comms, third for private, channel 9.
+^ Lain: Talk them into letting you go. I'm worse off than you by an order of magnitude.
+^ Karst: This is your one and only chance! Guns down!
+^ Scoles: Faceplates! Aim for the face!
+^ Lain: Still bulletproof, you moron.
+!
+Holsten: That satellite will not listen. I have nothing to say that will work.
+Scoles: Then think of something.
+Nessel: They showed us what our new home would be like. You didn't see it, Doctor Mason.
+Scoles: Open the bay doors. Override the safeties. Let's see if those suits handle vacuum.
+Lain: They can.
+
+@ talk shuttle 145-149 | A One-Way Trip
+= cast=lain,scoles,nessel
+Lain: Keep the mask. We need a secure channel.
+Lain: The Gil only has a forward-facing anti-asteroid array.
+Holsten: What if an asteroid hits from the side?
+Lain: The Gil was designed by engineers, not philosophers. Let me free.
+Scoles: We always knew this was a one-way trip.
+Holsten: Kern took over the Gilgamesh in seconds. She may be an AI, or a raving mad human left over from the Old Empire.
+Pilot: Gil is launching a shuttle after us. They want us to cut engines and surrender.
+Scoles: Surrender? Why would we, just when we're winning?
+Lain: Guyen's crazy. Maybe the kind it took to get us out here.
+> Scoles cuts you both free. While Lain isolates the comms, exhaustion drags you under.
+
+@ puzzle shuttle 149-150 | Isolate the Comms
+= kind=route n=6 pov=lain cast=nessel
+Lain: Right. Cut every connection between comms and the rest of the ship.
+!
+Lain: These days all Kern can do is hijack the comms panel and yell at us.
+Holsten: And destroy us with her lasers.
+Lain: And that. It's started signalling.
+
+@ talk shuttle 151-155 | What Have You Done with My Monkeys?
+= cast=lain,nessel,scoles
+Holsten: May I speak to Eliza?
+Whisper: the monkeys are back vermin leaving the sinking ship
+Lain: Four hours nineteen minutes until we're in laser range. Make them count.
+? How do you approach her?
+* Claim to be a scientific mission. | Eliza: Permission denied. Isolation of experimental habitat is paramount. ;; Whisper: my monkeys are silent and all you are is my broken reflection
+* Ask for her sister. | Holsten: Eliza, may I have a word with your sister, Avrana?
+Holsten: Doctor Kern, your experiment must surely be ripe by now. Might we lend a hand?
+Kern: You lie. You are fugitives. The ship chasing you wants me to cripple your craft.
+Nessel: Don't even think it. I'm catching most of this.
+Scoles: Tell her about the moon colony!
+Lain: She's lived in a satellite smaller than this shuttle since the Empire fell. You're looking for sympathy?
+Holsten: I am a hostage. I'm a scholar, just as you are. Carry out your threat and these people will kill me.
+Eliza: Your present course leads directly to a planet under quarantine...
+Holsten: No! Not back to Eliza! Lain, do we have the drone footage?
+> Lain patches Karst's recording through a second isolated dropbox.
+Holsten: Doctor Avrana Kern, I think you need to see this.
+Habitat: Please hold for further instructions.
+Whisper: My monkeys. What did you do to my monkeys? What did you do?
+> Then silence.
+
+# 3.6 | Dulce et Decorum Est | portia | The scholar Bianca has a weapon that can only be tested in the heart of the enemy.
+@ explore lab 156-159 | Bianca's Laboratory
+= cast=bianca,male,male2
+> Bianca keeps her laboratory inside a domesticated ant mound, where unexpected results can be contained.
++ Scent cordon | Colony scents wall off this chamber. Such wards have never stopped the super-colony. Fire does not care about pheromones.
++ Web distillery | Mixing vessels of silk hang from the ceiling. Cultured beetle-larva glands glitter in the walls like false constellations.
++ Membrane floor | Beneath the thinnest silk the local ants toil for Great Nest, unaware of who pulls their strings.
++ Assistants | Portia: Your assistants are male. ;; Bianca: Females spend too long measuring legs. And males pass on what they learn in life. The old belief is without foundation.
+~ A Web Re-Spun Every Morning | Great Nest has no rulers. Standing is earned by contribution. Males do the middling work and domesticated ants the heavy labour. With no chain of command, the coming war may shatter the city or raise a tyrant.
+~ A Hundred Lost Cultures | In its march across the continent the super-colony has erased a hundred distinct spider cultures, lost to the world forever.
+
+@ talk lab 160-165 | Walk Like the Wind
+= cast=bianca props=beetles
+Bianca: Once one peer group flees, all will follow. We will destroy ourselves.
+Portia: Even the priestess seemed distracted.
+Bianca: They say the message is contaminated. Other voices in the crystal, a jumble without meaning.
+Portia: Perhaps that message is meant for the ants.
+Bianca: You are not the first to suggest it. Look here. These beetles live among the ants, eat their larvae, and are fed by them.
+Bianca: Gather twenty-four warriors. Find the column at night, when it halts in a fortress of its own bodies, and walk into its heart.
+Portia: Armour strong enough to ward them off?
+Bianca: Nothing so crude. These beetles walk through colonies like the wind. So will you. The weapon itself can only be tested by using it.
+? Fear is universal. So, now, is loyalty.
+* "When?" | Bianca: Sooner is better. For tonight the city is yours.
+* "And if it fails?" | Bianca: Then you are likely to die. ;; Portia: When?
+~ Paussid Beetles | Dark red beetles with fan-like antennae. While the super-colony's shifting scent ciphers unmasked most parasites, the Paussids survived by weaving illusory worlds of scent for their hosts. A little cleverer, and they might have ruled the ants outright.
+
+@ explore city 165-166 | Gather the Chosen
+= cast=knight,knight2,knight3 time=night
++ A peer | You pay out Bianca's plan length by length. She agrees before you finish.
++ An old rival | You have fought against her as often as beside her. Respect is enough.
++ A doubter | She refuses. The plan asks for devotion almost as blind as the ants'.
++ The highest reach | You wonder which point of light is whispering secrets to the crystals now. Nothing good, you feel.
+
+# 3.7 | War in Heaven | holsten | With Karst in pursuit and Kern silent, the shuttle falls toward the green world.
+@ talk shuttle 167-169 | Four Moves Ahead
+= cast=lain,scoles,nessel
+> Karst and the mutineers trade threats over the radio for hours. He keeps demanding the hostages back unharmed, which is almost touching.
+Holsten: Why give chase at all?
+Lain: I read Guyen's aptitude file. Long-term planning. He's always four moves ahead.
+? Why can't Guyen let you go?
+* Competition for the planet. | Holsten: Guyen wants the planet. He doesn't want to fight Scoles for it later.
+* Fear that others will follow. | Lain: If Scoles sends word that the spiders are lovely, what if people want to join him?
+Holsten: So the best result for him is Kern blowing us to bits. Is Karst transmitting to the satellite?
+Pilot: He's launched a drone!
+Pilot: We have to slow down unless you want to make a big hole in the planet. Strap in!
+
+@ talk shuttle 170-173 | Go Be Human Elsewhere
+= cast=lain,scoles,nessel fx=alarm
+Kern: Your spiders mean nothing to me. Kern's World is what I leave behind. If you are human, as you claim, go and prove it somewhere else.
+Holsten: She's going to destroy us!
+Nessel: That's not what she was saying.
+Pilot: The Security shuttle is drifting. The drone's going to overshoot.
+Lain: Kern's seized their systems. She can't seize ours.
+Kern: Grant me entry to your systems, or you leave me no choice but to destroy you.
+Scoles: Doctor Mason, your opinion on Kern?
+Holsten: Human. Or she was. Her laser costs far more than seizing a computer. She'll shoot only as a last resort. I think she's fighting with herself.
+Pilot: Twenty minutes to atmosphere. It's locked on.
+Lain: Holsten, you do yours and I'll do mine. Now.
+
+@ puzzle shuttle 173-175 | Keep the Satellite Talking
+= kind=sequence cast=lain
++ Ask Kern for Eliza | Whisper: give me back my voice let me destroy them
++ Deny any intent to interfere | Eliza: Your present course and velocity contradict that statement.
++ Ask Eliza for Doctor Kern | Kern: How dare you—?
++ Loop her own distress signal | Lain: And away. ;; > Fragments of both voices stutter through the static.
+!
+Nessel: Did we shut it down? Then everyone can come here—
+Kern: No, you did not shut me down.
+
+@ fly sky 175-175 | Falling
+= craft=wreck goal=land pov=pilot
+> A searing flash. The hold doors slam shut because the rear half of the shuttle is gone. Lain holds you to her as the cabin tumbles into the green.
+!
+> The front half falls toward the forest.
+
+# 3.8 | Asymmetrical Warfare | portia | Clad in beetle shell, Portia's warriors walk into a fortress built of living ants.
+@ talk forest 176-180 | The Messenger Descends
+= cast=bianca,knight,knight2 time=night
+> Artisans clad you in heavy plates of Paussid shell. The beetles' unchanging master-scent tells the colony one thing: nothing here.
+Bianca: The scent outlives the beetle, but not for long. Be swift.
+Portia: So we kill them unseen. Or their egg-layers.
+Bianca: You will not. Spread out and wait for your packages to degrade.
+> Night turns to day. A ball of fire streaks across the sky and strikes the earth as though the world had cried out some vast, secret word.
+Portia: The Messenger has come down to us.
+Knight: What does that mean?
+Bianca: It means get to work! If she is here, show her the strength and ingenuity of Great Nest!
+Portia: Onward!
+~ A Ten-Digit Hand | Spiders have no fingers. Their whole body is a hand with two thumbs and a built-in supply of glue and thread. They craft by touch and scent, best while suspended in space.
+~ Spider Alchemy | Grown from ancestral scent markers, spider chemistry uses heat without flame. To an adept like Bianca, compounds appear as shapes in a visual language of molecules.
+
+@ hunt fortress 181-184 | Into the Living Fortress
+= prey=soldier n=7 goal=reach armor=1 time=night
+> The fortress is the colony: walls, nurseries and airways of hooked-together ants. You are invisible, but you cause ripples. Do not linger.
++ The outer wall | Antennae brush your plates and move on. Nearby, a gap in a sister's armour dooms her.
++ The airway | Force your bulk inside, guarding the fraying package.
++ The inner ways | A startled Paussid flees and unwittingly shows you the way. The tunnels close behind you.
+!
+> An antenna finds bare cuticle. The walls dissolve into searching ants. Then the package bursts in a cloud of acrid gas.
+
+@ talk fortress 184-186 | A New Web
+= cast=bianca,knight time=dawn props=ants
+> You wake in a drift of aimless ants. Fewer than half your warriors crawl free.
+Portia: What have we done?
+Bianca: Blanketed them in a scent of absence. Their ways of acting are a web. We have unravelled and consumed it.
+Portia: Will they re-weave it?
+Bianca: Almost certainly. I do not intend to give them the chance.
+> Tame ants from Great Nest move among the invaders. Each one they touch wakes with new purpose and wakes others in turn.
+Bianca: I am spinning a fresh design into them. From today they fight beside us. We have our army.
+Portia: You are truly the greatest of us. Was the fire in the sky yours too?
+Bianca: That was not my doing. I believe something has fallen from the sky.
+
+# 3.9 | First Contact | holsten | The first humans set foot on Kern's World.
+@ talk shuttle 187-190 | Down
+= cast=lain,scoles,nessel,tevik,bales fx=dim
+> The cabin came down hard. One mutineer is dead and something in your chest has given way. Lain coaxes amber light from the emergency strip.
+Scoles: Who's hurt? Tevik?
+Tevik: My hand. Maybe broken.
+Lain: Cracked rib, Mason. So what's the plan? Seven of us to populate a new Earth?
+Scoles: Five of us can manage. Pull your weight on this team, or you're only using up supplies.
+Lain: We're here now. What else is there?
+Tevik: Six degrees over ship standard, five per cent more oxygen. One sealed suit and two hours of air.
+Lain: The medkit can test the air. Someone has to go out and wave it around. I volunteer.
+Scoles: Not you. Bales, suit up.
+Bales: I was a clinician's assistant. I know the analyser better than you.
+
+@ explore crash 191-193 | Sample the Air
+= pov=bales time=night
++ The charred furrow | Smoke and fire in a yellow fog. "It's a wasteland," someone says inside.
++ The forest | Beyond the scar, a vaulted hall of living trees. ;; Nessel: Looks better than the inside of the Gil.
++ Air sample | Tevik: High microbial count. Some recognised, some not. Nothing definitely harmful.
+!
+> Something spiny clamps onto the boot. Bales screams to be let in, and Nessel hauls the airlock open.
+
+@ fight crash 193-196 | Hold Off the Ants
+= pov=scoles foes=ant:10,soldier:3,flamer:1 allies=nessel,lain time=night goal=survive time_s=35
+> Bales is dead. Hand-sized ants with metal jaws pour out of the dark.
+^ Tevik: Get in! Inside, now!
+^ Lain: Was that a flame?
+!
+> A jet of fire fills the cabin. Lain opens the rear shutter onto the place where the hold used to be.
+> Outside, the swarm has come apart. The ants wander blankly or fight each other.
+Scoles: Did we poison them?
+Lain: Maybe our germs. What next, chief? Most of our kit's on fire.
+
+@ talk crash 196-200 | No Prisoners
+= cast=lain,scoles,nessel,portia time=night props=shuttle2
+Nessel: Look.
+> A spider like a bristling, crooked hand. Meeting its two great eyes, you feel a shock of connection you have only known with another human.
+Lain: It's as long as my arm.
+Nessel: Why is it watching us?
+> Scoles fires. Then thunder, and white light from above.
+Karst: Drop the weapon! Prepare to be evacuated.
+Nessel: It's over. I'm sorry, Scoles.
+Lain: Thank you. I thought Guyen might leave us.
+Karst: That's what he wanted them to think. No prisoners.
+> His men cut down Scoles and Tevik. Nessel vanishes into the trees.
+? You stare after her.
+* "We have to get her back alive." | Karst: No ringleaders for a future mutiny. Kern made a deal: straight in, straight out.
+* Say nothing. | > Calling her back would only get her shot. At heart, you are simply glad to be safe.
+Kern: Your inefficiency is remarkable. Leave now, and I will destroy the crashed vessel.
+Karst: She's going to drop our drone on it. Doesn't want her monkeys playing with grown-up toys.
+Lain: We didn't see any monkeys.
+
+# 3.10 | Giants in the Earth | portia | One of the creatures from the sky is still alive in the forest.
+@ talk forest 201-202 | A Star That Fell
+= cast=knight,nessel
+> You study the creature as it sleeps. Its shape stirs no memory. Nothing in your ancestry was large enough to see a thing this size.
+> Something fell. Something else landed and returned to the sky. The giants killed one of Bianca's assistants, and this one has killed two more. Venom barely touches it.
+? What is to be done with it?
+* Set the ants on it. | > Easy enough, for a mere beast. But this came from the sky. It is a mystery to unravel.
+* Trap it alive. | > Destiny thrums beneath your feet. This is some part of the Messenger's message.
+~ The Fallen Star | The crash became the most analysed event in spider history. The belief that it set a test beyond numbers grew popular over generations, and was always half heresy.
+
+@ puzzle forest 203-203 | Snare the Giant
+= kind=weave n=5
+> Surely the Messenger sent this sign as a reward for your victory. Plan the capture of your colossal prize.
+!
+> Lines drawn, anchors set. The giant will be brought to Great Nest.
+
+# 3.11 | This Island Gulag | holsten | The last shuttle leaves for the moon, and the Gilgamesh prepares to depart.
+@ talk comms 204-206 | Rather You Than Me
+= cast=lain shot=moon
+> Fifty woken crew and two hundred sleepers. They will keep the base running and raise children to inherit it. If the Gilgamesh never returns, they will, in Guyen's word, "manage".
+> Their new leader accepts her orders grimly. At worst a death sentence, at best a life sentence.
+Lain: Time for bed. Last shuttle's away.
+Holsten: What about you?
+Lain: Chief engineers don't get to sleep through it, old man.
+Holsten: Catching up on me.
+Lain: Shut up. Cheer up. There'll be a treasure trove of ancient nonsense waiting when you wake.
+? One last look at the pale prison moon.
+* Rather you than me. | > You lean on Lain and walk carefully toward the sleep room.
+* Hope Guyen is right. | > You suspect his real prize is the means to take Kern's planet. Nobody says so.
+~ Quarantine | After Scoles's excursion, quarantine found nothing on the green world immediately dangerous to humans. As Lain noted, nothing human-like lived there to breed such things.
+
+# 3.12 | A Voice in the Wilderness | portia | Generations of scholars study the captive giant, and a second voice speaks from the sky.
+@ explore city 207-208 | Study the Giant
+= cast=nessel,scholar props=pen
+> The fallen giant lives a long time behind mist-coloured walls, gazing up at the scholars gathered around the open top of her pen.
++ Dissection records | Inside, the dead giants are built like mice. The living one is judged female.
++ Listening web | When its mouth moves, a fine web catches a murmur carried through the air. Using one orifice to eat and speak is judged absurdly inefficient.
++ Hand signs | Two generations on, it mimics palp signals with its deft sub-legs and can ask for food and water. No more.
++ Scholars' verdict | A simple labouring beast, no cleverer than a Paussid. Perhaps such giants serve the Messenger in the sky.
+~ The Captive Giant | Brenjit Nessel lived out her life in a pen at Great Nest. When her cries grew fewer, some scholars took it as contentment. Her attempts at speech were never recognised.
+
+@ command ants 209-209 | Turn the Tide of War
+= res=6
+> Colony after colony falls to the Paussid strategy. The scholars want the original super-colony spared, so its unique arts survive.
++ Convert the outlying limbs | Re-weave the expeditionary columns one by one. | The ants' reach shrinks back toward their first territory.
++ Press the home mound | Costly campaigns narrow the colony's options. | Cooperation becomes the colony's most profitable course.
++ Study metal and glass | Turn the ants' crafts to spider ends. | Lenses open the very small and the very far to keen eyes.
+!
+> Without acrimony, the implacable foe becomes an obliging ally.
+
+@ puzzle temple 209-210 | The Second Messenger
+= kind=tune n=3 time=night
++ Trace the new signal | Not the Messenger. A slower, irregular point circling an outer planet.
++ Knot its patterns | Only chaos. Many decide it is the Messenger's opposite, a source of entropy.
++ Parse the repetition | Years later it settles into one message, repeated. A fringe school fancies that something lost is calling for help.
+!
+> Then one day the signal is no more, and the heavens are suddenly poorer.
+~ The Second Messenger | Spider astronomers mapped their solar system around a second signal from the moon of an outer planet. Its chaotic broadcasts became a single loop, then silence.

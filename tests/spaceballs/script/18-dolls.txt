@@ -1,0 +1,53 @@
+// 18. Knock Next Time. Film 3213-3343. Player: Dark Helmet, acting out a scene with his dolls.
+// It opens tight on Helmet so it seems he threatens the real princess. Keep it childish play, no coercion.
+
+== play
+helmet (menace: doing his deep villain voice): At long last, Princess Vespa, you stand in the clutches of the dreaded Dark Helmet.
+@reveal
+helmet (pompous: squeaky falsetto, playing the princess doll): Unhand me, you oversized bowling ball!
+helmet (menace: deep villain voice): Silence! No one can save you now.
+helmet (resolve: gruff heroic voice, playing the hero doll): Careful who you're talking to, chrome dome.
+helmet (outrage: deep villain voice): Lone Starr! In my own bedroom?
+helmet (smug: gruff heroic voice): The one and only. Evening, Princess. Miss me?
+helmet (manic: deep villain voice): Prepare to be thoroughly defeated!
+@zap
+helmet (pain: gruff heroic voice, overacting): Oh no! Defeated! So thoroughly!
+helmet (outrage: goofy dopey voice, playing the mog doll): Hey! That was my best buddy, you big bully!
+helmet (menace: deep villain voice): And there's plenty left for you, tubby.
+@zap
+helmet (pain: goofy dopey voice): Arf! I'm slain!
+helmet (annoy: nasal voice, playing the droid doll): Don't even think about it, short stuff.
+@zap
+helmet (pompous: squeaky falsetto): Oh, Dark Helmet. I misjudged you. You're the bravest, handsomest villain in the whole galaxy.
+helmet (smug: deep villain voice): I know. It says so on the box.
+* helmet (joy: squeaky falsetto, swooning): And what a magnificent, roomy helmet you have!
+
+// Player mashes the dolls together; barks.
+== bop
+helmet (excite: making childish laser noises): Zap! Zap zap! Kablooey!
+helmet (manic: deep villain voice): Kneel before the helmet!
+helmet (jokey: to himself, giggling): He never loses. I love this part.
+
+== caught
+@door
+sandurz (calm): Lord Helmet?
+@hide
+helmet (panic: spinning round): What is it?
+sandurz (calm): Your presence is requested on the bridge, sir.
+helmet (outrage: embarrassed fury): Has nobody taught you to knock? Next time, knock!
+sandurz (calm1): Of course, sir.
+helmet (nervous: narrowing his eyes): You didn't happen to notice anything just now?
+* sandurz (dry: perfectly straight): Nothing whatsoever, sir. Certainly not another afternoon with your dolls.
+~ helmet (relief1: satisfied): Excellent.
+
+// Skroob in his bathroom, back to camera, at the sink in a towel or at the urinal out of frame.
+== bathroom
+@screen
+zircon (command1) {tv}: Mister President!
+skroob (panic3): Gah! Not this wall! I specifically had this wall unlisted!
+zircon (wry1) {tv}: My apologies, sir, it's pressing. The princess is waiting in your office with Lord Helmet and the Colonel.
+skroob (annoy): Yes, yes, I'm coming. Tell them to hold their horses.
+zircon (command1) {tv}: Sir!
+@salute
+@oops
+@flush

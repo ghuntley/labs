@@ -12,7 +12,7 @@ export const NO_INPUT = Object.freeze({ mx: 0, mz: 0, yaw: Math.PI, act: false, 
 export const readTime = l => Math.max(T.readMinS, l.x.length * T.readPerCharS);
 const COURSE_ONLY = new Set(['road', 'hills', 'fields', 'burning', 'grain', 'pass', 'sea', 'volcano', 'bay', 'border', 'kerm']);
 const SEATED = new Set(['seated', 'table', 'ground', 'lotus', 'lie', 'kneel', 'dance', 'toil']);
-const RITE_POSE = { keystone: null, chop: 'chop', work: 'toil', dig: 'kneel', lash: 'kneel', climb: 'haul', crevasse: 'haul', ice: 'wade', mind: null, dothe: null, ember: 'kneel' };
+const RITE_POSE = { keystone: null, chop: 'chop', work: 'toil', dig: 'kneel', lash: 'kneel', climb: 'haul', crevasse: 'tug', ice: 'wade', mind: null, dothe: null, ember: 'kneel' };
 
 export function layoutFor(scene, s, quick) {
   if (s) return buildLayout(COURSES[courseOf(s)].set, { course: courseOf(s), len: courseLen(s, quick), mood: scene.mood });
@@ -344,11 +344,23 @@ export class Game {
   brink() {
     const p = this.p, m = this.after?.mate; if (!m || this.hanging) return;
     const K = this.L.course, d = Math.min(K.len, this.after.d) + 6, x = K.cx(Math.min(d, K.len)), z = -d, surf = this.L.surface || this.L.height;
-    this.chasm = { x, z, y: surf(x, z), half: 1.8 };
-    Object.assign(p, { x, z: z + 6.5, yaw: Math.PI, pose: 'haul', k: 1 }); p.y = surf(p.x, p.z);
-    Object.assign(m, { pose: 'hang', x, z: z + 1.0, yaw: 0, base: surf(x, z + 3) }); m.y = m.base - 1.9; this.hanging = m;
-    const sl = this.after.sl; if (sl) Object.assign(sl, { x, z: z + 2.9, y: surf(x, z + 2.9), yaw: 0, tilt: -0.3, rope: true });
+    // the lip on the near side, where the pit's edge bulges
+    const half = 2.4, lip = z + half * (1 + 0.1 * Math.sin(Math.PI * 2.5) + 0.06 * Math.sin(Math.PI * 5.5 + 1));
+    this.chasm = { x, z, y: surf(x, z), half, lip, u: 0 };
+    Object.assign(p, { x, yaw: Math.PI, pose: 'tug', k: 1 });
+    Object.assign(m, { pose: 'hang', x, yaw: 0, k: 0, base: surf(x, lip + 0.4) }); this.hanging = m;
+    this.heave(0);
     this.cam = { k: 'brink', lines: 1 }; this.emit('cut');
+  }
+  // Draw sledge and partner back from the brink; u runs from 0 to 1.
+  heave(u) {
+    const c = this.chasm, m = this.hanging, p = this.p, surf = this.L.surface || this.L.height, sl = this.after?.sl;
+    c.u = u;
+    // nose down over the edge, pivoting on the lip, one partner holding the bar behind it
+    const back = 0.15 + u * 1.7, sz = c.lip + back, tilt = 0.24 * Math.max(0, 1 - u * 1.8);
+    if (sl) Object.assign(sl, { x: c.x, z: sz, y: surf(c.x, sz) + back * Math.sin(tilt), yaw: Math.PI, tilt, rope: false, loose: true });
+    p.z = sz + 2.0; p.y = surf(p.x, p.z);
+    m.y = m.base - 3.1 + u * 2.0; m.z = c.lip - 1.0 + u * 0.55; m.k = u;
   }
   stageRite(s) {
     const p = this.p, pose = RITE_POSE[s.skin];
@@ -404,8 +416,8 @@ export class Game {
     } else if (m.k === 'rite') {
       p.pose = this.saved.pose;
       if (this.hanging) {
-        const a = this.hanging, surf = this.L.surface || this.L.height; a.pose = null; a.x = p.x + 1.6; a.z = p.z - 0.6; a.y = surf(a.x, a.z); a.yaw = yawTo(a.x, a.z, p.x, p.z); p.yaw = yawTo(p.x, p.z, a.x, a.z); this.hanging = null;
-        const sl = this.after?.sl; if (sl) Object.assign(sl, { x: p.x - 1.8, z: p.z + 1.5, y: surf(p.x - 1.8, p.z + 1.5), yaw: 0.6, tilt: 0, rope: false });
+        const a = this.hanging, surf = this.L.surface || this.L.height; a.pose = null; a.k = 0; a.x = p.x + 1.6; a.z = p.z - 0.6; a.y = surf(a.x, a.z); a.yaw = yawTo(a.x, a.z, p.x, p.z); p.yaw = yawTo(p.x, p.z, a.x, a.z); this.hanging = null;
+        const sl = this.after?.sl; if (sl) Object.assign(sl, { x: p.x - 1.8, z: p.z + 1.5, y: surf(p.x - 1.8, p.z + 1.5), yaw: 0.6, tilt: 0, rope: false, loose: false });
         this.emit('cut');
       }
       if (m.skin === 'ice') { p.z -= 3.2; p.y = this.L.floorAt(p.x, p.z); p.pose = 'kneel'; this.emit('cut'); }
@@ -472,7 +484,7 @@ export class Game {
 
     if (this.mode && this.mode !== this.idle) {
       if (!this.clearing) this.mode.step(dt, I);
-      if (this.hanging) { const u = this.mode.progress; this.hanging.y = this.hanging.base - 1.9 * (1 - u); this.hanging.z = this.chasm.z + 1.0 + u * 0.6; this.p.k = 0.6 + u * 0.4; }
+      if (this.hanging) this.heave(damp(this.chasm.u, this.mode.progress, 3, dt));
       if (this.mode.skin === 'ice') { const u = this.mode.progress, p = this.p; p.y = this.saved.y + u * 0.9; p.z = this.saved.z - u * 1.2; p.k = u; }
       if (this.clearing) { this.endPlay(); this.run(); }
       return;

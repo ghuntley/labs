@@ -1,0 +1,126 @@
+# 16 | The Department of Undoing | Book Four | Held by a secret government program, Helena watches her invention put to work on the world's tragedies.
+
+== safe | Day 8 | November 15, 2018
+set suite sutton
+music mystery
+play helena start
+talk
+195 n:cold/detached | A luxury apartment near Sutton Place. Four cameras. No phone. Two polite jailers.
+195 jessica@echo:cold/flat | We're expensive guards. Be cool and we'll be cool.
+end
+explore Take stock of your cage
+need cam | The cameras
+195 helena@inner:cross/bitter | Red lights, even while I sleep.
+done
+need window | The bridge
+195-196 n:calm/distant | Beyond the glass, the Queensboro Bridge and the sprawl of Queens.
+done
+need tv | The news
+196 n:dry/cynical | Day by day, FMS slides down the headlines.
+done
+end
+talk
+! enter raj/raj2 door
+196 helena:surprise/astonished | Raj?
+197 raj:calm/composed, regretful | You're in a DARPA safe house.
+197 helena:fear/dreading it | Barry?
+197 raj:sad/gently | He was killed. I'm sorry.
+198 raj:firm/earnest | Walking off that rig was the worst mistake of my life. When those memories came back, I took them to the one agency that listened.
+199 helena:scorn/icy smile | You want my help? Go to hell.
+end
+
+== darpa | Day 10 | November 17, 2018
+set lab darpa
+music lab
+play helena by
+cast shaw near
+cast raj/raj2 console work
+cast timoney seat recline
+talk
+200 shaw:grand/booming, impatient | John Shaw. So you're the genius. Give me one hour with an open mind.
+201 shaw:proud/confident | Nothing gets past that glass.
+201 helena:cold/flat | Nothing can contain this.
+202-203 timoney:joke/cocky | Rewriting the past? Cool, cool.
+203 raj:think/instructing | Talk it through. Sounds, smells. Above one twenty and it's safe.
+end
+game map timoney | Timoney's anchor
+pages 203-205
+cfg {"goal":120}
+tip Map an ordinary evening, three days back.
+bit A copper bar in the Village | 203 timoney:warm/relaxed | Copper bar top. Waiting on a bourbon.
+bit A stranger's perfume | 203 timoney:shy/wistful grin | She bumped into me. Three seconds of eye contact, and I said nothing.
+bit Nerves about the chair | 203 timoney:tense/candid | I knew this was coming. Scared and thrilled at once.
+fake The lab this morning
+end
+talk
+204 helena:plead/begging | Show some restraint. Please.
+204 shaw:firm/resolute | Maybe the wrong people had their hands on it.
+! shift
+205-206 shaw:joy/exultant laugh | {laugh} It worked! A bridge collapse, two days ago. Nineteen people. Your chair just gave them back.
+206 helena:confused/torn | That's playing God.
+206 shaw:firm/challenging | So is standing by and doing nothing.
+207-208 n:wonder/uneasy wonder | On the news, survivors describe a disaster that never happened. For the first time, Helena tastes what it is to mend the world.
+end
+
+== council | Day 11 to Day 17 | November 2018
+set lab council
+music lab
+play helena seatA sit
+cast shaw head
+cast albert seatB sit
+cast timoney seatC sit
+cast raj/raj2 seatD sit
+talk
+208-209 shaw:grand/addressing the room | Albert Kinney, our systems theorist. Steve Crowder, our second traveler. Welcome to the program.
+210 shaw:sly/tempting | What if we reached back decades? Stopped the great catastrophes of history?
+211 helena:cross/rapid and fierce | Change one war and millions of lives reshuffle. Your own grandparents might never meet.
+212 albert:think/dry | No war, no codebreakers, perhaps no computers. The what-ifs run to infinity.
+end
+game deduce rules | Write the ground rules
+pages 212-215
+tip Set limits that keep the damage small.
+ask 212 shaw:think/probing | Who sits in the chair? | Only trained agents | Anyone who asks | Whoever pays
+ask 213 albert:think/inquiring | How far back? | Five days at most | Fifty years | No limit
+ask 213 shaw:firm/testing | A case in Lander, Wyoming. Someone is hunting families. Quiet or public? | Public, so others fear us | Cover it up | Ignore it
+ask 215 albert:dry/smirking | And the derailment in Texas? | Too unclear. Stay out | Send someone anyway | Rewrite the month
+end
+talk
+213-214 n:dry/wry | Albert names them the Department of Undoing Particularly Awful Things. It sticks.
+214 helena:cold/grim resolve | If you're going to do this, be the thing in the dark that cruel people fear.
+end
+
+== late | Day 115 | March 2019
+set suite suttonnight
+music dread
+play helena start
+cast shaw door
+talk
+215-216 n:sad/lonely | January walks between two guards. Missions in California and London. By day ninety the papers are asking who is behind it all.
+! go shaw near
+217-218 shaw:weary/confessional, heavy | I've spent my life building weapons. These months are the best thing I've ever done. But my superiors are asking questions.
+218 shaw:dread/grim | They'll want to edit wars.
+219 helena:urgent/fierce | Then destroy it. Tonight.
+219 shaw:sad/torn | I can't. I just needed you to know what's coming.
+end
+
+== orders | Day 136 | March 22, 2019
+set lab council
+music dread
+play helena seatA sit
+cast shaw head
+cast albert seatB sit
+talk
+219-220 shaw:tense/clipped | Our first direct order. A lost aircraft, seventy-five days ago.
+220 helena:angry/outraged | That's before three of our missions!
+end
+game sort flood | Seventy-five days in one blow
+pages 220-221
+tip Every undone disaster lands on the world at once.
+cfg {"a":"Undone","b":"Happened","fast":1}
+ask 220 albert:tense/rapid | The crowd in Berkeley, crushed in a panic that was stopped in January. | Undone | Happened
+ask 220 albert:urgent/rapid | The London attack we prevented. Everyone remembers it now. | Undone | Happened
+ask 220 helena:dread/realizing | One crossing behind the others dragged every anniversary to this morning. | Happened | Undone
+end
+talk
+221 n:dread/mounting | After that the orders come weekly. Ambushes reversed. Strikes recalled. The travelers begin to fray.
+end

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Diaspora</title>
+<meta name="description" content="Play the whole of Greg Egan's Diaspora as Yatima, with a full cast of voices. Follow the Transmuters from one universe into the next, alone or with other travellers.">
+<meta name="theme-color" content="#0a0d1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=336a0d06">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/audio.js":"./js/audio.js?v=0a058da1",
+"./js/bot.js":"./js/bot.js?v=98dfa4c5",
+"./js/campaign.js":"./js/campaign.js?v=7a977f3e",
+"./js/cast.js":"./js/cast.js?v=12d1c078",
+"./js/challenges.js":"./js/challenges.js?v=bdeedc4e",
+"./js/engines.js":"./js/engines.js?v=78e7c2a0",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=4847e6e2",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=06f1ab44",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=d5f483d1",
+"./js/gfx/bodies.js":"./js/gfx/bodies.js?v=17d2cf3d",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=af49f3c5",
+"./js/gfx/edges.js":"./js/gfx/edges.js?v=b22f406b",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=1ac1bc64",
+"./js/gfx/glow.js":"./js/gfx/glow.js?v=cb888071",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=d68db9eb",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=28fd9c08",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=60b02d3a",
+"./js/gfx/pictures.js":"./js/gfx/pictures.js?v=c3c7b6fa",
+"./js/gfx/play.js":"./js/gfx/play.js?v=51326f65",
+"./js/gfx/post.js":"./js/gfx/post.js?v=8323b738",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=59b26a37",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=c55107b6",
+"./js/gfx/shapes.js":"./js/gfx/shapes.js?v=f7e88b66",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=6b898966",
+"./js/gfx/spells.js":"./js/gfx/spells.js?v=a8ef4826",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=1d506982",
+"./js/input.js":"./js/input.js?v=38f23e4c",
+"./js/live.js":"./js/live.js?v=f9187399",
+"./js/looks.js":"./js/looks.js?v=bfcf948c",
+"./js/main.js":"./js/main.js?v=815b94fb",
+"./js/net.js":"./js/net.js?v=d3805657",
+"./js/pack.js":"./js/pack.js?v=794c503f",
+"./js/places.js":"./js/places.js?v=87999766",
+"./js/sim.js":"./js/sim.js?v=e73a194a",
+"./js/tracks.js":"./js/tracks.js?v=258b7348",
+"./js/trailer.js":"./js/trailer.js?v=6a5cb6f7",
+"./js/tuning.js":"./js/tuning.js?v=cb35a5f2",
+"./js/util.js":"./js/util.js?v=c5a731b5",
+"./js/view.js":"./js/view.js?v=91be3960",
+"./js/voice.js":"./js/voice.js?v=c7e6030c",
+"./js/world.js":"./js/world.js?v=d128ee01",
+"./story/ch1.js":"./story/ch1.js?v=c34cbb66",
+"./story/ch10.js":"./story/ch10.js?v=78e9210a",
+"./story/ch11.js":"./story/ch11.js?v=e6e8019a",
+"./story/ch12.js":"./story/ch12.js?v=01758b85",
+"./story/ch13.js":"./story/ch13.js?v=93643466",
+"./story/ch14.js":"./story/ch14.js?v=0319ae2c",
+"./story/ch15.js":"./story/ch15.js?v=1d602386",
+"./story/ch16.js":"./story/ch16.js?v=43e96d2b",
+"./story/ch17.js":"./story/ch17.js?v=2c664805",
+"./story/ch18.js":"./story/ch18.js?v=4c018581",
+"./story/ch19.js":"./story/ch19.js?v=07557f05",
+"./story/ch2.js":"./story/ch2.js?v=ce29562d",
+"./story/ch20.js":"./story/ch20.js?v=cc922f9f",
+"./story/ch21.js":"./story/ch21.js?v=0867213c",
+"./story/ch3.js":"./story/ch3.js?v=82fe0a26",
+"./story/ch4.js":"./story/ch4.js?v=b05ef63a",
+"./story/ch5.js":"./story/ch5.js?v=783625e2",
+"./story/ch6.js":"./story/ch6.js?v=1ba7ef78",
+"./story/ch7.js":"./story/ch7.js?v=5ec1f8df",
+"./story/ch8.js":"./story/ch8.js?v=3a25f377",
+"./story/ch9.js":"./story/ch9.js?v=5b2ae6d8",
+"./story/index.js":"./story/index.js?v=2b80bb84"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=815b94fb"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <div id="left">
+      <section id="tl">
+        <div id="chapter" class="lbl"></div>
+        <div id="scenename"></div>
+        <div id="goal"></div>
+        <div class="bar"><i id="goalbar"></i></div>
+        <div id="goalcount"></div>
+        <div id="target"></div>
+      </section>
+      <section id="vitals" hidden>
+        <div id="lives" aria-label="Lives"></div>
+        <div class="gauge" id="g2" hidden><span class="lbl" id="g2label"></span><div class="bar air"><i id="g2bar"></i></div></div>
+      </section>
+      <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="hint"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div id="notes"></div>
+    </div>
+    <section id="tr">
+      <div class="row">
+        <span id="net" class="pill">Solo</span>
+        <button id="journalbtn" class="icon" aria-label="Journal" title="Journal (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="score">0</div>
+      <div id="party" hidden>
+        <div class="lbl" id="partylabel">Shared trail</div>
+        <div class="bar light"><i id="lightbar"></i></div>
+        <ol id="roster" aria-label="Fellow travellers"></ol>
+        <button id="give" hidden>Send momentum</button>
+      </div>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+    <div id="top">
+      <div id="warn" role="alert"></div>
+      <div id="word"></div>
+    </div>
+    <div id="dock">
+      <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+      <div id="dials"><div id="meterbox" hidden><div id="judge"></div><canvas id="meter" aria-hidden="true"></canvas></div>
+      <div id="verbs" hidden><button id="v-alt">Shift</button><button id="v-undo">Undo</button><button id="v-help">Hint</button></div></div>
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+    </div>
+
+    <section id="quiz" class="side" hidden>
+      <div id="quizbox" class="scroll">
+        <div id="quizwho" class="who"></div>
+        <p id="quiztext"></p>
+        <div id="gap" aria-label="The gap to fill"></div>
+        <div id="answers"></div>
+        <button id="t-help">Hint</button>
+      </div>
+    </section>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <div id="said"><div id="talkwho" class="who"></div>
+        <p id="talktext"></p></div>
+        <div id="choices" class="choices"></div>
+        <div id="talkbar">
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Skip this</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads"><button data-act="sprint" id="t-rush" aria-pressed="false"><span>Rush</span></button><button data-act="alt" id="t-alt" aria-pressed="false"><span>Shift</span></button><button data-act="act" id="t-act" aria-pressed="false"><span>Act</span></button></div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Greg Egan</div>
+      <h1>Diaspora</h1>
+      <div class="tag">Follow the Transmuters from one universe into the next.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin the journey</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <button id="expedition"><b>The Long Pursuit</b><small id="runsub">Hold the doorways together</small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Shared trail</button>
+        <button id="m-solo" role="radio" aria-checked="false">Travel alone</button>
+      </div>
+      <div class="row"><button id="journal">Journal</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="credit">Fully voiced · Built with Fish Audio</span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <label class="opt quick"><span>Voice volume</span><input type="range" id="qvoice" min="0" max="1" step="0.05"></label>
+        <div class="row"><button id="restart">Restart</button><button id="skipscene">Skip scene</button></div>
+        <button id="skipgame" hidden>Skip this challenge</button>
+        <div class="row"><button id="journal2">Journal</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">Invariance</div>
+      <h2>The mines within</h2>
+      <p>The trail has ended. Yatima turns back toward the jewelled tunnels of Konishi, still asking what in a self never changes.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Read the journal</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Journal</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Traveller’s guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>On the journey</h3>
+      <ul>
+        <li><b>Listen.</b> Every line is voiced. With <b>Auto</b> on, the story carries itself like an audiobook. Turn it off to read at your own pace.</li>
+        <li><b>Explore</b> by following the golden marks. Blue rings are optional discoveries. The corner names the nearest one.</li>
+        <li><b>Shift</b> steps sideways into another slice of a hidden dimension. Some things exist in only one slice, and a hollow ring marks those waiting in another. Where there is nothing to shift into, the same control dashes.</li>
+        <li><b>Rush</b> carries you faster, and at certain marks hurries whole centuries along.</li>
+        <li><b>Fly</b> through the rings and around obstacles. Barriers fill one slice only, so shift to pass them.</li>
+        <li><b>Tune</b> by searching for a hidden resonance. The signal grows clearer as you near it. Rest there to lock it in.</li>
+        <li><b>Orbit</b> by choosing an aim and a speed, or by thrusting to stay inside the band.</li>
+        <li><b>Bridge</b> minds by hopping between neighbours and touching every marked mind on the way.</li>
+        <li><b>Grow</b> a carpet by choosing the tile whose edges match its neighbours.</li>
+        <li>Your place is saved as you go. Come back later and <b>Continue</b> picks up where you stopped.</li>
+        <li>Every chapter is open from the start, and any challenge or scene can be skipped. A challenge grows gentler each time you retry.</li>
+      </ul>
+      <h3>The shared trail</h3>
+      <ul>
+        <li>Up to six travellers share one trail. Those in your scene drift beside you as lights, and their successes help you along.</li>
+        <li><b>Send momentum</b> to strengthen every other traveller for a few seconds.</li>
+        <li>What anyone achieves fills the shared trail. When it is full, everyone gains momentum.</li>
+        <li><b>The Long Pursuit</b> is a shared expedition through six universes. In each, gather enough waymarks before the doorway slips, then fly through the gate together. Alone, Paolo and Elena fly with you.</li>
+        <li>Alone in the story, a guiding light keeps you company. Pause to travel to another traveller’s scene.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Diaspora</i> by Greg Egan (1997). The story is retold and abridged in original words. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. Models built in Blender for this game. Characters adapted from the Microsoft Rocketbox avatar library (MIT). Animation by Quaternius (CC0). Textures, skies and scanned rocks from Poly Haven (CC0). Planet maps from NASA. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Diaspora</div><div id="loadtext">Opening the way</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>The link was lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Diaspora needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

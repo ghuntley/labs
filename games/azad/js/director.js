@@ -129,7 +129,7 @@ export class Director {
     const aisle = c => Math.abs(B.X(c) - ax) < 3 && B.Z(c) > nz - 2;
     const burn = (pred, n = 1) => {
       for (let c = 0; c < g.n; c++) if (!aisle(c) && pred(c) && Math.random() < n) { s.ter[c] = FIRE; s.own[c] = -1; }
-      for (const p of s.pcs.slice()) if (s.ter[p.c] === FIRE && Math.random() < 0.6) { s.pcs.splice(s.pcs.indexOf(p), 1); st.pieces.kill(p.id); }
+      for (const p of s.pcs.slice()) if (s.ter[p.c] === FIRE && Math.random() < 0.6) { s.pcs.splice(s.pcs.indexOf(p), 1); st.pieces.kill(p.id, 'burn'); }
       st.sync(s);
     };
     const blast = (x, z) => { const p = V3(x, st.ground(x, z), z); st.fx.ring(p, 0xff6020, 0.5, 10, 1.2, 2); st.fx.spark(p.clone().setY(p.y + 1), 0xff8030, { n: 70, speed: 9, life: 1.2, size: 0.25, g: -1 }); st.fx.pillar(p, 0xff6020, 1.6, 16, 1.5, 1.6); st.kick(0.6); st.flash(0.15, 0xff7030); S.play('boom', 0.8); S.play('fire'); };

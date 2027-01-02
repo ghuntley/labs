@@ -1,0 +1,89 @@
+Recursion: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Recursion by
+Blake Crouch (2019). The story, characters and world are his. This game is
+not affiliated with or endorsed by the author or publisher. The story is
+condensed and retold in new words, and every journey between timelines is
+presented as a function of the fictional memory chair.
+
+Hero models (the memory chairs, the deprivation pod, the quantum core, the
+Big Bend, vehicles and some sixty more) were built in Blender for this game.
+Architecture, decals, music and sound are generated in code. Rendered with
+three.js (MIT License).
+
+The following freely licensed assets were adapted, recoloured, simplified or
+retargeted.
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+(BVH conversion by Bruce Hahne.)
+
+TEXTURES, PROPS AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, american_walnut_veneer, ArmChair_01, asphalt_02,
+bar_chair_round_01, bark_brown_02, Barrel_01, barrel_03, binder_notebook,
+blue_metal_plate, book_encyclopedia_set_01, boulder_01, brick_moss_001,
+brown_leather, bull_head, burned_ground_01, cardboard_box_01,
+ceiling_interior, ceramic_vase_01, Chandelier_01, chess_set, classic_laptop,
+ClassicConsole_01, ClassicNightstand_01, clay_plaster, cliff_side, clipboard,
+coast_sand_01, CoffeeTable_01, concrete_block_wall, concrete_floor_worn_001,
+concrete_pavement, concrete_road_barrier, concrete_wall_008,
+corrugated_iron_02, dark_paneled_wood, dark_wood, dartboard, dead_tree_trunk,
+decrepit_wallpaper, desk_lamp_arm_01, dining_chair_02, dining_table,
+dirty_carpet, dirty_concrete, drawer_cabinet, dry_ground_rocks,
+electric_stove, empty_warehouse_01, exterior_aircon_unit, fern_02,
+fir_sapling_medium, fire_hydrant, floor_tiles_06, forest_ground_04,
+forest_leaves_04, gothic_statue, GothicBed_01, grass_medium_01, gravel_floor,
+GreenChair_01, grey_roof_01, hangar_concrete_floor, hanging_industrial_lamp,
+herringbone_parquet, hotel_room, industrial_microscope,
+industrial_sunset_puresky, industrial_wall_sconce, island_tree_01,
+kloofendal_48d_partly_cloudy_puresky, leafy_grass, lebombo, lifebuoy,
+long_white_tiles, marble_01, medical_box, metal_office_desk, metal_plate_02,
+metal_stool_01, metal_tool_chest, metal_trash_can, mid_century_lounge_chair,
+modern_arm_chair_01, modern_ceiling_lamp_01, modern_coffee_table_01,
+modern_wooden_cabinet, namaqualand_boulder_02, oak_veneer_01, office_notepads,
+old_bed_frame, old_linoleum_flooring_01, Ottoman_01,
+outdoor_table_chair_set_01, overcast_soil_puresky, painted_metal_shutter,
+painted_plaster_wall, painted_wooden_bench, portable_cassette_player,
+portable_generator, potted_plant_01, potted_plant_02, power_box_01,
+precast_concrete_wall, qwantani_dawn_puresky, red_brick_03, rock_07,
+Rockingchair_01, rough_linen, round_wooden_table_01, rubble,
+rustic_stone_wall, rusty_metal_02, security_camera_01, shanghai_bund,
+Shelf_01, shrub_02, side_table_01, snow_02, sofa_02, sofa_03,
+standing_chalkboard_01, standing_picture_frame_01, steel_frame_shelves_01,
+stone_fire_pit, street_lamp_01, studio_small_09, Television_01, television_02,
+terrazzo_tiles, tool_cart, trashbag, tree_small_02, utility_box_01,
+velour_velvet, vintage_electric_kettle, vintage_suitcase, wall_clock,
+warm_bar, weathered_plank_siding, weathered_planks, wheelchair_01,
+white_sandstone_blocks_02, wood_floor, wooden_bookshelf_worn, wooden_crate_01,
+WoodenTable_01, worn_plaster_wall.
+
+VOICES
+Built with Fish Audio.
+
+Every voice is an original synthetic voice made for this game. None imitates
+a real actor, narrator or other person. Each character's reference voice was
+designed from a written description with Qwen3-TTS 12Hz 1.7B VoiceDesign by
+the Qwen team (Apache License 2.0), https://huggingface.co/Qwen.
+
+The performances were generated offline with drama-3-en-hi-gguf by ps-naman
+(https://huggingface.co/ps-naman/drama-3-en-hi-gguf), a compressed
+derivative of Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+run with audio.cpp. These Fish Audio Materials are licensed under the Fish
+Audio Community License, Version 1.0. Copyright (c) 39 AI, INC. All Rights
+Reserved. Only the finished recordings ship with the game. Fish Audio does
+not sponsor or endorse it.
+
+FONTS
+Cormorant Garamond, Figtree and DM Mono, SIL Open Font License 1.1.
+See OFL-CormorantGaramond.txt, figtree-OFL.txt and dmmono-OFL.txt.

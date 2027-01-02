@@ -2,8 +2,11 @@
 import * as THREE from './three.js';
 import { QUALITY, renderScale } from './quality.js';
 import { Post, GRADE } from './post.js';
-import { U, LITE, makeNoise, clearMats } from './materials.js';
+import { U, LITE, makeNoise } from './materials.js';
 import { loadTex, texCfg } from './assets.js';
+import { CharShadow, focusEnv } from './world/light.js';
+import { configCast } from './cast/body.js';
+import { setCastEnv } from './cast/shade.js';
 
 export function gpuName() {
   try {
@@ -17,10 +20,10 @@ export class Renderer {
   constructor(canvas, tier) {
     this.canvas = canvas; this.tier = tier; this.q = QUALITY[tier];
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFShadowMap;
     r.info.autoReset = false;
     LITE.on = !!this.q.lite; texCfg.max = this.q.tex; texCfg.skin = this.q.skin || this.q.tex; texCfg.aniso = Math.min(this.q.aniso, r.capabilities.getMaxAnisotropy());
-    makeNoise(); clearMats();
+    makeNoise(); configCast(tier, this.q);
     this.post = new Post(r, this.q);
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 1500);
@@ -57,6 +60,7 @@ export class Renderer {
   }
   // look: {env, envI, envRot, bg, fog:[color, density], sun:[color, I, dir], grade, wet, bake, glow, rim, fill, refl, win, amb}
   async setLook(L) {
+    this.world = L.world || null; this.post.env = this.world?.env || null; setCastEnv(this.world);
     const env = L.env && !this.q.lite ? await this.env(L.env) : null;
     const s = this.scene; s.environment = env; s.environmentIntensity = L.envI ?? 1; s.environmentRotation.set(0, L.envRot || 0, 0);
     s.background = new THREE.Color(L.bg || '#000000');
@@ -64,7 +68,7 @@ export class Renderer {
     const [sc, si, sd] = L.sun || ['#ffffff', 0, [0.3, 1, 0.2]];
     this.sun.color.set(sc); this.sun.intensity = si; this.sunDir.set(...sd).normalize(); this.shadowR = L.shadowR || 14;
     const cam = this.sun.shadow.camera, R = this.shadowR; cam.left = cam.bottom = -R; cam.right = cam.top = R; cam.near = 1; cam.far = R * 6; cam.updateProjectionMatrix();
-    this.sun.castShadow = !!this.q.shadow && si > 0;
+    this.sun.castShadow = !!this.q.shadow && si > 0 && !this.world;
     this.grade = { ...GRADE, ...L.grade };
     U.uWet.value = L.wet || 0; U.uBake.value = L.bake ?? 3; U.uGlow.value = L.glow ?? 1; U.uWin.value = L.win ?? 1;
     const rim = new THREE.Color(L.rim?.[0] || '#8090b0'); U.uRim.value.set(rim.r, rim.g, rim.b, L.rim?.[1] ?? 0.4);
@@ -76,6 +80,11 @@ export class Renderer {
   }
   // Hand the nearest baked lamps to the real light pool for highlights.
   focus(p) {
+    if (this.world) {
+      const W = this.world; W.extra.length = 0;
+      for (const l of W.flick ? [...this.extra, ...W.flick.filter(l => l.real > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2)] : this.extra) { const k = (l.real ?? l.i * 2.5); W.extra.push({ p: [l.x, l.y, l.z], c: [l.c[0] * k, l.c[1] * k, l.c[2] * k], r: l.r * 1.5, full: true }); }
+      W.focus(p); focusEnv(W.env, p); (this.focusAt ||= new THREE.Vector3()).copy(p);
+    }
     const R = this.shadowR, texel = 2 * R / (this.q.shadow || 1024);
     const c = new THREE.Vector3(Math.round(p.x / texel) * texel, Math.round(p.y / texel) * texel, Math.round(p.z / texel) * texel);
     this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(this.sunDir, R * 3);
@@ -107,16 +116,21 @@ export class Renderer {
     for (const o of hidden) o.visible = false;
     U.uRefl.value = null;
     const au = this.r.shadowMap.autoUpdate; this.r.shadowMap.autoUpdate = false;
-    this.r.setRenderTarget(this.reflT); this.r.clear(); this.r.render(this.scene, rc);
+    this.r.setRenderTarget(this.reflT); this.r.clear(); this.world?.mirror?.(true); this.r.render(this.scene, rc); this.world?.mirror?.(false);
     this.r.shadowMap.autoUpdate = au;
     for (const o of hidden) o.visible = true;
     U.uRefl.value = this.reflT.texture; U.uReflK.value.set(this.reflK, y, 0, 0);
   }
   render(dt) {
     this.time += dt; U.uTime.value = this.time; this.r.info.reset();
+    const W = this.world;
+    if (W && W.Q.shadowTaps && this.focusAt && W.shadowDir) {
+      this.charShadow ||= new CharShadow(this, this.q.shadow >= 4096 ? 2048 : 1024);
+      if (W.casters) this.charShadow.render(W, this.focusAt, W.shadowDir, W.shadowK ?? 0.5); else W.u.uShK.value.x = 0;
+    }
     this.reflect();
     this.r.setRenderTarget(this.post.main); this.r.clear(); this.r.render(this.scene, this.cam);
-    this.post.render(this.cam, this.grade, this.fx, this.time);
+    this.post.render(this.cam, this.grade, this.fx, this.time, dt);
   }
-  dispose() { this.post.dispose(); this.reflT?.dispose(); this.pmrem.dispose(); clearMats(); this.r.dispose(); this.r.forceContextLoss(); }
+  dispose() { this.charShadow?.dispose(); this.post.dispose(); this.reflT?.dispose(); this.pmrem.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
 }

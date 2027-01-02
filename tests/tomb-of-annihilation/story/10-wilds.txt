@@ -1,0 +1,179 @@
+# wilds | Wilds of Chult | Encounters on the road
+
+= wilds | The Wilds | jungle | 193-205 | hidden
+@ enter
+n.calm: The city falls behind. Ahead, the green closes over the trail.
+
+@ e_zombies | | | hidden
+n.tense: Dead things in rotted armor lurch out of the ferns, blue triangles on their brows.
+? Fight. {bold}
+  ! fight zombie zombie zombie
+? Slip around them. [ste 12] {clever}
+  ! xp+25
+  ~
+  ! fight zombie zombie zombie
+
+@ e_raptors | | | hidden
+n.urgent: A ripple in the undergrowth. Velociraptors, and they've already surrounded you.
+! fight raptor raptor raptor
+
+@ e_cache | | | hidden
+n.curious: A dead explorer's cache, wedged in the roots of a fig.
+? Take the supplies. {sup+4 pot+1}
+? Leave half for whoever comes next. {kind sup+2}
+
+@ e_chwinga | | | hidden
+n.wonder: The air smells of rain and honey. A chwinga is sitting on your pack, inspecting a button.
+? Offer it the button. {kind}
+  ! charm:random xp+25
+? Wave it away.
+
+@ e_mist | | | hidden
+n.eerie: A bank of blue mist creeps along the ground. Mad monkey mist.
+? Hold your breath and hurry through. [con 12]
+  ! xp+25
+  ~
+  ! hp-5 sick
+? Wait for it to pass. {wise day+1}
+
+@ e_goblins | | | hidden
+n.wry: Four goblins stacked on each other's shoulders totter out of the brush, wearing one enormous mask.
+? Pay the toll. [cost 10]
+? Knock them down. {bold}
+  ! fight goblin goblin goblin
+? Intimidate the stack. [itm 12] {clever}
+  ! xp+40
+  ~
+  ! fight goblin goblin goblin
+
+@ e_statue | | | hidden
+n.solemn: A moss-covered statue of Ubtao, a maze carved on its chest.
+? Trace the maze. {wise charm:path xp+25}
+? Pry off the offerings. {greedy gold+40}
+
+@ e_fist | | | hidden
+n.cold: A Flaming Fist patrol bars the trail and demands your charter.
+? Show the charter. [if charter] {xp+25}
+? Bribe them. [cost 30]
+? Refuse. {free}
+  ! fight soldier soldier soldier
+
+@ e_rex | | | hidden
+n.dread: The puddles tremble. Birds explode from the canopy. Something colossal is coming.
+? Hide and keep still. [ste 13] {wise}
+  ! xp+75
+  ~
+  ! fight rex
+? Face the tyrannosaurus. {bold}
+  ! fight rex
+
+@ e_plants | | | hidden
+n.calm: Sinda berries and wild roots grow thick along the stream.
+! sup+3 pot+1
+
+@ e_flies | | | hidden
+n.cross: A droning cloud of giant insects descends.
+>has:repellent
+  ! xp+10
+>else
+  ! hp-4 sick
+
+@ e_waterfall | | | hidden
+n.tender: A waterfall spills into a clear jade pool. For an hour, nothing tries to kill you.
+! heal bondall+1
+
+@ e_explorers | | | hidden
+n.weary: A ragged band of explorers begs for food and directions.
+? Share your supplies. {kind sup-2 xp+50}
+  ! reveal:random
+? Send them on their way. {cruel}
+
+@ e_ghouls | | | hidden
+n.dread: The stench arrives first. Then the ghouls.
+! fight ghoul ghoul zombie
+
+@ e_croc | | | hidden
+n.urgent: The river erupts in teeth!
+! fight croc croc
+
+@ e_red | | | hidden
+n.tense: Red Wizards and their hired blades block the path.
+? Talk your way past. [dec 14] {clever}
+  ! xp+60
+  ~
+  ! fight redwizard thug thug
+? Fight. {bold}
+  ! fight redwizard thug thug
+
+@ e_frost | | | hidden
+n.surprise: Frost crackles over the ferns in the middle of the jungle. Winter, here. Artus Cimber passed this way.
+! reveal:mezro xp+40
+
+@ e_faerie | | | hidden
+n.wry: Your bootlaces tie themselves together. Something tiny and invisible giggles.
+? Laugh along. {free}
+  n.wry: A faerie dragon appears, delighted, and trades you a secret about the road ahead.
+  ! reveal:random xp+40
+? Curse at it. {hp-2}
+
+@ e_grung | | | hidden
+n.tense: Poisoned darts hiss down from the branches. Grung hunters!
+! fight grung grung grung
+
+@ e_spider | | | hidden
+n.tense: The trees here are stitched together with web.
+! fight spider spider
+
+@ e_zrex | | | hidden
+n.fear: A tyrannosaurus, long dead and still walking. The dead spill out from between its ribs.
+? Run for the ravine. [ath 14]
+  ! xp+75
+  ~
+  ! fight zrex
+? Destroy the abomination. {bold}
+  ! fight zrex
+
+@ e_embers | | | hidden
+n.tense: Smoke mephits spiral out of a vent, cackling.
+! fight mephit mephit mephit
+
+@ e_snake | | | hidden
+n.whisper: Yuan-ti scouts, watching from the ruins.
+? Ambush them. {clever}
+  ! fight pureblood pureblood malison
+? Hide. [ste 14]
+  ! xp+50
+  ~
+  ! fight pureblood malison
+
+@ e_storm | | | hidden
+n.grim: The sky turns the color of a bruise. A tropical storm flattens the canopy.
+? Make shelter and wait. {wise day+1}
+? Push on. {bold hp-6}
+
+@ e_tribe | | | hidden
+n.calm: Tabaxi hunters share your fire and trade stories of the deep jungle.
+! reveal:random heal
+
+@ night | | | hidden
+n.dread: In the small hours, something snips a lock of your hair and is gone. Far away, three sisters laugh.
+! +hagmark
+
+// ------------- shared barks for the road
+@ lvlup | | | hidden
+n.triumph: The road has hardened you. You feel stronger.
+@ rest | | | hidden
+n.calm: You wake stiff, damp, and alive.
+@ lost | | | hidden
+dengo.cross: That's the same tree. We have definitely passed that tree.
+@ defeat | | | hidden
+n.grim: Darkness takes you. But this story isn't over. Rise, and try again.
+@ lowsup | | | hidden
+bram.weary: Packs are getting light. We'll need food soon.
+@ cubefound | | | hidden
+n.grand: Another puzzle cube. Cold stone, humming with old power.
+@ ambush | | | hidden
+n.urgent: Serpents in the dark! Ras Nsi's hunters have come for the cubes!
+! fight malison malison pureblood
+@ robbed | | | hidden
+n.grim: The pedestal is empty. Fresh serpent tracks lead away toward the palace.

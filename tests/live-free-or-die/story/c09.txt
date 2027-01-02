@@ -1,0 +1,69 @@
+# 9 | Mount Moriah | With forty-seven minutes on the clock, Tyler climbs a mountain to be found. | 1
+
+== hunted | Under fire
+set mine
+music battle
+! boom
+7.14 gill:urgent | We're losing transmitters!
+7.14 bruce:sad | They hit a peace rally in Burlington. Stood around an old maple, sure it was safe.
+7.14 ty:weary | Once I'd have laughed at that. Not anymore.
+
+play evade | Stay ahead of the bombardment
+@start bruce:urgent | Pack it up! We move to the next mine!
+@half gill:tense | Another relay gone. Keep moving.
+@win bruce:relief | Made it. For now.
+end
+
+! ring
+7.14 saenc:urgent | Mister Vernon! The Horvath will destroy four cities unless you're handed over. Their ship comes around in forty-seven minutes!
+7.14 think:fear | Petra and the girls are outside Boston.
+7.15 n:dread | In Washington, news crews abandoned their studios and ran.
+7.16 ty:resolve | Tell them I'll be on top of Mount Moriah. Easy to spot.
+
+play climb | Race up Mount Moriah
+@start ty:resolve | No more hiding. Let's do this.
+@half ty:pain/shivering | Cold enough to freeze the marrow.
+@win ty:weary/breathless | Top of the world.
+end
+
+== summit | The summit
+set summit
+music solemn
+7.17 has:joke/puffing | I can see your house from here. Couldn't pick a lower hill?
+7.17 ty:annoy | This is my moment. Get your own mountain.
+7.17 has:doubt | So this was the plan? Die?
+7.17 ty:sad | Their shields are too strong for my mirrors. Sometimes a brave defeat wins the next war.
+7.17 has:warm | Couldn't let a Southerner hog all the credit.
+7.17 has:smug | Shouldn't start a war without cannon, though.
+! ring
+7.17 saenc:excite | Are you two really bickering at a time like this? Odds on your survival are a hundred to one!
+? Your answer to the odds?
+* Bet a thousand on myself.
+7.17 ty:smug | Put me down for a thousand. If I lose, I won't miss it.
+* Ask them to hurry.
+7.17 ty:wry | Ask them to hurry up. A death ray sounds downright cozy.
+end?
+7.17 saenc:tense | Washington is spared. Philadelphia too. New York still stands. Any last words?
+*7.17 ty:solemn/calm and clear | No victory without sacrifice.
+! emerge
+*7.17 riang:command | Horvath vessel. Take no hostile action, or be destroyed. This is Commander Riang of the Glatun heavy cruiser Kagongwe.
+7.17 horvath:angry | This is unacceptable!
+! zap
+7.17 riang:smug | Your shields are down. Leave orbit, or my main gun finishes the job.
+7.17 riang:warm | Mister Vernon, could your people start tapping? My sailors are close to mutiny.
+7.17 ty:joy/shouting across the hills | You heard him! Everybody out! Time to get to work!
+7.17 ty:wry/deflated | So we froze for nothing.
+7.17 has:warm | Still a fine view.
+*7.17 ty:tender/voice catching | Hi, Petra. Can I talk to the girls?
+
+== harvest | The harvest
+set winter
+music triumph
+7.18 court:news | A bumper crop! But Mister Vernon, those awful things you said about our cities?
+7.18 ty:warm | I'd give my life for any American. Ever hear the one about the rabbit who begged not to be thrown in the briar patch?
+
+play harvest | Bring in the harvest
+@start has:joy | Sap's running like a river. Get those buckets out!
+@half tomh:excite | Evaporators are going full blast!
+@win ty:relief | Now that's a harvest.
+end

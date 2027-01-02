@@ -1,0 +1,27 @@
+"""Container read by games/dark-city/js/core/assets.js:
+gzip('DCY1' | u32 header length | JSON header | pad | binary views)."""
+import gzip, json, os, struct
+import numpy as np
+
+TYPES = {'f4': 'f32', 'i2': 'i16', 'u2': 'u16', 'u1': 'u8', 'i1': 'i8', 'u4': 'u32'}
+
+
+class Pack:
+    def __init__(self, **meta):
+        self.meta, self.views, self.blobs, self.off = meta, {}, [], 0
+
+    def add(self, name, arr, dtype=None):
+        a = np.asarray(arr)
+        a = np.ascontiguousarray(a, dtype=dtype or a.dtype).astype(np.dtype(dtype or a.dtype).newbyteorder('<'), copy=False)
+        b = a.tobytes()
+        self.views[name] = [TYPES[a.dtype.str[1:]], self.off, a.size]
+        pad = (-len(b)) % 4
+        self.blobs.append(b + b'\0' * pad); self.off += len(b) + pad
+
+    def save(self, path):
+        h = json.dumps({**self.meta, 'views': self.views}, separators=(',', ':')).encode()
+        h += b' ' * ((-len(h)) % 4)
+        raw = b'DCY1' + struct.pack('<I', len(h)) + h + b''.join(self.blobs)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f: f.write(gzip.compress(raw, 9, mtime=0))
+        print(f'{os.path.basename(path)}: {len(raw)/1e3:.0f}K raw, {os.path.getsize(path)/1e3:.0f}K')

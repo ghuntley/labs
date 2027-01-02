@@ -1,0 +1,401 @@
+# bonds | Bonds | Camp conversations and romance
+
+= camp | Camp | camp | - | hidden
+@ enter
+n.warm: Night settles over the camp. The fire pops, the jungle sings, and for a little while the curse feels far away.
+
+// ---------------- TAMSIN
+@ tamsin1 | | tamsin | hidden
+tamsin.calm: Can't sleep either? Sit. I was just putting an edge on a sword that doesn't need one.
+tamsin.wry: My mothers used to say I polish things when I'm worried. They were usually right. Infuriating women. I adore them.
+? What are you worried about? {kind bond:tamsin+6}
+  tamsin.sad: Dame Odalys. She trained me, stood up for me when the Order wouldn't. Now the curse has her, and all I can do is sharpen steel.
+? Two mothers sounds like a lively house. {free bond:tamsin+5}
+  tamsin.joke: One was a baker and one was a sergeant. I grew up very well fed and extremely punctual.
+? You should rest. We need you sharp. {bond:tamsin+1}
+  tamsin.dry: Spoken like a commander. Fine. Ten minutes.
+
+@ tamsin2 | | tamsin | hidden
+tamsin.think: You want to know why I left the Order. Everyone asks eventually.
+tamsin.bitter: My commander ordered a village abandoned to the dead so the column could keep moving. I stayed. Odalys stayed with me.
+? You did the right thing. {kind bond:tamsin+7}
+  tamsin.tender: Forty people lived. I lost my rank and my name in the rolls. I'd pay it again tomorrow.
+? That took courage. {bold bond:tamsin+6}
+  tamsin.wry: It took stubbornness. Courage is what they call it afterward.
+? Orders exist for a reason. {bond:tamsin-4}
+  tamsin.cold: So do people. Remember which comes first.
+? I'd have stayed with you. [heart] {love:tamsin+10 bond:tamsin+5}
+  tamsin.shy(caught off guard, softening): You would, wouldn't you. That's a dangerous thing to say to a woman holding a whetstone.
+
+@ tamsin3 | | tamsin | hidden
+tamsin.weary: I keep counting heads. Every night. One, two, three, four, five, six. As if counting could keep you all alive.
+? Let us carry some of that. {kind bond:tamsin+8}
+  tamsin.relief(a long breath out): {sigh} I don't know how. But I'd like to learn.
+? Then count me twice. I'm sturdy. {bold bond:tamsin+5}
+  tamsin.joke: {chuckle} Sturdy. I'll put it in the report.
+? Take her hand. [heart] [if love.tamsin>=10] {love:tamsin+10}
+  ! jump tamsinlove
+! +tamsin3
+
+@ tamsinlove | | tamsin | hidden
+tamsin.love(quiet, unguarded): I've loved women before. Badly, mostly. Always halfway out the door to the next war.
+tamsin.tender: With you I want to stay. I think I'm falling in love with you. There. No shield.
+? I'm falling for you too. [heart] {romance:tamsin}
+  tamsin.joy(soft astonished laugh): {laugh} Good. That's good. I hadn't planned a retreat.
+  n.tender: She rests her forehead against yours, and for once her hands are perfectly still.
+? I care for you deeply, as a friend. {friend:tamsin}
+  tamsin.warm: Then I'm lucky all the same. Truly. Friends hold the line too.
+
+@ tamsin4 | | tamsin | hidden
+tamsin.warm: Come here, love. The stars are out, and I traded first watch for you.
+? May I kiss you? [heart] {love:tamsin+5}
+  tamsin.flirt: You may. You never have to ask twice. But I like that you ask.
+  n.tender: The kiss is slow and certain, like a promise being kept.
+? Just hold me a while. [heart] {love:tamsin+5}
+  tamsin.tender: That I can do. That's the easiest vow I've ever made.
+tamsin.love: Whatever waits in that tomb, I'm coming back with you. I want a small house and a very large dog.
+
+// ---------------- DENGO
+@ dengo1 | | dengo | hidden
+dengo.warm: Pull up a log. I'm drawing today's miles before the rain smudges them.
+dengo.proud: Every map of Chult I ever saw was drawn by someone passing through. This one will be drawn by someone from here.
+? Show me where we are. {wise bond:dengo+6}
+  dengo.joy: Right here, by this bend. And that little smudge is you. I gave you heroic hair.
+? Why did you leave? {honest bond:dengo+5}
+  dengo.wry: Straight to it! Later. Buy me a tej first.
+? Maps can wait. Eat something. {kind bond:dengo+4}
+  dengo.joke: Now you sound like my father.
+
+@ dengo2 | | dengo | hidden
+dengo.think: You asked why I left. Or you were going to. I fell for a sailor from Luskan. Followed him north with one bag and no coat.
+dengo.sad: He got tired of me in a year. I was too proud to come home, so I stayed away seven.
+dengo.grief: My father drowned when I was ten, and the temple brought him back. Now he's fading, and I wasted seven years.
+? You came home. That counts. {kind bond:dengo+8}
+  dengo.relief: I hope he thinks so. I really hope so.
+? That sailor was a fool. [heart] {love:dengo+10 bond:dengo+5}
+  dengo.flirt(surprised, delighted): Careful. Keep talking like that and I'll draw you on every map I own.
+? Seven years is a long time to sulk. {honest bond:dengo+1}
+  dengo.wry: {chuckle} It really is. Thank you for not pretending otherwise.
+
+@ dengo3 | | dengo | hidden
+dengo.hope: I've been thinking about after. A school in the Old City where anyone can learn to read a trail and draw a coast.
+? I'd help you build it. {kind bond:dengo+8}
+  dengo.joy: Yes! You can teach the part where we don't get eaten.
+? Will there be a place there for me? [heart] [if love.dengo>=10] {love:dengo+10}
+  ! jump dengolove
+? Dream after we survive. {bond:dengo-2}
+  dengo.sad: Dreaming is how we survive. But all right.
+! +dengo3
+
+@ dengolove | | dengo | hidden
+dengo.shy: I swore I'd never chase anybody across the world again. Then you walked in and I find I'd follow you anywhere.
+dengo.love: I'm in love with you. You don't have to answer fast. Just answer true.
+? I love you too, Dengo. [heart] {romance:dengo}
+  dengo.joy: {laugh} Say it again tomorrow. And the day after. I want to wear it out.
+  n.tender: He pulls you into his arms and spins you once around the fire, nearly into the stew.
+? You're my dearest friend. {friend:dengo}
+  dengo.warm: Then that's a fine place on any map. Come on, friend. Stew's getting cold.
+
+@ dengo4 | | dengo | hidden
+dengo.flirt: There you are. I saved you the good mango. That's how you know it's serious.
+? Dance with me? [heart] {love:dengo+5}
+  dengo.joy: No music? Doesn't matter. Follow my feet.
+  n.warm: You sway barefoot in the warm dark while he hums an old harbor song.
+? Kiss him under the trees. [heart] {love:dengo+5}
+  dengo.tender: Mm. I could get lost out here after all.
+dengo.love: When this is done, come and meet my father. He's going to adore you. He'll pretend not to for at least a minute.
+
+// ---------------- SABLE
+@ sable1 | | sable | hidden
+sable.tease: If you're checking your purse, it's in my left pocket. Kidding. It's in the right.
+sable.wry: Relax. Old habit from the docks. I used to move cargo that nobody wanted written down.
+? What changed? {wise bond:sable+6}
+  sable.dry: The cargo started including people. I found I had a line. Inconvenient, in my trade.
+? Teach me that trick. {clever bond:sable+6}
+  sable.joke: Lesson one. Never take lessons from someone holding your purse. Here.
+? Keep out of my pockets. {bond:sable-2}
+  sable.cold: Noted. Won't happen again.
+
+@ sable2 | | sable | hidden
+sable.think: People always try to sort me. This box or that box. I picked my own name and skipped the boxes.
+sable.wry: Same with love, really. I've fallen for all sorts. It's the person that gets me. Usually the trouble they carry.
+? I think that's beautiful. [heart] {love:sable+10 bond:sable+5}
+  sable.shy(deflecting, but touched): Beautiful. Huh. Most people go with confusing. I like your word better.
+? Thanks for telling me. {kind bond:sable+7}
+  sable.warm: Don't make it a moment. Fine. It's a little bit of a moment.
+? Who's Rook? You said the name in your sleep. {honest bond:sable+5}
+  sable.sad: Did I. Of course I did.
+
+@ sable3 | | sable | hidden
+sable.grief(finally letting it out): Rook ran jobs with me for ten years. Closest thing to family I ever had. Died a month ago on a job I planned.
+sable.firm: Rook's soul is in that thing. I'm going to get it out. Then maybe I can stop running.
+? It wasn't your fault. {kind bond:sable+6}
+  sable.sad: Maybe. Say it again sometime. It helps more than I'll admit.
+? Then we get Rook out together. {bold bond:sable+8}
+  sable.relief: Together. Weird word. Good word.
+? You don't have to run from me. [heart] [if love.sable>=10] {love:sable+10}
+  ! jump sablelove
+! +sable3
+
+@ sablelove | | sable | hidden
+sable.nervous: I'm bad at this part. Usually I make a joke and leave through a window.
+sable.love: I love you. No angle, no exit. If you want me, I'm yours, for as long as you'll have me.
+? I want you. Stay. [heart] {romance:sable}
+  sable.joy(breathless laugh): Staying. Look at me. Both feet on the ground.
+  n.tender: Sable laces their fingers through yours and holds on like it might be the first safe thing they've ever kept.
+? I love you as a friend, Sable. {friend:sable}
+  sable.warm: Honestly? A friend who stays is the rarest loot there is.
+
+@ sable4 | | sable | hidden
+sable.flirt: I stole something for you. From a merchant. With money. It's called shopping, I hated it.
+n.warm: A thin silver ring, engraved inside with a tiny open door.
+? It's perfect. Kiss me? [heart] {love:sable+5}
+  sable.tender: Thought you'd never ask.
+? Wear the matching one? [heart] {love:sable+5}
+  sable.shy: I was hoping you'd say that. I already bought two.
+sable.love: No more windows. Unless the building's on fire. Then we use the window together.
+
+// ---------------- BRAM
+@ bram1 | | bram | hidden
+bram.warm: Hand me that strap, would you? It's been fraying since the river.
+bram.calm: Ninety-odd years I've been mending things. Hinges, bones, the odd broken heart. Mostly hinges.
+? Who taught you? {wise bond:bram+6}
+  bram.tender: My gran. She had hands like oak roots and swore like a sailor. Loved me exactly as I was.
+? You don't have to fix everyone's gear. {kind bond:bram+6}
+  bram.joke: I know. Don't tell the others, but I enjoy it.
+? Can you mend my shield too? {bond:bram+2}
+  bram.dry: Put it on the pile. The pile has a pile.
+
+@ bram2 | | bram | hidden
+bram.think: Folk are often surprised a dwarf like me ended up a healer. I started at the forge.
+bram.calm: Spent my first forty years being called somebody I wasn't. Then one morning I forged myself a holy symbol and a new name. Bram. For the bramble. Tough little thing. Grows anywhere.
+? It suits you. {kind bond:bram+7}
+  bram.warm: It does now. Took some wearing in, like good boots.
+? I'm glad you became yourself. [heart] {love:bram+10 bond:bram+5}
+  bram.shy(gruff and flustered): Well. That's. Hm. You've made a smith blush at his own fire. Don't spread it around.
+? Forty years is a long time. {honest bond:bram+4}
+  bram.wry: For you, maybe. For a dwarf it's a slow morning.
+
+@ bram3 | | bram | hidden
+bram.sad: Hesk and I shared a forge and a life for twenty years. We parted friends. He's got the curse now.
+bram.firm: I make things to last. I'll not watch good people come apart without lifting a hammer.
+? We'll save him, Bram. {kind bond:bram+8}
+  bram.hope: Aye. I believe we will.
+? And who looks after you? [heart] [if love.bram>=10] {love:bram+10}
+  ! jump bramlove
+? Then let's keep moving tomorrow. {bold bond:bram+4}
+  bram.firm: First light. I'll have the coffee on.
+! +bram3
+
+@ bramlove | | bram | hidden
+bram.tender: I've loved a man and I've loved a woman, and I know the sound my heart makes when it's chosen. It's making it now.
+bram.love: I'm not quick and I'm not fancy. But if you'll have me, I'll love you steady, all the way through.
+? Steady is everything I want. [heart] {romance:bram}
+  bram.joy: {laugh} Come here, then.
+  n.tender: His arms close around you, warm as a hearth, and he laughs quietly into your hair.
+? Let me be your friend instead. {friend:bram}
+  bram.warm: A true friend is a well-made thing. I'd be proud to have that.
+
+@ bram4 | | bram | hidden
+bram.warm: Made you something. Just a little iron flower. Took three tries. Don't look at the back.
+? Kiss his cheek. [heart] {love:bram+5}
+  bram.joke: Careful, you'll set the beard alight.
+? Lean on his shoulder. [heart] {love:bram+5}
+  bram.tender: Rest there. I've got you. I've always got you.
+bram.love: After this, I'm building a house with a forge out back. There's a room in it for you. However you like it shaped.
+
+// ---------------- IONE
+@ ione1 | | ione | hidden
+ione.curious: Settle an argument. Do you think the spiral means water, or eternity? I've been staring at it for an hour.
+? Eternity. {wise bond:ione+5}
+  ione.joy: That's what I said! Oh, it's nice to travel with a mind.
+? Water. Probably a drain. {clever bond:ione+5}
+  ione.joke: A drain. How humbling. How plausible. I'm writing that down.
+? It's a doodle. {bond:ione-1}
+  ione.cross: Nothing carved in basalt is a doodle.
+
+@ ione2 | | ione | hidden
+ione.shy: May I tell you something? People tend to assume things in adventuring companies, with all the close tents.
+ione.calm: I'm asexual. I fall in love, truly and deeply. I just don't feel that other pull, and I never have.
+? Thank you for trusting me. {kind bond:ione+7}
+  ione.relief: You're welcome. Most people ask if I've met the right person. I have. Several. It isn't a lock to be picked.
+? Love comes in many shapes. [heart] {love:ione+10 bond:ione+5}
+  ione.flirt(softly): It does. Lately I find myself curious about this one.
+? Why tell me? {bond:ione-1}
+  ione.sad: Because I thought you'd want to know me. Never mind.
+
+@ ione3 | | ione | hidden
+ione.sad: My professor has the curse. She gave me my first trowel. She also told me never to enter an unmapped tomb.
+ione.wry: I keep one of those gifts better than the other.
+ione.think: My last sweetheart said loving me was like reading a book with the final chapter missing. I believed that for a long time.
+? They were reading it wrong. {kind bond:ione+8}
+  ione.hope: Yes. I rather think they were.
+? I'd read every page, slowly. [heart] [if love.ione>=10] {love:ione+10}
+  ! jump ionelove
+? Their loss. Pass the ink. {free bond:ione+4}
+  ione.joke: Practical consolation. My favorite kind.
+! +ione3
+
+@ ionelove | | ione | hidden
+ione.nervous: I prepared a speech. It had footnotes. I've forgotten all of them.
+ione.love: I'm in love with you. I can offer you letters and long walks and my whole heart. Is that enough? No. I won't ask that. It's what I have, and it's whole.
+? It's everything. I love you. [heart] {romance:ione}
+  ione.joy: Oh. Oh, wonderful. I'm going to remember this exact moment for about six hundred years.
+  n.tender: She tucks a pressed violet behind your ear and holds both your hands as if they were something rare.
+? Your friendship means the world to me. {friend:ione}
+  ione.warm: And yours to me. Friends, then. The very best kind, with a shared library.
+
+@ ione4 | | ione | hidden
+ione.warm: I wrote you a poem. Fourteen lines. Three of them scan. Shall I read it, or would you rather look at the stars?
+? Read it to me. [heart] {love:ione+5}
+  ione.shy: Roses are red. No, I'm joking. It's about the way you listen.
+? Stars, and your hand in mine. [heart] {love:ione+5}
+  ione.tender: An excellent editorial decision.
+ione.love: Whatever else this journey costs, I'm so glad my story ran into yours.
+@ tamsin_gift | | tamsin | hidden
+tamsin.warm: For me? You shouldn't have. I'm keeping it forever.
+@ tamsin_gift2 | | tamsin | hidden
+tamsin.dry: Oh. How thoughtful. I'll find a use for it. Somewhere.
+@ tamsin_meal | | tamsin | hidden
+tamsin.joke: Who taught you to cook like this? Marry them. Or teach me.
+@ tamsin_train | | tamsin | hidden
+tamsin.firm: Again. Keep your guard up. Good. Better.
+@ tamsin_stars | | tamsin | hidden
+tamsin.tender: My mothers say every star is a lamp someone left on for us.
+@ tamsin_no | | tamsin | hidden
+tamsin.warm: I'm flattered. Truly. But my heart doesn't lean that way. Walk beside me as a friend?
+@ tamsin_hit | | tamsin | hidden
+tamsin.command: Stand down!
+@ tamsin_hurt | | tamsin | hidden
+tamsin.pain: Just a scratch.
+@ tamsin_win | | tamsin | hidden
+tamsin.relief: Everyone still standing? Good.
+@ tamsin_idle | | tamsin | hidden
+tamsin.calm: Fire's warm. Join me.
+@ dengo_gift | | dengo | hidden
+dengo.joy: For me? You know me too well already!
+@ dengo_gift2 | | dengo | hidden
+dengo.wry: Wow. That is certainly a thing. Thank you?
+@ dengo_meal | | dengo | hidden
+dengo.joy: Now this tastes like home. More pepper next time.
+@ dengo_train | | dengo | hidden
+dengo.tease: Bet you can't hit that mango. Double or nothing.
+@ dengo_stars | | dengo | hidden
+dengo.tender: That cluster there is the Canoe. Follow it and you always reach the sea.
+@ dengo_no | | dengo | hidden
+dengo.warm: Ah, you've got a good heart. Mine just runs a different way. Friends, though, always.
+@ dengo_hit | | dengo | hidden
+dengo.brave: Right between the eyes!
+@ dengo_hurt | | dengo | hidden
+dengo.pain: Ow! Felt that one!
+@ dengo_win | | dengo | hidden
+dengo.triumph: Ha! Still alive, still handsome!
+@ dengo_idle | | dengo | hidden
+dengo.warm: Hey! Come sit with me.
+@ sable_gift | | sable | hidden
+sable.surprise: This is really nice. What's the catch? No catch? Huh.
+@ sable_gift2 | | sable | hidden
+sable.dry: I'll pawn it lovingly.
+@ sable_meal | | sable | hidden
+sable.warm: Okay, that's delicious. I'm stealing the recipe.
+@ sable_train | | sable | hidden
+sable.sly: Watch my hands. No, the other hand. Dead again.
+@ sable_stars | | sable | hidden
+sable.think: Never had a roof worth the name. This one's not bad.
+@ sable_no | | sable | hidden
+sable.wry: You're sweet. I'm going to keep you as my favorite friend instead.
+@ sable_hit | | sable | hidden
+sable.smug: Too slow!
+@ sable_hurt | | sable | hidden
+sable.cross: That was my good shirt!
+@ sable_win | | sable | hidden
+sable.joke: Dibs on their pockets.
+@ sable_idle | | sable | hidden
+sable.tease: Looking for me? Flattering.
+@ bram_gift | | bram | hidden
+bram.joy: Now that's proper craftsmanship. Thank you, friend.
+@ bram_gift2 | | bram | hidden
+bram.wry: Hm. It's got a certain charm. Somewhere.
+@ bram_meal | | bram | hidden
+bram.warm: A full pot and good company. That's a temple, right there.
+@ bram_train | | bram | hidden
+bram.calm: Plant your feet. Breathe out when you swing.
+@ bram_stars | | bram | hidden
+bram.tender: Same stars over every forge I ever worked. Comforting, that.
+@ bram_no | | bram | hidden
+bram.warm: That's kind of you. I've only friendship to give here, but it's solid.
+@ bram_hit | | bram | hidden
+bram.command: Hold still!
+@ bram_hurt | | bram | hidden
+bram.pain: Oof. Tough one.
+@ bram_win | | bram | hidden
+bram.relief: Right. Who needs patching?
+@ bram_idle | | bram | hidden
+bram.warm: Sit yourself down.
+@ ione_gift | | ione | hidden
+ione.joy: Is this what I think it is? Oh, I could hug you!
+@ ione_gift2 | | ione | hidden
+ione.confused: How curious. What is it for? No, don't tell me.
+@ ione_meal | | ione | hidden
+ione.surprise: There are layers! You made layers!
+@ ione_train | | ione | hidden
+ione.firm: Again, and this time with feeling. And correct posture.
+@ ione_stars | | ione | hidden
+ione.wonder: Some of that light left home before Omu was built.
+@ ione_no | | ione | hidden
+ione.warm: I'm touched, really. I think we're better as friends. Shall we be excellent ones?
+@ ione_hit | | ione | hidden
+ione.firm: Mind the blast radius!
+@ ione_hurt | | ione | hidden
+ione.pain: That was uncalled for!
+@ ione_win | | ione | hidden
+ione.relief: Fieldwork! Invigorating and horrible.
+@ ione_idle | | ione | hidden
+ione.curious: Oh, hello! Settle a debate for me?
+
+// ------------- between companions
+@ pair_td | | tamsin | hidden
+tamsin.cross: You wandered off the trail again.
+dengo.tease: I found a shortcut and a pineapple. You're welcome for both.
+tamsin.wry: Give me half and I won't mention it.
+@ pair_sb | | sable | hidden
+sable.curious: You fixed my lockpicks.
+bram.calm: They were bent. A tool should be looked after. So should the one holding it.
+sable.warm: You're a strange man, Bram. I mean that nicely.
+@ pair_is | | ione | hidden
+ione.cross: Sable, where is my monograph on funerary urns?
+sable.sly: Hypothetically, keeping a wobbly table level.
+ione.joke: {laugh} That is honestly its most practical use yet.
+@ pair_ti | | tamsin | hidden
+ione.shy: You stood in front of me today. In the fight.
+tamsin.warm: I'll do it tomorrow too.
+ione.tender: Then tomorrow I'll stand a little closer, so you needn't walk so far.
+@ pair_db | | dengo | hidden
+dengo.flirt: Saved you a seat, smith.
+bram.flirt: Did you now. Budge over, then. Closer than that, I'm not made of glass.
+dengo.joy: {laugh} No. You're really not.
+@ pair_sd | | sable | hidden
+dengo.wry: Loser buys dinner in the city?
+sable.tease: Loser cooks. Winner supervises.
+dengo.joke: You're on.
+
+// ------------- the night before
+@ eve | | | hidden
+n.solemn: Before the last gate, you gather in a small circle of light. No one suggests sleep.
+>romance=tamsin
+  tamsin.love: Whatever's behind that door, find my hand after. I'll be reaching for yours.
+>romance=dengo
+  dengo.love: When we get out, I'm putting this spot on the map. Right here. Where I knew I'd follow you anywhere.
+>romance=sable
+  sable.love: No exits tonight. I'm right here with you, all the way.
+>romance=bram
+  bram.love: Steady now, my heart. We walk in together and we walk out together.
+>romance=ione
+  ione.love: I used to think the past was the only place worth looking. Then you happened.
+>romance=none
+  tamsin.brave: Look at us. Six strangers from a dusty study. I'd not trade one of you.
+  dengo.warm: Whatever happens, this was the best wrong turn of my life.
+sable.firm: For Rook. For all of them.
+bram.brave: For everyone still waiting on us.
+ione.hope: Let's go and write the ending.
+! heal +eve

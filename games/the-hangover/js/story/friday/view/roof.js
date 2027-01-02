@@ -102,10 +102,11 @@ export const build = place(async (k, { def }) => {
   }
 
   if (night) {
-    k.light([0, 0.6, -9], '#40c8ff', 10, 10, { pri: 20 }); k.light([-8, 0.6, -9], '#40c8ff', 6, 9); k.light([8, 0.6, -9], '#40c8ff', 6, 9);
-    k.light([4, 3.5, -3], '#ff9a70', 9, 14, { pri: 18 }); k.light([-5, 3, -4], '#7090ff', 8, 14, { pri: 16 });
-    k.light([0, 4, -14], '#ff70b0', 14, 22);
-    k.light([-1.5, 3.2, -3.6], '#ffd0b0', 10, 10, { pri: 22, glow: 0 }); k.light([1.5, 3.0, -9.2], '#c8b0ff', 8, 9, { pri: 20, glow: 0 });
+    // cyan spill from the parapet strip, a cold edge from the city and one dim warm key from the stair side
+    k.light([0, 0.7, -9.2], '#30c0ff', 7, 9, { pri: 20, glow: 0.3 }); k.light([-8, 0.7, -9.2], '#30c0ff', 5, 8, { glow: 0.3 }); k.light([8, 0.7, -9.2], '#30c0ff', 5, 8, { glow: 0.3 });
+    k.light([-3.5, 3.2, -11.5], '#50b8ff', 22, 14, { at: [0, 1.4, -6.4], angle: 0.6, penumbra: 0.8, pri: 24, glow: 0, shadow: true });
+    k.light([4.5, 3.4, -4.0], '#ffe0c8', 24, 12, { at: [0, 1.4, -6.8], angle: 0.7, penumbra: 0.9, pri: 22, glow: 0, shadow: true });
+    k.light([-4.5, 2.6, -3.5], '#80b8e0', 5, 10, { pri: 16, glow: 0, motivate: false });
   }
   return { env: night ? { fog: { density: 0.0006 } } : { sun: { az: 300, el: 40 }, shadowRange: 40 } };
 });

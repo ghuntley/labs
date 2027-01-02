@@ -1,0 +1,435 @@
+502 story
+nino|proud|The finest instruments in the empire, Lieutenant. Not a scratch on them.|proud, precise
+503 bitter
+nino|bitter|MacArthur will not come for Rabaul. He will leave them there to rot.|bitter, grim
+504 grave
+goto|whisper|They mean for this place to be forgotten forever.|dread, hushed whisper
+505 grave
+goto|whisper|Bury him where no one will look. Tell no one.|urgent, secretive whisper
+wing|calm|I understand. It will be done tonight.|calm, low
+506 cold
+goto|nervous|Golgotha? In the local tongue it means hidden glade, Captain.|nervous, improvising
+noda|cold|A hidden glade. When your work is done, you will join your friend there.|cold, sinister
+507 warm
+grandma|warm|Your grandfather? Oh, he was in one uniform or another, dear.|fond, vague
+508 curious
+509 warm
+grandma|calm|He wore whichever one was appropriate for the occasion.|serene, evasive
+510 excited
+randy|excited|Amy, look at this. The man on the bicycle is Alan Turing!|excited, astonished
+511 wry
+512 warm
+randy|warm|See those guys? That's me, ten years ago. Those are my people.|fond, nostalgic
+513 joy
+chester|joy|Randy! Get over here, both of you. You're staying at my place.|booming welcome
+514 awe
+amy|awe|Is that a locomotive? In his living room?|flabbergasted
+515 awe
+chester|proud|Welcome to my museum of dead computers.|boisterous pride
+516 curious
+randy|curious|Any chance you have a working card reader from the forties?|hopeful curiosity
+chester|joke|Randy. Please. Do you want the nineteen thirty-two model or something newer?|mock offended, grinning
+517 weary,awe
+amy|weary|I'm flying home, Randy. This is your world, not mine.|sad and resigned
+518 resolve
+goto|firm|Move that boulder downstream. The lake must look as if nature made it.|firm, focused
+wing|firm|You heard him. Put your backs into it!|shouting encouragement
+519 tense
+520 awe
+general|cold|Impressive, Lieutenant. Very impressive.|cold, grudging approval
+521 sly
+goto|sly|Whoever breaks through that wall will bring the whole lake down upon himself.|sly, measured
+general|proud|Write that down. We will use it elsewhere.|imperious, pleased
+522 tense
+523 cold
+noda|cold|A thousand more workers may arrive. Dig more shafts for them. Deep and wide.|cold, sinister
+524 story
+avi|grave|Randy, we need to talk about Andrew Loeb.|grave and serious
+525 wry
+526 angry
+avi|grave|He's suing us. On behalf of the Dentist.|grim, heavy
+randy|angry|Of course he is. That little creature took everything I had once already.|seething
+527 tense
+528 grave
+avi|cold|He doesn't want money. He wants control of the Crypt.|cold, controlled anger
+529 tense
+530 bitter
+avi|bitter|Remember what I told you about prison? Have the most cigarettes.|bitter, grim
+531 tense
+532 nervous
+randy|fear|Oh God. My email signature. I put the coordinates in my signature.|dawning horror
+avi|weary|Tell me you didn't do that.|pained disbelief
+533 urgent
+avi|whisper|Listen to this. Men in suits are asking for Tombstone.|urgent whisper
+534 resolve
+randy|resolve|Then I'll do it from Kinakuta. That's what we built it for.|determined
+535 tense
+wing|firm|Fifty meters more to the lake, Lieutenant.|steady report
+536 sly
+537 curious
+wing|curious|Again we dig upward, and again we stop. Why?|wary curiosity
+goto|whisper|Keep digging, Wing. And trust me.|reassuring whisper
+538 grave
+539 grave
+goto|whisper|Those shafts lead nowhere. But I will save one special shaft for you.|conspiratorial whisper
+540 warm
+rodolfo|joy|MacArthur has landed on Leyte? Then there is hope!|overjoyed, hopeful
+juan|warm|I will translate for you, sir. Tell us what to dig.|friendly, helpful
+541 tender,fear
+542 grave
+goto|grave|So this is what we have been building a tomb for.|grave, horrified
+543 wry
+544 wry
+545 tense
+546 tense
+bruce|nervous|Word on the street is the Feds are raiding Ordo. Comstock himself.|anxious, hurried
+547 angry
+loeb|angry|You cannot hide behind your lawyers forever! We will have those files!|shrill ranting
+548 urgent
+randy|urgent|Come on, come on. Delete. Delete it all.|frantic muttering
+549 surprise
+550 awe
+noda|cold|Careful with it. That statue is worth more than all of you together.|cold contempt
+551 bitter
+552 tense
+553 grave
+noda|firm|This is the last shipment. Flood the river. Throw the machines down the shafts.|harsh, urgent command
+554 cold,resolve
+mori|cold|Leave your men to me, Lieutenant.|cold, sinister
+goto|resolve|No. These men are my responsibility. I will see to them myself.|quiet defiance
+555 think
+556 warm
+devorah|warm|We're taking the kids to Israel for a while. Look after yourself, Randy.|warm, concerned
+557 grave
+558 curious
+root|calm|Did you really think that little hint of yours was subtle, Randy?|calm, amused
+559 surprise
+randy|surprise|You're root. You're the one who built Pontifex.|astonished realization
+root|sly|A bridge builder, by the old Latin meaning.|sly, knowing
+560 grave
+561 firm
+root|firm|Comstock spent ten years on that cipher. My advice is to let it go.|firm warning
+562 grave,wry
+doug|angry|Randy, who the hell was tying up your line?|irritated, barking
+563 sly
+pedro|whisper|Slowly, slowly. The guard is looking the other way.|tense whisper
+564 grave
+565 awe
+calagua|warm|You have a son, Mr. Shaftoe. Born right here in this town.|gentle, moved
+shaftoe|awe|A son. I have a son.|overwhelmed, voice trembling
+566 tense
+567 tender,grief
+boatman|grave|She is waiting for you on the sandbar. Are you sure you want this?|grave, hesitant
+glory|sad|Bobby. You shouldn't have come looking for me.|faint and sorrowful
+568 grief
+boatman|sad|Forgive me, sir. It is better this way.|sorrowful, apologetic
+569 warm
+cantrell|warm|Welcome home, Randy. Yes, I shaved. Don't say anything.|warm, then sheepish
+570 grave
+cantrell|sad|I used to have nightmares about guns. Strange reason to end up here, I know.|rueful, quiet
+571 tense
+572 smug
+573 proud
+tom|proud|Welcome to my place. Concrete walls, steel shutters, great view.|proud, gruff
+doug|joke|Your friend here throws a fine barbecue.|amused, chuckling
+574 warm
+doug|warm|My daughter needs someone she can count on, Randy. Think about that.|warm, fatherly
+575 grave
+cantrell|grave|They're calling it the Black Chamber. Every government that hates crypto is in.|grave, ominous
+576 resolve
+randy|resolve|We can't beat him in court. So we empty that wreck in secret.|determined, scheming
+577 firm
+doug|firm|Men like Comstock don't spend ten years on a math puzzle. He was after gold.|blunt conviction
+578 surprise
+randy|surprise|It's not here. These are completely different messages!|stunned, excited
+579 tense
+goto|shout|You four men, stay alert! There may be enemies hiding ahead!|shouting a staged order
+580 tense
+wing|whisper|Over here. We are ready.|hushed whisper
+rodolfo|whisper|The others are waiting further in.|urgent whisper
+581 grief
+goto|grief|Go on without me. I have done enough harm.|anguished, broken
+wing|angry|No! You built this way out. You will lead us through it!|fierce, refusing to accept it
+bong|excited|Look! Diamonds! Enough for all of us!|ecstatic, breathless
+582 awe
+583 resolve
+goto|firm|Twenty-five strokes straight, then forty up. Stay together.|urgent, focused
+584 grief,relief
+~bong|relief|Air! We're out! We're free!|gasping, overjoyed
+goto|sad|Rodolfo didn't make it. Go home, Bong.|exhausted grief
+585 calm
+586 wry
+587 think
+588 warm,fear
+insp|cold|Sir, is this your bag? What is this?|stern, accusing
+randy|fear|That's not mine. I've never seen that before in my life.|rising panic
+589 fear
+amy|urgent|Hang on, Randy! I'm getting help!|shouting desperately from a distance
+590 weary
+padre|calm|Rest, my son. That smoke on the horizon is Manila.|gentle and calm
+591 tender
+padre|warm|Your boy is alive, and he is healthy.|warm, joyful news
+shaftoe|tender|Then everything I've got goes to him. Every last cent.|tender, moved
+592 warm
+fidel|excited|Uncle Robert! Do you remember me? I was one of the little boys!|bursting with excitement
+593 angry
+shaftoe|angry|My family is in Malate! We go now!|furious, desperate
+594 resolve
+shaftoe|shout|All right, you're with me now! Stay low and keep moving!|shouting commands in battle
+595 grief
+padre|grief|God have mercy on them all.|grief-stricken prayer
+fidel|urgent|This one is still breathing! Help me carry him!|frantic, urgent
+596 sly
+alejandro|sly|In my experience, Mr. Waterhouse, someone is sending you a message.|sly, knowing
+597 wry
+598 sly
+alejandro|sly|Look around death row. Every man there is poor. You are not poor.|sly, worldly
+599 wry
+600 surprise
+alejandro|warm|Your laptop. Someone with influence thought you might want it.|smooth, gracious
+randy|surprise|Who? Who would arrange all this?|baffled, incredulous
+601 nervous
+alejandro|wry|And keep something heavy over that drain.|dry, ominous
+602 tender
+amy|tender|Come here. No news. You understand? No news at all.|tender, urgent
+603 tender
+= Recalling Friedman's words on intuition, Randy takes the leap.
+randy|tender|Amy, I love you. I just needed you to know that.|heartfelt, vulnerable
+amy|wry|Huh. I'll think about it.|dry, hiding a smile
+604 tender
+605 urgent
+606 weary
+607 surprise,joke
+goto|joy|Bobby Shaftoe! Did you like my fastball?|joyful, laughing
+shaftoe|joke|Goto Dengo, you crazy son of a gun! Your aim hasn't improved!|overjoyed, laughing in disbelief
+608 grief,resolve
+goto|grief|They are all dead. There is nothing left for me.|hollow despair
+shaftoe|firm|Then help me get those kids out. Come on!|urgent and rallying
+609 angry
+macarthur|angry|You were ordered to stay in Concepcion, Shaftoe!|thundering rebuke
+shaftoe|nervous|Yes sir. General, this is my friend, Goto Dengo.|nervous, respectful
+610 warm
+macarthur|warm|Welcome, young man! When this is over, come and see me in Tokyo.|grand and magnanimous
+611 warm,tender
+= The padre baptizes Goto with MacArthur as godfather. / In the courtyard a grey-eyed boy looks up and says, "Bobby Shaftoe, you have boo boos."
+~padre|calm|Do you reject the glamor of evil, and refuse to be mastered by sin?|solemn, ritual
+~goto|resolve|I do. I reject all of it.|fervent resolve
+612 tender
+shaftoe|tender|Hey there, little man. I carried your mama up these very stairs once.|tender and choked up
+613 grief
+shaftoe|whisper|Do you reject the glamor of evil. Do you reject the glamor of evil.|murmuring faintly to yourself
+614 wry
+615 relief
+surgeon|joke|Oh, those are magnificent. Truly magnificent wisdom teeth.|giddy, delighted
+616 wry
+surgeon|curious|So tell me, which is better? Windows ninety-five or NT?|chatty curiosity
+randy|weary|Well, that depends on what you... wait. Is it over?|groggy, then surprised
+617 wry
+618 sly
+619 curious
+root|warm|I believe you know me as root. Do you play cards? I have a game that needs fifty-four.|warm, enigmatic
+randy|surprise|Enoch Root. You're a priest?|astonished
+620 tense
+621 urgent
+622 angry,resolve
+shaftoe|angry|Antennas! This is one of your bright ideas, isn't it, Waterhouse!|furious, exasperated
+623 sad
+= Dawn star flares on disk of night. I fall, sun rises.
+shaftoe|whisper|Always faithful. Semper fidelis.|a dying whisper
+624 wry
+625 sly
+626 calm
+root|calm|Treasure hunters have torn the hills around my mission to pieces.|calm, rueful
+627 story
+628 tense
+root|whisper|The buyer is a General Wing. Here. A little puzzle for you.|conspiratorial whisper
+629 tense
+630 sly
+root|calm|Unknown and partly hidden. That is what the words mean.|calm, scholarly
+631 think
+632 wonder
+root|wonder|In the beginning there was Chaos. A sea of white noise, if you like.|wondering, grand
+633 story
+634 think
+randy|curious|So Athena is basically the goddess of nerds?|amused curiosity
+root|joke|I could not have put it better myself.|chuckling, delighted
+635 wry
+636 grave
+root|grave|We won the war because we worshipped Athena, and they worshipped Ares.|grave and weighty
+637 think
+638 weary
+randy|shout|Guard! I need to see my lawyer!|yelling hoarsely down a corridor
+639 curious
+escort|curious|What's that you've got there, sir?|casual curiosity
+lawrence|curious|Ten pounds, printed for an Australia they never conquered.|intrigued
+640 think
+641 grave
+642 firm
+lawrence|firm|Nobody touches anything in this room. Especially not the abaci.|stern, urgent
+escort|firm|Yes, sir. You heard the man!|brisk, obedient
+643 sly
+644 grave
+root|firm|Ares always comes back, Randy. Always.|grave, emphatic warning
+645 tense
+646 surprise
+kepler|surprise|They let you keep a computer in here? Who authorized that?|indignant surprise
+randy|think|You really didn't do this, did you?|slowly realizing
+647 joke
+randy|joke|Shekondar. Oh, Chester, you beautiful nerd.|laughing fondly to yourself
+648 sly
+649 excited
+randy|excited|Three messages. Same day. I've got you!|triumphant excitement
+650 excited
+651 awe
+randy|whisper|Golgotha. They called it Golgotha.|awed whisper
+652 curious
+gu|warm|Each bead is a digit. Watch my fingers, and then try.|patient and gentle
+653 wry
+comstock|grave|Down there, son, is what we call... the Basement.|ominous, theatrical
+654 excited,weary
+lawrence|weary|It matches. Perfectly. So that's that, I suppose.|deflated, weary
+655 sad
+656 weary
+657 weary
+658 sly
+659 joy
+avi|joy|Look at you! Half the man I knew. Come on, let's go look at wires.|delighted
+660 grave
+661 sly
+avi|sly|The Dentist has to obey anyone who can cut his cables. The Crypt opens on schedule.|sly satisfaction
+662 grave
+663 curious
+avi|curious|The founder of Goto Engineering wants to buy us dinner. In person.|intrigued
+664 proud
+665 sly
+lawrence|sly|If that's really you, Alan, tell me what happened to your silver.|sly, testing
+alan|joke|Still lost, Lawrence! Utterly lost!|merry laughter
+666 think
+engineer|firm|Both turntables are in sync, sir. You may speak freely.|crisp, technical
+667 think
+alan|think|I never touched zeta functions. Rudy would have expected exactly that.|reasoning aloud
+668 curious
+lawrence|curious|Alan, what if Rudy wanted us to break it?|intrigued, dawning
+669 joke
+bischoff|shout|Pirates! Come aboard, you miserable pirates!|boisterous, delighted roaring
+otto|joke|We prefer the word merchants.|roguish, amused
+670 grave,warm
+rudy|warm|Julieta has a son. She named him after the three of you.|warm, moved
+bischoff|joy|Günter Enoch Bobby! The poor child.|laughing warmly
+671 proud
+rudy|proud|One day I will send everything on those sheets out over wires.|proud, visionary
+672 warm
+oldgoto|warm|Please, try the Kobe beef. It is the best in Japan.|gracious and gentle
+furu|warm|My father has been looking forward to meeting you.|courteous warmth
+673 grave
+= Goto met the General in the Philippines. Asked how long he spent there, he answers, with a frosty grin, a hundred years.
+oldgoto|grave|I understand that you gentlemen wish to dig a grave.|grave, pointed
+674 tense
+oldgoto|calm|Let us play a little game, you and I.|calm, enigmatic
+675 awe
+randy|whisper|They match. He buried it. He buried it himself.|awed whisper
+676 grave
+oldgoto|grave|The true gold of this world lies in the minds and hands of the living.|grave, wise
+avi|sad|This is my great-uncle and his family. Warsaw, before the war.|quiet sorrow
+677 resolve
+avi|resolve|I want to make sure it never happens again.|fierce, quiet resolve
+oldgoto|resolve|Then it is us. I will help you.|moved, resolute
+678 sad
+root|calm|They tell me you are a digger of some talent.|calm, knowing
+679 grief
+goto|grief|I came to the Church to be free of this! That gold is a grave!|anguished outburst
+680 grave
+root|grave|You are forgiven. But the gold is still there, and the world remains.|grave and compassionate
+681 resolve
+tom|warm|Good luck out there, Randy. Try not to get arrested again.|gruff affection
+682 think
+= A box spills coral-crusted leaves of gold. Each of them sees something different in it. Randy sees only a way back to Amy. And Tom's perfect freedom, he realizes, is a cut flower in a vase.
+683 relief
+684 tender
+amy|whisper|Don't say anything. Not yet.|soft, tender whisper
+685 joke
+= Later, Randy steps out into Root's mission, where cables run through the chapel. Amy has one piece of advice.
+amy|joke|First things first. You need a shave.|teasing, affectionate
+686 tense
+root|firm|Four and a half thousand meters, all uphill. Shall we?|brisk, determined
+doug|firm|Stay sharp, everyone. Wing's people are close.|tense, commanding
+687 weary
+root|curious|Suppose we find it. What, precisely, is the point?|searching curiosity
+688 excited
+randy|excited|Who says we have to move it? Leave it in the ground and let the Crypt spend it!|excited eureka
+689 tense
+doug|resolve|If that's the plan, I'll guard your vault.|gruff resolve
+690 awe,fear
+~randy|awe|Zero. This is it. We're standing on it.|breathless awe
+doug|shout|Nobody move! We're in a minefield!|sharp, commanding shout
+691 curious
+692 think
+bischoff|warm|Here comes our engineer. Right on time.|warm, jovial
+693 surprise
+rudy|surprise|Lawrence? Is that you hiding in the bushes?|astonished
+otto|angry|Give the word and I deal with him.|menacing growl
+lawrence|nervous|Hello, Rudy. Please don't shoot.|nervous, sheepish
+694 smug
+rudy|smug|Yes, Azure was meant to be broken. I am glad it was you.|smug, pleased
+695 proud
+lawrence|proud|I invented a guerrilla chief called the Crocodile. You fell for it.|proud, gleeful
+696 warm
+lawrence|warm|I don't want a fortune. Just a quiet college post. And our china pattern is Lavender Rose.|warm, modest
+697 calm
+lawrence|calm|Go home, Rudy. I can keep a secret.|calm, sincere
+698 tense
+doug|whisper|Slowly now. Probe, then step.|tense whisper
+doug|grave|What would you be willing to risk to stop him, Randy?|grave, searching
+699 nervous
+700 fear
+amy|shout|Randy, no! Stay back!|screaming in terror
+701 tender,resolve
+= Pinned in the minefield, Randy asks Amy to marry him. Then, probing his way toward her, he names the archer: Andrew Loeb. / At last he reaches her and draws out the arrow.
+randy|tender|Amy, I want you to marry me.|tender, heartfelt
+amy|wry|Well, that's very romantic timing, Randy.|shaken but wry, through tears
+702 fear
+loeb|angry|Randall! This ends here, in the river!|unhinged screaming
+703 grave
+root|grave|Stay down, both of you. It is over now.|grave and hushed
+704 proud
+comstock|proud|A new agency, Waterhouse. And I want you inside it.|proud, expansive
+705 sly
+comstock|sly|Tell me, have you made any progress on Arethusa?|sly, probing
+706 smug
+comstock|smug|Your friend Rudy works for Moscow. Next time that sub transmits, we have him.|smug, gloating
+707 grave
+goto|grave|If you warn them, one day someone will read that warning.|grave warning
+lawrence|sly|Only if they still have the intercepts.|sly, quiet
+708 tense
+709 urgent
+710 resolve
+lawrence|whisper|Let them spend a few decades on that.|sly whisper
+711 urgent
+bischoff|shout|Dive! Take her down!|bellowing in alarm
+rudy|calm|Have faith, Günter. You will see the light again.|calm reassurance
+712 urgent,grave
+= The V-Million outruns her pursuers until the oxidizer gives out. / Caught on the surface, she is holed and sinks onto a reef.
+713 grave
+bischoff|sad|It was my fault, Rudy. I gave them the plans.|guilty, sorrowful
+rudy|calm|It doesn't matter now. The coordinates are in this case.|calm, resigned
+714 resolve,sad
+rudy|resolve|The hatch is open. Go, Günter! I made you a promise.|urgent, loving farewell
+bischoff|grief|Rudy, come with me!|desperate, heartbroken
+715 awe
+716 resolve
+amy|firm|So what's the plan, genius?|brisk, teasing
+randy|resolve|A drill, two pumps, and a lot of fire. Your grandfather's last mission gave me the idea.|determined, confident
+717 tender
+doug|tender|I barely remember my father. He carried me up the church stairs in Manila, and then he went back to the war.|tender, wistful
+oldgoto|calm|The mountain has kept its secret long enough.|calm, solemn
+718 awe
+avi|awe|Randy. Look down. Look at the water.|hushed awe
+randy|awe|It's gold. A whole river of gold.|breathless wonder
+719 story
+root|warm|Sit with me. Let me show you how a deck of cards keeps a secret.|warm, inviting
+720 think
+721 think
+722 think
+723 sly
+724 firm
+root|firm|And never use the same key twice.|firm, emphatic

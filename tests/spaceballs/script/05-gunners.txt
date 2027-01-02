@@ -1,0 +1,43 @@
+// 5. Across Her Nose. Film 1019-1104. Player: the gunner, then Vespa.
+
+== order
+sandurz (calm): The princess's vessel is in range, sir.
+helmet (command) {mask}: Splendid. Put a warning shot across her nose.
+
+// Gunnery: near misses score, direct hits are scolded.
+== near
+sandurz (calm1): That's a proper warning shot.
+major (triumph1): Textbook! Just like I taught him.
+== oops
+helmet (anger) {mask}: Across it! Across!
+sandurz (dry): That was rather closer than a warning, sir.
+major (nervous): He's only warming up.
+
+== car
+vespa (surprise): What's all that racket?
+* dot (dry: rattled): Either it's a holiday and somebody brought fireworks, or we're being murdered.
+vespa (outrage): This is unacceptable. Do they have any idea how wealthy I am?
+dot (confuse): Who are you phoning?
+vespa (command1): My father, who else? One eight hundred, Druidia.
+
+== cousin
+@visor up
+helmet (outrage): Watch your aim, you fool! I asked for across her nose. That went straight up her nostril!
+gunner (nervous: sheepish): Beg pardon, sir. I'm trying my hardest.
+helmet (disgust): Which genius handed that man a cannon?
+major (triumph1: stepping forward): That would be me, sir. We're cousins.
+helmet (confuse): And who might he be?
+sandurz (dry): An Asshole, sir.
+helmet (annoy): Plainly. I asked for his name.
+* sandurz (dry: impeccably polite): I'm giving it to you, sir. Major Asshole.
+helmet (confuse): Then what's the cousin called?
+sandurz (calm): Also an Asshole, sir. Gunner's Mate First Class Philip Asshole.
+helmet (outrage): Just how many Assholes are serving on this vessel?
+@stand
+crowd (excite3: enthusiastic roll call) {crowd}: Present!
+~ helmet (weary: defeated realization) {to=cam}: Of course. Assholes on every side.
+@visor down
+* helmet (command) {mask}: Carry on firing, Assholes!
+
+== plea
+vespa (fear: into the phone): Please hurry, Daddy! There are lasers everywhere and I'm terrified!

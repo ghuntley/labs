@@ -11,6 +11,11 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const live = g => (g.mode && g.mode !== g.idle ? g.mode : null);
 const GOLD = '#f0c070', BLUE = '#80c0ff', RED = '#ff5040', GREEN = '#a0f0c0';
 
+const HOW = {
+  hold: ['Hold KEY', 'Hold anywhere', 'Hold A'], beat: ['Press KEY', 'Tap anywhere', 'Press A'],
+  tune: ['Move the mouse or use the arrow keys', 'Drag on the dial', 'Use the left stick'], weave: ['Arrow keys or click', 'Tap the lit sign', 'D-pad'],
+};
+
 // Which arrangement of the interface fits this screen.
 export function layoutOf(w, h) {
   const wide = w / h >= 1.2 && w >= 560;
@@ -26,7 +31,7 @@ export function speakerName(l) {
 // Labels for the action buttons in each situation.
 export function verbs(g) {
   const m = live(g);
-  if (!m) return g.explore ? { act: 'Look' } : {};
+  if (!m) return g.explore ? { act: g.near || g.going ? (g.going && !g.near ? 'Stop' : 'Look') : 'Go' } : {};
   switch (m.k) {
     case 'trek': {
       if (m.camp) return { act: 'Make camp' };
@@ -55,7 +60,7 @@ export function hintFor(g, dev, keys) {
     case 'drive': return m.s.car ? `Steer around traffic · hold ${B} to slow for checkpoints` : `Keep to the road and dodge falling rock · ${A} to surge`;
     case 'row': return `${A} in rhythm to row · hold ${B} to duck the sonic gun`;
     case 'march': return `Stay in your place in the procession · ${A} to keep step`;
-    case 'sneak': return m.tail ? `Reach the hiding places · hold ${B} to crouch when watched` : `Hold ${B} to crouch · hold ${A} at each mark`;
+    case 'sneak': { return t ? (m.tail ? 'Reach the hiding places · tap Crouch when watched' : 'Tap Crouch to keep low · hold Take at each mark') : m.tail ? `Reach the hiding places · hold ${B} to crouch when watched` : `Hold ${B} to crouch · hold ${A} at each mark`; }
     case 'duel': return `${A} to strike · ${B} to dodge the red strikes`;
   }
   return '';
@@ -73,14 +78,22 @@ export class Hud {
     this.marks.width = w * d; this.marks.height = h * d;
     this.lay = layoutOf(w, h); this.c.targets = null;
     for (const k in this.lay) document.body.classList.toggle(k, this.lay[k]);
-    // on upright screens standing waits at the top, leaving the answers below
-    const st = $('standing'), home = this.lay.tall ? $('tc') : $('talkbox');
-    if (st.parentNode !== home) home.prepend(st);
-    const ins = $('insight');
-    if (this.lay.tall) $('sthead').append(ins); else $('talkbar').prepend(ins);
+    // standing waits along the top edge, leaving the lower edge for what is said
+    const st = $('standing'), home = this.lay.tall ? $('tc') : $('tl');
+    if (st.parentNode !== home) { if (this.lay.tall) home.prepend(st); else home.append(st); }
+    if ($('insight').parentNode !== $('sthead')) $('sthead').append($('insight'));
+    this.dock();
     // and on short ones the prompt takes the place of the list of places
     const pr = $('prompt');
     if (this.lay.squat) $('frame').append(pr); else $('bc').prepend(pr);
+  }
+  // On upright screens the question just asked waits at the top and the answers at the bottom.
+  dock() {
+    const said = $('said'), tell = $('tell'), up = this.lay.tall && !!this.choice, home = up ? $('tc') : $('talkbox');
+    if (said.parentNode !== home) { if (up) home.append(said); else home.prepend(said); }
+    // on a short phone the reading of their bearing stays with the answers
+    const low = up && this.lay.squat, at = low ? $('talkbox') : said;
+    if (tell.parentNode !== at) { if (low) at.prepend(tell); else at.append(tell); }
   }
   text(id, s) { s = String(s); if (this.c[id] !== s) { this.c[id] = s; $(id).textContent = s; } }
   vis(id, on) { on = !!on; const k = 'v' + id; if (this.c[k] !== on) { this.c[k] = on; $(id).hidden = !on; } }
@@ -96,7 +109,7 @@ export class Hud {
     for (const [id, c] of [['hud', 'over'], ['hud', 'talking'], ['hud', 'choosing'], ['hud', 'riting'], ['hud', 'warned'], ['hud', 'titled'], ['hud', 'going'], ['hud', 'idle'], ['banner', 'on'], ['warn', 'on'], ['bark', 'on'], ['judge', 'on']]) this.cls(id, c, false);
     document.body.classList.remove('beating');
     this.text('hint', ''); $('feed').textContent = ''; $('targets').textContent = ''; this.rows = []; this.aimAt = null; this.pinned = false;
-    this.bannerT = this.warnT = this.hintT = this.toastT = this.judgeT = 0; this.choice = null;
+    this.bannerT = this.warnT = this.hintT = this.toastT = this.judgeT = 0; this.choice = null; this.dock();
   }
   banner(k, t, s, dur = 3) { this.text('bkicker', k); this.text('btitle', t); this.text('bsub', s || ''); this.cls('banner', 'on', true); this.cls('hud', 'titled', true); this.bannerT = dur; }
   warn(s, dur = 1.8) { this.text('warn', s); this.cls('warn', 'on', true); this.cls('hud', 'warned', true); this.warnT = dur; if (this.lay.compact) this.unbanner(); }
@@ -114,10 +127,10 @@ export class Hud {
     this.cls('talktext', 'narr', l.n); this.cls('talktext', 'mind', l.fx === 'mind' || l.as === 'mind'); this.cls('talktext', 'radio', l.fx === 'radio');
     this.cls('talktext', 'quiet', voiced && !this.prefs.subs);
     this.vis('tell', false); this.vis('insight', false); this.vis('autobtn', true); this.vis('skiptalk', true); this.vis('next', true);
-    $('choices').textContent = ''; this.choice = null;
+    $('choices').textContent = ''; this.choice = null; this.dock();
   }
   choose(g) {
-    const c = g.choice, P = g.parley; this.choice = c;
+    const c = g.choice, P = g.parley; this.choice = c; this.dock();
     this.vis('talk', true); this.cls('hud', 'talking', true); this.cls('talk', 'choosing', true); this.cls('hud', 'choosing', true); this.unbanner();
     this.text('talkwho', c.k !== 'parley' ? 'The moment passes' : c.q.w === P.s.with && !P.s.council && !c.q.fx ? '' : speakerName(c.q)); this.text('talktext', c.q.x);
     for (const k of ['narr', 'mind', 'radio', 'quiet']) this.cls('talktext', k, false);
@@ -134,7 +147,7 @@ export class Hud {
       return b;
     }));
   }
-  endTalk() { this.vis('talk', false); this.cls('hud', 'talking', false); this.cls('hud', 'choosing', false); this.choice = null; }
+  endTalk() { this.vis('talk', false); this.cls('hud', 'talking', false); this.cls('hud', 'choosing', false); this.choice = null; this.dock(); }
 
   handle(g, e, dev) {
     switch (e.type) {
@@ -170,6 +183,7 @@ export class Hud {
 
   // ---------------------------------------------------------------- per frame
   update(g, dt, dev) {
+    this.dev = dev;
     if (this.bannerT > 0 && (this.bannerT -= dt) <= 0) this.unbanner();
     if (this.warnT > 0 && (this.warnT -= dt) <= 0) this.unwarn();
     // one thing is read at a time along the lower edge; a hint waits its turn
@@ -198,7 +212,7 @@ export class Hud {
       else if (g.explore && !m) { const r = g.explore.spots.filter(s => !s.opt); cnt = `${r.filter(s => s.done).length} / ${r.length}`; }
       this.text('goalcount', cnt);
     }
-    this.vis('standing', P && (!this.lay.tall || g.talk || g.choice));
+    this.vis('standing', P && (g.talk || g.choice));
     if (P) {
       this.text('stname', P.s.council ? 'The council' : nameOf(P.s.with));
       const key = P.log.join() + P.need;
@@ -235,6 +249,7 @@ export class Hud {
     if (this.c.beating !== gz) { this.c.beating = gz; document.body.classList.toggle('beating', gz); }
     const lost = m?.k === 'trek' && !m.camp && (m.s.blind || m.lost);
     this.vis('compass', lost); if (lost) this.drawCompass(m);
+    this.cls('hud', 'noted', this.toastT > 0);
     this.vis('rite', m?.k === 'rite'); this.cls('hud', 'riting', m?.k === 'rite'); if (m?.k === 'rite') this.drawRite(m);
     this.cls('hud', 'idle', !m && !g.explore);
     this.list(g, m);
@@ -280,6 +295,7 @@ export class Hud {
 
   drawRite(m) {
     this.text('ritelabel', m.label); this.text('ritehelp', m.help);
+    this.text('ritehow', this.dev === 'touch' ? HOW[m.kind]?.[1] : this.dev === 'pad' ? HOW[m.kind]?.[2] : HOW[m.kind]?.[0].replace('KEY', keyName(this.prefs.keys.act[0])));
     this.text('ritepips', '●'.repeat(Math.min(m.got, m.n)) + '○'.repeat(Math.max(0, m.n - m.got)));
     const c = this.rc, S = 300; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, S, S);
     const col = { mind: '#8ac0ff', foretell: '#a8b8ff', ansible: '#80f0c0', radio: '#ffc070', seeing: '#ffe0a0', dothe: '#ff9a60', ember: '#ff8a50', create: '#a0e0ff' }[m.skin] || '#f0c080';
@@ -357,7 +373,7 @@ export class Hud {
       const cost = o => far(o) + Math.abs(this.bearing(g, o)) * 8 + (o.opt ? 6 : 0) - (o === this.aimAt ? 5 : 0);
       this.aimAt = all.reduce((a, b) => (cost(b) < cost(a) ? b : a));
     }
-    const one = this.lay.compact, shown = one ? all.filter(o => o === this.aimAt) : all;
+    const one = this.lay.compact || (this.lay.wide && (this.h < 640 || this.w <= 1000)), shown = one ? all.filter(o => o === this.aimAt) : all;
     this.vis('targets', shown.length && !(this.lay.squat && this.c.vprompt));
     this.cls('hud', 'both', shown.length && this.c.vvitals); this.cls('hud', 'seeking', shown.length);
     if (shown.length) {

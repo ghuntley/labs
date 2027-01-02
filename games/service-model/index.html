@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Service Model · a valet's journey</title>
+<meta name="description" content="A fully voiced adventure after Adrian Tchaikovsky's Service Model. Play a robot valet who has killed his master and crosses a collapsing world in search of a diagnosis, a purpose and God.">
+<meta name="theme-color" content="#10140f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/font/josefin.woff2?v=7e15ab78" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=df329711">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/act.js":"./js/act.js?v=bbf30be4",
+"./js/audio.js":"./js/audio.js?v=afdf4f5b",
+"./js/bookmark.js":"./js/bookmark.js?v=254fab1a",
+"./js/collide.js":"./js/collide.js?v=3cea91f7",
+"./js/cues.js":"./js/cues.js?v=82dac576",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=72701b60",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=98d744ed",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=57c213ae",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=42aa65e8",
+"./js/gfx/gl.js":"./js/gfx/gl.js?v=9b202f5e",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=c46b06a9",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=d67da45d",
+"./js/gfx/manifest.js":"./js/gfx/manifest.js?v=80987db4",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=9badd648",
+"./js/gfx/mesh.js":"./js/gfx/mesh.js?v=d8b4c9f1",
+"./js/gfx/nature.js":"./js/gfx/nature.js?v=0ec7d125",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=5634de4e",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=d5ac8fb1",
+"./js/gfx/render.js":"./js/gfx/render.js?v=fe1883c5",
+"./js/gfx/shaders.js":"./js/gfx/shaders.js?v=2c865b04",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=5e83ccef",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=01293e91",
+"./js/hud.js":"./js/hud.js?v=c7e88791",
+"./js/input.js":"./js/input.js?v=bcc10768",
+"./js/layout.js":"./js/layout.js?v=bba45e28",
+"./js/live.js":"./js/live.js?v=1deaca22",
+"./js/loops.js":"./js/loops.js?v=9e421a18",
+"./js/main.js":"./js/main.js?v=c899cbe1",
+"./js/pilot.js":"./js/pilot.js?v=9db52c62",
+"./js/rules.js":"./js/rules.js?v=5cf1794b",
+"./js/sim.js":"./js/sim.js?v=34d0560b",
+"./js/story/cast.js":"./js/story/cast.js?v=c01fe540",
+"./js/story/dsl.js":"./js/story/dsl.js?v=cfd3def0",
+"./js/story/index.js":"./js/story/index.js?v=d956f8ff",
+"./js/story/p1.js":"./js/story/p1.js?v=a4d3f1a8",
+"./js/story/p2.js":"./js/story/p2.js?v=51306c4d",
+"./js/story/p3.js":"./js/story/p3.js?v=31cfda5f",
+"./js/story/p4.js":"./js/story/p4.js?v=2cf957d3",
+"./js/story/p5.js":"./js/story/p5.js?v=e81695c3",
+"./js/story/p6.js":"./js/story/p6.js?v=41ea6aa6",
+"./js/story/script.js":"./js/story/script.js?v=ded517bc",
+"./js/synth.js":"./js/synth.js?v=034be9ff",
+"./js/talkcam.js":"./js/talkcam.js?v=40a4f240",
+"./js/trailer.js":"./js/trailer.js?v=7765ef42",
+"./js/tuning.js":"./js/tuning.js?v=f5f24bcd",
+"./js/ui.js":"./js/ui.js?v=b1587bf7",
+"./js/util.js":"./js/util.js?v=fd1c5480",
+"./js/view.js":"./js/view.js?v=4e6071fd",
+"./js/voices.js":"./js/voices.js?v=4338f0e5",
+"./js/worker.js":"./js/worker.js?v=880a22bd",
+"./js/world/build.js":"./js/world/build.js?v=bd6b279c",
+"./js/world/city.js":"./js/world/city.js?v=4df949b2",
+"./js/world/crossing.js":"./js/world/crossing.js?v=45d79e2e",
+"./js/world/crown.js":"./js/world/crown.js?v=a9f797e3",
+"./js/world/dress.js":"./js/world/dress.js?v=ad476ae0",
+"./js/world/estates.js":"./js/world/estates.js?v=5f2fa835",
+"./js/world/farm.js":"./js/world/farm.js?v=55071b22",
+"./js/world/highway.js":"./js/world/highway.js?v=6ec932c4",
+"./js/world/index.js":"./js/world/index.js?v=632f7caf",
+"./js/world/kingdom.js":"./js/world/kingdom.js?v=a9abf825",
+"./js/world/library.js":"./js/world/library.js?v=4e743de1",
+"./js/world/manor.js":"./js/world/manor.js?v=6c25d099",
+"./js/world/parts.js":"./js/world/parts.js?v=8eb1ca5e",
+"./js/world/patina.js":"./js/world/patina.js?v=b0f20731",
+"./js/world/roadside.js":"./js/world/roadside.js?v=0aed7160",
+"./js/world/services.js":"./js/world/services.js?v=814016c1",
+"./js/world/wastes.js":"./js/world/wastes.js?v=273265d0"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=c899cbe1"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Service Model game view"></canvas>
+  <div id="lookzone" hidden></div>
+
+  <div id="loading" role="status">
+    <div class="deco" aria-hidden="true"><i></i></div>
+    <small id="loadkicker">Service Model</small>
+    <p id="loadmsg">Activating</p>
+    <div id="loadbar" aria-hidden="true"><i></i></div>
+    <p id="loadblurb"></p>
+    <button id="reload" hidden>Try again</button>
+  </div>
+
+  <!-- title -->
+  <section id="title" class="screen" hidden>
+    <div class="title-in">
+      <header class="masthead">
+        <p class="eyebrow">After the novel by Adrian Tchaikovsky</p>
+        <h1 class="logo"><span>Service</span><span>Model</span></h1>
+        <div class="rule" aria-hidden="true"><i></i></div>
+        <p class="tag">A valet has killed his master. He would like to know why.</p>
+      </header>
+      <nav class="menu" aria-label="Main menu">
+        <button id="play" class="primary"><b>Begin service</b><small></small></button>
+        <button id="chapters"><b>Chapters</b><small></small></button>
+        <button id="mode" class="toggle" aria-pressed="true"><span>Duty rota</span><em></em></button>
+        <div class="row">
+          <button id="archive" class="ghost">Archive</button>
+          <button id="help" class="ghost">Manual</button>
+          <button id="settings" class="ghost">Settings</button>
+        </div>
+        <span id="host"></span>
+      </nav>
+    </div>
+    <footer class="foot"><button id="credits" class="link">Credits</button><span>Fully voiced · Built with Fish Audio</span></footer>
+  </section>
+
+  <!-- touch -->
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <div id="pad" data-game-controls>
+      <button id="t-use" data-act="use"><span>Use</span></button>
+      <button id="t-dodge" data-act="dodge"><span>Dodge</span></button>
+      <button id="t-scan" data-act="scan"><span>Scan</span></button>
+      <button id="t-emote" data-act="emote" aria-label="Gesture"><span>Wave</span></button>
+    </div>
+  </div>
+
+  <!-- hud: every word stays docked to an edge -->
+  <div id="hud" hidden>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="bars" aria-hidden="true"></div>
+    <div id="head">
+      <div id="tl" class="dock">
+        <div id="goal"><div class="ghead"><small>Current task</small><span id="goaldist"></span></div><b id="goaltext"></b><span id="goalprog"></span></div>
+        <div id="vitals" hidden><small>Chassis</small><div class="bar"><i id="hplag"></i><i id="hpfill"></i></div><span id="hptext"></span></div>
+        <aside id="recpanel" hidden><small>Record filed</small><b></b><p></p><button id="recclose" aria-label="Close record">✕</button></aside>
+        <div id="hint" hidden></div>
+      </div>
+      <div id="tc" class="dock"><div id="banner" hidden><small></small><b></b></div></div>
+      <div id="rt" class="dock">
+        <div id="tr">
+          <button id="skip" hidden><span>Skip scene</span><kbd></kbd></button>
+          <div id="scorebox"><b id="score">0</b><small id="recs"></small></div>
+          <button id="logbtn" class="icon" aria-label="Task log"><svg viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg></button>
+          <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+        </div>
+        <div id="rota">
+          <div class="rhead"><span id="net"></span><small id="rotapct"></small></div>
+          <div class="bar"><i id="rotafill"></i></div>
+          <ul id="roster"></ul>
+        </div>
+        <div id="notes"><div id="points" aria-hidden="true"></div><div id="feed" aria-live="polite"></div></div>
+      </div>
+    </div>
+
+    <div id="bot" class="dock">
+      <div id="caption" aria-live="off"></div>
+      <div id="sub" hidden aria-live="polite" role="button"><b id="who"></b><p id="line"></p><i id="more"></i></div>
+      <div id="chore" hidden>
+        <div class="chead"><b id="chorelabel"></b><em id="choreres"></em><div id="chorepips"></div></div>
+        <div id="chorebar"><i id="chorewin"><i id="choreperf"></i></i><i id="choreneedle"></i></div>
+      </div>
+      <div id="resist" hidden><div class="chead"><b id="resistlabel"></b><small id="resisthint"></small></div><div class="bar"><i id="resistfill"></i></div></div>
+      <button id="prompt" hidden><kbd></kbd><b></b><span></span></button>
+    </div>
+
+    <div id="ask" hidden>
+      <div id="askhead"><div id="askq"><b></b><p></p></div><ol id="askseq"></ol></div>
+      <div id="opts" role="group" aria-label="Responses"></div>
+    </div>
+
+    <div id="card" hidden role="button"><small></small><div class="rule" aria-hidden="true"><i></i></div><b></b></div>
+    <div id="down" hidden><b>Unit incapacitated</b><p></p><small>Rebooting at the last checkpoint</small></div>
+  </div>
+
+  <!-- pause -->
+  <section id="pausemenu" class="screen modal" hidden>
+    <div class="sheet">
+      <p class="eyebrow" id="pausekicker">Paused</p>
+      <h2 id="pausetitle"></h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="log2">Task log</button>
+        <button id="skipstep" hidden>Skip this task</button>
+        <button id="settings2">Settings</button>
+        <button id="help2">Manual</button>
+        <button id="restart">Restart chapter</button>
+        <button id="quit">Save and leave</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- results -->
+  <section id="results" class="screen modal" hidden>
+    <div class="sheet wide">
+      <div class="res-head">
+        <div><p class="eyebrow" id="rkicker"></p><h2 id="rtitle"></h2><p id="rverdict"></p></div>
+        <div id="rgrade" aria-label="Grade"></div>
+      </div>
+      <div class="res-score"><b id="rscore">0</b><span>service points</span></div>
+      <dl id="rstats"></dl>
+      <p id="rnext"></p>
+      <nav class="menu row">
+        <button id="next" class="primary"><b>Next chapter</b></button>
+        <button id="again">Replay</button>
+        <button id="home">Main menu</button>
+      </nav>
+      <span id="host2"></span>
+    </div>
+  </section>
+</div>
+
+<dialog id="dlg-chapters" class="dlg wide" aria-labelledby="ch-h">
+  <header><h2 id="ch-h">Chapters</h2><button id="unlock" class="chip"></button><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="chbody"></div>
+</dialog>
+<dialog id="dlg-log" class="dlg" aria-labelledby="log-h">
+  <header><h2 id="log-h">Archive</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="logbody"></div>
+</dialog>
+<dialog id="dlg-help" class="dlg" aria-labelledby="help-h">
+  <header><h2 id="help-h">Owner's manual</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="helpbody"></div>
+</dialog>
+<dialog id="dlg-settings" class="dlg" aria-labelledby="set-h">
+  <header><h2 id="set-h">Settings</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="setbody"></div>
+</dialog>
+<dialog id="dlg-credits" class="dlg" aria-labelledby="cr-h">
+  <header><h2 id="cr-h">Credits</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="crbody"></div>
+</dialog>
+</body>
+</html>

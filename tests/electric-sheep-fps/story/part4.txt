@@ -1,0 +1,182 @@
+# 13 | Peaches and Old Stories | Bring a feast home to Pris and hear about life on Mars.
+
+@set sky home isidore | Late afternoon | kit=none look=dusk music=hope
+>fly home | Fly home with your treasures
+~n.warm: Isidore flew home like a comet. Beside him sat peaches, soft cheese, bean curd, and two weeks' wages borrowed from Mister Sloat.
+~isidore.joy: And real wine! I kept that bottle in a bank vault for years, waiting for someone to share it with.
+
+@set conapt lower isidore | Conapt 3967-C · Evening | kit=sweep look=dusk music=hope
+>use prisdoor | Knock with the wine bottle
+!sfx knock
+pris^.fear(sharp, through the door): Who's there?
+isidore.confident(newfound authority): This is J.R. Isidore speaking. I've brought provisions for a very decent dinner.
+!open prisdoor
+!put pris prisin
+pris.curious: You sound different. Older.
+pris.joy(a flash of delight): Oh! Are those peaches?
+pris.bitter(suddenly hollow): They're wasted on me. Please go.
+isidore.pity: I know what's wrong. You don't have any friends.
+pris.defiant: I had seven friends! Now the bounty hunters have been at work. I may be the last.
+isidore.confuse: What's a bounty hunter?
+pris.bitter: A man with a list and a gun, paid a thousand dollars for every name he crosses off.
+isidore.shock: That can't be. Mercer teaches that all life is one.
+isidore.resolve(bravely): Then I'll protect you. I'll get a license for a laser. I'll take time off work!
+pris.wry(faint, sad smile): That's sweet of you. If Roy and Irmgard are gone, nothing matters anyway.
+>go kitchen | Go in and set out the meal
+!move pris table2
+isidore.eager: First let me chase the kipple out of this kitchen.
+>fight kipple*6 @prisapt | Clear the kipple from Pris's kitchen
+!kit none
+>use ktable | Lay out the peaches and pour the wine
+pris.curious: What's that white stuff?
+isidore.evasive: Bean curd. People used to eat it with beef gravy...
+pris.cold(murmuring): A slip like that is how they catch an android.
+n.sad: She tasted a slice of peach, and began to cry.
+pris.grief(angry through tears): We lived on Mars. That's why I came back. No one belongs on that planet. It's ancient.
+isidore.curious: But surely the androids are company?
+pris.lonely: The androids are lonely too.
+pris.wistful(warming slowly): I used to read old stories about space, written before anyone went. Mars with canals. Jungles on Venus. Shining cities.
+isidore.confuse: Stories about space before space travel? How?
+pris.wry: They made it up. Smugglers get rich selling those magazines on Mars.
+!sfx knock
+pris.whisper(terrified whisper): Don't answer. Don't make a sound.
+roy^.command(muffled, through the door): Pris? It's Roy and Irmgard!
+pris.whisper: Go and see if it's really them.
+>use prisdoor2 | Open the door
+!put roy out1
+!put irmgard out2
+irmgard.joy(overjoyed): Pris! You're alive!
+n.dread: Behind her came Roy Baty, big and heavy, smiling a smile that meant nothing at all.
+
+# 14 | The Last Three | Shelter the fugitives and help wire Roy Baty's alarm.
+
+@set conapt gather isidore | Pris's apartment | kit=none look=night music=tense
++ pris@p1 roy@p2 irmgard@p3
+irmgard.warm(delighted): Peaches! Oh, you dear man.
+roy.smug(dour relish): They got Polokov. Garland. Anders and Gitchel. And this afternoon, Luba.
+pris.grief: Luba? No.
+irmgard.nervous: That leaves the three of us.
+roy.triumph(booming, perversely cheerful)!: Which is exactly why we're here!
+isidore.nervous: Is it w-wise, all of you hiding in one place?
+roy.command: Pris moves in with him. We'll stay close. I've got parts from the ship for an alarm.
+pris.scorn: Live with a special? Absolutely not.
+irmgard.irrit(scolding): Enough, Pris. Imagine the names he could call you.
+roy.command: Polokov went hunting the hunter. Garland played policeman. We sit tight.
+isidore.eager: I think you should listen to Mister Baty. I'd be glad to look after all of you.
+irmgard.tender(formal and sincere): You're the first friend we've found on Earth, Mister Isidore.
+!fx xray
+n.eerie: For an instant Isidore saw Roy differently. A frame of metal, all circuits and gears. Then it was a man again.
+pris.weary: Fine. I'll come.
+
+@set conapt home2 isidore | Isidore's apartment | kit=sweep look=night music=tense
++ pris@window roy@r1
+pris.numb(distant): It's all a dream, you know. Roy and I are just sick. We escaped from a hospital.
+isidore.relief: I knew it couldn't be true. Even spiders are protected by law.
+roy.dry: Insects especially. Now hold this. The alarm senses any mind that isn't one of us.
+>seek wire1,wire2,wire3 | Run Roy's sensor wires along the hall
+~roy.explain: Under the carpet. When it trips, it floods the intruder with pure panic.
+~isidore.worry: Won't that hit me too?
+~roy.cold: So what? You're not on his list. That's what makes you useful.
+>fight kipple*7 @upper | Keep the kipple off the wiring
+~isidore.resolve: Nobody's getting past my hallway tonight.
+>use roy | Report back to Roy
+roy.irrit: I've allowed for his brain waves. It'll take one more human to set it off. One more person, I mean.
+isidore.awe(slow realization): You're androids.
+isidore.warm(rushing, happy): It makes no difference to me! Look how they treat specials like me. You're forbidden to come, and I'm forbidden to go.
+roy.dry: You wouldn't like Mars. You're missing nothing.
+!put irmgard door3
+irmgard.curious: You could earn a fortune turning us in. You know that?
+roy.joke(hearty, unreadable laugh): {laugh} If he were one of us he'd do it by morning. I'm overwhelmed!
+pris.firm: Let's vote on it, like we did on the ship.
+irmgard.plead: We won't find another human who'll take us in. Mister Isidore is...
+pris.dry: Special.
+
+# 15 | A Black Nubian Goat | Cast a vote, spend a fortune, and ask Mercer for help.
+
+@set conapt home2 isidore | Isidore's apartment · The vote | kit=none look=night music=tense
++ pris@p4 roy@r1 irmgard@p5
+irmgard.firm: I vote we stay.
+roy.cold(flatly): I vote we kill Mister Isidore and hide elsewhere.
+pris.resolve(quietly, then firm): We make our stand here. He's worth more to us than he costs.
+irmgard.anger(bursting out): Being so clever is what dooms us, Roy! And there you go again!
+roy.weary(suddenly tired): I'm worn out. It was a long trip, Isidore. And not a very long stay.
+isidore.joy: I'll make it a happy one. You'll see.
+
+@set row start rick | Animal row · Evening | kit=none look=night music=city
++ dealer2=salesman@shop goat@cage2 rabbits@cage3
+n.lonely: That evening Rick walked animal row with three thousand dollars and a heaviness he had never felt before.
+>use dealer2 | Talk to the animal dealer
+rick.guarded: I've got three thousand in cash. How much for the rabbits?
+dealer2.sales: Rabbits? Sir, let me move you up to goat class. Frankly, you look like a goat man.
+rick.doubt: What's good about a goat?
+dealer2.sales: Loyal! Eats anything! And it butts thieves. This black Nubian nanny is the prize of the year.
+? The dealer names his price.
+- Haggle him down
+  rick.firm: Too much. Here's my number.
+  dealer2.wry(wincing theatrically): You drive a hard bargain, sir. Done.
+- Pay what he asks
+  rick.weary: Fine. Whatever it costs.
+  dealer2.joy: A gentleman of decision!
+.
+!bounty -3000
+rick~.awe(dazed): Something alive that belongs to me. Only twice have I been able to say that.
+
+@set roof lift rick | The roof pasture · Night | kit=none look=night music=hope
++ goat@crate sheep@pen horse@pen2 barbour@fence iran@i1
+>use goat | Show Iran what you bought
+iran.awe(breathless): Oh, Rick. Is she real?
+rick.warm: She's real. I had to. Something went wrong in me today.
+iran.joy(radiant): My gloom is gone! Now we can tell everyone the sheep was a fake!
+rick.nervous: Let's not rush that.
+barbour.warm: Fine looking goat, Deckards! If she has twins, I might trade you that colt!
+!sfx alarm
+barbour.panic: Drones! Thieves coming in over the parapet!
+rick.command: Iran, get behind the car!
+!kit stun
+>fight drone*5 thief*2 | Defend the goat from thieves
+~iran.urgent: Rick, they're going for her crate!
+>fight drone*4 thief*3 | Drive off the rest
+~barbour.excite: That's it! Run them off our roof!
+!kit none
+iran.eager: Come downstairs. We have to thank Mercer, and share this with everyone.
+rick.worry: Let's stay up here with her. Just for a while.
+
+@set home living rick | Home | kit=none look=night music=lonely
++ iran@sofa
+rick.sad(confiding, halting): I met a hunter today who likes killing. And I've started to feel sorry for the androids. Now I understand how you feel in the mornings.
+iran.worry(suddenly sharp): And your job? What are the payments on that goat?
+iran.despair(reading): This much? They'll take her back!
+!sfx ring
+rick.dread: That's the department. Tell them I'm out.
+!move iran phone2
+iran.warm: Yes, he's here. We bought a goat!
+>use phone | Take Bryant's call
+bryant^.command: We've traced the last three. Conapt thirty-nine sixty-seven C, out in the dead suburbs. Go tonight.
+rick.plead(exhausted): Three is enough, Harry. I can't.
+bryant^.cold: By morning they'll be gone. Dave says congratulations.
+rick.numb: If I get them, I'm buying a sheep. A real one. Mine's electric.
+!sfx hangup
+!move iran ebox2 kneel
+>use ebox | Take the handles yourself
+
+@set hill:desert foot rick | Fusion | kit=ward look=desert music=mercer
++ mercer@near
+rick.plead: Mercer. I need help.
+mercer.tender(sorrowful): I am your friend. But you must carry on as though I weren't here.
+mercer.sad: How am I to save you, when I cannot save myself? There is no rescue.
+rick.anger: Then what are you for?
+mercer.warm: To show you that you are not alone. Go and do your work, though you know it is wrong.
+mercer.grave: Every living thing is made to betray its own nature, sooner or later. That is the shadow over all creation.
+>fight killer*4 | Endure the stones
+!hurt
+!sfx rock
+
+@set roof pad rick | The roof · Later | kit=none look=night music=tense
+rick~.weary: Three more. Then never again. But I can't take them alone.
+>use car | Call Rachael Rosen
+rachael^.wry: Mister Deckard. I thought you'd never call.
+rick.firm: Come down tonight.
+rachael^.doubt: Are you sure you want my help? Or do you want someone to talk you out of it?
+rick.plead(raw): Without you I'll die out there.
+rachael^.resolve(after a pause): All right. Where?
+rick.resolve: The Saint Francis hotel. We'll plan it there.

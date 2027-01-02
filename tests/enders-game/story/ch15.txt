@@ -1,0 +1,151 @@
+# 15 | Speaker for the Dead | On a distant world, Ender finds a message left for him alone.
+
+== dock | The raft on the dock
+set lake calm
+music lake
+play graff:graffciv a
+cast anderson:anderciv b
+talk
+anderson:wry/relaxed | You've lost weight. I hear the court-martial acquitted you.
+graff:weary/dry | I said I did what was needed to save the human race, and it worked. What about you?
+anderson:joke/amused | Commissioner of a football league. After watching those children fly, football looks like slugs colliding.
+anderson:ask/curious | Will they ever let Ender come home?
+graff:grave/sad certainty | Never. He's too dangerous, a name every tyrant would use.
+anderson:ask/curious | And you?
+graff:wry/understated | I'm the new Minister of Colonization. All those Thirds and Fourths will head for the empty worlds.
+graff:hope/quiet | People always go. They always believe life can be better somewhere new.
+end
+
+== exile | Exile
+set dock
+music sad
+play ender:endercmd a
+talk
+n:sad/mournful | A year passed. Ender, now an admiral, watched Graff's trial and learned what he had done to Stilson and Bonzo. One by one his friends went home. No one came for him.
+mazer:wry/distant, dry | Don't mind the politicians. It's the historians who'll get you, thirty years from now.
+! show val val b
+ender:shock/disbelieving | Valentine?
+val:warm/warm | Hello, Ender. Demosthenes has retired. I'm leaving with the first colony, and I hoped you'd come.
+ender:bitter/guarded | I don't want a world we stole. I want to go home.
+val:firm/steady | You'll never go back to Earth. I made sure of it. Peter meant to use you.
+ender:weary/resigned | I've been someone's pawn all my life.
+val:tender*/heartfelt | I spent my whole life with the brother I hated. I want to know the brother I love, before we grow up.
+val:tease/playful | Besides, they've named you governor. Mazer will pilot the ship.
+ender:wry/a reluctant laugh | {chuckle} You're actually enjoying this, Val.
+ender:grave/solemn resolve | I'll go. But for them. I stole their future. Maybe I can learn something from their past.
+end
+
+== colony | Ender's World
+set colony
+music colony
+play andrew a
+cast vala b
+talk
+n:tell/gentle | On the new world Ender governed by persuasion and studied what the Formics had left behind.
+end
+explore Learn from what the Formics left
+need x1 | The sturdy roofs
+andrew:think/thoughtful | Roofs this heavy mean hard winters and deep snow.
+done
+need x2 | The outward stakes
+andrew:think/observant | Stakes pointing outward. Something dangerous roams out there.
+done
+need x3 | The mill
+andrew:hope/pleased discovery | So the bitter fruit from the orchards is dried and ground into meal.
+done
+need x4 | The infant slings
+andrew:tender/moved | Slings for carrying their young into the fields. They loved their children.
+done
+then vala | Talk to Valentine
+vala:wry/fond amusement | Nobody here cares that Demosthenes is sending off his seventh volume. Peter is Hegemon now, and all anyone talks about is planting.
+andrew:ask/mild | How many volumes left?
+vala:warm/pointed | One. The story of Ender Wiggin.
+andrew:wry/deflecting | End it with the last battle. Nothing since is worth writing.
+vala:sly/knowing | Maybe. And maybe not.
+done
+end
+
+== search | The search
+set flight
+music colony
+play andrew a
+opt {"vision":true}
+talk
+n:tell/open and airy | When a second colony ship drew near, Ender flew out to find land for it, taking along an eleven-year-old named Abra.
+end
+game fly survey | Survey the land
+cfg {"course":"survey","gates":10,"speed":45,"craft":"copter"}
+tip Fly the survey route over the new world.
+cue 0.3 abra:joy/excited | Look how far we've come!
+cue 0.8 andrew:ask/uneasy wonder | Why does this country feel familiar?
+end
+
+== hill | The Giant's hill
+set fairy real
+music mystery
+play andrew a
+cast abra b
+follow abra
+talk
+abra:joy/calling excitedly | Ho, Ender! Come up here!
+abra:awe/amazed | It's like a giant died here and the earth grew over him.
+end
+explore Follow the remembered path
+go x1 | The overgrown playground
+andrew:dread/stunned | Swings. Slides. They built this for me.
+abra:shock/incredulous | They were dead fifty years before we arrived!
+andrew:think/wondering | Maybe this was the closest they could come to writing me a note.
+abra:defy/indignant | Don't tell me what an eleven-year-old can do. You're Ender Wiggin!
+done
+go x2 | The well in the clearing
+n:eerie/hushed | Beyond the well lay the cliff, the ledge, and in the distance, the tower.
+done
+end
+
+== cocoon | Behind the mirror
+set tower real
+music queen
+play andrew a
+talk
+n:eerie/reverent | The tower room was just as he remembered. A carved serpent's head on the rug. A dull metal mirror scratched with the shape of a face.
+end
+game hold mirror | Lift the mirror
+cfg {"mode":"pull","time":7,"zone":0.36,"label":"Lift","color":"#f0e0b0"}
+tip Lift the mirror carefully from the wall.
+end
+talk
+! fx reveal
+! sfx shimmer
+n:awe/hushed wonder | Behind it rested a ball of white silk. The cocoon of a queen.
+queen:sad*/sorrowful, vast | They did not forgive us. We will surely die.
+andrew:ask/awed whisper | How can you live again?
+queen:eerie/dreamlike | Cool darkness. Water and sap. Then I wake, and I make my ten thousand children.
+andrew:grief/torn | I can't. They would only kill you again.
+n:grave/revelatory | They had found him through the ansible and walked in his dreams, and learned that he never knew he was killing them.
+queen:plead*/pleading, many voices in one | We are like you. We never meant to murder. When we understood, we never returned. Believe us.
+andrew:tender*/a solemn vow | I'll carry you from world to world until I find a safe place for you to wake. And I'll tell your story, so that one day my people may forgive you, as you forgave me.
+end
+
+== speaker | Speaker for the Dead
+set colony dusk
+music queen
+play andrew a
+cast abra b
+talk
+abra:ask/curious | What was in there?
+andrew:calm/enigmatic | The answer.
+abra:ask/puzzled | To what?
+andrew:calm/gentle | To my question.
+! hide abra
+queen:grand*/lyrical benediction | Think of us as sisters lost to tragedy. Enter our halls. Shelter in our tunnels and gather our crops. We take you in as our own children. Welcome home.
+n:grave/reverent | He signed the little book with a title only. Speaker for the Dead. In time, every colony had a Speaker who told the whole truth of a life.
+hegemon:weary*/frail, aged | I know who wrote it. If he can speak for them, surely he can speak for me.
+n:tender/gentle | Across the ansible Peter poured out his life, and Ender wrote a second book.
+! show vala vala b
+andrew:hope/wistful | Come on. Let's fly away and live forever.
+vala:wry/fond | Even relativity has limits.
+andrew:sad/quiet | I have to go. I'm almost happy here.
+n:tender*/slow, luminous close | So they traveled from world to world. And always Ender carried a white cocoon, searching for the place where the hive queen could wake in peace. He searched for a long time.
+! finale
+! fade
+end

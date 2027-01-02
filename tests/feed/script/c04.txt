@@ -1,0 +1,90 @@
+# 4 | No Signal | Eden
+@about Cut off from the feed in a lunar hospital, Titus discovers how quiet his own head is.
+
+## Awake | set=ward mood=clinic music=none src=6,7 feed=off
+//= Waking with no credit, no location and a disconnection notice; trying to reach friends and parents; the ward; apple juice; neither knows what to do.
+@cast violet b seated
+@cast link bedC lie
+N fear/groggy and disoriented: First thing I noticed, my credit was gone. I reached for it and touched nothing.
+>play rite kind=tune skin=signal n=2 fail=1 goal="Find a signal"
+@0.3 ^nina.system cold: No signal. You are disconnected from the feed.
+@0.8 N fear: I tried Link. Marty. My parents. Nothing but that same message.
+<
+N confused: So I opened my eyes. Hospital ward. Violet was in the next bed over.
+titus confused: I can't see a thing in there.
+violet weary: Neither can I. Want some apple juice?
+violet sad: What are we supposed to do now?
+N sad: I had no idea.
+
+## Five walls | set=ward mood=clinic music=quiet src=8,9,10,11 feed=off
+//= The five-walled room and its boat painting; thirteen victims, Loga spared; the officer's explanation; Titus's potted history of the feed, the corporations and consumer profiles; the two cached pages.
+@cast violet b seated
+@cast cop c
+@cast marty d
+@cast calista e seated
+>explore goal="Look around the ward. There's nothing else to do"
+*The painting of a boat | s1
+N bored: Five walls, and one painting of a sailboat on a pond. Nothing happening. Nobody even on board.
+N sad/quietly: Sails up, nobody steering. That was pretty much me.
+*Ask the officer | c | who=cop
+cop cold: He got thirteen of you. Only your friend Loga kept her distance.
+cop grave: You'll stay offline while we sweep for viruses and pull evidence for the trial. The man's a hacker. A professional naysayer.
+*Remember what you're missing | s2
+N think: Before feeds, people hauled computers around in their hands. Like carrying your lungs in a suitcase.
+N cocky: At first it was all about education. Instant encyclopedias. Like, which Civil War battles did George Washington win? Boom. Answered.
+= Sold as a school | The feed was first pitched as a way to put every library in every child's head. Shopping turned out to pay better.
+= FeedTech and friends | A handful of corporations record what everyone thinks and wants, build a profile for each customer, and sell access to it.
+N chill: The best part is it knows what you want before you do. Sure, the corporations are creepy. But how else would you get stuff?
+calista weary: I'm missing a new episode of Oh? Wow! Thing! right now.
+*Check your cache | s3 | last
+N dry: Two pages were still cached. One said the Coalition of Pity had hacked me. The other was a sale I'd definitely missed.
+= Coalition of Pity | The group behind the attack at the Rumble Spot.
+<
+
+## Saturday night | set=ward mood=night music=quiet src=12 feed=off
+//= The stuck song tapped out on trays; Loga visits and relays gossip; her new hair part is copied; at night Violet cries in the glow of the monitors; Titus can't find words and simply sits with her.
+@cast violet b seated
+@cast loga c
+@cast marty d
+@cast quendy e seated
+>play rite kind=beat skin=spork n=3 goal="Tap out the song stuck in everyone's head"
+@0.5 marty cross: Would somebody quit tapping that song?
+<
+loga kind/gushing sympathy: Oh, you poor things! Ohhh!
+loga joy/aside, to nobody present: {laugh} I know! Right here in front of me!
+N bitter: She was chatting the whole visit back to Earth. Later she came back with her part on the other side. By dinner, every girl in the ward had copied it.
+@do hide loga
+@do hide marty
+@do hide quendy
+@do mood dark
+@do move violet c
+N kind/softly: That night I heard Violet walking past my bed.
+titus whisper: Hey. Want to sit for a minute?
+N sad: In the green light of my heart monitor, I saw she was crying.
+violet grief/hushed and shaking: One night. I try to live like a normal person for one single night, and this happens.
+>chat with=violet goal="Find something to say. The feed can't help"
+? violet hurt: I'm finished. I really am.
+~ own | awkward: You're not finished. You don't even seem like somebody who cries. | violet sad: I'm not. Usually.
+~ own | awkward: For what it's worth, I'm glad you came out. | violet weary: That's sweet. I think.
++ quiet | (Just sit with her.) | N kind: Saying the right thing felt like surgery with rusty tools. So I kept quiet. And somehow that was okay.
+<
+
+## Dad | set=ward mood=clinic music=quiet src=13 feed=off
+//= Titus's father tries to m-chat, talks like a teenager, mentions the subpoena on memories and leaves mid-question; Violet claims her parents are too busy.
+@cast dad b
+@cast violet c seated
+@cast quendy d
+N dry: Dad showed up next morning dressed to fire somebody. He stared at me for a while.
+titus cross: What?
+>chat with=dad goal="Talk to Dad. Out loud"
+? dad surprise: Oh! Right. No chat. We're using our mouths. Dude, this is seriously messed up.
+~ own | chill: How's Smell Factor? | dad cross: Your brother has a name.
+~ quiet | (Nod.) | dad awkward: Right. Good talk, buddy. Strong nodding.
+<
+dad angry: Now the cops want a warrant for your memories. Unbelievable. I'm going down to the station.
+= Subpoenaed memories | Whatever the feed recorded can be pulled as evidence. Parents hire lawyers to argue over it.
+titus plead: Dad? When do I get to go home?
+N hurt: He patted my knee, nodded at somebody who wasn't there, and left.
+@do hide dad
+quendy curious: When are your parents getting here, Violet?
+violet cold/flatly: They're busy. With work. I doubt they can come.

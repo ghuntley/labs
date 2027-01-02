@@ -6,6 +6,8 @@ import { T, ON } from '../../games/azad/js/tuning.js';
 import { Rig, shape, clearRun } from '../../games/azad/js/rig.js';
 import { ACTIONS, DEFAULTS, loadPrefs, savePrefs, keyFor } from '../../games/azad/js/prefs.js';
 import { TRACKS } from '../../games/azad/js/tracks.js';
+import { fracture, scatter, tumble } from '../../games/azad/js/fracture.js';
+import { rng } from '../../games/azad/core/board.js';
 
 const root = new URL('../../games/azad/', import.meta.url);
 const rig = () => { const r = new Rig(); r.reset(14, 19, 0, 10); return r; };
@@ -84,4 +86,41 @@ test('every piece of the score is shipped', () => {
   const have = readdirSync(new URL('assets/audio/', root)).map(f => f.replace('.mp3', '')).sort();
   assert.deepEqual(have, [...Object.keys(TRACKS), 'victory', 'defeat'].sort());
   for (const k of have) if (k.endsWith('2')) assert.ok(Math.abs(TRACKS[k] - TRACKS[k.slice(0, -1)]) < 0.05, `${k} keeps time with its base`);
+});
+
+// A closed box, two of them side by side, standing in for a piece.
+function boxes() {
+  const P = [], N = [], C = [], X = [], I = [];
+  for (const [cx, cy, cz, s] of [[0, 0.5, 0, 0.5], [0.7, 0.2, 0, 0.08]]) {
+    for (let f = 0; f < 6; f++) {
+      const ax = f >> 1, sg = f & 1 ? -1 : 1, o = P.length / 3;
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const p = [0, 0, 0], n = [0, 0, 0]; p[ax] = sg; p[(ax + 1) % 3] = u; p[(ax + 2) % 3] = v * sg; n[ax] = sg;
+        P.push(cx + p[0] * s, cy + p[1] * s, cz + p[2] * s); N.push(...n); C.push(0.8, 0.5, 0.3, 1); X.push(0.4, 0, 1, 0);
+      }
+      I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+  }
+  return { P: Float32Array.from(P), N: Float32Array.from(N), C: Float32Array.from(C), X: Float32Array.from(X), I: Uint16Array.from(I) };
+}
+
+test('a broken piece keeps all of its surface and closes its cuts', () => {
+  const f = fracture(boxes(), T.chunks, 3);
+  assert.ok(f.chunks.length > T.chunks / 2 && f.chunks.length <= T.chunks);
+  assert.ok(Math.abs(f.chunks.reduce((a, c) => a + c.area, 0) - 6 * (1 + 0.16 ** 2)) < 1e-3);
+  assert.ok(f.K.some((v, i) => i & 1 && v > 0), 'cut faces are capped');
+  assert.ok(f.P.every(Number.isFinite) && f.N.every(Number.isFinite));
+  assert.deepEqual(fracture(boxes(), T.chunks, 3).P, f.P);
+});
+
+test('wreckage flies with the blow, settles on the floor and clears away', () => {
+  const { chunks } = fracture(boxes(), T.chunks, 3), opt = { g: T.debrisG, bounce: T.debrisBounce, sink: T.debrisSinkS };
+  const floor = x => (x > 1 ? 0.34 : 0);
+  const body = scatter(chunks, [0, 0, 0], 0.4, T.pieceScale, { dir: [1, 0], power: T.burstMps, life: T.debrisS, rnd: rng(5) });
+  for (let t = 0; t < 1.5; t += 1 / 60) for (const b of body) { tumble(b, 1 / 60, floor, opt); assert.ok(b.y >= floor(b.x) - 1e-6); }
+  assert.ok(body.reduce((a, b) => a + b.x, 0) / body.length > 0.3);
+  assert.ok(body.every(b => b.still), 'everything has come to rest');
+  for (let t = 0; t < T.debrisS * 1.3; t += 1 / 30) for (const b of body) tumble(b, 1 / 30, floor, opt);
+  assert.ok(body.every(b => b.s === 0));
+  assert.ok(T.killBeatS < 0.3 && T.trapKillS < 0.3 && T.witherS < 1.2 && T.contactM < T.cellM);
 });

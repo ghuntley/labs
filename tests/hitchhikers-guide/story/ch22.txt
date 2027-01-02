@@ -1,0 +1,81 @@
+# 22 | The Old Man | A stranger in a grey robe has been expecting Arthur.
+
+== stranger | A cold night
+set crater night
+music magrathea
+play arthur rim3
+cast oldman oldman
+cast marvin guardspot
+talk
+0-1 narr:tell/quiet and mysterious | He was tall and elderly, in a long grey robe, watching the last light die. Nearby a small craft shed a dim glow.
+2-3 oldman:sad1/gentle and grave | A chilly evening you've picked to call on our lifeless world.
+4 arthur:nervous | Who, who are you?
+5-6 oldman:sad | My name is not important.
+7-8 arthur:flustered | You, er, startled me.
+9-10 oldman:curious1/absent-minded | Hmm?
+11 arthur:tell | I said you startled me.
+12 oldman:tender | Don't be alarmed. I shan't harm you.
+13 arthur:indignant | But you shot at us! There were missiles!
+14-15 oldman:joke1/mild chuckle | {chuckle} An automatic system. Ancient computers ticking away the millennia. I suspect they take the odd pot shot to relieve the boredom.
+~ 16 oldman:sincere/gravely confiding | I'm a great fan of science, you know.
+17 arthur:baffled | Oh. Er. Really?
+18-19 oldman:warm | Oh, yes.
+end
+game quiz ask | Question the old man
+pages 20-35
+cfg {"soft":true}
+ask 20 oldman:polite | You seem ill at ease.
++ We thought you were all dead.
+= 21 arthur:flustered | Well, we weren't expecting anyone. I'd gathered you were all, sort of, dead.
+= 22 oldman:surprise/mildly amused | Dead? Good gracious, no. We have merely slept.
+- Lovely weather.
+= 20 oldman:doubt1 | Is it?
+ask 23 arthur:doubt | Slept?
++ Through what?
+= 24-26 oldman:explain | The slump, you understand. The galactic markets crashed five million years back, and bespoke worlds are hardly a necessity.
+- For five million years? Impossible.
+= 24 oldman:polite | And yet.
+ask 27-28 oldman:grim1/solemnly | You do know that we built planets?
++ I'd gathered as much.
+= 29 arthur:tell | I'd sort of gathered.
+= 30 oldman:tender/wistful, fond reminiscence | Fascinating trade. Coastlines were always my favourite. Endless fun with the fiddly bits in the fjords.
+- Planets? Like models?
+= 29 oldman:polite | Full size, naturally.
+ask 30-32 oldman:explain | We set the computers to wake us once the stock market recovered and everyone could afford our rather costly services again.
++ That's rather unpleasant, isn't it?
+= 33-34 arthur:indignant1 | Isn't that a bit shabby?
+= 35 oldman:polite/mildly | Is it? Forgive me. I'm a little out of touch.
+- How very sensible.
+= 33 think:indignant1 | I read the Guardian. I can't say that.
+end
+talk
+36-37 oldman:curious | Is that your robot?
+> 38 marvin:gloom/calling from below | No. I'm mine.
+39 arthur:sarcastic/muttering | If you can call it a robot. More an electronic sulking machine.
+40 oldman:firm/sudden decision | Bring it.
+! move marvin slope
+41 oldman:think | Actually, don't bother. Come along yourself. Momentous events are stirring.
+! move marvin guardspot
+42 marvin:gloom/muttering sourly | Typical. Up the hill, down the hill.
+43 oldman:urgent1 | Come now, or you will be late.
+44 arthur:baffled | Late? For what?
+45 oldman:curious | What is your name, human?
+46 arthur:tell | Dent. Arthur Dent.
+47 oldman:menace1/attempting sternness | Late in the sense of the late Mister Dentarthurdent. [apologetic] That was meant as a threat. Rather out of practice, I'm afraid, though I gather they work wonders.
+48-51 arthur:baffled/muttering | What an extraordinary person.
+end
+explore Board the aircar
+go car | Get into the aircar
+52 oldman:epic1/quiet grandeur | Into my aircar. We go deep inside the planet, where even now my people are waking from five million years of sleep. // Magrathea awakes.
+done
+end
+talk
+! fade
+53-55 arthur:polite | Excuse me. What is your name, by the way?
+56 oldman:sad/hesitant, heavy | My name? // My name is // Slartibartfast.
+> 57-58 arthur:shock/spluttering | I beg your pardon?
+59 slarti:flat/quietly | Slartibartfast.
+60 arthur:doubt | Slartibartfast?
+~ 61-62 slarti:deadpan/grave reproach | I did say it wasn't important.
+63 narr:tell/softly | The aircar sailed on through the night.
+end

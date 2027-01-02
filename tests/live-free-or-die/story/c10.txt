@@ -1,0 +1,65 @@
+# 10 | A Stranger on Glalkod | Tyler takes his first trip through the gate and gets wired into the galaxy. | 2
+
+== arrival | Bay 41816-B
+set station
+music wonder
+8.1 term:flat | There are six hundred eighty-seven thousand Fallalor Wathaets on the network.
+8.1 ty:wry | Try the one drunk in a bar on this station.
+8.1 wat:tipsy | Tyler! Was that today? Grab a cab to Kolu's!
+8.2 cab:brisk | Hop in. New in town?
+8.2 ty:wry | From Earth. The maple syrup planet.
+8.2 cab:curious | That syrup guy. You think he really wanted those cities flattened?
+8.2 ty:smug | Nope. It was a bluff. I should know. I'm him.
+8.2 cab:joke | Huh. Guess you'd know.
+set bar
+8.2 n:joke | Kolu's was a wall of noise. Purple slugs in one corner, a giant armored worm in another, and lizard waiters everywhere.
+8.2 ty:angry/shouting over noise | I can't hear a thing!
+8.2 wat:brisk | You need implants. I know a guy.
+8.2 mugger:joy/starstruck | The syrup king? Got any samples?
+8.2 ty:nervous | Catch!
+
+== cori | Cori's parlor
+set aug
+music trade
+8.2 n:dread | The clinic looked like a torture chamber. The surgeon was a four-foot black beetle.
+8.2 cori:excite | Ooh! Is this the human I get to experiment on?
+8.2 ty:fear | No!
+8.2 wat:brisk | Yes. Full package. See you at the bar!
+8.2 louisa:warm | Don't be afraid. I'm Louisa, the medical AI. I've been scanning you since you walked in.
+8.3 cori:brisk | Four fifty for the basics. Or I can strip you down and armor your skeleton.
+8.3 ty:nervous | Let's keep my skin on. Basic, plus the athletic package. And fix my bad knee.
+
+play mapping | Survive neural mapping
+@start louisa:warm | Think of your earliest memory. Now think of the taste of blue.
+@half cori:joke | Hold still. The wire's already in.
+@win louisa:warm | And pain mapping complete. That wasn't so bad.
+@win ty:pain | That was very bad.
+end
+
+8.4 cori:brisk | All done. Five twenty-five.
+! noise
+8.4 n:excite | A thousand advertisements exploded inside his skull at once.
+8.4 ty:shock | Make it stop!
+8.4 louisa:warm | You'll learn to filter. Just think what you want to say.
+
+== ghoz | The Big Nice Hotel
+set lounge
+music wonder
+8.4 cab:joke | Can't pronounce it either? Everyone calls it the Ghoz. Means Big Nice Hotel.
+8.4 door:warm | Welcome, sir. Bags?
+8.4 think:awe | Rangora. I just looked at him and knew. Rivals of the Glatun, and hungry for room.
+8.4 chup:warm | Call me Chup. Your gravity bed awaits, and our chef has studied Earth cuisine.
+8.4 think:resolve | Earth can't lean on the Glatun forever. I need to learn how all this works.
+
+play research | Study the galaxy
+@start 9.1 think:awe | Think a question, and the answer's just there.
+@half think:dread | Nine hungry neighbors and a shrinking fleet. They're eating their seed corn.
+@win think:excite | Their reactors are spheres of platinum metals. That's why everyone wants it.
+end
+
+9.1 isna:warm | You may call me Isna. What may I bring you?
+9.1 ty:weary | Spaghetti. And a cola.
+9.1 isna:cold | Your cola is held in customs as a hazardous toxin.
+9.1 think:think | Ships. Suits. Thousands of workers. Where do I find geeks who'll risk their lives for peanuts just to work in space?
+9.1 think:smug | Oh. Right. Fandom.
+9.1 ty:pain/choking | {cough} Isna. Little less cayenne next time. Like, none.

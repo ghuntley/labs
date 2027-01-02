@@ -1,0 +1,83 @@
+// 19. 1-2-3-4-5. Film 3343-3503. Player: Dark Helmet, then Sandurz.
+
+== threat
+roland (outrage) {tv}: Helmet, you monster! Explain yourself! What is happening to my little girl?
+helmet (smug) {mask}: Majesty, allow me to present the celebrated cosmetic surgeon, Doctor Schlotkin. No finer sculptor of noses in the known universe. Or on Rodeo Drive.
+schlotkin (smug: oily charm): Charmed, I'm sure.
+roland (confuse) {tv}: A surgeon? For her nose? We had that done years ago. It was her birthday gift.
+helmet (menace) {mask}: Precisely the point. Refuse me the code to your air shield, and the good doctor restores
+@photo
+helmet (menace2) {mask}: the original nose.
+vespa (panic3): Nooooo! Who gave you that picture? I had every copy burned!
+
+== standoff
+roland (panic) {tv}: Stop! You win! I'll talk!
+vespa (resolve): Daddy, don't you dare give in!
+roland (sad: stiffening nobly) {tv}: She's right. I shall grieve for that lovely nose. But the code stays with me, whatever you do.
+helmet (menace) {mask}: So be it. Doctor, work your darkest magic.
+schlotkin (joy: gleeful): I thought you'd never ask.
+@tilt
+roland (panic3) {tv}: Wait, wait, wait! I'll give you the code!
+helmet (smug) {mask}: They always fold at the nose.
+
+// The combination. One group per digit so the player can key each in.
+== d1
+roland (solemn: reluctant) {tv}: Listen carefully. The first number is... one.
+helmet (think) {mask gap=0.1}: One.
+sandurz (think1): One.
+== d2
+roland (solemn) {tv}: Two.
+helmet (think) {mask gap=0.1}: Two.
+sandurz (think1): Two.
+== d3
+roland (solemn) {tv}: Three.
+helmet (confuse1) {mask gap=0.1}: Three?
+sandurz (think1): Three.
+== d4
+roland (solemn) {tv}: Four.
+helmet (confuse) {mask gap=0.1}: Four.
+sandurz (dry1): Four.
+== d5
+roland (solemn2: after great struggle) {tv}: And finally... five.
+helmet (confuse2) {mask gap=0.1}: Five!
+sandurz (dry): Five. Got it.
+
+== stupid
+helmet (think) {mask}: Let me be sure I follow. One. Two. Three. Four. Five.
+@visor up
+* helmet (disgust3): In all my years I have never encountered a dumber combination. That's what a halfwit sets on his suitcase.
+sandurz (calm: courteous): Much obliged, Your Majesty.
+
+// Sandurz switches off the whole picture. Voices in the dark.
+== blackout
+@black
+helmet (confuse) {vo}: Colonel. What was that?
+sandurz (calm) {vo}: I switched off the screen, sir.
+helmet (outrage) {vo}: You switched off everything! The entire picture has gone dark!
+sandurz (nervous) {vo}: How odd. Wrong button, I expect.
+helmet (anger) {vo}: Then press the right one! Give the audience their movie back!
+sandurz (nervous2) {vo}: Searching, sir, searching.
+@on
+
+== dismiss
+helmet (annoy): Somebody really must label those.
+helmet (command1) {to=cam}: Welcome back. Where were we? Ah yes, the code is ours. Doctor!
+schlotkin (surprise: looking up from putting practice): Hm? Already finished?
+helmet (disgust1): Run along to the country club. Your short game could use the hours.
+schlotkin (pompous1): Pack up, everyone. Naturally my office will invoice you for the full procedure.
+@exit
+* helmet (think: watching them go): I bet he charges extra for the anesthetic.
+
+== skroob
+skroob (excite): Did the plan come off? Did we miss the king?
+helmet (triumph1): Like clockwork, Mister President. The combination is in hand.
+skroob (manic): Beautiful! Every lungful on Druidia is about to be ours. Read it to me.
+sandurz (dry): One, two, three, four, five, sir.
+skroob (confuse): One through five? In order?
+sandurz (calm1): In order, sir.
+* skroob (awe: genuinely amazed): Incredible. My suitcase opens with the exact same numbers.
+skroob (command): Ready Spaceball One. We leave at once!
+sandurz (command1): Immediately, sir.
+skroob (sneaky: aside): Oh, and have somebody pick a new code for my suitcase.
+@slam
+helmet (pain3): Aaaagh! The door!

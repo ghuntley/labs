@@ -1,0 +1,109 @@
+# 25 | Ragtop | Sol 505–549 | Mars, Earth & Hermes
+= To catch a ship that won't slow down, five tonnes have to come off the MAV.
+
+## talk congrats | [13:07] HOUSTON | set=cabin look=chat sol=505 pov=watney
+> Hoses from the rover fill the MAV while it runs self-checks.
+L 326 jpl | Congratulations from everyone in Mission Control. Outstanding. Status?
+L 326 watney | Healthy. Rover and trailer worn but working. No reclaimer, just water. Plenty of potatoes to 549.
+L 326 jpl | Hermes is on track. How much water? What about urine?
+L 326 watney | 550 litres. Dumped it along the way.
+L 326 jpl | Keep all water. Store urine from now on. Leave the rover radio on.
+? 326 An odd request. Your reaction?
++ Comply, with deep suspicion. | narr | Somewhere at JPL, someone has plans for that hydrogen.
+- Ignore it. | narr | They wouldn't ask without a reason.
+N 325 Air first | Fill the tanks, then face a conversation with fourteen minutes each way.
+
+## calc strip | Five tonnes lighter | set=office look=day pov=bruce cast=venkat
+> Intercept needs 5.8 km/s; the MAV was built for 4.1. Add fuel and cut launch mass from 12,600 kg to 7,300.
+V h2 | Hydrogen from electrolysis | 0..60/10=0 | kg | 13 kg of fuel per kg. Each 10 kg buys 50 kg of allowance.
+V seats | Drop samples, five seats, loose gear | toggle=0 | | 1,500 kg
+V life | Remove life support and controls | toggle=0 | | 1,400 kg. Martinez flies it remotely.
+V backup | Remove batteries, backup radios, spare thrusters | toggle=0 | | 700 kg
+V nose | Remove nose airlock, windows, Panel 19 | toggle=0 | | 1,200 kg
+V eng | Remove rear panel, aux pump, one engine | toggle=0 | | 500 kg
+O mass | Launch mass | 12600-seats*1500-life*1400-backup*700-nose*1200-eng*500 | kg
+O cap | Allowed mass | 7000+h2*5 | kg
+O fuel | Extra fuel | h2*13 | kg
+G 327 h2==60 | Make 780 kg of extra fuel
+G 327 mass<=cap | Get under the limit
+S h2=60 seats=1 life=1 backup=1 nose=1 eng=1
+E 330 Estimated failure risk: four percent. Normally unthinkable.
+N 326 Sleepless | Bruce arrives with a booklet and only a vague memory of sleep.
+N 328 No backups | If the primary link drops during ascent there's no time to switch anyway.
+N 329 Under a tarp | "You're launching him with the front cut off." "Covered in Hab canvas, yes."
+
+## talk ragtop | A convertible | set=cabin look=chat sol=506 pov=watney
+> The procedure document has arrived.
+? 330 Your considered response.
++ You're launching me into space in a convertible. | jpl | Hab canvas will cover the openings. It's aerodynamically adequate here.
+~ Acknowledged. Starting work. | jpl | Thank you. Electrolysis instructions follow.
+L 330 watney | So, a ragtop. Much better.
+N 331 Workshop rethink | You abandon the clever swap. The bedroom and the gutted MAV cabin will do, with the hull opened last.
+N 332 Pristine | Everything in the MAV gleams. You'd forgotten what new hardware looks like.
+
+## fly sim | Collision with terrain | set=trail look=day pov=martinez biome=mav mode=ascend sim=1
+> Remote launch drill. Johanssen feeds you a lying altimeter and an early engine cutoff. Fly it to orbit anyway.
+E 332 Only two days of training for a contingency nobody expected. Now three weeks to master it.
+N 333 Surprise me | Martinez asks for another round. Vogel reports the course true within four metres.
+
+## talk tether | 214 metres | set=hermes look=day pov=lewis cast=beck
+> Airlock 2 ready room. Beck has spliced every tether aboard into one line.
+L 333 beck | Ten metres a second is safe on the pack. Grabbing him above that is like jumping onto a train.
+L 334 lewis | Forty minutes after cutoff to correct. Two millimetres per second squared moves us 5.7 km.
+L 334 beck | The range isn't a hard limit. Untethered I could—
+? 334 Answer him.
++ Not an option. | beck | We could double or triple the envelope—
+L 334 lewis | We're done discussing it.
+L 334 beck | Aye, Commander.
+
+## field gut | Vandalizing three billion dollars | set=trail look=day sol=526 pov=watney biome=mav start=mav o2=320
+> Follow the script. Strip the interior, then the hull.
+T 334 haul mav>junk*2 | Haul out seats and consoles | The surroundings look like a junkyard sitcom set.
+T 335 haul mav>junk*1 | Dump the backup systems | Nothing pesky to weigh down the ascent.
+T 337 fix mav | Remove Hull Panel 19 and the front window | Three days. Heavy even here.
+T 329 work mav | Stretch Hab canvas over the opening | Every step scripted by JPL. For once you prefer it that way.
+X +stripped
+
+## build electrol | Water into fuel | set=trail look=dusk sol=529 pov=watney biome=mav at=trailer
+> Split water and capture the hydrogen, using the one thing the regulator knows how to do.
+B 335 Unhitch and vent the trailer | Isolate a vessel | Suited throughout.
+B 335 Quarter atmosphere of pure O2 | Backfill | Enough pressure that water won't boil off, and only one gas to remove later.
+B 335 Electrodes in the water box | Run current | Hydrogen and oxygen fill the trailer.
+B 335 Regulator at 100% O2 removal | Break the safeties | What's left is hydrogen.
+B 335 Cycle the airlock, inner door open | Collect it | The pump empties the whole trailer into its holding tank.
+B 336 Transfer to MAV tanks | Feed the fuel plant | Standardized valves, bless them.
+D Start with ordinary air | The regulator would leave nitrogen mixed in.
+D Burn off the hydrogen | That reverses the whole point.
+N 336 Several more batches | Even urine goes in. You'll tell people you made rocket fuel personally.
+
+## talk direct | 35 light-seconds | set=cabin look=chat sol=538 pov=watney
+> [19:22] JOHANSSEN: Hello, Mark.
+L 337 watney | Johanssen! They're finally letting us talk directly?
+L 337 johanssen | Approved an hour ago. The psych team worried about personality conflicts.
+? 337 Reply.
++ What, just because you left me on a forsaken rock with no hope of survival? | johanssen | Funny. Don't make that joke around Lewis.
+~ Thanks for coming back. | johanssen | It's the least we could do.
+L 337 johanssen | I can't wait to hold you in my arms.
+L 337 johanssen | THAT WAS MARTINEZ. I stepped away for ten seconds.
+L 337 watney | I've really missed you all.
+N 337 Done | Last item ticked on Sol 543. The ascent engine can't be test fired. Gagarin's ship was safer.
+
+## talk eve | The night before | set=hermes look=float pov=lewis cast=martinez,johanssen,vogel,beck
+> Spin stopped. The crew floats in the Rec.
+L 338 martinez | Ready. I flew every scenario she threw at me.
+L 338 vogel | Within one metre of course and two centimetres per second.
+L 338 beck | Twelve g on ascent. He may be unconscious or worse.
+? 338 Set the plan.
++ Martinez flies, Johanssen runs systems, Beck and Vogel wait in the open airlock before launch. | vogel | Ja.
+- We'll suit up after intercept. | beck | And risk an airlock fault with no time left?
+L 338 martinez | We'll get him. This time tomorrow he's in this room.
+L 339 lewis | Let's hope so, Major.
+N 339 Nervous habits | Mitch asks for the time that's printed on the giant screen. Reporters camp on the lawn.
+N 340 Helpless | Twelve light-minutes each way for a twelve-minute launch. Houston can only watch.
+
+## field last | Last footprints | set=trail look=dawn sol=549 pov=watney biome=mav start=rover o2=200
+> Four hours. No abort procedure exists.
+T 340 haul rover>cache*1 | Leave the sample cache | A few hundred metres off, easy for some future probe to find.
+T 340 look junk | Forty-one potatoes left behind | That's how close it was.
+T 341 go ridge | Look out over the desert one last time | Farmer, trucker, mechanic, builder. Nobody left to fight.
+T 341 go mav | Climb aboard | You're leaving Mars today, one way or another. About time.

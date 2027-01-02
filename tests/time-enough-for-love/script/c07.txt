@@ -1,0 +1,70 @@
+# 7 | Top Dollar | New Beginnings · twelve centuries ago
+@about As banker Ernest Gibbons, buy a talking mule, face down a town that wants your bank, and pick a road nobody has finished.
+@narr laz
+@kind tale
+
+## A mule who talks back | set=topdollar mood=summer music=frontier me=laz body=lazKilt
+@alias Ernest Gibbons
+@cast buck b
+@cast clyde far
+@do cam wide
+N story: New Beginnings was all open prairie and elbow room. I was Ernest Gibbons there, and I ran the bank.
+= New Beginnings | A young colony world of grassland, forest and high mountains. Its first town was Top Dollar. Lazarus and his partner Zaccur Briggs took turns: one settled and built up trade while the other flew the starship Andy J.
+laz warm: Morning, Buck. Where's your boss?
+buck calm: Bank. Boss at bank.
+laz wry: Looking for another loan, I expect.
+@do sfx bray
+@do walk clyde c
+clyde tense: Banker! Just the man. I need a little credit, with Buck here as security.
+>parley with=clyde temper=wheedle need=2 goal="Buy Buck at a fair price"
+! clyde sly: Now you're talking, Banker!
+? clyde tense: Lend me a few thousand on him. I'm good for it.
++ plain | calm: No more loans, Clyde. But I'll buy him outright. | clyde cross: Sell Buck? Well... maybe.
+- deal | warm: How much do you need this time?
+- mum | (Reach for your checkbook.)
+? clyde proud: Twenty thousand. He's a talking mule!
++ quip | joke: So am I a talking banker, and nobody'd pay that for me. Twelve. | clyde weary: {sigh} You're a hard man.
+- deal | joy: Twenty? Cheap at the price!
+- yarn | warm: Let me tell you what mules cost on Earth.
+? clyde sly: Throw in a little extra and he's yours.
++ deal | calm: Twelve, saddle included. Top dollar means top dollar. | clyde gruff: Done. You old skinflint.
+- bluff | angry: Ten, and falling every minute!
+- plain | warm: Oh, all right. Name your figure.
+<
+clyde curious: What do you want with a mule anyhow?
+laz sly: Company that talks less than you do.
+buck joy: Got candy?
+= Buck | One of the augmented mules shipped out from Earth: strong, clever and able to manage a few words. He has firm opinions and a weakness for sweets.
+
+## Where is the money? | set=bank mood=dayin music=intrigue me=laz body=lazKilt
+@alias Ernest Gibbons
+@cast duke b
+@cast crowd c
+N story: When times got tight, the town council decided the bank ought to belong to everybody.
+duke proud: Ernie, we're nationalizing your bank. Open the vault.
+@do sfx vault
+duke shock: It's nearly empty! Where's all the money?
+laz wry: Out there, Duke. In plows and barns and seed wheat. You want to repossess the whole county?
+duke tense: Then what's a banknote worth?
+laz calm: My promise. Watch.
+@do sfx burn
+N joke: I set fire to a thousand-dollar note. While I hold it, it's only paper. Duke nearly fainted.
+= What money is | A bank of issue lends out most of what it holds. Its notes are promises. Burn one that is still in the banker's own hands and only the paper is lost. Keeping seed wheat at a steady price kept the dollar steady.
+>play rite kind=weave skin=ledger n=2 goal="Walk Duke through the bank's books"
+@0.3 duke weary: Assets, liabilities... Can't we just print more?
+<
+duke weary: Keep your bank, Ernie. I don't want the headache.
+
+## A visitor from orbit | set=topdollar mood=golden music=frontier me=laz body=lazKilt v=land
+@alias Ernest Gibbons
+@cast zack b
+@cast buck c
+@do land
+zack joy: The Andy J. is in orbit and hungry for cargo. Ready to ship out, partner?
+laz calm: Not this trip, Zack. I've got a hankering to see what's past the Rampart Range.
+zack shock: Through Hopeless Pass? Nobody's ever brought a wagon back.
+laz joke: That's because nobody had the sense to stay.
+= Hopeless Pass | The only known gap in the Rampart Range. Beyond it, survey photographs from orbit showed a wide green valley that no settler had reached.
+zack wry: You've been Ernest Gibbons too long anyway. People are asking why you never go gray.
+laz sly: Then Ernest Gibbons leaves on your ship. Bill Smith heads west.
+buck proud: Buck go too.

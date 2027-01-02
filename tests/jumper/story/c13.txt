@@ -1,0 +1,89 @@
+# 13 | A Doorway Shaped Like Me | Part Five · Searching
+@about A name, a confession, and a closer look at how jumping works.
+
+## The briefing | set=office look=day music=think at=start
+@cast prof desk
+prof stern: First, understand this. The cruelty of a few men says nothing about a whole people or a whole faith.
+davy shy: I know. I'm angry, but I'll be careful who I'm angry at.
+prof grave: We believe their leader was this man. Rashid Matar.
+>use at=desk | Study the photograph
+<
+N cold: Younger than I expected. Ordinary. That was the worst part.
+prof sly: A jet flew out of Algeria right afterward, in full view of the press. Too convenient. I suspect he never left.
+
+## Anywhere | set=campus look=dusk music=home at=start
+@cast millie door
+millie nervous: I wasn't sure you'd come back.
+davy nervous: I almost did.
+millie curious: So where are we going?
+davy warm: You asked how I get around. Pick a place and I'll show you.
+millie curious: Any place? All right. That diner in Greenwich Village you keep talking about.
+davy resolve: Hold on to my arm.
+>take who=millie to=park friend=1 | Take Millie to New York
+<
+
+## Under the arch | set=park look=night music=wonder at=start
+@cast millie near
+millie awe (breathless): That's the arch. I knew you could do it, but I didn't know it.
+>go at=gate | Walk to the restaurant
+<
+
+## Confession | set=cafe look=night music=home at=table pose=sit
+@cast millie table2 sit
+millie curious: How do you do it? Is there some device?
+davy think: I call it jumping. It's just me. I have no idea how.
+N nervous: So I told her everything. Even the bank.
+millie surprise (hushed disbelief): You robbed a bank?
+davy whisper: Keep your voice down.
+millie whisper (fierce): Don't shush me. I'm not the one who robbed a bank.
+millie stern: That was wrong, Davy. I'm still your friend. But it was wrong.
+davy sad: I know.
+
+## Algiers | set=terminal look=overcast music=tense at=start
+@cast customs desk
+N wry: I flew to London, napped in Texas during the layover, and went on through Madrid to Algiers.
+customs stern: No return ticket? No hotel? You will buy a return ticket before I give back your passport.
+>use at=desk2 | Buy the return ticket
+<
+N confused: Outside it was green and rainy, and tourists walked past carrying skis.
+>use at=window | Look out at the runway
+<
+N grave: That was where the plane had waited for two days. Just a stretch of concrete.
+
+## Around the world in a day | set=london look=dusk music=wonder at=start
+@cast millie near follow
+N joy: Over the holidays I gave my one friend a tour. Florida in the morning, London by afternoon.
+>go at=end | Walk along the Thames
+<
+>take who=millie to=cliff friend=1 | Carry Millie out of the fog to Texas
+<
+
+## The cliff house | set=cliff look=day music=wonder at=inside
+@cast millie couch sit
+millie awe: I thought I was coping. I need to sit down. Where are we?
+davy proud: Texas. I built it.
+millie joke: I played Puck in high school. He could circle the earth in forty minutes.
+davy smug: What a slowpoke.
+millie curious: Why didn't I hear anything when you left? Shouldn't the air pop?
+>jump at=outside | Jump out to the ledge and back
+<
+millie surprise: Not a sound. And it's still unnerving. Where's the bathroom?
+davy shy: Stillwater.
+
+## Frame by frame | set=stillwater look=day music=mystery at=start
+@cast millie cam
+millie nervous: What if you left me in that cliff house and got hurt? Don't ever leave me there alone.
+davy resolve: I won't. That's a promise.
+millie eager: Have you ever filmed yourself jumping? Let's try it in slow motion.
+>recall to=airport | Jump for the camera and come back
+<
+>use at=tv | Step through the recording
+<
+millie awe: Look! For one frame there's a hole shaped like you, and I can see the other side through it.
+davy awe: It's a doorway. And it passes right through me. That's why it's silent.
+= The doorway | On a single video frame, a jump shows the destination through an outline of Davy's body. That is why jumping makes no sound.
+>recall to=spot tether=1 | Try jumping while tethered to the rail
+<
+N fear (wincing): Bad idea. If I can't bring it with me, it yanks me back. Hard.
+= The ninth rule | Tethered to something too heavy to lift, Davy is pulled back. A loose grip slips off him; a firm one comes along.
+millie joke: Florida, London, Texas and Oklahoma in one day. Do I get frequent flyer miles?

@@ -1,6 +1,6 @@
-"""Masters the rendered takes and packs them one file per chapter.
+"""Masters the chosen takes and packs them one file per chapter.
 
-  python pack.py <work dir> lines.json
+  python pack.py <work dir> lines.json        (<work dir>/takes comes from gather.py)
 
 Each take is levelled, given its treatment (mindspeech, radio) and encoded on its own,
 so the game decodes only the line it is about to play.
@@ -8,15 +8,17 @@ Writes games/left-hand-of-darkness/assets/voice/cNN.bin and js/voices.js.
 """
 import sys, os, json, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
-import numpy as np, soundfile as sf
+import numpy as np, soundfile as sf, pyloudnorm
 from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from cast import EMO
+from direct import directions, job
 
 WORK, LINES = sys.argv[1:3]
 GAME = os.path.normpath(os.path.join(HERE, '../../../games/left-hand-of-darkness'))
-KBPS = os.environ.get('KBPS', '32')
+KBPS = os.environ.get('KBPS', '40')
+D = directions()
 OUT = f'{GAME}/assets/voice'; os.makedirs(OUT, exist_ok=True); os.makedirs(f'{WORK}/mp3', exist_ok=True)
 filt = lambda x, kind, f, sr: sosfilt(butter(2, f, kind, fs=sr, output='sos'), x)
 
@@ -27,13 +29,25 @@ def reverb(x, sr, sec, wet):
     y = np.concatenate([x, np.zeros(n)]); return y + fftconvolve(y, ir)[:len(y)] * wet
 
 
+def loudness(x, sr):
+    y = x if len(x) > sr else np.tile(x, sr // max(1, len(x)) + 1)
+    v = pyloudnorm.Meter(sr).integrated_loudness(y)
+    return v if np.isfinite(v) else -30.0
+
+
+def limit(x, sr, top=.89):
+    """Turns the gain down smoothly around the few peaks that would clip."""
+    g = np.minimum(1, top / (np.abs(x) + 1e-9))
+    if g.min() >= 1: return x
+    n = sr // 40
+    g = uniform_filter1d(minimum_filter1d(g, 2 * n + 1), n)
+    return np.clip(x * g, -top, top)
+
+
 def treat(x, sr, l):
     x = filt(x, 'high', 70, sr)
-    x = x + .15 * filt(x, 'band', [2500, 6000], sr)
-    # level by the loud parts, then the direction's own offset
-    h = sr // 20; e = np.sqrt((x[:len(x) // h * h].reshape(-1, h) ** 2).mean(1)) if len(x) >= h else np.array([np.sqrt((x ** 2).mean())])
-    lvl = np.sqrt((np.sort(e)[len(e) // 2:] ** 2).mean()) + 1e-6
-    x = x / lvl * .16 * 10 ** (EMO[l['e']][2] / 20)
+    # every line at one loudness, moved by the direction's own offset
+    x = limit(x * 10 ** (min(30, -18 - loudness(x, sr) + job(l, D.get(l['id']))['db']) / 20), sr)
     fx = l.get('fx')
     if fx == 'mind':
         d = int(sr * .11); y = np.concatenate([x, np.zeros(d * 3)])
@@ -42,9 +56,9 @@ def treat(x, sr, l):
     elif fx == 'radio':
         x = np.tanh(filt(x, 'band', [350, 3200], sr) * 3) * .4
         x = x + filt(np.random.default_rng(2).standard_normal(len(x)), 'band', [1000, 4000], sr) * .006
-    elif l['w'] in ('myth', 'tuhulme', 'tree', 'dead', 'hode'):
-        x = reverb(x, sr, 1.4, .25)[:len(x) + sr // 2]
-    x = np.tanh(x * 1.1) / 1.1
+    elif l['w'] in ('myth', 'tuhulme', 'tree', 'dead', 'hode', 'edondurath'):
+        x = reverb(x, sr, 1.4, .22)[:len(x) + sr // 2]
+    x = limit(x, sr)
     f = min(len(x) // 4, sr // 100); x[:f] *= np.linspace(0, 1, f); g = min(len(x) // 4, sr // 20); x[-g:] *= np.linspace(1, 0, g)
     return x
 
@@ -56,7 +70,7 @@ def enc(l):
         x, sr = sf.read(src); x = treat(x, sr, l)
         with tempfile.NamedTemporaryFile(suffix='.wav') as t:
             sf.write(t.name, x, sr)
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t.name, '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', KBPS + 'k', '-write_xing', '0', '-id3v2_version', '0', dst], check=True)
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t.name, '-ac', '1', '-ar', '32000', '-c:a', 'libmp3lame', '-b:a', KBPS + 'k', '-write_xing', '0', '-id3v2_version', '0', dst], check=True)
         open(dst + '.d', 'w').write(str(round(len(x) / sr, 2)))
     return l['id'], (open(dst, 'rb').read(), float(open(dst + '.d').read()))
 

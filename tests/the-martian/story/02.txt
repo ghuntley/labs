@@ -1,0 +1,149 @@
+# 4 | Fire in the Hab | Sol 32–37 | Mars
+= Watney builds a contraption to turn rocket fuel into water, and discovers the arithmetic has been lying to him.
+
+## calc storage | Where to keep the gas | set=hab look=day sol=32 pov=watney at=console
+> You now want 600 litres of water. Every tank you own holds 374 litres combined. Decide how to handle the ingredients.
+V plan | Storage plan | pick none=Choose…:0; stock=Stockpile all the gas first:1; rover=Pressurize a rover as a tank:2; now=Burn as you go, store it as water:3 | |
+V days | Days of fuel plant operation | 0..40/1=5 | days | 10 L of CO2 every 20 hours, about 12 L a day.
+O o2 | Oxygen produced | days*12 | L
+O water | Water possible | min(600,o2*2) | L
+O tank | Tank space required | plan==1?900:plan==2?900:plan==3?0:0 | L
+G 29 plan==3 | Choose a plan that fits your tanks
+G 28 water>=600 | Allow enough time for 600 L
+S plan=3 days=25
+E 29 The best container for hydrogen and oxygen is water itself. Make it continuously and let the reclaimer pull the humidity out of the air.
+N 28 Overflow | The regulator will bank surplus oxygen in the main tanks. Beyond that, rover and suit tanks.
+N 28 Fifty atmospheres | A rover holds one atmosphere. Storing the gas would take fifty times that.
+N 29 Every engineer's nightmare | Ask NASA what the worst Hab scenario is and the answer is fire. You intend to light one on purpose.
+
+## field salvage | Strip the MDV | set=base look=day sol=33 pov=watney start=airlock1 o2=280
+> Power the fuel plant, then harvest the lander's fuel system.
+T 30 fix mav | Wire the MAV fuel plant to Hab power | Same voltage. The compressor chugs to life.
+T 30 fix mdv | Pry off the MDV access panels | Six fuel tanks behind them.
+T 30 haul mdv>rover1*2 | Move the tanks into a rover's shadow | Cooler by the Hab, but if they go up you'd rather lose a rover.
+T 30 fix mdv | Extract the reaction chamber | It cracked in half coming out. You only need the catalyst inside.
+T 31 haul mav>airlock1*1 | Carry in the first CO2 tank | Open the valve indoors, let the oxygenator work, return the tank.
+N 30 Half rations | A day spent inventing a lethal plan doesn't earn a full dinner. The new landlord beats the old ones, for the record.
+N 30 All or nothing | One tank could destroy the Hab as well as six, so all six come inside. Each has a manual vent valve a wrench can open.
+
+## build rig | The water machine | set=hab look=day sol=33 pov=watney at=rig
+> Assemble a slow, controlled burner from whatever the Hab offers. The log is backed up to both rovers, just in case.
+B 31 Suit liner, mask and goggles | Protect yourself | Inner suit layer, a medical oxygen mask and goggles from Vogel's chemistry kit. The fuel is viciously toxic.
+B 31 Spare reclaimer hose | Lead fuel from the tank valve | Tied on with thread unpicked from Johanssen's uniform.
+B 31 Cracked catalyst chamber | Catch the drip | One test drop sizzles and vanishes. Hydrogen and nitrogen, released.
+B 32 Taped sample-bag tent | Capture the gas | Clear geology bags and ordinary duct tape, propped clear of the bowl.
+B 32 Suit air hose chimney | Vent the gas upward | A one-centimetre hose hung from the dome on two angled threads.
+B 33 Splinters of a wooden cross | Find something that will burn | Martinez's small wooden cross, shaved with pliers and a screwdriver. Everything else here is fireproof.
+B 33 Oxygen jet and a spark | Light the splinter | Batteries, wire and a puff of pure oxygen. It catches like a match.
+D Friction and palm bark | There are no palm trees on Mars.
+D Synthetic uniform | Flame retardant, like nearly everything NASA packed.
+X +rig
+N 32 Lewis the geologist | The commander planned to sample a 10 km radius and pick the best 50 kg to fly home. Hence the mountain of bags.
+
+## proc burn | Slow burn | set=hab look=humid sol=33 pov=watney at=rig mode=twin dur=32 diff=1 fx=flame
+> Feed the drip slowly and keep the flame alive. Watch the thermocouple on the chamber.
+K Feed valve | Pilot flame | Chamber heat | Flame strength | Water made | The chamber is overheating. Ease off before it runs away.
+E 34 An all-night burn yields 50 litres. The Hab is a 30°C jungle full of alarms, until the sweetest one of all: reclaimer tank full.
+R water=100
+X +humid
+N 33 Half a tank | Each tank holds a bit over 50 L. You stop halfway through the first, spending half your oxygen reserve.
+N 34 No air conditioning | Nobody expected a surplus of heat on Mars.
+N 34 A suit for a cistern | The cannibalized EVA suit on its rack now holds the overflow by the bucket.
+
+## calc missing | Sixty litres missing | set=hab look=humid sol=37 pov=watney at=reclaimer
+> You overvolted the compressor: 10 L of CO2 every 15 hours, four runs since the first 50 L. The tanks show 70 L gained. Find the discrepancy, then explain it.
+V runs | Production runs counted | 0..8/1=0 | runs |
+V cause | Explanation | pick none=Choose…:0; leak=The Hab is leaking:1; soil=Soil drank it all:2; h2=Hydrogen slipped past the flame:3; gauge=Faulty gauge:4 | |
+O expect | Expected water | 50+runs*20 | L
+O gap | Unaccounted water | expect-70 | L
+G 35 expect==130 | Total the expected production
+G 36 cause==3 | Explain why oxygen is also accumulating
+S runs=4 cause=3
+E 36 Tank 2 has been gaining oxygen. You burned less than you assumed, so unburned hydrogen is loose in the air.
+N 35 A floor of 25 | After the first burst you pace production to oxygen supply and never drop below a 25 L reserve.
+N 36 Two tanks | The Hab drew from Tank 1 but split new oxygen between both, hiding the surplus.
+
+## field flee | Hydrogenville | set=hab look=alarm sol=37 pov=watney start=reclaimer o2=90
+> Don't make a spark. Take a sample and get out.
+T 36 work center | Wave a sample bag and seal it | One bag of suspect air.
+T 36 go lock1 | Leave for Rover 2, carefully | No sudden moves. No static.
+E 36 The rover's analyzer: 22% nitrogen, 9% oxygen, 64% hydrogen.
+N 37 Hiding out | A stray static spark would have ended everything. Rover 2's filters give you a day or two to think.
+
+# 5 | Defusing the Hab | Sol 38–42 | Mars
+= To clear the hydrogen without killing the soil, Watney has to outwit his own life support.
+
+## calc defuse | A survivable atmosphere | set=cabin look=day sol=38 pov=watney
+> The regulator can't freeze out hydrogen. It can remove oxygen. Set conditions that stop a fire but spare the bacteria.
+V temp | Hab temperature | -5..25/0.5=22 | °C | Cold makes soil bacteria dormant.
+V o2 | Oxygen level | 0..21/1=9 | % | Enough for dormant bacteria, too little to sustain fire.
+V spuds | Potato seedlings | pick stay=Leave in the Hab:0; move=Bag and move to a heated rover:1 | |
+G 40 temp==1 | Chill the Hab to 1°C
+G 40 o2==1 | Bring oxygen down to 1%
+G 40 spuds==1 | Shelter the seedlings from the cold
+S temp=1 o2=1 spuds=1
+E 40 Move the seedlings, chill to 1°C, drop oxygen to 1%, then burn the hydrogen off in small bursts.
+N 38 Freeze separation | The regulator liquefies oxygen at 90 K and leaves nitrogen gaseous. Hydrogen would need under 21 K, far beyond its reach.
+N 38 Four interlocks | Four separate safeties stop the regulator starving the Hab of oxygen.
+N 39 No tiny space suits | Removing all oxygen would kill the soil bacteria.
+N 39 Lewis's travel kit | A protein bar and a USB stick of music. Disco. Nothing but disco.
+N 40 Winter rules | Dormant bacteria last a couple of days. On Earth, deeper survivors repopulate after long freezes.
+
+## field prep | Prepare for winter | set=hab look=cold sol=40 pov=watney start=lock1
+> Back inside. Everything is exactly where you left it.
+T 41 work console | Set the thermostat to 1°C | Cooling takes time, so start it first.
+T 41 plant farm | Bag the seedlings | Rooting well and close to sprouting.
+T 41 haul farm>suits*1 | Pack them into Martinez's suit | A pressurized seed carrier.
+T 41 go lock1 | Haul the suit out to the nursery rover | Heater rigged to stay on with nobody aboard.
+N 41 Three layers | At 5°C you pull Martinez's clothes over yours and Vogel's over those, then hide under the bunk covers and wait an extra hour at 1°C.
+
+## build trick | Fool the regulator | set=hab look=cold sol=40 pov=watney at=regulator
+> The regulator refuses to go below 15%. Its safeties are burned into ROM. Lie to its sensors instead.
+B 42 Tape over eight intakes | Isolate the sampling vents | Nine small vents feed one average. Eight are now blind.
+B 42 Big bag on a suit collar | Fit a hood to Johanssen's suit | Taped around the neck ring.
+B 42 Pinhole over the last intake | Connect hood to sensor | The only air the regulator tastes will come from this bag.
+B 42 Pure O2 from the suit tank | Fill the bag | The regulator panics at 100% oxygen and starts pulling it out of the room.
+B 42 Vogel's suit, helmet off | Monitor the true level | Martinez's suit is in the rover, Lewis's is full of water, and yours is custom fitted.
+B 42 Cut regulator power at 1% | Stop the draw-down | You can't reprogram it, but you can switch it off.
+D Rewrite the safety ROM | Read-only means read-only.
+D Smash the main vent | You will want this machine later.
+N 42 Who has which suit | Martinez's holds potatoes, Johanssen's fools the regulator, Lewis's stores water, Vogel's reads the air.
+
+## proc purge | Burn off the hydrogen | set=hab look=cold sol=40 pov=watney at=lab mode=pulse n=10 diff=2 fx=purge
+> Oxygen line crimped under your thumb, a gutted flashlight as a sparker. Short, controlled bursts from on top of the table.
+K Spark | Oxygen burst | Hydrogen cleared
+E 43 Burst after burst works beautifully. Then the room turns white.
+X +blast,-humid
+N 43 Improvised torch | LEDs ripped from an emergency flashlight, leads a hair apart, and an O2 canister slung over one shoulder.
+
+## field blast | Breathe | set=hab look=alarm sol=40 pov=watney start=farm3 o2=45 hurt=1
+> You're on the far side of the Hab. Your mask is gone and the air is nearly pure nitrogen.
+T 44 go suits | Get to Lewis's water-filled suit | Seventy litres of water held it in place. You crank the oxygen and shove your head into the neck ring.
+T 44 work regulator | Hold your breath and restart the regulator | Two seconds to boot. The blast tore away your trick bag, so it reads true and floods the room with oxygen.
+T 44 go suits | Back to the suit for another breath | Within three minutes the air is breathable again.
+N 43 Thrown clear | Ears ringing, too dizzy to stand, groping for a head wound and finding the mask missing.
+N 44 Three layers pay off | The outer sleeves are gone and the middle layer scorched. Your own uniform underneath is mostly fine. The Hab reads 15°C.
+N 45 Another night in the rover | This time with real food and something other than disco.
+
+## field checks | Post-blast inspection | set=hab look=day sol=41 pov=watney start=lock1
+> A million checks, most critical first.
+T 45 look console | Check the pressure log | Steady overnight apart from thermal drift. The canvas held.
+T 45 work oxygenator | Test the oxygenator | Clean bill of health.
+T 45 work regulator | Test the regulator | Also fine.
+T 45 work reclaimer | Run the remaining diagnostics | Heater, batteries, tanks, reclaimer, airlocks, lights, computer. NASA builds good hardware.
+T 46 look lab | Put a soil sample under the microscope | Healthy, busy bacteria. You sit down and let your breathing settle.
+
+## build why | What exploded? | set=hab look=day sol=41 pov=watney at=console
+> Pressure jumped to 1.4 atm and fell back within a second, with the regulator off. Reconstruct the accident.
+B 46 Burning hydrogen | What fuelled the blast? | The only flammable thing in the room.
+B 46 Gas becoming water | Why did pressure drop again while it stayed hot? | Combustion turned gas into far denser liquid water, offsetting the heat.
+B 46 Your own exhaled breath | Where did the extra oxygen come from? | Lungs absorb only part of each breath. Every exhale leaked oxygen past the loose mask.
+B 47 Wear the suit next time | The lesson | Skipping the space suit nearly killed you. Most of the hydrogen was already gone, which saved the Hab.
+D The regulator venting | You had cut its power.
+D A leak in the canvas | The pressure log rules that out.
+D Oxygen seeping in on inhale | Inhaling pulled the mask tight. The leak was on the way out.
+X -blast
+R water=180
+N 47 The Cistern | Fifty more litres recovered into Lewis's suit, now grandly named the Cistern. Ten went straight into the soil. A full meal and The Dukes of Hazzard.
+N 48 Sprouts | Rested in your own bunk, you bring the seedlings home just as they sprout. Botany, at last.
+N 48 470 litres to go | Ten more days of production, with frequent small burns to keep hydrogen from building up, and plenty of television in between.

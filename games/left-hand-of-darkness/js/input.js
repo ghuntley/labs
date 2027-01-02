@@ -28,8 +28,16 @@ export class Input {
     addEventListener('keyup', e => this.key(e, false));
     addEventListener('blur', () => this.clear());
     surface.addEventListener('contextmenu', e => e.preventDefault());
+    let tap = null;
     surface.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'touch') { this.setDevice('touch'); return; }
+      if (e.pointerType === 'touch') {
+        this.setDevice('touch');
+        if (!this.enabled) return;
+        // a touch anywhere moves the story on, or works a trial of holding and striking
+        if (this.mode === 'talk') tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        else if (this.mode === 'rite' && this.anywhere?.()) { e.preventDefault(); tap = { id: e.pointerId, hold: true }; try { surface.setPointerCapture(e.pointerId); } catch { /* synthetic */ } this.touch.held.add('act'); this.edge.add('act'); }
+        return;
+      }
       if (!this.enabled) return;
       this.setDevice('keys');
       if (this.mode === 'talk') { this.onMenu?.('next'); return; }
@@ -45,6 +53,12 @@ export class Input {
       this.addLook(dx * T.mouseRadPerPx, dy * T.mouseRadPerPx);
     });
     const up = e => {
+      if (tap && e.pointerId === tap.id) {
+        const t = tap; tap = null;
+        if (t.hold) this.touch.held.delete('act');
+        else if (e.type === 'pointerup' && this.enabled && this.mode === 'talk' && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 14) this.onMenu?.('next');
+        return;
+      }
       const d = this.drag; if (!d || e.pointerId !== d.id) return; this.drag = null;
       if (d.sent) this.held.delete(d.a); else if (d.moved < 8 && e.type === 'pointerup' && this.enabled) this.onMenu?.('tap', { x: e.clientX, y: e.clientY });
     };
@@ -85,11 +99,13 @@ export class Input {
   press(a) {
     if (a === 'pause' || a === 'journal' || a === 'share') { this.onMenu?.(a); return; }
     if (DIR[a] !== undefined) { this.dir = DIR[a]; this.order = this.order.filter(o => o !== a); this.order.push(a); }
-    if (a === 'alt' && this.opts.toggle) this.toggle = !this.toggle;
+    if (a === 'alt' && this.latching) this.toggle = !this.toggle;
     this.held.add(a); this.edge.add(a);
   }
   clear() { this.held.clear(); this.edge.clear(); this.order = []; this.dir = -1; this.point = null; this.toggle = false; this.lx = this.ly = 0; this.drag = null; this.touch.held.clear(); this.touch.x = this.touch.y = 0; this.resetTouch?.(); }
-  isHeld(a) { if (a === 'alt' && this.opts.toggle) return this.toggle; return this.held.has(a) || this.touch.held.has(a) || !!this.pad?.held.has(a); }
+  // Two thumbs cannot steer, look and hold a crouch at once, so on touch a crouch stays down.
+  get latching() { return this.opts.toggle || (this.device === 'touch' && this.mode === 'sneak'); }
+  isHeld(a) { if (a === 'alt' && this.latching) return this.toggle; return this.held.has(a) || this.touch.held.has(a) || !!this.pad?.held.has(a); }
   // The newest of two opposite keys wins.
   axis(neg, pos) { for (let i = this.order.length - 1; i >= 0; i--) { const o = this.order[i]; if (this.held.has(o)) { if (o === neg) return -1; if (o === pos) return 1; } } return 0; }
 
@@ -135,7 +151,11 @@ export class Input {
   // Once per simulation step.
   read(yaw) {
     let mx = this.axis('left', 'right'), mz = this.axis('down', 'up'), run = this.isHeld('run');
-    if (this.touch.x || this.touch.y) { mx = this.touch.x; mz = this.touch.y; if (this.touch.far) run = true; }
+    if (this.touch.x || this.touch.y) {
+      mx = this.touch.x; mz = this.touch.y; if (this.touch.far) run = true;
+      // on the road a thumb rests forward; only a push past the rim hurries
+      if (this.gentle?.() && mz > 0 && !this.touch.far) mz = Math.min(mz, 0.28);
+    }
     if (this.pad && (this.pad.x || this.pad.y)) { mx = this.pad.x; mz = this.pad.y; }
     const E = this.edge;
     let alt = this.isHeld('alt'), altP = E.has('alt');
@@ -175,7 +195,7 @@ export class Input {
     const resets = [reset, lreset];
     for (const btn of root.querySelectorAll('[data-act]')) {
       const a = btn.dataset.act; let pid = null;
-      const off = () => { pid = null; this.touch.held.delete(a); btn.setAttribute('aria-pressed', 'false'); };
+      const off = () => { pid = null; this.touch.held.delete(a); btn.setAttribute('aria-pressed', String(a === 'alt' && this.toggle)); };
       resets.push(off);
       btn.addEventListener('pointerdown', e => {
         e.preventDefault(); if (!this.enabled) return;

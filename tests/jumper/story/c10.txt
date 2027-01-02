@@ -1,0 +1,82 @@
+# 10 | Watched | Part Four · May You Live in Interesting Times
+@about The police close in, and the worst news arrives.
+
+## The stakeout | set=street look=overcast music=tense at=start
+@cast wash car
+N think: A crisp November morning. For once I walked home from the laundry.
+>go at=car | Walk past the parked car
+<
+N surprise: Two men with newspapers and a police radio. One of them was Washburn. He spilled coffee all down his shirt.
+N dread: Washburn was a cop. That explained a lot.
+>sneak at=alley | Slip into the alley and jump home
+<
+
+## Losing a tail | set=street look=overcast music=tense at=door
+@cast wash car
+N think: I watched them through my video camera for an hour. Time to find out if they were really after me.
+>evade who=wash | Lead him around the corner and vanish
+<
+N bitter: They were. And they would take everything. Dad used to sell off my books. Nobody was taking these.
+
+## Moving day | set=flat look=day music=drive at=start
+N urgent: I rented an apartment in Stillwater that afternoon and started moving.
+>fetch items=shelf1,shelf2,shelf3,desk to=stillwater | Move your books and furniture to Oklahoma
+@0.5 N eager: Tip a loaded bookshelf off the floor for half a second, and it comes right along.
+<
+N joke (bursting out laughing): Then I remembered the seven hundred thousand dollars in the wall. I'd saved the books first. Maybe there was hope for me.
+>fetch items=stash to=stillwater | Move the money last
+<
+
+## The search | set=flat look=night music=tense at=bath
+@cast wash bed
+@cast baker kitchen
+@cast cop bed2
+N dread: When I came back that night, they'd cut through my door.
+>hold kind=still | Stay hidden and listen
+@0.2 wash cold: Sergeant Washburn, New York police. Who am I speaking to? Miss Harrison. In Oklahoma.
+@0.5 baker cross: All we've got on this kid is a fake license.
+@0.8 wash angry: Then where's the money coming from? Next time we see him, we bring him in.
+<
+N angry: Leave my mother out of this. Leave Millie out of this.
+
+## Truth | set=campus look=rain music=sad at=start
+@cast sherry door
+sherry cold: Wait here.
+@do hide sherry
+@cast millie door
+millie nervous: Davy? How did you get here?
+>go at=walk | Walk with Millie
+<
+millie angry: Rice or Reece? Which is it? Why are the police looking for you?
+davy defiant: I never lied to you!
+millie angry: Hiding things is lying! I asked you for one thing.
+davy plead: I didn't want to lose the only friend I have. What do you want me to do?
+millie cold: I think you should go.
+davy bitter: Fine. Goodbye.
+>escape from=millie to=library | Vanish in front of her
+<
+
+## West Texas | set=road look=storm music=sad at=start
+N weary: I wanted somewhere empty. A brochure for a desert retreat in West Texas looked about right.
+>ride n=3 | Ride the bus west through the storm
+@0.5 N weary (hoarse): El Paso. Van Horn. Marfa. My fever climbed with every mile, but if I jumped home I'd have to start over.
+<
+
+## Fever | set=clinic look=night music=sad at=start
+@cast patel near
+patel grave: You are very close to pneumonia. Go home, rest, and drink plenty of fluids.
+N weary: I thought of bed and landed in my empty Brooklyn apartment. Old habits.
+
+## The news | set=stillwater look=day music=none at=start
+>use at=tv | Turn on the television
+<
+news grave: The hostage crisis is over. One passenger, American Mary Niles, was killed by the hijackers in Cyprus. The attackers later escaped in Algeria.
+N confused (numb disbelief): What?
+N grief (hollow): She always wanted the aisle seat. I guess she couldn't jump after all.
+N grief: I should have been there.
+>gather items=pages | Pick up the torn pages
+<
+N sad: I'd torn pages out of one of the books she gave me. That's what Dad did.
+N grief: I walked toward Millie's door and couldn't make myself knock.
+@do sfx shatter
+N grief (breaking down): Then a cup broke in the sink. And another. And finally, I cried.

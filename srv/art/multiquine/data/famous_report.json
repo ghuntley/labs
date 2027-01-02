@@ -1,0 +1,1639 @@
+{
+  "wasmerVersion": "7.6.0",
+  "elapsedSeconds": 5.68,
+  "verifiedIds": [
+    "awk",
+    "civet",
+    "cljs",
+    "coffee",
+    "commonlisp",
+    "ejs",
+    "elvish",
+    "fennel",
+    "goby",
+    "hy",
+    "iced",
+    "imba",
+    "io",
+    "kaffeine",
+    "miller",
+    "moon",
+    "risor",
+    "scheme",
+    "sh",
+    "sibilant",
+    "teal",
+    "ts",
+    "wisp"
+  ],
+  "verifiedCount": 23,
+  "testedCount": 23,
+  "results": [
+    {
+      "id": "awk",
+      "name": "AWK",
+      "guest": "govm",
+      "args": [
+        "awk"
+      ],
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "payloadBytes": 1313,
+      "programBytes": 1679,
+      "sha256": "4c1c866fbf480a9b7b2e3c76d42b4ce635fb9ccdde67d49d6e379ee30990c475",
+      "ok": true,
+      "elapsedMs": 474.02,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1679,
+          "expectedBytes": 1679,
+          "expectedSha256": "4c1c866fbf480a9b7b2e3c76d42b4ce635fb9ccdde67d49d6e379ee30990c475",
+          "actualSha256": "4c1c866fbf480a9b7b2e3c76d42b4ce635fb9ccdde67d49d6e379ee30990c475",
+          "elapsedMs": 154.71,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1679,
+          "expectedBytes": 1679,
+          "expectedSha256": "4c1c866fbf480a9b7b2e3c76d42b4ce635fb9ccdde67d49d6e379ee30990c475",
+          "actualSha256": "4c1c866fbf480a9b7b2e3c76d42b4ce635fb9ccdde67d49d6e379ee30990c475",
+          "elapsedMs": 150.44,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "awk->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1597,
+          "expectedBytes": 1597,
+          "expectedSha256": "8075322a658748732b0584d3f2be75976dbd10b9cea50b7d4ae0f0c81a89d618",
+          "actualSha256": "8075322a658748732b0584d3f2be75976dbd10b9cea50b7d4ae0f0c81a89d618",
+          "elapsedMs": 149.85,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->awk",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1679,
+          "expectedBytes": 1679,
+          "expectedSha256": "4c1c866fbf480a9b7b2e3c76d42b4ce635fb9ccdde67d49d6e379ee30990c475",
+          "actualSha256": "4c1c866fbf480a9b7b2e3c76d42b4ce635fb9ccdde67d49d6e379ee30990c475",
+          "elapsedMs": 15.29,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "civet",
+      "name": "Civet",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/civet.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1145,
+      "programBytes": 1426,
+      "sha256": "d017b40b385451d4ff6a9af5b77846d4634fe8c6fdab0c9597aae4b734aafb0a",
+      "ok": true,
+      "elapsedMs": 646.58,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1426,
+          "expectedBytes": 1426,
+          "expectedSha256": "d017b40b385451d4ff6a9af5b77846d4634fe8c6fdab0c9597aae4b734aafb0a",
+          "actualSha256": "d017b40b385451d4ff6a9af5b77846d4634fe8c6fdab0c9597aae4b734aafb0a",
+          "elapsedMs": 211.29,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1426,
+          "expectedBytes": 1426,
+          "expectedSha256": "d017b40b385451d4ff6a9af5b77846d4634fe8c6fdab0c9597aae4b734aafb0a",
+          "actualSha256": "d017b40b385451d4ff6a9af5b77846d4634fe8c6fdab0c9597aae4b734aafb0a",
+          "elapsedMs": 208.08,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "civet->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1429,
+          "expectedBytes": 1429,
+          "expectedSha256": "010f23390c56cd59dfe7b510528dc0f2c22d4393e39a1628f41c0c75203419ae",
+          "actualSha256": "010f23390c56cd59dfe7b510528dc0f2c22d4393e39a1628f41c0c75203419ae",
+          "elapsedMs": 208.25,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->civet",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1426,
+          "expectedBytes": 1426,
+          "expectedSha256": "d017b40b385451d4ff6a9af5b77846d4634fe8c6fdab0c9597aae4b734aafb0a",
+          "actualSha256": "d017b40b385451d4ff6a9af5b77846d4634fe8c6fdab0c9597aae4b734aafb0a",
+          "elapsedMs": 15.37,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "cljs",
+      "name": "ClojureScript",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/cljs.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1576,
+      "programBytes": 2073,
+      "sha256": "841b79a05eaf30037e3ce9bd4cf6ebb562f287a5461df9dfdc262d7210f9ce22",
+      "ok": true,
+      "elapsedMs": 373.58,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 2073,
+          "expectedBytes": 2073,
+          "expectedSha256": "841b79a05eaf30037e3ce9bd4cf6ebb562f287a5461df9dfdc262d7210f9ce22",
+          "actualSha256": "841b79a05eaf30037e3ce9bd4cf6ebb562f287a5461df9dfdc262d7210f9ce22",
+          "elapsedMs": 120.85,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 2073,
+          "expectedBytes": 2073,
+          "expectedSha256": "841b79a05eaf30037e3ce9bd4cf6ebb562f287a5461df9dfdc262d7210f9ce22",
+          "actualSha256": "841b79a05eaf30037e3ce9bd4cf6ebb562f287a5461df9dfdc262d7210f9ce22",
+          "elapsedMs": 117.65,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "cljs->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1860,
+          "expectedBytes": 1860,
+          "expectedSha256": "e04e429ef0b40f73fdb99069d3568d81fa1bfc7531635bc1e155d5555c734526",
+          "actualSha256": "e04e429ef0b40f73fdb99069d3568d81fa1bfc7531635bc1e155d5555c734526",
+          "elapsedMs": 116.16,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->cljs",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 2073,
+          "expectedBytes": 2073,
+          "expectedSha256": "841b79a05eaf30037e3ce9bd4cf6ebb562f287a5461df9dfdc262d7210f9ce22",
+          "actualSha256": "841b79a05eaf30037e3ce9bd4cf6ebb562f287a5461df9dfdc262d7210f9ce22",
+          "elapsedMs": 15.65,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "name": "CoffeeScript",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/coffee.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1150,
+      "programBytes": 1433,
+      "sha256": "f7ad28f338593da58081200dada99433af3cb0dcf8721ae4b19ad425190f141b",
+      "ok": true,
+      "elapsedMs": 256.3,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1433,
+          "expectedBytes": 1433,
+          "expectedSha256": "f7ad28f338593da58081200dada99433af3cb0dcf8721ae4b19ad425190f141b",
+          "actualSha256": "f7ad28f338593da58081200dada99433af3cb0dcf8721ae4b19ad425190f141b",
+          "elapsedMs": 78.99,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1433,
+          "expectedBytes": 1433,
+          "expectedSha256": "f7ad28f338593da58081200dada99433af3cb0dcf8721ae4b19ad425190f141b",
+          "actualSha256": "f7ad28f338593da58081200dada99433af3cb0dcf8721ae4b19ad425190f141b",
+          "elapsedMs": 76.41,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "coffee->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1434,
+          "expectedBytes": 1434,
+          "expectedSha256": "ea4f368067cba9ab9434244b3e947b0cf5f48db374db7db7c9769cc50006c344",
+          "actualSha256": "ea4f368067cba9ab9434244b3e947b0cf5f48db374db7db7c9769cc50006c344",
+          "elapsedMs": 76.88,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->coffee",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1433,
+          "expectedBytes": 1433,
+          "expectedSha256": "f7ad28f338593da58081200dada99433af3cb0dcf8721ae4b19ad425190f141b",
+          "actualSha256": "f7ad28f338593da58081200dada99433af3cb0dcf8721ae4b19ad425190f141b",
+          "elapsedMs": 15.42,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "commonlisp",
+      "name": "Common Lisp (JSCL)",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/commonlisp.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 2918,
+      "programBytes": 4083,
+      "sha256": "3090c974c21e83204fa7665f04a0e90129fa90aed3fc503523c8379c8b041a84",
+      "ok": true,
+      "elapsedMs": 4259.54,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 4083,
+          "expectedBytes": 4083,
+          "expectedSha256": "3090c974c21e83204fa7665f04a0e90129fa90aed3fc503523c8379c8b041a84",
+          "actualSha256": "3090c974c21e83204fa7665f04a0e90129fa90aed3fc503523c8379c8b041a84",
+          "elapsedMs": 1462.97,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 4083,
+          "expectedBytes": 4083,
+          "expectedSha256": "3090c974c21e83204fa7665f04a0e90129fa90aed3fc503523c8379c8b041a84",
+          "actualSha256": "3090c974c21e83204fa7665f04a0e90129fa90aed3fc503523c8379c8b041a84",
+          "elapsedMs": 1438.24,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "commonlisp->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 3202,
+          "expectedBytes": 3202,
+          "expectedSha256": "333e97d004d9fdb9597fdda9966d9c4d4ebd9e6c40fead8d9219a9991136d088",
+          "actualSha256": "333e97d004d9fdb9597fdda9966d9c4d4ebd9e6c40fead8d9219a9991136d088",
+          "elapsedMs": 1340.48,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->commonlisp",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 4083,
+          "expectedBytes": 4083,
+          "expectedSha256": "3090c974c21e83204fa7665f04a0e90129fa90aed3fc503523c8379c8b041a84",
+          "actualSha256": "3090c974c21e83204fa7665f04a0e90129fa90aed3fc503523c8379c8b041a84",
+          "elapsedMs": 14.5,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "ejs",
+      "name": "EJS",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/ejs.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1261,
+      "programBytes": 1601,
+      "sha256": "dbdb86185e43ddf145d9517db9528b361cc2efbc091489d0d130058012c43a83",
+      "ok": true,
+      "elapsedMs": 100.56,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1601,
+          "expectedBytes": 1601,
+          "expectedSha256": "dbdb86185e43ddf145d9517db9528b361cc2efbc091489d0d130058012c43a83",
+          "actualSha256": "dbdb86185e43ddf145d9517db9528b361cc2efbc091489d0d130058012c43a83",
+          "elapsedMs": 29.94,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1601,
+          "expectedBytes": 1601,
+          "expectedSha256": "dbdb86185e43ddf145d9517db9528b361cc2efbc091489d0d130058012c43a83",
+          "actualSha256": "dbdb86185e43ddf145d9517db9528b361cc2efbc091489d0d130058012c43a83",
+          "elapsedMs": 25.73,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "ejs->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1545,
+          "expectedBytes": 1545,
+          "expectedSha256": "fafb8c93f8bd42ae72b2e872d8fe5c30ac1a130caa29170eb62ddb9fdff572e8",
+          "actualSha256": "fafb8c93f8bd42ae72b2e872d8fe5c30ac1a130caa29170eb62ddb9fdff572e8",
+          "elapsedMs": 26.01,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->ejs",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1601,
+          "expectedBytes": 1601,
+          "expectedSha256": "dbdb86185e43ddf145d9517db9528b361cc2efbc091489d0d130058012c43a83",
+          "actualSha256": "dbdb86185e43ddf145d9517db9528b361cc2efbc091489d0d130058012c43a83",
+          "elapsedMs": 15.75,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "elvish",
+      "name": "Elvish",
+      "guest": "goteamb",
+      "args": [
+        "elvish"
+      ],
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "payloadBytes": 4864,
+      "programBytes": 7004,
+      "sha256": "0a097f9589c19f5c83422d4164a53a6dde6a59d76349d222e8c59b4fb9191879",
+      "ok": true,
+      "elapsedMs": 1892.33,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 7004,
+          "expectedBytes": 7004,
+          "expectedSha256": "0a097f9589c19f5c83422d4164a53a6dde6a59d76349d222e8c59b4fb9191879",
+          "actualSha256": "0a097f9589c19f5c83422d4164a53a6dde6a59d76349d222e8c59b4fb9191879",
+          "elapsedMs": 649.97,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 7004,
+          "expectedBytes": 7004,
+          "expectedSha256": "0a097f9589c19f5c83422d4164a53a6dde6a59d76349d222e8c59b4fb9191879",
+          "actualSha256": "0a097f9589c19f5c83422d4164a53a6dde6a59d76349d222e8c59b4fb9191879",
+          "elapsedMs": 654.4,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "elvish->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 5148,
+          "expectedBytes": 5148,
+          "expectedSha256": "3748e27c4914fa58960bce647a5144320f2f07d5e8c6bd893e8aa359f3d85540",
+          "actualSha256": "3748e27c4914fa58960bce647a5144320f2f07d5e8c6bd893e8aa359f3d85540",
+          "elapsedMs": 568.32,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->elvish",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 7004,
+          "expectedBytes": 7004,
+          "expectedSha256": "0a097f9589c19f5c83422d4164a53a6dde6a59d76349d222e8c59b4fb9191879",
+          "actualSha256": "0a097f9589c19f5c83422d4164a53a6dde6a59d76349d222e8c59b4fb9191879",
+          "elapsedMs": 16.14,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "fennel",
+      "name": "Fennel",
+      "guest": "lua",
+      "args": [
+        "/tools/fnl.lua"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1350,
+      "programBytes": 1733,
+      "sha256": "6f1c8fa17a0ba05d407527cdb42f50fa7b887e3576ec450e70bf4c34806df96b",
+      "ok": true,
+      "elapsedMs": 178.5,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1733,
+          "expectedBytes": 1733,
+          "expectedSha256": "6f1c8fa17a0ba05d407527cdb42f50fa7b887e3576ec450e70bf4c34806df96b",
+          "actualSha256": "6f1c8fa17a0ba05d407527cdb42f50fa7b887e3576ec450e70bf4c34806df96b",
+          "elapsedMs": 52.74,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1733,
+          "expectedBytes": 1733,
+          "expectedSha256": "6f1c8fa17a0ba05d407527cdb42f50fa7b887e3576ec450e70bf4c34806df96b",
+          "actualSha256": "6f1c8fa17a0ba05d407527cdb42f50fa7b887e3576ec450e70bf4c34806df96b",
+          "elapsedMs": 54.22,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "fennel->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1634,
+          "expectedBytes": 1634,
+          "expectedSha256": "30ebc85ba74ba88a39d66bb28d68a3b1d3ee16d720a92606139bb0aee2fb3dcb",
+          "actualSha256": "30ebc85ba74ba88a39d66bb28d68a3b1d3ee16d720a92606139bb0aee2fb3dcb",
+          "elapsedMs": 53.09,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->fennel",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1733,
+          "expectedBytes": 1733,
+          "expectedSha256": "6f1c8fa17a0ba05d407527cdb42f50fa7b887e3576ec450e70bf4c34806df96b",
+          "actualSha256": "6f1c8fa17a0ba05d407527cdb42f50fa7b887e3576ec450e70bf4c34806df96b",
+          "elapsedMs": 15.44,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "goby",
+      "name": "Goby",
+      "guest": "goteamb",
+      "args": [
+        "goby",
+        "/tools/goby"
+      ],
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "payloadBytes": 3644,
+      "programBytes": 5175,
+      "sha256": "b842c450688c5c345c0394f3b101ec25f9d312f3bb58ea3de5a210f27c2f4059",
+      "ok": true,
+      "elapsedMs": 919.39,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 5175,
+          "expectedBytes": 5175,
+          "expectedSha256": "b842c450688c5c345c0394f3b101ec25f9d312f3bb58ea3de5a210f27c2f4059",
+          "actualSha256": "b842c450688c5c345c0394f3b101ec25f9d312f3bb58ea3de5a210f27c2f4059",
+          "elapsedMs": 306.73,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 5175,
+          "expectedBytes": 5175,
+          "expectedSha256": "b842c450688c5c345c0394f3b101ec25f9d312f3bb58ea3de5a210f27c2f4059",
+          "actualSha256": "b842c450688c5c345c0394f3b101ec25f9d312f3bb58ea3de5a210f27c2f4059",
+          "elapsedMs": 306.11,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "goby->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 3928,
+          "expectedBytes": 3928,
+          "expectedSha256": "c761a4bfdc28ec8aeda4f666fdb264553dbc0e80433b04b085b8e4469960f7f8",
+          "actualSha256": "c761a4bfdc28ec8aeda4f666fdb264553dbc0e80433b04b085b8e4469960f7f8",
+          "elapsedMs": 288.63,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->goby",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 5175,
+          "expectedBytes": 5175,
+          "expectedSha256": "b842c450688c5c345c0394f3b101ec25f9d312f3bb58ea3de5a210f27c2f4059",
+          "actualSha256": "b842c450688c5c345c0394f3b101ec25f9d312f3bb58ea3de5a210f27c2f4059",
+          "elapsedMs": 14.79,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "hy",
+      "name": "Hy",
+      "guest": "python",
+      "args": [
+        "-B",
+        "/tools/hylang.py"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1110,
+      "programBytes": 1375,
+      "sha256": "801230a00c4f243e16e096c8985eb45ee4a22955592d86d7984542faeda39f20",
+      "ok": true,
+      "elapsedMs": 5243.05,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1375,
+          "expectedBytes": 1375,
+          "expectedSha256": "801230a00c4f243e16e096c8985eb45ee4a22955592d86d7984542faeda39f20",
+          "actualSha256": "801230a00c4f243e16e096c8985eb45ee4a22955592d86d7984542faeda39f20",
+          "elapsedMs": 1863.74,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1375,
+          "expectedBytes": 1375,
+          "expectedSha256": "801230a00c4f243e16e096c8985eb45ee4a22955592d86d7984542faeda39f20",
+          "actualSha256": "801230a00c4f243e16e096c8985eb45ee4a22955592d86d7984542faeda39f20",
+          "elapsedMs": 1759.66,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "hy->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1394,
+          "expectedBytes": 1394,
+          "expectedSha256": "99e5fbb4dd7775c9a2ee4d1e8611e4f56250181f3f8b35504f3c8c54874e602e",
+          "actualSha256": "99e5fbb4dd7775c9a2ee4d1e8611e4f56250181f3f8b35504f3c8c54874e602e",
+          "elapsedMs": 1602.85,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->hy",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1375,
+          "expectedBytes": 1375,
+          "expectedSha256": "801230a00c4f243e16e096c8985eb45ee4a22955592d86d7984542faeda39f20",
+          "actualSha256": "801230a00c4f243e16e096c8985eb45ee4a22955592d86d7984542faeda39f20",
+          "elapsedMs": 14.04,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "iced",
+      "name": "IcedCoffeeScript",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/teamjsiljm-iced.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1144,
+      "programBytes": 1425,
+      "sha256": "2333ed3a8f4b9f01a3082281e63c1866255f80bedcf485e26f3972abf521663b",
+      "ok": true,
+      "elapsedMs": 194.61,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1425,
+          "expectedBytes": 1425,
+          "expectedSha256": "2333ed3a8f4b9f01a3082281e63c1866255f80bedcf485e26f3972abf521663b",
+          "actualSha256": "2333ed3a8f4b9f01a3082281e63c1866255f80bedcf485e26f3972abf521663b",
+          "elapsedMs": 58.67,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1425,
+          "expectedBytes": 1425,
+          "expectedSha256": "2333ed3a8f4b9f01a3082281e63c1866255f80bedcf485e26f3972abf521663b",
+          "actualSha256": "2333ed3a8f4b9f01a3082281e63c1866255f80bedcf485e26f3972abf521663b",
+          "elapsedMs": 58.65,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "iced->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1428,
+          "expectedBytes": 1428,
+          "expectedSha256": "1bbd0e0af1d615cc48950840099d3cdc012f37c33b356b0a721db35be6d7d9a3",
+          "actualSha256": "1bbd0e0af1d615cc48950840099d3cdc012f37c33b356b0a721db35be6d7d9a3",
+          "elapsedMs": 59.78,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->iced",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1425,
+          "expectedBytes": 1425,
+          "expectedSha256": "2333ed3a8f4b9f01a3082281e63c1866255f80bedcf485e26f3972abf521663b",
+          "actualSha256": "2333ed3a8f4b9f01a3082281e63c1866255f80bedcf485e26f3972abf521663b",
+          "elapsedMs": 14.74,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "imba",
+      "name": "Imba",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/imba.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1252,
+      "programBytes": 1587,
+      "sha256": "1f98b48903cf8ff0c9dc8a01356504420a14a35be4f76aad39209728834adeb2",
+      "ok": true,
+      "elapsedMs": 219.59,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1587,
+          "expectedBytes": 1587,
+          "expectedSha256": "1f98b48903cf8ff0c9dc8a01356504420a14a35be4f76aad39209728834adeb2",
+          "actualSha256": "1f98b48903cf8ff0c9dc8a01356504420a14a35be4f76aad39209728834adeb2",
+          "elapsedMs": 67.03,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1587,
+          "expectedBytes": 1587,
+          "expectedSha256": "1f98b48903cf8ff0c9dc8a01356504420a14a35be4f76aad39209728834adeb2",
+          "actualSha256": "1f98b48903cf8ff0c9dc8a01356504420a14a35be4f76aad39209728834adeb2",
+          "elapsedMs": 67.33,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "imba->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1536,
+          "expectedBytes": 1536,
+          "expectedSha256": "109e7ab3a3d8a18c5bb9f10516d5e8c41248fc4b2d6c361ad757e2188317051b",
+          "actualSha256": "109e7ab3a3d8a18c5bb9f10516d5e8c41248fc4b2d6c361ad757e2188317051b",
+          "elapsedMs": 67.14,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->imba",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1587,
+          "expectedBytes": 1587,
+          "expectedSha256": "1f98b48903cf8ff0c9dc8a01356504420a14a35be4f76aad39209728834adeb2",
+          "actualSha256": "1f98b48903cf8ff0c9dc8a01356504420a14a35be4f76aad39209728834adeb2",
+          "elapsedMs": 15.22,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "io",
+      "name": "Io",
+      "guest": "goteam",
+      "args": [
+        "io"
+      ],
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "payloadBytes": 1238,
+      "programBytes": 1567,
+      "sha256": "134b45df06fb87bee31c426efe94fdf95c2a8b2600abbbb3c67ade98aa7ac6da",
+      "ok": true,
+      "elapsedMs": 927.74,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1567,
+          "expectedBytes": 1567,
+          "expectedSha256": "134b45df06fb87bee31c426efe94fdf95c2a8b2600abbbb3c67ade98aa7ac6da",
+          "actualSha256": "134b45df06fb87bee31c426efe94fdf95c2a8b2600abbbb3c67ade98aa7ac6da",
+          "elapsedMs": 302.14,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1567,
+          "expectedBytes": 1567,
+          "expectedSha256": "134b45df06fb87bee31c426efe94fdf95c2a8b2600abbbb3c67ade98aa7ac6da",
+          "actualSha256": "134b45df06fb87bee31c426efe94fdf95c2a8b2600abbbb3c67ade98aa7ac6da",
+          "elapsedMs": 302.96,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "io->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1522,
+          "expectedBytes": 1522,
+          "expectedSha256": "1b44b0325e355a87cbccdb15b26f786ca99bfb48b2a2f15d1681e9f155854b0f",
+          "actualSha256": "1b44b0325e355a87cbccdb15b26f786ca99bfb48b2a2f15d1681e9f155854b0f",
+          "elapsedMs": 303.16,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->io",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1567,
+          "expectedBytes": 1567,
+          "expectedSha256": "134b45df06fb87bee31c426efe94fdf95c2a8b2600abbbb3c67ade98aa7ac6da",
+          "actualSha256": "134b45df06fb87bee31c426efe94fdf95c2a8b2600abbbb3c67ade98aa7ac6da",
+          "elapsedMs": 16.53,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "kaffeine",
+      "name": "Kaffeine",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/teamjsiljm-kaffeine.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1372,
+      "programBytes": 1765,
+      "sha256": "5b5ca1d87531d5038567e86a21f8658155c5b6b136e8c4c17b49ea4f1f9b1788",
+      "ok": true,
+      "elapsedMs": 115.21,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1765,
+          "expectedBytes": 1765,
+          "expectedSha256": "5b5ca1d87531d5038567e86a21f8658155c5b6b136e8c4c17b49ea4f1f9b1788",
+          "actualSha256": "5b5ca1d87531d5038567e86a21f8658155c5b6b136e8c4c17b49ea4f1f9b1788",
+          "elapsedMs": 31.93,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1765,
+          "expectedBytes": 1765,
+          "expectedSha256": "5b5ca1d87531d5038567e86a21f8658155c5b6b136e8c4c17b49ea4f1f9b1788",
+          "actualSha256": "5b5ca1d87531d5038567e86a21f8658155c5b6b136e8c4c17b49ea4f1f9b1788",
+          "elapsedMs": 32.52,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "kaffeine->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1656,
+          "expectedBytes": 1656,
+          "expectedSha256": "eebe86a94201b9234fff0989ceae1ca1bf2401972586f1b1ff158636137cd80a",
+          "actualSha256": "eebe86a94201b9234fff0989ceae1ca1bf2401972586f1b1ff158636137cd80a",
+          "elapsedMs": 32.62,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->kaffeine",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1765,
+          "expectedBytes": 1765,
+          "expectedSha256": "5b5ca1d87531d5038567e86a21f8658155c5b6b136e8c4c17b49ea4f1f9b1788",
+          "actualSha256": "5b5ca1d87531d5038567e86a21f8658155c5b6b136e8c4c17b49ea4f1f9b1788",
+          "elapsedMs": 15.34,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "miller",
+      "name": "Miller DSL",
+      "guest": "goteamcmiller",
+      "args": [],
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "payloadBytes": 3684,
+      "programBytes": 5234,
+      "sha256": "7a9836e5edc3dd7801dc71acc07a6949bf619af5274ee92f020f77b755ace9f8",
+      "ok": true,
+      "elapsedMs": 681.27,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 5234,
+          "expectedBytes": 5234,
+          "expectedSha256": "7a9836e5edc3dd7801dc71acc07a6949bf619af5274ee92f020f77b755ace9f8",
+          "actualSha256": "7a9836e5edc3dd7801dc71acc07a6949bf619af5274ee92f020f77b755ace9f8",
+          "elapsedMs": 223.06,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 5234,
+          "expectedBytes": 5234,
+          "expectedSha256": "7a9836e5edc3dd7801dc71acc07a6949bf619af5274ee92f020f77b755ace9f8",
+          "actualSha256": "7a9836e5edc3dd7801dc71acc07a6949bf619af5274ee92f020f77b755ace9f8",
+          "elapsedMs": 226.09,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "miller->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 3968,
+          "expectedBytes": 3968,
+          "expectedSha256": "8e3336893753779406b2a3aa4f9dcec16cf3ae7aad11ff1023fcb9b3302790c2",
+          "actualSha256": "8e3336893753779406b2a3aa4f9dcec16cf3ae7aad11ff1023fcb9b3302790c2",
+          "elapsedMs": 212.9,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->miller",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 5234,
+          "expectedBytes": 5234,
+          "expectedSha256": "7a9836e5edc3dd7801dc71acc07a6949bf619af5274ee92f020f77b755ace9f8",
+          "actualSha256": "7a9836e5edc3dd7801dc71acc07a6949bf619af5274ee92f020f77b755ace9f8",
+          "elapsedMs": 16.03,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "moon",
+      "name": "MoonScript",
+      "guest": "lua",
+      "args": [
+        "/tools/moon.lua"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1216,
+      "programBytes": 1533,
+      "sha256": "a2e11dc89915254ea74f5e86db6b4132873e005dd0b0907f10677f2b79b6cd76",
+      "ok": true,
+      "elapsedMs": 161.32,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1533,
+          "expectedBytes": 1533,
+          "expectedSha256": "a2e11dc89915254ea74f5e86db6b4132873e005dd0b0907f10677f2b79b6cd76",
+          "actualSha256": "a2e11dc89915254ea74f5e86db6b4132873e005dd0b0907f10677f2b79b6cd76",
+          "elapsedMs": 46.88,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1533,
+          "expectedBytes": 1533,
+          "expectedSha256": "a2e11dc89915254ea74f5e86db6b4132873e005dd0b0907f10677f2b79b6cd76",
+          "actualSha256": "a2e11dc89915254ea74f5e86db6b4132873e005dd0b0907f10677f2b79b6cd76",
+          "elapsedMs": 49.39,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "moon->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1500,
+          "expectedBytes": 1500,
+          "expectedSha256": "76ac3c0a692485eb8ff14edc8b8cedf63be69fbbeebfede73289c849ee8acb10",
+          "actualSha256": "76ac3c0a692485eb8ff14edc8b8cedf63be69fbbeebfede73289c849ee8acb10",
+          "elapsedMs": 46.59,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->moon",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1533,
+          "expectedBytes": 1533,
+          "expectedSha256": "a2e11dc89915254ea74f5e86db6b4132873e005dd0b0907f10677f2b79b6cd76",
+          "actualSha256": "a2e11dc89915254ea74f5e86db6b4132873e005dd0b0907f10677f2b79b6cd76",
+          "elapsedMs": 15.35,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "risor",
+      "name": "Risor",
+      "guest": "morego",
+      "args": [
+        "risor"
+      ],
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "payloadBytes": 1263,
+      "programBytes": 1603,
+      "sha256": "80465eb0bf78a60072ac3d733d0236f877fc44bfacac0f545ff4a2a1f053dea3",
+      "ok": true,
+      "elapsedMs": 843.25,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1603,
+          "expectedBytes": 1603,
+          "expectedSha256": "80465eb0bf78a60072ac3d733d0236f877fc44bfacac0f545ff4a2a1f053dea3",
+          "actualSha256": "80465eb0bf78a60072ac3d733d0236f877fc44bfacac0f545ff4a2a1f053dea3",
+          "elapsedMs": 278.9,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1603,
+          "expectedBytes": 1603,
+          "expectedSha256": "80465eb0bf78a60072ac3d733d0236f877fc44bfacac0f545ff4a2a1f053dea3",
+          "actualSha256": "80465eb0bf78a60072ac3d733d0236f877fc44bfacac0f545ff4a2a1f053dea3",
+          "elapsedMs": 273.93,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "risor->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1547,
+          "expectedBytes": 1547,
+          "expectedSha256": "387a699443033b978560c4551a859656c0d1e696dd02a16b3eaab6e1e28d7248",
+          "actualSha256": "387a699443033b978560c4551a859656c0d1e696dd02a16b3eaab6e1e28d7248",
+          "elapsedMs": 271.81,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->risor",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1603,
+          "expectedBytes": 1603,
+          "expectedSha256": "80465eb0bf78a60072ac3d733d0236f877fc44bfacac0f545ff4a2a1f053dea3",
+          "actualSha256": "80465eb0bf78a60072ac3d733d0236f877fc44bfacac0f545ff4a2a1f053dea3",
+          "elapsedMs": 14.05,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "scheme",
+      "name": "Scheme (BiwaScheme)",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/scheme.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 2888,
+      "programBytes": 4040,
+      "sha256": "28f36257ec4a02c171a4a171bfc6584de8f4f3b4922575e2d26ce62e7f38bb8d",
+      "ok": true,
+      "elapsedMs": 859.95,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 4040,
+          "expectedBytes": 4040,
+          "expectedSha256": "28f36257ec4a02c171a4a171bfc6584de8f4f3b4922575e2d26ce62e7f38bb8d",
+          "actualSha256": "28f36257ec4a02c171a4a171bfc6584de8f4f3b4922575e2d26ce62e7f38bb8d",
+          "elapsedMs": 335.49,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 4040,
+          "expectedBytes": 4040,
+          "expectedSha256": "28f36257ec4a02c171a4a171bfc6584de8f4f3b4922575e2d26ce62e7f38bb8d",
+          "actualSha256": "28f36257ec4a02c171a4a171bfc6584de8f4f3b4922575e2d26ce62e7f38bb8d",
+          "elapsedMs": 333.6,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "scheme->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 3172,
+          "expectedBytes": 3172,
+          "expectedSha256": "172e1478d53060d60ac81314ab4d01935cdb12a51108e14c83f686dc7e48eb91",
+          "actualSha256": "172e1478d53060d60ac81314ab4d01935cdb12a51108e14c83f686dc7e48eb91",
+          "elapsedMs": 172.58,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->scheme",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 4040,
+          "expectedBytes": 4040,
+          "expectedSha256": "28f36257ec4a02c171a4a171bfc6584de8f4f3b4922575e2d26ce62e7f38bb8d",
+          "actualSha256": "28f36257ec4a02c171a4a171bfc6584de8f4f3b4922575e2d26ce62e7f38bb8d",
+          "elapsedMs": 15.49,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "sh",
+      "name": "POSIX shell",
+      "guest": "govm",
+      "args": [
+        "sh"
+      ],
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "payloadBytes": 1368,
+      "programBytes": 1762,
+      "sha256": "8ec1dd2eb62e6b360933ea8746b369adcad77c89469f48cce9d2d4bd8476d0a3",
+      "ok": true,
+      "elapsedMs": 598.9,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1762,
+          "expectedBytes": 1762,
+          "expectedSha256": "8ec1dd2eb62e6b360933ea8746b369adcad77c89469f48cce9d2d4bd8476d0a3",
+          "actualSha256": "8ec1dd2eb62e6b360933ea8746b369adcad77c89469f48cce9d2d4bd8476d0a3",
+          "elapsedMs": 204.47,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1762,
+          "expectedBytes": 1762,
+          "expectedSha256": "8ec1dd2eb62e6b360933ea8746b369adcad77c89469f48cce9d2d4bd8476d0a3",
+          "actualSha256": "8ec1dd2eb62e6b360933ea8746b369adcad77c89469f48cce9d2d4bd8476d0a3",
+          "elapsedMs": 204.36,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "sh->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1652,
+          "expectedBytes": 1652,
+          "expectedSha256": "072e741f9a589e3542d6b44a2f0d86287ae82a6246cac5dcc1c4930629f817bb",
+          "actualSha256": "072e741f9a589e3542d6b44a2f0d86287ae82a6246cac5dcc1c4930629f817bb",
+          "elapsedMs": 171.73,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->sh",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1762,
+          "expectedBytes": 1762,
+          "expectedSha256": "8ec1dd2eb62e6b360933ea8746b369adcad77c89469f48cce9d2d4bd8476d0a3",
+          "actualSha256": "8ec1dd2eb62e6b360933ea8746b369adcad77c89469f48cce9d2d4bd8476d0a3",
+          "elapsedMs": 15.26,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "sibilant",
+      "name": "Sibilant",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/sibilant.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1334,
+      "programBytes": 1708,
+      "sha256": "69184ac98d5e366ebf63308fde903a75cc65e01b0dd890d139ed1ed992de3214",
+      "ok": true,
+      "elapsedMs": 144.51,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1708,
+          "expectedBytes": 1708,
+          "expectedSha256": "69184ac98d5e366ebf63308fde903a75cc65e01b0dd890d139ed1ed992de3214",
+          "actualSha256": "69184ac98d5e366ebf63308fde903a75cc65e01b0dd890d139ed1ed992de3214",
+          "elapsedMs": 41.86,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1708,
+          "expectedBytes": 1708,
+          "expectedSha256": "69184ac98d5e366ebf63308fde903a75cc65e01b0dd890d139ed1ed992de3214",
+          "actualSha256": "69184ac98d5e366ebf63308fde903a75cc65e01b0dd890d139ed1ed992de3214",
+          "elapsedMs": 42.13,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "sibilant->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1618,
+          "expectedBytes": 1618,
+          "expectedSha256": "975e95d1e2bb2b29e48f3ef6969cb669cc7e4b5e11eba013ee09155204177493",
+          "actualSha256": "975e95d1e2bb2b29e48f3ef6969cb669cc7e4b5e11eba013ee09155204177493",
+          "elapsedMs": 42.62,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->sibilant",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1708,
+          "expectedBytes": 1708,
+          "expectedSha256": "69184ac98d5e366ebf63308fde903a75cc65e01b0dd890d139ed1ed992de3214",
+          "actualSha256": "69184ac98d5e366ebf63308fde903a75cc65e01b0dd890d139ed1ed992de3214",
+          "elapsedMs": 15.05,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "teal",
+      "name": "Teal",
+      "guest": "lua",
+      "args": [
+        "/tools/teal.lua"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1486,
+      "programBytes": 1938,
+      "sha256": "2e047e0bbe2fd74aeeb41110f4fbdd2233c6f381f76ab94a31b7e4a67b21e8f0",
+      "ok": true,
+      "elapsedMs": 159.64,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1938,
+          "expectedBytes": 1938,
+          "expectedSha256": "2e047e0bbe2fd74aeeb41110f4fbdd2233c6f381f76ab94a31b7e4a67b21e8f0",
+          "actualSha256": "2e047e0bbe2fd74aeeb41110f4fbdd2233c6f381f76ab94a31b7e4a67b21e8f0",
+          "elapsedMs": 45.79,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1938,
+          "expectedBytes": 1938,
+          "expectedSha256": "2e047e0bbe2fd74aeeb41110f4fbdd2233c6f381f76ab94a31b7e4a67b21e8f0",
+          "actualSha256": "2e047e0bbe2fd74aeeb41110f4fbdd2233c6f381f76ab94a31b7e4a67b21e8f0",
+          "elapsedMs": 46.61,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "teal->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1770,
+          "expectedBytes": 1770,
+          "expectedSha256": "43a340e307e2aaf714eca996443c4ef61e0b882b7b33f5c347a2f871605be448",
+          "actualSha256": "43a340e307e2aaf714eca996443c4ef61e0b882b7b33f5c347a2f871605be448",
+          "elapsedMs": 48.17,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->teal",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1938,
+          "expectedBytes": 1938,
+          "expectedSha256": "2e047e0bbe2fd74aeeb41110f4fbdd2233c6f381f76ab94a31b7e4a67b21e8f0",
+          "actualSha256": "2e047e0bbe2fd74aeeb41110f4fbdd2233c6f381f76ab94a31b7e4a67b21e8f0",
+          "elapsedMs": 15.72,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "ts",
+      "name": "TypeScript",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/ts.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1476,
+      "programBytes": 1924,
+      "sha256": "4f4a92f326410199475610b361ed1322c8672c07863c6376b4de4af1ad874f3b",
+      "ok": true,
+      "elapsedMs": 845.48,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1924,
+          "expectedBytes": 1924,
+          "expectedSha256": "4f4a92f326410199475610b361ed1322c8672c07863c6376b4de4af1ad874f3b",
+          "actualSha256": "4f4a92f326410199475610b361ed1322c8672c07863c6376b4de4af1ad874f3b",
+          "elapsedMs": 284.82,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1924,
+          "expectedBytes": 1924,
+          "expectedSha256": "4f4a92f326410199475610b361ed1322c8672c07863c6376b4de4af1ad874f3b",
+          "actualSha256": "4f4a92f326410199475610b361ed1322c8672c07863c6376b4de4af1ad874f3b",
+          "elapsedMs": 270.78,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "ts->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1760,
+          "expectedBytes": 1760,
+          "expectedSha256": "1e4a8451e80ffd386afe29a3b187f9c570e033856958e8444571e72103d4e11c",
+          "actualSha256": "1e4a8451e80ffd386afe29a3b187f9c570e033856958e8444571e72103d4e11c",
+          "elapsedMs": 272.15,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->ts",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1924,
+          "expectedBytes": 1924,
+          "expectedSha256": "4f4a92f326410199475610b361ed1322c8672c07863c6376b4de4af1ad874f3b",
+          "actualSha256": "4f4a92f326410199475610b361ed1322c8672c07863c6376b4de4af1ad874f3b",
+          "elapsedMs": 14.91,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    },
+    {
+      "id": "wisp",
+      "name": "Wisp",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "--script",
+        "/tools/wisp.js"
+      ],
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "payloadBytes": 1448,
+      "programBytes": 1881,
+      "sha256": "ead506efdc42ccc318c59de9c2d0e62c150fb43529e9e53fb4a648c2d5d4b022",
+      "ok": true,
+      "elapsedMs": 192.48,
+      "checks": [
+        {
+          "check": "self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1881,
+          "expectedBytes": 1881,
+          "expectedSha256": "ead506efdc42ccc318c59de9c2d0e62c150fb43529e9e53fb4a648c2d5d4b022",
+          "actualSha256": "ead506efdc42ccc318c59de9c2d0e62c150fb43529e9e53fb4a648c2d5d4b022",
+          "elapsedMs": 57.98,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "explicit_self",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1881,
+          "expectedBytes": 1881,
+          "expectedSha256": "ead506efdc42ccc318c59de9c2d0e62c150fb43529e9e53fb4a648c2d5d4b022",
+          "actualSha256": "ead506efdc42ccc318c59de9c2d0e62c150fb43529e9e53fb4a648c2d5d4b022",
+          "elapsedMs": 58.26,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "wisp->lua",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1732,
+          "expectedBytes": 1732,
+          "expectedSha256": "5afa08ab0f249dce68b98f6817abc51b32e9c6bc0f29129327da8fb546c32eea",
+          "actualSha256": "5afa08ab0f249dce68b98f6817abc51b32e9c6bc0f29129327da8fb546c32eea",
+          "elapsedMs": 58.39,
+          "stderr": "",
+          "stdoutPreview": ""
+        },
+        {
+          "check": "lua->wisp",
+          "ok": true,
+          "returncode": 0,
+          "bytes": 1881,
+          "expectedBytes": 1881,
+          "expectedSha256": "ead506efdc42ccc318c59de9c2d0e62c150fb43529e9e53fb4a648c2d5d4b022",
+          "actualSha256": "ead506efdc42ccc318c59de9c2d0e62c150fb43529e9e53fb4a648c2d5d4b022",
+          "elapsedMs": 15.13,
+          "stderr": "",
+          "stdoutPreview": ""
+        }
+      ]
+    }
+  ],
+  "probedSkipped": {
+    "jq": "govm_empty_env_and_no_args (env returns {}, $ARGS undefined)",
+    "prolog": "govm_no_getenv_or_argv (existence_error(procedure,getenv/2))",
+    "starlark": "stdin_program_only (no os/env/args module)",
+    "tengo": "stdin_program_only (module 'os' not found)",
+    "go": "morego_no_stdlib (import 'fmt'/'os' unavailable)",
+    "jsonnet": "morego_no_extvar_or_env (Undefined external variable)",
+    "anko": "morego_no_os_package (package not found: os)",
+    "java": "teamrustc_jzero_subset (no System.getenv or args)",
+    "rexx": "teamrustc_rexx_subset (value() routine not found)",
+    "pkl": "teamrustc_pkl_panic (Option::unwrap None on input)",
+    "dash": "teamrustd_dash_parse_subset (rejects POSIX shell scripts)",
+    "luar": "teamrustd_luar_no_os_getenv (Eval error on os.getenv)",
+    "rust": "teamruste_rust_subset (no std::env/args; limited println! format)",
+    "dart": "teamrustcs_dart_no_io (Unresolved import 'dart:io')",
+    "fortran": "worldfortran_playground_io_error (os error 44 / rejects file args)",
+    "pascal": "no_getenv_or_argv (env=1 WASI import unused by guest)",
+    "sed": "stdin_program_only (no getenv or argv; stream editor)",
+    "wat": "wasm_binary_emitter_only (compiles WAT to Wasm bytes, does not execute)",
+    "icon": "goteamakicon_getenv_fails (getenv('TARGET') always fails; args is &null)",
+    "smalltalk": "goteamansmalltalk_minimal_subset (no Transcript/env/args)",
+    "octave": "goteamamoctave_no_getenv ('getenv' undefined)",
+    "rlang": "goteamdqrlang_empty_env (Sys.getenv returns empty string)",
+    "dhall": "no_string_index_or_hex_decode (env:TARGET works, but pure Dhall lacks byte/hex decoding)",
+    "rego": "regolarge_query_subset (no env/args selector)",
+    "piet": "image_program_only (accepts Piet image, no getenv/argv)",
+    "vb6": "teamrustda_vb6_subset (AttributeKeywordMissing parser subset)",
+    "umka": "cmoreumka_empty_env (std::getenv returns empty string)",
+    "dictu": "cmorddictu_no_system_or_env_module (Unknown module System/Env)",
+    "lily": "cmorblily_no_getenv_or_argv (no os/env module)",
+    "yasl": "cmorcyasl_no_getenv_or_argv (no os/env module)",
+    "kuroko": "no_getenv_or_argv (no args_get or environ_get WASI imports)",
+    "rye": "goteamb_rye_no_getenv (Word not found: get-env)",
+    "rune": "extra_rune_no_std_env (BuildError on std::env)",
+    "ada": "hac_line_buffer_limit_under_1000_bytes (HAT.Get_Env works, but arc497adabuf/worldada throw exception on any line/literal >= 1000 bytes)",
+    "pluto": "teamrustip_no_os_module (Undefined variable 'os')",
+    "raku": "teamrustdc_empty_env (%*ENV is empty {})",
+    "rhai": "rustvm_rhai_no_env (ErrorFunctionNotFound 'env')",
+    "koto": "rustvm_koto_no_getenv ('getenv' not found)",
+    "dyon": "rustvm_dyon_stdin_only (minimal subset, no env/argv probe)",
+    "ketos": "rustvm_ketos_stdin_only (minimal subset, no env/argv probe)",
+    "gluon": "teamrust_gluon_typecheck_no_io (Typecheck error on std.io)",
+    "nickel": "teamrustb_nickel_pure_config (no env/argv selector)",
+    "ion": "teamrustg_ion_minimal_parser (lex/name error on echo $TARGET)",
+    "cue": "goteam_cue_config_only (cannot use struct as string)",
+    "gisp": "goteamnglgisp_minimal_subset (parser rejects standard string print)",
+    "cobra": "goteamigcobra_class_only (expected Cobra class)",
+    "vimscript": "stdin_program_only (/tools/arc53835a/vimscript.py raises on echo $TARGET)",
+    "oberon": "stdin_program_only (/tools/worldbasicb.js reads stdin, no host env/argv)",
+    "ocaml": "stdin_program_only (/tools/worldocaml/main.js passes args:[] and no env)",
+    "forth": "stdin_program_only (/tools/forth.js reads stdin, no host env/argv)",
+    "logo": "stdin_program_only (/tools/logo.js reads stdin, no host env/argv)",
+    "m4": "stdin_program_only (/tools/m4.js macro subset, no host env/argv)",
+    "sql": "stdin_program_only (/tools/sql.py reads stdin, no host env/argv)",
+    "swift": "stdin_program_only (/tools/arc53835a/swift.py reads stdin, no host env/argv)",
+    "kotlin": "stdin_program_only (/tools/pymuz49/start.py reads stdin, no host env/argv)",
+    "fsharp": "stdin_program_only (/tools/nova28c/fsharp.py reads stdin, no host env/argv)",
+    "erlang": "stdin_program_only (/tools/pyad46/run.py reads stdin, no host env/argv)",
+    "groovy": "stdin_program_only (/tools/pylane10g/run.py reads stdin, no host env/argv)",
+    "cobol": "stdin_program_only (/tools/worldpya/run.py reads stdin, no host env/argv)",
+    "eiffel": "stdin_program_only (/tools/atlas02a/eiffel.py reads stdin, no host env/argv)",
+    "factor": "stdin_program_only (/tools/sky58042a.py reads stdin, no host env/argv)",
+    "postscript": "stdin_program_only (/tools/sky58054a/postscript.py reads stdin, no host env/argv)",
+    "tcsh": "stdin_program_only (/tools/tinyseven/tcsh.py reads stdin, no host env/argv)",
+    "zsh": "stdin_program_only (/tools/atlas01d.py reads stdin, array/print subset only)",
+    "perl": "peruby_stack_overflow ($ENV{TARGET}/chr/hex work, but assignment/substr/split hit SystemStackError in Wasmer)",
+    "clojure": "stdin_program_only (/tools/rubyrv/main.rb reads stdin, no host env/argv)",
+    "befunge": "stdin_program_only (/tools/funge.py reads stdin, no host env/argv)",
+    "fish": "stdin_program_only (/tools/fish.py reads stdin, no host env/argv)",
+    "dc": "stdin_program_only (/tools/dc.py reads stdin, no host env/argv)",
+    "apl": "stdin_program_only (/tools/apl.js reads stdin, no host env/argv)",
+    "bqn": "stdin_program_only (/tools/bqn.js reads stdin, no host env/argv)",
+    "k": "stdin_program_only (/tools/k.js reads stdin, no host env/argv)",
+    "nushell": "stdin_program_only (/tools/atlas08a.js reads stdin, no host env/argv)",
+    "cmake": "stdin_program_only (/tools/teamluab/cmake.lua cartethyia TODO for ENV)",
+    "xpath": "stdin_program_only (/tools/teamjsv-xpath.js reads stdin, no host env/argv)",
+    "xslt": "stdin_program_only (/tools/xslt.js reads stdin, no host env/argv)",
+    "powershell": "stdin_program_only (/tools/exp64018a_powershell64018.js reads stdin, no host env/argv)",
+    "csharp": "stdin_program_only (/tools/pulse40a/interp.py reads stdin, no host env/argv)",
+    "scala": "stdin_program_only (/tools/exp64020a.py reads stdin, no host env/argv)",
+    "haskell": "stdin_program_only (/tools/exp64001a.py reads stdin, no host env/argv)",
+    "elixir": "stdin_program_only (/tools/exp64011a.py reads stdin, no host env/argv)",
+    "zig": "stdin_program_only (/tools/exp64022a.py reads stdin, no host env/argv)",
+    "crystal": "stdin_program_only (/tools/exp64004a.py reads stdin, no host env/argv)",
+    "julia": "stdin_program_only (/tools/exp64001a.py reads stdin, no host env/argv)",
+    "erde": "erde_syntax_probe_failed (needs further Lua-dialect grammar check)"
+  }
+}

@@ -1,6 +1,6 @@
 // Feel of the cast. Times in seconds, distances in metres, angles in radians.
 export const FEEL = {
-  on: { breathe: true, shift: true, look: true, feet: true, lean: true, talk: true, fidget: true, sway: true, notice: true, blink: true, darts: true },
+  on: { breathe: true, shift: true, look: true, feet: true, lean: true, talk: true, fidget: true, sway: true, notice: true, blink: true, darts: true, perform: true },
 
   // blending
   poseBlendSec: 0.3,
@@ -52,6 +52,11 @@ export const FEEL = {
   mouthOpenPerSec: 32,
   mouthClosePerSec: 22,
   mouthOpenM: 0.0095,      // how far the lips part on a full 'aa'
+  lipsPerSec: 45,          // smoothing of aligned lip sync
+  stressGain: 1,           // how much stressed words move the face
+  stressNodRad: 0.06,      // and the head
+  asymmetry: 0.12,
+  lookLagSec: 0.12,        // the eyes arrive before the head follows
 
   // seated hands
   tableAboveSeatM: 0.31,   // where a table top is when none can be found
@@ -103,5 +108,8 @@ export const FEEL = {
   gearM: [8, 12, 18, 26, 40],
   farAnimM: [8, 14, 20, 28, 40],
   texMax: [256, 768, 1536, 2048, 2048],
+  faceTexMax: [256, 768, 1024, 2048, 2048],
+  strandTexMax: [256, 512, 1024, 2048, 2048],
+  fineM: [0, 0, 0, 6, 10],   // within this fitted heads show their finest mesh
   keepUnused: [2, 4, 8, 14, 20],
 };

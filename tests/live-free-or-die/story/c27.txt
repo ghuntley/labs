@@ -1,0 +1,69 @@
+# 27 | Born of Winter | Thirty dreadnoughts come through the gate. | 3
+
+== welcome | Welcome aboard
+set troybay
+music solemn
+29.4 kinyon:warm | Admiral Jack Kinyon. Welcome to Troy. I hear you've tucked away a penthouse.
+29.4 ty:smug | I did build the place.
+29.4 sharp:joke | Captain Sharp, tactical. We throw rocks and poke people with flashlights.
+29.4 marchant:doubt | Not sure what my task force is for.
+29.4 ty:wry | Anything that needs to move.
+29.4 dinote:brisk | My boat crews are ready for those shuttles.
+29.4 marine:bitter | Tried your zero-g ball court. Six men in the infirmary.
+29.4 paris:warm | I'm Paris. I intend to do better than my namesake.
+29.5 kinyon:doubt | People are flying around my air shaft in wingsuits.
+29.5 ty:think | Space crews need somewhere to burn off crazy. Troy's an ark too, Admiral. Schools, farms, families.
+29.6 pounders:awe | Thirteen years from maple syrup to this.
+29.6 sharp:curious | How long were you planning it?
+29.6 ty:warm | Since I was nine.
+! alarm
+29.6 argus:urgent | Thirty Devastators massing beyond the gate.
+29.6 kinyon:command | Close the door.
+
+== scramble | Scramble
+set troy
+music battle
+29.7 ty:command | Nathan, keep six tugs. Burn a feed line straight through the wall.
+29.8 ty:urgent | Christy, get on the helicopter. I'm in a fortress. You aren't.
+29.8 christy:fear | Dad, what's happening?
+
+play bypass | Cut the emergency feed line
+@start 29.9 bell:nervous | Sixty petawatts. Here goes.
+@half bell:urgent | Tugs, ring the hole and catch that slag!
+@win bell:awe | We're through. That is terrifying.
+end
+
+! emerge
+29.9 n:dread | The first Devastator came through firing every gun it had.
+29.10 dinote:plead | Admiral, one of my boats is inbound with fifty-three civilians. Slow the door!
+29.10 kinyon:solemn | Six hundred people inside. Denied.
+
+play gap | Shoot the closing gap
+@start sharp:shock | He's going for the gap at full burn!
+@half sharp:whisper | Come on, kid. Hold it steady.
+@win sharp:triumph | Fifty-three souls safe!
+@win kinyon:wry | Can't decide between a medal and a court-martial.
+end
+
+== fire | Fire the SAPL
+set warroom
+music battle
+29.11 helberg:tense | Door's shut.
+29.11 sharp:bitter | Missiles nearly gone. Our beam port is slagged shut.
+*29.11 ty:command/breathless roar | Fire the SAPL anyway!
+set troy
+play troy | The Battle of Troy
+@start sharp:tense | Firing blind.
+@start kinyon:triumph | It burned right through!
+@half paris:brisk | Three degrees of traverse. That's all I need.
+@half ty:sly | Aim for their power junctions. I'd like some salvage.
+@late athena:command | Troy is knocked off line. I have control.
+@win 29.12 paris:relief | Every missile bound for Earth was stopped.
+end
+
+29.12 paris:solemn | We lost two shuttles and several work crews.
+29.12 helberg:wry | The door's welded shut. Otherwise, only scars.
+29.12 ty:sly | Argus. Run program Ilius.
+! lance
+29.12 n:grand | Light from across the system carved a crested warrior into Troy's hide, above three words.
+*29.12 ty:solemn | Born of Winter.

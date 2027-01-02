@@ -38,3 +38,13 @@ export const voice_volume_is_offered = ok(u => u.dialog !== 'dlg-settings' || (u
 export const no_voice_after_the_chapter = playing(u => u.mode !== 'chapterEnd' || u.voice === 'idle');
 export const place_is_saved_while_playing = playing(u => u.mode === 'raid' || !u.mark || (u.mark[0] >= 0 && u.mark[0] < 24 && u.mark[2] >= 0 && u.mark[2] < 256 && u.mark[3] >= 0 && u.mark[3] < 256 && (u.mode !== 'say' || u.loading || (u.mark[0] === u.ch && u.mark[1] === u.sc))));
 export const text_stays_at_the_edges = playing(u => u.stray.length === 0);
+const TEX_MB: Record<string, number> = { min: 24, low: 64, medium: 110, high: 280, ultra: 440 };
+export const graphics_tier_is_known = ok(u => u.tier in TEX_MB);
+export const drawn_world_matches_the_story = playing(u => u.loading || u.world === u.want);
+export const world_is_drawn_with_a_sane_camera = playing(u => u.loading || (u.sane === 1 && u.tris > 0));
+// On a drive, the track around the craft is drawn and the craft has its wheels.
+export const track_is_whole_around_the_craft = playing(u => u.loading || u.track === 0 || (u.track === 1 && u.world.startsWith('run:')));
+export const world_textures_fit_the_tier = playing(u => u.tex >= 0 && u.tex <= (TEX_MB[u.tier] ?? 0));
+export const people_and_craft_are_present = playing(u => u.loading || (u.world.startsWith('run:') ? u.cast >= 0 && u.cast <= 8 : u.cast >= 1));
+// Every conversation shot so far kept the speaker's face in frame and lit.
+export const speaker_stays_framed_and_lit = playing(u => u.shot === 0 || u.shot === 1);

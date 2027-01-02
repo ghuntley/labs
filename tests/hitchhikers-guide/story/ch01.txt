@@ -1,0 +1,235 @@
+# 1 | The House | Arthur Dent wakes to find a bulldozer in his garden and an old friend in a hurry.
+
+== morning | Eight o'clock on Thursday
+set home morning
+music village
+play arthur bed sit
+talk
+! cam house
+0 narr:tell/easy, unhurried storyteller | The house sat alone on a low hill at the edge of a West Country village. Thirty years old, squat, square, brick, with four windows that somehow managed to offend the eye.
+! cam off
+1 narr:warm/fond, gently mocking | Only Arthur Dent cared for it, and only because he lived there. He had fled London three years ago, since London made him nervous and cross.
+1 narr:wry | What worried him most was how often people asked why he looked so worried.
+2 narr:deadpan/casual, ominous understatement | It had not quite sunk in that the council planned to flatten his house and put a bypass in its place.
+! pose arthur idle
+3 arthur:weary/groggy, hungover groan | {groan} Eight o'clock. Thursday. Why does my head feel like this?
+end
+explore Stumble through the morning
+then window | Open the window
+! sfx engine
+3 narr:deadpan | He opened the window, saw a bulldozer, found his slippers, and trudged off to wash.
+done
+then bath | Brush, shave and wash
+4-5 narr:deadpan/clipped, mechanical routine | Toothpaste. Scrub. The shaving mirror showed the ceiling, then a second bulldozer, then Arthur's stubble.
+done
+then kettle | Make coffee
+6 narr:deadpan/clipped and sleepy | Kettle. Plug. Fridge. Milk. Coffee. Yawn.
+7-10 think:flat/blank, half-asleep thought | That's a big bulldozer. // Yellow.
+done
+see radio | The radio
+1 narr:wry | Arthur worked in local radio. He told his friends it was more interesting than they imagined. It was. Most of them worked in advertising.
+done
+then wardrobe | Check the mirror
+11-12 think:think/foggy, piecing it together | The pub. Oh dear. I was angry about something. A bypass? Nobody wants a bypass. It'll sort itself out.
+13 narr:tense/slow, building to the penny dropping | He stuck out his tongue at the mirror. Yellow, he thought. The word drifted about his mind, looking for something to attach itself to.
+! wait 1.2
+14 > arthur:shock3/sudden horrified realisation | Bulldozer!
+! sfx slam
+done
+end
+
+== mud | In front of the bulldozer
+set garden
+music village
+play arthur door
+cast prosser prosser
+cast driver=worker driver
+talk
+14 narr:excited/brisk, comic narration | Fifteen seconds later he was flat on his back in the mud, directly in the path of a very large yellow bulldozer.
+! go arthur mud run
+! pose arthur lie
+! sfx squelch
+15 narr:wry/mock-solemn introduction | Mister L Prosser was forty, stout, shabby, and employed by the local council. Unknown to him, he was also directly descended from Genghis Khan.
+15 narr:deadpan | All that survived of that mighty bloodline was a fondness for small fur hats.
+16-17 prosser:pompous1/trying and failing to sound fierce | Come along, Mister Dent. You can't lie there forever, you know.
+! sfx squelch
+19 arthur:resolve/stubborn, squelching defiance | Try me. Let's see which of us rusts first.
+end
+game hold mud | Hold your ground in the mud
+pages 17-20
+cfg {"mode":"resist","time":8,"zone":0.32,"drift":0.6,"label":"Stay put","color":"#f0c030","lose":"You nearly got up"}
+tip Hold and release to keep your nerve in the band. Don't let the bulldozer shift you.
+cue 0.1 20 prosser:pompous/blustering, twisting his hat | This bypass must be built, and built it will be!
+cue 0.6 21 arthur:indignant | First I've heard of it. Why must it?
+end
+talk
+22-23 prosser:baffled/flummoxed bureaucrat | Why? It's a bypass. Bypasses have to be built. That's what they're for.
+24 narr:wry/dry, explanatory aside | A bypass lets people rush from A to B while others rush from B to A. Those living at C, in the middle, often wish everyone would simply make up their minds.
+25 narr:joke/amused aside | Mister Prosser longed for point D, far away from all of them, with a cottage and axes over the door. His wife preferred roses.
+end
+game quiz plans | Argue with Mr Prosser
+pages 26-43
+cfg {"soft":true}
+ask 27 prosser:pompous/officious and defensive | You had every right to object at the appropriate time, you know.
++ The appropriate time? I only heard yesterday!
+= 28 arthur:indignant/outraged, telling the story | A workman turned up yesterday. I asked if he'd come to clean the windows. He cleaned two, charged me a fiver, [outraged] and *then* said he'd come to knock the house down!
+- Oh. My mistake, then.
+= 27 think:firm/urging himself on | No, no. Don't give in that easily.
+ask 29 prosser:smug1/smug and bureaucratic | The plans have been available at the planning office for nine months.
++ You hardly went out of your way to tell anyone.
+= 30 arthur:sarcastic | You didn't exactly advertise them, did you? Say, by mentioning them to anybody.
+- Nine months? Fair enough.
+= 30 prosser:surprise/surprised and delighted | Oh! Really? [flustered] I mean, of course.
+ask 31 prosser:plead1/defensive | But they were on display!
++ In the cellar. With a torch.
+= 32 arthur:indignant | On display? I had to go down into the cellar!
+= > 33 prosser:deadpan/prim and matter-of-fact | That's the display department.
+= > 34 arthur:annoyed | With a torch.
+= 35 prosser:sheepish | The lights had probably failed.
+= > 36 arthur:deadpan | So had the stairs.
+- How very considerate of you.
+= 31 think:annoyed1 | That's not what I meant to say at all.
+ask 37 prosser:hope1/grasping at straws | Well, you did find the notice in the end, didn't you?
++ Yes. Behind the leopard warning.
+= 38 arthur:sarcastic/building, exasperated recital | Oh yes. At the bottom of a locked filing cabinet, in a disused lavatory, behind a door marked // Beware of the Leopard.
+- What notice?
+= 37 prosser:baffled | The one we've been discussing for the last ten minutes.
+end
+talk
+39-40 prosser:scorn1/sniffy and dismissive | It's hardly a very nice house.
+41 arthur:indignant1/hurt and defensive | I'm sorry. I happen to like it.
+> 42 prosser:cheery1 | You'll like the bypass.
+43 arthur:angry/snapping | Oh, do shut up and take your bypass away with you!
+44 narr:dread/mock-epic, then amused | For a moment Mister Prosser's mind filled with a strangely appealing vision of the house in flames. Such visions troubled him often.
+45-47 prosser:menace/nervous attempt at menace | Mister Dent. Do you know how much harm that bulldozer would come to if I let it roll right over you?
+48 arthur:doubt1 | How much?
+~ 49 prosser:cold | None whatsoever.
+! move prosser aside
+49 narr:joke | And he stormed off, nervously, wondering why a thousand horsemen were bellowing inside his head.
+50-51 narr:sly/sly, conspiratorial storyteller | None whatsoever was also precisely how much Arthur suspected that one of his dearest friends came not from Guildford, but from a small planet near Betelgeuse.
+end
+
+== ford | The man from Betelgeuse
+set garden noon
+music village
+play arthur mud lie
+cast prosser aside
+cast driver=worker aside2
+talk
+52 narr:tell/lively storyteller | This friend had landed on Earth fifteen years earlier and blended in nicely by posing as an unemployed actor.
+53 narr:wry | His one slip was in choosing a name. Skimping on research, he had settled on Ford Prefect, believing it would pass unnoticed.
+54 narr:explain/intrigued, slightly wary | Wiry ginger hair, eyes that blinked too seldom, and a grin just wide enough to make people guard their necks.
+55-58 narr:joke/relishing the anecdote | He gatecrashed university parties to heckle astrophysicists, and would stare up at the sky for ages. Asked what he was looking for, he'd say flying saucers. // Green ones.
+59-61 ford:joke/tipsy, slurring cheerfully | You don't happen to know the way to Betelgeuse, officer? Go home? I'm trying, friend. I'm trying.
+62-65 narr:proud/with a flourish | Any saucer would have done. After fifteen years stranded on so dull a planet, Ford was desperate for a lift. He was, in fact, a roving researcher for The Hitchhiker's Guide to the Galaxy.
+66-68 narr:wry | By lunchtime a routine had set in. Arthur lay in the mud demanding his lawyer, his mother, or something to read. The drivers drank coffee and studied their union rules.
+! show ford ford
+69-70 ford:breezy/casual, cheerful greeting | Hello, Arthur.
+71-72 arthur:surprise/pleasantly surprised | Ford! Hello. How are you?
+73 ford:breezy | Fine. Listen, are you busy?
+74 arthur:sarcastic/heavy, laboured sarcasm | Busy? Well, apart from lying in front of these bulldozers so they don't flatten my house, // no, not really. Why?
+75 narr:deadpan | Betelgeuse has no sarcasm.
+> ford:cheery1/brisk, missing the point entirely | Great. Anywhere we can talk?
+> 76 arthur:baffled | What?
+! pose ford crouch
+77-78 ford:urgent | We need to talk.
+79 arthur:flat | Fine. Talk.
+80-81 ford:urgent/pressing and conspiratorial | And drink. It's absolutely vital that we talk and drink. Right now, at the village pub.
+82 arthur:hysterical1/exasperated shouting | Don't you get it? That man wants to demolish my house!
+83-84 ford:baffled1/genuinely puzzled, helpful | Can't he do that while you're out?
+> 85 arthur:indignant3 | But I don't want him to!
+~ 86 ford:deadpan/small, flat realisation | Ah.
+87 arthur:annoyed | What's got into you, Ford?
+88 ford:urgent/intense and insistent | Nothing's wrong. I've got the biggest news of your life, and it has to be delivered over a drink at the Horse and Groom.
+89 arthur:baffled | Why there?
+~ 90 ford:grim | Because you're going to need a very large drink.
+end
+game hold janx | Resist Ford's stare
+pages 91-100
+cfg {"mode":"pull","time":9,"zone":0.3,"drift":0.8,"label":"Resist","color":"#e08040","lose":"Ford's stare wins"}
+tip Push back against Ford's will. Keep the needle in the band.
+cue 0.05 91-93 narr:explain/intrigued storyteller | Arthur felt his willpower sagging. Ford had learned this stare in a drinking game played in the spaceports of Orion Beta.
+cue 0.5 94-97 narr:joke/relishing it | Two players sit either side of a bottle of Old Janx Spirit and try, by sheer will, to tip it into the other's glass. The loser drinks, and loses faster.
+end
+talk
+98-99 narr:deadpan | The final loser pays a forfeit. // Ford usually played to lose.
+100-101 arthur:plead1/weakening, plaintive | But what about my house?
+102-103 ford:sly/a wicked idea dawning | He wants to knock it down?
+104 arthur:tell | Yes, he's building a...
+> 105 ford:sly | And he can't while you're lying there?
+> 106 arthur:tell | Yes, and...
+> 107 ford:smug/smooth and confident, then calling out | I think we can arrange something. [calling out loudly] Excuse me!
+108-109 prosser:nervous/wary, calling back | Yes? Has Mister Dent seen sense?
+! move prosser near
+end
+game quiz deal | Talk Mr Prosser into the mud
+pages 110-145
+cfg {"soft":true,"by":"ford"}
+ask 110 ford:sly/smooth negotiator | Suppose, just for now, that he hasn't. And suppose he stays here all day.
++ So your men will stand idle anyway?
+= 112-115 ford:sly | So your crew will be standing about doing nothing all day, yes?
+= prosser:doubt1/grudging | Possibly. Possibly.
+- So why not just go home?
+= 113 prosser:indignant1 | Go home? I have a bypass to build!
+ask 116 prosser:doubt | What are you getting at?
++ You don't actually need him here.
+= 116-118 ford:explain/slow, patient, persuasive | If you're stuck waiting anyway, you don't strictly // need him here.
+= 119-120 prosser:baffled/slowly, uneasily | Well, no. Not need, exactly.
+- Hit him with the bulldozer.
+= 117 prosser:shock/scandalised | I beg your pardon! This is a council matter!
+ask 121 ford:breezy/airy and reasonable | Then let's just take it as read that he's here, and we'll nip down to the pub for half an hour. Sound fair?
++ And we'll cover for you later.
+= 122-123 prosser:nervous/soothing, unsure who he's soothing | That sounds // perfectly reasonable.
+= 124 ford:warm/magnanimous | And if you fancy a quick one yourself later, we'll return the favour.
+= 125 prosser:flustered | Oh. Thank you. That's very kind of you.
+- Admit it's completely mad.
+= 122 prosser:relief | Oh, thank goodness. I thought it was just me.
+ask 126 ford:breezy/casually springing the trap | Right then. If you'd just come over here and lie down.
++ Somebody has to stop the bulldozers.
+= 127 prosser:shock | I beg your pardon?
+= 128-130 ford:explain/patiently, as to a child | My client, Mister Dent, will leave the mud on one condition only. That you take his place.
+= > 131 arthur:baffled | What are you on about?
+- Never mind, forget I asked.
+= 126 ford:joke1/muttering to himself | No, hold your nerve. He's nearly there.
+end
+talk
+132 prosser:think/spelling it out slowly | You want me to lie there.
+> 133 ford:deadpan | Yes.
+134 prosser:doubt | In front of the bulldozer.
+> 135 ford:deadpan | Yes.
+136 prosser:doubt | Instead of Mister Dent.
+> 137 ford:deadpan | Yes.
+~ 138 prosser:disgust1/faintly | In the mud.
+139 ford:polite | In, as you put it, the mud.
+140 narr:wry | Realising he had lost after all came as a strange comfort to Mister Prosser. The world made sense again.
+141 prosser:weary | {sigh} And in exchange, you'll take him off to the pub?
+142 ford:cheery1 | Exactly that.
+143-144 prosser:nervous/small and hopeful | Promise?
+> 145 ford:firm1 | Promise.
+146 ford:breezy | Up you get, Arthur. Let the gentleman lie down.
+! pose arthur idle
+! move arthur side
+! go prosser mud
+! pose prosser lie
+! sfx squelch
+147-148 narr:wry/wry sympathy | Mister Prosser lowered himself sadly into the mud, which oozed into his shoes. He often suspected his life was a dream, and wondered whether its owner was enjoying it.
+149-150 ford:firm/mock sternness | And no knocking the house down behind our backs, understood?
+151 prosser:gloom/glum, tangled formality | The very idea had not even started to consider the possibility of entering my head.
+! move driver near
+152 narr:epic/mock-heroic, then deflating | Somewhere in a higher dimension the mighty Khan roared with fury. [deflating, deadpan] Mister Prosser merely whimpered.
+! follow ford
+end
+explore Head down the lane to the pub
+see driver | The bulldozer driver
+108 driver:joke/gruff and cheeky | So is he a mental health hazard now? Because that's double time, that is.
+done
+see house | One last look at the house
+153-154 narr:deadpan | Ford knew it no longer mattered in the slightest whether the house came down. Arthur remained very worried indeed.
+done
+then lane | Walk to the village
+155 arthur:nervous | Can we really trust him?
+156 ford:breezy | Me? I'd trust him to the end of the Earth.
+157 arthur:doubt | Oh yes? And how far away is that?
+~ 158 ford:deadpan/offhand, checking his watch | About twelve minutes. [brisk] Come on, I need a drink.
+done
+end

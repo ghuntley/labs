@@ -1,0 +1,77 @@
+// 17. Fooled You. Film 2995-3213. Player: Dark Helmet, then Vespa, then Lone Starr.
+
+== hunt
+sandurz (command): Nobody rests! Keep looking!
+sandurz (weary): It's hopeless, sir. We've turned over half the moon.
+helmet (sneaky: sensing something): Hush. The Schwartz is near. I can feel it tingling.
+sandurz (surprise1): Here? The Schwartz?
+@ring
+== sense
+helmet (sneaky): Warmer. It's close.
+helmet (think): Somewhere beneath us.
+
+== hatch
+helmet (triumph1): Down there. Directly under my boots.
+@brush
+sandurz (surprise): By George, sir, a hidden hatch. And see the emblem? The letter Y.
+helmet (disgust): Yogurt.
+* helmet (disgust2): How I loathe Yogurt. Plain, vanilla, even the kind with fruit.
+sandurz (command1): I'll summon the assault team.
+> helmet (fear): Are you mad? We can't march in there. His Schwartz would flatten us.
+sandurz (confuse): Forgive me, sir, but isn't that a Schwartz on your own finger?
+helmet (whine): A lesser model. Yogurt received the upside. I was issued the downside.
+helmet (solemn1): Every Schwartz, Colonel, comes in two varieties.
+sandurz (confuse): In that case how do we reach the princess?
+@visor down
+* helmet (sly) {mask}: We stay put, and let the princess do the walking.
+
+// Inside. Roland's voice is Helmet's trick.
+== lure
+roland (tender: ghostly summons) {vo echo}: Vespa. Vespa, sweetheart. Can you hear your father?
+vespa (sleepy: waking): Daddy? Is that you?
+roland (tender) {vo echo}: It's me, darling. Your old dad. Come along to me.
+vespa (hope): I hear you, Daddy! Stay where you are!
+roland (sly1: coaxing) {vo echo}: That's it. Just follow the sound of my voice.
+dot (sleepy: stirring): Princess? Bit late for a stroll, isn't it?
+
+== lureBarks
+roland (warm) {vo echo}: This way, pumpkin. Nearly there.
+roland (sly) {vo echo}: Such a good girl. Keep coming.
+
+== reveal
+vespa (hope: tearful): Daddy? You're really here?
+* roland (sly: too smooth): In the flesh, my dear. Have I ever fibbed to you?
+@scan
+dot (panic): Vespa, back away! That's a phony!
+@transform
+vespa (fear3): Aaahh!
+@faint
+helmet (manic) {mask}: [laughs] Gotcha! Hook, line and tiara!
+@dotoff
+helmet (command) {mask}: Load them both on board. The princess goes to the royal suite.
+sandurz (calm): Right away, sir.
+helmet (triumph) {mask}: Victory wears a very large helmet tonight.
+
+== alarm
+dinks (panic: frantic chanting) {crowd}: Dink dink dink! Dink! Dink dink!
+starr (confuse): Slow down! What's the trouble?
+yogurt (sad: grave): Translation. The princess has been snatched.
+
+== late
+starr (anger): Spaceballs. We missed them by seconds.
+barf (hope: loyal): Chin up, boss. She isn't gone for good.
+
+== farewell
+starr (warm): Appreciate the full tank, Yogurt.
+yogurt (warm): On the house. And take this along.
+@toss
+yogurt (jokey1): For when the munchies strike.
+starr (confuse): You're giving me a fortune cookie?
+yogurt (solemn1): A word of advice. Crack first, chew second.
+starr (sad1): Will our paths cross again, do you think?
+* yogurt (hope: showbiz shrug): With decent box office? Look for me in the sequel. Spaceballs Two, The Quest for Additional Funding.
+@shake
+starr (surprise): Your ring. Yogurt, this is too much. I couldn't.
+yogurt (tender): Couldn't, schmouldn't. Keep it. A day may come.
+starr (tender): I owe you everything. Hope luck's on our side.
+dinks (warm: chanting farewell) {crowd}: Dink! Dink dink!

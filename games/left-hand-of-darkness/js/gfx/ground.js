@@ -1,7 +1,7 @@
 // Terrain, snow, water and wind-blown grass. Grew out of the ground code in Hyperion.
 import * as THREE from './three.js';
 import { tex } from './assets.js';
-import { patch, U, settings, noiseTexture } from './materials.js';
+import { patch, U, settings, noiseTexture, reliefOf } from './materials.js';
 import { ALBEDO } from './baked.js';
 import { rng } from '../util.js';
 
@@ -30,8 +30,13 @@ export async function terrain({ height, cx = 0, cz = 0, size = 4000, inner = 80,
   const snowy = white(a) ? 1 : 0, icy = b === 'ice' ? 1 : 0;
   const farA = snowy ? 'firn' : ['grass', 'forest', 'needles', 'stubble', 'mud'].includes(a) ? 'meadow' : a;
   const rockT = rock === 'cliff' ? 'cragface' : rock;
-  const N_ = t => (det ? tex(`tex/${t}_n.webp`, { srgb: false }) : null);
-  const [ta, tb, tr, tf, na, nb, nr] = await Promise.all([tex(`tex/${a}.webp`), tex(`tex/${b}.webp`), tex(`tex/${rockT}.webp`), tex(`tex/${farA}.webp`), N_(a), N_(b), N_(rockT)]);
+  const tier = settings.tier, nrm = det || tier > 0;
+  const N_ = t => (nrm ? tex(`tex/${t}_n.webp`, { srgb: false }) : null);
+  const H_ = t => (tier > 0 && reliefOf(t) ? tex(`tex/${t}_h.webp`, { srgb: false }) : null);
+  const [ta, tb, tr, tf, na, nb, nr, ha, hb, wear] = await Promise.all([tex(`tex/${a}.webp`), tex(`tex/${b}.webp`), tex(`tex/${rockT}.webp`), tex(`tex/${farA}.webp`), N_(a), N_(b), N_(rockT), H_(a), H_(b), tier ? tex('tex/wear.webp', { srgb: false }) : null]);
+  const pom = !!(ha || hb);
+  // ground relief reads a little deeper than on walls, since it is seen from above at a slant
+  const dep = (t, h) => (h ? reliefOf(t) * (white(t) ? 1.2 : t === 'ice' ? 0.5 : 1.1) : 0);
   const N = det ? Math.round(n * 1.35) : Math.round(n * 0.65), NZ = Math.round(N * Math.min(2.2, Math.max(1, innerZ / inner * 0.6)));
   const XS = axis(N, inner, size, 0.42), ZS = axis(NZ, innerZ, Math.max(size, innerZ + 3000), innerZ > inner * 1.5 ? 0.62 : 0.42);
   const W = XS.length, D = ZS.length, cnt = W * D, P = new Float32Array(cnt * 3), Mk = new Float32Array(cnt * 4);
@@ -84,8 +89,9 @@ export async function terrain({ height, cx = 0, cz = 0, size = 4000, inner = 80,
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
   const farGain = snowy ? 1 / lum('firn') : farA === 'meadow' ? 1 / lum('meadow') : 1 / lum(a);
   const rockGain = rockT === 'cragface' ? 0.11 / lum('cragface') : rockT === 'ice' ? 0.4 / lum('ice') : gain(rockT);
-  patch(mat, 'terrain' + (det ? 'd' : ''), {
-    uniforms: { tA: { value: ta }, tB: { value: tb }, tR: { value: tr }, tF: { value: tf }, tNA: { value: na }, tNB: { value: nb }, tNR: { value: nr },
+  patch(mat, 'terrain' + (det ? 'd' : '') + (pom ? 'p' + tier : ''), {
+    sss: pom && snowy ? ['vec3(.5,.75,1.)', '.6 * (1. - gSlope)'] : null,
+    uniforms: { ...(pom ? { tHA: { value: ha || hb }, tHB: { value: hb || ha }, tWear: { value: wear }, uG4: { value: new THREE.Vector4(dep(a, ha), dep(b, hb), a === 'floor' ? 1 : 0, b === 'floor' ? 1 : 0) } } : {}), tA: { value: ta }, tB: { value: tb }, tR: { value: tr }, tF: { value: tf }, tNA: { value: na }, tNB: { value: nb }, tNR: { value: nr },
       cA: { value: c(tintA, a) }, cT: { value: new THREE.Color(tintA ?? 0xffffff) }, cB: { value: c(tintB, b) }, cR: { value: new THREE.Color(tintR ?? (rockT === 'ice' ? 0x70b0ff : 0xffffff)).multiplyScalar(rockGain) },
       uTS: { value: new THREE.Vector4(1 / ((TILE[a] || 4) * scale), cap, snowy, slopeK) }, uG2: { value: new THREE.Vector4(gloss, icy, 1 / ((TILE[b] || 4.5) * scale), ripple) },
       uG3: { value: new THREE.Vector4(farGain, farA === a ? 0 : 1, white(b) ? 1 : 0, 1 / lum(rockT)) } },
@@ -93,12 +99,21 @@ export async function terrain({ height, cx = 0, cz = 0, size = 4000, inner = 80,
     vbegin: 'vMask = mask;',
     fhead: `uniform vec4 uPit; uniform sampler2D tA,tB,tR,tF,tNA,tNB,tNR; uniform vec3 cA,cB,cR,cT; uniform vec4 uTS,uG2,uG3; varying vec4 vMask;
 ${det ? '#define TDET' : ''}
+${nrm ? '#define TNRM' : ''}
 float L3(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
+float gSlope = 0.;
 #ifndef TDET
 vec3 tap(sampler2D t, vec2 uv, float far){ return texture2D(t,uv).rgb; }
 #else
 vec3 tap(sampler2D t, vec2 uv, float far){ vec3 a=texture2D(t,uv).rgb; vec3 b=texture2D(t,mat2(.8,.6,-.6,.8)*uv*.173+.37).rgb; return mix(a*(.7+.6*b/max(textureLod(t,uv,9.).rgb,.02)), b, far*.75); }
 #endif
+${pom ? `#define TPOM
+uniform sampler2D tHA, tHB, tWear; uniform vec4 uG4, uPom;
+float gH(vec2 p, float k, float lod){
+  if (k < .02) return textureLod(tHA, p*uTS.x, lod).r;
+  if (k > .98) return textureLod(tHB, p*uG2.z, lod).r;
+  return mix(textureLod(tHA, p*uTS.x, lod).r, textureLod(tHB, p*uG2.z, lod).r, k);
+}` : ''}
 // wind-carved snow: long asymmetric ridges
 float dune(vec2 p){
   vec2 q=mat2(.94,.34,-.34,.94)*p;
@@ -114,11 +129,46 @@ float dune(vec2 p){
       vec2 uv = vW.xz * uTS.x, uvb = vW.xz * uG2.z;
       float nz = texture2D(uNoise, vW.xz*.011).r, nz2 = texture2D(uNoise, vW.xz*.09).g;
       float macro = texture2D(uNoise, vW.xz*.0017).b;
+      float mk = vMask.x < -.5 ? smoothstep(.4,.65,nz) : vMask.x;
+      vec2 gp = vW.xz; float gh = .6, gsh = 1., gk = 0.;
+      #ifdef TPOM
+      {
+        float k0 = smoothstep(.32,.68, mk + (nz2-.5)*.45);
+        float D = mix(uG4.x, uG4.y, k0) * (1. - smoothstep(uPom.y*.5, uPom.y, dist)) * smoothstep(.6, .85, wn.y);
+        vec2 fw = fwidth(vW.xz); float lod = max(0., log2(max(fw.x, fw.y) * uTS.x * 512.) - .5);
+        if (D > .002 && uPom.x > 0.) {
+          gk = D / max(mix(uG4.x, uG4.y, k0), 1e-4);
+          vec3 V = toC / dist; float vy = max(V.y, .12);
+          vec2 full = -V.xz / vy * D;
+          float n = floor(mix(min(uPom.x, ${[0, 6, 10, 20, 32][tier]}.), max(4., uPom.x*.35), vy)), stp = 1./n;
+          float jit = fract(52.982*fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))));
+          float f = 0., pf = 0., pg = 1.;
+          for (int i = 0; i <= ${[0, 6, 10, 20, 32][tier]}; i++) {
+            f = i == 0 ? 0. : (float(i) - jit*.5) * stp;
+            if (float(i) >= n) f = 1.;
+            float gap = (1. - gH(gp + full*f, k0, lod)) - f;
+            if (gap <= 0.) { if (i > 0) f = mix(pf, f, saturate(pg / max(pg - gap, 1e-5))); break; }
+            pf = f; pg = gap;
+            if (float(i) >= n) break;
+          }
+          gp += full * f; uv = gp * uTS.x; uvb = gp * uG2.z;
+          gh = gH(gp, k0, lod);
+          ${tier >= 2 ? `vec3 Lw = inverseTransformDirection(uSunV, viewMatrix);
+          if (uPom.z > 0. && Lw.y > .03 && gh < .97) {
+            float rise = 1. - gh, occ = 0.; vec2 lo = Lw.xz / max(Lw.y, .15) * D * rise;
+            for (int i = 1; i <= ${[0, 0, 3, 6, 10][tier]}; i++) { if (float(i) > uPom.z) break; float t = (float(i) - jit*.5) / min(uPom.z, ${[0, 0, 3, 6, 10][tier]}.); occ = max(occ, (gH(gp + lo*t, k0, lod+.5) - (gh + rise*t)) * (1. - t*.6)); }
+            gsh = 1. - saturate(occ*5.) * mix(.85, .5, uTS.z) * gk;
+          }` : ''}
+        } else if (dist < 80.) gh = gH(gp, k0, lod);
+      }
+      #endif
       vec3 ca = tap(tA,uv,far)*cA;
       vec3 cb = tap(tB,uvb,far)*cB;
-      float mk = vMask.x < -.5 ? smoothstep(.4,.65,nz) : vMask.x;
       // the higher grains of each surface win at the boundary
       float hb = (L3(cb) - L3(ca)) * 1.5;
+      #ifdef TPOM
+      if (dist < 60. && mk > .05 && mk < .95) hb = mix(hb, (textureLod(tHB, uvb, 1.).r - textureLod(tHA, uv, 1.).r) * .8, .7);
+      #endif
       mk = smoothstep(.32,.68, mk + (nz2-.5)*.45 + clamp(hb,-.3,.3)*(1.-abs(mk*2.-1.)));
       vec3 fc = texture2D(tF, vW.xz*(uTS.z>.5?.006:.011)).rgb*uG3.x;
       if (uTS.z > .5) {
@@ -153,18 +203,29 @@ float dune(vec2 p){
       }
       gcol *= mix(.8 + .4*macro, .94 + .1*macro, uTS.z);
       if (uTS.y > 0.) gcol = mix(gcol, vec3(.8,.84,.9), smoothstep(uTS.y, uTS.y+120., vW.y + nz*120. + (clamp(rl,.3,2.)-1.)*60.) * smoothstep(.6,.8,wn.y+(macro-.5)*.2));
-      float ao = vMask.z;
+      float ao = vMask.z; gSlope = slope;
+      float gflaw = 0.;
+      #ifdef TPOM
+      { float nearG = (1. - smoothstep(30., 80., dist)) * (1. - slope);
+        float cv = mix(.32, .12, uTS.z) * (1. - mk*uG2.y*.7);
+        gcol *= mix(1., mix(1. - cv, 1. + cv*.3, smoothstep(.05, .75, gh)), nearG);
+        gcol *= 1. - mix(uG4.z, uG4.w, mk) * (1. - smoothstep(.1, .6, gh)) * .3 * nearG;
+        vec3 fl = texture2D(tWear, gp*.23).rgb; gflaw = fl.r - .4;
+        gcol *= 1. - gflaw * mix(.25, .06, uTS.z) * nearG; }
+      #endif
       diffuseColor.rgb = gcol * (1.-uWet*.35*(1.-uTS.z)) * vMask.y * mix(1., ao, .5);`,
-    rough: `#ifdef TDET
-      vec3 tn = mix(texture2D(tNA,uv).xyz, texture2D(tNB,uvb).xyz, mk); roughnessFactor = mix(mix(.9, tn.b, .6), .9, slope); nT = tn;
+    rough: `#ifdef TNRM
+      vec3 tn = mix(texture2D(tNA,uv).xyz, texture2D(tNB,uvb).xyz, mk); roughnessFactor = mix(mix(.9, tn.b, .6), .9, slope) + gflaw*.3; nT = tn;
       #endif
       roughnessFactor = mix(roughnessFactor, .16, uG2.x*mk*(1.-slope));`,
     normal: `{ vec3 pw = (vec3(0.,rbx.y,rbx.x)+vec3(rbz.x,rbz.y,0.))*1.3*slope;
-      #ifdef TDET
+      #ifdef TNRM
       vec2 dn = (nT.xy*2.-1.) * (1.-far*.85) * (1.-slope);
       vec2 dn2 = (texture2D(tNA, uv*.11).xy*2.-1.)*(1.-slope);
       dn = dn*mix(1.,.5,uTS.z) + dn2*mix(.6,.25,uTS.z);
-      pw += vec3(dn.x,0.,-dn.y)*.9;
+      pw += vec3(dn.x,0.,dn.y)*.9;
+      #endif
+      #ifdef TDET
       if (uTS.z > .5 && uG2.w > 0.) {
         float e = .25 + dist*.012, d0 = dune(vW.xz);
         vec2 dg = vec2(dune(vW.xz+vec2(e,0.))-d0, dune(vW.xz+vec2(0.,e))-d0)/e;
@@ -172,7 +233,7 @@ float dune(vec2 p){
       }
       #endif
       normal = normalize((viewMatrix*vec4(normalize(wn+pw),0.)).xyz); }`,
-    light: `{ float sv = mix(1., vMask.w, smoothstep(30., 70., dist));
+    light: `{ float sv = mix(1., vMask.w, smoothstep(30., 70., dist)) * mix(gsh, 1., slope);
         reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv;
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }
       if (uTS.z > .5) {

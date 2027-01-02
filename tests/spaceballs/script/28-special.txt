@@ -1,0 +1,68 @@
+// 28. The Special. Film 4810-5070. Player: Lone Starr, then the little alien for its number.
+
+== news
+newscaster (jokey: cheesy anchor) {tv}: [chuckles] Talk about a case of mog bites mailman!
+newscaster (solemn1) {tv}: Turning to grimmer headlines. Underworld figure Pizza the Hutt was discovered deceased this morning in his own limousine.
+* newscaster (solemn: straight faced) {tv}: Authorities believe the notorious half man, half deep dish became trapped inside and, growing peckish, consumed himself entirely.
+newscaster (joy1) {tv}: Stay with us for sports, and a man with a very small hat.
+@off
+barf (joy): [laughs] Did you catch that? Pizza's off the menu! The whole million stays in our pockets!
+starr (think: quiet, far away): Yeah. Ours.
+
+== home
+vespa (joy3): Daddy!
+roland (joy: overcome): My little girl! I'd given up hope of this hug. Safe and sound under my roof.
+roland (warm): And look who else has been counting the minutes.
+@nudge
+* valium (sleepy): Oh. Hi. Were you away somewhere?
+
+== order
+waitress (flirt: to Barf): Hey, handsome.
+waitress (flirt: to Lone Starr): Hey yourself, gorgeous. So what'll it be?
+starr (calm): Something quick. We're only stopped for fuel.
+waitress (weary1): Quick means the soup of the day or the house special.
+starr (calm1): Soup sounds safe.
+waitress (calm1): One soup.
+barf (flirt: distracted): I'll take a bowl of, uh. The special! Special for me.
+waitress (dry): Soup. Special. Inspired choices, gents.
+
+== tail
+customer (warm1): Could we get two orders of the moonfish, please?
+waitress (calm1): Sure thing. Drinks with
+@tail
+waitress (outrage): Mister! Kindly retrieve your tail from my dessert tray!
+* barf (jokey: innocent shrug): Can't be held responsible, darling. That tail files its own taxes.
+@howl
+@smack
+barf (confuse): What'd I do?
+
+== joke
+trucker (jokey: mid anecdote): Pitch black, no map, every one of us stumped. So old Earl walks up and pats a tree trunk.
+trucker (excite: building to it): Earl hollers, boys, I know right where we are. This here's Pluto!
+trucker (joy): We say Earl, how'd you figure that? And Earl says,
+* trucker (joy3: cracking up): easy! By the bark! [laughs] Get it? The bark!
+
+== sick
+@groan
+customer (nervous): Is your friend feeling poorly?
+trucker (jokey): Him? He adores that story. Kills him every time.
+@collapse
+customer (panic): Somebody fetch water!
+trucker (disgust): Skip the water! This calls for the pink stuff!
+barf (nervous2): Miss? Excuse me, miss! What was that gentleman having?
+waitress (calm): Him? House special.
+> barf (panic): I'll be switching to the soup.
+starr (dry): Wise.
+
+== alien
+@burst
+* kane (weary3: long-suffering sigh): Oh, not this again. Every time.
+@hat
+// An original patter song in place of the film's.
+alien (pompous: vaudeville barker): Good evening, space fans! Is this microphone on? Is anybody's dinner staying down?
+alien (joy: singing bouncy vaudeville patter): Howdy there, diner! Howdy there, chum! Pardon my entrance, I came from his tum!
+alien (joy: singing bouncy vaudeville patter): Order the special, you'll get a surprise! Kick up your heels and we'll all harmonize!
+alien (triumph: singing a big finish): That's my number, folks! I'm here all week! Tip your waitress and avoid the special!
+@exit
+| 0.8
+* both (nervous: in unison, quickly) {with=barf}: Could we get the bill?

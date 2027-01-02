@@ -1,0 +1,52 @@
+# 22 | Worldline | Book Five | Inside a frozen memory, Barry travels the length of his own life.
+
+== still | The still life | November 4, 2018
+set cafe frozen
+music ice
+play barry start
+cast julia seatB sit
+talk
+311-312 n:eerie/utterly still | The café stands motionless. A waiter fixed mid-stride. The river black as ink. Julia, waiting forever.
+312 barry@inner:wonder/awed whisper | So this is now.
+end
+explore Look back along your worldline
+need bend | The branch where Meghan lived
+312 n:wonder/luminous | Behind him his life spirals away like a trail of stars. One bright branch where he saved her.
+done
+need hotel | Three short branches
+312 n:solemn/brief | Three stubs, each ending in Slade's hotel.
+done
+need lives | The long loops
+312 n:tender/sweeping | Desert, snow, sea, heather, ice. And ten small spokes, each one more month with her.
+done
+then river | Swim upstream
+313 n:grand/accelerating | He turns against the current of his life. Memory is all he is. All anything is.
+done
+end
+
+== upstream | Upstream | 
+set void line
+music awe
+play barry start
+game run line | Travel up the river of memory
+pages 313-315
+cfg {"mode":"line","course":"line","len":1600}
+tip Steer through the moments of a life.
+cue 0.05 313 n:tender/drifting | Christmas lights sliding past the car windows. All three of them quiet and content.
+cue 0.25 313 n:warm/smiling | Grass stains on six-year-old knees. First steps in a Brooklyn apartment.
+cue 0.45 314 n:sad/gentle | His hand on his father's coffin. Fifteen years old.
+cue 0.62 314 n:wonder/hushed | An eclipse from the driveway in Portland. His father's astonished face.
+cue 0.8 314-315 n:tender/barely a whisper | Rain on a farmhouse roof. Leaf shadows over a crib. His mother singing in the next room.
+end
+talk
+315 n:eerie/seductive and soft | The first memory. Before any loss. He could stay inside it forever.
+? The first memory pulls at him.
+* Stay inside this memory.
+315 barry@inner:think/slowly waking | Hide in a painting because life broke my heart? That's what the chair always was.
+* Let it go.
+315 barry@inner:hope/release | I've spent enough lifetimes looking in the mirror.
+end?
+315-316 barry:firm/clear and free | No more going back. The joy and the pain come together. That's what being alive is.
+! color
+316 n:joy/radiant | The Hudson turns blue and begins to move. Laughter, cold air, the smell of coffee. Barry walks toward Julia.
+end

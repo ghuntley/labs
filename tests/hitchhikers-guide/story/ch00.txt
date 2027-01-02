@@ -1,0 +1,87 @@
+# 0 | Don't Panic | A small blue-green planet, a very stupid Thursday, and a remarkable book.
+
+== galaxy | The unfashionable end of the Galaxy
+set cosmos earth
+music cosmos
+play arthur start
+opt {"vision":true}
+talk
+2 narr:tell/grand, unhurried storyteller opening a tale | Out in the backwaters of the Galaxy, at the unfashionable end of its western arm, there burns an ordinary little yellow sun.
+end
+game fly approach | Find the insignificant planet
+pages 2-6
+cfg {"course":"cosmos","craft":"none","gates":10,"speed":55,"color":"#ffd060"}
+tip Steer through the rings toward the small blue-green planet.
+cue 0.02 3 narr:wry/lofty, then dryly amused | Ninety-two million miles from it circles a wholly unimportant blue-green world. Its inhabitants are descended from apes, and are still tremendously impressed by // digital watches.
+cue 0.3 4 narr:tell/confiding storyteller | This world has a problem. [dry correction] Or rather, had. Most of the people living on it were unhappy most of the time.
+cue 0.5 4 narr:wry/bemused, deadpan narration | Many cures were proposed. Nearly all involved shuffling small green bits of paper about, which was peculiar, since the paper itself seemed perfectly content.
+cue 0.75 5-6 narr:wry/wry and unhurried | So everyone stayed miserable, watch owners included. Some felt that leaving the trees had been a blunder. A few went further, and regretted ever leaving the sea.
+end
+
+== cafe | A café in Rickmansworth
+set cafe
+music village
+play girl=woman table sit
+talk
+7 narr:tell/lightly, with gentle irony | Then one Thursday, some two thousand years after a man got into terrible trouble for suggesting that people might try being kind to one another,
+7 narr:hope/warming with quiet wonder | a young woman sitting alone in a little café in Rickmansworth suddenly understood what had been going wrong all along.
+end
+explore Work out how to put the world right
+need cup | Stare into your tea
+7 girl:think/musing softly to herself | Everyone keeps trying to fix the world by moving money around. What if we've been looking at it backwards?
+done
+need window | Watch the people outside
+7 girl:think/thoughtful, an idea forming | They're all so busy being unhappy. And the answer is so simple. It's been right in front of us.
+done
+see paper | Glance at the newspaper
+8 narr:deadpan | Thursday's headlines promised nothing out of the ordinary. They were, in this respect, badly misinformed.
+done
+then napkin | Write the idea down
+7 girl:awe/breathless, dawning joy | Oh. Oh, that's it. That's really it!
+7 narr:hope/sincere and hopeful | This time the idea was right. It would work. And nobody would have to suffer for it.
+done
+end
+explore Get to a telephone and tell someone
+go phone | Reach the telephone
+! sfx rumble
+! fx shake
+8 narr:sad/wistful, then flatly matter-of-fact | Unfortunately, before she could reach a telephone, an appallingly stupid disaster struck, and the idea vanished for good.
+~~ 9 narr:deadpan/flat, perfectly timed deadpan | This is not her story.
+10 narr:tell/brisk storyteller moving on | It is, however, the story of that disaster, and of what came after.
+done
+end
+
+== book | A wholly remarkable book
+set cosmos guide
+music theme
+play arthur start
+opt {"vision":true}
+talk
+11 narr:tell/intriguing, building anticipation | It is also the story of a book. The Hitchhiker's Guide to the Galaxy. No one on Earth had ever published it, read it, or so much as heard of it.
+! sfx chime
+! guide The Hitchhiker's Guide to the Galaxy
+12-13 narr:proud/admiring, with a sly aside | A truly remarkable book all the same. Quite possibly the finest thing ever issued by the great publishers of Ursa Minor. [dry aside] Whom nobody on Earth had heard of either.
+end
+game quiz shelf | What makes the Guide so popular?
+pages 14-16
+cfg {"soft":true}
+ask 14 guide:cheery/polished, upbeat sales pitch | Welcome, traveller. I outsell the Celestial Home Care Omnibus and Fifty More Things to Do in Zero Gravity. And whose philosophical trilogy do I out-scandalise?
++ Oolon Colluphid's
+= 14 oolon:pompous/pompous, provocative author | Where God Went Wrong. Some More of God's Greatest Mistakes. And the new one: Who Is This God Person Anyway?
+- The Encyclopaedia Galactica's
+= 15 guide:scorn/airy disdain | That dusty old thing? Provocative? Hardly.
+- Arthur Dent's
+= 14 guide:baffled/politely puzzled | Arthur who? Never heard of him. Try again.
+ask 15 guide:explain/crisp and candid | On the more laid-back worlds of the Outer Eastern Rim, I have replaced the Encyclopaedia Galactica as the authority on everything. Why?
++ Cheaper, and friendlier cover
+= 15-16 guide:smug/candid, then smugly pleased | Quite right. I leave a great deal out, and much of what I put in is wildly wrong. But I cost a little less, and on my cover, in large and friendly letters, it says: // Don't Panic.
+- Greater accuracy
+= 15 guide:joke/amused, dismissive laugh | {chuckle} Accuracy? Oh, good heavens, no.
+- Fewer omissions
+= 15 guide:sheepish/cheerfully unrepentant | Omissions are rather a speciality of mine, I'm afraid.
+end
+talk
+17 narr:tell/settling in, warm storyteller | The story of that dreadful Thursday, and of how it all became tangled up with this extraordinary book, starts simply enough.
+~~ 18 narr:deadpan/plain and simple, after a pause | It starts with a house.
+! fade
+end

@@ -1,0 +1,64 @@
+# 28 | The Question | Forty-two. But forty-two what?
+
+== question | What was the question?
+set office old
+music gloom
+play loon=sage1 seat1 sit
+cast phouchg=sage2 seat2 sit
+opt {"tags":{"awake":true,"fortytwo":true}}
+talk
+0 narr:deadpan | It was a long while before anybody spoke.
+1-2 phouchg:whisper/terrified | They're going to lynch us, aren't they?
+3 deep:breezy/mildly | It was a tough assignment.
+! pose loon idle
+4 loon:indignant3/exploding | Forty-two? Seven and a half million years, and that's your result?
+5 deep:explain/patient and reasonable | I verified it with great care. It is correct. Frankly, I suspect your difficulty is never having understood the question.
+6 loon:hysterical | It was the Ultimate Question of Life, the Universe and Everything!
+7 deep:polite/long-suffering patience | Yes. But what actually is it?
+end
+game quiz meaning | Try to state the Question
+pages 8-11
+cfg {"soft":true}
+ask 7 deep:curious | Well? What is the question?
++ It's just... Everything?
+= 8-9 phouchg:sheepish/feebly | Well, you know. It's just Everything. // Everything.
+= 10 deep:firm | Exactly. Once you know what the question really is, you'll know what the answer means.
+- What is six times seven?
+= 10 deep:scorn1 | Do you imagine I needed seven and a half million years for that?
+- How many roads must one walk down?
+= 10 deep:deadpan | Closer in spirit. No.
+ask 10 deep:polite | Does that help?
++ Oh, terrific.
+= 11 phouchg:sarcastic/tearful | Oh, terrific.
+- Tremendously!
+= 11 loon:annoyed | It does not!
+end
+talk
+12 loon:plead/composing himself | All right. Can you please just tell us the Question?
+13-16 deep:curious | The Ultimate Question? Of Life, the Universe and Everything?
+> loon:urgent | Yes!
+~ 17-18 deep:deadpan | Tricky.
+19 loon:hope | But can you do it?
+~~ 20-21 deep:firm/flatly | No.
+! pose loon sit
+22 phouchg:grief1 | {groan} We're finished.
+23 deep:sly | But I can tell you who can.
+24-25 phouchg:hope3 | Who? Tell us!
+! music deep
+! cam console
+26-27 deep:epic/prophetic grandeur | I speak of the computer that is to come after me. One so infinitely subtle that organic life itself will form part of its circuitry.
+27 deep:epic3 | And you yourselves shall take new forms and go down into it, to steer its ten-million-year program. I shall design it, and I shall name it. It shall be called // the Earth.
+~ 28-29 phouchg:deadpan/unimpressed | What a dull name.
+! sfx zap
+! fx flash
+! cam off
+end
+
+== endtape | End of the tape
+set study
+music magrathea
+play arthur chair sit
+cast slarti near
+talk
+30-31 slarti:deadpan | End of the tape.
+end

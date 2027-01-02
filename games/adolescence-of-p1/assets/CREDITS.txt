@@ -1,0 +1,83 @@
+The Adolescence of P-1: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel The Adolescence of
+P-1 by Thomas J. Ryan (1977). The story, characters and world are his. This
+game is not affiliated with or endorsed by the author or publisher. Every
+machine and intrusion in it is make-believe.
+
+Ninety-six models of mainframes, terminals, furniture and vehicles were built
+in Blender for this game. Architecture, the worlds inside the machine, wear
+and decals, music and sound are generated in code. Rendered with three.js
+(MIT License).
+
+The following freely licensed assets were adapted, recoloured, simplified or
+retargeted.
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library, including its motion capture
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+(BVH conversion by Bruce Hahne.)
+
+TEXTURES, PROPS AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+american_walnut_veneer, ArmChair_01, asphalt_02, bar_chair_round_01,
+bark_brown_02, blue_metal_plate, book_encyclopedia_set_01, brown_leather,
+cardboard_box_01, CashRegister_01, ceiling_interior, clipboard,
+CoffeeTable_01, concrete_block_wall, concrete_debris,
+concrete_floor_worn_001, concrete_pavement, concrete_road_barrier,
+concrete_wall_008, corrugated_iron_02, dark_wood, desk_lamp_arm_01,
+dining_chair_02, dirty_carpet, drawer_cabinet, electric_stove,
+empty_warehouse_01, exterior_aircon_unit, fern_02, fir_sapling_medium,
+fire_hydrant, forest_leaves_02, grass_medium_01, gravel_floor, GreenChair_01,
+hangar_concrete_floor, hanging_industrial_lamp, hanging_picture_frame_01,
+hotel_room, industrial_microscope, industrial_storage_cart,
+industrial_sunset_puresky, interior_tiles, island_tree_01,
+kloofendal_48d_partly_cloudy_puresky, korean_fire_extinguisher_01,
+leafy_grass, long_white_tiles, metal_office_desk, metal_plate_02,
+metal_stool_01, metal_tool_chest, metal_trash_can, mid_century_lounge_chair,
+modern_wooden_cabinet, moonless_golf, oak_veneer_01,
+old_linoleum_flooring_01, old_military_crate, overcast_soil_puresky,
+painted_plaster_wall, painted_wooden_bench, plastic_monobloc_chair_01,
+plywood, poly_wool_herringbone, potted_plant_02, potted_plant_04,
+power_box_01, precast_concrete_wall, propane_tank, red_brick_03,
+retro_multimeter, ribbed_concrete_wall, ribbed_corduroy, rough_linen,
+round_wooden_table_01, SchoolChair_01, SchoolDesk_01, security_camera_01,
+Shelf_01, shrub_02, side_table_01, snow_02, Sofa_01, sofa_02,
+standing_chalkboard_01, steel_frame_shelves_01, street_lamp_01,
+studio_small_09, Television_01, terrazzo_tiles, tree_small_02,
+utility_box_01, vintage_microwave, vintage_radio_transceiver,
+vintage_suitcase, wall_clock, warm_bar, white_stucco, withered_grass,
+wood_floor_deck, wood_floor_worn, wooden_bookshelf_worn, wooden_panels,
+wooden_picnic_table, WoodenTable_01, worn_metal_rack, yellow_brick.
+
+MAPS
+Made with Natural Earth. Free vector and raster map data at naturalearthdata.com.
+
+VOICES
+Built with Fish Audio.
+
+Every voice is an original synthetic voice made for this game. None imitates
+a real actor, narrator or other person. Each character's reference voice was
+designed from a written description with Qwen3-TTS 12Hz 1.7B VoiceDesign by
+the Qwen team (Apache License 2.0), https://huggingface.co/Qwen.
+
+The performances were generated offline with Fish Audio Drama 3
+(https://huggingface.co/fishaudio/drama-3), in the pruned 4-bit edition
+drama-3-en-hi-gguf (https://huggingface.co/ps-naman/drama-3-en-hi-gguf),
+run with audio.cpp. These Fish Audio Materials are licensed under the Fish
+Audio Community License, Version 1.0. Copyright (c) 39 AI, INC. All Rights
+Reserved. Only the finished recordings ship with the game. Fish Audio does
+not sponsor or endorse it.
+
+FONTS
+Fraunces, Courier Prime, Barlow and VT323, SIL Open Font License 1.1.
+See fonts/OFL.txt.

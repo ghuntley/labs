@@ -1,0 +1,420 @@
+# Acting direction for individual lines: <opening words> | <direction>
+# A direction written "first, then second" turns partway through the line; "then@Word" names where.
+# Lines not listed here are played from their emotion in moods.json.
+
+# chapter 3
+I spent the morning abolishing t | wry, world-weary complaint from a tired statesman
+Every real invention, Ira, comes | amused storyteller, leaning in to share a secret
+Dave grew up in hill country so | folksy storyteller, savoring the tall tale
+There has got to be a job where | lazy, long-suffering complaint
+Giddap, mule. One of us is quitt | lazy grumbling with a hint of resolve
+So Dave joined the Navy. The wet | playful storyteller with a cheeky aside
+The Navy had a school that paid | delighted, amused storytelling
+He was short a few years of scho | admiring, amused storyteller
+Mister Lamb! How many seconds un | barking a sudden challenge, sharp and loud
+How on earth did you do that? | flabbergasted and incredulous
+I couldn't rightly say, sir. | sheepish, evasive drawl
+Too many, sir. | cheeky, deadpan wisecrack
+Think you're a genius? Memorize | indignant and exasperated, barking an order
+Twenty a day suit you, sir? | easygoing and obliging, innocently polite
+Hmph. Get started. | grudging, gruff approval
+My memory's awful, sir. | nervous, unconvincing excuse
+Only if you go first, sir. | cheeky, impertinent drawl
+You're a big fellow. How about f | sizing him up, scheming and persuasive
+Fencing. Of course you are. | dry, resigned exasperation
+Football breaks bones. A fencing | knowing, amused storyteller
+He only meant to stay out of tro | amused, understated storytelling
+Trouble was, he turned out to be | proud, amused storyteller landing the punchline
+I'm putting you in for fighters! | hearty, enthusiastic approval
+Watch my flags! Cut! | shouting urgent commands over engine noise
+What's this? You're asking for p | incredulous and exasperated
+Paid him not to farm? I don't be | astonished, half laughing in disbelief
+
+# chapter 4
+All right, Ira. Go ahead and fix | easy, good-humored surrender
+Minerva, record that. The Senior | delighted and relieved, trying to stay formal
+Well now. Who's the lady in the | amused, intrigued curiosity
+If Ira's off to a new planet, Mi | conspiratorial, casually scheming
+I would like that very much. | softly moved, quietly delighted
+Welcome to your new quarters. Tr | welcoming with a teasing warning
+We hid the monitors in the flowe | mischievous, gleeful confession
+Galahad! | sharp, scandalized scolding
+Real paper books. Somebody here | genuinely pleased and appreciative
+That is El Diablo. He believes h | dry, fond amusement
+He's welcome to it. I never argu | jovial and chuckling
+Two trees, just the right distan | fond, knowing affection
+Lazarus, I have sorted every pos | composed, precise and quietly proud
+More than half you have already | composed with a trace of dry humor
+Only half? I must be slipping. | mock disappointment, dry and amused
+I will note that as a maybe. | gently amused, intrigued
+Exploring the inside of a star, | serene, matter-of-fact offer
+Been there. Andy Libby and I did | breezy, offhand dismissal
+That is not in the Archives. | startled disbelief, composure slipping
+How much does it pay? | shrewd, businesslike curiosity
+Sounds lovely. Book it. | cheerful, naive enthusiasm
+Living on the sea floor, rebuilt | serene and perfectly straight-faced
+If I'm going to be a fish, make | boisterous, playful bravado
+I shall strike the frog. | amused, gracious concession
+I always liked frogs. | mild, easygoing shrug
+Going over a great waterfall in | serene, matter-of-fact offer
+Once it starts, you're just carg | serious and firm, a seasoned gambler
+Understood. Novelty with room fo | composed, thoughtful understanding
+Easy. Done it standing on my hea | outrageous, boastful bluff
+Only with a cushion. | sly, bargaining aside
+Is there any trade you have neve | genuinely curious and hopeful
+Farmer, lawyer, judge, doctor, p | breezy reminiscing, rattling off a list
+My ship had been seized, and for | candid, rueful storytelling
+Storyteller! What tale have you | calling out eagerly from a crowd
+Gather round, friends, and hear | booming, theatrical showman
+A comet! Go on! | excited, eager cheering
+It's an educational talk about t | dull, prim and pedantic
+Come back tomorrow. | listless, dismissive grumble
+And how does the captain escape | impatient, demanding heckle
+A coin in the bowl, and you'll f | sly, teasing showman holding out for payment
+Here, take two! | hearty, delighted laughter
+He turns left. The end. | flat, anticlimactic deadpan
+For the magistrate, my best. And | smooth, gracious flattery hiding a refusal
+You will go far here, stranger. | grudging, amused respect
+The magistrate can pay double. | arrogant and boastful
+Does the magistrate work for fre | blunt, indignant retort
+I fixed machines for the Tinkers | brisk, satisfied storytelling
+Should've charged more for that | breathless, laughing while running
+There's my ship. Keep the engine | urgent, breathless shout while running
+Lifted off with the inspector st | smug, gleeful storytelling with a sly pause
+
+# chapter 5
+Happy birthday! We would have pu | exuberant, playful birthday greeting
+One candle's plenty. A real wax | good-humored, playful insistence
+What did you wish for? | gently curious
+If I tell you, it goes in the Ar | sly, teasing refusal
+Is my English improving? I am le | eager and a little unsure
+Best way. Shakespeare never pass | hearty, encouraging approval
+There was a blind singer on Mars | fond, nostalgic storytelling
+Can you pay? | blunt, skeptical saloon keeper
+No. But your customers will. | cheeky, confident charm
+Sing along, friends! The worse y | rousing, joyful showman calling to the room
+Inside a week the place was pack | warm, fond reminiscence
+Twenty-odd years later I walked | delighted, proud storytelling
+I know that laugh. Come on in, o | overjoyed recognition, warmly welcoming
+Minerva, would you join me for s | gentle, casual invitation
+I cannot eat, Lazarus. | politely puzzled
+Company doesn't have to eat. | tender, reassuring kindness
+Then I have made myself a shape | hopeful and touched, softly pleased
+Much obliged. Pull up a chair, s | hearty, welcoming warmth
+One fifth of a second. It feels | strained, anxious and vulnerable
+I am aboard. All of me. | relieved, radiant joy
+Welcome aboard. Mind the clutter | warm, casual welcome
+Hear that? Wild geese. When they | wistful, melancholy longing
+Then I will find you somewhere w | tender, determined reassurance
+
+# chapter 6
+In those days, Minerva, I was a | nostalgic, fond storytelling
+Haul goods back and forth betwee | shrewd, knowing storyteller sharing a trade secret
+Easy does it. Cargo bruised is c | steady, careful advice
+That's what Andy always used to | fond, wistful remembrance
+Captain Sheffield! For you, my f | oily, ingratiating salesman
+A pleasure doing business, Capta | effusive, gloating satisfaction
+Times are hard. I can offer half | sly, feigned regret while lowballing
+Shame. The fellow across the squ | cool, casual bluff
+Across the square? Let us not be | flustered, hasty backpedaling
+Half sounds fair to me. | naive, trusting agreement
+I really need the money. | desperate, worn-out admission
+And where are you bound next, Ca | prying, overly casual curiosity
+Wherever the wind and the prices | airy, evasive charm
+A careful man. I respect that. | grudging, amused respect
+Valhalla, with a hold full of yo | open, guileless enthusiasm
+Into your debt, at this rate. | wry, grumbling joke
+Shall we say cost, plus a modest | smooth, coaxing offer
+Cost plus forty, and I'll put in | shrewd, confident counteroffer
+You rob me, Captain. Agreed! | hearty, good-natured laughter
+Let me tell you about my childho | earnest, rambling sincerity
+Valhalla. A fine, honest world, | dry, amused storyteller
+Goods from Blessed? We'll take t | hearty, eager welcome
+Good tools. These will fetch a f | satisfied, appraising pride
+I've been cold on a hundred plan | wry, shivering complaint
+Storm's coming, Captain. Best li | urgent shouted warning over the wind
+Landfall had no landing fee and | fond, appreciative storytelling
+Order up! Keep those plates movi | brisk, harried shouting in a busy kitchen
+Keep the menu short and the grid | cheerful, folksy advice
+You've done this before. | impressed and approving
+Once or twice. On five planets. | sly understatement with a boastful twist
+Privacy's as needful as company, | thoughtful, gently affectionate
+You once called a time machine m | genuinely curious, probing
+Because there ain't one. | blunt, amused dismissal
+Every jump through n-space slips | sly, quietly triumphant revelation
+I left it off your list. You ask | composed, innocently matter-of-fact
+
+# chapter 7
+New Beginnings was all open prai | expansive, fond frontier storytelling
+Morning, Buck. Where's your boss | friendly, easygoing greeting
+Looking for another loan, I expe | knowing, resigned amusement
+Banker! Just the man. I need a l | nervous, overly eager flattery
+Now you're talking, Banker! | greedy, delighted scheming
+Lend me a few thousand on him. I | anxious, wheedling plea
+No more loans, Clyde. But I'll b | firm, businesslike and unhurried
+Sell Buck? Well... maybe. | offended, wavering into temptation
+How much do you need this time? | patient, indulgent concern
+Twenty thousand. He's a talking | indignant, inflated sales pitch
+So am I a talking banker, and no | jovial wisecrack, then firm and final
+You're a hard man. | defeated, grudging complaint
+Twenty? Cheap at the price! | gullible, overeager delight
+Let me tell you what mules cost | earnest, lecturing tone
+Throw in a little extra and he's | sly, wheedling bargain
+Twelve, saddle included. Top dol | firm, final and unbothered
+Done. You old skinflint. | grudging, grumbling acceptance
+Ten, and falling every minute! | hot-headed, aggressive haggling
+Oh, all right. Name your figure. | soft-hearted, yielding
+Company that talks less than you | sly, pointed jab
+When times got tight, the town c | wry, foreboding storytelling
+Ernie, we're nationalizing your | pompous, self-important official
+It's nearly empty! Where's all t | shocked, sputtering outrage
+Out there, Duke. In plows and ba | patient, amused explanation with a pointed question
+Then what's a banknote worth? | anxious and bewildered
+My promise. Watch. | calm, deliberate confidence
+I set fire to a thousand-dollar | gleeful, mischievous storytelling
+Assets, liabilities... Can't we | overwhelmed, plaintive whining
+Keep your bank, Ernie. I don't w | exhausted, defeated surrender
+Not this trip, Zack. I've got a | easygoing, restless longing
+That's because nobody had the se | cheeky, confident wisecrack
+You've been Ernest Gibbons too l | knowing, friendly warning
+Then Ernest Gibbons leaves on yo | conspiratorial, satisfied scheming
+
+# chapter 8
+Here's how you pack for the wild | practical, instructive storytelling
+The cookstove goes. The harveste | wry, practical storytelling with mock sympathy
+Too much water fixes itself. You | easy, folksy common sense
+Sixteen mules. Twelve in harness | fond, proud storytelling
+Fritz and Lady Macbeth. Best lop | affectionate, proud storytelling
+Three weeks out from Separation, | expansive, reflective storytelling
+Six-legged and hungry. The mules | tense, gritty storytelling with grim satisfaction
+Green, up ahead. Where there's g | hopeful relief
+Fritz came back from scouting wi | delighted, lively storytelling
+One wagon at a time down to the | wry, contented storytelling
+We made it through Hopeless Pass | awed relief, then@Then stunned dismay
+Minerva, some days we gained not | weary, grave and candid
+Three turns round that tree. Ste | tense, controlled concentration
+Hold it! Hold it... There she go | straining, urgent alarm, then@There careful relief
+
+# chapter 9
+And then the gorge let go of us. | breathless awe, expansive wonder
+No human had ever stood there. I | hushed, tender wonder
+Home, Buck. That river's yours. | tender, affectionate gratitude
+That valley would grow anything. | fond storytelling with a mischievous turn
+Picture a six-legged triceratops | amused, vivid storytelling
+One dragon can eat a whole field | grumbling, amused storytelling
+I'd hauled the gears over the mo | proud, satisfied storytelling
+Till the wind blew, ten mules wa | sly, pleased storytelling
+Buck not tired. Buck a little ti | stubborn denial, then sheepish admission
+Mud and straw, dried in the sun. | practical, contented storytelling
+Come sundown, the little lopers | low, ominous suspense
+That's it! Send them back to the | rousing, triumphant battle cry
+Buck was old when we set out, an | sorrowful, tender remembrance
+I cut his name in a stone, and u | deeply tender, moved, holding back grief
+Seven years on, the first wagon | grave, regretful foreboding
+Hear that, boys? He's nervous. | mocking, menacing laughter
+You out here all by yourself, fr | sly, probing menace
+Just me and a dozen very bad-tem | cool, unbothered warning
+Mules. Right. | uneasy, backing down
+All alone. Stay as long as you l | naive, overfriendly welcome
+Why do you ask? | nervous and suspicious
+We'll take that pasture by the r | brusque, entitled demand
+Valley's forty miles long. Pick | cold, steely refusal
+We'll think it over. | grudging, sullen retreat
+How about half my herd instead? | nervous, placating offer
+How about you invite us in for s | sly, insinuating menace
+Supper's on the porch. Guns stay | level, unyielding firmness
+You always this unfriendly? | irritated, sneering challenge
+Only if you're cooking. | cheeky, needling wisecrack
+Come in, come in. Let me show yo | gullible, overeager hospitality
+They came back after dark for wh | cold, grim storytelling with dark satisfaction
+Quiet now. Let them think I'm as | hushed, tense whisper
+Spread out. Find him! | barking an angry order
+By sunrise the Montgomerys were | dry, satisfied storytelling
+After them came better neighbors | hopeful, heartfelt storytelling
+Thank you for telling me all thi | sincere, gentle gratitude
+Leave that part out of the noteb | gruff, embarrassed deflection hiding affection
+
+# chapter 10
+In due course I followed the Sen | formal, amused archivist narrating
+Ancestor. What an honor. | reverent, earnest admiration
+Call me Lazarus. And welcome to | gruff correction warming into a hearty welcome
+The only colony, he means. | dry, deadpan aside
+Marvelous! That goes straight in | giddy scholarly delight
+Chairwoman Arabelle asks you to | polite, slightly hesitant inquiry
+If history books a battle for Tu | breezy, cheeky wisecrack
+I did try to tell her. | dry, long-suffering amusement
+What's she paying per battle? | sly, mercenary curiosity
+Battles teach us who we are. I'l | pompous, solemn agreement
+Then what would you visit in the | genuinely curious
+Peaceful things. The Parthenon w | dreamy, wistful wonder
+Now that I would gladly read. | warmly charmed
+I'll draw up a full itinerary fo | stiff, obliging formality
+My business. | curt, irritable dismissal
+I really should return to Secund | awkward, dutiful reluctance
+Edit them here. Or burn them. Ei | generous, teasing hospitality
+Well. Perhaps a short stay. | tempted, shyly pleased
+Put in everything. Especially th | vain, boastful enthusiasm
+Print one word and I'll sue. | blustering, outraged threat
+Athene tells me every word since | sly, needling revelation
+Rescue? Kidnapped is the word. | indignant, offended correction
+Fine. You can quote me. | resigned, careless shrug
+Welcome home! I'm Pallas Athene, | bubbly, exuberant welcome
+Copied from a house in Pompeii. | proud host with a playful twist
+I planted all this. Athene says | mock-wounded, playful complaint
+You planted it beautifully. Upsi | sweet, teasing deadpan
+Justin, a copy of the entire Arc | sly, conspiratorial reveal
+The entire Archives? Here? | astonished, breathless disbelief
+Tell him what you're planning, L | exasperated, worried insistence
+To travel in time you need a clo | intriguing, measured narration
+I left Andy Libby circling a pla | grave and reflective, remembering an old friend
+You fly. I'll cook. Somebody has | affectionate, teasing loyalty
+Coming up on the beacon's last k | clear, composed announcement
+It's a funny thing, Lazarus. The | gentle, musing wonder
+There! Dead ahead. We found him. | excited, relieved discovery
+Hello, Andy. Sorry I took so lon | deeply tender, moved and apologetic
+1919 to 1929. Jazz, Model T Ford | enthusiastic, confident sales pitch
+And if something goes wrong? | cautious, probing concern
+Pick me up at the big meteor cra | brisk, practical confidence
+Letters sent forward through the | eager, scholarly explanation
+Three law firms, a bank, and a t | precise, businesslike recital
+Come back in one piece. That's a | affectionate concern disguised as an order
+Doctor, I intend to be bored sti | jaunty, reassuring wisecrack
+
+# chapter 11
+Home. Real grass, real sky, and | hushed, overwhelmed homecoming wonder
+Nice bull. Reasonable bull! | panicked, pleading and comic while running
+So much for a quiet landing. | out of breath, rueful exhaustion
+And half the money in my pocket | dawning, worried realization
+Morning, stranger. Passing throu | folksy, watchful suspicion
+What line of work are you in? | probing, skeptical questioning
+Farm raised. Handy with engines. | open, friendly and plainspoken
+That's an honest answer. | approving, satisfied
+I'm a traveler from the forty-th | grand, oblivious announcement
+Oh, this and that. | shifty, evasive mumble
+You're not one of those agitator | narrowing suspicion, probing
+Me? I can't even get a mule to f | self-deprecating, folksy humor
+All right, all right. | hearty, disarmed laughter
+Do you know who I am? | haughty, offended arrogance
+Got a name, son? | casual, curious questioning
+Ted Bronson. Point me to some wo | confident, friendly charm
+Try the blacksmith, Ted. | friendly, helpful send-off
+Does it matter? | surly, defensive retort
+Lazarus Long, of the planet Tert | oblivious, matter-of-fact
+See if you can start that Ford. | sly, challenging test
+Somebody pulled a wire loose. He | amused, knowing realization
+Spark back, throttle open, thumb | focused, methodical concentration
+Any day now. | impatient, sarcastic jab
+Hmph. Now get on that forge and | grudging approval barked as an order
+He never mentioned the wire. Nei | knowing, amused storytelling
+That evening I patched a tire fo | easygoing, pleasant storytelling
+Fireflies, dust, and a brass hor | nostalgic, contented delight
+Railroad's just ahead. You can c | kindly, helpful farewell
+I rode a freight train into Kans | brisk, purposeful storytelling
+Mister Chapman, Ira Howard sent | calm, deliberate, delivering a password
+Mister Howard has been gone fort | startled disbelief, then@But hushed composure
+Each envelope addressed to a dif | sly, pleased storytelling
+To be held until the year 2100? | fussy disapproval, then solemn duty
+This country joins the war in 19 | overconfident, breezy storytelling with dramatic irony
+
+# chapter 12
+I needed travel money, and Kansa | sly, mischievous storytelling
+Rack 'em up, professor? Dollar a | cocky, baiting hustler
+Miss a couple first. Let him fee | sly, calculating scheming
+Say, you hustled me! | outraged, indignant accusation
+I put the winnings on Wilson to | smug, self-satisfied storytelling
+Gramp. Younger than I ever knew | awestruck, deeply moved recognition
+Don't hand me a line of hogwash, | cantankerous, suspicious scolding
+What do you do for a living, Mis | sharp, probing interrogation
+I've hustled some pool. These da | candid, unapologetic honesty
+Pool's an honest game. Sit down. | grudging, dry approval
+I'm a captain of industry, sir. | pompous boasting
+A little of everything, nothing | shifty evasion
+Where'd you say you were from? | sly, testing curiosity
+Here and there. I never had much | rueful, understated evasion
+Hm. Keep your secrets, then. You | gruff, accepting concession
+Right here in Kansas City. You'd | eager, overly familiar
+Old Boston family. Very distingu | snooty, pretentious boasting
+What do you make of this war in | shrewd, testing curiosity
+I make it a fine reason to stay | dry, pragmatic wit
+Can't argue with the sentiment. | hearty, approving laughter
+We'd clean it up in a month. | cocky, naive bravado
+Good for the price of steel. | cynical, mercenary slyness
+He taught me this opening. Or he | fond, amused nostalgia
+Stop grinning and defend your qu | gruff, impatient scolding
+Good game, Ted. Come by again. | gruff but genuine warmth
+April 1917. Congress declared wa | grave, ominous storytelling
+They turned me away, Ted! Said I | furious, wounded indignation
+When do you sign up? | fierce, piercing challenge
+Mister Johnson, getting into thi | grave, earnest conviction
+Then I've nothing more to say to | icy, disappointed dismissal
+I had gold in my belt and a trai | heavy, conflicted regret
+Of all the fool things. Where's | rueful, resigned determination
+Private Bronson, reporting, sir. | crisp, steady military report
+Well, I'll be. You enlisted? Aft | astonished, delighted disbelief
+I never said I wouldn't. I said | wry, sheepish correction
+Give me your hand, son. I'm prou | deeply moved, gruff pride
+
+# chapter 13
+Camp Funston had two kinds of we | wry, brisk storytelling
+The Army was amazed how much a r | sly, amused storytelling
+Corporal, my feet are killing me | exhausted, whining complaint
+Feet grow back. Keep in step! | barking like a drill sergeant, gruff humor
+They hated me by Tuesday. By spr | fond, proud storytelling
+Captain Brian Smith. My father. | stunned recognition, then brisk self-correction
+That's not the answer I expected | curt, displeased officer
+How do we find out which men nev | thoughtful, probing question
+One extra column on the weekly r | crisp, efficient and respectful
+Now that's soldiering. | delighted, hearty approval
+Well, sir, in my experience of m | earnest, long-winded lecturing
+Why did you turn down officer sc | curious, probing
+Takes a year, sir. I was afraid | confident, patriotic bluff
+Just what the old man said you'd | amused, affectionate recognition
+Lieutenants have a very short li | blunt, clinical candor
+Officers have to salute too much | flippant, cheeky joke
+They're asking for my best instr | grave, searching concern
+I go where the Army sends me, si | steady, dutiful composure
+Spoken like a regular. | quiet, approving respect
+Honestly, sir? Not even slightly | frightened, candid admission
+Ship me tonight, sir! I'll finis | overeager, reckless bravado
+Instructor. Behind the lines. I | grumbling self-reassurance
+They gave me a weekend pass befo | fond, amused storytelling
+Home Guard, Sergeant. Somebody's | beaming, puffed-up pride
+Keep your head down and your fee | gruff, caring advice
+A hundred thousand bulbs strung | nostalgic, delighted wonder
+Dear family. Having a fine time. | wry, breezy dictation
+Come home, Ted. | tender, gruff farewell heavy with feeling
+That's the plan, sir. That's alw | warm, reassuring, a little wistful
+
+# chapter 14
+My sergeant's stripes didn't sur | wry, rueful storytelling
+Bronson. Wire-cutting party toni | curt, impatient command
+I volunteered in April of last y | deadpan, weary insolence
+Then it's an order. Take three m | cold, final order
+I'll go, Corporal. | steady, quiet courage
+Bravest thing I heard all war, f | weary, rueful admiration
+Stay close to me, Dinkowski. Whe | steady, protective reassurance
+Belly down. Nice and slow. | hushed, tense whisper
+Corporal, I can't see the way ba | frightened, trembling whisper
+Find the Dipper. Follow it to th | hushed, calm reassurance
+I see it. I've got it, Corporal. | breathless, hopeful relief
+Corporal! Help! I'm hit! | panicked, agonized cry for help
+He's one of mine. I'm going back | fierce, unshakable resolve
+Hold on to me. I've got you! | straining, fierce encouragement
+Something hit me like a falling | dazed, faint and exhausted
+And high up, I heard the wild ge | faint, tender wonder
+There is no time and no space. O | serene, enigmatic and vast
+Then let me see your face. | defiant, demanding challenge
+Find a mirror. Or change the rul | enigmatic, gently amused
+Out of my light, all of you. Gal | sharp, commanding urgency
+You are not going anywhere, you | fierce, desperate determination through emotion
+Pulse is coming up. He's stabili | breathless relief
+Justin worked it out. Your lette | warm, relieved explanation
+For once, careful records were o | modest, dry satisfaction
+Bad dream. Did anybody... write | groggy, faint, with dawning suspicion
+So ends the record, as far as I | measured, conclusive storytelling
+One last question for the Archiv | earnest, hopeful anticipation
+Perfect. I have my closing line. | delighted scholarly triumph
+What have twenty-three centuries | gentle, sincere curiosity
+Recorder off. Good night, Lazaru | gentle, fond farewell
+Write this down. The meaning of | portentous, mock-solemn buildup
+Chapter one. In the beginning, I | grandiose, pompous boasting

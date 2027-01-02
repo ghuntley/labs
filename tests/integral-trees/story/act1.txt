@@ -1,0 +1,229 @@
+# 0 | Discipline | Five hundred years after the mutiny, something is still watching the Smoke Ring.
+
+@ scan | Sweep the Smoke Ring for signs of life
+n:grand/hushed grandeur, opening an epic | Around a dying star no wider than a city turns a ring of living air. They call it the Smoke Ring.
+kendy:weary/long-suffering impatience held under control | Five hundred years. I was never an impatient man, even before they made me a machine. What are they doing in there?
+n:wonder | Ponds drift like worlds. Forests float without roots. And trees a hundred kilometers long point inward like the spokes of a wheel.
+> kendy:dry | Claire Dalton called it a Christmas wreath. None of the rest of us had ever seen one.
+
+@ gold | Survey the storm around Goldblatt's World
+kendy:think | Goldblatt's World. The stripped heart of a gas giant, still bleeding its air into the ring. I keep my distance.
+kendy:solemn | Their ancestors were mutineers. My duty is to bring their children back to the State. If any children remain.
+> kendy:surprise/sudden sharp attention | There. The light of hydrogen burning in oxygen.
+
+@ contact | Lock the maser onto the distant CARM
+kendy:cold/a ritual call repeated for centuries | Kendy for the State. Kendy for the State.
+> voice:cold | Receiving.
+> kendy:firm | Status. Give me your course for the past hour.
+
+@ trace | Follow the CARM's erratic flight path
+kendy:confused/puzzling it over, then intrigued | A tangle of turns. Fuel thrown away. A malfunction? Or a battle.
+kendy:firm | Switch to my command.
+voice:fear/a glitching, agonized machine cry | Command refused!
+kendy:dry | They cut the autopilot, of course. Give me a video link to the crew.
+voice:cold | Denied.
+> kendy:sly/quietly delighted | Denied, not disconnected. A lock can be picked.
+
+@ call | Hail the crew
+kendy:grand/seductive, magnificent promise | Citizen, this is Kendy for the State. Answer me, and your reward will pass anything you can imagine.
+> voice:cold | Signal lost.
+> kendy:sly/musing darkly | War would be an encouraging sign. Civilizations are built against enemies.
+> n:dread | Aboard the ramship Discipline, Sharls Davis Kendy waited.
+
+? lore1 | The seeder ramship | n:think | Discipline was built to seed young worlds with life. Eight of its ten service craft vanished into the ring with the mutineers.
+? lore2 | L2 | kendy:think | I hold station at the point of balance behind Goldblatt's World. Even here, the thin gas wears at my hull.
+
+# 1 | Quinn Tuft | Gavving climbs above the tuft for his first hunt.
+
+@ climb | Climb up through the foliage to open sky
+n:tell | Gavving had lived his whole life inside Quinn Tuft, in a green twilight that tasted of spun sugar. Lately the green had turned brown.
+gavving:cross/grumbling, sniffling | {sniff} Dry as rope. I'd give anything for real meat.
+harp:warm/calling down cheerfully | Keep coming, Gavving! Stay close to the trunk!
+> gavving:wonder/overwhelmed, seeing the sky for the first time | The trunk just goes on forever. And that speck of green at the end. That's the far tuft?
+
+@ windward | Follow Laython around the trunk into the wind
+harp:calm | Let's get around to the lee side, out of this gale.
+laython:scorn | And catch what? Everything worth eating comes out of the wind!
+harp:firm/mildly insistent | We're here to watch for floods. If a pond brushes the tree, somebody has to warn the tribe.
+laython:cross | What pond? Look around. We're too close to Voy. You said so yourself.
+n:sad | The last flood had carried Gavving's father into the sky.
+> laython:shout/excited shout | Dinner! Out there, to port!
+
+@ spot | Watch the creature riding the wind
+harp:tense | Long and thin. Flying tail first. It's trying to miss us.
+harp:dread | Swordbird. Nobody sane hunts a swordbird.
+laython:firm/eager and reckless | It's got fluff growing over one eye! The thing's half blind and starving, same as us.
+> laython:shout/reckless, gleeful taunting | I say we go for Gold! Hey! Over here, you copsik! Fresh meat!
+
+@ anchor | Anchor your line and harpoon the swordbird
+harp:urgent | Sink a spike and tie on! Never lose your line!
+gavving:fear | It's turning. It's coming for us!
+> gavving:surprise | It swallowed my harpoon! I've got it! Harp, where do I hurt it?
+> harp:urgent | The eyes! Go for the eyes!
+
+@ fight | Fight the swordbird
+n:tense | The beast struck the trunk hard enough to shake the world. Laython's grapnel bit deep.
+gavving:fear/crying out | It's pulling me loose!
+> n:dread | One stroke of that serrated tail parted Gavving's line. Laython was not so lucky.
+> harp:grief/hoarse, stunned | Laython!
+
+@ musrum | Catch what the wind brings
+n:sad | For four days they waited for a miracle. The wind brought them one battered musrum.
+> harp:weary | Better than nothing. Barely.
+
+@ scientist | Meanwhile, in the Scientist's hut
+scientist:weary/bitter exhaustion | Martal is dead. A drillbit got into her. I dug it out, and it made no difference.
+grad:angry/controlled fury | Why am I on this expedition? You let the Chairman blame me for the drought!
+scientist:solemn | I did. Every living thing has a way back to the heart of the ring, Jeffer. Even trees.
+grad:scorn | And you're betting my life on a guess.
+scientist:tender/guilty and grave | Take the reader and the cassettes. If I'm right, you and those who climb with you are all that will be left.
+scientist:think/reading an old record aloud | The founders wrote that the trees stand under terrible strain, with a fifth of a gravity at each tuft and a hurricane that never stops.
+> grad:wonder | They saw the trees from the outside.
+
+@ commons | Return through the tunnels to the Commons
+clave:warm/busy and good-natured | Harpoons, spikes, jet pods. Jayan, is Jinny back with the grindstone?
+jayan:tense | Not yet. Clave, there's no foliage on the trunk. What will we eat?
+clave:brave | We'll find something. That's the whole point of going.
+king:curious | Is it a hunting trip? Can I come?
+mayrin:scorn/venomous | My father and I arranged this little trip together. I hope you fall into the sky.
+clave:dry | I hope I don't. Could you fetch us nine blankets?
+harp:joke/relishing a favorite tale | Did I ever tell you how Glory ran the cookpot clean through the turkey pen? Turkeys all over the sky!
+> gavving:fear/low and anxious | The Chairman's out of the dark. We're in trouble.
+
+@ report | Face the Chairman
+harp:solemn | Food for the tribe.
+chairman:tense | Where is Laython?
+harp:sad | Lost.
+chairman:angry | My son is lost, and you bring me poetry? You went after a swordbird?
+n:tell | Harp told it lean, and made a hero of the dead.
+> chairman:sad/grieving, then hardening | Perhaps he'll find another tree. Gavving, an expedition goes up the trunk. You will go with it.
+
+? lore1 | Fluff | n:think | Fluff is a green parasite that roots in living flesh. The only cure is to sit in darkness until it withers.
+? lore2 | The passing of Gold | grad:think | Since Gold swung past us, the days have shrunk. Eight of them pass between sleeps now, where once there were two.
+? lore3 | Harp | grad:curious | Harp stands under two meters, with toes that can't grip. We call him a dwarf. He looks exactly like the founders.
+
+# 2 | Leavetaking | Nine citizens are sent up the trunk.
+
+@ funeral | Attend Martal's rites at the treemouth
+n:solemn | Everything in Quinn Tuft drifts west in the end, into the funnel of the treemouth. Even the huts. Even the dead.
+harp:shy | I'm sorry. If Laython were alive, you wouldn't be going.
+gavving:curious | You could volunteer. Think of the stories.
+harp:sly/changing the subject | Nine of you. And rumor says Clave is leading.
+scientist:solemn/formal eulogy | We thank Martal for this last gift to the tree. One day each of us will pay the same debt.
+> n:joke/gently amused | Behind the mourners, four solemn boys were quietly kicking ripe copter plants into a buzzing cloud.
+
+@ gather | Gather your gear in the Commons
+grad:cross/under his breath | Oh, treefodder. Look at this crew.
+n:tell | Merril, who walked on her arms. One-legged Jiovan. Glory of the turkeys. And Alfin, sour keeper of the treemouth.
+clave:brave/brisk and hearty | Good pile. Split it up. Four spikes each, a few rocks, and don't lose your pack.
+alfin:cross | What exactly are we looking for on a bare trunk?
+clave:firm | Anything that saves the tribe. Whatever it is, it isn't down here.
+alfin:scorn | We're being thrown out. Nine fewer mouths.
+> clave:shout/booming | Then stay, Alfin! Explain to them why you stayed!
+> alfin:shy/barely audible | I'm coming.
+
+@ ascend | Begin the climb up the trunk
+clave:brave | Fill your packs with foliage. It's the last we'll see for a long while.
+gavving:pain/straining | These claw sandals keep slipping.
+n:tell | The tide pulled them down, and gently in against the bark, as though the whole tree leaned.
+> jayan:sad/choked up, looking back | Goodbye, home.
+
+@ alfin | Wait for Alfin
+clave:tease | Need a pair of sandals, Alfin?
+alfin:angry/bitter and low | What's the difference? We're all dead. The Chairman's thrown away everyone who can't hurt him.
+clave:sly | Or I come home with a miracle and take his chair.
+alfin:menace/sly and ugly | Glory will knock somebody off. Higher up, one little bump would send her home the fast way.
+> clave:menace/quiet and deadly | That's what I thought. You're the danger here, Alfin. Cross me and you'll take the fast way down yourself.
+> clave:firm | Save your anger. You'll need it.
+
+? lore1 | Feed the tree | n:dry | To feed the tree meant to carry waste to the treemouth. It also meant to die.
+? lore2 | The falling jumper | n:joke | The Scientist's pale blue uniform had been cut for a founder. It left a wide band of his belly in the open air.
+? lore3 | Last of his line | gavving:sad | Four brothers and a sister, all gone too young. I'm the last of my family.
+
+# 3 | The Trunk | Water, old markings, and something waiting in the bark.
+
+@ catch | Stay close behind Glory
+n:tell | Day and night wheeled past as they climbed. Tired hands began to slip.
+glory:fear | {gasp} I can't hold on!
+gavving:brave | Keep going. I'm right behind you. I'll catch you.
+> glory:shy | Thank you.
+
+@ water | Cross to the stream on the eastern side
+clave:shout | Anybody thirsty? Swing east!
+grad:joy | Up here! A whole boulder stuck in the trunk!
+glory:shy | Is there a limit on how much we drink?
+> clave:joy/roaring with laughter | Drink! Bathe! Have a water fight! Who's going to stop us?
+> merril:joy | {laugh} Oh, that's cold!
+
+@ mark | Carve the Q back into the tribal mark
+grad:urgent | Stop! Those are the Quinn markings. Dig out the Q and leave the D alone.
+merril:firm | I can work too. Give me a share of the load.
+clave:warm | Tell me that tomorrow, when your arms have seized up.
+gavving:curious | Why make letters four meters tall?
+grad:sly | They aren't meant for us. They're meant to be read from a kilometer away.
+> alfin:cross | By who? Swordbirds? He always tells half a secret.
+
+@ dumbo | Save Glory from the thing in the bark
+glory:fear/screaming | Something's got me!
+gavving:urgent | Hold on, Glory! It's coming out of that hole!
+clave:shout | Lines on it! Turn it claws out! Now!
+> clave:proud | Gavving, Glory. You killed it, you clean it.
+
+@ camp | Make camp in the creature's den
+grad:curious/delighted fascination | Three legs, three wings, and the wings are ears. And look, a stinger in the tip of its nose. It was stuck in your pack, Glory.
+alfin:cross | Tell us why you're really here, Clave. The Chairman's afraid of you.
+grad:think | I didn't cause the drought. Gold swung us in too close to Voy.
+gavving:curious | Then how do we make a flood?
+grad:cross | You can't catch a pond. Forget it.
+> gavving:wonder | That one out east looks bigger than it did.
+
+@ night | Rest in the den
+glory:whisper | Alfin? I hoped we could be friends.
+alfin:whisper/grudging confession | Don't climb near me. I'm afraid of falling. The Chairman knew it, too.
+> alfin:shout/exasperated comedy | Clave! You should have brought someone to rub our backs!
+
+? lore1 | The eastern channel | n:think | Mist clings to the bark and the spin of the ring sweeps it east as it falls, carving one long channel down the trunk.
+? lore2 | Triune symmetry | grad:think | So much life here is built in threes. Three eyes, three fins, three limbs.
+
+# 4 | Flashers and Fan Fungus | The higher they climb, the less they weigh.
+
+@ morning | Loosen up and climb on
+glory:pain | Everything hurts. Is that normal?
+grad:hope | The higher we go, the lighter we get. Soon we'll be floating.
+clave:brave | Eat your breakfast. It's the easiest way to carry it. Alfin, take the lead.
+> n:tell | Alfin led well. He never once looked down.
+
+@ leap | Leap from the trunk on your line
+clave:firm | I need a leader who can look back at his people. Jump, Alfin. I have to know.
+alfin:fear | And leave you holding my spikes?
+clave:calm | You take that chance, or you don't.
+> gavving:wonder | He's falling so slowly. We really are lighter.
+> jinny:joy | That looks like fun! Can we try?
+
+@ flashers | Investigate the flasher flock
+grad:joke | {laugh} Flashers! Gray as bark until they throw open their wings. Yellow and scarlet underneath.
+grad:tense/the laughter fading | The wood here is riddled with holes. Insects, eating the tree from inside.
+> alfin:scorn | You're in love with the idea that this tree is dying.
+> grad:sad | I'd love to be wrong.
+
+@ shells | Pry the shelled creatures from the bark
+merril:cross | Something's grabbed my pack.
+jayan:firm | Hold still. Got it.
+> clave:joke | One bite apiece. Find me more of those.
+
+@ fungus | Harvest fan fungus
+alfin:tense | Gray fan with a red fringe. Could be food.
+clave:dry | Willing to try it?
+alfin:dry | No.
+merril:firm | We came up here to stop a famine. Give it here.
+> merril:joy/giddy and euphoric | Who needs legs? I can fly! Let's live up here forever! Clave, make me Chairman!
+> clave:dry | You'd be terrific. Nobody else touches the red part.
+
+@ burn | Burn the old-man's-hair out of the next mark
+jiovan:weary | We've got meat and fungus. Let's go home heroes for once.
+clave:firm | We go at least to the middle. Who knows what else is up there?
+> grad:joy | I want to feel what it's like with no tide at all.
+> clave:firm | Then we go on.
+
+? lore1 | Alfin's secret | alfin:shy/reluctant | I tried to talk the Chairman out of sending Merril. That's all. Don't make a song of it.
+? lore2 | Old-man's-hair | n:think | Old-man's-hair smothers the bark in gray. Burned, it creeps and smolders and stinks.
