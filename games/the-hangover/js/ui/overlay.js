@@ -22,11 +22,11 @@ export function overlay(ctx, w, h, g, o = {}) {
       if (tall && (side === 'left' || side === 'right')) side = 'top';
       bw = Math.min(bw, w - pad * 2); let x = (w - bw) / 2, y;
       if (side === 'top') { y = used.top; used.top += bh + 6; }
-      else if (side === 'bottom') { used.bottom -= bh; y = used.bottom; used.bottom -= 6; }
+      else if (side === 'bottom') { used.bottom -= bh; y = Math.min(h - bh - 8, Math.max(used.bottom, zone.y1 + 4)); used.bottom -= 6; }
       else { bw = Math.min(bw, zone.x0 - pad * 1.5); x = side === 'left' ? pad : w - pad - bw; y = used[side]; used[side] += bh + 6; }
       return { x, y, w: bw, h: bh, cx: x + bw / 2, cy: y + bh / 2 };
     },
-    font(size = 1, weight = 600) { ctx.font = `${weight} ${Math.round(px * size)}px ${INK.font}`; },
+    font(size = 1, weight = 600) { ctx.font = `${weight} ${Math.max(12, Math.round(px * size))}px ${INK.font}`; },
     panel(b, fill = INK.panel, r = 10) { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(b.x, b.y, b.w, b.h, r) : ctx.rect(b.x, b.y, b.w, b.h); ctx.fill(); },
     // One line of text centred in a fresh dock slot.
     text(side, str, p = {}) {
