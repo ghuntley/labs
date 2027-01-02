@@ -89,16 +89,28 @@ def neo():
 
 @style
 def neo_loose():
-    """Unstyled: the fringe falls forward and across the forehead."""
-    line = hairline(front=0.0, recede=0.002, nape=0.0, burn=0.004, soft=0.6, temple=-0.006)
+    """Unstyled: pushed loosely up and across, with a few fine strands falling onto the forehead and enough
+    length at the sides to reach the tops of the ears."""
+    base = hairline(front=0.0, recede=0.006, nape=-0.004, burn=-0.002, soft=0.8, temple=-0.006, ear=-0.012)
+    # the hair sits a little lower where the sweep ends
+    line = lambda P: base(P) + 0.010 * ss(-0.03, 0.03, P[..., 0]) * ss(0.075, 0.05, P[..., 0]) * front(P, 0.03, 0.09)
     def thick(P, N, e):
-        t = top(P, 0.33, 0.385)
-        return (0.004 + 0.010 * t + 0.004 * g3(P, [0, 0.37, 0.11], [0.06, 0.03, 0.04])) * ramp(e + 0.012 * front(P, 0.0, 0.1), 0.02)
-    flow = comb(lambda x, y, z: V3(0.45 * one(x) + x * 5, -0.2 * one(x), lerp(-0.8, 1.0, ss(-0.06, -0.01, z))), (-1.0, -0.1), a=0.32, b=0.36, whorl=[0.01, 0.38, -0.04])
-    L = lambda P, e: 0.03 + 0.04 * top(P, 0.32, 0.37)
-    return G(line, thick, flow, L, 2, clumps=450, clump=0.6, clump_var=0.08, relief=0.4, jitter=0.1, wave=0.12, wave_f=80,
-             over=lambda P: 0.004 + (0.016 + 0.008 * ss(-0.05, 0.04, P[..., 0]) + 0.0025 * np.sin(P[..., 0] * 260 + 1.0)) * front(P, 0.02, 0.10), wisp=1.0, cards=340, card_w=0.02, card_lift=0.0025, fly=0.005, fly_n=50)
-
+        y, z = P[:, 1], P[:, 2]
+        lump = 1 + (fbm3(P, 22, 2, 5) - 0.5) * 0.8
+        v = 0.007 + 0.010 * top(P, 0.32, 0.385) + 0.016 * g3(P, [0.012, 0.388, 0.095], [0.055, 0.03, 0.045])
+        v = v * (1 - 0.25 * back(P, -0.01, -0.08)) * (1 - 0.3 * ss(0.38, 0.41, y) * ss(0.06, -0.02, z))
+        r = lerp(ramp(e, 0.03), ramp(e + 0.006, 0.024), front(P, 0.03, 0.09))
+        return v * lump * r * (0.45 + 0.55 * ss(0.25, 0.31, y))
+    def topf(x, y, z):
+        f = ss(-0.03, 0.09, z)
+        return V3(0.35 + 0.35 * f + x * 3, lerp(0.0, 0.5, f), lerp(-1.0, -0.5, f))
+    flow = comb(topf, (-0.9, -0.6), a=0.32, b=0.37, whorl=[0.0, 0.38, -0.04])
+    # one calm direction for the sheen, so that it does not gather in a patch where the strands turn
+    shade = comb(lambda x, y, z: V3(0.35 * one(x) + x * 3, 0.4 * one(x), -one(x)), (-0.8, -0.7), a=0.32, b=0.38)
+    def extra(g, hm):
+        for x, reach, sweep in ((-0.018, 0.016, 0.4), (-0.004, 0.024, 0.6), (0.012, 0.026, 0.8), (0.028, 0.018, 1.0)): g.loose(hm, x, reach, sweep)
+    return G(line, thick, flow, lambda P, e: 0.035 + 0.045 * top(P, 0.31, 0.37), 5, clumps=420, clump=0.55, clump_var=0.08, relief=0.4, jitter=0.12, wave=0.12, wave_f=70,
+             smooth=2.5, cards=260, card_w=0.02, card_lift=0.003, fly=0.006, fly_n=40, shade_flow=shade, extra=extra)
 
 def parted(seed, part=0.035, H=0.011, L=0.06, side=0.003, back_=0.7, line=None, quiff=0.004, **k):
     """Classic side parting. part>0 puts the parting on the wearer's left."""

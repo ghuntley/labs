@@ -186,7 +186,8 @@ class Groom:
         F = flat(flow, self.P0, self.N0).reshape(NA, NB, 3)
         F = F - self.N0 * (F * self.N0).sum(-1, keepdims=True)
         self.F = norm(grid_blur(F, 2.0) + 1e-9)
-        self.FS = norm(grid_blur(self.F, 8.0) + 1e-9)  # shading follows the broad flow
+        FS = flat(o['shade_flow'], self.P0, self.N0).reshape(NA, NB, 3) if o.get('shade_flow') else self.F
+        self.FS = norm(grid_blur(FS, 8.0) + 1e-9)  # shading follows the broad flow
         self.L = np.broadcast_to(flat(length, self.P0, self.E) if callable(length) else np.full(NA * NB, length), (NA * NB,)).reshape(NA, NB).astype(float)
         self.STOP = flat(o['stop'], self.P0).reshape(NA, NB) if o['stop'] else self.E + (flat(o['over'], self.P0).reshape(NA, NB) if callable(o['over']) else o['over']) + o.get('ragged', 0.008) * 0.5
         self.amax = o['amax']
@@ -408,6 +409,23 @@ class Groom:
             d = norm(np.gradient(path, axis=0)); N = norm(N + np.cross(d, N) * twist)
         ww = w * (0.75 + 0.25 * ss(0, 0.3, t)) * (1 - taper * t ** 1.5)
         hm.add(path, ww, N, tile, self.rng.random(), tint, fade, 2, 0.0, a0, layer)
+
+    def loose(self, hm, x, reach, sweep, n=3, w=0.014, tiles=(1, 2)):
+        """A few fine strands that leave the front of the hair at x and fall `reach` metres onto the forehead."""
+        rng = self.rng; K = 9; t = np.linspace(0, 1, K)
+        P = self.roots(n, lo=0.016, hi=0.024, weight=lambda P, e: ss(0.05, 0.08, P[:, 2]) * np.exp(-((P[:, 0] - x) / 0.004) ** 2))
+        for p, e in zip(P, self.at(self.E, P)):
+            s = sweep + rng.normal(0, 0.1)
+            d0 = norm(np.array([s * 0.5, 0.1, 1.0])); d1 = norm(np.array([s, -1.0, 0.1]))
+            L = (e + reach * rng.uniform(0.7, 1.2)) / 0.85
+            q = [self.surf(p[None], 0, self.R)[0]]
+            for i in range(K - 1):
+                N = norm(self.at(self.N0, q[-1][None]))[0]; d = norm(lerp(d0, d1, ss(0, 0.6, t[i]))); d = norm(d - N * (d @ N))
+                q.append(self.surf((q[-1] + d * L / (K - 1))[None], 0, self.R)[0])
+            q = np.array(q)
+            # rise out of the volume, arch over the hairline and come to rest just off the skin
+            h = self.at(self.TH, q) * (0.6 + 0.4 * ss(0, 0.4, t)) + 0.002 + 0.005 * np.sin(np.pi * t) + 0.002 * t
+            self.add_card(hm, self.surf(q, h, self.R), w * rng.uniform(0.8, 1.2), int(rng.choice(tiles)), taper=0.6, twist=rng.normal(0, 0.15), fade=0.8, a0=0.6)
 
     def cards(self, hm):
         o = self.o; rng = self.rng
