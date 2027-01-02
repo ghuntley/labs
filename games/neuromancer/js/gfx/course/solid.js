@@ -77,6 +77,54 @@ export class Solid {
     }
     return this;
   }
+  // Loft through rings of equal length, bottom to top, each ring running counter-clockwise seen from above
+  // (the same sense as prism). Faces are flat; `smooth` shares normals around each ring.
+  loft(rings, { cap = true, bottom = false, ao0 = this.ao, ao1 = this.ao, smooth = false } = {}) {
+    const n = rings[0].length, m = rings.length;
+    if (smooth) {
+      const base = this.n; let L = 0, W = 0; for (let i = 0; i < n; i++) W += Math.hypot(rings[0][(i + 1) % n][0] - rings[0][i][0], rings[0][(i + 1) % n][2] - rings[0][i][2]);
+      for (let j = 0; j < m; j++) {
+        const A = rings[Math.max(0, j - 1)], B = rings[Math.min(m - 1, j + 1)], R = rings[j];
+        if (j) L += Math.hypot(R[0][0] - rings[j - 1][0][0], R[0][1] - rings[j - 1][0][1], R[0][2] - rings[j - 1][0][2]);
+        for (let i = 0; i <= n; i++) {
+          const a = R[(i + n - 1) % n], b = R[(i + 1) % n], k = i % n;
+          const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = B[k][0] - A[k][0], vy = B[k][1] - A[k][1], vz = B[k][2] - A[k][2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+          this.v(R[k], [nx / l, ny / l, nz / l], 1000 + W * i / n, 1000 + L, W + 2000, 4000 + L, ao0 + (ao1 - ao0) * j / (m - 1));
+        }
+      }
+      for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, b = a + n + 1; this.I.push(a, a + 1, b + 1, a, b + 1, b); }
+    } else for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n; this.quad(rings[j][i], rings[j][k], rings[j + 1][k], rings[j + 1][i], ao0 + (ao1 - ao0) * j / (m - 1), ao0 + (ao1 - ao0) * (j + 1) / (m - 1));
+    }
+    const lid = (R, up) => { const c = [0, 0, 0]; for (const p of R) for (let i = 0; i < 3; i++) c[i] += p[i] / n;
+      for (let i = 0; i < n; i++) { const a = R[i], b = R[(i + 1) % n]; const [p, q] = up ? [a, b] : [b, a];
+        const i0 = this.v(c, [0, up ? 1 : -1, 0], 1000 + c[0], 1000 + c[2], 3000, 3000, ao1); this.v(p, [0, up ? 1 : -1, 0], 1000 + p[0], 1000 + p[2], 3000, 3000, ao1); this.v(q, [0, up ? 1 : -1, 0], 1000 + q[0], 1000 + q[2], 3000, 3000, ao1); this.I.push(i0, i0 + 1, i0 + 2); } };
+    if (cap) lid(rings[m - 1], true); if (bottom) lid(rings[0], false);
+    return this;
+  }
+  // A block with chamfered corners, tapering from (w0, d0) to (w1, d1) and leaning by (ox, oz).
+  taper(x, y, z, w0, d0, w1, d1, h, { c = 0, ox = 0, oz = 0, ao0 = this.ao, ao1 = this.ao, cap = true, bottom = false } = {}) {
+    const ring = (cx, yy, cz, w, d) => { const a = w / 2, b = d / 2, k = Math.min(c, a * 0.9, b * 0.9);
+      return k > 0 ? [[cx - a + k, yy, cz + b], [cx + a - k, yy, cz + b], [cx + a, yy, cz + b - k], [cx + a, yy, cz - b + k], [cx + a - k, yy, cz - b], [cx - a + k, yy, cz - b], [cx - a, yy, cz - b + k], [cx - a, yy, cz + b - k]]
+        : [[cx - a, yy, cz + b], [cx + a, yy, cz + b], [cx + a, yy, cz - b], [cx - a, yy, cz - b]]; };
+    return this.loft([ring(x, y, z, w0, d0), ring(x + ox, y + h, z + oz, w1, d1)], { cap, bottom, ao0, ao1 });
+  }
+  // A round tube along a 3D path of [x, y, z, radius].
+  tube(path, n = 8, o = {}) {
+    const rings = []; let nx = 1, ny = 0, nz = 0;
+    for (let i = 0; i < path.length; i++) {
+      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      _t.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+      if (i === 0) { _u.set(Math.abs(_t.y) < 0.9 ? 0 : 1, Math.abs(_t.y) < 0.9 ? 1 : 0, 0); } else _u.set(nx, ny, nz);
+      _u.addScaledVector(_t, -_u.dot(_t)).normalize(); _b.crossVectors(_t, _u); nx = _u.x; ny = _u.y; nz = _u.z;
+      const [x, y, z, r] = path[i], R = [];
+      // going round from u toward b keeps the winding outward
+      for (let k = 0; k < n; k++) { const t = k / n * 6.283185, c = Math.cos(t) * r, s = Math.sin(t) * r; R.push([x + _u.x * c + _b.x * s, y + _u.y * c + _b.y * s, z + _u.z * c + _b.z * s]); }
+      rings.push(R);
+    }
+    return this.loft(rings, { cap: false, smooth: true, ...o });
+  }
   // Flat-shaded copy of any three.js geometry.
   geo(g, m) {
     const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, v = [0, 1, 2].map(() => new THREE.Vector3());
@@ -90,4 +138,4 @@ export class Solid {
     g.setIndex(this.I); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
-const _p = new THREE.Vector3(), _n = new THREE.Vector3();
+const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _b = new THREE.Vector3();
