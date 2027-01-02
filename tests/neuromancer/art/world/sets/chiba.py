@@ -30,11 +30,11 @@ def chatbar(s, k, warm, acc, acc2, dawn):
             if abs(x + sx) < 7: s.beam(dk, (x, 2.25, -4.7), (x + sx * 0.4, 2.63, -4.7), 0.06, 0.06, 0)
     for x in (-6.3, -2.9, 2.4, 6.3): s.box(dk, x - 0.06, 2.74, -4.76, x + 0.06, H, -4.64, 0.01)
     with s.at(0, 0, -4.45): s.cneon('CHATSUBO', acc2, -0.25, 3.06, 0.75, f='tube', i=1.4 * max(k, 0.6), e=2.6, maxw=4.4)
-    for a, b in ((-6.1, -2.6), (2.6, 6.1)): s.row(['ch_shelf0', 'ch_shelf1', 'ch_shelf2'], a, b, 2.74, -4.7, gap=(0.3, 0.9), jit=0, fill=0.8, lod=1, lit='p', far=1)
+    for a in (-5.2, -3.4, 3.4, 5.2): s.put('ch_shelf1', a, 2.74, -4.7, 0, 1, lod=1, lit='p', far=1)
     with s.at(0, 0, -4.33):
         for i, x in enumerate((-4.6, -0.3, 4.4)): s.collage(x, 2.62, 2.6, 0.2, 'ch_barwall', crop=(0.1 * i, 0.42, 0.1 * i + 0.7, 0.47))
     with s.mode(lod=1):
-        for x in np.arange(-6.0, 6.0, 0.7):
+        for x in np.arange(-6.0, 6.0, 1.1):
             if min(abs(x - q) for q in (-4.6, -2.0, 0.9, 4.4)) > 0.45: s.put('mug', x, 2.5, -4.5, x * 3, 1.3, rx=PI, tint=R.choice(['#c8b8a0', '#6a8a7a', '#a06a50', '#d8d8d8']))
     for x in (-4.6, -2.0, 0.9, 4.4): s.hanglamp(x, 2.2, -4.75, warm, 1.8 * k, 75, sc=0.7, vol=0.8)
 
@@ -53,7 +53,7 @@ def chatbar(s, k, warm, acc, acc2, dawn):
                 s.box(dk, x - bw / 2, y - 0.035, 0, x + bw / 2, y, 0.3, 0.005, skip='z')
                 s.beam(lampglow(lc(2300), 3), (x - bw / 2 + 0.1, y + 0.01, 0.08), (x + bw / 2 - 0.1, y + 0.01, 0.08), 0.015, 0.015, 0)
                 for q in (-1, 1):
-                    if (i * 3 + j + (q > 0)) % 7 == 3: s.put(R.choice(['bottle2', 'ch_pitcher', 'bottle8']), x + q * 0.42, y, 0.2, 0.2 * q, lod=1); continue
+                    if (i * 3 + j + (q > 0)) % 7 == 3 or (j == 2 and i not in (2, 3) and (i + (q > 0)) % 2) or (j == 0 and i in (0, 5) and q > 0): s.put(R.choice(['bottle2', 'ch_pitcher', 'bottle8']), x + q * 0.42, y, 0.2, 0.2 * q, lod=1); continue
                     s.put(f'ch_shelf{(i + j + q) % 3}', x + q * 0.43, y, 0.2, 0, (0.84, 1.1, 1), lit='p', lod=0 if j < 2 else 1, far=0 if (i in (2, 3) and j < 2) else 1)
             s.strip((x - 0.7, 1.5, 0.45), (x + 0.7, 1.5, 0.45), 2200, 1.3 * k * LK, 7, d=(0, 0.1, 1), soft=0.8, key=False, near=0.5)
         s.put('register', -3.0, 0.98, 0.36, 0.2, 0.7)
@@ -68,7 +68,7 @@ def chatbar(s, k, warm, acc, acc2, dawn):
         s.pic('ch_barmenu', 6.45, 1.95, 1.15, frame='wood', light=0.8 * k)
         s.put('ch_keg', 6.2, 0, 0.4); s.put('ch_keg', 6.65, 0, 0.45); s.put('ch_keg', 6.4, 0.6, 0.42)
         s.put('ch_crates', 6.9, 0, 1.3, 0.4); s.put('ch_crates2', -6.8, 0, 1.6, 1.2); s.put('ch_keg', -6.9, 0, 2.2)
-    s.sidekey('keeper', 2700, 1.5 * max(k, 0.7), side=-1, dist=1.5, up=0.9, fwd=0.9, cone=50)
+    s.sidekey('keeper', 2700, 1.2 * max(k, 0.7), side=-1, dist=1.5, up=0.9, fwd=0.9, cone=50)
     s.sidekey('bar', 3200, 1.6 * max(k, 0.6), side=1, dist=1.8, up=1.0, fwd=0.5, cone=50)
     s.key((1.5, 2.6, -6.6), (-0.5, 1.6, -5.6), '#ff5030', 1.0 * k, 50, vol=0)       # rim off the sign
 
@@ -139,8 +139,8 @@ def chat(s):
     else:
         s.mood('grimy', refl=0, reflK=0.45, fog=('#0c0a0a', 0.012, 0.6), vol=dict(d=0.028 if not dawn else 0.02, amb=0.7, lights=0.9, noise=0.8),
                rim=['#ff9050' if not dawn else '#90a8d0', 0.14], emit=0.35 if dawn else 0.9 if late else 1.0,
-               grade=dict(sat=0.7 if dawn else 1.0, bloom=0.07, contrast=1.08, vig=0.45, shadows=[0.92, 0.98, 1.08], highs=[1.06, 1.0, 0.92]))
-        s.xk = 0.62 if dawn else 0.8; s.env['bounce'] = 1.0; s.knee = 3.0
+               grade=dict(sat=0.7 if dawn else 1.02, bloom=0.07, contrast=1.06, vig=0.4, lift=[0.002, 0.002, 0.003], shadows=[0.94, 0.98, 1.06], highs=[1.06, 1.0, 0.92]))
+        s.xk = 0.78 if dawn else 0.95; s.env['bounce'] = 1.3; s.knee = 3.0
         dk, body = wood('#24160e'), wood('#3e2416')
         s.shell(Mat('wfloor', '#8a7468', r=0.36), Mat('plaster2', '#4a5a50'), Mat('wfloor', '#504840', mode='std', r=0.8), h=H, areas=[[-7.0, -7.0, 7.0, 6.0]], skirt=True, trimc=dk,
                 wains=(Mat('dpanels', '#c0a898'), 1.2), crown=True, each=lambda w: dict(wall=Mat('dbrick', '#b0a8a0')) if w.faces(E_) or w.faces(S_) else None)
@@ -156,7 +156,7 @@ def chat(s):
             else: s.put(f'ch_mess{i % 3}', x, 0.76, z, i * 1.7, light=k)
             on = 1.0 if (i == 3 or not dawn) else 0.12
             s.hanglamp(x, 2.2, z, warm, 2.6 * on, 85, shaft=0.018 if on > 0.5 else 0, tint=[None, '#c08070', None, '#a0a0c0', '#d0b080'][i])
-            s.smoke(x, 2.0, z, 2.6, 0.9, '#ffb070', 0.05, i, 1)
+            s.smoke(x, 2.0, z, 2.6, 0.9, '#ffb070', 0.035, i, 1)
             s.fdecal('stain', x + 0.4, z + 0.3, 1.2, y=0.012, ry=i * 2, a=0.5)
             if i == 3: continue
             for j, a in enumerate((0.6, 2.7, 4.6)):
@@ -205,8 +205,8 @@ def chat(s):
                     s.booth(lx, 1.7, seatm, Mat('dwood', '#b09888', r=0.3), 1.25)
                     for o in (-1, 1):
                         s.box(dk, lx + o * 1.18 - 0.04, 0, 0, lx + o * 1.18 + 0.04, 1.5, 1.3, 0.01); s.box(brass('#9a7a40', 0.4), lx + o * 1.18 - 0.05, 1.5, 0, lx + o * 1.18 + 0.05, 1.53, 1.31, 0.005)
-                        with s.at(lx + o * 1.18, 0, 0.65, E_): s.lattice(dk, -0.6, 0.6, 1.53, 2.1, 0, 0.15, 0.03, 0.04)
-                    s.put(f'ch_mess{(j + (sg > 0)) % 3}', lx, 0.76, 0.65, j, 0.85, light=k)
+                        with s.at(lx + o * 1.18, 0, 0.65, E_): s.lattice(dk, -0.6, 0.6, 1.53, 2.1, 0, 0.24, 0.035, 0.04)
+                    s.put(f'ch_mess{(j + (sg > 0)) % 3}', lx, 0.76, 0.65, j, 0.85, light=k, far=1, lod=1 if j != 1 else 0)
                     s.hanglamp(lx, 2.05, 0.65, 2400, 2.0 * k, 90, sc=0.75, vol=0.8)
                     if j == 1: s.collage(lx, 1.95, 1.9, 1.1, frame=dk)
                     elif (j + (sg > 0)) % 2: s.snaps(lx, 1.95, 1.9, 1.0, 6)
@@ -242,10 +242,10 @@ def chat(s):
         s.rug('rug3', -3.6, 2.0, 3.4, 4.6, 0.05, c='#7a6458'); s.rug('rug0', 3.6, 1.0, 3.2, 5.6, -0.03, c='#6a5a50')
         s.fdecal('ch_scuff', 0.2, 0.5, 9, 2.4, ry=PI / 2 - 0.1, a=0.6)
         for x in (-1.6, 1.9): s.floor(steel('#4a4640', 0.5), x, -3.5, x + 0.05, 6.3, 0.004)
-        for (x, z) in ((-3, -3.2), (3.5, -3.3), (-5.5, 1.5), (5.4, -0.5), (1.5, 4.5)): s.debris(x, z, 1.6, 0.6)
+        for (x, z) in ((-3, -3.2), (3.5, -3.3), (-5.5, 1.5), (5.4, -0.5)): s.debris(x, z, 1.3, 0.4)
         s.sidekey('d', 2800, 1.8 * k, side=1, dist=2.0); s.sidekey('a', 2800, 1.5 * k, side=-1)
         if dawn: s.sidekey('back', 2600, 1.6, side=1, y=1.2); s.key((3, 2.5, -4.6), (3, 1.5, -5.6), 2600, 1.5, 60)
-        s.fill(0, 2.6, 1, '#8090c0', 0.35, 9); s.fill(0, 1.0, -2, 2200, 0.3 * k, 7)
+        s.fill(0, 2.6, 1, '#8090c0', 0.6, 10); s.fill(0, 1.2, -2, 2200, 0.8 * k, 8); s.fill(0, 1.5, 4, 2400, 0.6 * k, 7)
         for x in (-4.8, -3.3, 4.3, 5.2): crowd_s.append((x, -3.9, N_, 'sit', 0.3))
         stand = [(-5.5, 2.3, 1.9, 'drink', 0), (-5.0, 2.55, -1.2, 'talk', 0), (5.5, -1.0, -1.6, 'hold', 0), (1.2, -2.9, 2.9, 'drink', 0)]
         R.shuffle(crowd_t); R.shuffle(crowd_b); R.shuffle(crowd_s)
@@ -262,8 +262,8 @@ def chat(s):
 def jarre(s):
     s.sound('cafe', 'sad'); R = s.R; H = 3.0; s.h = H
     s.mood('clean', refl=0, reflK=0.6, wear=0.4, grime=0.3, imp=0.9, rim=['#ff4030', 0.16], fog=('#120808', 0.01, 0.5), vol=dict(d=0.016, amb=0.6),
-           grade=dict(bloom=0.08, contrast=1.1, vig=0.48, sat=0.95, shadows=[0.95, 0.96, 1.06]))
-    s.xk = 0.95; s.knee = 3.0
+           grade=dict(bloom=0.08, contrast=1.04, vig=0.4, sat=0.95, lift=[0.003, 0.003, 0.004], shadows=[0.95, 0.96, 1.06]))
+    s.xk = 1.05; s.knee = 3.0
     pale = plastic('#cfc4b0', 0.35); dk = wood('#2a1810'); cedar = wood('#6a4630'); red = '#ff2018'
     s.shell(Mat('bmarble', '#b0a8a8', r=0.22, mode='floor'), Mat('plaster2', '#4a3a36'), paint('#1c1616', 0.6), h=H, wains=(Mat('fluted', '#b8ac98'), 0.75), trimc=dk)
 
@@ -385,10 +385,10 @@ def deane(s):
     k = 0.5 if empty else 1.0
     if smith:
         s.shell(Mat('parquet', '#c0a080', mode='floor', r=0.3), cloth('#3e5446', 'damask'), Mat('plaster', '#b8b0a0'), h=H, skirt='skirt2', crown='crown2', wains=(Mat('dpanels'), 1.0), trimc=paint('#c8c0b0'))
-        s.look(refl=0, reflK=0.4)
+        s.look(refl=0, reflK=0.4, rim=['#ffc890', 0.14]); s.haze(0.008, amb=0.4); s.fog('#120c08', 0.006, 0.5); s.grade(contrast=1.14, vig=0.5, sat=0.95, shadows=[0.92, 0.98, 1.08]); s.xk = 0.8; s.knee = 3.0
         for w in s.walls:
             if w.len < 3: continue
-            with w: s.hangart(w, [f'art{(i * 5 + int(w.x + w.z)) % 12}' for i in range(4)], int(w.len / 3), 2.1, 1.2, light=1.5)
+            with w: s.hangart(w, [f'art{(i * 5 + int(w.x + w.z)) % 12}' for i in range(4)], int(w.len / 3), 2.1, 1.2, light=2.5)
         s.plinth(3.3, 6.6, 0.9, 0.6, Mat('marble', mode='std')); s.put('statue', 3.3, 0.6, 6.6, W_, fit=1.8)
         for sx in (-1, 1):
             for z in (-7.5, -5.5, -3.5): s.vitrine(sx * 4.1, z, -sx * PI / 2, 1.4, 0.6, items=('bvase2', 'bvase3', 'avase', 'shell', 'horse', 'elephant', 'horsehead'))
@@ -396,12 +396,17 @@ def deane(s):
         with s.at_wall(-4, 2.0): s.put('dali', 0, 2.0, 0.02)
         s.put('desk', -3.3, 0, 4.6, E_, 0.9); s.put('typewriter', -3.3, 0.711, 4.3, E_); s.put('bookstack', -3.3, 0.711, 5.1, 0.5)
         s.put('execdesk', 0, 0, -6.05, N_); s.put('bookstack', 0.7, 0.79, -6.1, 0.3); s.put('banklamp', -0.7, 0.79, -6.1, PI)
-        s.chandelier('chand', 0, -4, H, 2800, 6, 0.2, sc=1.3); s.chandelier('chand2', 0, 4.5, H, 2800, 6, 0.1, sc=1.2)
+        s.chandelier('chand', 0, -4, H, 2800, 3, 0.2, sc=1.3); s.chandelier('chand2', 0, 4.5, H, 2800, 3, 0.1, sc=1.2)
+        s.coffers(paint('#b8b0a0'), -4.8, -9.3, 4.8, -0.2, H, 2.4, 0.2, 0.18)
+        for sx in (-1, 1):
+            with s.at(sx * 4.8, 0, -6.5, -sx * PI / 2): s.sconce(0, 2.2, 2600, 1.2); s.sconce(sx * 2, 2.2, 2600, 1.0)
+        s.put('gclock', -3.9, 0, -8.9, 0.5); s.put('papers', -0.1, 0.79, -6.2, 0.3, lod=1); s.put('bvase', 0.3, 0.79, -5.8, 0, 0.6)
+        s.sidekey('c', 3000, 2.0, side=-1); s.sidekey('guest', 3000, 1.5, side=1)
         s.rug('rug1', 0, -3, 3, 4.5); s.spotmark('head', 0, 0.79, -6.05); s.spare('head', 0, 0.79, -6.05)
-        s.key((0, 3.2, -5), (0, 0.9, -6), 3200, 3, 40)
+        s.key((0, 3.2, -5), (0, 0.9, -6), 3200, 5, 45)
     else:
         s.look(refl=0, reflK=0.35, grime=0.45, wear=0.6); s.fog('#0a0c10', 0.012, 0.6); s.haze(0.022, amb=0.6, lights=1.0)
-        s.grade(contrast=1.1, vig=0.5, shadows=[0.9, 0.98, 1.1], highs=[1.05, 1.0, 0.93]); s.xk = 0.7 if empty else 0.8; s.knee = 3.0
+        s.grade(contrast=1.05, vig=0.42, lift=[0.002, 0.002, 0.003], shadows=[0.92, 0.98, 1.08], highs=[1.05, 1.0, 0.93]); s.xk = 0.75 if empty else 0.9; s.knee = 3.0
         conc = Mat('concrete2', '#a0a0a0'); oak = wood('#2a1c12')
         s.shell(Mat('cfloor', '#70706c', mode='floor', r=0.45), conc, Mat('concrete', '#55554f'), h=H, skirt='flat', trimc=iron('#303030'),
                 each=lambda w: dict(wall=Mat('plaster2', '#5e6450'), wains=(Mat('dpanels', '#b0a090'), 1.0), skirt=True, crown=True, trimc=oak) if w.z < -0.3 else None)
@@ -445,7 +450,7 @@ def deane(s):
         s.put('ch_clockwork', 0.75, 0.78, -6.3, PI + 0.2); s.put('ch_scrolls', -0.75, 0.78, -5.85, 0.2, 0.8); s.put('ch_ginger', 0.05, 0.78, -5.68)
         s.put('phone', 0.95, 0.78, -5.75, PI + 0.6); s.put('papers', 0.75, 0.78, -5.8, 1.0, lod=1)
         s.seatmark('desk', 'clubchair', 0.12); s.seatmark('guest2', 'ch_swivel')
-        s.key((-0.9, 2.0, -5.9), (0, 1.2, -7.2), 2700, 2.6 * max(k, 0.8), 50, key=True, vol=0.4)      # the lamp's pool carried onto his face
+        s.key((-0.6, 2.0, -5.8), (0, 1.2, -7.2), 2800, 3.6 * max(k, 0.8), 50, key=True, vol=0.4)      # the lamp's pool carried onto his face
         s.key((0.8, 2.8, -8.8), (0, 1.3, -7.2), '#80a0e0', 0.9 * k, 40, vol=0.3)
         s.sidekey('guest', 3000, 1.2 * k, side=1, y=1.3); s.sidekey('c', 3000, 1.5 * k, side=-1)
         # west wall, behind Deane in conversation
@@ -738,8 +743,8 @@ def coffin(s):
 def capsule(s):
     dark = s.v == 'dark'; s.sound('hum', 'sad'); H = 2.0; s.h = H; s.density = 24; s.cell = 0.1; s.volcell = 0.4; R = s.R
     s.mood('room', grime=0.5, wear=0.6, imp=0.9, rim=['#6080ff' if dark else '#ffc8a0', 0.14], fog=('#08080a', 0.01, 0.5), vol=dict(d=0.02, amb=0.6),
-           grade=dict(contrast=1.1, vig=0.5, sat=0.9, shadows=[0.9, 0.98, 1.1]))
-    s.xk = 0.6 if dark else 0.95; s.knee = 3.0
+           grade=dict(contrast=1.1, vig=0.45, sat=0.95, lift=[0.001, 0.001, 0.0015], shadows=[0.92, 0.98, 1.08]))
+    s.xk = 0.66 if dark else 1.0; s.knee = 3.0
     if dark: s.look(emit=0.6)
     f = Mat('fiberglass', '#b4ac98', r=0.4); f2 = Mat('fiberglass', '#8e8674', r=0.45); seam = paint('#2a2622', 0.7)
     X, Z = 1.15, 2.45
@@ -774,7 +779,7 @@ def capsule(s):
     s.box(f2, -0.2, H - 0.08, -1.5, 0.2, H, 0.5, 0.02, skip='Y')
     for o in (-0.06, 0.06): s.rod(lampglow('#e8f0e0', 4), (o, H - 0.1, -1.4), (o, H - 0.1, 0.4), 0.016, 8)
     for z in np.arange(-1.4, 0.41, 0.2): s.box(f2, -0.14, H - 0.13, z, 0.14, H - 0.12, z + 0.015, 0)
-    s.strip((0, H - 0.2, -1.4), (0, H - 0.2, 0.4), lc_, (0.35 if dark else 1.1) * LK, d=(0, -1, 0), soft=0.9)
+    s.strip((0, H - 0.2, -1.4), (0, H - 0.2, 0.4), lc_, (0.35 if dark else 0.8) * LK, d=(0, -1, 0), soft=0.9)
     s.fill(0, 1.2, 1.3, lc_, 0.12 if dark else 0.35, 4)
 
     # left wall: terminal moulded into the curve, the handset beside it
@@ -823,7 +828,7 @@ def capsule(s):
         with s.at(sx * (X - 0.015), 0, 0, -sx * PI / 2): s.decal('stain', 0.8 * sx, 0.5, 0.7, a=0.4, z=0.004); s.decal('drip', -1.9, 0.8, 0.4, 0.8, 0.004, 0.4)
     if dark: s.key((0.9, 1.5, 0.2), (0.3, 0.9, -1), '#7090ff', 0.5, 55, key=True)
     else:
-        s.key((0.8, 1.6, -0.4), (0, 0.9, -1.6), 3400, 1.1, 55, key=True, vol=0.3); s.key((0.7, 1.6, 0.9), (-0.6, 1.5, 0.3), 3400, 0.5, 55, key=True, vol=0.2)
+        s.key((0.8, 1.6, -0.4), (0, 0.9, -1.6), 3400, 1.1, 55, key=True, vol=0.3); s.key((0.7, 1.6, 0.9), (-0.6, 1.5, 0.3), 3200, 1.1, 40, key=True, vol=0.2)
     s['camAreas'] = [[-1.05, -2.35, 1.05, 2.35]]
     s.vista((0.6, 1.5, 2.2), (0, 0.8, -1.6)); s.cam((0.3, 1.3, -1.5), (-0.5, 1.0, 2))
 
