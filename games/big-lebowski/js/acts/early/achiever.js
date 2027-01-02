@@ -81,7 +81,7 @@ export default {
         me.look(null); br.look(null);
         g.mark('seat');
         yield g.use('guest', 'Take a seat', { goal: 'Take a seat across from Mr. Lebowski', r: 1.6 });
-        yield cut(g, () => { me.sit('guest', 'sitSlouch'); leb.place('desk'); br.place('aide'); g.camera('desk'); });
+        yield cut(g, () => { me.sit('guest', 'sitSlouch'); leb.rolls = (leb.rolls || 0) + 1; leb.place('desk'); br.place('aide'); g.camera('desk'); });
         const L = (o = {}) => cam([1.95 + (o.x || 0), 1.35 + (o.h || 0), -6.75 - (o.in || 0)], [1.7, 1.2, -8.55], o.fov || 34, { dof: 0.6, ...(o.push ? { to: [1.9, 1.33, -7.3], sec: 7 } : {}) });
         const D = (o = {}) => cam([2.25 + (o.x || 0), 1.3 + (o.h || 0), -8.25 + (o.in || 0)], [1.15, 1.12, -5.85], o.fov || 34, { dof: 0.6, ...(o.push ? { to: [2.0, 1.28, -7.6], sec: 7 } : {}) });
         const W = cam([-1.6, 1.5, -6.6], [1.5, 1.05, -7.2], 48);

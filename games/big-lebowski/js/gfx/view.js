@@ -14,6 +14,7 @@ import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
 import { buildTrees, leafMaterial } from './flora.js';
 import { FX } from './fx.js';
+import { installHooks } from './hooks.js';
 
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.4, maxH: 270, mat: 0, shadow: 0, post: false, lights: 1, grass: 0, flora: 0.2, fx: 0.3, morphs: false, aniso: 1, clutter: 0 },
@@ -106,9 +107,9 @@ export class View {
     this.canvas = canvas; this.qname = quality; this.q = QUALITY[quality] || QUALITY.high;
     const q = this.q;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !q.post, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: !!window.__capture });
-    r.autoClear = true; r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.autoClear = true; r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFShadowMap;
     const hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    installFog(); setAniso(Math.min(q.aniso, r.capabilities.getMaxAnisotropy()));
+    installHooks(); installFog(); setAniso(Math.min(q.aniso, r.capabilities.getMaxAnisotropy()));
     residency(r, q.mat === 1 || q.mat === 2); matQuality.level = q.mat; actorQuality.simple = q.mat === 0; actorQuality.morphs = q.morphs; actorQuality.shadows = q.shadow > 0; actorQuality.msaa = !!q.msaa;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0x888888, 0.005);
     this.cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.08, 1500); this.scene.add(this.cam);

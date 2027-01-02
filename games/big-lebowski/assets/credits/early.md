@@ -29,3 +29,6 @@ Liberation Sans, Liberation Serif and Liberation Mono (SIL Open Font License 1.1
 
 Everything else in these sets and props (foliage, glazing, signs, posters, models) was made for this game.
 The photographs on walls and in hand were rendered in the game's own engine.
+
+## Renderer
+three.js r188 (MIT), https://threejs.org. The licence ships beside the build in `js/gfx/vendor/three.LICENSE.txt`.

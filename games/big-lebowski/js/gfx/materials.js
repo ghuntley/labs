@@ -5,6 +5,7 @@ import * as THREE from './three.js';
 import { tex, using, draws } from './assets.js';
 import { META } from './meta.js';
 import { SURF, KINDS } from './surfaces.js';
+import { SHARED } from './hooks.js';
 export { SURF };
 
 const blank3 = (() => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 128, 255]), 1, 1, 1); t.needsUpdate = true; return t; })();
@@ -138,6 +139,7 @@ vFogDepth = - mvPosition.z; vFogW = (mvPosition.xyz - vec3(0.0)) * mat3(viewMatr
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + fogSun * s, f); }
 #endif`;
   for (const k in THREE.ShaderLib) Object.assign(THREE.ShaderLib[k].uniforms, fogU);
+  Object.assign(SHARED, fogU);
   const add = THREE.Object3D.prototype.add;
   THREE.Object3D.prototype.add = function (...objs) {
     for (const o of objs) o?.traverse?.(c => { if (c.material) [].concat(c.material).forEach(linkFog); });
