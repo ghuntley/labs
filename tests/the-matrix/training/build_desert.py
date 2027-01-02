@@ -3,8 +3,8 @@ from kit import *
 from mathutils import noise
 
 k = Kit('tr-desert', 51)
-ground = L('scorched', 'waste', tint='#34383a', scale=1.5)
-rock = L('rock', 'waste', tint='#34383a', scale=2)
+ground = L('scorched', 'waste', tint='#3e4448', scale=1.5)
+rock = L('rock', 'waste', tint='#464c50', scale=2)
 conc = L('concrete_dark', 'ruin', tint='#3c4448', scale=4, grime=1)
 conc2 = L('concrete_rough', 'ruin', tint='#4a5256', scale=4, grime=1)
 dark = M('ruinwin', '#15181a', 0.9)
@@ -29,7 +29,7 @@ def height(x, z):
     h = -70 * fall + n * 10 * fall
     if z > 110: h += min(45, (z - 110) * 0.6)
     ridge = abs(fbm(x * 0.008 + 9, z * 0.008, 3))
-    return h + ridge * 30 * fall
+    return h + ridge * 30 * fall * min(1, 0.3 + abs(x) / 120)
 
 
 def terr(u, v):
@@ -37,7 +37,7 @@ def terr(u, v):
     f = lambda t: math.copysign(abs(t) ** 2.2, t) * 700
     x, z = f(u * 2 - 1), f(v * 2 - 1)
     return (x, height(x, z), z)
-k.grid(ground, terr, 110, 110, flip=True)
+with k.group('ground', noshadow=1): k.grid(ground, terr, 96, 96, flip=True)
 
 # rubble on and around the ledge
 for i in range(70):
@@ -67,7 +67,7 @@ with k.at(-11.2, 0, 2.3, 1.9, 0.15):
 for i in range(26):
     a = PI * 0.55 + i / 25 * PI * 0.9
     x, z = math.sin(a) * k.rand(24, 34), math.cos(a) * k.rand(19, 26)
-    k.rock(rock, x, height(x, z) + 1, z, k.rand(3, 7), (1.2, 1.1, 1), 2, 0.25)
+    k.rock(rock, x, height(x, z) + 1, z, k.rand(3, 7), (1.2, 1.1, 1), 2, 0.18, True)
 # fallen girders and a toppled slab at the edges
 for i in range(10):
     x, z = k.pick([-1, 1]) * k.rand(17, 24), k.rand(-12, 10)
@@ -100,7 +100,7 @@ def ruin(w, d, h, mat, kind):
                     k.blk(conc, x - L_ / n / 2, y0, D_ / 2 + 0.3, 1.0, hh + (k.rand(0, 8) if last else 0), 1.2)
                     if last and k.r.random() < 0.4: k.rod(iron, (x, y0 + hh, D_ / 2), (x + k.rand(-2, 2), y0 + hh + k.rand(5, 14), D_ / 2), 0.3, 3, cap=False)
                     for y in range(int(y0) + 6, int(y0 + hh) - 4, 6):
-                        if k.r.random() < 0.75: k.box(dark, x, y, D_ / 2 + 0.02, L_ / n * 0.6, 3, 0.2)
+                        if k.r.random() < 0.75: k.panel(dark, x, y, D_ / 2 + 0.15, L_ / n * 0.6, 3)
         if not last: k.blk(conc2, 0, y1 - 1, 0, W + 2, 2, D + 2)
         k.blk(conc, 0, y0, 0, W * 0.7, (y1 - y0) * (0.5 if last else 1), D * 0.7)
         if last:

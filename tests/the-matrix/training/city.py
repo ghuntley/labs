@@ -69,4 +69,10 @@ def tree(k, m, x, y, z, s=1):
     k.cyl(m['bark'], x, y, z, 0.18 * s, 3.5 * s, 7, 0.12 * s)
     for i in range(4):
         a = i * 1.6; k.rod(m['bark'], (x, y + 2.6 * s, z), (x + math.cos(a) * 1.2 * s, y + 4 * s, z + math.sin(a) * 1.2 * s), 0.08 * s, 5, 0.04 * s)
-    for i in range(11): k.rock(m['leaf'], x + k.rand(-1.4, 1.4) * s, y + (3.8 + k.rand(0, 2)) * s, z + k.rand(-1.4, 1.4) * s, k.rand(.7, 1.2) * s, (1, .8, 1), 1, 0.3, True)
+    # Canopy of crossed leaf cards around a dark core; the view supplies the cut-out texture.
+    leaves = T('leaves')
+    k.rock(m['leaf'], x, y + 4.7 * s, z, 1.1 * s, (1.2, .9, 1.2), 1, 0.2, True)
+    for i in range(46):
+        a = k.rand(0, TAU); e = k.rand(-0.5, 1.4); r = k.rand(0.9, 1.9) * s
+        cx, cy, cz = x + math.cos(a) * math.cos(e) * r, y + 4.5 * s + math.sin(e) * r * 0.8, z + math.sin(a) * math.cos(e) * r
+        k.panel(leaves, cx, cy, cz, 1.7 * s, 1.7 * s, yaw=k.rand(0, TAU), pitch=k.rand(-1.2, 1.2))

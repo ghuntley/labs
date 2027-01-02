@@ -8,7 +8,7 @@ import { CHAPTERS } from '../../../games/the-matrix/core/chapters.js';
 import { World } from '../../../games/the-matrix/core/world.js';
 import { sets } from '../../../games/the-matrix/acts/training/index.js';
 import { TUNE } from '../../../games/the-matrix/acts/training/tuning.js';
-import { ch, peek } from '../../../games/the-matrix/acts/training/lib.js';
+import { ch, peek, eyeOf } from '../../../games/the-matrix/acts/training/lib.js';
 import * as P from '../../../games/the-matrix/acts/training/play.js';
 import { makeCrowd, stepCrowd, touching, clearAround } from '../../../games/the-matrix/acts/training/crowd.js';
 
@@ -115,4 +115,73 @@ test('crowd is deterministic and freezes', () => {
   a.frozen = true; stepCrowd(a, 1); assert.deepEqual(a.list, b.list);
   const p = a.list[0]; assert.ok(touching(a, [p.x, 0, p.z]));
   clearAround(a, 0, 0, 3); assert.equal(touching(a, [0, 0, 0], 2), null);
+});
+
+test('prompts name the control bound on the current device', async () => {
+  const { g, s } = await harness(g => P.struggle(g));
+  g.input.namer = a => `<${a}>`;
+  assert.match(s().sub(g), /<jump>/);
+  g.input.device = 'touch'; assert.match(s().sub(g), /<attack>/);
+  g.input.device = 'pad'; assert.equal(P.moveName(g), 'the <move>');
+});
+
+test('bursty drag input travels as far as smooth input', () => {
+  const run = burst => {
+    const s = { t: 1 }, inp = { device: 'touch', mx: 0, my: 0, lookX: 0, lookY: 0 }; let x = 0, y = 0;
+    for (let i = 0; i < 60; i++) { inp.lookX = i < 30 && i % burst === 0 ? 0.005 * burst : 0; inp.lookY = -inp.lookX; const [, , dx, dy] = P.steerIn(inp, s, 1 / 60, 2); x += dx; y += dy; }
+    return [x, y];
+  };
+  const [a, b] = [run(1), run(5)];
+  assert.ok(Math.abs(a[0] - 0.15 * TUNE.dragGain) < 1e-6 && Math.abs(a[0] - b[0]) < 1e-6); assert.ok(a[1] > 0, 'dragging up steers up');
+});
+
+for (const hz of [30, 144]) test(`drag steering gives the same thrust at ${hz} Hz`, () => {
+  const s = { t: 1 }, inp = { device: 'touch', mx: 0, my: 0, lookX: 0.5 / TUNE.dragGain / hz, lookY: 0 };
+  let sum = 0; for (let i = 0; i < hz; i++) sum += P.steerAxis(inp, s, 1 / hz)[0] / hz;
+  assert.ok(Math.abs(sum - 0.25) < 0.01, String(sum));
+});
+
+test('a settling mouse and a keyboard player are not nudged by the mouse', () => {
+  const inp = { device: 'keys', mx: 0, my: 0, lookX: 0.05, lookY: 0 };
+  assert.equal(P.steerIn(inp, { t: 0.1 }, 1 / 60)[2], 0);
+  const s = { t: 2 }; assert.ok(P.steerIn(inp, s, 1 / 60)[2] > 0);
+  const k = { t: 2 }; P.steerIn({ ...inp, mx: 1 }, k, 1 / 60); k.t = 2.5; assert.equal(P.steerIn(inp, k, 1 / 60)[2], 0);
+});
+
+// Records the boxes a HUD paints.
+function recorder() {
+  const boxes = []; let arc = null;
+  const c = { fillRect: (x, y, w, h) => boxes.push([x, y, x + w, y + h]), strokeRect() {}, measureText: t => ({ width: t.length * 8 }), fillText() {}, beginPath() { arc = null; },
+    arc: (x, y, r) => { arc = [x - r, y - r, x + r, y + r]; }, fill() { if (arc) boxes.push(arc); }, stroke() { if (arc) boxes.push(arc); }, moveTo() {}, lineTo() {}, closePath() {}, setLineDash() {}, save() {}, restore() {}, translate() {}, rotate() {} };
+  return { c, boxes };
+}
+test('gauges stay off the subject and off the subtitles', async () => {
+  for (const make of [g => P.steady(g, { title: 'T' }), g => P.timing(g, { title: 'T' }), g => P.balance(g, { title: 'T', fail: 3 }), g => P.struggle(g, { title: 'T' })]) {
+    const { g, s } = await harness(make);
+    for (const [w, h, device] of [[1280, 720, 'keys'], [1920, 1080, 'pad'], [960, 540, 'keys'], [844, 390, 'touch'], [390, 844, 'touch']]) for (const sub of [null, { text: 'x' }]) {
+      g.input.device = device; g.ui.sub = sub;
+      const { c, boxes } = recorder(); P.hud(c, w, h, s(), g);
+      const L = P.layout(w, h, g), hit = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
+      assert.ok(boxes.length);
+      for (const b of boxes) {
+        assert.ok(b[0] >= -1 && b[2] <= w + 1 && b[1] >= -1 && b[3] <= h + 1, `${s().kind} off screen at ${w}x${h}: ${b}`);
+        if (h < w && !sub) assert.ok(!hit(b, [w * 0.35, h * 0.3, w * 0.65, h * 0.7]), `${s().kind} covers the centre at ${w}x${h}`);
+        if (L.sub) assert.ok(!hit(b, [L.sub.left, L.sub.top, L.sub.right, L.sub.bottom]), `${s().kind} covers subtitles at ${w}x${h}: ${b}`);
+      }
+    }
+  }
+});
+
+test('blur stays readable and no shot sits inside a character', async () => {
+  const bad = new Set();
+  for (const c of mine) await autoplay(c.id, { dt: 1 / 15, each(g) {
+    const at = `${c.id}/${g.chapter.beats[g.beat]?.id}`;
+    if (g.post.blur > TUNE.blurMax + 1e-6) bad.add(`${at}: blur ${g.post.blur}`);
+    if (g.cam.mode !== 'shot' || g.post.fade > 0.5 || g.loading) return;
+    for (const a of g.actors.values()) {
+      if (!a.visible || /^(lie|dead|down|swim|tread|fall)/.test(a.base || '')) continue;
+      const e = eyeOf(a); if (Math.hypot(e[0] - g.cam.pos[0], e[1] - g.cam.pos[1], e[2] - g.cam.pos[2]) < 0.2) bad.add(`${at}: camera inside ${a.id}`);
+    }
+  } });
+  assert.deepEqual([...bad], []);
 });

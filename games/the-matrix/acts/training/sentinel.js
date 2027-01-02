@@ -1,6 +1,6 @@
 import lines from './lines/sentinel.js';
 import { ch, ramp, W, D, TUNE, npc, posed, sit, shot, cut, talk, topics, reply, to, shake, clamp, damp, lerp, mix3, diff } from './lib.js';
-import { act, held, keyName, balance, timing, GREEN, AMBER } from './play.js';
+import { act, held, keyName, steerName, steerAxis, dial, balance, timing, GREEN, AMBER } from './play.js';
 
 const model = (g, n) => (g.env.models?.[n] ? n : 'tr_' + n);
 function ship(g) {
@@ -32,7 +32,7 @@ export default {
       g.every(dt => { if (g.setId === 'sewer') s.pos[2] += dt * 14; });
       await cut(g, async () => {
         g.cam.drive(c => { c.pos = [s.pos[0] + 18, s.pos[1] + 4, s.pos[2] + 30]; c.look = [...s.pos]; c.fov = 50; }); await W(g, 3);
-        g.cam.drive(c => { c.pos = [s.pos[0] - 11, s.pos[1] - 5, s.pos[2] - 6 + g.beatT]; c.look = [s.pos[0], s.pos[1] - 2, s.pos[2]]; c.fov = 55; }); await W(g, 2);
+        const z0 = s.pos[2] + 34; g.cam.drive(c => { c.pos = [-17, -9, z0]; c.look = [s.pos[0], s.pos[1] - 1, Math.min(s.pos[2] + 6, z0 - 8)]; c.fov = 60; }); await W(g, 2);
         await to(g, 'neb-cockpit', { fade: 0, in: 0.2, setup: () => { cockpit(g); rear(g, 6); ch(g, { contact: 0.2 }); } });
         await talk(g, ['warn.1', 'warn.2'], { kinds: ['close', 'medium'] });
       }, { keepCamera: true });
@@ -51,14 +51,23 @@ export default {
       const R = TUNE.landRadiusM * diff(g);
       g.addProp('pad', { kind: 'pad', model: 'tr_pad', pos: [0, -18, 0], size: [R * 2, 1, R * 2], data: { r: R } });
       // Bring the ship down onto the marked shelf against a cross-current.
-      const r = await act(g, { kind: 'land', max: 60, timeout: { off: 9 }, state: { vx: 0, vz: 0, title: 'Help Dozer set her down', sub: g => `Counter the drift. Hold ${keyName(g)} to descend faster`, gauges: [{ label: 'Altitude', v: 1 }, { label: 'Alignment', v: 0, color: AMBER }],
-        paint(c, w, h, st, g, px) { const cx = w * 0.85, cy = h * 0.3, k = px * 0.25; c.strokeStyle = '#6cf'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, 25 * k, 0, 7); c.stroke(); c.strokeStyle = GREEN; c.beginPath(); c.arc(cx, cy, R * k, 0, 7); c.stroke(); c.fillStyle = '#fff'; c.fillRect(cx - s.pos[0] * k - 3, cy - s.pos[2] * k - 7, 6, 14); } },
+      const r = await act(g, { kind: 'land', max: 60, timeout: { off: 9 }, state: { vx: 0, vz: 0, dial: true, title: 'Help Dozer set her down', sub: g => `Steer with ${steerName(g)}, hold ${keyName(g)} to descend faster`, gauges: [{ label: 'Altitude', v: 1 }, { label: 'Alignment', v: 0, color: AMBER }],
+        paint(c, w, h, st, g, px, L) {
+          const [cx, cy, r] = dial(L, w, h, 2.8), k = r / 25, ok = st.ok;
+          c.fillStyle = 'rgba(0,10,6,.5)'; c.beginPath(); c.arc(cx, cy, r + px * 0.4, 0, 7); c.fill();
+          c.strokeStyle = 'rgba(140,210,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
+          c.fillStyle = ok ? 'rgba(125,255,168,.35)' : 'rgba(255,196,107,.15)'; c.strokeStyle = ok ? GREEN : AMBER; c.lineWidth = 2; c.setLineDash(ok ? [] : [4, 3]);
+          c.beginPath(); c.arc(cx, cy, R * k, 0, 7); c.fill(); c.stroke(); c.setLineDash([]);
+          const x = cx - clamp(s.pos[0], -24, 24) * k, y = cy - clamp(s.pos[2], -24, 24) * k;
+          c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 5, y + 6); c.lineTo(x - 5, y + 6); c.closePath(); c.fill();
+        } },
         update(st, dt, g, inp) {
           const q = g.quick ? 5 : 1, drift = TUNE.landDriftMps2 / diff(g);
-          st.vx = damp(st.vx + (-inp.mx * TUNE.landThrustMps2 + Math.sin(st.t * 0.8) * drift) * dt * q, 0, 1.2, dt);
-          st.vz = damp(st.vz + (inp.my * TUNE.landThrustMps2 + Math.cos(st.t * 0.6) * drift) * dt * q, 0, 1.2, dt);
+          const [ax, ay] = steerAxis(inp, st, dt);
+          st.vx = damp(st.vx + (-ax * TUNE.landThrustMps2 + Math.sin(st.t * 0.8) * drift) * dt * q, 0, 1.2, dt);
+          st.vz = damp(st.vz + (ay * TUNE.landThrustMps2 + Math.cos(st.t * 0.6) * drift) * dt * q, 0, 1.2, dt);
           s.pos[0] = clamp(s.pos[0] + st.vx * dt * q, -25, 25); s.pos[2] = clamp(s.pos[2] + st.vz * dt * q, -25, 25);
-          const off = Math.hypot(s.pos[0], s.pos[2]), ok = off < R;
+          const off = Math.hypot(s.pos[0], s.pos[2]), ok = st.ok = off < R;
           const desc = TUNE.landDescendMps * (held(inp) ? 2 : 0.6) * (ok || s.pos[1] > 0 ? 1 : 0.1) * q;
           s.pos[1] -= desc * dt; s.rot = [st.vz * 0.01, 0, -st.vx * 0.015];
           st.gauges[0].v = (s.pos[1] + 12) / 26; st.gauges[1].v = 1 - clamp(off / 20, 0, 1); st.gauges[1].color = ok ? GREEN : AMBER;

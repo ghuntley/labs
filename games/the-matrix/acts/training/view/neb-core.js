@@ -16,6 +16,7 @@ export async function build(ctx) {
   S.light([-4.8, 3.7, -1], key, 18, 12);
   S.light([-3.5, 3.7, 4], key, 12, 10);
   S.light([3, 3.7, -5], key, 12, 10);
+  S.light([5.2, 3.2, 5.0], key, 10, 9);
   const beacons = [];
   if (alarm) for (const [x, z] of [[-6, -6], [6, 6]]) beacons.push(S.light([x, 3.5, z], 0xff2010, 20, 14, { fixed: true, force: true }));
   if (v === 'wrecked') { S.light([-4, 4.5, 2], 0xff7030, 25, 10, { fixed: true, force: true, flicker: 1 }); S.shaft([-4, 5.5, 2], [-4.4, 0, 2.3], 2, 3.5, 0xff8040, 0.12); }

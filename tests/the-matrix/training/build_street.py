@@ -3,8 +3,8 @@ from city import *
 
 k = Kit('tr-street', 81)
 m = cmats()
-stone = L('granite', 'plaza', tint='#7a6a64', rough=0.5)
-floor = L('stone_tile', 'plaza', tint='#8c7a74', rough=0.6, scale=1.5)
+stone = L('granite', 'plaza', tint='#6c6664', rough=0.5)
+floor = L('pavement', 'plaza', tint='#c4b4b0', rough=0.55, scale=1.0)
 water = T('falls')
 # plaza
 k.blk(floor, 0, -0.3, 0, 16, 0.3, 260)
@@ -73,5 +73,5 @@ for s in (-1, 1):
     k.cyl(m['dmetal'], s * 9, 0, 128, 0.15, 6, 8); k.rod(m['dmetal'], (s * 9, 5.8, 128), (s * 3, 5.8, 128), 0.1, 6)
     k.box(m['dmetal'], s * 4, 5.3, 128, 0.4, 1.1, 0.4); k.sphere(E('signal', '#40ff90', 3), s * 4, 5.0, 127.8, 0.12, 8, 4)
 for i in range(12): k.box(m['white'], -7 + i * 1.3, -0.09, 137, 0.6, 0.02, 8)
-with k.group('car'): car(k, m, M('carpaint', '#3c4448', 0.3, 0.5))
+with k.group('car'): car(k, m, M('carpaint', '#b0b4b4', 0.3, 0.5))
 k.export()

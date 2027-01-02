@@ -184,11 +184,12 @@ with k.at(-0.5, 0, 7.65, PI):
     for i in range(4): crate(k, m, -1.2 + i * 0.8, 0.27, 0, (0.6, 0.4, 0.45))
     fluoro(k, m, 0, 2.45, 0.1, 2.4)
 # builder's plaque
-with k.at(-8.02, 1.55, 0, PI / 2):
+k.box(m['dark'], -7.95, 1.55, 0, 0.3, 0.5, 0.7)
+with k.at(-7.78, 1.55, 0, PI / 2):
     k.box(m['dark'], 0, 0, 0, 1.0, 0.7, 0.06, 0.02)
     k.box(L('brass', 'plaque', tint='#b09a60'), 0, 0, 0.035, 0.86, 0.56, 0.02, 0.01)
     k.panel(T('plaque'), 0, 0, 0.047, 0.8, 0.5)
-caged(k, m, -8.05, 2.2, 0, PI / 2, m['tube'])
+caged(k, m, -7.82, 2.2, 0, PI / 2, m['tube'])
 # ladders
 ladder(k, m, -7.75, 0, -2.6, 5.0, PI / 2)
 with k.at(7.15, 0, 7.15, -3 * PI / 4):

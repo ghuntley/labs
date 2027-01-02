@@ -1,9 +1,29 @@
 import lines from './lines/red-dress.js';
-import { ch, A, W, D, TUNE, npc, hero, shot, cut, talk, cover, reply, chatter, finish, explore, black, shake, face, clamp } from './lib.js';
+import { ch, A, W, D, TUNE, npc, hero, shot, cut, talk, cover, reply, chatter, finish, explore, black, shake, face, clamp, clipOr } from './lib.js';
 import { makeCrowd, stepCrowd, touching, clearAround } from './crowd.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:coat';
 const EXTRAS = ['civilian:suit', 'civilianf:suit', 'civilian:old', 'civilianf:casual', 'civilian:casual', 'civilianf:old'];
+
+const CARRY = ['briefcase', 'mug', 'cellphone', 'book', null, 'briefcase', 'clipboard', null];
+// A handful of fully modelled passers-by mixed into the instanced crowd near the player.
+function passers(g, C, n = 4) {
+  const out = [];
+  const place = (a, i, z) => { const x = (i % 2 ? 1 : -1) * g.rand.range(2.6, 5.8); a.place([x, 0, z, Math.PI]); a.walk([x + g.rand.range(-0.6, 0.6), 0, z - 60], { speed: g.rand.range(1.2, 1.7), direct: true }); };
+  for (let i = 0; i < n; i++) {
+    const a = g.spawn('p' + i, EXTRAS[i % EXTRAS.length], [0, 0, 0, Math.PI], { seed: 40 + i * 7, solid: false, data: { lod: 2, extra: 1 } });
+    if (CARRY[i]) a.hold(CARRY[i]);
+    place(a, i, g.player.pos[2] + 4 + i * 4); out.push(a);
+  }
+  g.every(() => {
+    for (let i = 0; i < out.length; i++) {
+      const a = out[i];
+      if (C.frozen) { a.timeScale = 0; continue; }
+      if (g.player && (a.pos[2] < g.player.pos[2] - 8 || !a.goal)) place(a, i, g.player.pos[2] + 24 + g.rand() * 6);
+    }
+  });
+  return out;
+}
 
 function flow(g, avoid) {
   const z = g.player.pos[2], C = makeCrowd(TUNE.crowdCount, 7, z - TUNE.crowdSpanM, z + TUNE.crowdSpanM); ch(g, { crowd: C });
@@ -13,13 +33,16 @@ function flow(g, avoid) {
 }
 // The frozen tableau around z = 20.
 function tableau(g) {
-  const C = makeCrowd(Math.round(TUNE.crowdCount * 1.3), 11, -5, 45); C.frozen = true; clearAround(C, 0.5, 20.5, 4.5); clearAround(C, 0.5, 23.5, 3); ch(g, { crowd: C, frozen: 1 });
+  const C = makeCrowd(Math.round(TUNE.crowdCount * 1.1), 11, -5, 45); C.frozen = true; clearAround(C, 0.5, 20.5, 3.6); clearAround(C, 0.5, 23.5, 2.4); ch(g, { crowd: C, frozen: 1 });
   const neo = hero(g, NEO, [0, 0, 20, Math.PI], { walkOnly: true });
   const mor = npc(g, MOR, [1.6, 0, 21.2, -2.2]);
   const smith = npc(g, 'smith', [0, 0, 18.2, 0], { base: 'pistol_aim', mode: 'fixed' }); g.arm(smith, 'deagle'); smith.pose('pistol_aim');
   const ex = [[-3, 17], [3.4, 17.5], [-3.5, 23], [4, 23.5], [-1.5, 25.5], [2, 14.5]].map(([x, z], i) => {
-    const a = g.spawn('x' + i, EXTRAS[i], [x, 0, z, Math.PI + (i - 3) * 0.1], { mode: 'fixed', seed: i + 3, base: 'walk' });
-    a.speed = 1.4; a.moveDir = [0, 0, -1]; g.after(0.3 + i * 0.07, () => { a.timeScale = 0; }); return a;
+    const yaw = Math.PI + [0.2, -0.3, 0.5, -0.1, 2.6, 0.1][i], base = ['walk', 'walk', 'idle', 'walk', clipOr(g, 'phone_talk', 'walk'), 'jog'][i];
+    const a = g.spawn('x' + i, EXTRAS[i], [x, 0, z, yaw], { mode: 'fixed', seed: i + 3, base, data: { lod: 1, extra: 1 } });
+    const prop = ['mug', 'briefcase', 'book', null, 'cellphone', 'briefcase'][i]; if (prop) a.hold(prop);
+    if (base === 'walk' || base === 'jog') { a.speed = base === 'jog' ? 3 : 1.4; a.moveDir = [Math.sin(a.yaw), 0, Math.cos(a.yaw)]; }
+    g.after(0.3 + i * 0.07, () => { a.timeScale = 0; }); return a;
   });
   g.ambience('hum');
   return { C, neo, mor, smith, ex };
@@ -32,10 +55,10 @@ export default {
       const neo = hero(g, NEO, 'start', { walkOnly: true, cam: { dist: 3.2, shoulder: 0.5 } });
       const mor = npc(g, MOR, 'guide', { solid: false });
       // Walkers give the player a little room, but not enough to walk straight through.
-      const C = flow(g, () => [mor.pos, [neo.pos[0], 0, neo.pos[2], 0.45]]);
+      const C = flow(g, () => [mor.pos, [neo.pos[0], 0, neo.pos[2], 0.45]]); passers(g, C);
       g.music('noir', { level: 0.5 });
       g.grade({ code: 1 }, true); g.grade({ code: 0 });
-      await cut(g, async () => { mor.walk([0.8, 0, -40], { speed: 1.3, direct: true }); await shot(g, [0.3, 2.1, -33], [0, 1.5, -50], D(g, 3.5), [0.3, 2.0, -34], 30); });
+      await cut(g, async () => { mor.walk([0.8, 0, -40], { speed: 1.3, direct: true }); ch(g, { clear: [0.6, -40, 0.6, -44, 0.7] }); await shot(g, [0.6, 2.3, -39], [0.4, 1.3, -48], D(g, 3.5), [0.6, 2.2, -39.5], 36); ch(g, { clear: null }); });
       const c = chatter(g, ['sys.1', 1.6, 'sys.2', 1.6, 'sys.3', 1.6, 'sys.4']);
       let bumps = 0, cool = 0, lagT = 0, nag = 0;
       g.objective('Keep up with Morpheus through the crowd', mor, { hint: 'Weave through the gaps. Bumping into people slows you down.' });
@@ -75,24 +98,30 @@ export default {
       const neo = hero(g, NEO, [0, 0, 12, 0], { walkOnly: true, cam: { dist: 3, shoulder: 0.5 } });
       const mor = npc(g, MOR, [0.8, 0, 15, 0], { solid: false });
       const red = npc(g, 'reddress', [-0.9, 0, 30, Math.PI], { solid: false }); red.emote('smile');
-      const C = flow(g, () => [mor.pos, red.pos, neo.pos]);
+      const C = flow(g, () => [mor.pos, [red.pos[0], 0, red.pos[2], 1.6], neo.pos]);
       g.music('noir', { level: 0.6 });
       mor.walk([1, 0, 23], { speed: 1.3, direct: true }); red.walk([-0.9, 0, 5], { speed: 1.3, direct: true });
       g.objective('Follow Morpheus', mor);
       await g.task((dt, rdt, t) => red.pos[2] < neo.pos[2] + 5 || t.t > 12, { kind: 'follow', bot: (i, t) => g.botWalk([0, 0, 20], t, false) });
       g.objective('');
       await cut(g, async () => {
-        g.slowmo(0.4, 2.5);
-        red.place([neo.pos[0] - 1, 0, neo.pos[2] + 3, Math.PI]); red.walk([neo.pos[0] - 1, 0, neo.pos[2] - 8], { speed: 1.3, direct: true });
-        neo.look(red);
-        g.cam.shot({ attach: neo, rel: [0.5, 1.7, -1.2], pos: neo.at(0.5, 1.7, -1.2), look: red, track: red, trackUp: 1.5, fov: 40 });
-        await W(g, 1.6);
+        g.slowmo(0.5, 3.4);
+        const [x, , z] = neo.pos;
+        neo.place([x, 0, z, 0]); mor.place([x + 1.2, 0, z + 5, 0]);
+        red.place([x - 1.3, 0, z + 4.5, Math.PI]); red.walk([x - 1.3, 0, z - 8], { speed: 1.3, direct: true });
+        neo.look(red); red.look(neo);
+        ch(g, { clear: [x - 0.8, z - 2.5, x - 1.3, z + 8, 1.6] });
+        // Over Neo's shoulder as she approaches, then on her as she passes.
+        const watch = (pos, up, fov) => g.cam.drive(c => { c.pos = pos; c.look = [red.pos[0], up, red.pos[2]]; c.fov = fov; c.roll = 0; c.aperture = 0.5; });
+        watch([x - 0.6, 1.7, z - 1.6], 1.3, 40); await W(g, 0.9);
+        watch([x - 0.2, 1.45, z + 0.5], 1.25, 42); await W(g, 0.8);
+        ch(g, { clear: null });
       });
       g.slowmo(1);
       await g.race(g.interact(null, 'Turn and look'), W(g, 3));
       g.ui.prompt = null; for (const t of [...g.tasks]) if (t.kind === 'interact') t.cancel();
       await cut(g, async () => {
-        neo.place([0, 0, 20, Math.PI]); mor.place([1.2, 0, 22.5, Math.PI]); red.place([0, 0, 17, Math.PI]); red.walk([0, 0, 10], { direct: true });
+        neo.place([0, 0, 20, Math.PI]); mor.place([1.2, 0, 22.5, Math.PI]); red.place([0, 0, 17, Math.PI]); red.look(null); red.walk([0, 0, 10], { direct: true }); ch(g, { clear: [0.5, 17, 0.5, 24, 1.8] });
         await talk(g, ['red.1', 'red.2', 'red.3'], { kinds: ['close', 'close', 'close'] });
       }, { keepCamera: true });
       neo.look(null); g.control('none'); neo.turn(0);
@@ -110,14 +139,14 @@ export default {
     { id: 'agents', title: 'Everyone and no one', film: [3440, 3479], set: 'tr-street', async run(g) {
       const { neo, mor, smith, ex } = tableau(g);
       g.music('tension', { level: 0.4 });
-      await cut(g, async () => { mor.walk([-1.5, 0, 19.5]); await shot(g, [6, 6, 28], [-1, 1, 19.5], D(g, 3.5), [5, 5, 27], 50); });
+      await cut(g, async () => { mor.walk([-1.5, 0, 19.5, 1.4]); await shot(g, [5.5, 4.5, 27], [-0.5, 1, 19.5], D(g, 3.5), [4.5, 3.8, 26], 48, { aperture: 0.1 }); });
       await reply(g, [['prog.1', ['prog.2', 'prog.3']]], { kinds: ['close', 'medium', 'close'] });
       const notes = ['A banker. His coffee hangs in mid-air.', 'A lawyer, frozen mid-stride.', 'An old man reading a headline that never changes.', 'The same face you passed a minute ago. A copy.'];
       const spots = { smith: { at: [0.9, 0, 18.6], label: 'Study the Agent', need: true, fn: () => reply(g, [['what.1', ['what.2']]], { kinds: ['close', 'ots'] }) } };
       notes.forEach((n, i) => { spots['x' + i] = { at: ex[i].pos, label: 'Inspect the passer-by', r: 1.8, fn: () => { g.toast(n, 3); ex[i].effect('code', 0.8); g.sfx('glitch', { vol: 0.4 }); g.after(1.5, () => ex[i].effect('code', 0)); } }; });
       spots.done = { at: mor, label: 'Return to Morpheus', exit: true };
       await explore(g, spots, { text: 'Walk among the frozen crowd', min: 2, bot: 2 });
-      await cut(g, async () => { shot(g, [-6, 8, 12], [0, 0.5, 21], 8, [-5, 9, 14], 50); await talk(g, 'what.3', { cam: false }); });
+      await cut(g, async () => { shot(g, [-4.5, 7, 12], [0, 0.5, 21], 8, [-4, 8, 14], 50, { aperture: 0.1 }); await talk(g, 'what.3', { cam: false }); });
     } },
 
     { id: 'dodge', title: 'Gatekeepers', film: [3479, 3541], set: 'tr-street', async run(g) {

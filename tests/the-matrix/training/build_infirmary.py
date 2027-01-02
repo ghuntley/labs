@@ -36,9 +36,12 @@ for z in (-1, -0.3, 0.4, 1.1):
     fluoro(k, m, 0, 2.85, z, 1.6)
     k.rod(m['steel'], (-1.6, 2.92, z), (1.6, 2.92, z), 0.025, 6)
 for s in (-1, 1):
-    fluoro(k, m, s * 1.6, 2.2, 0, 2.4, PI / 2, s * 0.8)
-    crt(k, m, s * 1.5, 1.9, -1.3, 0.5, 0.38, 0.25, -s * 0.9, 0.2, cell=4 + (s > 0))
-    for i in range(5): k.cable(k.pick([m['rubber'], m['cable2']]), (s * 1.6, 2.9, -0.8 + i * .4), (s * 0.45, 0.85, -0.6 + i * .3), 0.3, 0.008, 8, 4)
+    fluoro(k, m, s * 1.45, 2.75, 0, 2.4, PI / 2, s * 0.5)
+    crt(k, m, s * 1.75, 2.15, -1.75, 0.5, 0.38, 0.25, -s * 0.9, 0.2, cell=4 + (s > 0))
+    k.rod(m['steel'], (s * 1.6, 2.15, -1.6), (s * 1.8, 2.15, -1.8), 0.03, 6)
+    # light bars along the table's edge, as in the film
+    k.rod(m['tube'], (s * 0.5, 0.8, -0.9), (s * 0.5, 0.8, 0.9), 0.014, 6)
+    for i in range(4): k.cable(k.pick([m['rubber'], m['cable2']]), (s * 0.3, 0.5 + i * .05, -0.4), (s * 1.6, 0.1, -1.6 + i * .05), 0.3, 0.012, 8, 4)
 # perimeter
 for i in range(4): rack(k, m, -1.2 + i * 0.8, 0, -3.15, 0.75, 2.1, 0.5)
 for x in (-2.6,):

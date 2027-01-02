@@ -4,7 +4,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
 import * as TX from './tex.js';
-import { peek } from '../lib.js';
+import { peek, TUNE } from '../lib.js';
 
 let fallback = null;
 // True while gfx/ is still the engine skeleton's stand-in renderer.
@@ -156,35 +156,6 @@ export async function stage(ctx, name, o = {}) {
     if (!q.detail || (!fb && def.env?.interior)) return [];
     return list.map(([x, y, z, s], i) => { const m = S.keep(new THREE.SpriteMaterial({ map: TX.puffTex(), color, opacity, transparent: true, depthWrite: false, rotation: i })); const sp = new THREE.Sprite(m); sp.position.set(x, y, z); sp.scale.setScalar(s); root.add(sp); S.on(() => { m.rotation = i + S.t * 0.02; }); return sp; });
   };
-  // Gradient sky dome with an optional lit, drifting cloud deck.
-  S.sky = ({ top = 0x223344, mid = 0x667788, bottom = 0x111111, cloud = 0x000000, lit = null, cover = 0, scale = 1, speed = 0.01, sunDir = [0, 1, 0], sunCol = 0x000000, r = 900, gap = 0 } = {}) => {
-    const C = c => ({ value: new THREE.Color(c) });
-    const u = { top: C(top), mid: C(mid), bot: C(bottom), cl: C(cloud), lit: C(lit ?? mid), cover: { value: cover }, sc: { value: scale }, t: { value: 0 }, flash: { value: 0 }, gap: { value: gap }, burn: { value: 0 }, fdir: { value: new THREE.Vector3(0, .3, 1) }, fcol: C(0x99ddff), sd: { value: new THREE.Vector3(...sunDir).normalize() }, scol: C(sunCol), tex: { value: TX.cloudTex() } };
-    const m = S.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
-      vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }',
-      fragmentShader: `uniform vec3 top,mid,bot,cl,lit,fdir,fcol,sd,scol; uniform float cover,sc,t,flash,gap,burn; uniform sampler2D tex; varying vec3 vD;
-      float fbm(vec2 p){ return texture2D(tex,p).r*.55+texture2D(tex,p*2.3+vec2(.37,.11)-vec2(t*.6,0.)).r*.3+texture2D(tex,p*5.1+vec2(.71,.53)).r*.15; }
-      void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=h>0.?mix(mid,top,pow(h,.55)):mix(mid,bot,pow(min(1.,-h*3.),.6));
-        float s=max(dot(d,sd),0.); c+=scol*(pow(s,8.)*.4+pow(s,200.));
-        if(cover>0.&&h>-.02){ vec2 uv=d.xz/(max(h,0.)+.14)*sc*.22+vec2(t,t*.3); float n=fbm(uv);
-          float hole=gap*pow(s,10.); float cv=cover-hole;
-          float a=smoothstep(1.-cv,1.3-cv,n)*smoothstep(-.02,.2,h);
-          float sh=fbm(uv+sd.xz*.03); float l=clamp(.5+(n-sh)*5.,0.,1.);
-          float f=flash*pow(max(dot(d,normalize(fdir)),0.),5.);
-          vec3 cc=mix(cl,lit,l*(.35+.65*(1.-smoothstep(.4,1.,n))));
-          cc+=scol*pow(s,6.)*(1.-a*.7);
-          cc+=fcol*f*(.3+n*1.6)*(.5+l);
-          c=mix(c,cc,a); c+=fcol*f*.2; c+=scol*hole*1.5;
-          if(burn>0.){ vec3 fire=mix(vec3(.05,.008,.0),vec3(1.6,.35,.04),smoothstep(.25,.9,n*.7+l*.5)); c=mix(c,fire,burn); } }
-        gl_FragColor=vec4(c,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }` }));
-    const mesh = new THREE.Mesh(S.keep(new THREE.SphereGeometry(r, 32, 16)), m); mesh.frustumCulled = false; mesh.renderOrder = -10; root.add(mesh);
-    S.on(dt => { u.t.value += dt * speed; mesh.position.copy(R.camera.position); });
-    return u;
-  };
-
   if (name) S.model = await S.load(name);
 
   // The engine binds any prop to a node of the same name. Rename unbound nodes so that a temporary
@@ -205,7 +176,10 @@ export async function stage(ctx, name, o = {}) {
   // Keep conversation shots on the posed head rather than the simulation's estimate of it.
   const fix = new THREE.Vector3(), want = new THREE.Vector3(), lookV = new THREE.Vector3(); let fixFor = null;
   const follow = (rdt, g) => {
-    const c = g.cam, s = c.mode === 'shot' && c.s?.subject; if (!s || !s.a.visible) { fixFor = null; return; }
+    const c = g.cam, s = c.mode === 'shot' && c.s?.subject;
+    // Leave the camera alone when a capture lens has taken it away from this shot.
+    const L = s && c.s.from.look, home = L && Math.hypot(c.look[0] - L[0], c.look[1] - L[1], c.look[2] - L[2]) < 0.5;
+    if (!home || !s.a.visible) { fixFor = null; return; }
     const e = S.bone(s.a, 'head', 0, 0.08, 0.08); if (!e) return;
     want.set(e[0] - s.eye[0], e[1] - s.eye[1], e[2] - s.eye[2]).clampLength(0, 0.7).multiplyScalar(s.k);
     if (fixFor !== s) { fixFor = s; fix.copy(want); } else fix.lerp(want, 1 - Math.exp(-3 * rdt));
@@ -213,9 +187,18 @@ export async function stage(ctx, name, o = {}) {
     lookV.set(c.look[0] + fix.x, c.look[1] + fix.y, c.look[2] + fix.z);
     cam.lookAt(lookV); cam.rotateZ(c.roll * (V.settings?.motion ?? 1) + c.shake[2] * (V.settings?.shake ?? 1)); cam.updateMatrixWorld();
   };
+  // A follow camera squeezed into someone's head would show only hair or coat. The engine restores visibility next frame.
+  const lens = g => {
+    if (g.cam.mode !== 'follow') return;
+    const p = R.camera.position;
+    for (const a of g.actors.values()) {
+      if (!a.visible || p.y < a.pos[1] || p.y > a.pos[1] + a.height + 0.2) continue;
+      if (Math.hypot(p.x - a.pos[0], p.z - a.pos[2]) < TUNE.lensClearM) { const f = V.figure(a); if (f) f.root.visible = false; }
+    }
+  };
   S.done = (x = {}) => { guard(); return {
     cache: true, noPlaceholders: true, props: S.props, S,
-    update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); follow(rdt, g); },
+    update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); follow(rdt, g); lens(g); },
     resume(g) { S.g = g; gen = g.gen; S.reapply?.(); reset(); last = S.ch(); for (const f of S.ups) f(0, 0, g, last); },
     prop: p => S.makeProp?.(p) || (p.kind === 'none' ? new THREE.Group() : null),
     dispose() { S.cleanup?.(); for (const d of S.own) d.dispose?.(); },
@@ -260,7 +243,7 @@ export function lightning(S, o = {}) {
     }
     geo.attributes.position.needsUpdate = true; t = 0;
     if (!fxFallback(S.V)) S.V.fx.spawn('lightning', { pos: [x, y0, z], to: [px, y1, pz], scale: 3, screen: false });
-    if (!S.fb && o.sky) S.R.lightning?.(0.8, [x - S.R.camera.position.x, 0.6, z - S.R.camera.position.z]);
+    if (!S.fb && o.sky) S.R.lightning?.(o.power ?? 0.5, [x - S.R.camera.position.x, 0.6, z - S.R.camera.position.z]);
     if (o.sky) o.sky.fdir.value.set(x - S.R.camera.position.x, (y0 - S.R.camera.position.y) * 0.6, z - S.R.camera.position.z).normalize();
   };
   S.onReset(() => { t = 9; seen = undefined; });
@@ -289,8 +272,45 @@ export function liquid(S, { w = 10, d = 10, seg = 32, color = 0x882244, glow = 0
   return mesh;
 }
 
-// Storm sky of the machine world.
-export const stormSky = (S, o = {}) => S.sky({ top: 0x1c3a40, mid: 0x3a4e50, bottom: 0x1a2020, cloud: 0x0c1416, lit: 0x58767a, cover: 0.85, scale: 1.0, speed: 0.015, sunDir: [0.1, 0.22, 1], sunCol: 0x3a8a90, gap: 0.6, ...o });
+// Storm sky of the machine world: a heavy, churning deck with one cold break low on the horizon.
+// Returns its uniforms: `flash`, `fdir` and `burn` are driven by the view.
+export function stormSky(S, { dark = 0x04080a, lit = 0x1e343c, horizon = 0x14222a, glow = 0x70d0e0, glowK = 0.9, dir = [0.1, 0.16, 1], gap = [0.55, 0.16], cover = 0.62, scale = 1, speed = 0.012, gain = 1, r = 900 } = {}) {
+  const C = c => ({ value: new THREE.Color(c).multiplyScalar(gain) });
+  const u = { dark: C(dark), lit: C(lit), hor: C(horizon), glow: { value: new THREE.Color(glow).multiplyScalar(glowK * gain) }, sd: { value: new THREE.Vector3(...dir).normalize() }, gapS: { value: new THREE.Vector2(...gap) },
+    P: { value: new THREE.Vector3(cover, scale, gain) }, t: { value: 0 }, flash: { value: 0 }, burn: { value: 0 }, fdir: { value: new THREE.Vector3(0, .3, 1) }, tex: { value: TX.noise4() } };
+  const oct = (S.q.detail ?? 2) < 2 ? 3 : 4;
+  const m = S.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }',
+    fragmentShader: `uniform vec3 dark,lit,hor,glow,sd,fdir,P; uniform vec2 gapS; uniform float t,flash,burn; uniform sampler2D tex; varying vec3 vD;
+    float fbm(vec2 p){ float a=.5,s=0.,n=0.; for(int i=0;i<${oct};i++){ vec4 q=texture2D(tex,p); s+=(i==0?q.a:q.g)*a; n+=a; p=mat2(1.7,1.25,-1.25,1.7)*p+vec2(.17,.31)+t*.3; a*=.52; } return s/n; }
+    void main(){ vec3 d=normalize(vD); float h=max(d.y,0.);
+      // angular offset from the break
+      vec3 rt=normalize(cross(vec3(0.,1.,0.),sd)), up=cross(sd,rt); float fw=smoothstep(0.,.3,dot(d,sd));
+      vec2 o=vec2(dot(d,rt),dot(d,up))/gapS;
+      vec2 uv=d.xz/(h+.35)*.32*P.y+vec2(t,t*.4);
+      vec2 w=texture2D(tex,uv*.5-t*.5).ra-.5;
+      vec2 q=uv+w*.05;
+      float n=fbm(q), n2=fbm(q+normalize(sd.xz+1e-4)*.02);
+      o+=(vec2(n,texture2D(tex,q*1.7).g)-.5)*1.6;
+      float g=fw*exp(-dot(o,o)*1.5), gw=fw*exp(-dot(o,o)*.18);
+      float dens=smoothstep(1.-P.x-.2,1.-P.x+.25,n-g*.55);
+      float l=clamp(.45+(n-n2)*5.+(n-.5)*.8,0.,1.);
+      vec3 c=mix(dark,lit,(.15+l*.85)*(1.1-dens*.6));
+      c+=glow*(gw*.04*(.3+l*1.2)+g*(1.-dens*.8)*.8);
+      float f=flash*(pow(max(dot(d,normalize(fdir)),0.),8.)+.05);
+      c+=vec3(.55,.8,1.)*f*(.15+(1.-dens)*.9+l*.6)*P.z;
+      vec3 hz=hor+glow*gw*.04;
+      c=mix(hz,c,smoothstep(0.,.1,h));
+      if(d.y<0.) c=mix(hz,dark,smoothstep(0.,.25,-d.y));
+      if(burn>0.){ float e=smoothstep(.3,.8,n*.8+l*.4); c=mix(c,mix(vec3(.04,.006,.0),vec3(1.8,.4,.05),e*e)*smoothstep(-.05,.2,h),burn); }
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
+  const mesh = new THREE.Mesh(S.keep(new THREE.SphereGeometry(r, 32, 16)), m); mesh.frustumCulled = false; mesh.renderOrder = -10; S.root.add(mesh);
+  S.on(dt => { u.t.value += dt * speed; mesh.position.copy(S.R.camera.position); });
+  return u;
+}
 
 // Drifting ash or embers around the camera.
 export function drift(S, n = 500, color = 0x999999, size = 0.05, box = 30, vel = [1, -0.5, 0.3], add = false) {
@@ -302,23 +322,37 @@ export function drift(S, n = 500, color = 0x999999, size = 0.05, box = 30, vel =
   S.on(dt => { const c = S.R.camera.position; p.position.set(c.x - box / 2, c.y - box / 2, c.z - box / 2); for (let i = 0; i < n * 3; i++) { const j = i % 3; a[i] = (a[i] + vel[j] * dt * (0.6 + (i % 7) / 7) + box) % box; } geo.attributes.position.needsUpdate = true; });
   return p;
 }
-export const daySky = S => S.sky({ top: 0x8fa8a4, mid: 0xd4dcd2, bottom: 0x8a948c, cloud: 0xa8b4ae, lit: 0xf4f4ec, cover: 0.55, scale: 0.8, speed: 0.004, sunDir: [-0.4, 0.6, 0.5], sunCol: 0x403c30, r: 1500 });
 
 // Translucent organic membrane lit from within: pod hulls and gestation sacs.
-export function membrane(S, { color = 0xc03048, glow = 0xff3050, rim = 0xff8090, k = 1, opacity = 0.75, veins = 1, scale = 3, side = THREE.FrontSide } = {}) {
-  const u = { uT: { value: 0 }, uGlow: { value: new THREE.Color(glow).multiplyScalar(k) }, uRim: { value: new THREE.Color(rim) }, uTex: { value: TX.cloudTex() }, uP: { value: new THREE.Vector3(veins, scale, 1) } };
-  const m = S.keep(new THREE.MeshStandardMaterial({ color, roughness: 0.18, metalness: 0, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side }));
+// Light gathers in the middle of `core` ([x, y, z, radius] in object space) and dies toward the edges.
+export function membrane(S, { color = 0x5a1018, glow = 0xc02028, rim = 0x608890, k = 1, opacity = 0.75, veins = 1, scale = 3, side = THREE.FrontSide, core = [0, 0.5, 0, 1.2], stretch = [1, 1, 0.5], bump = 1, rough = 0.22 } = {}) {
+  const u = { uT: { value: 0 }, uGlow: { value: new THREE.Color(glow).multiplyScalar(k) }, uRim: { value: new THREE.Color(rim) }, uTex: { value: TX.noise4() }, uP: { value: new THREE.Vector4(veins, scale, 1, bump) },
+    uCore: { value: new THREE.Vector4(...core) }, uStr: { value: new THREE.Vector3(...stretch) } };
+  const m = S.keep(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side }));
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'varying vec3 vL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;');
-    sh.fragmentShader = 'uniform float uT; uniform vec3 uGlow,uRim,uP; uniform sampler2D uTex; varying vec3 vL;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec3 q=vL*uP.y*.2; float n=texture2D(uTex,q.xy+q.z*.37).r*.6+texture2D(uTex,q.zy*2.1+q.x*.2).r*.4;
-        float vein=(1.-smoothstep(0.,.06,abs(n-.5)))*uP.x; float fr=1.-abs(dot(normalize(normal),normalize(vViewPosition)));
-        float pulse=.9+.1*sin(uT*1.7+vL.x*.7+vL.z*.5);
-        totalEmissiveRadiance+=uGlow*(.35+n*1.1)*(1.-fr*.6)*(1.-vein*.7)*pulse*uP.z+uRim*pow(fr,3.)*.6*uP.z;
-        diffuseColor.rgb*=1.-vein*.6; diffuseColor.a=clamp(diffuseColor.a+fr*fr*.5+vein*.2,0.,1.); }`);
+    sh.vertexShader = 'varying vec3 vL; varying float vSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vL=position; vSeed=0.;
+#ifdef USE_INSTANCING
+vSeed=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.9,78.2,37.7)))*437.5);
+#endif`);
+    sh.fragmentShader = 'uniform float uT; uniform vec3 uGlow,uRim,uStr; uniform vec4 uP,uCore; uniform sampler2D uTex; varying vec3 vL; varying float vSeed;\n' + sh.fragmentShader
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec2 mq=(vL.xy+vL.z*vec2(.61,.83))*uP.y*.16+vSeed*3.7;
+      vec4 mA=texture2D(uTex,mq); vec4 mB=texture2D(uTex,mq*2.7+mA.ra*.12+vec2(uT*.004,0.));
+      float mH=mA.a*.5+mB.a*.35+mB.b*.15;
+      { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1)*faceDirection;
+        vec2 dh=vec2(dFdx(mH),dFdy(mH))*.03*uP.w; vec3 gr=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal-gr); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float vein=max(mA.b,mB.b*.7)*uP.x; float fr=1.-abs(dot(normalize(normal),normalize(vViewPosition)));
+        vec3 dc=(vL-uCore.xyz)*uStr/uCore.w; float body=exp(-dot(dc,dc)*.9);
+        float cloud=smoothstep(.2,.85,mA.r*.65+mB.g*.45);
+        float pulse=(.88+.12*sin(uT*1.7+vSeed*40.))*(.75+.5*vSeed);
+        vec3 deep=uGlow*vec3(.45,.25,.3), hot=uGlow*vec3(1.25,1.5,1.1);
+        totalEmissiveRadiance+=mix(deep,hot,cloud)*(.2+body*1.1)*(.4+cloud)*(1.-fr*.75)*(1.-vein*.6)*pulse*uP.z+uRim*pow(fr,4.)*.5*uP.z;
+        diffuseColor.rgb*=(.6+.7*cloud)*(1.-vein*.45); diffuseColor.a=clamp(diffuseColor.a*(.75+.5*cloud)+fr*fr*.45+vein*.25,0.,1.); }`);
   };
-  m.customProgramCacheKey = () => 'tr-membrane';
+  m.customProgramCacheKey = () => 'tr-membrane2';
   m.userData.u = u; S.on(dt => { u.uT.value += dt; });
   return m;
 }
@@ -337,4 +371,44 @@ export function pool(S, o) {
   }
   const mesh = liquid(S, { ...o, w, d }); mesh.position.fromArray(pos); if (circle) mesh.scale.set(1, 1, d / w);
   return { object: mesh, level(y) { mesh.position.y = pos[1] + y; }, amp(a) { mesh.userData.u.uAmp.value = a; }, ripple() {} };
+}
+
+// Daylight sky with heaped cumulus banks low over the skyline and a few drifting overhead.
+export function cumulusSky(S, { top = 0x6a90a4, mid = 0xe2e8dc, bottom = 0x8a948e, shade = 0x8c9ea4, lit = 0xfffaf0, sunDir = [-0.5, 0.6, -0.4], sunCol = 0xfff0d8, cover = 0.5, gain = 1.3, speed = 0.004, r = 1500 } = {}) {
+  const C = (c, k = 1) => ({ value: new THREE.Color(c).multiplyScalar(gain * k) });
+  const u = { top: C(top), mid: C(mid), bot: C(bottom), shade: C(shade), lit: C(lit, 1.15), scol: C(sunCol), sd: { value: new THREE.Vector3(...sunDir).normalize() }, cover: { value: cover }, t: { value: 0 }, tex: { value: TX.noise4() } };
+  const oct = (S.q.detail ?? 2) < 2 ? 4 : 5;
+  const m = S.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }',
+    fragmentShader: `uniform vec3 top,mid,bot,shade,lit,scol,sd; uniform float cover,t; uniform sampler2D tex; varying vec3 vD;
+    float fbm(vec2 p){ float a=.5,s=0.,n=0.; for(int i=0;i<${oct};i++){ vec4 q=texture2D(tex,p); s+=(i<2?q.a:q.g)*a; n+=a; p=mat2(1.7,1.25,-1.25,1.7)*p+vec2(.21,.43); a*=.5; } return s/n; }
+    float puff(vec2 p){ float a=.55,s=0.,n=0.; for(int i=0;i<${oct};i++){ float q=texture2D(tex,p).a; s+=(1.-abs(q*2.-1.)*.9)*a; n+=a; p=mat2(1.7,1.25,-1.25,1.7)*p+vec2(.37,.11); a*=.5; } return s/n; }
+    void main(){ vec3 d=normalize(vD); float h=max(d.y,0.);
+      vec3 c=mix(mid,top,pow(smoothstep(0.,.75,h),.6));
+      float s=max(dot(d,sd),0.); c+=scol*(pow(s,6.)*.18+pow(s,60.)*.4+smoothstep(.9993,.9997,s)*4.);
+      // bank of cumulus around the horizon
+      vec2 hz=normalize(d.xz+1e-5);
+      vec2 b=hz*1.6+vec2(h*2.2+t,h*2.9);
+      float mass=texture2D(tex,hz*.35+vec2(.37+t,.61)).r;
+      float prof=h/(.06+.2*mass*cover*2.);
+      float n=puff(b)*.75+fbm(b*2.3)*.25;
+      float dens=smoothstep(.0,.12,n*.9-prof*.55-.18);
+      vec2 b2=b+vec2(.022,.029); float n2=puff(b2)*.75+fbm(b2*2.3)*.25;
+      float l=clamp(.55+(n-n2)*10.+prof*.35-.2,0.,1.);
+      vec3 cc=mix(shade,lit,l); cc=mix(cc,mid,.35*(1.-smoothstep(0.,.12,h)));
+      // scattered cloud overhead
+      vec2 uv=d.xz/(h+.12)*.16+vec2(t*2.,t);
+      float o=fbm(uv), o2=fbm(uv+sd.xz*.02);
+      float od=smoothstep(1.-cover*.9,1.15-cover*.9,o)*smoothstep(.08,.3,h);
+      vec3 oc=mix(shade,lit,clamp(.6+(o-o2)*8.,0.,1.));
+      c=mix(c,oc,od*.9);
+      c=mix(c,cc,dens*smoothstep(-.01,.02,d.y));
+      if(d.y<0.) c=mix(mid,bot,smoothstep(0.,.15,-d.y));
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
+  const mesh = new THREE.Mesh(S.keep(new THREE.SphereGeometry(r, 32, 16)), m); mesh.frustumCulled = false; mesh.renderOrder = -10; S.root.add(mesh);
+  S.on(dt => { u.t.value += dt * speed; mesh.position.copy(S.R.camera.position); });
+  return u;
 }

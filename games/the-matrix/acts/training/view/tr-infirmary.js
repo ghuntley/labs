@@ -3,7 +3,8 @@ import { stage } from './kit.js';
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-infirmary');
   S.ambient({ sky: 0x8aa8d0, ground: 0x2a1a18, hemi: 0.5, env: 0.3, bg: 0x05080c, fog: [0x0a121c, 0.04] });
-  const key = S.light([0, 2.7, 0], 0xcfe4ff, 8, 9, { target: [0, 0, 0], angle: 1.1, shadow: true });
+  const key = S.light([0, 2.7, 0.2], 0xcfe4ff, 5, 9, { target: [0, 0, 0.2], angle: 1.1, shadow: true, beam: false });
+  S.light([0, 1.35, 0.6], 0xa8c8ff, 1.2, 3, { only: 'chars' });
   S.light([-3, 1.8, 0], 0x50b0ff, 5, 6);
   S.light([10, 3.8, 1.5], 0x90c8d8, 22, 10, { target: [10, 0, 0], angle: 0.9 });
   S.light([12, 2, -2.5], 0xffb080, 5, 7);

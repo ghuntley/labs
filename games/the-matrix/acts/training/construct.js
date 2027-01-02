@@ -1,6 +1,6 @@
 import lines from './lines/construct.js';
 import { fieldPath } from './sets/own.js';
-import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, cover, topics, reply, chatter, finish, explore, go, use, to, black, shake, crew } from './lib.js';
+import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, cover, topics, reply, chatter, finish, explore, go, use, to, black, shake, crew, blur } from './lib.js';
 import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
@@ -31,8 +31,11 @@ export default {
       ch(g, { appear: 0 });
       await cut(g, async () => {
         shot(g, [-4, 1.6, 5], [0, 0.8, 0.8], 3, [-3.5, 1.5, 4.5], 45);
-        g.sfx('code'); g.fx('code_burst', { pos: [0, 0.8, 0], scale: 2 });
+        g.sfx('code');
+        // A brief fall of code over each piece. No burst light: in the white void it floods every face green.
+        const rain = [[-1.1, 0], [1.1, 0], [0, 3]].map(([x, z]) => g.emit('code_rain', { pos: [x, 0.9, z], size: [1.1, 1.8, 1.1], columns: 30, cell: 0.06, fade: 0.4 }));
         await ramp(g, 'appear', 0, 1, D(g, 1.2));
+        for (const e of rain) e.stop();
       });
       await use(g, [-1.1, 0, 0.9], 'Touch the leather', 'Examine the armchair');
       neo.anim('interact');
@@ -58,14 +61,15 @@ export default {
     { id: 'desert', title: 'Desert of the real', film: [2461, 2539], set: 'tr-desert', async run(g) {
       const [neo, mor] = seated(g); g.music('wasteland', { level: 0.7 });
       await cut(g, async () => {
-        bolt(g, -80);
-        await shot(g, [0, 90, -40], [0, 60, 300], D(g, 4), { pos: [0, 30, 10], look: [0, 30, 220] }, 55);
-        shot(g, [2.6, 1.5, 6.5], [0, 1, 0.5], 5, [2.0, 1.4, 5.5], 45);
-        await talk(g, 'desert.1', { cam: false }); await W(g, 1);
+        g.after(0.8, () => bolt(g, -80));
+        await shot(g, [-6, 26, -10], [10, 40, 300], D(g, 3.2), { pos: [-3, 12, -8], look: [10, 30, 300] }, 55, { aperture: 0 });
+        // Crane down out of the sky onto the two chairs.
+        g.cam.orbit([0, 0, 0.2], { from: 1.2, to: 0.15, radius: 7, radiusTo: 4.8, height: 9, heightTo: 2.8, up: 0.7, dur: D(g, 5), abs: true, fov: 45, aperture: 0.1 });
+        await W(g, 1); await talk(g, 'desert.1', { cam: false }); await W(g, 1.2);
       }, { keepCamera: true });
       await g.interact(null, 'Stand up');
-      stand(neo, [-1.6, 0, 1.4, 0]); g.control('walk'); g.cam.follow({ snap: true, dist: 4 });
-      stand(mor, [1.8, 0, 1.4, 0]); mor.walk(A(g, 'morpheus_edge'));
+      stand(neo, [-1.4, 0, 1.3, 0]); g.control('walk'); g.cam.follow({ snap: true, dist: 4 });
+      stand(mor, [1.5, 0, 1.3, 0]); mor.walk(A(g, 'morpheus_edge'));
       const c = chatter(g, 'hist.1');
       await explore(g, {
         relic: { at: 'relic', label: 'Examine the scorched sign', fn: () => g.toast('A street sign, fused into glass by heat.', 3) },
@@ -77,9 +81,9 @@ export default {
       mor.place(A(g, 'morpheus_edge')); neo.place([-0.4, 0, 9.4, 0.3]);
       await topics(g, [{ line: 'hist.2', then: ['hist.3'] }, { line: 'war.1', then: ['war.2', async () => { shot(g, [0, 2, 8], [20, 120, 250], 4, { look: [0, 140, 250] }, 60); g.sfx('boom_low'); g.sfx('rumble'); await ramp(g, 'burn', 0, 1, D(g, 1.5)); await W(g, 1.5); bolt(g, 60); await ramp(g, 'burn', 1, 0, D(g, 1)); }] }], { kinds: ['close', 'low', 'two'] });
       g.control('none');
-      await lookAround(g, { eye: [0, 1.7, 10], yaw: 0, pitch: 0.3, fov: 60, title: 'Look up at the scorched sky', guide: true, targets: [
-        { at: [-100, 160, 200], label: 'Where the sun used to be', fn: () => { bolt(g, -100); g.say('sun.1', { wait: false }); } },
-        { at: [120, 60, 250], label: 'The dead city', fn: () => { g.vars.city = 1; } },
+      await lookAround(g, { eye: [0, 1.7, 10], yaw: 0, pitch: 0.15, fov: 60, title: 'Look up at the scorched sky', guide: true, targets: [
+        { at: [30, 43, 250], label: 'Where the sun used to be', fn: () => { bolt(g, -100); g.say('sun.1', { wait: false }); } },
+        { at: [-110, 60, 250], label: 'The dead city', fn: () => { g.vars.city = 1; } },
       ] });
       await g.until(() => !g.line, 8);
       await cut(g, async () => {
@@ -92,15 +96,15 @@ export default {
 
     { id: 'fields', title: 'The fields', film: [2539, 2599], set: 'tr-fields', async run(g) {
       const neo = posed(g, NEO, 'start', 'idle', { visible: false });
-      g.music('wasteland', { level: 0.9 }); bolt(g, 50);
+      g.music('wasteland', { level: 0.9 });
       const c = chatter(g, ['fields.1', 1, 'fields.2', 'fields.3', 1.5, 'fields.4']);
-      let next = 3;
+      let next = 1.5;
       g.every(dt => { next -= dt; if (next < 0) { next = g.rand.range(3, 6); bolt(g, g.rand.range(-150, 150)); } });
-      g.cam.drive(cm => { cm.pos = [...neo.pos]; cm.look = cm.ahead || [0, 5, 0]; cm.fov = 60; cm.roll = cm.rl || 0; });
-      await glide(g, { title: 'Drift over the fields', label: 'The harvest', sec: 24, gates: 6, span: [8, 2.5], path: fieldPath, hitText: 'Witnessed',
+      g.cam.drive(cm => { cm.pos = [...neo.pos]; cm.look = cm.ahead || [10, 6, -90]; cm.fov = 60; cm.roll = cm.rl || 0; cm.aperture = 0; });
+      await glide(g, { title: 'Drift over the fields', label: 'The harvest', sec: 24, gates: 6, span: [8, 2.5], path: fieldPath, hitText: 'Witnessed', marks: false,
         init: s => ch(g, { gates: s.gates }),
         onGate: (q, ok) => { if (ok) g.fx('ripple', { pos: [q.pos[0], q.pos[1], q.pos[2] + 3], kind: 'air', scale: 2 }); },
-        update: s => { neo.pos = s.pos; g.cam.ahead = [s.ahead[0], s.ahead[1] - 1.5, s.ahead[2] + 6]; g.cam.rl = -s.x * 0.12; } });
+        update: s => { neo.pos = s.pos; g.cam.ahead = [s.ahead[0], s.ahead[1] - 0.6, s.ahead[2] + 6]; g.cam.rl = -s.x * 0.12; } });
       await finish(g, c);
       await cut(g, async () => {
         await to(g, 'tr-pods', { out: 0.3, setup: () => { posed(g, NEO, 'pod', 'idle', { visible: false }); ch(g, { skin: 1, infant: 1 }); } });
@@ -142,7 +146,7 @@ export default {
       await g.say('panic.2'); g.sfx('jack_out');
       stand(neo, [3.6, 0, 5.2, 0.8]); neo.anim('stumble');
       g.control('walk'); g.combat.walkOnly = true; g.cam.follow({ ...TUNE.deckCam, snap: true });
-      g.grade({ blur: 0.1, aberration: 0.5, vignette: 0.7 });
+      g.grade({ blur: blur(0.2), aberration: 0.5, vignette: 0.7 });
       const c = chatter(g, ['panic.3', 'panic.4', 'panic.5'], { look: false });
       C.morpheus.walk([4.5, 0, 1.5]);
       await go(g, [6, 0, -1], 'Get away from them', 2); await finish(g, c);
@@ -150,7 +154,7 @@ export default {
       neo.place([5.6, 0, -1, -1.57]); C.morpheus.place(neo.at(0, 0, 1.3)); C.morpheus.turn(neo, true); C.morpheus.pose('kneel'); C.morpheus.mode = 'fixed';
       cover(g, C.morpheus, neo, 'close');
       await g.say('panic.6');
-      await balance(g, { title: 'Hold on to his voice', label: 'Fading', noiseLabel: 'Panic', sec: 6, drift: 0.8, update: s => g.grade({ blur: 0.05 + s.p * 0.3, vignette: 0.5 + s.p * 0.4 }) });
+      await balance(g, { title: 'Hold on to his voice', label: 'Fading', noiseLabel: 'Panic', sec: 6, drift: 0.8, update: s => g.grade({ blur: blur(0.15 + s.p * 0.6), vignette: 0.5 + s.p * 0.4 }) });
       neo.anim('vomit', { hold: true }); await W(g, 1); g.sfx('body_fall'); await g.fadeOut(1);
     } },
 

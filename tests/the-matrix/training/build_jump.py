@@ -51,15 +51,52 @@ for s in (-1, 1):
     k.blk(m['asph'], s * 165, G - 0.3, 20, 270, 0.3, 24)
 k.blk(m['asph'], 0, G - 12, 0, 1600, 1, 1600)
 for i in range(-40, 41):
-    if abs(i * 6) > 32: k.box(m['white'], i * 6, G + 0.01, 20, 3, 0.02, 0.15)
+    if abs(i * 6) > 32:
+        for z in (12, 16, 20, 24, 28): k.box(m['white'], i * 6, G + 0.01, z, 3, 0.02, 0.2)
+# zebra crossings either side of the elastic stretch, and kerbs
+for s in (-1, 1):
+    for i in range(20): k.box(m['white'], s * 32, G + 0.01, 8.8 + i * 1.18, 3.5, 0.02, 0.6)
+    k.box(m['conc'], 0, G + 0.08, 20 + s * 12.1, 600, 0.2, 0.3)
 # ground fill under neighbouring blocks
 for s in (-1, 1): k.blk(m['dconc'], 0, G - 12, 20 + s * 420, 1600, 11.9, 800)
 k.blk(m['dconc'], 0, G - 12, 20, 60, 4, 24)
+roofs = [m['tar'], m['roof'], L('concrete', 'roofw', tint='#b4b2a8'), L('roof_tar', 'roofb', tint='#6e6258'), L('concrete_dark', 'roofg', tint='#70787a')]
+
+
+def crown(x, z, w, d, top):
+    """Rooftop clutter that reads from high above."""
+    k.blk(k.pick(roofs), x, top + 0.05, z, w - 1, 0.1, d - 1)
+    for i in range(k.r.randint(3, 7)):
+        sx, sz = k.rand(1.5, 6), k.rand(1.5, 5)
+        k.blk(k.pick([m['metal'], m['conc'], m['dconc'], m['white'], m['dmetal']]), x + k.rand(-.38, .38) * w, top, z + k.rand(-.38, .38) * d, sx, k.rand(.8, 3), sz)
+    if k.r.random() < 0.3: k.cyl(m['conc'], x + w * .2, top, z - d * .2, 2.2, 5, 10)
+    if k.r.random() < 0.25: k.cyl(m['white'], x, top + 0.15, z, min(w, d) * .3, 0.05, 20); k.cyl(m['tar'], x, top + 0.2, z, min(w, d) * .27, 0.03, 20)
+
+
 for i in range(-6, 7):
     if i == 0: continue
     for cz in (-15, 55):
-        tower(k, m, i * 42, cz, 30, 30, k.rand(40, 105) if abs(i) < 3 else k.rand(50, 160), G)
-skyline(k, m, G, 90, 700, 260, 25, 130, 20, skip=lambda x, z: -40 < z < 80 or math.hypot(x - 60, z - 260) < 40)
+        h = k.rand(40, 100) if abs(i) < 3 else k.rand(50, 160)
+        tower(k, m, i * 42, cz, 30, 30, h, G); crown(i * 42, cz, 30, 30, G + h)
+# dense blocks around the two towers, kept below them so the drop opens onto a patchwork of roofs
+for i in range(-7, 8):
+    for j in range(-7, 8):
+        x, z = i * 36, 20 + j * 36
+        if -40 < z < 80 or math.hypot(x, z - 20) > 230: continue
+        w, d = k.rand(20, 28), k.rand(20, 28); h = k.rand(30, 110) if math.hypot(x, z - 20) < 150 else k.rand(40, 150)
+        tower(k, m, x, z, w, d, h, G, detail=1 if math.hypot(x, z - 20) < 160 else 0)
+        if math.hypot(x, z - 20) < 170: crown(x, z, w, d, G + h)
+skyline(k, m, G, 230, 700, 220, 40, 150, 20, skip=lambda x, z: -40 < z < 80 or math.hypot(x - 60, z - 260) < 40)
+# cross streets
+for i in range(-6, 6):
+    k.box(m['asph'], i * 36 + 18, G - 0.05, -150, 7, 0.1, 220); k.box(m['asph'], i * 36 + 18, G - 0.05, 190, 7, 0.1, 220)
+# markings on the hero roofs
+for cz in (-15, 55):
+    for i in range(8):
+        x, z = k.pick([-1, 1]) * k.rand(5, 11), cz + k.rand(-12, 12)
+        if abs(x + 9) < 4 and abs(z + 20) < 4.5: continue
+        k.box(k.pick([m['tar'], m['dconc']]), x, 0.006, z, k.rand(1.5, 4), 0.01, k.rand(1.5, 4))
+
 # landmark spire behind the far roof
 with k.at(60, G, 260):
     for i, (w, h0, h1) in enumerate(((40, 0, 90), (32, 90, 150), (24, 150, 190), (14, 190, 215))):
@@ -68,5 +105,5 @@ with k.at(60, G, 260):
             with k.at(0, 0, 0, q * PI / 2):
                 for j in range(5): k.blk(m['conc'], (j - 2) * w / 5, h0, w / 2, 1, h1 - h0, 1)
     k.cyl(m['metal'], 0, 215, 0, 7, 20, 8, 2); k.cyl(m['metal'], 0, 235, 0, 1.5, 45, 6, 0.2)
-with k.group('car'): car(k, m, M('carpaint', '#5a6064', 0.3, 0.5))
+with k.group('car'): car(k, m, M('carpaint', '#a8acac', 0.3, 0.5))
 k.export()

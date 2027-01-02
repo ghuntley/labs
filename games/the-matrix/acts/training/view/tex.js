@@ -113,6 +113,18 @@ export const noise = (seed = 1, N = 256, oct = 5, base = 4) => once(`n${seed}${N
 export const cloudTex = () => once('cloud', () => { const N = 256, f = noise(3, N, 6, 4); return canvas(N, N, x => { const d = x.createImageData(N, N); for (let i = 0; i < N * N; i++) { const v = Math.max(0, Math.min(1, (f[i] - 0.3) * 2.4)) * 255; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); }, { srgb: false, repeat: true }); });
 export const puffTex = () => once('puff', () => { const N = 128, f = noise(5, N, 5, 4); return canvas(N, N, x => { const d = x.createImageData(N, N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, rr = Math.hypot(i / N - .5, j / N - .5) * 2; const a = Math.max(0, 1 - rr) ** 1.5 * (0.3 + f[k] * 1.4); d.data.set([255, 255, 255, Math.min(255, a * 255)], k * 4); } x.putImageData(d, 0, 0); }); });
 
+// Tileable four-channel noise: r broad fbm, g fine fbm, b ridged veins, a soft cells.
+export const noise4 = () => once('noise4', () => {
+  const N = 256, A = noise(21, N, 5, 4), Bf = noise(22, N, 4, 8), C = noise(23, N, 4, 5), D = noise(24, N, 3, 6), out = new Uint8Array(N * N * 4);
+  const st = (v, lo, k) => Math.max(0, Math.min(1, (v - lo) * k)) * 255;
+  for (let i = 0; i < N * N; i++) {
+    const r1 = 1 - Math.abs(C[i] - 0.5) * 22, r2 = 1 - Math.abs(Bf[i] - 0.52) * 26;
+    out[i * 4] = st(A[i], 0.28, 2.3); out[i * 4 + 1] = st(Bf[i], 0.3, 2.5);
+    out[i * 4 + 2] = Math.max(0, Math.min(1, Math.max(r1, r2 * 0.6))) ** 2 * 255; out[i * 4 + 3] = st(D[i], 0.3, 2.5);
+  }
+  const t = new THREE.DataTexture(out, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+});
+
 // Build albedo + normal maps from a height/colour function.
 function surface(key, N, fn, strength = 2) {
   return once('s' + key, () => {

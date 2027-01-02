@@ -13,7 +13,7 @@ const CFG = {
   'neb-core': [[-8, 0.25, -8, 8, 4, 8], 0.25, [], { jackchair: ['neb-core', 'jackchair'], screens: ['neb-core', 'prop_screens'] }],
   'neb-quarters': [[-10, 0.2, -2, 10, 2.6, 4.2], 0.2, ['prop_bed']],
   'neb-cockpit': [[-1.8, 0.3, -2.5, 1.8, 2.4, 2], 0.15, [], { seat: ['neb-cockpit', 'seat'], radar: ['neb-cockpit', 'radar'] }],
-  'neb-mess': [[-6, 0.25, -4.5, 6, 3.2, 4.5], 0.25],
+  'neb-mess': [[-4.8, 0.25, -3.6, 4.8, 3.0, 3.6], 0.2],
   'tr-infirmary': [[-4, 0.25, -4, 14, 3.5, 4], 0.25],
   'tr-restaurant': [[-10, 0.25, -9, 10, 3.5, 9], 0.25],
   'tr-desert': [[-18, 0.3, -14, 18, 4.3, 14], 0.4, [], { armchair: ['construct', 'armchair'], tv: ['construct', 'tv'] }],

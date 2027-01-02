@@ -4,7 +4,7 @@ import { timing, struggle } from './play.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:dojo';
 const pair = (g, kit = 'trainee') => { const neo = hero(g, NEO, 'neo', { kit }); const mor = npc(g, MOR, 'morpheus'); return [neo, mor]; };
-const wide = (g, dur = 4) => shot(g, [-9.8, 1.25, 0], [5, 2.1, 0], dur, [-9.0, 1.25, 0], 52, { aperture: 0.1 });
+const wide = (g, dur = 4) => shot(g, [-5.8, 1.1, 0], [5, 1.4, 0], dur, [-5.3, 1.1, 0], 44, { aperture: 0.1 });
 const reset = (neo, mor, gap = 2.2) => square(neo, mor, [0, 0, 0], gap, 0);
 const stances = (g, neo, mor) => { neo.pose(clipOr(g, 'stance_wide', 'fight_idle')); mor.pose('fight_idle_b'); };
 const HEAVY = new Set(['kick_side', 'sweep', 'uppercut', 'kick_spin', 'flurry', 'hammer', 'kick_axe', 'charge_punch', 'one_inch', 'ground_pound', 'flying_kick', 'air_spike', 'wall_kick']);
@@ -263,20 +263,22 @@ export default {
 
     { id: 'show', title: 'The dojo', film: [2954, 2987], set: 'dojo', async run(g) {
       const [neo, mor] = pair(g); g.music('dojo', { level: 0.4 });
-      reset(neo, mor, 3);
+      square(neo, mor, [-2.6, 0, -1.2], 2.2, 0);
       black(g, WHITE); g.fadeIn(1);
       await cut(g, async () => {
-        shot(g, [-8, 4.5, -3], [4, 1.5, 0], D(g, 5), [-6, 2, -1], 55, { aperture: 0.1 });
-        mor.walk([1.6, 0, 1.2], { speed: 0.9 }); neo.turn(mor);
+        // Descend into a two-shot that keeps both fighters large against the hall.
+        shot(g, [-7.2, 2.1, -2.5], [-2.2, 1.05, -1.0], D(g, 5), [-6.0, 1.35, -1.8], 46, { aperture: 0.15 });
+        mor.walk([-1.7, 0, -0.1], { speed: 0.8 }); neo.turn(mor);
         await talk(g, 'rules.1', { cam: false, with: 'neo' });
         mor.turn(neo, true); neo.turn(mor, true);
         await talk(g, 'rules.2', { kind: 'ots', with: 'neo' });
       });
-      await go(g, [0, 0, 0], 'Step onto the mat', 1.2);
+      mor.walk([0, 0, 1.4, Math.PI]);
+      await go(g, [0, 0, -1.2], 'Step onto the mat', 1.0);
       await cut(g, async () => {
-        reset(neo, mor, 3.4);
+        reset(neo, mor, 2.6);
         await talk(g, 'rules.3', { kind: 'close', with: 'neo' });
-        g.cam.orbit([0, 0, 0], { from: -2.2, to: -1.57, radius: 5, radiusTo: 6, height: 1.3, up: 1.2, dur: D(g, 2.6), abs: true, fov: 45 });
+        g.cam.orbit([0, 0, 0], { from: -2.2, to: -1.57, radius: 4, radiusTo: 4.6, height: 1.2, up: 1.15, dur: D(g, 2.6), abs: true, fov: 45 });
         mor.anim('taunt'); neo.anim('come_on'); g.sfx('cloth');
         await W(g, 1.2); stances(g, neo, mor); await W(g, 1);
         await wide(g, D(g, 2.2));
@@ -301,16 +303,16 @@ export default {
         let m;
         await to(g, 'neb-mess', { fade: 0, in: 0.15, setup: () => {
           ['apoc', 'switch', 'trinity', 'cypher', 'dozer'].forEach((c, i) => sit(g, c + ':ship', 's' + [0, 2, 4, 6, 7][i], 'sit_eat'));
-          m = npc(g, 'mouse:ship', 'door'); m.run([3.2, 0, 1.8]);
-          shot(g, [-3.6, 1.7, 2.6], [2, 1.1, 0.6], 4, [-3.2, 1.65, 2.3], 52);
+          m = npc(g, 'mouse:ship', 'door'); m.run([3.1, 0, 1.5]);
+          shot(g, [-3.6, 1.7, 1.8], [2, 1.1, 0.5], 4, [-3.3, 1.65, 1.6], 52);
         } });
         await W(g, 0.5); m.turn(-1.9); m.anim('wave');
         for (const a of g.actors.values()) if (a !== m) a.look(m);
         await g.say('news.1');
-        let i = 0; for (const a of g.actors.values()) if (a !== m) { const d = i++ * 0.12; g.after(d, () => { a.look(null); stand(a, [a.pos[0], 0, a.pos[2] * 1.7]); a.run([[3.5, 0, 2.4], A(g, 'door')]); }); }
+        let i = 0; for (const a of g.actors.values()) if (a !== m) { const d = i++ * 0.12; g.after(d, () => { a.look(null); stand(a, [a.pos[0], 0, a.pos[2] * 1.7]); a.run([[3.3, 0, 2.0], A(g, 'door')]); }); }
         m.run(A(g, 'door'));
         await W(g, 1.3);
-        await to(g, 'dojo', { fade: 0, in: 0.15, setup: () => { [neo, mor] = pair(g); stances(g, neo, mor); wide(g, 0); } });
+        await to(g, 'dojo', { fade: 0, in: 0.15, setup: () => { [neo, mor] = pair(g); reset(neo, mor, 2.6); stances(g, neo, mor); wide(g, 0); } });
       });
     } },
 
@@ -337,7 +339,7 @@ export default {
         shot(g, [-1.5, 0.5, -4.2], [-1.8, 0.8, -1.2], 2, [-1.7, 0.6, -3.9], 45);
         await blow(mor, neo, 'sweep', 'knockdown', { heavy: true, rhold: true }); await g.wait(0.5); floor(g, neo); await W(g, 0.5);
       });
-      await intercut(g, 'watch.1', { who: ['tank', 'mouse', 'apoc', 'switch', 'cypher'], with: 'apoc', back: () => { [neo, mor] = pair(g); wide(g, 0); } });
+      await intercut(g, 'watch.1', { who: ['tank', 'mouse', 'apoc', 'switch', 'cypher'], with: 'apoc', back: () => { [neo, mor] = pair(g); reset(neo, mor, 2.6); wide(g, 0); } });
     } },
 
     { id: 'counter', title: 'Answer', film: [3068, 3141], set: 'dojo', async run(g) {

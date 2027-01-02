@@ -1,6 +1,6 @@
 import lines from './lines/cypher.js';
-import { ch, A, W, D, TUNE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, cover, reply, chatter, explore, go, to, black, shake, clamp, diff } from './lib.js';
-import { act, hit, buffered, keyName, say, timing, steady, RED } from './play.js';
+import { ch, A, W, D, TUNE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, chatter, explore, go, to, black, shake, clamp, diff, blur, eyeOf, aimAt, mix3 } from './lib.js';
+import { act, hit, buffered, keyName, moveName, say, timing, steady, RED } from './play.js';
 
 const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃ0123456789Z:.=*+-<>';
 const HAIR = [['Blonde', '#ffe9a0'], ['Brunette', '#c08850'], ['Redhead', '#ff5a3a']];
@@ -10,9 +10,9 @@ function readCode(g) {
   const cols = 14, rounds = g.quick ? 1 : TUNE.readRounds;
   const deal = s => { s.odd = g.rand.int(1, cols - 2); s.who = g.rand.int(0, 2); s.cool = 0.4; };
   return act(g, { kind: 'readcode', max: 60, timeout: { miss: 3 },
-    state: { sel: 7, k: 0, title: 'Read the code', sub: g => `Find the column that glows differently. ${keyName(g)} to choose`, pips: [0, rounds],
+    state: { sel: 7, k: 0, title: 'Read the code', sub: g => `Find the odd column with ${g.input.device === 'keys' ? 'the mouse or ' + moveName(g) : moveName(g)}, choose with ${keyName(g)}`, pips: [0, rounds],
       paint(c, w, h, s, g, px) {
-        const pw = Math.min(w * 0.8, 640), ph = h * 0.4, x0 = w / 2 - pw / 2, y0 = h * 0.27, cw = pw / cols, fs = Math.min(cw * 0.8, 22);
+        const pw = Math.min(w * 0.8, 640), ph = h * 0.4, x0 = w / 2 - pw / 2, y0 = h * 0.27, cw = pw / cols, fs = Math.min(cw * 0.8, 22); s.span = [x0 / w, pw / w];
         c.fillStyle = 'rgba(0,8,2,.92)'; c.fillRect(x0 - 8, y0 - 8, pw + 16, ph + 16); c.strokeStyle = '#3a6'; c.strokeRect(x0 - 8, y0 - 8, pw + 16, ph + 16);
         c.save(); c.beginPath(); c.rect(x0, y0, pw, ph); c.clip(); c.font = `${fs}px monospace`; c.shadowBlur = 0;
         const rows = Math.ceil(ph / fs), strength = clamp(0.35 + s.k * -0.08 + (s.idle || 0) * 0.05, 0.2, 1) * diff(g);
@@ -30,7 +30,14 @@ function readCode(g) {
     init: deal,
     update(s, dt, g, inp) {
       s.idle = (s.idle || 0) + dt; s.cool -= dt; s.rep = (s.rep || 0) - dt;
-      if (Math.abs(inp.mx) > 0.4) { if (s.rep <= 0) { s.sel = clamp(s.sel + Math.sign(inp.mx), 0, cols - 1); s.rep = 0.14; g.sfx('ui_move', { vol: 0.4 }); } } else s.rep = 0;
+      if (Math.abs(inp.mx) > 0.4) { if (s.rep <= 0) { s.sel = clamp(s.sel + Math.sign(inp.mx), 0, cols - 1); s.rep = 0.14; g.sfx('ui_move', { vol: 0.4 }); } }
+      else {
+        s.rep = 0; let to = s.sel;
+        // The free mouse picks the column under it; a drag or the right stick steps across.
+        if (inp.lookX && inp.device === 'keys' && s.span) to = Math.floor(((inp.ax + 1) / 2 - s.span[0]) / s.span[1] * cols);
+        else if (inp.lookX) { s.drag = (s.drag || 0) + inp.lookX; const n = Math.trunc(s.drag / 0.12); to += n; s.drag -= n * 0.12; }
+        to = clamp(to, 0, cols - 1); if (to !== s.sel) { s.sel = to; g.sfx('ui_move', { vol: 0.3 }); }
+      }
       if (buffered(s, inp, s.cool <= 0)) {
         if (s.sel === s.odd) { s.k++; s.pips[0] = s.k; g.sfx('qte_hit'); g.score(100, 'read'); say(s, HAIR[s.who][0], HAIR[s.who][1]); s.idle = 0; if (s.k >= rounds) return { miss: s.miss }; deal(s); }
         else { s.miss++; s.cool = 0.5; s.idle += 4; g.sfx('qte_miss'); say(s, 'Just noise', RED); }
@@ -59,7 +66,16 @@ function breakfast(g, skip = []) {
   for (const [id, s] of Object.entries(TABLE)) { if (skip.includes(id)) continue; C[id] = id === 'neo' ? posed(g, 'neo:ship', s, 'sit_eat') : sit(g, id + ':ship', s, 'sit_eat'); }
   return C;
 }
-const messWide = (g, dur = 5) => shot(g, [-3.8, 2.3, 3.4], [0.8, 0.9, 0.2], dur, [-3.4, 2.2, 3.1], 55);
+const messWide = (g, dur = 5) => shot(g, [-3.6, 1.75, 0.9], [1.0, 1.0, 0], dur, [-3.3, 1.7, 0.8], 55, { aperture: 0.2 });
+// Coverage at the table stays over the tabletop, between the two rows, so nobody's back fills the frame.
+function across(g, a, other, kind = 'close', o = {}) {
+  const e = eyeOf(a), end = Math.abs(a.pos[2]) < 0.1, s = Math.sign(a.pos[2]) || 1, far = kind === 'medium' || kind === 'two';
+  const toward = other && Math.abs(other.pos[0] - a.pos[0]) > 0.2 ? Math.sign(other.pos[0] - a.pos[0]) : -Math.sign(a.pos[0]) || 1;
+  const pos = end ? [e[0] - (far ? 1.8 : 1.3), 1.4, 0.35] : [e[0] + toward * (far ? 0.7 : 0.45), far ? 1.45 : 1.36, -s * (far ? 0.4 : 0.3)];
+  const p = shot(g, pos, [e[0], e[1] - (far ? 0.2 : 0.08), e[2]], o.dur || 4, mix3(pos, e, 0.06), far ? 44 : 34, { linear: true, aperture: 0.5 });
+  aimAt(g, a); return p;
+}
+const AT_TABLE = { frame: across, kinds: ['close', 'medium', 'close'], keepCamera: true };
 
 export default {
   id: 'cypher', lines, sets: ['neb-core', 'tr-restaurant', 'neb-mess'], cast: ['neo:ship', 'cypher:ship', 'cypher:dinner', 'smith', 'morpheus:ship', ...Object.keys(TABLE).map(k => k + ':ship'), 'civilian:suit', 'civilianf:suit'],
@@ -98,7 +114,7 @@ export default {
       await cut(g, () => talk(g, 'blue', { kinds: ['medium', 'close'], with: 'neo' }), { keepCamera: true });
       cover(g, neo, cy, 'medium');
       await g.qte({ kind: 'hold', label: "Take a swig of Dozer's brew", holdSec: 1 });
-      neo.anim('drink'); g.sfx('gulp'); await W(g, 1); neo.anim('gasp'); g.grade({ blur: 0.3, aberration: 0.4 }); shake(g, 0.3);
+      neo.anim('drink'); g.sfx('gulp'); await W(g, 1); neo.anim('gasp'); g.grade({ blur: blur(0.6), aberration: 0.4 }); shake(g, 0.3);
       g.after(2, () => g.grade({ blur: 0, aberration: 0 }));
       neo.hold(null); cy.hold('bottle');
       await cut(g, () => talk(g, ['brew.1', 'why.1'], { kinds: ['close'], cant: 0.08 }), { keepCamera: true });
@@ -142,37 +158,39 @@ export default {
 
     { id: 'breakfast', title: 'Breakfast', film: [3917, 3978], set: 'neb-mess', async run(g) {
       const C = breakfast(g, ['neo', 'tank']);
-      const neo = hero(g, 'neo:ship', 'start', { walkOnly: true, cam: TUNE.tightCam });
-      const tank = C.tank = npc(g, 'tank:ship', [-0.6, 0, -3.0, 0.8]);
+      const neo = hero(g, 'neo:ship', [3.2, 0, 1.9, -1.9], { walkOnly: true, cam: { dist: 1.9, shoulder: 0.45, height: 1.6 } });
+      const tank = C.tank = npc(g, 'tank:ship', [-0.6, 0, -2.3, 0.8]);
       g.prop('bowl').show(false); g.music('ship', { level: 0.4 });
       await explore(g, {
-        vat: { at: [-4.0, 0, -2.3], label: 'Peer into the protein vat', fn: () => g.toast('Something pale turns slowly under the lid.', 3) },
         cy: { at: [1.8, 0, -2.0], label: 'Glance at Cypher', fn: () => { C.cypher.look(neo); g.toast('Cypher does not meet your eye for long.', 3); g.after(1, () => C.cypher.look(null)); } },
+        vat: { at: [-2.9, 0, -2.1], label: 'Peer into the protein vat', fn: () => g.toast('Something pale turns slowly under the lid.', 3) },
         seat: { at: [-0.5, 0, 1.9], label: 'Sit down for breakfast', exit: true },
       }, { text: 'Join the crew for breakfast', bot: 1 });
       g.control('none'); seat(neo, A(g, 's1'), 'sit');
       tank.place([0.1, 0, 1.8, -2.6]);
       await cut(g, async () => {
         tank.anim('give'); g.prop('bowl').show(true); g.sfx('glass_clink', { vol: 0.4 });
-        await talk(g, 'grub.1', { kind: 'medium', with: 'neo' });
+        shot(g, [-1.3, 1.6, 2.9], [-0.15, 1.35, 1.4], 4, [-1.2, 1.6, 2.8], 46, { linear: true, aperture: 0.4 }); await talk(g, 'grub.1', { cam: false, with: 'neo' });
         seat(tank, A(g, 's0'), 'sit_eat');
-        shot(g, [-0.5, 1.5, 0.3], [-0.5, 0.78, 0.38], 2, [-0.5, 1.3, 0.32], 35); await W(g, 1);
+        shot(g, [-0.4, 1.35, 0.2], [-0.5, 0.78, 0.38], 2, [-0.42, 1.2, 0.24], 35); await W(g, 1);
         messWide(g, 6); await talk(g, ['grub.2', 'grub.3'], { cam: false });
       }, { keepCamera: true });
       await g.interact(null, 'Taste the gruel');
       neo.anim('eat', { upper: true }); await W(g, 0.8);
-      await reply(g, [['taste.1', []], ['taste.2', []]], { keepCamera: true, kind: 'close' });
+      await reply(g, [['taste.1', []], ['taste.2', []]], { ...AT_TABLE, kind: 'close' });
       neo.pose('sit_eat');
-      await cut(g, () => talk(g, ['wheat.1', 'wheat.2', 'wheat.3'], { kinds: ['medium', 'close', 'close'] }), { keepCamera: true });
+      await cut(g, () => talk(g, ['wheat.1', 'wheat.2', 'wheat.3'], { ...AT_TABLE, kinds: ['medium', 'close', 'close'] }), { keepCamera: true });
       // Let the table talk run while the player keeps eating or looks around.
       const c = chatter(g, ['wheat.4', 'wheat.5', 'protein']);
       let bites = 0;
-      await act(g, { kind: 'table', max: 60, state: { i: 0, title: '', sub: g => `Look around the table with left and right. ${keyName(g)} to eat`, gauges: [] },
+      await act(g, { kind: 'table', max: 60, state: { i: 0, title: '', sub: g => `Look around the table with ${moveName(g)}, eat with ${keyName(g)}`, gauges: [] },
         init(s) { neo.show(false); s.who = ['tank', 'trinity', 'switch', 'apoc', 'cypher', 'dozer', 'mouse']; g.cam.drive((cm, dt) => { const t = (s.manual > 0 ? C[s.who[s.i]] : g.line?.actorRef && g.line.actorRef !== neo ? g.line.actorRef : C[s.who[s.i]]).eye; cm.pos = [-0.5, 1.3, 1.15]; s.l = s.l && dt ? s.l.map((v, k) => v + (t[k] - v) * Math.min(1, dt * 4)) : [...t]; cm.look = s.l; cm.fov = 60; }); },
         end() { neo.show(true); },
         update(s, dt, g, inp) {
           s.manual = (s.manual || 0) - dt; s.cd = (s.cd || 0) - dt;
-          if (Math.abs(inp.mx) > 0.5 && s.cd <= 0) { s.i = (s.i + Math.sign(inp.mx) + s.who.length) % s.who.length; s.cd = 0.3; s.manual = 4; s.title = C[s.who[s.i]].name; neo.look(C[s.who[s.i]]); }
+          s.drag = (s.drag || 0) * Math.exp(-2 * dt) + inp.lookX;
+          const turn = Math.abs(inp.mx) > 0.5 ? inp.mx : Math.abs(s.drag) > 0.5 ? s.drag : 0;
+          if (turn && s.cd <= 0) { s.drag = 0; s.i = (s.i + Math.sign(turn) + s.who.length) % s.who.length; s.cd = 0.3; s.manual = 4; s.title = C[s.who[s.i]].name; neo.look(C[s.who[s.i]]); }
           if (s.manual <= 0) s.title = '';
           if (hit(inp) && (s.eat || 0) <= 0) { s.eat = 1.2; bites++; neo.anim('eat', { upper: true }); g.score(10, 'eat'); say(s, ['Gritty', 'Somehow warm and cold', 'Filling, at least'][Math.min(2, bites - 1)]); }
           s.eat = (s.eat || 0) - dt;
@@ -183,25 +201,26 @@ export default {
 
     { id: 'mouse', title: "Mouse's design", film: [3978, 4011], set: 'neb-mess', async run(g) {
       const C = breakfast(g); C.mouse.pose('sit_talk'); C.neo.pose('sit');
-      await cut(g, () => talk(g, ['design.1', 'design.2', 'design.3'], { kinds: ['close', 'medium', 'close'] }), { keepCamera: true });
-      await reply(g, [['design.4', ['design.5']]], { keepCamera: true, kind: 'close' });
-      await reply(g, [['praise.1', ['design.6'], 'praise'], ['pass.1', [], 'pass']], { keepCamera: true, kind: 'close', key: 'mouse' });
-      await cut(g, () => talk(g, ['design.7', 'design.8'], { kinds: ['medium', 'close'] }), { keepCamera: true });
+      await cut(g, () => talk(g, ['design.1', 'design.2', 'design.3'], AT_TABLE), { keepCamera: true });
+      await reply(g, [['design.4', ['design.5']]], { ...AT_TABLE, kind: 'close' });
+      await reply(g, [['praise.1', ['design.6'], 'praise'], ['pass.1', [], 'pass']], { ...AT_TABLE, kind: 'close', key: 'mouse' });
+      await cut(g, () => talk(g, ['design.7', 'design.8'], { ...AT_TABLE, kinds: ['medium', 'close'] }), { keepCamera: true });
     } },
 
     { id: 'order', title: 'Broadcast depth', film: [4011, 4028], set: 'neb-mess', async run(g) {
       const C = breakfast(g); const mor = npc(g, 'morpheus:ship', 'door');
       g.music('resolve', { level: 0.5 });
       await cut(g, async () => {
-        g.sfx('door_open'); messWide(g, 8);
+        g.sfx('door_open'); shot(g, [-1.6, 1.75, 2.9], [3.4, 1.3, 1.3], 5, [-1.3, 1.72, 2.85], 46, { aperture: 0.2 });
         for (const a of Object.values(C)) { a.pose('sit'); a.look(mor); }
-        await mor.walk(A(g, 'order'));
-        await talk(g, 'order.1', { kind: 'medium', with: 'dozer' });
-        await talk(g, 'order.2', { kind: 'close', with: 'neo' });
-        for (const id of ['trinity', 'cypher']) { cover(g, C[id], mor, 'close', { dur: 1.2 }); await W(g, 1); }
+        await mor.walk([3.1, 0, 1.75, -1.9], { speed: 0.8 }); await W(g, 0.6);
+        shot(g, [1.2, 1.45, 2.3], [3.1, 1.45, 1.7], 5, [1.35, 1.47, 2.25], 40, { linear: true, aperture: 0.4 }); await talk(g, 'order.1', { cam: false, with: 'dozer' });
+        shot(g, [1.9, 1.6, 1.45], eyeOf(mor), 5, [2.0, 1.6, 1.48], 32, { linear: true, aperture: 0.5 }); aimAt(g, mor); await talk(g, 'order.2', { cam: false, with: 'neo' });
+        for (const id of ['trinity', 'cypher']) { across(g, C[id], mor, 'close', { dur: 1.2 }); await W(g, 1); }
+        for (const a of Object.values(C)) a.look(null);
         mor.walk(A(g, 'door'));
       }, { keepCamera: true });
-      await reply(g, [['order.3', ['order.4']]], { keepCamera: true, kind: 'close' });
+      await reply(g, [['order.3', ['order.4']]], { ...AT_TABLE, kind: 'close' });
       await g.fadeOut(1.2);
     } },
   ],

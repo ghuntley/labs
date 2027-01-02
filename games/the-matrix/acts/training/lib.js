@@ -21,11 +21,12 @@ export const W = (g, s) => g.wait(g.quick ? Math.min(s, 0.1) : s);
 export const D = (g, s) => (g.quick ? s * TUNE.quickScale : s);
 export const diff = g => (g.difficulty === 0 ? TUNE.easyMul : g.difficulty === 2 ? TUNE.hardMul : 1);
 export const shake = (g, v) => { if (TUNE.on.shake) g.shake(v); };
+// Out-of-focus amount 0..1. The renderer's blur channel saturates early, so map onto its useful range.
+export const blur = v => clamp(v, 0, 1) * TUNE.blurMax;
 
 // ---------------------------------------------------------------- actors
 export function npc(g, c, at, o = {}) { const id = o.id || c.split(':')[0]; return g.spawn(id, c, typeof at === 'string' ? A(g, at) : at, o); }
 export function hero(g, c, at, o = {}) { return g.hero(c, typeof at === 'string' ? A(g, at) : at, o); }
-// A player character that is posed and not walking.
 export function posed(g, c, at, pose, o = {}) { const a = hero(g, c, at, { ...o, control: 'none' }); seat(a, typeof at === 'string' ? A(g, at) : at, pose, o.seat); return a; }
 export function seat(a, at, pose = 'sit', h) { a.stopAnim(); a.place(at); a.mode = 'fixed'; a.solid = false; a.pose(pose); if (h !== undefined) a.data.seat = h; return a; }
 export const sit = (g, c, at, pose = 'sit', o = {}) => seat(npc(g, c, at, o), typeof at === 'string' ? A(g, at) : at, pose, o.seat);
@@ -143,7 +144,7 @@ function sideFor(g, a, other, pref) {
   return Math.cos(wrap(y + Math.PI / 2 - g.axis.dir)) >= 0 ? 1 : -1;
 }
 export const ids = (g, x) => (typeof x === 'string' ? (g.lines[x] ? [x] : Object.keys(g.lines).filter(k => k.startsWith(x + '.'))) : x);
-// Speak lines with coverage. Items: ids, group names, functions or pauses.
+// Speak lines with coverage. Items: ids, group names, functions or pauses. `o.frame` replaces `cover` for a particular room.
 export async function talk(g, list, o = {}) {
   const L = (Array.isArray(list) ? list : [list]).flatMap(x => (typeof x === 'string' ? ids(g, x) : [x]));
   const who = id => { const l = g.lines[id]; return l && !l.vo ? g.speaker(l, {}) : null; };
@@ -160,7 +161,7 @@ export async function talk(g, list, o = {}) {
     if (a && other && o.look !== false) { a.look(other); other.look(a); if (o.turn && a.mode === 'ground') a.turn(other); }
     if (camOn && a) {
       const k = (typeof o.kind === 'function' ? o.kind(a, id) : o.kind) || l.cam || kinds[n % kinds.length];
-      cover(g, a, other, k, { side: sideFor(g, a, other, o.side ?? 1), dur: g.lineDur(l) + 0.5, cant: o.cant, ...o.cover });
+      (o.frame || cover)(g, a, other, k, { side: sideFor(g, a, other, o.side ?? 1), dur: g.lineDur(l) + 0.5, cant: o.cant, ...o.cover });
     }
     n++;
     await g.say(id, { gap: g.quick ? 0 : o.gap ?? 0.2 });

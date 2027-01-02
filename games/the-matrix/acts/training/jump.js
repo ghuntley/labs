@@ -1,6 +1,6 @@
 import lines from './lines/jump.js';
-import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp } from './lib.js';
-import { act, keyName, say, balance, steady, AMBER, RED } from './play.js';
+import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt } from './lib.js';
+import { act, keyName, moveName, steerName, steerAxis, say, balance, steady, AMBER, RED } from './play.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:coat';
 const WATCHERS = ['tank', 'mouse', 'apoc', 'switch', 'trinity'];
@@ -9,19 +9,23 @@ export default {
   id: 'jump', lines, sets: ['tr-jump', 'neb-core', 'neb-quarters'], cast: [NEO, MOR, 'neo:ship', 'morpheus:ship', 'cypher:ship', ...WATCHERS.map(w => w + ':ship')],
   beats: [
     { id: 'roof', title: 'Let it all go', film: [3220, 3237], set: 'tr-jump', async run(g) {
-      const neo = posed(g, NEO, [-1, 150, -5, 0.6], 'fall'), mor = sit(g, MOR, [0.8, 150, -4, -2.4], 'fall');
-      g.music('wonder', { level: 0.7 }); black(g, WHITE); g.fadeIn(0.8); g.sfx('whoosh_cine');
+      const neo = posed(g, NEO, [-1.2, 160, -5.6, 0.15], 'fall'), mor = sit(g, MOR, [1.2, 160, -5.2, -0.15], 'fall');
+      g.music('wonder', { level: 0.7 }); black(g, WHITE); g.fadeIn(0.6); g.sfx('whoosh_cine');
       await cut(g, async () => {
-        g.cam.drive(c => { c.pos = [0, neo.pos[1] + 6, -4.6]; c.look = [0, -120, -4]; c.fov = 65; });
-        await g.tween(D(g, 3.5), u => { neo.pos[1] = mor.pos[1] = 150 * (1 - u); }, t => t * t);
-        for (const a of [neo, mor]) { stand(a); a.anim('land_hard'); g.fx('land_dust', { pos: a.pos, scale: 1.5 }); }
+        // Looking straight down past both of them as the city rushes up.
+        let u0 = 0;
+        const drop = u => { u0 = u; const y = 160 * (1 - u); for (const a of [neo, mor]) { a.pos[1] = y; a.pitch = 1.35 * clamp(y / 12, 0, 1); } };
+        drop(0);
+        g.cam.drive(c => { const y = neo.pos[1]; c.pos = [0, y + lerp(3.4, 5.5, u0), -6.2]; c.look = [0, y - 20, -1.5]; c.fov = 70; c.roll = 0.2 * (1 - u0); c.aperture = 0; });
+        await g.tween(D(g, 3.2), drop, t => t * (0.6 + 0.4 * t));
+        face(neo, mor); for (const a of [neo, mor]) { a.pitch = 0; stand(a); a.anim('land_hard'); g.fx('land_dust', { pos: a.pos, scale: 1.5 }); }
+        g.cam.roll = 0;
         g.sfx('land_hard'); shake(g, 0.5);
-        shot(g, [3, 0.4, -2], [0, 0.8, -4.5], 1.5, [3.2, 0.8, -1.8], 45); await W(g, 1.3);
-        face(neo, mor);
+        shot(g, [0.8, 0.5, -10], [0, 1.0, -5.4], 1.5, [0.7, 0.9, -9.5], 48); await W(g, 1.3);
         await talk(g, 'free.1', { kind: 'ots', with: 'neo' });
       }, { keepCamera: true });
-      cover(g, neo, mor, 'close');
-      await steady(g, { title: 'Let go of fear, doubt and disbelief', label: 'Focus', goal: 'Clarity', sec: 4, update: s => g.grade({ desat: (1 - s.p) * 0.5 }) });
+      cover(g, neo, mor, 'close', { dur: 8 });
+      await steady(g, { title: 'Let go of fear, doubt and disbelief', label: 'Focus', goal: 'Clarity', sec: 4, update: s => g.grade({ desat: (1 - s.p) * 0.3 }) });
       g.grade({ desat: 0 });
       await cut(g, () => talk(g, 'free.2', { kind: 'close', with: 'neo' }), { keepCamera: true });
     } },
@@ -30,12 +34,14 @@ export default {
       let neo = hero(g, NEO, [-1, 0, -6, 0.2]), mor = npc(g, MOR, [0.8, 0, -4, 0]);
       g.music('wonder', { level: 0.8 });
       await cut(g, async () => {
+        shot(g, [-2.2, 1.5, -9], [0.5, 1.6, 0], 3, [-2.0, 1.5, -8.4], 45);
         await mor.walk([0.5, 0, -1.2, 0]);
-        shot(g, [-1.6, 1.8, -8], [0.5, 1.5, 0], 2, null, 45);
         mor.anim('jump_start'); await W(g, 0.5);
         g.sfx('takeoff'); g.fx('ground_crack', { pos: mor.pos }); g.fx('land_dust', { pos: mor.pos, scale: 2 }); shake(g, 0.4);
         mor.pose('fly'); mor.anim('leap', { dur: 2.6 });
-        shot(g, [-2, 0.6, -5], mor, 0, null, 55, { track: mor, trackUp: 1 });
+        // Chase him out over the gap, then watch from the far side.
+        g.cam.drive(c => { const p = mor.pos; c.pos = [p[0] + 5, p[1] - 0.5, p[2] - 3]; c.look = [p[0], p[1] + 1, p[2] + 1]; c.fov = 55; c.aperture = 0.2; });
+        g.after(1.7, () => { if (g.cine && mor.pos[1] > 0.5) shot(g, [-4, 1.0, 46], mor, 0, null, 40, { track: mor, trackUp: 1 }); });
         g.slowmo(0.5, 1.2);
         await g.leap(mor, A(g, 'far'), D(g, 2.6), { arc: 12 });
         mor.pose(null); mor.anim('land_hero'); mor.turn(Math.PI, true);
@@ -46,8 +52,8 @@ export default {
       await use(g, 'edge', 'Look over the edge', 'Walk to the edge', { r: 2.5 });
       await cut(g, async () => {
         neo.place([0, 0, -0.8, 0]);
-        shot(g, [0.5, 2.0, 0.6], [0, -120, 16], 3, [0.5, 2.2, 1.4], 60); await g.say('edge.1');
-        shot(g, [0, 1.7, -1], mor.chest, 2, null, 12); await W(g, 1.2);
+        shot(g, [0.6, 2.2, 3], [60, -120, 22], 3, { pos: [0.6, 2.0, 4], look: [70, -120, 22] }, 60, { roll: 0.1, aperture: 0 }); await g.say('edge.1');
+        shot(g, [1.2, 1.6, 36], [0, 1.3, 44], 2, [1.0, 1.6, 38], 30); await W(g, 1.2);
         rshot(g, neo, [0.4, 0.6, 1.8], [0, 1.6, 0], 3, [0.3, 0.7, 1.5], 40); await g.say('edge.2');
       });
       await intercut(g, 'bet', { who: WATCHERS, back: () => { neo = hero(g, NEO, [0, 0, -3, Math.PI]); npc(g, MOR, 'far'); } });
@@ -60,10 +66,10 @@ export default {
       await go(g, 'runup', 'Back up for a running start', 2.5);
       g.control('none'); neo.place(A(g, 'runup')); neo.mode = 'fixed';
       await g.until(() => !g.line, 3);
-      g.cam.drive((c, dt) => { c.pos = [neo.pos[0] + 0.8, neo.pos[1] + 2.0, neo.pos[2] - 4.5]; c.look = [neo.pos[0], neo.pos[1] + 1.4, neo.pos[2] + 6]; c.fov = 55 + neo.speed * 1.5; });
+      g.cam.drive((c, dt) => { c.pos = [neo.pos[0] + 0.8, neo.pos[1] + 1.7, neo.pos[2] - 4.5]; c.look = [neo.pos[0], neo.pos[1] + 1.5, neo.pos[2] + 6]; c.fov = 55 + neo.speed * 1.2; c.aperture = 0.1; });
       // Run-up: build speed, then jump inside the window before the edge (with coyote time past it).
       const r = await act(g, { kind: 'runup', max: 30, touch: ['jump'], timeout: { q: 0.3 },
-        state: { v: 0, air: -1, title: 'Run for the edge', sub: g => `Hold forward, then ${keyName(g, 'jump')} at the edge`, gauges: [{ label: 'Speed', v: 0 }, { label: 'Take-off', v: 0, lo: 0.8, hi: 1 }] },
+        state: { v: 0, air: -1, centre: true, title: 'Run for the edge', sub: g => `Push forward with ${moveName(g)}, then ${keyName(g, 'jump')} at the edge`, gauges: [{ label: 'Speed', v: 0 }, { label: 'Take-off', v: 0, lo: 0.8, hi: 1 }] },
         update(s, dt, g, inp) {
           const push = inp.my > 0.2 || inp.down.sprint || s.t > 4 || (g.input.device === 'touch' && s.t > 1);
           s.v = clamp(s.v + (push ? TUNE.runAccelMps2 : -3) * dt * (g.quick ? 4 : 1), 0, TUNE.runMaxMps);
@@ -93,25 +99,26 @@ export default {
       g.slowmo(1); g.sfx('slow_out'); g.grade({ desat: 0 }); g.say('run.2', { wait: false }); g.music('action', { level: 0.8 });
       // The fall: steer in the air.
       const zf = neo.pos[2];
-      g.cam.drive(c => { c.pos = [neo.pos[0] + 2, neo.pos[1] + 7, neo.pos[2] - 3]; c.look = [neo.pos[0], neo.pos[1] - 10, neo.pos[2]]; c.fov = 70; });
-      await act(g, { kind: 'fall', max: 12, touch: ['jump'], state: { vy: 0, title: 'Brace for impact', sub: 'Steer as you fall', gauges: [{ label: 'Altitude', v: 1, color: AMBER }] },
+      g.cam.drive(c => { c.pos = [neo.pos[0] + 1.5, neo.pos[1] + 5, neo.pos[2] - 1.5]; c.look = [neo.pos[0] + 0.2, neo.pos[1] - 2, neo.pos[2] + 0.6]; c.fov = 70; });
+      await act(g, { kind: 'fall', max: 12, touch: [], state: { vy: 0, title: 'Brace for impact', sub: g => `Steer with ${steerName(g)} as you fall`, gauges: [{ label: 'Altitude', v: 1, color: AMBER }] },
         update(s, dt, g, inp) {
           s.vy = Math.min(45, s.vy + TUNE.fallGravity * dt * (g.quick ? 5 : 1));
-          neo.pos[1] -= s.vy * dt; neo.pos[0] = clamp(neo.pos[0] - inp.mx * 5 * dt, -8, 8); neo.pos[2] = clamp(neo.pos[2] + inp.my * 4 * dt, 6, 32);
-          neo.roll = damp(neo.roll, inp.mx * 0.5, 5, dt); s.gauges[0].v = (neo.pos[1] + 120) / 125;
+          const [ax, ay] = steerAxis(inp, s, dt);
+          neo.pos[1] -= s.vy * dt; neo.pos[0] = clamp(neo.pos[0] - ax * 5 * dt, -8, 8); neo.pos[2] = clamp(neo.pos[2] + ay * 4 * dt, 6, 32); if (neo.pos[1] < -40) neo.pos[2] = damp(neo.pos[2], clamp(neo.pos[2], 13, 27), 2, dt);
+          neo.roll = damp(neo.roll, ax * 0.5, 5, dt); s.gauges[0].v = (neo.pos[1] + 120) / 125;
           if (neo.pos[1] < -60 && !s.cutc) { s.cutc = 1; g.cam.drive(c => { c.pos = [neo.pos[0] + 6, -118.5, neo.pos[2] + 8]; c.look = neo.chest; c.fov = 60; }); }
           if (neo.pos[1] <= -119) return 'hit';
         }, bot() {} });
       neo.roll = 0;
       await cut(g, async () => {
-        const x = neo.pos[0], z = neo.pos[2];
+        const x = neo.pos[0], z = clamp(neo.pos[2], 13, 27); neo.pos[2] = z; neo.yaw = Math.PI / 2;
         g.sfx('boom_low'); g.sfx('land_hard'); shake(g, 0.8); g.fx('shockwave', { pos: [x, -120, z], scale: 3 });
         ch(g, { dentAt: [x, z] }); neo.pose('lie_front'); neo.data.seat = 0;
-        shot(g, [x + 9, -116, z + 9], [x, -121, z], 4, [x + 7, -117, z + 7], 55);
+        shot(g, [x - 8, -114, z + 3], [x, -121, z], 4, [x - 6.5, -115, z + 2.5], 55, { aperture: 0.1 });
         // Damped spring: the street gives like rubber.
-        await g.tween(D(g, 3), (e, u = e) => { const d = 5 * Math.exp(-u * 4) * Math.cos(u * 16) * Math.min(1, u * 12); ch(g, { dent: Math.max(-1, d) }); neo.pos[1] = -120 - d + (d < 0 ? -d * 1.5 : 0); }, t => t);
+        await g.tween(D(g, 3), (e, u = e) => { const d = 4.5 * Math.exp(-u * 3.5) * Math.cos(u * 14) * Math.min(1, u * 12); ch(g, { dent: Math.max(-0.6, d) }); neo.pos[1] = -120 - Math.max(-0.6, d) + (d < 0 ? -d * 1.2 : 0); }, t => t);
         ch(g, { dent: 0 }); neo.pos[1] = -120;
-        g.music('none'); shot(g, [x + 1.2, -119.3, z + 1.6], [x, -119.8, z + 0.5], 2, [x + 1, -119.4, z + 1.3], 40);
+        g.music('none'); const e = eyeOf(neo); shot(g, [e[0] - 1.3, -119.5, e[2] + 0.8], e, 2, [e[0] - 1.1, -119.55, e[2] + 0.65], 40); aimAt(g, neo);
         g.sfx('grunt'); await W(g, 1.5);
       }, { keepCamera: true });
     } },
@@ -144,15 +151,21 @@ export default {
       trin.hold('tray'); g.music('sorrow', { level: 0.35 });
       g.banner('Trinity', 'Later that night');
       await use(g, 'outside', 'Open the hatch', "Bring Neo his supper");
-      g.sfx('door_open'); await door.to({ state: 0 }, 0.8);
-      await use(g, 'bedside', 'Set the tray down', 'Leave the tray by his bunk', { r: 1.6 });
+      // The corridor is too narrow for the follow camera to turn through the hatch, so step her inside.
+      await cut(g, async () => {
+        trin.place(A(g, 'outside')); g.sfx('door_open');
+        shot(g, [-1.0, 1.5, -1.7], [0.8, 1.3, 2], 3, [-0.9, 1.5, -1.6], 50);
+        await door.to({ state: 0 }, 0.8); await trin.walk([0.9, 0, 1.2, -2.6]);
+      });
+      g.cam.follow({ ...TUNE.tightCam, snap: true, yaw: -2.6 });
+      await use(g, 'bedside', 'Set the tray down', 'Leave the tray by his bunk', { r: 1.3 });
       trin.hold(null); g.addProp('tray', { kind: 'tray', model: 'tr_tray', pos: [-0.45, 1.3, -1.78], size: [0.4, 0.05, 0.3] }); g.sfx('glass_clink', { vol: 0.4 });
       await cut(g, async () => {
         trin.place([-0.4, 0, -0.9, -Math.PI / 2]); trin.look(neo);
-        await shot(g, [1.5, 1.4, 1.2], [-1, 0.9, -0.8], D(g, 4), [1.0, 1.3, 0.8], 45);
+        await shot(g, [1.3, 1.4, 1.1], [-1, 0.9, -0.8], D(g, 4), [0.9, 1.3, 0.8], 45);
         trin.look(null);
       });
-      await go(g, [0.6, 0, 3.2], 'Slip back out', 0.8);
+      await go(g, [0.8, 0, 1.5], 'Slip back out', 0.8);
       const cy = npc(g, 'cypher:ship', 'lurk', { base: 'arms_crossed' });
       await cut(g, async () => { g.sfx('door_close'); door.to({ state: 1 }, 0.6); trin.place([1.2, 0, 3.2]); face(trin, cy); await talk(g, ['hall.1', 'hall.2'], { kinds: ['medium', 'close'], with: 'trinity' }); }, { keepCamera: true });
       await reply(g, [['hall.3', [], 'ask'], ['mind.1', [], 'brush']], { keepCamera: true, kind: 'close', key: 'cypher' });

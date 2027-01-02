@@ -331,14 +331,14 @@ class Kit:
                 F.append(q[::-1] if flip else q)
         self.add(mat, vs, F, smooth, U if uv else None)
 
-    def loft(self, mat, rings, smooth=True, closed=True, caps=True):
+    def loft(self, mat, rings, smooth=True, closed=True, caps=True, uv=None):
         """Skin a list of equal-length rings. Rings run ccw seen from the end the loft travels toward."""
         n = len(rings[0]); vs = [p for r in rings for p in r]; F = []
         for i in range(len(rings) - 1):
             for k in range(n if closed else n - 1):
                 k2 = (k + 1) % n
                 F.append((i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k))
-        self.add(mat, vs, F, smooth)
+        self.add(mat, vs, F, smooth, uv)
         if caps and closed:
             self.add(mat, list(rings[0]), [list(range(n))[::-1]]); self.add(mat, list(rings[-1]), [list(range(n))])
 

@@ -15,10 +15,10 @@ vein = M('vein', '#7a1010', 0.4)
 
 
 def h(x, z):
-    return math.sin(x * 0.045) * 0.8 + math.sin(z * 0.037 + x * 0.02) * 0.8 - 1.0 + max(0, abs(x) - 150) * 0.3
+    return math.sin(x * 0.045) * 0.8 + math.sin(z * 0.037 + x * 0.02) * 0.8 - 1.0 + max(0, abs(x) - 200) * 0.12
 
 
-k.grid(soil, lambda u, v: ((u - .5) * 800, h((u - .5) * 800, (v - .5) * 800), (v - .5) * 800), 80, 80, flip=True)
+k.grid(soil, lambda u, v: ((u - .5) * 800, h((u - .5) * 800, (v - .5) * 800), (v - .5) * 800), 60, 60, flip=True)
 
 SAC = [(0.001, -1.0), (0.2, -0.95), (0.32, -0.8), (0.36, -0.6), (0.34, -0.4), (0.26, -0.2), (0.12, -0.05), (0.06, 0.02)]
 
@@ -29,19 +29,19 @@ def sacf(mat, x, y, z, s, n, prof=SAC):
 
 # low stalk cluster (instanced many times)
 with k.group('stalks', noshadow=1, nogi=1):
-    for i in range(4):
+    for i in range(3):
         x, z = (i % 3) * 1.5 - 1.5 + k.rand(-.4, .4), (i // 3) * 1.6 + k.rand(-.4, .4); H = k.rand(1.8, 3.2); b = k.rand(-.3, .3)
         k.tube(stalk, [(x, -1.5, z), (x + b, H, z), (x + b + .5, H - .2, z)], lambda u: 0.09 - u * 0.05, 3)
-        sacf(sac, x + b + .5, H - .2, z, 0.75, 5, [(0.001, -1.0), (0.3, -0.8), (0.34, -0.45), (0.001, 0)])
+        sacf(sac, x + b + .5, H - .2, z, 0.7, 6, [(0.001, -1.0), (0.26, -0.88), (0.36, -0.6), (0.25, -0.25), (0.001, 0)])
 
 
 def fetus_in(x, y, z, s=1):
-    k.sphere(fetus, x + .04 * s, y - .36 * s, z, .15 * s, 10, 6, (1, 1.05, .95))
-    k.sphere(fetus, x - .06 * s, y - .6 * s, z, .15 * s, 10, 6, (.9, 1.25, .9))
+    k.sphere(fetus, x + .04 * s, y - .36 * s, z, .15 * s, 8, 5, (1, 1.05, .95))
+    k.sphere(fetus, x - .06 * s, y - .6 * s, z, .15 * s, 8, 5, (.9, 1.25, .9))
     for q in (-1, 1):
-        k.spline(fetus, [(x - .04 * s, y - .74 * s, z + q * .08 * s), (x + .12 * s, y - .64 * s, z + q * .1 * s), (x + .06 * s, y - .8 * s, z + q * .07 * s)], .045 * s, 3, 6)
-        k.spline(fetus, [(x - .04 * s, y - .52 * s, z + q * .12 * s), (x + .06 * s, y - .6 * s, z + q * .14 * s), (x + .12 * s, y - .5 * s, z + q * .08 * s)], .03 * s, 3, 5)
-    k.spline(vein, [(x, y, z), (x - .15 * s, y - .3 * s, z + .1 * s), (x + .1 * s, y - .55 * s, z + .18 * s), (x + .05 * s, y - .65 * s, z)], .015 * s, 5, 4)
+        k.spline(fetus, [(x - .04 * s, y - .74 * s, z + q * .08 * s), (x + .12 * s, y - .64 * s, z + q * .1 * s), (x + .06 * s, y - .8 * s, z + q * .07 * s)], .045 * s, 2, 5)
+        k.spline(fetus, [(x - .04 * s, y - .52 * s, z + q * .12 * s), (x + .06 * s, y - .6 * s, z + q * .14 * s), (x + .12 * s, y - .5 * s, z + q * .08 * s)], .03 * s, 2, 4)
+    k.spline(vein, [(x, y, z), (x - .15 * s, y - .3 * s, z + .1 * s), (x + .1 * s, y - .55 * s, z + .18 * s), (x + .05 * s, y - .65 * s, z)], .015 * s, 3, 3)
 
 
 # hero stalk with several hanging sacs
@@ -57,7 +57,7 @@ with k.group('stalk', nogi=1):
     for (bx, by, bz, s_) in ((0.95, 2.7, 0, 1.0), (-0.6, 2.0, 0.4, 0.8), (0.2, 1.6, -0.7, 0.7)):
         if s_ < 1: k.spline(stalk, [(0.05, by - 0.3, 0), (bx * .6, by + .25, bz * .6), (bx, by, bz)], lambda u: 0.07 - u * 0.04, 4, 5)
         k.lathe(stalk, [(0.14 * s_, -0.08), (0.1 * s_, 0.02), (0.03, 0.08)], bx, by, bz, 10)
-        sacf(T('sac'), bx, by, bz, s_, 14)
+        sacf(T('sac'), bx, by, bz, s_, 12)
         fetus_in(bx, by, bz, s_)
 
 # tall growth column bristling with sacs

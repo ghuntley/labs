@@ -45,16 +45,15 @@ function figure(female, lo) {
   return mergeGeometries(parts);
 }
 
-const SUITS = [0x121416, 0x181b1e, 0x1e2124, 0x26262a, 0x30343a, 0x161a22, 0x3c3c3a, 0x2a2420], SKIN = [0xc89878, 0xa87858, 0x7a5038, 0xd8b098, 0x5a3a28], HAIR = [0x15100c, 0x2a1c12, 0x4a3420, 0x8a7048, 0x777777];
+const SUITS = [0x0e1012, 0x14171c, 0x1c2230, 0x26262a, 0x4a4e52, 0x161a22, 0x8a7454, 0x3a3028], SKIN = [0xc89878, 0xa87858, 0x7a5038, 0xd8b098, 0x5a3a28], HAIR = [0x15100c, 0x2a1c12, 0x4a3420, 0x8a7048, 0x777777];
 const BEND = `float an=sin(aPh.x)*aPart.y*.45; float ca=cos(an),sa=sin(an); mat2 R=mat2(ca,sa,-sa,ca);
   float kb=aPart.w>0.?(aPart.w<.8?-max(0.,cos(aPh.x)*sign(aPart.y))*.8:.25+max(0.,an)*.6):0.; float ck=cos(kb),sk=sin(kb); mat2 K=mat2(ck,sk,-sk,ck);`;
 const MOVE = `if(aPart.w>0.){ transformed.y-=aPart.w; transformed.yz=K*transformed.yz; transformed.y+=aPart.w; }
   transformed.y-=aPart.z; transformed.yz=R*transformed.yz; transformed.y+=aPart.z+abs(cos(aPh.x))*.025;`;
 
-export function crowdView(S, max = 160) {
-  const lo = !S.q.detail;
+export function crowdView(S, max = 160, lo = !S.q.detail, far = false) {
   const groups = [false, true].map(f => {
-    const geo = S.keep(figure(f, lo));
+    const geo = S.keep(far ? speck(f) : figure(f, lo));
     const ph = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); geo.setAttribute('aPh', ph);
     const c1 = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3), c2 = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3), c3 = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     geo.setAttribute('aSuit', c1); geo.setAttribute('aSkin', c2); geo.setAttribute('aHair', c3);
@@ -71,23 +70,34 @@ export function crowdView(S, max = 160) {
     };
     mat.customProgramCacheKey = () => 'tr-crowd';
     const im = new THREE.InstancedMesh(geo, mat, max); im.frustumCulled = false; im.count = 0; im.receiveShadow = true; S.root.add(im); S.keep(im);
-    if (S.q.shadows && S.q.detail > 1) {
+    if (far) for (const a of [c1, c2, c3]) a.setUsage(THREE.DynamicDrawUsage);
+    im.userData.noGI = true;
+    if (!far && S.q.shadows && S.q.detail > 1) {
       const dm = S.keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
       dm.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec4 aPart; attribute vec2 aPh;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${BEND}\n${MOVE}\nif(aPart.x>6.5) transformed*=0.;`); };
       dm.customProgramCacheKey = () => 'tr-crowd-d'; im.customDepthMaterial = dm; im.castShadow = true;
     }
-    return { im, ph };
+    return { im, ph, c1, c2, c3 };
   });
   const m4 = new THREE.Matrix4(), sc = new THREE.Vector3();
   // soft contact shadows
-  const sh = new THREE.InstancedMesh(S.keep(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2)), S.blob([0, -50, 0], 1, 1, 0.5).material, max * 2); sh.frustumCulled = false; sh.count = 0; S.root.add(sh); S.keep(sh);
+  const sh = new THREE.InstancedMesh(S.keep(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2)), S.blob([0, -50, 0], 1, 1, 0.5).material, max * 2); sh.frustumCulled = false; sh.count = 0; if (!far) S.root.add(sh); S.keep(sh);
+  const cnt = [0, 0], skins = SKIN.map(c => new THREE.Color(c).toArray()), hairs = HAIR.map(c => new THREE.Color(c).toArray());
   return {
+    // Distant stand-in for a dressed walker P.
+    add(p, P) {
+      const f = P.f ? 1 : 0, G = groups[f], i = cnt[f]; if (i >= max) return; cnt[f]++;
+      m4.makeRotationY(p.face ?? (p.dir < 0 ? Math.PI : 0) + (p.yaw || 0) + P.lean).scale(sc.set(P.w, P.h, P.w)).setPosition(p.x, p.y || 0, p.z);
+      G.im.setMatrixAt(i, m4); G.ph.setX(i, p.clip ? 0 : p.ph);
+      const k = skins[P.look[0] % 5], h = hairs[P.look[1] % 5]; G.c1.setXYZ(i, P.top[0], P.top[1], P.top[2]); G.c2.setXYZ(i, k[0], k[1], k[2]); G.c3.setXYZ(i, h[0], h[1], h[2]);
+    },
+    flush() { groups.forEach((G, f) => { G.im.count = cnt[f]; G.im.visible = cnt[f] > 0; cnt[f] = 0; if (!G.im.visible) return; G.im.instanceMatrix.needsUpdate = true; for (const a of [G.ph, G.c1, G.c2, G.c3]) a.needsUpdate = true; }); },
     draw(list) {
       const n = [0, 0]; let t = 0;
       for (const p of list) {
         const f = p.k < 0.4 ? 1 : 0, G = groups[f], i = n[f]; if (i >= max) continue; n[f]++;
-        const s = 0.94 + ((p.k * 7.3) % 0.12);
-        m4.makeRotationY((p.dir < 0 ? Math.PI : 0) + (p.yaw || 0)).scale(sc.set(s, s, s)).setPosition(p.x, 0, p.z);
+        const s = 0.92 + ((p.k * 7.3) % 0.16), wd = s * (0.92 + ((p.k * 13.1) % 0.2));
+        m4.makeRotationY(p.face ?? (p.dir < 0 ? Math.PI : 0) + (p.yaw || 0)).scale(sc.set(wd, s, wd)).setPosition(p.x, p.y || 0, p.z);
         G.im.setMatrixAt(i, m4); G.ph.setX(i, p.ph);
         sh.setMatrixAt(t++, m4.makeTranslation(p.x, 0.02, p.z));
       }
@@ -97,17 +107,94 @@ export function crowdView(S, max = 160) {
   };
 }
 
+// Office wear for the training program: mostly near-black tailoring, broken up by greys, camel coats and pale blouses.
+// Red stays reserved for one person.
+const WEAR = {
+  suit: ['#0c0d0f', '#0c0d0f', '#121418', '#161a22', '#1a1c1e', '#23272c', '#1c2230', '#2e3236', '#4a4e52', '#3a3028'],
+  coat: ['#101214', '#1a1e26', '#2a2c2e', '#14161a', '#7a684e', '#4e5254', '#4a3c2e', '#1e2422'],
+  light: ['#c4c6c0', '#aab6c0', '#9a9488', '#7a8086', '#56626e', '#b8b0a0', '#3c4a44'],
+};
+const TROUSERS = ['#101114', '#1a1c20', '#2a2c30', '#3e4044', '#5a5448'];
+
+// Very cheap figure for the far end of the crowd.
+function speck(female) {
+  const parts = [];
+  const add = (g, part, x, y, z, swing = 0, pivot = 0, sx = 1, sy = 1, sz = 1) => {
+    g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.scale(sx, sy, sz).translate(x, y, z);
+    const c = g.attributes.position.count, a = new Float32Array(c * 4); for (let i = 0; i < c; i++) a.set([part, swing, pivot, 0], i * 4);
+    g.setAttribute('aPart', new THREE.BufferAttribute(a, 4)); parts.push(g);
+  };
+  const cyl = (r0, r1, l, n = 4) => new THREE.CylinderGeometry(r0, r1, l, n, 1, true);
+  for (const s of [-1, 1]) {
+    add(cyl(0.09, 0.06, 0.92, 3), female ? 1 : 4, s * 0.1, 0.46, 0, s, 0.93);
+    add(cyl(0.06, 0.045, 0.6, 3), 0, s * 0.24, 1.12, 0, -s * 0.8, 1.42);
+  }
+  add(cyl(0.22, female ? 0.15 : 0.19, female ? 0.45 : 0.68, 6), 0, 0, female ? 1.24 : 1.13, 0, 0, 0, 1.05, 1, 0.62);
+  if (female) add(cyl(0.15, 0.21, 0.52, 6), 4, 0, 0.76, 0, 0, 0, 1.05, 1, 0.7);
+  add(new THREE.CircleGeometry(0.1, 3).rotateZ(-Math.PI / 2).scale(0.8, 1.5, 1), 2, 0, 1.36, 0.14);
+  add(new THREE.OctahedronGeometry(0.12), 1, 0, 1.62, 0, 0, 0, 0.9, 1.15, 1);
+  add(new THREE.ConeGeometry(0.13, female ? 0.34 : 0.16, 4, 1, true), 3, 0, female ? 1.62 : 1.71, -0.03);
+  return mergeGeometries(parts);
+}
+
 // The cast library's skinned crowd when available. Slots are stable per walker.
 export function castCrowd(S, max) {
-  let C = null;
-  try { C = S.V.cast?.crowd?.(max, { kind: 'business', anim: 'walk', seed: 11 }); } catch (e) { console.warn('cast crowd', e); }
-  if (!C?.show || !C.object?.children.length) { C?.dispose?.(); return null; }
-  C.object.traverse(o => { o.userData.noGI = true; });
-  S.root.add(C.object); S.keep(C);
-  const pos = [0, 0, 0], on = new Uint8Array(max);
-  for (let i = 0; i < max; i++) C.show(i, false);
+  const groups = [], make = (n, o) => { try { const C = S.V.cast?.crowd?.(n, { kind: 'business', anim: 'walk', ...o }); if (C?.show && C.object?.children.length) return C; C?.dispose?.(); } catch (e) { console.warn('cast crowd', e); } return null; };
+  const shadow = (S.q.detail ?? 2) >= 2;
+  // [share, variant, palette, chance of a pale top]
+  const plan = [[0.3, 'suit_m', WEAR.suit, 0.1], [0.2, 'suit_bag', WEAR.suit, 0.05], [0.24, 'suit_f', WEAR.suit, 0.15], [0.11, 'coat_m', WEAR.coat, 0], [0.12, 'coat_f', WEAR.coat, 0], [0.03, 'casual_m', WEAR.light, 0]];
+  let used = 0;
+  for (const [i, [f, v, colors, pale]] of plan.entries()) {
+    const n = i === plan.length - 1 ? max - used : Math.round(max * f); used += n;
+    const C = make(n, { variants: [v], colors, seed: 11 + i, shadow }); if (!C) { if (!groups.length) return null; continue; }
+    C.object.traverse(o => { o.userData.noGI = true; }); S.root.add(C.object); S.keep(C); groups.push({ C, n, pale, light: colors === WEAR.light, f: v.endsWith('_f') });
+  }
+  const meshes = groups.flatMap(G => G.C.object.children.filter(m => m.isInstancedMesh).map(m => ({ m, light: G.light, pale: G.pale, f: G.f })));
+  const direct = meshes.every(({ m }) => ['iAnim', 'iTop', 'iLegs', 'iLook'].every(k => m.geometry.attributes[k]));
+  if (!direct) return plainCrowd(groups, max);
+
+  // Drive the instance buffers ourselves: every walker gets its own build and palette, and only those in view are drawn.
+  let seed = 99; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, col = new THREE.Color();
+  const pick = l => col.set(l[Math.floor(r() * l.length)]).multiplyScalar(0.85 + r() * 0.3).toArray();
+  const people = [];
+  for (const G of meshes) {
+    const A = G.m.geometry.attributes, n = G.m.count; G.n = 0;
+    G.m.castShadow = shadow;
+    for (let i = 0; i < n; i++) {
+      const pale = G.light || r() < G.pale;
+      const top = pale && !G.light ? pick(WEAR.light) : [A.iTop.getX(i), A.iTop.getY(i), A.iTop.getZ(i)];
+      const legs = pale || r() < 0.25 ? pick(TROUSERS) : top.map(v => v * 0.85);
+      const h = 0.9 + r() * 0.18, w = h * (0.9 + r() * 0.25);
+      people.push({ G, f: G.f, top, legs, look: [A.iLook.getX(i), A.iLook.getY(i), A.iLook.getZ(i), r() < 0.15 ? 0.5 : 0], h, w, lean: (r() - 0.5) * 0.3 });
+    }
+    for (const k of ['iTop', 'iLegs', 'iLook']) A[k].setUsage(THREE.DynamicDrawUsage);
+  }
+  for (let i = people.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [people[i], people[j]] = [people[j], people[i]]; }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const clip = { idle: 0, walk: 1, run: 2, talk: 5 };
+  // Contact shadows stand in where the tier cannot afford real ones.
+  let blobs = null, nb = 0;
+  if (!shadow) { const b = S.blob([0, -50, 0], 1, 1, 0.6); b.removeFromParent(); blobs = S.keep(new THREE.InstancedMesh(S.keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), b.material, max)); blobs.frustumCulled = false; blobs.count = 0; blobs.userData.noGI = true; S.root.add(blobs); }
+  const lod = crowdView(S, max, true, true);
   return {
-    put(i, p) { if (i >= max) return; const v = p ? 1 : 0; if (on[i] !== v) { on[i] = v; C.show(i, !!v); } if (p) { pos[0] = p.x; pos[2] = p.z; C.set(i, pos, (p.dir < 0 ? Math.PI : 0) + (p.yaw || 0), p.ph); } },
-    flush() { C.update(0); },
+    put(i, p, far) {
+      const P = people[i]; if (!p || !P) return;
+      if (blobs) blobs.setMatrixAt(nb++, m4.makeTranslation(p.x, 0.02, p.z));
+      if (far) { lod.add(p, P); return; }
+      const G = P.G, k = G.n++, A = G.m.geometry.attributes;
+      q.setFromAxisAngle(Y, (p.face ?? (p.dir < 0 ? Math.PI : 0) + (p.yaw || 0) + P.lean));
+      G.m.setMatrixAt(k, m4.compose(v.set(p.x, p.y || 0, p.z), q, sc.set(P.w, P.h, P.w)));
+      const ph = p.ph / 6.2832; A.iAnim.setXY(k, ph - Math.floor(ph), clip[p.clip] ?? 1);
+      A.iTop.setXYZ(k, P.top[0], P.top[1], P.top[2]); A.iLegs.setXYZ(k, P.legs[0], P.legs[1], P.legs[2]); A.iLook.setXYZW(k, P.look[0], P.look[1], P.look[2], P.look[3]);
+    },
+    flush() { lod.flush(); if (blobs) { blobs.count = nb; blobs.instanceMatrix.needsUpdate = true; nb = 0; } for (const G of meshes) { G.m.count = G.n; G.m.visible = G.n > 0; if (G.n) { G.m.instanceMatrix.needsUpdate = true; for (const k of ['iAnim', 'iTop', 'iLegs', 'iLook']) G.m.geometry.attributes[k].needsUpdate = true; } G.n = 0; } },
+  };
+}
+function plainCrowd(groups, max) {
+  const slots = []; for (const G of groups) for (let i = 0; i < G.n; i++) { G.C.show(i, false); slots.push([G.C, i]); }
+  const pos = [0, 0, 0], on = new Uint8Array(max);
+  return {
+    put(i, p) { const s = slots[i]; if (!s) return; const v = p ? 1 : 0; if (on[i] !== v) { on[i] = v; s[0].show(s[1], !!v); } if (p) { pos[0] = p.x; pos[2] = p.z; s[0].set(s[1], pos, p.face ?? (p.dir < 0 ? Math.PI : 0) + (p.yaw || 0), p.ph); } },
+    flush() { for (const G of groups) G.C.update(0); },
   };
 }

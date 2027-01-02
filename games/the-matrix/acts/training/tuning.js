@@ -5,12 +5,17 @@ export const TUNE = {
   inputBufferSec: 0.15,
   assistPerMiss: 0.15,        // windows widen by this fraction after each miss
   assistMax: 0.6,
-  lateHintSec: 12,
+  lateHintSec: 12, promptSec: 6,   // control prompts dim after this long
+  dragGain: 2.2, dragMouseGain: 1.4, // steering per radian of look input (touch and pad, mouse)
+  dragGraceSec: 0.4,               // ignore a settling mouse when a set piece opens
+  dragHoldSec: 0.25,               // how much bursty drag input is carried over
   easyMul: 1.5, hardMul: 0.8, // window scale by difficulty
   quickScale: 0.15,           // duration scale in automated quick runs
   // camera
+  blurMax: 0.3,               // post blur that reads as fully out of focus
   tightCam: { dist: 2.3, shoulder: 0.35, height: 1.5 },
   deckCam: { dist: 2.8, shoulder: 0.4 },
+  lensClearM: 0.6,            // figures nearer the follow camera than this are not drawn
   // struggle (membrane, cables)
   strugglePerPress: 0.09, struggleDecayPerSec: 0.12, struggleHoldPerSec: 0.45,
   // steady (keep a marker inside a drifting band)

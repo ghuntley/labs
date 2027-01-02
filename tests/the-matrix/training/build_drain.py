@@ -10,7 +10,10 @@ gunk = M('gunk', '#1c2420', 0.5)
 black = M('void', '#000000', 1)
 lampm = E('search', '#d8ecff', 8)
 hatchm = E('hatch', '#e0f0ff', 6)
-glint = E('glint', '#3080c0', 1.5)
+glint = E('glint', '#7cc8ff', 3)
+red = E('pipered', '#ff3a30', 2.5)
+bore = L('metal_dark', 'bore', tint='#56646a', wet=0.8, grime=0.7, scale=1.5)
+rib = L('metal_brushed', 'ribs', tint='#6c7a80', wet=0.6, grime=0.6)
 
 
 def path(u):
@@ -18,25 +21,36 @@ def path(u):
 
 
 # pipe: radius 3.2, inward faces
-N, M_ = 120, 16
-rings = []
+N, M_ = 120, 20
+rings, frames = [], []
 for i in range(N + 1):
     u = -0.05 + 1.1 * i / N; p = path(u); t = (path(u + 0.005) - p).normalized()
     a = t.cross(V((0, 1, 0))).normalized(); b = a.cross(t)
+    if b.y < 0: b = -b
+    frames.append((p, a, b, t))
     r = 3.4 + (0.25 if i % 6 == 0 else 0)
     rings.append([p + (a * math.cos(TAU * j / M_) + b * math.sin(TAU * j / M_)) * r for j in range(M_)])
     if i % 6 == 0:
-        k.tube(rust, [p + (a * math.cos(TAU * j / M_) + b * math.sin(TAU * j / M_)) * 3.3 for j in range(M_ + 1)], 0.18, 5)
-        if i % 12 == 0: k.sphere(glint, *(p + b * 3.1), 0.15, 6, 4)
+        k.tube(rib, [p + (a * math.cos(TAU * j / M_) + b * math.sin(TAU * j / M_)) * 3.3 for j in range(M_ + 1)], 0.2, 6)
+        for s in (-1, 1):
+            d = (a * s * 0.8 + b * 0.6).normalized()
+            k.box(rib, *(p + d * 3.15), 0.5, 0.3, 0.5)
+            k.sphere(red if (i // 6) % 3 == 2 else glint, *(p + d * 2.9), 0.13, 8, 4)
+# conduits running the length of the bore
+for ang, rr in ((0.15, 0.12), (0.3, 0.08), (PI - 0.2, 0.14), (PI * 0.45, 0.1), (PI * 0.56, 0.07)):
+    k.tube(rib, [p + (a * math.cos(ang) + b * math.sin(ang)) * 3.2 for p, a, b, t in frames[::2]], rr, 5)
 # choose winding so faces point inward
 r0 = rings[0]; n = (r0[1] - r0[0]).cross(rings[1][0] - r0[0])
 if n.dot(path(-0.05) - r0[0]) < 0: rings = [r[::-1] for r in rings]
-k.loft(rust, rings, caps=False)
+with k.group('bore', noshadow=1, nogi=1):
+    k.loft(bore, [r + [r[0]] for r in rings], closed=False, uv=[(j / M_ * 21, i * 1.45) for i in range(N + 1) for j in range(M_ + 1)])
 
 with k.group('junk'):
-    k.rock(gunk, 0, 0, 0, 0.6, (1.2, 0.8, 1), 1, 0.35)
-    k.rod(rust, (-0.8, -0.3, 0), (0.8, 0.4, 0.2), 0.08, 6)
-    k.rod(rust, (0, -0.7, 0.2), (0.2, 0.7, -0.2), 0.06, 6)
+    k.rock(L('metal_rust', 'junk', tint='#a08068', grime=0.4), 0, 0, 0, 0.55, (1.2, 0.8, 1), 1, 0.35)
+    k.rod(steel, (-0.9, -0.3, 0), (0.9, 0.4, 0.2), 0.08, 6)
+    k.rod(steel, (0, -0.8, 0.2), (0.2, 0.8, -0.2), 0.06, 6)
+    k.box(rib, 0.2, 0.1, -0.3, 0.9, 0.08, 0.6, yaw=0.5, pitch=0.4)
+    k.sphere(red, 0, 0.1, -0.55, 0.13, 6, 4); k.sphere(red, 0.3, 0.4, -0.2, 0.08, 6, 4)
 
 # sump basin around (0, 0, 200)
 CZ = 200
