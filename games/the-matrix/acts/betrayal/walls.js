@@ -80,7 +80,7 @@ export default chapter({
         await say(g, 'slip.1');
         tight(g, A.morpheus, -1); await say(g, 'slip.2');
       }, { keepCamera: true });
-      g.emit('dust_motes', { pos: up(A.cypher.pos, 1.5), size: [1.2, 2, 2], rate: 4 });
+      g.emit('dust_motes', { pos: up(A.cypher.pos, 1.5), size: [1.2, 2, 2], count: 400 });
       // The player takes Cypher's side of the struggle.
       hero(g, SHED.cypher, null, { control: 'none' }); A.cypher.mode = 'fixed';
       g.banner('Cypher', 'Keep quiet', 1.8);

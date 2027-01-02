@@ -136,7 +136,12 @@ export async function cut(g, set, o = {}) {
   fresh(g);
 }
 /** Reset per-beat prop data, which survives beat boundaries on the same set. */
-export function fresh(g) { for (const p of g.props.values()) if (!p.temp) p.data = { ...(g.setDef.props[p.id]?.data || {}) }; g.btr = {}; return g.btr; }
+export function fresh(g) {
+  for (const p of g.props.values()) if (!p.temp) p.data = { ...(g.setDef.props[p.id]?.data || {}) };
+  g.btr = {};
+  if (!g.setId.startsWith('btr-')) kit(g, 'btr_guest', 'guest', [0, 0, 0, 0]);
+  return g.btr;
+}
 /** Define a chapter, resetting shared state at the start of every beat. */
 export function chapter(def) {
   return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { fresh(g); await b.run(g); } })) };
@@ -150,7 +155,7 @@ export function impact(g, heavy = false, pos) {
   if (pos) g.fx(heavy ? 'hit_heavy' : 'hit', { pos });
 }
 export function slow(g, s = TUNE.slowmoSec, k = TUNE.slowmoScale) { if (TUNE.on.slowmo && !g.quick && !g.skipping) { g.slowmo(k, s, { now: true }); g.sfx('slow_in'); } }
-export function glitch(g, k = 0.8) { g.grade({ glitch: k, aberration: k * 0.6 }, true); g.grade({ glitch: 0, aberration: 0 }); g.sfx('glitch'); }
+export function glitch(g, k = 0.8, kind) { g.grade({ glitch: k, aberration: k * 0.6 }, true); g.grade({ glitch: 0, aberration: 0 }); g.fx('glitch', { intensity: k, dur: 0.4, kind }); g.sfx('glitch'); }
 export function caption(g, text, s = 2.5) { g.ui.caption = text; g.after(s, () => { if (g.ui.caption === text) g.ui.caption = ''; }); }
 export function award(g, n, text) { g.score(n, text); if (text) g.toast(`${text}  +${n}`); g.sfx('objective', { vol: 0.6 }); }
 export function secret(g, key, text) { const k = 'btr_' + key; if (!g.carry[k]) { g.carry[k] = true; } g.stats.secrets++; award(g, TUNE.scoreSecret, text); }

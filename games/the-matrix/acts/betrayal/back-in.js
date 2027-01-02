@@ -46,7 +46,7 @@ export default chapter({
         g.cam.orbit([0, 0, 0], { abs: true, from: 2.4, to: 0.6, radius: 6.2, height: 4.8, up: 0.4, dur: sec(g, 3), fov: 60 });
         for (const id of CREW) { const a = A[id]; a.anim('spasm'); g.fx('jack_in', { actor: a }); a.effect('code', 0.6); }
         g.shake(0.3); await pause(g, 2.2);
-        g.grade({ code: 1, whiteout: 0.4 }); await pause(g, 0.7);
+        g.fx('jack_in', { screen: true, dur: 1 }); g.grade({ code: 1, whiteout: 0.4 }); await pause(g, 0.8);
       }, { keepCamera: true });
     } },
 
@@ -60,7 +60,7 @@ export default chapter({
         g.grade({ code: 0.8 }, true); g.grade({ code: 0 });
         const stop = ring(g, ph.pos);
         await g.cam.orbit(ph.pos, { abs: true, from: 2.2, to: 0.5, radius: 0.9, radiusTo: 1.4, height: 0.15, heightTo: 0.3, up: 0.1, dur: sec(g, 3.2), fov: 45 });
-        for (const id of LINE) { A[id].show(true); g.fx('code_burst', { actor: A[id], scale: 0.6 }); }
+        for (const id of LINE) { A[id].show(true); g.fx('jack_in', { actor: A[id], dur: 1.2 }); }
         glitch(g, 0.5);
         drift(g, [x + 0.3, y + 0.15, z + 1.7], [x + 0.5, 1.2, z - 1.3], { fov: 62, aperture: 0.3 });
         await pause(g, 1.6);

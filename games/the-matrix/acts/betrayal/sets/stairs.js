@@ -4,7 +4,7 @@ import { plan, N, S, E, W } from './plan.js';
 
 const P = plan();
 P.room('well', -4, -5.6, 4, 5.6, 30, { y: -16, wall: 'peeling', floor: 'checker', ceil: 'skylight', style: 'stairwell', t: 0.3,
-  gaps: [{ side: 'n', at: 0, w: 1.6, h: 18.6, sill: 18, kind: 'door' }, { side: 's', at: 1.5, w: 1.6, h: 22.6, sill: 20, kind: 'door' }, { side: 's', at: -1.5, w: 1.6, h: 18.6, sill: 16, kind: 'closed' }] });
+  gaps: [{ side: 'n', at: 0, w: 1.6, h: 20.6, sill: 18, kind: 'door' }, { side: 's', at: 1.5, w: 1.6, h: 22.6, sill: 20, kind: 'door' }, { side: 's', at: -1.5, w: 1.6, h: 18.6, sill: 16, kind: 'closed' }] });
 
 // Landings and flights for the playable storeys; lower and upper storeys are scenery.
 const storey = (y, play) => {
@@ -70,6 +70,6 @@ export default P.done({
   props: {
     cat: { kind: 'cat', pos: [-2.2, 2, -7.2], yaw: E, size: [0.15, 0.3, 0.6], visible: false, state: 0 },
   },
-  emitters: [{ fx: 'dust_motes', pos: [0, 4, 0], size: [6, 8, 8] }, { fx: 'god_rays', pos: [0, 13, 0], dir: [0, -1, 0], size: [3, 20, 5] }],
+  emitters: [{ fx: 'dust_motes', pos: [0, 4, 0], size: [6, 8, 8] }],
   variants: { dark: { look: 'matrix-noir', env: { dim: 0.45 } } },
 });

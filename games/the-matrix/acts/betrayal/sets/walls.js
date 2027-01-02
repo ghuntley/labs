@@ -94,5 +94,5 @@ export default P.done({
     tiles2: { kind: 'tilepanel', pos: [2.5, B + 0.6, -3.18], yaw: S, size: [1.0, 1.6, 0.04], mat: 'tile', breakable: true, hp: 30 },
     grate: { kind: 'grate', pos: [-6.5, 0, 5.5], size: [1.4, 0.06, 1.4], mat: 'metal', state: 0 },
   },
-  emitters: [{ fx: 'drip', pos: [0, 20, 0], size: [1.2, 10, 3.6] }, { fx: 'dust_motes', pos: [4.5, B + 1.8, 0], size: [7, 3, 7] }, { fx: 'steam', pos: [-6.8, 3.2, 0], scale: 0.7 }],
+  emitters: [{ fx: 'drip', pos: [0, 20, 0], size: [1.2, 10, 3.6], floorY: 0 }, { fx: 'dust_motes', pos: [4.5, B + 1.8, 0], size: [7, 3, 7] }, { fx: 'steam', pos: [-6.8, 3.2, 0], scale: 0.7 }],
 });

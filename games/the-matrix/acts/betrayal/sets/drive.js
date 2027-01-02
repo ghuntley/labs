@@ -5,11 +5,12 @@ import { plan, S } from './plan.js';
 const P = plan();
 P.item('cabin', 0, 0, [2.0, 1.45, 5.4], 0, { solid: false });
 
-// Landmarks on Neo's side (-X). `at` is the travelled distance at which each is abeam.
+// Landmarks on Neo's side (-X). `at` is the travelled distance at which each is abeam;
+// the view builds the city in 60 m chunks with the landmark in the middle.
 export const LANDMARKS = [
-  { id: 'noodles', at: 70, label: 'Noodle shop', h: 3.6, x: -11 },
-  { id: 'club', at: 150, label: 'Club alley', line: 'mem_club.1', h: 2.4, x: -11 },
-  { id: 'office', at: 235, label: 'Office tower', line: 'mem_office.1', h: 9, x: -12 },
+  { id: 'noodles', at: 90, label: 'Noodle shop', h: 3.4, x: -11.3 },
+  { id: 'club', at: 150, label: 'Club alley', line: 'mem_club.1', h: 2.6, x: -13 },
+  { id: 'office', at: 210, label: 'Office tower', line: 'mem_office.1', h: 9, x: -11.1 },
 ];
 export const landmarkPos = (L, d) => [L.x, L.h, L.at - d];
 

@@ -16,7 +16,7 @@ function lair(g, o = {}) {
   kit(g, 'btr_rifle', 'arcrifle', [1.9, 0, -4.3, 0.8], { size: [0.15, 0.2, 1.0], visible: o.rifle !== false });
   if (o.cy !== false) {
     A.cypher = o.play ? hero(g, SHIP.cypher, o.cy || 'e') : npc(g, 'cypher', SHIP.cypher, o.cy || 'e');
-    A.cypher.hold('btr-headset', 'head');
+    A.cypher.data.wear = 'btr-headset';
   }
   return A;
 }
@@ -34,7 +34,7 @@ const coverFor = (g, listener, kinds = ['close', 'medium', 'close', 'ots']) => {
 async function zap(g, from, to, o = {}) {
   const m = from.at(0.15, 1.35, 0.8);
   from.anim('rifle_fire', { upper: true });
-  g.fx('lightning', { pos: m, to: to.chest, kind: 'rifle' }); g.fx('electric', { actor: to, kind: 'body', dur: o.dur || 1.2 }); g.fx('sparks', { pos: to.chest, scale: 1.5 });
+  g.fx('electric', { pos: m, to: to.chest, kind: 'rifle', dur: o.dur || 1.1 }); g.fx('electric', { actor: to, kind: 'body', dur: o.dur || 1.2 }); g.fx('sparks', { pos: to.chest, scale: 1.5 });
   g.sfx('zap'); g.sfx('thunder', { vol: 0.6 }); g.flash(o.flash ?? 0.7); impact(g, true);
   to.effect('glow', 1); to.anim('electrocute'); const arc = g.emit('electric_arc', { pos: m, to: to.chest });
   await pause(g, o.dur || 1.1); arc.stop(); to.effect('glow', 0);
@@ -126,7 +126,7 @@ export default chapter({
       await scene(g, async () => {
         C.place('phone_at'); drift(g, [1.0, 1.35, 3.9], up(ph.pos, 0.08), { fov: 35 });
         C.anim('phone_answer'); await pause(g, 0.5); g.sfx('phone_pickup'); ph.set({ state: 2 }); C.hold('handset');
-        await pause(g, 0.5); g.fx('jack_out', { actor: C }); g.sfx('jack_out'); C.effect('dissolve', 1); await pause(g, 0.5);
+        await pause(g, 0.5); g.fx('jack_out', { actor: C, dur: 0.8 }); g.sfx('jack_out'); await pause(g, 0.8); C.show(false);
         await cut(g, 'neb-core');
       }, { keepCamera: true });
       const A = deck(g, { in: [...INSIDE, 'cypher'], dead: ['mouse'] });
@@ -374,7 +374,7 @@ export default chapter({
         shot(g, [6.8, 2.2, 0.2], [3.4, 1.2, 0], { fov: 60 });
         slow(g, 1.2, 0.4);
         await zap(g, T, A.cypher, { dur: 1.6, flash: 1 });
-        A.cypher.hold(null, 'head'); collapse(g, A.cypher, 'death_back'); g.fx('smoke_puff', { pos: A.cypher.chest, scale: 2 });
+        A.cypher.data.wear = null; collapse(g, A.cypher, 'death_back'); g.fx('smoke_puff', { pos: A.cypher.chest, scale: 2 });
         await pause(g, 0.8);
         T.aim = null; T.hold(null); T.pose('idle'); frame(g, T, 'close'); T.anim('kneel_down', { hold: true }); await pause(g, 1.2);
       }, { keepCamera: true });

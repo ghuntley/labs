@@ -48,6 +48,23 @@ P.item('toppled', 6.5, -5.5, [1.2, 0.6, 1.0], 1, { solid: false });
 // Corridor cover
 cover('crates', 0.85, 9.5, [0.9, 1.6, 1.2], 0.05);
 cover('crates', -0.85, -6.5, [0.9, 1.6, 1.2], -0.05);
+// Wall clutter.
+P.item('sheeted', -7.5, 11.3, [1.6, 1.3, 0.9], N, { cam: false });
+P.item('pallet', -3.6, 4.4, [1.4, 1.5, 0.4], 0, { cam: false });
+P.item('scaffold', -2.3, 5.6, [1.4, 2.6, 0.6], E, { cam: false });
+P.item('sheeted', -9.0, 6.4, [0.9, 1.6, 0.8], E, { cam: false });
+P.item('crates', -3.0, 3.2, [0.9, 0.9, 0.9], 0, { cam: false });
+P.item('pallet', -4.5, -6.6, [1.4, 1.6, 0.4], 0, { cam: false });
+P.item('sheeted', -9.0, 3.2, [0.9, 1.1, 0.8], 0, { cam: false });
+P.item('toppled', -4.2, -3.6, [1, 0.5, 1], 1, { solid: false });
+P.item('scaffold', -5.5, -15.5, [1.6, 2.8, 0.6], 0, { cam: false });
+P.item('sheeted', -4.2, -7.9, [1.5, 1.4, 0.9], N, { cam: false });
+P.item('crates', -2.4, -15.3, [0.9, 1.6, 0.9], 0, { cam: false });
+P.item('toppled', -6.5, -10.6, [1, 0.5, 1], 2, { solid: false });
+P.item('sheeted', 8.2, 8, [1.2, 1.8, 1.2], 0, { cam: false });
+P.item('crates', 2.5, 1, [1, 1, 1], 0, { cam: false });
+P.item('pallet', 8.5, -10.8, [1.4, 1.6, 0.4], W, { cam: false });
+P.item('bed', 7.6, -4, [1.6, 0.7, 2.1], W, { cam: false });
 // Bath
 P.item('pedsink', -13.7, -10.4, [0.65, 0.95, 0.5], E, { mat: 'tile' });
 P.item('tub', -12, -14.05, [1.8, 0.6, 0.8], S, { mat: 'tile' });

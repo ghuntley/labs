@@ -101,7 +101,7 @@ export default chapter({
         until: s => back.done || s.t > TUNE.catTimeoutSec });
       await scene(g, async () => {
         pov(); g.grade({ aberration: 0.5 }, true); g.grade({ aberration: 0 });
-        g.after(sec(g, 1.9), () => glitch(g, 0.35));
+        g.after(sec(g, 1.9), () => glitch(g, 0.35, 'dejavu'));
         await catPass(g, cat);
         neo.show(true).place('c_neo');
         frame(g, neo, 'close'); await say(g, 'cat.1');

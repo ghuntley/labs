@@ -1,0 +1,110 @@
+// Prop builders for act 3, including the models other sets can host through `btr-kit`.
+import { THREE, kitScene, proto, std, mesh, box, sprite, canvasTex, once } from './core.js';
+import { cat } from './cat.js';
+import { rng } from '../../../core/util.js';
+export { cat };
+
+const grp = (...c) => { const g = new THREE.Group(); for (const o of c) g.add(o); return g; };
+
+function phone(K, kind) {
+  const g = grp(proto(K, kind)), h = proto(K, 'k_handset'); h.position.set(0, 0.1, -0.05); g.add(h);
+  let t = 0;
+  g.userData.update = (dt, d, p) => { t += dt; h.visible = p.state < 1.5 && !(kind === 'k_rotary' && p.state >= 1); const ring = kind !== 'k_rotary' && p.state > 0.5 && p.state < 1.5 && (t % 2.4) < 1; h.position.y = 0.1 + (ring ? Math.abs(Math.sin(t * 90)) * 0.006 : 0); h.rotation.z = ring ? Math.sin(t * 70) * 0.04 : 0; };
+  return g;
+}
+function drape(K, p) {
+  const [w, h] = p.size || [3, 3.3, 0.15], g = new THREE.Group(), halves = [-1, 1].map(s => { const o = proto(K, 'k_drape'); o.position.x = s * w / 2; o.userData.s = s; g.add(o); return o; });
+  box(w + 0.3, 0.04, 0.04, std(0x8a7030, 0.4, 0.8), 0, h + 0.02, 0, g);
+  g.userData.update = (dt, d, p) => { for (const o of halves) o.scale.set(-o.userData.s * (w / 3) * (1 - 0.72 * p.state), h / 3.3, 1 + p.state); };
+  return g;
+}
+function blocks(K) {
+  const g = new THREE.Group(), r = rng(5), list = [];
+  for (let i = 0; i < 9; i++) { const b = proto(K, 'k_block' + (i % 5)); g.add(b); list.push({ b, a: i * 2.4, ph: r() * 6, sp: 0.5 + r() * 0.5 }); }
+  let t = 0;
+  g.userData.update = (dt, d, p) => {
+    t += dt; const s = p.state, up = Math.min(1, s), wide = Math.max(0, Math.min(1, s - 1)), ring = Math.max(0, Math.min(1, s - 2));
+    list.forEach((o, i) => {
+      const a = o.a + t * 0.35 * o.sp, rad = 0.18 + (i % 3) * 0.08 + wide * 0.15;
+      let x = Math.cos(a) * rad, y = 0.04 + up * (0.55 + (i % 4) * 0.16 + Math.sin(t * 1.3 + o.ph) * 0.05) + wide * 0.2, z = Math.sin(a) * rad;
+      const ra = i / 9 * 6.283 + t, rx = Math.cos(ra) * 0.4, ry = 1.1 + Math.sin(ra) * 0.4;
+      o.b.position.set(x + (rx - x) * ring, y + (ry - y) * ring, z * (1 - ring)); o.b.rotation.set(t * 0.5 * o.sp + o.ph, t * 0.7 + o.ph, 0);
+    });
+  };
+  return g;
+}
+function beads(K, p) {
+  const [w, h] = p.size, cols = 26, rows = 34, g = new THREE.Group();
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 6, 4), std(0xffffff, 0.5), cols * rows); const m4 = new THREE.Matrix4(), c = new THREE.Color();
+  for (let i = 0; i < cols * rows; i++) im.setColorAt(i, c.setHSL(0.07 + ((i * 7) % 5) * 0.01, 0.5, 0.18 + ((i / rows | 0) % 3) * 0.06));
+  im.frustumCulled = false; g.add(im); let t = 0, e = 0, last = -1;
+  g.userData.update = (dt, d, p) => {
+    t += dt; e = Math.max(p.state, e - dt * 0.4); if (e <= 0 && last === 0) return; last = e;
+    for (let i = 0; i < cols; i++) { const x0 = (i / (cols - 1) - 0.5) * (w - 0.05), mid = Math.max(0, 1 - Math.abs(x0) / (w * 0.45));
+      for (let j = 0; j < rows; j++) { const v = (j + 1) / rows, push = e * mid * v; m4.makeScale(1, 1.9, 1).setPosition(x0 + Math.sign(x0 || 1) * push * 0.35, h - 0.04 - v * (h - 0.25) * (1 - push * 0.1), -push * 0.5 + Math.sin(t * 5 + i) * 0.05 * e * v); im.setMatrixAt(i * rows + j, m4); } }
+    im.instanceMatrix.needsUpdate = true;
+  };
+  return g;
+}
+function tvTex() {
+  return once('tvnight', () => canvasTex(256, 192, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a2a5a'); g.addColorStop(1, '#3a8ac8'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#cfe8ff'; c.beginPath(); c.arc(190, 40, 16, 0, 7); c.fill(); c.fillStyle = '#06142a'; c.fillRect(0, 150, w, 50);
+    for (const [x, s] of [[70, 1], [130, 1.3], [190, 0.9]]) { c.beginPath(); c.ellipse(x, 140, 22 * s, 16 * s, 0, 0, 7); c.arc(x + 16 * s, 124 * 1 - (s - 1) * 20, 11 * s, 0, 7); c.fill(); c.fillRect(x + 10 * s, 80 - (s - 1) * 50, 5 * s, 40 * s); c.fillRect(x + 19 * s, 82 - (s - 1) * 50, 5 * s, 40 * s); }
+    c.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
+  }, { flip: true }));
+}
+
+/** Builders by prop kind: (K, prop, V) -> Object3D */
+export const KINDS = {
+  car: K => proto(K, 'k_car'), truck: K => proto(K, 'k_truck'), openbin: K => proto(K, 'k_openbin'), cellphone: K => proto(K, 'k_cellphone'),
+  cruiser: K => { const g = proto(K, 'k_cruiser'), a = sprite(g, [-0.33, 1.6, -0.3], 0xff2010, 3, 0.9), b = sprite(g, [0.33, 1.6, -0.3], 0x2060ff, 3, 0.9); let t = 0; g.userData.update = (dt, d, p) => { t += dt; const on = p.state > 0; a.visible = on && (t * 5 | 0) % 2 === 0; b.visible = on && !a.visible; }; return g; },
+  door: (K, p) => { const leaf = proto(K, p.style === 'green' ? 'k_door' : 'k_doorwood'), g = grp(leaf); g.userData.update = (dt, d, p) => { leaf.rotation.y = (p.swing || 1.5) * p.state; }; return g; },
+  liftdoors: (K, p) => { const a = proto(K, 'k_liftleaf'), b = proto(K, 'k_liftleaf'), g = grp(a, b); g.userData.update = (dt, d, p) => { const o = 0.275 + p.state * 0.56; a.position.x = -o; b.position.x = o; }; return g; },
+  blocks, beads, cat: () => cat(),
+  vase: K => proto(K, 'k_vase'), shards: K => proto(K, 'k_shards'), cookies: K => proto(K, 'k_cookies'), coats: K => proto(K, 'k_coats'),
+  tvscreen: (K, p) => { const m = new THREE.MeshBasicMaterial({ map: tvTex() }), g = grp(mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]), m, 0, p.size[1] / 2, 0.005)); let t = 0; g.userData.update = (dt, d, p) => { t += dt; m.color.setScalar((p.state > 1 ? 1.6 : 1.1) * (0.93 + 0.07 * Math.sin(t * 23) * Math.sin(t * 7))); }; return g; },
+  drape,
+  wallhole: K => { const o = proto(K, 'k_wallhole'), g = grp(o); g.userData.update = (dt, d, p) => { o.visible = p.state > 0.5; }; return g; },
+  pedsink: K => proto(K, 'k_pedsink'), bathmirror: K => proto(K, 'k_bathmirror'), tilepanel: K => proto(K, 'k_tilepanel'),
+  grate: K => { const piv = new THREE.Group(), o = proto(K, 'k_grate'); piv.position.x = -0.7; o.position.x = 0.7; piv.add(o); const g = grp(piv); g.userData.update = (dt, d, p) => { piv.rotation.z = p.state * 1.9; }; return g; },
+  manhole: K => { const o = proto(K, 'k_manhole'), hole = mesh(new THREE.CircleGeometry(0.38, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 }), 0, 0.012, 0), g = grp(hole, o); g.userData.update = (dt, d, p) => { const s = p.state, lift = Math.min(1, s * 2), sl = Math.max(0, s * 2 - 1); o.position.set(sl * 0.75, 0.005 + lift * 0.12 * (1 - sl), 0); o.rotation.z = lift * 0.3 * (1 - sl); }; return g; },
+  deskphone: K => phone(K, 'k_deskphone'), rotary: K => phone(K, 'k_rotary'),
+  phonetable: K => proto(K, 'k_phonetable'), jackchair: K => proto(K, 'k_jackchair'), poster: K => proto(K, 'k_poster'), brickfill: K => proto(K, 'k_brickfill'),
+  guncase: K => { const lid = proto(K, 'k_guncaselid'), guns = proto(K, 'k_guns'), g = grp(proto(K, 'k_guncase'), guns, lid); lid.position.set(0, 0.16, -0.25); g.userData.update = (dt, d, p) => { lid.rotation.x = -Math.min(1, p.state) * 1.8; guns.visible = p.state < 1.5; }; return g; },
+  arcrifle: K => { const o = proto(K, 'k_arcrifle'); o.rotation.z = Math.PI / 2; o.position.y = 0.05; return grp(o); },
+  stash: K => { const tarp = proto(K, 'k_tarp'), g = grp(proto(K, 'k_stash'), tarp); g.userData.update = (dt, d, p) => { const s = Math.min(1, p.state); tarp.position.set(0, 0, -s * 0.6); tarp.scale.y = 1 - s * 0.7; }; return g; },
+};
+
+/** Rides along in shared sets as a temporary prop, drawing torches and head-worn props. */
+function guest(V) {
+  const g = new THREE.Group(), S = { V, R: V.R, root: g, def: {}, q: V.q, ups: [], t: 0 }, worn = new Map();
+  import('./set.js').then(m => m.torches(S));
+  g.userData.update = dt => {
+    const G = V.g; if (!G) return; S.t += dt; for (const f of S.ups) f(dt, G);
+    for (const a of G.actors.values()) {
+      let w = worn.get(a);
+      if (!a.data.wear) { if (w) w.visible = false; continue; }
+      const fig = V.figure(a); if (!fig) continue;
+      if (!w) worn.set(a, w = held(null, a.data.wear));
+      w.visible = true; const sock = fig.socket('head'); if (w.parent !== sock) sock.add(w);
+    }
+  };
+  return g;
+}
+
+export async function kit(V, p) { if (p.data?.kind === 'guest') return guest(V); const K = await kitScene(V), f = KINDS[p.data?.kind || p.kind]; return f ? f(K, p, V) : new THREE.Group(); }
+export async function sedan(V) { return proto(await kitScene(V), 'k_car'); }
+
+/** Hand and head props the cast does not provide. */
+export function held(K, id) {
+  if (id === 'btr-cane') { const o = proto(K, 'k_cane'); o.rotation.x = 1.2; return grp(o); }
+  if (id === 'btr-headset') {
+    const g = new THREE.Group(), m = std(0x151515, 0.4, 0.3); g.position.set(0, -0.08, -0.09);
+    const band = mesh(new THREE.TorusGeometry(0.1, 0.008, 6, 20, Math.PI), m, 0, 0.1, 0, g); band.scale.y = 1.15;
+    for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12).rotateZ(Math.PI / 2), m, s * 0.095, 0.09, 0, g);
+    mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13).rotateX(Math.PI / 2 - 0.3), m, 0.08, 0.05, 0.07, g).rotation.y = -0.4;
+    return grp(g);
+  }
+  return null;
+}
