@@ -110,7 +110,7 @@ export async function createFurniture(ctx, sopt = {}) {
         }
         if (relight) lamps?.own(key, all.filter(i => i.lamp && i.hide < 1).map(i => i.lamp));
       }
-      for (const it of signals) { const v = aspect(it.node[0], it.node[1], 'x', S.t) * 10 + aspect(it.node[0], it.node[1], 'z', S.t); if (v !== it.state) { it.state = v; S.dirty = true; } }
+      for (const it of signals) { const e = ctx.escort?.(), v = aspect(it.node[0], it.node[1], 'x', S.t, e) * 10 + aspect(it.node[0], it.node[1], 'z', S.t, e); if (v !== it.state) { it.state = v; S.dirty = true; } }
       const on = clamp(((st.night ?? 1) - 0.1) * 3, 0, 1) * (S.dim ?? 1), q = Math.round(on * 10) / 10;
       if (q !== S.on) { S.on = q; S.dirty = true; }
       S.clock -= dt;

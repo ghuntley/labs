@@ -199,3 +199,29 @@ test('the district keeps its buildings and open ground, and a round can still be
   assert.ok(end?.won, JSON.stringify(end));
   run(g, 0.5); assert.equal(g.things.works.v, 0);
 });
+
+test('the avenue keeps its lane clear in every variant and honours its options', async () => {
+  const { quarterOf } = await import('../../../games/dark-city/js/acts/act5/avenue.js');
+  assert.deepEqual([{ car: 'police', len: 300 }, { car: 'cab', seed: 78 }, { car: 'police', seed: 81 }, { car: 'police', seed: 91 }].map(quarterOf), ['home', 'town', 'corner', 'edge']);
+  for (const o of [{}, { car: 'police', len: 300 }, { car: 'cab', seed: 78 }, { seed: 81 }, { seed: 91 }, { len: 200, deadEnd: true, hero: { inn: [-1, 100, 16, { style: 'hotel' }] } }]) {
+    const A = buildSet(base.avenue, o), B = buildSet(sets.avenue, o);
+    for (const n of ['start', 'drop']) assert.deepEqual(B.marks[n].p, A.marks[n].p, n);
+    assert.deepEqual(B.paths.route, A.paths.route);
+    assert.equal(B.things.car.ops[0].id, o.car || 'sedan');
+    for (let z = -38; z < (o.len || 420) - 45; z += 5) for (const x of [-4.5, -3, 0, 3]) { const p = [x, 0.5, z]; assert.ok(!B.world.collide(p, 1.5, 1.2, 0.6), `road blocked at ${x}, ${z}`); }
+    if (o.hero) { assert.equal(B.world.city.get('inn').style, 'hotel'); assert.ok(!B.world.city.get('end11')); }
+  }
+});
+
+test('Emma is driven home and goes in; the cab keeps rolling', () => {
+  let top = 0, moved = 0;
+  const g = play('council', 1, g => { moved = Math.max(moved, g.things.car.speed || 0); const e = g.actor('emma'); if (!e.ride) top = Math.max(top, e.p[1]); });
+  assert.ok(moved > 8 && top > 0.9, `${moved} ${top}`);
+  assert.ok(!g.actor('emma').show && g.me.ride === 'car' && !g.things.car.doorOpen);
+  const h = resumed('council', 1, 2); assert.ok(Math.abs(h.things.car.pos[2] - h.pos('kerb')[2]) < 0.01);
+  for (const pick of [0, 1]) {
+    const c = play('bathhouse', 0, g => assert.ok(g.things.car.cruise > 0), { pick });
+    assert.ok(c.notes.some(n => n.title === 'No road to Shell Beach')); assert.equal(c.notes.some(n => n.title === 'A souvenir'), !pick);
+  }
+  const c = resumed('bathhouse', 0, 1); run(c, 60, 0.1); assert.ok(c.things.car.pos[2] <= 331 && c.things.car.speed > 5);
+});

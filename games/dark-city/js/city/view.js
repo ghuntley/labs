@@ -61,7 +61,7 @@ export async function createCityView(R, city, o = {}) {
     streets = new Streets(R, root, T, U, map, sp, { ground, seed: city.def?.seed, ...sopt, ...(typeof o.ground === 'object' ? o.ground : {}), surface: sopt.surface || o.surface });
   }
   const mapLight = { uniforms: map.uniforms, gain: { value: new THREE.Vector4(0, ground, 0, 0) } };
-  const ctx = { R, city, root, T, U, signs, plan, streets, lamps, ground, level, bld, o, mapLight, clock: () => traffic?.sim?.time ?? S.flow };
+  const ctx = { R, city, root, T, U, signs, plan, streets, lamps, ground, level, bld, o, mapLight, clock: () => traffic?.sim?.time ?? S.flow, escort: () => traffic?.sim?.escort };
   S.flow = 0;
   // one clock and one sky for every model in view
   const models = await Models.use(R); models.held = (models.held || 0) + 1; models.sync(0, 1 - S.day, S.wet);

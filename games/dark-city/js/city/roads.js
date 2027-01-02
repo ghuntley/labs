@@ -7,13 +7,24 @@ import { TUNE } from './tuning.js';
 export const RED = 1, AMBER = 2, GREEN = 3;
 
 // Aspect shown to traffic running along `axis` at a junction centred on (x, z).
-export function aspect(x, z, axis, t) {
+// `escort`, when given, holds the signals near it green along its way.
+export function aspect(x, z, axis, t, escort) {
+  if (escort && escort.green !== false && (escort.v || 0) > 1) {
+    const E = way(escort), al = (x - escort.x) * E.fx + (z - escort.z) * E.fz, ac = Math.abs((x - escort.x) * E.fz - (z - escort.z) * E.fx);
+    if (ac < 14 && al > -20 && al < TUNE.escortClearM + 30) return axis === E.axis ? GREEN : RED;
+  }
   const g = TUNE.signalGreenS, a = TUNE.signalAmberS, c = TUNE.signalClearS, half = g + a + c;
   let u = (t + (x + z) * 0.11 + (axis === 'x' ? half : 0)) % (half * 2); if (u < 0) u += half * 2;
   return u < g ? GREEN : u < g + a ? AMBER : RED;
 }
 
 const pt = (r, along, across = 0) => (r.axis === 'x' ? [along, r.at + across] : [r.at + across, along]);
+// The way an escorted car is going, squared to the streets.
+function way(e) {
+  const fx = Math.sin(e.yaw || 0), fz = Math.cos(e.yaw || 0), axis = e.axis || (Math.abs(fx) > Math.abs(fz) ? 'x' : 'z');
+  const d = e.dir || ((axis === 'x' ? fx : fz) < 0 ? -1 : 1);
+  return { axis, dir: d, fx: axis === 'x' ? d : 0, fz: axis === 'z' ? d : 0 };
+}
 // Offset of the right-hand lane from the centre line.
 export const laneSide = (axis, dir) => (axis === 'x' ? dir : -dir);
 export const laneOffset = (width, parked) => (parked ? Math.min(1.7, width / 2 - 3.4) : clamp(width * 0.25, 1.1, 3.2));
@@ -45,7 +56,7 @@ export function buildNetwork(plan, o = {}) {
       const na = node(ax, az, !!A.c), nb = node(bx, bz, !!B.c);
       for (const n of [na, nb]) { if (r.axis === 'x') n.hz = Math.max(n.hz, r.width / 2); else n.hx = Math.max(n.hx, r.width / 2); }
       const parked = o.park !== false && canPark(r);
-      const L = { i: links.length, a: na, b: nb, road: r, axis: r.axis, len, width: r.width, parked, off: laneOffset(r.width, parked),
+      const L = { i: links.length, a: na, b: nb, road: r, axis: r.axis, len, width: r.width, parked, off: r.lane ?? laneOffset(r.width, parked),
         in0: A.c ? A.half + TUNE.stopLineM : 3, in1: B.c ? B.half + TUNE.stopLineM : 3, dx: (bx - ax) / len, dz: (bz - az) / len };
       if (L.in0 + L.in1 > len - 2) { const k = Math.max(0, len - 2) / (L.in0 + L.in1); L.in0 *= k; L.in1 *= k; }
       links.push(L); na.links.push(L); nb.links.push(L);
@@ -99,6 +110,8 @@ export class Traffic {
     this.cars = []; this.time = 0; this.flow = 1; this.speedK = 1; this.want = 0;
     this.focus = null; this.range = o.range ?? TUNE.trafficRangeM;
     this.obstacles = []; this.blockers = [];
+    // A car driven from outside: { x, z, yaw, v, len, wid, axis, dir, green, share }. Traffic makes room for it.
+    this.escort = o.escort || null;
     this.tmp = [0, 0, 0]; this.serial = 0;
   }
   get count() { return this.cars.length; }
@@ -113,15 +126,34 @@ export class Traffic {
     for (const k of this.kinds) { p -= k.weight; if (p <= 0) { kind = k; break; } }
     return { id: this.serial++, kind, len: kind.len, wid: kind.wid, seed: this.r(), v0: TUNE.trafficSpeed * (kind.speed || 1) * this.r.range(0.8, 1.15), v: 0, acc: 0, x: 0, z: 0, yaw: 0, steer: 0, dist: 0, brake: 0, wait: 0, doze: this.r.range(0.6, 1.3), wake: 1 };
   }
+  // Where a point lies from the escorted car: [ahead, across].
+  rel(x, z) { const e = this.escort, E = way(e), dx = x - e.x, dz = z - e.z; return [dx * E.fx + dz * E.fz, dx * E.fz - dz * E.fx]; }
+  onWay(L) { const e = this.escort; return !!e && L.axis === way(e).axis && Math.abs(this.rel(L.a.x, L.a.z)[1]) < L.width / 2 + 2; }
+  // May a car appear here without crowding the escorted one?
+  roomy(L, dir, x, z) {
+    const e = this.escort, [al, ac] = this.rel(x, z);
+    if (Math.hypot(al, ac) < 22) return false;
+    if (!this.onWay(L)) return true;
+    if (dir === way(e).dir) {
+      if (al > -30 && al < TUNE.escortAheadM + 20) return false;
+      // only a few share its lane
+      let n = 0; for (const q of this.cars) if (q.L && q.dir === dir && this.onWay(q.L)) n++;
+      return n < (e.share ?? 2);
+    }
+    return al > -15;
+  }
   // Finds a free spot on some lane, near the focus but no nearer than `min`.
   place(c, min = 0) {
     const links = this.net.links, f = this.focus;
     let pool = links;
     if (f) { const near = links.filter(L => this.linkDist(L, f[0], f[1]) < this.range); if (near.length) pool = near; }
-    for (let i = 0; i < 16; i++) {
-      const L = this.r.pick(pool), dir = this.r() < 0.5 ? 1 : -1, a = sIn(L, dir) + c.len / 2, b = sOut(L, dir) - c.len / 2;
+    let own = null;
+    if (this.escort) { own = pool.filter(L => this.onWay(L)); if (!own.length || this.r() > TUNE.escortShare) own = null; }
+    for (let i = 0; i < (this.escort ? 28 : 16); i++) {
+      const L = this.r.pick(own && i < 20 ? own : pool), dir = this.r() < 0.5 ? 1 : -1, a = sIn(L, dir) + c.len / 2, b = sOut(L, dir) - c.len / 2;
       if (b <= a || (c.len > 7 && L.width < 6.5)) continue;
       const s = this.r.range(a, b), [x, z] = lanePoint(L, dir, s);
+      if (this.escort && !this.roomy(L, dir, x, z)) continue;
       if (f && i < 12) { const d = Math.hypot(x - f[0], z - f[1]); if (d < min || d > this.range) continue; }
       if (this.cars.some(q => q !== c && Math.hypot(q.x - x, q.z - z) < (q.len + c.len) / 2 + 6)) continue;
       if (this.blocked(x, z, 2) || this.obstacles.some(q => Math.hypot(q[0] - x, q[1] - z) < 12)) continue;
@@ -143,6 +175,12 @@ export class Traffic {
       if (this.blocked(mx, mz, 1.5)) w = 0.01;
       if (c.len > 7 && L.width < 6.5) w *= 0.05;
       if (endNode(L, dir).links.length === 1) w *= 0.3;
+      if (this.escort) {
+        // keep straight on near the escorted car, and do not crowd into its lane
+        const E = way(this.escort), al = this.rel(n.x, n.z)[0];
+        if (this.onWay(c.L) && !straight && al > -40 && al < 120) w *= 0.02;
+        if (this.onWay(L) && dir === E.dir && al > -40 && al < TUNE.escortAheadM + 30 && !straight) w *= 0.02;
+      }
       // drift back toward the focus so that the few cars are seen
       if (this.focus) { const e = endNode(L, dir), d = Math.hypot(e.x - this.focus[0], e.z - this.focus[1]); if (d > this.range) w *= 0.25; }
       opts.push({ L, dir, w });
@@ -177,6 +215,20 @@ export class Traffic {
       const g = (sameLane ? q.s - c.s : fwd) - (c.len + q.len) / 2;
       if (g < gap) { gap = g; vl = q.v * Math.max(0, same); }
     }
+    if (this.escort) {
+      const e = this.escort, E = way(e), el = e.len || 5, ew = e.wid || 1.9, ev = Math.max(0, e.v || 0);
+      const dx = e.x - c.x, dz = e.z - c.z, fwd = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
+      const same = fx * E.fx + fz * E.fz;
+      if (fwd > -el / 2 && fwd < look + 30 && lat < (c.wid + ew) / 2 + 0.4) {
+        const g = fwd - (c.len + el) / 2 - (same > 0.7 ? TUNE.escortBehindM : 2);
+        if (g < gap) { gap = Math.max(0.1, g); vl = same > 0.7 ? ev : 0; }
+      }
+      // wait at the junction until it has gone by
+      if (!c.C && c.next.node.links.length >= 3 && (c.L.axis !== E.axis || c.next.C.turn)) {
+        const n = c.next.node, toLine = sOut(c.L, c.dir) - c.s - c.len / 2, [al, ac] = this.rel(n.x, n.z);
+        if (toLine > -0.5 && Math.abs(ac) < 14 && al > -16 && al < (ev > 1 ? TUNE.escortClearM : 16) && toLine + 1.5 < gap) { gap = toLine + 1.5; vl = 0; }
+      }
+    }
     for (const ob of this.obstacles) {
       const dx = ob[0] - c.x, dz = ob[1] - c.z, fwd = dx * fx + dz * fz, rad = ob[2] ?? 0.6;
       if (fwd <= 0 || fwd > look + 6) continue;
@@ -191,7 +243,7 @@ export class Traffic {
     if (!c.C) {
       const n = c.next.node, toLine = sOut(c.L, c.dir) - c.s - c.len / 2;
       if (n.signal && toLine > -0.5) {
-        const a = aspect(n.x, n.z, c.L.axis, this.time);
+        const a = aspect(n.x, n.z, c.L.axis, this.time, this.escort);
         const stop = a === RED || (a === AMBER && toLine > c.v * c.v / (2 * TUNE.trafficBrake) + 1);
         if (stop && toLine + 1.5 < gap) { gap = toLine + 1.5; vl = 0; }
       } else if (!n.signal && n.links.length >= 3 && toLine > 0 && toLine < 12 && c.wait < 5) {
@@ -211,7 +263,21 @@ export class Traffic {
     for (const c of this.cars) {
       c.wake = approach(c.wake, frozen ? 0 : 1, dt / (TUNE.freezeS * c.doze));
       if (c.wake <= 0 && c.v <= 0) { c.acc = 0; continue; }
-      let v0 = c.v0 * this.speedK * c.wake;
+      let v0 = c.v0 * this.speedK * c.wake, push = 1;
+      if (this.escort) {
+        const e = this.escort, E = way(e), ev = Math.max(0, e.v || 0);
+        // gone off the end of the road: start again elsewhere
+        if (!c.C && c.next.C.back && sOut(c.L, c.dir) - c.s < 12 && this.place(c, this.range * 0.6)) continue;
+        if (c.L.axis === E.axis && c.dir === E.dir && this.onWay(c.L)) {
+          const al = this.rel(c.x, c.z)[0];
+          if (al > -4 && al < TUNE.escortAheadM + 40) {
+            // in front: draw away rather than be run down
+            const short = TUNE.escortAheadM - al;
+            v0 = Math.max(v0, (ev + clamp(short * 0.4, -2, 8)) * c.wake); if (short > 0) push = 3;
+            if (al < (c.len + (e.len || 5)) / 2 + 3 && ev > 0.5) { c.v = Math.max(c.v, ev + 2); }
+          } else if (al <= -4) v0 = Math.max(v0 * 0.8, Math.min(ev, 16) * c.wake);
+        }
+      }
       if (c.C && c.C.turn) v0 = Math.min(v0, c.C.back ? 3 : TUNE.trafficTurnSpeed);
       else if (!c.C && c.next.C.turn) { const d = sOut(c.L, c.dir) - c.s; v0 = Math.min(v0, Math.sqrt(TUNE.trafficTurnSpeed ** 2 + 2 * 2.5 * Math.max(0, d))); }
       const [gap, vl] = this.lead(c);
@@ -220,8 +286,8 @@ export class Traffic {
       if (v0 < 0.05) a = -Bk;
       else {
         const s0 = 2.2, want = s0 + Math.max(0, c.v * 1.1 + c.v * (c.v - vl) / (2 * Math.sqrt(A * Bk)));
-        a = A * (1 - (c.v / v0) ** 4 - (gap < 1e8 ? (want / Math.max(gap, 0.1)) ** 2 : 0));
-        a = clamp(a, -Bk * 1.8, A);
+        a = A * push * (1 - (c.v / v0) ** 4 - (gap < 1e8 ? (want / Math.max(gap, 0.1)) ** 2 : 0));
+        a = clamp(a, -Bk * 1.8, A * push);
       }
       const v = Math.max(0, c.v + a * dt);
       c.acc = damp(c.acc, (v - c.v) / dt, 8, dt); c.v = v;
@@ -260,6 +326,7 @@ export function parking(net, o = {}) {
     for (const dir of [1, -1]) for (let s = sIn(L, dir) + 8; s < sOut(L, dir) - 8; s += r.range(6.5, 9)) {
       if (r() > k) continue;
       const [x, z] = lanePoint({ ...L, off: L.width / 2 - 1.25 }, dir, s);
+      if (o.clear?.some(q => x > q[0] && x < q[2] && z > q[1] && z < q[3])) continue;
       out.push({ x, z, yaw: Math.atan2(L.dx * dir, L.dz * dir) + r.range(-0.02, 0.02), seed: r() });
     }
   }

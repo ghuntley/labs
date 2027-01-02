@@ -66,7 +66,7 @@ A `fixed` tower that starts under 8 m with `max` of 30 or more is treated as bur
 
 `streets: { ... }`
 
-- `roads: [{ from: [x, z], to: [x, z], width, surface, traffic, park }]`. Roads run along x or z. `surface` is `asphalt`, `cobble`, `tram` (cobbles with rails) or `rails` (asphalt with rails).
+- `roads: [{ from: [x, z], to: [x, z], width, surface, traffic, park }]`. Roads run along x or z. `surface` is `asphalt`, `cobble`, `tram` (cobbles with rails) or `rails` (asphalt with rails). `lane` sets how far from the centre line traffic drives.
 - `blocks: [[x0, z0, x1, z1]]` raised pavements. `plazas` likewise for paving level with the road.
 - `kerb` (0.1 m), `walk` (3.2 m), `cobbles` (share of cobbled roads), `extend`, `keepClear`, `signals`, `signalShare`.
 - `props: false` or `{ density, only, skip, avoid: [[x0, z0, x1, z1]], extra: [{ kind, x, z, yaw, y, variant, k, glow, baked }], lamp, spacing, color, lampColor, lights }`.
@@ -75,7 +75,11 @@ Without `roads`, a `grid` city gets its own streets and hand-placed buildings ge
 
 ## Traffic
 
-`traffic: { density, count, speed, kinds, avoid, obstacles, parked, seed, range, yield, signals }`. `avoid` lists rectangles to keep clear; `obstacles` lists `[x, z, r]`; `parked` is `false` or a share, on roads at least 11.5 m wide. Cars keep right, obey signals, stop for buildings that move into the road and, unless `yield: false`, for a camera at street level. `view.set({ traffic: false | density | { density, speed, obstacles, visible } })`.
+`traffic: { density, count, speed, kinds, avoid, obstacles, parked, clear, seed, range, yield, signals, escort }`. `avoid` lists rectangles to keep clear; `obstacles` lists `[x, z, r]`; `parked` is `false` or a share, on roads at least 11.5 m wide; `clear` lists rectangles where nobody parks.
+
+`escort: { x, z, yaw, v, len, wid, axis, dir, green, share }` is a car driven by the story, to be updated in place every frame. Traffic gathers on its road, draws away in front of it, follows behind, waits at junctions and holds the signals green (`green: false` leaves them be). `share` caps how many cars use its lane.
+
+ Cars keep right, obey signals, stop for buildings that move into the road and, unless `yield: false`, for a camera at street level. `view.set({ traffic: false | density | { density, speed, obstacles, escort, visible } })`.
 
 ## vehicle(R, kind, o)
 
