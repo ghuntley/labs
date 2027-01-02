@@ -78,8 +78,10 @@ export function plant(s, o = {}) {
     const tr = s.f.slice(0, n).map(p => { sk.fk(p); return { a: wp(L.e), t: wp(L.e + 1), y: soleY(f), q: wq(L.e) }; });
     const lo = Math.min(...tr.map(t => t.y));
     const sp = tr.map((t, i) => { const a = tr[(i + n - 1) % n].t, b = tr[(i + 1) % n].t; return Math.hypot((b[0] - a[0]) / (2 * dt) + vel[0], (b[2] - a[2]) / (2 * dt) + vel[2]); });
-    const tol = Math.max(0.5, s.v * 0.35);
-    let on = tr.map((t, i) => (t.y < lo + (o.h || 0.045) && sp[i] < tol ? 1 : 0));
+    let tol = Math.max(0.5, s.v * 0.35), h = o.h || 0.045;
+    let on = tr.map((t, i) => (t.y < lo + h && sp[i] < tol ? 1 : 0));
+    // raw captures need a looser test before their feet are held
+    for (let k = 0; o.loose && k < 4 && on.reduce((a, b) => a + b, 0) < n * (s.v > 2.5 ? 0.18 : 0.3); k++) { tol *= 1.4; h *= 1.25; on = tr.map((t, i) => (t.y < lo + h && sp[i] < tol ? 1 : 0)); }
     // keep the longest run
     let bestS = 0, bestL = 0;
     for (let i = 0; i < n; i++) if (on[i] && !on[(i + n - 1) % n]) { let l = 0; while (l < n && on[(i + l) % n]) l++; if (l > bestL) { bestL = l; bestS = i; } }
@@ -102,7 +104,7 @@ export function plant(s, o = {}) {
     for (let i = 0; i < n; i++) {
       const p = s.f[i]; p.c[CH.plantL + f] = clamp(ws[i] * 1.4 - 0.2, 0, 1);
       if (o.lock !== false && bestL > 1) {
-        const c = corr[i].map(v => clamp(v, -0.12, 0.12));
+        const mx = o.loose ? 0.2 : 0.12, c = corr[i].map(v => clamp(v, -mx, mx));
         sk.fk(p); sk.ikSwing(p, 2 + f, ...add(tr[i].a, c));
       }
     }

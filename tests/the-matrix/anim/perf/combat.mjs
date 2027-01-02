@@ -94,8 +94,9 @@ perf('sway', { cap: 'p_pair-0438_b', fit: { mode: 'impact', at: 0.16, hold: 0.16
 
 // ---------------------------------------------------------------- reactions
 const LIGHT = { at: 0.1, within: 0.45, size: 1.25, gain: 2, abs: 0.25, absArms: 0.5, mix: 0.3 };
-const HEAVY = { ...LIGHT, at: 0.11, hold: 0.36, size: 1.5, gain: 2.4, max: 0.3, abs: 0.35, absArms: 0.7, steps: 0.6, mix: 0.25 };
-const REEL = { ...HEAVY, at: 0.14, hold: 0.5, size: 1.6, gain: 2.6, max: 0.35, abs: 0.45, absArms: 0.8, pace: 2, mix: 0.2 };
+// Heavy blows keep the thrown head, flung arms and stumbling steps of the authored ones.
+const HEAVY = { mode: 'reel' };
+const REEL = { mode: 'reel', k: 0.35, big: 1.08 };
 const hit = (n, o = {}, base = LIGHT) => perf(n, { fit: { mode: 'impact', ...base, ...o } });
 hit('hit_face'); hit('hit_face2');
 hit('hit_head_l', { mix: 0.5 }); hit('hit_head_r', { mix: 0.5 });
@@ -103,9 +104,9 @@ hit('hit_body'); hit('hit_body2', { mix: 0.45 }); hit('hit_body3');
 hit('hit_shot', { at: 0.08, mix: 0.45 }); hit('hit_shot2', { at: 0.08, mix: 0.45 }); hit('hit_shot3', { at: 0.08 });
 hit('hit_gut', { hold: 0.25, absArms: 0.7, drop: 1, size: 1.1 });
 hit('hit_leg', { hold: 0.15, mix: 0.6, drop: 1 });
-hit('hit_heavy', {}, HEAVY); hit('hit_heavy2', { mix: 0.55 }, HEAVY); hit('hit_heavy3', {}, HEAVY);
-hit('stagger', {}, REEL); hit('stagger2', { mix: 0.5 }, REEL); hit('stagger3', { drop: 1, mix: 0.35 }, REEL);
-hit('guard_break', { mix: 0.45 }, HEAVY);
+hit('hit_heavy', {}, HEAVY); hit('hit_heavy2', {}, HEAVY); hit('hit_heavy3', {}, HEAVY);
+hit('stagger', {}, REEL); hit('stagger2', {}, REEL); hit('stagger3', {}, REEL);
+hit('guard_break', { k: 0.25 }, HEAVY);
 
 // ---------------------------------------------------------------- falls
 const fl = (n, o = {}) => perf(n, { fit: { mode: 'fall', ...o } });
@@ -131,4 +132,5 @@ again('kick_round', 2, 'p_pad-0061');
 again('kick_high', 2, 'p_pad-0013');
 again('kick_side', 2, '~am2_G3_SidekickLeadingRight');
 again('backfist', 2, '~am2_E12_BackfistRight');
-again('hit_face', 3); again('hit_body', 4); again('hit_heavy', 4); again('hit_shot', 4); again('stagger', 4);
+again('hit_face', 3); again('hit_body', 4); again('hit_shot', 4);
+again('hit_heavy', 4, undefined, { k: 0.55, big: 1.1, arms: 1.6 }); again('stagger', 4, undefined, { k: 0.6, big: 1.1, arms: 1.6 });
