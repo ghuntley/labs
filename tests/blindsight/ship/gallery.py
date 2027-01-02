@@ -61,6 +61,15 @@ def _bayp(g, tex, acc, ch, body=SLATE, depth=0.55, extra='', k=1.1, glow_=0.0, u
         g.put('tablet', 0.3, 0.8, -0.35, ry=0.3); g.put('case1', -0.4, 0.8, -0.38, sc=0.7)
     elif extra == 'glass':
         g.panel(glass('#a0c8c8', 0.08), 0, 1.15, -0.16, GW - 0.14, 2.15); g.box(ALU, -0.015, 0.06, -0.18, 0.015, 2.22, -0.14, bev=0)
+    kind = {'p_avion': 'rack', 'p_bags': 'shelf', 'p_life': 'works', 'p_works': 'works', 'p_panel': 'panel'}.get(tex)
+    if kind: relief(g, 0, 1.15, z, GW - 0.14, 2.1, len(tex) + int(k * 10), kind, 0.2)
+    elif tex == 'p_lab':
+        for y in (0.75, 1.45): g.box(ALU, -0.83, y, z, 0.83, y + 0.03, z + 0.18, bev=0.005)
+        for i in range(6): g.cyl(gloss(('#3a8a80', '#b08040', '#5070a0')[i % 3], 0.2), -0.6 + i * 0.24, 1.48 if i % 2 else 0.78, z + 0.1, 0.05, 0.18 + 0.04 * (i % 3), n=10)
+    elif tex == 'p_grow':
+        for j in range(4): g.box(GRAPH, -0.83, 0.3 + j * 0.5, z, 0.83, 0.36 + j * 0.5, z + 0.15, bev=0.005); g.box(glow('#ffd0f0', 1.5, ch), -0.75, 0.7 + j * 0.5 - 0.4 * (j == 3), z + 0.12, 0.75, 0.715 + j * 0.5 - 0.4 * (j == 3), z + 0.14, bev=0)
+    elif tex == 'p_food':
+        for y in (1.3, 1.8): g.rod(ALU, (-0.83, y, z + 0.1), (0.83, y, z + 0.1), 0.012)
     if glow_: g.area((0, 1.3, -0.05), (0.7, 0, 0), (0, 0.6, 0), glow_, ch, d=(0, 0, 1), rng=5, key=False)
 
 
@@ -213,7 +222,7 @@ def deckwork(S):
              (-5.5, -1.8, 2.4, 8.4, '#ffd8b8', '#a0603a'), (1.8, 5.5, 1.0, 7.4, '#fff0d0', '#a08848'), (1.8, 5.5, 7.6, 13.6, '#dcecd4', '#62805e'),
              (-5.5, -1.8, 8.6, 13.6, '#dcecd4', '#62805e'), (-5.5, -1.8, -13.6, -8.8, '#dcecd4', '#62805e')]
     for x0, x1, z0, z1, c, e in zones:
-        drape(S, photo('p_deck', c, 0.45, 0.15, 1.35), x0, x1, z0, z1, 0.004, lm=1.0)
+        drape(S, photo('p_deck', c, 0.5, 0.15, 1.2), x0, x1, z0, z1, 0.004, lm=1.0)
         em = worn(e, 0.6, 0.9); s = 1 if x0 > 0 else -1; xi = x0 if s > 0 else x1
         drape(S, em, xi, xi + s * 0.08, z0, z1, 0.009, 1)
         for z in (z0, z1 - 0.08): drape(S, em, x0, x1, z, z + 0.08, 0.009)

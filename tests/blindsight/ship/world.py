@@ -4,7 +4,7 @@ import numpy as np
 from common import *
 import model as kit, tools, bsgeo
 from model import G, EMIT, ATLAS, STD, OPAQUE, DECAL, GLASS, CUT, HIDE, CH
-from shape3 import norm, A
+from shape3 import norm, A, join
 
 def log(*a): print('[ship]', *a, flush=True)
 
@@ -75,7 +75,7 @@ def describe(L, i, chans):
         if L.get('two'): d['twoSided'] = True
     if 'rad' in L and t != 'area': d['radius'] = L['rad']
     if L.get('shadow') is False: d['shadow'] = False
-    for a in ('clear', 'near', 'key', 'visible', 'volumetric', 'mode'):
+    for a in ('clear', 'near', 'key', 'visible', 'volumetric', 'mode', 'focus'):
         if a in L: d[a] = L[a]
     return d
 
@@ -86,7 +86,7 @@ def slot(m):
         if m.mode == EMIT: return 'emit'
         if m.mode == STD and m.m >= 0.5: return 'metal'
         return 'surf'
-    return {DECAL: 'decal', GLASS: 'glass', CUT: 'two', HIDE: 'hide'}[m.cls]
+    return {DECAL: 'decal', GLASS: 'glass', CUT: 'two', HIDE: 'hide', 'pbr': 'pbr'}[m.cls]
 
 
 def build_mesh(parts, meta, ao=True, ground=True, remap=None):
@@ -153,10 +153,13 @@ def export(S, name=None):
         groups = {}
         for p in parts:
             sl = slot(p.mat)
-            g = (sl, 0) if sl in ('decal', 'glass', 'hide') else ('map', p.lm) if p.lm and sl != 'emit' else ('vtx', 0)
+            g = ('pbr', p.mat.layer) if p.mat.cls == 'pbr' else (sl, 0) if sl in ('decal', 'glass', 'hide') else ('map', p.lm) if p.lm and sl != 'emit' else ('vtx', 0)
             groups.setdefault(g, []).append(p)
         for (g, d), ps in groups.items():
             kw = dict(zone=z)
+            if g == 'pbr':
+                import photo
+                sc.d['materials'][d] = photo.pbr(d); m = join([p.mesh for p in ps]); add(bsgeo.Mesh(m.P, m.I, material=d, nrm=m.N, uv=m.UV), f'{z}.{d}', lit='map', density=1.2, **kw); continue
             if g == 'map': kw.update(lit='map', density=d); m = build_mesh(ps, {'nolod': True}, ao=False)
             elif g == 'hide': kw.update(lit='occluder'); m = build_mesh(ps, {'nolod': True}, ao=False)
             elif g == 'vtx': kw.update(lit='vertex'); m = build_mesh(ps, {'aor': 0.4}, ground=False)
@@ -194,25 +197,16 @@ def export(S, name=None):
             e = 0 if k <= 0 else min(1.4, math.sqrt(k / ref)) if ref > 0 else min(1.2, 0.6 + 0.4 * k)
             t.append(r3(c / max(c.max(), 1e-6) * e, 3) + [anim.get('group', n) if (anim.get('pulse') or anim.get('flicker') or anim.get('live')) else -1])
         return t
-    def shafts(ls):
-        """Haze under the lamps marked volumetric, so that each look keeps its own beams."""
-        out = []
-        for l in ls:
-            if not l.get('volumetric') or l['type'] != 'spot': continue
-            p, d = A(l['pos']), A(l['dir']); t = min(6.0, p[1] / max(-d[1], 0.3)); e = p + d * t; c = lin2srgb(np.array(l['color']) / max(l['color']))
-            out.append(dict(k='shaft', x=l['pos'][0], y=l['pos'][1], z=l['pos'][2], tx=round(float(e[0]), 2), ty=round(float(e[1]), 2), tz=round(float(e[2]), 2),
-                            r=round(float(min(1.6, t * math.tan(l['angle']) * 0.5)), 2), color=int(c[0] * 255) << 16 | int(c[1] * 255) << 8 | int(c[2] * 255), a=round(0.012 * l['volumetric'] * min(1.5, l['intensity'] / 30), 4)))
-        return out
     sc.d['lights'] = lights(base)
     for p, b in S.probes: sc.probe(p, b)
     sc.d['look'] = S.look; sc.d['fx'] = S.fx; sc.d['bake'] = S.bake
     props = S.props + sum(1 for I in S.insts if kit.module(I['name']).meta.get('prop', True))
     decals = S.decals + sum(1 for ps in S.zparts.values() for p in ps if p.mat.cls == DECAL) + sum(1 for I in S.insts for p in kit.module(I['name']).parts if p.mat.cls == DECAL)
-    sc.d['data'] = dict(S.data, zones=S.zones, extras=S.extras + shafts(sc.d['lights']), dressed=dict(props=props, decals=decals), chan=table(base))
+    sc.d['data'] = dict(S.data, zones=S.zones, extras=S.extras, dressed=dict(props=props, decals=decals), chan=table(base))
     for n, v in S.looks.items():
         v = dict(v); ch = resolve(S, v.pop('mix')); d = dict(chan=table(ch), **v.pop('data', {}))
         e = dict(look=v.pop('look', {}), data=d, **v)
-        if 'share' not in e: e['lights'] = lights(ch); d['extras'] = S.extras + shafts(e['lights'])
+        if 'share' not in e: e['lights'] = lights(ch)
         else: d.pop('chan')
         sc.variant(n, **e)
     for f in glob.glob(f'{OUT}/{name}.*lit.bin') + glob.glob(f'{OUT}/{name}*_l*.webp'): os.remove(f)
@@ -225,39 +219,3 @@ def export(S, name=None):
 def bake(path, q='draft', *args):
     subprocess.run([sys.executable, os.path.join(HERE, '../light/bake.py'), path, '-q', q, *args], check=True)
 
-
-def clusters(P, N, cell):
-    ax = np.abs(N).argmax(1); face = ax * 2 + (N[np.arange(len(N)), ax] > 0)
-    _, inv = np.unique(np.c_[np.floor(P / cell + 0.5).astype(np.int64), face], axis=0, return_inverse=True)
-    return inv.ravel()
-
-
-def compact(path):
-    """Vertex light varies slowly over a mesh, so keep one sample per small cluster of vertices."""
-    sys.path.insert(0, os.path.join(HERE, '../light'))
-    import bake as BK
-    from pack import Pack
-    S, extra = BK.load_set(path); modes = S.d['lit']['modes']
-    maps = {}
-    for i, p in enumerate(S.d['pieces']):
-        if modes[i] != 'v' or p['mesh'] in maps: continue
-        m = S.meshes[p['mesh']]; ext = float(np.ptp(m.pos, 0).max())
-        c = clusters(m.pos, m.a['nrm'], float(np.clip(ext / 10, 0.08, 0.3)))
-        if c.max() > 65000: c = clusters(m.pos, m.a['nrm'], 0.6)
-        maps[p['mesh']] = c; m.a['bsv'] = c.astype(np.uint16)[:, None]
-    root = os.path.dirname(os.path.dirname(path))
-    for f in sorted(set(S.d['baked'].values())):
-        fp = os.path.join(root, f); head, v = bsgeo.load(fp)
-        if 'vertex' not in head: continue
-        n, w = head['vertex']['n'], head['vertex']['w']
-        vl = (np.cumsum(v['vl'].reshape(w, n).astype(np.int64), axis=1) & 255).T.astype(float)
-        rows, at = [], 0
-        for i, b in head['bind'].items():
-            if 'v' not in b: continue
-            a, k = b['v']; c = maps[S.d['pieces'][int(i)]['mesh']]; m = c.max() + 1
-            acc = np.zeros((m, w)); np.add.at(acc, c, vl[a:a + k]); acc /= np.maximum(np.bincount(c, minlength=m), 1)[:, None]
-            rows.append(np.round(acc)); b['v'] = [at, int(m)]; at += int(m)
-        pk = Pack(**{k: x for k, x in head.items() if k not in ('views', 'scale')}); pk.meta['vertex']['n'] = at
-        for k, x in v.items(): pk.add(k, BK.delta8(np.concatenate(rows)) if k == 'vl' else x)
-        before = os.path.getsize(fp); pk.save(fp); log(f'{f}: {before // 1000} -> {os.path.getsize(fp) // 1000} kB')
-    BK.save_set(S, path, extra)

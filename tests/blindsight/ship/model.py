@@ -21,7 +21,7 @@ STD, EMIT, ATLAS, SOFT = 0, 1, 2, 3
 # Draw classes.
 OPAQUE, DECAL, GLASS, CUT, HIDE = 'o', 'd', 'g', 'c', 'h'
 # Light channels. A light and the lamp that shows it share a channel; each look sets every channel's colour and level.
-CH = ['fixed', 'key', 'key2', 'warm', 'bio', 'fab', 'hot', 'cryo', 'bridge', 'red', 'emerg', 'fail', 'screen', 'tent', 'guide', 'out', 'aux', 'nerve', 'holo', 'dome', 'side']
+CH = ['fixed', 'key', 'key2', 'warm', 'bio', 'fab', 'hot', 'cryo', 'bridge', 'red', 'emerg', 'fail', 'screen', 'tent', 'guide', 'out', 'aux', 'nerve', 'holo', 'dome', 'side', 'face']
 CHI = {c: i for i, c in enumerate(CH)}
 FIXED = 'fixed'
 
@@ -53,6 +53,7 @@ def photo(name, c='#ffffff', r=0.55, m=0.0, k=1.0, w=0.0, **kw):
     """A photographic layer. The shader doubles its tint, so k=1 shows the picture as it is."""
     from common import lin2srgb
     return Mat(name, tuple(lin2srgb(lin(c) * 0.5 * k)), r, m, w, **kw)
+def carved(name, **kw): return Mat(name, '#ffffff', 0.5, 0, 0, cls='pbr', **kw)   # drawn by light's pbr family, with carved relief
 def fabric(c='#ffffff', k=1.0, w=0.4, **kw): return photo('p_cloth', c, 0.8, 0, k, w, mode=SOFT, **kw)
 def paint(c='#b8b6b0', r=0.48, w=0.35, **k): return Mat('paint', c, r, 0.0, w, **k)
 def comp(c='#c4c2bc', r=0.42, w=0.2, **k): return Mat('plastic', c, r, 0.0, w, **k)        # moulded composite

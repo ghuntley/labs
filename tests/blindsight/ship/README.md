@@ -6,6 +6,15 @@ cd tests/blindsight/ship
 python surf.py            # tiling surface layers
 python atlas.py           # screens, stencils and decals
 python build.py theseus -q final
+node --test ship.test.mjs
 ```
 
-`model.py` and `shape3.py` are the modelling kit, `parts.py`, `arch.py` and `furnish.py` the fittings and furniture, `drum.py` and the other set files the places. `world.py` writes a `bsgeo.Scene` and hands it to `tests/blindsight/light/bake.py`. Sources download from ambientCG, Poly Haven and Google Fonts into `$BS_SRC`.
+`build.py --preview`, `-q draft`, `--only drum,fab` and `-v night` give quicker looks.
+
+- `model.py`, `shape3.py`: modelling kit. `parts.py`, `arch.py`, `furnish.py`: fittings and furniture.
+- `drum.py`, `gallery.py`, `bays.py`: the compartments. `theseus.py`: light channels, probes and the look variants.
+- `world.py` writes a `bsgeo.Scene` and hands it to `tests/blindsight/light/bake.py`.
+- `photo.py` cuts the photographic layers from generated sheets `surfaces-a.jpg` … `surfaces-e.jpg` in `$SHIP_PHOTO` or `$BS_SRC/ship-photo`. Without them it reuses the shipped `surf_c.webp`.
+- `shots.json`: extra inspection shots for `tests/blindsight/bench/bench.mjs --list`.
+
+Other sources download from ambientCG, Poly Haven and Google Fonts into `$BS_SRC`.

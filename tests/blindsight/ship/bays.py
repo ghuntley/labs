@@ -73,7 +73,7 @@ def crypt(S):
                 S.put(k, c['x'], 0, c['z'], c['ry'])
         # empty bays at the ends
         for s, z in ((1, -16.9), (-1, -16.9), (1, -29.4), (-1, -29.3)):
-            with S.at(s * (w - 0.02), 0, z, -s * PI / 2): S.skin(photo('p_cryo', k=1.3), 0, 1.4, 0.01, 0.9, 2.4, (0.3, 0, 0.7, 1))
+            with S.at(s * (w - 0.02), 0, z, -s * PI / 2): S.skin(photo('p_cryo', k=1.3), 0, 1.4, 0.01, 0.9, 2.4, (0.3, 0, 0.7, 1)); relief(S, 0, 1.4, 0.01, 0.9, 2.4, int(z * 7 + s), 'works', 0.15)
         # services overhead
         for x, r, m in ((-1.3, 0.1, MIRROR), (-1.05, 0.06, Mat('frost', '#c8d4dc', 0.6)), (1.2, 0.12, WHITE.k(0.8)), (0.95, 0.05, COPPER)):
             run(S, m, [(x, h - 0.42, z0), (x, h - 0.42, z1)], r, 2.0)
@@ -88,6 +88,8 @@ def crypt(S):
         for i, z in enumerate((-18.5, -20.5, -22.5)):
             for s in (-1, 1): fdecal(S, 'd_frost', s * 2.0, 0, z, 1.8, '#d0e0f0', 0.35, rot=i + s)
         S.put('gate', 0, 0, z0); S.put('gate', 0, 0, z1)
+        S.aim((0, 2.2, -29.6), (0, 1.0, -20), 30, 'out', cone=50, rng=16, rad=0.5, key=False, volumetric=1.0)
+        for z in (-27.5, -23.5): S.point((0, 2.9, z), 2.5, 'out', rng=7, rad=0.4, key=False)
         with S.at(0, 0, z0 + 0.01): decal(S, 't_bridge', -2.5, 2.2, 0, 1.1, '#d0d4d8', 0.7); S.put('wallpanel', 2.5, 1.4, 0)
         with S.at(0, 0, z1 - 0.01, PI): decal(S, 't_crypt', 2.5, 2.2, 0, 1.1, '#d0d4d8', 0.7); decal(S, 'p_cryo', -2.5, 1.6, 0, 0.5)
         S.put('case1', -2.4, 0, -16.8, ry=0.3); S.put('medkit', 2.4, 0, -16.8, ry=1.0)
@@ -145,7 +147,7 @@ def bridge(S):
             S.put('couch', s * 2.0, 0, -32.8, s * PI / 2); S.put('horseshoe', s * 2.0, 0, -32.8, s * PI / 2)
             with S.at(s * 2.6, 1.7, z0 + 0.02): screen(S, 's_orbit' if s > 0 else 's_tac', 0, 0, 0, 1.2, 0.8, 1.3, light=1.5, ch='bridge')
             with S.at(s * 2.6, 0, z1 - 0.02, PI):
-                S.skin(photo('p_avion', k=1.6), 0, 1.25, 0.01, 1.6, 2.3, (0.15, 0, 0.85, 1))
+                S.skin(photo('p_avion', k=1.6), 0, 1.25, 0.01, 1.6, 2.3, (0.15, 0, 0.85, 1)); relief(S, 0, 1.25, 0.01, 1.6, 2.3, s + 9, 'rack')
             loom(S, [(s * 1.0, h - 0.2, z0), (s * 1.2, h - 0.35, -33), (s * 1.0, h - 0.2, z1)], 6, 0.018, 0.08, seed=s + 20, ties=1.0)
             S.box(lamp('guide', 1.5), s * 1.2, 0, z0 + 0.4, s * 1.2 + 0.03, 0.01, z1 - 0.4, bev=0)
         S.box(GRAPH, -0.7, h - 0.3, -34.5, 0.7, h, -31, bev=0.04)
@@ -155,6 +157,7 @@ def bridge(S):
         for s in (-1, 1): S.aim((s * 0.6, 2.9, -31.2), (s * 2.2, 1.0, -32.8), 10, 'bridge', cone=80, rng=7, rad=0.2, key=True)
         beacon(S, (0, h - 0.3, -31.05), (0, -1, 0), 'emerg', 8, 8)
         S.put('gate', 0, 0, z0)
+        S.aim((0, 2.0, -35.2), (0, 0.8, -30), 25, 'out', cone=80, rng=9, rad=0.5, key=False)
         # someone has barricaded the bridge
         for n, x, y, z, r in (('crate1', -0.6, 0, -30.75, 0.1), ('crate3', 0.55, 0, -30.8, -0.15), ('crate0', 0.0, 0.8, -30.8, 0.3), ('case2', -0.7, 0.8, -30.7, 1.0)):
             S.put(n, x, y, z, r, only=['alarm'], lit='volume')
@@ -203,12 +206,43 @@ def dome(S):
         S.lathe(ALU, 0, 0, cz, [(R - 0.12, 0.45), (R - 0.1, 0.5), (R + 0.05, 0.5), (R + 0.07, 0.45)], 72, a0=gap, a1=TAU - gap, inside=True)
         fdecal(S, 'ringmark', 0, 0, cz, 4.0, '#a0a4a8', 0.3)
         for r in (1.2, 3.0): S.torus(GRAPH, 0, 0, cz, r, 0.02, 64, 4)
-        # slender glazing bars, kept clear of the view ahead
-        for i in range(8):
-            a = (i + 0.5) / 8 * TAU
-            if abs(math.atan2(math.sin(a), math.cos(a))) < 0.5: continue
-            pts = [(math.sin(a) * math.cos(t) * R, y0 + math.sin(t) * R, cz + math.cos(a) * math.cos(t) * R) for t in np.linspace(0.05, 1.45, 14)]
-            S.tube(GRAPH, pts, 0.03, n=6)
+        # glazing bars: heavier aft, slender toward the bow so that the view ahead stays open
+        dome_pt = lambda a, t, r=R: (math.sin(a) * math.cos(t) * r, y0 + math.sin(t) * r, cz + math.cos(a) * math.cos(t) * r)
+        for i in range(12):
+            a = (i + 0.5) / 12 * TAU; fore = abs(math.atan2(math.sin(a), -math.cos(a)))
+            if abs(math.atan2(math.sin(a), math.cos(a))) < 0.4: continue
+            if fore < 0.7: continue
+            rr = 0.035 if fore < 1.6 else 0.06
+            S.tube(GRAPH, [dome_pt(a, t) for t in np.linspace(0.05, 1.45, 16)], rr, n=8)
+            S.tube(ALU, [dome_pt(a, t, R - rr) for t in np.linspace(0.05, 1.4, 14)], rr * 0.35, n=5)
+            with S.at(*dome_pt(a, 0.06, R - 0.05), a + PI): S.cb(SLATE, 0, -0.05, 0, 0.22, 0.25, 0.2, bev=0.03)
+        for t, rr in ((0.4, 0.025), (0.8, 0.025)):
+            for a0 in (0.3, PI + 1.3): S.tube(GRAPH, [dome_pt(a, t) for a in np.linspace(a0, a0 + PI - 1.6, 16)], rr, n=6)
+        S.tube(GRAPH, [dome_pt(a, 1.15) for a in np.linspace(0, TAU, 40, endpoint=False)], 0.03, n=6, loop=True)
+        # instrument consoles and stores around the rim, low enough to leave the sky clear
+        for i, a in enumerate((1.25, 1.9, 2.55, 3.75, 4.4, 5.05)):
+            with S.at(math.sin(a) * (R - 0.55), 0, cz + math.cos(a) * (R - 0.55), a + PI):
+                if i in (1, 4):
+                    S.cb(GRAPH, 0, 0, 0, 1.1, 0.7, 0.4, bev=0.03); S.skin(photo('p_lock', k=0.6), 0, 0.35, 0.203, 1.0, 0.6, (0, 0, 1, 0.6))
+                    with S.at(0, 0.78, 0, rx=0.5): S.cc(SLATE, 0, 0, 0, 1.1, 0.06, 0.45, bev=0.015); S.tskin(photo('p_ctrl', k=1.6), -0.25, 0.033, 0, 0.5, 0.36, (0, 0, 1, 0.7)); S.top(scr('s_nav' if i == 1 else 's_orbit', 1.2), 0.28, 0.033, 0, 0.42, 0.3)
+                    S.point((0, 1.2, 0.3), 1.0, 'screen', c='#80b0e0', rng=3, shadow=False, key=False)
+                elif i in (0, 5):
+                    S.cb(SLATE, 0, 0, 0, 1.3, 0.42, 0.45, bev=0.03); S.cushion(cloth('#4a4440', 'leather', 0.55, 0.05), 0, 0.42, 0, 1.2, 0.08, 0.42, 0.3)
+                    S.box(lamp('guide', 1.5), -0.55, 0.05, 0.225, 0.55, 0.07, 0.23, bev=0)
+                else:
+                    S.cb(GRAPH, 0, 0, -0.05, 0.9, 0.5, 0.35, bev=0.03); S.skin(photo('p_avion', k=1.5), 0, 0.25, 0.128, 0.8, 0.4, (0, 0.2, 1, 0.7))
+                    S.rod(ALU, (0, 0.5, -0.1), (0, 1.25, -0.1), 0.025)
+                    with S.at(0, 1.3, -0.1, rx=-0.4): S.cyl(BONE2, 0, -0.25, 0, 0.07, 0.5, n=14, axis='-z'); S.cyl(GRAPH, 0, 0.25, 0, 0.085, 0.1, n=14, axis='-z')
+        # deck plating seams, a service hatch and cable covers
+        for i in range(12):
+            with S.at(0, 0, cz, i / 12 * TAU): S.box(GRAPH, -0.02, 0, 1.2, 0.02, 0.008, 4.1, bev=0)
+        S.cyl(SLATE, 0, 0, cz, 0.7, 0.015, n=32); S.torus(lamp('dome', 1.5), 0, 0.016, cz, 0.6, 0.012, 40, 4)
+        loom(S, [(1.9, 0.03, -38.6), (2.6, 0.03, -39.2), (3.4, 0.03, -39.6)], 3, 0.015, 0.03, seed=5)
+        S.put('case0', -2.6, 0, -38.2, 0.8); S.put('bag3', 2.9, 0, -41.6, 1.9); S.put('duffel', -3.2, 0, -41.0, 1.4)
+        # lamps on short posts at the rim
+        for a in (1.6, 2.25, 4.05, 4.7):
+            x, z = math.sin(a) * (R - 0.35), cz + math.cos(a) * (R - 0.35)
+            S.rod(GRAPH, (x, 0.45, z), (x, 1.25, z), 0.025); downlight(S, (x, 1.3, z), (-x, -1.5, cz - z), 'aux', 3, 0.04, 100, 2, rng=5, key=False)
         S.lathe(GRAPH, 0, y0 + R - 0.12, cz, [(0, 0), (0.5, 0), (0.6, 0.1), (0.5, 0.2), (0, 0.22)], 20)
         S.cyl(lamp('dome', 3), 0, y0 + R - 0.13, cz, 0.3, 0.012, n=20)
         # handrail
@@ -240,8 +274,8 @@ def dome(S):
         S.point((0, 3.0, cz), 24, 'dome', rng=10, rad=0.6)
         for a in (0.9, 2.4, 3.9, 5.4): S.aim((math.sin(a) * 3.6, 0.7, cz + math.cos(a) * 3.6), (math.sin(a) * 3.0, 3.5, cz + math.cos(a) * 3.0), 10, 'dome', cone=90, rng=7, rad=0.2, key=False)
         for a in (1.2, 2.4, 3.9, 5.1): S.point((math.sin(a) * 3.8, 0.5, cz + math.cos(a) * 3.8), 4, 'dome', rng=6, rad=0.3, key=False)
-        S.area((0.8, 3.0, cz - 6), (4, 0, 0), (0, 3, 0), 1.0, 'out', d=(0, -0.3, 1), rng=16)
-        S.aim((-2.2, 2.8, cz + 1.5), (-1, 1.4, cz - 1.8), 9, 'dome', cone=70, rng=9, rad=0.3, key=True, shadow=False)
+        S.area((0.8, 3.0, cz - 6), (4, 0, 0), (0, 3, 0), 1.6, 'out', d=(0, -0.3, 1), rng=16)
+        S.aim((-2.2, 2.8, cz + 1.5), (-1, 1.4, cz - 1.8), 9, 'dome', cone=70, rng=9, rad=0.3, key=False, shadow=False)
 
 
 # ------------------------------------------------------------------ spine
@@ -314,7 +348,7 @@ def spine(S):
         strip(S, (-1.2, 2.95, 22.6), (-1.2, 2.95, 25.4), 'key2', 4, 0.06, 4, d=(0.5, -1, 0), rng=6)
         with S.at(-1.88, 0, 24, PI / 2):
             panels(S, -1.7, 1.7, 0.1, 2.6, 0, seed=31, mats=(GREY, SLATE, BONE2), busy=0.5); S.put('jbox', 0.9, 1.5, 0.05); S.put('extinguisher', -1.0, 0.8, 0.05)
-        with S.at(3.6, 0, 22.02): run(S, GREY, [(-1.8, 2.5, 0.15), (1.8, 2.5, 0.15)], 0.08, 1.2); S.skin(WORKS, -0.6, 1.3, 0.01, 2.0, 2.0)
+        with S.at(3.6, 0, 22.02): run(S, GREY, [(-1.8, 2.5, 0.15), (1.8, 2.5, 0.15)], 0.08, 1.2); S.skin(WORKS, -0.6, 1.3, 0.01, 2.0, 2.0); relief(S, -0.6, 1.3, 0.01, 2.0, 2.0, 4, 'works', 0.15)
         loom(S, [(5.7, 2.6, 23), (5.2, 1.5, 23.2), (5.0, 0.05, 24.5), (3.6, 0.03, 25.6)], 2, 0.012, 0.02, seed=8, mats=[lamp('red', 1.5, anim=3), CABLES[0]])
         # shuttle vestibule
         room(S, -2.9, 2.9, 30, 34, 3.3, DECK, HULL, ch=0.5)
@@ -411,21 +445,23 @@ def fab(S):
     R = random.Random(21)
     with S.inz('fab', 'fab'):
         wall = photo('p_heavy', r=0.55, k=1.5, s_=1.4)
-        room(S, -w, w, z0, z1, h, photo('p_deck', '#f0e8dc', 0.5, 0.2, 1.2), wall, WORKS, doors='n', ch=0.8)
-        # the carved deck slab of the generated scenery stays on as a subfloor
-        S.data.setdefault('keep', []).append(['deck', 0, -0.15, 40])
+        room(S, -w, w, z0, z1, h, carved('p_deck'), wall, WORKS, doors='n', ch=0.8)
+        # plinths of carved machinery along the foot of the walls
+        for x0, z0_, x1, z1_, hh in ((-5.6, 42.8, -5.0, 45.9, 1.8), (-5.6, 34.2, -5.0, 37.2, 1.8), (-5.0, 45.5, -3.7, 46, 2.6)):
+            S.box(carved('p_heavy'), x0, 0, z0_, x1, hh, z1_, bev=0)
         ribs(S, -w, w, (34.3, 37, 40, 43, 45.7), h, 0.8, worn('#5a5c5a'), 0.3, 0.3)
         f = S.item('fab'); S.put('fabplant', f['x'], 0, f['z'], f['ry'])
         # reactor hatch
         with S.at(0, 0, z1 - 0.02, PI):
             S.ext(worn('#55575a'), [(-2.6, 0), (2.6, 0), (2.6, 3.0), (1.6, 4.0), (-1.6, 4.0), (-2.6, 3.0)], 0.15, bev=0.04)
-            with S.at(0, 0, 0.12): hatch(S, 1.25, 1.75, 'hot', heavy=True, body=worn('#7a7468'))
-            decal(S, 't_reactor', 0, 3.72, 0.15, 1.8, '#d8b060', 0.9); decal(S, 'radsym', -2.15, 2.6, 0.15, 0.5); decal(S, 'p_danger', 2.15, 0.9, 0.15, 0.6); decal(S, 'radsym', 2.15, 2.6, 0.15, 0.5)
+            with S.at(0, 0, 0.12): blast(S, 1.15, 1.8, 'hot')
+            S.cc(GRAPH, 0, 3.75, 0.2, 2.2, 0.4, 0.12, bev=0.02); decal(S, 't_reactor', 0, 3.75, 0.26, 1.7, '#d8b060', 0.9); decal(S, 'radsym', 2.15, 2.7, 0.15, 0.5); decal(S, 'p_danger', 2.15, 0.9, 0.15, 0.6)
+            with S.at(2.15, 1.7, 0.15): screen(S, 's_warn', 0, 0, 0, 0.5, 0.34, 1.4); S.skin(photo('p_ctrl', k=1.6), 0, -0.4, 0.01, 0.5, 0.3, (0, 0, 1, 0.6))
             for s in (-1, 1):
                 for i in range(3): run(S, (ALU, COPPER, Mat('wrap', '#a09888', 0.8))[i], [(s * (2.7 + i * 0.3), 0, 0.2), (s * (2.7 + i * 0.3), 3.6 - i * 0.3, 0.2), (s * 4.6, 3.6 - i * 0.3, 0.2)], 0.1 - i * 0.02, 1.5)
-                S.skin(photo('p_life', k=1.3), s * 4.4, 1.4, 0.03, 1.6, 2.4, (0.15, 0, 0.85, 1))
+                S.skin(photo('p_life', k=1.3), s * 4.4, 1.4, 0.03, 1.6, 2.4, (0.15, 0, 0.85, 1)); relief(S, s * 4.4, 1.4, 0.03, 1.6, 2.4, s + 3, 'heavy', 0.25)
         S.point((0, 3.9, 44.6), 5, 'hot', rng=8, rad=0.4, key=False)
-        fdecal(S, 'stripe', 0, 0, 45.2, 4.5, a=0.8); fdecal(S, 'stripe', -2.3, 0, 40, 3.2, a=0.8, rot=PI / 2)
+        fdecal(S, 'stripe', 0, 0, 44.9, 4.5, a=0.8); fdecal(S, 'stripe', -2.3, 0, 40, 3.2, a=0.8, rot=PI / 2)
         # more dispensers crowd the port bulkhead
         with S.at(-w + 0.02, 0, 40, PI / 2):
             for x0, x1 in ((-5.6, -2.8), (2.8, 5.6)):
@@ -445,10 +481,10 @@ def fab(S):
             for i in range(3): S.skin(photo('p_ctrl', k=1.6), -0.9 + i * 0.9, 1.0, 0.253, 0.88, 0.5, (0, 0.1 * i, 1, 0.6 + 0.1 * i))
         S.put('cradle', 4.9, 0, 35.3, -PI / 2)
         t = [c for c in S.items('tent') if c['z'] > 30][0]; S.put('tent', t['x'], 0, t['z'], t['ry'], sc=t['s'])
-        S.put('crate0', -4.4, 0, 44.6, 0.2); S.put('crate1', -4.5, 0, 35.4, 1.2); S.put('case2', -4.5, 0.8, 35.4, 0.6, sc=1.3); S.put('crate3', -4.6, 0, 43.5, 1.5)
+        S.put('crate0', -4.4, 0, 44.6, 0.2); S.put('crate1', -4.4, 0, 35.4, 1.2); S.put('case2', -4.4, 0.8, 35.4, 0.6, sc=1.3); S.put('crate3', -4.5, 0, 43.5, 1.5)
         for i in range(3): S.put(f'bottle{i}', -3.4 + i * 0.27, 0, 45.6)
         S.put('duffel', 2.6, 0, 45.3, 0.3); S.put('coil', -3.2, 0, 42.3); S.put('cradle', 3.4, 0, 34.6, 0)
-        with S.at(-3.6, 0, z0 + 0.02): S.skin(photo('p_life', k=1.3), -0.8, 1.8, 0.01, 1.6, 3.4, (0.2, 0, 0.7, 1)); S.skin(photo('p_avion', k=1.5), 0.8, 1.8, 0.01, 1.6, 3.4, (0.2, 0, 0.7, 1)); decal(S, 't_fab', 0, 3.9, 0, 2.0, '#d8b060', 0.8)
+        with S.at(-3.6, 0, z0 + 0.02): S.skin(photo('p_life', k=1.3), -0.8, 1.8, 0.01, 1.6, 3.4, (0.2, 0, 0.7, 1)); S.skin(photo('p_avion', k=1.5), 0.8, 1.8, 0.01, 1.6, 3.4, (0.2, 0, 0.7, 1)); relief(S, -0.8, 1.8, 0.01, 1.6, 3.4, 7, 'heavy', 0.25); relief(S, 0.8, 1.8, 0.01, 1.6, 3.4, 8, 'rack'); decal(S, 't_fab', 0, 3.9, 0, 2.0, '#d8b060', 0.8)
         # overhead crane rails and ducts
         for x in (-2.5, 2.5): S.box(worn('#a8742c'), x - 0.1, 4.2, z0, x + 0.1, 4.45, z1, bev=0.01)
         S.box(worn('#a8742c'), -2.6, 4.0, 41.6, 2.6, 4.2, 41.9, bev=0.02); S.cb(GRAPH, 1.2, 3.7, 41.75, 0.5, 0.3, 0.5, bev=0.03)
@@ -458,9 +494,9 @@ def fab(S):
         for x, z, ch in ((-1.2, 37, 'fab'), (1.5, 40, 'key2'), (-0.8, 43.3, 'fail'), (2.8, 43.5, 'fab')):
             S.rod(GRAPH, (x, h, z), (x, 4.0, z), 0.02); S.lathe(GRAPH, x, 3.8, z, [(0.35, 0), (0.3, 0.08), (0.1, 0.25), (0, 0.25)], 20)
             S.cyl(lamp(ch, 4), x, 3.82, z, 0.28, 0.01, n=20); S.spot((x, 3.75, z), (0, -1, 0), 45, ch, cone=100, rng=12, rad=0.2, key=True, volumetric=1)
-        S.point((0, 3.2, 40), 12, 'key2', rng=12, rad=1.0, shadow=False, key=False)
+        S.point((0, 3.2, 40), 18, 'key2', rng=12, rad=1.0, shadow=False, key=False)
         S.aim((0, 3.8, 40), (-4, 1.5, 40), 25, 'fab', cone=90, rng=10, rad=0.4, key=False)
-        S.aim((1.5, 3.8, 41), (0, 1.8, 46), 20, 'fab', cone=70, rng=10, rad=0.3, key=False)
+        S.aim((1.5, 3.8, 41), (0, 1.8, 46), 40, 'fab', cone=70, rng=10, rad=0.3, key=False)
         for x, z in ((-3.5, 34.4), (3.5, 45.6)): beacon(S, (x, 4.0 if x < 0 else 3.0, z), (0, 0, 1 if z < 40 else -1), 'emerg', 14, 12)
         S.spot((0, 4.2, 40), (0, -1, 0), 20, 'emerg', cone=90, rng=10, volumetric=1.0, key=False)
         for x, z, n in ((-1.5, 39, 'd_burn'), (0.5, 41, 'd_stain'), (1, 37.5, 'd_scuff'), (-2, 44, 'd_spill')): fdecal(S, n, x, 0, z, 2.2, '#100c08', 0.45, rot=x)
