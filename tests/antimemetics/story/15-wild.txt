@@ -1,0 +1,160 @@
+= wild | Wild Light | 3 | 215-246 | Twelve years earlier, Edward Hix attends a meeting inside a skull.
+@ ossuary | The ossuary | ossuary | hix | music=wonder
+% 215-216
+narr.awed: Twelve years earlier. UO Stanmoor. Today's meeting is inside the skull of a stillborn giant.
+narr.wry: Forty-five metres of bone that eats memories on the way out. The original Vegas room. What happens here stays here.
++ STM-00-1006 | A meeting suite inside a 45 × 16 × 15 m Cryptomorpha skull at Stanmoor, ringed by the rest of its bones. Hix's team learned to grow the same bone as passive insulation.
+!go desk | Walk down the canyon of bone
+
+@ customs | Customs | customs | hix | music=mystery cast=fletcher@desk
+% 217
+hix.confused: Where is everyone? I'm not late.
+fletcher.cold: They went in an hour ago.
+% 218
+narr.curious: Monthly, then weekly, now daily. Three site directors, his chief Jason Lo, and today an armoured limousine.
++ Escalation | Meetings went from monthly to weekly in July, three in one week, then ninety minutes every morning. Attendees include the directors of Wyeleigh, Northkirk and Stanmoor.
+!find | Get through screening
+* fletcher | Screening | No intrusions. Ten fingers.
+fletcher.cold: Psychic intrusions? How many fingers?
+hix.impatient: None. Ten. I counted.
+* limo | The limousine | A C-level visitor, with no visible guards.
+hix.anxious: A C turned up in person? With no bodyguards? I don't like that.
+% 219
+* cages | The germ cages | External memory, worn over the face.
+hix.disgusted: I really hate this bit.
+.
+~ fx uv
+narr.disgusted: One of the giants' symbionts wraps around his head and opens a single enormous eye. After the meeting it will burn, and the meeting with it.
++ Germ proxies | U-2256-E symbionts hold memories outside the wearer's brain and are incinerated afterwards. Hix refuses neural jacks; his will says Do Not Upload.
+
+@ meeting | Inside the skull | skull | hix | music=tense cast=marie@door,devlin@t1,lo@t2,mahlo@t3 germs=1
+% 220-221
+marie.warm: Coffee. How was China?
+?@8 "How was China?"
+> [hix+1,theorem] Tell her about the theorem. {Marie missed this.}
+hix.excited: Fascinating! Their chief architect thinks some Unknowns are like unprovable theorems, permanently...
+marie.amused: Ed. Small talk.
+> Why bother? We'll forget it.
+hix.wry: Is there any point? We'll have this exact chat again on the way out.
+marie.warm: A friendly word is its own reward, Ed.
+.
+hix.calm: China was fine. You?
+marie.wry: Italy. Anniversary. Only got called back once.
+% 222-223
+mahlo.calm: Dr. Hix. Sit. Read.
+hix.anxious: We're three short. Where's my team?
+mahlo.commanding: Read the paper.
+!use paper | Read your own paper
+narr.afraid: Two pages, in his own prose. On the reverse, the idea goes off like a trap.
+% 224-225
+hix.afraid: Oh, hell. This is the one. This is what finishes us. Did we get it classed Gamma?
++ Category Γ | Reserved for uncontainable Unknowns measured in years remaining. The C-suite is abolishing it as bad for morale.
+mahlo.cold: Gamma is an admission of defeat. It's being retired.
+% 226-228
+!deduce any | Propose a containment protocol
+> End all memetics research.
+hix.excited: Shut the whole field down worldwide. Seed a meme that says this research is worthless. We'd be demolishing our own labs within a year.
+marie.impatient: Too late. It's already arriving. We're in the foreshadow.
+>! Hide inside rooms like this.
+hix.sarcastic: We all move in here forever and declare this side the outside. Containment solved.
+>! Admit it can't be done.
+hix.weary: You'd have to build the box from inside the box. You'd have to box the universe.
+.
+hix.weary: Honestly? It can't be contained.
+[walk_stop] hix.sad: We're sitting inside the skull of something we studied to death. Forgive me if I'm wary of bold plans.
+mahlo.cold: You say the same every time.
+% 229
+mahlo.commanding: I'm waiving the usual restraint. We don't contain this. We destroy it.
+% 230-231
+mahlo.calm: Your team proposed building something bigger. A countermeme.
+hix.awed: A bigger infinity. Ten, twenty years sealed off from everything. Wait. You've already done it, haven't you? That's why we're here!
+% 232
+lo.cold: The lab was finished two days ago. Your team is inside. We've arranged your death. You go under today.
+?@8 They want to seal you away for twenty years.
+> [refused] Refuse. {Lo expected this.}
+hix.furious: Like hell I do! So that's what the China trip was for!
+> [heart+1,blamed] Marie, did you agree to this? {Marie looks away.}
+hix.desperate: Marie. You knew? You sat there and handed me a coffee?
+marie.sad: I'm sorry, Ed.
+.
+% 233
+devlin.cold: The odds exceed fifteen percent. If it's you. Those are your own figures.
++ Cover story | A staged gas leak in cryogenics lab STM-X02-370, with a duplicate body grown by U-9133.
+mahlo.menacing: The door is locked, Dr. Hix.
+% 234
+lo.calm: Then name someone else. Anyone.
+hix.hollow: There's only me.
+lo.hollow: Good enough.
+marie.urgent: Hold on.
+~ anim lo aim
+~ sfx shots
+~ fx black
+
+@ breach | Breach | skull2 | marie | music=chase cast=lo@t2,mahlo@t3 germs=1
+% 235
+!act target=lo kind=takedown | Disarm Lo
+~ anim lo fall
+~ music dread
+mahlo.cold: Your assessment?
+marie.urgent: Lo was compromised. The whole base could be.
+% 236
+mahlo.curious: I thought it burned its victims out. Lo was perfectly lucid. A second strain?
+marie.desperate: Maybe one we could use. But Hix was our best chance.
+mahlo.commanding: We have stopped accepting that any problem is unsolvable. Congratulations, Chief. What do you need?
+?@8 You've just been made chief. What do you need?
+> [took_time] Time to think. {Mahlo gives you a moment.}
+marie.grave: Time.
+> [duty+1,mahlo+1,blank_cheque] Everything Hix had, and no questions. {Mahlo grants it.}
+marie.commanding: Every resource Ed had. And nobody asking me why.
+>? [heart>=3] [evacuated] Get our people out first. {Some of them will make it home.}
+marie.urgent: Get as many of my people off this base as you can.
+.
+% 237
+~ sfx zap
+~ sfx airlock
+narr.dread: The airlock hydraulics bleed out across the carpet. Both doors are opening.
+!forget | Split an amnestic with Mahlo
+~ enter fletcher door
+fletcher.hollow: There's something in your mind.
+% 238
+!act target=fletcher kind=shoot | Stop her
+~ anim fletcher fall
+~ sfx klaxon
+mahlo.pained: There's a contingency warhead. Codename Dry Erase.
++ DRY ERASE | Stanmoor's antimemetic contingency. Each use erases more knowledge of how and where it works.
+marie.commanding: Get to the car. We make for the perimeter. We don't need to remember why.
+
+@ limo | Two kilometres | stanmoor | marie | music=chase
+% 239
+!drive | Break through to the perimeter
+
+@ germ | Small and quick | ducts | hix | music=tense form=germ
+% 240
+narr.confused: Hix died. He distinctly remembers it. And yet here he is, with ten legs and a view into the ultraviolet.
+narr.determined: The meeting is adjourned. He has actions arising.
+!go vent | Slip through the vents to sublevel two
+% 241
+narr.wry: In the cryogenics lab lies his replacement, breathing gently, accurate to the last filling.
+!hold secs=5 kind=sync | Wake the borrowed body
+~ sfx beep
+% 242
+hix.urgent[thinking]: Gas leak. Of course there is. Get up. Get your head up!
+~ enter tech door
+% 243
+hollow.hollow: Two more eyes in here.
+!fight n=2 kind=brawl foes=tech | Fight him off
+% 244
+!act target=tech kind=shock | Let go, climb his arm, and discharge
+~ sfx zap
+~ anim tech fall
+narr.relieved: Eight hundred and fifty volts. Then back into his own skull before anything else moves in.
+
+@ descent | Down | deepstair | hix | music=dread
+% 245-246
+operator.hollow: Warning. Erasure imminent. Warning.
+narr.grave: He takes the stairs down into the dark, his borrowed thoughts already rusting.
+!go bottom | Descend to the vault before the erasure
+hix.sad: I'm going to miss the sky.
+hix.determined: But I can still think.
+[blamed] hix.weary: I forgive you for the coffee, Marie.
+[hix>=1] hix.sad: Look after them, Marie.

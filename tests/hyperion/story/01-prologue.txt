@@ -1,0 +1,35 @@
+= prologue | Prologue | The Summons | consul
+// Front matter
+1|-||The cover|An eclipsed world, light spilling from behind its dark limb. Hyperion, after the novel by Dan Simmons.
+2|-||The last pilgrimage|The Shrike rules on Hyperion. The Hegemony and its TechnoCore advisers face war with the Ousters, and seven pilgrims are chosen for the last journey to the Time Tombs.
+3|-||Hyperion|A novel by Dan Simmons. This adaptation was studied from the 2002 Heyne edition of the German translation.
+4|-||The source|Hyperion, copyright 1989 and 1990 by Dan Simmons. German translation by Joachim Körber, Wilhelm Heyne Verlag.
+5|-||Contents, first half|Prologue, then the Priest's Tale, the Soldier's Tale and the Poet's Tale.
+6|-||Contents, second half|The Scholar's Tale, the Detective's Tale, the Consul's Tale and the Epilogue.
+7|-||Dedication|The book is dedicated to Ted.
+
+@ balcony | swamp | rhythm | consul | Prelude in the Storm
+> before=1
+> goal=Play Rachmaninoff's Prelude on the balcony
+> song=prelude
+> notes=16
+> lore=1-7
+8*|consul|A storm is building in the north. Let it come. The prelude is harder than the weather.|The ebony ship|On the balcony of his ebony spacecraft the Consul plays Rachmaninoff's Prelude in C-sharp minor on an ancient Steinway. Green saurians bellow in the swamp, giant gymnosperms stand against bruise-black clouds, and reptiles blunder into the interdiction field and retreat into indigo mist.
+
+@ holopit | shipcabin | explore | consul | The Fatline
+> goal=Answer the fatline
+8*|ship|Fatline transmission incoming. Tachyon burst decoding.|Carrion breeders|The fatline chimes twice. A pack of carrion breeders wails from the gymnosperm forest. The Consul pours a Scotch and settles into the cushions of the projection pit as the diskey blinks green.
+9*|gladstone|You have been chosen to return to Hyperion. You and six others, picked by the Church of the Shrike and confirmed by the All Thing.|Tau Ceti Center|The burst comes from the Hegemony's government world. The Time Tombs appear to be opening, their anti-entropic fields are spreading, and the Shrike now ranges south to the Bridle Range. A FORCE:space task force has left Parvati to evacuate Hegemony citizens.
+10|gladstone|An Ouster migration swarm of at least four thousand units is approaching the Hyperion system.|The Ouster swarm|Time-debt from Parvati is a little over three Hyperion years. A swarm can hold anything from one-person scouts to can cities and comet forts. A full FORCE battle fleet and a farcaster construction battalion have been pulled from the Camn system.
+11*|gladstone|The Templars are sending their treeship Yggdrasil. At least one of the seven pilgrims is an Ouster agent.|The farcaster gamble|Without a military farcaster Hyperion falls. With one, the Worldweb is exposed elsewhere, or the Ousters could seize a portal into the Web itself. The press compares Gladstone to Lincoln, Churchill and Alvarez-Temp. The rendezvous costs three weeks of time-debt.
+12|gladstone|Sol Weintraub and Fedmahn Kassad are among the seven. If the Ousters take Hyperion, eliminate their agent and seal the Tombs at any cost.|No reply|Fleet movements show as soon as ships use Hawking drive, so the warning gives little away. Fifteen seconds of fatline remain. Asked whether to reply, the Consul says no and leans on the balcony rail, the only thinking being on a nameless world.
+13*|consul|Wagner is only good in thunderstorms. And still I see the ice crystals over the ruins, and that hundred-faceted red gaze.|Eleven years as Consul|He gives up a dawn flight in the Vikken EMV and a day hunting in the fern forests. In the round cabin at the bow he plays Wagner's Ride of the Valkyries under the rain-streaked skylight and remembers the Shrike's impossible tree of metal thorns.
+14|-|A dozen barges of pilgrims went north in his eleven years. None returned. Now the Shrike walks free.|Liftoff|In ordinary times the Shrike was bound by the tides of time and the anti-entropic fields reached only metres from the Tombs. Before dawn the ebony ship rises on a column of blue plasma through bending two-hundred-metre gymnosperms.
+? The ship waits for an answer to Gladstone. | Send no reply => Silence is answer enough. | Send a single word of assent => The pulse goes out. You wish you had kept silent.
+
+@ liftoff | space | flight | consul | Rendezvous at Parvati
+> goal=Fly the ebony ship to the treeship Yggdrasil
+> vehicle=ship
+> target=treeship
+> len=900
+16*|consul|There she is. A kilometre of living tree, wrapped in a mist of containment fields.|The Yggdrasil|Thousands of lights glow through the foliage and translucent environment pods. Engine and cargo spheres cluster at the base like galls, and blue and violet drive trails stream behind like ten-kilometre roots.

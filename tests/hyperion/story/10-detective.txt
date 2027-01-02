@@ -1,0 +1,217 @@
+= detective | The Detective's Tale | The Long Good-Bye | brawne
+
+@ office | office | talk | brawne | AllWeb Investigations
+> goal=Hear out the client who walks into your office
+> cast=johnny
+425*|johnny|M. Lamia? Brawne Lamia of AllWeb Investigations?|Iron Pig|My office is on the twenty-third level of an old industrial hive in the Old Dig section of the Iron Pig on Lusus, overlooking Trench 9, where it always drizzles. The client was short, hazel-eyed, late twenties. Beautiful.
+426|johnny|Johnny. I need a detective.|An accent I couldn't place|Ninety percent of my work is divorce and domestic. I promised him confidentiality under the Privacy Protection Act. Mostly bluff.
+427*|johnny|I want you to investigate a murder for me.|Outside jurisdiction|No police know of it. It happened outside the Web and the Protectorate.
+428*|johnny|Who was murdered? I was.|A cybrid|His real name is a code longer than my arm. His consciousness floats somewhere in the TechnoCore megasphere. No one knows where the Core is.
+429|brawne|A cybrid.|Licensed|Grown from human genetic stock, far more human than androids are allowed to be. Only a few are permitted. To an AI, discarding one should be like trimming a fingernail.
+430*|johnny|It wasn't just this body that was murdered. My assailant killed me.|An interruption|Some data was destroyed before his backup took over. For personal, embarrassing reasons he won't go to the AI authorities.
+? He claims to be a cybrid. How should he prove it? | "Transfer a million marks to my account." => Your phone rings at once. | "Show me something only an AI could do." => A million marks land in your TransWeb account.
+431*|brawne|My rates are five hundred a day. Plus expenses. Let's go see where you were murdered.|Dad's pistol|I put on my hat and old coat and slipped my father's automatic into the pocket.
+
+@ madhya | madhya | investigate | brawne | The Scene of the Crime
+> goal=Examine the plateau on Madhya
+> cast=johnny
+432*|johnny|Madhya.|Rotten eggs|A lone bronze portal on a grey, scaly plateau under a yellow-brown sky. Officially a colony of Parvati, not yet in the Web. My hand found the pearl grip of Dad's gun.
+433*|johnny|Whoever attacked me used a weapon known in the Core as an AIDS II virus.|Nanda Devi|The nearest town is two thousand kilometres south. Over a hundred portals serve potential heavy-metal mines. The virus turns an AI's own phagocyte programs against it.
+434*|johnny|My death? Almost a minute. Aeons of time and information.|Why me|He doesn't need a data expert. He needs to know who brought him here and why. He regained control of the cybrid on this spot.
+435*|brawne|No blood. No notes. No murder weapon lying around.|One companion|Two people 'casted here on Johnny's card. A farcaster is just a crude hole punched through space-time, so the record holds only origin and destination.
+! How did the killer travel here with Johnny? | On Johnny's own card | On a forged card | By dropship
+436|brawne|Let's finish this conversation on TC². This world stinks.|New London|Five billion people on Tau Ceti Center. The origin is a six-hundred-portal terminex in New London. In a faux ship's tavern I ordered beer; Johnny took a dark German brew.
+437*|brawne|One motive is to create exactly the memory loss they achieved.|Five lost days|Johnny won't use his AI resources. His card record covers the missing five days. The second motive: to send a message.
+438|johnny|In a way, I was human once.|AI families|AI families are convenient code groupings. An attack in the datumplane would have been deadlier. His function is to observe and respond to humans.
+439*|johnny|My persona core is based on a pre-Hegira Old Earth poet.|More as a poem|A personality retrieval project, like FORCE's reconstruction of Glennon-Height. Their first attempt, Ezra Pound, was functionally insane, which turned out to be accurate.
+440|brawne|Who knows what's important?|A variable enigma|He is an ongoing work of art for the Core. They may try again. He gives me a secure access chip.
+
+@ tail | tail | stealth | brawne | Tailing the Client
+> before=1
+> goal=Follow Johnny through the portals without being seen
+> target=johnny
+> trail=1
+> len=170
+441|johnny|Keats. Born in A.D. 1795. Died of tuberculosis in 1821. John Keats.|Nine digits|I replayed his manual diskey code, reversed my coat to red, and followed him to Wansiehn on Tsingtao-Hsishuang Panna.
+442|brawne|The tracer I'd dissolved in his second beer was working nicely.|UV microspores|Pagoda eaves, cobblestones, the smell of cooking rice. A yellow handprint led to a Cantonese restaurant.
+443|brawne|I used my pilotfish card and came out back home on Lusus.|East Bergson|An illegal card with Daddy Silva's shapechanger chips. Johnny lives in a glass-floored wing over a methane lake, barely six hundred klicks from me.
+
+@ bb | cubicle | talk | brawne | BB Surbringer
+> goal=Pump your old college friend for AI lore
+> cast=bb
+444*|bb|So, Brawne. What brings you to get info-literate in your old age?|BB|Ernest, a cyberpuke since twelve, works at Flow Control and Statistics. Two metres tall and under fifty kilos. Civil servants must unplug at lunch.
+445*|bb|I just ran across an anomaly alert yesterday that cybrids are disappearing.|Other projects|The AIs seceded for projects incompatible with total immersion in human affairs. Branner and Swayze think they pursue the evolution of consciousness on a galactic scale.
+446|bb|Worrying about the AIs turning on us is about as productive as worrying about the farm animals revolting.|Recalled|Two thirds of about a thousand licensed cybrids have been recalled. "Except the AIs are smarter than us."
+447*|bb|The retrieved personality goes kaput. Bonkers. All of them.|Escher-space|Aware that it is artificial, the template falls into terminal feedback loops. None were ever given cybrid bodies; pulling one into slow time would only speed the collapse.
+? One last question before BB jacks back in. | "Ever hear of a retrieval of John Keats?" => "Sure. Marti Carollus did that about fifty years ago." | Ask about Old Earth poets in general => He mentions Keats himself.
+448*|bb|Now I remember. It was tuberculosis.|The credit wake|The New Cambridge Keats died a full sim death before breaking up. If Big Brother ever comes, the instrument will be the credit wake.
+449|johnny|I live on a small... inheritance.|Red Dragon Street|Mornings in the print archives on Renaissance Vector, home by 22:00. The only anomaly: a bar on Renaissance V the day he was murdered.
+450*|johnny|You remind me of someone. A woman I once knew. Fanny.|Fragments of the original|Keats asked that Fanny's unopened letters and a lock of her hair be buried with him. Johnny is searching for fragments of an original poem he needs to touch.
+
+@ plane | cyber | flight | brawne | The Datumplane
+> before=2
+> after=1
+> goal=Ride the data highways with Johnny
+> vehicle=data
+> len=900
+451|johnny|It's called Hyperion. It's about artistic failure, I suppose. Keats never finished it.|Hollow memories|"Having a persona based on a retrieval template makes me no more Keats than your being named Lamia makes you a monster." He has never heard of the world Hyperion.
+452|johnny|Give me your hand. Close your eyes.|BE WARY OF IMPULSIVE ACTS|Chrome-yellow information highways, red skyscrapers sheathed in black security ice, and the vast bulk of the AIs flickering like violet heat lightning. My fortune: INVEST WISELY IN NEW VENTURES.
+453|brawne|Tomorrow I plan to solve it.|Like being at the fireworks|The last charge was at a dive two blocks from the library. After six hours of stale beer, an old regular came in.
+
+@ witness | dive | investigate | brawne | The Witness
+> goal=Work the dive bar and then check on Johnny
+> cast=witness,johnny
+454*|witness|Depends, sister. What're you selling?|Fifty black-market marks|Last Tuesday morning. Two men were with him.
+455*|witness|One of them nature freaks with the robes. A Templar. The other was like you. No hair, just a ponytail.|A queue|Johnny and a tall Templar came in first. A Lusian with a queue joined them.
+456*|witness|Your guy looked surprised once. Like the robe guy said something he didn't expect.|Ten in the morning|The Templar talked first, then the queue. Johnny left with the queue.
+457*|brawne|Too many gaps. Too many somebodies.|Whiskey-coloured eyes|I left him a last twenty. On the plaza my comlog chirped on the restricted frequency.
+458*|johnny|Please come quickly. I think they just tried again. To kill me.|East Bergson|I cleared the apartment with Dad's automatic. Johnny lay by the bed. Beyond the balcony, twenty kilometres of Trench glowed with neon.
+459*|johnny|Two men were waiting. One had an injector.|Not a successful venture|He cut his own head chasing them. The ampoule had rolled under the bed. Probably a hypnotic.
+! What did the attackers in the apartment want? | To kidnap Johnny | To kill the cybrid outright | To rob him
+460|brawne|Because now you don't just need a detective. You need a bodyguard.|I get angry|Hoods and osmosis masks. The one with the injector may have been Lusian.
+461*|johnny|I've lived on many worlds. My purpose is to observe. I'm not a poet. He was.|The loft|A renovated warehouse loft with my weights. His accent had a trace of the lilt of Asquith.
+462*|brawne|It wasn't what the news said. My father was murdered.|Senator Lamia|Raised on TC², daughter of a senator whose death everyone else accepted. "Do you like being a detective?" "When I do it well."
+
+@ chase | chase | trek | brawne | The Templar Excursion
+> before=2
+> goal=Chase the man with the queue across the worlds
+> hazard=chase
+> target=queue
+> len=240
+463|brawne|A man with a queue came through third after Johnny.|The bait|Renaissance V, the Old Settlers Museum on Sol Draconi Septem, Nordholm, God's Grove. I waited on the tour skimmer's upper deck.
+464|brawne|Hi. Mind telling me what you want with my client?|Subtle as a stomach pump|Branches wide as freeways, a trunk wider than Olympus Mons. Outside the Muir Museum he drew a blade.
+465|brawne|My place! Use the locks!|Thirty worlds|He fled toward the Templar Excursion, a loop of open portals through thirty preserved worlds.
+466|brawne|Stop that man!|Fuji|He knifed an old guard. Lemon sky, bonsai kicked aside, and one tourist filming.
+467|brawne|Mare Infinitus. Then a blizzard on Sol Draconi Septem.|1.7 g|A catwalk over violet water and yellow kelp, then an arctic preserve the Templars saved from terraforming.
+468|brawne|Now we'd see who was in better shape.|Into the drifts|His energy pistol scorched the permafrost. I pushed out through the field and caught him with a wide stun.
+469|brawne|Maui-Covenant. Air like the tropics.|A motile isle|Treesails billowing, indigo rudder tendrils trailing behind one of the few isles the Templars saved.
+
+@ isle | isle | duel | brawne | The Man with the Queue
+> after=1
+> goal=Bring down the man with the queue
+> arms=fists
+> boss=queue
+470|brawne|Hawking mats. Still a tradition on these islands.|Evenly matched|Illegal on most Web worlds. I tackled him just short of the rental mats. Dad taught me a good big guy can always beat a good little guy.
+471|brawne|We're going to have a short but sincere conversation.|Blue current|Before he could answer, an electric field enveloped him.
+472|brawne|He burned from the inside. Then security came through the portal.|The flight threads|I grabbed a hawking mat and fumbled for the pattern I half remembered.
+
+@ mat | maui | flight | brawne | Hawking Mat
+> goal=Escape over the sea of Maui-Covenant
+> vehicle=mat
+> len=900
+> chase=1
+473|brawne|I dumped the other seven mats in the sea.|No more dolphins|A century ago dolphins towed these isles. The Hegemony's pacification during Siri's Rebellion killed most of them.
+474|johnny|M. Lamia? Where would you like to go?|Home|Lost two hundred metres up on a three-hundred-year-old mat. Johnny found me through a weather sat and blocked the transponder.
+475|johnny|Submersible base. Hold on. I'm taking over.|Eight fathoms|Security bands on six worlds have my description. A powered-down FORCE multiportal lies ten klicks away, under the sea.
+
+@ rome | rome | explore | brawne | Old Earth
+> goal=Walk the empty streets of Rome with Johnny
+> cast=johnny
+> follow=johnny
+476*|brawne|That's the Colosseum. The Roman Colosseum on Old Earth.|We're not in the Web|Out of a clammy undersea station onto a sunlit, deserted street.
+477*|johnny|Old Earth. It's an analogue. It's in the Hercules Cluster.|The Forum|Humankind had barely left the cradle of one spiral arm. Pigeons burst over the rooftops.
+478*|brawne|Call me Brawne.|The whole of Old Earth|"For God's sake, why?" "That may well be the case." Rooms at the foot of the Spanish Steps, above Bernini's boat-shaped fountain. The house did not answer when spoken to.
+479*|johnny|1821, to be precise.|Analogues|Joseph Severn, Dr. Clark, the landlady Anna Angeletti, young Lieutenant Elton. No more than a score of cybrids, probably recycled like the man with the queue.
+480*|brawne|You died here.|Half-forgotten dreams|"He did. I am not he." Another AI likely wanted to erase something he had just learned.
+481*|johnny|"Here lies One Whose Name was writ in Water."|Consumption|Savage critics, money lent to his brother in America, the disease that took his mother and Tom, Fanny's unopened letters, loyal Severn, and Dr. Clark prescribing exercise and good air.
+482*|johnny|I think anything that deceives is evil.|The Keats Project|He woke in the same bed. The Fanny-who-was-not-Fanny nearly broke him, and he could write no more. He quotes Keats on superior beings amused by our reasonings: "This is the very thing in which consists poetry."
+483*|johnny|I meant that it might literally be for God's sake.|Irrelevant|Such violence would not be tolerated in the Core. The Core considers this place irrelevant to humankind.
+484*|brawne|So the TechnoCore is trying to... what? Create God?|The Ultimate Intelligence|A project at least seven centuries old, seeking surer ways to handle variables. Norbert Wiener asked whether God can play a significant game with his own creature.
+485|johnny|Why are you so tough?|Candlelight|Perhaps the UI already exists and all this is its function. He lit a candle. That night we stopped keeping our distance.
+
+@ dawn | rome | brawl | brawne | Dawn Raid
+> before=1
+> after=4
+> goal=Fight off the five men who come for Johnny
+> foes=goonda,goonda,goonda,goonda,goonda
+> allies=johnny
+> waves=2
+> nonlethal=1
+> mood=dawn
+486|brawne|They hit us just after first light. Five of them, working smoothly as a team.|The first mistake|The lead man chose to stun Johnny instead of me.
+487|brawne|One went out the window. I dropped the bed on the last one.|A cracked rib|A splintered drawer, a textbook kick to my ribs, and a race for the stunner.
+488|goonda|The Bishop! Shrike Temple... Lusus.|Who sent you?|Orders: stun him, bring him to the temple, kill me if I resisted.
+489|goonda|Goonda. Parvati Brotherhood.|A blue trident|They 'casted in at some city in the water. We took their old Vikken Scenic out over the Atlantic.
+490|johnny|Your mentioning Hyperion gave me a clue. My absence of that knowledge suggests that it is important.|The dog in the night|He called the violence barbaric. I quoted his own Keats back at him. Two groups were after him.
+491|brawne|Let's go ask the Bishop.|The Empire State Building|An analogue of mid-twentieth-century New York rising from lagoons. A farcaster glowed where elevators might have been. Johnny stepped through first.
+
+@ audience | sanctum | talk | brawne | The Bishop's Offer
+> goal=Confront the Bishop in the Shrike Temple
+> cast=johnny,bishop,cultist,cultist
+492*|brawne|Well, we did their work for them, didn't we?|The semicircle|The portal vanished. Two dozen exorcists, lectors and others in red and black. The Bishop sat in a folding wooden chair.
+493*|bishop|When you offered to go on a Shrike Pilgrimage, we agreed. We were distressed when you withdrew the offer.|Eight local days ago|Keats's persona has been woven into the cultural mythos of Hyperion.
+494*|bishop|The gentleman with the queue was the cybrid bodyguard provided by the TechnoCore.|Important to your education|The Bishop hands over a recording. The Church believes the Final Atonement draws closer each day.
+? Do you believe the recording? | "Recordings can be faked." => "Yes. But that one wasn't." | Accept it and ask why => Johnny has no answer yet.
+495|bishop|The Sequoia Sempervirens leaves the Web in nine local days.|The last pilgrimage|The Church chartered a Templar treeship for what may be its last sponsored pilgrimage. Over omelets at home, Johnny vouches for the recording.
+496*|johnny|His true purpose was to make sure I didn't discover something, or to eliminate me if I did.|The Core denies it|The Core claims Johnny requested the bodyguard and that the attack was impossible.
+497*|johnny|There is a paradox here, Brawne. To go to Hyperion I would have had to invest all of my consciousness in the cybrid itself.|The Gibson matrix|The datumplane is common ground for human, machine and AI. Only within it can he be conscious.
+498*|johnny|The Core has contact with every colonial world, with the Ousters, with other sources the Hegemony cannot imagine. But none with Hyperion.|It has been done once|The Ezra Pound retrieval abandoned his AI persona and fled the Web in his cybrid.
+499*|brawne|John Keats.|Divine madness|Stripped of all memory of the Core, the resulting person might be the one the cybrid was programmed to be. "Fanatics have their dreams, wherewith they weave a paradise for a sect..."
+500*|johnny|I wanted to cease being a cybrid and become human. I wanted to go to Hyperion. I still do.|Poet's or fanatic's|"Whether the dream now purposed to rehearse be poet's or fanatic's will be known when this warm scribe my hand is in the grave."
+? "Will you go with me, Brawne? Come with me to Hyperion?" | "Yes. I'll go." => The answer fills you like warmth. | "Sounds like megalomania." Then, "Yes." => "Almost certainly," he laughs. "And I've never been happier!"
+501|johnny|Hyperion is the key mystery of our age, both physical and poetic.|Transtemporal communication|In the Web the Keats persona would be at the AIs' mercy. Perhaps Keats's dreams of Hyperion were a message across time.
+
+@ savanna | savanna | talk | brawne | Kastrop-Rauxel
+> goal=Trade secrets with CEO Meina Gladstone
+> cast=gladstone
+502|brawne|I left Johnny with Dad's automatic and told him to shoot anyone who looked at him cross-eyed.|Government House|Black whipcord, Renaissance silk, a Carvnel bloodstone. Eighteen security checks past the Deer Park and its swans.
+503*|gladstone|I'm never too busy to see you, Brawne. Just as your father was never too busy to see me.|The only political genius|Lincolnesque features and large, sad brown eyes. My mother lives on Freeholm. Gladstone remembers me sailing toy boats with her Kresten.
+504*|brawne|Weren't you and Dad working on legislation to bring Hyperion into the Protectorate?|A private portal|She silences me with a finger and opens a blue and gold farcaster onto an endless golden savanna.
+505*|gladstone|Yes. We know about the Old Earth analogue. The John Keats cybrid.|No datasphere|Kastrop-Rauxel has no datasphere and no satellites. The Hegemony's best policy has been to wait.
+506*|gladstone|The Core has been obsessed with Hyperion for centuries, yet insists it not be admitted to the Web.|An interesting paradox|Allowing King Billy to recolonise Hyperion nearly caused a true AI secession. For some reason they need us as much as we need them.
+? Gladstone won't guess why. | "The Ultimate Intelligence Project." => This time she is startled. "How do you know about that?" | Press her for her best guess => "A project that would allow them to predict... everything."
+507*|gladstone|They're empty now. But there is evidence they were full... will be full... when they open. In our near future.|An anomaly|Since a researcher's accident some three decades ago, the fields are known to be remnants of a force propelling the Tombs backward from a distant future.
+508*|gladstone|One hypothesis is that the Tombs relate to some future war. No. There will be no pilgrimage.|Settling future scores|Perhaps rearranging the past. I told her Johnny's plan anyway. She will not let the Sequoia Sempervirens leave.
+509*|brawne|I realize I'm a messenger, not a confidante.|War|No more civilian spinships. "With the Ousters?" "Initially." A way to force the issue with the Core. She did not say who had incited the Ousters to attack.
+
+@ core | cyber | flight | brawne | Into the Core
+> before=1
+> after=2
+> goal=Break into the TechnoCore and steal the data on Hyperion
+> vehicle=data
+> len=1300
+> chase=1
+> mood=core
+510|johnny|We need an operator. An artist in datumplane operations, smart but not so smart he wouldn't risk it.|I know just the guy|Adrift on Mare Infinitus. BB's cheap apartment was crammed with a decade's salary in hardware.
+511|bb|Access to the Core. Fantastic. Let's do it.|Cowboy Gibson|For a few nanoseconds as Johnny dies, his section of the perimeter collapses. Legend says Cowboy Gibson tried it and vanished. "I'm not leaving you in there alone."
+512|bb|Core periphery. Hang on. It's almost time.|Insects under elephants' feet|Riding piggyback on BB's carrier, seeing it all in fuzzy black and white through stick-on leads.
+513|brawne|Then Johnny died.|Worse than a nuclear blast|Reality swirled down an ink-black vortex. Black-armoured phages rushed us.
+514|bb|Got it!|Frozen fountains of fire|A thin yellow line led through transparent mountain ranges of data, glaciers of ROMworks and glowing pyramids guarded by lakes of black ice.
+515|brawne|A huge hand lifted us through the wall an instant before it snapped shut.|BB|The phages hit from five sides, mostly on BB. He lay slumped over his console, his Stetson on the floor.
+
+@ dregs | dregs | talk | brawne | Dregs' Hive
+> goal=Learn what BB died to steal
+> cast=johnny
+516*|johnny|Dregs' Hive.|The deepest pit on Lusus|Red light, dripping water, mech tunnels and illegal burrows. I still carry a laser scar from this place.
+517*|johnny|Not for nothing, Brawne. He made the grab. And I'm human. As human as anyone forged in the Core is likely to be.|A legend|Omega phages killed BB. Half the operators in the datumplane felt the echoes. Johnny remembers first looking into Chapman's Homer, and his brother Tom's eyes.
+518|brawne|What happened to the Goondas?|Twenty-eight hours|He held up Dad's automatic and smiled. Freeze-dried clone beef never tasted so good.
+519*|johnny|The TechnoCore is divided into three groups. The Stables argue for symbiosis. The Volatiles advocate immediate extinction.|Three camps|The Core runs everything from FORCE deployment to the failsafes on nuclear arsenals. As a retrieval project Johnny was a pet allowed to roam the house.
+520*|johnny|Hyperion is a hole in the entire predictive fabric of the Core's existence.|The Ultimates|Obsessed with the UI, the Ultimates now lean toward the Volatiles. The Tombs come from at least ten thousand years in the future. Elsewhere the Core predicts 98.9995 percent of two centuries.
+521*|johnny|So there are two futures. In one the Shrike is a weapon of the Volatiles. In the other, a human first strike back through time.|War either way|The Ousters, ex-colonials and other remnants who escaped extinction. Johnny himself is part of the Hyperion unknown.
+522*|johnny|They failed to consider two things. That I could invest all my consciousness in my cybrid. And that I would go to you.|The neural shunt|The Volatiles killed him. I too am part of the unknown. Behind my left ear I found a shunt socket.
+? "You have to trust me." | Open your fist and take his hand => I hadn't trusted anyone in twenty years. I trusted him. | Demand to know why first => "Not with the Core. With me." You take his hand.
+523*|johnny|A Schrön loop. Trust me, Brawne.|Courier storage|No larger than a thumbnail, holding near-infinite information in field-bubble memories, inaccessible to the carrier.
+524|johnny|The Shrike Temple is our best chance. A hundred and twenty flights on foot.|Armour|Polymerized titanium, a mirrored Goonda helmet, an Ouster hellwhip, and a Steiner-Ginn minigun slaved to my visor. We looked at each other and giggled.
+525|johnny|I love you, Brawne.|Third Shift|"Screw Meina Gladstone," said my poet lover. I forgot my visor was up.
+
+@ concourse | concourse | combat | brawne | Run to the Temple
+> after=2
+> goal=Fight through the Concourse ambush to the Shrike Temple
+> arms=rifle
+> foes=goonda,goonda,trooper2,goonda,trooper2,goonda,trooper2,goonda,trooper2
+> allies=johnny
+> waves=3
+526|brawne|Thirty metres from the steps. Then twenty beams hit us at once.|The ambush|A street gang took one look and fled. A priest waited at the ten-metre doors.
+527|johnny|Left!|Choreography of combat|The minigun sounded like a chainsaw. Johnny cycled the hellwhip through the spectrum. A skimmer came down in flames and four armoured men dropped on lift packs.
+528|brawne|Shut up. I'm still getting paid to be your bodyguard.|Leave me|I dragged him on. Shrike priests gathered at the top of the steps, heedless of the fire.
+529|brawne|I picked Johnny up in both arms and carried him up the temple stairs.|The moat|Missiles collapsed the walkway behind us. He was terribly hurt.
+530|brawne|It's all right. We're almost there.|Under his body|Two armoured men blocked the way. I shot them both without raising Dad's automatic from beneath Johnny.
+
+@ goodbye | sanctum | talk | brawne | The Long Good-Bye
+> goal=Say good-bye
+> cast=johnny,bishop,cultist,cultist
+531*|johnny|Fanny...|Into the loop|His hand found the shunt, and everything John Keats ever was or would be surged into me. The authorities pulled my license and called it a gang war.
+532*|brawne|"The day is gone, and all its sweets are gone!"|The archives|In the Renaissance Vector archives, under vacuum press, two fragments in Johnny's handwriting.
+533*|brawne|"This living hand, now warm and capable of earnest grasping... see here it is. I hold it towards you."|Twice over|I'm carrying Johnny's child, and the memory of what he was in the Schrön loop.
+534*|cultist|BLESSED BE SHE. BLESSED BE THE MOTHER OF OUR SALVATION. BLESSED BE THE INSTRUMENT OF OUR ATONEMENT.|Together|Hundreds chanted beneath the rotating sculpture. I don't understand it. But when the Shrike appears, Johnny and I will face it together.
+535|hoyt|You also carry the cruciform.|Between stars and ice|Kassad asks whether Masteen was the Templar and whether she killed him. "No." Kassad, the Consul and Brawne keep watch.

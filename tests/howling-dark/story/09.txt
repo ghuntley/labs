@@ -1,0 +1,39 @@
+# 9 | Absent Friends | 81-86
+: Share a meal with old friends and raise a cup to Ghen.
+^ {warm} That evening my oldest friends kept a place for me at their table.
+@ quarters | The Balmung, officers' dining room
+> talk elara | Join your friends for dinner | 81-82
+elara: {joke} I don't know how you stand Lin watching those cameras all day.
+hadrian: {joke} Mostly I avoid sleeping there.
+switch: {joke} We're much better looking over here. Well, I am.
+pallino: {wry} Lin's the sort who'd call it glorious to use dead mates as sandbags.
+valka: {scorn} There is no glory in that.
+pallino: {firm} The glory's in being the sandbag, Doctor. Saving your brother.
+jinan: {firm} Go easy on him. He stayed awake the whole voyage from Sanora.
+= Quantum telegraph | {calm} A single entangled pair carries data bit by bit. Long files take days.
+= Pallino's kitchen | {joke} Pasta with hydroponic vegetables, and a roast Switch cooked while Pallino glared.
+> ask pallino 2 | Talk with Pallino about home | 83
+- Who taught you to cook? | pallino: {warm} My grandmother on Trieste would have died of shame if a nipote of hers couldn't cook.
+jinan: {curious} Nipote is a Jaddian word. Perhaps we're distant cousins.
+pallino: {joke} Ask His Radiance here.
+- Why the Legions? | pallino: {proud} First in my village to join up in five hundred years. Somebody had to go and see what was out there.
+- And Switch's cooking? | pallino: {mock} The lad means well. That's the kindest thing I can say about his roast.
+switch: {angry1} I heard that!
+> here | Raise a toast to Ghen | 84-85
+hadrian: {grief} There's an empty chair at this table now. I sent him down those stairs. If I'd been quicker...
+switch: {warm} That wasn't on you, Had.
+? {sad} They were waiting for me to find the words.
+* mercy | {sad} He was hard to like and easy to keep liking. To Ghen. | pallino: {sad} To Ghen!
+* valor | {proud} He died as bravely as he lived. To Ghen. | switch: {proud} To Ghen!
+* guile | {sad} Let them remember the best of him. To Ghen. | elara: {warm} To Ghen.
+.
+$ hadrian drink
+> search | Trade stories about Ghen | 85-86
+- Valka's story | valka: {joke} He mocked an officer's feathered hat. The man sent him one just like it, and Ghen wore the hideous thing for a week!
+- Switch's story | switch: {joke} He left me fake love letters in the pits. Couldn't spell a word. I pretended to adore them, and he had no idea what to do.
+- Pallino's story | pallino: {joke} In a bar on Ardistama he tossed the local lads about like flour sacks. Never saw grown men run so fast.
+- Elara's comfort | elara: {warm} It's like the pits, lad. There's no reason it was him and not you.
+>>
+~{tender} We laughed until the tears were no longer only grief. A good story can be truer than the facts. Many of the stories about me, I started myself.
+= Votive lamps | {sad} It would be a long time before I lit a lamp for Ghen.
+= Siran's absence | {sad} Siran, posted to the Mistral, was the only other empty place.

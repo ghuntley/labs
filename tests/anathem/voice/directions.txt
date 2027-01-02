@@ -1,0 +1,718 @@
+# Direction for single lines: <key>.<segment> <how to say it>. A leading [tag] adds a sound before the words.
+p1.0 warm, inviting opening of a long tale
+c0.e.0 measured, scholarly reading of a dictionary entry
+c0.i.0 wry amusement, poking gentle fun
+c0.o.0 light and brief, with a knowing smile
+c0.o.1 flustered, apologetic, hurrying off
+c0.b.0 focused and encouraging
+c0.s0.0 quiet intrigue
+c0.s0.1 earnest, wide-eyed curiosity, utterly sincere
+c0.s0.2 wry, savoring the awkwardness
+c0.s1.0 dry, unhurried setup
+c0.s1.1 incredulous and dismissive
+c0.s1.2 easy, informative aside
+c0.s2.0 thoughtful, lucid explanation, landing firmly at the end
+c0.s3.0 warm, heartfelt conviction
+c0.s4.0 shifty, mumbling a hasty excuse
+c0.s4.1 dry irony, then brightening at the bells
+c0.s5.0 sudden intrigue
+c0.s5.1 casual, hopeful, a little too eager
+c0.s5.2 uneasy, guarded tension
+c0.l0.0 matter-of-fact, mildly amused
+c0.l1.0 indignant, defensive protest
+c0.q0.0 smug, testing a rival
+c0.a0.0 breezy, know-it-all confidence
+c0.q1.0 bored, dry challenge
+c0.a1.0 crisp and unimpressed
+c0.q2.0 condescending, as if quizzing a child
+c0.a2.0 smug, rattling off the obvious
+c1.e.0 calm, contemplative reading
+c1.i.0 hurried, breathless urgency
+c1.o.0 fond amusement
+c1.b.0 spirited, excited challenge
+c1.s0.0 gentle wonder, ending with hope
+c1.s1.0 playful, then suddenly lively
+c1.s1.1 delighted, gruff and approving
+c1.s2.0 sheepish, deadpan confession
+c1.s2.1 genuinely puzzled curiosity
+c1.s2.2 reflective musing
+c1.s3.0 dry, mock-bureaucratic humor
+c1.s4.0 comic storytelling, building to the punchline
+c1.s5.0 sweeping awe
+c1.l0.0 blunt, earnest theorizing
+c1.l1.0 deadpan comic timing
+c1.l2.0 quiet tenderness
+c1.q0.0 blunt curiosity
+c1.a0.0 gruff satisfaction
+c1.q1.0 stern, clipped quiz
+c1.a1.0 blunt and firm
+c1.q2.0 gruff, self-satisfied
+c1.a2.0 gruff pride
+c2.e.0 solemn, ceremonial reading
+c2.i.0 hushed awe, opening into wonder
+c2.o.0 quiet marvel
+c2.b.0 steady, solemn instruction
+c2.s0.0 admiring wonder at the design
+c2.s1.0 deep, reverent awe
+c2.s2.0 stately and weighty
+c2.s3.0 formal, low
+c2.s3.1 formal liturgical proclamation
+c2.s4.0 hushed, bookish solemnity
+c2.s4.1 sorrowful and subdued
+c2.s5.0 majestic awe, rising to a climax
+c2.l0.0 intrigued, confiding a secret
+c2.l1.0 wry, relishing an old joke
+c2.l2.0 low, watchful mystery
+c2.l3.0 clear, interested explanation
+c2.l4.0 heavy, melancholy quiet
+c2.q0.0 smug, rapid-fire quiz
+c2.a0.0 smug, effortless recitation
+c2.q1.0 proud challenge
+c2.a1.0 crisp, proud certainty
+c2.q2.0 sly, testing
+c2.a2.0 pleased with himself
+c3.e.0 scholarly, ending in dry disdain
+c3.i.0 amused, conversational
+c3.o.0 wry understatement
+c3.b.0 thoughtful, probing
+c3.s0.0 grave, measured warning
+c3.s0.1 reflective, gently pointed
+c3.s1.0 confiding, mischievous delight in the idea
+c3.s1.1 quiet, meaningful emphasis
+c3.s2.0 cheerful, showing off
+c3.s2.1 blunt, contemptuous dismissal
+c3.s2.2 dry, deadpan aside
+c3.s3.0 easygoing, matter-of-fact
+c3.s3.1 uneasy, lowering his voice
+c3.s4.0 cold, clipped finality
+c3.s4.1 sudden dawning realization
+c3.s5.0 whispering a secret
+c3.s5.1 sharp, sudden alarm
+c3.l0.0 mysterious, storytelling hush
+c3.l1.0 hopeful, with a touch of mystery
+c3.l2.0 beaming fatherly pride
+c3.l2.1 chuckling, joking warmly
+c3.q0.0 kindly, probing teacher
+c3.a0.0 warm, patient teacher
+c3.q1.0 wry, amused challenge
+c3.a1.0 dry, knowing
+c3.q2.0 gently testing
+c3.a2.0 warm and pointed
+c4.e.0 mocking, disdainful amusement
+c4.i.0 fond, domestic amusement
+c4.o.0 tense, ominous hush
+c4.b.0 warm and easy
+c4.s0.0 grave, low warning
+c4.s0.1 playful, mocking amusement
+c4.s0.2 firm, sobering
+c4.s1.0 earnest and sure of himself
+c4.s1.1 sharp, corrective
+c4.s1.2 wry, anticipating the spectacle
+c4.s2.0 playful, mock-innocent teasing
+c4.s2.1 brisk, informative
+c4.s2.2 sheepish admission
+c4.s2.3 crisp, explanatory
+c4.s3.0 stern, impassioned insistence
+c4.s4.0 sly, knowing
+c4.s4.1 silky, insinuating mockery
+c4.l0.0 wry, confiding
+c4.l1.0 warm, homely
+c4.l2.0 sheepish, guilty aside
+c4.q0.0 gently probing teacher
+c4.a0.0 warm approval
+c4.q1.0 thoughtful, testing
+c4.a1.0 patient, instructive
+c4.q2.0 curious, inviting an answer
+c4.a2.0 warm but firm
+c5.e.0 hushed, legendary mystery
+c5.i.0 nervous anticipation
+c5.o.0 restless, wistful reflection
+c5.b.0 crisp, stern instruction
+c5.s0.0 stern, lecturing
+c5.s0.1 eager, blurting out
+c5.s0.2 withering dismissal, then brisk
+c5.s1.0 eager, showing off knowledge
+c5.s1.1 flat, blunt deadpan
+c5.s2.0 thoughtful, clear recollection
+c5.s2.1 wry, lightly amused
+c5.s3.0 scornful exasperation
+c5.s4.0 hushed, ominous dread
+c5.s4.1 stern warning
+c5.s4.2 intrigued realization
+c5.s5.0 mounting dread
+c5.l0.0 playful, comic sketch
+c5.l1.0 grim, hushed dread
+c5.l2.0 calm and orderly
+c5.l3.0 intrigued, hinting at intrigue
+c5.q0.0 brisk, stern quiz
+c5.a0.0 firm and grave
+c5.q1.0 curious, direct
+c5.a1.0 brisk, approving
+c5.q2.0 curious, pointed
+c5.a2.0 dry, knowing approval
+p2.0 intriguing, turning ominous at the end
+c6.i.0 dreamlike unease, waking into brightness
+c6.o.0 joyful, exhilarated release
+c6.s0.1 [sighs] weary, comic self-pity
+c6.s3.1 rapid, eager, matter-of-fact recitation
+c6.s3.2 precocious, smug certainty
+c6.s4.1 gruff, awkward introduction
+c7.i.0 weary, disenchanted
+c7.o.0 quiet, tentative hope
+c7.s0.0 thinking fast, piecing it together
+c7.s0.1 wry, dismissive
+c7.s0.2 confident, know-it-all reasoning
+c7.s1.1 quietly let down
+c7.s1.2 cynical scorn
+c7.s3.0 restless, desperate impatience
+c7.s3.1 fierce, hungry ambition edged with dread
+c7.s4.1 hesitant, vulnerable
+c7.s4.2 flat, indifferent recognition
+c7.l2.0 cool, analytical musing
+c7.l3.0 playful, joking lightly
+c8.i.0 curious intrigue
+c8.o.0 joyful, carefree exhilaration
+c8.s3.1 cold, wary disbelief
+c8.s4.1 excited, thrilled speculation
+c8.s5.1 wry, easygoing fondness
+c8.s5.2 shy, hopeful invitation
+c9.i.0 tense alarm
+c9.o.0 wry, affectionate irony
+c9.s0.0 bitter, frustrated anger at himself
+c9.s1.0 blunt contempt
+c9.s1.1 clipped military inquiry
+c9.s3.0 exasperated outrage
+c9.s3.2 patient, mild explanation
+c9.s3.3 hesitant, uneasy confession
+c9.s5.0 glib, showing off
+c9.s5.1 blunt curiosity
+c9.s5.2 musing it through
+c10.i.0 weary and unsettled
+c10.o.0 uneasy, restrained tension
+c10.s0.0 gruff, proud satisfaction
+c10.s1.0 gentle, fatherly reassurance
+c10.s2.1 tender, deeply felt conviction
+c10.s3.0 hushed, luminous wonder
+c10.s4.1 icy dismissal
+c10.s5.1 wistful hope, then bashful
+c11.i.0 uneasy, nervous undertone
+c11.o.0 startled revelation
+c11.s1.1 ancient, awed remembrance
+c11.s2.1 ringing, exalted proclamation
+c11.s4.1 sneering menace
+c11.s5.1 ironic, knowing warning
+c11.s6.1 smooth, probing insinuation
+c11.s6.2 earnest, careful answer under pressure
+c12.i.0 festive, joyful bustle
+c12.o.0 hushed suspense
+c12.s0.0 bookish, informative
+c12.s0.1 wry, confiding
+c12.s1.0 innocent, puzzled curiosity
+c12.s1.1 gentle, inviting thought experiment
+c12.s1.2 earnest conviction
+c12.s2.0 breathless, joyful delight
+c12.s2.2 gruff, bashful warmth
+c12.s3.0 silky, suggestive
+c12.s3.1 [sighs] weary, comic resignation
+c12.s4.1 genuinely puzzled
+c12.s4.2 simple, sure
+c12.s5.1 oily, insincere flattery
+c12.s5.3 mischievous, joking aside
+c13.i.0 mounting suspense
+c13.o.0 heavy, aching sorrow
+c13.s0.1 exultant, triumphant shout
+c13.s1.1 furious, snarling threat
+c13.s2.1 grave, weighty
+c13.s2.3 knowing, quietly urging
+c13.s3.0 measured, pragmatic authority
+c13.s3.1 cold, merciless
+c13.s4.0 earnest, bold appeal
+c13.s4.1 outraged fury
+c13.s5.0 cold, cruel precision
+p3.0 confiding intrigue, building to revelation
+c14.i.0 weary, rueful confinement
+c14.o.0 hushed, uncanny mystery
+c15.i.0 grand, ringing ceremonial summons
+c15.i.1 hushed, secretive whisper
+c15.o.0 steady, determined
+c15.s1.1 dignified, unwavering acceptance
+c15.s5.1 deep, grave battlefield command
+c15.s6.0 cold, grudging concession with a veiled threat
+c16.i.0 nervous, anxious
+c16.o.0 hushed, luminous wonder
+c16.s0.1 low conspiratorial whisper
+c16.s1.1 overly jovial, ingratiating
+c16.s3.0 earnest, confiding
+c16.s4.0 thoughtful, weighing it honestly
+c16.s4.1 quiet, firm decision
+c16.s4.2 wry, gently teasing
+c16.s5.1 [sighs] gruff, reluctant doubt
+c16.s5.2 sincere, firm resolve
+c16.s5.3 gruff, wry skepticism
+p4.0 slow, gathering dread
+c17.i.0 weary, trudging
+c17.o.0 playful, conspiratorial
+c17.s1.1 hopeful, cheerfully bookish
+c17.s3.0 wistful, musing with hidden intent
+c17.s4.1 sly, dropping a hint
+c17.s5.0 excited outburst
+c17.s5.2 indignant, literal protest
+c18.i.0 uneasy, hesitant
+c18.o.0 wry, knowing
+c18.s0.0 patient, engaged teaching
+c18.s0.1 rapid, eager demand
+c18.s1.0 playful, mock-innocent
+c18.s1.1 probing, playful curiosity
+c18.s2.0 smug, rapid, showy reasoning
+c18.s3.0 sly, tactical relish
+c18.s4.0 thrilled sudden insight
+c18.s4.1 awed whisper
+c18.s4.2 scornful teasing
+c18.s5.0 wry, comic exasperation
+c18.s5.1 tender, reassuring promise
+c19.i.0 playful, comic reveal
+c19.o.0 dismissive scorn
+c19.s0.0 gruff, boyish excitement
+c19.s2.1 cold, bureaucratic
+c19.s3.0 flat, procedural
+c19.s3.1 cold, insinuating interrogation
+c19.s4.0 icy, pointed interrogation
+c20.i.0 quiet, lonely sorrow
+c20.i.1 wry, cryptic amusement
+c20.o.0 flat, hollow
+c20.s0.0 urgent, secretive whisper
+c20.s0.1 warm, tender pride
+c20.s1.0 gruff conspiratorial whisper
+c21.i.0 mournful, elegiac
+c21.o.0 quiet, firm resolve
+c21.s1.0 grave, focused
+c21.s1.1 firm, momentous conclusion
+c21.s2.0 curious, tentative
+c21.s2.1 blunt, factual
+c21.s3.0 earnest defense
+c21.s3.1 stunned, breathless awe
+c21.s4.0 flat, matter-of-fact
+c21.s5.0 anxious, alarmed
+c21.s5.1 simple, heartfelt loyalty
+c21.s5.2 sharp, urgent demand
+c21.s5.3 solemn, unshakable vow
+p5.0 intriguing, then turning grave
+c22.i.0 grand buildup, then comic anticlimax
+c22.o.0 warm, hopeful contentment
+c22.s1.0 wry, cynical amusement
+c22.s1.1 quiet, sincere belief
+c22.s4.0 dismissive scorn
+c22.s4.1 brisk, instructive
+c22.s5.0 rapid, analytical reasoning
+c23.i.0 warm, gentle
+c23.i.1 utterly flat deadpan
+c23.o.0 wry, pointed irony
+c23.s0.0 blunt, practical
+c23.s0.2 gruff triumphant shout
+c23.s1.0 low, suspicious musing
+c23.s2.1 bookish, informative
+c23.s5.0 thrilled, tumbling discovery
+c23.s6.0 angry, accusing outburst
+c24.i.0 tense, holding breath
+c24.o.0 gentle, relieved hope
+c24.s0.1 teasing, smug flirtation
+c24.s4.0 excited, astonished discovery
+c24.s4.1 hushed, intense whisper
+c24.s5.1 urgent, breathless
+c25.i.0 sudden dread
+c25.i.1 shaken, alarmed disbelief
+c25.o.0 hopeful renewal
+c25.s0.0 solemn ceremonial summons
+c25.s0.1 braced, resolute
+c25.s1.1 soft, tender farewell
+c25.s4.0 sad, hurt
+c25.s4.1 flat, literal deadpan
+c26.i.0 easy, curious summer calm
+c26.o.0 flustered, stumbling correction
+c26.s0.0 hopeful, scholarly enthusiasm
+c26.s3.1 awestruck ceremonial summons
+c26.s3.3 deep, immovable calm
+c26.s4.1 nervous, uncertain
+c26.s4.2 stern, clipped orders
+c26.s5.0 dry, amused chuckle
+c26.l1.0 [sighs] rueful, weary realization
+p6.0 resolute, setting out on a journey
+c27.i.0 solemn, historic weight
+c27.o.0 decisive
+c27.s0.0 panicked, distressed protest
+c27.s0.1 gentle, soothing reassurance
+c27.s1.1 grave, utterly serious curiosity
+c27.s1.2 prim, scolding
+c27.s1.3 flat, blunt dismissal
+c27.s2.1 grave and heavy
+c27.s3.1 calm, unbothered certainty
+c27.s4.1 eager to help
+c27.s4.2 deadpan comic understatement
+c28.i.0 wry, bemused
+c28.o.0 hopeful departure
+c28.s0.0 anxious, fretting
+c28.s1.0 folksy, genial warmth
+c28.s2.1 sly, understated
+c28.s3.0 bossy, imperious order
+c28.s3.1 firm, defiant refusal
+c28.s6.0 secretive whisper
+c28.s6.1 dry, knowing irony
+c28.l2.1 serene, enigmatic
+c28.l4.0 guarded whisper
+c29.i.0 calm, spacious
+c29.o.0 warm gratitude
+c29.s0.0 bookish, flowing lecture
+c29.s0.1 firm, principled objection
+c29.s1.0 cold, suspicious
+c29.s2.0 serene, offhand
+c29.s2.1 awed, urgent whisper
+c29.s4.0 puzzling aloud
+c29.s4.1 hushed, dawning awe
+c29.s5.1 low, enigmatic
+c30.i.0 tense approach
+c30.o.0 resolute, forward-looking
+c30.s0.0 amiable, engaging explanation
+c30.s2.0 gruff fascination
+c30.s2.1 conspiratorial whisper
+c30.s5.2 [sighs] gruff, weary recognition
+c30.s6.0 calm, plain
+c30.s6.2 booming, commanding shout
+p7.0 tense, adventurous suspense
+c31.i.0 wry, resigned amusement
+c31.o.0 resolute, vast
+c31.s0.0 warm, sisterly encouragement
+c31.s2.1 keen, focused enthusiasm
+c31.s3.1 excited realization
+c31.s5.0 cool, precise
+c31.s5.1 angry, accusing
+c32.i.0 warm, welcoming
+c32.o.0 ominous, sinking dread
+c32.s0.0 hearty, proud showmanship
+c32.s1.0 slow, thoughtful recollection
+c32.s2.0 sly, pointed understatement
+c32.s3.1 earnest, plainspoken conviction
+c33.i.0 intrigued, unhurried
+c33.o.0 relieved hope
+c33.s0.0 easygoing curiosity
+c33.s0.1 secretive whisper
+c34.i.0 grand, industrial awe
+c34.o.0 urgent, high stakes
+c34.s0.0 tense, secretive whisper
+c34.s1.0 excited, delighted recognition
+c34.s1.1 rueful, joking complaint
+c34.s2.0 bitter scorn
+c34.s3.0 earnest, devout conviction
+c34.s3.1 heavy, sorrowful
+c34.l1.0 stern, clipped warning
+c35.i.0 wary, nervous
+c35.o.0 drained, exhausted
+c35.s0.1 wary surprise
+c35.s1.0 cold, merciless
+c35.s4.1 startled disbelief
+c35.s5.1 pained, desperate pleading
+c36.i.0 warm, grateful
+c36.o.0 quiet, firm refusal
+c36.o.1 impressed, respectful
+c36.s0.0 rolling, solemn sermon
+c36.s0.1 gentle, kindly
+c36.s1.0 gentle, then searching
+c36.s1.1 broken, grieving
+c36.s1.2 flat, impassive verdict
+c36.s2.0 thunderous, fiery preaching
+c36.s3.1 furious accusation
+c36.s4.1 sharp battlefield command
+c36.s5.0 calm, measured composure
+c37.i.0 tense, focused
+c37.o.0 revelatory intrigue
+c37.s1.0 clipped, clinical briefing
+c37.s4.1 excited outburst
+c37.s5.0 urgent, racing deduction
+p8.0 hopeful, expansive
+c38.i.0 weary, slowly healing
+c38.o.0 surprised delight
+c38.s0.0 cool, thoughtful inquiry
+c38.s1.0 sly, withholding
+c38.s2.1 firm, dawning conviction
+c38.s3.1 infinitely tender reassurance
+c38.s4.0 warm, inviting
+c38.s4.1 hushed, reverent
+c39.i.0 reflective, unhurried
+c39.o.0 hushed, chilling suspense
+c39.s0.0 lucid, engaged teaching
+c39.s0.1 wry, self-mocking
+c39.s1.0 warm, assured conviction
+c39.s2.0 curious, intimate probing
+c39.s3.0 lucid, lively explanation
+c39.s4.0 quiet wonder
+c39.s5.0 expansive, luminous wonder
+c39.s5.1 reverent awe
+c40.i.0 breathless awe
+c40.i.1 overjoyed, triumphant cry
+c40.i.2 majestic awe
+c40.o.0 heartbroken, elegiac grief
+c40.s0.0 grave urgency
+c40.s0.1 urgent demand
+c40.s0.2 serene, simple
+c40.s2.1 triumphant shout
+c40.s5.0 harsh, shouted order
+c40.s5.2 panicked shout
+c40.s6.1 urgent, racing against time
+c40.s7.1 tender, final farewell
+c40.l1.0 gruff, heartfelt tenderness
+p9.0 intriguing, with a hint of danger
+c41.i.0 weary, lonely confinement
+c41.o.0 joyful relief
+c41.s1.0 [laughs] playful, teasing
+c41.s1.1 wry, amused
+c41.s2.0 keen, rapid enthusiasm
+c41.s2.1 quiet, sincere respect
+c41.s3.0 awkward, nervous confession
+c41.s4.1 clinical curiosity
+c41.s4.2 slow, thoughtful recall
+c41.s5.0 blunt, brisk briefing
+c41.s5.1 worried, uneasy
+c41.s5.2 gleeful, delighted shout
+c42.i.0 exhilarated, racing excitement
+c42.o.0 dry comic timing
+c42.s0.0 urgent, caring advice
+c42.s2.1 mournful, dirge-like lament
+c42.s3.0 ringing ceremonial command
+c43.i.0 tense, high-stakes anticipation
+c43.o.0 wry, composed deflection
+c43.s0.0 theatrical, mocking contempt
+c43.s0.2 cool defiance
+c43.s1.0 sly, probing trap
+c43.s1.2 steady, firm
+c43.s2.1 astonished murmur in a crowd
+c43.s3.0 sly, theatrical persuasion
+c43.s4.0 defiant rebuttal
+c43.s4.2 proud, unbowed
+c43.s5.1 friendly, casual introduction
+p10.0 intriguing, with a sly twist at the end
+c44.i.0 warm, bustling
+c44.o.0 sharp, fascinated curiosity
+c44.o.1 hushed mystery
+c44.s0.0 brisk, imperious challenge
+c44.s1.0 smug, polished superiority
+c44.s2.0 [laughs] mischievous, delighted irony
+c44.s3.1 gentle, scholarly wonder
+c44.s3.2 patient reasoning
+c44.s4.0 deep, solemn pronouncement
+c44.s5.1 calm, deliberate recitation
+c44.s6.0 gracious warmth
+c44.l3.0 blunt, practical curiosity
+c45.i.0 thoughtful, meandering
+c45.o.0 low, sleepless dread
+c45.s0.0 patient explanation
+c45.s0.1 working it out aloud
+c45.s1.0 searching curiosity
+c45.s1.1 smug, crisp
+c45.s3.0 grave conspiratorial whisper
+c45.s4.0 urgent conspiratorial whisper
+c45.s4.1 anxious, hesitant
+c45.s4.2 flat deadpan
+c46.i.0 intrigued
+c46.o.0 brisk urgency
+c46.s0.0 patient, lucid scholarship
+c46.s1.0 firm, unarguable
+c46.s1.1 smug retort
+c46.s2.1 serene, enigmatic
+c46.s4.0 intrigued, relishing old lore
+c46.s5.0 hesitant, wary
+c46.s5.1 quiet, bitter sorrow
+c46.l1.0 stiff, grudging admission
+c47.i.0 tender, quiet
+c47.o.0 sudden sharp realization
+c47.o.1 astonished, excited outburst
+c47.s1.0 sad, distant
+c47.s2.0 brisk, determined briefing
+c47.s3.0 grave admission
+c47.s3.1 [sighs] deflated
+c47.s3.2 sly, suggestive
+c47.s4.0 anguished, guilt-ridden confession
+c47.s5.0 serene, measured
+c47.s5.1 low, cryptic warning
+c47.s6.0 eager, rapid scholarship
+c48.i.0 playful mischief
+c48.o.0 abrupt tension
+c48.s0.0 gentle, luminous wonder
+c48.s1.1 lucid, evocative
+c48.s2.0 solemn, reverent
+c48.s3.0 deep, solemn authority
+c48.s4.1 dismissive contempt
+c48.s4.2 serene, unshaken reply
+c48.s5.0 hushed, enigmatic
+c48.s5.1 excited outburst
+c49.i.0 tense, clandestine
+c49.o.0 urgent surge
+c49.s0.0 wry, pointed accusation
+c49.s1.0 wry, relieved amusement
+c49.s1.2 earnest, composed confession
+c49.s2.0 grave, urgent warning
+c49.s3.0 solemn chronicle
+c49.s4.0 ominous dread
+c49.s5.1 sharp, shouted command
+c49.s5.3 flat, official
+c49.s6.0 firm, commanding resolve
+p11.0 resolute, epic momentum
+c50.i.0 hushed, secretive
+c50.o.0 quiet, unwavering resolve
+c50.s0.0 cultured, understated pride
+c50.s1.0 grave conspiratorial whisper
+c50.s2.0 cool, intrigued deduction
+c50.s2.1 excited, electrified insight
+c50.s3.1 serene finality
+c50.s3.2 dry, aristocratic amusement
+c50.s4.1 [laughs] delighted, joking exclamation
+c50.s5.0 grave, measured briefing
+c50.s6.0 clear, composed briefing
+c50.s6.1 quiet, devastating grief
+c50.l1.0 wry, knowing
+c51.i.0 rushing urgency, settling into calm
+c51.i.1 bright, cheerful welcome
+c51.o.0 steady hope
+c51.s1.0 tense, alarmed
+c51.s1.1 triumphant, breathless relief
+c51.s4.1 cocky, joking bravado
+c51.s5.0 warm, reassuring
+c52.i.0 hushed, stealthy
+c52.o.0 creeping dread
+c52.s2.0 hushed, horrified dread
+c52.s4.0 anxious, spiraling worry
+c52.s5.0 tense, controlled
+c52.s6.1 serene, cryptic
+c53.i.0 taut suspense
+c53.o.0 stark, abrupt finality
+c53.s0.0 deep, solemn
+c53.s1.0 grim, mounting dread
+c53.s2.0 calm, tactical
+c53.s3.0 urgent, hushed
+c53.s3.1 desperate, shouted plea
+c53.s4.1 serene, inexorable
+c53.s5.1 flat, impassive
+c53.l0.0 calm certainty
+c54.i.0 dreamlike mystery
+c54.i.1 nervous, bewildered
+c54.i.2 serene, gentle
+c54.o.0 wondering reflection
+c54.o.1 tender farewell
+c54.s0.0 serene, distant
+c54.s1.1 grand, solemn greeting
+c54.s1.2 deep, gracious warmth
+c54.s2.0 measured, dignified
+c54.s3.0 heavy, sorrowful regret
+c54.s4.0 low, enigmatic
+c54.s5.0 awed remembrance
+c54.s5.1 stunned realization
+c54.l0.0 calm, momentous simplicity
+c54.l1.0 serene counsel
+p12.0 uncanny, dreamlike mystery
+c55.i.0 tender awakening
+c55.o.0 playful, teasing
+c55.o.1 joking retort
+c55.s0.0 restrained, grieving report
+c55.s1.0 proud, composed
+c55.s2.1 gentle, sorrowful
+c55.s3.1 sly, knowing toast
+c55.s3.2 sly, knowing echo
+c55.s5.1 [laughs] hearty, booming joke
+c55.s6.1 oily, theatrical smugness
+c55.s7.0 tired, kindly bedside manner
+c55.l1.0 low dread
+c55.l2.0 [sighs] comic disappointment
+c56.i.0 solemn, historic
+c56.o.0 quiet, hopeful dignity
+c56.s0.0 warm, wry bravado
+c56.s1.0 thoughtful, then firm
+c56.s1.1 uneasy, doubtful
+c56.s4.1 grave, uncharacteristically sincere
+c56.s4.2 sly, insinuating
+c56.s5.0 searching curiosity
+c56.s5.1 wry, gracious
+c56.l0.0 gruff, quiet tenderness
+p13.0 hopeful dawn
+c57.i.0 warm, affectionate
+c57.o.0 tender, peaceful farewell
+c57.s0.0 warm, contented
+c57.s0.1 [laughs] joyful, beaming
+c57.s1.1 gruff, playful
+c57.s3.0 earnest, hopeful conviction
+c57.s5.0 proud, pleased
+c57.s6.1 tender, loving remembrance
+p14.0 warm, inviting
+c58.i.0 warm, nostalgic
+c58.o.0 proud satisfaction
+c58.s0.0 patient, friendly
+c58.s0.1 eager, confident guess
+c58.s0.2 gentle encouragement
+c58.s0.3 astonished
+c58.s1.0 puzzling it out
+c58.s1.1 warm, encouraging
+c58.s2.0 prim, precise
+c59.i.0 playful
+c59.o.0 earnest insistence
+c59.s0.0 patient, hands-on
+c59.s0.1 astonished delight
+c59.s1.0 clear, engaged
+c59.s2.0 clear, engaged
+c59.s3.0 eager, rapid recitation
+c60.i.0 warm, easy
+c60.o.0 intrigued musing
+c60.s0.0 amiable teaching
+c60.s0.1 firm insistence
+c60.s1.0 wry, amused
+c60.s2.0 brisk, amiable
+c60.s3.0 amiable, expansive
+c60.s3.1 gruff, dry joke
+c14.s0.0 dry, mounting comic exasperation
+c14.s1.0 touched, tender
+c15.s1.0 breathless suspense
+c15.s3.0 sly, furtive
+c17.s5.1 sudden comic panic
+c19.s2.0 sinking dread
+c20.s2.0 horrified realization
+c20.s3.0 slow, aching grief
+c20.s4.0 choked with grief
+c20.s5.0 shocked alarm
+c20.s6.0 quiet, devastating sorrow
+c23.s0.3 gleeful comic punchline
+c23.s6.1 soft, regretful
+c25.s0.2 bittersweet sorrow
+c25.s1.0 heartbroken urgency
+c25.s1.2 quiet, aching
+c25.s5.0 measured, ending in chilling dread
+c26.s1.0 hushed, uncanny awe
+c27.s1.0 deadpan amusement
+c27.s3.2 dry comic punchline
+c28.s5.0 growing wonder
+c33.s2.0 eerie, hushed mystery
+c35.s3.0 frantic terror
+c35.s4.0 breathless triumph
+c35.s5.0 hollow grief
+c36.s4.2 exhilarating reversal
+c37.s3.0 grim dread
+c38.s2.2 hushed anticipation
+c38.s3.0 overjoyed
+c40.s2.2 jubilant
+c40.s3.0 stunned, hushed sorrow
+c40.s7.0 grave, mounting dread
+c40.s7.2 slow, solemn grief
+c42.s1.0 playful, with a comic finish
+c42.s4.0 swelling awe
+c43.s2.0 tense, falling to silence
+c46.s3.0 chilling dread
+c47.s4.1 quiet heartbreak
+c49.s1.1 sudden revelation
+c52.s3.0 vast, staggering awe
+c53.s4.0 disoriented dread
+c53.s5.2 awed realization
+c53.s6.0 stark, final dread
+c55.s3.3 warm, knowing
+c56.s2.0 solemn, mournful grief
+c56.s4.0 quiet sorrow
+c57.s4.0 solemn and hopeful
+c57.s5.1 soaring triumph
+turn.0 grave, momentous, inviting a choice
+chosen.1.0 silky, triumphant welcome
+chosen.2.0 deep, solemn acceptance
+end.0 tender, peaceful farewell

@@ -1,0 +1,365 @@
+# 34 | The Northwoods
+@about Left for dead, Darrow is nursed back by an old enemy and learns the game is rigged.
+% 306
+## Fever | set=cave mood=fire music=lament
+@cast mustang b seated
+= A little venom | The elders of Lykos say all of a pitviper's venom must be drawn from a bite. When Darrow was bitten, Uncle Narol left some in on purpose.
+% 307
+@do wake
+N pain: Snow. Blood. Someone dragging me through the drifts.
+% 308
+N weary: I wake in a cave beside a small fire. The one who saved me is Mustang.
+% 309
+mustang wry: Four weeks. You're a truly terrible patient.
+darrow weary: Cassius?
+mustang calm: Primus now. Winter's come, and I'm the last of House Minerva.
+% 310
+= Merit | Mustang confesses she became Primus in a week by letting House Diana capture her standard, then winning it back again and again.
+% 311
+>parley with=mustang need=2 goal="Understand why you lost your House"
+? mustang think: Do you know why your own people turned on you?
++ sad: I stopped listening. All I cared about was winning. | mustang warm: You made them soldiers. You never made them friends.
+- angry: Because Antonia is a snake. | mustang weary: That's the easy answer.
+% 313
+? mustang curious: A hand obeys one mind. Simple. But what if each finger could think for itself?
+% 314
++ think: Then it could do things no single mind ever could. | mustang joy: Exactly. An army of free hands.
+- cold: Then it falls apart. Someone has to rule. | mustang scorn: Spoken like a Proctor.
+<
+= The wolf pack | Watching wolves hunt in the snow, Darrow and Mustang argue over command. An army built on fear breaks when its leader falls. One built on trust endures.
+% 312
+mustang resolve: This place should teach us that we have to live for more.
+N awe: Live for more. Eo's words, from the mouth of a Gold.
+% 315
+## Oathbreakers | set=snow mood=overcast music=dread
+@cast mustang c hide=1
+N dread: When the fever takes her, I hunt alone. Tonight there are tracks leading to our cave.
+% 316
+>play fight foe=rogue n=2 arm=club hp=60 stop=0.3 goal="Drive the Oathbreakers from the cave"
+@0.4 guard.rogue angry: Get him! It's just one boy!
+<
+% 317
+@do show mustang
+mustang plead: Darrow. Let them live.
+N weary: We bind them at the edge of the woods beside a signal fire, where some House will find them.
+% 318
+## The song | set=cave mood=fire music=lament
+@cast mustang b seated
+N dread: We move deeper into the Northwoods. Her cough worsens every night.
+% 319
+mustang weary: Sing me that song. The one the Red girl sang. I've forgotten how it goes.
+darrow sing!{hoarse, quiet, tender folk melody, sung slowly}: Down in the valley, hear the reaper swing. The winter is over, and the seeds will sing.
+mustang sad: My father hated that song. He never sang with me again after my brother died.
+% 320
+## The watcher in the pines | set=snow mood=day music=intrigue
+@cast fitchner b hide=1
+N tense: No medBots come for her. And something has been following me for days.
+>play run course=snow by=foot goal="Circle through the pines and get above your stalker" len=200
+@0.5 N tense: Up into the branches. Shake the snow loose and see what it lands on.
+<
+@do show fitchner
+% 321
+fitchner wry: Put the bow down, kid. You look like a scarecrow.
+darrow angry: Who gave the Jackal that recording?
+% 322
+fitchner weary: We did. The Proctors.
+fitchner grave!: You're not allowed to win, Darrow. The Jackal was chosen before any of this began.
+N angry: Just like the Laurel. The game was always fixed.
+% 323
+= The fix | The ArchGovernor bribed and threatened the Proctors to secure his son's victory. Cameras in every student's ring broadcast the game to the Drafters, so the cheating must stay subtle.
+% 324
+fitchner urgent: Keep your head down and stay alive. Apollo and Jupiter will kill you if you get in the way.
+% 325
+darrow sly: But if their Houses fall, they have to leave Olympus. Don't they?
+fitchner fear: Don't. Don't even think it.
+darrow cold: Antibiotics for Mustang. You owe me that much, and you know what I can do for you later.
+% 326
+fitchner weary: You're going to get us both killed. Here. And this. Someone wanted you to have it back.
+N awe: My Pegasus pendant. Inside, Eo's petal.
+
+# 35 | Oathbreakers
+@about Darrow builds a free army from outcasts and haunts his old House.
+% 327
+## A fire in the snow | set=snow mood=fire music=intrigue
+@cast mustang b
+@cast milia c hide=1
+N resolve: No more slaves. If I'm to break this game, I need followers.
+mustang sly: Big fire, lots of noise. Let's see who comes to rob us.
+>play fight foe=rogue n=3 allies=mustang arm=club goal="Spring the trap on the Oathbreakers"
+@0.5 mustang laugh: Behind you! Honestly, do I have to do everything?
+<
+% 328
+@do show milia
+milia cold: Going to brand us, then? Get on with it.
+darrow calm: No brands. Share our food, fight beside us, and keep your freedom.
+milia curious: Who are you?
+darrow resolve!: I'm the Reaper.
+= Milia and Dax | The first recruits are proud Oathbreakers who would rather starve than serve. Within a week there are ten.
+% 330
+## The bridge | set=river mood=overcast music=war
+@cast mustang b
+@cast milia c
+@cast pax far hide=1
+= Old war, new war | From hiding, Darrow watches Cassius lead armored charges against House Jupiter across the frozen plain. The armies clash head-on, again and again.
+% 331
+darrow sly: We block the bridge overnight. When they send slaves to clear it, we take them.
+% 332
+milia cold: Frightened people follow whoever respects them. Remember that.
+% 333
+>play fight foe=mars n=5 waves=2 allies=mustang,milia arm=club goal="Overwhelm the guards at the bridge"
+@0.3 darrow command: No killing! Knock them down!
+@0.7 mustang triumph: They're turning! The captives are joining us!
+<
+% 334
+@do show pax
+@do walk pax d
+pax joy!: Free! Pax is free! Come here, little Reaper!
+darrow laugh: Ribs, Pax! Ribs!
+## Ghosts of Mars | set=gate mood=night music=intrigue
+@cast girl.sentry b hide=1
+N resolve: I need them to fear a ghost. So tonight I climb the walls of my old castle.
+>play run course=wall by=climb goal="Scale the icy wall of Castle Mars" len=120
+@0.5 N tense: Six minutes of frozen stone. My fingers are burning.
+<
+% 335
+@do show girl
+girl.sentry fear: Who's there? I'll call the guard!
+darrow hushed: I'm your Primus. Tell them the Reaper lives.
+N wry: She leaves me the key. The captives on watch are happy to look away.
+% 336
+>play sneak guard=mars tasks="Carve a slingBlade on the doors;Mark the war table;Plant a blade in Cassius's throne" goal="Leave the Reaper's mark inside Castle Mars"
+@0.3 N cold: Every door gets the same sign. Let them wonder.
+<
+% 337
+@do sfx fire
+N awe: On the northern hill, Mustang lights a bonfire shaped like a slingBlade.
+N think: If Sevro is out there, he'll see it.
+
+# 36 | A Second Test
+@about Darrow storms the bread fortress of Ceres, then faces a crime within his own ranks.
+% 338
+## Beneath the snow | set=field mood=snow music=war snow=1
+@cast mustang b
+@cast pax c
+@cast tactus d
+@cast milia e
+= The DeadHorses | Fighters who hid inside the carcasses at Minerva now wear white horsehair braids. Tactus is among them, the only one who seems to trust Darrow completely.
+N think: Every army in the valley wants the ovens of Ceres. Their guards watch all night. So we attack by day.
+% 339
+tactus scorn: A whole night buried in a snowbank. If I lose a toe, I'm billing you.
+% 340
+mustang wry: Stop fidgeting. I wouldn't be freezing out here if the plan were bad.
+% 341
+darrow command!: Now!
+>play run course=snowfield by=foot with=mustang,milia goal="Race across the snow and up the siege ramp" len=240
+@0.3 N fierce: Pax heaves the timber against the wall. I sprint up the slope of it as arrows hiss past.
+@0.8 mustang fierce!: For the Reaper!
+<
+% 342
+>play fight foe=ceres n=5 waves=2 allies=mustang,milia,pax arm=blade goal="Open the gate and take House Ceres"
+@0.2 pax command: Open the gate! Open it for Pax!
+% 343
+@0.6 pax triumph!: Pax au Telemanus is here!
+<
+N joy: Five minutes later the ovens are ours, and my army is howling with its mouth full of bread.
+% 344
+= Bread and freedom | Darrow frees every captive who helped take the fortress and promises the students of Ceres the same reward once they earn it.
+% 345
+## Judgment | set=yard mood=snow music=lament crowd=army
+@cast mustang b
+@cast tactus c
+@cast nyla d
+@cast pax e
+@cast milia f
+mustang angry: Tactus. He beat one of the Ceres captives half to death in the night. Milia had to drag him away.
+% 347
+darrow cold: He did it to test me. To see if my rules apply to him.
+% 348
+mustang grave: Punish him and you lose Diana's fighters. Spare him and you lose Ceres.
+nyla sad: Do nothing to him on my account. Whatever you choose won't undo it.
+= Nyla | A quiet, sharp-minded student of House Ceres with a singer's voice. She later leads one of Darrow's six squads.
+% 350
+tactus smug: The strong take what they want, Reaper. That's how the world works.
+darrow cold: Not in my army. Here, you're worth what you do with your strength.
+% 351
+darrow command: Twenty lashes.
+% 352
+@do sfx hit
+tactus pain: You've made a mistake.
+darrow resolve: I'm not finished. His crime is mine too, because I lead him. Pax, give me twenty-five.
+% 353
+pax shock: I won't hurt you!
+darrow command!: Do it, Pax!
+>play rite kind=hold skin=endure n=3 goal="Bear the punishment with your army"
+@0.5 N pain: Golds never share the cost. That's why they'll remember this.
+<
+% 354
+darrow weary: Stand up, Tactus. We're blood brothers now. Act like it.
+N think: He stares at me as if no one has ever paid for him before.
+
+# 37 | South
+@about Marching on House Apollo, Darrow plays the weakling while unseen hands sabotage his army.
+% 355
+## The long march | set=snow mood=overcast music=journey
+@cast mustang b
+@cast tactus c
+@cast pax d
+mustang wry: One shared punishment and now they worship you. Pax is still sniffling in the armory.
+% 356
+= South | Fifty-six strong, guided by scouts with captured comm units, Darrow's army marches toward House Apollo. House Juno has already fallen to Jupiter.
+% 357
+N tense: Riders on the horizon under Apollo's banner. Time to look pathetic.
+## Novas | set=snowfield mood=overcast music=intrigue
+@cast novas b horse=1
+@cast mustang c
+@cast pax d
+novas scorn: What is this rabble doing in the south?
+% 358
+>parley with=novas need=2 goal="Convince Novas you are harmless"
+? novas cold: Speak up, beggar. Who leads you?
++ fear: N-nobody, really. We're just looking for somewhere warm. | novas scorn: Pathetic.
++ weary: We fled the north. There's a monster up there. The Reaper. | novas smug: The Reaper is dead. Pity. I'd have liked to face him.
+- fierce: I am the Reaper, and I've come for you. | novas angry: Bold words for a scarecrow.
+? novas smug: Join Apollo as mercenaries. We'll feed you.
++ plead: We can't fight giants. Please, just let us pass. | novas scorn: Crawl home, then.
+- proud: We serve no one. | novas cold: Then you'll serve as an example.
+<
+% 359
+@do sfx slap
+N cold: He strikes me across the face. I let myself fall. Behind me, Pax is shaking with rage.
+mustang laugh: Have a snowball, Your Primacy!
+N sly: That night his cavalry comes to raid us across the frozen river. Pax spent the evening weakening the ice.
+>play rite kind=beat skin=cut n=3 goal="Weaken the river ice before the raid"
+@0.1 pax hushed: Thin enough to crack. Thick enough to trust.
+<
+@do sfx crack
+N smug: The river swallows their charge. medBots fish them out, and they're out of the game.
+% 361
+## Sabotage | set=snow mood=night music=dread
+@cast tactus b
+@cast mustang c
+tactus think: Those tracks in the snow run dead straight. GravBoots. Why are Proctors following us?
+% 362
+darrow calm: Help me wipe Apollo off the map, and I'll tell you.
+% 363
+= Small disasters | One morning every horse is gone, the ropes cut clean. Then the cookpots are smashed and beetles fill the bread. Someone wants the army to turn back.
+% 365
+mustang grave: Why did Cassius betray you? The truth, Darrow.
+darrow sad: I killed his brother in the Passage. The Proctors gave the Jackal the recording.
+mustang shock: They're rigging it. For the ArchGovernor's son.
+% 366
+mustang.lure hushed: Darrow? Come and see this. Quickly.
+N dread: Her voice, from deep in the trees. But I left her by the fire.
+@cast apollo far hide=1
+@do show apollo
+apollo smug: My favorite stray. Go back north like a good boy.
+darrow cold: No.
+% 367
+N fear: He flicks me out of the tree like an insect. Below, in the dark, something enormous growls.
+
+# 38 | The Fall of Apollo
+@about Sevro returns, and Darrow keeps a Proctor talking while the Howlers strike.
+% 368
+## The bloodback | set=snow mood=night music=war
+@cast sevro b hide=1 body=oneeye
+N fear: A bloodback bear, big as a horse and white as the snow. Carved for killing.
+>play run course=snow by=foot chase=bear goal="Outrun the bloodback and lead it into the traps" len=280
+@0.3 N fear: Its breath is on my neck. Faster!
+@0.8 N fierce: There. The pit we dug. Jump!
+<
+@do sfx thud
+N weary: The beast drops onto the spikes. Then a second snare flips me upside down, and I hang there for hours.
+% 369
+@do show sevro
+sevro laugh: Well, well. Look what the cat dragged up a tree.
+darrow joy: Sevro! What happened to your eye?
+% 371
+sevro scorn: The Jackal took it. Long story. I lived, he got bored.
+% 370
+sevro warm: Found this in the mud. Figured you'd want it back.
+N warm: My slingBlade. The Howlers left Mars the day they heard I was dead, and came looking.
+= Off the record | Darrow has his lieutenants bury their rings in the snow so the Proctors cannot listen. Then he tells them the truth about the game.
+% 372
+## Wolves at the door | set=apollo mood=night music=intrigue
+@cast sevro b
+@cast tactus c
+= Six packs | Split into squads under Darrow, Pax, Mustang, Tactus, Milia and Nyla, the army bleeds House Apollo for a week. Former captives begin to fight for each other.
+>play sneak guard=apollo with=sevro tasks="Burn the supply wagons;Scatter the livestock;Steal their spears" goal="Raid House Apollo's outposts"
+@0.5 tactus hushed: I'm starting to enjoy honest work. Disgusting.
+<
+% 374
+## The jamField | set=camp mood=fire music=intrigue snow=1
+@cast mustang b
+@cast pax c
+@cast sevro d
+@cast apollo e hide=1
+@do show apollo
+N dread: The forest goes silent. Proctor Apollo sits down at our fire as if he owned it.
+% 375
+apollo smug: Go home, children. You've had your fun.
+sevro wry: Fascinating stuff. Nature calls.
+@do hide sevro
+% 376
+>parley with=apollo need=2 goal="Keep Proctor Apollo talking"
+? apollo smug: You're leading these children to ruin. What can you offer them? No horses, no walls.
++ sly: Tell me, Proctor. How is the ArchGovernor's son enjoying his head start? | apollo cold: Careful, boy.
++ scorn: You set a bear on me. Was that in the rules? | apollo angry: Accidents happen in the wild.
+- (Attack him now) | pax hushed: Not yet, Reaper.
+% 378
+? apollo cold: Turn back, or this winter gets much crueler. For all of your friends.
++ fierce: Then kill us all. Explain that to the Drafters watching. | apollo angry: You think anyone would miss you?
+% 379
++ sly: Your little silence bubble keeps sound out as well as in, doesn't it? | apollo dread: Where is the small one? Where did he go?
+- weary: Fine. We march north at dawn. | mustang hushed: Darrow, stall him!
+<
+@do sfx howl
+N triumph: Howling, far off at Apollo's castle. Sevro and Tactus are already inside.
+% 380
+## The white castle | set=apollo mood=night music=war
+@cast pax b
+@cast mustang c
+@cast novas far
+novas fierce!: Form up! Cut them down! I am Novas of Apollo!
+% 381
+mustang urgent: He's got a pulseSpear. Take him fast!
+darrow command: Pax! Throw me!
+pax joy: With pleasure!
+>play fight foe=apollo n=5 waves=2 boss=novas hp=200 allies=pax,mustang,sevro arm=blade goal="Break House Apollo and defeat Novas"
+@0.3 N fierce: I sail ten meters through the air and land among his guards.
+% 382
+@0.8 novas shock: You're the beggar from the snow!
+<
+= The last standard | One Apollo student escapes over the wall with the standard, carried on a Proctor's wind. Mustang rides her down with Thistle and Pebble.
+% 383
+@cast apollo top hide=1
+@do show apollo
+darrow fierce!: Jupiter! You're next! Do you hear me? I'm coming for all of you!
+% 384
+pax triumph!: Reaper! Reaper! Reaper!
+N awe: A hundred voices take it up, and hurl their spears at the gods above.
+
+# 39 | The Proctor's Bounty
+@about Fitchner returns a gift and confesses who Sevro really is.
+% 385
+## A private word | set=hall mood=dawnin music=intrigue
+@cast fitchner b
+= Legends | Mustang warns that the army now sees Darrow as something more than human. Legends, she says, are lonely things to be.
+fitchner weary: You've made a real mess, kid. Apollo won't leave Olympus. They're talking about killing you outright.
+% 387
+darrow cold: Let them try. What's in the box?
+% 388
+fitchner calm: Your knifeRing. My friends took it off you before the Passage.
+darrow think: Why help me at all, Fitchner?
+% 389
+fitchner angry!: Because you'll drag my son down with you!
+N shock: His son. Sevro. The Goblin is Fitchner's boy.
+fitchner plead: He follows you anywhere. Stop this before it gets him killed.
+darrow resolve: Then help us win.
+fitchner weary: I can't. And watch the girl. There's a trap waiting for you.
+% 390
+darrow warm: Thank you for the ring, Fitchner.
+>play rite kind=beat skin=catch n=2 goal="Catch Fitchner off guard"
+<
+@do sfx hit
+@do fall fitchner
+N cold: He drops before his shield can rise. I'm going to need his armor.

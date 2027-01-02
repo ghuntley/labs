@@ -1,7 +1,7 @@
 // Loads packed meshes and textures from assets/.
 import * as THREE from './three.js';
 const BASE = new URL('../../assets/', import.meta.url).href;
-const REV = '4d6d9beb'; // content hash written by tests/snow-crash/stamp.mjs
+const REV = '4ed2e60c'; // content hash written by tests/snow-crash/stamp.mjs
 export const url = p => `${BASE}${p}?v=${REV}`;
 export const progress = { asked: 0, got: 0 };
 export const texOpts = { max: 1024, aniso: 4 };

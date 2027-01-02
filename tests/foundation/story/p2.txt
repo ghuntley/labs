@@ -1,0 +1,271 @@
+# 2 | The Encyclopedists | 50 | Salvor Hardin | Leverage | Insight | Popularity | 50 F.E. Anacreon breaks from the Empire. Mayor Salvor Hardin must wake a planet of scholars before the first Seldon Crisis.
+= 1 | The Mayor and the Chairman | office | terminus
+@37
+Fifty years on Terminus. Lewis Pirenne works in the one well-lit corner of his office, weaving the Encyclopedia's threads into a pattern. You are Salvor Hardin, first Mayor of Terminus City.
+* Encyclopedia: Terminus :: On the fringe of the Galactic spiral, sole planet of an isolated sun, poor in resources and unsettled for five centuries after its discovery. An odd site, and an inevitable one.
+* Encyclopedia Foundation Number One :: Fifty years to gather raw material. Volume one in five more years, then a volume every ten years like clockwork, with supplements on current events.
+* First of the great line :: The Encyclopedia credits the Anacreonian revolt and Salvor Hardin's rise with making Terminus more than an appendage of Trantor's psychohistorians.
+? Pirenne's muted buzzer sounds. He opens the door without looking up.
++ Sit down and wait. => His stylus scratches on. You reach into your vest pocket. {a+1}
+- Clear your throat loudly. => Pirenne finishes the paragraph out of spite. {a-1}
+@38
+You flip a two-credit coin of stainless steel, good money where every gram of metal is imported.
+Pirenne: Stop that infernal coin tossing!
+* The aqueduct vote :: The City Council is about to vote on the new aqueduct project.
+* Ultrawave news :: Two hours ago the Royal Governor of the Prefecture of Anacreon took the title of king.
+* The last trade route :: Anacreon sits square across the road to Santanni, Trantor and Vega itself. No steel or aluminium has come through in six months.
+! route terminus,anacreon,santanni,trantor | Trace the severed trade route from Terminus through Anacreon and Santanni to Trantor.
+@39
+Hardin: I have just enough power to blow my own nose and perhaps to sneeze if you countersign an order.
+* The charter :: The Board of Trustees of the Encyclopedia Committee holds full administrative power. Municipal government was tolerated only because the population grew.
+* No metals :: Not a trace of iron, copper or aluminium in the surface rocks. Terminus alone cannot support a mechanised civilisation.
+* The Emperor's domain :: Pirenne insists Terminus belongs to no prefecture. Hardin counts at least twenty outer prefectures, the whole Periphery, steering their own way.
+? Pirenne: "Get them through him, then."
++ "By the Emperor's left big toe, this is life and death." => "The Empire can protect its own." {a+1}
+- Agree to buy from the new king quietly. => With what? Pirenne returns to his papers. {a-1}
+@40
+Pirenne: Do something about that paper of yours!
+The Terminus City Journal wants public holidays for the fiftieth anniversary.
+* The radium clock :: It will open the First Vault in three months. Pirenne wants no silly pageantry.
+* Freedom of the press :: Guaranteed by the City Charter. "It may. But the Board of Trustees does not."
+* Hokum :: Governors have rebelled and Emperors been assassinated before, says Pirenne. What has that to do with the Empire?
+? One last piece of news.
++ "A special envoy comes from Anacreon in two weeks." => "What for?" You push in your chair. "I give you one guess." {a+1,c+1}
+- Promise to muzzle the Journal. => The city would never forgive you, and the Board would not thank you. {c-2}
+= 2 | Envoy Extraordinary | terminus | terminus
+@41
+Anselm haut Rodric, Sub-prefect of Pluema and Envoy Extraordinary of Anacreon, bows low at the spaceport and offers his blaster butt first.
+* "Haut" :: The particle signifies noble blood. He carries half a dozen other titles.
+* A borrowed blaster :: Hardin returns the courtesy with a borrowed weapon and prudently ignores the bulge at the envoy's shoulder.
+* Cyclopedia Square :: The ground car crawls there through a cloud of minor functionaries and a properly enthusiastic crowd.
+? Haut Rodric: "You have never considered dividing this land into estates?"
++ "No necessity as yet. We're extremely centralised." => "A strange world! You have no peasantry?" {a+1,b+1}
+- "Our land is not for sale." => He stiffens and stops fishing. You learn nothing. {b-1}
+@42
+Hardin: No, nor nobility.
+You mention, with faint emphasis, that the Foundation is under the direct control of the Emperor.
+* A scholar in charge :: Haut Rodric is baffled that Dr. Pirenne, Chairman of the Board, outranks the civil authority.
+* The Encyclopedia Building :: Storehouses of reference film, projection rooms, and level after level of composing, editing, publishing and filming departments.
+* "What good is it?" :: "A strange occupation for grown men." Pirenne finds no answer. At dinner the envoy boasts of leading a battalion against Smyrno.
+? Pirenne and the envoy detest each other.
++ Enjoy the mutual misery and keep listening. => Over dinner you hear every detail of the war with the new Kingdom of Smyrno. {b+1}
+- Defend the Encyclopedia hotly. => You sound like Pirenne. The envoy yawns. {a-1}
+@43
+On the balcony in the warm summer air, the misty lens of the Galaxy stretches from horizon to horizon.
+Haut Rodric: And now, to serious matters. By the way, mayor, have you another one of those cigars?
+* Mangled spaceships :: The last triumphant war story ends on the balcony.
+* Vegan tobacco :: From the last shipment, and hardly any left. Pirenne detests the smell.
+* The edge of the universe :: The few local stars are insignificant twinkles beside the Galactic lens.
+? You have few cigars left.
++ Hand one over reluctantly. => "Vegan tobacco!" The shortage itself becomes part of your argument. {a+1}
+- Refuse. => The envoy's joviality sours. {a-1}
+@44
+Haut Rodric: You're not fifty parsecs from Smyrno's capital. And what about Konom and Daribow?
+* They're kingdoms now :: Pirenne still calls them prefectures.
+* The treaty :: Anacreon has signed a treaty with the Emperor making it responsible for order inside the old prefecture.
+* Two stellar systems :: Smyrno still holds two systems Anacreon claims. Terminus lies strategically between them.
+! route smyrno,konom,daribow | Survey the other three kingdoms: Smyrno, Konom and Daribow.
+@45
+Haut Rodric: Since Terminus cannot defend itself, Anacreon must take over the job. A military base, and support for the protecting forces.
+* Not tribute. Taxes. :: Hardin's chair comes down on all four legs.
+* A rusty half-credit :: Pirenne's valuation of Anacreon, Smyrno and all their petty wars. "Anacreon is a lot nearer, Dr. Pirenne."
+* Chromium or vanadium :: Wheat, potatoes, vegetables and cattle are useless to Anacreon. It wants gold, or better, strategic metals.
+? How do you answer the demand?
++ "Would you take taxes in kind? Wheat, potatoes, cattle?" => "Gold, of course. Chromium or vanadium would be even better." Exactly the opening you wanted. {a+2}
+- Threaten to fight. => With what fleet? {a-2,arms+1}
+@46
+You toss him a steel coin. "Encyclopedias don't win wars." He proposes payment in land, with titles and estates for those who cooperate.
+* An empty, fertile world :: Many Anacreonian nobles would like additions to their estates.
+* Fifty thousand years :: Hardin's offhand age for atomic power.
+? The moment has come.
++ "Could Anacreon supply plutonium for our atomic plant?" => Minutes of dead silence. "You have atomic power?" {a+2,b+1}
+- Keep the atomic plant secret. => The envoy leaves convinced Terminus is defenceless. {a-2}
+@47
+The envoy withdraws, uncomfortable. Pirenne rounds on you.
+Hardin: Plutonium, except in ancient tradition, is not used in power plants.
+* A target to stay away from :: Mentioning atomic power makes Terminus dangerous to touch.
+* The deduction :: Anacreon has lost its atomic economy, so the rest of the Periphery has too. Smyrno certainly has, or Anacreon would not have won most battles.
+* Oil and coal :: "Back to oil and coal, are they?" Hardin throws away his cigar and keeps the rest to himself.
+? Pirenne: "Are you crazy?"
++ "I gave him rope and let him talk." => Anacreon's real aim is out: landed estates. And its weakness is out too. {b+2,tech+1}
+~ Propose building atomic weapons at once. => A tempting thought for a world with no metal. {arms+2,tech-1}
+= 3 | The Board of Trustees | council | terminus
+@48
+Sixty per cent of the Journal answers to you, though not one share bears your name. After the first mass meeting in Foundation history, you sit at the foot of the Board's table.
+* The Trustees :: Tomaz Sutt and Jord Fara on the left, Lundin Crast and Yate Fulham on the right, Pirenne presiding.
+* Pliable people :: Physical scientists make poor administrators, Hardin muses, being used to inflexible fact.
+* Lord Dorwin :: Chancellor of the Empire, arriving in two weeks. Pirenne has already told the Journal.
+? Pirenne smiles down the table at you.
++ "What do you expect Lord Dorwin to do?" => A snicker under your breath, and an even voice. {a+1}
+- Mock him openly. => You are ruled out of order before you begin. {a-1}
+@49
+Sutt: It is quite evident that Mayor Hardin is a professional cynic.
+* Third person :: Sutt's habit in his statelier moods. Fulham strokes a ferocious red moustache.
+* Fifty thousand parsecs :: Hardin's figure for the distance to the Emperor. The Imperial navy here belongs to the four kingdoms now.
+* A little white lie :: Two months' grace bought by hinting at atomic weapons. Terminus has only a little commercial atomic power.
+? Fulham: "You see a menace there, do you?"
++ "'Emperor' is not a magic word." => "We have to fight with guns, not with words." {a+1,c+1}
+- Accept the ruling that you are near treason. => The Board moves on, relieved. {a-1}
+@50
+Crast: If you're proposing the militarization of the Foundation, I won't hear a word of it.
+* Siege guns :: Hardin would rather drag in a few great siege guns fitted for atomic bombs than a chancellor.
+* A million people :: No more than 150,000 work directly on the Encyclopedia. To the rest, Terminus is home: farms, houses, factories.
+* The Encyclopedia first, always :: Crast wrinkles his long nose. Sutt will not spare valuable men for armaments.
+? Pirenne: "We are scientists."
++ "Are you, though? That's a nice hallucination." => You leap through the opening. {c+2,a+1}
+~ Offer to fund the Encyclopedia's defence yourself. => Flattering them buys a moment's quiet. {a+1,c-1}
+@51
+Hardin: What kind of science is it to classify the work of the last millennium? The Galaxy is going to pot!
+Jord Fara, three hundred pounds of ponderous calm, speaks for the first time.
+* Chemical power :: Whole systems are losing atomic power and returning to barbarous chemical techniques.
+* The fiftieth anniversary :: In a month Hari Seldon's Vault opens. Pirenne expects a stock speech of congratulations.
+? Fara: "Doesn't it strike you that the Vault is opening at a very convenient time?"
++ Listen carefully. => Fara touches a finger to his round little nose. {b+2}
+- Join Fulham in calling it inconvenient. => You nearly miss the one useful remark of the day. {b-1}
+@52
+Fara: Didn't you study psychology under Alurin?
+Hardin: I wanted to be a psychological engineer. We lacked the facilities, so I went into politics. It's practically the same thing.
+* No psychologists :: Pirenne believes there are none among them at present.
+* Fara's reasoning :: The greatest psychologist of the age foresaw the future and left a warning, perhaps a solution, in the Vault.
+? Fara: "Well, what do you think of the Vault?"
++ "I don't know." => You say nothing more. Little angles are fitting together. {b+2}
+- Lay out your suspicions now. => The Board is warned, and you have given away your only edge. {a-2}
+= 4 | The Chancellor | office | terminus
+@53
+Lord Dorwin takes snuff, wears intricately curled hair and fluffy blond sideburns, and drops every r. He and Pirenne have slipped away.
+Dorwin: Ah, Hahdin. You ah looking foah us, no doubt?
+* The snuffbox :: Overadorned and of poor workmanship. Hardin declines a pinch.
+* Trying every door :: Hardin finds them halfway down the wing, in a darkened projection room.
+? Dorwin: "A gweat achievement, this Encyclopedia of yoahs."
++ "Not quite accomplished as yet." => You turn the talk toward Anacreon. {a+1}
+- Accept the snuff and flatter him. => You sneeze through the rest of the meeting. {a-1}
+@54
+Dorwin: Most bahbawous planet. It is thowoughly inconceivable that human beings could live heah in the Pewiphewy.
+* Pronounced r's :: When the second volume excites him, the chancellor forgets his affectation.
+* A dabbler :: "I'm a psychologist by original intention and a politician by final decision." Dorwin dabbles in archaeology.
+? Dorwin rambles about the lack of comforts.
++ "They have all the fundamental necessities for destruction." => "Quite, quite." He asks for the second volume instead. {a+1}
+~ Let him finish. => Half an hour of desuetude. Pirenne approves of you for once. {a-1,c-1}
+@55
+Dorwin has read Jordun, Obijasi and Kromwill, and came all this way for a copy of Lameth on the Origin Question.
+* The Origin Question :: Humanity began in one planetary system. Candidates are Sirius, Alpha Centauri, Sol and 61 Cygni, all in the Sirius sector.
+* Lameth's theory :: Remains on the third planet of the Arcturian system predate space travel. Written about eight hundred years ago, largely on Gleen's work.
+* Transdevelop :: Pirenne has promised to transdevelop a copy for Dorwin's library.
+! route sirius,sol,arcturus | Examine the candidate birthplaces of humanity: Sirius, Sol and Arcturus.
+@56
+Dorwin: I weigh them against each othah, balance the disagweements, decide which is pwobably cowwect. That is the scientific method.
+* Insufferably crude :: To go to Arcturus or Sol and blunder about when the old masters covered the ground.
+* Gamma Andromeda :: Last year a power plant exploded on Planet V. Several million died and at least half the planet lies in ruins.
+? You have one more question.
++ Ask what happened at Gamma Andromeda. => Pirenne calls it irrelevant. Dorwin answers anyway. {b+2}
+- Argue that he should dig at Arcturus himself. => "How insuffewably cwude." The visit ends. {b-1}
+@57
+Dorwin: It is so difficult these days to find men who weally undahstand the moah technical details of oah powah systems.
+* Inferior repairs :: The plant had broken down years before. The government quietly considers restricting atomic power.
+* Not independent :: The treaties acknowledge the Emperor's sovereignty, which to Dorwin proves everything.
+* Richer than Vega :: Anacreon once compared favourably with Vega. "We ahn't the men we used to be."
+! goto gamma | Find Gamma Andromeda, where half a world was ruined by poor repairs.
+= 5 | Symbolic Logic | council | terminus
+@58
+A visigraphed greeting from His Puissant Majesty the King of Anacreon to his friend and brother Dr. Lewis Pirenne, closed with a gigantic multicoloured seal. It gives Terminus one week.
+* Three months wasted :: Hardin suspects other Board meetings were held without him.
+* The secret vote :: The Board unanimously sent Dorwin's assurances on to the King of Anacreon.
+? Pirenne: "There must be a loophole."
++ "When did this vote take place?" => "I do not believe I am answerable to you." {a+1}
+- Help him hunt for the loophole. => There is none, and an hour is gone. {a-1}
+@59
+You spread out analyses signed by Muller Holk of the Division of Logic.
+Hardin: You give us what we want in a week, or we take it anyway.
+* Symbolic logic :: A way to prune the clogging deadwood from human language. Hardin explains in symbols for five physical scientists.
+* Common sense :: "That much-neglected commodity."
+? Choose the residue of the Anacreonian message.
++ Submit within a week, or be taken by force. => "No loophole, is there, Dr. Pirenne?" "Doesn't seem to be." {b+2}
+- An invitation to further negotiation. => Holk's symbols say otherwise. {b-1}
+@60
+Five pages of treaty, signed for the Emperor by Lord Dorwin, reduce to under half a page.
+Hardin: Obligations of Anacreon to the Empire: None! Powers of the Empire over Anacreon: None!
+* Ninety per cent :: That much of the treaty boiled away as meaningless. What remains is total independence.
+* The recording :: Hardin secretly recorded Dorwin, a gross breach of hospitality, and found an accomplished diplomat under the donkey.
+? Sutt: "How would Mayor Hardin account for Lord Dorwin's assurances?"
++ Produce the recording. => Pirenne gapes in horror. {a+2}
+- Concede that Dorwin seemed sincere. => Sutt settles back, satisfied. {a-1}
+@61
+Hardin: Lord Dorwin, in five days of discussion, didn't say one damned thing, and said it so you never noticed.
+* Two days' work :: Holk's hardest analysis. Everything cancelled out.
+* Fulham's warning :: The Board is not blind to Hardin's influence over the populace.
+? Fulham: "That sounds as if violence must be used against them."
++ "Violence is the last refuge of the incompetent." => "But I don't intend to lay down the welcome mat." {a+1,c+1,unity+1}
+- "If need be, yes." => Fulham calls it elaborate suicide. {c-1,arms+2}
+@62
+Fara: The real solution lies in what is revealed when the Vault opens six days from now.
+* No compromise :: Annexation and a feudal peasant-aristocracy economy. The atomic bluff may only slow it.
+* One cardinal principle :: Keep the Encyclopedia safe.
+? Everyone but Fara is on their feet.
++ "Wait for the deus ex machina to pop out of the Vault?" => "Stripped of your emotional phraseology, that's the idea." {a+1}
+~ Sit and hear Fara out. => "None of us have been committing treason." {b+1,a-1}
+@63
+Hardin: Such folly smacks of genius. A lesser mind would be incapable of it.
+* Why here? :: Seldon manoeuvred the Commission into choosing Terminus. Why choose isolation and a world without metals, and why wait until one foot is over the cliff?
+* Not a magician :: If Seldon could foresee the solution, so can the living.
+? Fara: "But, Hardin, we can't!"
++ "You haven't tried." => First denial, then blind faith in the Emperor, now in Seldon. {a+1,b+1}
+- Admit Fara may be right. => The Board relaxes back into waiting. {a-2}
+@64
+Hardin: It's a worship of the past. It's a deterioration, a stagnation!
+* Conditioned reflex :: Independence of mind shunted aside whenever authority must be opposed.
+* The wrong cure :: Technicians are scarce. Train new ones? Never. Restrict atomic power instead.
+? Fara calls it mystical philosophy.
++ "At best he might indicate the problem." => "If ever there is to be a solution, we must work it out ourselves." {b+1,tech+1}
+- Storm out now. => You leave your best point unsaid. {a-1}
+@65
+Hardin: Why was not one first-class psychologist included among the settlers, except Bor Alurin? And he taught only the fundamentals.
+* Too soon :: A psychologist might have seen through the scheme before Seldon wished.
+* "Good day, gentlemen!" :: Hardin stalks out with a harsh laugh.
+? You leave the Board behind.
++ Summon Yohan Lee. => The time for argument is over. {a+1}
+- Ask for another meeting. => Another meeting changes nothing. {a-1}
+= 6 | The Coup | office | terminus
+@65
+A sleepless night and a dead cigar. Yohan Lee finishes outlining the plan.
+Hardin: It's got to be done with impudence.
+@66
+Hardin: Give orders as though you were born to do so, and they'll obey out of habit. That's the essence of a coup.
+* Their best ally :: The Board cannot imagine revolt. Fara stumbles at the edges; Pirenne has been suspicious since the election.
+* Two days :: The Anacreonians land in two days.
+* Private doubt :: Alone at the water cooler, Hardin wonders what price a coup if Fara is right.
+? Lee: "If the Board remains irresolute..."
++ "Count them out. Start things rolling." => You shrug and drink your water. {a+2}
+- Postpone until after the Vault opens. => Hesitation is the one thing a coup cannot afford. {a-2}
+= 7 | The Time Vault | vault | terminus
+@67
+Far more than six chairs, as though a larger company were expected. A speck of radium wastes away, a tumbler falls, the lights yellow and sink. In the glass cubicle sits a figure in a wheelchair.
+Seldon: I am Hari Seldon.
+* Fara's watch :: Only Fara is reasonably calm. Hardin sits in the farthest corner.
+* Paralysis :: A few months after the settlers left, Seldon suffered an inconvenient paralysis. He closes the book on his lap.
+? You almost rise to greet him.
++ Stay seated and listen. => "If any of you are standing, please sit down." {b+1}
+- Answer him aloud. => "I can't see you, you know." {a-1}
+@68
+Seldon: The Encyclopedia Foundation, to begin with, is a fraud, and always has been!
+* Three uses of a fraud :: It won an Imperial charter, attracted a hundred thousand people, and kept them busy until retreat was cut off.
+* One path only :: In each crisis, freedom of action narrows until a single path remains.
+* The vanishing book :: Set down on an unseen desk, it disappears. "If you care to smoke, I wouldn't mind. I'm not really here."
+? A scramble and muffled cries behind you.
++ Keep your eyes on Seldon. => You do not turn around. {a+1,b+1}
+- Turn to gloat at the Board. => You miss a sentence you will wish you had. {b-1}
+@69
+Seldon: You are an island of atomic power in a growing ocean of more primitive energy, but helpless despite that, because of your lack of metals.
+* The Fall :: Historians will draw their arbitrary line somewhere in these fifty years, though few will recognise it for centuries.
+* Alurin was one of us :: Knowing the plan would add more variables than the psychology could handle.
+* Seeds of the Renascence :: Terminus and its companion Foundation at the other end of the Galaxy will found the Second Galactic Empire.
+! proj crisis | Open the projection and examine how the crises narrow the path to the Second Empire.
+@70
+Seldon: The solution to your dilemma is, of course, obvious!
+Pirenne: You were right, it seems.
+* Six o'clock :: The Board offers to consult. Too late: Lee's men are already in control.
+* Six months :: The Anacreonians land tomorrow. In six months they will give orders no longer.
+* A new and greater Empire :: Seldon's parting charge to every generation.
+!! What is the obvious solution?
++ Play the four kingdoms against each other with atomic science. => Obvious as all hell. No kingdom will let another hold Terminus alone. {a+3,b+2,tech+2}
+- Surrender to Anacreon and hope. => A deviation. Terminus bends, and the plan must strain to recover. {a-3,chaos+3}
+- Arm the city and fight the landing. => Violence, the last refuge. The landing is bloody and the plan drifts. {a-2,c-2,arms+3,chaos+2}

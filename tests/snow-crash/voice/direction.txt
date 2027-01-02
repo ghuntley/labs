@@ -1,0 +1,1347 @@
+# <chapter.beat.line> <direction>   See moods.py for the notation.
+1.0.0 O, grave and hushed
+1.0.1 cocky swagger, proud
+1.0.2 cool, admiring
+1.0.3 dry amusement
+1.0.4 cool and understated, confident
+1.0.5 gleeful exaggeration
+1.0.6 wry and satirical, building to the punchline *pizza*
+1.0.7 {chuckles} jokey and self-mocking
+1.0.8 cocky bragging, savoring it *never*
+1.0.9 brisk and informative
+1.0.10 wry, mock-grand
+1.0.11 low and uneasy /2/ half joking, half serious
+1.0.12 tense and driving
+1.0.13 wry, satirical
+1.0.14 amused storytelling
+1.0.15 matter-of-fact
+1.0.16 cocky, dismissive
+1.0.17 vivid and exhilarating
+1.0.18 amused /2/ cheesy, mock-friendly commercial announcer /3/ dry aside
+1.1.0 relieved, brisk
+1.1.1 uneasy, suspenseful
+1.1.2 nervous, sheepish
+1.1.3 suspicious and annoyed
+1.1.4 panicked, flustered, blurting
+1.1.5 impatient, curt
+1.1.6 sudden alarm /3/ stunned and grave
+1.1.7 stunned disbelief, horrified
+2.0.0 urgent and focused
+2.0.1 wry
+2.0.2 anxious, tense, fast
+2.0.3 urgent, thinking fast
+2.0.4 rapid-fire, brisk
+2.0.5 startled, annoyed
+2.0.6 brisk
+2.0.7 cocky challenge, grinning
+2.0.8 amused /2/ gleeful, reading the sticker aloud
+2.1.0 brisk
+2.1.1 gleeful and mocking /2/ flatly noting the time
+2.1.2 tense, focused, muttering fast
+2.1.3 nervous, uneasy
+2.1.4 frantic, panicking
+2.1.5 dramatic and soaring /3/ flat deadpan
+2.2.0 blunt and impatient
+2.2.1 brisk
+2.2.2 louder, impatient, demanding
+2.2.3 {exhales} dazed, catching his breath
+2.2.4 confident, bossy
+2.2.5 calling out, casual
+2.2.6 grand, mock-heroic
+2.2.7 unimpressed, scornful
+2.2.8 smooth, with a smirk
+2.2.9 skeptical, probing
+2.2.10 defensive /2/ wry /3/ gruffly grateful
+2.2.11 cocky and cool
+2.3.0 rueful, hurried
+2.3.1 deadpan humor
+3.0.0 wistful, scenic
+3.0.1 spooky, conspiratorial
+3.0.2 deadpan humor
+3.0.3 dry, resigned
+3.0.4 amused
+3.0.5 warm, reflective
+3.0.6 quiet, fond
+3.0.7 {sighs} rueful and weary
+3.0.8 informative
+3.0.9 wry, self-deprecating
+3.0.10 intrigued
+3.0.11 relieved, pleased
+3.1.0 G, grand
+3.1.1 informative
+3.1.2 nostalgic, fond
+3.1.3 wry, self-mocking
+3.1.4 awestruck, sweeping
+3.1.5 fond, grinning nostalgia
+4.0.0 amused, scoffing
+4.0.1 punchy, jokey
+4.0.2 brisk, admiring
+4.0.3 alert, mischievous
+4.0.4 playful
+4.0.5 quick, calculating
+4.0.6 brisk
+4.0.7 mocking, gleeful
+4.0.8 satirical
+4.0.9 scornful, unimpressed
+4.0.10 triumphant, taunting
+4.1.0 exhilarated, breathless
+4.1.1 cool disapproval
+4.1.2 breezy, philosophical
+4.1.3 amused
+4.2.0 smug, sweetly sarcastic
+4.2.1 sudden, startling
+4.2.2 hushed suspense
+4.2.3 suspenseful
+4.2.4 sarcastic, exasperated
+4.2.5 dismissive
+4.2.6 scheming, thoughtful
+4.2.7 smug, satisfied
+5.0.0 light
+5.0.1 playful
+5.0.2 informative
+5.0.3 mocking, amused
+5.0.4 observant, casual
+5.0.5 annoyed, groaning
+5.0.6 flashy, satirical
+5.0.7 pushy, wheedling salesman
+5.0.8 bitter and disgusted /3/ determined
+5.0.9 admiring
+5.0.10 intriguing
+5.0.11 amused, wry
+5.0.12 vivid and lively /2/ slow and ominous
+5.1.0 low, sly, tempting
+5.1.1 ominous
+5.1.2 wary, confused
+5.1.3 flat contempt
+5.1.4 skeptical, scoffing
+5.1.5 insistent, coaxing
+5.1.6 intrigued
+5.1.7 suspicious, uneasy
+5.1.8 cryptic, cold amusement
+5.1.9 dismissive, annoyed
+6.0.0 cheesy commercial
+6.0.1 brisk, satirical
+6.0.2 amused
+6.0.3 annoyed, sarcastic
+6.1.0 indignant, complaining
+6.1.1 amused
+6.1.2 robotic, officious
+6.1.3 gleeful shout, mocking
+6.1.4 defiant, scornful
+6.1.5 pompous, officious
+6.1.6 outraged, protesting
+6.1.7 smug, gloating
+6.1.8 irritated, demanding
+6.2.0 bored, gruff
+6.2.1 polite, hopeful
+6.2.2 gleeful, cruel
+6.2.3 businesslike, haggling
+6.2.4 mocking
+6.2.5 taunting
+6.2.6 flat, defiant
+6.2.7 conspiratorial, smug
+6.2.8 greedy, smug
+6.2.9 quick, haggling
+6.2.10 firm, final
+6.3.0 cheesy, upbeat
+6.3.1 folksy, apologetic
+6.3.2 folksy, rambling
+6.3.3 disappointed, glum
+6.3.4 threatening, defiant bluff
+6.3.5 sly, catching her out
+6.3.6 caught, uneasy silence
+6.3.7 wry
+6.3.8 grim
+6.3.9 curious, guarded
+6.3.10 tired, flat
+6.3.11 grim, final
+7.0.0 admiring
+7.0.1 playful
+7.0.2 quiet command
+7.0.3 conspiratorial
+7.0.4 brisk
+7.0.5 rueful, wry
+7.0.6 surprised /3/ soft, stunned recognition
+7.0.7 warm, reflective
+7.0.8 reflective, sober
+7.0.9 wistful, regretful
+7.0.10 fond, warm
+7.0.11 curious, puzzled
+7.0.12 fond and admiring
+7.0.13 thoughtful and earnest /3/ casually warm
+7.0.14 bittersweet, wry
+7.0.15 wry
+7.0.16 deadpan humor
+7.0.17 bittersweet
+8.0.0 wistful, ironic
+8.0.1 reflective
+8.0.2 wary, under his breath
+8.0.3 outraged, exasperated
+8.0.4 smug, condescending
+8.0.5 amused, satisfied
+8.0.6 amused
+8.0.7 intrigued, low
+8.1.0 teasing, playful
+8.1.1 worried, earnest
+8.1.2 cocky, joking
+8.1.3 fond, appraising
+8.1.4 curious, teasing
+8.1.5 sincere and quiet, confiding in an old friend
+8.1.6 fond teasing
+8.1.7 purposeful, warm
+8.1.8 amused
+8.1.9 firm, pointed
+8.1.10 offhand, shrugging
+8.1.11 passionate, earnest
+8.1.12 quiet, serious
+8.1.13 awed, overwhelming
+9.0.0 astonished
+9.0.1 light, pleased
+9.0.2 urgent, pleading warning
+9.0.3 puzzled
+9.1.0 teasing, exasperated
+9.1.1 bitter, resigned
+9.1.2 warm, reassuring
+9.1.3 wry, bittersweet
+9.1.4 bitter, joking
+9.1.5 dismissive, amused
+9.1.6 casual, showing off
+9.1.7 sly, ominous
+9.1.8 incredulous, alarmed
+9.1.9 cocky, reckless
+9.1.10 shrugging, careless
+9.1.11 eerie, hushed
+9.1.12 uneasy, alert
+9.1.13 dismissive
+9.1.14 thoughtful
+9.1.15 scoffing, cocky
+9.1.16 curious, pressing
+9.1.17 bored, dismissive
+9.1.18 slow, hushed realization
+9.2.0 cheerful, teasing
+9.2.1 dry, mocking
+9.2.2 amused
+9.2.3 blank, robotic, confused
+9.2.4 lecturing, wry
+9.2.5 ominous
+9.2.6 alarmed /3/ shouting
+9.2.7 shocked, dramatic
+9.2.8 grim irony
+10.0.0 playful, rapid
+10.0.1 fake cheerful, lying sweetly
+10.0.2 laid-back
+10.0.3 casual, asking a favor
+10.0.4 brisk
+10.0.5 apologetic, brushing off
+10.0.6 sarcastic, annoyed
+10.0.7 laid-back
+10.0.8 scheming to herself /2/ calling out hopefully
+10.0.9 distracted, hurried
+10.0.10 bossy, confident
+10.0.11 calm, instructive
+10.1.0 hushed concentration /3/ triumphant and amused
+10.1.1 wry
+10.1.2 hushed, excited
+10.2.0 annoyed whisper
+10.2.1 impressed, amused
+10.2.2 quick, determined
+10.3.0 urgent shout
+10.3.1 urgent
+10.3.2 urgent, shouting directions
+10.3.3 doubtful, shouting
+10.3.4 confident, smug
+10.3.5 D, breathless
+10.3.6 cheerful automated greeting
+10.3.7 admiring
+10.3.8 sarcastic, breathless
+11.0.0 cool, appraising
+11.0.1 polite, formal
+11.0.2 skeptical, condescending
+11.0.3 calm, proud
+11.0.4 contemptuous
+11.0.5 steady, controlled
+11.0.6 cold challenge
+11.0.7 cool, fearless
+11.1.0 wry
+11.1.1 focused, calm under pressure
+11.1.2 dry
+11.1.3 cold, decisive
+11.1.4 taunting, triumphant
+11.1.5 calm, final
+11.1.6 triumphant, amused
+12.0.0 whimsical
+12.0.1 proud, dutiful, simple
+12.0.2 intrigued
+12.0.3 curious and alert /4/ excited
+12.0.4 alarmed, fierce, explosive
+12.1.0 G, breathless
+12.1.1 alarmed, warning
+12.1.2 calm, reassuring
+12.1.3 teasing
+12.1.4 cheeky
+12.1.5 sheepish, joking
+12.1.6 earnest, businesslike
+12.1.7 hesitant, considering
+12.1.8 sudden shock, alarming
+12.2.0 awed
+12.2.1 alarmed warning
+12.2.2 simple, stubborn
+12.2.3 tense
+12.2.4 urgent warning
+12.2.5 realizing, concerned
+12.2.6 amazed, excited
+12.2.7 pitying, tender
+12.2.8 u, sharp warning
+12.2.9 furious, indignant
+12.2.10 brisk, relieved
+12.2.11 over-the-top cheery commercial
+12.2.12 pained and weak /4/ grateful and relieved
+12.3.0 O
+12.3.1 {sighs} sheepish apology /3/ conceding with good grace
+12.3.2 satisfied /2/ excited and eager
+12.4.0 w
+12.4.1 g
+12.4.2 {sighs} tired, calling from another room
+12.4.3 trying to sound normal, fond
+12.4.4 {sighs} utterly exhausted
+12.4.5 worn out, half to herself
+13.0.0 w
+13.0.1 proud /3/ rueful
+13.0.2 O
+13.0.3 quiet, deflated
+13.1.0 irritated, clipped
+13.1.1 sleepy and unbothered
+13.1.2 exasperated
+13.1.3 sleepy, mildly curious
+13.1.4 cocky and matter-of-fact *greatest*
+13.1.5 flat deadpan
+13.1.6 {small laugh} sheepish
+13.1.7 w
+13.2.0 O
+13.2.1 {groans} exasperated /2/ resigned
+13.3.0 l, serene
+13.3.1 G
+13.3.2 w
+13.3.3 q, casual
+13.3.4 0, gently correcting
+13.3.5 joking, amused
+13.3.6 patient, scholarly explanation
+13.3.7 sudden realization
+13.3.8 {chuckles} sheepish and apologetic
+13.3.9 curious
+13.3.10 courteous and forthcoming
+13.3.11 brisk command
+13.3.12 intrigued, pointing it out
+13.3.13 startled, curious
+13.3.14 P
+14.0.0 4
+14.0.1 brisk recitation of facts
+14.0.2 4
+14.0.3 astonished disbelief
+14.0.4 matter-of-fact
+14.0.5 g
+14.0.6 {laughs} boisterous bragging
+14.0.7 w
+14.0.8 {chuckles} mock complaint, enjoying himself
+14.0.9 gloating
+14.0.10 g
+14.0.11 possessive, arrogant
+14.0.12 m, slow and sinister
+14.0.13 4
+14.0.14 g
+14.0.15 grandiose, knowing
+14.0.16 smug and self-satisfied
+14.0.17 g
+14.0.18 cruel amusement
+14.0.19 2
+14.0.20 {sighs} exasperated, cutting the interview
+14.0.21 fervent preacher, sly
+14.0.22 shouting playfully, teasing
+14.0.23 wry, with a hint of dread
+15.0.0 w
+15.0.1 E
+15.0.2 musing to himself
+15.0.3 e
+15.0.4 w
+15.0.5 e, alert
+15.0.6 o
+15.1.0 rapid, reciting
+15.1.1 4
+15.1.2 rapid, eager
+15.1.3 suspicious and guarded
+15.1.4 rapid, self-important
+15.1.5 ominous prophecy, grave and intense
+15.1.6 urgent warning
+15.1.7 f, intense
+15.1.8 intense, feverish
+15.1.9 frantic, shouting in desperation
+15.1.10 O
+15.1.11 O
+15.1.12 h, alarmed
+16.0.0 D
+16.0.1 g
+16.0.2 r, hushed
+16.0.3 urgent, low voice
+16.0.4 sarcastic teasing
+16.0.5 O
+16.0.6 shocked, barely believing it
+16.0.7 O
+16.1.0 4
+16.1.1 rapid, hushed and urgent
+16.1.2 confident introduction
+16.1.3 E, gushing
+16.1.4 embarrassed, scrambling to recover
+16.1.5 w
+16.2.0 calling out loudly /2/ gruff introduction
+16.2.1 b, grim
+16.2.2 rapping rhythmically, hyped
+16.2.3 rapping rhythmically, hyped
+16.2.4 O
+16.2.5 g, hushed
+16.2.6 rapping rhythmically, hyped
+17.0.0 M
+17.0.1 w
+17.0.2 {chuckles} folksy and dismissive
+17.0.3 persuasive, folksy
+17.0.4 w, dark humor
+17.0.5 eager to correct
+17.0.6 k, proud
+17.0.7 i
+17.0.8 M
+17.0.9 b
+17.0.10 thrilled, can hardly believe his luck
+17.0.11 i
+17.0.12 k, arrogant
+18.0.0 i
+18.0.1 g
+18.0.2 X
+18.0.3 panicked /2/ relieved /3/ thrilled
+18.0.4 O
+18.1.0 bored dismissal
+18.1.1 nervous but insistent
+18.1.2 O
+18.1.3 cold, flat
+18.1.4 puffing himself up, hopeful
+18.1.5 a, contemptuous
+18.1.6 cold exasperation
+18.1.7 M, cold
+19.0.0 grim and quiet
+19.0.1 skeptical, dry
+19.0.2 flat and unbothered
+19.0.3 clinical assessment
+19.0.4 focused, piecing it together
+19.0.5 probing carefully
+19.0.6 indignant outburst
+19.0.7 F, warning
+19.0.8 brisk report
+19.0.9 {sighs} resigned
+19.0.10 g
+19.0.11 cynical
+19.1.0 g
+19.1.1 clipped and urgent
+19.2.0 O
+19.2.1 shouting over the chaos
+19.2.2 D
+19.2.3 dazed, overwhelmed
+19.2.4 U, alarmed
+19.2.5 O
+19.2.6 outraged, whining
+19.2.7 gently coaxing
+19.2.8 hard and vengeful /2/ suddenly wary
+19.2.9 calm, honest
+19.2.10 Z
+19.2.11 D
+19.2.12 bitter
+19.2.13 blunt question
+19.2.14 cold, quiet threat
+19.2.15 bone-dry deadpan
+20.0.0 g
+20.0.1 E, cheerful
+20.0.2 relieved /3/ stern warning
+20.0.3 breezy, not meaning it
+20.0.4 4
+20.0.5 4
+20.0.6 dry, matter-of-fact
+20.0.7 brisk briefing
+20.0.8 indignant and confused
+20.0.9 firm and unapologetic
+20.0.10 shocked disbelief
+20.0.11 dry understatement
+20.0.12 grim, matter-of-fact
+20.0.13 f, backing down
+21.0.0 T
+21.0.1 suspicious muttering
+21.0.2 suspicious and puzzled
+21.0.3 grudgingly impressed
+21.1.0 s
+21.1.1 cocky swagger
+21.1.2 scornful and condescending
+21.1.3 mocking comeback
+21.1.4 proud, defensive
+21.1.5 taunting, enjoying it
+21.2.0 w
+21.2.1 warm and gracious
+21.2.2 blunt, curious
+21.2.3 {chuckles} warm and amused
+21.2.4 q, kindly
+21.2.5 J
+21.2.6 W, quiet
+21.2.7 sympathetic, wry
+21.2.8 genuinely curious
+21.2.9 confident, proud of the gear
+21.2.10 v
+21.2.11 v, disappointed
+21.2.12 sympathetic
+21.2.13 solemn, kind
+21.2.14 grateful, touched
+21.2.15 tender and fatherly
+22.0.0 gruff
+22.0.1 brushing him off
+22.0.2 sarcastic and unimpressed
+22.0.3 blunt curiosity
+22.0.4 flat, clipped deadpan
+22.0.5 x, jokey
+22.0.6 brisk dispatcher patter
+22.0.7 suspicious accusation
+22.0.8 {laughs} mock offended /3/ conspiratorial
+22.0.9 delighted, intrigued
+22.0.10 curt orders
+22.1.0 w, tense
+22.1.1 smug and pleased with herself
+22.1.2 i
+22.1.3 i
+22.1.4 H
+22.1.5 g
+22.1.6 i
+22.1.7 s
+22.1.8 mocking
+23.0.0 w
+23.0.1 O
+23.0.2 nervous /3/ relieved exhale
+23.1.0 eerie
+23.1.1 eerie cheer
+23.1.2 oily
+23.1.3 guarded
+23.1.4 oily, coaxing
+23.1.5 jokey excuse, backing away
+23.1.6 coaxing
+23.1.7 6, breezy
+23.1.8 cheerful greeting /2/ babbling in a trance
+23.1.9 awkward, flat
+23.2.0 {groans} annoyed
+23.2.1 annoyed /3/ alarmed
+23.3.0 gruff
+23.3.1 firm, no argument
+23.3.2 w
+23.3.3 sarcastic
+23.3.4 flat shrug
+23.3.5 placid and reassuring
+23.3.6 4
+23.3.7 quick, curious
+23.3.8 dismissive and gruff
+23.3.9 suspicious, mulling it over
+24.0.0 i
+24.0.1 focused instruction /2/ barking the order
+24.0.2 t, wry
+24.1.0 4
+24.1.1 direct and businesslike
+24.1.2 defiant
+24.1.3 unmoved deadpan
+24.1.4 hurried
+24.1.5 w, indulgent
+24.1.6 hopeful
+24.1.7 hurried, polite
+24.2.0 i
+24.2.1 clipped briefing
+24.3.0 S
+24.3.1 S, gentle
+24.3.2 worried and urgent
+24.3.3 apologetic, sad
+24.3.4 S, quiet
+24.3.5 deep, placid, trance-like murmuring
+24.3.6 deep, placid, trance-like murmuring
+24.4.0 formal and brisk
+24.4.1 e, dawning fear
+24.4.2 v, melancholy
+24.4.3 t
+24.4.4 w
+24.4.5 wistful regret
+25.0.0 impatient, mock-formal
+25.0.1 gruff
+25.0.2 E
+25.0.3 w
+25.0.4 e, disgusted
+25.1.0 w
+25.1.1 fond, chuckling
+25.1.2 s
+25.1.3 robotic sing-song, rushed
+25.1.4 w
+25.1.5 fervent murmuring in a trance
+25.1.6 dreamy announcement
+25.1.7 a, gruff
+25.1.8 indignant protest
+25.1.9 meek
+25.1.10 firm and stubborn
+25.1.11 O
+25.1.12 W, desperate
+25.1.13 eerie, flat
+26.0.0 i
+26.0.1 concerned
+26.0.2 brief and guarded
+26.0.3 worried
+26.0.4 grave and certain
+26.0.5 grim confirmation
+26.0.6 S, bitter
+26.0.7 u, grave
+26.0.8 g, intense
+26.0.9 confused and shaken
+26.0.10 brisk and factual
+26.0.11 pressing for answers
+26.0.12 g, disgusted
+26.0.13 exasperated
+26.0.14 pointed, quiet
+26.0.15 g
+26.0.16 q, sincere
+26.0.17 F, certain
+26.0.18 solemn
+26.0.19 H, mysterious
+26.0.20 Y, sincere
+26.0.21 warm and gracious / resolute
+26.1.0 wary, under his breath
+26.1.1 N, tense
+26.1.2 urgent /2/ shouting after her
+26.1.3 casual and easy
+27.0.0 excited, calling in a report
+27.0.1 curious
+27.0.2 brisk and casual
+27.0.3 curious, leaning in
+27.0.4 offhand
+27.0.5 turning to ask, curious
+27.0.6 eager scholarly explanation
+27.0.7 g
+27.0.8 0, reverent
+27.0.9 dawning realization
+27.0.10 helpful, with mild skepticism
+27.0.11 i
+27.0.12 joking, amused and playful
+27.0.13 dry correction
+27.0.14 joking, pleased with himself
+27.0.15 dry /2/ intrigued
+27.0.16 curious and quick
+27.0.17 0, meaningful
+27.0.18 i
+27.0.19 scholarly, a little pedantic
+27.0.20 q, excited
+27.0.21 dry and dismissive
+27.0.22 meaningful, lowering his voice
+27.0.23 solemn and ominous
+27.0.24 0
+27.0.25 r, awed
+28.0.0 brisk report
+28.0.1 calculating under his breath
+28.0.2 {groans} impatient /2/ matter-of-fact
+28.0.3 surprised
+28.0.4 smug
+28.0.5 impressed /2/ thoughtful guess
+28.0.6 G
+28.0.7 brisk summary
+28.0.8 puzzled
+28.0.9 dry and unhelpful
+28.0.10 informative
+28.0.11 scholarly, with a touch of pride
+28.0.12 slow, ominous reading
+28.0.13 solemn, reciting ancient scripture
+28.0.14 musing
+28.0.15 skeptical curiosity
+28.0.16 grave
+28.0.17 sudden realization
+28.0.18 grave and precise
+28.0.19 S, lamenting
+29.0.0 w
+29.0.1 {sighs} annoyed and self-conscious
+29.0.2 G
+29.1.0 P, appraising
+29.1.1 cheeky
+29.1.2 7
+29.1.3 politely curious
+29.1.4 L, bragging
+29.1.5 w, understated
+29.1.6 casual curiosity
+29.1.7 unhurried, lecturing gently
+29.1.8 mildly annoyed
+29.1.9 startled
+29.1.10 unhurried and casual
+29.2.0 7
+29.2.1 sober
+29.2.2 l, matter-of-fact
+29.2.3 w, indignant
+29.2.4 w
+29.2.5 brisk, matter-of-fact instructions
+29.2.6 skeptical
+29.2.7 dry and prim
+29.2.8 teasing
+30.0.0 scholarly recitation
+30.0.1 confused
+30.0.2 gently correcting
+30.0.3 i
+30.0.4 excited realization
+30.0.5 explaining patiently
+30.0.6 pleased realization
+30.0.7 approving
+30.0.8 skeptical
+30.0.9 mildly
+30.0.10 O
+30.0.11 brisk, redirecting
+30.0.12 scholarly
+30.0.13 r, excited
+30.0.14 O
+30.0.15 i
+30.0.16 q, eager
+30.0.17 grave storytelling
+30.0.18 sly, intrigued
+31.0.0 g
+31.0.1 eerie
+31.0.2 irritated
+31.0.3 calmly explaining
+31.0.4 distasteful
+31.1.0 grumbling
+31.1.1 disappointed
+31.1.2 dry irony
+31.1.3 joking
+31.1.4 {sighs} weary resignation
+31.2.0 w
+31.2.1 businesslike
+31.2.2 j, teasing
+31.2.3 w
+31.2.4 firm instructions
+31.2.5 7
+32.0.0 wary /3/ sarcastic
+32.1.0 reading aloud, skeptical
+32.1.1 cocky
+32.1.2 all business
+32.1.3 flat, naming a price
+32.1.4 confident
+32.1.5 {laughs} mocking loudly
+32.1.6 {laughs} amused and gruff /2/ curt
+32.1.7 menacing
+32.1.8 cool, defiant
+32.1.9 D
+32.1.10 m, amused
+32.2.0 D
+32.2.1 shaken, breathless
+32.2.2 D
+32.2.3 V
+32.3.0 a, sarcastic
+32.3.1 unflappable deadpan
+32.3.2 curious, calming down
+32.3.3 satisfied, proud
+32.3.4 offhand, quietly showing off
+32.3.5 I, upset
+32.3.6 l, admiring
+32.3.7 proud, calm
+32.3.8 v, hopeful
+32.3.9 gentle
+32.3.10 v, wistful
+32.3.11 y
+32.4.0 earnest / alarmed
+32.4.1 Y, devoted and sleepy
+33.0.0 breezy and amused /3/ businesslike
+33.0.1 startled
+33.0.2 casual
+33.0.3 cynical
+33.0.4 flat shrug
+33.0.5 skeptical and impatient
+33.1.0 scholarly
+33.1.1 w
+33.1.2 curious, guessing
+33.1.3 meaningful correction
+33.1.4 0
+33.1.5 storytelling, dramatic
+33.1.6 0, grand
+33.1.7 amused
+33.1.8 admiring
+33.1.9 reciting with admiration
+33.1.10 baffled
+33.1.11 curt and dry
+33.1.12 w
+33.1.13 r, excited
+33.1.14 amused /2/ curious
+33.1.15 excited, rapid-fire /4/ sheepish
+33.1.16 dry
+34.0.0 cocky and pumped
+34.0.1 i
+34.0.2 nervous gulp
+34.0.3 w
+34.1.0 E, delighted
+34.1.1 c
+34.1.2 blunt, sassy
+34.1.3 dreamy and serene
+34.1.4 3, reminiscing
+34.1.5 3, detached
+34.1.6 3, eerie calm
+34.1.7 H, urgent
+34.1.8 3, blissful
+34.1.9 stern, falsely gentle
+34.1.10 m, defiant
+34.1.11 O
+34.2.0 U, frantic
+34.2.1 relaxed and casual
+34.2.2 Z, horrified
+34.2.3 defensive
+34.2.4 u, frantic
+34.2.5 grim admission
+34.2.6 casually reassuring
+34.2.7 furious, shouting
+34.3.0 D
+34.3.1 Z, outraged
+34.3.2 sarcastic and exasperated
+35.0.0 focused /3/ realization
+35.0.1 G, ominous
+35.0.2 determined
+35.1.0 overly friendly
+35.1.1 overly enthusiastic /2/ awkward, trailing off
+35.1.2 k, knowing
+35.1.3 brisk and direct
+35.1.4 skeptical
+35.1.5 smug, enjoying the upper hand
+35.1.6 7, admiring
+35.1.7 w
+35.1.8 genuinely impressed
+35.1.9 w, sly
+35.2.0 w, reflective
+35.2.1 c, grinning
+35.2.2 i
+35.2.3 g
+35.2.4 w
+36.0.0 brisk, over the wind
+36.0.1 helpful /2/ scholarly
+36.0.2 scholarly speculation
+36.0.3 4
+36.0.4 quiet realization
+36.0.5 lecturing
+36.0.6 lecturing, precise
+36.0.7 pleased realization
+36.0.8 mysterious
+36.0.9 explaining
+36.0.10 E, realizing
+36.0.11 G
+36.0.12 G, hushed
+36.0.13 excited, ideas tumbling out
+36.0.14 grave
+36.0.15 t, awed
+37.0.0 T, dry
+37.0.1 wary
+37.0.2 bleak
+37.0.3 T, muttering
+37.1.0 bleak
+37.1.1 5, droning
+37.1.2 d
+37.1.3 stiff and officious /4/ fake cheerful
+37.1.4 d
+37.1.5 h, calculating
+37.1.6 T
+37.1.7 W, dismayed
+38.0.0 brisk, fake cheerful
+38.0.1 harsh
+38.0.2 O
+38.0.3 1
+38.0.4 1
+38.0.5 1
+38.0.6 {sighs} resigned and fond
+38.0.7 1
+38.0.8 f, careful
+38.0.9 1
+38.0.10 h, panicked realization
+38.0.11 B, exasperated
+38.0.12 1
+39.0.0 i
+39.0.1 w
+39.0.2 w
+39.1.0 bleak
+39.1.1 q, tentative
+39.1.2 startled, fearful
+39.1.3 reassuring /2/ polite inquiry
+39.1.4 {groans} miserable and weary
+39.2.0 w
+39.2.1 faded pride
+39.2.2 grim
+39.2.3 storytelling, uneasy
+39.2.4 resigned shrug
+39.2.5 g
+39.2.6 dry understatement
+39.2.7 h, awed
+39.2.8 h, awed
+39.2.9 g, shuddering
+39.2.10 bitter
+39.2.11 falsely polite
+40.0.0 g
+40.0.1 m, falsely polite
+40.0.2 s, cool
+40.0.3 dreamy, smug
+40.0.4 m, grinning
+40.0.5 icy, polite
+40.1.0 chagrined
+40.1.1 wry and amused
+40.2.0 u
+40.2.1 {groans} in pain, strained
+40.2.2 p, strained
+40.2.3 r, determined
+40.3.0 dramatic and fast /2/ deadpan shrug
+41.0.0 skeptical
+41.0.1 b
+41.0.2 guarded and probing
+41.0.3 Q, defensive
+41.0.4 4
+41.1.0 exasperated
+41.1.1 bored
+41.1.2 s
+41.1.3 condescending
+41.1.4 B
+41.1.5 probing
+41.1.6 Q, alarmed
+41.1.7 measured
+41.1.8 deliberate, pointed
+41.1.9 4
+41.1.10 regretful, firm
+41.1.11 cold, defiant
+41.2.0 D
+41.2.1 N, breathless
+41.2.2 D
+41.2.3 alarmed
+41.2.4 G, slow and dramatic
+42.0.0 atmospheric
+42.0.1 brisk summons
+42.0.2 0, admiring
+42.0.3 w, storytelling
+42.0.4 r, excited
+42.0.5 g
+42.0.6 0, hopeful
+42.0.7 r, determined
+42.1.0 i
+42.1.1 focused, scanning
+42.1.2 i
+42.1.3 i
+42.1.4 amused
+43.0.0 e
+43.0.1 relentlessly perky
+43.0.2 x
+43.0.3 x, muttering
+43.0.4 bleak
+43.0.5 uneasy /4/ alarmed
+43.0.6 drowsy, eerie
+43.0.7 dazed /3/ quietly sad
+43.1.0 x, disgusted
+43.1.1 relieved
+43.1.2 bleak
+43.1.3 eerie
+43.1.4 shaken /4/ angry
+44.0.0 i
+44.0.1 {groans} frustrated
+44.0.2 O
+44.0.3 D
+44.0.4 dry
+44.1.0 u
+44.1.1 6, fussy
+44.1.2 F, impatient
+44.1.3 curt
+44.1.4 sly threat
+44.1.5 grudging
+44.1.6 flat and firm
+44.1.7 sudden relief /3/ sour
+44.1.8 sarcastic
+44.2.0 suspicious, under his breath
+44.2.1 O
+44.2.2 urgent, shouting over gunfire
+44.2.3 D, reveal
+45.0.0 amused realization
+45.0.1 {laughs} mock surprise
+45.0.2 grumbling /3/ casual offer
+45.0.3 respectful report
+45.0.4 k, explaining
+45.0.5 startled
+45.0.6 k, sly
+45.0.7 U
+45.1.0 smug, inviting him to watch
+45.1.1 D
+45.1.2 j, satisfied
+45.2.0 cold
+45.2.1 suspicious
+45.2.2 gruff storytelling
+45.2.3 quiet realization
+45.2.4 grim storytelling
+45.2.5 connecting the dots
+45.2.6 gruff
+46.0.0 confused
+46.0.1 x, baffled
+46.0.2 shocked
+46.0.3 D
+46.0.4 scoffing
+46.0.5 warning
+46.0.6 dismissive
+46.1.0 awed, ominous
+46.1.1 {groans} dismayed /2/ urgent command
+46.1.2 D
+46.1.3 O
+46.1.4 uneasy
+47.0.0 e, reading slowly
+47.0.1 bored deadpan
+47.0.2 low, indifferent
+47.0.3 curious
+47.0.4 bitter, proud
+47.0.5 flat command
+47.0.6 sarcastic
+47.0.7 w
+47.1.0 atmospheric
+47.1.1 casual curiosity
+47.1.2 low, deliberate
+47.1.3 horrified whisper
+47.1.4 flat /3/ curt order
+47.1.5 curious
+47.1.6 blunt
+47.1.7 wary curiosity
+47.1.8 cold, matter-of-fact
+47.1.9 q, wary
+47.1.10 flat
+47.1.11 curious and a little cheeky
+47.1.12 low, ominous
+47.1.13 w
+47.1.14 h, uneasy
+48.0.0 w
+48.0.1 i
+48.0.2 O
+48.0.3 w
+48.0.4 curious
+48.0.5 grim and heavy
+48.0.6 lecturing, folksy
+48.0.7 dry understatement
+48.1.0 c
+48.1.1 grim regret
+48.1.2 cocky confidence
+48.1.3 N
+48.1.4 4
+48.1.5 w
+48.2.0 musing quietly
+48.2.1 w
+48.2.2 O
+49.0.0 suspicious
+49.0.1 grim recognition
+49.0.2 i
+49.0.3 intrigued
+49.0.4 incredulous and indignant
+49.0.5 cocky
+49.0.6 laconic
+49.0.7 cocky
+49.0.8 laconic
+49.0.9 O
+49.0.10 sarcastic
+49.0.11 sly
+49.0.12 boisterous, mocking
+49.0.13 clipped haggling
+49.0.14 i
+49.0.15 2
+49.1.0 k, gleeful
+49.1.1 grand, mock-heroic
+49.1.2 surprised
+49.1.3 deadpan
+49.1.4 stern
+49.1.5 annoyed
+49.1.6 sheepish shrug
+49.2.0 uneasy
+49.2.1 offhand
+49.2.2 musing
+49.2.3 grim
+49.2.4 rueful /2/ decisive
+49.2.5 determined
+49.2.6 {sighs} grumbling and weary
+50.0.0 gritty
+50.0.1 h, wary
+50.0.2 E, delighted
+50.0.3 deadpan
+50.0.4 W, desperate
+50.0.5 deadpan
+50.0.6 bitter, controlled fury
+50.0.7 bitter, seething
+50.0.8 distant
+50.0.9 flat
+50.0.10 curious
+50.0.11 deadpan
+50.0.12 timid and nervous
+51.0.0 tense whisper
+51.0.1 tense whisper
+51.0.2 hushed
+51.0.3 joking under his breath
+51.0.4 F, hushed
+51.0.5 g, warning
+51.0.6 whining, jokey
+51.0.7 O
+51.0.8 flat, clinical deadpan
+51.0.9 curious
+51.0.10 dry
+51.1.0 grim humor, strained
+51.1.1 O
+51.1.2 Z, sudden
+51.1.3 shaken, dry
+51.1.4 fierce, shouting
+51.1.5 S, grim
+51.1.6 polite robotic voice /3/ grim
+51.1.7 earnest /3/ babbling in a trance
+52.0.0 T, bored
+52.0.1 casual
+52.0.2 evasive
+52.0.3 proud
+52.0.4 Q
+52.0.5 philosophical
+52.0.6 realizing
+52.0.7 flat
+52.0.8 direct and serious
+52.0.9 casual, chilling
+52.0.10 d, uneasy
+52.0.11 resolute, cold
+52.1.0 h, determined
+53.0.0 i
+53.0.1 horrified
+53.0.2 eerie
+53.0.3 r, grim
+53.0.4 brisk
+53.1.0 u, warning
+53.1.1 i
+53.1.2 matter-of-fact
+53.1.3 w
+53.1.4 proud, happy
+53.1.5 warm /2/ ominous
+53.1.6 warm invitation
+53.1.7 wary, trying to sound casual
+53.1.8 deadpan, whispering confidentially
+54.0.0 cool, confident
+54.0.1 c, bossy
+54.0.2 deferential
+54.0.3 sarcastic
+55.0.0 annoyed /3/ curious
+55.0.1 solemn
+55.0.2 relieved realization
+55.1.0 crisp and courteous
+55.1.1 confident name-dropping
+55.1.2 i
+55.1.3 curious
+55.1.4 grim and blunt
+55.1.5 {sighs} weary lecturing /4/ businesslike
+55.1.6 perfectly deadpan
+55.1.7 w, gently chiding
+55.1.8 sheepish and apologetic
+55.1.9 gracious
+56.0.0 w
+56.0.1 P, expectant
+56.0.2 confident
+56.0.3 generous, firm
+56.0.4 H, persuasive
+56.0.5 musing, tasting the phrase
+56.0.6 intense, explaining
+56.0.7 i
+56.0.8 firm conviction
+56.0.9 astonished
+56.0.10 wry and amused
+56.0.11 passionate
+56.0.12 skeptical
+56.0.13 inspired
+56.0.14 grave warning
+56.0.15 i
+56.0.16 t
+56.0.17 g
+56.0.18 D, climactic
+57.0.0 intense
+57.0.1 urgent
+57.0.2 explaining
+57.0.3 curious
+57.0.4 G, hushed
+57.0.5 analytical
+57.0.6 grand, grim
+57.0.7 d, grim
+57.0.8 determined
+57.0.9 urgent and insistent
+57.0.10 warning
+57.0.11 urgent, pleading
+57.0.12 l, knowing
+57.0.13 dry
+57.0.14 v, wry
+58.0.0 curious
+58.0.1 excited, bursting with news
+58.0.2 s, gallows humor
+58.0.3 baffled
+58.0.4 frightened, flat
+58.0.5 l, wry
+58.0.6 curious
+58.0.7 t, hesitant
+58.0.8 x, teasing
+58.0.9 M, lecturing
+58.0.10 u, hurried
+58.1.0 D
+58.1.1 urgent and clipped
+58.1.2 u, angry
+58.1.3 g
+58.1.4 worried
+58.1.5 shouting over noise
+58.1.6 panicked
+58.1.7 O
+58.1.8 exasperated
+58.1.9 {exhales} relieved
+58.1.10 urgent and fast
+58.1.11 sarcastic /2/ scared whisper
+58.1.12 sly, confident
+59.0.0 w
+59.0.1 cautious
+59.0.2 brisk
+59.0.3 U, strained
+59.0.4 i
+59.0.5 focused
+59.0.6 grim resolve
+59.1.0 strained /3/ wry
+60.0.0 puzzled /3/ annoyed
+60.0.1 a, struggling
+60.0.2 eerie
+60.0.3 O
+60.0.4 worried
+60.1.0 7, cheeky
+60.1.1 mocking, folksy
+60.1.2 sarcastic
+60.1.3 irritated
+60.1.4 B, cocky
+60.1.5 k, sinister
+60.2.0 j, impatient
+60.2.1 folksy
+60.2.2 curt
+60.2.3 f, scolding
+60.2.4 mocking
+60.2.5 dull
+60.2.6 hollow
+60.2.7 breezy sarcasm
+60.2.8 boisterous
+60.2.9 gloating shout
+60.2.10 cold threat
+60.2.11 mocking laughter
+60.2.12 grim
+60.2.13 sly threat
+60.3.0 smug satisfaction
+61.0.0 g
+61.0.1 chanting a powerful incantation
+61.0.2 j, teasing
+61.0.3 Y, relieved
+61.0.4 wary and skeptical
+61.0.5 wry
+61.0.6 r, admiring
+61.0.7 H, intense
+61.0.8 awed, proud
+61.0.9 firm
+61.0.10 resolute
+61.1.0 focused
+61.1.1 helpful
+61.1.2 urgent
+61.1.3 commanding
+61.1.4 G, triumphant
+61.1.5 alarmed concern
+61.1.6 calm, strained
+61.1.7 fierce
+61.1.8 hopeful, tender
+61.1.9 warm /2/ brisk
+62.0.0 cheeky
+62.0.1 snapping angrily
+62.0.2 T, wary
+63.0.0 cocky
+63.0.1 i
+63.0.2 urgent
+63.0.3 dawning realization
+63.1.0 4
+63.1.1 4
+63.1.2 intrigued
+63.1.3 stunned realization
+63.1.4 wry /2/ wary
+63.1.5 h, alarmed
+63.1.6 grim
+63.1.7 horrified, urgent
+64.0.0 frustrated
+64.0.1 furious shout
+64.0.2 exhilarating
+64.0.3 N, sly
+64.0.4 u, warning
+64.0.5 N
+65.0.0 angry and impatient
+65.0.1 tense
+65.0.2 dull
+65.0.3 I, outraged
+65.0.4 frustrated /3/ fierce
+65.0.5 urgent, thinking fast
+65.0.6 desperate shouting for help
+65.0.7 utterly deadpan
+65.0.8 V, stirring
+65.1.0 alarmed, fierce
+65.1.1 determined
+65.1.2 eager, determined
+65.1.3 V, rousing
+66.0.0 cold, deliberate
+66.0.1 indifferent
+66.0.2 grave storytelling
+66.0.3 recognizing
+66.0.4 suspenseful
+66.0.5 knowing
+66.0.6 proud
+66.0.7 intense
+66.0.8 wistful
+66.0.9 plain
+66.0.10 cold
+66.0.11 tense
+66.0.12 bitter
+66.0.13 proud, firm
+66.0.14 seething
+66.0.15 pleading, weary
+66.0.16 cold, final
+67.0.0 excited
+67.0.1 barking orders
+67.0.2 B, exhilarated
+67.0.3 w, breathless
+67.0.4 V
+67.1.0 furious shouting
+67.1.1 M, storytelling
+67.1.2 p, screaming
+67.1.3 L, relieved
+68.0.0 D
+68.0.1 alarmed
+68.0.2 w
+68.0.3 cold, satisfied
+68.0.4 N, focused
+68.0.5 desperate
+68.0.6 indifferent shrug
+68.0.7 horrified
+68.0.8 cold triumph
+68.1.0 F, decisive
+68.1.1 G, building
+68.1.2 cocky, triumphant commercial
+69.0.0 grumbling
+69.0.1 puzzled
+69.0.2 fond
+69.0.3 formal report
+69.0.4 gracious
+69.0.5 hushed
+69.0.6 uneasy
+69.0.7 alert
+69.0.8 quiet, chilling
+69.0.9 uneasy
+69.0.10 F, quiet
+70.0.0 h
+70.0.1 U, alarmed
+70.0.2 h, cunning
+70.1.0 N, strained
+70.1.1 grim
+70.1.2 9, determined
+70.1.3 m, gloating
+70.1.4 calm, dignified
+70.1.5 D
+70.1.6 icy, wry
+71.0.0 D, epic
+71.0.1 p, terrified
+71.0.2 joyful, fierce
+71.0.3 g, solemn and momentous
+71.1.0 awed
+71.1.1 i
+71.1.2 Y, hopeful
+71.1.3 warm, content
+71.1.4 warm
+71.1.5 warm

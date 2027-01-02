@@ -1,0 +1,172 @@
+# 4 | Bugs in Amber
+
+== wedding | bedroom:night | 1967 | Ilium | The wedding night | 442-445 | me=billy.p at=bed
++ valencia@bed2
+~tell The night of his daughter's wedding. The reception tent in the yard had orange and black stripes. Valencia snored like a band saw.
+> use window | Get up in the moonlight
+~dreamy Billy felt spooky and glowing, wrapped in cool fur full of static. His bare feet were ivory and blue.
+// Sleepless on the wedding night.
+
+== hall | hall | 1967 | Ilium | Guided by dread | 446-446 | me=billy.p
+~whisper He knew a flying saucer was coming for him. Dread told him when to stop. Its absence told him when to go on.
+> sneak door2 dread | Move only when the dread lifts
+* door1 | Empty rooms | ~sad His children's rooms stood empty. They were gone for good.
+// The moonlit hallway.
+
+== wrongnumber | bedroom:kid | 1967 | Ilium | Wrong number | 447-448 | me=billy.p
+! sfx ring
+~tell In Barbara's emptied room, her little Princess phone glowed on the sill. Then it rang.
+> use phone | Answer the phone
+drunk~dazed Operator? I wonder if you could give me the number of...
+~joke A drunk. Billy could almost smell his breath. Mustard gas and roses.
+* pile | Left behind | ~tell Everything she couldn't take on a honeymoon, heaped on the floor.
+* _ | Diet soda | ~wry A soda bottle boasted that it held no nourishment whatsoever.
+// The wrong number from the author.
+
+== champagne | living:night | 1967 | Ilium | Dead champagne | 449-451 | me=billy.p
+> use bottle | Open the leftover champagne
+~flat No pop. The champagne was dead. So it goes.
+~tell An hour to kill before the saucer. Billy turned on the late movie.
+> use tv | Watch the late movie
+// Dead champagne and the late movie.
+
+== rewind | sky | 1944 | The late movie | The war, backwards | 451-455 | me=billy
+~dreamy Billy came slightly unstuck and watched the war movie backwards.
+> rewind 14 | Run the war backwards
+@0
+~awe Riddled bombers lifted off backwards from England.
+@1
+~awe German fighters sucked the bullets and shrapnel back out of planes and men.
+@2
+~awe Over a burning city the bombers drew the fires up into steel cylinders and tucked them neatly away.
+@3
+~tender Back home, women in factories took the bombs apart. The minerals were hidden deep in the ground, never to hurt anyone again.
+@end
+~dreamy The fliers became schoolboys. Everyone became a baby, Billy supposed, until all humanity worked together to make two perfect people, Adam and Eve.
+// The war film in reverse.
+
+== saucer | suburb:night | 1967 | Ilium | The owl song | 456-459 | me=billy.p
+~tell Out onto the wet lawn. Billy wouldn't look up. He'd see it soon enough.
+> go mid | Walk out into the yard
+! sfx owl
+! sfx bark
+! show saucer beam
+! light beamlight
+! light fill
+! fx flash
+~awe A cry like a melodious owl. A saucer a hundred feet across, pulsing purple, hung over him.
+! show lad1 lad2 rung*
+billy~dazed Well. Here it is.
+> climb 6 | Take hold of the ladder
+~tell A zap gun froze his will. The rung held his hands fast and reeled him in.
+* tent | The wedding tent | ~wry Orange and black stripes, like the banners on the prison trains.
+// The abduction.
+
+== whyme | saucer:lock | 1967 | Aboard the saucer | Why me? | 460-467 | me=billy.p
+~tell Two yellow eyes at the peepholes. The Tralfamadorians spoke through a computer and a kind of electric organ.
+tralf~warm Welcome aboard, Mister Pilgrim. Any questions?
+? ~nervous Why me?
+? ~confused Why are you taking me?
+tralf~calm That is a very Earthling question. Why you? Why us? Why anything? Because this moment simply is.
+tralf~curious Have you ever seen bugs trapped in amber?
+billy~confused Yes.
+tralf~calm Well, here we are, Mister Pilgrim, trapped in the amber of this moment. There is no why.
+> hold 2 breathe | Breathe the sleeping gas
+~tell They strapped him into a yellow recliner stolen from a Sears warehouse. The acceleration flung him back to the war.
+* _ | Ladybugs | ~tell Billy kept a paperweight of amber with three ladybugs inside.
+// Why me; bugs in amber.
+
+== nosleep | boxcar | December 1944 | Crossing Germany | Where can I sleep? | 468-487 | me=billy.y
++ hobo@a pow1@b pow2@c
+~weary The train crept east at two miles an hour, leaving cars at prisons, growing shorter.
+~dazed A click from the rails. A year seemed to pass. Then another click.
+> use floor | Try to lie down
+pow1~disgust Pilgrim? Is that you? Get out of here!
+pow2~angry Keep away! You yell and kick in your sleep.
+billy~confused I do?
+pow1~angry And whimper!
+billy~plead Where can I sleep?
+pow2~cold Not with me.
+pow3~angry Keep away from here, Pilgrim!
+~sad Nearly everyone had a horror story about Billy asleep. So he slept standing up, or not at all.
+> hold 3 cling | Cling to the corner brace
+* _ | No more food | ~sad Food had stopped coming through the vents, and every night was colder than the last.
+// Billy is shunned in the boxcar.
+
+== ninth | boxcar | January 1945 | Crossing Germany | The ninth day | 488-494 | me=billy.y enter=cut
++ hobo@floor
+hobo~weary This ain't bad. I can be comfortable anywhere.
+> use hobo | Kneel by the hobo
+hobo~whisper You think this is bad? This ain't bad.
+~solemn On the ninth day the hobo died. So it goes.
+~tell That same day, in the car ahead, Roland Weary died of gangrene from his ruined feet.
+weary~dazed Who killed me? Who killed me?
+pow3~cold Billy Pilgrim killed you.
+~cold Every man in that car learned the answer.
+// The hobo and Weary die on the ninth day.
+
+== arrive | railyard:camp | January 1945 | A prison siding | Coats of the dead | 495-506 | me=billy.y
++ guard@a guard2@b
+~tell On the tenth night the door opened beside a camp first built to exterminate Russian prisoners.
+guard~tender Komm, komm. Slowly now.
+~wry The guards cooed like doves. Prisoners were a liquid that would flow toward light.
+> go a | Let them help you down
+~fear Billy was sure he'd shatter like glass if he dropped.
+> use coats | Take an overcoat
+~solemn The heaps weren't hay. They were frozen overcoats taken from dead prisoners. So it goes.
+~joke Billy's was so small and crumpled it looked like a big black three-cornered hat, with a dead furry animal stuck to it.
+* heaven | Heaven on wheels | ~bitter In the guards' car the table was set again. Dinner was served.
+* car | The last one aboard | ~sad The hobo couldn't flow. He was stone now.
+* _ | Newton's third law | ~joke When Billy coughed, his body obeyed Newton. Every action has an equal and opposite reaction. Useful in rocketry.
+// Arrival at the camp; the overcoats.
+
+== gates | camp | January 1945 | Prison camp | A face like a radium dial | 507-510 | me=billy.y
++ russian@rus
+! sfx bark
+~tell Thousands of low, dark sheds. Somewhere a dog barked like a bronze gong.
+> go wire | Walk past the wire
+> look russian | Meet the Russian's eyes
+~tender A lone Russian looked into Billy's soul with sweet hope, as if Billy might bring good news.
+// The first Russian prisoner.
+
+== delouse | showers | January 1945 | Delousing station | Sixty-eight days | 511-521 | me=billy.y fx=steam
++ derby@a lazzaro@b guard@c
+~confused A glaring white-tiled room. Billy thought it might be Tralfamadore. It was a delousing station.
+guard~disgust What kind of army sends a weakling like this to the front?
+> all derby lazzaro | Notice the other prisoners
+@derby
+~warm Edgar Derby, forty-four, a high school teacher from Indianapolis. He'd pulled strings to enlist. He had cradled Weary's head as he died.
+~solemn In sixty-eight days a firing squad would kill him in Dresden. So it goes.
+@lazzaro
+~cold Paul Lazzaro, a tiny car thief from Cicero, Illinois, covered in scars. He'd promised Weary revenge and was looking for Billy.
+@end
+> hold 2.5 scald | Endure the scalding water
+~tell Scalding water that stung without warming. Their clothes went through poison gas. Billions of lice died. So it goes.
+* _ | Contemporary Problems | ~wry Derby taught Contemporary Problems in Western Civilization and coached tennis.
+// The delousing station; Derby and Lazzaro introduced. Nudity kept off-screen.
+
+== infancy | nursery | 1922 | Ilium | Fresh from the bath | 522-523 | me=billy.kk
++ mother@a
+~tender Billy zoomed back to infancy, just bathed, in a rosy room full of sun.
+mother~tender There we are. Who's my sweet boy?
+> mash 5 coo | Gurgle and coo
+// Infancy.
+
+== putt | field:golf | A summer Sunday | Ilium | An eight-foot putt | 524-525 | me=billy.g
++ golfer@a lion@b
+~wry Then a blazing Sunday on the golf course with three other optometrists.
+> power putt | Sink the eight-foot putt
+golfer~joy Beautiful putt, Billy!
+! fx dim
+~dazed He bent for the ball, the sun slipped behind a cloud, and he was gone.
+// The golf putt.
+
+== freewill | saucer | 1967 | Three hundred million miles out | Only on Earth | 526-531 | me=billy.p at=s1 lock=1
+billy~confused Where am I? How did I get here?
+tralf~calm In another lump of amber, three hundred million miles from Earth, bound for a time warp.
+tralf~calm Earthlings are the great explainers. To me all time is all time. It doesn't change. It simply is.
+? ~curious Sounds like you don't believe in free will.
+? ~nervous Couldn't I have done something else?
+tralf~wry I've visited thirty-one inhabited worlds and studied a hundred more. Only on Earth is there any talk of free will.
+* cargo | Stolen furniture | ~joke The hold was crammed with Sears merchandise for Billy's habitat.
+// Free will.

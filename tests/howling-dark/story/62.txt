@@ -1,0 +1,33 @@
+# 62 | The Limits of Reason | 503-507
+: Show Aranata the scale of humanity and refuse to bow.
+@ pavilion | The pavilion, another day
+> here | Reject a cynical proposal | 503
+varro: {sly hush} We might steer their raids toward Norman space.
+hadrian: {firm} We aren't at war with the Normans.
+jinan: {cold} Nor do I like aiming them at foreign powers.
+> search | Reveal the map of the galaxy | 503-504
+- Red point [holo] | ~{calm} Our position, where the Norma Arm meets the core.
+- Orange cluster [holo] | ~{cold} Every world the Cielcin had struck across the Veil.
+- Blue expanse [holo] | ~{proud} The full breadth of the Empire and its neighbours.
+>>
+smythe: {firm} This is not a war you can win.
+aranata: {awe} So many. We will not be your slaves!
+hadrian: {firm} Not slaves. Neutral equals.
+aranata: {angry} There is no such thing.
+> struggle 1 | Hold the captive's chain | 505-506
+nobuta: {angry} Get away! She's mine!
+>>
+hadrian: {warm} Are you hurt?
+captive: {plead hush} No one can help me now.
+~{fear} I recoiled, and the faint spark in her eyes went out.
+> here | Refuse to apologise | 506-507
+aranata: {angry} Apologise!
+? {pain} His hand closed on my throat.
+* valor | {act} Say nothing. | ~{tense} Weapons hummed to life around us.
+* guile | {act} Hold his gaze. | ~{tense} To yield now was to lose everything.
+.
+kharn: {command} What a farce. Release him!
+aranata: {menace3} Touch my child again and I will kill you.
+hadrian: {cold} Enough posturing. Sit down, my prince.
+= The language of power | {proud} Predators respect strength. For a moment, Aranata yielded.
+% The captive's plea is softened and the sexual undertone of the mistranslation is omitted.

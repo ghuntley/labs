@@ -1,0 +1,29 @@
+# 54 | Bringing Storm | 439-445
+: Receive Knight-Tribune Smythe aboard the Demiurge.
+^ {tense} The Empire had come to Vorgossos, and Dame Raine Smythe came with it.
+@ demiurge | The Demiurge, landing bay
+> talk smythe | Greet Dame Raine Smythe | 439-441
+smythe: {firm} Captain Lin. Lord Marlowe. Is our host not joining us?
+hadrian: {dread} Oh, he's here.
+lin: {firm} The Cielcin haven't arrived. I gave Sagara little choice.
+smythe: {tired} What shall I do with you, Marlowe? You've put me in a fine spot.
+? {wry} The tribune waited for my answer.
+* valor | {proud} I followed your orders, ma'am. | smythe: {wry} Perhaps it will work in our favour yet.
+* mercy | {calm} Whatever serves the mission. | smythe: {firm} Then help us out of this.
+.
+smythe: {firm} Hauptmann sent his own translator, but I've told him you're useful. See that you are.
+= Five hundred | {firm} The Schiavona carries five hundred legionnaires. The Cielcin are to bring a similar number.
+> follow yume | Follow Yume through the twisting corridors to Kharn | 442
+& ~ {awe} The hallways curved upward and plunged down, yet the floor stayed always beneath our feet.
+@ flames | The hall of blue flames
++ smythe crossflane
+> here | Witness the audience | 442-445
+kharn: {cold} Welcome, Tribune. Did you bring what was promised?
+smythe: {firm} In my hold.
+crossflane: {cold} Five freighters.
+kharn: {command} Keep to your ship until the Cielcin come.
+smythe: {sly} Sooner, I hope. I'd like to discuss the future of Vorgossos.
+kharn: {menace3} Do not threaten me, Tribune.
+smythe: {wry} I merely look forward to a close working relationship. Good day.
+~{tense} We thought we had outwitted Saturn. He was older than the civilisation that worshipped Saturn.
+= Five freighters | {fear} Not coin. Something else, and the thought chilled me.

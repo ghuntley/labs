@@ -1,0 +1,23 @@
+# 58 | The Chalcenterite | 474-480
+: Face the aftermath of first contact and a warning from Tor Varro.
+@ imperial | ISV Schiavona, upper deck
+> here | Debrief with the officers | 474-476
+smythe: {tired} That went as well as could be hoped.
+lin: {angry} What kind of animal does that to a person?
+jinan: {sad} It was horrible.
+smythe: {firm} I intend to make a liar of you, Marlowe. No private meeting with Tanaran.
+hadrian: {curious} What are we offering them?
+varro: {calm} A ceasefire. Introductions to other clans. Trade. A felicitous relationship.
+lin: {mock} Felicitous.
+= Living ornaments | {cold} Among the Cielcin, keeping a useless, dependent slave is a mark of great status.
+> debate varro 2 | Answer Tor Varro | 477-480
+varro: {cold} You departed from the tribune's words. In future, keep to the script. Why are you even here, son of a lord?
++ {wry} Why are you? | varro: {firm} Duty. To mankind.
++ {firm} I'm here because it's right and I can act. | varro: {wry} An idealist, as Smythe said.
+- {act} Apologise and promise obedience. | varro: {calm} We shall see.
+>>
+varro: {firm} Speak our truth, or you're of no use.
+? {think} The scholiast expected a reply.
+* valor | {proud} There is only one Truth. | varro: {cold} I've read the Emesh records. I know your regard for it.
+* guile | {cold} I do my duty. | varro: {calm} That is all we ask.
+= Bronze badges | {wry} Varro wears his scholiast honours pinned like a soldier's medals.

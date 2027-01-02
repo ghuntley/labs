@@ -1,0 +1,29 @@
+# 60 | The Pavilion | 487-494
+: Open formal negotiations beneath a copy of Kharn's great tree.
+@ pavilion | The Garden aboard the Demiurge
++ smythe lin jinan varro
+> follow smythe | March with the Legions to the pavilion | 487-488
+soldier: {shout} Earth!
+kharn: {cold} Far enough. Leave your soldiers at the treeline.
+& ~ {awe} The same hills, the same river, the same tree, and above them a window onto the stars.
+>>
+kharn: {calm} History seldom happens, even to me.
+> here | Hear the opening terms | 489-490
+aranata: {cold} You have destroyed fifty-six of our clans. Why seek submission now?
+varro: {calm} We offer an immediate end to hostilities if you cease raiding our worlds.
+aranata: {scorn3} I have twenty-eight million mouths. Your colonies feed us. Shall my people starve for vermin?
+> debate varro 2 | Find a way to offer terms | 490-492
+smythe: {calm} We could trade you meat and cattle.
+aranata: {scorn3 loud} Trade! Am I a merchant?
++ {whisper} He thinks trade beneath him. Call it a gift, as Sagara did. | smythe: {firm} A gift, then!
++ {whisper} Their ships may rely on ice for shielding. That could be leverage. | varro: {curious} Are you certain?
+- {act} Offer a higher price. | nobuta: {angry} My father is no air merchant!
+>>
+aranata: {angry} Se Vattayu is gone. We will not be penned on your leavings!
+> here | Listen to Tanaran's litany | 493-494
+tanaran: {awe} We seek a new world. We have been watched since the dawn. As our air turned to poison, they lifted our eyes to the stars. But starlight was a greater poison.
+aranata: {angry} What are they whispering, wretch?
+? {tense} The captive translator trembled before the prince.
+* mercy | {firm} Stand. "We both want our peoples to live." | smythe: {cold} Please sit, Lord Marlowe.
+* guile | {act} Draw the prince's anger onto yourself. | ~{relief} The girl was forgotten. That was worth it.
+= Nahute | {tense} Seeker drones like flying metal serpents, carried by the Cielcin guard.

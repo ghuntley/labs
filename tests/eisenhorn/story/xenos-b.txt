@@ -1,0 +1,325 @@
+# x10 | The House of Glaw | 240.M41 | Gudrun
+= A conflict of jurisdiction. / The House of Glaw. / Stalking secrets.
+
+@ 95-96 rite manor:night | Dorsay Regency suite | Resist the intruders' psychic assault
+mode: resist
+with: Betancore
+Betancore: Aegis, rose thorn! Spectres, invasive, spiral vine.
+> They disarmed our flash charges and slid a spy-stick through the door. I hauled the first man in. The second spoke with the Will.
+* "Put the weapons down now." | Betancore's pistols fall. I hold on.
+* An old, practised mind | A blade of thought drives into my skull. I am outclassed.
+* A second, cruder psyker | Raw power without control. I sting him away.
+* Hold the sword | Windows rattle, glass bursts, and I am on my knees. My grip stays tight.
+>> Bequin bursts in screaming, and her blankness snuffs the storm like a vacuum on a fire.
+>>Voke: I am Inquisitor Commodus Voke.
+>>Eisenhorn: Well met, brother.
+
+@ 97-100 talk manor:night | Dorsay Regency suite | Broker a truce with Commodus Voke
+with: Voke, Heldane, Aemos, Bequin
+Voke: Eight months closing my net on Tanokbrey, and a grain merchant named Farchaval ruins it. I am discomforted by the soft, cunning ways of the radical. That way heresy lies.
+Eisenhorn: I think we both hunt House Glaw.
+Voke: I served with Angevin. I saw Pontius Glaw's corpse. But Angevin always suspected the taint ran deeper. On Sader VII I found traces of a hidden parent cult spanning many worlds.
+Eisenhorn: The cults changed their behaviour when Eyclone fell. His plan failed because the Pontius never came.
+Voke: I have searched the Glaw estate twice and found nothing.
+~ Voke insists his pupil Heldane accompany you to the estate.
+~p Accept. The Inquisition stands together. | "Then he had better do exactly as I instruct."
+~r Accept aloud and plan around him. | "Then he had better keep up." Heldane's eyes narrow.
+& Commodus Voke | Ancient, hunched and cased in augmetics. A puritan of Thorian leanings who served as noviciate to Absalom Angevin. He scorns stealth and rules by terror. Beside him I felt like a Horusian or a recongregator.
+& Golesh Heldane | Voke's hulking, shaven-headed pupil. Stronger than his master in raw power, far cruder in its use.
+
+@ 100-104 search manor:gold | Banqueting hall, House of Glaw | Study your hosts at dinner
+with: Fabrina, Bequin, Aemos, Kowitz
+set: banquet
+> Two hours west, a neo-gothic pile on a bluff, a golden dome on its east wing and veterans in emerald stormcoats at every door.
+Fabrina: Welcome to the House of Glaw. Today we look entirely to the future.
+* Portraits of the line [window] | Vernal in militia dress, Orchese hosting Sameter's royals, Lutine and Gyves at the hunt, and great Oberon with his hand on a globe of Gudrun. Carnodon pelts line the hall.
+* Urisel Glaw [person] | Commander of the militia. Bloated, hard-drinking, and uncannily like his ancestor Pontius.
+* Lord Oberon Glaw [person] | Lean and regal with a forked goatee. He humours a whooping cousin, but his eye is on the quiet ecclesiarch.
+* Gorgone Locke [person] | A raw-boned giant of a ship master with beaded red hair and sunken eyes.
+* Ecclesiarch Dazzo [person] | Kowitz, the garrulous buyer, says Dazzo leads a missionary order from the edgeworld Damask, sponsored by the Glaws.
+>>Heldane: Voke's charts in green, our sweeps in red. There are hidden rooms beside the wine vaults.
+>>Betancore: And tunnels under the courtyard. The roof is lousy with alarms.
+>>Eisenhorn: If I'm not back in an hour, start to worry.
+
+@ 105-106 sneak wild:storm | Rear yard of the Glaw estate | Cross the yard unseen to the hangars
+foes: soldier 3
+set: fountain
+> Rain, laser tripwires and two guards smoking beneath my perch. A touch of paranoia sends them trotting off.
+
+@ 107 rite industry:dim | Hangar parts store | Open the sealed cellar door
+mode: glossia
+* Daesumnor | Hapshant, a monodominant with no gift, swore the Emperor plants such instincts. The word from the séance opens the lock.
+
+@ 107-109 search study:dim | Hidden archive beneath the east wing | Eavesdrop on the conspirators
+with: Locke, Urisel
+* Locke's excuses [echo] | "Bargaining with that culture is hard work on the finest of days."
+* Urisel's complaint [echo] | "We've cancelled other enterprises, some very special to us."
+* Stone tablets [relic] | A bald man with watery eyes vouches for their archeoxenon provenance. "The saruthi are serious about their offer."
+* Glass-topped caskets [book] | Ancient texts kept like treasures of an Imperial library.
+>> Beyond a force screen, past the unconscious Kowitz, a bare chapel. On an obsidian altar, a fist-sized lump of quartz wound with gold circuitry.
+>>Kowitz: Step away from the Pontius, scum.
+& The saruthi | An alien culture with whom House Glaw is bargaining through Gorgone Locke.
+
+# x11 | The Noble Sport | 240.M41 | Gudrun
+= Revelations. / The noble sport. / Pacification 505.
+
+@ 110 fight tomb:warp | Chapel of the Pontius | Disarm Kowitz without your powers
+mode: null
+boss: Kowitz | gunman | 1
+set: altar
+> My psychic goad does nothing. The chapel is shielded, or something here drinks the power from the air.
+Eisenhorn: There's been a misunderstanding. I took a wrong turn.
+>> Kowitz falls, but not before sealing the door. Urisel's militia gather outside. Then something vast and dark pours into my mind from the altar.
+
+@ 111-114 rite prison:red | Glaw interrogation cell | Endure Gorgone Locke's questioning
+mode: resist
+with: Urisel, Locke, Oberon
+Urisel: Recognise this rosette, Eisenhorn? House Glaw is not afraid of your kind.
+Eisenhorn: Then you are very foolish indeed.
+* Defiance | I insult Locke to his face. His strousine scourge answers, and he promises I will never smile again.
+* "Ask me yourself." | I name the Pontius, hoping the word will kill them as it killed Crotes. It does not.
+* "It was aborted anyway." | Oberon admits Eyclone's work on Hubris had already been abandoned.
+* "Your darkest fear?" | "The man with blank eyes!" The answer surprises even me.
+* "What do you know of the true matter?" | "Nothing." Four hours I remember. Beyond that, nothing.
+& Never smile again | Locke's neural scourge deadened the nerves of my face. From that night I could no longer smile. I was born on DeKere's World; that much else he took from me.
+
+@ 114-115 talk prison:dim | Holding cell beneath the west wing | Regroup with your companions
+with: Aemos, Bequin, Heldane, Macheles
+Aemos: Lie still, old friend. Aegis insubstantial, before the deluge.
+> Betancore slipped the net. Bequin has torn her gown to strips tending my wounds.
+Heldane: We're as good as dead. No wonder my master leaves this to you suicidal radicals.
+Macheles: Are you really an inquisitor? You have taken us to our deaths!
+Heldane: Take this. Admylladox. Have you never been to a pit-fight?
+
+@ 116-119 fight arena:dawn | The pit beneath the golden dome | Survive the carnodons
+with: Heldane, Bequin
+boss: Carnodon | carnodon | 3
+foes: carnodon 1
+> Two hundred of the Glaw household bay from the tiers. I take a dagger and a hooked scythe from the rusty rack. Six metres and nine hundred kilos of striped muscle drag Macheles down.
+>> Heldane finishes the first beast and is mauled by the second. Bequin throws me her knife. I lever open its chain and ride it up into the shrieking crowd.
+
+@ 119-121 fight arena:fire | Tiers of the amphitheatre | Fight through the Glaw militia
+with: Betancore
+foes: soldier 3 / soldier 3, heavy 1
+boss: Captain Terronce | soldier | 2
+Eisenhorn: The Inquisition will show you no mercy!
+>> Urisel kills the carnodon with a hunting rifle and turns it on me. Needle fire from the awning cuts him down. Midas. Alarm bells ring across the estate.
+
+@ 122 duel tomb:dim | Tunnel beneath the stands | Take Urisel Glaw alive
+boss: Urisel Glaw | brute | 2
+>>Eisenhorn: There will be no redemption for you, sinner.
+>>Urisel: Oberon and Pontius will set every world of the Imperium ablaze! Glory to the Great Darkness of Slaanesh!
+
+@ 123-126 search battle:dawn | Grounds of House Glaw | Survey Pacification 505
+with: Betancore
+Betancore: A Battlefleet Scarus naval action. I called Voke. He went straight to the Lord Militant Commander.
+* Burning hangars [mark] | Erased by the lance batteries of the frigate Defence of Stalinvast.
+* The main facade [crate] | Four dropships of naval security against four hundred Glaw militia. In twenty-two minutes nearly three hundred defenders were dead.
+* The shattered east wing [mark] | Twenty metres gone where two militiamen charged with tube charges.
+* The cordon [person] | Two thousand raw Gudrunite riflemen ring the woods. The Glaws' cousin died trying to break through.
+* Secret hangars in the woods [device] | Several craft fled. One armoured launch was chased down over the sea. Oberon, Fabrina, Locke and Dazzo are unaccounted for.
+>> Ninety minutes in, Major Joam Joakells signals the action achieved. Only then does Voke's launch descend.
+
+# x12 | Uprising | 240.M41 | Gudrun
+= In the ruins of the great house. / Murmurings. / Uprising.
+
+@ 127-129 talk ruins:storm | Ruins of House Glaw | Compare findings with Voke
+with: Betancore, Madorthene, Voke
+Betancore: Long night. You're half-dead, Gregor.
+Eisenhorn: We're not done here.
+Madorthene: No trace of Oberon, Locke or Dazzo. The boats we burned in the valley showed no life signs.
+Betancore: Decoys.
+Voke: Now whose methods seem wise?
+> The altar is empty and the chapel no longer deadens my mind. The Pontius itself struck me down.
+Eisenhorn: They abandoned Eyclone for something greater. The true matter. It concerns the saruthi.
+Voke: House Glaw is destroyed. The matter is closed.
+> Voke was sure of his facts. His main failing, in my opinion.
+*? By the scullery door [echo] | For an instant the blank-eyed man stands across the yard, smiling.
+
+@ 129-131 deduce manor:night | Imperial Hospice, Grand Canal | Piece together the true matter
+with: Aemos, Fischig, Betancore
+> Sixty lengths of artificial nerve later, my face remains a mask. Fischig brings a gift from Maxilla: the verses of Juris Sathascine.
+? What is the Pontius? | Some essence of Pontius Glaw, meant to be fed by the dead of Hubris | A saruthi weapon | A key to the Glaw vaults | Lowink's image of it fits Eyclone's casket exactly, and Urisel spoke of Pontius as living.
+? Where does the trail lead now? | Damask, near uncharted saruthi space | Messina | Thracian Primaris | Kowitz named Damask. Locke and Dazzo have no records, and no one knows the pipe-smoker.
+>> News comes of bombings on Thracian, a seized liner, a poisoned hive on Messina. Then the ironclad Ultima Victrix explodes at anchor.
+>> For twenty-seven minutes Battlefleet Scarus fires on itself. Captain Estrum flees into the Warp with fifteen ships.
+>>Betancore: That doesn't just happen.
+>>Eisenhorn: Our unseen foe is making his influence felt.
+
+@ 132-135 talk prison:red | Beneath the Imperial Basilica | Judge why Urisel will not break
+with: Endor, Schongard, Voke, Urisel
+Endor: You are recovered, Gregor? Lord Inquisitor Rorken wants full disclosure. Schongard is here and Molitor is coming. We all hold pieces of the same puzzle.
+Eisenhorn: I'm decrying a system where we don't even trust each other.
+Schongard: Some monumental work has been done to his mind.
+Eisenhorn: There is no block. What awaits him is worth any hardship. Isn't that right, Urisel?
+Voke: What could be so?
+> I had some notion of the scale. The thought froze my soul.
+& Titus Endor | A fellow pupil of Hapshant and fellow Amalathian. Schongard, in his black iron mask, is a rabid monodominant; Konrad Molitor a radical I would sooner see outside the order.
+
+@ 135-136 talk cathedral:night | Imperial Cathedral of Dorsay | Choose your course as the sub-sector burns
+with: Endor
+> Two hives of Thracian rise under the badges of Chaos. Sameter follows, then Hesperus. History will call it the Helican Schism: eight months, millions dead.
+Endor: Perhaps there were others above the Glaws.
+~ Why would cults hidden for centuries throw themselves away at once?
+~p It is a diversion. Hunt the true matter. | Better that planets burn than that the true matter be accomplished.
+~r Whatever they seek is power. I must reach it first. | I told myself I went to destroy it.
+>> Which is why I went to Damask.
+& The Helican Schism | The Ophidian crusade was abandoned and Battlefleet Scarus turned on its own sub-sector. Estrum's fifteen ships were never found.
+
+# x13 | Damask | 240.M41 | Damask
+= Damask. / North Qualm. / Sanctum.
+
+@ 137-138 run waste:dusk | Flint scarps of Damask | Drive the old speeder toward the colonies
+mode: drive
+with: Betancore, Fischig
+set: balltrees
+Betancore: It's a piece of crap. Uclid had to strip in new relays.
+> Under a leaden, rusty sky the ball-tree forests drift with the wind like herds. Five colonies are on record. None answer.
+>> Grey, long-legged grazers bolt across our path and the speeder stalls beneath a blue meteor storm.
+
+@ 139-140 search swamp:dusk | Gillan's Acre | Search the vanished township
+with: Betancore, Fischig
+* Rusted tillers [device] | Half-swallowed by black mud in what was once a field.
+* Marker stone [statue] | "Gillan's Acre." Eight hundred souls lived here five years ago. Only stumps of wall remain.
+* Carved glyph [mark] | A sign of Chaos cut in fibre-wood. "A statement? A warning?" "Burn it immediately."
+* Maxilla's scan [slate] | Structures and working machines seventy kilometres south, among the volcanoes.
+*? Something in the night [echo] | That night the motion alarms around the hidden cutter tripped. Nothing was there.
+
+@ 140-142 sneak waste:fire | Above North Qualm | Scout the mining camp unseen
+with: Betancore, Fischig
+foes: soldier 3, beast 1
+set: volcano
+Betancore: The last survey showed no active volcanoes here.
+>> Guards in spiked armour walk bull-cygnids along the earthworks. Scholars in grey oversee covered trays. A psychic veil wraps the whole camp.
+>>Betancore: A giant. A horned giant in jewelled metal.
+>>Maxilla: Rosethorn. Sanctum.
+>> Ships have entered the system and the Essene withdraws. We are alone. At the mouth of the shed stands a horned giant in gold, yellow, purple and blood red. A Chaos Space Marine.
+& Sanctum | The one Glossia word I gave Maxilla: traffic has arrived, hide behind the star.
+
+# x14 | Return to the Flame Hills | 240.M41 | Damask
+= A tale of repression. / Rogue. / Return to the flame hills.
+
+@ 143-145 probe ship:dim | Gun-cutter crew bay | Learn the captive's story
+who: Rhizor
+with: Bequin, Aemos, Fischig
+Bequin: We've not been idle. Three came hiding among the ball-trees. I brought this one down.
+^ will | Gently draw out his name. | "Tymas Rhizor. Of Gillan His Acre, Goddes land." Aemos recognises old proto-Gothic and translates.
+^ mercy | Ask what befell his people. | Nine thousand settlers. Three years ago Archprieste Dazzo came from Messina with thirty priests and mining men. The farmers were worked to death in the pits.
+^ will | Show him the faces of the cabal. | Dazzo he knows. Locke he hates. The pipe-smoker is Girolamo Malahite, chief of the surveyors.
+^ guile | Let Fischig ask about the carved marker. | It marks the mass grave of all who resisted.
+
+@ 145-146 deduce ship:dim | Gun-cutter cockpit | Identify the fleet in orbit
+with: Betancore
+Betancore: At least twelve vessels, using the navy code Textcept. And the command identifier reads Estrum.
+? Why does a rogue fleet still use Imperial codes? | Only the officers know; the crews must not suspect | Estrum is still loyal | The codes were stolen by cultists | The chaos at Gudrun was cover for withdrawing ships loyal to Estrum.
+>>Aemos: Rhizor knows a cave that links to the mines.
+
+@ 146-148 run cavern:fire | Lava flues beneath the flame hills | Follow Rhizor through the psychic veil
+mode: pursue
+with: Rhizor, Bequin, Fischig
+> Fischig carries a heavy stubber with evident delight. Bequin's presence opens a dead spot in the veil, and we pass unseen.
+
+@ 148-151 search cavern:dim | Abandoned workings | Examine the plundered excavations
+with: Bequin, Fischig
+* Irregular octagons [mark] | Dull metallic tiles, each lopsided, all fitting seamlessly. The pattern hurts to look at.
+* Cut stonework [statue] | Pale, mica-flecked and not of this world. "This is old, but the damage is new." Bequin recalls the plundered wheel-graves of Bonaventure.
+* The workface [person] | Enslaved Damaskites uncover carvings under the lash. Locke and Malahite watch a rocksaw slice the faces into tablets like those beneath House Glaw.
+* A broken tablet [relic] | "It can be repaired," says Malahite. Locke kills the man who broke it anyway.
+
+@ 151-153 rite waste:fire | Landing yard, North Qualm | Tear your gaze from Mandragore
+mode: resist
+with: Fischig, Bequin, Rhizor
+set: cutter
+> The tablets go aboard a navy launch. Captain Estrum, Dazzo and Lord Oberon are all here, and Oberon is shouting at the Traitor Marine.
+Mandragore: ...slay you all and finish this work myself! My masters await!
+Oberon: You will abide by our pact, Mandragore!
+* Runes on the armour | Secrets older than time twitch along the gilded plate.
+* Promises and lies | I force my eyes away.
+* Dazzo's voice in every mind | "Mandragore Carrion, son of Fulgrim, champion of the Emperor's Children... never raise your hand to us again."
+>> The most potent psyker I have ever met backs a Chaos Marine down with thought alone. Fischig trembles. Rhizor curls in the ash. Bequin is gone.
+& Mandragore Carrion | A champion of the Emperor's Children bound by pact to House Glaw, armoured in gold, acid yellow, purple and red.
+
+# x15 | An Ill-matched War | 240.M41 | Damask
+= Exposed in the midst of the foe. / An ill-matched war. / Flight.
+
+@ 154-156 fight ruins:fire | Ruins of North Qualm | Fight clear of Dazzo's guards
+with: Fischig
+foes: soldier 3, beast 1 / soldier 3, beast 2
+> Without Bequin we stand naked inside the veil. Dazzo points straight at us.
+Eisenhorn: Move, chastener!
+Locke: Eisenhorn! You bastard!
+>> Rhizor dies under Locke's fire. I answer with a grenade. In a mining store I find blasting charges and leave another on top.
+>>Eisenhorn: Thorn wishes aegis. Razor delphus pathway. Pattern ivory!
+>>Betancore: Pattern confirm. In six.
+
+@ 157 run ruins:fire | Ash-choked lanes | Find Bequin before Dazzo finds you
+mode: flee
+with: Fischig
+Dazzo: Eisenhorn. You cannot hide. Show yourself.
+>> She cowers in an old wash-house, broken by the sight of Mandragore's runes. Inside her aura the pain stops.
+>>Betancore: Aegis, main yard in three, the heavens falling.
+
+@ 158-159 search study:dim | Glaw's quarters | Search Oberon Glaw's trunks
+with: Fischig, Bequin
+Fischig: Eisenhorn? What are you playing at?
+* First trunk [weapon] | A lasgun inlaid with the name Oberon.
+* Second trunk [relic] | Clothes and crude, unpleasant icons.
+* Third trunk [crate] | Surgical tools, a boxed dice game, more clothes. And wrapped inside them, something solid.
+>>Fischig: Satisfied?
+>> I would have smiled if Locke had left me able.
+
+@ 159-162 probe waste:fire | Landing yard, North Qualm | Bargain your way out
+who: Oberon
+with: Fischig, Bequin, Mandragore
+set: cutter
+Eisenhorn: One more step and this crate of tablets is gone.
+Oberon: For pity's sake, do as he says!
+^ seal | Have Midas train the cannons on you both. | "Shoot us and the crate is vaporised." "Weapons down!"
+^ seal | Order the interceptors recalled. | Estrum mutters into his vox. The fighters turn back.
+^ proof | Ask what the saruthi offer in return. | "I'm not about to tell you anything."
+^ guile | Insist on taking the crate as insurance. | Dazzo refuses. Oberon calls the bluff: "Set them down and I give you ten heartbeats."
+>>Eisenhorn: Now!
+>> They did not wait ten heartbeats. I hauled Fischig in as the ramp closed under fire.
+>>Mandragore: We're not here to offer you surety, flesh-blister. Only death.
+
+@ 162-163 run void:night | Above Damask | Evade the picket frigate
+mode: fly
+hero: Betancore
+Betancore: We're going to have some fun, then. There's always a picket on the blind side.
+>> Six interceptors follow us down toward a scarred green moon.
+
+# x16 | Void Duel | 240.M41 | Obol
+= Void duel. / Betancore's last stand. / Traces.
+
+@ 164-166 fight void:green | Canyons of Obol | Turn the hunt on the Lightnings
+mode: fly
+hero: Betancore
+foes: fighter 2 / fighter 2
+> Obol, smallest of Damask's fourteen moons. Midas corkscrews out of the dive ninety metres above the crater floor.
+Betancore: Mouse becomes cat.
+>>Betancore: Goodbye. ...Had enough yet? Time for some theatrics. Jettison, Uclid.
+>> Two tonnes of spares and all my grenades fake our destruction. We hide in a cave for sixty-six cold hours, until Maxilla signals "Nunc dimittis."
+
+@ 167-169 talk ship:gold | Bridge of the Essene | Learn where the heretics fled
+with: Maxilla
+set: viewport
+Maxilla: Are we all alive? My navigators read their warp-wake. They make for KCX-1288, in saruthi space. Thirty weeks.
+Eisenhorn: What do you know of the saruthi?
+Maxilla: Nothing. I've never travelled there.
+> A curiously brief answer. I show him what I took from Glaw's trunk.
+Eisenhorn: This is the Pontius.
+
+@ 169-171 probe ship:cold | Empty hold of the Essene | Interrogate Pontius Glaw
+who: Pontius
+with: Aemos, Bequin
+set: casket
+> Aemos seats the crystal in Eyclone's casket. Frost races across every wall.
+Pontius: What have you woken me to? Where is Urisel?
+^ guile | Ask what he was promised. | "Life..." It lashes out with its mind. Bequin's presence smothers the blow.
+^ seal | Order Aemos to disintegrate it. | "Wait! Wait!"
+^ proof | Lay out the Hubris scheme. | The nobles' life energies were to give him a body. "He promised!"
+^ guile | Claim his kin are captured. | "If you had them, you would not be asking. They are free and you are desperate."
+^ will | Demand the true matter. | "No." I tear the cables free.
+>>Bequin: Not much then.
+>>Eisenhorn: We're just beginning. We've got thirty weeks.
+& The Pontius | The preserved mind of Pontius Glaw, bodiless for two centuries, waiting for his family to make him whole.

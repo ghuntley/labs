@@ -1,0 +1,57 @@
+Howling Dark: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Howling Dark by
+Christopher Ruocchio (2019). All narration and dialogue was written anew for
+this game. Some material from the novel is omitted, abridged or softened.
+
+Ships, buildings, trees, props, creatures, effects, sound and the original
+score were made for this game. The following freely licensed assets were
+adapted, recoloured, costumed or retargeted for it.
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal. Some motion capture from the Rocketbox library above.
+
+TEXTURES AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+asphalt_02, belfast_sunset_puresky, burned_ground_01, cliff_side,
+coast_sand_01, cobblestone_04, concrete_wall_008, container_side,
+corrugated_iron_02, dark_paneled_wood, dark_wood, dry_ground_rocks,
+fabric_leather_02, forest_leaves_02, granite_tile, hangar_concrete_floor,
+industrial_workshop_foundry, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, kloppenheim_02_puresky, kloppenheim_06_puresky,
+large_grey_tiles, leafy_grass, long_white_tiles, marble_01,
+medieval_blocks_05, metal_plate, metasequoia_bark, monastery_stone_floor,
+qwantani_dusk_2_puresky, rock_face_03, rock_wall_08, rough_linen,
+rusty_metal_04, small_cathedral, snow_02, surgery, velour_velvet, warm_bar,
+white_plaster_02.
+
+VOICES
+Built with Fish Audio.
+Performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the pruned 4-bit edition drama-3-en-hi-gguf
+(https://huggingface.co/ps-naman/drama-3-en-hi-gguf). These Fish Audio
+Materials are licensed under the Fish Audio Community License, Version 1.0.
+Copyright (c) 39 AI, INC. All Rights Reserved. Only the finished recordings
+ship with the game. Fish Audio does not sponsor or endorse it.
+Each character's reference voice is an original synthetic voice designed
+from a written description with Qwen3-TTS VoiceDesign by the Qwen team,
+Alibaba Cloud (Apache 2.0). https://huggingface.co/Qwen
+Both models were run with audio.cpp (Apache 2.0).
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Cinzel and Alegreya Sans, SIL Open Font License 1.1.
+See OFL-Cinzel.txt and OFL-AlegreyaSans.txt.
+
+ENGINE
+three.js, MIT License, see MIT-three.txt.

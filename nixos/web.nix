@@ -189,6 +189,32 @@ in
         add_header Accept-Ranges "bytes";
       '';
 
+      # Top-level alias for Multiquine at /multiquine/ (reusing /art/multiquine/ and Nix store runtimes, zero duplicate blobs).
+      locations."= /multiquine".return = "302 /multiquine/";
+      locations."^~ /multiquine/runtimes/" = {
+        alias = "${quineRuntimes}/guests/";
+        extraConfig = ''
+          etag on;
+          add_header Cross-Origin-Opener-Policy "same-origin" always;
+          add_header Cross-Origin-Embedder-Policy "require-corp" always;
+          add_header Cross-Origin-Resource-Policy "same-origin" always;
+          add_header Cache-Control "public, max-age=2592000, immutable";
+          add_header Cloudflare-CDN-Cache-Control "public, max-age=2592000, immutable";
+        '';
+      };
+      locations."^~ /multiquine/" = {
+        alias = "${site}/art/multiquine/";
+        extraConfig = ''
+          etag on;
+          add_header Cross-Origin-Opener-Policy "same-origin" always;
+          add_header Cross-Origin-Embedder-Policy "require-corp" always;
+          add_header Cross-Origin-Resource-Policy "same-origin" always;
+          add_header Accept-Ranges "bytes";
+          add_header Cache-Control "public, max-age=300, stale-while-revalidate=86400";
+          add_header Cloudflare-CDN-Cache-Control "public, max-age=300, stale-while-revalidate=86400, stale-if-error=604800";
+        '';
+      };
+
       # games/ (packages/games.nix). Redirects are 302s so browsers don't
       # cache them, and the explicit slash redirects pre-empt nginx's own
       # 301 for directories.

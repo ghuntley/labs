@@ -1,0 +1,35 @@
+# 35 | The Gorgon | 287-294
+: Unmask the puppet Kharn has sent to test you.
+@ palace | Hadrian's suite
+> struggle 1 | Throw off the intruder | 287
+~{surprise} I woke in the dark with a stranger standing over me.
+>>
+naia: {pain} Please! You hurt me.
+hadrian: {command} Who are you?
+naia: {warm} Naia. The Master asked me to look in on you.
+= Lord Timon | {cold} My grandfather was killed by a homunculus servant. I kept my distance.
+> debate naia 2 | Resist her questions | 288-290
+naia: {curious} What troubles you here, soldier?
++ {tense} This place. Your master. | naia: {warm} He must think you important, or he would not have sent me.
++ {cold} You should leave. | naia: {curious} Then let us talk of something else. What are you drawing?
+- {act} Tell her everything about your mission. | ~{nervous} A strange fog pressed at my thoughts. I held my tongue.
+>>
+~{tense} To buy time I began to sketch. When she leaned close, I glimpsed a metal spur behind her ear.
+> here | Expose the watcher | 291-293
+hadrian: {angry} You're him. There's an implant behind your ear.
+kharn: {mock} You are a strange one. Doesn't she resemble your friend? You must care for her.
+? {angry1} He meant Valka.
+* valor | {cold} Get out. | kharn: {mock} I meant to honour you.
+* guile | {cold} You don't know me, Sagara. | kharn: {cold} I might have.
+* mercy | {angry} What have you done with the real Naia? | kharn: {cold} She waits asleep among the others for my summons.
+.
+kharn: {curious} I expected you to flee with the others.
+hadrian: {firm} I have work to do.
+kharn: {calm} I almost believe you.
+> here | Trade barbs over the painting | 293-294
+kharn: {curious} They said this painter frightened people. Why do you draw only in black? Are you afraid?
+hadrian: {wry} Is that why your palace is grey stone?
+kharn: {joke} You argue like an actor.
+hadrian: {angry3} Get out.
+= Cottages at Cordeville | {sad} A copy. The original perished with Earth.
+% The drugged seduction and sexual assault in this chapter are excluded. Only Kharn's surveillance through the puppet and the exchange about art remain.

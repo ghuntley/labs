@@ -1,0 +1,72 @@
+The Forever War: credits and licences
+
+An unofficial, abridged adaptation of the novel The Forever War by Joe
+Haldeman (1974). Dialogue is paraphrased. Some passages are omitted or
+altered.
+
+Fighting suits, Taurans, creatures, spacecraft, weapons, buildings, props,
+music and sound were made for this game. Models were built and baked in
+Blender. The following freely licensed assets were adapted, recoloured,
+simplified or retargeted.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES, ROCKS, PLANTS AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_beach_01, aerial_grass_rock, asphalt_02, bark_willow,
+belfast_sunset_puresky, blue_metal_plate, boulder_01, brown_mud_02,
+burned_ground_01, cliff_side, coast_sand_01, cobblestone_04,
+concrete_floor_02, concrete_pavement, concrete_slab_wall,
+concrete_tile_facade, concrete_wall_006, corrugated_iron, dark_rock,
+dirty_carpet, evening_road_01_puresky, factory_brick, farm_soil, fern_02,
+fir_sapling_medium, forest_ground_04, grass_medium_01, hangar_interior,
+hessian_230, hospital_room, island_tree_02,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_misty_morning_puresky,
+kloofendal_overcast_puresky, kloppenheim_03_puresky, large_grey_tiles,
+leafy_grass, leaves_forest_ground, marble_01, metal_plate, metal_plate_02,
+moon_lab, moon_meteor_01, moon_rock_03, mossy_rock, namaqualand_boulder_02,
+namaqualand_boulder_04, painted_plaster_wall, pebbles, quarry_04_puresky,
+qwantani_night_puresky, raked_dirt, rock_07, rock_face_01, rock_face_04,
+rocks_ground_02, rubber_tiles, searsia_lucida, seaworn_sandstone_brick, snow_02, snow_field_aerial,
+snow_field_puresky, stacked_stone_wall, studio_small_09, terrazzo_tiles, tree_small_02,
+warm_bar, weathered_planks, wood_floor.
+
+MUSIC
+Rendered with FluidSynth and the FluidR3_GM soundfont by Frank Wen (MIT).
+
+VOICES
+Built with Fish Audio.
+Performed with Fish Audio Drama 3, https://huggingface.co/fishaudio/drama-3,
+using the compressed drama3-small derivative by pentacoxian-dev,
+https://huggingface.co/pentacoxian-dev/drama3-small-GGUF.
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved.
+Fish Audio does not sponsor or endorse this game. The model is not
+distributed with the game. The recorded output may not be used to train
+or improve other speech or audio generation models.
+
+Every character voice was designed for this game from a written description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign by the Qwen team, Alibaba Cloud,
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+Apache License 2.0. No actor or narrator was cloned.
+
+Both models ran through audio.cpp, https://github.com/0xShug0/audio.cpp.
+
+FONTS
+Barlow and Courier Prime, SIL Open Font License 1.1.
+See fonts/OFL-barlow.txt and fonts/OFL-courier.txt.
+
+ENGINE
+three.js, MIT License.

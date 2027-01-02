@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Hammer's Slammers · Hover tank combat</title>
+<meta name="description" content="Command a 170-ton hover tank through the wars of Hammer's Slammers. Thirty-three fully voiced chapters, open contracts and live co-op operations.">
+<meta name="theme-color" content="#12140f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="stylesheet" href="style.css?v=74ce3c65">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/bot.js":"./core/bot.js?v=687bbbe5",
+"./core/campaign.js":"./core/campaign.js?v=b7dbc2c0",
+"./core/codex.js":"./core/codex.js?v=563eb357",
+"./core/contract.js":"./core/contract.js?v=ace5339c",
+"./core/missions.js":"./core/missions.js?v=60276e2c",
+"./core/net.js":"./core/net.js?v=ea0f5c61",
+"./core/op.js":"./core/op.js?v=66becd2a",
+"./core/sim.js":"./core/sim.js?v=5995fbb5",
+"./core/story.js":"./core/story.js?v=119e9830",
+"./core/tuning.js":"./core/tuning.js?v=3ade3fd1",
+"./core/units.js":"./core/units.js?v=519c6ca7",
+"./core/util.js":"./core/util.js?v=e27b2162",
+"./core/voicekey.js":"./core/voicekey.js?v=162c48eb",
+"./core/world.js":"./core/world.js?v=645094fb",
+"./js/audio.js":"./js/audio.js?v=7894302b",
+"./js/cues.js":"./js/cues.js?v=d7bec048",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=4c8d49a3",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=eaed9a2c",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=2823a108",
+"./js/gfx/models.js":"./js/gfx/models.js?v=47d8e08d",
+"./js/gfx/post.js":"./js/gfx/post.js?v=60741ceb",
+"./js/gfx/render.js":"./js/gfx/render.js?v=e4778145",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=8dc4ee91",
+"./js/gfx/shade.js":"./js/gfx/shade.js?v=58595a27",
+"./js/gfx/surfaces.js":"./js/gfx/surfaces.js?v=2a8f5a9b",
+"./js/gfx/terrain.js":"./js/gfx/terrain.js?v=6e3848a2",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/view.js":"./js/gfx/view.js?v=6ae82d69",
+"./js/hud.js":"./js/hud.js?v=3124806b",
+"./js/input.js":"./js/input.js?v=d2dec0ef",
+"./js/live.js":"./js/live.js?v=a6fb20a7",
+"./js/main.js":"./js/main.js?v=e3054066",
+"./js/synth.js":"./js/synth.js?v=3f34f1c6",
+"./js/synthwork.js":"./js/synthwork.js?v=cd8fab8d",
+"./js/trailer.js":"./js/trailer.js?v=dc20ecb9",
+"./js/voice.js":"./js/voice.js?v=e695db94"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=e3054066"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Battlefield"></canvas>
+
+  <div id="hud" hidden>
+    <canvas id="marks"></canvas>
+    <div id="head"><div id="colL">
+    <section id="tl">
+      <div class="lbl" id="chap"></div>
+      <div id="goal"></div>
+      <div id="goalrow"><span id="info"></span><div class="bar" id="goalbar"><i></i></div></div>
+      <div id="wardrow" hidden><span class="lbl">Protect</span><div class="bar ward"><i id="wardbar"></i></div></div>
+      <div id="tgt" hidden><div><b id="tgtname"></b><span id="tgtdist"></span></div><div class="bar foe"><i id="tgtbar"></i></div></div>
+    </section>
+    </div>
+    <div id="colC"></div>
+    <section id="tr">
+      <div class="row"><div id="score">0</div><button id="pausebtn" class="icon" aria-label="Pause">II</button></div>
+      <canvas id="radar" width="240" height="240" aria-hidden="true"></canvas>
+      <div id="netbox"><div class="row"><span id="netlabel">Offline</span><button id="signal" class="mini" hidden>Signal</button></div><div class="bar net"><i id="netbar"></i></div></div>
+      <ol id="crew"></ol>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+    </div>
+    <section id="bl">
+      <div class="row"><span class="lbl" id="vehname">Hull</span><b id="hullv">100%</b></div>
+      <div class="bar hull"><i id="hullghost"></i><i id="hullbar"></i></div>
+      <div class="row small"><span id="ads" title="Automatic defence charges"></span><span id="speed">0 km/h</span></div>
+    </section>
+    <section id="br"></section>
+    <div id="alert" aria-live="assertive"></div>
+    <div id="dock">
+      <div id="hint"></div>
+      <div id="caption"></div>
+      <div id="sub" aria-live="polite"><b></b><span></span></div>
+    </div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Drive"><i></i></div></div>
+    <div id="pads">
+      <button data-act="fire" id="t-fire"><span>Fire</span></button>
+      <button data-act="alt" id="t-alt"><span>Tri</span></button>
+      <button data-act="jink" id="t-jink"><span>Jink</span></button>
+      <button data-act="sweep" id="t-sweep"><span>Sweep</span></button>
+      <button data-act="arty" id="t-arty"><span>Barrage</span></button>
+    </div>
+  </div>
+
+  <div id="story" hidden>
+    <div id="card"><div class="lbl" id="cardk"></div><h2 id="cardt"></h2><div id="cards"></div></div>
+    <div id="talk">
+      <i id="vbar"></i>
+      <div id="who"></div>
+      <p id="line" aria-live="polite"></p>
+      <div id="talkbar"><button id="storypause" class="mini" aria-label="Pause">II</button><button id="autob" class="mini" aria-pressed="true">Auto</button><span class="grow"></span><button id="skipb" class="mini">Skip scene</button><button id="nextb" class="mini primary">Next ▸</button></div>
+    </div>
+    <div id="choice" hidden><p id="ask"></p><div id="opts"></div></div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand"><div class="lbl">A mercenary armored regiment · 2704–2739</div><h1>Hammer's<br>Slammers</h1><p>Thirty-five years of other people's wars, from the turret of a hover tank.</p></div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playt">Enlist</b><small id="plays"></small></button>
+      <button id="chapters"><b>Campaign</b><small id="chaps"></small></button>
+      <button id="contracts"><b>Open contracts</b><small id="cons"></small></button>
+      <button id="coop"><b>Joint operation</b><small>Hold one firebase with up to six live commanders</small></button>
+      <div class="row"><button id="codex">Field manual</button><button id="settings">Settings</button></div>
+      <span id="host"></span>
+    </nav>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2><p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="restart"><b>Restart objective</b></button>
+        <button id="skipf"><b>Skip objective</b></button>
+        <div class="row"><button id="codex2">Field manual</button><button id="settings2">Settings</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="result" class="screen modal" hidden aria-live="polite">
+    <div class="panel">
+      <div class="lbl" id="resk"></div><h2 id="rest"></h2><p id="resn"></p>
+      <dl id="ress"></dl>
+      <div class="row"><button id="resgo" class="primary">Continue</button><button id="resalt" hidden></button><button id="resq">Main menu</button></div>
+    </div>
+  </section>
+
+  <dialog id="dlg-ch" aria-labelledby="h-ch"><header><h2 id="h-ch">Campaign</h2><button class="icon" data-close aria-label="Close">✕</button></header><div class="scroll" id="chlist"></div></dialog>
+  <dialog id="dlg-con" aria-labelledby="h-con"><header><h2 id="h-con">Open contracts</h2><button class="icon" data-close aria-label="Close">✕</button></header><div class="scroll" id="conbody"></div></dialog>
+  <dialog id="dlg-codex" aria-labelledby="h-codex"><header><h2 id="h-codex">Field manual</h2><button class="icon" data-close aria-label="Close">✕</button></header><div id="tabs" role="tablist"></div><div class="scroll prose" id="codexbody"></div></dialog>
+  <dialog id="dlg-set" aria-labelledby="h-set"><header><h2 id="h-set">Settings</h2><button class="icon" data-close aria-label="Close">✕</button></header><div class="scroll" id="setbody"></div></dialog>
+
+  <div id="loading"><div class="lbl">Hammer's Slammers</div><div id="loadtext">Spinning up the fans</div><div class="bar"><i></i></div></div>
+  <div id="error" hidden><h2>Unable to deploy</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Hammer's Slammers needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

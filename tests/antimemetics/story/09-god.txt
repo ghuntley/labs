@@ -1,0 +1,48 @@
+= god | Quinn's God | 2 | 145-152 | The least powerful god on file has some advice.
+@ museum | 1907 | museum | clerk | music=whimsy
+% 145-146
+file.calm: U-2200. Category One. A worn egg of limestone on a plinth in vault 4J. Visitors sign form D-02 and wear a telepathic adapter.
+file.amused: Inside lives Gua, who claims to be an ancient deity whose one power is making people forget how to cycle.
++ U-2200 | A 1.07 m tenasserite limestone ovoid in vault 4J. Home of Gua, who styles himself an ancient Johorean deity in charge of making people forget how to cycle. Least dangerous of about 40 known gods.
+% 147
+narr.wry: In 1907 a researcher walked past a crate in the British Museum stores and found he couldn't cycle home. So he went back, with the bicycle.
+!ride | Ride slowly down the aisles until you forget how
+~ sfx crashbike
+narr.amused: The method was crude, but conclusive.
++ Provenance | Carved from Mount Kaing stone in Johor, shipped to the British Museum in 1848, found in 1907, transferred to Antimemetics in 1982.
+
+@ gua | Interview 276 | v4j | marie | music=whimsy
+% 148
++ The Bicyclecycle | Gua claims bicycles were invented dozens of times over 5,000 years and that he ate each one. He also claims stones near Manteigas, Nagano and Mount Stromlo. No evidence supports any of this.
+!use bike | The practice bicycle
+gua.joking: Five thousand years they've been inventing that thing, and five thousand years I've been eating it. I call it the Bicyclecycle.
+% 149-151
+gua.warm: Ah. Somebody has had a bad week.
+marie.weary: I don't want to discuss it.
+gua.excited: A month in Barbados! I know a secret waterfall. You will live on breadfruit.
+marie.impatient: I can't spare a month, Gua. I'm lucky to get a day.
+?@10 Gua insists you take a break.
+> What exactly are you suggesting?
+gua.smug: I know people. I can arrange something relaxing.
+marie.angry: You do not know people on my staff. Every word in here is recorded.
+> [heart+1] There's champagne at home.
+marie.wry: There's a bottle of champagne in the cellar.
+gua.curious: And what is the special occasion?
+marie.confused: I honestly can't remember.
+gua.joking: Drink it tonight! The occasion is that the world has not ended.
+.
+marie.weary: I can be called in at any hour, any day. What if something breaks out?
+gua.smug: For you, I will handle it.
+marie.amused[a laugh that turns into a cough]: Oh, God help us.
+% 152
+gua.tender: Your head is a prison cell, my dear. Come out of it.
+marie.sad: I can't.
+gua.impatient: You ask for advice and refuse it all! Quit! Keep goats! Have you talked to your husband?
+?@10 Have you talked to your husband?
+> [duty+1] He isn't cleared.
+marie.grave: He isn't cleared. He'd never sleep again.
+> [confide,heart+1,adam+1] Maybe I should tell him more. {Gua approves.}
+marie.sad: Maybe you're right. Maybe I've kept too much from him.
+.
+gua.warm: Trust him. You can. Now go home to him.
+narr.wry: She considers this for a moment. Then she leaves.

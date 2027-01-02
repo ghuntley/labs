@@ -1,0 +1,43 @@
+= intrigue
+# The Wrong Color
+> solemn
+~ weary
+& think
+* New Orithena | warm
+* Undying | {@:jokey} They are far too busy to fit your Anathem into their schedules. {@:wry} Jesry and Ala, Evoked early, had begun new lives and then had to undie.
+* All newmatter | {@:eager} The red laser matched no natural spectral line. Every nucleus in the Geometer and her craft is built differently. Their germs cannot infect us. {@:respect} Saunt Orolo knew what he was doing.
+* News through the mesh | {@:nervous} After our Voco, Ala and I became a couple. {cold} He chose to tell you with steel between you.
+* Smell | {surprise} Suur Maroa, a Fifth Sconic, removes her helmet. {@:curious} How did the Geometers smell? {erasmas:think} There was an unknown odor. So their molecules do touch our senses.
+* Messals | {@:explain} Tredegarh dines in groups of seven. Each senior doyn is served by a junior servitor who listens from the wall. Seven is the most who can share one conversation. The Valers are training me to fight. {erasmas:nervous} Why keep the Convox here as a target? {@:joy} Hostages!
++ Reading list | intrigue
++ A thousand years | wry
++ A fresh bolt | wonder
+? smug explain smug
+! joy
+
+# The Chant
+> solemn
+~ excited
+& solemn
+* Theater | {@:urgent} It's all theater. Just tell the truth. Don't try to be tricky. It's not in you.
+* The Precipice | jokey
+* Strangers | {wonder} Contingents arrive in turbans and jewels. Gaunt men wear bolts frayed over millennia to loincloths. {@:grief} We are the Matarrhites, the god-believing remnant of a math gone Hundred. Hear our dirge.
+* Computational chant | {@:command} Each group must sing. {nervous} Alone, you offer an Orithenan chant that permutes notes by the rules of cellular automata, a way of computing invented when the avout lost their machines.
+* A murmur | awe
++ Inbrase | solemn
+? curious surprise
+! wry
+
+# The Rhetor
+~ tense
+& defiant
+* Shoes and manners | {@:scorn} Savant Edhar, is it? And you deserted your party on the road. {tense} Every fact is true, so you concede it. {erasmas:defiant} Yet here I am. {sly} Quibbling would spring his trap.
+* Who induced you? | {@:sly} Who induced you to go? Was it Fraa Jad? {resolve} Remembering Mahsht steadies you. {erasmas:resolve} I did it on my own.
+* The old war | {tense} Pressed, you describe Orolo's study of consciousness. The nave falls silent. {@:whisper} Consciousness? Then the Geometers may settle the ancient quarrel between Procians and Halikaarnians at last.
+* Three mysteries | {@:sly} Why Orithena, why the sacrifice, why the analemma? Orolo signaled the Geometers with an analemma and accepted the blame. One cause for three puzzles is the simpler hypothesis. {dread} It feels like a Rhetor rewriting the past, and you fear he is right.
+* I stand by it | {erasmas:defiant} You have no evidence, only a good story. {resolve} Even if true, you read Orolo's last act as defiance. {erasmas:proud} I stand by what I did.
+* Your doyn | {wry} Lodoghir, banished to the Plurality of Worlds Messal, is now your doyn. {@:warm} Emman Beldo. I'll be serving there too, for Madame Secretary Ignetha Foral.
++ Silence | sly
++ The Plenary | defiant
+? smug smug sly
+! {erasmas:wry} That depends on how it all comes out in the end.

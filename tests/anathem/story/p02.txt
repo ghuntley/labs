@@ -1,0 +1,133 @@
+= 2 | Apert | The Decade Gate opens for ten days. You walk out into the world you left as a child and return to find the sky closed.
+
+> Ita | A proscribed caste of artisans who tend the syntactic devices hidden inside the thirty-seven Great Clocks, strictly segregated from the avout.
+# The Gates Open | gate | dawn | bells | arsibalt
+~ You wake from a dream in which the Great Orrery has drifted from the true planets and the bells ring wrong. The real bells are ringing Apert.
+* arsibalt | The formal wrap | You, Holbane and Arsibalt stretch each other's bolts and orbit one another like planets to wind the formal wrap. Arsibalt, portly and forever coaxing a beard, always goes last. Your spheres glow scarlet to mark you as Tenners.
+* weights | Cube and octahedron fall | Sunrise pours down from the quartz prism atop the starhenge. The cube and octahedron ride down their rails and stop a hand's breadth above the floor. Outside you hear running water.
+* wheel | Water power | Granite ball-valves release water from the Day Gate pond. You follow it along the aqueduct to a round tower, where a water-wheel turns a thigh-thick shaft across the bridge and swings the Decade Gate open.
+* barb | Barb | Quin's son ignores your greeting. "That bridge is built on the arch principle." He deduces that the shaft is eight straight pieces joined by universal joints hidden in the statues' plinths, and strides in first. The shaft must be old matter, he adds, since Edhar was founded after the First Sack banned newmatter.
+* haligastreme | Visitors | A burger family brings a sapling of the 164 for Grandsuur Ylma. A Deolater's helper hands out unreadable Kinagram leaflets. A priest in a gaudy imitation chord engages Fraa Haligastreme, geologist and head of the Edharians.
++ Ringing changes | The ringers disengage the clock's fixed tunes and play permutations of tones, a code the outside world cannot read.
++ Footwear | The Discipline says nothing about shoes, so Saunt Edhar stretches it with tire sandals at Apert and mukluks in winter.
++ The crowd outside | About thirty Saeculars: speelycaptors raised, a bored child, a barbecue, a man waving the flag of the Saecular Power, and a woman carrying an infant.
+? How does the clock open gates on the far side of the river? | Its weights open valves that send water to a wheel and driveshaft | The Ita carry the order across by boat | Cables run beneath the riverbed | The aqueduct fills slowly enough for the avout to walk alongside.
+? Why must the driveshaft be made of old matter, as Barb reasons? | Saunt Edhar was founded after the First Sack | Newmatter cannot turn | The river would corrode newmatter | Most newmatter was abolished in A.R. 214; Edhar was founded in 308.
+? Why are the Ita tolerated at all? | The Great Clocks depend on syntactic devices the avout may not touch | They guard the gates during Apert | They translate Kinagrams | Thirty-seven concents are in technical violation of the Second Sack reforms.
+! You pry Jesry away from an attentive visitor and walk out through the gate for the first time in ten years.
+
+> Sline | Clipped from the Praxic jargon "baseline." An extramuros person without special education or prospects.
+# The Fauxburbs | town | day | traverse | jesry
+~ Junk leans against the outside of the walls. Drummons and gaudy fetches rumble past. You turn left toward the fauxburbs where you spent your first eight years.
+* jesry | Orbital mechanics | Jesry has been computing for Orolo's group: purely praxic orbital mechanics. It must be something near, he says. An asteroid. Not the Big Nugget, or Orolo would be more excited. Finding a planet of another star would need data from other observatories, and none has come in ten years.
+* statue | Raised expectations | A fifty-foot prophet holds a lantern and a shovel before a megastore ark. Casinos glow in windowless cubes. "It's disappointing," you admit. Jesry calls the wait for each Apert a retention strategy.
+* weeds | Blithe in the median | Allswell in the blood tells the brain everything is all right. You could eat the blithe growing here and be content, or go back and come by happiness honestly.
+* jesry | Knee-huggers | "Something to happen. I almost don't care what." Jesry dreads becoming one of the nameless little helpers kneeling at a Saunt's feet in the stained glass. He wants a window of his own. This is a peregrin dialog: two equals working something out as they walk.
+* house | Vit | At the two joined shelter modules where you grew up, a stranger answers. "I used to be named Vit." "The boy who went to the clock." Your mother has moved farther than you can walk. Your sib Cord works all the time on stuff.
+* letter | Jesry's house | No one met Jesry at the gate. His mother left a typed letter in imperfect Orth and a plate of cookies. His father works far away for some organ of the Saecular Power. They promise to return for Tenth Night.
++ The Big Nugget | In 1107 a Convox built a ship to deflect an asteroid. It missed anyway. The shipyard became the Concent of Saunt Rab.
++ Stabils | Short for Cultural Stabilization Centers. Half the rooms of your old stabil are boarded up; the population is falling.
++ Dravicular | Jesry notes the woman does not hold the Dravicular iconography, since she said you went to the clock rather than being taken.
++ Ten days | Allswell takes two weeks to work. That, you joke, is why Apert lasts ten days.
+? What is a peregrin dialog? | Two equals wandering together to work something out | A mentor instructing a fid | Open combat between rivals | Suvinian dialog teaches; Periklynian dialog fights.
+? Why does Jesry conclude Orolo is tracking something nearby? | Finding a planet around another star needs data from other observatories | Orolo only owns a small telescope | The Discipline forbids looking beyond the solar system | No outside data has arrived in ten years.
+? What does Jesry fear becoming? | A nameless helper at the knees of a Saunt | A Warden Regulant | A burger like his father | He wants a stained-glass window of his own.
+! You head back down the hill toward the old metal works by the canal.
+
+# The Machine Hall | foundry | day | trace | jesry
+~ Cord's workplace is a Praxic Age compound of steel and brick at the end of a barge canal, its fence braced with old rails far heavier than any wind requires.
+* machine | Hills of iron | Cast-iron machines crouch in the gloom, wound with copper that flashes azure. A handful of workers in dark coveralls mostly stand and think. Like Protas, who taught that all we perceive is the shadow of more perfect forms, you sense one sacred thing behind mill and Mynster.
+* curtain | The red curtain | A house-sized cube of red amber encloses a blue-white arc. The curtain passes low-energy red light and blocks the blinding blue. Inside, voices speak of cubic splines, evolutes and Pylanic interpolation.
+* console | Five axes | Red digits track x, y, rotation, tilt and height. When all change at once the machine is realizing a system of parametric equations. You and Jesry watch for half an hour in silence.
+* ita | The Ita | Cord's customer wears black and a skullcap. Seeing two fraas, he masters the drilled reflex to flee and glares. Then he draws his cap out into the tall stovepipe hat Ita wear in public.
+* part | A part for the clock | The arc has turned unwanted metal to plasma, leaving a flowing silver form like an antler. The Ita inspects it and wheels it away. "Something must have broken down in the cellar!"
+* cord | Cord | Short hair, a harness hung with tools, a stance solid enough to sleep standing. She brought part of that old fetch here to be machined and never left. You invite her to Provener.
+? Why is the welding curtain red? | It passes low-energy light and blocks high-energy light | Red light is needed to cut metal | It marks the machine as Ita property | To blue and ultraviolet light it is as opaque as steel.
+? What was Protas's central doctrine? | The things we perceive are shadows of more perfect forms in a higher world | All knowledge comes only from measurement | Symbols have no meaning | He reached it by comparing clouds with their shadows.
+? How does Cord's machine shape metal? | An electrical discharge turns the unwanted metal to plasma | A diamond blade shaves it | Molten iron is poured into sand | The blue-white color of the arc gives it away.
+! The bells call Provener. Cord cinches down her tool vest and runs with you across the meadow past picnicking Saeculars.
+
+# Up the Praesidium | starhenge | day | climb | cord
+~ In a storeroom you find Lio bruised and Arsibalt bleeding. Four men jumped them on the way to the basilica of Arsibalt's father, the Bazian arch-prelate.
+* lio | Useless vlor | "Useless. All of the Vale-lore I have ever studied." Lio yanks Jesry's hood over his face to show how the formal wrap trapped him. Cord patches Arsibalt up, and she and Ala size each other up like rival scientists.
+* delrakhones | A meta-gang | Cord knows the attackers: a gang that idolizes fictional gangs from old speelys. Delrakhones hunts for their iconography. You and Cord suspect they simply found it entertaining.
+* portcullis | The Master of the Keys | Each math climbs its own tower to a portcullis. At night the Master of the Keys leaves only one open. Beyond it a stair runs up the spine of a flying buttress into the Praesidium.
+* gears | The chronochasm | "This just isn't the way to build a clock!" Cord despairs of every chain and bearing. You explain the designers assumed avout would always be here to tend it. She lets slip the Ita's name: Sammann.
+* tablet | Tancred's Star | Slide a finger down the glassy tablet and the nebula contracts to the supernova of A.R. 490, recorded every clear night until 2999. Cord sees that it must hold a syndev. Some praxes were grandfathered in after the Sacks.
+* cord | Rhetors and Incanters | "Rhetors could change the past, and were glad to do it, but Incanters could change the future, and were reluctant." The Thousanders on the crag are all Edharians of Halikaarn's line, which would put them on the Incanter side. The Lorites, who insist every idea is old, at least spare others the waste of rediscovery.
+* eye | Clesthyra's Eye | Atop the Pinnacle a marble Saunt holds the prism that sets the clock at noon. Beside it a fixed fisheye lens watches the whole sky for the streaks of fast-moving objects.
++ Voco | When the Saecular Power Evokes an avout, they leave forever. Many believe the Ita spy for the Panjandrums, which would explain how the right expert is found.
++ Saunt Patagar's Assertion | That fear of the Incanters is a stick the Saecular Power keeps to control the avout.
++ Saunt Lora's Proposition | Every possible idea has already been thought. Lorites descend on any "new" idea to prove it ancient. Lora's own fid found her idea was 4,000 years older.
++ Cord's chain | Her journeyman piece, a seamless watch chain cut from one bar of titanium on her five-axis mill.
++ Hygiene | You compare avoiding the Ita to hygiene: a guard against information that spreads promiscuously.
+? According to the glib account you give Cord, how do Rhetors and Incanters differ? | Rhetors gladly change the past; Incanters reluctantly change the future | Rhetors command machines; Incanters command armies | Rhetors change the future; Incanters change the past | Cord adds that Incanters are forced to act by what Rhetors have done.
+? What is Clesthyra's Eye for? | Recording the tracks of fast objects across the whole sky | Synchronizing the clock at noon | Measuring one distant star | It was installed around the time of the Big Nugget.
+? Why are Lorites useful despite being irritating? | They stop people wasting time rediscovering old ideas | They maintain the telescopes | They negotiate with the Saecular Power | More often than not, they are right.
+! Parting from Cord at the gate, you notice that the least content avout you know spent all day defending the system.
+
+> Newmatter | Matter whose nuclei were assembled under slightly altered physical laws. Banned after the First Sack except for bolts, chords and spheres.
+# Light on the Mountain | starhenge | dusk | observe | orolo
+~ Eight days into Apert you are restless and confused. Orolo summons you to the starhenge, where he has aimed the Telescope of Saunts Mithra and Mylax for the night.
+* lio | Lio's experiments | Lio has devised a wrap no foe can pull over his face and tested his bolt and sphere at a quarry. The sphere stretches without limit. Meanwhile Arsibalt's father refuses to see him unless he repents.
+* orolo | An unwritten tradition | Questioning the Discipline is what Apert is for, Orolo says, so that you need not carry the doubts for ten years. Missing Cord, your only family, is natural.
+* vista | The ray | A shaft of late sun climbs the mountainside and sets the Thousanders' walls aglow. Orolo tells you that seeing and loving the beauty before you matters above all. Without it, he says, you have no defense against ugliness.
+* orolo | From another world | The light, Orolo says, is not born of the mountains or the towers. Your mind knows it shines in from another world. The heaviness you carried lifts.
+* trestanas | Every portcullis shut | Fraa Gredick slams the grid down. All the portcullises are closed. Suur Trestanas sends you away and delivers a prepared speech to Orolo. His reply is tight and angry. This is no penance. No one argues back over penance.
+* arsibalt | Arsibalt's bridge | Brooding on a boulder left from the Mynster's quarrying, Arsibalt explains in Middle Orth that he hopes to reconcile his father's faith with the mathic world.
++ The unwritten resolution | You wake determined. The Saunts judged proofs by beauty as much as logic, though you could never defend that in the Refectory.
++ Tulia's arrival | Left at the Day Gate as an infant, Tulia was raised among the Unarians and walked alone through the labyrinth at six.
++ The crag | Edhar's first avout cut the mountain down to sound stone and sharpened it into the Thousanders' crag.
+? Where does Orolo say beauty originates? | It shines in from another world | It exists only in the eye of the beholder | It is produced by the mountains themselves | He warns against those who call it subjective.
+? How do you know Trestanas is not assigning Orolo penance? | He argues back, which no one does over penance | Gredick tells you so | Penance is never given during Apert | Arguing over penance only doubles it.
+? What is newmatter? | Matter with nuclei built under slightly different physical laws | Any alloy forged in the Praxic Age | Genetically altered timber | Its unusual properties come from the nuclei.
+! Next morning Orolo gives you a tight smile and leaves for another day in town.
+
+> Plane | The flat ground in the Periklyne of Ethras where theors drew proofs and held dialogs. As a verb: to destroy an opponent's position utterly.
+# The Hylaean Way | rotunda | day | align | varax
+~ On the last morning of Apert you cross the lower labyrinth and lead two dozen visitors on a tour of the Unarian math. Four slines hang at the back.
+* wedge | The wedge | A red granite wedge holds the dead of the Third Sack. Five hundred avout broke out to seize supplies for the Thousanders and fought their way back in. The wedge points toward the clock because they returned. Only three Millenarian maths survived untouched.
+* cnous | Cnoüs | Six thousand years old, the marble stonemason recoils beneath a triangular oculus, ruler and compass at his feet. Seven millennia ago, puzzling over a stone for his king's temple, he had a vision by a river.
+* hylaea | Two daughters | Deät kneels, shielding her face: her father saw a kingdom of heaven, and idols must not be worshipped. Hylaea stands and points into the light: he glimpsed a pure triangle in the Hylaean Theoric World. Two doors mark the fork.
+* fresco | Diax's Rake | Adrakhones founded Orithena to explore that world. Diax drove out the number-worshipping Enthusiasts with a gardener's rake and coined "theorics." Never believe a thing only because you like to believe it.
+* sline | The spine clamp | One of the slines has his arm in a sling and a clamp along his spine. These are the men who attacked Lio and Arsibalt.
+* thelenes | Ethras and Baz | Thelenes strides the Plane while two followers conspire behind him. "Suvin" means under the vines. In the hall of Baz, priests replace theors beside the emperors, until Saunt Cartas carries singed books into a bare stone room.
+* varax | The latecomers | Two strangers with hidden badges press you. You hold that both sisters warned against confusing the symbol with the thing symbolized. Halikaarnians seek truth in pure theorics; Procians doubt absolute truth. After the Third Sack two-thirds of the Edharians were scattered.
++ Tantus and the sculptor | Legend says the emperor killed the sculptor so he could never reveal what Hylaea was about to say.
++ Fossils before Cnoüs | The entry hall of fossil-rich shale stands for the dead ends of thought before Cnoüs.
++ The stolen mead | Overnight, ruffians raided Suur Randa's apiary shed.
+? What do Deät and Hylaea have in common, in your telling? | Neither would confuse the symbol with the thing symbolized | Both founded temples at Orithena | Both denied their father's vision | For Deät the symbol is an idol; for Hylaea a drawn triangle.
+? What does Diax's Rake demand? | Do not believe a thing merely because you like to believe it | Always choose the most elaborate explanation | Trust numbers cast by dice | Diax used a real rake on the Enthusiasts.
+? Why does the wedge monument point toward the clock? | To honor that the fallen came back | To threaten the town | To mark the solstice | They fought their way home with supplies for the Thousanders.
+! At Provener the two strangers appear in purple beside the Primate. They are Varax and Onali of the Inquisition.
+
+> Bulshytt | Speech that uses euphemism, vagueness and repetition to create the impression that something has been said.
+# Tenth Night | meadow | night | cake | arsibalt
+~ You haul three thousand years of mismatched tables into the meadow. At dusk the newmatter canopy glows over two thousand diners.
+* arsibalt | The Inquisition | Arsibalt explains that Inquisitors keep standards uniform across concents and can depose hierarchs. "Corlandin recruits, which is why we don't trust him. Orolo simply talks."
+* dath | Why walls? | Your cousin Dath asks why there are walls at all. Orolo answers with pinprick maths: one avout alone with a clock and books. You tell Dath the avout have caught a vision of another world.
+* dancers | The tensor dance | Twelve Edharians dance a calculation on the curvature of a four-dimensional manifold. Haligastreme fumbles his speech but ends well: if ambiguity brings relief, you might consider staying.
+* corlandin | Aunt Prin's pie | Corlandin charms the visitors: the cuts in a pie crust are a ritual, and in the concent too nothing is only what it seems. Orolo mutters that he spent Apert watching speelys with explosions.
+* cake | Cutting the cake | You guide Dath through the proof Orolo taught you on your first homesick night. Why should a proof for cake hold for land? Cord answers that geometry is pure. Rosk has felt a shared model existing in some third place. The same truth holds for anyone in any age.
+* mayor | Eight Tetrarchs | Thirty-six youngsters, Barb among them, pass into mathic jurisdiction. The mayor, the rope-draped man from the gate, praises the concent so sweetly it feels like a threat. "If there are eight of them, why are they called Tetrarchs?"
++ Fraa Bolo's table | Instructions from A.R. 940 for opening a military surplus table. You hand them to Grandfraa Mentaxenes to translate.
++ The tangle | Cob, podbeans, tommets, gourds, pepperpods and tubers grown together. Apert began as a harvest festival.
++ Knights of Saunt Halikaarn | A radical order that shouted "bulshytt" at anything Procian. All were Thrown Back before the Third Sack.
++ Foundlings | Of eight infants Collected, the two newest are bound for the Thousanders.
+? Why does the cake proof matter to the avout? | The same truth holds for cake or land, in any age, for anyone | It divides dessert fairly | It was invented by Dath's ancestors | Such truths seem to come from another plane.
+? What is a pinprick math? | A single avout living alone with books and a clock | A math for children | The smallest cell in the Mynster | Orolo offers it as a way to think about why walls exist.
+? How does Arsibalt contrast Orolo with Corlandin? | Corlandin recruits; Orolo talks and lets fids conclude for themselves | Orolo recruits openly; Corlandin stays silent | Both avoid the fids | Arsibalt expects most of the crop to choose the Edharians.
+! Lio has slipped away. You follow him out into the moonlit meadow.
+
+# Thrown the Book | meadow | moon | vlor | trestanas
+~ Against the glow of the canopy Lio is dancing with his bolt. Four large men in numbered jerseys close around him.
+* lio | Vlor redeemed | Lio drapes one man in his bolt and drops him with a flying kick, snares a second by the knees, trips a third and flips him, pulling the final blow.
+* sline | Number 1 | The man in the sling pulls a weapon from a fallen friend. His spine clamp flares red and blue and he collapses.
+* varax | Think bigger | The lone applauding spectator is Inquisitor Varax. "Larger matters are at stake." He glances up at the Praesidium. "Raise your sights. Think bigger."
+* delrakhones | The top of the wall | Usually the wall divides the two Wardens' jurisdictions. During Apert it blurs. Delrakhones calls Lio's offense overlookable. Trestanas speaks of throwing him back.
+* trestanas | Chapters One through Five | You tell her to ask Varax first and recite the Inquisition's power to replace hierarchs. She hears a taunt. "I am throwing the Book at you."
+* trestanas | Have to and want to | "You have to go to the Mynster. You want to say goodbye to your family." Go to them and never return, or walk to the Mynster now.
++ Probation | The Inquisition can put a concent on a century of bland rations, then clear it out.
+? Why does your remark enrage Trestanas? | It sounds like a threat that the Inquisitors might replace her | You spoke Fluccish | You insulted Lio | She cannot believe your meetings with Varax were accidents.
+? Where does Varax look when he speaks of larger matters? | Up at the top of the Praesidium | Toward the Decade Gate | At the mayor | The starhenge has just been closed.
+! You turn your back on what remains of your family and walk toward the Mynster.

@@ -1,0 +1,186 @@
+= unforgettable | Unforgettable, That's What You Are | 1 | 37-58 | The founder of the Division wakes on his lake for one last afternoon.
+@ lake | The lake in the North | lake | hilton | music=calm cast=marie@beside seated=1
+% 37
+marie.tender: Andy. It's finished. You can wake up now.
+narr.sad: Andrew Hilton is past ninety. Once a giant of a man, lately folded into a hospital bed.
+% 38
+narr.reverent: Now there is sun on his face, and a warm wind. He is lying on the deck of his sailboat, on his own lake in the North.
+!find seated | Take in where you are
+* house | The far shore | The cream lake house, half a mile off.
+* car | A red speck | A red vehicle by the house. Not yours.
+hilton.confused[frail, old]: That red thing by the house. Not my car.
+* kit | The medical case | A medical case and a used syringe.
+.
+marie.tender: Do you remember me?
+hilton.awed[frail]: Sheridan. Marie.
+% 39
+marie.sad: Andy, as far as the world knows, you died. Your family mourned you. This is what comes after.
+marie.grave: When you retired we took the work out of your head, the way we agreed. You've spent all these years believing you ran a section at MI5.
+marie.grave: But you signed over one last afternoon. Twelve hours, for one particular job.
++ The last twelve hours | Retiring staff have their service erased. Andrew Hilton alone also signed over a final twelve hours, witnessed by Marie Sheridan.
+% 40
+!recall n=4 | Remember who you are
+hilton.determined: Doctor Andrew Hilton. Unknown Organization. Founder of the Antimemetics Division.
+marie.grave: I need memories only you have. They're buried too deep to reach safely. This is the last thing you'll do.
+?@9 She has come to take your last memories.
+> [heart+1,sunlight] Then let's not waste the afternoon. {Marie is grateful.}
+hilton.warm[frail]: Then pull up a chair, my dear. Let's not waste good sunlight.
+> [duty+1] You always did have nerve.
+hilton.wry[frail]: You've got a nerve, coming here. I trained you well.
+marie.sad: You did.
+>...
+.
+marie.commanding: What happened in seventy-six?
+
+@ founding | 1976 | seventies | hilton | music=mystery doses=2
+% 40-41
+!find | Walk back through 1976
+* hixyoung | Ed Hix | Ed Hix: grin, thick glasses, baby face.
+hilton.amused: Ed Hix. That grin, those glasses. Looked like a schoolboy in a borrowed lab coat.
+* bench | The first mnestic | The first chemical mnestic, distilled in one week.
+hilton.excited: I dreamed up the whole Division in a single week. Three assistants, and the first mnestic in a flask.
+* board hide | Early discoveries | Infovores, memory worms, self-sealing secrets.
+hilton.awed: And we struck gold at once. Black holes for information. Predators that eat facts. Worms on the skin nobody can remember. Living murders.
++ 1976 | Hilton founds the Division in one week with three assistants. Early finds: passive information sinks, predatory infovores, unrememberable skin worms, contagious bad news, self-sealing secrets. The original lab was at Shenfingley.
+* file hide | Your own personnel file | Your life before 1976 is a wall.
+hilton.anxious: It came too easily. As if I were only catching up. Then I found I couldn't remember anything before it. I went to look up my own file, and...
+.
+~ wipe
+% 42
+marie.calm: And you woke at your desk half a day later. A dozen times, before someone broke the loop.
+hilton.grave: There was another Division before mine. Something swallowed the very idea of it. I'm the only one who walked away.
+marie.impatient: I know the question, Andy. What happened?
+hilton.pained: I can't reach it. Send me further back.
+~ fx white
+% 43
++ Class X | From L407-098, User's Guide to Chemical Mnestics. A failed youth serum. It winds body and memory back for a few hours; the rebound is dangerous, and beyond a certain span fatal. Small doses sharpen recent recall.
+file.cold: Class X. A failed serum for eternal youth. It turns back body and mind for a few hours. When it wears off, the years return all at once.
+
+@ unthinkables | The Unthinkables | wartime | hilton | music=mystery doses=2
+% 44
+narr.awed: The years fall off him. He stands for the first time in a decade. A grey heron crosses the shore with a branch in its bill, and slips behind something that isn't there.
+hilton.determined: We weren't Organization at first. We were British Army. The Ideational Research Establishment. We called ourselves the Unthinkables.
+!find | Recover the war years
+* poster | Propaganda study | The aim: destroy the idea of Nazism itself.
+hilton.grave: It started as propaganda research. Cut past the armies and kill the idea of Nazism outright.
+* device | The device | An unthinkable bomb.
+% 45
+hilton.wry: Four years later we'd built a very special bomb. We took it to Skye and set it off. It worked perfectly.
+hilton.sarcastic: It erased itself, the test, and everything we knew about building it. So we started again from scratch.
+* device2 hide | The second bomb | A second bomb was finished as the war ended.
+hilton.weary: By the time we'd built the second, the war was over. So we sat on it.
+.
++ The Unthinkables | The Ideational Research Establishment, a wartime British Army project. Its first counter-conceptual bomb, tested on Skye, erased all knowledge of itself.
+marie.confused: Antimemetic weapons in the nineteen forties? Real machines? That doesn't seem possible.
+hilton.amused: Oh, Marie. How long have you been doing this?
+% 46-47
+!use map | 1951
+hilton.dread: Then, in 1951, a cult sprang up in Ojai, California. Inside a fortnight it was in Britain, bending governments. Nothing spread that fast in those days. It was unforgettable.
+hilton.grave: On the fifteenth day the Organization acquired us. Twenty hours later we dropped the second bomb. The cult vanished. Not one life lost.
++ Ojai, 1951 | An impossibly contagious cult. The Organization absorbed the Unthinkables on day fifteen and erased the cult with the second bomb.
+% 48
+hilton.warm: Good God, where are my manners? How are you, Sheridan?
+marie.impatient: Andy, the clock.
+hilton.warm: Two minutes. Indulge me.
+marie.weary: I'm running the place now. Every year I swear I'll leave next year.
+?@10 What do you say to your old protégé?
+> [hilton_kind,heart+1] Ask why she stays. {Marie opens up.}
+hilton.curious: And why don't you?
+marie.sad: Because now and then I make a call nobody else could, and a thousand people live. It's a thrill. And I couldn't forgive myself for walking away.
+hilton.tender: You're allowed to enjoy helping people.
+> [hilton_proud] I always knew it would be you. {Marie will carry that.}
+hilton.warm: Chief of Antimemetics. I saw it in you years ago. Never dared say so.
+marie.tender: I wish you had.
+>...
+hilton.warm: Well. You look well.
+.
+marie.warm: It's Quinn now. His name's Adam. He's a civilian.
+hilton.amused[delighted]: I knew it! Hold on to him, whoever the poor devil is.
+
+@ escapee | The escapee | lake | marie | music=dread cast=hilton@stand
+% 49-50
+hilton.confused: I remember everyone twice. Two teams, two sets of files. Beatrix Wilson, the neurologist? Doctor Kitaka? Jamie Sitt?
++ Names from before | Dr Beatrix Wilson, neurologist of accelerated memory loss. Dr Kitaka. Jamie Sitt.
+~ sfx splash
+marie.urgent: Andy. Are you there yet?
+hilton.whisper: There's an Unknown your people have never seen. The one we couldn't hold. The escapee.
+hilton.dread: Knowing it exists lets it know you exist. The moment your eyes find it, its eyes find you. And it loathes being looked at.
+% 51
+~ fx prickle
+marie.afraid[thinking]: Why am I out here alone? There should be a team at the house. A medic. A second boat.
+?@6 Something is wrong on this lake.
+> Where is it? Is it inside you?
+marie.urgent: Where is it? Is it inside you?
+> [heart+1] Andy, stay with me.
+marie.pleading: Andy, look at me. Stay with me.
+> [duty+1,drew] Draw your weapon. {Your hand is already on the gun.}
+~ aim
+marie.commanding: Don't move. Tell me where it is.
+.
+hilton.desperate: Wiping it from our minds was the only way to stop it. And bringing my memories back brings it back with them!
+% 52
+hilton.urgent: Set off another bomb. The engineering hall under Wyeleigh, the size of a football pitch, spotless and empty. Ask yourself why.
+marie.desperate: And then what? When do we actually contain it?
+hilton.grieving: Never. We're caught in a loop. We build the Division, we meet this thing, and it eats us or we erase ourselves. People have been going round for centuries.
+~ fx shake
+~ show legs
+narr.afraid: Something black and jointed forces its way out of him.
+marie.shouting: What is it? Does it have a name?
+hilton.pained!: It has a number. Five. Five...
+% 53
+~ anim hilton puppet
+!shoot target=above n=5 kind=pistol | Fire at whatever is holding him up
+~ fx quake
+~ lift
+narr.panicked: The lake shivers. The boat begins to rise out of the water.
+!forget | Take the L2 amnestic and get off this boat
+narr.grave: Mnestics and amnestics in one brain. The textbooks forbid it. She does it anyway, and drops into the black water.
+~ fx splash
+~ wipe
+% 54
+marie.panicked[gasping]: What? Where the hell am I?
+narr.cold: Far above her, the thing that took Hilton has already forgotten she exists.
+!swim shore | Swim for the shore
+
+@ redroom | The map of holes | redroom | marie | music=mystery
+% 54-55
+narr.weary: Eight days at home. Adam brings soup and gingerbread and crime dramas. By the third day she is working from bed. Sixteen hours are missing.
++ Missing time | Team Xi-1 found Quinn on the shore at dusk. About sixteen hours are gone. A Class X dose strong enough to recover them would cost her an organ.
+narr.curious: Back at Wyeleigh there is a windowless room with red walls, where the Division keeps its map of lost time.
+!find | Work the map
+* floor | A fallen profile | Jason Lo. An old profile that fits nowhere.
+marie.confused: Jason Lo. Senior official. I don't know the face, and I can't see where it fell from.
+* wall1 | Reports from abroad | Most lost time is reported by the Memetics Division.
+narr.grave: Most of the reports come from Memetics, ten times her size. America, Britain, Scandinavia, India, Oceania. They are losing time and barely noticing.
+% 56
+* wall2 | Your own report | Sixteen hours gone at the lake.
+marie.weary: There's a shape in here somewhere. I can almost see the outline of an enemy.
+.
+~ sfx knock
+~ enter ives door
+~ move ives wall
+% 57
+ives.cold: My lot's account. It's short.
+ives.calm[reporting]: Beacon went off at four minutes past six. Xi-1 airborne by ten past. Signal died at twenty-six past. Found you just before eight. Your car, an empty house, nothing else.
++ Beacon log | 18:04:17 UTC beacon triggered on the lake. 18:10 Xi-1 airborne. 18:26 signal lost. 19:50 arrival. 19:53 Quinn found.
+!use report | Check the beacon code
+marie.anxious: That isn't my code. Somebody else set off that beacon.
+% 58
+ives.confused: No match in personnel. It belongs to nobody.
+marie.desperate: Someone was out there with me. Someone saved my life, and this number is all that's left of them.
+marie.grave: We're losing people, Geoff. There are two hundred of us. There ought to be two thousand. How long have we been recruiting?
+ives.calm: Long as I can remember.
+marie.cold: And how far back is that?
+
+marie.afraid: Who founded this Division? When did any of this start?
+?@10 Ives is waiting for orders.
+> [ives+1,hunt] Dig. Quietly. Tell no one else. {Ives is with you.}
+marie.determined: Start digging, Geoff. Quietly. This stays between us.
+ives.determined: Understood.
+> [ives-1,duty+1,sealed] Seal this room. {Ives disagrees.}
+marie.cold: Lock this room. Whatever's on that wall, looking for it nearly killed me.
+ives.anxious: If you say so.
+> [heart+1,owed] Find out who saved me. {Ives will keep looking.}
+marie.sad: Find out who that was. I owe them.
+ives.warm: I'll do what I can.
+.

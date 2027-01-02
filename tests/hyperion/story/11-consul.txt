@@ -1,0 +1,190 @@
+= consul | The Consul's Tale | Remembering Siri | consul
+
+@ keep | keep | explore | consul | Chronos Keep
+> goal=Search the abandoned halls of Chronos Keep
+> cast=silenus,hoyt,kassad,brawne,sol
+536*|consul|Three hundred rooms and halls. A thousand gargoyles. And everywhere the mark of the Shrike Church.|Chronos Keep|A grim baroque pile at the eastern edge of the Bridle Range. Airshafts said to reach the labyrinth, stairs to nowhere, hundred-metre stained glass set to catch the solstice sun, and red velvet altars of atonement.
+537*|silenus|Great place, huh? This was built for a living deity.|Flies in the dining hall|Rust-coloured arabesques on the walls and a meal abandoned weeks ago. Hoyt says St. Peter's is nothing beside it. Sad King Billy's androids built the Keep as the grandest tourist hotel in the Web.
+538*|sol|All of that is relatively unimportant now. Let's find some unspoiled corner.|Broken teeth|Brawne would go on in the dark. The Consul, nearly three days without sleep, says they stay the night. To the northwest the City of Poets glints like broken teeth.
+539*|hoyt|Badly.|Where would we run?|Kassad finds two defensible storerooms. Sol has brought a stale cake for their last night together. Hoyt strums a small balalaika. "I wish I had a piano."
+540*|brawne|A fatline transmitter. There are rumours the Ousters can build portable ones.|The Consul's secret weapon|Silenus demands he summon the ship. The datasphere is dead and the comsats are down. A scraping and a clang of metal below.
+541*|kassad|It was nothing. A few carrion birds. Harbingers, I think the indigenies call them.|Mars ascendant|The Shrike has no need to clatter around downstairs. Silenus is sure their absent hosts hang on the steel tree.
+542*|silenus|We aren't six pilgrims, we're a mob. We should have gotten a group rate.|Number seven|Without a prime number, the Consul says, no wish can be granted. Silenus counts Duré's ghost, the erg, Moneta's memories, Brawne's child and dead poet, Rachel, and his own Muse.
+
+@ war | keep | talk | consul | The War Has Started
+> goal=Watch the war begin from the balcony
+> cast=kassad,brawne,hoyt,silenus,sol
+> mood=night
+> skywar=2
+> outside=1
+543*|kassad|The war has started.|Silent detonations|Fusion bursts ripple across a lapis pond, plasma implosions fold inward like flowers, and torchship trails score the sky like diamonds on blue glass. The Consul weeps silently.
+544*|hoyt|Het Masteen!|A figure on the dunes|The fighting is at least three AU out. Kilometres away a lone robed figure casts multiple shadows under the fragmented sky.
+545*|consul|Toward the Tombs.|Seven again|If it is Masteen they are seven again. Kassad asks how he could have arrived ahead of them.
+546*|brawne|But that's exactly what we're doing, isn't it, Colonel?|A dud?|The fields won't stop cruise missiles or mech infantry. A burning ember falls behind the mountains without an explosion, perhaps a crippled FORCE scout.
+? "But we will hear yours, won't we?" | Agree at once => Your heart races. You realize you have finally decided. | Look once more at the sky, then agree => The battle burns on overhead. You turn to face the others.
+547*|consul|Yes. I'll tell mine.|An antique comlog|Lit only by the battle outside, the Consul produces an ornate comlog from the days of the Hegira.
+548*|consul|Like Father Hoyt, I have to tell someone else's story before my own can be understood.|One more word|The Consul slams Silenus against the wall. Kassad separates them. "We know," says Brawne. "We all felt the same." The recording is about fifty years old.
+549|-|No image. A young man's voice, a breeze through grass, and far off the sound of surf.|The recording|The Consul closes his eyes and listens with the others.
+
+@ tomb | firstsite | explore | merin | Siri's Tomb
+> goal=Climb the hill above Firstsite to the white tomb
+> cast=donel
+550*|merin|I climb the steep hill to Siri's tomb on the day the islands return to the shallows of the Equatorial Archipelago. The day is perfect and I hate it for being so.|Firstsite Harbor|Ultramarine shallows, russet willowgrass rippling like the fur of some great beast, and surf beyond the lava reef.
+551*|merin|They want me to walk with the procession. To hell with that.|The procession|Mourners and dignitaries stretch a kilometre back to town. Faded festival pennants line the gravel path. Below, catamarans bob in the harbour.
+552*|merin|Nature is stupid. It sets the stage all wrong for such a day.|The Thomas hawk|A great hawk circles over the lagoon hunting prey long fled from the polluted waters. The spinship Los Angeles once crossed these skies like a wind-borne ember.
+553|merin|They want me to say good-bye so they can open the farcaster and join the waiting Worldweb.|Festival night|Years ago, torches smoked in the harbour breeze and flautists on the breakwater played for the passing islands.
+
+@ nightflight | maui | flight | merin | Flight to Firstsite
+> after=1
+> goal=Fly Mike's hawking mat through the night to Firstsite
+> vehicle=mat
+> len=1000
+> mood=night
+554|mike|Stick with me, kid.|Gods|Shipmen Merin Aspic and Mike Osho of the Los Angeles, hauling workers around a singularity site far out from Maui-Covenant. Forty-nine ship specialists reduced to glorified truck drivers.
+555|mike|Where there's a will, there's a way.|Quarantine|Shore leave was confined to a leased volcanic island. The colonies were off limits until the farcaster worked, some sixty local years away.
+556|-|In later years Siri faced down an angry mob on the steps of the Hegemony consulate. She was elected four times to the All Thing.|Independence like a royal robe|By then she was almost regal in her fame and wisdom, and the Hegemony Council sought her advice.
+557|merin|Jesus, Mike, this can't be legal.|Isle 241|Less than fifty kilometres from the oldest settlement and as good as fifty light-years. Someday it would be a trade and tourism centre.
+558|mike|Look in your pack, kid.|Harlequins|Two hours up to a lava ledge. The pack held foam padding and a harlequin costume with bells on the toes.
+559|mike|Got it on Garden. Yeah, it works.|The hawking mat|Flight threads red as new copper. Old Vladimir Sholokhov, lepidopterist and EM engineer, handcrafted the first one. They were banned on most worlds.
+560|mike|Thirty marks. Come on, Merin. Make up your mind.|Eight tours|Caught leaving the island, they'd be thrown off the ship. A round trip cost eleven years of time-debt.
+561|merin|Entire futures can hinge on such quick decisions.|Into the night|Three hundred metres above the surf they flew north.
+562|-||Time-debt|Months aboard ship passed as a decade on the world below. Shipmen returned to find whole lives lived without them.
+563|-|You just know more about what is, what isn't, and how little time there is to learn the difference.|What is real|On the beach near Fevarone, rain clouds piled on the eastern horizon.
+564|mike|Dolphins! That's what this colony was all about.|Running before the storm|An endless procession of motile isles strung with lanterns and gossamers. A handful of do-gooders during the Hegira had tried to save Old Earth's marine mammals.
+565|merin|Firstsite was a beacon in the night.|The welcome|A tiered honeycomb of white buildings, bonfires, cowbells on catamaran masts, and a Bach flute sonata carried by hydrophones to the dolphins in the Passage Channels.
+566|mike|I asked the ship's computer. This is their sesquicentennial.|A hundred and fifty thousand|Only that many colonists on the whole world, and half seemed to be here. They hid the mat under a boulder and put on their costumes.
+567|merin|Am I doing the right thing?|Waiting on the hill|Part of him knows to the second when ship and farcaster will reach the zenith. Soon they will send Donel up to hurry him.
+568|-|Why did our ancestors take eighty years shiptime to reach Maui-Covenant when you can make the trip in a hundred and thirty days?|A shadow on the horizon|Perhaps a cloud, perhaps the first of the returning islands. To the colonists, Garden, the Ousters and Lusus meant little.
+
+@ deep | deep | flight | merin | The Sea Folk
+> before=3
+> goal=Dive beneath the motile isle and speak with the dolphins
+> vehicle=swim
+> len=500
+569|-|The highest levels of the treehouse were perfect for watching the dawn.|An untravelled life|At seventy Siri had never left her world, used a fatline or stepped through a farcaster.
+570|merin|Won't we be left behind?|Keelroots|The treesails filled and the staytendrils tightened. One could always catch a keelroot and follow. Osmosis masks for the dive.
+571|merin|A translation disk. Last one in's a sea slug.|Beneath the isle|Feeding tendrils strained plankton that hung like dust motes in an empty ballroom. Keelroots dropped hundreds of metres into purple depths.
+572|merin|Deeper. Then I heard them: squeals, trills, whistles and echoing cries.|Strange music|A large dolphin slid past a metre away, its dark eye swivelling to watch.
+573|dolphin|distance/no-fin/hello-tone?/current pulse/circle me/funny?|Two orphan groups|Three centuries of effort had produced little real dialogue between humans and sea mammals.
+574|dolphin|sound now/old songs/deep water/no Great Voices/no Shark/old songs/new songs.|The Great Voices|The Great Voices were the whales. "Do you miss the Great Voices?" No answer.
+575|dolphin|miss Shark/miss Shark/miss Shark/Shark/Shark/Shark.|An old dirge|What do you miss most from the oceans of Old Earth? I did not understand. There was so much I did not understand.
+
+@ festival | festival | brawl | merin | The Festival
+> before=4
+> after=2
+> goal=Get to Mike before the separatists strike
+> foes=separatist,separatist,separatist
+> allies=mike
+> nonlethal=1
+576|-|The separatists say we should fight rather than be swallowed by the Hegemony. Destroy the farcaster before it destroys us.|Gresham|Gresham had urged the Council to resist, though Maui-Covenant had owned no spacecraft for fifty years. How did they know I was a shipman?
+577|bertol|Shipman! Turn around, you Hegemony bastard.|Hava Nagila|Shipmaster Singh had dismissed them as colonial jingoists and hayseeds. Near dawn Mike was teaching a tipsy circle to dance.
+578|mike|Have I travelled two hundred light-years to be called a fat pisshead?|Bertol|A young separatist in crimson silk with a metre of tempered steel. Mike bowed until his bells touched the ground.
+579|bertol|Pick up the sword!|The laser pen|Mike swept a construction crew's marking laser across Bertol's shirt at its lowest setting.
+580|mike|Cut down in my prime by a piece of cutlery from a penny opera.|Threepenny|"Threepenny Opera," I said. I had stepped between them, and Bertol lunged past me.
+581|mike|Wait a minute. Just a minute.|You|He died. The L.A. crossed the fading stars. I picked up the laser pen and turned to Bertol.
+582|merin|The hawking mat was gone.|The headland|I threw the pen into the surf. Three hours later Ship Security's black skimmer settled beside me. Now, decades on, Donel in Council blue and gold says it is getting late.
+583|merin|No. I'll go in alone. Thank you, Donel.|Alón|Alón has been dead thirty-three years. For a moment I indulge the fantasy that the old leader of the Covenant is not truly gone.
+
+@ ginnie | storm | flight | merin | The Ginnie Paul
+> after=2
+> goal=Sail the old fishing boat through the storm
+> vehicle=boat
+> len=900
+584|siri|Damn it, Merin, secure that line before it whips you overboard. Hurry!|Nineteen boats|Five thousand attended her birthday. The ambassador gave her a fusion-powered submersible. Of her nineteen vessels she chose an old fishing boat.
+585|siri|This is nothing. You should see it during simoom season.|Six-metre waves|A day and a half playing hide-and-seek with the storm. Lots of mustard on the sandwiches.
+586|siri|What will happen after they open the farcaster? Who will be the first to come through?|A new era|Diplomats, cultural contact specialists, anthropologists, marine biologists.
+587|merin|Then the missionaries. The petroleum geologists. The sea farmers. The developers.|Billions of barrels|Under the Equatorial Shallows, where the isles must return each year to feed on bluekelp and breed.
+588|merin|There are 128,573 motile islands big enough to house a dwelling. The leases are long since sold.|Twenty to thirty million|That many new residents in the first year of full citizenship. Even the First Families must ask the Sea Folk's permission to build.
+589|merin|Ten months. Three hundred and six standard days. Nine hundred and eighteen shifts.|Houses on a dozen skies|Then my exile ends, and I step home across two hundred empty light-years.
+590|siri|What if the farcaster itself were attacked? Destroyed before it was operational?|The separatists|They had been banished to the islands. If they resisted, the Hegemony would send FORCE troops.
+591|siri|Nine months' shiptime. Eleven years of our time.|Inevitable|The Los Angeles would return with troops to crush the separatists and anyone else in the way.
+
+@ crypt | firstsite | talk | merin | The Empty Tomb
+> goal=Open what Siri left behind
+> cast=donel,siri
+> inside=1
+591*|merin|The tomb is empty.|No sarcophagus|A bright bulb lights the white interior.
+592*|donel|Her ashes were scattered in the Great South Sea. She left instructions. They activate the farcaster in twenty minutes.|A steel box|Only Magritte knew the details, and she died last winter.
+593*|merin|Well, I'll be damned.|What she left|A Steiner-Ginn hand laser wired to a fusion cell, an antique comlog, and a neatly rolled hawking mat.
+594|merin|A written reprimand and a temporary reduction in rank. That was what Mike's life had been worth.|Leave|Esperance, Lusus, samurai fights on Fuji, and ten days in the dusty corridors of the megalith in Hellas Basin.
+595*|shipmaster|You're going down. In the past eleven years the groundlings have made a legend out of your foul-up with Osho.|The grey star|From a balcony on Mars I watched the pale grey star that had been Old Earth and thought of brave, foolish idealists carrying embryos and ideologies into the dark.
+596*|siri|Hello, Merin. Either I have said it already and you have heard, or there is nothing left to say.|The recording|A holo with blurred edges. The elder stateswoman speaks of the years that passed on Maui-Covenant while the Los Angeles was away.
+? Siri's journal holds hundreds of entries. Only a few remain. | Play the next entry => Siri appears in her late forties, on the heights above South Tern. | Sit in silence a moment, then play it => The crowd is barely audible through the walls.
+597*|siri|It was no accident. Alón was with the separatists when the Council police arrived. He chose to stay.|South Tern|He was twenty-one. They had prepared an alibi together.
+598*|siri|Today is not the time. But it will come. The Covenant was taken seriously in the final days, and it is taken seriously now.|The Covenant|Those who have forgotten it will be surprised when the day comes.
+599*|merin|Adieu.|The islands return|I unroll the mat before the muttering crowd. Over the loudspeakers: "...until space and time cease to be obstacles."
+
+@ nova | maui | flight | merin | Let Them Come
+> goal=Fly out to the farthest of the returning islands
+> vehicle=mat
+> len=1000
+> nova=1
+600|merin|For a few microseconds space and time had ceased to be obstacles.|A new star|My thermite charge on the containment sphere. Thirty-six thousand tons of dodecahedron swallowed in a mininova. The Los Angeles flees. There will be strange tides tonight.
+601|merin|Let them come! It's time for the Shark to come at last to the seas of Maui-Covenant.|Songs|Later, when the battles are won, I will tell the Sea Folk what was done to save their seas.
+
+@ confession | burned | trek | consul | And All the While I Waited
+> goal=Cross the ruined shallows of Maui-Covenant
+> hazard=debris
+> len=200
+602|consul|Merin Aspic died in the Rebellion. Siri's Rebellion. He gave me the recording weeks before the Battle of the Archipelago.|Donel's son|My father Donel became the first Council Chairman and later a senator. At twenty Aspic forbade me to join the rebels. A third of our men and a fifth of our women died, and all the dolphins.
+603|consul|By morning the sea was grey with the bodies of dead dolphins.|Lira|FORCE arrived within five years. My sister Lira died fighting. Firstsite is now a city of eleven million. I was the dutiful son, and I waited.
+604|consul|I worked for the Hegemony. And I waited.|Gresha|Oil platforms in the shallows. I married Gresha of the First Families and rose to consul in the Outback. On Whirl we hunted the zeplens through their cloud towers.
+605|consul|On Old Earth they had a word for what I was. Collaborator.|Garden and Hebron|The marsh centaurs of the Grand Fen. The empathic Seneschai Aluit. I persuaded Hebron to open one city; now sixty million live in New Jerusalem.
+606|consul|For decades, Colonel Kassad, forces of the TechnoCore had harried the Ouster swarms. Bressia was chosen to test them.|Gresha and Alón|After a breakdown on Hebron I took my family to Bressia. Gresha died in the first bombardment. My son Alón, ten, died when a FORCE trooper tripped a demolition charge near the refugee barracks.
+
+@ swarm | swarm | flight | consul | The Swarm
+> goal=Seek out the Ouster swarm between the stars
+> vehicle=ship
+> len=1100
+> target=swarm
+607|consul|The Ousters were to be provoked into attacking, and the key to that provocation was Hyperion.|Gladstone's plan|The attack on Kassad's hospital ship had been an Ouster mistake that revealed they could defy the time tides.
+608|consul|The Ousters had succeeded in doing what Web-bound humanity had not. Evolving.|Rendezvous Week|I asked only for an antique Steinway. Zero-gee globular cities, comet farms, thrust clusters, micro-orbital forests, migrating rivers.
+609|consul|The Big Mistake of '38 had not been a mistake.|Patricide|I told them everything. They showed me that Earth's death was deliberate, engineered by elements of the Core and their human counterparts. The Ousters were next on the list.
+610|consul|I did not tell her they had promised me a device which would open the Time Tombs.|Double agent|Thirty Web years later Gladstone was CEO. I passed every interrogation, declined an ambassadorship, and drank at Cicero's until the call came.
+
+@ device | tombs | explore | consul | A Plague on Both Your Houses
+> goal=Meet the Ouster agent in the shadow of the Sphinx
+> cast=andil,otech,otech
+> mood=winter
+611*|andil|Not now. When the invasion is imminent.|Time was their obsession|Without farcasters the Ousters learned to shield against the time tides and collapse them. They believed the Shrike a tool sent back to deliver humankind from the Core.
+612*|andil|Once begun, the process is irreversible. We will not activate it until the Ten Councils decide.|Ethical debates|I shot her and her three technicians, threw Siri's laser into the dunes, wept, and triggered the device. No Shrike came.
+? The device hums under its chameleon cloth. | Trigger it => A single glowing telltale shows that it is working. Has worked. | Hesitate in the winter light, then trigger it => Nothing changes. Sand scrapes across the crates.
+613*|consul|Events no longer obey their masters.|No request|I told the Ousters the Shrike had taken them and told Gladstone the trap could be sprung. Both offered me a way home. I have no request to make of the Shrike.
+614*|consul|A plague on both your houses! For you see, I remember Siri's dream. I remember Siri.|An agent of retribution|Think instead of Old Earth dying for no reason and the motile isles with no place to go. Gladstone warned every pilgrim of a spy. Sol calls him a triple agent, an agent of infinite regression.
+
+@ verdict | keep | talk | kassad | The Verdict
+> goal=Decide the Consul's fate
+> cast=consul,brawne,sol,hoyt,silenus
+> mood=night
+> skywar=2
+> inside=1
+615*|consul|Through Siri's comlog. It's been... altered.|The unsealed cube|Masteen's reaction to the Yggdrasil's death was far too muted. On watch the Consul found him gone and the Möbius cube in a neutral state, and secured it.
+616*|hoyt|We are not a court.|The penalty for treason|Kassad would keep the comlog to monitor traffic and, if need be, call the ship. "No! We can't turn back now."
+617*|sol|They knew full well that you would turn on both sides. It's all part of some bizarre plan.|We are a court|"Treason to whom?" asks Brawne. Kassad: however much they try to use us as pawns, we must try to fashion our own actions.
+? The deathwand is in your hand. | "We've come this far. We'll go the rest of the way together." => You thumb the safety on. | Lower the wand without a word, then speak => "We'll go the rest of the way together."
+618*|consul|I was wrong. I will make one request of the Shrike.|Creating the future|Brawne embraces him, then Sol. Silenus says it is flowing again: all their names, this trip, written three centuries ago. "I'm not creating a poem, I'm creating the future!"
+619*|hoyt|Ego te absolvo.|One instant. One decision.|Silenus wishes it would take him this time and let Billy live. Kassad rests a hand on the poet's shoulder. For the first time in years the Consul sleeps easily.
+= epilogue | Epilogue | Into the Valley | consul
+
+@ balalaika | keep | rhythm | hoyt | Before Dawn
+> after=2
+> goal=Play the balalaika in duet with the mountain wind
+> song=balalaika
+> notes=20
+> outside=1
+> mood=predawn
+> skywar=1
+620|hoyt|Sorry.|A duet with the wind|The Consul wakes more rested than he can remember. Rachel reaches for the bright blossoms of battle. Silenus complains of no respect for a hangover.
+621|brawne|Why wait?|Six hundred sixty-one steps|"Looks like it's going to be a fine day," says Sol. They leave their luggage and descend the railless stair to the moor.
+
+@ valley | tombs | trek | consul | The Valley of the Time Tombs
+> goal=Walk with the pilgrims down into the valley
+> hazard=none
+> len=220
+> follow=brawne,kassad,hoyt,silenus,sol
+> mood=predawn
+> glow=1
+622|-|Brawne led in red silk. Kassad in matte black. Hoyt cradling his balalaika. The Consul in his gold tricorne. Silenus in furs. Sol last, singing softly to Rachel.|The order of march|After forty minutes they pass the dead city.
+623|brawne|Look at that.|Each a different hue|Thunder behind them is only a storm. The Tombs are glowing, each its own colour, and the air smells of ozone.
+624|kassad|But who is the wizard?|An ancient flatfilm|Sol's tune comes from a film that was pre-everything. "And what is Oz?" "Never mind. Just sing it again."
+625|-|Still singing loudly, not looking back, matching stride for stride, they descended into the valley.|Abreast|Kassad raises his visor and joins in. Brawne takes Silenus's hand and Sol's. The six walk abreast into the dark.

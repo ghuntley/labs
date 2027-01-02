@@ -64,18 +64,19 @@ export class Sim {
 
   // Story lines paced along the beat's progress.
   pace(dt) {
-    if (this.said >= this.lines.length) return;
+    if (this.said >= this.lines.length || this.narr) return;
     this.sayT -= dt;
     const due = (this.said + 0.3) / this.lines.length;
     if (this.sayT <= 0 && (this.progress >= due * 0.92 || this.sayT < -6)) this.say();
   }
   say() {
+    if (this.narr) { this.said = Math.min(this.lines.length, Math.max(this.said, this.narr.i) + 1); return; }
     const l = this.lines[this.said]; if (!l) return; this.said++;
     if (l.title) this.intel++;
     this.sayT = this.quick ? 0.05 : lineTime(l.text) * (l.title ? 0.8 : 1);
     this.emit('line', { line: l, dur: this.sayT });
   }
-  flush() { while (this.said < this.lines.length) { const l = this.lines[this.said++]; if (l.title) this.intel++; this.emit('line', { line: l, dur: 0, late: true }); } }
+  flush() { if (this.narr) { this.intel = this.lines.filter(l => l.title).length; this.said = this.lines.length; return; } while (this.said < this.lines.length) { const l = this.lines[this.said++]; if (l.title) this.intel++; this.emit('line', { line: l, dur: 0, late: true }); } }
 
   update(dt, I) {
     this.queue(I);

@@ -1,0 +1,46 @@
+# 75 | The Eleventh Hour | 612-619
+: Hold out as Valka, return from death, and witness the Undying awaken.
+@ pavilion_red | The path above the lake
+! valka
++ pallino crim ilex
+> survive 20 cielcin | Hold the line as Valka | 612-613
+~{tense} Valka told me this part much later.
+crim: {shout} Pallino, down!
+ilex: {urgent} We should fall back to Lin!
+valka: {angry} I won't die hunted like prey.
+& pallino: {shout} Keep together!
+>>
+aranata: {menace} You stood beside Marlowe as my child died. You belong to him.
+crim: {shout} Got you! Valka, run!
+aranata: {cold} It's over.
+! hadrian
++ valka crim pallino
+> focus 1 | Strike from behind | 614
+>>
+$ fx clash
+hadrian: {cold} No. Now it's over.
+hadrian: {wry} A tear, doctor?
+valka: {relief3} Barbarian. You idiot. How? I saw you die.
+hadrian: {tender} It's me.
+crim: {awe} Found Smythe's sword, boss. He had yours too.
+hadrian: {calm} I have mine.
+lin: {awe} Holy Mother Earth. I watched you die.
+@ lakeshore | The lakeshore
++ valka
+> search | Look for what remains | 615-618
+valka: {whisper} The SOMs are awake.
+lin: {shout} Down to the lake!
+- Silver-tipped horn [relic] | ~{cold} I had cut it from the prince's crown in another life.
+- Scar in the stone [stone] | ~{tense} My blade had left that line. The blood was still there, but my body was gone.
+- Something in the shallows [body] | ~{fear} My right arm lay in the water, every dent in its armour matching the one I wore. I kicked it into the deep.
+>>
+valka: {urgent} Hadrian! What are you doing?
+hadrian: {nervous} Nothing.
+> go | Watch the SOMs descend | 618-619
+pallino: {shout} There are hundreds of them!
+>>
+~{awe} The thralls swept past our soldiers and fell upon the Cielcin. On the hill stood Suzuha in her father's golden robe.
+brethren: {whisper} Protect the children.
+hadrian: {whisper} Put down your weapons.
+= Aranata's ring | {cold} A keepsake taken from the fallen prince's hand.
+% Gore is restrained.

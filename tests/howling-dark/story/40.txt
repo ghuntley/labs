@@ -1,0 +1,33 @@
+# 40 | The Garden of Everything | 320-328
+: Explore Kharn's hidden garden and follow the voice in your head.
+@ meadow | The Garden
++ valka
+> here | Step into the hidden meadow | 320-321
+valka: {surprise} What is this? I expected a laboratory.
+hadrian: {curious} So did I.
+> search | Examine the great tree | 321-322
+- Stone seat [stone] | ~{calm} A flat slab beneath the branches, just wide enough to sit on.
+- Warm teapot [cup] | ~{nervous} Plain white china and two cups. Someone was here moments ago.
+- Peeled sticks [relic] | ~{curious} Two long sticks beside a packed druaja board.
+>>
+hadrian: {shout} Hey! Who's there?
+> chase ren | Pursue the fleeing figure across the river | 322-323
+>>
+valka: {angry} Locked. I can't open it.
+hadrian: {nervous} Let me guess. That wasn't you either.
+valka: {nervous} It was not.
+@ menagerie | Kharn's menagerie
+> search | Look through the menagerie | 324-326
+- Tokolosh [console] | ~{fear} A tank of living shadow that strips flesh from bone.
+- Floating shells [holo] | ~{awe} Nautilus-like creatures drifting in orange gas.
+- Living statue | valka: {fear} It moved! The stone feels soft, and red wells in its cracks.
+- Empty dormitory [letter] | valka: {sad} Ichirou. It's a child's name.
+>>
+valka: {nervous} I suspect we've come the wrong way.
+= Azhdarch | {tense} A long-necked predator feeding in a pit beyond one of the doors.
+> here | Listen to the voice | 326-328
+brethren: {urgent} Hadrian. You are close. This is not the way. Come!
+valka: {angry} Tell me what's happening or I swear I'll slap you.
+? {doubt} She had not believed me at Calagah.
+* mercy | {nervous} I've been dreaming of a voice that calls me. | valka: {curious} Go on.
+* valor | {firm} Let me prove I'm not mad. I know the way. | valka: {firm} Then lead.

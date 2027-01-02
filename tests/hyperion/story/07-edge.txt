@@ -1,0 +1,26 @@
+= edge | Part Four | The Sea of Grass | consul
+
+@ edge | edge | explore | consul | Edge
+> goal=Climb the bluff at Edge and wait for the windwagon
+> cast=bettik,brawne,kassad,silenus,masteen,sol
+308*|consul|One manta died in harness twenty kilometres short of Edge.|A sea of grass|Bettik cuts the exhausted survivor loose. No one found anything to say to Silenus, who sang bawdy songs at dawn. The dark line on the horizon is billions of acres of grass.
+309*|bettik|We have our own purposes and our own pilgrimage on Hyperion.|The last hill of creation|Edge is deserted and the three-hundred-year-old Pilgrim's Rest is burned. The androids are free after this voyage and will leave the Benares for the pilgrims' return.
+310*|silenus|There's no windwagon.|Whitecaps|The Bridle Range lies eight hundred kilometres northeast. Masteen says the Muir would be pleased. Compasses do not work on Hyperion.
+311*|kassad|And then there are the grass serpents. It's a well-preserved ecosystem, but not one to stroll through.|Razor grass|The Consul sends the androids on their way. Sailing around the Mane to Otho would take two weeks.
+312*|kassad|Enough. We wait here until the wagon comes. Gather wood for a beacon.|A lot of luggage|"I thought burnt offerings were more your style, little man." The crew's launch vanishes downriver and the grass turns aquamarine at sunset.
+313*|masteen|Each of us has brought something on this pilgrimage that we hope will alter the inevitable outcome.|Secret weapons|Silenus's manuscript. Kassad's crates. Brawne's story is untold. The Consul brought only clothes and two books.
+314*|masteen|Ah, but what a beautiful spaceship you left behind.|The Möbius cube|The Consul will wait until morning. Hoyt recognises Masteen's heavy trunk as a Möbius cube, used for ancient artifacts or, says Kassad, fusion bombs.
+? Silenus demands you summon your ship. | "Wait until morning." => Kassad steps between you and the poet. | "We couldn't land north of the Range." => "We could cross this lawn!" You hold firm until morning.
+315*|sol|I have number four. But I would gladly trade with the True Voice of the Tree.|Hope in hopelessness|Masteen declines. Then white sails appear out of the north: a hand-built wooden galleon riding a single gigantic wheel.
+
+@ wagon | wagon | explore | consul | The Windwagon
+> goal=Search the crewless windwagon and settle in for the night
+> cast=kassad,brawne,silenus,sol,hoyt
+316*|kassad|Come on up. It's empty.|A faint vibration|The Consul helps Masteen with the Möbius trunk and feels an intense, subtle hum through his fingertips.
+317*|brawne|No control centre. Not even a diskey. It's like being blind and deaf.|Automaton rigging|Halyards vanish into deck slots. Temple initiates used to crew these ships. Silenus recites Keats: "Where's the Poet? show him! show him."
+318*|silenus|The galley's fully stocked and there's a bar. I've declared it open.|Under way|The gangplank retracts, sails unfurl and the flywheel whines into the ultrasonic.
+319*|consul|I'll go below and see if I can put some food together.|Where the stars stop|The unlit beacon fades astern. The wind smells of a farm in spring. Three trunks make a table in the stern cabin.
+320*|brawne|As what... sacrifices?|Stranded|A night and half a day across the grass, less than a day over the mountains if the tramway runs. Otherwise they are six hundred klicks from the Tombs.
+321*|silenus|"Who are these coming to the sacrifice?"|A cutting laser|Brawne levels a finger-sized laser at the poet. He whispers, "Oh build your ship of death. Oh build it!"
+322*|sol|Madam, need I remind you that there is a child present?|A dull tale|Rachel sleeps in a drawer made into a cradle. Brawne apologises. Sol warns that his idea of epic adventure is addressing a class without notes.
+323|silenus|All the better. We could all use a soporific.|Lamps turned low|Sol's measured cadence blends with the rumble of the windwagon rolling north.

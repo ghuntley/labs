@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Foundation · A thousand years of psychohistory</title>
+<meta name="description" content="Guide a Galaxy through the fall of an empire. Play the whole of Asimov's Foundation, then steer a self-running simulation a thousand years into the future, alone or with a live Convocation.">
+<meta name="theme-color" content="#07080c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=15388e42">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/book.js":"./core/book.js?v=24e5a8bd",
+"./core/chronicle.js":"./core/chronicle.js?v=bc5e1970",
+"./core/codec.js":"./core/codec.js?v=0d2ab2c4",
+"./core/convocation.js":"./core/convocation.js?v=ecb272b4",
+"./core/cues.js":"./core/cues.js?v=79209821",
+"./core/galaxy.js":"./core/galaxy.js?v=a8854040",
+"./core/journal.js":"./core/journal.js?v=0aba0cee",
+"./core/keeper.js":"./core/keeper.js?v=175b7edc",
+"./core/net.js":"./core/net.js?v=49a553f0",
+"./core/project.js":"./core/project.js?v=d9450065",
+"./core/relief.js":"./core/relief.js?v=6c67b8b1",
+"./core/save.js":"./core/save.js?v=2295c7a1",
+"./core/sim.js":"./core/sim.js?v=e0b7adad",
+"./core/site.js":"./core/site.js?v=5f9fbede",
+"./core/story.js":"./core/story.js?v=32b2be86",
+"./core/tuning.js":"./core/tuning.js?v=44eb6501",
+"./core/voices.js":"./core/voices.js?v=718f187b",
+"./js/audio.js":"./js/audio.js?v=979fb9f8",
+"./js/dom.js":"./js/dom.js?v=f0f7a111",
+"./js/gfx/core.js":"./js/gfx/core.js?v=a064bcda",
+"./js/gfx/env.js":"./js/gfx/env.js?v=5ae522aa",
+"./js/gfx/galaxy.js":"./js/gfx/galaxy.js?v=3bbe184a",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=78441b53",
+"./js/gfx/outdoor.js":"./js/gfx/outdoor.js?v=d26544b9",
+"./js/gfx/pbr.js":"./js/gfx/pbr.js?v=208fdca8",
+"./js/gfx/planet.js":"./js/gfx/planet.js?v=dc5231ab",
+"./js/gfx/plate.js":"./js/gfx/plate.js?v=fdfa9264",
+"./js/gfx/post.js":"./js/gfx/post.js?v=705e0614",
+"./js/gfx/radiant.js":"./js/gfx/radiant.js?v=ef6fd63b",
+"./js/gfx/ships.js":"./js/gfx/ships.js?v=c7110c3d",
+"./js/gfx/site.js":"./js/gfx/site.js?v=18c78d74",
+"./js/gfx/skies.js":"./js/gfx/skies.js?v=18d74380",
+"./js/gfx/space.js":"./js/gfx/space.js?v=83a760bc",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=e9464a23",
+"./js/input.js":"./js/input.js?v=c5775be2",
+"./js/labels.js":"./js/labels.js?v=c1052a6e",
+"./js/layout.js":"./js/layout.js?v=715ad90b",
+"./js/live.js":"./js/live.js?v=cf0ff5cc",
+"./js/main.js":"./js/main.js?v=e11e9240",
+"./js/oracle-worker.js":"./js/oracle-worker.js?v=62b90990",
+"./js/oracle.js":"./js/oracle.js?v=0ada4701",
+"./js/radiant-ui.js":"./js/radiant-ui.js?v=5a62f735",
+"./js/session.js":"./js/session.js?v=a0fd18e0",
+"./js/stage.js":"./js/stage.js?v=359c8c85",
+"./js/story-ui.js":"./js/story-ui.js?v=a467abfb",
+"./js/synth.js":"./js/synth.js?v=44215196",
+"./js/trailer.js":"./js/trailer.js?v=101e2316",
+"./js/voice.js":"./js/voice.js?v=7898262a"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=e11e9240"></script>
+</head>
+<body data-screen="loading" data-view="map" data-lay="wide">
+<div id="game" data-game-controls><canvas id="scene" aria-label="The Galaxy"></canvas></div>
+<div id="labels" aria-hidden="true"></div>
+<div id="shade"></div>
+
+<main id="title" class="screen" hidden>
+  <div class="brand">
+    <div class="kicker">After Isaac Asimov</div>
+    <h1>Foundation</h1>
+    <p class="tag">An empire is falling. Shorten the night to a single millennium.</p>
+  </div>
+  <nav class="menu" aria-label="Main menu">
+    <button id="chronicle" class="primary"><b id="chlabel">Begin the Chronicle</b><small id="chsub">Play the whole novel, from Trantor to Korell</small></button>
+    <button id="live"><b>Join the Convocation</b><small>Guide one shared Galaxy with up to six live players</small></button>
+    <button id="solo"><b id="sololabel">Guide a Galaxy alone</b><small id="solosub">Offline, with two fellow Speakers</small></button>
+    <div class="row"><button id="parts">Chapters</button><button id="codex">Encyclopedia</button></div>
+    <div class="row"><button id="settings">Settings</button><button id="help">How to play</button></div>
+    <span id="host"></span>
+  </nav>
+  <footer><span id="record"></span><span id="demoyear"></span></footer>
+</main>
+
+<div id="hud" hidden>
+  <header id="top">
+    <div id="clock"><div id="year">0</div><div id="era" class="lbl"></div></div>
+    <div id="speeds" role="group" aria-label="Speed of time"></div>
+    <div id="insight" title="Insight pays for interventions and returns with the years"><span class="lbl">Insight</span><b id="insv">0</b><div class="bar"><i id="inslag"></i><i id="insbar"></i></div></div>
+    <div id="views" role="tablist" aria-label="View">
+      <button id="v-map" role="tab" aria-selected="true">Galaxy</button>
+      <button id="v-rad" role="tab" aria-selected="false">Projection</button>
+    </div>
+    <span id="net" class="pill">Solo</span>
+    <button id="menu" class="icon" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+
+  <aside id="realm" class="glass">
+    <button id="realmhead" aria-expanded="true"><span><span class="lbl">The Foundation</span><b id="realmshare">0%</b></span><span id="realminst"></span></button>
+    <div id="realmbody">
+      <div id="stats"></div>
+      <div class="lbl">Doctrine</div>
+      <div id="doctrines"></div>
+      <p id="docdesc" class="note"></p>
+      <div id="outlook"></div>
+    </div>
+  </aside>
+
+  <aside id="seats" class="glass"><div class="lbl">Convocation <span id="concord"></span></div><ol id="seatlist"></ol></aside>
+  <ol id="feed" aria-live="polite"></ol>
+
+  <section id="crisis" class="glass" hidden role="dialog" aria-labelledby="crname">
+    <div class="lbl warn">Seldon Crisis</div>
+    <h2 id="crname"></h2>
+    <p id="crtext"></p>
+    <div id="cropts"></div>
+    <div class="bar"><i id="crbar"></i></div>
+    <div class="row"><span id="crleft" class="note"></span><button id="crfore">Foresee</button><button id="crhide">Hide</button></div>
+  </section>
+
+  <section id="ending" class="glass" hidden>
+    <div class="lbl" id="ekicker"></div>
+    <h2 id="etitle"></h2>
+    <div id="escore">0</div>
+    <p id="etext"></p>
+    <dl id="estats"></dl>
+    <div class="row"><button id="enext" class="primary">Begin a new age</button><button id="eon">Carry on</button><button id="equit">Leave</button></div>
+  </section>
+</div>
+
+<div id="story" hidden>
+  <header id="stop">
+    <div id="swhere"><div id="spart" class="lbl"></div><div id="schap"></div></div>
+    <div id="meters"></div>
+    <span id="snet" class="pill"></span>
+    <button id="smap" class="icon" aria-label="Look at the Galaxy" title="Galaxy (G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="11" ry="4"/></svg></button>
+    <button id="srad" class="icon" aria-label="Look at the projection" title="Projection (P)"><svg viewBox="0 0 24 24"><path d="M3 18c6 0 8-4 12-8s4-4 6-5M3 18c6 0 10-1 18-5M3 18c8 0 12 1 18 0"/></svg></button>
+    <button id="smenu" class="icon" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+  <div id="card" hidden><div id="cardin"><div id="cardk" class="kicker"></div><h2 id="cardt"></h2><p id="cardb"></p></div></div>
+  <section id="page" aria-live="polite">
+    <div id="pagemeta"><span id="pageno" class="lbl"></span><div class="bar"><i id="pagebar"></i></div><button id="fold" aria-expanded="true" aria-label="Fold the text away" title="Fold the text away"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="scroll" id="pagebody">
+      <div id="lines"></div>
+      <div id="details"></div>
+      <div id="detail" hidden><b id="detailt"></b><p id="detaild"></p></div>
+      <div id="ask"></div>
+      <div id="choices"></div>
+      <div id="outcome" hidden></div>
+    </div>
+    <footer id="pagefoot">
+      <div id="vctl" role="group" aria-label="Voices" hidden>
+        <button id="vmute" class="icon" aria-pressed="true" aria-label="Turn voices off" title="Voices"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <button id="vreplay" class="icon" aria-label="Hear this page again" title="Hear again (R)"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
+        <button id="vauto" aria-pressed="false" title="Turn the page when the voices finish (A)">Auto</button>
+        <span id="vnow"><i></i><i></i><i></i><i></i><span id="vwho"></span></span>
+      </div>
+      <span id="fxline"></span><button id="next" class="primary">Continue</button></footer>
+  </section>
+  <section id="task" class="glass" hidden>
+    <div class="lbl" id="taskk">Task</div>
+    <p id="taskt"></p>
+    <div id="tasksteps"></div>
+    <p id="tasknote" class="note"></p>
+    <div class="row"><button id="taskdo" class="primary">Continue</button><button id="taskhint">Hint</button><button id="taskskip">Skip</button><button id="taskback">Back</button></div>
+  </section>
+  <section id="done" class="glass" hidden>
+    <div class="lbl" id="donek"></div>
+    <h2 id="donet"></h2>
+    <div id="stars"></div>
+    <p id="donex"></p>
+    <dl id="donestats"></dl>
+    <div class="row"><button id="dnext" class="primary">Next chapter</button><button id="dgal">Guide this Galaxy</button><button id="dagain">Replay</button><button id="dquit">Leave</button></div>
+  </section>
+</div>
+
+<div id="shared" hidden>
+  <nav id="tools" aria-label="Map tools">
+    <div id="modes" role="radiogroup" aria-label="Map overlay"></div>
+    <div id="camctl">
+      <button id="zin" class="icon" aria-label="Zoom in">+</button>
+      <button id="zout" class="icon" aria-label="Zoom out">−</button>
+      <button id="home" class="icon" aria-label="Whole Galaxy" title="Whole Galaxy (H)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg></button>
+      <button id="find" class="icon" aria-label="Next frontier sector" title="Next frontier (N)"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </nav>
+
+  <aside id="sector" class="glass" hidden>
+    <header><div><div id="sowner" class="lbl"></div><h2 id="sname"></h2></div><button id="sclose" class="icon" aria-label="Close">✕</button></header>
+    <div class="scroll">
+      <p id="sblurb"></p>
+      <div id="sbars"></div>
+      <div id="acts"></div>
+      <p id="actdesc" class="note"></p>
+      <div class="row"><button id="visit">Visit world</button><button id="whatif">Foresee</button><button id="pingb">Signal</button></div>
+    </div>
+  </aside>
+  <div id="orbitbar" hidden><button id="leaveorbit" class="primary">Return to the Galaxy</button><button id="land">Land</button><span id="landcam" hidden><button id="lzin" class="icon" aria-label="Move closer">+</button><button id="lzout" class="icon" aria-label="Move back">−</button></span></div>
+  <section id="rad" hidden aria-label="Psychohistorical projection">
+    <div id="series" role="radiogroup" aria-label="Quantity projected"></div>
+    <div id="readout" class="glass"></div>
+    <aside id="radpanel" class="glass">
+      <button id="radtoggle" aria-expanded="true"><span id="radsum"></span></button>
+      <div class="scroll" id="radbody"></div>
+    </aside>
+    <div id="radlegend"></div>
+  </section>
+
+</div>
+
+<div id="notes">
+  <div id="banner" aria-live="polite"><div id="bkicker" class="kicker"></div><div id="btitle"></div><div id="bsub"></div></div>
+  <div id="toast" role="status"></div>
+  <div id="hint"></div>
+  <div id="subs" aria-live="off" hidden><b id="subw"></b><span id="subt"></span></div>
+  <div id="quick"><button id="crshow" class="alert" hidden>Seldon Crisis</button><button id="undo" hidden>Undo</button></div>
+</div>
+
+<section id="pausemenu" class="screen modal" hidden aria-label="Menu">
+  <div class="panel glass">
+    <h2 id="ptitle">Paused</h2>
+    <p id="pausenote"></p>
+    <nav class="menu">
+      <button id="resume" class="primary"><b>Resume</b></button>
+      <button id="pparts"><b>Chapters</b></button>
+      <button id="pagain"><b>Restart this chapter</b></button>
+      <button id="pcodex"><b>Encyclopedia</b></button>
+      <button id="restart"><b>Begin a new age</b></button>
+      <div class="row"><button id="settings2">Settings</button><button id="help2">How to play</button></div>
+      <button id="quit"><b>Save and leave</b></button>
+    </nav>
+  </div>
+</section>
+
+<dialog id="dlg-parts" aria-labelledby="h-parts">
+  <header><h2 id="h-parts">The Chronicle</h2><button class="close icon" data-close aria-label="Close">✕</button></header>
+  <div id="parttabs" role="tablist"></div>
+  <div class="scroll" id="partlist"></div>
+</dialog>
+<dialog id="dlg-codex" aria-labelledby="h-codex">
+  <header><h2 id="h-codex">Encyclopedia Galactica</h2><button class="close icon" data-close aria-label="Close">✕</button></header>
+  <input id="codexq" type="search" placeholder="Search the Encyclopedia" aria-label="Search the Encyclopedia" autocomplete="off">
+  <div class="scroll" id="codexlist"></div>
+</dialog>
+<dialog id="dlg-settings" aria-labelledby="h-settings">
+  <header><h2 id="h-settings">Settings</h2><button class="close icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="opts"></div>
+</dialog>
+<dialog id="dlg-help" aria-labelledby="h-help">
+  <header><h2 id="h-help">How to play</h2><button class="close icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll help">
+    <h3>The Convocation</h3>
+    <p>You are a psychohistorian of the hidden Second Foundation. The Galaxy runs on by itself, year after year, from the exile to Terminus until a Second Empire holds 60% of its 180 sectors. Seldon planned for that to take a thousand years.</p>
+    <ul>
+      <li><b>Intervene.</b> Select a sector and spend Insight to enlighten, open trade, fortify, subvert or embargo. Influence spreads outward from Foundation space; at 100% a sector joins.</li>
+      <li><b>Choose a doctrine.</b> Each suits its century: Faith early, Commerce in the middle centuries, Science late. An untimely doctrine breeds Deviation.</li>
+      <li><b>Face Seldon Crises.</b> Nine await. Your odds depend on the strength each answer calls on.</li>
+      <li><b>Read the Projection.</b> Dozens of futures are simulated from this moment. Compare a doctrine, an intervention or a crisis answer before you commit, and stake Insight on a forecast.</li>
+      <li><b>Visit a world.</b> See any sector from orbit, then land at its spaceport. Its buildings, crowds, defences and ruins show how that world is faring.</li>
+    </ul>
+    <h3>Playing together</h3>
+    <ul>
+      <li>Up to six Speakers guide the same Galaxy. Fellow Speakers fill empty seats.</li>
+      <li><b>Concord:</b> act on or beside a sector another Speaker touched in the last 12 years for 50% more effect and bonus points.</li>
+      <li>Crises are settled by vote. Signal a sector to draw others to it.</li>
+      <li>Chapters finished in the Chronicle echo into the shared Galaxy and grant other Speakers Insight.</li>
+    </ul>
+    <h3>The Chronicle</h3>
+    <p>Five parts, 48 chapters, every page of the novel. Examine the details in each scene, make the choices, find worlds on the map and read the projection. Good choices earn Insight and a legacy for your next solo Galaxy. Jump to any chapter at any time.</p>
+    <p>Your progress is saved automatically as you play, in the Chronicle and in a solo Galaxy. Each part keeps its own place, so you can leave one part for another and come back to the same page.</p>
+    <p>A full cast performs every scene. Click a line to hear it again. With <b>Auto</b> on, pages turn by themselves once the voices finish, and wait whenever a choice is yours. Voice volume is under Settings.</p>
+    <h3>Controls</h3>
+    <table id="helptable"></table>
+    <h3>Credits</h3>
+    <p class="note">An unofficial, non-commercial fan adaptation of <i>Foundation</i> by Isaac Asimov (1951). Ships and sets were modelled and path-traced in Blender for this game, using CC0 textures, skies and props from Poly Haven and CC0 figures from MakeHuman. Planet maps derive from NASA Blue Marble and VIIRS imagery (NASA GIBS), the Viking Mars mosaic (NASA Trek), MOLA Mars topography (NASA/MGS, PDS), the NASA SVS CGI Moon Kit, the Cassini Jupiter map PIA07782 (NASA/JPL/Space Science Institute) and Terrain Tiles on AWS (Mapzen; SRTM, GMTED, ETOPO1 and others). Star background from NASA/Goddard SVS Deep Star Maps 2020 (Gaia DR2: ESA/Gaia/DPAC). Original music rendered with the FluidR3 soundfont. Voices are synthetic performances by an invented cast. Built with Fish Audio (Drama 3, Fish Audio Community License), from voices designed with Ming-3.0-tts, VoxCPM2 and Qwen3-TTS and shaped with ZONOS3-Mini. Fonts: Marcellus, Spectral and IBM Plex Mono (SIL OFL).</p>
+  </div>
+</dialog>
+
+<div id="loading"><div class="kicker">Foundation</div><div id="loadtext">Charting the Galaxy</div></div>
+<div id="error" hidden><h2>The projection failed</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+<noscript><p class="noscript">Foundation needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

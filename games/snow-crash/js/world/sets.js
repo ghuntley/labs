@@ -4,6 +4,7 @@ import * as THREE from '../gfx/three.js';
 import * as sc from '../gfx/scenery.js';
 import { sign, STRIP, META } from '../gfx/signs.js';
 import { PAINTS } from './stage.js';
+import { lit } from '../gfx/mats.js';
 import { searchlights, raftMass } from './routes.js';
 import { free } from '../../core/levels.js';
 
@@ -260,7 +261,7 @@ const OUT = {
     }
     for (let i = -30; i <= 30; i += 6) { k.rod('matte', 0x222222, [i, 3.2, -30], [i, 3.2, 30], 0.015, 3); }
     warehouse(k, R, 0, -40, 0, 40, 20, 10); sign(k, 'brew', 0, 6, -39.8, 10, 0, { gain: 2 });
-    k.light(0, 6, 0, 0x90a0ff, 16, 0.8, { p: 40 }); k.light(10, 4, 8, 0xffa060, 16, 1); k.light(-10, 4, -6, 0x40ff80, 14, 0.8);
+    k.light(0, 6, 0, 0x90a0ff, 16, 0.8, { p: 40 }); k.light(6, 7, 5, 0xffa060, 18, 1); k.light(-6, 7, -4, 0x40ff80, 18, 0.8);
     S.tick((dt, t, cam, fx) => { if (Math.sin(t * 7.3) * Math.sin(t * 3.1) > 0.8) fx.sprite(Math.sin(Math.floor(t)) * 20, 1.5, -20, 3, 0xffc060, 3); });
   },
   canyon(S, L, g) {
@@ -428,7 +429,7 @@ const OUT = {
     // theme building arches
     for (let i = 0; i < 2; i++) { let p = null; for (let j = 0; j <= 12; j++) { const t = j / 12, u = (t - 0.5) * 70, q = [-150 + (i ? u : 0), Math.sin(t * PI) * 40, -220 + (i ? 0 : u)]; if (p) k.rod('satin', 0xeeeeee, p, q, 1.5); p = q; } }
     k.cyl('satin', 0xdddddd, -150, 18, -220, 14, 5);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, x = Math.cos(a) * (L.hw + 15), z = Math.sin(a) * (L.hl + 15); k.cyl('steel', 0x666666, x, 0, z, 0.3, 22); k.box(8, 0xffe8c8, x, 22, z, 3, 1, 1); k.light(x * 0.6, 10, z * 0.6, 0xffe0c0, 40, 0.8, { p: 200 }); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, x = Math.cos(a) * (L.hw + 15), z = Math.sin(a) * (L.hl + 15); k.cyl('steel', 0x666666, x, 0, z, 0.3, 22); k.box(8, 0xffe8c8, x, 22, z, 3, 1, 1); k.light(x * 0.6, 10, z * 0.6, 0xffe0c0, 40, 0.8, { p: 200, at: [x, 21.5, z] }); }
     k.light(0, 8, 0, 0xffe0c0, 20, 0.6, { p: 60 });
     for (let i = 0; i < 30; i++) k.box(6, 0x3060ff, (i % 2 ? 1 : -1) * (L.hw + 4), 0, -150 + i * 10, 0.25, 0.3, 0.25);
   },
@@ -451,7 +452,7 @@ const OUT = {
 
 // ---------------------------------------------------------------- Metaverse
 function floating(S, n, geo, cols, r0, r1, y0, y1, gain = 2) {
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), n), R = S.rand, d = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
+  const m = new THREE.InstancedMesh(geo, lit({ color: 0xffffff }, { gain: 0.9, body: 0.5, rough: 0.3, metal: 0.3, key: 'float' }), n), R = S.rand, d = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
   for (let i = 0; i < n; i++) { d.push({ a: R() * 6.28, r: R.range(r0, r1), y: R.range(y0, y1), v: R.range(0.02, 0.08) * (R() < 0.5 ? 1 : -1), s: R.range(0.6, 1.4), ph: R() * 6 }); m.setColorAt(i, c.set(R.pick(cols)).multiplyScalar(gain)); }
   m.frustumCulled = false; S.add(m);
   const up = (dt, t) => { d.forEach((o, i) => { const a = o.a + t * o.v; p.set(Math.cos(a) * o.r, o.y + Math.sin(t * 0.5 + o.ph) * 0.4, Math.sin(a) * o.r); M.compose(p, q.setFromEuler(e.set(Math.sin(o.ph) * 0.4, -a + PI / 2 + t * 0.2 * o.s, 0)), s.setScalar(o.s)); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; };
@@ -605,7 +606,7 @@ const IN = {
     k.box('satin', 0x26262a, 0, -0.5, 1.3, 2.2, 1.2, 0.2); k.box('satin', 0x26262a, 0, -0.5, 0.95, 2.2, 0.42, 0.6); for (const s of [-1, 1]) k.box('satin', 0x26262a, s * 0.5, -0.5, -1.0, 0.7, 0.42, 0.5); k.box('satin', 0x151518, 0, -0.2, -2.2, 2.3, 0.6, 0.5, { skip: '' }); k.panel(2, 0x40c0ff, 0, 0.15, -1.94, 0.4, 0.2);
     for (let x = -1.1; x <= 1.1; x += 0.3) k.box('metal', 0x555555, x, 0.75, -0.55, 0.012, 0.5, 0.012);
     // passing city
-    const g = new THREE.Group(), M = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 6), new THREE.MeshBasicMaterial(), 80), m4 = new THREE.Matrix4(), c = new THREE.Color();
+    const g = new THREE.Group(), M = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 6), lit({}, { key: 'streak' }), 80), m4 = new THREE.Matrix4(), c = new THREE.Color();
     const st = Array.from({ length: 80 }, (_, i) => { M.setColorAt(i, c.set(R.pick([...NEON, 0xffc080, 0xffffff])).multiplyScalar(3)); return [(i % 2 ? 1 : -1) * R.range(6, 25), R.range(-0.5, 8), R.range(-80, 80)]; });
     M.frustumCulled = false; g.add(M); S.add(g);
     S.tick(dt => { st.forEach((p, i) => { p[2] += dt * 30; if (p[2] > 80) p[2] -= 160; M.setMatrixAt(i, m4.makeTranslation(p[0], p[1], p[2])); }); M.instanceMatrix.needsUpdate = true; });
@@ -812,6 +813,7 @@ export const SETS = { ...OUT, ...VIRT, ...IN };
 // L: a walk layout, or nothing for a compact stage.
 export function buildSet(S, g, L) {
   const name = SETS[g.set] ? g.set : 'lot';
+  S.sim = g;
   S.L = L || { stage: true, w: 30, l: 30, hw: 15, hl: 15, blocks: [] };
   if (g.mode === 'duel') S.clearR = (g.rad || 7) + 2;
   S.shadowR = L ? 28 : 16;

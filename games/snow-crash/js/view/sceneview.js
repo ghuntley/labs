@@ -3,9 +3,11 @@ import * as THREE from '../gfx/three.js';
 import { model } from '../gfx/models.js';
 import { loadTex } from '../gfx/assets.js';
 import { TEX, U } from '../gfx/mats.js';
+import { BRDF } from '../gfx/glsl.js';
 import { FootView, bodyOf } from './common.js';
 import { who, speakerBody, wield, Hound, META_SETS } from '../world/cast.js';
 import { damp, dampAngle, wrap, lerp } from '../../core/util.js';
+import { T } from '../../core/tuning.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const MOOD = { raven: 'crossed', enzo: 'idle2', fisheye: 'crossed', rife: 'idle2', brawler: 'angry', swordsman: 'crossed', jason: 'nervous', metacop: 'crossed', ukod: 'angry', squeaky: 'crossed' };
@@ -30,7 +32,7 @@ function globe(r) {
   const mat = new THREE.ShaderMaterial({
     uniforms: { tE: { value: earthTex }, tC: { value: TEX.clouds }, uTime: U.uTime },
     vertexShader: 'varying vec3 vN; varying vec3 vO; varying vec3 vV; void main(){ vO = normalize(position); vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform sampler2D tE, tC; uniform float uTime; varying vec3 vN; varying vec3 vO; varying vec3 vV;
+    fragmentShader: BRDF + `uniform sampler2D tE, tC; uniform float uTime; varying vec3 vN; varying vec3 vO; varying vec3 vV;
       void main(){ vec3 o = normalize(vO); float lon = atan(o.x, o.z), lat = asin(clamp(o.y, -1., 1.));
         vec2 uv = vec2(lon / 6.2831853 + .5, .5 - lat / 3.14159265);
         vec3 c = texture2D(tE, uv).rgb;
@@ -38,7 +40,8 @@ function globe(r) {
         vec3 L = normalize(vec3(-.5, .4, .8)); float d = max(dot(vN, L), 0.);
         float cl = smoothstep(.55, .8, texture2D(tC, uv * vec2(4., 2.) + vec2(uTime * .004, 0.)).r) * .55;
         vec3 col = c * (.2 + d * 1.3) * 1.3 + vec3(.01, .03, .08) * sea;
-        col += vec3(1., .9, .8) * pow(max(dot(reflect(-L, vN), vV), 0.), 40.) * sea * .6;
+        // smooth seas, rough land
+        col += vec3(1., .9, .8) * min(ggx(normalize(vN), normalize(vV), L, mix(.85, .32, sea), vec3(.04)), vec3(4.)) * 2.2;
         col = mix(col, vec3(.3 + d * 1.2), cl);
         vec2 gd = abs(fract(vec2(lon, lat) / .2618 + .5) - .5); col += vec3(.1, .5, 1.) * smoothstep(.03, 0., min(gd.x, gd.y)) * .12;
         float fr = pow(1. - max(dot(vN, vV), 0.), 3.); col += vec3(.2, .5, 1.2) * fr * 1.5;
@@ -131,7 +134,7 @@ export class SceneView extends FootView {
       p.a.root.rotation.y = Math.atan2(B.x - A.x, B.z - A.z);
     }
     if (this.people.length) { this.mid = new THREE.Vector3(); for (const p of this.people) this.mid.add(p.a.root.position); this.mid.divideScalar(this.people.length); this.mid.y = 0; } else this.mid = c.clone();
-    if (g.p.daemons) this.daemons = [0, 1].map(i => { const a = this.add('guard', { tint: [0.15, 0.15, 0.2], idle: 'crouch', seed: i }); a.root.position.set(0.6 + i * 1.8, 0, -1.2 - i * 0.6); a.root.rotation.y = i ? -1.6 : 1.6; return a; });
+    if (g.p.daemons) this.daemons = [0, 1].map(i => { const a = this.add({ id: 'guard', body: 'guard', names: [], o: {} }, { tint: [0.15, 0.15, 0.2], idle: 'crouch', seed: i }); a.root.position.set(0.6 + i * 1.8, 0, -1.2 - i * 0.6); a.root.rotation.y = i ? -1.6 : 1.6; return a; });
     if (lead && this.people[1]) { const A = lead.a.root.position, B = this.people[1].a.root.position; this.axis = Math.atan2(B.x - A.x, B.z - A.z); } else this.axis = Math.PI / 2;
   }
 
@@ -160,11 +163,12 @@ export class SceneView extends FootView {
 
   update(dt) {
     const g = this.g, V = this.V, fx = this.fx, S = this.S; this.t += dt; this.shotT += dt;
-    const talking = this.speaker && (g.mode === "puzzle" ? g.sayT > 0.5 : g.cur && g.age < Math.min(g.dur, 1 + g.cur.text.length * 0.05));
+    const N = g.narr;
+    const talking = this.speaker && (N ? N.speaking : g.mode === "puzzle" ? g.sayT > 0.5 : g.cur && g.age < Math.min(g.dur, 1 + g.cur.text.length * 0.05));
     for (const p of this.people) {
       const a = p.a, on = p === this.speaker;
       if (p.clip !== 'lie') a.set(on && talking ? p.talk : p.idle, 0.4);
-      a.talkT = on && talking ? 1 : 0;
+      a.talkT = on && talking ? 1 : 0; a.mouth = N ? g.mouth || 0 : null;
       const tgt = on ? this.people.find(q => q !== p) : this.speaker;
       if (tgt && p.clip !== 'lie') { const A = a.root.position, B = tgt.a.root.position, want = Math.atan2(B.x - A.x, B.z - A.z); if (!p.fixed) a.root.rotation.y = dampAngle(a.root.rotation.y, want, 3, dt); a.lookT = wrap(want - a.root.rotation.y); }
       else a.lookT = 0;
@@ -202,7 +206,7 @@ export class SceneView extends FootView {
 
   camera(dt) {
     const g = this.g, V = this.V, S = this.S, m = this.mid, tall = V.R.cam.aspect < 1, drift = this.shotT * V.opts.motion;
-    let fov = 40, clear = null;
+    let fov = 40, clear = null, tight = null;
     const pos = _v, look = _w;
     if (this.earth) {
       const G = this.globe.grp.position, d = tall ? 4 : 3;
@@ -223,7 +227,7 @@ export class SceneView extends FootView {
       const sp = this.framed, other = sp && (sp.i === 0 ? this.people.find(p => p.i && p.clip !== 'lie') : this.people[0]);
       const cramped = S.axis || S.cabin;
       if (this.kindShot !== 'wide' && sp && other && other.clip !== 'lie' && !cramped) {
-        const H = this.head(sp, new THREE.Vector3()), O = this.head(other, new THREE.Vector3()); clear = H;
+        const H = this.head(sp, new THREE.Vector3()), O = this.head(other, new THREE.Vector3()); clear = tight = H;
         const dx = O.x - H.x, dz = O.z - H.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
         // stay on one side of the line between the two
         let nx = -uz, nz = ux; if (this.front ? nz < 0 : Math.cos(this.axis) * nx - Math.sin(this.axis) * nz < 0) { nx = -nx; nz = -nz; }
@@ -238,7 +242,7 @@ export class SceneView extends FootView {
         }
       } else if (this.kindShot !== 'wide' && sp) {
         const H = this.head(sp, new THREE.Vector3()), a = sp.a.root.rotation.y + (cramped ? 0.5 * (sp.i % 2 ? 1 : -1) : 0.35), d = cramped ? 1.7 : 2.6;
-        pos.set(H.x + Math.sin(a) * d, H.y + 0.1, H.z + Math.cos(a) * d); look.set(H.x, H.y - 0.2, H.z); fov = cramped ? 50 : 38;
+        tight = H; pos.set(H.x + Math.sin(a) * d, H.y + 0.1, H.z + Math.cos(a) * d); look.set(H.x, H.y - 0.2, H.z); fov = cramped ? 50 : 38;
       } else {
         const n = this.people.length, spread = Math.max(1.5, ...this.people.map(p => p.a.root.position.distanceTo(m)));
         const base = cramped ? 0 : n === 1 ? this.people[0].a.root.rotation.y + 0.5 : S.desk !== undefined ? 0.75 : this.front ? (tall ? 0.9 : 0) : this.axis + (tall ? 0.6 : Math.PI / 2);
@@ -260,6 +264,7 @@ export class SceneView extends FootView {
       }
       p.a.root.visible = !hide;
     }
+    V.lensAt = tight; V.lensK = tight ? T.lensTalkGain : T.lensWideGain * (this.earth || S.car ? 0.5 : 1); V.lensD = tight ? T.lensTalkDepthM : T.lensWideDepthM; V.lensCut = this.cut || this.snap;
     if (this.cut || this.snap) { V.camPos.copy(pos); V.camLook.copy(look); V.fov = fov; }
     else { const k = 1 - Math.exp(-6 * dt); V.camPos.lerp(pos, k); V.camLook.lerp(look, k); V.fov = damp(V.fov, fov, 6, dt); }
     V.R.focus.set(m.x, 0, m.z);

@@ -1,0 +1,108 @@
+= green | Case Colorless Green | 2 | 117-131 | One page, one vault, and a room where the truth is kept.
+@ vault | Vault 601 | ante601 | lee | music=mystery cast=marie@lock
+% 117
+marie.calm: Simon. Have you got a minute?
+narr.wry: In Quinn's dialect, a minute means the rest of the day.
+!use folder | Read the file
+file.cold: U-3125. Category Epsilon zero. Held at Wyeleigh, level one, vault 601. Lead, acoustic and telepathic shielding. One visitor at a time.
+% 118
+file.grave: No information of any kind may leave. Leaving triggers a three-minute amnestic purge in the airlock. A senior officer must visit every sixty-three days. End of file.
++ U-3125 (outer file) | Cat. ε0. Vault 601, a 10 × 15 × 3 m shielded room. Single-person airlock with a three-minute amnestic purge. Visited every 63 days. No description.
+lee.confused: That's it? No description? No history?
+% 119
+marie.calm: That's an Ed Hix vault. Ten years old at least. Sixty-odd visits, and neither of us remembers it.
+[hunt] lee.anxious: Geoff's been asking odd questions all month. Is this connected?
+[asked_raise] lee.wry: Is this where that budget you won off Mahlo went?
+[homesick] lee.weary: Days like this, I still think about going home.
+?@9 Quinn means to go in alone.
+> [lee+1] This is reckless. {Quinn hears you out.}
+lee.anxious: You'll go in, come out blank, and we'll have learned nothing. Just strike the line out.
+marie.calm: Noted. I'm still going.
+> [lee+1,heart+1,backup] Let me get you some backup. {Lee will be watching the door.}
+lee.determined: Give me fifteen minutes. Ives can kit you out like a one-woman army.
+marie.warm: Thank you, Simon. No.
+> [duty+1] Your call, Chief.
+lee.weary: It's your call. I'll be right here.
+.
+% 120
+~ sfx airlock
+lee.anxious: What are you taking in with you?
+marie.wry: Nicotine gum.
+~ exit marie
+
+@ inside | Inverted containment | v601 | marie | music=dread
+% 121
+narr.dread: Half the lights stutter on. The white glass walls are buried in paper.
+!find | Search the room for a way in
+* wallA | Handwritten threads | Frantic notes, weeks apart. One in ten is in your hand.
+marie.anxious: That's my handwriting. And I sound as frightened as the rest of them.
+* table | Laptops and cables | Dozens of unrelated Unknowns. None named U-3125.
+* proj | The projected world | A world map laid over a web of annotations.
+marie.impatient: Where's the primer? Somebody should have left a place to start.
+.
+% 122
+~ sfx tape
+rec.weary: It's really Epsilon two. And it isn't in here. Sit down.
+rec.grave: Everywhere on Earth holds U-3125, except this one room. Inverted containment. This room is the whole of the war.
++ Inverted containment | U-3125 pervades reality. Vault 601 is the one volume shielded from it.
+% 123
+rec.weary: Crazes that spread too fast. Broken logic. Invisible spiders tall as towers. People with extra limbs no one can see.
+!link n=5 | Connect the manifestations
+rec.dread: Join enough of them together and you see its shape. And it sees you.
+% 124
+~ show sigil
+rec.hollow: Then it kills you, and everyone who thinks like you. Your team. Your family. Knowing what it is, is a death sentence.
+rec.desperate: Year by year it thickens, until the whole world is choking on it and screaming, why did nobody see this coming?
+% 125
+narr.awed: And Marie Quinn sees it. Vast, descending, from somewhere higher and worse than reality.
++ The shape of U-3125 | A fivefold hand with no wrist, fingers reaching five ways around a pentagonal mouth.
+% 126
+rec.hollow: How do you fight something you can't afford to know exists?
+rec.grieving: Seven years ago there were hundreds of groups like ours. Three years ago we had four thousand staff. Today, ninety. Nobody even remembers our headquarters.
+!use schem | Hix's schematics
+rec.sarcastic: There's a machine. Twenty years and a lab the size of a country. Build that without anyone asking what it's for.
+% 127
+?@8 The woman on the screen has given up.
+> [duty+1,defied] Find another way! {You refuse to give up.}
+marie.angry: Then find another way! What's happened to you?
+> [heart+1,pitied] What happened to you? {You pity her.}
+marie.sad: Oh, Marie. What did they do to you?
+.
+rec.hollow: Three months at most. I haven't slept without dreaming about Adam in I don't know how long.
+marie.confused: Who's Adam?
+[promised] marie.whisper[uneasy]: Why does that feel like a promise I broke?
+rec.weary: We're the last. After us there's no one. So I'm going to walk out and become you. Find a way, Marie. I can't.
+~ sfx tapestop
+% 128-129
+!deduce | Where could a weapon be hidden from its own builders?
+> In the sealed engineering hall far below Wyeleigh.
+marie.determined[thinking]: The empty lab under our feet. Nobody remembers what it was for. What if that's where we built it?
+>! Ask the C-level for resources.
+marie.cold[thinking]: Tell them why, and they die too.
+>! Disband the Division.
+marie.cold[thinking]: I'd only start asking why.
+.
+marie.grave: She had ninety. I have thirty-eight. If I walk out and forget, I never come back.
+!hold secs=7 kind=purge | Carry one thought through the purge
+
+@ exit601 | Three minutes later | ante601 | marie | music=none cast=lee@front
+% 130
+lee.anxious: I need to check you for notes. God, what happened in there?
+?@6 Lee is leaning over you.
+> [kept_plan] I remember the plan.
+marie.pained[gasping]: I'm all right. I remember the plan.
+> [lied_lee] Lie to him.
+marie.pained[forcing calm]: Nothing. It's all gone. Just give me a moment.
+.
+lee.hollow: You shouldn't remember anything.
+[lied_lee] lee.hollow: You're lying, Marie.
+lee.hollow: There's something on your neck. Hold still.
+% 131
+~ anim lee attack
+!act target=lee kind=parry | Catch his wrist
+narr.dread: She looks for Simon Lee behind his eyes and finds a hole in the world.
+~ anim lee fall
+~ music chase
+~ sfx crash
+!flee exit by=lee | Run
+narr.afraid: It follows her like a spotlight. Somewhere above, the first ceiling comes down.

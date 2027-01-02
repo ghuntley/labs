@@ -1,0 +1,40 @@
+= intrigue
+# The Book
+~ weary
+& stern
+* The Book | wry
+* A toast below | tender
+* Reading the ropes | sad
+* Sealed sky | intrigue
++ The quota that isn't | wry
++ Appeal | explain
+? cold cold cold
+! mystery
+
+# Voco Fraa Paphlagon
+~ {hierarch:solemn} Voco Fraa Paphlagon of the Centenarian Chapter of the Order of Saunt Edhar. {whisper} Every avout is gathered below. The upper Mynster is empty.
+& whisper
+* The hymn of farewell | solemn
+* The one who looked up | {tense} As you open the starhenge door, Paphlagon alone gazes up and sees the light. He pauses and lowers his eyes. {@:resolve} I answer the call.
+* A blank tablet | whisper
+* Into the Eye | sly
+* Departure | sad
+* Amnectrus | {urgent} Racing back, you hide behind the bronze tomb of Amnectrus, Warden Fendant in the Third Sack. {@:grave} Hold fast, and keep low. {whisper} You crawl to your cell.
+* Leniency | {@:cold} I will let your absence pass. Chapter Six could be appealed, and the Inquisitors are gone. Next time, attend Voco behind the Primate's screen.
++ The dust jacket | nervous
+? stern stern
+! resolve
+
+# A Place Held Open
+~ nervous
+& nervous
+* A challenging operation | {wry} Lio, head freshly shaved for his internship under Delrakhones, twists your arm to stop you climbing again. A file of Ita ascends. {@:whisper} Paphlagon taught Orolo half of what he knew.
+* The firkin | {sad} The Edharians avoid your eye. Corlandin opens an ancient cask of wine. {@:joy} This is strictly to celebrate your freedom, not to encroach on it!
+* The library grape | wonder
+* Politics of Eliger | {@:earnest} Your penance shook the crop. Some chose other orders to gain influence and shield the Edharians. A deal between Corlandin and Haligastreme leaves one Edharian place.
+* Orolo needs you | {@:think} The Edharians might prefer me, but Orolo wants you on his team. {@:resolve} The tablet settles it. {@:wry} It's like the rest of us became adults while you were up there.
+* The lukewarm | {solemn} You stand in the Old Chapterhouse where Saunt Edhar once paced. {@:weary} I have some concern that you cannot keep up. {erasmas:resolve} I'll repay my friends' sacrifice. {@:wry} Unless being hierarchs changes them.
++ Bitter vintage | jokey
++ Naked-eye observations | intrigue
+? curious curious curious
+! wonder

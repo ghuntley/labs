@@ -1,0 +1,905 @@
+# Direction for each line, read by jobs.py.
+# <start of the line> | <direction> | <words>=>[direction inserted before them]
+
+
+# Chapter one. Spaceguard.
+Sooner or later it had to ha | slow and fateful, opening a great story
+Moscow was spared by three h | dry irony, then sobering | On the scale=>[quietly grave]
+The century's second great m | grave, weighty documentary narration
+Both fell on empty wildernes | low, gathering foreboding
+09:46 GMT, 11 September 2077 | crisp and exact, then rising in alarm | A dazzling=>[rising, urgent and vivid]
+It crosses the heavens witho | hushed, breathless suspense
+The body breaks apart. The c | grim and heavy | They are=>[pause] [quietly, with dread]
+A thousand tons of rock and | stark and solemn | Padua=>[slow, sorrowful]
+Shock gave way to a unity no | solemn, with a note of resolve | The next=>[ominous]
+A poorer world once squander | wry, rueful irony
+The same radar and tracking | proud and uplifting
+No meteorite big enough to c | firm, resolute, a solemn vow
+So began Project Spaceguard. | momentous | Fifty years=>[intriguing, hinting at wonders to come]
+
+# Chapter two. Intruder.
+2130. The Mars-based radars | measured, setting the scene
+The largest of the minor wor | engaging, informative storytelling
+Only Ceres, Pallas, Juno, Eu | light and informative | Most of=>[amused understatement]
+The farthest-ranging asteroi | casual, matter-of-fact storytelling
+A radar echo at this range i | startled, mounting excitement
+Nearly all asteroids stay be | clear, thoughtful storytelling
+Every known asteroid retrace | inviting, with a knowing challenge | Try to=>[sly challenge]
+The curve will not close. Th | dawning wonder | This is=>[awed, momentous]
+It will cut inward past Jupi | brisk, sweeping and tense
+Spaceguard: Attention. We have something | calm, precise computer voice, even and unhurried
+Greek and Roman names ran ou | amused, conversational storytelling
+Tumbling asteroids brighten | intrigued, puzzling it out
+Stenton: Fifteen minutes on the two-h | gleeful and cheeky, delighted at his luck
+There is a variation after a | intrigued, leaning in | Tiny=>[slow and deliberate]
+Four minutes. An ordinary as | astonished disbelief
+Stenton: Over a thousand kilometres a | astonished, thinking fast out loud
+What kind of body forty kilo | posing a genuine puzzle to the listener
+Stenton: A dead sun. Billions of tons | hushed, awestruck speculation
+Stenton: Rubble would have scattered | dismissive, shaking his head
+Stenton: Ice and dust could never sur | dismissive and certain
+He remembers H. G. Wells's " | remembering uneasily, then mounting dread | hurricanes=>[mounting dread]
+Could Rama really be a dead | an intrigued, slightly uneasy question
+Stenton: That is how Neptune, Pluto a | confident and reasonable
+Stenton: And be laughed out of the ob | laughing it off, self-mocking
+Stenton: A pity, in a way. Meeting a | mock regret | For a little=>[pause] [dark, dry humour]
+
+# Chapter three. Rama and Sita.
+The Council meets in haste. | brisk | Its chairman=>[wry, gently mocking]
+Council: A probe bound from Mars to b | formal, neutral official reading
+Davidson: Asteroid chasing is folly. F | pompous and scornful | Fund=>[grandly insistent]
+Three members quietly agree | conspiratorial, then challenging the listener
+Those three are the fiercest | gleeful, savouring the twist | Davidson=>[delighted punchline]
+They agree with Davidson on | gently correcting, offering a hint
+The cost is horrifying and e | gently correcting, offering a hint
+Three months later the probe | building anticipation
+A cluster of pods fans out t | vivid, expectant storytelling
+A tiny featureless cylinder. | quiet wonder | Before=>[awed realisation]
+Fifty kilometres long, twent | impressed | From afar=>[amused]
+On a drab, moon-grey hull th | curious, examining closely
+Both ends are flat, apart fr | careful, observant storytelling
+Far too light to be solid. R | stunned | Rama is=>[pause] [awestruck revelation]
+The meeting humanity had lon | slow, solemn and momentous
+
+# Chapter four. Rendezvous.
+Commander Norton has replaye | reflective | None of=>[overwhelmed awe]
+Norton: I landed on Jupiter VIII, wh | awestruck, talking half to himself | This thing=>[with heavy emphasis]
+Endeavour hovers over the ce | hushed, watchful stillness
+Calvert: Matching spin now. In three | breezy, jokey gallows humour
+Norton: We puffed a jet at it from a | dry, reassuring understatement
+Where should a five-thousand | a thoughtful question to the listener
+Norton: The drift will press us agai | confident, practical decision
+Norton: That disc looks like the sea | wry and prudent
+Norton: Off the axis the spin would | firm, no-nonsense refusal
+Calvert: Fifteen seconds to contact. | tense, focused countdown
+A last hiss from a jet, and | hushed and delicate
+Norton: Rama Base. Endeavour has lan | proud, steady, savouring a historic moment
+
+# Chapter five. First EVA.
+Orders are to wait twenty-fo | tense, restless
+Silence on every frequency. | hushed, expectant
+Only faint micro-tremors as | very quiet and attentive
+No electrical currents. No r | dry and puzzled | An asteroid=>[wry]
+Norton: What did I expect, a welcomi | self-deprecating amusement | The initiative=>[brisk resolve]
+Norton takes only Lieut-Comm | steady storytelling
+Norton: A few grams of weight. We'll | calm, practical
+Several tons of thrust, even | satisfied, businesslike
+Six deep radial slots holdin | curious examination | Or a claw=>[uneasy, wry afterthought]
+It slides out smoothly. Nort | pleasantly surprised
+Norton: Have I just set off alarms i | sudden nervous alarm, half to himself
+Bridge: Nothing, Skipper. Only therm | calm and reassuring
+A hundred metres of marked c | thoughtful suspicion
+A cat's cradle of lines betw | practical, satisfied storytelling
+Mercer: Well, Skipper, are you going | dry, teasing challenge
+Mercer: My diagnosis: a manual airlo | stolid, matter-of-fact assessment
+Norton: And fail-safe. "Use your own | wry agreement | Use your=>[mock-formal, quoting orders] | Give me=>[brisk and friendly]
+Both men strain. It does not | straining effort | It does=>[flat disappointment]
+Mercer: Clocks and corkscrews needn' | dry, laconic suggestion
+One effortless full turn, th | growing wonder, ending in delight
+The way into Rama is open. | slow, momentous and grave
+
+# Chapter six. Committee.
+United Planets Headquarters | stately, setting the scene
+The astronomer is unusually | sly amusement
+Archaeologist and television | admiring introduction
+The exobiologist. Beside him | brisk introduction
+The historian refuses to lea | fond, amused portrait
+A celebrated anthropologist | arch and knowing
+Bose thinks the Farside woul | reflective, mildly regretful
+Bose: The Committee is in session. | dignified, courteous authority
+Mackay: This Commander Norton. What | blunt, hearty curiosity
+Davidson: William Tsien Norton, born 2 | bored, flat recitation of a file
+Davidson: Third Persephone expedition. | bored, flat recitation of a file
+Taylor: An option on a third wife? | scandalised, delighted disbelief
+Davidson: Child, of course. | withering, impatient correction
+Hermian: The record shows competence. | cold, probing suspicion
+Sands: Not wholly new. If Rama is d | urbane, gently correcting
+Price: And the booby traps the Pand | incisive, pointed question
+Mackay: A fringe movement convinced | dismissive at first | Even so=>[sober and grave] | It rarely=>[heavy]
+Bose, how do you steer the a | inviting the listener to decide
+Mackay: They might ignore us if we l | uneasy, hesitant
+Bose: After crossing billions of m | polite but incredulous
+The room erupts. Nobody here | sudden uproar, sharp and indignant
+Taylor: Pandora, paranoia. Why would | airy, smug dismissal
+Bose sits back and lets the | calm, satisfied
+
+# Chapter seven. Two Wives.
+Two days of caution for what | mildly impatient amusement
+A revolving cylinder with on | clear, explanatory storytelling
+Three locks in series just i | clear, reassuring storytelling
+Nearly half a kilometre, cle | hushed and wary
+Two grooves a centimetre wid | curious speculation
+Seismic soundings put the sh | thoughtful | another lock=>[weary amusement] | These people=>[wry]
+One long recording, copied t | discreet, knowing amusement
+Norton: I've been off the ship for t | warm and reassuring, recording a message home
+Norton: We're in the final chamber, | eager anticipation, sharing news with family
+Norton: My Exec, Jerry Kirchoff, own | fond, chuckling amusement | He told=>[telling a story with relish]
+This may be the last message | quiet and heavy
+Norton: Perhaps this is a tomb too. | wistful, reflective, to someone he loves
+
+# Chapter eight. Through the Hub.
+Howard Carter first looked i | grave and reverent
+Nobody has spoken for five m | hushed, tense silence
+Total darkness. The torch be | hushed, groping in the dark
+A small crater dimpled into | curious, peering around
+About a hundred metres off, | hushed observation
+Norton: Sending out the flare. Two-m | focused, clipped
+Norton counts to a hundred, | tense countdown | and is only=>[faintly pleased]
+A hollow cylinder at least t | overwhelming awe
+Patches that might be forest | fascinated wonder
+A complete ring around the w | majestic, sweeping awe
+The flare dies. Whatever com | quiet | Whatever comes=>[solemn and proud]
+
+# Chapter nine. Reconnaissance.
+Norton: Five long-delay flares down | brisk, purposeful command
+Set 120 degrees apart and ne | clear, descriptive storytelling
+Like a three-ribbed umbrella | marveling at the scale
+No stairs and no flat hub in | ominous, unsettling
+A dark band ten kilometres w | curious
+An oval island ten kilometre | intrigued, appraising
+Rome, Peking, Paris, Moscow, | expansive, descriptive storytelling
+Norton: Two questions haunt me. Who | haunted, quietly troubled
+Davidson, who held that life | sly, amused irony
+Perera: This is a space ark. J. D. B | eager, vindicated enthusiasm
+Perera: Some imagined hollow spinnin | eager, explaining rapidly
+Davidson: There is no such thing as ce | angry, indignant outburst
+Bose: We all know what he means. K | patient, gently teasing diplomacy
+Perera: Tracing its path back, Rama | lucid, engaged lecturing
+Price: Perhaps that sun turned unst | thoughtful speculation
+Perera: That star was never stable. | firm, authoritative | It is a=>[final verdict]
+Which fact does Perera admit | a probing question to the listener
+Perera: Too precisely for chance. Pe | conceding reluctantly, intrigued
+Perera: The samples are absolutely s | emphatic dismissal
+Perera: Hibernation works for a few | firm and conclusive
+Perera: The Pandorans may relax. I a | rueful | But we are=>[moved, quietly hopeful]
+
+# Chapter ten. Descent into Darkness.
+A captain's first duty is hi | steady storytelling
+Calvert: Night raid into no man's lan | playful, mock-heroic | I do this=>[confiding, amused]
+Three plasma arcs flood the | vivid storytelling
+In near-weightlessness the m | intriguing question to the listener
+Mercer: Easier to see ahead. I'll tu | stolid and practical
+Mercer: Awkward, and I couldn't see | gruff dismissal
+Mercer: Rung two hundred. First hint | calm, steady report
+Myron: Watch the Coriolis force. It | wary warning
+Mercer: Rung five hundred. Halfway, | calm, steady report
+Each half-metre drop takes o | marveling
+Less than ten kilos of weigh | steady, observant storytelling
+Calvert: These stairs were built for | eager, mischievous suggestion
+Myron: Ridiculous. Did the Ramans d | scoffing disbelief
+Calvert: They had a funicular, I expe | breezy, inventive
+Myron: I took those for drains. Cou | grudgingly curious
+Mercer: Probably. To hell with digni | gruff, deadpan humour
+A smooth flat bar on pillars | tense, cautionary
+A kilometre down in under tw | exhilarated
+Norton: Enjoy that. The climb back w | dry amusement
+Mercer: A tenth of a gee already. Te | interested, reading instruments | I'm taking=>[matter-of-fact]
+The air is dead and musty wi | uneasy, distasteful
+Mercer: Coming back up, Skipper. No | calm, unhurried
+Three or four steps a stride | brisk, approving
+Jump, catch a rung, jump, ca | rhythmic and tense | The repetition=>[warning]
+Under an hour for the round | wry, sobering
+
+# Chapter eleven. Men, Women and Monkeys.
+Norton and Surgeon-Commander | warm, fond, discreet
+Ernst: Karl and Joe are fine. Will | brisk | Somebody=>[stern, accusing]
+Ernst: We can drop breathing gear b | brisk and professional
+Norton: Chips is building a sled wit | easy, informative
+Ernst: Allow six hours up, includin | serious caution
+Norton: I'll mount searchlights on t | decisive
+Go halfway first, or all the | weighing a choice for the listener
+Ernst: Time is short and I see no s | decisive and confident
+Ernst: With more time I'd be cautio | firm, unbudging
+Norton: Twenty minutes a day at half | hopeful bargaining
+Ernst: It's 0.6 down there. I want | stern correction
+Ernst: Three quarters. | curt and final
+Norton: You're a hard woman, Laura. | laughing, affectionate surrender
+Mercer: Should you lead this one, Sk | gruff concern | By fifty=>[dry joke]
+Norton: Time the commander led. At t | resolute | At the first=>[joking, self-mocking]
+Mercer: I still wish you'd take some | grudging, uneasy
+Norton: Laura decides. Myron is stil | teasing, chuckling
+Mercer: She wants to go herself. | knowing, deadpan
+Norton: If she tops her own fitness | playful mock suspicion
+Norton's favourite of the fo | fond and warm
+Sergeant Ravi McAndrews is t | friendly, informative storytelling
+Simps are conditioned never | informative
+Under thirty kilos, half a p | wry, mocking a sales pitch
+
+# Chapter twelve. The Stairway of the Gods.
+The searchlight beam is invi | hushed, immense
+Oxygen gear left at the seco | relieved, savouring it
+Fifth level. Nearly half a g | steady progress
+Norton: Like an Aztec temple I once | awed, marveling
+Norton: Off the rail for the last ki | firm order
+Suddenly there are no more s | hushed, sudden stillness
+Norton: Captain here. All in good sh | flat, clipped official report
+Kirchoff: Exec here. Skipper, the news | amused, coaxing plea
+Norton: A huge darkened stage with o | awed, searching for words
+Norton: Below freezing, and quieter | hushed, almost whispering
+Calvert: The first world we can walk | excited, tumbling enthusiasm
+Rodrigo: They breathed oxygen, certai | serene and measured | If they=>[quiet caution]
+Calvert: The nearest town is only eig | eager, pleading
+Eight there, eight back, the | weighing the risk
+Ask the surgeon. | knowing, amused
+Ernst: Rest thirty minutes and take | brisk, no-nonsense
+Dr Ernst is watching your bi | wry, final
+Calvert: Thanks, Doc. I always wanted | jubilant and playful
+
+# Chapter thirteen. The Plain of Rama.
+Calvert whistles film themes | light and amused | Rama wants=>[grand] | He stops=>[pause] [quiet]
+Forty metres deep, a hundred | awed by the scale
+The walls slope at sixty deg | cautious, tense
+Not slippery. Firm footing, | curious, testing
+Translucent but not transpar | hushed
+A dull, unmusical knock. Hit | wary
+Strike with full force? | a pointed, cautionary question
+Like smashing a giant plate- | prudent restraint
+Some impulse checks your arm | hushed, uncanny
+Norton stops dead. He knows | sudden, uncanny dread
+Where have you seen steep wa | searching, probing question
+A summer course in industria | fond, wry reminiscence
+No. There was grass on those | gently correcting
+No. Think of coal smoke and | gently correcting, offering a hint
+Rodrigo: Found something, Skipper? | mild curiosity
+Norton: Nothing down here. Haul me u | brisk, shaking it off
+The lesson stays with him: n | grave and reflective
+
+# Chapter fourteen. Storm Warning.
+Norton's party has covered n | steady storytelling
+Several hundred plain rectan | observant storytelling
+No windows, no doors, no sea | puzzled, intrigued
+Slots about five centimetres | curious
+Nothing yields. Without expl | resigned, firm
+From the Straight Valley the | informative
+Bose: Dr Perera insists we reach N | courteous but pressed for time
+Price: I read Paris as a storage de | crisp, assured expertise
+Solomons: Cocooning! Mothballing. You | bursting with delighted recognition
+Perera: Mr Ambassador, please. My ne | urgent, impatient interruption
+Perera: One party heads for the Sea | grave, pressing
+Perera: Rama is well inside Venus's | pointed, building an argument | Yet inside=>[emphatic]
+Heated from near absolute ze | grave and intense
+The pulse is about to break | ominous urgency
+Perera: There's a dessert with a hot | searching for the word, trailing off
+Mackay: Baked Alaska. A regrettable | hearty, then rueful
+Bose: Then what is the difficulty? | polite, puzzled
+Perera: One word, Mr Ambassador. Hur | ominous | Hurricanes=>[pause] [slow and grave]
+
+# Chapter fifteen. The Edge of the Sea.
+More than twenty people are | cheerful, sharing a joke
+Fifteen kilometres, eight in | steady, trudging
+Hub Control: A hundred metres. Slow down. | urgent warning
+A sheer fifty-metre drop. Yo | sudden vertigo, eerie
+For the first time the curve | dizzying awe
+Towers, domes, interlocked s | fascinated wonder | A reflection=>[startled] | It is too=>[thoughtful]
+Rodrigo finds a narrow raill | curious discovery
+Sergeant Ruby Barnes, a keen | warm, fond
+Your boot skates almost with | startled
+Familiar cracks star outward | observant
+Rodrigo: Laura, is that safe? | nervous, worried
+Ernst: If my detectors missed anyth | dry, fearless | It smells=>[mild distaste]
+Rousseau: Solid? Then we can walk to N | eager excitement
+Ernst: Four kilometres over ice, Pi | laughing, teasing
+Rodrigo: It's above freezing already. | gentle, dry humour
+Walking home, Ernst thinks s | hushed, faintly uncanny
+
+# Chapter sixteen. Kealakekua.
+Perera: The Sea will melt from the b | lucid, urgent explanation
+Over 800 km/h at the ground. | grave emphasis
+It tries to keep its speed. | mounting, violent foreboding
+Mackay: The trade winds! I remember | hearty, delighted recognition
+Perera: Exactly, Sir Robert. I propo | quick approval | I propose=>[urgent and insistent]
+Everything came down by hand | wry, practical
+Sleeping pads, folding furni | brisk inventory | Most of=>[wistful]
+Norton is ashamed to leave l | warm, gently amused respect
+Several crew asked to ride o | wry amusement
+London is a cluster of cylin | steady report | All sealed=>[flat]
+Nearly identical messages fr | affectionate, comic amusement
+Norton: A week off the ship. I have | chatty, good-humoured, recording a letter home
+She met one of his wives. Wh | comic dilemma | Safer=>[sly punchline]
+Norton: A dilute organic soup. Carbo | informative, faintly disappointed
+Something brushes his hair. | sudden, hushed
+Sergeant: Excuse me, Skipper. Priority | nervous, apologetic
+"Winds of two hundred kilome | reading skeptically aloud | What on earth=>[exasperated]
+In every crisis Norton priva | thoughtful, reflective
+Two parties are out, four ki | pressing question to the listener
+Norton: Rama Committee, care of Spac | flat, clipped dictation of a telegram
+On so still a night it seems | skeptical, reasonable
+Mission Control would not ha | uneasy | And his hair=>[hushed dread]
+He cannot pick up the letter | wistful, tender reflection
+
+# Chapter seventeen. Spring.
+Total silence breeds phantom | hushed and eerie | Doctor=>[calmer]
+Around ship's midnight a ren | sudden violent shock, dramatic
+Norton: Hub Control! What happened? | shouting in alarm
+Hub Control: It's out by the Sea. We're g | urgent, fast
+A quarter of the way round t | tense and vivid
+A floe a quarter kilometre a | awestruck, dramatic
+Why would a thawing sea coll | urgent, probing question
+The water sank away beneath | grave | And they=>[chilled realisation]
+No impact was recorded. Thin | gently correcting, offering a hint
+The cause is simpler, and it | gently correcting, offering a hint
+Rodrigo: The water never reached us. | calm, quietly perceptive
+Inwardly Norton wonders agai | uneasy foreboding | Time to go=>[decisive]
+Norton climbs last, delibera | wry, self-aware
+He hopes to wait out the sto | hopeful | Another=>[ominous warning]
+Third level, three kilometre | weary, steady
+Twenty metres apart on the l | weary, monotonous counting
+The light on the wall ahead | startled, uneasy
+
+# Chapter eighteen. Dawn.
+In a soundless burst, dawn c | slow, breathtaking awe
+Eyes shut, long breaths. The | soothing, slow
+Now, whatever happens, you c | calm reassurance
+Norton: Captain here. Is everyone al | tense, controlled concern
+One by one they answer. He i | relieved, steadying
+Norton: Keep your eyes closed until | calm, steady reassurance to a frightened crew
+The trenches are six linear | dazzled awe
+Safest to picture yourself a | tense, steadying oneself
+Vivid blue, flecked with the | rapt, breathless awe
+Now it is a tunnel. The ladd | dizzying, vertiginous awe
+The other stairways climb in | awed | Look once=>[dry advice]
+Who switched on the lights? | a hushed, momentous question
+No wear anywhere, the sense | rising exhilaration | Wait till=>[gleeful]
+Possible. But too many piece | conceding, then gently correcting
+Mist lifts off the Sea. The | gathering, ominous storm
+
+# Chapter nineteen. A Warning from Mercury.
+Every member attends. Solomo | brisk | Solomons=>[sly amusement]
+Perera: My calculations suggest no f | assured, composed
+Bose: Safe to go back in? | pointed inquiry
+Perera: Probably. We'll know in fort | hesitant, less sure of himself
+Hermian: We must go back. Rama is no | cold, hard insistence
+Taylor: Creatures that advanced must | smug, self-satisfied
+Hermian: We mean an anthill no harm. | cold and quiet | But if=>[menacing, trailing off]
+Taylor: This is interstellar xenopho | outraged, indignant
+Bose: Order. Why should Mercury fe | sharp command | Why should=>[firm inquiry]
+Hermian: Rama is already inside our o | cold, deliberate
+A circular orbit only twenty | ominous
+Hermian: The key question: can Rama c | cold, precise
+Perera: No exhausts, no room for tan | musing, intrigued
+Mackay: And what might that be? | blunt curiosity
+Perera: Any propulsion that isn't a | wry, lightly amused
+Davidson: Impossible. Newton settled i | furious, contemptuous outburst
+Solomons: Pushing a whole world about? | astonished disbelief
+Perera: The real problem would be th | puzzling aloud, trailing off
+Perera: Of course! The southern clif | triumphant eureka
+The water piles up against t | tense
+Two per cent of a gravity. A | precise, revealing
+Perera: Plenty for ten million megat | proud satisfaction
+Hermian: Then the South Pole matters | cold, decisive
+Sands: An old military saying: capa | urbane, gently cautionary
+Hermian: By the time we learn its int | cold warning | Rama is=>[slow, chilling]
+Bose stares. He never imagin | bemused
+
+# Chapter twenty. Book of Revelation.
+Rodrigo: Commander, I request Ship Pr | nervous but determined | To the=>[hesitant]
+Rodrigo: An empty, lifeless world wit | earnest, reverent conviction
+Norton does not share the fa | fair-minded, considering
+What is the obvious objectio | probing question
+Rodrigo: Then it must brake at perihe | eager, earnest conviction
+There is. Try the orbital ob | gently correcting
+It hasn't. Ask about the tim | gently correcting
+Norton: And what controls Rama now? | probing, curious
+Rodrigo: Doctrine is silent. A pure r | hushed reverence
+"The Haunted Asteroid." A si | mock-dramatic title | A silly=>[amused] | He decides=>[dry]
+Norton: Make it read like a straight | firm but considerate
+Habitable, unused, precisely | measured, weighing each point
+A vessel prepared to carry l | grave
+Deceleration at perihelion. | grave and weighty
+Rodrigo: We'll know at perihelion. | serene faith
+Norton: We'll know at perihelion. | grave, thoughtful echo
+If Boris happens to be right | wry amusement
+
+# Chapter twenty-one. After the Storm.
+The harsh blue has mellowed. | serene, sweeping awe
+Myron now meets every fitnes | cheerful, teasing humour
+Something has woken. In Rodr | low, ominous
+Mercer: Damn. My analyser's reading | gruff, annoyed curse
+The instrument is fine. | pointed, knowing
+Oxygen is up fifty per cent. | astonished
+Norton: I think my meter is faulty t | dry, pointed irony
+Mercer: We can all take our masks of | dry suspicion
+Norton: It seems too good to be true | wary, uneasy
+Mercer: Easy! Spread out ten metres | sharp, urgent command
+Mercer: Listen. Hear that? | hushed, alert
+Myron: Like wind. No... do you reco | puzzled, straining to hear
+The steady thunder of fallin | distant, majestic awe
+The fifth platform. Glare fl | steady
+It drops from a hidden sourc | marveling awe
+No longer blue. Pea green. | startled
+Mercer: If Galileo had been born her | gruff, chuckling amusement
+Myron: A textbook Coriolis demonstr | delighted, boyish enthusiasm
+What turned the Sea green an | probing question
+Mercer: Photosynthesis. What took Ea | awed realisation | I wonder=>[wry wonder]
+Mercer: Minerals don't make oxygen. | blunt dismissal
+Mercer: A leak would drain air, not | blunt dismissal
+
+# Chapter twenty-two. To Sail the Cylindrical Sea.
+Six empty storage drums in a | practical, admiring
+A twenty-kilowatt motor with | practical, confident
+Barnes: Only four. Boris, Jimmy, Pie | brisk, decisive
+Norton: Call her Resolution. One of | warm, ceremonial fondness
+The storm scattered gear acr | wry relief
+Five and a half minutes for | businesslike
+Barnes: Maiden voyage completed, sir | proud, playful formality
+Norton: Very good, Admiral. We sail | amused, playing along grandly
+The water climbs on both sid | dizzying awe | Instinct=>[dry]
+Ernst: If you go in, keep your mout | stern, blunt warning
+Three identical circular com | intrigued
+A flight of steps and, to Ru | delighted
+Norton: Wait aboard till I wave. Rub | stern command
+Norton: Radiation normal. If anythin | dry gallows humour
+The embankment is ten metres | observant
+Norton: All quiet. Come on up. | relaxed, calling back
+
+# Chapter twenty-three. N Y, Rama.
+Ten minutes in, Norton is su | grave certainty
+A maze of short concentric a | observant
+Not a hum, not a tremor. Onl | hushed, eerie stillness
+Hundreds of metres of seamle | awed and puzzled
+Flat enough to land aircraft | curious
+Any chemical plant needs wat | reasoning aloud
+Norton: Anyone care to guess? If it' | curious, inviting ideas
+Mercer: The Sea, Skipper. Doc says i | stolid, plain
+McAndrews: You'll all laugh. I think Ne | shy and hesitant, then blurting it out
+Norton: That's mad enough to be true | amused respect | I'd rather=>[wry]
+Five hundred metres of black | forbidding, ominous
+Force a way into one of thes | a tempting, cautionary question
+Pride and apprehension both | grave, reluctant
+Smashing what you cannot und | stern disapproval
+
+# Chapter twenty-four. Dragonfly.
+Lieutenant James Pak, on his | tense, confiding
+Jimmy: Commander, I know how to rea | eager, nervous excitement | By flying=>[bold]
+Norton: I've had five proposals. Sui | weary and skeptical [sighs]
+How do you lead up to it? | conspiratorial question
+Jimmy: You know I flew in the Lunar | nervous, tentative
+Norton: Sorry you didn't win. | kindly, sympathetic
+Too abrupt. Give him the rea | gently correcting
+That can wait. Start with wh | wry guidance
+Jimmy: Bad equipment. Friends on Ma | defensive | Friends=>[eager, rushing enthusiasm]
+Jimmy: My syndicate in Lowell City | thrilled, proud excitement
+Norton: And a sky-bike built for a s | catching on, intrigued
+Jimmy: Three hours each way, and yo | eager persuasion
+Norton: What a shame sky-bikes aren' | mock regret | Purely=>[sly, conspiratorial]
+Jimmy: As recreational stores. It o | sheepish, nervous
+Norton: Dragonfly. Good name. Show m | approving | Show me=>[joking, mock-stern] | Or both=>[amused]
+
+# Chapter twenty-five. Maiden Flight.
+Clumsy fingers could snap th | tender, protective
+Long tapering wings skinned | delicate wonder
+One stick. A combined rudder | informative
+Her only instrument is a wei | amused admiration
+Ernst: Don't overexert. Oxygen is t | stern, protective instructions
+Calvert: Want me to swing the prop? I | playful, hamming it up like an old war film
+An aircraft hanging motionle | quiet awe
+Jimmy: Response good, stability poo | focused, eager test pilot
+Norton: Jimmy, is that safe? | worried
+Jimmy: I can handle a tenth of a ge | confident, cocky
+The wings level out parallel | soaring exhilaration
+Away from the axis, losing h | grave warning
+Norton: Shall we throw you a line? | offering help
+Jimmy: Nobody will be there to help | firm, determined
+Five metres out Jimmy lets g | thrilling, triumphant
+Jimmy: Sloppy. Next time I'll carry | self-critical, then scheming
+Ernst: Wrist. And blow in this bag. | curt and clinical
+Jimmy: Two hours, twenty-five minut | proud, precise
+Ernst: I think you can do it. | warm, sincere encouragement
+Jimmy: Hands off the wings, please! | sharp, protective alarm
+Norton: Dragonfly is off limits to e | dry, mock-official
+
+# Chapter twenty-six. The Voice of Rama.
+Over the coast the way back | grave and lonely
+Hub Control: Dragonfly, you're low. Twent | alert warning
+London hangs near the zenith | serene, floating awe
+Hover for steady pictures. T | wistful wonder
+Fifteen kilometres of unknow | wary, then relieved
+Hub Control: Beautiful. The mapmakers wil | delighted
+Hub Control will keep watch | reassuring
+A central spike over five ki | towering, ominous awe
+Jimmy: Big Horn. Perfectly smooth, | awed, reporting carefully
+Jimmy: Call that a touchdown. Feels | pleased and curious
+Hub Control: Nothing but thermal noise. | flat, routine
+Scanning every half kilometr | methodical
+Norton: Jimmy, stay near Big Horn. U | stern caution
+Jimmy: I'm near the base of Little | tense, a little guilty
+Hub Control: Say again, Dragonfly. You're | tense, focused
+A deep flutter rides on the | eerie, ominous
+It rises and falls about eve | hushed
+Hub Control: We think you're in an intens | urgent, controlled concern
+The field is sharply local. | ominous dread
+
+# Chapter twenty-seven. Electric Wind.
+The way home is twenty kilom | steady, focused
+A heavy foreboding. His skin | creeping dread
+Turbulence from nowhere. The | mounting tension
+Every hair on his arm stands | eerie tension
+Jimmy: Hub Control, static is build | frightened, trying to stay composed
+Thunder arrives ten seconds | dramatic, violent
+What is driving this gale in | urgent question
+Charged air sprays down the | urgent, fast
+There isn't a cloud. This is | firmly correcting
+The hiss comes from the spik | urgent hint
+A sheet of flame splits into | explosive, dramatic | Then the=>[abrupt]
+
+# Chapter twenty-eight. Icarus.
+Jimmy: The wing's buckling! I'm goi | panicked shouting
+The left wing snaps at midsp | violent, breathless
+The Sea is too far, and its | desperate urgency
+The six-pointed crown of fir | terrible, magnificent awe
+Halfway down the display sto | easing, calming
+Jimmy: Still some control. Down in | strained, fighting for control
+The right wing tears away. H | grim | He is=>[slow, then abrupt]
+
+# Chapter twenty-nine. First Contact.
+A splitting headache. At lea | groggy, wry relief
+Five metres off, something l | stunned disbelief
+Flat body two metres by one | wary fascination
+Hub Control: Thank God! Are you all right | overjoyed relief
+Jimmy: Shaken. Look at this. | dazed and shaken
+A metallic carapace. Where a | chilling, clinical dread
+Animal or robot? | a sharp question
+Insects on Earth carry tools | balanced, intrigued
+The shell gleams like metal, | gently correcting
+Why would instinct collect e | skeptical correction
+It sets off toward the Sea i | watchful
+"Excuse me." In and out in u | mock-polite | In and out=>[quick and comic] | The crab=>[deadpan]
+A sheer shaft half a kilomet | vertiginous awe
+Three independent ramps, 120 | curious
+It leans out over the edge a | wistful, mournful
+Hub Control: Don't run until you're sure | tense caution
+The crab walks straight past | holding breath
+Ignored by an animated dustc | comic indignation, then relief
+Shapes move under the water. | eerie, watchful dread
+Jimmy decides not to mention | wry, uneasy
+
+# Chapter thirty. The Flower.
+Three kilometres to the Sea. | resigned, game
+Millions of quartz crystals | quiet wonder
+Hollow metal columns one to | observant
+A vast metal tapestry. He ca | intrigued
+Every colour of the rainbow, | delighted wonder
+Jimmy: Is this the Raman art galler | jokey, bemused
+Hub Control: We've seen no sign they go i | dry, brisk
+Billions of tiny pores. The | startled
+Furrows a metre deep with th | observant
+Whole squares enclosed in me | curious
+So black the eye cannot hold | uncanny
+Metal posts five metres apar | wary
+Fifty metres down, three tun | ominous | For what=>[uneasy]
+Real soil, levelled and seal | surprised discovery
+Rods and wires for climbing | bleak, wistful
+Through a tear in the sheeti | tender, dawning wonder
+Ten metres of cubic lattice, | careful, tense
+He has never cared for flowe | tender, aching
+It comes away with two leave | hushed
+The leaves fold and the stem | slow, sorrowful
+Jimmy: I've killed something beauti | heartbroken, stricken with guilt
+But Rama has killed him. He | bitter, grim
+
+# Chapter thirty-one. Terminal Velocity.
+Norton has never lost a crew | grave, burdened
+About one suggestion in a th | wry admiration
+Mercer: Well, I'm damned. He's right | astonished, rueful
+Norton: How do we break it to Jimmy? | thoughtful, half amused
+Mercer: At the last minute. Just tel | laconic, deadpan
+Six aboard. Resolution stops | steady, expectant
+Norton: You'll be perfectly safe, Ji | calm and reassuring | You're going=>[pause] [plainly]
+Jimmy: Five hundred metres! | shocked, incredulous yelp
+Norton: At half a gee. Terminal velo | calm, patient explanation
+It drifts down with reassuri | gentle reassurance
+Norton: Lovely! I'm sure they'll nam | hearty, delighted encouragement
+The hollow world only he has | wistful farewell
+Twenty seconds to enjoy it. | dry
+It trims little speed but ke | informative
+The water stings like acid. | desperate, gasping urgency
+Norton: Swallow any? Rinse with this | warm, concerned
+Jimmy: Thanks, everyone. I think I' | exhausted, queasy
+Barnes: In a dead calm? On a flat se | laughing, incredulous teasing
+Norton: I'd hardly call it flat. | dry deadpan
+The Horns blaze again. The r | ominous, building | After five=>[abrupt]
+Hub Control: Resolution, did you feel tha | tense, concerned
+Norton: We felt nothing out here. | puzzled
+Barnes: Skipper! Look, up there in t | shouting in sudden alarm
+A tidal wave is racing towar | terrifying, dramatic urgency
+
+# Chapter thirty-two. The Wave.
+Kirchoff: Endeavour's fine. A slight t | tense, brisk report
+Norton: Sergeant, this is your depar | firm, handing over command
+The wave spans shore to shor | tense, vivid
+Barnes: What are you afraid of? I've | cocky, fearless | Check your=>[crisp command]
+Barnes: Five metres. We're over a ba | sharp alarm
+Norton: Anti-slosh plates, like in o | astonished recognition
+Barnes: Thirty metres and no bottom. | calm, relieved
+The breaker collapses over t | release of tension
+Barnes: It'll come round again in tw | confident, satisfied
+Five-metre metal spokes whee | eerie, grim
+Jimmy: They're not eating it. They | shaken, horrified
+Norton: Dismantling a broken machine | unsettled | But no=>[disgusted] | Ruby=>[urgent command]
+The lobsters, or sharks, do | cautious relief
+Norton resolves that no one | grave resolve
+
+# Chapter thirty-three. Spider.
+New standing orders: at leas | businesslike | The plan=>[deadpan punchline]
+Before the 22:00 sleep perio | wry amusement
+Ernst: Don't move, Bill. Look slowl | urgent whisper
+A body the size of a footbal | fascinated, hushed curiosity
+It whirls from leg to leg at | astonished
+Beds, chairs, radios, food, | wry | Everything except=>[amused]
+Ernst: Threefold symmetry as usual. | hushed, eager scientific greed
+Ernst wants a specimen. | knowing, amused
+Norton: How would you like being cho | wry reproach | So do=>[dry]
+Norton: And break its legs? Then we' | stern refusal
+It ignores the steps and rac | astonished
+Norton: Hub Control, you may have co | brisk | And thank=>[dry sarcasm]
+Norton: Three-legged spider, two met | clipped, official report
+London: Nothing unusual here, Skippe | flat, routine
+Rome: Same here. Uh... my pen's go | sheepish, nervous, embarrassed
+Norton: Avoid incidents at all costs | stern, authoritative
+Hundreds within hours, acros | intrigued
+They scorn the stairs and sc | observant
+She watches them with a dist | mischievous amusement
+Hub Control: A spider has fallen onto the | urgent report
+Ernst's climb from the plain | gleeful comic relish
+So fragile it nearly comes a | hushed, delicate
+It splits along three great | curious
+Nothing inside is recognisab | baffled
+The scalpel slides in. Dr Er | careful | Doctor=>[sudden comic shock]
+It takes Sergeant McAndrews | chuckling, comic
+
+# Chapter thirty-four. His Excellency Regrets.
+Bose: I regret that our colleague | formal, guarded concern
+Regret is diplomatic. Bose i | dry | Bose is=>[uneasy]
+Davidson: The discharges held little e | grave, measured
+Davidson: A spacecraft that turns is u | stern warning
+Solomons: It changed spin with no jets | eager, thrilled speculation
+Davidson: I'll keep the laws of physic | dry, lofty skepticism
+No mouth, gut, lungs, blood | clinical
+Simple muscles for three leg | clinical
+Eighty per cent of the body | clinical | That was=>[amused]
+What is the spider? | probing question
+Perera: No manipulators. It runs abo | firm, analytical
+Perera: With no mouth and no stomach | incredulous scoff
+Perera: I think not. Look at how spe | firm dismissal
+Perera: The crab, the starfish, the | eager, persuasive
+Perera: Given time, Norton's people | grave, portentous
+
+# Chapter thirty-five. Special Delivery.
+Norton is dreaming of flying | dreamy, tender
+Kirchoff: Sorry to wake you, Skipper. | low, grave
+Only three such messages in | uneasy dread
+How do you get the message? | pressing question
+Norton: Who's on the switchboard? | low, guarded
+Kirchoff: Just me. Recorder off, by an | low, conspiratorial irony
+Norton: You know where my key is. | low and quiet
+You'd arrive exhausted hours | gently correcting
+Without the book it means no | gently correcting
+Kirchoff: Not urgent to the hour. But | guarded, tense
+Norton: Leaving Laura in command. Fo | decisive | For the record=>[pointed]
+Kirchoff: She's delighted. Acknowledge | dry amusement
+Doctors and captains have sw | wry resignation
+He hates wasted worry. It co | weary, restless
+
+# Chapter thirty-six. Biot Watcher.
+Pieter Rousseau grew up in t | warm, nostalgic
+Big padded feet polishing th | gentle wonder
+A relay of crabs cleared the | amused, neighbourly
+Something like a centipede w | curious
+A cross between hippopotamus | amused
+A two-necked giraffe that wo | delighted wonder
+Gone in under two days. The | curious | When do=>[unsettling]
+The raft vanished overnight, | amused
+Past midnight Jerry Kirchoff | hushed, secretive
+Rousseau: Jerry, who's minding the shi | startled
+Kirchoff: I am. You don't think I'd le | dry, evasive
+He hands over a small tin la | sly amusement
+Rousseau: Hope there's enough mass in | casual, helpful
+The Coriolis effect will car | informative
+One slow bounce clears the f | suspenseful
+Rousseau: Care to bet? Within three hu | playful, teasing
+Kirchoff: No. You know the odds. If it | dry refusal | If it=>[deadpan joke]
+Rousseau: Fifty metres to walk. He's g | pleased
+Kirchoff: Good work. Now go back to sl | brisk dismissal
+Rousseau: I'm on watch till 0400. | puzzled
+Kirchoff: Then how else did you dream | sly, pointed
+SPACEGUARD REPORTS ULTRA HIG | flat, clipped reading of a military signal
+A flash of laser light under | rueful
+Today is Day 315. A clandest | mounting dread | The vehicle=>[chilling]
+
+# Chapter thirty-seven. Missile.
+Its braking plasma showed fr | grave, resolute
+It finished braking fifty ki | tense
+Held steady on the distant s | watchful
+No markings, no beacon. Offi | cold, grim
+Hendrix: C-in-C to Commander, Endeavo | flat, clipped military briefing
+Hendrix: A modified high-impulse prob | flat, matter-of-fact military briefing
+If it comes to that, which w | grave question
+Hendrix: Fragments fly outward with t | flat, matter-of-fact
+Hendrix: That is exactly where the de | stern, blunt
+Hendrix: The flash alone is dangerous | stern warning
+Hendrix: This channel is secure. Your | flat, curt sign-off
+Hendrix sounds routine. Then | dry irony
+
+# Chapter thirty-eight. General Assembly.
+Seven members, seated anticl | formal, stately
+Mars holds the asteroids in | informative
+Speaks for Jupiter, more mas | informative, faintly wry
+Saturn, its rings and thirty | informative
+The Ambassador for the Outer | grand | He once=>[amused] | What about=>[quoting, plaintive]
+Separate seats draw complain | wry
+He removes his privacy spect | grave, expectant
+Hermian: We assumed Rama dead because | cold, precise address
+Hermian: Its creatures were built rec | cold, clinical | Living=>[ominous]
+Hermian: Soon it may take an orbit in | cold, pointed
+Which comparison does he dra | probing question
+Hermian: Workers, builders, farmers, | cold, merciless logic
+He is heading somewhere cold | correcting, ominous
+That was the old, naive view | correcting
+Hermian: Under Clause 34 of the Space | icy, formal announcement | We acted=>[unapologetic]
+Hermian: Destroying such a wonder wou | grave, cold challenge
+
+# Chapter thirty-nine. Command Decision.
+Norton: Well, Rod, where do the Herm | weary, wry
+Rodrigo: All too well. The old strugg | grave, quiet conviction
+Norton: You have a plan. | perceptive, inviting
+Rodrigo: Disable the bomb. With a sma | serene, matter-of-fact
+Test the plan. What about th | testing question
+Rodrigo: Watching is all they can do. | calm, firm confidence
+Rodrigo: We do, Commander. | gentle, quiet wit
+Norton: And if it's booby-trapped? | tense concern
+Rodrigo: A deep-space device is built | serene assurance
+Norton switches on DO NOT DI | tense secrecy
+Some American president kept | wry, rueful
+Do nothing, and be remembere | heavy, grave
+Even success only buys weeks | weighing the odds
+If he chooses wrong he will | weary, tormented
+What does your conscience sa | quiet, searching question
+Norton: The human race has to live w | grave, resolute
+Norton: Bridge, send Lieutenant Rodr | firm decision
+He looks again at the portra | grave resolve
+He hooks his thumbs in the c | calm stillness
+
+# Chapter forty. Saboteur.
+Stripped to frame, drive and | tense, brisk
+Endeavour slips behind Rama' | tense countdown
+Top speed 1,500 km/h. Throug | stark awe
+A cylinder ten metres by thr | watchful
+Department of Power Engineer | reading a label | Mister Jones=>[sly]
+Under a minute. On schedule. | clipped, tense
+A violet glow at an attitude | sudden alarm
+No signal outruns light. Thi | steadying, calm reasoning
+Twenty seconds of thrust, ba | firm satisfaction
+Cables and waveguides part. | triumphant | Blind=>[satisfied]
+An impact fuse could remain, | wary
+Sluggish against so much mas | straining effort
+It will miss Rama widely and | relieved calm
+Rodrigo is scrupulously hone | gentle, comic amusement
+
+# Chapter forty-one. Hero.
+Norton: This nonsense cost us a day. | breezy, joking in a letter home
+Norton: Two days left. The hull has | calm reassurance to family
+Norton: Our fuel is nearly spent. A | tired | Home by=>[wistful hope]
+Norton: Tell Junior I'm sorry, but t | fond, playful | Whatever=>[warm pride]
+Keep "I won't take chances"? | a pointed question
+On this last trip, with noth | mischievous
+He listens back once more an | gentle, understanding
+For the first time he does n | wistful
+
+# Chapter forty-two. Temple of Glass.
+Mercer: Think the biots will stop us | gruff curiosity
+Norton: They might. That's one thing | determined
+Mercer: You've vetoed every attempt | gruff, teasing banter
+Norton: Maybe I was overcautious. Th | conceding, then resolute
+Mercer: My theory on their manners: | dry, amused theory
+Myron: Anyone without goggles, turn | firm warning
+The air itself burns with a | tense, vivid
+It drops with a hollow boom. | heavy | Once more=>[grave]
+A Greek temple built of glas | hushed, majestic awe
+The beam fans and refocuses | curious
+Mercer: Something's inside! Come rou | startled excitement
+A hand tool for a huge, stra | fascinated wonder
+A small machine with a keybo | curious
+Knives and plates, ordinary | puzzled curiosity
+Calvert: Holograms. Like a museum. | awed realisation
+Why are unrelated objects ju | probing question
+Norton: Solid blueprints. Like camsh | eager insight
+Mercer: So a Raman dials a code and | marveling
+Norton: A museum groups like with li | firm reasoning
+Several occupy the very same | gently correcting
+Calvert: Skipper! Karl! Will! Look at | excited shouting from a distance
+A narrow central band, three | fascinated, examining closely
+Mercer: About two and a half metres, | appraising | Whatever=>[dry]
+Calvert: Three arms, probably three l | intrigued, probing
+Mercer: We build robots in our image | blunt, sensible
+Calvert: Do you think they know we're | nervous, lowered voice
+Mercer: I doubt we've crossed their | dry | Though=>[sardonic]
+Rousseau: Skipper, get outside. The li | urgent alarm
+
+# Chapter forty-three. Retreat.
+Rousseau: It faded so slowly I nearly | tense, worried
+Norton: That's it. We're going home. | sharp, decisive command
+A faint tremor. Nothing show | uneasy
+Bridge: Rate gyro positive. Under a | tense | Now five=>[startled]
+Norton: Get every system live. I don | urgent command | I don't=>[grim]
+Hub Control's searchlight pr | watchful
+Hurrying is impossible. Over | strained, weary
+An hour on, gravity is down | weary, doubtful
+Calvert: What's that noise, Skipper? | frightened
+A falling whistle from every | eerie, ominous
+Beads of light race from bot | eerie, hypnotic dread
+Rousseau: Scores of biots running for | alarmed, urgent
+Rousseau: A bulldozer's going in circl | frightened, pleading
+Norton: Believe me, we're coming as | exhausted, breathless, grim humour
+The whistles stop. The six s | hushed, uneasy
+If Rama thrust southward the | tense | Perera's=>[grim irony]
+The ladder. A sling on a cab | exhausted relief
+Dim as full moonlight. Glowi | wistful, elegiac
+Goodbye to New York, London, | sorrowful farewell | He hopes=>[tender]
+As the inner lock closes: ho | wistful wonder
+
+# Chapter forty-four. Space Drive.
+A hundred kilometres off, Ra | weary, drained
+Mercer: It's stopped turning. Steady | astonished
+The corona returns in pearly | majestic awe
+Calvert: Skipper, we're rolling! Look | alarmed and baffled
+Normal. Just the idle jitter | reassuring | Yet Sirius=>[chilling]
+The stars turn and nothing a | probing question
+Only a powerful gravitationa | grave
+Independently, at the same i | skeptical correction
+Pre-Copernican. Try again. | arch, teasing
+Rama is under way at 0.015 g | dramatic, momentous
+Myron: No jets. No plasma. There go | stunned, wry disbelief
+The next day Endeavour relie | wry
+Ten million kilometres more | grave
+Checked and checked again. R | tense disbelief
+It is gaining speed, in the | horrified dread
+Norton: A million years of safe guid | appalled disbelief
+
+# Chapter forty-five. Phoenix.
+Endeavour is past its own pe | grave, expectant
+The tiny bar of light shimme | grieving
+A perfect mirror sphere abou | astonished awe
+The sphere draws out into an | fascinated wonder
+A ghostly tube a hundred tho | breathtaking, triumphant awe
+Signs that matter as well as | dawning wonder
+So what did Rama want from o | thoughtful question
+A refuelling stop. In under | revealing, matter-of-fact
+At this speed nothing can ho | gently correcting
+It never so much as glanced | rueful irony
+Down out of the ecliptic int | sweeping, majestic farewell
+
+# Chapter forty-six. Interlude.
+Ernst: News for you, Bill. It's my | warm, with a secret smile
+Ernst: Crises come and go, but Mart | wry
+Norton: Port Lowell issued the permi | hopeful curiosity
+Ernst: Better. It's been acted on. | delighted, joyful
+Norton: Thank you. I hope he didn't | touched | I hope=>[warm, joking]
+The visit, Ernst insists, is | sly, discreet amusement
+Ernst: What are you thinking about? | gentle, teasing
+Norton: About Rama. I'm starting to | wistful, tender
+A tiny star outbound beyond | warm, contented
+Who the Ramans were and what | wistful | Such=>[wounded]
+He feels he left his youth o | melancholy, elegiac
+So he tells himself. He shou | quiet | He should=>[pause] [ominous]
+Dr Carlisle Perera wakes fro | hushed suspense
+Perera: The Ramans do everything in | slow, chilling realisation

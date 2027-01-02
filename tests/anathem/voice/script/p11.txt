@@ -1,0 +1,85 @@
+= resolve
+# Elkhazg
+> explain
+~ mystery
+& calm
+* A toll of copies | {@:proud} One of the oldest Cartasian maths charged passing caravans a single toll: leave to copy every book and every pattern. Its walls became theorems in tile. Ceasing to be a math spared it the Sacks.
+* A diversion | {@:whisper} I believe the Everything Killers are being revived, and that our cell may be cover for them.
+* The dinner bell | {@:intrigue} The Daban Urnud set out about 910 Arbran years ago, just when the praxis of Rhetors and Incanters peaked. That is the era of the Third Sack. {erasmas:excited} That praxis rang down the Wick and called them!
+* The fourth solution | {awe} Overnight Jad solves the Teglon anew atop three earlier layers. The tiles beneath follow another pattern, so he copied nothing. {@:calm} It is done. {magnath:wry} I don't think there is any great hurry to bake more.
+* Monyafeek | {wry} A one-person open rocket stage to ride atop a mobile missile. {jules:jokey} Monyafeek! {explain} Hard black suits designed for the Big Nugget plug straight in.
+* Without the whole plan | {@:grave} Two hundred missiles launch together in three days. The first launch would betray every hidden launcher. The hardest part is acting without knowing the full plan.
+* Lise | {@:explain} The Orbstack holds sixteen spheres half full of water and houseboats. Forty thousand souls split between Pedestal and Fulcrum. {@:grief} The woman in the probe was my wife, Lise.
++ A fourth life | tender
++ Jesry's view | {jesry:wry} Jad is no god, only a listener to signals from farther up the Wick.
++ Orbital paradox | wry
++ Baskets of tiles | intrigue
++ Skelehands | explain
+? calm calm calm
+! {erasmas:resolve} All we do now is go forward.
+
+# Low Arbre Orbit
+> grave
+~ {urgent} Foamed into your monyafeek and hurled upward in the dark, you black out and wake to a calm voice. {radio:joy} Welcome to Low Arbre Orbit!
+& urgent
+* Behind the balloon | urgent
+* Arsibalt's rescue | {@:tense} Jad is drifting unconscious, fused to a cargo pod on a falling orbit. {@:triumph} I have them both! With nothing to spare.
+* The reactor | urgent
+* Do nothing | calm
+* Bragging rights | {weary} You sleep through the first crossing. On the second Jesry comes out alone. {@:jokey} I came alone so I get all the bragging rights. Now follow my voice through the burn home.
+* Educable | {@:warm} I'm guiding you from a farm shed. Why avout? Jules speaks only Orth, we have spent our lives becoming educable, and no one knows what the mission will demand.
++ The Big Pill | wry
++ Worry | calm
++ Getters | explain
+? smug smug curious
+! hope
+
+# The Cold Black Mirror
+> explain
+~ whisper
+& calm
+* The decoy | sly
+* Five miles of wire | wonder
+* No way down | {@:dread} Below us, rods fall on every launch site. Nothing aboard can bring us home.
+* The Orbstack | awe
+* Adrift | {@:nervous} Everyone dreams of versions where others died. We are cut off like Orolo's wandering math. Is every history open until we arrive?
+* Bogons | {@:tense} Ground cells disagree on who is alive. It must be a fault in the Reticulum's ancient war against forged messages.
+* Leakage | {surprise} Jad stabs the transmitter to pieces. {@:calm} The leakage was forcing choices, the making of which in no way improved matters. {mystery} Sammann had dreamed of doing the same. Each message was collapsing open possibilities too soon.
++ Watched words | dread
++ Fire | tense
++ Artificial Inanity | wry
+? calm calm calm
+! dread
+
+# Several Narratives
+> solemn
+~ tense
+& urgent
+* Forged connections | {@:solemn} Those who think through possible outcomes with discipline forge connections to other cosmi in which those outcomes are more than possibilities.
+* We are the weapons | {@:dread} Only our bodies are sure to reach the ship. The pills we swallowed must conceal Everything Killers. Jules lost his. Jad declined his.
+* Boarding | {@:calm} We came in through a vertex. The spinning Orbstack is too fast to catch except by way of the Core. {urgent} Crews swarm the World Burner. Without a word the four Valers launch themselves across the dark toward it.
+* The observatory | {@:urgent} I have blinded the great telescope with foil. {@:command} Open up! Let us in! {urgent} He shouts through a porthole to a Fthosian astronomer. As the World Burner's tanks erupt, the dome fills with air.
+* I'm in several | {fear} You wake alone with Jad. {@:calm} In one Narrative your friends live and we two died. In this one they are dead. There is no taking, and there is no back. Only going, and forward.
+* At random | {urgent} Disguised as firefighters you ride extinguisher thrust through a closing valve. At a locked hatch Jad keys a code. {jad:flat} I selected a number at random. {awe} In thousands of branching Narratives he guessed. You walk with the one who guessed right.
+* A dark sun | dread
++ A bluff | {jad:calm} The World Burner is a bluff. Its only power is shaping Arbre's choices.
++ The chant on the ladder | calm
++ Silent radar | tense
++ The disguise | wry
+? calm calm calm
+! {dread} White.
+
+# We Have Answered Your Call
+> grave
+~ {mystery} Another Narrative. You and Jad are escorted to a floating hall at the heart of Orb One. {erasmas:nervous} Why am I here? {jad:calm} To serve as amanuensis.
+& think
+* Absent and present | {@:calm} A witness's consciousness echoes into other cosmi. I am now absent in many versions of the cosmos where you are present.
+* Gan Odru | {solemn} The forty-third Gan offers symbolic tea. {@:solemn} We have come. We have answered your call. {jad:warm} Then I have come to bid you welcome.
+* Gan and Prag | {@:explain} The strategist Gan became like your avout, the tactical Prag like your Saecular Power. Fulcrum and Pedestal name the two tendencies.
+* Blood for blood | {odru:sad} The Warden died insisting on removing his suit. Prag Eshwar discarded him to shame me. The Fulcrum answered with blood samples, and Lise took Jules's place.
+* A gut feeling | {@:mystery} Eshwar is shaken beyond reason. She sensed terrible danger, perhaps as a nightmare. {dread} You remember falling.
+* The summons | {@:awe} Nine centuries ago the third Gan saw robed figures slain and books of unknown proofs burning. He took it for Urnud's lost golden age. {erasmas:surprise} It was the Third Sack!
++ Earth | {odru:calm} Laterre. Or, plainly, Earth.
++ Choose your doubt | {jad:calm} Discard the ancestors, but keep the Hylaean Flow.
+? curious curious grave
+! {think} Was the summons sent, or did it simply happen? {jad:tender} You shall have to search for it yourself. I am finished here.

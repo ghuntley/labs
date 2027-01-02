@@ -1,0 +1,101 @@
+# 20 | A Fool's Errand | Irrem to early summer
+@about The keystone is set, the ship comes down, and Genly carries a journal home to Estre.
+@narr genly
+
+## Beyond fear | set=tower mood=fire music=hearth me=genly body=genlyIce pages=341-345
+@cast genly a lie
+@cast healer b
+N grief: Somewhere in the journal Therem wondered why I was ashamed to weep. It was never shame. Now, past fear, I found that weeping changes nothing.
+healer tender: You have spent everything. Lie still, like the rivers frozen in the valleys. Wait.
+genly grief: Why did they shoot? Why is my friend dead?
+healer calm: Many of us never believed the charges against Harth rem ir Estraven.
+= Two governments fall | Within ten days Tibe resigned, taking defeat and revenge together. In Mishnory, caught lying that the Envoy had died of horm fever, the Sarf faction gave way to Obsle's Open Traders. The radio never named Estraven, yet everyone knew.
+
+## The keystone | set=palace mood=snow music=court me=genly pages=345-347
+@cast faxe b
+N grave: Back in Erhenrang I knew my task. My friend was dead, so I must finish what that death was for. I must set the keystone.
+>explore goal="Go to the Round-Tower Dwelling"
+*Pause at the Corner Red Dwelling | garden
+N sad: The bare tree over the frozen pool. The house still empty.
+*Greet the waiting councillor | b | last who=faxe
+faxe warm: Genry. My friend. Welcome back.
+genly awe: Faxe? You wear the silver chain now.
+faxe calm: The times called for it. Is it true a greater ship is coming down?
+<
+= Faxe in council | Sent from South Rer to the kyorremy, Faxe exchanged the Weaver's gold for a councillor's silver and joined the Inner Council. Genly was lodged in the Round-Tower Dwelling, a mark of high standing.
+
+## The second audience | set=redhall mood=fire music=court me=genly pages=347-354
+@cast genly a
+@cast argaven throne body=argavenDark
+N grave: Estraven spent six months arranging my first audience. Arranging this one cost the rest of a life.
+argaven weary: So your ship will land, Mr. Ai. I am no longer afraid of you.
+>parley with=argaven temper=proud goal="Speak for Estraven and seal the alliance" need=3
+! argaven cold: Don't trifle with me now, Mr. Ai.
+? argaven angry: Why in all hell did Estraven cheat me?
++ candor | grave: Estraven kept you from cheating yourself, and brought me back when my return would win you the credit.
+- defer | cold: I can't answer for a traitor's motives, my lord.
+? argaven fierce: Plotting with the Orgota Open Traders. You tell me that was no betrayal?
++ candor | fierce: It was not. Estraven loved Karhide dearly but served neither it nor you. The same master I serve. Humankind. | argaven awe: Humankind. You say that so easily.
+- veil | calm: Whoever joins first matters little in the end.
+? argaven cold: Why call your ship before telling me you had returned?
++ candor | cold: To force your hand. A message to you would have reached Tibe, who had my friend killed. | argaven weary: Well. It was not wrong.
+- silence | (Bow your head.)
+? argaven sad: How was that crossing of the Ice?
++ candor | sad: Hard, my lord. Very hard. | argaven sad: Estraven was tough as iron, and never lost patience. I am sorry for that death.
+- defer | warm: A triumph for your reign, my lord.
+<
+genly urgent: Will you revoke the order of exile and clear that name?
+argaven cold: Not yet. Don't rush it.
+N grief: Even I gave that up. I could not throw away what Therem died for by holding out.
+= Karhide first | Argaven ordered full honours for the ship's company through the chamberlain Gorchern, and insisted that Karhide be first into the alliance.
+
+## Athten Fen | set=fen mood=dusk music=wonder me=genly pages=354-356
+@cast genly a
+@cast faxe b
+@cast guard c
+@cast heohhew ramp hide=1
+@cast envoy ramp2 hide=1
+>play rite kind=tune skin=radio goal="Guide the starship down on the beacon" n=3
+@0.2 ^heohhew calm: Genly, we have your beacon. Beginning descent.
+@0.7 N awe: At twilight we watched a single star come down.
+<
+@do land
+N awe: She came down in thunder and steam and stood on the freezing fen like a great silver fish balanced on its tail.
+faxe awe: To have seen this makes a life worthwhile.
+@do move genly meet
+@do move faxe meet2
+@do hide guard
+@do move heohhew greet
+@do move envoy greet2
+@do show heohhew
+@do show envoy
+heohhew calm: I have come in friendship.
+heohhew tender: Genly! Oh, Genly. I didn't recognise you.
+N weary: They all looked strange to me now, my own people. Their voices too deep, too high. Two kinds of creature.
+= The ship's company | Lang Heo Hew, Tulier, Ke'sta and eight others. Within months they had spread to Sith, the Archipelago, Orgoreyn and Perunter. The nearest new ally remains seventeen years away.
+
+## The road to Estre | set=kerm mood=overcast music=journey me=genly pages=356-358
+N calm: Late that spring I left my embassy and went east, alone, into Kerm Land.
+>play trek course=kerm foot=1 goal="Walk through Kerm Land to Icefoot Lake" len=260
+@0.2 N calm: Crags and green hills, great rivers, lonely houses. I no longer felt the cold as I once had.
+@0.7 N awe: Icefoot Lake. And high beyond it, that white glare in the sky I knew. The Ice was still there.
+<
+
+## The hearth of Estre | set=estrehall mood=fire music=hearth me=genly pages=358-361
+@cast genly a
+@cast esvans seat1 seated
+@cast sorve c
+genly grave: Will this Domain take in a traveller? Therem of Estre was my friend.
+= Estre | An old grey house cut from the mountainside above Icefoot Lake. Children played hide and seek in its corridors. Esvans Harth rem ir Estraven, past seventy, received Genly from a wheeled chair by the fire.
+esvans cold: You are the Envoy, Genry Ai?
+genly sad: I am. I was with Therem through those last months, and at the end. I've brought the journals.
+N sad: I looked for my friend in that worn old face and found nothing. I had come on a fool's errand, hoping for comfort.
+sorve fierce: In Erhenrang they still call Therem a traitor!
+esvans calm: This is Sorve Harth, heir of Estre. Therem's child.
+genly fierce: Argaven will withdraw the charge. Therem betrayed no one. Why heed fools?
+esvans grave: It matters.
+sorve urgent: You crossed the Gobrin together, the two of you?
+esvans calm: I should like to hear that story, my Lord Envoy.
+sorve tender: Tell us about the end. And tell us of those far worlds, and the strange peoples who live their lives there.
+@do cam window
+N tender: And so I began, as I began with you. The story is not all mine. But it is all one story.

@@ -1,0 +1,376 @@
+# 26 | Mustang
+@about Darrow lures out the leader of House Minerva and turns her army to his purpose.
+% 227
+## A rider at the lake | set=lake mood=day music=intrigue
+@cast cassius b
+@cast mustang far horse=1 hide=1
+N think: We walk east along the ridges where anyone can see us. I need an enemy strong enough to use.
+% 228
+@do show mustang
+@do walk mustang c
+mustang wry: Well, hello, Pixie. Out harvesting grain with that sickle?
+% 229
+cassius warm: Cassius au Bellona. Charmed, I'm sure.
+mustang smug: Pitchforks and mud. So your House has no crops and no real weapons. Northern highlands, I'd guess.
+% 230
+N tense: She reads us like a map. I need her horse.
+% 231
+darrow hushed: Don't move. There's a snake by your boot.
+% 232
+N shock: She twists away, Cassius brings the horse down, and she whistles. Seventeen riders with stun lances crest the hill.
+@do sfx horn
+darrow urgent: Into the lake!
+## Under the water | set=lake mood=dusk music=dread
+@cast cassius b
+@cast mustang far horse=1
+@cast sevro d hide=1
+% 233
+N fear: I can't swim. I learn, clinging to an inflated pack while House Minerva waits on the shore.
+>play rite kind=hold skin=breath n=2 goal="Stay afloat in the freezing lake"
+@0.4 mustang sly: Come out whenever you like! We're very patient!
+<
+N weary: Smoke rises in the west. Roque's signal. She takes most of her riders and gallops toward our castle.
+% 234
+@do mood night
+cassius pain: If I freeze to death out here, tell my father it was heroic.
+@do sfx howl
+@do show sevro
+% 235
+sevro scorn: You can come out now, fish.
+>play fight foe=minerva n=2 allies=sevro,cassius arm=club goal="Take down the Minervan guards with Sevro"
+@0.5 sevro fierce: Move, you soggy idiots!
+<
+cassius laugh: Goblin! You magnificent, filthy creature!
+sevro smug: I buried our standard before those owls arrived. You're welcome.
+darrow resolve: Then Minerva's castle is half empty. Let's go borrow theirs.
+% 236
+## Inside Minerva | set=minerva mood=night music=intrigue
+@cast cassius b
+@cast girl.june c hide=1
+@cast sevro d hide=1
+N sly: Mud on our faces, stolen horses under us. The gatekeeper hears the password and lets us in.
+>play sneak guard=minerva with=cassius tasks="Slip through the gardens;Wreck the war room;Fire the stables" goal="Sow chaos inside Minerva's castle"
+% 238
+@0.6 N fierce: I carve the name of Mars into their war table. Let them taste a little disorder.
+@0.8 cassius laugh: The hay's caught! Time to go!
+<
+% 239
+@do sfx fire
+@do show girl
+girl.june fear: Please! I only cook here!
+darrow wry: Perfect. We need a cook.
+% 240
+@do show sevro
+sevro triumph: Got their owl! They ran it straight out the back door.
+N joy: We ride home under the twin moons, howling like lunatics.
+
+# 27 | The House of Rage
+@about Darrow meets Mustang's army in the fog below Castle Mars and bargains for his House.
+% 241
+## Before the gates | set=gate mood=mist music=war
+@cast sevro c
+@cast mustang far horse=1
+@cast pax e
+N resolve: I carry Minerva's golden standard high, where everyone can see it.
+% 242
+mustang angry: I've seen what your House did in that castle. You're animals.
+darrow cold: That was Titus. And your Proctors watched it happen.
+% 243
+apollo.voice smug: To battle, children! Entertain us!
+@do sfx howl
+>play fight foe=minerva n=4 waves=2 boss=pax hp=160 allies=sevro,antonia arm=blade goal="Spring the ambush in the fog"
+% 244
+@0.2 N fierce: Antonia's riders crash into their flank. Cassius snatches the standard and draws them off.
+% 245
+@0.5 pax command!: I am Pax au Telemanus!
+@0.8 N pain: He wraps me up like a bear. I feel a rib go.
+<
+N weary: When the fog clears, eleven Minervans are ours. Mustang holds the castle with six.
+% 246
+## Parley at the gate | set=gate mood=overcast music=intrigue
+@cast mustang b
+@cast roque c
+@cast antonia d
+mustang cold: The Proctors see everything. The Society wants leaders, Reaper. Not butchers.
+% 247
+>parley with=mustang need=2 goal="Win back Castle Mars and keep Titus"
+? mustang scorn: Why shouldn't I sit behind these walls until help comes?
++ resolve: Because if it does, Cassius hands your standard to Ceres. | mustang cold: You'd really do it.
++ calm: We hold eleven of yours. You can't even claim mine. | mustang weary: Annoyingly true.
+- angry: Because I'll starve you out. | mustang scorn: With what water?
+? mustang grave: Give me Titus. Someone has to answer for this.
++ cold: He's ours. Out here, only strength makes the law. | mustang dread: Listen to yourself.
++ grave: Where were the Proctors? Justice here belongs to whoever holds power. | mustang think: That's a bleak lesson.
+- (Draw your blade and say nothing) | mustang angry: Is that all you are?
+<
+% 248
+= Terms | Minerva withdraws. Mars keeps its castle, its people, the Minervan captives and Titus in chains.
+% 249
+mustang grave: There's another one like you in the south. They call him the Jackal. He's smarter, and crueler.
+mustang plead: Grow up fast, Reaper. Or he'll make slaves of us all.
+
+# 28 | My Brother
+@about In the cellar beneath the feast, Darrow discovers who Titus really is.
+% 250
+## The feast | set=yard mood=fire music=hearth crowd=mars
+@cast roque b
+N weary: The first real fire inside Castle Mars. We eat in silence, each tribe apart.
+% 251
+roque grave: The Proctors left Titus to us. They want to see whether we know justice from revenge.
+darrow think: Cassius wants him.
+roque cold: Cassius can't lead this House. Not after what they did to him. You can.
+% 252
+## The cellar | set=cell mood=dark music=dread
+@cast titus b
+titus scorn: The golden coward. Had to borrow another army to do your fighting.
+darrow calm: You were meant to build something here. All you built was a cage.
+% 253
+>parley with=titus need=2 goal="Learn what drives Titus"
+? titus angry: You hoarded the fire and the medicine while we starved. Don't preach at me.
++ calm: I did. And you still chose cruelty. Why? | titus scorn: Because it's the only thing they understand.
+- scorn: You'd have wasted both. | titus angry: Get out.
+? titus cold: I thought you were like me. Cold. Then you went and made friends with them.
++ curious: With them? Who are they to you, Titus? | titus angry: Monsters. Every one of them.
+- proud: They're my Housemates. | titus scorn: Then you're one too.
+<
+% 254
+titus fierce!: They took everything from my people. So I took it back. What are you staring at, you bloodydamn coward?
+N shock!: Bloodydamn. Not gorydamn. And he called my sickle a slingBlade.
+N dread: Titus is a Red. Carved, just like me.
+
+# 29 | Unity
+@about Darrow lets Cassius face Titus, and learns whose son the Jackal is.
+% 255
+## The circle of ash | set=yard mood=mist music=lament crowd=mars
+@cast cassius b
+@cast titus c
+@cast roque d
+@cast quinn e
+N grief: Titus is what Dancer feared I'd become. If he breaks, every one of us is exposed.
+darrow command: For his crimes against this House, I sentence Titus au Ladros to death.
+% 256
+titus scorn: Then face me yourself.
+cassius hushed: He's mine, Darrow. You promised. Let me have my honor back.
+N dread: Roque shakes his head. I step aside anyway.
+% 257
+@do sfx clang
+cassius fierce!: You killed Julian au Bellona!
+N grief: It isn't a duel. Cassius keeps going long after it's over, and nobody speaks.
+@do fall titus
+@do sfx thud
+% 258
+roque cold: That wasn't justice. That was vengeance, and you handed it to him.
+>play rite kind=hold skin=nerve n=2 goal="Hold yourself together before the House"
+<
+N grief: That anger was meant for me. I bury my brother by the river and pray he finds peace in the Vale.
+% 259
+## Fitchner on the wall | set=tower mood=night music=intrigue
+@cast fitchner b
+fitchner wry: Roast duck? You look terrible, kid.
+darrow cold: Why didn't you stop it?
+fitchner calm: Because the lesson sticks better when it hurts. Some of you won't survive the syllabus.
+% 260
+fitchner sly: And what do you suppose Cassius does when he learns who really killed his brother?
+% 261
+darrow cold: Tell me who the Jackal is.
+@do sfx zap
+fitchner angry: Hands off. Fine. He's the ArchGovernor's son. Makes Titus look like a toddler.
+N dread: The son of the man who killed Eo.
+% 262
+= Quietus | As a reward for taking Minerva's standard, the Proctors send horses, weapons and supplies. Darrow claims a pale stallion that fought off a wolf and names him Quietus, meaning the final blow.
+
+# 30 | House Diana
+@about Darrow gathers the Howlers and seeks an alliance in the Greatwoods.
+% 263
+## Thirst | set=yard mood=day music=journey
+@cast cassius b
+@cast sevro c
+@cast quinn d
+= No water | A month on, Castle Mars is clean and well stocked, but its pipes are dry. Without water it cannot withstand a siege.
+% 264
+cassius laugh: Again! Keep your blade up, brother. You're fighting it like a farmer.
+>play fight boss=cassius arm=blade hp=90 stop=0.5 goal="Spar with Cassius"
+@0.5 cassius proud: Better! One day you might even touch me.
+<
+% 265
+= The Howlers | Sevro leads six lowDrafts in black wolf pelts: Thistle, Screwface, Clown, Pebble and Weed among them. The rest of the House gives them a wide berth.
+% 266
+quinn weary: We can't storm Minerva's walls, and I'm sick of goat.
+% 267
+darrow resolve: Then we find someone to help us. Sevro, we're going to the Greatwoods.
+% 268
+## The Greatwoods | set=woods mood=mist music=intrigue
+@cast sevro b
+@cast tamara c hide=1
+@cast tactus d hide=1
+darrow curious: You do all the work and earn no merit. Why?
+% 269
+sevro cold: I was picked last. Meant to die in the Passage. Priam didn't get the message.
+sevro sly: You killed Julian. I know. Relax. I'm not telling.
+N dread: For a moment I almost tell him everything else.
+% 270
+>play run course=woods by=ride with=sevro goal="Ride into the Greatwoods" len=320
+@0.5 sevro hushed: Eyes in the trees. Keep riding.
+<
+% 271
+= God trees | The trees of the Greatwoods rise like towers, with leaves as broad as a man. Bloodback bears, bred by Carvers, roam beneath them.
+% 272
+N tense: Hunters drop from the branches, take our weapons and blindfold us. I count every step.
+% 273
+@do show tamara
+@do show tactus
+tactus smug: Shall I peel him, Tamara? I'd like that sickle.
+tamara cold: Go away, Tactus.
+@do hide tactus
+% 274
+>parley with=tamara need=2 goal="Forge an alliance with House Diana"
+? tamara sly: Why would the Reaper come asking for help?
++ calm: Help me beat Minerva. After that, I'll happily fight you. | tamara laugh: Ha! Stupid and honest. Very Mars.
+- sly: To be friends, of course. | tamara scorn: Liar.
+% 275
+? tamara cold: Mars always burns out early. Why tie myself to a fire?
+% 276
++ resolve: Swear a pact with me. We break Minerva, then I help you take Ceres and all its bread. | tamara think: Bread. And double the army. Go on.
++ sly: Would you rather wait here alone for the Jackal? | tamara dread: Don't say that name here. Fine.
+- scorn: Because you can't win hiding in trees. | tamara cold: We can outlive you.
+<
+N think: She leans in. I have her.
+
+# 31 | The Fall of Mustang
+@about A duel with Pax hides a trap that brings down House Minerva.
+% 277
+## The challenge | set=field mood=overcast music=war
+@cast cassius c
+@cast mustang d horse=1
+@cast pax far hide=1
+N resolve: We ride on Minerva in full war paint. Dead horses from an earlier raid litter the mud before their walls.
+% 278
+cassius laugh: I'm the lightning, brother, and you're the thunder.
+darrow command!: Pax! Come out and face me!
+% 279
+mustang cold: A duel of champions, then. Winner takes every captive the other holds.
+mustang hushed: He'll hurt you, you know.
+N sly: She burns the grass around the ring so no one can hide in it. She doesn't look at the horses.
+% 280
+@do show pax
+@do walk pax b
+cassius warm: Keep moving. You're faster than that lump.
+mercury.voice joy: Oh, this is going to be good! Pass the wine!
+% 281
+>play fight boss=pax hp=220 arm=blade goal="Defeat Pax au Telemanus in the ring"
+@0.3 pax laugh: Stand still, little Reaper!
+% 282
+@0.7 N fierce: Mud in his visor. Stay close, where the axe can't swing.
+<
+% 283
+@do fall pax
+N triumph: Pax falls. I lift my head and howl, and my whole army howls back.
+@do sfx howl
+mustang shock!: The horses! They're inside the horses!
+N fierce: Sevro's Howlers and Diana's best fighters crawl out of the carcasses and sprint for the open gate.
+>play run course=field by=foot with=sevro,tactus goal="Storm Minerva's gate with the Howlers" len=240
+@0.4 thistle fierce: Howlers! Take the wall!
+<
+= Minerva falls | While the garrison watched the duel, climbers from House Diana scaled the rear wall. The fortress is taken in minutes.
+% 284
+## The one who got away | set=woods mood=dusk music=lament
+@cast vixus b
+N weary: Mustang fled south. At the edge of the trees I find her, hidden in a muddy ditch.
+vixus sly: Find anything, Reaper?
+% 285
+N resolve: She doesn't deserve a slave's brand. Nobody does. Least of all from him.
+darrow calm: Nothing here. Search the ridge.
+@do hide vixus
+N calm: I turn my back and let her go.
+
+# 32 | Antonia
+@about A trap for House Diana, an envoy from the Jackal, and betrayal in the fog.
+% 286
+## Caught in the castle | set=field mood=dusk music=intrigue
+@cast sevro b
+@cast cassius c
+@cast lea d
+N smug: Tamara claimed Minerva's fortress for herself, just as I expected. Sevro was waiting inside.
+>play sneak guard=diana with=sevro tasks="Burn the food stores;Spoil the well;Hide in the cellars" goal="Sabotage the fortress from within"
+@0.5 sevro hushed: Five days. Then they'll come crawling.
+<
+% 287
+lea laugh: Tamara says, have we no honor? Are we not men of our word?
+= Tamara's end | On the fifth night House Diana tries to break out. Tamara dies beneath the hooves after someone cuts her saddle strap. Tactus, now a captive, only smiles.
+cassius warm: That's your fifth bar, brother. You're Primus.
+% 288
+cassius proud: When this is over, there's a place for you in my father's fleet. Both of you.
+N warm: For a moment I almost wish that were possible.
+% 289
+## The Jackal's envoy | set=woods mood=night music=dread
+@cast lilath b horse=1
+@cast cassius c
+@cast sevro d
+lilath cold: The Jackal sends me.
+% 290
+lilath cold: Give him the Reaper, alive or dead, and fifty ionBlades are yours.
+@do sfx clang
+cassius scorn: Tell your master to come and ask himself.
+lilath cold: This may help you decide.
+N dread: She tosses Cassius a small pouch and rides away.
+% 291
+darrow hushed: Sevro. Get that pouch away from him.
+% 294
+## The ravine | set=camp mood=mist music=dread
+@cast lea b
+@cast antonia far hide=1
+= Victory feast | House Mars feasts behind its walls. Even the highDrafts accept Darrow now, and Antonia watches from a distance.
+lea fear!: Darrow, hurry! Roque fell into the ravine. His legs are broken!
+% 295
+N dread: Too quiet. I drop into the ferns as boots crunch past my head.
+@do show antonia
+antonia sly: Come out, Primus. Or must I make Lea pay for your shyness?
+lea plead: Don't! Darrow, stay hidden!
+N grief: If I stand, they kill us both, and Eo's dream dies here with me.
+% 296
+@do hide lea
+@do sfx thud
+antonia cold: Pity.
+@do hide antonia
+N grief!: Lea. I'm so sorry.
+>play sneak guard=mars tasks="Creep along the gully;Slip past the searchers;Reach the road" goal="Escape Antonia's ambush unseen"
+@0.5 N tense: They have night optics. Someone gave them those.
+<
+% 297
+## The empty chair | set=hall mood=fire music=lament
+@cast cassius b
+@cast sevro c
+@cast quinn d
+= Aftermath | Antonia and her conspirators have fled. Darrow buries Lea under a cairn of stones. No trace of Roque is found.
+quinn grief: He isn't dead. Roque can't be dead.
+% 298
+sevro cold: The Jackal bought Antonia. Send me south. I'll put a knife in him.
+% 299
+cassius scorn: We are not cutthroats, Goblin.
+darrow weary: Cassius is right. We hold together.
+sevro angry: Fine. Dig your own graves, then.
+@do hide sevro
+
+# 33 | Apologies
+@about Cassius learns the truth about Julian.
+% 301
+## Before dawn | set=river mood=night music=lament
+@cast cassius b
+cassius calm: Sevro's found Roque. He's hurt. Ride with me.
+N dread: Snow drifts under the twin moons. Halfway there I understand. He doesn't know where Roque is. He knows what I did.
+% 302
+cassius grief: Julian should never have been admitted. The ArchGovernor arranged it to wound my family.
+% 303
+cassius cold: I watched the holo, Darrow. I watched you kill him.
+darrow plead: They left us no choice. The Jackal is using you. We can beat him together.
+cassius cold!: There is no we. Get off your horse.
+% 304
+>play fight boss=cassius hp=250 arm=blade lose=1 goal="Face Cassius in the snow"
+@0.3 cassius angry: I called you brother!
+@0.7 N fear: Every move I know, he taught me.
+<
+@do sfx hit
+% 305
+N pain: His blade slides through me, and he leaves me bleeding in the frozen mud.
+N hushed: Dancer's hopes. My father's dream. All of it, ending here.
+@do fade

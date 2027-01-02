@@ -1,0 +1,43 @@
+= 3 | Eliger | Locked in a penance cell while your crop chooses its orders, you work out that every starhenge on Arbre has been sealed.
+
+# The Book | cell | day | memory | spelikon
+~ Boredom is a mask that frustration wears. Your cell has no door, only an open arch you may not cross. From the window you watch the Decade Gate grind shut.
+* book | The Book | Twelve chapters, each ten times worse than the last. Nursery rhymes that almost rhyme, five pages of pi, then writings that almost make sense. Only three avout ever finished Chapter Twelve. You guess Trestanas chose Five to keep you from the Inquisitors.
+* window | A toast below | Your team picnics beneath the window and raises tankards without daring to look up. You begin writing the account of these weeks.
+* ropes | Reading the ropes | Watching the bell-ropes move, you decode Eliger. Jesry joins the Edharians to the rough, vigorous Canticle of Inbrase. Next day Ala joins the New Circle, and the loss of your old rival keeps you awake.
+* portcullis | Sealed sky | Both portcullises in view stay shut even by day. If there is something in the sky the avout must not see, every starhenge must be closed and the Inquisitors' arrival was no accident. Strangest of all, nothing seen through a telescope should count as Saecular information.
++ The quota that isn't | No rule limits an order's intake, but more than a dozen new Edharians would cause trouble.
++ Appeal | Any sentence of Chapter Six or beyond can be appealed to the Primate and the Inquisition.
+? Why are the later chapters of the Book harder than the digits of pi? | They almost make sense, with logic that holds only so far | They are written in Kinagrams | They are purely random | Random strings yield to memory tricks.
+? Why do you infer that other starhenges are closed too? | They all look at the same sky | You can see them from the window | Trestanas announced it | The order likely came over the Reticulum through the Ita.
+? What puzzles you most about closing the starhenge? | Nothing seen there should count as Saecular information | The telescopes are needed to wind the clock | The Ita own the starhenge | Most of its light is billions of years old.
+! One afternoon the bells ring changes you have never heard.
+
+# Voco Fraa Paphlagon | starhenge | winter | stealth | gredick
+~ "Voco Fraa Paphlagon of the Centenarian Chapter of the Order of Saunt Edhar." Every avout is gathered below. The upper Mynster is empty.
+* ropes | The hymn of farewell | The Hundreders fumble through old hymnals and raise a five-part song of mourning. You climb behind the dials as it fills the well. Everyone must attend Voco, for no one knows whose name comes next.
+* paphlagon | The one who looked up | As you open the starhenge door, Paphlagon alone gazes up and sees the light. He pauses, lowers his eyes, and answers the call.
+* tablet | A blank tablet | The starhenge is oddly clean. You take a blanked tablet from the dark laboratory. Without orbital elements you cannot aim the great telescope.
+* eye | Into the Eye | Hooding your face, you slide the tablet beneath Clesthyra's Eye. It will record the whole sky for a couple of months. How to retrieve it is a problem for later. It needs no aiming.
+* aerocraft | Departure | A tilt-rotor aerocraft swings around the Mynster and lands by the Day Gate. Varax and Onali help Paphlagon aboard and vanish west.
+* amnectrus | Amnectrus | Racing back, you hide behind the bronze tomb of Amnectrus, Warden Fendant in the Third Sack, then crawl to your cell.
+* trestanas | Leniency | Trestanas lets your absence pass. Chapter Six could be appealed, and the Inquisitors are gone. Next time, attend Voco behind the Primate's screen.
++ The dust jacket | The wind tore the tablet's cover from your hand at the top of the Pinnacle.
+? Why plant the tablet in Clesthyra's Eye? | It needs no aiming and sees the entire sky | It has the highest magnification | It is the only instrument the Ita cannot reach | You have no idea where in the sky to look.
+? Why is the upper Mynster deserted during Voco? | Everyone must attend, since no one knows whose name will be called | The hierarchs are on holiday | The clock locks the stairs | No one remembered the prisoner in the cell.
+! In the days that follow Lio joins the New Circle and Arsibalt the Reformed Old Faanians. You stop everything else and master Chapter Five.
+
+# A Place Held Open | cloister | night | memory | tulia
+~ You recite the 127th through 283rd digits of pi and Fraa Spelikon's panel releases you. Only you and Tulia remain unchosen.
+* lio | A challenging operation | Lio, head freshly shaved for his internship under Delrakhones, twists your arm to stop you climbing again. A file of Ita ascends. Paphlagon, he says, taught Orolo half of what he knew.
+* corlandin | The firkin | The Edharians avoid your eye. Corlandin opens an ancient cask of wine. "This is strictly to celebrate your freedom, not to encroach on it!"
+* cask | The library grape | Sequenced at Lower Vrone before the Second Sack, each cell holds the genes of every known grape and chooses what to become. Half-living Vrone oak casks respond to voices, so other concents send wine here to age amid the singing.
+* tulia | Politics of Eliger | Your penance shook the crop. Some chose other orders to gain influence and shield the Edharians. A deal between Corlandin and Haligastreme leaves one Edharian place.
+* tulia | Orolo needs you | The Edharians might prefer Tulia, but Orolo wants you on his team. Hearing of the tablet settles it for her. "It's like the rest of us became adults while you were up there."
+* haligastreme | The lukewarm | In the Old Chapterhouse where Saunt Edhar once paced, Haligastreme admits concern that you cannot keep up. You vow to repay your friends' sacrifice. "Unless being hierarchs changes them."
++ Bitter vintage | Orolo tends library grapes at Edhar. They still resent a bad pruning fifty years ago and grow small and sour.
++ Naked-eye observations | Orolo and Jesry are out in the meadow watching the sky without instruments.
+? Why did fids like Arsibalt join other orders? | To gain influence and protect the Edharians politically | They had lost interest in theorics | Trestanas assigned them | In a small order Arsibalt could soon lead.
+? Who insisted that you join the Edharians? | Orolo | Haligastreme | Corlandin | He says he needs you as part of his team.
+? Why do other concents send casks to Saunt Edhar? | Vrone oak responds to the talking and singing there | Edhar grows the sweetest grapes | The Inquisition requires it | The heartwood stays half alive.
+! A splinter of the beauty Orolo spoke of reaches toward you through the dark. You follow it like a road.

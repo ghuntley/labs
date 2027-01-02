@@ -1,0 +1,103 @@
+# 10 | Absolute Zero | Torn from Camazotz, frozen to the bone, on a grey and unknown world.
+
+== frozen | Frozen
+set ixchel
+music ixchel
+play meg start 0 lie
+cast dad father a kneel
+cast cal calvin b kneel
+opt {"frost":1}
+talk
+151 n:dread/violent rush fading into cold stillness | Her father's tessering was a whirlwind that seemed to tear her apart. Then cold. And voices, far away.
+! fx dark 0.8
+151 cal:fear/frightened and hushed | Her heart's beating so slowly.
+151 dad:weary/exhausted relief | But it's beating. She's alive.
+152 think:plead/desperate, trapped inside her own mind | I'm alive! I'm alive! I just can't move.
+152 cal:confused/shaken and bewildered | How did we hold out against IT at all, sir?
+152 dad:think/weary, candid confession | IT isn't used to being refused. I was on the very edge of giving in when you came.
+152-153 dad:hope/weary, warming with gratitude | IT offered me rest, and I nearly took it. Then you and Meg broke in, and hope came back.
+153 cal:curious/hesitant curiosity | Why were you on Camazotz, sir?
+153 dad:joke/rueful, tired humor | Camazotz was an accident. I was aiming for Mars.
+153 cal:confused/troubled | How did IT get Charles Wallace before us?
+153 dad:sad/sorrowful regret | Charles Wallace trusted too much in his own strength.
+end
+game rhythm thaw | Wake your frozen heart
+pages 151-156
+cfg {"bpm":54,"beats":30,"mode":"on","label":"Beat","thaw":true}
+tip Tap with each heartbeat to bring warmth back.
+cue 0.02 153 think:fear/growing unease | Why can't I hear Charles?
+cue 0.11 153 cal:urgent/restless and anxious | Can't we go and look for help?
+cue 0.21 153 dad:firm/quiet, steady authority | We must stay together. We mustn't be afraid to take time.
+cue 0.3 154 dad:think/grave and wondering | Time on Camazotz turns in on itself. I may have been in that column for centuries, or for minutes.
+cue 0.4 154-155 dad:solemn/grave and measured | We drew straws. The first man vanished and never returned. Then it was my turn.
+cue 0.49 155 dad:solemn/low and heavy | We watched Hank vanish before our eyes. We waited a year. Nothing came.
+cue 0.59 155 dad:wonder/awed and a little afraid | Matter and energy are one. Size is an illusion. Time is a substance. We know it, but we barely understand it.
+cue 0.68 156 dad:weary/humble and rueful | Here I am, a wiser and humbler man. The one thing I must tell the others is that we know nothing.
+cue 0.78 156 dad:weary/bitter, weary sigh | We're children playing with dynamite.
+end
+talk
+! fx dark 0
+156 dad:urgent/sudden alertness, anxious hope | Hush. Listen! Meg, are you all right?
+156 meg:weary/weak, strained and groggy | I can't move. Where's Charles Wallace?
+156 cal:urgent/anxious, urging her on | Try! Wiggle your fingers!
+157 cal:brave/reassuring, hiding his fear | Don't panic, Meg. You'll be okay.
+157 dad:tender/calm and gentle, hiding his fear | Can you feel my hand?
+157 meg:weary/shivering, barely able to speak | I'm frozen.
+157 think:fear/dawning, chilling realization | That's why their voices sounded like ice. It was me all along.
+158 n:sad/bleak, then a faint glimmer of hope | Around her lay a field of rust brown grass under a grey sky. Yet the air carried a faint scent of spring.
+158 dad:sad/guilty and shaken | I don't tesser well. We passed through the Black Thing, and it nearly tore you from me.
+158-159 meg:angry/bitter, furious accusation | Then you shouldn't have tried! Why did you leave Charles behind?
+159 cal:firm/firm, reasoning with her | If we'd pulled him away while IT held on, we could have lost him forever.
+159 meg:angry/raging, tearful demand | Take me back! You're supposed to be able to help!
+160 n:dread/low and chilling | The cold of the Black Thing still clung to her, turning love toward hate.
+160 meg:plead/hysterical despair | We're lost! We'll never see Mother again! What are you going to do?
+160 dad:tender/humble, patient tenderness | My daughter, I am only a human being, and a very fallible one. But I believe we were sent here for a reason.
+161 cal:think/gently reminding her | Tessering was always harder on you than on us.
+end
+game hold fingers | Bring feeling back
+pages 160-161
+cfg {"mode":"charge","time":8,"zone":0.34,"drift":0.5,"label":"Thaw","color":"#ffb080"}
+tip Let warmth creep back into frozen fingers. Keep the light in the band.
+cue 0.2 161 dad:tender/steady, soothing patience | Slowly now. Let the feeling come back.
+cue 0.6 161 n:hope/tender, slowly warming | Little by little, a tingling crept into her fingertips.
+end
+talk
+161 meg:cross/wincing in pain | You're hurting me!
+161 dad:tender/gentle relief | Then you're feeling again.
+! pose cal idle
+161 cal:surprise/startled cry | Look!
+! show tall beast far1
+! show mid beast far2
+! show beast beast far3
+! move tall b1
+! move mid b2
+! move beast b3
+! cam beasts
+161-162 n:fear/hushed, uncanny apprehension | Three tall grey shapes came silently across the grass. Four arms each, waving tendrils for fingers, and no eyes at all.
+161 think:fear/bewildered and frightened | What are they? The people on Camazotz at least looked like us.
+! cam off
+162 cal:shy/nervous, awkward politeness | How do you do? Sir? Ma'am?
+162 tall:solemn/very deep, slow and rumbling | Who are you?
+162 cal:plead/anxious, hurried plea | We're from Earth. We had an accident. She's terribly cold and she can't move.
+! pose beast kneel
+! fx frost 0.3
+163 n:tender/soft, soothing wonder | One of them touched her face, and a soft warmth flowed through her.
+163 beast:warm/deep, soft and gentle | We will take the child.
+! pose dad idle
+163 dad:urgent/alarmed and protective | No! What are you going to do with us?
+163 tall:joke/very deep, slow, rumbling amusement | We frighten you? We understand the other one better.
+164 tall:curious/very deep, slow curiosity | Tell me, boy. What would your people do if three of us arrived on your world?
+164 cal:shy/sheepish, awkward honesty | Shoot you, I guess. I'd really rather you didn't. We make some awful mistakes back home.
+164 mid:fear/wary and fearful | You are not from a dark planet?
+164-165 cal:firm/steady and proud | No. We're shadowed. But we're fighting the shadow.
+165 dad:grief/grief-stricken, voice heavy | I was a prisoner on Camazotz. These children freed me. My youngest son is still trapped there.
+165 meg:plead/wounded, desperate cry | Don't leave me like you left Charles!
+165 beast:tender/deep, soft and soothing | Stop fighting. You make it worse.
+165 meg:fear/terrified recoil | That's what IT said!
+166 beast:solemn/deep, grave and earnest | This child is in danger. The Black Thing burns unless it is treated. Trust us.
+166 dad:plead/pleading, desperate hope | Can you save her?
+166 beast:warm/deep, gentle reassurance | I think so.
+! fx frost 0
+166-167 n:tender/enveloping warmth and comfort | Cradled in soft, fragrant fur, Meg felt safer than she had since she was very small. Whatever gave such comfort could not be evil.
+! fade
+end

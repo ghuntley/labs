@@ -1,0 +1,236 @@
+## The Intruder
+
+# 1 | Spaceguard | An observer over Earth | A rock falls on northern Italy in 2077, and humanity swears it will never happen again.
+
+@ scan earth kind=cam | Recall the near misses of the twentieth century
+> {grave} Sooner or later it had to happen. The cosmos still fires the odd stray shot, the same bombardment that once pocked the Moon.
+! tunguska | Siberia, 30 June 1908 | {wry} Moscow was spared by three hours and four thousand kilometres. On the scale of the universe, that is no margin at all.
+! sikhote | Near Vladivostok, 12 February 1947 | {grave} The century's second great meteorite burst less than four hundred kilometres from the city, with a blast to rival the new uranium bomb.
+> {dread} Both fell on empty wilderness. By the close of the twenty-first century people lived from pole to pole, and there was no empty ground left.
+
+@ scan earth kind=track fx=meteor | Follow the fireball across Europe
+> {tense} 09:46 GMT, 11 September 2077. A dazzling fireball climbs out of the eastern sky over Europe, brighter than the Sun within seconds.
+! trail | Track the silent fireball | {hush} It crosses the heavens without a sound, dragging a churning column of dust and smoke behind it.
+! austria | Above Austria | ^ breakup // {grave} The body breaks apart. The concussions leave more than a million people permanently deaf. They are the fortunate ones.
+! italy | The plains of northern Italy | ^ impact // {sad} A thousand tons of rock and metal, moving at fifty kilometres a second. Padua and Verona are gone. The Adriatic surges inland and Venice sinks for good.
+% The toll of 2077 | Six hundred thousand dead and more than a trillion dollars in damage. The loss to art, history and science could not be counted. It felt like a great war lost in a single morning.
+% Dust in the sky | For months afterwards the settling dust gave the world the finest dawns and sunsets since Krakatoa.
+
+@ rig orrery kind=order | Found Project Spaceguard
+> {grave} Shock gave way to a unity no earlier age had managed. The next impact might be a thousand years off, or tomorrow.
+! a | Remember the old anti-missile programmes | {wry} A poorer world once squandered its wealth trying to stop weapons people aimed at each other. The effort failed, but the skills survived.
+! b | Turn those skills outward | {proud} The same radar and tracking arts now serve a nobler purpose on a far larger stage.
+! c | Guard every approach to Earth | {stern} No meteorite big enough to cause catastrophe will be allowed through again.
+> {wonder} So began Project Spaceguard. Fifty years on, it would justify itself in a way none of its designers foresaw.
+
+# 2 | Intruder | Dr William Stenton | Spaceguard logs object 31/439 beyond Jupiter, and an astronomer measures an impossible spin.
+
+@ scan orrery kind=radar | Catalogue the day's contacts at Spaceguard
+> {tell} 2130. The Mars-based radars turn up a dozen new asteroids a day. Spaceguard's computers now track half a million of them.
+! ceres | Ceres | {tell} The largest of the minor worlds, found on the first day of the nineteenth century. Gathering the first thousand took over 120 years.
+! giants | The five giants | {wry} Only Ceres, Pallas, Juno, Eunomia and Vesta exceed two hundred kilometres. Most of the rest would fit in a small park.
+! thule | Thule II | {tell} The farthest-ranging asteroid swings so close to Uranus that it may be a lost moon. A contact beyond Jupiter is nothing odd in itself.
+! contact | Unidentified contact 31/439 | ^ alert // {surprise} A radar echo at this range is unheard of. The object must be at least forty kilometres across, the first giant found in a century.
+? swarm | The inner swarm | {tell} Nearly all asteroids stay beyond Mars. Of the few that stray sunward, fewer than one in a thousand will ever pass within a million kilometres of Earth.
+% Vermin of the skies | An exasperated astronomer's name for the swarms of asteroids found, lost and found again. Spaceguard files every orbit and lets anyone browse the statistics.
+
+@ rig orrery kind=tune look=orbit | Fit an orbit to 31/439
+> {wry} Every known asteroid retraces an ellipse. Try to close this one.
+! fit | Solve the trajectory | {wonder} The curve will not close. This is a wanderer from between the stars, moving too fast for the Sun to hold.
+> {tense} It will cut inward past Jupiter, Mars, Earth, Venus and Mercury, whip around the Sun and leave for good.
+Spaceguard: {flat} Attention. We have something interesting.
+> {wry} Greek and Roman names ran out long ago. Astronomers are working through the Hindu pantheon now, so 31/439 becomes Rama.
+% A brief sensation | The news had only an odd orbit and a guessed size. Through a telescope Rama was a fifteenth-magnitude point. Crossing the planets' paths at over 100,000 km/h, it was far too costly to visit, and the public soon lost interest.
+
+@ rig scope kind=tune look=light | Measure Rama's light curve at the Farside reflector
+> {curious} Tumbling asteroids brighten and dim every few hours. Rama's light looks perfectly flat. Either it does not spin, or it is perfectly symmetrical.
+Stenton: {joke} Fifteen minutes on the two-hundred-metre Farside reflector. A fifty-cent capacitor wrecked somebody else's programme, and I get the slot.
+! gain | Amplify the signal | {curious} There is a variation after all. Tiny, unmistakable and extremely regular.
+! period | Find the period | {surprise} Four minutes. An ordinary asteroid's day lasts hours.
+% The price of starlight | Time on a large orbiting telescope can cost a thousand dollars a minute. Stenton had to wait a day for computer time to process his data.
+
+@ talk scope | Weigh what the spin implies
+Stenton: {surprise} Over a thousand kilometres an hour at the equator. Nearly one gravity flinging loose matter off. You could only land at the poles.
+* {ask} What kind of body forty kilometres wide spins once every four minutes without flying apart?
++ A collapsed star, a sphere of neutronium | Stenton: {awe} A dead sun. Billions of tons in every cubic centimetre.
+- An ordinary rubble pile | Stenton: {scorn} Rubble would have scattered into a million fragments long ago.
+- A comet nucleus | Stenton: {scorn} Ice and dust could never survive that spin.
+> {dread} He remembers H. G. Wells's "The Star", read as a small boy: hurricanes, tidal waves, cities sliding into the sea as a visitor from the stars strikes Jupiter.
+% A nudge either way | Shift Earth a few million kilometres and the Antarctic ice melts over the lowlands, or the oceans freeze into endless winter. A cold star could kill by gravity as surely as by fire.
+* {ask} Could Rama really be a dead star?
++ No. Its pull would have disturbed the planets long ago. | Stenton: {firm} That is how Neptune, Pluto and Persephone were found. Nothing so massive sneaks in unnoticed.
+- Yes. Warn Spaceguard at once. | Stenton: {joke} And be laughed out of the observatory. A stellar mass would have warped every orbit by now.
+Stenton: {wry} A pity, in a way. Meeting a dark star would have been exciting. For a little while.
+
+# 3 | Rama and Sita | The Space Advisory Council | One vote diverts a probe from Mars. Its cameras show the world a perfect cylinder.
+
+@ talk council cast=davidson | Win the vote in the Space Advisory Council
+> {wry} The Council meets in haste. Its chairman, Professor Emeritus Olaf Davidson, cares little for anything smaller than a galaxy.
+% Davidson's grudge | Nine tenths of his science rests on space instruments, yet three times satellites launched to prove his theories disproved them instead.
+Council: {flat} A probe bound from Mars to beyond Neptune can be retargeted. It would pass Rama at 200,000 km/h, with minutes to observe and under a second in close-up.
+Davidson: {scorn} Asteroid chasing is folly. Fund a high-resolution interferometer on the Moon and prove the revived Big Bang once and for all.
+* {ask} Three members quietly agree that chasing asteroids wastes money. How do you win them over?
++ Let Davidson keep praising the Big Bang | > {joke} Those three are the fiercest champions of the Modified Steady State Theory. Davidson loses by a single vote.
+- Argue that asteroids matter more than galaxies | > {no} They agree with Davidson on that. His cosmology is the opening.
+- Promise a cheaper mission | > {no} The cost is horrifying and everyone knows it. Let the chairman's own argument do the work.
+
+@ ship deep kind=flyby | Fly the probe Sita past Rama
+> {tense} Three months later the probe, renamed Sita, leaves Phobos. After seven weeks its instruments reach full power five minutes before interception.
+! pods | Release the camera pods | {tell} A cluster of pods fans out to photograph Rama from every side.
+! first | First image, 10,000 km | ^ reveal // {wonder} A tiny featureless cylinder. Before it has doubled in size, nobody can call it natural.
+! hull | Measure the hull | {wry} Fifty kilometres long, twenty across, as true as if turned on a lathe. From afar it looks absurdly like a household boiler.
+! stain | The mark amidships | {curious} On a drab, moon-grey hull there is one kilometre-wide smear, the splash of some ancient impact. That mark made the flicker Stenton found.
+! cap | The structures on one face | {tell} Both ends are flat, apart from a few small structures at the centre of one face.
+! mass | Weigh Rama by the pods' deflection | {surprise} Far too light to be solid. Rama is hollow.
+> {grave} The meeting humanity had long hoped for and long feared had come.
+
+# 4 | Rendezvous | Commander Norton | Endeavour catches Rama inside the orbit of Venus and lands on its spinning pole.
+
+@ ship deep kind=approach | Close on Rama's sunlit North Pole
+> {awe} Commander Norton has replayed Sita's pictures many times. None of them prepared him for the size.
+Norton: {awe} I landed on Jupiter VIII, which is bigger than this, and it felt small. This thing was built. Ten million million tons at least.
+! range | Close to one thousand metres | {hush} Endeavour hovers over the centre of the turning disc. Shadows of the short structures near the axis sweep round like a sundial for a four-minute day.
+% The only certainty | On every earlier landing Norton knew what to expect. Accidents were possible, surprises were not. Here surprise is the only certainty.
+
+@ talk bridge cast=calvert | Choose a landing site
+Calvert: {joke} Matching spin now. In three minutes we find out whether it's made of antimatter.
+Norton: {wry} We puffed a jet at it from a thousand kilometres. Nothing. A few milligrams would have made quite a show.
+% A second sun | Had the theory held, the annihilation of ten thousand tons would briefly have lit the planets with a second sun. The mission plan allowed even for that.
+* {ask} Where should a five-thousand-ton ship touch down?
++ Between two of the three pillboxes | Norton: {firm} The drift will press us against them and hold us there, like a ship against a quay.
+- Dead centre, on the hundred-metre disc | Norton: {wry} That disc looks like the seal of a great airlock. I won't park across their front door.
+- Anywhere on the open plain | Norton: {stern} Off the axis the spin would slide us outward until we were flung off the rim. I won't bet unknown friction against certain centrifugal force.
+% A thousandth of a gravity | Rama's own pull holds Endeavour down with a force of several tons. The three pillboxes, each about ten metres across, stand evenly spaced around the pole.
+
+@ ship pole kind=dock | Set Endeavour down between the pillboxes
+Calvert: {tense} Fifteen seconds to contact.
+! land | Touch down gently | ^ touchdown // {hush} A last hiss from a jet, and the faintest jar.
+Norton: {proud} Rama Base. Endeavour has landed.
+% The long chase | Endeavour was laying asteroid warning beacons when the order came. She took the propellant of three other Solar Survey ships, Calypso, Beagle and Challenger, now adrift awaiting tankers. She caught Rama inside the orbit of Venus.
+% Forty days to perihelion | Rama will pass twenty million kilometres from the Sun. The crew has perhaps three weeks. Radio lag to Mission Control is ten minutes and growing. Afterwards Endeavour will coast on a path that reaches the stars in fifty thousand years unless tankers come.
+% Expendable | Norton envies old navigators with sealed orders. He also knows that if resolving this uncertainty demands it, his ship and crew could be spent.
+
+# 5 | First EVA | Commander Norton | After a day of silence, Norton and Mercer go outside and find a wheel set into the wall.
+
+@ rig bridge kind=tune look=signal | Listen for any sign of life
+> {tense} Orders are to wait twenty-four hours. Hardly anyone sleeps.
+! radio | Sweep every radio band | {hush} Silence on every frequency.
+! seismic | Check the seismographs | {hush} Only faint micro-tremors as the Sun warms the hull.
+! field | Look for currents and radiation | {wry} No electrical currents. No radioactivity. An asteroid would be noisier.
+Norton: {wry} What did I expect, a welcoming committee? The initiative is ours, then.
+
+@ eva pole cast=mercer seq=1 | Inspect the nearest pillbox with Karl Mercer
+> {tell} Norton takes only Lieut-Commander Karl Mercer, his life-support officer. Two more crew wait suited in the airlock.
+~ 0.1 | Norton: {calm} A few grams of weight. We'll live on our jets until I get guide ropes strung out here.
+! hull | Check where the hull meets the pillbox | {tell} Several tons of thrust, evenly spread. No damage.
+! wheel | Examine the grooves in the wall | {curious} Six deep radial slots holding six bars, like a rimless wheel with a small hub. Recesses at the spoke ends fit a hand. Or a claw, or a tentacle.
+! pull | Brace and pull the wheel out | ^ wheelout // {surprise} It slides out smoothly. Norton had been sure any moving part would be vacuum-welded by now. // Norton: {fear} Have I just set off alarms in there? // Bridge: {calm} Nothing, Skipper. Only thermal creaks and your own footsteps.
+? disc | The central disc | {curious} A hundred metres of marked circle on the axis. Norton still suspects a main airlock behind it.
+? rope | Plan the guide ropes | {tell} A cat's cradle of lines between ship and pillboxes will save propellant on every later trip.
+
+@ rig pole kind=crank reverse=1 | Turn the airlock wheel
+Mercer: {wry} Well, Skipper, are you going to turn it?
+Mercer: {calm} My diagnosis: a manual airlock control, probably an emergency backup for power failure. Any technology would keep one.
+Norton: {wry} And fail-safe. "Use your own discretion, but proceed with caution." Give me a hand, Karl.
+! stuck | Try it the earthly way | {tense} Both men strain. It does not move a hair. // Mercer: {wry} Clocks and corkscrews needn't turn our way here. Try the other direction.
+! turn | Turn it the other way | ^ hatch // {wonder} One effortless full turn, then the load comes on. Half a metre away the curved wall opens like a clamshell, and escaping air carries out motes of dust that glitter like diamonds.
+> {grave} The way into Rama is open.
+
+# 6 | Committee | Dr Bose | On the Moon, the Rama Committee argues over what awaits Commander Norton.
+
+@ walk council cast=davidson,price,perera,solomons,taylor,sands,mackay,hermian | Meet the Rama Committee
+> {tell} United Planets Headquarters sits under a dome on the Moon, with Earth hanging over every session. Dr Bose, Ambassador for Mars, chairs.
+% Dr Bose | Born on Earth, he moved to Mars at thirty. At 115 he is healthy but will never face Earth's triple gravity again. He has sat across from some of these faces for fifty years and wishes one of them would surprise him.
+% Seven worlds | Representatives of Mercury, Earth, Luna, Ganymede, Titan and Triton attend in person, since electronic diplomacy fails across the planets. Only the Moon's second-and-a-half delay is tolerable, which keeps Luna a suburb of Earth.
+! davidson | Professor Davidson | {wry} The astronomer is unusually subdued. His colleagues have not let him forget the vote over Sita.
+! price | Dr Thelma Price | {tell} Archaeologist and television regular, famous since the Mediterranean was drained fifty years ago and its drowned treasures came to light.
+! perera | Dr Carlisle Perera | {tell} The exobiologist. Beside him sits Dennis Solomons, historian of science.
+! sands | Sir Lewis Sands | {wry} The historian refuses to leave Earth. His stereo image sits at Bose's right, with a glass of water someone set before it. He is said to lose his composure only when called the Toynbee of his age.
+? taylor | Conrad Taylor | {wry} A celebrated anthropologist with a taste for notoriety. Bose is less pleased to see him.
+? window | Earth beyond the dome | {wistful} Bose thinks the Farside would have been wiser. Like it or not, Earth will dominate the solar system for centuries.
+
+@ talk council cast=davidson,price,perera,sands,mackay,hermian,taylor | Open the session
+Bose: {firm} The Committee is in session. The Secretary-General asks us to assess the situation and advise Commander Norton.
+% No line of credit | The Committee belongs to the UP Science Organization, the Survey to Operations. Calls to Endeavour go through PLANETCOM, whose strict computers do not yet recognise the Committee's account.
+Mackay: {curious} This Commander Norton. What sort of man is he?
+Davidson: {flat} William Tsien Norton, born 2077 in Brisbane, Oceana. Studied in Sydney, Bombay, Houston, then five years on propulsion at Astrograd. Commissioned 2102.
+Davidson: {flat} Third Persephone expedition. Distinguished himself on the fifteenth attempt at a Venus base. Dual Earth and Mars citizenship. A wife and child in Brisbane, a wife and two children in Port Lowell, with an option on a third.
+Taylor: {surprise} An option on a third wife?
+Davidson: {scorn} Child, of course.
+% Norton's record | His first command voyage went to Jupiter's retrograde satellites. Earth's delegates envy the family allowance: after a century of effort Earth is still above its target of one billion.
+Hermian: {cold} The record shows competence. How will he face something wholly new?
+Sands: {wry} Not wholly new. If Rama is dead he is an archaeologist, like Schliemann at Troy or Mouhot at Angkor Wat.
+Price: {curious} And the booby traps the Pandora people warn about?
+Mackay: {grave} A fringe movement convinced Rama is a box best left shut. Even so, an inhabited Rama means two cultures meeting at unequal levels. Pizarro and the Incas, Perry and Japan, Europe and Africa. It rarely ends well.
+* {ask} Bose, how do you steer the argument?
++ If they mean harm, does anything we do matter? | Mackay: {nervous} They might ignore us if we leave. // Bose: {scorn} After crossing billions of miles and thousands of years?
+- Order Norton home at once | > {alarm} The room erupts. Nobody here will accept that, and the Committee has no such authority.
+- Agree with the Pandora movement | Taylor: {scorn} Pandora, paranoia. Why would an intelligent race play childish tricks?
+> {calm} Bose sits back and lets the consensus form. Having opened the first door, Norton must surely open the second.
+% Small talk at the table | Mercury's population is 112,500 and growing. Bose finds two knights on one committee a mild nuisance, and recalls a reception where a guest tried to walk through a stereogram that turned out to be a real man.
+
+# 7 | Two Wives | Commander Norton | Norton records one message for both his families and describes the triple airlocks.
+
+@ eva lock seq=1 | Work through the airlock complex
+> {wry} Two days of caution for what could have taken two hours. Remote cameras went ahead and every lock was cycled a dozen times.
+! lock1 | Crank the first cylinder lock | ^ crank // {tell} A revolving cylinder with one slot. Float in, crank it through 180 degrees, and the slot meets the far door.
+! lock2 | Second and third locks | {tell} Three locks in series just inside the hull. If one failed, two backups remain.
+! corridor | The long corridor | {hush} Nearly half a kilometre, clean and black. Small ports every few metres probably held lights.
+! slots | The parallel slots | {curious} Two grooves a centimetre wide run the full length. Some shuttle may once have run in them.
+! inner | The inner locks | {wry} Seismic soundings put the shell at about this thickness. At the end: another lock, and another, and another. These people did everything in threes.
+
+@ rig cabin kind=order look=letter | Edit the videogram home
+> {wry} One long recording, copied twice, with a few private lines added for Mars and for Earth.
+! a | Apologise for being a day late | Norton: {warm} I've been off the ship for thirty hours. Don't worry, all is well.
+! b | Describe the airlocks | Norton: {eager} We're in the final chamber, waiting for Earth's go-ahead. The inside of Rama is a few metres away.
+! c | Tell Jerry's story | Norton: {joke} My Exec, Jerry Kirchoff, owns so many real books he can't afford to leave Earth. He told me of an archaeologist who broke into an unlooted royal tomb and saw a room full of gold.
+! d | Add the private words for each family | > {sad} This may be the last message he ever sends them.
+% Myrna and Caroline | Myrna, born on Mars, cannot bear Earth's gravity. Caroline hates even a twenty-five-minute trip on Earth. The families exchange birthday greetings and will probably never meet.
+Norton: {wistful} Perhaps this is a tomb too. Tomorrow we should know.
+
+# 8 | Through the Hub | Commander Norton | Norton drifts into the dark interior and throws the first flare.
+
+@ eva hub light=dark seq=1 | Enter Rama
+> {grave} Howard Carter first looked into Tutankhamen's tomb. That tomb was not four thousand years old. Rama may be older than mankind.
+> {hush} Nobody has spoken for five minutes. Mercer gives the OK sign and waves Norton on.
+! enter | Drift out on your safety line | {hush} Total darkness. The torch beam finds nothing. The damper on the line eases you to a stop.
+! behind | Look back at the hub | {curious} A small crater dimpled into a much larger one, ringed by precise terraces and ramps. It could be an abandoned mine.
+! others | Find the other airlock exits | {hush} About a hundred metres off, two identical exits.
+Norton: {firm} Sending out the flare. Two-minute delay.
+
+@ scan hub light=dark kind=flare flares=1 | Light the interior and read its shape
+! throw | Throw the flare along the axis | ^ flare // {tense} Norton counts to a hundred, shields his eyes, and is only two seconds out.
+! walls | The curving walls | {awe} A hollow cylinder at least ten kilometres wide. You are at its highest point. Every direction is down.
+! land | The mottled landscape | {wonder} Patches that might be forest, field, frozen lake or town, laced with faint geometric lines.
+! band | The dark band | {awe} A complete ring around the world, like Oceanus, the river the ancients believed encircled the Earth.
+% An inside-out world | On the inner surface you stand with feet to the stars and head to the axis. Syncsat Five, the largest space station, is under two hundred metres across.
+> {grave} The flare dies. Whatever comes later, Norton was the first human to look on the works of another civilisation.
+
+# 9 | Reconnaissance | Commander Norton | Five flares map the interior, and Dr Perera declares Rama a dead space ark.
+
+@ scan hub light=dark kind=flare flares=5 | Map Rama with long-delay flares
+Norton: {firm} Five long-delay flares down the axis. We can name the features even where we can't explain them.
+! ladders | The three ladders | {tell} Set 120 degrees apart and nearly a kilometre long, running out to a ring terrace.
+! stairs | Stairways Alpha, Beta and Gamma | {wonder} Like a three-ribbed umbrella. Five more terraces break each flight. Twenty to thirty thousand steps, surely only for emergencies.
+! horns | The southern spike | {dread} No stairs and no flat hub in the south. A spike kilometres long juts along the axis with six smaller ones around it.
+! sea | The Cylindrical Sea | {curious} A dark band ten kilometres wide at the halfway mark. It looks like ice.
+! newyork | New York | {curious} An oval island ten kilometres by three, crowded with tall structures. More factory than city, Norton suspects.
+! towns | The six towns | {tell} Rome, Peking, Paris, Moscow, London and Tokyo, each sized for perhaps fifty thousand people, joined by roads and something like railways.
+% Survey figures | Cavity fifty kilometres long and sixteen wide. The hub end is the Northern Hemisphere, the tube between the bowls the Central Plain. Four thousand square kilometres to explore in a few weeks.
+Norton: {wistful} Two questions haunt me. Who were they, and what went wrong?
+
+@ talk council cast=perera,davidson,price,bose | Hear Perera's verdict
+> {wry} Davidson, who held that life was an accident and interstellar travel absurd, sits in mild shock. Perera has preached the opposite for years.
+Perera: {eager} This is a space ark. J. D. Bernal proposed the idea in 1929, and Tsiolkovsky had similar notions earlier.
+% Fast or slow | At ninety per cent of light speed a hop between neighbouring stars takes five to ten years. Or take a hundred thousand years in a closed worldlet that recycles everything, as Earth does.
+Perera: {eager} Some imagined hollow spinning cylinders, so that centrifugal force supplies gravity.
+Davidson: {angry} There is no such thing as centrifugal force. An engineer's phantom. Only inertia.
+Bose: {wry} We all know what he means. Kindly leave our illusions intact.
+Perera: {tell} Tracing its path back, Rama last passed a star over 200,000 years ago, an irregular variable whose brightness swings fifty to one.
+Price: {curious} Perhaps that sun turned unstable and drove them out.
+Perera: {firm} That star was never stable. And no closed ecology lasts. I give Rama a thousand years, ten at the most. It is a derelict.
+* {ask} Which fact does Perera admit counts against his own theory?
++ Rama is aimed remarkably precisely at our Sun | Perera: {curious} Too precisely for chance. Perhaps some automatic terminal guidance still works.
+- The samples are full of microbes | Perera: {scorn} The samples are absolutely sterile. Not one micro-organism.
+- The builders may be hibernating | Perera: {firm} Hibernation works for a few centuries at most. We are dealing with spans a thousand times longer.
+Perera: {wistful} The Pandorans may relax. I am sorry we shall never meet them. But we are not alone, and the stars will never look the same.

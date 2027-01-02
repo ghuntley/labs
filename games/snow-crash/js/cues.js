@@ -22,7 +22,7 @@ export class Cues {
     const play = (name, gain = 1, rate = 1, pan = 0, duck = 0, gap = 0.03) => { if (this.t - (this.last[name] ?? -9) < gap) return; this.last[name] = this.t; out.push({ name, gain, rate, pan, duck }); };
     const meta = META.has(g.set), blade = g.mode === 'duel' || (g.pov === 'hiro' && g.foes?.length) || g.track;
     for (const e of events) switch (e.type) {
-      case 'line': if (e.late) break; if (e.line.title) play('card', 0.8); else if (e.talk) play('next', 0.8, j()); break;
+      case 'line': if (e.late) break; if (e.line.title) play('card', e.voiced ? 0.4 : 0.8); else if (e.talk) play('next', e.voiced ? 0.25 : 0.8, j()); break;
       case 'deny': play('deny', 0.8, 1, 0, 0, 0.25); break;
       case 'move': case 'turn': play('ui', 0.6, j()); break;
       case 'open': play('good', 0.6); break;
@@ -54,6 +54,7 @@ export class Cues {
       case 'wave': play('alarm', 0.5, 0.8); break;
       case 'item': case 'grab': play('item', 0.8); break;
       case 'mark': play('pick', 0.7, 0.75); break;
+      case 'roam': play('win', 0.5); break;
       case 'shot': case 'foeShot': play('shot', 0.7, j()); break;
       case 'fire': play(this.n++ % 2 ? 'gun0' : 'gun1', 0.5, j(), 0.2, 0, 0.07); break;
       case 'boom': play(e.f.kind === 'trawler' || e.f.kind === 'hull' ? 'bigboom' : e.n % 2 ? 'boom0' : 'boom1', 1, j(), 0, 1); break;
@@ -87,7 +88,7 @@ export class Cues {
       case 'clash': play('parry', 1, 0.9, 0, 0.8); break;
       case 'rivalDown': case 'grounded': play('bigboom', 0.9, 1, 0, 1); break;
       case 'go': play('go', 0.9); break;
-      case 'win': if (!g.manualLines) play('win', 0.8, 1, 0, 1); break;
+      case 'win': if (!g.manualLines && !g.roam) play('win', 0.8, 1, 0, 1); break;
       case 'lose': play('lose', 0.9, 1, 0, 1); break;
     }
     return out;

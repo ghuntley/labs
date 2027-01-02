@@ -1,0 +1,127 @@
+# 6 | One Way into Orgoreyn | Estraven's account · Tuwa to the end of summer
+@about Exiled at dawn, Estraven has three days to get out of Karhide alive.
+@narr estraven
+@kind journal
+
+## The order | set=hearth mood=dawnin music=intrigue me=estraven body=harth pages=96-97
+@cast cook b
+cook urgent: Wake up, Lord Estraven! A runner has come from the King's House!
+@do sfx knock
+N grief: I had expected it, though not so soon. When they nailed the order to my door, it felt as if the nails went into my eyes.
+>explore goal="Gather what you can carry"
+*Write to Ashe | s1
+N grave: An unsigned letter to Ashe, to keep something for our children. Any friend I called would be jailed for it.
+*Take the cook's parcel | s2
+N tender: The cook had packed bread and fruit for the road. On the worst days I told myself: one person, at least, thinks me no traitor.
+*Leave the house | end | last
+<
+= Three days' grace | The land border is four hundred miles off; Kuseben on the Gulf, eighty-five. No shipmaster would carry the builder of the new Port. Estraven looked back east toward Estre in Kerm three or four times, and each time saw a face that might be a spy.
+
+## The road west | set=road mood=overcast music=journey me=estraven body=harth pages=97-98
+N weary: Eighty-five miles to Kuseben on foot. Years of soft living in Erhenrang had cost me my wind.
+>play trek course=kuseben foot=1 goal="Reach Kuseben before your three days run out" len=280 clock=1
+@0.15 N sad: Traitor is an easy name to give. I never knew how heavy it is to carry.
+@0.55 N tense: Why not turn east, over the mountains, home to Estre? No. That way lies only death.
+@0.85 N weary: Dusk of the third day. The gate of Kuseben.
+<
+
+## Kuseben | set=harbor mood=dusk music=hearth me=estraven body=harth pages=98-101
+@cast ashe b
+@cast fisher s2 toil
+N tender: Under the arch stood Ashe, my kemmering of seven years, wearing the gold chain of the Foretellers.
+ashe urgent: Therem! Wait. I'll go with you.
+>parley with=ashe temper=open goal="Send Ashe away, for both your sakes" need=2
+! ashe sad: You can't drive me off with that, Therem.
+? ashe tender: Ten years ago this very month, we swore our oath.
++ candor | cold: And three years ago you left me for the Fastness. It was a wise choice. | ashe grief: I never broke our vow, Therem.
+- defer | tender: Come with me, then. We'll face it together.
+? ashe grief: Then at least accept this. Debt or no debt, I still love you.
++ candor | grave: My home is lost to me and my brother is long dead. I won't drag you into exile. Let me go alone.
+- veil | cold: Keep it. I have friends waiting in Orgoreyn.
+<
+= Ashe Foreth | Ashe and Estraven had two children, raised in the clanhearth Foreth rem ir Osboth. Three years ago Ashe went to Orgny Fastness.
+N sad: I walked on. My brother's shadow walked with me.
+>explore goal="Find a way off Karhidish soil before midnight"
+*Ask the fisher for passage | s2 | who=fisher
+N fear: The fisher knew my face and turned away. Tibe's people had been here first. After midnight, killing me would be called justice.
+*Look out over the Gulf | s1 | opt
+N wry: A hundred and fifty miles to Orgoreyn. I sat wondering whether I could swim it. I cannot swim.
+*Steal the rowboat | dock | last
+N tense: A rowboat, tied in the outer dock. I learned to row on Icefoot Lake in Kerm. Theft it would be.
+<
+
+## Charisune Gulf | set=sea mood=night music=dread me=estraven body=harth pages=101-103
+>play row course=gulf goal="Row out into the dark beyond the pier lights" len=320
+@0.1 N urgent: Pull. Get beyond the lamps.
+@0.35 estraven pain: My chest. My arms won't answer. That is no fear. That's a sonic gun.
+@0.6 N pain: Two figures on the end of the pier. Into the darkness. I must row into the darkness.
+@0.9 N weary: A searchlight found me on the black water like a snowflake on soot.
+<
+= The sonic gun | Set to stun, its field reaches about a hundred feet. Tibe's agents used it at lethal range because a foray gun would have been heard.
+captain grave: It is not yet Sixth Hour. The king ordered exile, and I follow the king's order. No lesser one's.
+N tender: Against every order from shore, that officer of the Kuseben Patrol carried me across to Shelt. Nusuth. What is admirable cannot be explained.
+
+## The Inspector | set=ward mood=clinic music=orgoreyn me=estraven body=harth pages=103-106
+@cast estraven a
+@cast physician c
+@cast inspector b
+physician angry: Why did you resist dothe? You walked about in the thangen phase and nearly died of it.
+estraven weary: I was caught in a sonic field, not in dothe.
+= Thangen | The collapse that follows dothe, when the body must lie still. Estraven woke in the Commensal Hospital of Charisune Coastal Area Four, Twenty-fourth Commensality, Sennethny, a name stamped on everything down to the cup.
+inspector cold: Name. Commensality. Where are your papers?
+>parley with=inspector temper=clerk goal="Obtain leave to stay in Orgoreyn" need=2
+! inspector angry: Give proper answers to official questions!
+? inspector cold: By what means will you go back to Karhide?
++ candor | wry: In a coffin, I expect. | inspector angry: That is not an acceptable answer!
+- veil | calm: When the season turns, perhaps.
+? inspector angry: Without papers you go to a Voluntary Farm. Declare that you will return within three days.
++ candor | grave: I cannot. I am banished from Karhide. | physician hushed: Inspector, a word. Do you know who this is?
+- defer | weary: Very well. Send me wherever you like.
+<
+inspector cold: Then you will apply for permanent residence, pending useful employment as a digit of some township.
+N sad: Permanent. There is a word with a skull in it.
+
+## Fish Island | set=mishnory mood=summer music=orgoreyn me=estraven body=harth pages=106-108
+@cast mate s1
+@cast yegey e hide=1
+N weary: All summer I packed fish in the ice-houses of Mishnory and slept in a place they called Fish Island.
+>explore goal="Get through a day at Fish Island"
+*Pack fish in the ice-house | s2
+>> rite kind=beat skin=work goal="Pack the catch on ice" n=5
+N wry: I liked the cold of the warehouse. Outside, Mishnory in summer is a steam bath.
+*Talk with your workmate | s1 | who=mate
+mate warm: Here, take this fish. And some coin. That new registry law is rotten, but we'll see you fed.
+= The Alien Registry Law | Passed in the month of Kus, it voided Estraven's papers and job. Workmates lent money and stole fish. In Ockre the heat once reached 88°F; Inspectors' cars swept the dark streets with spotlights.
+*Wash your shirt in the courtyard | s3 | last
+<
+@do show yegey
+yegey wry: Estraven! Come out of this steam. Oh, leave the wretched shirt.
+estraven cold: It's the only one I have, Commensal Yegey.
+N cold: I was registered again, as a dependent. For once the Orgota label fit.
+
+## Yegey's study | set=salon mood=lamp music=intrigue me=estraven body=harth pages=108-117
+@cast estraven seat1 seated
+@cast obsle seat2 seated
+@cast yegey seat3 seated
+obsle sly: Tell me why you stumbled at Sassinoth, Estraven. You, of all people.
+estraven grave: Fear outweighed caution, Commensal Obsle.
+= Obsle and Yegey | Obsle, Commensal of Sekeve, once led the Orgota Naval Trade Commission in Erhenrang. Yegey had met Estraven seven months before. Both sit among the Thirty-Three. They drink Sithish lifewater carried five thousand miles.
+>parley with=obsle temper=blunt goal="Win Obsle and Yegey to the Envoy's cause" need=3
+! obsle wry: None of your Karhidish shadows. Speak plainly!
+? obsle curious: What is Tibe really after?
++ candor | grave: To run Karhide as you run Orgoreyn. Can this continent hold two Orgoreyns? | obsle fear: A feud between nations. Fifty million souls. That thought wakes me sweating at night.
+- veil | cold: Who can read the heart of the king's cousin?
+? yegey tense: I have waived shifgrethor. What are you driving at?
++ probe | cold: Every time you shame Karhide, you make it stronger. Where does that end? | yegey weary: I have voted against this quarrel thirteen times. The Domination faction holds twenty votes.
+- defer | calm: You Commensals surely know best.
+? obsle sly: And all that fog about an envoy out of the sky. What is he?
++ candor | grave: Exactly what he says. An envoy from another world. | obsle awe: I have my hood pulled over my eyes. Go on, then!
+- silence | (Sip the lifewater and say nothing.)
+? obsle tense: Does he threaten us?
++ candor | fierce: He comes with empty hands, yet he ends kingdoms and commensalities alike. How do we meet strangers except as one world?
+- defer | calm: Not at all. He is a harmless curiosity.
+<
+= The Sarf | Orgoreyn's secret police. Tibe studies it as a model, fences the Sinoth Valley and arms the guards with foray guns, feeding the Domination faction.
+estraven fierce: Our border now is the curve our planet draws around the sun. Those who open the door first will lead us all.
+obsle grave: A lie would choke you, Estraven. Will this Envoy speak to us?
+yegey sly: He has already asked to enter Orgoreyn. I see no objection.

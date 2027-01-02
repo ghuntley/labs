@@ -1,0 +1,133 @@
+# 5 | The Domestication of Hunch | Getheny Osme · Summer
+@about Over the Kargav to Otherhord, where the Foretellers answer one question.
+@narr genly
+
+## Advice from the landlady | set=island mood=day music=hearth me=genly pages=66-69
+@cast host b
+host joy: If you want Fastnesses, Mr. Ai, you must cross the Kargav to Rer, the old kings' city!
+host warm: My hearthfellow runs the first landboat caravan over Eskar Pass. Tell them I sent you.
+= The landlady | Superintendent of Genly's island, kindly and prying, who showed the Envoy's room to sightseers for a fee. A Yomeshta. Asked about children, the answer was none borne and four sired.
+host hushed: And you're wise to leave for a while. Everyone saw how the Traitor favoured you. Now old Tibe is the King's Ear.
+= No word for war | Gethen knows feuds, forays and assassinations, but has never made war. Genly wonders whether Tibe's push in the Sinoth Valley, and Orgoreyn's growing nation-state, could teach it how.
+= Handdara and Yomesh | Meshe, founder of the Yomesh cult, was born 2,202 years ago. The Old Way of the Handdara is ten thousand years older.
+
+## Over the Kargav | set=pass mood=clear music=journey me=genly pages=69-73
+N calm: On the first day of summer, twenty landboats crawled out under the new Arch and turned east.
+= Landboats | Electric tracked freighters carrying lenses, sound-tapes, wire, West Fall cloth, dried fish and Orgota kardik grain. They never exceed twenty-five miles an hour. Asked why not faster, Gethenians ask why.
+>play drive course=kargav goal="Take the controls over Eskar Pass" len=900
+@0.05 driver warm: Keep her steady on the treads. That's Kostor up there, four miles from foot to crest.
+@0.25 driver sly: I once watched a truck go over that edge. Took all afternoon to fall, it seemed.
+@0.45 N awe: Fourteen thousand feet in the passes of Wehoth. The engines were so quiet I could hear avalanches twenty miles off.
+@0.65 driver calm: See those rocks above the road? Ariskostor Fastness. Seven or eight Indwellers live up there.
+@0.85 N awe: And far below, streaked with silver rivers, the Plains of Rer.
+<
+= The crossing | Soup and sour beer eaten standing in the wind. At noon, 82°F in the sun and 13°F in the shade. The summit at Eskar is 15,200 feet. Eleven hundred miles and four days separate Erhenrang from Rer.
+
+## The Un-Palace | set=rer mood=dawn music=journey me=genly pages=73-74
+@cast child end
+N awe: Rer has no streets, only covered tunnels, and over it all the blood-red, windowless towers of the Un-Palace.
+= Rer | Built before powered vehicles, which are still barred. Kings lived in its towers for a thousand years until the first Argaven Harge crossed the Kargav. In the Thaw the city floods and people travel by boat.
+>explore goal="Find the way south out of Rer"
+*Ask the innkeeper | s1 | opt
+N wry: The innkeeper charged me dearly for a bed, a breakfast, and directions that were wrong.
+*Look up at the red towers | s2
+N calm: Keep the towers behind me and the Kargav on my right. That should take me south.
+*Ask the farmer's child | end | last who=child
+child joy: Otherhord? Follow the path into the woods. You'll smell the fish frying!
+<
+
+## Otherhord | set=fastness mood=day music=wonder me=genly pages=74-80
+@cast goss s1
+@cast faxe glade
+@cast adept glade2
+N hushed: A tended forest of hemmen trees, their needles pale scarlet, and wooden houses hidden among them.
+= The Handdara | A faith without priests, hierarchy, vows or creed. Its only fixed places are the Fastnesses, where anyone may stay a night or a lifetime.
+>explore goal="Find the Weaver of Otherhord"
+*Greet the young Indweller | s1 | who=goss
+genly tense: I've come with a question. I'm afraid I am exceedingly ignorant.
+goss joy: I'm honoured! Three years here, and I haven't gathered half so much ignorance. My name is Goss.
+*Approach the figure in scarlet | glade | last who=faxe
+<
+N awe: In the meadow stood a figure in scarlet, perfectly still, practising the discipline called Presence.
+>play rite kind=hold skin=mind goal="Reach out with mindspeech" n=1 fail=1
+<
+N tense: I reached out with my mind. Nothing answered.
+faxe warm: You are the Envoy. My name is Faxe. Will you stay with us a while?
+genly curious: I'd like to learn about Foretelling. I don't even know if I have a question.
+faxe tender: Nusuth. No matter. Stay, and you may find out.
+= Presence | An "untrance" of extreme attention to the senses. Nusuth, roughly "no matter", is the Handdara's word for letting things be.
+
+## Days in the Fastness | set=fastness mood=golden music=wonder me=genly pages=80-83
+@cast goss s2
+@cast faxe glade
+@cast dancer1 s3 dance
+@cast dancer2 s4 dance
+>explore goal="Share the life of the Fastness"
+*Split firewood | s5
+>> rite kind=beat skin=chop goal="Split hemmen logs for the hearth" n=5
+goss joy: Well struck! The whole Fastness will be warm tonight.
+*Watch the old dancers | s3 | opt
+N awe: Two white-haired dancers kept on for five hours without tiring. This was my first sight of dothe.
+= Dothe | The trained, voluntary use of what others call hysterical strength. Karhidish music is simple in melody and intricate in rhythm, always improvised.
+*Ask Goss about questions | s2 | who=goss
+goss calm: The narrower the question, the sharper the answer. Some questions can't be answered at all.
+goss wry: The Lord of Shorth once demanded the meaning of life. It destroyed the circle at Asen. Their Weaver was named Meshe.
+= The Question of Shorth | Two thousand years ago the Foretellers of Asen Fastness stayed six days in darkness. The Celibates were left catatonic, the Zanies died, and the Lord of Shorth was killed. The Weaver who survived founded the Yomesh cult.
+*Speak with Faxe | glade | last who=faxe
+genly curious: So you read minds?
+faxe warm: No. If the asker knew the answer, why pay us for it?
+<
+
+## The Foretelling | set=circle mood=moonhall music=dread me=genly pages=83-89
+@cast faxe center lotus
+@cast seer1 r1 lotus
+@cast seer2 r2 lotus
+@cast seer3 r3 lotus
+@cast seer4 r4 lotus
+@cast seer5 r5 lotus
+@cast seer6 r6 lotus
+@cast seer7 r7 lotus
+@cast seer8 r8 lotus
+@cast goss w1
+@cast doctor w2
+N hushed: On the eighteenth, the nine gathered in the locked hall. Hooded, still, like a ring of standing stones.
+= The nine | Two Zanies, called time-dividers; five celibate adepts of Presence; one in kemmer; an outsider from Spreve whose nature never leaves kemmer; and Faxe the Weaver. Genly paid two rubies.
+faxe fierce: Ask your question.
+genly grave: In five years' time, will Gethen belong to the Ekumen?
+faxe hushed: It can be answered.
+@do move genly w3
+goss hushed: Those two are the Zanies. Cure them? Would you cure a singer of their voice?
+>play rite kind=weave skin=foretell goal="Hold fast inside the web of the Foretelling" n=5
+@0.1 N tense: I felt the current running between them, and Faxe at the centre, weaving it.
+@0.4 N fear: When I tried to shut it out, it was worse. The dark broke open under me.
+@0.75 N awe: Hours passed like seconds. And in the heart of the dark, Faxe, clothed in silver light.
+<
+@do glow faxe
+faxe pain: Yes! Yes, it will be so! Yes!
+@do unglow faxe
+doctor urgent: Light! Somebody put a log on the fire!
+faxe weary: Are you answered, Asker?
+genly awe: I am answered, Weaver.
+N awe: No riddle. It had the plain certainty of a hunch. We have starships and instant speech, but only Gethen has taught hunch to work in harness.
+
+## What questions not to ask | set=fastness mood=rain music=wonder me=genly pages=90-96
+@cast genly a
+@cast faxe b
+faxe calm: I am the filament. The power builds until it breaks through, and I become the light.
+faxe curious: In the darkness there were ten of us. Not nine.
+genly warm: That was me. You're a natural Listener, Faxe. I could teach you mindspeech. In it, no one can lie on purpose.
+>parley with=faxe temper=still goal="Understand why the Handdara foretells" need=2
+! faxe calm: Nusuth. That hardly matters, Genry.
+? faxe calm: An art that forbids lying. Kings and merchants must have wanted it badly.
++ candor | wry: Merchants outlawed it for decades. And we have no kings left. | faxe warm: Thank you, Genry. But my work is unlearning. I would rather not learn an art that changes the world.
+- veil | sly: It could make Otherhord the most powerful Fastness in Karhide.
+? faxe curious: Why do you think we perfected Foretelling?
++ probe | curious: To guide people? Why doesn't the king ask who would serve best? | faxe calm: Because serving best might mean giving up the valley, or killing the king.
+- defer | warm: Surely to share your wisdom with the world.
+? faxe tender: Tell me, Genry. What is the one thing you know for certain about your future and mine?
++ candor | grave: Only that death waits for us both.
+- silence | (Look away into the rain.)
+<
+= Faxe's shadow | Indwellers hold no rank. If Faxe were sent to the kyorremy in Erhenrang, rank and shadow would return and the foretelling would end. Even kings pay what they can afford.
+faxe calm: We foretell so that people can see how little an answer is worth when the question was wrong.
+faxe tender: The unknown is what life stands on. Not knowing is the ground of thought. That is the only answer that makes life possible.

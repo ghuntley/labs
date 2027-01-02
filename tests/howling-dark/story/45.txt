@@ -1,0 +1,28 @@
+# 45 | The Apostate | 379-384
+: Endure a visit from Calvert.
+^ {cold} Days later, the door opened on the last face I wished to see.
+@ prison | The cell, days later
+> talk calvertman | Face Calvert | 379-380
+calvertman: {mock} Comfortable? You're fortunate they need you. Not so bold without your sword.
+hadrian: {cold} You were a cathar.
+calvertman: {proud} The High College, then the Chantry's Choir. They never appreciated my work.
+valka: {scorn} Butcher.
+calvertman: {menace} The Master wants you intact. A shame. You'd have made fine SOMs.
+> focus 1 | Strike Calvert | 380-381
+>>
+calvertman: {joke} Such spirit!
+$ hadrian fall
+~{pain} His backhand floored me. He pinned me down and drew my blood into a vial.
+calvertman: {mock} Perhaps the Master will wear your face.
+valka: {shout} Let him go!
+calvertman: {menace} I will come back for you, doctor.
+> here | Wake in Valka's care | 382-384
+$ hadrian rise
+hadrian: {pain} I'm sorry I brought you here.
+valka: {wry} You'd never have made it without me.
+hadrian: {joke} It's always the same arm.
+? {tender} She had covered me with my coat.
+* mercy | {warm} You must be cold. Take it back. | valka: {tender} I'm fine. Drink some water.
+* valor | {angry} We'll make him pay for this. | valka: {warm} Rest. We're going nowhere.
+= The Choir | {cold} The Chantry's secret researchers, makers of the plagues that keep worlds obedient.
+% Calvert's sexual threats and graphic torture talk are omitted.

@@ -1,0 +1,52 @@
+= keats | Part Two | Rain over Keats | consul
+
+@ landing | spaceport | explore | consul | Landfall
+> goal=Meet the welcome party at Keats spaceport
+> cast=kassad,silenus,brawne,marine,theo
+137*|kassad|Thank you for the ride, sir.|A double sonic boom|The ebony ship drops through rain clouds on a column of fusion flame, caught in a ruby tripod of landing beacons, and settles into a blast pit. Five figures step onto the balcony.
+138*|kassad|War.|Progress|Rachel wails. "An appropriate comment on our arrival," says Silenus in a purple cape and red beret. Shacks crowd a field that once lay nine klicks from town, and twenty ships sit where one a week used to land.
+139*|kassad|They want out.|Old weeping William Rex|Thousands press against the fence and the violet containment field, watched by FORCE marines. Silenus salutes the carved face across the river: "I knew him, Horatio."
+140|silenus|"Deep in the shady sadness of a vale... Sat gray-hair'd Saturn, quiet as a stone."|The opening of Hyperion|A groundcar and a rotor-fitted military EMV approach. Hoyt emerges blinking: "Are we there?"
+141*|marine|Colonel Kassad! My uncle was with you on Bressia, sir.|Retired|The lieutenant's petty arrogance evaporates at Kassad's visa chip. A battered skimmer bearing the gold geodesic of the Hegemony sets down.
+142*|theo|Welcome to the Hegemony's newest world.|Governor-General Theo Lane|Red-haired, shy, still adjusting his archaic horn-rims, the Consul's former aide is now Governor-General of a full colony.
+
+@ skimmer | keatsair | flight | consul | Three Million Refugees
+> goal=Fly with Theo over the refugee camps into Keats
+> vehicle=skimmer
+> len=900
+143|theo|Three million. At least three million people, and more every day.|Afraid of the Shrike|Only four and a half million lived on the whole planet when the Consul left. Shanties cover the hills and military convoys clog the widened highway.
+144|theo|It's everywhere. Or they are. At least twenty thousand dead or missing.|The Fighting Third|Only Keats, parts of the Mane and a few cities like Endymion are spared. FORCE waits for the Ousters. General Braxton led the Self-defense Force's "Fighting Third" up the River Road and was never heard from again.
+145|theo|Give up this insane pilgrimage. I need you.|Three reasons|The Consul is the best crisis manager Theo knows; no one gets within two hundred klicks of the Tombs; and Theo needs him.
+146|consul|I can't, Theo. I have to go on this pilgrimage.|The offer|Theo wants him to take over as Governor-General. Below lie the charred ruins of the Shrike Temple.
+
+@ temple | ruins | explore | consul | The Fallen Temple
+> goal=Search the ruins of the Shrike Temple
+> cast=theo,kassad,silenus,sol,brawne
+146*|sol|Good God.|The Shrike Temple|Since the Tombs were closed twenty-five local years ago, the temple had been Hyperion's chief attraction: three blocks, a 150-metre spire, part cathedral, part Escher print, part Bosch nightmare.
+147*|kassad|No hellwhip. Shaped plasma charges. Several.|Pits beneath|Legend says the vaults connect to a labyrinth. Silenus remembers that Billy moved Jacktown here because of the temple.
+148*|theo|You've been three years in transit. The universe has changed.|Cammon|Two camouflaged attack skimmers show in the rain. A mob leader named Cammon from east of the Sea of Grass warned the priests before setting off the DL-20. Under martial law, half a million watched, Theo among them.
+149*|silenus|I know a bar.|Overruled|Theo's own advisers wanted the pilgrims' ship destroyed. He overruled them for Gladstone's sake and for the Consul's. Refused again, he leaves without a word.
+? Theo asks you once more to stay, if only as an adviser. | "I'm sorry. I can't." => Theo turns away without another word. | Say nothing => He reads the answer in your face and leaves.
+
+@ ciceros | bar | brawl | brawne | Cicero's
+> before=2
+> after=2
+> goal=Help Stan clear the balcony table
+> foes=thug,thug,thug
+> allies=stan
+> nonlethal=1
+150|consul|Cicero's. I practically lived here for eleven years.|Cicero's|Nine storeys in four crumbling buildings on the Hoolie, entered from Marsh Lane. Only owner Stan Leweski knows whether the name comes from Chicago or Calcutta. Tonight it is packed with refugees and SDF troops.
+151|stan|A ghost. You're not dead?|Two ghosts|"Checking your liquor license. Put me down." Stan recognises Silenus from an old holo of the satyr in Great-grandfather Jiri's trunk.
+152|brawne|Need any help?|Nine metres to the river|Brawne and Stan pitch five SDF death commandos over the rail into the Hoolie. Beer, bread and cold beef follow.
+153|bettik|Are you all ready to leave on the pilgrimage?|Old rhythms|The Consul refuses to lead and remembers nights of drinking here while Theo carried the mornings. A hooded figure stands in the doorway.
+154|hoyt|An android!|Blue on blue|Androids have been banned in the Hegemony for over a century, but the Shrike Temple used them, holding them free of original sin and safe from the Shrike. Kassad carries a deathwand. The luggage has already been seen to.
+
+@ benares | barge | explore | consul | The Benares
+> goal=Walk the deck of the Benares and hear who speaks next
+> cast=hoyt,sol,silenus,brawne,kassad,bettik
+155*|consul|The warning horn at Karla Locks. Fresh mantas in harness.|Morning on the Hoolie|Breakfast under a scarlet and gold awning. Het Masteen has rejoined them. The river is a kilometre wide.
+156*|hoyt|It looks different in daylight, doesn't it?|North of Doukhobor's Copse|Periscope bean fields to the east, gissen and scarlet fern to the west. Avoiding the Royal Transport Canal, they are about 150 kilometres northwest of Keats.
+157*|sol|We are aboard the proud ship Benares, built in and named for the Old Earth city of the same name.|A. Bettik|The crew are all androids, led by A. Bettik. The rococo inlay still smells of sandalwood. Brawne recites: Benares, also Varanasi or Gandhipur, destroyed in the Indo-Soviet Muslim Republic exchange.
+158*|silenus|Benares. I was robbed there once.|A levitation barge|Built before the Big Mistake, with EM generators and a floor of lunar crystal. Silenus needles Brawne about being a senator's daughter.
+159|silenus|We're all here. Let's get on with the storytelling.|Less than six days|Hyperion's magnetic field is too weak to trust. Two days upriver, two across the Sea of Grass, one over the mountains.
+160*|kassad|I am. "If it were done when 'tis done, then 'twere well it were done quickly."|Number two|Kassad holds up a slip marked 2. Silenus credits Macbeth to anyone but Shakespeare.

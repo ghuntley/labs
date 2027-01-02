@@ -1,0 +1,62 @@
+# 5 | Eyes Like Stars | 45-54
+: Survive the ambush of hollow, machine-driven thralls on the tea house terrace.
+@ teahouse | The terrace, under attack
++ switch ghen ilex crim
+> fight som*5 | Hold off the silent thralls | 45-46
+hadrian: {angry3} What have you done to these people?
+ghen: {shout} Stop that ugly one! Second and third, on me!
+& crim: {shout} They don't stop coming!
+>>
+switch: {fear} Mother Earth keep us. There's wire inside them. They're daimons.
+hadrian: {shout} Ghen, the stairs!
+ghen: {shout} Got it, Radiance!
+= Hollow eyes | {tense} The thralls have the dead gaze of a Durantine strojeva. I first saw such emptiness in my grandmother, Lady Fuchsia.
+= Five to one | {tense} Some fifty thralls against our handful, with Ghen's snipers covering from the tower opposite.
+> focus 1 | Stun Samir before he slips away | 47
+>>
+~ {cold} If the master had escaped, the servant would have to do.
+> fight som*4 | Cut through to the fallen trooper | 47-48
+switch: {shout} Leave him, Had! He's gone!
+hadrian: {shout} Stay back!
+>>
+~{sad} Switch was right. The man was one of Jinan's. Arturo, I think. I had barely known him.
+= Limits of highmatter | {firm} Only adamant, long-chain nanocarbon, strong static fields and highmatter itself resist the edge. I once sheared the wing from a Tanager lighter.
+> struggle 2 | Struggle free of the thrall's grip | 48-49
+~ {fear} Pinned beneath a broken table, my sword lost, I saw my father's face where the thing's head should have been.
+>>
+ghen: {joke} Up you get, Your Radiance!
+hadrian: {angry} You nearly hit me.
+ghen: {joke} Remember that.
+ilex: {wry} Your sword. Nobody strangled me, if you're asking.
+? {tense} Switch glared at me.
+* mercy | {sad} I had to try. He was one of ours. | switch: {sad} And you're one of ours.
+* valor | {urgent} Not now. Ilex, call the shuttle. | ilex: {firm} Already calling.
+> fight somgun*2 som*3 | Disarm the thralls carrying stolen guns | 50-51
+>>
+~{relief} A slow knife would have slipped through my shield. One of Ghen's snipers stopped it.
+greenlaw: {scorn} You've ruined this.
+hadrian: {firm} Ghen, take two and clear the stairs.
+ghen: {command} On it, Had.
+= Body shields | {firm} A shield turns aside fast shots. A slow blade passes straight through.
+> survive 20 som | Hold the stairhead for the shuttle | 51-52
+crim: {nervous} I don't like this, boss. Where's Ghen?
+& switch: {urgent} Where is that shuttle?
+>>
+hadrian: {shout} Red Company, to me!
+trooper: {urgent} We have to go back up, my lord!
+@ teahouse_low | The tea house foyer
++ none
+> fight som*2 | Avenge the fallen peltast | 52-53
+>>
+hadrian: {shout} Ghen! We need you!
+> go | Search the foyer for Ghen | 53
+>>
+~{grief} He lay among the wrecked hostesses, a plasma burn in his back. One of the two troopers I sent with him was missing.
+> here | Turn toward the laughter | 53-54
+painted: {mock} He fought hard, that one.
+$ fx flash
+$ hadrian fall
+~ {fear} A stunner pressed inside my shield dropped me. The missing Jaddian trooper stood over me, smiling with far too many teeth.
+painted: {menace} Kind of you to follow the big oaf down. Now you're mine, lordship.
+= Shifting flesh | {fear} The trooper's disguise dissolves into a black suit studded with silver lenses, and the Painted Man's own shape returns.
+% Gore is restrained and the children among the thralls are left out.

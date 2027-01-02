@@ -1,0 +1,116 @@
+"""Masters the chosen takes and packs them, one file per chapter.
+
+  python pack.py TAKES [kbps]
+
+TAKES/<chapter>.<beat>.<line>.flac holds the take for each line. Writes
+games/snow-crash/assets/voice/NN.bin (MP3 clips end to end) and
+games/snow-crash/story/voices.js ([bytes, centiseconds] per line).
+"""
+import hashlib, json, math, os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np, pyloudnorm as pyln, soundfile as sf
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
+from scipy.signal import butter, resample_poly, sosfilt
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build import lines, script
+
+GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games/snow-crash')
+SR = 24000
+TARGET = -16.5
+# Loud and quiet deliveries keep a little of their difference.
+LIFT = {'rage': 1.5, 'shout': 1.5, 'anger': 0.8, 'show': 0.8, 'joy': 0.5, 'hush': -2.5, 'tender': -1.5, 'sad': -1, 'weary': -1, 'dream': -1, 'wistful': -0.7}
+RADIO = {'Handler', 'Radio', 'Dispatch'}
+LONGEST_PAUSE = 1.0
+
+
+def frames(a):
+    h = SR // 100; n = len(a) // h
+    return 20 * np.log10(np.sqrt((a[:n * h].reshape(n, h) ** 2).mean(1)) + 1e-9)
+
+
+def tidy(a):
+    """Trims the edges and shortens overlong pauses."""
+    h = SR // 100; db = frames(a)
+    if not len(db): return a
+    on = db > max(db.max() - 40, -60)
+    idx = np.where(on)[0]
+    if not len(idx): return a
+    keep, start = [], max(0, idx[0] - 5)
+    for p, q in zip(idx[:-1], idx[1:]):
+        if (q - p) / 100 > LONGEST_PAUSE:
+            half = int(LONGEST_PAUSE * 50)
+            keep.append(a[start * h:(p + half) * h].copy()); start = q - half
+    keep.append(a[start * h:min(len(a), (idx[-1] + 16) * h)].copy())
+    f = int(SR * 0.02)
+    for k in keep[:-1]: k[-f:] *= np.linspace(1, 0, f)
+    for k in keep[1:]: k[:f] *= np.linspace(0, 1, f)
+    return np.concatenate(keep)
+
+
+def limit(a, ceil=0.89):
+    """Look-ahead peak limiting."""
+    w = int(SR * 0.012)
+    env = maximum_filter1d(np.abs(a), 2 * w + 1)
+    g = np.minimum(1, ceil / (env + 1e-9))
+    g = uniform_filter1d(g, w)
+    return np.clip(a * g, -0.98, 0.98)
+
+
+def master(a, l):
+    a = tidy(sosfilt(butter(2, 70, 'hp', fs=SR, output='sos'), a))
+    if l['role'] in RADIO: a = sosfilt(butter(3, [280, 4200], 'bp', fs=SR, output='sos'), a)
+    if l['role'] == 'Interrogator':  # a machine's voice
+        d = int(SR * 0.006); a = a + 0.45 * np.concatenate([np.zeros(d), a[:-d]])
+    m = pyln.Meter(SR, block_size=0.4)
+    loud = m.integrated_loudness(a if len(a) > SR else np.tile(a, 1 + SR // max(1, len(a))))
+    if not np.isfinite(loud): loud = TARGET
+    want = TARGET + LIFT.get(l.get('fam'), 0)
+    a = limit(a * 10 ** (np.clip(want - loud, -15, 20) / 20))
+    db = frames(a)
+    # a take that stops while still sounding gets a gentler release
+    f = int(SR * 0.008); a[:f] *= np.linspace(0, 1, f); f = int(SR * (0.12 if len(db) > 40 and db[-4:].max() > db.max() - 22 else 0.04)); a[-f:] *= np.linspace(1, 0, f)
+    return np.concatenate([np.zeros(SR // 50), a, np.zeros(SR // 25)]).astype(np.float32)
+
+
+def load(path):
+    a, sr = sf.read(path)
+    if a.ndim > 1: a = a.mean(1)
+    g = math.gcd(sr, SR)
+    return a if sr == SR else resample_poly(a, SR // g, sr // g)
+
+
+def encode(a, kbps):
+    r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k',
+                        '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=a.tobytes(), capture_output=True, check=True)
+    return r.stdout
+
+
+def main():
+    takes, kbps = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 40
+    only = set(map(int, os.environ['ONLY'].split(','))) if os.environ.get('ONLY') else None
+    S = {l['id']: l for l in script()}
+    todo = [l for l in S.values() if (not only or l['ch'] in only) and os.path.exists(f"{takes}/{l['id']}.flac")]
+
+    def job(l):
+        a = master(load(f"{takes}/{l['id']}.flac"), l)
+        return l['id'], (encode(a, kbps), round(len(a) / SR * 100))
+    with ThreadPoolExecutor(4) as ex: done = dict(ex.map(job, todo))
+
+    os.makedirs(f'{GAME}/assets/voice', exist_ok=True)
+    out, total, size = [], 0, 0
+    L = lines()
+    for ch in sorted({l['ch'] for l in L}):
+        mine = [l for l in L if l['ch'] == ch]
+        if not any(l['id'] in done for l in mine): continue
+        blob, beats = b'', [[] for _ in range(max(l['b'] for l in mine) + 1)]
+        for l in mine:
+            b, cs = done.get(l['id'], (b'', 0)); blob += b; beats[l['b']] += [len(b), cs]; total += cs
+        open(f'{GAME}/assets/voice/{ch:02}.bin', 'wb').write(blob); size += len(blob)
+        out.append(f'{ch}:{{v:"{hashlib.sha1(blob).hexdigest()[:8]}",b:{json.dumps(beats, separators=(",", ":"))}}}')
+    open(f'{GAME}/story/voices.js', 'w').write('// Generated by tests/snow-crash/voice/pack.py. Per chapter and scene: [bytes, centiseconds] for each line.\nexport const VOICES = {\n' + ',\n'.join(out) + '\n};\n')
+    print(f'{len(done)} clips, {total / 6000:.1f} min, {size / 1e6:.1f} MB')
+
+
+if __name__ == '__main__': main()

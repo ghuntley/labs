@@ -1,0 +1,36 @@
+# Delivery for each voiced piece of part 1. See build.mjs for the format.
+@Gaal
+7: warm | guide
+8: epic | tense | wonder | wry | muse
+9: wonder | flat | worry | eager > Officer:warm regret | cold | wry
+10: tell | flat | wry | tense | Clerk:irked wry | tense
+11: flat | tense | ask | eager > warm | worry > Supervisor:irked wry | wry
+12: tell | muse | calm | wonder
+13: wry | Clerk2:ask | eager > Clerk2:warm | regret
+14: wonder | ask | wonder | wry
+15: epic | warm | ask | wonder > warm | sly | eager > tense
+16: ask | ominous | probe | calm > Jerril:sly tense | ominous | sly
+17: wonder | urgent | guide
+18: firm | hush | muse | probe > Seldon:warm muse | worry > regret | eager > Seldon:cold
+19: tense | grave | guide
+20: calm | ominous | tense | calm | regret
+21: tense | probe | cold | firm > Inquisitor:cold firm | regret | worry > wry
+22: calm | worry | calm | passion > wry Avakim:wry | ask > Avakim:grave
+23: calm | shock | firm > grave | angry > Avakim:calm
+24: grave | tense Guard:cold
+@Seldon
+24: epic | tense | calm | regret
+25: probe | wry | probe | firm > sly | fear > ominous
+26: wry | tense | probe | calm > smug | firm > regret
+27: firm | tense | calm | regret
+28: epic | tense | guide
+29: grave | fear | grave > Seldon:passion | sad > regret
+@Gaal
+30: triumph | warm Seldon:joke | eager > Seldon:calm | probe > sly
+@Seldon
+31: hush | cold | menace | menace > tense | regret
+32: menace | sly | calm > Chen:smug | eager > regret
+33: sly | wry | guide
+34: wonder | command | shock | hush > hush | Captain:flat
+35: hush | shock | smug | ask | calm > grave | regret
+36: epic | guide

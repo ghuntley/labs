@@ -1,0 +1,35 @@
+# 53 | The Third Treason | 430-438
+: Spar with old friends, then cast out the oldest of them.
+@ gym | The Mistral, gymnasium
+> duel siran | Spar with Siran | 430
+& siran: {joke} Come on, Radiance. Show me something.
+~{wry} The old hands had one cure for a troubled mind, and it usually involved bruises.
+>>
+pallino: {joke} My turn. I owe you a thrashing for leaving us while you cozied up with the doctor.
+hadrian: {angry} Nothing happened!
+siran: {joke} Everyone knows, Had.
+> duel pallino | Spar with Pallino | 431-432
+pallino: {joke} Takes only one eye to see through you, Your Radiance.
+hadrian: {sad} Don't call me that. Ghen did.
+& pallino: {joke} Too slow, lad!
+>>
+pallino: {joke} If I lose a tooth, Marlowe, mine won't grow back.
+hadrian: {joke} Need a lie down, old man?
+> talk switch | Confront Switch | 433-435
+switch: {nervous3} I'm glad you're safe. I didn't know what else to do.
+hadrian: {cold} You sold us. You told them I was mad.
+switch: {plead3} I saved your life! You'd lost your way since Ghen died.
+pallino: {angry} Your people first, lad. Commanders second. The Empire third.
+switch: {grief} You trust the Cielcin more than us. Do we mean nothing?
+> here | Pass judgment | 436-438
+? {bitter} My father would have struck him.
+* mercy | {sad} I take no joy in this. I'll never trust you again. | switch: {plead} Please, Had.
+* valor | {cold} You need to leave. | switch: {fear} Leave? Where?
+* mercy 9 | {grief} I know you were afraid, William. That doesn't mend it. | switch: {grief} I know.
+.
+switch: {plead3} I was scared! I thought you were dead. I only wanted to fix things.
+hadrian: {angry} You wanted to save yourself. This ship is a prison now.
+switch: {grief} I'm sorry.
+hadrian: {shout3} Get off this ship, William!
+~{grief} It felt less like betrayal than like a death.
+% A cruel reference to Switch's abusive past is omitted.

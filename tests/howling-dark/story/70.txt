@@ -1,0 +1,39 @@
+# 70 | Play the Orator | 563-576
+: Negotiate a hostage exchange with Aranata and cross a line you cannot uncross.
+^ {cold} We held the heirs of two kings in our hold, and a terrible arithmetic lay before me.
+@ hold | ISV Schiavona, hold
+> talk valka | Examine the unconscious children | 563-565
+valka: {curious} His mind is installing itself in their implants. Fascinating.
+varro: {curious} Why both?
+hadrian: {think} Twice the chance of survival.
+nobuta: {fear} What will you do with me?
+> puzzle cipher | Open a channel to the Pale outside | 565-566
+hadrian: {firm} Lieutenant, can we address the Pale outside?
+cartier: {surprise} The public address system!
+@ booth | The projection booth
++ valka
+> debate aranata 2 | Parley with Aranata | 566-570
+aranata: {angry3} Give me back my child!
++ {cold} Show me my people first. | aranata: {cold} Tanaran, bring them.
++ {firm} Withdraw your warriors and we'll make the exchange. | aranata: {angry} And leave myself defenceless? Your kind broke faith, not mine!
+- {act} Surrender Nobuta at once. | smythe: {pain} Marlowe! Don't give in!
+>>
+~{fear} Crossflane knelt bleeding among the captives. Beside him lay Smythe, burned but alive.
+hadrian: {firm} I am not Bassander Lin.
+> here | Witness the price | 571-574
+~{fear} Aranata cut down two prisoners with Smythe's own sword.
+crossflane: {command3} Stop! I won't watch you butcher my men. Take me instead!
+~{grief} The prince obliged. Smythe reached toward her oldest friend and did not move again.
+tanaran: {plead3} Master, spare that one! He won't harm Nobuta. He's a coward!
+> here | Make the choice | 574-576
+valka: {fear} Hadrian, no!
+? {dread} What passed through my mind as I chose?
+* valor | {cold} I would dare anything. | ~{cold} Always forward.
+* mercy | {whisper} Forgive me. | ~{sad} There was no forgiveness in it.
+.
+$ fx dark
+~{grief} I made my choice, and Nobuta fell. Aranata's scream needed no translation.
+~{sad} His warriors fell upon the captives. Then he turned on Tanaran, who had vouched for me.
+hadrian: {cold} The sword, our orator.
+= House words | {cold} The Marlowe motto, taken from an ancient poet: our swords shall play the orators for us.
+% Executions and cannibalism are kept brief and off-screen. The player is not asked to perform Nobuta's death.

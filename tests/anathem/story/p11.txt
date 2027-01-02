@@ -1,0 +1,91 @@
+= 11 | Advent | Cell 317 trains in an ancient caravansery and rides into orbit to board the Daban Urnud.
+
+> Teglon | The problem of tiling a regular decagon with seven shapes under strict rules.
+# Elkhazg | elkhazg | day | teglon | jad
+~ Flown across the pole to the steppe, you are hidden in the Caravansery of Elkhazg, whose Heritor is Magnath Foral.
+* magnath | A toll of copies | One of the oldest Cartasian maths charged passing caravans a single toll: leave to copy every book and every pattern. Its walls became theorems in tile. Ceasing to be a math spared it the Sacks.
+* lio | A diversion | Lio believes the Everything Killers are being revived and that your cell may be cover for them.
+* sammann | The dinner bell | The Daban Urnud set out about 910 Arbran years ago, just when the praxis of Rhetors and Incanters peaked. You argue that praxis rang down the Wick and called them. That is the era of the Third Sack.
+* jad | The fourth solution | Overnight Jad solves the Teglon anew atop three earlier layers. "I don't think there is any great hurry" to bake more, says Foral. The tiles beneath follow another pattern, so he copied nothing.
+* monyafeek | Monyafeek | A one-person open rocket stage to ride atop a mobile missile. Jules calls the idea "monyafeek." Hard black suits designed for the Big Nugget plug straight in.
+* osa | Without the whole plan | Two hundred missiles launch together in three days. Osa warns the hardest part is acting without knowing the full plan. The first launch would betray every hidden launcher.
+* jules | Lise | Between simulator runs Jules describes the Orbstack: sixteen spheres half full of water and houseboats, forty thousand souls split between Pedestal and Fulcrum. The woman in the probe was his wife, Lise.
++ A fourth life | You ask Sammann to tell Ala that if you get a fourth life, you want to spend it with her.
++ Jesry's view | Jad is no god, only a listener to signals from farther up the Wick.
++ Orbital paradox | Thrusting forward toward a target lifts you into a higher orbit and drops it below you.
++ Baskets of tiles | Around the solved Teglon wait baskets of spare tiles in another color.
++ Skelehands | You climb into the hard suit through a door in its back. A screen on the chest shows your face, and purely mechanical skelehands do the gripping.
+? What coincidence does Sammann uncover? | The Daban Urnud departed around the time of the Third Sack | Urnud's year equals Arbre's | Elkhazg was founded by Urnudans | Between A.R. 2760 and 2800.
+? Why launch all the missiles at once? | The first launch reveals the secret launchers | To save fuel | Only one crew is trained | Surprise lasts a single window.
+? How do you know Jad did not copy the old solution? | The tiles beneath lie in a different pattern | Foral vouched for him | The colors differ | It is the fourth distinct solution there.
+! "All we do now is go forward."
+
+> Rod | To bombard a surface by dropping dense metal from orbit.
+# Low Arbre Orbit | orbit | space | drift | jesry
+~ Foamed into your monyafeek and hurled upward in the dark, you black out and wake to a calm voice: "Welcome to Low Arbre Orbit!"
+* balloon | Behind the balloon | Amid chaff and decoy balloons you have twenty minutes before the Daban Urnud can see you. Getters grapple payloads; Sammann gloms them in the balloon's shelter. Arbre's shadow lets you assemble unseen.
+* arsibalt | Arsibalt's rescue | Jad drifts unconscious, fused to a cargo pod on a falling orbit. Arsibalt hauls both back with nothing to spare.
+* reactor | The reactor | The power plant that will make your air streaks past in the wrong plane. You chase it down and catch it, far from the others. It will drive the tender that splits water into oxygen and fuel.
+* blanket | Do nothing | The two orbits cross every forty-five minutes. Your fraas, trained by Orolo, will expect you there only if you hold still. You hide under a foil blanket and wait.
+* jesry | Bragging rights | You sleep through the first crossing. On the second Jesry comes out alone and talks you through the burn home.
+* tulia | Educable | From a farm shed Tulia guides your work. Why avout? Jules speaks only Orth, you have spent your lives becoming educable, and no one knows what the mission will demand.
++ The Big Pill | A swallowed transponder reports your vital signs.
++ Worry | Changing the future is for Incanters, changing the past for Rhetors.
++ Getters | A getter is a folded tube that inflates into a rigid boom and snags a payload's netting with spring-loaded spines.
+? Why hold your orbit after catching the reactor? | The planes intersect predictably, so your friends can find you only if you coast | Your thrusters were broken | To signal the ground | Any burn would make you unpredictable.
+? Why was the reactor essential? | It powers the tender that splits water into oxygen and fuel | It was a weapon | It ran the radio | Without it the cell had hours of air.
+? Why launch while Arbre hid you from the Daban Urnud? | To assemble unseen before coming into its line of sight | For better sunlight | To save fuel | Low orbit laps the high one ten times over.
+! Beneath the balloon the cell builds its way onward.
+
+> Causal Domain | A collection of things linked in a web of cause and effect.
+# The Cold Black Mirror | orbit | night | align | jad
+~ A fifty-foot chilled mirror, tilted to throw radar and starlight aside, hides you for the long climb.
+* decoy | The decoy | An inflatable warship stuffed with mannequins burns brightly and bursts on cue, giving the Pedestal a failure to study.
+* tether | Five miles of wire | Current in an electrodynamic tether pushes against Arbre's magnetic field, raising you silently over days. Unlike a rocket it leaves no visible plume.
+* arsibalt | No way down | Below, rods fall on every launch site. Nothing aboard can bring you home.
+* orbstack | The Orbstack | Sixteen mile-wide orbs in twisted layers of four spin once a minute around a core of trusses and magazines, hung inside the gravel shell.
+* arsibalt | Adrift | Everyone dreams of versions where others died. Cut off like Orolo's wandering math, Arsibalt wonders whether every history is open until you arrive.
+* sammann | Bogons | Ground cells disagree on who is alive. Sammann blames a fault in the Reticulum's ancient war against forged messages.
+* jad | Leakage | Jad stabs the transmitter to pieces. "The leakage was forcing choices, the making of which in no way improved matters." Sammann had dreamed of doing the same. Each message was collapsing open possibilities too soon.
++ Watched words | The suits secretly record talk of the forbidden weapons, mutiny and refusal.
++ Fire | The Geometers dread fire in weightless spaces.
++ Artificial Inanity | Programs once built to flood enemy networks with falsehood escaped into the wild and brought a dark age to the Reticulum.
+? How does the Cold Black Mirror hide you? | It deflects radar away and reflects black space while staying cold | It absorbs all energy | It jams their sensors | Waste heat is dumped toward Arbre.
+? Why use a tether instead of rockets? | It thrusts without a visible plume | It is faster | Rockets cannot work that high | Stealth matters more than speed.
+? Why does Jad destroy the link? | Exchanging information was collapsing possibilities too early | He was injured | To hide the recordings | An isolated domain keeps more Narratives open.
+! The recordings prove the Panjandrums expected you to balk at something.
+
+> Requiem | The aut that marks the death of an avout.
+# Several Narratives | hedron | space | drift | jad
+~ Roped together in matte black, you push off the Mirror and grapple onto the rubble face of the Daban Urnud.
+* jad | Forged connections | "Those who think through possible outcomes with discipline forge connections to other cosmi in which those outcomes are more than possibilities."
+* jesry | We are the weapons | Only your bodies are sure to reach the ship. The pills you swallowed must conceal Everything Killers. Jules lost his; Jad declined his.
+* osa | Boarding | Crews swarm the World Burner. Without a word the four Valers launch themselves across the dark toward it. You came in through a vertex, since the spinning Orbstack is too fast to catch except by way of the Core.
+* jules | The observatory | Jules blinds the great telescope with foil and shouts through a porthole to a Fthosian astronomer. As the World Burner's tanks erupt, the dome fills with air.
+* jad | I'm in several | You wake alone with Jad. In one Narrative your friends live and you two died. In this one they are dead. "There is no taking, and there is no back. Only going, and forward."
+* valve | At random | Disguised as firefighters you ride extinguisher thrust through a closing valve. At a locked hatch Jad keys a code. "I selected a number at random." In thousands of branching Narratives he guessed. You walk with the one who guessed right.
+* orb | A dark sun | Guards meet you above Orb One. You fall, and the device inside you wakes.
++ A bluff | Jad calls the World Burner a bluff whose only power is shaping Arbre's choices.
++ The chant on the ladder | Jad's voice anchors your mind as gravity returns.
++ Silent radar | The ship's short-range radar is off. Lio expects that to change once the abandoned monyafeeks are noticed.
++ The disguise | The firefighter disguise seems too simple to work. The first crew member you meet gasps and steps aside.
+? How could a random code open the hatch? | Among thousands of branching Narratives, you are with the Jad who guessed right | Jules supplied it | The lock was broken | Four digits, ten thousand branches.
+? According to Jad, what does disciplined foresight do? | Forges connections to cosmi where those outcomes are real | Replaces the need for training | Guarantees survival | Such a mind decides better in an Emergence.
+? Why enter through a vertex? | The spinning Orbstack is too fast to catch except through the Core | The gaps are sealed | To admire the telescope | The Core is reached along the Tendons.
+! White.
+
+> Harbinger | One of three calamities before the Terrible Events: revolution, world war, genocide.
+# We Have Answered Your Call | hedron | inner | tracks | odru
+~ Another Narrative. You and Jad are escorted to a floating hall at the heart of Orb One. "Why am I here?" "To serve as amanuensis."
+* jad | Absent and present | A witness's consciousness echoes into other cosmi. "I am now absent in many versions of the cosmos where you are present."
+* odru | Gan Odru | The forty-third Gan offers symbolic tea. "We have come. We have answered your call." "Then I have come to bid you welcome."
+* odru | Gan and Prag | The strategist Gan became like the avout, the tactical Prag like the Saecular Power. Fulcrum and Pedestal name the two tendencies.
+* tea | Blood for blood | The Warden died insisting on removing his suit. Prag Eshwar discarded him to shame the Gan. The Fulcrum answered with blood samples, and Lise took Jules's place.
+* jad | A gut feeling | Eshwar is shaken beyond reason. Jad says she sensed terrible danger, perhaps as a nightmare. You remember falling.
+* odru | The summons | Nine centuries ago the third Gan saw robed figures slain and books of unknown proofs burning. He took it for Urnud's lost golden age. It was the Third Sack.
++ Earth | Odru names Laterre plainly: Earth.
++ Choose your doubt | Discard the ancestors, Jad says, but keep the Hylaean Flow.
+? What did the third Gan actually perceive? | The Third Sack on Arbre | Urnud's own past | The fall of Tro | He mistook it for ancestral voices.
+? Why does Jad need an amanuensis? | A conscious witness affects other cosmi where Jad is absent | To take dictation | To translate | Observation itself carries across.
+? What shook Prag Eshwar? | An echo of catastrophe from a neighboring Narrative | The loss of the World Burner | Orders from Odru | The disaster you lived through was the signal.
+! Was the summons sent, or did it simply happen? "You shall have to search for it yourself. I am finished here."

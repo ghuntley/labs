@@ -1,0 +1,27 @@
+# 28 | The Dark World | 234-237
+: Arrive at Vorgossos and enter the hightower above the frozen world.
+@ orbit_dark | Vorgossos
+> here | Behold the dark world | 234-235
+~{awe} A pale world beneath a stillborn star. From its snows rose a single black thread of adamant, thousands of miles into the Dark.
+= The hightower | {awe} An orbital elevator whose station sits forty thousand miles above the ice.
+@ hightower | The hightower station
++ pallino crim switch valka ilex
+> go | Enter the empty hall | 235
+& ilex: {calm} Just looking at it makes me cold.
+& pallino: {nervous} This feels wrong. Where is everyone?
+& crim: {shout} Hello?
+& valka: {cold} They don't need anyone here. We're being watched.
+> search | Examine the domed hall | 236-237
+- Ring of stars [stone] | ~{curious} White five-pointed stars in a brass-edged ring on black marble. Familiar, though I couldn't say why.
+- Three statues [relic] | ~{tense} Faceless giants with overlong arms, guarding the lift carriages.
+- Empty berths [console] | ~{nervous} Many carriages had already gone down.
+>>
+$ fx boom
+switch: {shout} The door! We're locked in!
+pallino: {firm} Steady, boy.
+hadrian: {urgent} Captain Corvo, do you read me?
+ilex: {calm} Seems we have no choice.
+> puzzle glyph | Recall the pattern of the ring of stars | 237
+? {dread} The words from my vision returned to me. This must be.
+* valor | {firm} I am not afraid. | ~{firm} I held Olorin's hilt ready at my side.
+* guile | {firm} We never had a choice. Onward. | ~{calm} Together, then.

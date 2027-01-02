@@ -42,7 +42,7 @@ export class FootView {
       const every = d < 15 ? 1 : d < 35 ? 2 : 4;
       if ((this.frame + a.skip) % every === 0 || this.snap) { a.update(Math.min(a.acc, 0.4)); a.acc = 0; }
     }
-    if (this.fill.p) { this.fill.x = lerpN(cam.x, f.x, 0.6) + 1; this.fill.z = lerpN(cam.z, f.z, 0.6); this.fill.y = Math.max(2.6, f.y + 2.6); this.V.lights.push(this.fill); }
+    if (this.fill.p) { this.fill.x = lerpN(cam.x, f.x, 0.6) + 1; this.fill.z = lerpN(cam.z, f.z, 0.6); this.fill.y = Math.max(this.fill.lift || 2.6, f.y + 2.6); this.V.lights.push(this.fill); }
   }
 
   updatePeers(dt) {
@@ -60,6 +60,21 @@ export class FootView {
       if (g.hound) v.update(dt, sp); else { v.speed = sp; if (p.act && p.act !== v.lastAct) v.play(g.mode === 'duel' ? 'cutA' : 'jab', { dur: 0.4 }); v.lastAct = p.act; v.update(dt); }
       this.fx.decal(x, 0, z, 0.6, v.col, { a: 0.8 });
     }
+  }
+
+  // Soft shadows where feet meet the floor.
+  contacts(C) {
+    if (this.S.car || this.g.set === 'liferaft') return;
+    const one = a => {
+      const r = a.root; if (!r.visible || !r.parent || a.o?.ghost) return;
+      const p = r.position;
+      if (a instanceof Hound) C.add(p.x, 0, p.z, 0.3, 0.8, r.rotation.y, 0.45, 0.6);
+      else if (a.u && a.u.uFx.value.y < 0.5) C.add(p.x, p.y, p.z, 0.2, 0.2, 0, 0.5, 0.65);
+    };
+    for (const a of this.actors) one(a);
+    for (const a of this.peerV.values()) one(a);
+    if (this.dog) one(this.dog);
+    if (this.cargo) one(this.cargo);
   }
 
   // Keep the camera inside rooms.

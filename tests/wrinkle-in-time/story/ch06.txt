@@ -1,0 +1,207 @@
+# 6 | The Happy Medium | A star's sacrifice, three gifts, and a town where every child bounces in time.
+
+== star | A star gives its life
+set cosmos dark
+music cosmos
+play meg start
+opt {"vision":true}
+talk
+80 medium:grief/overwrought and tearful, then commanding | I can't bear it any longer. Watch now, children. Watch!
+end
+game hold nova | Watch the star break through
+pages 80-81
+cfg {"mode":"charge","time":7,"zone":0.34,"drift":0.6,"label":"Shine","color":"#ffe08a","nova":true}
+tip Pour light into the darkness. Keep the needle in the band.
+cue 0.2 80 n:dread/low, seething menace | The darkness seethed and writhed.
+cue 0.7 80-81 n:grand/triumphant, blazing release | Then light burst through, and wherever it touched, the darkness was gone.
+end
+talk
+! look clear
+81 medium:joy/tearful, jubilant relief | You see? It can be overcome! It's being overcome all the time!
+81 whatsit:grief/quiet, aching grief | It was a star, giving up its life in battle. It won. But it lost its life in the winning.
+end
+
+== farewell | Farewell to the Medium
+set cave
+music mystery
+play meg c
+cast cw charles d
+cast cal calvin e
+cast whatsit whatsit w4
+cast who mrswho w5
+cast which which w6
+cast medium medium seat sit
+talk
+81 which:tender/slow, deep and unusually tender | It was not so long ago for you, was it?
+81 cw:wonder/hushed, dawning awe | Now I understand. You were a star once, weren't you?
+! go cw byw4
+82 n:tender/soft and moved | Charles Wallace threw his arms around her neck.
+82 think:wonder/hushed awe, thinking to herself | This funny old woman is only a game she's playing for us. The real Mrs. Whatsit is more than I could ever understand.
+82 whatsit:grief/tearful, wistful longing | I never meant to tell you. But oh, my dears, I did so love being a star.
+82 which:tease/slow, deep, fond teasing | You are still very young.
+end
+explore Say goodbye to the Happy Medium
+see fire | Warm your hands at the fire
+83 medium:warm/fussing hospitably | But I meant to offer you ambrosia, or nectar, or at least a cup of tea!
+83 cw:whisper/conspiratorial whisper, practical | They don't need to eat, you know. I'll have to remind them that we do.
+done
+need medium | Look into the crystal once more
+83 meg:urgent/impatient and urgent | What happens now? When do we go to Father?
+83 whatsit:tease/laughing gently | One thing at a time, love!
+83 who:sly/conspiratorial stage whisper | Walls have ears. That's from the Portuguese.
+84 medium:warm/kindly, eager to please | Would you like to see your mothers before you go?
+84 meg:hope/eager and hopeful | Could we see Father?
+84 which:firm/slow, deep and patient | No. We are going to your father, Meg. Be patient.
+84 meg:tender/kind and impulsive | Then could Calvin see his mother too?
+84 which:cross/slow, deep disapproval | I think it is a mistake.
+84 whatsit:joke/wry aside, half whispering | I do hate it when she's cross. The trouble is, she's always right.
+! fx vision okeefe
+85 n:sad/subdued and pained | In the glass, a cramped and cluttered kitchen. A tired woman shouting at two small children.
+85 cal:sad/embarrassed but brave, quietly | It's all right. I think I'd rather you knew.
+85 n:tender/tender and quiet | This time it was Meg who took Calvin's hand, to give him strength.
+! fx vision mother
+86 n:grief/deeply sorrowful, slow | Then her mother, alone in the laboratory, writing the letter she wrote every night, and laying her head down in sorrow.
+! fx vision off
+86 meg:angry/fierce, impatient outburst | Let's go! Let's do something!
+86 medium:sad/hurt and apologetic | I only meant to help.
+86 meg:brave/reassuring, then fiercely determined | You did help. It made me angry, and when I'm angry there's no room to be scared.
+87 medium:joke/brightening up, cheerful | Good luck, all of you. Where shall I look for you?
+87 whatsit:dread/low and ominous | Camazotz.
+87 medium:weary/drowsy and fond, drifting off to sleep | Getting fond of people is my worst trouble. A little nap will do wonders. Goodbye, every...
+done
+then path2 | Leave the cave
+88 which:solemn/slow, deep and solemn | Children, you must not be frightened at what is to happen.
+88 whatsit:whisper/fierce, urgent whisper | Stay angry, little Meg. You will need all your anger now.
+! tesser dark
+88 n:dread/suffocating, creeping horror | This time a clammy cold closed around her, a darkness that wanted to swallow her whole.
+done
+end
+
+== hill | The hill above Camazotz
+set camazotz
+music camazotz
+play meg hill
+cast cw charles hill2
+cast cal calvin hill3
+cast whatsit whatsit hill4
+follow cw cal
+talk
+88-89 n:eerie/uneasy, something subtly wrong | Camazotz looked almost like home. Birches, maples, and the smokestacks of an ordinary town below.
+89 whatsit:sad/regretful and sad | I can't stay with you here. You three will be on your own.
+89 cw:curious/quiet, perceptive question | Are you afraid for us?
+89 whatsit:tender/honest and tender | A little. I was afraid when I was a star, too.
+89-90 whatsit:solemn/ceremonial, bestowing gifts | Calvin, I strengthen your gift for reaching people. Meg, I give you your faults.
+! gift faults
+90 meg:surprise/incredulous and offended | My faults? I'm always trying to get rid of them!
+90 whatsit:sly/knowing twinkle, then solemn | I think you'll find them very handy on Camazotz. Charles Wallace, to you I give the resilience of childhood.
+90 who:solemn/solemn, meaningful recitation | For Calvin, a hint from The Tempest. A spirit too delicate to obey, imprisoned within a cloven pine.
+91 who:firm/pointed warning | For Charles, from Goethe. I do not know everything. Remember that.
+91 who:tender/tender, then a serious caution | And for you, Meg, my glasses. Use them only as a last resort.
+! gift glasses
+91 which:grand/deep, slow, majestic command | To all three I give my command. Go down into the town. Go together. Do not let them separate you. Be strong.
+91-92 whatsit:dread/grave, intimate warning | Charles Wallace, the danger is greatest for you, because of what you are. Beware of pride.
+92 whatsit:tender/tender, then gently firm | Only a fool is not afraid. Now go.
+! fx vanish hill4
+! hide whatsit
+end
+explore Go down into the town together
+go slope | Walk down the hill
+92 n:eerie/unsettling, measured and precise | Below lay rows of identical grey houses, each with the same square lawn and the same line of flowers.
+done
+go street | Enter the street
+92-93 cw:surprise/astonished and unsettled | Look! They're all skipping and bouncing in exactly the same rhythm!
+done
+end
+game rhythm bounce | Read the rhythm of the street
+pages 93
+cfg {"bpm":96,"beats":24,"mode":"on","label":"Bounce"}
+tip Tap in time with every bounce to study the pattern.
+cue 0.1 93 n:eerie/hypnotic, metronomic rhythm | Down came the ropes. Down came the balls. Over and over, all as one.
+cue 0.6 93 meg:confused/bewildered and uneasy | We couldn't do that if we tried. What does it mean?
+end
+talk
+! fx indoors
+93 n:cold/chillingly clipped and precise | Every door opened at once. Every mother clapped. Every child went inside.
+93 cal:fear/spooked, in a low voice | Let's go back. I don't like this.
+93 meg:firm/quiet resolve | We can't go back.
+! show boy kid boy
+end
+explore Find out about this place
+go ballspot | The boy who dropped his ball
+94 n:curious/intrigued, a touch of sympathy | One small boy was still outside, bouncing his ball clumsily, out of time.
+! show matron matron door
+! move matron boy run
+! wait 1.2
+! hide boy
+! move matron door run
+! fx ball
+94 n:urgent/quick and anxious | His mother rushed out, glanced wildly down the street and hurried him inside. The ball rolled away across the pavement.
+94 cw:curious/curious and scheming | Let's take his ball back and see what happens.
+94 meg:cross/uneasy objection | We're supposed to go on into town.
+94 cw:think/thoughtful and determined | I have a hunch this could help us later.
+94-95 cal:firm/firm and protective | Together. We stay together.
+done
+go door | Knock on the door
+! sfx bell
+95 matron:fear/shrill, defensive panic | What do you want? All my papers are in order!
+95 cw:warm/polite and friendly | I think your little boy dropped his ball.
+95 matron:urgent/frantic, horrified denial | Oh no! Our children never drop balls. We haven't had an Aberration in three years!
+96 matron:fear/shrill and rigid | You can't come in. You haven't shown me any papers!
+96 n:surprise/quick and abrupt | The boy darted out, snatched the ball, and the door slammed.
+! hide matron
+! sfx slam
+96 cw:confused/troubled and frustrated | What are they afraid of? I can't get through to them anywhere.
+done
+go blocks | Walk on toward the city
+! show paperboy paperboy paper
+96 n:eerie/measured and unsettling | The houses gave way to tall, plain apartment blocks, every window and every door exactly alike.
+97 n:eerie/precise and unsettling | A paper boy rode past, tossing each paper in precisely the same arc.
+97 paperboy:cold/stiff, mechanical suspicion | What are you doing on the street? Only route boys are allowed out now.
+97 paperboy:proud/stiff, rehearsed civic pride | Are you examiners? Our production levels are the highest. We have five poets and one musician, all perfectly channeled.
+98 paperboy:dread/hushed, fearful reverence | That is why CENTRAL Central Intelligence is here. That is why IT makes its home here.
+98 cw:firm/cool and pointed | Are you supposed to ask questions?
+98 paperboy:fear/terrified, groveling | I humbly beg your pardon!
+! move paperboy away run
+98 cal:cross/disgusted mutter | This whole place smells wrong.
+done
+go plaza | Cross into the city square
+99 cw:warm/polite, trailing off in disappointment | Excuse me, could you please tell me...
+99 n:eerie/cool and detached | The woman walked on without a glance, as stiffly as a figure in an old film.
+99 n:dread/awed and ominous | Across the square rose the largest building they had ever seen, taller than any tower on Earth.
+99 meg:fear/nervous, hanging back | If Father's in trouble here, isn't that the last place we should go?
+100 cw:proud/haughty and cutting | If you have a better idea, Meg, do say so.
+100 meg:cross/grumpy and exasperated | Oh, get off your high horse. Fine, let's get it over with.
+100 cal:cross/grumbling, uneasy | Shouldn't we have passports or something? Those old ladies don't know everything.
+100 cal:tease/amused, shaking his head | Being a star doesn't teach you much about people. Look how Mrs. Whatsit dressed herself up.
+101 cw:firm/loyal and a little defensive | She was only having fun.
+101 meg:confused/puzzled whisper | Do you think these people are robots?
+done
+end
+game arena crowd | Weave through the crowd
+pages 99-101
+cfg {"count":5,"hazards":6,"radius":11,"theme":"crowd","at":[0,-150]}
+tip Slip between the marching citizens and keep together.
+words Stay together | Don't be noticed | Keep moving | Hold hands | Look for Father
+cue 0.1 101 n:eerie/clipped, mechanical rhythm | Doors swung open and shut. People hurried in and out, staring straight ahead.
+cue 0.6 101 cal:confused/uneasy and puzzled | There's something off about these people. But they are people.
+end
+game hold listen | Listen for minds
+pages 101
+cfg {"mode":"steady","time":7,"zone":0.28,"drift":0.8,"label":"Listen","color":"#9ab0c0"}
+tip Help Charles Wallace tune in to the pulsing minds around you.
+cue 0.3 101 cw:think/concentrating, distant and strange | Not robots. I can feel minds, sort of pulsing.
+end
+talk
+! show late citizen late
+101 late:fear/flustered squeak, hurrying past | Oh dear, I shall be late!
+! move late central run
+102 meg:joke/giggling with relief | {laugh} He's like the White Rabbit.
+102 cw:fear/small, vulnerable and frightened | I'm scared, Meg. I'm shut out. What if I don't even know Father?
+102 meg:tender/loving reassurance | You'll know him. The way you'd know me without looking.
+102 cal:dread/low, grim foreboding | I've got another feeling. If we go in there, we're walking into terrible danger.
+end
+explore Enter CENTRAL Central Intelligence
+go central | Climb the steps
+103 cw:firm/brave and resolute | We knew there'd be danger. And we go together.
+done
+end

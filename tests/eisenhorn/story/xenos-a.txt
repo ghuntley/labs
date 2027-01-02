@@ -1,0 +1,496 @@
+# x00 | The Maginor Recording | 239.M41 | Maginor
+= Case file 112:67B:AA6:Xad / A servitor's last pict-record / The smiling stranger
+hero: Lugenbrau
+
+@ 8-9 search tomb:green | Sealed tomb, Maginor | Reconstruct the recovered pict-record
+set: pict
+> Case file 112:67B:AA6:Xad. Authority code accepted. Thank you, Inquisitor. You may proceed.
+> Pict-record recovered from a servitor on Maginor, transcribed by Savant Eledix of the Ordo Hereticus data-library, Fibos Secundus.
+* White noise [console] | Darkness, distant cries, running feet. A flash that may be las-fire, then two minutes and thirty-eight seconds of static.
+* The signet ring [relic] | A robed figure draws a force hammer from a loop beneath his robes. On his hand, plain as day, an Inquisitorial signet.
+* Fallen on the steps [body] | Rough grey stone. Bodies in the doorway and down the inner stair. Whatever waited here did not fight like men.
+* Stall-frame: two retainers [slate] | A scarred veteran of forty in unmarked Guard plate with a belt-fed stubber, and Maneesha, a blue-dyed Morituri death cultist with a short force blade.
+>>Lugenbrau: Move in! Move in, in the name of all that's holy!
+
+@ 9-10 fight tomb:green | Inner stair, Maginor | Break through the defenders on the stair
+with: Maneesha, Veteran
+foes: thug 3, mutant 2 / servitor 3, thug 2
+Lugenbrau: Where are you? Show yourself!
+> Six augmented men, two mutants and three combat servitors hold the lower steps.
+>>Lugenbrau: Maneesha! To the left! To the l—
+>> Crossfire cuts Maneesha down. The veteran charges on into the dark and does not return.
+
+@ 10 fight tomb:green | The green-lit chamber | Face the voice in the dark
+mode: survive
+boss: Kharnagar's master | daemon | 5
+foes: thug 2
+Lugenbrau: Quixos! Quixos! My blade and holy fire have scoured away everything you built! Your turn has come, monster!
+Quixos: I am here, Lugenbrau. Kharnagar awaits.
+>> The duel is too fast for the lens. A glowing blade finds Inquisitor Hetris Lugenbrau, and fire takes him.
+>> A handsome, sculpted face leans into the pict-source, smiling. Its eyes are perfectly blank.
+>>Cherubael: Hello, little thing. I am Cherubael.
+& The Maginor recording | In 239.M41 Inquisitor Hetris Lugenbrau died hunting a being called Quixos. The only witness was a servitor, and the last face it saw belonged to Cherubael.
+
+# x01 | A Cold Coming | 240.M41 | Hubris
+= A cold coming. / Death in the dormant vaults. / Some puritanical reflections.
+
+@ 11-12 talk ice:cold | Tomb Point landing cross | Meet the custodians of Hubris
+with: Vibben, Custodian
+set: cutter, icecar
+> The trail of the recidivist Murdin Eyclone brought me to Hubris. It was the Dormant season of 240.M41.
+> For eleven months of its twenty-nine-month year this world swings far from its sun. Its grandees sleep in ice, waiting for Thaw and then Vital.
+> Custodians in steaming heat-gowns dip their lighted poles. I show my badge of office and lower my frost visor, as my savant's brief advised.
+Vibben: Six years chasing this man. Tell me this is the end of it.
+Eisenhorn: I have studied Eyclone every day and dreamed of him every night. It ends here.
+> A rust-coloured ice-car, twenty metres of arrowhead on runners and spiked tracks, carries us into the black. Vibben has my reading glasses ready before I find my pockets empty.
+>>Custodian: Processional Two-Twelve.
+& Hubris | A world of extremes. Its ruling elite sleep through the long Dormant in basalt hibernation tombs while custodians keep watch under a permanent night.
+
+@ 12-13 search ice:cold | Processional Two-Twelve | Find out why the tomb is unguarded
+with: Vibben, Custodian
+set: tombgate
+Eisenhorn: Where are the tomb's custodians?
+Custodian: Making their rounds. I... will check.
+* The monument [statue] | At the west end of the great Imperial Avenue. Twelve thousand, one hundred and forty-two of the Hubris elite sleep inside.
+* Four dead custodians [body] | Strewn across the lower terrace, their phosphor poles fizzling out in the frost.
+* The south entry [mark] | Forced open. Shafts of golden light spill onto the black steps. Every fear I carried here is confirmed.
+*? An echo of purpose [echo] | Someone passed this way with cold intent and many followers. The air still tastes of command.
+? What does the open south entry tell you? | Eyclone is already inside | The custodians are careless | Thaw has come early on its own | The guards were killed to clear a way in. Eyclone is ahead of us.
+>>Vibben: Stay back.
+>> An amber rune glows on Vibben's pistol. My power sword hums awake, and we enter the narrow hall of polished basalt.
+
+@ 13 fight cryo:cold | Hibernation stacks | Cut down Eyclone's thralls
+foes: thug 3 / thug 4
+set: cryopods
+> Rows of ice-berths in every direction, like the grandest morgue in the Imperium. Vibben sweeps right. I go left.
+> Meltwater patters from the roof. The sleepers are stirring. Too early. Far too early.
+>> They wore heat-gowns and swung ice-axes, fast but empty-eyed, as if obeying an order. My blade, blessed by the Provost of Inx, ended them.
+>>Vibben: Eisenhorn! Eisenhorn!
+
+@ 13-14 run cryo:cold | Meltwater corridor | Reach Vibben
+mode: pursue
+>> I found her across a freezer tube, eight of Eyclone's servants around her and her spent pistol just beyond reach.
+>> Lores Vibben. Five and a half years at my side. Twice she saved my life. I took her from the clan-slums of Tornish for her ferocity and kept her for her wit.
+
+@ 14-16 talk cryo:cold | The shadows of the gallery | Summon Betancore in Glossia
+> I am forty-two, young for an inquisitor. Men call me cold. I call it will. Grief is a luxury I cannot afford.
+Eisenhorn: Thorn wishes aegis, rapturous beasts below.
+Betancore: Aegis, arising, the colours of space.
+Eisenhorn: Rose thorn, abundant, by flame light crescent.
+Betancore: By flame light crescent? Confirm.
+Eisenhorn: Confirm.
+Betancore: Razor delphus pathway! Pattern ivory!
+Eisenhorn: Pattern denied. Pattern crucible.
+Betancore: Aegis, arising.
+> Three years ago Vibben replaced the grips of my Scipio naval pistol with ivory she had carved herself: a skull, a thorny rose, carmine drops. I laughed then.
+~ Vibben lies dead and Eyclone is close. How will you finish this?
+~p Keep to the plan. Discipline honours her. | I steady my breath. Ten rounds in the slide, four slides in reserve. The work comes first.
+~r Let the anger in. Use whatever it takes. | Something hot stirs behind my eyes. I tell myself it is only resolve.
+>> I made myself a promise. I would kill Eyclone with this gun.
+& Glossia | My private verbal cipher, devised ten years ago and grown through use. Only my closest colleagues speak it.
+& Puritans and radicals | Puritans purge alien, mutant and daemon by the letter of Imperial law. Radicals hold that any means, even the Warp, may serve the end. I find that appalling.
+& The Amalathians | Named for the conclave at Mount Amalath, we guard the stability of the Imperium until the Emperor's plan is revealed. Change is the enemy. I am a puritan by calling and an Amalathian by choice, an inquisitor these eighteen years. The monodominants tempt me, but they lack subtlety.
+
+# x02 | The Dead Awake | 240.M41 | Hubris
+= The dead awake. / Betancore's temper. / Elucidations by Aemos.
+
+@ 17 talk cryo:cold | The thawing vaults | Decide the fate of the sleepers
+set: cryopods
+> Fists hammer on coffin hoods. Twelve thousand sleepers are waking with no cryogeneers to tend them. In minutes they will suffocate.
+~ The central control room could unlock every berth. Reaching it would give Eyclone time to flee.
+~p Have Betancore summon the custodians and press on. | Crash-teams and relief crews are coming. I keep to the hunt.
+~r Ignore the sleepers. Only Eyclone matters now. | I shut out the screaming. Thousands more will live if he dies tonight.
+>> Why this slaughter? A servant of Chaos kills freely, but Eyclone always has a purpose.
+
+@ 17-18 fight cryo:cold | West wing gallery | Break Eyclone's ambush with the Will
+foes: gunman 2 / gunman 2, thug 1
+set: cryopods
+Eyclone: Eisenhorn? Gregor, is that you? You're dead, you know. Dead like they all are. Step out and make it quick.
+> My legs twitch toward the open. Eyclone's mesmeric voice is feared across a dozen systems. But I have the same gift, and I have honed it.
+Eisenhorn: Show yourself first!
+>> Eyclone resisted. His gunmen walked meekly into my sights. Now he runs.
+
+@ 18-20 run cryo:dim | The waking galleries | Pursue Eyclone through the galleries
+mode: pursue
+set: cryopods
+> A glimpse: short, wiry, brown heat-robes, a trimmed goatee and eyes bright with malice.
+>> Burst cryo-tubes spilled blinded sleepers between us and took the shots meant for me. One dying woman clutched my leg.
+>> A mercy shot would have bound me in the courts of Hubris for years. I pulled free. Mankind must suffer so that mankind may survive. I dream of her still.
+& The cost of duty | Is it arrogance to pass one soul in agony for the sake of thousands? Perhaps. Perhaps arrogance is a virtue of the Inquisition.
+
+@ 20-21 search industry:fire | Cryogenerator chamber, level eight | Examine Eyclone's sabotage
+set: generator
+> I followed a trail of murdered sleepers up a service stair, covering each turn as Vibben taught me.
+* The cryogenerator [device] | Sixty metres of red-painted iron and copper, salvaged from the colony arks. A technomagos brotherhood has tended it for millennia.
+* Broken sigil-seals [mark] | Inspection hatches levered open. Centuries of sacred unguents and lexmechanical seals, ruined.
+* Amber trigger module [console] | Toothed clips bite into copper cells, wired to a new ceramite box. This forced the revival. Eyclone had experts and deep resources.
+* The claw-footed casket [relic] | A metre and a half of circuitry cabled into the generator. At its heart, a padded recess waits for something the size of a fist.
+*? Lingering anticipation [echo] | The deaths were fuel. Whatever belongs in that recess was meant to drink them.
+>>Betancore: Aegis aloft, wings spread, three times seven, stars upon the crown. A nameless angel of ill omen reaches Thorn at eight. Pattern?
+>>Eisenhorn: Thorn, pattern hawk.
+
+@ 21-22 fight industry:fire | Generator platform | Hold the platform
+foes: gunman 1, heavy 1 / gunman 2, thug 1
+set: generator
+Eisenhorn: Enough! Drop it!
+>>Betancore: Aegis, pattern hawk, infamous angel cast down.
+>>Eisenhorn: Thorn acknowledged. Resume pattern crucible.
+
+@ 23 fight ice:storm | Upper landing platform | End Murdin Eyclone
+foes: cultist 4, gunman 2
+boss: Murdin Eyclone | psyker | 2
+set: cutter
+> Eyclone and eight cultists wait for an orbital pinnace that now burns eight kilometres north. Instead my gun-cutter rises from the blizzard: four hundred and fifty tonnes, eighty metres from barbed nose to stern.
+>> I kept my promise with Vibben's gun. The round passed through him and rang off the cutter's nose.
+>>Eisenhorn: Sorry.
+>>Betancore: Don't worry about it.
+
+@ 23-26 deduce industry:dim | Cryogenerator chamber | Hear Aemos on the casket
+with: Aemos, Betancore
+set: generator
+Aemos: Most perturbatory. A codifier of unique design. A series processor, laid out like the mind-impulse units that bind a human brain to a god-machine.
+Eisenhorn: The Mechanicus will not hear of it. This is Inquisitorial evidence.
+Aemos: Cold-bolted steel cylinders. For stress-durability, or mere expedience? And the range of—
+Eisenhorn: Aemos. The casket.
+? What belongs in the empty recess? | Something angular with its own power source | A standard Imperial data-core | A cryogeneer's master key | Only power outlets couple to it, and every fitting is custom made. Human work, but non-standard.
+>>Betancore: Yeah, but what for?
+>>Eisenhorn: You took your time. ...She died well, Betancore.
+>>Betancore: Maybe. Is that possible?
+>>Carpel: Where is this off-worlder? This Eisenhorn?
+>>Aemos: Yellow robes, the returning sun. High Custodian Nissemay Carpel, born on Vital 235, son of a—
+>>Eisenhorn: I am Eisenhorn.
+>>Carpel: Place him under arrest.
+& Uber Aemos | My savant, 278 years old, bequeathed by the dying Inquisitor Hapshant. A stub-round led surgeons to a hidden cancer; he wears the slug and calls it his lucky suffering. A meme-virus at forty-two left him addicted to knowledge.
+& Midas Betancore | A Glavian pilot-hunter in black leather and a cerise silk jacket, twin needle pistols at his hips. Hot-blooded, brilliant, and in love with Lores Vibben.
+
+# x03 | A Light in Endless Darkness | 240.M41 | Hubris
+= Nissemay Carpel. / A light in endless darkness. / The Pontius.
+
+@ 27-28 talk industry:dim | Cryogenerator chamber | Refuse Carpel's arrest
+with: Carpel, Betancore, Aemos
+Eisenhorn: I am an inquisitor of the God-Emperor, Ordo Xenos. I will cooperate fully, but you cannot detain me.
+Carpel: Thousands are dead. The highborn of Hubris, violated by a...
+Eisenhorn: By Murdin Eyclone, who lies dead on your landing platform. Had I not raised the alarm, imagine what he might have done to every tomb.
+> Betancore registered the evidence and the one living prisoner. Together we carried Vibben out past hundreds of rows of the dead.
+
+@ 28-32 search dome:day | Sun-dome landing bay | Set your people to work
+with: Lowink, Betancore, Aemos
+set: cutter
+> Fifty kilometres from the Dormant Plains, fifty-nine thousand custodians and technomagi live beneath a mirrored dome and a plasma sun. It is always noon.
+* Lowink's cabin [person] | My young astropath, wired into his cradle. I release Trade Master Golkwin of the Regal Akwitane and demand six weeks of traffic from the local enclave. "Is it true Vibben is dead? I thought it was quiet." She had been a latent psyker.
+* Modo and Nilquit [device] | Betancore lets no local servitor touch the cutter. Our own two tend her while Uclid minds the engines.
+* Off-world berths [console] | Betancore counts three non-local craft: two trader launches and a private cutter. Eyclone's pinnace came from orbit or a hidden pad.
+* Aemos's report [slate] | A careful account for Carpel, checked against local law. An Amalathian works with Imperial structures, not through them.
+* Vibben's cot [weapon] | I fold the Scipio between her hands. It was hers, and its work is done.
+*? A dream of dark light [echo] | Lightning on the horizon. A handsome man with eyes as empty as starless distance smiles at me. I do not know him.
+& Why Hubris | After seventy years in transit the colonists found their surveys wrong and their world swinging between extremes. They stayed, and named it for their own pride.
+
+@ 33-35 probe cathedral:gold | Custodial Hall | Answer the accusations of the nobility
+who: Carpel
+with: Aemos, Maypell
+set: throne
+Carpel: They are all dead. All twelve thousand, one hundred and forty-two.
+Maypell: I am Vernal Maypell, heir-lord of the Dallowen Cantons! You brought this monster here!
+^ will | "Wait!" Silence the hall. | The hall falls silent. An old noblewoman on a servitor litter accuses me of hounding Eyclone to Hubris over six years.
+^ proof | Read out the decrypted cipher. | I learned of Eyclone's move two months ago from a cipher that killed my astropath. He had planned this for nearly a year.
+^ proof | Expose the unregistered starship. | Three days ago a ship slipped past your Guardians, and your enclave ignored its traffic. You were wide open.
+^ seal | Remind them your authority has no limit. | "My patience isn't limitless... unlike my authority." Carpel leads us to a private annexe.
+& Yellow for mourning | On Hubris the sun is the Emperor. Yellow sashes and hydroponic garlands from east-dome seven mark the dead.
+
+@ 36-37 talk study:gold | Carpel's annexe | Secure Carpel's authority
+with: Carpel, Fischig, Aemos
+Fischig: But the matter is over.
+Eisenhorn: If he speaks again before I know his name, I will throw him out of the window. I won't open it first.
+Carpel: Chastener Fischig, Adeptus Arbites.
+Eisenhorn: Eyclone was a facilitator, a blade for hire to any cult. I must work back from him to whoever held the blade.
+Carpel: Take my badge. Report to me, and take the chastener with you.
+Fischig: Where first?
+Eisenhorn: The mortuary.
+& Godwyn Fischig | A heavy-set Arbites chastener with blond hair, one milky eye and a loop of scar beneath it. Blunt, hungry for results, and sharper than he looks.
+
+@ 37-40 search cryo:cold | Arbites Mortuary One | Examine Eyclone and his dead
+with: Fischig, Aemos, Tutrone
+Tutrone: I left them untouched as ordered. It is irregular.
+* Anonymous followers [body] | Nearly twenty bodies. Labels burned from their clothes, ident markers cut out, gang tattoos scoured away. Off-worlders with no past.
+* The Seraph of Laoacus [mark] | An old brand from a master twenty years gone, with six burned-off marks and a silver Buboe Chaotica behind the ear. Eemanda learned of that brand for me. She has been in an asylum five years.
+* Eyclone's belt [crate] | Coins, a las-knife, rations, a steel toothpick, narcotics and a cipher-locked slate. Which was he reaching for when he died?
+* Ceramite fingernail [relic] | Tutrone finds a catch under the nail of his left index finger. Something thin would trip it. Something like a toothpick.
+Fischig: You had him at your mercy and wasted the lead. Was it rage?
+Eisenhorn: I'm an inquisitor. I do not get angry.
+? What was Eyclone reaching for? | The toothpick that triggers his implant | The miniature las-knife | The locked data-slate | Too late. The catch springs and a silver thread whips into the air.
+
+@ 40-42 fight cryo:cold | Arbites Mortuary One | Destroy the silver worm
+with: Fischig, Tutrone
+boss: Silver worm | worm | 2
+Aemos: Touch-activated, probably xenos, mass-altering, hunting by sound...
+Eisenhorn: So shut up!
+>> I caught it on a bone knife and Tutrone sawed through its neck. The remains went into the acid trough.
+>>Eisenhorn: I know which one of you I'd rather have in a fight.
+
+@ 42-43 probe prison:cold | Arbites interrogation room | Question the survivor, Hadam Bonz
+who: Bonz
+with: Fischig, Aemos
+> Magus Palastemes knew nothing of the casket. I had it sent to my ship over Fischig's protest.
+^ mercy | Ask the last thing he remembers. | "Thracian Primaris. I was a stevedore. I went drinking with a dock master, Wyn Eddon."
+^ seal | Tell him who you are. | He babbles petty crimes. Eyclone's spell is broken and he knows nothing of the man.
+^ will | Search his mind for Eyclone. | Empty. A mesmerised slave chosen for muscle. Two hours of Fischig's cold questioning yield no more.
+>>Fischig: Warm him and feed him. We execute him at dawn.
+
+@ 43-44 deduce dome:day | Bistro beneath the sun-globe | Trace Eyclone's masters
+with: Aemos
+Aemos: Forget the cipher. Look at the lag. Eight seconds is orbit. Twelve and a half minutes is another system.
+? Which world is the likeliest source? | Gudrun, an old trade world | Kobalt II, a watch station | Hubris orbit | Thracian Primaris, Kobalt II and Gudrun lie in range. Kobalt is nothing. Gudrun: old culture, old families, old poisons.
+>>Betancore: Ever hear of the Pontius? Off-link messages about its delivery to Thaw-view 12011, in the high-rent quarter.
+>>Fischig: Going somewhere without me, inquisitor?
+>>Eisenhorn: Going to find you. Take us to Thaw-view.
+
+# x04 | Thaw-view 12011 | 240.M41 | Hubris
+= The Sun-dome toured at speed. / Thaw-view 12011. / Questioning Saemon Crotes.
+
+@ 45 run dome:day | Over the glass spires | Race Fischig's speeder to Thaw-view
+mode: drive
+with: Fischig, Aemos
+> Fischig cuts the terrain guidance and hurls his armoured speeder between the spires. I think he is showing off. I borrow a combat shotgun from his rack.
+>> The wealthiest Hubrites keep winter palaces on the rim, where they enjoy both light and dark.
+
+@ 45-46 search dome:day | Thaw-view terrace | Find a way into 12011
+with: Fischig
+* The coin test [mark] | Fischig flips a coin onto the terrace. Nine las-beams vaporise it. He orders dome central to kill the defences, and I toss a second coin to be sure.
+* Arma-plex doors [window] | Locked and bulletproof. Fischig is about to shoot them anyway.
+* Eyclone's plastic key [relic] | Slim chances, but what the crud, as Hapshant used to say. The door glides open on perfume and orchestral music.
+>>Fischig: Adeptus Arbites! Make yourselves known!
+
+@ 46-48 fight manor:red | Upper floor, Thaw-view 12011 | Clear the upper floor
+with: Bequin
+foes: gunman 2, thug 1 / heavy 1, gunman 2
+> While Fischig storms the lounge I climb a drain to the upper balcony. A frightened young woman hides in a red velvet bedroom. A half-shaved gunman shrugs off my Will; his mind has been conditioned.
+>>Bequin: I saved your life. That'll make it better for me, right?
+>>Eisenhorn: Your name?
+>>Bequin: Alizebeth Bequin. Hired company for their party, four Dormants in the Sun-dome. They paid up front.
+> Odd. When I commanded the gunman out, she did not stir.
+
+@ 48-50 probe manor:day | The ruined lounge | Interrogate the prisoner
+who: Crotes
+with: Fischig
+Fischig: Two locals, petty muscle. The rest are off-world. This one too. Accent.
+Crotes: I have rights!
+^ seal | "You are in the custody of the Inquisition." | He goes quiet and switches on some mental conditioning. A ringleader, then.
+^ will | "Tell me your name." | "Saemon Crotes!" And, involuntarily from behind me: "Godwyn Fischig."
+^ guile | Ask about his trade. | Envoy for the Bonded Merchant Guild of Sinesias on Thracian Primaris, guest of the local trader Namber Wylk. A Sinesias launch sits at the landing stage.
+^ proof | Press him on Eyclone. | Genuine confusion. He may never have known that name.
+^ proof | Ask about the Pontius. | His face darkens. His jaw works. Then he slumps, killed by a failsafe buried in his conditioning.
+>>Eisenhorn: We know a great deal. The Pontius is the most precious secret they protect.
+>> Hidden charges blow the outer shutter into the freezing dark.
+
+# x05 | The Glaws of Gudrun | 240.M41 | Hubris
+= Covered traces. / The Glaws of Gudrun. / Unwelcome companions.
+
+@ 51-52 run manor:storm | Thaw-view 12011 | Drag Fischig clear of the glass storm
+mode: flee
+with: Fischig
+>>Fischig: Bad timing?
+>>Eisenhorn: The same spasm that killed Crotes fired the charges.
+>> A gash down my cheek, a splinter in Fischig's thigh. Bequin is taken into custody under my seal. Whatever records these people kept burned with the room.
+
+@ 53-55 deduce ship:dim | Gun-cutter, codifier station | Identify the Pontius
+with: Aemos
+Aemos: Half a million citizens named Pontius. Nine thousand with the definite article. The Pontius Swellwin Youth Academy, the Pontius Praxitelles—
+? Who links the name, Gudrun and Guild Sinesias? | Pontius Glaw | Namber Wylk | Absalom Angevin | House Glaw of Gudrun is a major shareholder in Guild Sinesias. Pontius is absent from Aemos's lists because he has been dead two hundred years.
+? Who ended Pontius Glaw's coven on Lamsarrote? | Inquisitor Absalom Angevin | Inquisitor Hapshant | Oberon Glaw | House Glaw joined the purge to save itself.
+& Pontius Glaw | Seventh son of the patriarch Oberon Glaw. A wastrel who rebuilt a gambled fortune on slaves and pit-fighting, collected forbidden books and gave himself to Chaos for fifteen years of atrocity before Angevin's purge on Lamsarrote.
+
+@ 55-57 probe ship:dim | Gun-cutter crew bay | Test Alizebeth Bequin
+who: Bequin
+Bequin: I helped you! The Arbites want me for murder and conspiracy.
+^ mercy | Remove her cuffs. | "Even if you clear me, they'll hound me out. I'll have to move on again."
+^ guile | Ask where she comes from. | "Bonaventure, then here and there, then Thracian. I never stay long. Things get difficult."
+^ will | "Sit down." Then, "Stand up." | "Make your mind up." She obeys out of courtesy alone. My Will slides off her, and her presence fills me with unreasoning distaste.
+^ seal | Offer passage to Gudrun, or employment. | "An inquisitor would employ me? You're an odd one. Are all inquisitors like you?" "No."
+>>Eisenhorn: She's an untouchable, Betancore. A psychic blank.
+>>Betancore: Seriously?
+& Untouchables | Rare souls with a negative presence in the Warp. Psychic power cannot touch them, which makes them living weapons against psykers. Everyone near them feels fear and revulsion. No wonder Bequin's life has been friendless.
+
+@ 58 talk ship:dim | Gun-cutter ramp | Receive an unwelcome passenger
+with: Betancore, Fischig
+Betancore: The Essene, a sprint trader under Tobias Maxilla. Luxury goods, vintage Hesperus wine. Gudrun in two weeks.
+> Bequin takes a cramped bunk and asks for nothing from the Sun-dome. Then Fischig drops two holdalls on my deck.
+Fischig: Carpel grants you leave to go. On one condition. I'm coming with you.
+
+# x06 | Divination by Auto-séance | 240.M41 | Hubris
+= Divination by auto-séance. / A dream. / Joining the Essene.
+
+@ 59-61 rite dream:cold | The Empyrean reflection | Conduct the auto-séance with Lowink
+mode: seance
+with: Lowink
+> I lodge a complaint about Fischig for form's sake. Better him where I can see him. Before we leave, Lowink and I sink into trance over the evidence.
+* Eyclone's vox | Distant, unintelligible whining of ghosts.
+* Eyclone's pistol | It stings like a scorpion and leaves the taste of death.
+* The locked slate | Beneath a thick, clinging aura, one whispered word: "daesumnor".
+* The maker's trace | Sharp and metallic. A brilliant, malevolent intellect built this casket.
+* The dead of Two-Twelve | Their agonies wheel around the device like birds.
+* The lightless star | Something cold and dense in the core surges up. Hunger. Thirst. Craving.
+>>Lowink: There was danger. Vile danger. And the séance was spoiled by some factor.
+>>Eisenhorn: The woman aboard is an untouchable.
+>>Lowink: Keep her away from me.
+& Daesumnor | A single word drawn from Eyclone's sealed slate. I passed it to Aemos and chained the casket in the aft locker, wearing gloves to touch it.
+
+@ 61-62 run dream:red | A grey dream | Chase the red spark
+mode: pursue
+> Vibben left no testament. She once said she came with me to see the stars. That is where she will rest.
+>> Carrion birds drain the colour from the world. The red spark recedes, the hunger is inside me, and the lightning freezes. A voice like Vibben's speaks my name. Nothing is there.
+
+@ 62-65 run void:night | High orbit over Hubris | Follow the pilot drone into the Essene
+mode: fly
+hero: Betancore
+set: essene
+Aemos: A bulk clipper of the classic Isolde pattern. Majestic.
+Betancore: A beauty.
+>> Three kilometres of cathedral spire and rust-red buttress swallow the cutter through a chevroned belly hatch.
+>>Betancore: You needn't look so worried.
+>>Maxilla: Welcome to the Essene, inquisitor.
+& The Essene | An Isolde-pattern clipper from the yards of Ur-Haven or Tancred: a barbed gothic prow, crenellated towers, tusk-like masts and four vast engine cones.
+
+# x07 | Master of the Essene | 240.M41 | The Essene
+= With the master of the Essene. / A farewell. / Scrutiny.
+
+@ 66-67 search manor:gold | Maxilla's audience suite | Take the measure of Tobias Maxilla
+with: Maxilla, Fischig, Betancore
+Maxilla: Fifty years on the lanes. Sameter, Hesperus, Thracian, Hubris, Gudrun, sometimes Messina. Speed and luxury pay better than bulk.
+* The host [person] | Red velvet, black lace, powdered face, a sapphire beauty spot, a two-horned silver wig and teeth inlaid with mother of pearl.
+* Figurehead servitor [device] | Gilt snakes in its hair, offering ketelfish in pastry. Betancore takes several.
+* The collection [statue] | Sameter School portraits, marble rulers, a Jokaero light-sculpture and Vitrian mirror armour.
+* News of Gudrun [doc] | A month-long festival founds a new Guard regiment. Maxilla recommends the Academy of Fine Arts and the guild museums of Dorsay.
+*? A modest fee [echo] | Generosity, deference, or something hidden? I cannot read him.
+>>Fischig: So you know these routes well?
+>>Eisenhorn: I don't think we need to interrogate Master Maxilla yet.
+
+@ 67-69 probe manor:gold | Upper promenade deck | Draw out what Maxilla knows
+who: Maxilla
+> Three days in the Warp. Bequin reads my poetry in borrowed fatigues. I have yet to see a single living crewman.
+^ guile | Apologise for Fischig's questions. | "He asked if I knew Eyclone. I said I did not. But I was lying. He's an arrogant runt."
+^ seal | Remind him of the wisdom of candour. | "Two months ago on Thracian, Eyclone came to me under another name, with an envoy called Crotes and false Sinesias papers."
+^ proof | Ask what cargo he wanted moved. | "Run empty to Gudrun, collect something, carry it to Hubris. I refused. So did others."
+^ mercy | Ask why the masters refused. | "It felt like trouble."
+
+@ 69-71 talk ship:dim | Observation bay, edge of the Gudrun system | Commit Vibben to the stars
+with: Bequin, Aemos, Betancore, Maxilla
+set: viewport
+Bequin: Who was she?
+Eisenhorn: A friend. A comrade.
+Bequin: Is this how she wanted to go?
+Eisenhorn: I don't think she wanted to go at all.
+> I have spoken the Creed and the Oration of the Dead. Maxilla, in black mourning silk, offers a toast.
+Eisenhorn: Lores Vibben.
+> Afterwards I tell Bequin what she is. A lifetime of rejection suddenly has a cause, and the cause is her.
+~ She weeps beneath a painting of nobles hunting on ursadons.
+~p Sit beside her and say nothing. | I pull up a chair and wait while she works the truth through.
+~r Tell her plainly what use she will be. | She listens, hollow-eyed. I have an asset. I am less sure I have an ally.
+>>Maxilla: Would you join me on the bridge, inquisitor?
+
+@ 71-72 talk ship:gold | Bridge of the Essene | Hear Maxilla's request
+with: Maxilla
+set: viewport, throne
+Eisenhorn: Your crew are all servitors.
+Maxilla: More reliable than pure flesh. We are to be boarded and inspected. The first time in ten years. Battlefleet Scarus is jumpy over the founding.
+Eisenhorn: I'll stand with you if you have nothing to hide.
+Maxilla: I have nothing to hide. I am hurt that you still suspect me.
+Eisenhorn: Suspicion is my business.
+
+@ 72-74 deduce ship:dim | Fore starboard airgate | Spot what is wrong with the inspection
+with: Maxilla, Fischig, Boarder
+Boarder: Tobias Maxilla? Furnish crew lists and manifests.
+? Why doubt these are naval security? | Twelve men, no scanners or tools, and no warrant | Their armour lacks the Scarus crest | They arrived in a pinnace | No servitors, no scanners, sloppy formation, and no remark at the sight of an Arbitrator. I key my vox three times for Betancore.
+>>Eisenhorn: I am Gregor Eisenhorn, Imperial inquisitor. Either this is done by the book, or it is not done.
+>>Boarder: You're Eisenhorn?
+>> There is no surprise in his voice at all.
+
+# x08 | A Dozen Killers | 240.M41 | Gudrun orbit
+= A dozen killers. / The procurator. / Grain merchants from Hesperus.
+
+@ 75-76 fight ship:red | Fore starboard airgate | Survive the ambush
+with: Fischig, Maxilla
+foes: soldier 3 / soldier 3
+> Low-velocity boarding guns fill the airgate with slugs. Fischig drops one and is hit in the gut. A beam from Maxilla's ring burns another before he is hurled through the glass of an evac bay.
+>> Seven rounds left in my four-shot stubber and nine killers standing. I fall back into the docking machinery.
+
+@ 76-78 rite industry:red | Docking clamp machinery | Override the docking clamp with your rosette
+mode: hack
+* Magenta clearance | The micro multi-key in my rosette engages the maintenance terminal.
+* "Dock array in active use" | The boarders' pinnace is mated to the airgate above.
+* Override | Ten tonnes of piston-sleeve and superheated steam finish my pursuers.
+>>Betancore: Came as soon as you gave the signal. My tally's four.
+>>Eisenhorn: They were looking for me. Not real naval security, but they had the kit and the pinnace. That worries me.
+
+@ 79 talk ship:dim | Evac-suit bay | Check on the wounded
+with: Maxilla, Betancore
+> Fischig lives; his armoured uniform held. Maxilla has lost his legs, and from the chest down he was never flesh.
+Maxilla: So my bare facts are revealed to you after all, inquisitor. I'll be back on my feet soon enough. You may care to check my communication log.
+
+@ 79-82 probe ship:dim | The Essene's airgate | Unpick the procurator's story
+who: Madorthene
+Madorthene: Deserters, sir. From the guard levies.
+^ guile | Let him explain the founding. | Seven hundred and fifty thousand conscripts for the 50th Gudrunite Rifles, raised at a week's notice for a crusade into the Ophidian sub-sector. Riots, desertions, and a festival to hide them.
+^ proof | Ask how draftees flew a pinnace. | Twelve men from Founding Barrack 74. Their leader Jonno Lingaart flew ferries. The pinnace had codes pre-loaded.
+^ proof | Confront him with the Essene's log. | The inspection demand came by astropath, the same link that assigned our buoy. The pinnace had no astropath. Someone inside the fleet sent them.
+^ seal | Demand his silence. | Grade one, answering to Lord Procurator Humbolt. He will let my enemies believe I am dead.
+>>Eisenhorn: How does it feel to be dead, Midas?
+& Olm Madorthene | Procurator of the Battlefleet Disciplinary Detachment under Admiral Lorpal Spatian's command. Honest, I judged, and now my covert contact in the fleet.
+
+@ 82-83 run void:night | Battlefleet Scarus anchorage | Slip through the fleet to Dorsay
+mode: fly
+hero: Betancore
+Maxilla: I have no regrets about joining you. No voyage of mine has been this diverting in years.
+> Fischig heals in the Essene's infirmary. Under false transponder codes we descend past troop ships, ram-prowed destroyers and wasp-lean frigates as grain merchants.
+& Tobias Maxilla | Half machine and long alone among servitors, the master of the Essene seemed to have rediscovered the pleasure of human company.
+
+# x09 | Market Forces | 240.M41 | Gudrun
+= At Dorsay. / Market forces. / In pursuit of Tanokbrey.
+
+@ 84-86 search coast:dawn | Canals of Dorsay | Take in the Festival of Founding
+with: Betancore, Aemos, Bequin
+set: canal, banners
+> Dorsay has been awake all night. From Giova Field a violet grav-skiff carries us across the lagoon into a city of limewashed stone and verdigris copper.
+* Giova Field [console] | Our cutter sleeps in a lava-rock honeycomb beneath the island port, Lowink aboard.
+* Bequin's gown [person] | Porcelain-blue crepe from Vibben's trunk. She smiles at the city she always dreamed of.
+* Dorsay Regency [device] | Betancore wires our suite with locator bolts and flash deterrents.
+* The 50th Rifles [mark] | Drunken conscripts in new red and gold fish a comrade from the canal and baptise him with liquor.
+* Aemos's map [slate] | Guild Sinesias headquarters, five streets away.
+& Gudrun | Capital of the Helican sub-sector in the Scarus Sector. Three and a half thousand years of feudal houses whose wealth rivals the hives of Thracian Primaris.
+
+@ 86-89 probe manor:day | Guild Sinesias | Bluff your way to House Glaw
+who: Macheles
+with: Bequin
+Eisenhorn: I am Farchaval of Hesperus. My contact was Saemon Crotes.
+Bequin: Oh, Gregor, I'm so bored. Why can't we go back to those spirited fellows at Guild Mensurae? They brought me Solian tea.
+^ guile | Let Lady Farchaval lose patience. | Macheles, branded as guild property, orders vorder leaves and birri truffles sautéed in wine.
+^ proof | Present the forged holo-dent. | "A cartel covering the entire western continent. Gene-fixed cereal for estates short of labour."
+^ guile | Hint the strain is xenos cultured. | "Not a problem. Officially. These rooms are buffered against every listener."
+^ seal | Insist on House Glaw. | "Saemon told me House Glaw should be approached first." Macheles promises a meeting.
+& Guild Sinesias | Comfortable trading in xenos goods. When Glaw is dealt with, the full weight of the Inquisition will fall here.
+
+@ 89-90 talk coast:day | Bridge of Carnodons | Plan the hunt for Tanokbrey
+with: Betancore, Aemos, Bequin
+set: canal, bridge
+Lowink: Maxilla has found Eyclone's ship. The rogue trader Scaveleur. Her master, Effries Tanokbrey, is planetside.
+> A vox-drone the size of a fruit finds me by pheromone and projects an invitation to the Glaw estate tomorrow.
+Aemos: Carnodons, madam. Gudrun's heraldic beast, hunted almost to extinction.
+Eisenhorn: We have a day. Let's send Master Tanokbrey a message and follow it.
+
+@ 91-92 probe slum:red | Tavern in the Tersegold Quarter | Rattle Effries Tanokbrey
+who: Tanokbrey
+Betancore: Fifth table from the left. Rose-red jacket. Two men with him.
+^ guile | Claim his anchor fees are delinquent. | "That's a lie!" It is. It doesn't matter.
+^ proof | Mention the unlogged run to Hubris. | His chair scrapes back.
+^ proof | Name Crotes, Wylk, then Eyclone. | The smallest nod. His crewman draws a shock-flail.
+
+@ 92 fight slum:red | Tavern in the Tersegold Quarter | Put down Tanokbrey's crew
+foes: thug 2 / thug 2, gunman 1
+>>Eisenhorn: Aside!
+>> The crowd parts like hatch shutters. Tanokbrey murders a skiff driver and flees down the canal.
+
+@ 93-94 run coast:day | The Grand Canal | Chase Tanokbrey on the air-bike
+mode: drive
+set: canal, banners
+Betancore: Wait! Wait!
+>> He ploughs into the founding cavalcade: barges, bands, a golden carnodon crawling with guardsmen. He draws his pistol on the mob. Twenty las-rifles answer.
+>> The conscripts of the 50th Gudrunite Rifles have made the first kill of their careers.

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Eisenhorn · The Inquisitor's Chronicle</title>
+<meta name="description" content="Play the whole Eisenhorn saga: investigate heresy, break suspects with the Will, fight daemons and decide how far an inquisitor may fall. Solo or in a live Conclave.">
+<meta name="theme-color" content="#0b0907">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=c4bf9f3f">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/afar.js":"./core/afar.js?v=ec7178a3",
+"./core/bot.js":"./core/bot.js?v=059f7425",
+"./core/campaign.js":"./core/campaign.js?v=2ed807ae",
+"./core/data.js":"./core/data.js?v=c1ff00df",
+"./core/keeper.js":"./core/keeper.js?v=44000306",
+"./core/layout.js":"./core/layout.js?v=7cbca29c",
+"./core/lines.js":"./core/lines.js?v=4c804b70",
+"./core/mind.js":"./core/mind.js?v=cb66de6a",
+"./core/net.js":"./core/net.js?v=83a045c0",
+"./core/pack.js":"./core/pack.js?v=aee55989",
+"./core/purge.js":"./core/purge.js?v=3b732036",
+"./core/ride.js":"./core/ride.js?v=ff187ec0",
+"./core/save.js":"./core/save.js?v=8831469c",
+"./core/sim.js":"./core/sim.js?v=cc0ef940",
+"./core/staging.js":"./core/staging.js?v=36bbe7f5",
+"./core/tuning.js":"./core/tuning.js?v=6115336a",
+"./core/util.js":"./core/util.js?v=905aef1f",
+"./js/audio.js":"./js/audio.js?v=9207cdde",
+"./js/cast.js":"./js/cast.js?v=dfb4f108",
+"./js/cues.js":"./js/cues.js?v=bb748324",
+"./js/gfx/actor.js":"./js/gfx/actor.js?v=0adc9c6a",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=f79ffa09",
+"./js/gfx/beast.js":"./js/gfx/beast.js?v=db450445",
+"./js/gfx/build.js":"./js/gfx/build.js?v=fb0b8de8",
+"./js/gfx/clutter.js":"./js/gfx/clutter.js?v=c9012609",
+"./js/gfx/course.js":"./js/gfx/course.js?v=72ec9296",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=790c4ba9",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=80d3bb83",
+"./js/gfx/manifest.js":"./js/gfx/manifest.js?v=686e7c07",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=8a4c466e",
+"./js/gfx/mood.js":"./js/gfx/mood.js?v=64f821f2",
+"./js/gfx/pom.js":"./js/gfx/pom.js?v=1ed95012",
+"./js/gfx/post.js":"./js/gfx/post.js?v=fb1138a9",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=8078f223",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=7ce14923",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=97737d71",
+"./js/gfx/solids.js":"./js/gfx/solids.js?v=9c412bc3",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/world.js":"./js/gfx/world.js?v=beb44800",
+"./js/hud.js":"./js/hud.js?v=9d105c88",
+"./js/input.js":"./js/input.js?v=f0655ce1",
+"./js/live.js":"./js/live.js?v=3d592507",
+"./js/main.js":"./js/main.js?v=41d8485c",
+"./js/synth.js":"./js/synth.js?v=73f51467",
+"./js/trailer.js":"./js/trailer.js?v=192dfd28",
+"./js/ui.js":"./js/ui.js?v=9b422004",
+"./js/view.js":"./js/view.js?v=90868d70",
+"./js/voice.js":"./js/voice.js?v=227e006a"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=41d8485c"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="hudc" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <!-- Every readout lives in a band along the top or bottom edge, so the middle of the view stays clear. -->
+    <div id="top">
+      <div id="lcol">
+        <section id="tl">
+          <div id="chapter" class="lbl"></div>
+          <div id="place"></div>
+          <div id="goal"></div>
+          <div id="progress"></div>
+          <div class="bar thin" id="progbar" hidden><i></i></div>
+        </section>
+        <div id="dock"></div>
+        <button id="leave" hidden>Move on</button>
+      </div>
+      <div id="rcol">
+        <section id="tr">
+          <div><div id="score">0</div><div id="net" data-s="off">Solo</div></div>
+          <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
+        </section>
+        <div id="stance"><span id="stancename"></span><div class="meter"><i id="stancemark"></i></div></div>
+        <section id="peers"></section>
+        <section id="resolve" hidden><span class="lbl" id="resolvelbl">Conclave resolve</span><div class="bar thin"><i></i></div></section>
+        <div id="toasts" aria-live="polite"></div>
+      </div>
+      <div id="ccol">
+        <section id="boss" hidden><div id="bossname"></div><div class="bar boss"><b></b><i></i></div></section>
+        <section id="banner" aria-live="polite"><div class="lbl" id="bkick"></div><div id="btitle"></div><div id="bsub"></div></section>
+        <div id="callout" hidden></div>
+        <div id="caption" hidden></div>
+        <div id="tdock"></div>
+      </div>
+    </div>
+    <div id="bot">
+      <section id="vitals" hidden>
+        <div class="vrow"><span class="lbl">Vigour</span><div class="bar hp"><b></b><i></i></div><output id="hpv">100</output></div>
+        <div class="vrow" id="willrow"><span class="lbl" id="willlbl">Will</span><div class="bar will"><i></i></div><output id="willv">100</output></div>
+        <div class="vrow" id="perilrow" hidden><span class="lbl">Peril</span><div class="bar peril"><i></i></div><output id="perilv">0</output></div>
+        <div id="abilities"></div>
+      </section>
+      <div id="bcol">
+        <div id="hint" hidden></div>
+        <button id="prompt" hidden></button>
+      </div>
+    </div>
+
+    <div id="touch" data-game-controls hidden>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="pad">
+        <button data-act="strike" aria-pressed="false"><span>Strike</span></button>
+        <button data-act="shoot" aria-pressed="false"><span>Fire</span></button>
+        <button data-act="dodge" aria-pressed="false"><span>Dodge</span></button>
+        <button data-act="will" aria-pressed="false"><span>Will</span></button>
+        <button data-act="forbid" aria-pressed="false"><span>Warp</span></button>
+        <button data-act="walk" aria-pressed="false"><span>Sneak</span></button>
+        <button data-act="ping" aria-pressed="false" hidden><span>Signal</span></button>
+      </div>
+    </div>
+
+    <section id="talk" hidden>
+      <div class="talktext"><div id="speaker"></div>
+      <p id="line" aria-live="polite"></p></div>
+      <div class="talkbar"><div class="talkopts"><button id="skip" class="ghost">Skip</button><button id="replay" class="ghost" hidden title="Replay this line (V)">Replay</button><button id="autovoice" class="ghost" hidden aria-pressed="true" title="Continue automatically after each spoken line">Auto</button></div><button id="next" class="primary">Continue</button></div>
+    </section>
+
+    <section id="panel" hidden></section>
+    <section id="rite" hidden>
+      <div class="ritetext"><div class="lbl" id="ritekind"></div>
+      <h3 id="ritetitle"></h3>
+      <p id="ritetext"></p></div>
+      <div class="riteplay"><div id="ritepad" data-game-controls><canvas id="ritec"></canvas></div>
+      <div id="glyphs"></div>
+      <div class="bar thin"><i id="ritefill"></i></div>
+      <div id="ritehelp"></div></div>
+    </section>
+  </div>
+
+  <section id="card" class="screen" hidden>
+    <div class="cardbox">
+      <div class="lbl" id="ckick"></div>
+      <h2 id="ctitle"></h2>
+      <div id="csub"></div>
+      <div class="row"><button id="cgo" class="primary">Begin</button><button id="cagain" hidden>Restart chapter</button></div>
+    </div>
+  </section>
+
+  <section id="summary" class="screen modal" hidden>
+    <div class="panel wide scroll">
+      <div class="lbl" id="skick"></div>
+      <h2 id="stitle"></h2>
+      <p id="stext"></p>
+      <dl id="sstats"></dl>
+      <div id="sperks"></div>
+      <nav class="menu row"><button id="sgo" class="primary">Continue</button><button id="squit">Title</button></nav>
+    </div>
+  </section>
+
+  <main id="title" class="screen" hidden>
+    <div class="titlebox">
+      <div class="lbl">Ordo Xenos · Case files 240–386.M41</div>
+      <h1>Eisenhorn</h1>
+      <p class="tag">By the authority of the Immortal Emperor. Hunt heresy across a century and a half, and choose what it costs you.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><b>Begin the chronicle</b><small id="playsub"></small></button>
+        <button id="chapters"><b>Chapters</b><small>Every book and story, open from the start</small></button>
+        <button id="purge"><b>The Purge</b><small>Endless waves, shared with up to five others</small></button>
+        <div class="row"><button id="codex">Codex</button><button id="settings">Settings</button><button id="help">Manual</button></div>
+      </nav>
+      <div id="host"></div>
+      <footer id="record"></footer>
+    </div>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <div id="joinlist"></div>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="restart">Restart scene</button>
+        <button id="skipbeat">Skip this scene</button>
+        <div class="row"><button id="codex2">Codex</button><button id="settings2">Settings</button><button id="help2">Manual</button></div>
+        <button id="quit">Save and quit</button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" aria-labelledby="h-chapters">
+    <header><h2 id="h-chapters">Chronicles</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div id="tabs" role="tablist"></div>
+    <div class="scroll"><p id="blurb"></p><ol id="chlist"></ol></div>
+  </dialog>
+  <dialog id="dlg-codex" aria-labelledby="h-codex">
+    <header><h2 id="h-codex">Codex</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help" id="codexbody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Inquisitor's manual</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Investigation</h3>
+      <ul>
+        <li>Walk up to glinting evidence and witnesses to examine them. <b>Psychic sight</b> reveals hidden echoes that are worth double.</li>
+        <li>In <b>deductions</b>, a wrong answer costs points but never blocks you.</li>
+        <li>In <b>interrogations</b>, read the subject's guard and pick the approach that breaks it. Stop the needle in the bright band for full effect. Bad approaches raise tension until the subject shuts down; wait them out, or tear the answer free at a price.</li>
+      </ul>
+      <h3>Combat</h3>
+      <ul>
+        <li>Chain three sword strikes. Striking into incoming fire knocks it back at the shooter.</li>
+        <li>Red shapes on the ground show where a blow will land. Dodge through it at the last instant to slow time, gain Will and open a riposte: your next strikes land harder.</li>
+        <li><b>The Will</b> stuns everyone in front of you, strips psychic shields and breaks a duellist's guard. While sneaking it clouds a guard's mind.</li>
+        <li><b>Forbidden power</b> devastates everything nearby and heals you. Each use pushes you toward radicalism and builds Peril. At full Peril the Warp strikes back. A <b>!</b> beside the Peril bar warns that the next use will overreach.</li>
+      </ul>
+      <h3>Conviction</h3>
+      <ul>
+        <li>Choices, doctrines and forbidden power move you between <b>Puritan</b> and <b>Radical</b>.</li>
+        <li>Puritans take less damage, heal on melee hits and lead a fiercer retinue. Radicals wield stronger, cheaper sorcery. Pragmatists recover Will fastest.</li>
+        <li>Your retinue's trust decides how hard they fight for you. The story's events stand; your verdict at the end is your own.</li>
+      </ul>
+      <h3>Saving</h3>
+      <ul><li>Your progress saves itself as you play: each scene, each line of dialogue and each piece of evidence. Choose <b>Continue</b> to pick up where you left off. A fight left unfinished starts again from its beginning.</li></ul>
+      <h3>The Conclave</h3>
+      <ul>
+        <li>Up to six inquisitors share a live Conclave. Kills, evidence and solved cases fill a shared Resolve. When it is full, everyone receives Sanction: healing and 40% more damage for 15 seconds.</li>
+        <li>Inquisitors in the same scene see each other and share blows and discoveries. Use <b>Reinforce</b> in the pause menu to join another player's scene.</li>
+        <li><b>The Purge</b> is one shared battlefield. While an ally stands, you rise again after falling.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial, non-commercial fan adaptation of Dan Abnett's Eisenhorn omnibus, published by Black Library. Warhammer 40,000 belongs to Games Workshop; this game is not affiliated with or endorsed by them. Some scenes are abridged or omitted. Characters adapted from the Microsoft Rocketbox library (MIT). Animation by Quaternius (CC0) and the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Textures, props and skies from Poly Haven (CC0). Music rendered with the FluidR3 soundfont. Voices are original synthetic performances, Built with Fish Audio (Drama 3), from characters designed with OpenBMB's VoxCPM2 and Zyphra's ZONOS3-Mini (Apache 2.0). Fonts: Cinzel and Alegreya Sans (SIL OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="sigil"></div><div class="lbl" id="loadkicker">Ordo Xenos</div><div id="loadtext">Unsealing the archives</div><div class="bar thin"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>The archives are sealed</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Eisenhorn needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

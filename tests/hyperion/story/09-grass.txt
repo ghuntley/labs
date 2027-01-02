@@ -1,0 +1,42 @@
+= grass | Part Five | Across the Sea of Grass | consul
+
+@ watch | wagon | explore | consul | The Burning Tree
+> goal=Watch the battle overhead, then walk the first watch
+> cast=silenus,kassad,hoyt,masteen,sol
+> mood=night
+> skywar=1
+403*|silenus|"Considering that, all hatred driven hence, the soul recovers radical innocence..."|A Prayer for My Daughter|"My God," says Brawne softly. Sol recognises Yeats. Everyone goes up on deck.
+404*|kassad|Space battle. Cislunar. Fusion weapons.|The Tree|Kassad proposes two-hour watches and the Consul takes the first. Green, violet and orange fireballs light the grass. Masteen points to an ember drifting among them.
+405*|hoyt|They've hit the treeship.|A target of opportunity|The Yggdrasil burns and breaks apart like the last ember in a dying fire. Masteen pulls his cowl forward and goes below without a word.
+406*|kassad|Make a circuit. Keep the lanterns lit. A waste.|The deathwand|Kassad lends the Consul his deathwand, set to tight beam. A storm gathers in the northeast.
+
+@ missing | wagon | investigate | brawne | Number Five
+> goal=Investigate Het Masteen's disappearance
+> cast=hoyt,kassad,silenus,consul,sol
+> mood=storm
+407|consul|We're sailing into a headwind, but we'll reach the mountains before dark.|Golden sunrise|A brief blaze of gold under the storm front, then the colour drains away. The Bridle Range is a smudge on the horizon.
+408*|hoyt|Blood!|The tidy cabin|The bed unslept in, the robe folded, the porthole latched from inside, and blood across deck, bulkhead and ceiling.
+409*|brawne|We don't know anything except that Captain Masteen isn't in his cabin. Search in pairs.|Proof of nothing|Someone may want them to think it was the Shrike. Only Brawne and Kassad are armed.
+410*|brawne|How about you do the logical thing because it's the logical thing to do?|Prom queen|Asked who elected her, Brawne lifts Silenus off the deck one-handed. She carries an ancient automatic pistol. Kassad hands out neural stunners.
+411*|kassad|Nothing larger than a mouse on board.|An hour's search|Sol refuses the stunner while carrying Rachel. Sensors can be fooled, but Brawne guesses Masteen is gone.
+412*|silenus|The Shrike is an edged weapon.|No modern weapon|The Consul's cabin shares a bulkhead with Masteen's and he heard nothing. Hoyt objects to searching private effects.
+413*|consul|Don't touch that!|Seeds of the Eternal Tree|Spare clothes, Muir's Book of Life, and a hundred seedlings Templars must plant on every world. The Möbius cube, a carbon-carbon shell around a zero-point containment field folded back on itself, is still sealed.
+414*|kassad|Of course! An erg!|Force-field creatures|Found near Aldebaran, cat-sized, with piezoelectric nerves in silicon cartilage. They feed on and shape the fields of treeships. This one must be a pup.
+415*|brawne|This was in his robe pocket.|Number five|Hoyt notes ergs are not candidates for salvation. The slip bears the number 5. Silenus suggests someone killed Masteen to trade places.
+! Could the contents of the Möbius cube have killed Masteen? | No, the cube is still sealed | Yes, it exploded | Yes, it was opened in the night
+! What is likely inside the cube? | A young erg | A fusion bomb | Masteen's journals
+416|brawne|I have number six. Let's wait until we're off this damned ship. It smells of death.|Pilgrim's Rest|Sol insists this is different: this is the Shrike Pilgrimage. They dock in midafternoon under storm light.
+
+@ tram | tram | flight | kassad | Over the Bridle Range
+> after=1
+> goal=Ride the tramcar up through the storm and above the clouds
+> vehicle=tram
+> len=1100
+417|kassad|I can see the first five towers. They look intact.|Nine-thousand-metre peaks|The cars normally run even empty to keep the cables free of ice. Kassad wears a thermal camouflage cape, Brawne a trench coat, Silenus shifting furs.
+418|consul|A threadbare greatcoat my wife gave me decades ago.|A week's rations|Hoyt wants a service for Masteen. Brawne admits she doesn't think he is alive. Kassad now carries an assault rifle.
+419|hoyt|Why are we bringing this erg thing with us?|The station|Rust like lichen on the platform. Kassad climbs to the operator's cabin to start the winch.
+420|silenus|I've forgotten how the hell one turns on the heat in this thing.|Eighteen metres of cold steel|The Consul has only seen pictures of the tramway. The car lurches off while Kassad is still on the platform.
+421|brawne|Come on!|The leap|Kassad sprints across the ice and flies like a jaguar. Ten hands haul him in. He had to jam a dead man's brake with a sandbag.
+422|kassad|We won't be stopping on this trip.|Twelve hours|Stew and Hyperion burgundy as snow and cloud swallow the car.
+423|silenus|By God, that's better.|Above the clouds|A hundred and ninety-two pylons, each eighty-three metres tall. The ninety-six-kilometre line peaks over Mount Dryden at 9,246 metres.
+424|brawne|Does everyone want to hear it now? All right.|Sunset over the cloud sea|The sun lights the storm from beneath. Brawne pulls her feet up on the bench and begins.

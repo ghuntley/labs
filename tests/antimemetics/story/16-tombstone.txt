@@ -1,0 +1,173 @@
+= tombstone | Tombstone | 3 | 247-270 | North to Stanmoor, and back through everything Adam lost.
+@ north | North | trek2 | adam | music=void
+% 247
+narr.hollow: All the way north, something tells him to turn himself in. In there he had a place. In there it made sense.
+% 248
+!hold secs=6 kind=resist | Recognise the thought as someone else's
+adam.weary: That isn't me talking. It's frightened I'll manage it. Probably not. But I'll say so anyway.
+adam.determined: Just check this one last thing.
+[vow] adam.determined: I made her a promise on that recording. I keep those.
+[saved] adam.tender: You saved my life. Now it's my turn.
+
+@ stanmoor2 | Stanmoor | stanmoor2 | adam | music=dread
+% 249
+narr.grave: Four square kilometres of concrete in a scouring wind. The ossuary looms over all of it.
++ UO Stanmoor, later | An industrial containment base. Between buildings 8 and 22E a thirty-metre hexagonal shaft under a yellow gantry leads down to vault STM-V00-6183.
+!go shaft | Find the shaft between buildings 8 and 22E
+% 250
+narr.curious: Every blast door opens to Marie Quinn's pass.
+
+@ lock | The last airlock | airlock | adam | music=tense
+adam.anxious: If you're in there, Dr. Hix, and it works, why did you never come out?
+~ sfx clunk
+!use console | Read the console
+file.cold: Six of six nodes charged. Awaiting manual activation.
+% 251
+!use ceiling | Look up
+adam.surprised: Oh. Oh, no.
+~ fx white
+
+@ amplifier | The anchor | amplifier | adam | music=wonder
+% 251-252
+narr.grave: Hix had arrived to an empty vault. His team never made it.
+narr.weary: Within a month he knew no human mind could hold the answer. Within two years, that no one man could build the machine.
++ Years in the vault | Autofactories like standing stones, hundreds of containers of feedstock. Attempts to compress time and to duplicate himself failed. He reset his own memory with D10 amnestic, again and again.
+% 253
+narr.reverent: So he built an anchor instead. A cathedral of pistons and dishes that only had to look as if it worked, and at its heart, one deep armchair.
++ The junction | The amplifier is a stage set: a bridge from physical reality to a machine that exists only as an idea.
+adam.confused[drifting]: Why didn't you use it? What were you waiting for?
+% 254
+narr.awed: Once, mapping the space of ideas, Hix found himself. A tiny figure made of light. He waved, and it waved back. He was the maker. Never the wielder.
+adam.confused: Then who?
+hix.whisper: Hold still.
+~ fx white
+
+@ garden | The barbecue | garden | adam | music=tender
+% 255
+narr.tender: A garden in full sun. Woodsmoke, laughter, a cold bottle in a hand that is whole again.
+~ enter hix near
+hix.amused: Beats the real thing, doesn't it? Ed Hix. You're Adam.
+% 256
+adam.confused: Is this your memory?
+hix.wry: More or less. We met here once. Ten words, tops. I live in places like this now. No trees down there, you see.
+% 257
+hix.anxious[grinning too hard]: The waiting has become a trifle... intolerable.
+!go chairs | Sit with Hix
+hix.sad: You haven't got it. The seed I need. You'd know. You'd be lit up from inside.
+[eulogy] hix.tender: I saw what happened to the little light. That was a kindness, what you said.
+% 258
+?@9 "You're the wrong man."
+> [fetch_it] Then I'll go and fetch it.
+adam.determined: Then tell me where it is and I'll fetch it.
+> [duty+1,stubborn] Use me anyway. {Hix sees the steel in you.}
+adam.angry: I walked across the end of the world to get here. Make do with me.
+hix.sad: I wish I could.
+.
+hix.grave: You can't carry it. No offence. You're the wrong man.
+adam.desperate: There's nobody else!
+~ enter marie bbq
+~ look marie
+hix.sad: She had it.
+% 259
+!go marie blocked | Go to her
+narr.grieving: However he pushes through the crowd, she stays just out of reach.
+adam.grieving: I want to remember her. I can't.
+hix.tender: I know. You're alive, Adam, but only just.
+% 260
+hix.determined: Luckily, we both want exactly the same thing.
+narr.curious: The white injector. He has carried it all this way without knowing why.
+hix.awed: She was thinking a very long way ahead.
+adam.anxious: What does it do?
+hix.grave: What they all do. Returns what you lost. And charges for it.
+?@0 Take the Class Z?
+> [heart+1,for_her] For her. {You hold on to her.}
+adam.determined: If there's any chance of bringing her back, I'll take it.
+> [duty+1,for_all] For everyone still in there. {You hold on to all of them.}
+adam.grave: There are billions of people trapped in those things. Give it here.
+.
+hix.commanding: Focus on her.
+
+@ hallway | Backwards | hallway | adam | music=sad
+% 261
+!find | Walk back down the hall of your life
+* f1 | The long walk | Weeks under a red sky.
+* f2 | The vault | Her pass in your fist.
+* f3 | The empty year | A suit around a hole.
+* f4 | The bedroom floor | The moment she didn't know you.
+narr.sad: Back past the worst night of his life, to two days before it.
+.
++ Class Z, revealed | Itself a Cat. ω Unknown. It runs causality backwards, turning memory into the thing remembered. Production was halted.
+% 262
+hix.urgent: Focus!
+~ sfx crack
+~ fx white
+hix.awed[breathless]: Magic.
+marie.urgent: How long has he got?
+hix.anxious: Minutes.
+marie.warm: Don't stop the sequence. You did good work, Edward. Thank you.
+hix.tender: Take care up there.
+
+@ dawn | 6:35, November | porch | adam | music=tender cast=marie@car
+% 261
+narr.tender: Half past six on a freezing November morning. She is by the car, frowning at her phone.
+% 263
+!go marie | Go to her
+~ look marie
+marie.tender: Then you find me.
+adam.triumphant[laughing through tears]: I find you! If you lose, I come and drag you back. That was the plan!
+marie.wry: I had a hundred plans.
+[kept_z] adam.wry: Geoff hated that you gave me this. Now I see why you did.
+adam.warm: But I was one of them.
+marie.sad: You were. I hated it. I never wanted you anywhere near this. But if all else failed, I had to try.
+?@10 She gambled everything on you.
+> [forgave,heart+1] I'd do it all again. {Marie needed to hear that.}
+adam.tender: And I'd walk every mile of it again.
+> [told_me] You should have told me. {She takes that with her.}
+adam.angry[hurt, loving]: You should have told me. We could have faced it together.
+marie.sad: I know.
+>? [promised] [kept_word] You promised to find me. Close enough.
+adam.amused[through tears]: You did promise to come and find me. I'll allow a technicality.
+.
+% 264
+adam.anxious: Will it work?
+
+~ reveal
+marie.determined: Yes. From here I can see the end. Most of what it is, is the lie that it can't be beaten.
+% 265
+marie.sad: I won't be coming back from up there. I won't be a person any more.
+adam.tender: What's the idea? Just tell me the seed.
+% 266
+marie.reverent: That nobody should have to be afraid. That you deserve to be safe, so you can be who you are. Freedom means no fear.
+adam.tender[fading]: Sounds good.
+marie.tender: I have to go. I love you.
+adam.tender: I love you. It was so good to see you.
+?@10 One last thing to tell her.
+> [sang] You used to sing. {She remembers the tune.}
+adam.warm: You used to sing. All the time. That was the first thing it took. I remember.
+>? [bach] [owed_bach] I still owe you that Bach.
+adam.tender: I never did play you enough Bach.
+>? [mendelssohn] [played_for] I played Mendelssohn for you every night.
+adam.tender: Every night on tour, I played a little Mendelssohn. I never knew who for.
+> [carry_me] Remember me up there. {She will carry you with her.}
+adam.pleading: Wherever you're going, keep a little of me with you.
+.
+~ fx white
+
+@ ascent | WILD LIGHT | ideatic | marie | music=ascent form=fly
+% 267-268
+narr.awed: She rises into the country of every thought. A galaxy of everyone who ever was, and wound through it a second galaxy of what they meant to one another.
++ Ideatic space | Twin spirals: every person and idea, and every relationship between them. At the core, one point joined to all others: humanity.
+!fly n=8 | Gather light from all of humanity
+[oli>=1] morgan.warm[an echo among the stars]: Keep going. You told me I was the best you had.
+[lee>=1] lee.warm[an echo among the stars]: Day two, Chief. Show them.
+[hilton_proud] hilton.warm[an echo among the stars]: I always knew, my dear.
+[ives>=1] ives.determined[an echo among the stars]: Go on. We've got your back.
+% 269
+narr.dread: Above it hangs the thing, turning love to cruelty and safety to terror. It has no voice left. It turns to face her.
+narr.reverent: There are no last words. Only a song she sings to herself.
+!fly n=5 kind=burn | Unmake it
+% 270
+narr.triumphant: In the presence of Wild Light, whole reaches of the enemy turn out never to have been true. The rest folds down to a single red green point, and goes out.
+narr.sad: She cannot stay. Something so bright would bend humanity just as badly.
+!fly n=1 kind=leave | Set a course outward
+narr.reverent: Far below, without fuss, the sun turns yellow again.

@@ -1,0 +1,25 @@
+# 39 | The Last Story | 316-319
+: Return to the Orchid Stair and open the forbidden gate.
+@ garden_night | The Orchid Stair at dusk
++ valka
+> here | Enter the twilight garden | 316
+valka: {awe} It's beautiful.
+~{warm} I have never forgotten her smile in that moment.
+> collect 5 | Walk among the drifting lights | 317
+>>
+valka: {curious} What are they?
+hadrian: {sad} Phasma vigrandi. The fairy lights of Luin. A friend of mine always longed to see them.
+~{sad} The last story I told Cat was the tale of Kharn Sagara. Now her lights marked the road to his gate. Rest well, Cat.
+= Prayer tablets | {curious} Wooden plaques hang from the branches and arches, their writing unknown to me.
+> go | Descend to the serpent door | 318
+& valka: {whisper} I have something. Are you sure about this?
+& hadrian: {wry} Got a better idea?
+& valka: {joke} Several.
+> puzzle cipher | Help Valka open the lock | 319
+valka: {whisper} Hold the lamp steady. This lock is older than your Empire.
+>>
+~{tense} One of Kharn's eyes dropped dead at my feet.
+hadrian: {nervous} Does he know? And the eye?
+valka: {fear} That wasn't me.
+hadrian: {firm} We should move.
+= Closed circuit | {tense} The lock was isolated. Something else had struck down the watching drone.

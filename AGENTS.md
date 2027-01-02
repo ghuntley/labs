@@ -42,6 +42,44 @@ text selection, drag and long-press callouts outside intentional text entry.
 - Suppress `selectstart`, `contextmenu` and `dragstart` except within those fields or `select`. Use `event.composedPath()` for all these exceptions and UI taps, not `event.target.closest()` (targets can be text nodes or nested SVG).
 - Run `node --test tests/games-touch-lock.test.mjs`. Also verify real touch start/move/end, simultaneous controls, scrolling and text entry; `.click()` alone misses lost taps.
 
+## Book and movie adaptations: rendering requirements
+
+Every game adapted from a book or movie must use the rendering techniques
+below. Scale cost down on phones so they stay playable.
+
+### Materials
+
+- PBR materials with hyperrealistic silhouette Parallax Occlusion Mapping
+- Surface imperfections
+- Normal maps
+- Weathering
+- Edge wear
+- Decals
+
+### Lighting
+
+- HDRI lighting
+- Contact shadows
+- Ambient occlusion
+- Bounce light
+- Rim lighting
+- Subsurface scattering
+- Volumetric light
+
+### Geometry
+
+- Micro-bevels
+- Panel seams
+- Silhouette detail
+- Procedural clutter
+
+### Camera & Post
+
+- ACES tone mapping
+- Depth fog
+- Subtle bloom
+- Depth of field
+
 ## New games: Steam Store trailers
 
 Once each new game is deployed, make a 15-second 1080p 60fps Steam Store

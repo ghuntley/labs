@@ -1,0 +1,545 @@
+{"ch": "auxiliaries", "key": "dxg0s8", "voice": "narr", "prompt": "[slow, weighty opening of a war chronicle] Humankind reached the stars and found the same old quarrels waiting there. Hundreds of worlds. Hundreds of wars. And too few who could afford an army.", "seed": 34928}
+{"ch": "auxiliaries", "key": "syhym9", "voice": "narr", "prompt": "[awed, grand narration] So the wars went to whoever could rent one. Iridium hulls. Fusion hearts. Guns that fire at the speed of light.", "seed": 34643}
+{"ch": "auxiliaries", "key": "bxire9", "voice": "narr", "prompt": "[heavy, grave and grim] In twenty-seven oh two, the farmers of Melpomone rose against New Friesland. They grew the bluebright crop. Friesland's companies kept the profit.", "seed": 72018}
+{"ch": "auxiliaries", "key": "fuoqlt", "voice": "noble", "prompt": "[smug, savoring every word with condescension] This is a question of loyalty, not commerce. Level the warehouse district. Let the insurgents see what defiance costs.", "seed": 88280}
+{"ch": "auxiliaries", "key": "kx2m5h", "voice": "narr", "prompt": "[sad, mournful narration] The shells fell long, into the homes of South Landing. More than a thousand civilians died that first day. After that, the whole world was against the invaders.", "seed": 20738}
+{"ch": "auxiliaries", "key": "1v9s0du", "voice": "narr", "prompt": "[dry, knowing amusement] Friesland sent a dozen regiments. Its officers had fine uniforms, fine families, and no idea how to fight.", "seed": 43106}
+{"ch": "auxiliaries", "key": "1ipe3jv", "voice": "narr", "prompt": "[resolute narration] Alois Hammer was different. A commoner, son of a nurse and an insurance man. He offered to raise a regiment of offworld fighters.", "seed": 45609}
+{"ch": "auxiliaries", "key": "40px6b", "voice": "hammer", "prompt": "[steady, addressing new recruits] You've been called the sweepings of the galaxy. I call you the First Auxiliary. Win this war, and Friesland has promised every one of you citizenship.", "seed": 57419}
+{"ch": "auxiliaries", "key": "1kl08sl", "voice": "drummond", "prompt": "[slow, doubtful] Citizenship. On Friesland. You believe that, Commander?", "seed": 50674}
+{"ch": "auxiliaries", "key": "1004913", "voice": "rook", "prompt": "[playful, joking, almost laughing] Floyd, I'd sign for a hot shower. Spin her up. Anvil Six is open for business.", "seed": 86335}
+{"ch": "auxiliaries", "key": "19ndzr", "voice": "drummond", "prompt": "[calm, steady and reassuring] Eight fans under us. She drifts, so lean into your turns.", "seed": 4429}
+{"ch": "auxiliaries", "key": "rh216s", "voice": "rook", "prompt": "[dry, knowing amusement] A hundred and seventy tons, floating on a cushion of air. Try not to park it in a ditch.", "seed": 70412}
+{"ch": "auxiliaries", "key": "ulzpqh", "voice": "rook", "prompt": "[urgent and pressing] Contact! Old Tissen light tanks, coming through the fields.", "seed": 9784}
+{"ch": "auxiliaries", "key": "1qx641z", "voice": "drummond", "prompt": "[calm and steady] Main gun's yours. Put the bolt where it counts.", "seed": 7523}
+{"ch": "auxiliaries", "key": "12mwa1l", "voice": "ai", "prompt": "[calm and steady] Barrel temperature rising. Nitrogen purge cycling.", "seed": 26802, "fx": "ai"}
+{"ch": "auxiliaries", "key": "1s5swmh", "voice": "rook", "prompt": "[sharp warning] Buzzbombs in the trees! Hear that droning? That's trouble.", "seed": 53718}
+{"ch": "auxiliaries", "key": "htdq9c", "voice": "ai", "prompt": "[calm and steady] Automatic defence strips armed. Close launches are harder to intercept.", "seed": 46817, "fx": "ai"}
+{"ch": "auxiliaries", "key": "1nz29x9", "voice": "drummond", "prompt": "[gruff, firm advice] When they light you up, kick the fans and slide clear.", "seed": 64744}
+{"ch": "auxiliaries", "key": "1bzh96q", "voice": "central", "prompt": "[commanding, giving a firm order] Anvil Six, Central. Rebels have dug in along this valley. Sweep with your sensors and flush them out.", "seed": 68171, "fx": "radio"}
+{"ch": "auxiliaries", "key": "17035gv", "voice": "rook", "prompt": "[keen and pleased, lively, steady voice] There they are. Call the rocket hogs if you want it done loud.", "seed": 37744}
+{"ch": "auxiliaries", "key": "1iijh5v", "voice": "hammer", "prompt": "[commanding, giving a firm order] All units, this is Hammer. Their armor is massing beyond the ridge. Break it here.", "seed": 15046, "fx": "radio"}
+{"ch": "auxiliaries", "key": "10n97a4", "voice": "drummond", "prompt": "[determined, with firm conviction] Keep our nose toward them. The thick iron's in front.", "seed": 54260}
+{"ch": "auxiliaries", "key": "19qxub7", "voice": "narr", "prompt": "[grim, grave narration] By the rains, the Army of Melpomone was broken. It was a dirty war. Villages were gassed and families held hostage, and no victory has washed that off the record.", "seed": 22241}
+{"ch": "auxiliaries", "key": "nqxv9a", "voice": "drummond", "prompt": "[heavy, sorrowful sadness] I keep a little wooden saint on my dash. Some nights I can't look at it.", "seed": 83988}
+{"ch": "auxiliaries", "key": "1smenyq", "voice": "narr", "prompt": "[wry, amused storytelling] The regulars came out of their forts to take the credit. By then everyone had another name for the Auxiliaries. They called them Hammer's Slammers.", "seed": 29429}
+{"ch": "starport", "key": "u6f7fn", "voice": "narr", "prompt": "[taut, urgent tension] One year to the day after the landing, Secretary Nicholas Tromp came down to Melpomone. President Smol held the title. Tromp held the power.", "seed": 3908}
+{"ch": "starport", "key": "1pl2usu", "voice": "noble", "prompt": "[cold patrician contempt] Citizenship? For five thousand killers you trained yourself? I won't loose that pack on my world.", "seed": 68738}
+{"ch": "starport", "key": "psadh9", "voice": "hammer", "prompt": "[calm, steady and reassuring] Then keep us together and hire us out. Friesland earns, and my people keep a purpose.", "seed": 30017}
+{"ch": "starport", "key": "2ox6po", "voice": "noble", "prompt": "[cold and controlled] A regiment loyal only to its paymaster is a threat. They will be disarmed, one platoon at a time. Lives are cheap, Colonel.", "seed": 46071}
+{"ch": "starport", "key": "2uwnd9", "voice": "hammer", "prompt": "[icy, menacing calm] Then hear me. We leave at seven with our equipment, and we'll pay for it. If the Guards at the port lay down their arms, they live.", "seed": 23663}
+{"ch": "starport", "key": "z9599q", "voice": "narr", "prompt": "[tense, suspenseful narration] Hammer was cut off inside the port. The Guards had more guns, more tanks, more of everything. But Hammer had once been their executive officer. He knew every habit they had.", "seed": 68175}
+{"ch": "starport", "key": "30dfh6", "voice": "central", "prompt": "[tense and on edge] Anvil Six, hold on the ridge. The hogs are about to knock on the door.", "seed": 51512, "fx": "radio"}
+{"ch": "starport", "key": "1fre7g8", "voice": "central", "prompt": "[urgent but focused, speaking quickly, low and controlled] Their calliopes are shooting down our barrage. Every burst gives away a position. Mark them.", "seed": 62914, "fx": "radio"}
+{"ch": "starport", "key": "k3wscx", "voice": "rook", "prompt": "[gleeful] And look, they've parked the ammunition right beside the guns. Amateurs.", "seed": 7322}
+{"ch": "starport", "key": "1jm8jp4", "voice": "central", "prompt": "[keen and pleased, lively, steady voice] Air cover is down. Guards armor is fleeing the tarmac into the open.", "seed": 82525, "fx": "radio"}
+{"ch": "starport", "key": "1ozxxhh", "voice": "drummond", "prompt": "[determined, with firm conviction] Here they come. Same tanks as ours. Different drivers.", "seed": 56871}
+{"ch": "starport", "key": "14spvi7", "voice": "hammer", "prompt": "[barking a sharp battlefield order] Keep pressing. They've never fought anyone who hits back.", "seed": 55460, "fx": "radio"}
+{"ch": "starport", "key": "e2qki6", "voice": "rook", "prompt": "[excited and eager] Cars are racing ahead! Let's go claim that landing field.", "seed": 16051}
+{"ch": "starport", "key": "1inn6ks", "voice": "narr", "prompt": "[low and grave] Secretary Tromp died in the night. The report blamed Melpomone assassins. Few in the regiment believed it.", "seed": 18142}
+{"ch": "starport", "key": "j1a4dc", "voice": "steuben", "prompt": "[sly, insinuating, savoring a secret] A tragic business. The Colonel's freighter is on approach, by the way. Do try to look presentable.", "seed": 6803}
+{"ch": "starport", "key": "1pc89q8", "voice": "rook", "prompt": "[uneasy whisper] That's Joachim Steuben. The Colonel's aide. Don't stare at him.", "seed": 15724}
+{"ch": "starport", "key": "1se1t3v", "voice": "narr", "prompt": "[proud, triumphant narration] At seven sharp the freighter settled among the wrecks. The First Auxiliary was finished. Hammer's Slammers lifted for the stars.", "seed": 14268}
+{"ch": "york", "key": "m1srsk", "voice": "narr", "prompt": "[dry, knowing amusement] The first paying contract looked a great deal like the last war. On York, the jungle grew the makings of a hundred medicines, and the Central Marketing Board wanted its cut.", "seed": 24793}
+{"ch": "york", "key": "19n14nw", "voice": "narr", "prompt": "[pensive, working it out aloud] The harvesters sold straight to passing traders. The Board objected. The harvesters shot back, and the Board hired the Slammers.", "seed": 81632}
+{"ch": "york", "key": "18qqnd1", "voice": "drummond", "prompt": "[irritated and impatient] Can't take a blower tank in there. Trees are too thick. It's combat cars today.", "seed": 79565}
+{"ch": "york", "key": "189dy4z", "voice": "rook", "prompt": "[playful, joking, almost laughing] Thirty tons, three tribarrels, open roof. Lovely breeze. Occasional bullets.", "seed": 34610}
+{"ch": "york", "key": "1p8gkcn", "voice": "vet", "prompt": "[flat and clinical] We have a prisoner in the chair. Griffiths rides along inside his head. Follow every tunnel he remembers.", "seed": 19262}
+{"ch": "york", "key": "16lpdsw", "voice": "lt", "prompt": "[worried and tense, uneasy, steady voice] It splits. Every fork, I'm in all of them at once. Get me out of this helmet.", "seed": 50072}
+{"ch": "york", "key": "l3a17q", "voice": "central", "prompt": "[commanding, giving a firm order] Anvil Six, walk the supply column up the valley track. Harvester militia are active.", "seed": 53355, "fx": "radio"}
+{"ch": "york", "key": "hzea6g", "voice": "rook", "prompt": "[alert and urgent, tense, steady voice] Ambush, both sides. Burn back the brush.", "seed": 34908}
+{"ch": "york", "key": "5omh9j", "voice": "drummond", "prompt": "[calm, steady and reassuring] First bolt clears the leaves. Second one gets through.", "seed": 38348}
+{"ch": "york", "key": "1972mpg", "voice": "central", "prompt": "[commanding, giving a firm order] Militia gun pits are covering the ford. Sweep for them and knock them out.", "seed": 57663, "fx": "radio"}
+{"ch": "york", "key": "9x4gln", "voice": "foe2", "prompt": "[fierce defiance, low and controlled] You sold your guns to the Board. This jungle feeds our children.", "seed": 13399, "fx": "radio"}
+{"ch": "york", "key": "1yn0fzj", "voice": "narr", "prompt": "[sad, mournful narration] What ended the war on York was not fought in the open. Guided by what the interrogation teams took from prisoners' minds, the guns fell on people who had no shelter from them.", "seed": 49557}
+{"ch": "york", "key": "x6fhbb", "voice": "lt", "prompt": "[hollow, barely holding together] I saw his little girl. In his memories. I can't stop seeing her.", "seed": 85967}
+{"ch": "york", "key": "xiwblg", "voice": "drummond", "prompt": "[low and heavy] Lord and martyrs. What are we doing out here.", "seed": 12952}
+{"ch": "york", "key": "e7mcei", "voice": "narr", "prompt": "[slow, chilling dread] Hammer gave command of those teams to Joachim Steuben. In time they became the White Mice. The regiment drew its first pay, and learned what it had cost.", "seed": 31158}
+{"ch": "weststar", "key": "3wvumb", "voice": "narr", "prompt": "[tense, suspenseful narration] West-star was rich, divided, and crawling with hired guns. One side brought in the Hoplites of the Gorgon Cluster. The elected government, with money from Hagener, brought in the Slammers.", "seed": 14923}
+{"ch": "weststar", "key": "1fsi0dm", "voice": "narr", "prompt": "[sly, insinuating, savoring a secret] The regiment dropped on the night side and went straight to the front. The Hoplites never noticed.", "seed": 56048}
+{"ch": "weststar", "key": "rqblls", "voice": "officerf", "prompt": "[crisp briefing] Morag's Crossing. The only bridge on the Abbot River that will bear their tanks. Above it sits a fort called the South Rock.", "seed": 12919}
+{"ch": "weststar", "key": "n9yyav", "voice": "officerf", "prompt": "[tense and on edge] Drones show Hoplite artillery moving up with gas rounds. They mean to poison the garrison and stroll across.", "seed": 27688}
+{"ch": "weststar", "key": "6eemjd", "voice": "officerf", "prompt": "[determined, with firm conviction] Cars hide behind the hills south of the road. The tanks, Living Legend and Paper Doll, wait inside the fort.", "seed": 73936}
+{"ch": "weststar", "key": "11t0h1p", "voice": "drummond", "prompt": "[calm and steady] Water's nothing to a car. Tracks have to use the bridge. Remember that.", "seed": 16696}
+{"ch": "weststar", "key": "12ctxx4", "voice": "officerf", "prompt": "[hurried, breathless urgency] Launch detected! Tribarrels on air defence. Not one of those rounds reaches the Rock!", "seed": 61020, "fx": "radio"}
+{"ch": "weststar", "key": "13t0buv", "voice": "rook", "prompt": "[triumphant] Splash one! Keep them falling!", "seed": 78595}
+{"ch": "weststar", "key": "oglvqs", "voice": "officerf", "prompt": "[urgent and pressing] They've spotted us. Tank hunters, and they're faster than we are. Run for the river!", "seed": 32089, "fx": "radio"}
+{"ch": "weststar", "key": "8ma27v", "voice": "rook", "prompt": "[natural and engaged] That is a lot of angry metal in my mirror!", "seed": 67903, "temp": 0.8, "top_p": 0.8}
+{"ch": "weststar", "key": "pkx3ob", "voice": "central", "prompt": "[proud and elated, with satisfaction, low and controlled] Living Legend and Paper Doll opening fire. Lead and rear vehicles are hit. The rest are trapped on the span.", "seed": 20035, "fx": "radio"}
+{"ch": "weststar", "key": "1vio34s", "voice": "officerf", "prompt": "[alert and urgent, tense, low and controlled] Living Legend's taken a bad hit. Pour it on.", "seed": 48462, "fx": "radio"}
+{"ch": "weststar", "key": "xwygtb", "voice": "officerf", "prompt": "[commanding, giving a firm order] Now swing around behind them. I want that battery and its command post.", "seed": 11285, "fx": "radio"}
+{"ch": "weststar", "key": "15t7prp", "voice": "pritchard", "prompt": "[tired young soldier, hopeful] Name's Pritchard. Danny. My outfit didn't make it through the war. I hear your colonel's hiring.", "seed": 77353}
+{"ch": "weststar", "key": "1i36aac", "voice": "rook", "prompt": "[warm and friendly] Can you drive, farm boy?", "seed": 12194}
+{"ch": "weststar", "key": "lhsmzz", "voice": "pritchard", "prompt": "[quiet pride] I can learn. And I won't be looking back.", "seed": 51233}
+{"ch": "weststar", "key": "1wysxfx", "voice": "narr", "prompt": "[warm storytelling] Few companies came out of West-star whole. The Slammers did, and filled their empty seats with the survivors of those that hadn't.", "seed": 52362}
+{"ch": "squires", "key": "dzqsuh", "voice": "narr", "prompt": "[dry, knowing amusement] The settlers of Squire's World skipped straight from grumbling to hiring mercenaries. The Trident Federation took one look at the Slammers and decided to wait.", "seed": 72569}
+{"ch": "squires", "key": "1ulqvko", "voice": "lt", "prompt": "[anxious rush] Top, how long after we open up before their satellites trace us? This plastic cap won't hide a firebase forever.", "seed": 38840}
+{"ch": "squires", "key": "1q1gdw9", "voice": "vet", "prompt": "[exhausted, with a tired sigh in the voice] [sighs] That's why we have combat cars, Bon-marshay.", "seed": 78486}
+{"ch": "squires", "key": "1fxw68z", "voice": "narr", "prompt": "[gentle curiosity] In the southern jungle lived a people no one had asked about. Small, scaled climbers, bound to the great trees. They carried pollen from crown to crown, because the wind there never blew hard enough.", "seed": 61743}
+{"ch": "squires", "key": "1xtzn15", "voice": "vet", "prompt": "[taut, urgent tension] Firebase Bolo's gone quiet. Take a car down the cut and bring our people out.", "seed": 29817}
+{"ch": "squires", "key": "i084u4", "voice": "rook", "prompt": "[nervous and uneasy] The canopy's moving. There's no wind, Floyd.", "seed": 79750}
+{"ch": "squires", "key": "5uyppj", "voice": "drummond", "prompt": "[tense and on edge] I know. Keep driving.", "seed": 37652}
+{"ch": "squires", "key": "o1479i", "voice": "ai", "prompt": "[calm and steady] Movement in the trees on every side. Weapons hold is in effect.", "seed": 76848, "fx": "ai"}
+{"ch": "squires", "key": "tsiv3n", "voice": "rook", "prompt": "[anxious and flustered] They're watching us. Hundreds of them. Just find our people.", "seed": 48976}
+{"ch": "squires", "key": "7runbg", "voice": "vet", "prompt": "[urgent but focused, speaking quickly, low and controlled] Got three alive under the aid bunker. Hold still while we load them.", "seed": 44395, "fx": "radio"}
+{"ch": "squires", "key": "vw7uta", "voice": "drummond", "prompt": "[strained] They're in the branches all around. Don't stop. Don't shoot. Just go.", "seed": 2559}
+{"ch": "squires", "key": "16snkl9", "voice": "rook", "prompt": "[pleading] Almost there. Almost there!", "seed": 28647}
+{"ch": "squires", "key": "1pua47f", "voice": "narr", "prompt": "[slow, sorrowful] Elsewhere on that continent, when the clans attacked in their thousands, the regiment answered with gas. Twenty-eight clans died. The forest they tended began to die with them.", "seed": 61365}
+{"ch": "squires", "key": "wccoqf", "voice": "drummond", "prompt": "[natural and engaged] Wasn't their war. Wasn't even their quarrel.", "seed": 4977, "temp": 0.8, "top_p": 0.8}
+{"ch": "squires", "key": "1ifmrnp", "voice": "narr", "prompt": "[dry irony] Squire's World ran out of money soon after. The Slammers left, the Federation returned, and the only lasting casualties were the ones who had lived there first.", "seed": 10610}
+{"ch": "bailey", "key": "o80vmi", "voice": "narr", "prompt": "[exhausted, with a tired sigh in the voice] Bailey's World was the kind of war soldiers hate. Two governments, both armed, both timid, and a client who scattered the Slammers along the line like fence posts.", "seed": 69743}
+{"ch": "bailey", "key": "w3m5rn", "voice": "slick", "prompt": "[icy, menacing calm] Lieutenant. Sitting here won't save those Federals. We ought to go out and finish this.", "seed": 19027}
+{"ch": "bailey", "key": "dkaa7v", "voice": "broglie", "prompt": "[firm, patient] A soldier follows orders, Slick. Heroes riding off alone went out four thousand years ago.", "seed": 57247}
+{"ch": "bailey", "key": "1v7luyv", "voice": "slick", "prompt": "[dripping with contempt and disgust] Then it's a dull age we live in.", "seed": 4741}
+{"ch": "bailey", "key": "150azhc", "voice": "narr", "prompt": "[taut, urgent tension] That night the Republicans came up the east slope in force.", "seed": 74510}
+{"ch": "bailey", "key": "gl2m94", "voice": "broglie", "prompt": "[commanding, giving a firm order] Anvil Six, anchor the left with me. Steady volleys. Make every shot count.", "seed": 61245, "fx": "radio"}
+{"ch": "bailey", "key": "1d1mken", "voice": "ai", "prompt": "[calm and steady] Three discharges from Broglie's tank. Interval exactly one second.", "seed": 75873, "fx": "ai"}
+{"ch": "bailey", "key": "1vkhkil", "voice": "slick", "prompt": "[keen and pleased, lively, steady voice] There goes their flank. I'm going through.", "seed": 49074, "fx": "radio"}
+{"ch": "bailey", "key": "1sytte6", "voice": "broglie", "prompt": "[controlled anger, firm and forceful, steady voice] Des Gree-uh, hold your position. Slick.", "seed": 76863, "fx": "radio"}
+{"ch": "bailey", "key": "bkmdyp", "voice": "central", "prompt": "[sly, insinuating, savoring a secret] Since someone's opened a hole, use it. Seize that firebase. Intelligence wants to know who's supplying these guns.", "seed": 10656, "fx": "radio"}
+{"ch": "bailey", "key": "134lbso", "voice": "central", "prompt": "[triumphant] Their offworld supplier has been persuaded to sell to us instead. The ring of steel is running dry. Advance on the capital!", "seed": 84484, "fx": "radio"}
+{"ch": "bailey", "key": "o7yy15", "voice": "broglie", "prompt": "[pensive, working it out aloud] If he'd once do as he's told, he'd be the finest soldier I ever served with.", "seed": 10435}
+{"ch": "bailey", "key": "1o4ha5v", "voice": "narr", "prompt": "[quiet foreshadowing] Slick Des Gree-uh was the best tank commander in the galaxy, and the worst soldier. He and Lucas Broglie would be measuring themselves against each other for years.", "seed": 37829}
+{"ch": "primavera", "key": "gd40xy", "voice": "narr", "prompt": "[lyrical] In spring, Primavera's seas glitter like scattered jewels and the air smells of jasmine.", "seed": 70188}
+{"ch": "primavera", "key": "10d0p42", "voice": "narr", "prompt": "[weary narration] The Slammers came in winter. Grey fog, twelve battalions of mercenaries, and a rising in the river deltas.", "seed": 51646}
+{"ch": "primavera", "key": "15v4ckz", "voice": "lt", "prompt": "[commanding, giving a firm order] Fencing Master and Blue Steel, with you in support. We sweep twenty klicks up the western arm after one damaged rebel hovercraft.", "seed": 13464}
+{"ch": "primavera", "key": "rvp5ok", "voice": "lt", "prompt": "[calm and steady] We've got a blower tank sitting on Baffin Island to cover our sky.", "seed": 69561}
+{"ch": "primavera", "key": "1x0fbt", "voice": "ai", "prompt": "[calm and steady] Traces of engine oil and fuel on the water. Trail confirmed.", "seed": 40375, "fx": "ai"}
+{"ch": "primavera", "key": "1bwwgsm", "voice": "sgt", "prompt": "[irritated and impatient] Hold up! The jeep's fans are choked solid with copweed. It'll take hours to cut free.", "seed": 104, "fx": "radio"}
+{"ch": "primavera", "key": "1i9mjpp", "voice": "lt", "prompt": "[commanding, giving a firm order] Leave three skimmers with it. The rest of us push on.", "seed": 38751, "fx": "radio"}
+{"ch": "primavera", "key": "1edg5zj", "voice": "sgt", "prompt": "[urgent whisper] Lieutenant, there's a whole column moving on a sunken road behind you. That leaking boat is bait.", "seed": 45911, "fx": "radio"}
+{"ch": "primavera", "key": "1l4nomx", "voice": "lt", "prompt": "[pensive, working it out aloud] One jaw behind, one ahead. Baffin, put a few rounds over the reeds. Let's see who flinches.", "seed": 70599, "fx": "radio"}
+{"ch": "primavera", "key": "yxw8ql", "voice": "rook", "prompt": "[astonished disbelief] Look at them run! Right across the clearing.", "seed": 62654}
+{"ch": "primavera", "key": "5gb2wu", "voice": "lt", "prompt": "[firm, steady authority, low and controlled] All cars, about face. Hit the ones behind us before the trap closes.", "seed": 40157, "fx": "radio"}
+{"ch": "primavera", "key": "o5o9wv", "voice": "lt", "prompt": "[excited and eager] Now the boat. I want it in one piece.", "seed": 78200, "fx": "radio"}
+{"ch": "primavera", "key": "1alu8ov", "voice": "sgt", "prompt": "[laughing] [laughs] Loaded our broken jeep onto their boat and drove the pair home. Prize money!", "seed": 89900}
+{"ch": "primavera", "key": "cxsxl5", "voice": "narr", "prompt": "[restrained] The rising in the deltas was crushed. The next spring the air was warm again, and in places it still carried the taint of gas.", "seed": 9067}
+{"ch": "pohwiel", "key": "nozvw3", "voice": "narr", "prompt": "[grim, grave narration] Three years the farmers and the traders of Po-veel had bled each other. Then the Trade Cartel hired five cheap regiments, and the Farm Bloc emptied its treasury for three months of the Slammers.", "seed": 67368}
+{"ch": "pohwiel", "key": "18rk9u8", "voice": "foe", "prompt": "[smug, savoring every word with condescension] Five regiments against one. Today we find out if Hammer's peacocks are worth the price.", "seed": 83752}
+{"ch": "pohwiel", "key": "1ina0r6", "voice": "central", "prompt": "[commanding, giving a firm order] Anvil Six, the Cartel's ring around the capital breaks today. You are the spearhead.", "seed": 81629, "fx": "radio"}
+{"ch": "pohwiel", "key": "124r0kd", "voice": "rook", "prompt": "[jokey and playful, grinning] Five regiments! Shame they bought the budget ones.", "seed": 36594}
+{"ch": "pohwiel", "key": "18ta60h", "voice": "drummond", "prompt": "[seething bitterness] This was wheat once. Good soil. Look what they've done to it.", "seed": 28171}
+{"ch": "pohwiel", "key": "10bcn06", "voice": "central", "prompt": "[taut, urgent tension] Convoy moving through the village ahead. Watch the barns. Something's off.", "seed": 23350, "fx": "radio"}
+{"ch": "pohwiel", "key": "1m5cxhp", "voice": "margritte", "prompt": "[urgent and firm, low and controlled] Slammers. Guns in the hay barn, laid on your road. Get down.", "seed": 29588, "fx": "radio"}
+{"ch": "pohwiel", "key": "r11ee7", "voice": "rook", "prompt": "[surprised] Who was that on our channel?", "seed": 925}
+{"ch": "pohwiel", "key": "f5q52l", "voice": "margritte", "prompt": "[icy, menacing calm] That was for Georg.", "seed": 75027, "fx": "radio"}
+{"ch": "pohwiel", "key": "1xv04n4", "voice": "margritte", "prompt": "[numb, steady] My husband is dead. They killed him and set their guns among our homes. I took one of those guns and turned it around.", "seed": 62698}
+{"ch": "pohwiel", "key": "sk9s2n", "voice": "margritte", "prompt": "[hard] There's nothing left for me here. Wherever you're going, I'm coming. You can use someone like me.", "seed": 24924}
+{"ch": "pohwiel", "key": "s1e2hf", "voice": "pritchard", "prompt": "[very soft, tender and gentle] We can use a steady hand on the commo. Climb aboard, ma'am.", "seed": 52120}
+{"ch": "pohwiel", "key": "1wq46f", "voice": "narr", "prompt": "[pensive, working it out aloud] Margritte Dee Manzo rode out with the regiment. In time she became the finest communications tech Danny Pritchard ever had.", "seed": 53818}
+{"ch": "curwin", "key": "14lzxnq", "voice": "narr", "prompt": "[wry, amused storytelling] From Po-veel to Curwin. Another farm world, another little war. Only here the enemy had gone underground, into bunkers beneath the fields.", "seed": 45132}
+{"ch": "curwin", "key": "1fg7ywr", "voice": "narr", "prompt": "[warm and affectionate, with a smile in the voice] Rob Jenny had cut stone in the quarries of Burlage. On his first day with the Slammers, one combat car came to fetch him.", "seed": 6773}
+{"ch": "curwin", "key": "t10i5a", "voice": "vet", "prompt": "[dry and deadpan] You're the new man? Big one. Take the wing gun and try not to fall off.", "seed": 38966}
+{"ch": "curwin", "key": "16nr455", "voice": "jenne", "prompt": "[playful, joking, almost laughing] Yes, Sergeant! Beats hauling rock, I reckon.", "seed": 19771}
+{"ch": "curwin", "key": "vruld7", "voice": "vet", "prompt": "[pensive, working it out aloud] Life's a forge, boy. The hammer beats you down to what's real. Then you get to decide if you like it.", "seed": 86151, "fx": "radio"}
+{"ch": "curwin", "key": "17e10v0", "voice": "vet", "prompt": "[taut, urgent tension] Hold it. Magnetics just twitched. There's a bunker in that gully. Burn it out.", "seed": 49785, "fx": "radio"}
+{"ch": "curwin", "key": "s0pbdm", "voice": "vet", "prompt": "[startled, sharp and alert, low and controlled] Satchel charges. They're coming out of the corn.", "seed": 90902, "fx": "radio"}
+{"ch": "curwin", "key": "pfnsr5", "voice": "jenne", "prompt": "[startled and alarmed, forceful] Veea. They're everywhere.", "seed": 61545, "fx": "radio"}
+{"ch": "curwin", "key": "142nq37", "voice": "vet", "prompt": "[badly wounded, forcing words out] Plenum's gone. We're stuck. Jenny... get on the horn. Call fire on the field.", "seed": 20861, "fx": "radio"}
+{"ch": "curwin", "key": "j7loaw", "voice": "jenne", "prompt": "[pleading] Sergeant, stay with me!", "seed": 13750, "fx": "radio"}
+{"ch": "curwin", "key": "1rkhe5g", "voice": "vet", "prompt": "[last strength] Call it in, boy. That's an order.", "seed": 83988, "fx": "radio"}
+{"ch": "curwin", "key": "18aphfr", "voice": "central", "prompt": "[calm, steady and reassuring] Fire mission received. Rounds inbound. Keep your head down.", "seed": 81057, "fx": "radio"}
+{"ch": "curwin", "key": "q6u34d", "voice": "narr", "prompt": "[sad, mournful narration] The shells walked across the cornfield for a long time. When they stopped, Rob Jenny was the only one left alive.", "seed": 464}
+{"ch": "curwin", "key": "dfpior", "voice": "jenne", "prompt": "[quiet, stunned] First day. I didn't even learn all their names.", "seed": 3225}
+{"ch": "curwin", "key": "ddbwtw", "voice": "narr", "prompt": "[resolute narration] He asked for a transfer to tanks as soon as one came open. He wanted iridium around him after that.", "seed": 16226}
+{"ch": "sulewesi", "key": "zuxsu6", "voice": "narr", "prompt": "[heavy, grave and grim] Sulawesi. Desert, metal, and the biggest war since West-star. The rebels' hired armor was every bit as good as Hammer's, and twice it slipped his traps.", "seed": 40156}
+{"ch": "sulewesi", "key": "4jejmn", "voice": "narr", "prompt": "[wry, amused storytelling] But the story the regiment kept telling was about one lost combat car called Hoola Girl.", "seed": 45975}
+{"ch": "sulewesi", "key": "1fpsbsg", "voice": "sgt", "prompt": "[annoyed, clipped and curt] Sceptre Base moved and took the beacon with it. No satellites, no bearings. Anybody seen a friendly column?", "seed": 84483}
+{"ch": "sulewesi", "key": "1j67rsh", "voice": "lt", "prompt": "[hopeful] Headlights, Sarge! Tracked vehicles. They're waving us in.", "seed": 3485}
+{"ch": "sulewesi", "key": "107mply", "voice": "foe", "prompt": "[hearty, relieved] Ah, combat car! Excellent. My command vehicle is crippled. You will tow me to headquarters, yes?", "seed": 64112}
+{"ch": "sulewesi", "key": "1f592w7", "voice": "sgt", "prompt": "[playing along slowly] Happy to oblige, Major. Hooking up now.", "seed": 46354}
+{"ch": "sulewesi", "key": "bzmsmj", "voice": "drummond", "prompt": "[whisper] Sarge, these coordinates aren't on any of our maps.", "seed": 7992}
+{"ch": "sulewesi", "key": "o39m2o", "voice": "sgt", "prompt": "[whisper through a smile] Smile and keep towing. I think we joined the wrong parade.", "seed": 49819, "fx": "radio"}
+{"ch": "sulewesi", "key": "aa584m", "voice": "foe", "prompt": "[warm and affectionate, with a smile in the voice] No entry codes? Don't worry. I talk to the gate myself.", "seed": 84217, "fx": "radio"}
+{"ch": "sulewesi", "key": "nz9rg2", "voice": "lt", "prompt": "[whisper] That's a rebel firebase. Artillery, calliopes, the lot.", "seed": 72674, "fx": "radio"}
+{"ch": "sulewesi", "key": "1ffz3xc", "voice": "sgt", "prompt": "[low and quick] Cut the cable. Put the major over the side, gently. Then everybody fires.", "seed": 5521, "fx": "radio"}
+{"ch": "sulewesi", "key": "1wbzhk4", "voice": "sgt", "prompt": "[keen and pleased, lively, low and controlled] Light it up. Hit the rocket stacks.", "seed": 48974, "fx": "radio"}
+{"ch": "sulewesi", "key": "13qfot7", "voice": "sgt", "prompt": "[urgent but focused, speaking quickly] Don't stop to admire it! Through and out!", "seed": 25660, "fx": "radio"}
+{"ch": "sulewesi", "key": "15ehxie", "voice": "lt", "prompt": "[baffled bewilderment] We shook their hands, Sarge. They're just like us. Why are we killing each other?", "seed": 31623}
+{"ch": "sulewesi", "key": "6e9wbs", "voice": "drummond", "prompt": "[quiet] Maybe somewhere else people need a reason. Not out here.", "seed": 3395}
+{"ch": "sulewesi", "key": "1g4ylke", "voice": "narr", "prompt": "[weary narration] The rebel leader died, his cause split apart, and the war simply ended. The Slammers had won, and were worn down to the rivets.", "seed": 27733}
+{"ch": "placida", "key": "bos3pa", "voice": "narr", "prompt": "[dry, knowing amusement] So Hammer went looking for an easy job. The Kyorl had invaded Placida, and throwing them out looked like light work.", "seed": 48382}
+{"ch": "placida", "key": "1f96emf", "voice": "rook", "prompt": "[hopeful, voice lifting with feeling] An easy ticket. I might learn to paint. Take up the lute.", "seed": 16474}
+{"ch": "placida", "key": "nhsr7x", "voice": "drummond", "prompt": "[dry and deadpan] You'll be scraping sand out of the fans.", "seed": 61315}
+{"ch": "placida", "key": "pa6qk6", "voice": "central", "prompt": "[firm, authoritative order, in control] Kyorl armor on the plain. Push them off the approaches to Paradise Port.", "seed": 21329, "fx": "radio"}
+{"ch": "placida", "key": "liflzs", "voice": "central", "prompt": "[annoyed, clipped and curt] They've gone to ground in the mountains. So much for a short contract.", "seed": 5072, "fx": "radio"}
+{"ch": "placida", "key": "1wrl3c0", "voice": "drummond", "prompt": "[weary and drained] Third month of a two week war.", "seed": 56932}
+{"ch": "placida", "key": "1jffiuw", "voice": "narr", "prompt": "[discreet, measured] The real danger waited in the liberty ports. A six-fingered broker called Red Ike was running a cruel racket there, using androids to ruin lonely soldiers and billing their units for the damage.", "seed": 11029}
+{"ch": "placida", "key": "9s731a", "voice": "merc", "prompt": "[oily charm] Accidents happen, my friends. Sign for the breakage, and we say no more.", "seed": 4628}
+{"ch": "placida", "key": "z07kye", "voice": "narr", "prompt": "[cold, chilling narration] One night a mob of soldiers marched on Ike's house. Had a Slammer killed a civilian there, the Bonding Authority would have struck the regiment off.", "seed": 16659}
+{"ch": "placida", "key": "kj33w", "voice": "pritchard", "prompt": "[urgent authority, low and controlled] Nobody touches him. You want to hand them the whole regiment? Guns down.", "seed": 31009}
+{"ch": "placida", "key": "14uzp3j", "voice": "narr", "prompt": "[dry, ironic narration] In the end another civilian settled accounts with Red Ike. The easy ticket had cost more than anyone planned.", "seed": 54738}
+{"ch": "emporion", "key": "1hv7yrh", "voice": "narr", "prompt": "[dry, knowing amusement] The King of Emporion had three troubles. Most of his people wanted him gone. His enemies held the badlands. And his treasurer was his cousin.", "seed": 26698}
+{"ch": "emporion", "key": "1ti0yhu", "voice": "official", "prompt": "[airy reassurance, low and controlled] The treasury is perfectly sound, Colonel. Fight on. Spare no expense.", "seed": 81202}
+{"ch": "emporion", "key": "1vrn2oo", "voice": "rook", "prompt": "[annoyed, clipped and curt] Dust, mesas, and more dust. Can't see a thing.", "seed": 4053}
+{"ch": "emporion", "key": "1u2a979", "voice": "ai", "prompt": "[calm and steady, composed synthetic assistant] Visibility poor. Recommend sensor sweep.", "seed": 36729, "fx": "ai"}
+{"ch": "emporion", "key": "3pspwv", "voice": "pritchard", "prompt": "[firm, authoritative order, in control] Their fort's on that plateau. Work around the flank and hit it together.", "seed": 23286, "fx": "radio"}
+{"ch": "emporion", "key": "1o0oqsi", "voice": "official", "prompt": "[stammering] A trifling discrepancy in the accounts. Perhaps a few weeks' delay in payment?", "seed": 48650, "fx": "radio"}
+{"ch": "emporion", "key": "jp9rqu", "voice": "hammer", "prompt": "[cold and controlled] All units, Hammer. The client is broke. We're leaving.", "seed": 41089, "fx": "radio"}
+{"ch": "emporion", "key": "n28p7v", "voice": "rook", "prompt": "[caught off guard, surprised, low and controlled] We're just going? We were winning.", "seed": 17485}
+{"ch": "emporion", "key": "1p1duiu", "voice": "pritchard", "prompt": "[bone-dry, deadpan irony] No pay, no play. It's the one rule that never changes.", "seed": 64302, "fx": "radio"}
+{"ch": "emporion", "key": "1ifdt1m", "voice": "narr", "prompt": "[grim, grave narration] The League poured through the gap before the dust had settled. The Kingdom of Emporion did not outlive its credit.", "seed": 88920}
+{"ch": "thrush", "key": "1o4udgv", "voice": "narr", "prompt": "[awed, grand narration] Seven hundred thousand years ago, on the frozen world of Thrush, the Gedel raised a place called Starhome. Then they vanished, and no one knows where.", "seed": 17035}
+{"ch": "thrush", "key": "1uf8f9", "voice": "narr", "prompt": "[grim, grave narration] Now two sects claimed it. The Densonites held the shrines and swore no unbeliever would pass. Their rivals hired Hammer.", "seed": 2906}
+{"ch": "thrush", "key": "1p4kfhq", "voice": "pritchard", "prompt": "[taut, urgent tension] Sergeant-Commander Pritchard. You've got my flank today, Anvil. Stay close.", "seed": 56859}
+{"ch": "thrush", "key": "usrlnx", "voice": "pritchard", "prompt": "[disbelief, low and controlled] Aircraft? Against powerguns? Those are converted cargo haulers.", "seed": 74635, "fx": "radio"}
+{"ch": "thrush", "key": "8a5mv2", "voice": "ai", "prompt": "[calm and steady, composed synthetic assistant] Nuclear warheads inbound. Damper field is holding. Warheads inert.", "seed": 81406, "fx": "ai"}
+{"ch": "thrush", "key": "h7ok0d", "voice": "pritchard", "prompt": "[slow, chilling dread] They threw atomics at a regiment with its dampers up. What kind of faith is that?", "seed": 17973, "fx": "radio"}
+{"ch": "thrush", "key": "oe1fhg", "voice": "pritchard", "prompt": "[firm, authoritative order, in control] Armor coming down the valley. Hold the line with me.", "seed": 20532, "fx": "radio"}
+{"ch": "thrush", "key": "12x6kgs", "voice": "central", "prompt": "[cold and controlled] Densonite guns are firing from among the shrines. Level the position.", "seed": 12698, "fx": "radio"}
+{"ch": "thrush", "key": "1eqa2ac", "voice": "pritchard", "prompt": "[pleading quietly, with sorrow] Those are shrines. They're older than anything we've ever built.", "seed": 39852, "fx": "radio"}
+{"ch": "thrush", "key": "1mfvd4u", "voice": "narr", "prompt": "[measured, laying out a hard decision] The Densonite guns stand in front of the oldest spires.", "seed": 14025}
+{"ch": "thrush", "key": "1fedrp", "voice": "pritchard", "prompt": "[overwhelmed with relief] Thank you. We go the long way round.", "seed": 70740}
+{"ch": "thrush", "key": "tfkyxt", "voice": "drummond", "prompt": "[sad and downcast] Guns it is. I'll try to keep it off the spires.", "seed": 32799}
+{"ch": "thrush", "key": "1uin5ka", "voice": "narr", "prompt": "[slow and mournful] Whoever held their fire that day, it was not enough. By nightfall the ground where Starhome had stood was burning, and what had waited out whole ages was gone in an afternoon.", "seed": 11471}
+{"ch": "thrush", "key": "ibc8gc", "voice": "pritchard", "prompt": "[hoarse with grief, low and quiet] Shut it off. Please. Just shut the screen off.", "seed": 8645}
+{"ch": "thrush", "key": "1i9hfds", "voice": "drummond", "prompt": "[very soft, tender and gentle] Kept a chip of that glass. Figured somebody ought to carry a piece away.", "seed": 8743}
+{"ch": "aberdeen", "key": "1dl4aep", "voice": "narr", "prompt": "[grim, grave narration] The fighting spread from Placida to a dozen worlds. On New Aberdeen the factories were already ash when the Commerce Party hired the Slammers.", "seed": 16247}
+{"ch": "aberdeen", "key": "11pc69u", "voice": "central", "prompt": "[urgent but focused, speaking quickly, low and controlled] The First Guards walked into the Greyfriars Chemical Works and found the Highland Cavaliers waiting. They're cut to pieces. Get them out.", "seed": 23722, "fx": "radio"}
+{"ch": "aberdeen", "key": "1ejvx6t", "voice": "rook", "prompt": "[startled, sharp and alert, low and controlled] Lead tank's hit. Snipers in the ruins, Apex Dragoons.", "seed": 76086}
+{"ch": "aberdeen", "key": "4mat21", "voice": "central", "prompt": "[commanding, giving a firm order] Leave the road. Go straight through the buildings.", "seed": 36933, "fx": "radio"}
+{"ch": "aberdeen", "key": "1nnv89s", "voice": "drummond", "prompt": "[grim satisfaction] Always wanted to try that.", "seed": 29420}
+{"ch": "aberdeen", "key": "d9n58r", "voice": "official", "prompt": "[smug and condescending, grounded chest voice] Negative on the artillery. That chemical plant is a strategic asset.", "seed": 21528, "fx": "radio"}
+{"ch": "aberdeen", "key": "1dgy520", "voice": "hammer", "prompt": "[cold and controlled] Then my tanks will reduce its value. Fire on the works.", "seed": 46217, "fx": "radio"}
+{"ch": "aberdeen", "key": "ilrarn", "voice": "rook", "prompt": "[dry, knowing amusement] Well, there's their objection gone up in smoke.", "seed": 72375}
+{"ch": "aberdeen", "key": "19n9l53", "voice": "official", "prompt": "[defeated] Artillery... is released.", "seed": 83566, "fx": "radio"}
+{"ch": "aberdeen", "key": "27t0r7", "voice": "drummond", "prompt": "[taut, urgent tension] Ten meters. I can see the rivets on them.", "seed": 63940}
+{"ch": "aberdeen", "key": "1sacs82", "voice": "central", "prompt": "[reassuring, with energy] Sealed cars coming up from the south. Hold on.", "seed": 64463, "fx": "radio"}
+{"ch": "aberdeen", "key": "rbm1t", "voice": "narr", "prompt": "[grave] The Cavaliers broke and pulled north. Behind them a poisoned cloud rolled out of the burning works and over soldiers on both sides who had no sealed armor.", "seed": 38254}
+{"ch": "aberdeen", "key": "1xb9dku", "voice": "narr", "prompt": "[icy, menacing calm] An inquiry asked whether the Slammers had mixed gas into that barrage. It found nothing it could prove.", "seed": 49554}
+{"ch": "aberdeen", "key": "5cz46v", "voice": "rook", "prompt": "[subdued] Seven months of this. And they gave us a city made of rubble for it.", "seed": 48920}
+{"ch": "yangtze", "key": "1frf9wo", "voice": "narr", "prompt": "[exhausted, with a tired sigh in the voice] Yangtze was meant to be a lightning stroke across the empty Western Wing. Instead, one hired legion after another was thrown into the road.", "seed": 28073}
+{"ch": "yangtze", "key": "ornzg", "voice": "miezierk", "prompt": "[polite concern] Our employers advance comfortably elsewhere while every elite company on the planet queues up to meet us. One does feel somewhat used.", "seed": 55131}
+{"ch": "yangtze", "key": "79agoj", "voice": "rook", "prompt": "[jokey and playful, grinning] Used is fine, Major. Used gets invoiced.", "seed": 59964}
+{"ch": "yangtze", "key": "ukwm8h", "voice": "central", "prompt": "[firm, authoritative order, in control] Thunderbolt elements astride the highway. Clear them.", "seed": 39675, "fx": "radio"}
+{"ch": "yangtze", "key": "1ti0ik3", "voice": "drummond", "prompt": "[weary and drained] Different flag. Same hill.", "seed": 12391}
+{"ch": "yangtze", "key": "15yr6r1", "voice": "ai", "prompt": "[tense and on edge] Concealed coilguns detected near Morobad. Broglie's Legion.", "seed": 2164, "fx": "ai"}
+{"ch": "yangtze", "key": "1ncyty", "voice": "miezierk", "prompt": "[restrained urgency, low and controlled] Their command vehicle is displacing. Catch it, and this whole front comes open.", "seed": 63968, "fx": "radio"}
+{"ch": "yangtze", "key": "cul1sl", "voice": "narr", "prompt": "[resolute narration] With its command gone, the Legion reeled back, and the road to the capital lay open.", "seed": 41762}
+{"ch": "yangtze", "key": "ric9do", "voice": "narr", "prompt": "[thoughtful, reflective narration] Far away, Friesland had begun to forgive. Two old Slammers went home as deserters and walked out pardoned. Soon young Frisian officers were serving tours under Hammer to learn their trade.", "seed": 40861}
+{"ch": "bamberia", "key": "ujdz9k", "voice": "narr", "prompt": "[bone-dry, deadpan irony] On Bamberia the miners rose, the owners hired Hammer, and bankers from Kronstad quietly paid for the miners' mercenaries.", "seed": 11318}
+{"ch": "bamberia", "key": "1uxuhi1", "voice": "central", "prompt": "[taut, urgent tension] The Forty-Eighth Armoured has iridium tanks and ground-skimming flyers. They're holding the flyers back until our guns are busy.", "seed": 70599, "fx": "radio"}
+{"ch": "bamberia", "key": "1niheee", "voice": "slick", "prompt": "[smug, savoring every word with condescension] Let them come to Whenton. I've got a surprise buried in the mud.", "seed": 13821}
+{"ch": "bamberia", "key": "1n6jxxs", "voice": "central", "prompt": "[tense and on edge] Wait for it. Our infantry mined that field in the dark.", "seed": 29875, "fx": "radio"}
+{"ch": "bamberia", "key": "mb3ajd", "voice": "rook", "prompt": "[proud and elated, with satisfaction, low and controlled] They drove right onto it. Look at them scatter.", "seed": 40591}
+{"ch": "bamberia", "key": "gbss6j", "voice": "slick", "prompt": "[icy, menacing calm] Two. Three. Keep them coming.", "seed": 7045, "fx": "radio"}
+{"ch": "bamberia", "key": "17v6m9q", "voice": "ai", "prompt": "[urgent and pressing] Multiple low-flying contacts. Air defence priority.", "seed": 65965, "fx": "ai"}
+{"ch": "bamberia", "key": "1gm7jd0", "voice": "slick", "prompt": "[smug and unhurried] Too late, boys. My turret's free.", "seed": 94417, "fx": "radio"}
+{"ch": "bamberia", "key": "15bhbpd", "voice": "narr", "prompt": "[dry, knowing amusement] The Forty-Eighth died in a morning without costing Hammer a single tank. The Kronstad money vanished by evening.", "seed": 82991}
+{"ch": "bamberia", "key": "1879j24", "voice": "narr", "prompt": "[measured, laying out a hard decision] The contract has passed to one faction of the miners you were fighting.", "seed": 8391}
+{"ch": "bamberia", "key": "che2ns", "voice": "drummond", "prompt": "[warm and affectionate, with a smile in the voice] Same folks we traded shots with in spring. Pass the wrench.", "seed": 43420}
+{"ch": "bamberia", "key": "1n297ud", "voice": "rook", "prompt": "[dry and deadpan] Professional courtesy. Emphasis on the professional distance.", "seed": 42952}
+{"ch": "bamberia", "key": "1c444td", "voice": "narr", "prompt": "[dry, ironic narration] The Slammers stayed six more months, guarding the very miners they had come to beat. Afterward came a forgettable season on Dar al Baheed.", "seed": 20931}
+{"ch": "meridienne", "key": "1fvq133", "voice": "narr", "prompt": "[taut, urgent tension] On scorched Meridian, the northern Brotherhood bought the Thunderbolt Division cheap. The fractious south surprised everyone and bought the Slammers.", "seed": 72025}
+{"ch": "meridienne", "key": "1pd2ndq", "voice": "narr", "prompt": "[slow, chilling dread] Then the north found more money, and hired Broglie's Legion. Lucas Broglie had left to lead it, with Hammer's blessing.", "seed": 54318}
+{"ch": "meridienne", "key": "1o37vv8", "voice": "slick", "prompt": "[simmering] Broglie's out there. I asked for the forward slot. They gave me a repair bay.", "seed": 5365}
+{"ch": "meridienne", "key": "1tplp8f", "voice": "rook", "prompt": "[excited and eager, grounded chest voice] Big and cheap, just like advertised.", "seed": 59982}
+{"ch": "meridienne", "key": "nazmox", "voice": "broglie", "prompt": "[quiet, steely determination] Hammer's people. I'd hoped it would be some other war. Good luck to you.", "seed": 28282, "fx": "radio"}
+{"ch": "meridienne", "key": "1vxgnr4", "voice": "drummond", "prompt": "[heavy, grave and grim] He shoots like one of us. Because he was.", "seed": 35404}
+{"ch": "meridienne", "key": "4rh6ow", "voice": "hammer", "prompt": "[firm, authoritative order, in control] All units. Leave the Notch in the escarpment open. I want them to have a road out, so they can surrender in good order.", "seed": 24143, "fx": "radio"}
+{"ch": "meridienne", "key": "ii6o3h", "voice": "narr", "prompt": "[low, ominous narration] Slick Des Gree-uh had crippled his own tank on the heights above that Notch, and waited.", "seed": 82616}
+{"ch": "meridienne", "key": "u5vcpt", "voice": "central", "prompt": "[alert and urgent, tense, low and controlled] Someone is firing into the Notch. They're retreating. Cease fire.", "seed": 42278, "fx": "radio"}
+{"ch": "meridienne", "key": "g58n0y", "voice": "slick", "prompt": "[empty] Second best, Lucas. You were always second best.", "seed": 78408}
+{"ch": "meridienne", "key": "2jxles", "voice": "narr", "prompt": "[grave] Broglie died in his tank with the men around him. It was no victory. The regiment remembered it as murder, done by one of its own.", "seed": 36426}
+{"ch": "meridienne", "key": "1e4ayr2", "voice": "drummond", "prompt": "[dripping with contempt and disgust] They were leaving. The Colonel gave them a road, and he closed it.", "seed": 75131}
+{"ch": "ambiorix", "key": "1bwqdbs", "voice": "narr", "prompt": "[grim, grave narration] In the mountains above Carcassonne, the Mosite faithful fought a government run by the Church. The Slammers broke them in a season and moved on, leaving one damaged tank behind.", "seed": 9264}
+{"ch": "ambiorix", "key": "gzvpqe", "voice": "vet", "prompt": "[gruff disbelief] Somebody stole Hoodoo. A local mechanic climbed in and drove off with my tank.", "seed": 38943}
+{"ch": "ambiorix", "key": "1egog3u", "voice": "lamartiere", "prompt": "[earnest] I took her for my people. Her main gun is dead, but they will follow her anyway.", "seed": 62127}
+{"ch": "ambiorix", "key": "t5sra2", "voice": "vet", "prompt": "[firm, authoritative order, in control] Follow the fan wash. You can't hide a blower in pine forest.", "seed": 77897, "fx": "radio"}
+{"ch": "ambiorix", "key": "4d8jf7", "voice": "rook", "prompt": "[pensive, working it out aloud] Two trails. One's a decoy. Clever kid.", "seed": 45012}
+{"ch": "ambiorix", "key": "nq4q2o", "voice": "foe", "prompt": "[controlled anger, firm and forceful, steady voice] The tank is a sign from the Lord. No one reaches the shrine.", "seed": 41897, "fx": "radio"}
+{"ch": "ambiorix", "key": "1dquxcz", "voice": "vet", "prompt": "[calm, steady and reassuring] Come on out, son. Nobody's going to hurt you.", "seed": 20684, "fx": "radio"}
+{"ch": "ambiorix", "key": "1pwgp1x", "voice": "lamartiere", "prompt": "[broken whisper] My sister Celine is dead. They spent her life so that I could steal this machine. They called it holy.", "seed": 79617}
+{"ch": "ambiorix", "key": "1r7k3xz", "voice": "vet", "prompt": "[very soft, tender and gentle] Then quit spending yours on them. Regiment needs mechanics. There's a seat on the transport.", "seed": 69412}
+{"ch": "ambiorix", "key": "14lwkqe", "voice": "narr", "prompt": "[quiet] Denis Lamartee-air left Ambiorix with the Slammers. He never prayed to the old cause again, and he never let anyone near him raise a hand to a civilian.", "seed": 76219}
+{"ch": "beresford", "key": "16abilk", "voice": "narr", "prompt": "[taut, urgent tension] Weeks before a dozen nations signed Beresford into one world, General Citizen Amadeus Brown seized the Coastal Republic and sold its spaceport to foreign money.", "seed": 44250}
+{"ch": "beresford", "key": "1802fsk", "voice": "duke", "prompt": "[smug and condescending, grounded chest voice] The Accord is paper. My army is iron. Let the merchants bid for their precious Slammers.", "seed": 48196}
+{"ch": "beresford", "key": "1hgunk9", "voice": "narr", "prompt": "[sly, conspiratorial storytelling] Both sides bid until the regiment was in orbit. The Accord won. And the freighter Amaranth came down hidden in the shadow of another ship.", "seed": 15842}
+{"ch": "beresford", "key": "19dpm6e", "voice": "captain", "prompt": "[nervous and uneasy, grounded chest voice] Bay doors opening at two hundred meters. Try to get your tanks off my deck before somebody notices me.", "seed": 31294}
+{"ch": "beresford", "key": "m3kewx", "voice": "rook", "prompt": "[excited and eager, with restraint] Dropped out of the sky with the fans already screaming. Do that again.", "seed": 16073}
+{"ch": "beresford", "key": "a2igsx", "voice": "central", "prompt": "[urgent and pressing] Silence those shore batteries before they find the Amaranth.", "seed": 12109, "fx": "radio"}
+{"ch": "beresford", "key": "ntzmk1", "voice": "duke", "prompt": "[bluster cracking] Where did they come from? Stop them! Somebody stop them!", "seed": 48971, "fx": "radio"}
+{"ch": "beresford", "key": "1dajdtr", "voice": "hammer", "prompt": "[firm, authoritative order, in control] Eight weeks, start to finish. Finish it.", "seed": 75633, "fx": "radio"}
+{"ch": "beresford", "key": "8g6dql", "voice": "narr", "prompt": "[proud, triumphant narration] Eight weeks after the drop, Slammers tanks crossed the gutted shell of the general's palace, and Beresford signed its Accord.", "seed": 46219}
+{"ch": "oltenia", "key": "mn4ma1", "voice": "narr", "prompt": "[wonder-filled storytelling] The Molts of Oltenia are horned, scaled, and older than any human claim. They step through space the way a man steps through a door.", "seed": 63698}
+{"ch": "oltenia", "key": "6nl818", "voice": "captain", "prompt": "[seething bitterness] The Tribunes say the Molts raid our ranches. My uncle wants a war that never ends. It keeps him in his chair.", "seed": 62833}
+{"ch": "oltenia", "key": "txcgce", "voice": "central", "prompt": "[pensive, working it out aloud] Each jump leaves an electric scar. Sweep for it and you'll see them before they arrive.", "seed": 19602, "fx": "radio"}
+{"ch": "oltenia", "key": "1sb0n67", "voice": "ai", "prompt": "[tense and on edge] Electromagnetic disturbance. Arrival imminent.", "seed": 70940, "fx": "ai"}
+{"ch": "oltenia", "key": "14z2fmv", "voice": "rook", "prompt": "[startled, sharp and alert] It just appeared on top of us!", "seed": 61591}
+{"ch": "oltenia", "key": "1i95azn", "voice": "captain", "prompt": "[firm, authoritative order, in control] Hold the station. My regulars are right behind you.", "seed": 39611, "fx": "radio"}
+{"ch": "oltenia", "key": "1t2sz5k", "voice": "drummond", "prompt": "[anxious and flustered, with feeling] Air tastes like a thunderstorm.", "seed": 14356}
+{"ch": "oltenia", "key": "8o68kw", "voice": "captain", "prompt": "[relieved, hopeful and calm] They're pulling back. They want to talk.", "seed": 67346, "fx": "radio"}
+{"ch": "oltenia", "key": "10nwpe4", "voice": "captain", "prompt": "[determined, with firm conviction] The Molts have offered peace. The Tribunate refused it. So I have removed the Tribunate.", "seed": 78251}
+{"ch": "oltenia", "key": "4y5p8s", "voice": "narr", "prompt": "[icy, menacing calm] Alexander Radescu had the Tribunes shot, his uncle among them, and took their powers for himself. Then he made peace with the Molts, and kept it.", "seed": 15529}
+{"ch": "oltenia", "key": "1q283ck", "voice": "rook", "prompt": "[confused and puzzled] So did we win one for the good side?", "seed": 16249}
+{"ch": "oltenia", "key": "1m6aiaj", "voice": "drummond", "prompt": "[pensive, working it out aloud] We won one. Don't ask me the rest.", "seed": 8468}
+{"ch": "kobold", "key": "8kl5ro", "voice": "narr", "prompt": "[pensive, working it out aloud] Kobold. Narrow valleys, steep woods, and two peoples who had stopped speaking. Friesland and Aurore hired four regiments to keep the peace between them.", "seed": 81827}
+{"ch": "kobold", "key": "1qzk2x3", "voice": "local", "prompt": "[worried and earnest, low and controlled] Leave us the guns. When you go, the men in Portela will still have theirs. It's our lives you're trading away.", "seed": 11310}
+{"ch": "kobold", "key": "nra4ta", "voice": "schilling", "prompt": "[hot, impulsive] He's right. Those are our settlers down there. We can't just watch.", "seed": 53376}
+{"ch": "kobold", "key": "10lhanr", "voice": "pritchard", "prompt": "[weary firmness] Lieutenant Schilling, our contract says nobody here carries powerguns. Nobody.", "seed": 48475}
+{"ch": "kobold", "key": "1o93qpb", "voice": "ai", "prompt": "[tense and on edge] Antitank mines throughout the road corridor. Heavy armor cannot pass.", "seed": 21163, "fx": "ai"}
+{"ch": "kobold", "key": "1n3syaf", "voice": "foe", "prompt": "[smug, savoring every word with condescension] You see, Slammers? Your famous tanks are prisoners of my little road.", "seed": 34499, "fx": "radio"}
+{"ch": "kobold", "key": "6qruer", "voice": "central", "prompt": "[firm, authoritative order, in control] Incendiaries away. The forest is burning. Drive through the fire lane.", "seed": 51987, "fx": "radio"}
+{"ch": "kobold", "key": "tny0iw", "voice": "drummond", "prompt": "[heavy, grave and grim] Hundred and seventy tons through a forest fire. Hang on.", "seed": 2208}
+{"ch": "kobold", "key": "1yd6cfa", "voice": "pritchard", "prompt": "[commanding, giving a firm order] They're scattering out of Portela. Hit their armor, and only their armor.", "seed": 23271, "fx": "radio"}
+{"ch": "kobold", "key": "16fcji7", "voice": "jenne", "prompt": "[in pain but holding together, urgent] I'm hit. Coolant and fire, all over the hull.", "seed": 49960, "fx": "radio"}
+{"ch": "kobold", "key": "75gj5i", "voice": "margritte", "prompt": "[urgent but focused, speaking quickly, low and controlled] Jenny's down in the turret. Medics, now.", "seed": 87310, "fx": "radio"}
+{"ch": "kobold", "key": "oaneot", "voice": "foe", "prompt": "[controlled anger, firm and forceful, steady voice] This was a trap. You arranged all of it.", "seed": 16321, "fx": "radio"}
+{"ch": "kobold", "key": "17mujq1", "voice": "narr", "prompt": "[slow, grave] It had been a trap. Settlers had been fed lies and sent against Portela, so that the other side's guns would show themselves. The people of that valley were the bait.", "seed": 3220}
+{"ch": "kobold", "key": "bxxg8f", "voice": "pritchard", "prompt": "[grieving, heavy with sorrow] Margi. People don't do this to each other. They can't.", "seed": 17341}
+{"ch": "kobold", "key": "qd8luy", "voice": "margritte", "prompt": "[icy, menacing calm] They did, Danny. We did.", "seed": 66924}
+{"ch": "kobold", "key": "1syvxxf", "voice": "narr", "prompt": "[heavy, sorrowful sadness] Sally Schilling had been the unwitting pawn, and spent the rest of her career trying to earn back her name. Rob Jenny went home to Burlage with new skin and an old pension. And Danny Pritchard began to doubt.", "seed": 16515}
+{"ch": "plattner", "key": "ra5knp", "voice": "narr", "prompt": "[warm and affectionate, with a smile in the voice] Sunlight came through the tall woods of Plattner's World in coins of gold. The sap of those trees went into the drugs that keep the rich young.", "seed": 89460}
+{"ch": "plattner", "key": "1hd8nl9", "voice": "localf", "prompt": "[friendly lure] Looking for the raiders' camp? I know these woods better than your satellites. Follow my markers.", "seed": 2933}
+{"ch": "plattner", "key": "27nkt9", "voice": "rook", "prompt": "[dry, knowing amusement] A helpful local. That's never gone wrong.", "seed": 34409}
+{"ch": "plattner", "key": "v4ntgh", "voice": "drummond", "prompt": "[taut, urgent tension] Quiet. Even the birds quit.", "seed": 26640}
+{"ch": "plattner", "key": "7r07sx", "voice": "localf", "prompt": "[cold and controlled] Nothing personal. The Syndicate pays better for a dead tank.", "seed": 47366, "fx": "radio"}
+{"ch": "plattner", "key": "mhkpcq", "voice": "rook", "prompt": "[angry, low and forceful, grounded chest voice] Oh, it is extremely personal.", "seed": 56967}
+{"ch": "plattner", "key": "1e54psm", "voice": "central", "prompt": "[firm, authoritative order, in control] Their stores are under the canopy somewhere. Sweep and burn them.", "seed": 7650, "fx": "radio"}
+{"ch": "plattner", "key": "x1vfjz", "voice": "narr", "prompt": "[tense, suspenseful narration] In the wreck of the depot: a case of life-extending drugs, worth a fortune offworld.", "seed": 30773}
+{"ch": "plattner", "key": "1rt25zs", "voice": "drummond", "prompt": "[warm and friendly] Honest pay sleeps better.", "seed": 34374}
+{"ch": "plattner", "key": "1jahecu", "voice": "rook", "prompt": "[jokey and playful, grinning] Letting the locals live to two hundred. Generous of us.", "seed": 20793}
+{"ch": "plattner", "key": "76k6fa", "voice": "narr", "prompt": "[dry, knowing amusement] The Colonel and his aide had taken such drugs for years. Neither looked a day older than on Melpomone.", "seed": 11408}
+{"ch": "progress", "key": "9gtaa5", "voice": "narr", "prompt": "[heavy, grave and grim] Prosperity wanted independence from Terra. The Conservatives wanted otherwise, and the Terran World Government quietly armed them.", "seed": 77651}
+{"ch": "progress", "key": "5nyg55", "voice": "narr", "prompt": "[soft, tender narration] Captain June Ranson, called Junebug, had frozen once under fire. They sent her a thousand kilometers behind the lines to rest at Camp Progress.", "seed": 69464}
+{"ch": "progress", "key": "c0zqr4", "voice": "ranson", "prompt": "[exhausted, with a tired sigh in the voice] Six cars. Three patched-up tanks. A company of the walking wounded, myself included. Nothing ever happens here.", "seed": 16736}
+{"ch": "progress", "key": "w1gjej", "voice": "ai", "prompt": "[urgent and pressing] Mass mortar launch detected. Air defence engaging.", "seed": 9157, "fx": "ai"}
+{"ch": "progress", "key": "1hwiglj", "voice": "ranson", "prompt": "[snapping into focus, low and controlled] All guns to air defence. Cover the National Army lines.", "seed": 37890, "fx": "radio"}
+{"ch": "progress", "key": "10y734d", "voice": "ranson", "prompt": "[determined, with firm conviction] Counterattack. Now, while they think we're dead.", "seed": 82908, "fx": "radio"}
+{"ch": "progress", "key": "1mqxtpb", "voice": "ranson", "prompt": "[icy, menacing calm] Infantry in the strip outside the gate. We don't go around. Deathdealer, make a road.", "seed": 4591, "fx": "radio"}
+{"ch": "progress", "key": "1h5ozoy", "voice": "drummond", "prompt": "[dry and deadpan] Through the souvenir stands it is.", "seed": 11402}
+{"ch": "progress", "key": "1nnboti", "voice": "hammer", "prompt": "[steady] Junebug. The Conzies are besieging Kohang. Scrape together whatever runs and go stiffen the capital.", "seed": 43621}
+{"ch": "progress", "key": "7vk1wu", "voice": "ranson", "prompt": "[rapid analysis] World Government satellites will track every meter. They'll be waiting the whole way.", "seed": 18014}
+{"ch": "progress", "key": "r01en", "voice": "hammer", "prompt": "[warm and affectionate, with a smile in the voice] I'm not hanging you out to dry. Thirty seconds before you move, every one of those satellites goes dark.", "seed": 9498}
+{"ch": "progress", "key": "dfx81b", "voice": "ranson", "prompt": "[quiet, steely determination] Task Force Ranson. Mount up.", "seed": 20592}
+{"ch": "kohang", "key": "7nhii3", "voice": "narr", "prompt": "[driving pace] One road. A handful of battered vehicles. And between them and Kohang, the best the Conservatives had.", "seed": 7457}
+{"ch": "kohang", "key": "1xw0hxm", "voice": "ranson", "prompt": "[urgent but focused, speaking quickly, low and controlled] Vehicles racing us to the bridge. If they carry charges, we lose the crossing. Stop them short.", "seed": 15434, "fx": "radio"}
+{"ch": "kohang", "key": "x1dhlr", "voice": "ranson", "prompt": "[firm, authoritative order, in control] Fast attack. Artillery walks in ahead of us.", "seed": 60335, "fx": "radio"}
+{"ch": "kohang", "key": "1ao1fhz", "voice": "central", "prompt": "[alert and urgent, tense, low and controlled] Check fire, check fire. Wrong shells loaded. Those are tank seekers.", "seed": 23417, "fx": "radio"}
+{"ch": "kohang", "key": "12j1e5e", "voice": "rook", "prompt": "[stunned and appalled, low and controlled] Our own guns hit one of ours. And the bridge just took another.", "seed": 47782}
+{"ch": "kohang", "key": "11t7c4i", "voice": "ranson", "prompt": "[ice-calm analysis] Thirty light tanks against five of us. Consider the problem. One car goes forward and sees for everyone.", "seed": 76389, "fx": "radio"}
+{"ch": "kohang", "key": "bj92z0", "voice": "ranson", "prompt": "[quiet, steely determination] I'll take it myself. You get my sensor feed. Kill what I show you.", "seed": 1580, "fx": "radio"}
+{"ch": "kohang", "key": "1wi4bua", "voice": "ranson", "prompt": "[weak but resolute, trailing off] Feed's still good. Keep firing. Keep...", "seed": 69922, "fx": "radio"}
+{"ch": "kohang", "key": "trqunb", "voice": "central", "prompt": "[heavy, sorrowful sadness] Task Force Ranson, continue to Kohang.", "seed": 60837, "fx": "radio"}
+{"ch": "kohang", "key": "zf9x7i", "voice": "narr", "prompt": "[grieving, heavy with sorrow] June Ranson did not reach Kohang. One crippled tank and four cars did.", "seed": 4739}
+{"ch": "kohang", "key": "1di1wlj", "voice": "official", "prompt": "[dismissive] Saved the city? Nonsense. The National Army had everything in hand.", "seed": 12500}
+{"ch": "kohang", "key": "khk1mp", "voice": "rook", "prompt": "[angry, low and forceful, grounded chest voice] Say that to her crew. Go on. Say it to their faces.", "seed": 64309}
+{"ch": "kohang", "key": "1swlfka", "voice": "narr", "prompt": "[solemn, weighty narration] The war was won. Hammer had made an enemy of Terra itself. And in the regiment, the march of Task Force Ranson became the measure of what a Slammer is.", "seed": 34243}
+{"ch": "kerwi", "key": "1bkm9f4", "voice": "narr", "prompt": "[wry, amused storytelling] On Kerwi the barons kept their people in the mud on purpose. Castles on the hills, and not a machine in sight, until one baron bought mercenaries and King Adrian bought the best.", "seed": 64784}
+{"ch": "kerwi", "key": "jpay3a", "voice": "noble", "prompt": "[smug, savoring every word with condescension] Welcome, welcome. My house is honored to host such magnificent engines.", "seed": 21272}
+{"ch": "kerwi", "key": "c1130u", "voice": "sgt", "prompt": "[amused] This here's the firing pedal, Elisha. Squeeze, don't stamp. Ha! Natural gunner.", "seed": 35724}
+{"ch": "kerwi", "key": "e85vfm", "voice": "lamartiere", "prompt": "[breathless] It answers like a living thing.", "seed": 12424}
+{"ch": "kerwi", "key": "9q9bl8", "voice": "lt", "prompt": "[firm, authoritative order, in control] Thunderbolts probing the walls. Keep them off the gate.", "seed": 56970, "fx": "radio"}
+{"ch": "kerwi", "key": "17qi6bj", "voice": "lt", "prompt": "[thoughtful, musing aloud] Nothing on this rock can feed a tank. Take their supplies and they starve.", "seed": 14474, "fx": "radio"}
+{"ch": "kerwi", "key": "gd3vj8", "voice": "central", "prompt": "[firm, authoritative order, in control] The port is the whole war. Hold it and every offworld gun here goes hungry.", "seed": 60211, "fx": "radio"}
+{"ch": "kerwi", "key": "g68e8n", "voice": "lamartiere", "prompt": "[hurried whisper] Lieutenant. Sergeant Grant is dead, and my lady Miriam. The Baron did it, and means to lay it at your door.", "seed": 58934}
+{"ch": "kerwi", "key": "zyf42c", "voice": "lt", "prompt": "[icy, menacing calm] Then we pay the Baron a call on our way out.", "seed": 26635}
+{"ch": "kerwi", "key": "1r03iv6", "voice": "narr", "prompt": "[heavy, grave and grim] The platoon left that castle burning. In the gunner's seat of Grant's tank sat Elisha, the newest recruit in the regiment.", "seed": 59326}
+{"ch": "kerwi", "key": "vlipjr", "voice": "rook", "prompt": "[jokey and playful, grinning] Heard some princeling knighted Floyd on the way through.", "seed": 26567}
+{"ch": "kerwi", "key": "16sa3kh", "voice": "drummond", "prompt": "[dry and deadpan] Sir Floyd. Don't.", "seed": 14350}
+{"ch": "friesland", "key": "1t2jxs6", "voice": "narr", "prompt": "[solemn, weighty narration] Twenty-eight years after Melpomone, the Slammers came home. New Friesland was at war with itself, and a rebel named Ticeman had hired them to finish it.", "seed": 86346}
+{"ch": "friesland", "key": "4bf6ac", "voice": "hammer", "prompt": "[almost to himself] I have been a long time coming back.", "seed": 75662}
+{"ch": "friesland", "key": "tdzlyc", "voice": "pritchard", "prompt": "[bitter and resentful] Half these streets, our own officers grew up on them.", "seed": 62536}
+{"ch": "friesland", "key": "ylhlt2", "voice": "central", "prompt": "[firm, authoritative order, in control] Loyalist armor in the canal district. The new hulls go forward. Show them why.", "seed": 3933, "fx": "radio"}
+{"ch": "friesland", "key": "16ctntv", "voice": "tedeschi", "prompt": "[angry, low and forceful, with restraint] Quit admiring the architecture and drive. I'm General Tedeschi and I want that bridge yesterday.", "seed": 87825, "fx": "radio"}
+{"ch": "friesland", "key": "wzztnz", "voice": "rook", "prompt": "[surprised] Who invited the volcano?", "seed": 82267}
+{"ch": "friesland", "key": "1jfbu86", "voice": "steuben", "prompt": "[silken] Unfortunate news. President Ticeman has been struck by a stray round. The Colonel is assuming authority.", "seed": 82808, "fx": "radio"}
+{"ch": "friesland", "key": "1c24up4", "voice": "narr", "prompt": "[grim, grave narration] The last holdouts died in their barracks without a chance to yield. Tens of thousands were dead across Friesland.", "seed": 82932}
+{"ch": "friesland", "key": "4wfq7u", "voice": "pritchard", "prompt": "[angry, low and forceful, grounded chest voice] You can't force order on people at gunpoint. It has never worked.", "seed": 77529}
+{"ch": "friesland", "key": "rj8p6a", "voice": "hammer", "prompt": "[angry, low and forceful, grounded chest voice] Then show me one way that does. Every world out there is tearing itself apart. Someone has to stop it.", "seed": 15249}
+{"ch": "friesland", "key": "1sdroau", "voice": "hammer", "prompt": "[exhausted, with a tired sigh in the voice] This is my home, Danny. I wanted it to live.", "seed": 18150}
+{"ch": "friesland", "key": "1pqbs09", "voice": "anneke", "prompt": "[calm, steady and reassuring] And it will. Though not by your hand alone, Alois. We will set it in order together.", "seed": 85117}
+{"ch": "friesland", "key": "m1fte2", "voice": "narr", "prompt": "[thoughtful, reflective narration] He married Anneke Tromp, daughter of the man killed on Melpomone. And every soldier who had ridden with him was given the home they were promised.", "seed": 69760}
+{"ch": "peace", "key": "6ki7kd", "voice": "narr", "prompt": "[dry, knowing amusement] Peace suited some Slammers badly. In twenty-seven thirty-five the regiment was folded into Friesland's forces and sent back out, so the restless could fight somewhere else.", "seed": 33311}
+{"ch": "peace", "key": "1eqk5rh", "voice": "miezierk", "prompt": "[calm and steady] One domestic matter first. Armed holdouts have seized the harbor battery.", "seed": 61705}
+{"ch": "peace", "key": "nc6f7p", "voice": "pritchard", "prompt": "[slow, chilling dread] His security service has become a terror. I don't think Joachim is human anymore.", "seed": 17428}
+{"ch": "peace", "key": "1pmoq90", "voice": "steuben", "prompt": "[icy, menacing calm] Dear Daniel. I never expected to die in bed.", "seed": 53778}
+{"ch": "peace", "key": "18lngnb", "voice": "narr", "prompt": "[icy, menacing calm] A single precise shot found Joachim Steuben in a committee room. No one was ever charged.", "seed": 57229}
+{"ch": "peace", "key": "hv5aq7", "voice": "pritchard", "prompt": "[tentative] He's naming me his deputy. Maybe something decent grows out of all this yet.", "seed": 20871}
+{"ch": "peace", "key": "1i11p30", "voice": "drummond", "prompt": "[warm and friendly] Got a little house with a garden. Might study for the priesthood. Might keep driving a while first.", "seed": 46420}
+{"ch": "peace", "key": "mf9clu", "voice": "narr", "prompt": "[closing weight] Those who served wear a small gold lion. When you have said you rode with the Slammers, you have said everything.", "seed": 1200}
+{"ch": "auerstadt", "key": "1rr7dhw", "voice": "narr", "prompt": "[pensive, working it out aloud] Major Matthew Coke looked like nobody in particular. That was usually the last mistake people made about him.", "seed": 26026}
+{"ch": "auerstadt", "key": "186j6pf", "voice": "coke", "prompt": "[understated] The rebels will hit the supply road at the narrows. I've told the General twice.", "seed": 34576}
+{"ch": "auerstadt", "key": "1lwhm46", "voice": "noble", "prompt": "[contemptuous disgust, grounded chest voice] General Marquis Bradkopf does not take lessons from a hired clerk. Advance in column.", "seed": 21911}
+{"ch": "auerstadt", "key": "4ir07s", "voice": "coke", "prompt": "[calm and steady] Stay loose and watch the ridgeline. Here it comes.", "seed": 82673, "fx": "radio"}
+{"ch": "auerstadt", "key": "c1z36t", "voice": "coke", "prompt": "[determined, with firm conviction] Now we do it properly. Find them, fix them, finish them.", "seed": 34720, "fx": "radio"}
+{"ch": "auerstadt", "key": "1e46bpy", "voice": "central", "prompt": "[urgent and pressing, intense but controlled] Rebel raiders inside the headquarters perimeter.", "seed": 85620, "fx": "radio"}
+{"ch": "auerstadt", "key": "zjh6bn", "voice": "coke", "prompt": "[heavy, grave and grim] Too late for the Marquis. Not too late for his staff.", "seed": 14701, "fx": "radio"}
+{"ch": "auerstadt", "key": "dluae", "voice": "tedeschi", "prompt": "[grumbling respect, low and controlled] Coke. They're wasting you here. I want you running a survey on Cantilucca. Go find us the next war.", "seed": 49778}
+{"ch": "auerstadt", "key": "dyfcs2", "voice": "narr", "prompt": "[faint amusement] Coke went to Cantilucca, a loud and lawless world, and liked it enough to resign and stay. He was betting the Slammers would come, and that something better would follow them.", "seed": 10578}
+{"ch": "trenches", "key": "bvihfx", "voice": "narr", "prompt": "[dry, knowing amusement] Most campaigns are remembered by their generals. This one was remembered by an infantry platoon, and it began with a broken-down freighter.", "seed": 49796}
+{"ch": "trenches", "key": "1kgms2v", "voice": "lt", "prompt": "[exhausted, with a tired sigh in the voice] Day five. I've found us a ship. We'll be sharing the hold with thirty-two thousand unborn pigs.", "seed": 32948}
+{"ch": "trenches", "key": "v2rrym", "voice": "captain", "prompt": "[angry, low and forceful, grounded chest voice] Your jeep just flattened a rack of my embryos. Who pays for that?", "seed": 75754}
+{"ch": "trenches", "key": "vzn16i", "voice": "rook", "prompt": "[playful, joking, almost laughing] [laughs] I've been on worse flights. Can't name one, but still.", "seed": 45616}
+{"ch": "trenches", "key": "1br450w", "voice": "lt", "prompt": "[firm, authoritative order, in control] Day eleven. Change of orders. We're dropping straight into the combat zone.", "seed": 64984}
+{"ch": "trenches", "key": "1f0yiw5", "voice": "captain", "prompt": "[worried and tense, uneasy, steady voice] They're shooting at my ship. This is not in the charter.", "seed": 36908, "fx": "radio"}
+{"ch": "trenches", "key": "16irh62", "voice": "lt", "prompt": "[eager and delighted, upbeat, low and controlled] We're the anvil, the regiment's the hammer. Nobody gets past.", "seed": 87087, "fx": "radio"}
+{"ch": "trenches", "key": "1t8or7y", "voice": "central", "prompt": "[complacent] Intelligence assesses no enemy within fifty kilometers.", "seed": 1359, "fx": "radio"}
+{"ch": "trenches", "key": "wh6ml4", "voice": "lt", "prompt": "[bone-dry, deadpan irony] Then somebody tell the three platoons attacking me.", "seed": 47239, "fx": "radio"}
+{"ch": "trenches", "key": "11q7hw5", "voice": "lt", "prompt": "[urgent but focused, speaking quickly, low and controlled] The Progressives hired mercenaries and blew the maglev. Keep them off my engineers.", "seed": 25678, "fx": "radio"}
+{"ch": "trenches", "key": "15dum2k", "voice": "rook", "prompt": "[baffled bewilderment] Who are the Progressives?", "seed": 82744}
+{"ch": "trenches", "key": "c0o1g3", "voice": "lt", "prompt": "[irritated and impatient, grounded chest voice] It was in the briefing cube.", "seed": 39189, "fx": "radio"}
+{"ch": "trenches", "key": "1pnoppi", "voice": "central", "prompt": "[firm, authoritative order, in control] Knock out those calliopes and our guns can finish this.", "seed": 39387, "fx": "radio"}
+{"ch": "trenches", "key": "1b42bpr", "voice": "narr", "prompt": "[calm, steady and reassuring] On day thirty-seven the Progressives surrendered. Their hired soldiers shrugged. Their own troops were terrified of what surrender meant.", "seed": 64766}
+{"ch": "trenches", "key": "bj2a4f", "voice": "foe", "prompt": "[icy, menacing calm] These prisoners are mine now. I'll deal with them how I please.", "seed": 45498}
+{"ch": "trenches", "key": "gsw92u", "voice": "lt", "prompt": "[shaking but firm, low and controlled] You'll treat them decently. Every one. That's the law, and I'm standing right here.", "seed": 26391}
+{"ch": "trenches", "key": "4w83yl", "voice": "narr", "prompt": "[chuckling] On day forty the platoon shipped out to its next war with a few new recruits from the other side, and one piglet named Horace.", "seed": 67516}
+{"ch": "yansworld", "key": "174osnb", "voice": "captain", "prompt": "[irritated and impatient] All passengers. We've been diverted to Ardan spaceport. Expect a hot landing. I want you off my ship yesterday.", "seed": 34298}
+{"ch": "yansworld", "key": "1gfum14", "voice": "narr", "prompt": "[heavy, grave and grim] Yansworld. The city-state of Ardan had rebelled, its offworld backers had fled, and for two months the Slammers had hunted guerrillas through the ruins.", "seed": 81342}
+{"ch": "yansworld", "key": "1txxl1l", "voice": "hoster", "prompt": "[annoyed, clipped and curt, low and controlled] Lords and martyrs, would you shift that cargo. You're late. This whole war's over by breakfast.", "seed": 89784}
+{"ch": "yansworld", "key": "1e3bn7v", "voice": "hoster", "prompt": "[rapid-fire] Thumbs on the firing plate. Green light means live. Only rebels left in these streets, so if it moves, drop it.", "seed": 16056}
+{"ch": "yansworld", "key": "1z0lyqg", "voice": "rook", "prompt": "[dripping with contempt and disgust] Charming. Remind me to check before I drop anything.", "seed": 38306}
+{"ch": "yansworld", "key": "fq0n8y", "voice": "hoster", "prompt": "[smug and condescending] See that ugly fort? Bunker Hill. Few hours and our guns bring the hammer down. Just keep your heads...", "seed": 11187, "fx": "radio"}
+{"ch": "yansworld", "key": "v12l3s", "voice": "drummond", "prompt": "[startled, sharp and alert, low and controlled] Sniper. Hoster's gone. I've got the controls.", "seed": 43570}
+{"ch": "yansworld", "key": "113z3ht", "voice": "ai", "prompt": "[urgent and pressing] Buzzbomb team closing from the storm drain. Too near for reliable intercept.", "seed": 29694, "fx": "ai"}
+{"ch": "yansworld", "key": "w010ix", "voice": "central", "prompt": "[urgent but focused, speaking quickly, low and controlled] All cars in sector three. Raiders overran our observation post and took prisoners. Get them back before they reach Bunker Hill. Two hours.", "seed": 25657, "fx": "radio"}
+{"ch": "yansworld", "key": "1n5bd95", "voice": "ai", "prompt": "[tense and on edge, composed synthetic assistant] Scattered mines in the rubble. Proceed carefully.", "seed": 32779, "fx": "ai"}
+{"ch": "yansworld", "key": "133a2rp", "voice": "jacobs", "prompt": "[in pain, strained, grounded chest voice] Lieutenant Onnasit. Captain Corburg. They dragged them into the sewers. There's a map. They have to cross at Chancery Bridge.", "seed": 48799}
+{"ch": "yansworld", "key": "1tpfttj", "voice": "jacobs", "prompt": "[pleading] Leave me. Get them back. Please.", "seed": 49351}
+{"ch": "yansworld", "key": "b6ummn", "voice": "narr", "prompt": "[measured, laying out a hard decision] Alice Jacobs won't last the hour without surgery.", "seed": 83100}
+{"ch": "yansworld", "key": "1vdh5ru", "voice": "drummond", "prompt": "[very soft, tender and gentle] Patch is on. Medics are four minutes out. You hang on, kid.", "seed": 45258}
+{"ch": "yansworld", "key": "6yag7g", "voice": "rook", "prompt": "[ashamed, heavy with guilt] Recovery team's coming, Alice. I'm sorry. We have to go.", "seed": 13250}
+{"ch": "yansworld", "key": "1r1m6tb", "voice": "central", "prompt": "[firm, authoritative order, in control] One fire mission available. Use it on anything except the bridge.", "seed": 17903, "fx": "radio"}
+{"ch": "yansworld", "key": "1go83g0", "voice": "elder", "prompt": "[pleading earnestly, imploring] Soldiers, please. We've hidden in these tunnels for weeks. Nobody told us the city would be shelled.", "seed": 9806}
+{"ch": "yansworld", "key": "bnsq03", "voice": "narr", "prompt": "[measured, laying out a hard decision] A dozen civilians are sheltering directly beneath the bombardment zone.", "seed": 38206}
+{"ch": "yansworld", "key": "1pvd2o4", "voice": "elder", "prompt": "[overwhelmed with relief] Bless you. Take the culvert on the left. It comes up right behind the bridge.", "seed": 64386}
+{"ch": "yansworld", "key": "36m12a", "voice": "central", "prompt": "[determined, with firm conviction] Position logged. Fire plan adjusted. Nothing lands on them.", "seed": 23056, "fx": "radio"}
+{"ch": "yansworld", "key": "h7zh4b", "voice": "foe2", "prompt": "[controlled anger, firm and forceful, steady voice] Get the prisoners across. Move.", "seed": 88587, "fx": "radio"}
+{"ch": "yansworld", "key": "1azxydd", "voice": "rook", "prompt": "[urgent but focused, speaking quickly, low and controlled] That's a Gladius on the far bank. Call the guns.", "seed": 16840}
+{"ch": "yansworld", "key": "11bsugb", "voice": "drummond", "prompt": "[urgent but focused, speaking quickly, low and controlled] Both aboard. Hold tight.", "seed": 89921}
+{"ch": "yansworld", "key": "7bbuon", "voice": "narr", "prompt": "[terrible awe] Then the sky over Bunker Hill turned black and blue, and the hammer came down.", "seed": 6207}
+{"ch": "yansworld", "key": "1dg7e8v", "voice": "central", "prompt": "[warm and affectionate, with a smile in the voice] Anvil Six, Central. Both officers safe. Captain Corburg sends his compliments. Welcome to the regiment.", "seed": 73641, "fx": "radio"}
+{"ch": "kanturk", "key": "gjou0q", "voice": "narr", "prompt": "[thoughtful, reflective narration] Kanturk sold its gold to the neighboring world of Ruby for generations. Then a bribery scandal sank the old Commerce Party, and the new Unity government seized everything Ruby owned.", "seed": 57002}
+{"ch": "kanturk", "key": "1krdive", "voice": "narr", "prompt": "[taut, urgent tension] Ruby answered with four regiments of Royal Cavalry. Kanturk's militia had parade drill and hunting rifles. So President Huggins hired the Slammers.", "seed": 89651}
+{"ch": "kanturk", "key": "u5jyd1", "voice": "omalley", "prompt": "[booming bluster, low and controlled] Grand Marshal Wolf O'Malley. Don't need you, personally. My lads will have those perfumed pony soldiers swimming home by spring.", "seed": 7735}
+{"ch": "kanturk", "key": "u9du4f", "voice": "brady", "prompt": "[stiff courtesy] Lieutenant Matthew Brady. Your liaison. My father commanded this militia until last month, in case nobody's told you. They will.", "seed": 42003}
+{"ch": "kanturk", "key": "9aajgv", "voice": "localf", "prompt": "[dry and deadpan] Bridge won't carry that beast. My barge will. Cash up front.", "seed": 86386}
+{"ch": "kanturk", "key": "1sripbc", "voice": "brady", "prompt": "[tense and on edge] Crowd on the quay. Rubric families protesting you. And a bigger crowd coming to beat them for it.", "seed": 84806}
+{"ch": "kanturk", "key": "iwaqpp", "voice": "narr", "prompt": "[measured, laying out a hard decision] The militia police are looking the other way.", "seed": 54773}
+{"ch": "kanturk", "key": "d3bzyb", "voice": "brady", "prompt": "[caught off guard, surprised] They were shouting at you a minute ago. You covered them anyway.", "seed": 15149}
+{"ch": "kanturk", "key": "1probbq", "voice": "brady", "prompt": "[determined, with firm conviction] Let me. Some of them know my face. A few even like it.", "seed": 2018}
+{"ch": "kanturk", "key": "lhypko", "voice": "brady", "prompt": "[urgent but focused, speaking quickly, low and controlled] Scout drones. Our guns can't reach that high. Yours can.", "seed": 58542, "fx": "radio"}
+{"ch": "kanturk", "key": "19vaowe", "voice": "brady", "prompt": "[sly and conspiratorial] Only three trails through these woods. I used to hunt them. Wait at the bend.", "seed": 89615, "fx": "radio"}
+{"ch": "kanturk", "key": "1q92r5d", "voice": "central", "prompt": "[urgent but focused, speaking quickly, low and controlled] Cavalry artillery has found Fort Independence. Keep the roof on it.", "seed": 54409, "fx": "radio"}
+{"ch": "kanturk", "key": "1au9uor", "voice": "omalley", "prompt": "[triumphant and proud, with restraint] A fine Kanturk victory. Mention my name in the dispatch.", "seed": 42834}
+{"ch": "kanturk", "key": "1ni3wph", "voice": "brady", "prompt": "[weary and drained] We have perhaps two months of money. I hope you're as good as you're expensive.", "seed": 17064}
+{"ch": "eastport", "key": "hmuqtj", "voice": "narr", "prompt": "[grim, grave narration] Two Royal Cavalry regiments turned north for the mines of the Barrier Peaks. Whoever held Vestry's gold at the ceasefire would write the peace.", "seed": 26757}
+{"ch": "eastport", "key": "1x3y9cz", "voice": "vet", "prompt": "[contemptuous disgust] Jethro Mulholland. I ran these hills before you were born, and I don't need a Brady telling me how.", "seed": 56509}
+{"ch": "eastport", "key": "1lgimwe", "voice": "brady", "prompt": "[calm, steady and reassuring] Then tell your own patrols to answer their radios, Colonel.", "seed": 34937}
+{"ch": "eastport", "key": "fo51e7", "voice": "central", "prompt": "[commanding, giving a firm order] Link up the guerrilla bands above the Blue Ridge pit.", "seed": 58593, "fx": "radio"}
+{"ch": "eastport", "key": "67rzyv", "voice": "vet", "prompt": "[gruff and pleased, low and controlled] Ha. Right into the ore crushers with them.", "seed": 21580, "fx": "radio"}
+{"ch": "eastport", "key": "u9ev5s", "voice": "central", "prompt": "[urgent but focused, speaking quickly, low and controlled] General engagement at Eastport. A full company of armor is hitting the north suburbs. Hold that flank.", "seed": 84678, "fx": "radio"}
+{"ch": "eastport", "key": "1krhxhd", "voice": "brady", "prompt": "[tense and on edge] The arcologies are mostly empty. Mostly. Watch your backstops.", "seed": 56916, "fx": "radio"}
+{"ch": "eastport", "key": "th2xmn", "voice": "rook", "prompt": "[eager and delighted, upbeat, low and controlled] Biggest tank fight of the war and we get the flank? I'll take it.", "seed": 20816}
+{"ch": "eastport", "key": "xcfuv6", "voice": "caitlin", "prompt": "[lively, genuine curiosity] Caitlin Jones, Mordun Evening Wire. Someone is bombing Unity offices, and the Marshal wants the Commerce Party blamed. Any comment?", "seed": 18224}
+{"ch": "eastport", "key": "1s5f21z", "voice": "omalley", "prompt": "[low threat] Find me a link. Or make one. Otherwise I start asking why your liaison's daddy writes to a cabin behind enemy lines.", "seed": 57552}
+{"ch": "eastport", "key": "rjx32o", "voice": "brady", "prompt": "[angry, low and forceful, grounded chest voice] My father is not a traitor.", "seed": 20567}
+{"ch": "acrington", "key": "oxx4wh", "voice": "central", "prompt": "[taut, urgent tension] Three loose ends, Anvil. Trace the bombs in Mordun. Find out what Ruby is doing on neutral Faring Rock. Then be ready to jump.", "seed": 41079, "fx": "radio"}
+{"ch": "acrington", "key": "1jj3ly7", "voice": "caitlin", "prompt": "[sly, insinuating, savoring a secret] No one hurt, only party offices. Somebody wants a headline, not a massacre. Follow the money on the transmitters.", "seed": 60948, "fx": "radio"}
+{"ch": "acrington", "key": "qfrwak", "voice": "merc", "prompt": "[suave] A modest trade proposal for the council. Fishing rights. Nothing more sinister, I promise.", "seed": 29934, "fx": "radio"}
+{"ch": "acrington", "key": "l6q12d", "voice": "ai", "prompt": "[tense and on edge, composed synthetic assistant] Trawlers in the harbor are emitting military radar. Drones launching.", "seed": 25434, "fx": "ai"}
+{"ch": "acrington", "key": "rcgtsg", "voice": "rook", "prompt": "[dry, knowing amusement] Funny looking fishing trip.", "seed": 71677}
+{"ch": "acrington", "key": "10ozdgj", "voice": "brady", "prompt": "[raw] The proof he's innocent is on that cabin's computer. I have no right to ask. I'm asking.", "seed": 19931, "fx": "radio"}
+{"ch": "acrington", "key": "9jj0oc", "voice": "brady", "prompt": "[overwhelmed with relief] Altered logs. O'Malley's own people. It's all here.", "seed": 61592}
+{"ch": "acrington", "key": "w51pd9", "voice": "caitlin", "prompt": "[urgent and pressing, grounded chest voice] Give me that and the Marshal is finished. So, probably, is the government paying you.", "seed": 6195}
+{"ch": "acrington", "key": "1c0ropx", "voice": "narr", "prompt": "[measured, laying out a hard decision] Who gets the proof?", "seed": 72472}
+{"ch": "acrington", "key": "vqf9mj", "voice": "caitlin", "prompt": "[triumphant and proud, grounded chest voice] Now that is a front page.", "seed": 51596}
+{"ch": "acrington", "key": "kyhmsb", "voice": "central", "prompt": "[calm, steady and reassuring] Received. The Authority will want a word with the Marshal.", "seed": 86411, "fx": "radio"}
+{"ch": "acrington", "key": "16cb8gy", "voice": "narr", "prompt": "[taut, urgent tension] By morning crowds filled the capital. The Slammers were asked to clear them. They lifted the president out by another way and left the streets to the citizens.", "seed": 1182}
+{"ch": "acrington", "key": "6lo17x", "voice": "brady", "prompt": "[excited and eager, with restraint] Militia drop pod, as promised. The whole Cavalry is retreating straight at us.", "seed": 33401, "fx": "radio"}
+{"ch": "acrington", "key": "1oux14p", "voice": "central", "prompt": "[proud and elated, with satisfaction, low and controlled] Hold fast. Hammer's armor is ten minutes out. It's turning into a rout.", "seed": 23400, "fx": "radio"}
+{"ch": "acrington", "key": "6jdi19", "voice": "brady", "prompt": "[hesitant] I thought you were one more way to ruin my country. I may have been partly wrong.", "seed": 36704}
+{"ch": "acrington", "key": "3m8sb2", "voice": "rook", "prompt": "[jokey and playful, grinning] Put it in writing. We'll frame it next to the invoice.", "seed": 50062}
+{"ch": "acrington", "key": "ta2vu0", "voice": "narr", "prompt": "[closing the chronicle] Another world. Another contract closed. The ships lift, the lion flies from a new mast, and somewhere a quartermaster is already counting the cost of the next war.", "seed": 68302}
+{"ch": "falls", "key": "x568zy", "voice": "omalley", "prompt": "[angry and forceful, through gritted teeth, low and controlled] Rebels hiding among the farms. Burn every barn until they come out. You have one hour.", "seed": 74937}
+{"ch": "falls", "key": "11j73tw", "voice": "foe2", "prompt": "[exhausted, with a tired sigh in the voice] Slammer commander. My platoon wants to surrender. Our own colonel is hunting us for it.", "seed": 70305}
+{"ch": "falls", "key": "kvoc8h", "voice": "foe2", "prompt": "[overwhelmed with relief] Didn't think mercenaries kept their word.", "seed": 4569, "fx": "radio"}
+{"ch": "falls", "key": "uc0679", "voice": "drummond", "prompt": "[calm, steady and reassuring] Nobody's burning farms today. Rules are rules.", "seed": 61540}
+{"ch": "linefire", "key": "1gsabp8", "voice": "central", "prompt": "[taut, urgent tension] A dozen bunkers on this coast and a storm coming in. Find them before the lightning blinds us. One holds gas, upslope from a village.", "seed": 44854, "fx": "radio"}
+{"ch": "linefire", "key": "ua6vve", "voice": "rook", "prompt": "[nervous and uneasy] No fireworks on this one. There's a village right below.", "seed": 47732}
+{"ch": "linefire", "key": "vq88d4", "voice": "narr", "prompt": "[calm, steady and reassuring] The storm broke as the last hatch was sealed. The village below never knew how close it had come.", "seed": 29569}
+{"ch": "yourback", "key": "10ljkjc", "voice": "official", "prompt": "[dripping with contempt and disgust] Protestors at my gate again. Disperse them with the tribarrels and be done with it.", "seed": 36801}
+{"ch": "yourback", "key": "k2wie6", "voice": "rook", "prompt": "[cold and controlled] Or, wild idea, we look for the people actually planting the bombs.", "seed": 9261}
+{"ch": "yourback", "key": "r18dbz", "voice": "official", "prompt": "[baffled bewilderment] The local staff tipped you off? Well. I suppose I owe them an apology.", "seed": 36347}
+{"ch": "fortress", "key": "w4aczr", "voice": "central", "prompt": "[grim and heavy] A mountain of ferrocrete with a commander who'd rather die than quit. Some of our people are prisoners inside.", "seed": 82943, "fx": "radio"}
+{"ch": "fortress", "key": "5zaqko", "voice": "rook", "prompt": "[relieved, exhaling] All six of ours accounted for. Now you can knock it down.", "seed": 37751}
+{"ch": "grace", "key": "8ijy8t", "voice": "duke", "prompt": "[jokey and playful, grinning, grounded chest voice] What a cunning little boat. May I press something? Just the once?", "seed": 86169}
+{"ch": "grace", "key": "1hlml15", "voice": "drummond", "prompt": "[dry and deadpan] No, Your Grace.", "seed": 56456}
+{"ch": "grace", "key": "yl1yc1", "voice": "duke", "prompt": "[excited and eager, with restraint] Oh, marvelous noise. Do it again.", "seed": 86406, "fx": "radio"}
+{"ch": "grace", "key": "4yjtvd", "voice": "duke", "prompt": "[affronted and anxious] I've been abducted. This is not on the itinerary.", "seed": 45045, "fx": "radio"}
+{"ch": "grace", "key": "14uo0wx", "voice": "duke", "prompt": "[overwhelmed with relief] I shall write your colonel a glowing letter. And possibly walk home.", "seed": 51207}
+{"ch": "relief", "key": "epnmxr", "voice": "central", "prompt": "[taut, urgent tension] Column ambushed in the swamp. Thirty wounded and a tank with a breached plenum. Get a repair truck through.", "seed": 80569, "fx": "radio"}
+{"ch": "relief", "key": "16zj409", "voice": "drummond", "prompt": "[warm and affectionate, with a smile in the voice] She floats again. Ugly, but she floats.", "seed": 76519}
+{"ch": "inquiry", "key": "1yy1ck4", "voice": "caitlin", "prompt": "[taut, urgent tension] One of your infantrymen is charged with murder, and a rival outfit is stirring up a mob outside the jail. Convenient for them.", "seed": 41836}
+{"ch": "inquiry", "key": "fh3osc", "voice": "caitlin", "prompt": "[determined, with firm conviction] An enemy agent did it, and here's the proof. Your man gets a fair hearing, in open court.", "seed": 68541}
+{"ch": "allies", "key": "1jii68k", "voice": "official", "prompt": "[nervous and uneasy] Our position is hopeless. I propose we sell the guns and evacuate. Separately.", "seed": 75080}
+{"ch": "allies", "key": "65ogyf", "voice": "rook", "prompt": "[firm, authoritative order, in control] Counterproposal. You sober up, we fix your radio, everybody stays.", "seed": 46408}
+{"ch": "allies", "key": "gzm7oh", "voice": "official", "prompt": "[surprised, grounded chest voice] We held. I shall accept a modest medal.", "seed": 51158}
+{"ch": "media", "key": "xr0sk4", "voice": "caitlin", "prompt": "[wry and amused] My crew rides in your bustle rack today. Try to look heroic, and try not to get us killed.", "seed": 51329}
+{"ch": "media", "key": "win95j", "voice": "caitlin", "prompt": "[curious and probing] And why exactly are we turning east, Commander?", "seed": 64873, "fx": "radio"}
+{"ch": "media", "key": "yu891x", "voice": "caitlin", "prompt": "[warm and affectionate, with a smile in the voice] You pulled those farmers out on camera. I'll be honest, I didn't expect that story.", "seed": 19337}
+{"ch": "mice", "key": "1ni65cb", "voice": "steuben", "prompt": "[soft] Someone in this platoon sells our movements. Find the leak. I'd so hate to question everyone.", "seed": 6312}
+{"ch": "mice", "key": "1icfhxe", "voice": "drummond", "prompt": "[sad and downcast] Rode with him four years. Never knew.", "seed": 75817}
+{"ch": "anycost", "key": "1cm4a9e", "voice": "central", "prompt": "[urgent and pressing, grounded chest voice] Their damper guards the landing zone. You're the only unit close enough. Whatever it costs.", "seed": 69740, "fx": "radio"}
+{"ch": "anycost", "key": "lferau", "voice": "rook", "prompt": "[exhausted, with a tired sigh in the voice] Whatever it costs. Send the bill to the regiment.", "seed": 23718}
+{"ch": "barks", "key": "13yczi9", "voice": "rook", "prompt": "[triumphant] Scratch one!", "seed": 24856}
+{"ch": "barks", "key": "kug4cv", "voice": "rook", "prompt": "[keen and pleased, lively, steady voice] Ha. Right through the ring.", "seed": 31736}
+{"ch": "barks", "key": "1cojkg3", "voice": "rook", "prompt": "[dry and pleased] That's going on the barrel.", "seed": 30522}
+{"ch": "barks", "key": "1i7v1sr", "voice": "rook", "prompt": "[smug, savoring every word with condescension] Should've stayed home, mate.", "seed": 34239}
+{"ch": "barks", "key": "1pei8no", "voice": "drummond", "prompt": "[calm and steady] Target's down.", "seed": 58629}
+{"ch": "barks", "key": "ats7kf", "voice": "drummond", "prompt": "[dry and deadpan] He won't be getting up.", "seed": 86037}
+{"ch": "barks", "key": "mx308s", "voice": "drummond", "prompt": "[determined, with firm conviction] Good hit. Next one.", "seed": 42155}
+{"ch": "barks", "key": "1d5e7s6", "voice": "rook", "prompt": "[awestruck] Veea! Look at that turret fly!", "seed": 58490}
+{"ch": "barks", "key": "1wbzy2h", "voice": "drummond", "prompt": "[rumbling] Big one burning!", "seed": 2336}
+{"ch": "barks", "key": "ls4db7", "voice": "drummond", "prompt": "[hurt and weary, with effort, steady voice] Took a hit.", "seed": 59703}
+{"ch": "barks", "key": "1jahh9p", "voice": "rook", "prompt": "[startled, sharp and alert, low and controlled] Ow. Felt that in my teeth.", "seed": 46963}
+{"ch": "barks", "key": "bqm8dw", "voice": "ai", "prompt": "[urgent and pressing] Hull integrity falling.", "seed": 60904, "fx": "ai"}
+{"ch": "barks", "key": "18pu4vw", "voice": "drummond", "prompt": "[pressing, concerned] Armor's getting thin, Commander.", "seed": 68340}
+{"ch": "barks", "key": "auodt7", "voice": "ai", "prompt": "[alarmed, shouting a warning] Warning. Structure critical.", "seed": 61608, "fx": "ai"}
+{"ch": "barks", "key": "l81ys9", "voice": "drummond", "prompt": "[tense and urgent] She can't take much more of this.", "seed": 85085}
+{"ch": "barks", "key": "15gaoic", "voice": "rook", "prompt": "[anxious and urgent, tense] We're coming apart over here.", "seed": 41237}
+{"ch": "barks", "key": "2k6d3w", "voice": "drummond", "prompt": "[determined, with firm conviction] Sliding!", "seed": 57671}
+{"ch": "barks", "key": "1e8wy8q", "voice": "rook", "prompt": "[excited and eager] Missed us!", "seed": 58877}
+{"ch": "barks", "key": "93zotd", "voice": "rook", "prompt": "[tense and on edge] Company up ahead.", "seed": 59286}
+{"ch": "barks", "key": "dynxec", "voice": "drummond", "prompt": "[tense and on edge] Got movement.", "seed": 86681}
+{"ch": "barks", "key": "1wdwggo", "voice": "ai", "prompt": "[calm and steady, composed synthetic assistant] Hostile contacts acquired.", "seed": 47077, "fx": "ai"}
+{"ch": "barks", "key": "tg5s6u", "voice": "central", "prompt": "[commanding, giving a firm order] Rounds on the way.", "seed": 71477, "fx": "radio"}
+{"ch": "barks", "key": "8pboaq", "voice": "central", "prompt": "[calm and steady] Shot, over. Splash in five.", "seed": 33477, "fx": "radio"}
+{"ch": "barks", "key": "wr7pc1", "voice": "central", "prompt": "[bone-dry, deadpan irony] Negative. Battery is busy.", "seed": 4212, "fx": "radio"}
+{"ch": "barks", "key": "1odn63f", "voice": "ai", "prompt": "[calm, steady and reassuring] Intercepting.", "seed": 25704, "fx": "ai"}
+{"ch": "barks", "key": "1o79hbc", "voice": "ai", "prompt": "[calm and steady] Air defence engaged.", "seed": 12694, "fx": "ai"}
+{"ch": "barks", "key": "15sqirs", "voice": "rook", "prompt": "[sharp warning, alert] Buzzbomb.", "seed": 32997}
+{"ch": "barks", "key": "1uckf20", "voice": "ai", "prompt": "[urgent and pressing] Missile launch, close.", "seed": 6235, "fx": "ai"}
+{"ch": "barks", "key": "ullcoh", "voice": "ai", "prompt": "[tense and on edge] Mines detected. Clearing net away.", "seed": 78302, "fx": "ai"}
+{"ch": "barks", "key": "135sx2p", "voice": "ai", "prompt": "[calm and steady, composed synthetic assistant] Concealed contact revealed.", "seed": 7722, "fx": "ai"}
+{"ch": "barks", "key": "15rk1hr", "voice": "rook", "prompt": "[sly, insinuating, savoring a secret] Found you.", "seed": 79686}
+{"ch": "barks", "key": "krrq6k", "voice": "ai", "prompt": "[commanding, giving a firm order, composed synthetic assistant] Check fire. Noncombatants in the line.", "seed": 6768, "fx": "ai"}
+{"ch": "barks", "key": "m24xcn", "voice": "drummond", "prompt": "[firm, steady authority, low and controlled] Hold fire. Those aren't soldiers.", "seed": 88637}
+{"ch": "barks", "key": "1u9atf4", "voice": "foe2", "prompt": "[anxious and urgent, giving in] We surrender. Don't shoot.", "seed": 51515, "fx": "radio"}
+{"ch": "barks", "key": "1u2jdbe", "voice": "ai", "prompt": "[tense and on edge, composed synthetic assistant] Barrel overheating. Ease off.", "seed": 45349, "fx": "ai"}
+{"ch": "barks", "key": "1g8eyd1", "voice": "rook", "prompt": "[excited and eager] Right in the side armor!", "seed": 31050}
+{"ch": "barks", "key": "5b3jj6", "voice": "central", "prompt": "[calm and steady] Objective complete. Move up.", "seed": 20557, "fx": "radio"}
+{"ch": "barks", "key": "1w1bqsg", "voice": "central", "prompt": "[warm and friendly] Good work, Anvil. Proceed.", "seed": 44406, "fx": "radio"}
+{"ch": "barks", "key": "55jwhj", "voice": "central", "prompt": "[heavy, grave and grim] Anvil Six is down. Recovery crews moving.", "seed": 51169, "fx": "radio"}
+{"ch": "barks", "key": "cseeh7", "voice": "central", "prompt": "[triumphant] Area secure. Outstanding work, Anvil Six.", "seed": 45042, "fx": "radio"}
+{"ch": "barks", "key": "1xd4ckl", "voice": "rook", "prompt": "[overwhelmed with relief] [laughs] Still breathing! Drinks on Floyd.", "seed": 37146}
+{"ch": "barks", "key": "1ibothh", "voice": "drummond", "prompt": "[overwhelmed with relief] That's the day. Taking her home.", "seed": 34284}
+{"ch": "barks", "key": "m6huik", "voice": "drummond", "prompt": "[calm, steady and reassuring] Fans up. Ready when you are.", "seed": 15337}
+{"ch": "barks", "key": "cs8qfc", "voice": "rook", "prompt": "[upbeat and confident] Anvil's rolling.", "seed": 66539}
+{"ch": "barks", "key": "1hux7ng", "voice": "drummond", "prompt": "[thoughtful, musing aloud] My old man grew barley. Never once got shot at for it.", "seed": 62228}
+{"ch": "barks", "key": "z4gkk4", "voice": "rook", "prompt": "[dry, knowing amusement] New planet, same mud. I love this job.", "seed": 78465}
+{"ch": "barks", "key": "25fjju", "voice": "drummond", "prompt": "[warm and affectionate, with a smile in the voice] Carved this little saint myself. Keeps me honest.", "seed": 46037}
+{"ch": "barks", "key": "1yjtf2v", "voice": "central", "prompt": "[commanding, giving a firm order] Regiment net is live. Friendly callsigns on your display.", "seed": 82220, "fx": "radio"}
+{"ch": "barks", "key": "1rut8z3", "voice": "central", "prompt": "[proud and professional] Combined air defence online. All batteries, fire for effect.", "seed": 82621, "fx": "radio"}
+{"ch": "barks", "key": "1nsspt5", "voice": "central", "prompt": "[commanding, giving a firm order] Anvil Six, new contract. Hostiles hold the ground ahead. Clear it.", "seed": 63166, "fx": "radio"}
+{"ch": "barks", "key": "8nghqy", "voice": "central", "prompt": "[commanding, giving a firm order] Client wants that position taken before dark. You're up.", "seed": 10994, "fx": "radio"}
+{"ch": "barks", "key": "1w97oxq", "voice": "central", "prompt": "[taut, urgent tension] Enemy column inbound on a client outpost. Hold the line.", "seed": 73288, "fx": "radio"}
+{"ch": "barks", "key": "1c1m347", "voice": "central", "prompt": "[commanding, giving a firm order] Supply run needs an escort through contested ground.", "seed": 4421, "fx": "radio"}
+{"ch": "barks", "key": "z9orrb", "voice": "central", "prompt": "[tense and on edge] Raiders are scattering. Run them down.", "seed": 1656, "fx": "radio"}
+{"ch": "barks", "key": "90h36v", "voice": "central", "prompt": "[warmly congratulating] Contract fulfilled. The Bonding Authority has released payment.", "seed": 45169, "fx": "radio"}
+{"ch": "barks", "key": "pkym4a", "voice": "central", "prompt": "[grim and heavy] The client has collapsed. All units withdraw to the port.", "seed": 4114, "fx": "radio"}
+{"ch": "barks", "key": "7xglh2", "voice": "miezierk", "prompt": "[calm and steady] Another month on the ledger. The client can still just about afford us.", "seed": 58297, "fx": "radio"}
+{"ch": "barks", "key": "r73mli", "voice": "narr", "prompt": "[slow, solemn and powerful narration] Hammer's Slammers.", "seed": 78909}
+{"ch": "barks", "key": "18itwsu", "voice": "rook", "prompt": "[keen and pleased, lively, steady voice] Light them up.", "seed": 68294}
+{"ch": "barks", "key": "1jglqfp", "voice": "hammer", "prompt": "[cold, quiet authority] All units. Advance.", "seed": 39488}
+{"ch": "barks", "key": "ywnjez", "voice": "narr", "prompt": "[cinematic] Every world has a war. Every war has a price.", "seed": 54691}

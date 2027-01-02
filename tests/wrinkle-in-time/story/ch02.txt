@@ -1,0 +1,162 @@
+# 2 | Mrs. Who | A bad day at school, a stranger in the woods, and a house full of sheets.
+
+== morning | The morning after
+set home day
+music home
+play meg stairs
+cast mom mother bystove
+cast sandy sandy seatsandy sit
+cast dennys dennys seatden sit
+cast cat cat undtable
+talk
+18 n:hope/bright and relieved, a fresh sunny morning | By morning the sun was out and the worst of the storm had passed. Downstairs, Mother was making French toast.
+18 meg:weary/sleepy and glum | I was hoping last night was a dream.
+18 mom:firm/gentle but firm, softening into fond memory | Don't hope that, Meg. You needn't understand a thing for it to be real. Your father and I used to joke about the tesseract.
+19 dennys:cross/outraged boyish complaint | Why didn't anybody wake us? We missed all the fun!
+19 sandy:proud/cocky and protective, puffed up | You need us around for protection, Mother. You've got a great brain, but not much sense.
+19 meg:scorn/bitter sarcasm, rolling her eyes | And Charles and I are hopeless. I know.
+19 sandy:tease/easygoing, teasing brother | Oh, quit taking everything so hard. Pass the syrup.
+19 dennys:think/blunt and practical, a little concerned | Charles is going to have a rough time at school next year. We can punch anybody who picks on him, but that's about it.
+19 mom:warm/light and soothing, changing the subject | One year at a time, boys. More French toast?
+end
+
+== school | Mr. Jenkins's office
+set school
+music tense
+play meg class
+cast porter porter teacher
+cast jenkins jenkins desk
+talk
+20 porter:scorn/sharp, then@No? dripping with sarcasm | Margaret. Name the chief imports and exports of Nicaragua. No? How surprising.
+20 meg:cross/sullen, defiant mutter | Who even cares about Nicaragua?
+20 porter:angry/furious, snapping at her | If you mean to be rude, you may leave this room!
+end
+explore Go to the principal's office
+go front | Report to Mr. Jenkins
+20 jenkins:weary/weary, falsely pleasant condescension | Well, Meg. What seems to be the trouble this time? You only make life harder for yourself.
+21 jenkins:sly/prying, fishing for gossip | Is something wrong at home? Have you heard from your father lately?
+21 think:cross/seething resentment, thinking to herself | Almost a year since his last letter, and the whole town knows it. He'd love some gossip.
+21 jenkins:curious/probing, offhand and dismissive | He was some sort of scientist, wasn't he?
+21 meg:firm/clipped and defiant, stressing the present tense | He is a physicist.
+21 jenkins:solemn/patronizing, heavy-handed concern | Don't you think it's time you faced facts about him?
+22 meg:angry/exploding with anger, shouting | You leave my father out of this!
+done
+end
+game hold temper | Hold your ground with Mr. Jenkins
+pages 22
+cfg {"mode":"steady","time":8,"zone":0.3,"drift":0.7,"label":"Steady","color":"#d86a4a"}
+tip Keep your temper in check. Hold to push back, release to breathe.
+cue 0.15 22 jenkins:cross/flustered and angry, hissing | Stop shouting! Do you want the whole school to hear?
+cue 0.55 22 meg:firm/holding back tears, stubborn and proud | My mother is a scientist. Facts are her business. If she says he's coming home, I believe her.
+end
+talk
+22 jenkins:weary/exhausted and dismissive | {sigh} Go back to study hall, Meg. And try to be a little less difficult.
+end
+
+== after | After school
+set home day
+music home
+play meg door
+cast cw charles bytable
+cast fort dog undtable
+talk
+22 cw:urgent/eager and impatient | Come on, Meg. Let's go.
+22 meg:cross/cranky and hungry | Where? I'm starving.
+23 cw:firm/brisk and serious, lowering his voice at the end | I packed you a sandwich. We're going to see Mrs. Whatsit. When Mother lets us see she's upset, it's something big.
+23 meg:confused/doubtful and uneasy | How do you know we can trust her?
+23 cw:cross/exasperated, emphatic | Meg. I just know.
+end
+
+== woods | Through the pine woods
+set woods
+music woods
+play meg start
+cast cw charles start2
+cast fort dog start3
+cast cal calvin calvin
+lead cw p1 p2 p3 edge
+follow fort
+talk
+23 n:warm/light, bright and adventurous | Charles Wallace led the way into the pine woods behind the house, with Fortinbras bounding ahead.
+end
+explore Follow Charles Wallace through the woods
+go p1 | Follow Charles
+24 meg:fear/worried and scandalized | She could go to jail for squatting in that house and stealing sheets.
+24 cw:think/sensible, with a sly hint of confidence | That's why I'm going to warn them. Though I doubt they'll let anyone find them.
+done
+go p2 | Keep walking
+24 n:tender/soft, tender and unhurried | Pine needles softened every step. Charles Wallace slipped his small hand into hers, and the knot inside her loosened.
+24 cw:tender/gentle and sympathetic | Was school awful again?
+24 meg:sad/hurt and resentful, quietly | Mr. Jenkins made snide remarks about Father.
+25 cw:think/thoughtful and dreamy, then delighted with the word | I know. Everything about you tells me. It's like hearing the wind talk to the trees. You say it inadvertently. Isn't that a fine word?
+25 cw:sad/quietly sad, matter-of-fact | It's safer if people think I'm not bright. They won't hate me so much.
+done
+go p3 | Run toward the barking
+! sfx bark
+! follow
+! move fort bycal run
+25 cw:urgent/alert and urgent, calling out | Somebody's at the house. Come on!
+done
+go edge | See who Fortinbras has found
+25 cal:cross/startled and annoyed, shouting | Hey! Call off your dog, will you?
+26 meg:surprise/astonished, in an awed undertone | That's Calvin O'Keefe. He's on the basketball team.
+26 cal:shy/embarrassed, shrugging it off | Only because I'm tall.
+26 n:warm/fond and observant, smiling | Tall and thin he certainly was, with orange hair, freckles, bright blue eyes and trousers three inches too short.
+26 cw:firm/commanding, then suspicious | Sit, Fort. Now, what are you doing here?
+26 cal:tease/amused and incredulous, teasing | What is this, an interrogation? Aren't you the kid who's supposed to be slow?
+27 cal:shy/reluctant confession, awkward and self-deprecating | Fine. I came to get away from my family. Eleven kids. I'm what biologists call a sport.
+27 cw:joy/bursting with delight | So am I!
+27 cal:surprise/flabbergasted | Whoa. They told me you couldn't talk!
+27 cw:sly/dry, knowing amusement | Letting people believe that gives them something to feel smug about.
+28 cal:cross/suspicious but curious | You're holding something back.
+28 cw:sly/cool and quick, with a tiny smirk | So are you.
+28 cal:think/earnest and hesitant, confiding something strange | Look. Sometimes I get a feeling, a compulsion. Today it told me I had to come here. Maybe I was meant to meet you.
+28 cw:proud/rattling off a definition, pleased with himself | Compulsion. Constraint, obligation. That's from the Concise Oxford.
+28 cal:joke/groaning with good humor | {sigh} Okay, okay. I keep forgetting who I'm talking to.
+29 cw:think/decisive, then@Come casually generous | All right. I believe you. Come home for dinner. Mother's not one of us, but she's all right.
+29 meg:cross/suspicious and indignant | What do you mean, one of us?
+29 cw:sly/mysterious, brushing her off | Later, Meg. If Calvin's wrong, Mrs. Whatsit will know.
+! follow cw cal fort
+done
+go backdoor | Go around to the back door
+29 n:eerie/creepy, slow and hushed | The old house sagged beneath bare elms. A loose shutter knocked, and the empty windows glinted green.
+! sfx crow
+30 meg:fear/shrieking in fright | {gasp} A rat!
+30 cw:joke/unimpressed and amused | They enjoy using all the usual props. Follow me.
+! sfx creak
+done
+end
+
+== haunt | Inside the haunted house
+set haunt
+music mystery
+play meg door
+cast cw charles a
+cast cal calvin b
+cast who mrswho rocker sit
+cast fort dog c
+talk
+! cam enter
+30 n:curious/cozy, curious and whimsical | Inside, a black pot bubbled over a merry fire. A plump little woman in enormous spectacles was busily sewing sheets.
+! cam off
+30 cw:cross/reproachful, like a tiny parent | You really shouldn't have taken those sheets. What are they for?
+30 who:joy/overjoyed greeting, then@Le crisp scholarly delight | Charlsie, my pet! Le coeur a ses raisons. French. Pascal. The heart has its reasons.
+end
+explore Look around the strange kitchen
+need sheets | Examine the sheets
+31 who:joke/gleeful and mischievous | {laugh} For ghosts, of course! If we must frighten visitors off, we ought to do it properly.
+31 who:sly/sly, savoring each word | In flagrante delicto. Latin. Caught in the act.
+done
+see cauldron | Peer into the pot
+30 think:confused/puzzled and wary, thinking to herself | It smells like one of Mother's experiments. And there was no smoke from the chimney.
+done
+then who | Speak with Mrs. Who
+31 cw:firm/serious and formal | Mrs. Who, do you know this boy?
+31 cal:shy/awkward, polite and bashful | Good afternoon, ma'am.
+31 who:warm/approving warmth, turning significant | He wasn't my idea, but I think he's a good one. The time is drawing near, Charlsie.
+31 who:solemn/solemn recitation, then earnest | Nothing deters a good man from what is honorable. Seneca. He is a very good man, but now he needs our help.
+31 meg:urgent/sharp and urgent | Who does?
+31 who:tender/tender, then@Now bustling and reassuring | Your father, of course, Megsie dear. Now go home and rest. Feed Calvin up. We won't leave without you.
+31 who:grand/ringing proclamation, then@Now, a playful shoo | Faith is the sister of justice. Trust in us! Now, shoo!
+done
+end

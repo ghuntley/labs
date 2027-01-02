@@ -1,0 +1,101 @@
+# 8 | The Transparent Column | Charles Wallace is taken, and leads the others deeper inside.
+
+== taken | Not Charles
+set central
+music dread
+play meg t3
+cast cw charles t1 sit
+cast cal calvin t2 sit
+cast red redeyes red sit
+opt {"table":true}
+talk
+121 cw:firm/taking a breath, resolute | Okay. Let's go.
+! fx taken cw 1
+! sfx pulse
+121 n:dread/slow, chilling horror | The black of his pupils vanished into blue. He turned and smiled, and it was not his smile.
+121 taken:eerie/eerie, singsong, puppet-like sweetness | Come on, Meg. Eat this delicious food.
+! sfx smash
+121 meg:angry/screaming in horror | No! No! No!
+121 taken:cold/flat, hollow and mechanical | Why are you being so belligerent and uncooperative?
+121 meg:fear/hysterical terror | That isn't Charles! Charles is gone!
+122 red:eerie/silky, falsely soothing | He is right before you, my dear. Completely well and happy for the first time in his life.
+122 cal:whisper/urgent, determined whisper | He's in there somewhere. Help me hold him, Meg.
+end
+game hold grip | Hold on to Charles Wallace
+pages 122-123
+cfg {"stage":{"meg":"grip"},"mode":"resist","time":8,"zone":0.28,"drift":1.0,"label":"Hold","color":"#d04a4a"}
+tip He pulls with a strength that isn't his. Keep your grip.
+cue 0.1 123 taken:cold/flat, droning recitation | We were wrong. He is our friend. Mrs. Whatsit and the others are our enemies.
+cue 0.35 123 cal:scorn/blunt, scornful dismissal | Nuts!
+cue 0.45 123 taken:cold/calm, hollow and reasonable | Let go, Meg. I will explain everything.
+cue 0.6 123 meg:urgent/straining and desperate | Calvin! He's too strong!
+end
+talk
+! pose cw idle
+! pose cal idle
+! show g1 guard g1
+! show g2 guard g2
+123 n:urgent/fast and breathless | He wrenched free. Calvin tackled him like a football player, and Meg flew at the man in the chair.
+124 n:fear/sudden, violent alarm | Men in dark smocks seized Meg and Calvin and held them fast.
+124 meg:plead/wailing for help | Mrs. Whatsit! Oh, Mrs. Whatsit!
+124 taken:eerie/eerie, singsong and hollow | Just relax, dear sister. Here everyone has learned to give in.
+125 meg:angry/furious outrage | You've never called me dear sister in your life!
+125 cal:firm/hard and demanding | Call off your men. Who are you?
+! hide g1
+! hide g2
+125 red:cold/cold, imperious authority | I am the Prime Coordinator. Charles Wallace will conduct you to your father.
+126 taken:cold/flat, hollow command | Come.
+126 think:brave/steadying herself, gathering courage | I've been looking for a hand to hold this whole time. I have to be brave. I will be.
+end
+
+== corridor | The white corridor
+set corridor
+music camazotz
+play meg start
+cast cw charles lead0
+cast cal calvin start2
+opt {"taken":"cw"}
+lead cw c1 c2 c3
+follow cal
+explore Follow Charles Wallace down the corridor
+go c1 | Catch up with Calvin
+126 meg:whisper/urgent, hopeful whisper | Cal, your gift! Try to reach him. Try to get through to him.
+126 cal:hope/hopeful, then@Hey, gently coaxing | You're right. Hey, old sport. Let's make up, huh?
+done
+end
+game hold reach | Help Calvin reach Charles
+pages 127
+cfg {"mode":"steady","time":7,"zone":0.26,"drift":0.9,"label":"Reach","color":"#6ab0ff"}
+tip Hold Charles Wallace's gaze. Keep the connection steady.
+cue 0.1 127 cal:tender/soft, searching tenderness | Just look at me for a minute.
+cue 0.7 127 n:hope/hushed flicker of hope | For one instant, his eyes seemed to see.
+end
+talk
+! act cw stagger
+127 taken:angry/cold, vicious snap | I should have known better. If you want to see Murry, follow me.
+127 cal:cross/shocked and disgusted | You call your father Murry?
+127 taken:cold/flat, hollow contempt | Father is merely another misconception. If you need one, turn to IT.
+end
+explore Keep following
+go c2 | Follow to the lift
+127-128 taken:proud/droning, rehearsed propaganda | On Camazotz we have conquered all illness. No one is allowed to suffer. IT takes care of everything.
+128 cal:surprise/startled, sharp disbelief | We?
+! sfx slide
+128 taken:proud/smug, hollow boast | I merely pushed the atoms aside. Matter is mostly empty space.
+129 taken:proud/lofty, hollow lecturing | Squeeze all the matter in you together, Calvin, and it would be no bigger than a pinhead.
+! fx lift
+129 cal:fear/nervous, swallowing hard | Where are we going?
+129 taken:cold/flat and hollow | Up.
+129 taken:eerie/eerie singsong, needling her | We are all happy because we are all alike. Differences create problems. You know that, dear sister.
+129 taken:eerie/hollow, needling sweetness | That is why you are unhappy at school. Because you are different.
+129 cal:angry/hot, defiant outburst | I'm different, and I like being different!
+130 meg:firm/honest, then stubbornly firm | Maybe I don't like being different. But I don't want to be like everybody else, either.
+done
+go c3 | Hurry after him
+130 taken:sly/creepy, mocking giggle | {laugh} Any more trouble and I shall take you to IT. You might call IT the boss.
+131 taken:cold/flat, droning monotone | On Camazotz, individuals have been done away with. Camazotz is one mind. Nobody is ever unhappy.
+131 meg:angry/passionate, angry protest | Our world isn't perfect, but it's better than this! This can't be the only choice!
+131 meg:sad/quiet, sad realization | Maybe if you're never unhappy, you don't know how to be happy.
+131 cal:solemn/low and grim | You're right, Meg. This is evil.
+done
+end

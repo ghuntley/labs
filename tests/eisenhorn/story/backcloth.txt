@@ -1,0 +1,75 @@
+# b01 | The Death of Lord Froigre | 355.M41 | Gudrun
+= Backcloth for a Crown Additional / A friend dead of terror / The Folly
+
+@ 534-536 talk coast:day | Terrace of Spaeton House | Hear of Lord Froigre's death
+with: Bequin, Kircher
+set: sea
+> Lord Froigre had died, to the general consternation. I imagine he was the most put out of all.
+Bequin: Froigre who?
+Eisenhorn: Aen Froigre. One of the Twenty-six Venerables. He once drank Nayl under the table. His widow asks for my help.
+Bequin: I'll come. One day this civilised place will lull you and catch you off guard.
+Eisenhorn: Spaeton House is a sanctuary. I hardly think so.
+& House Froigre | One of Gudrun's original noble fiefs, alongside Sangral, Meissian and, once, Glaw.
+
+@ 537-539 probe manor:dim | Froigre Hall | Question the widow and the heir
+who: Freyl
+with: Bequin, Rinton
+Freyl: Oh, my dear Gregor!
+^ mercy | Comfort her and ask what she knows. | "A seizure before midnight. The surgeon says my husband died of terror. Tell me that isn't the work of infernal powers."
+^ proof | Ask about the trampled lawns. | A grand fete for her son Rinton, home from six years with the 50th Gudrunite. His last portrait stands on the harpsichord.
+^ guile | Hear Rinton's account. | "I found him in the Folly, laughing and talking. Then convulsions." Grief and nerves, no deceit.
+^ will | Brush Rinton's surface thoughts. | Contained loss. The heir was alone with his father.
+
+@ 540-543 search study:dusk | Aen Froigre's study | Gather what little evidence there is
+with: Bequin, Gabon
+* The floating desk [console] | My rosette opens it. Fete invoices and a guest list, nothing more.
+* Gabon's report [person] | Nine hundred guests, Kalikin's Company of actors and Sunsable's Touring Fair.
+* Poison-snooper [device] | No toxins. Only traces of penshel seed, an old artist's smoke, in the stable block.
+*? Barbarisater's twitch [echo] | Reforged shorter and straighter, the blade twitches twice on the lawns. Something infernal has been here.
+
+# b02 | Sunsable's Fair | 355.M41 | Gudrun
+= Eleven deaths / The storm-struck stable / Most lifelike, most agreeable
+
+@ 543-545 deduce wild:day | The crushed stable block | Find the link between the deaths
+with: Bequin, Rinton
+Bequin: Bad storm in the night. Local. And Aemos has been busy.
+? What links eleven sudden seizures across the Drunner region? | Sunsable's Touring Fair visited each place days before | They all traded with House Froigre | They opposed the Ophidian Campaign | Aemos strikes again.
+? Who used the stall where Barbarisater jumps? | The hololithographer, as a dark room | The ostlers | Kalikin's actors | "And the hololithographer," says Rinton.
+
+@ 546-548 search wild:gold | Sunsable's Miraculous Fair of Fairs | Walk the fairground at Brudmarten
+with: Bequin
+set: fair
+* The Battle Titan [statue] | A farm servitor armoured in painted silage hopper. One penny a ride.
+* The Eye of Terror [relic] | A pit of coloured lamps. A stuttering "ex-Space Marine" judges your heroism.
+* Macharius's shin bone [relic] | Real and completely genuine.
+* The price board [doc] | "Portraits two crowns... offering many a striking and famous backcloth for a crown additional."
+*? The trailer door [mark] | Unlocked, yet held shut as if by suction. Three wranglers object until I tell them to go away.
+
+@ 549-551 probe study:green | Bakunin's booth | Question the hololithographer
+who: Bakunin
+with: Bequin
+Bakunin: The good lady is just sitting for a portrait. It's all very civilised.
+^ seal | "I am Eisenhorn, Imperial inquisitor." | His mind is an open book. A fairground rogue, no heretic.
+^ proof | Ask about Lord Froigre's portrait. | "A gift for his hospitality. Dead? No..."
+^ proof | Show him the list of the dead. | His hands shake. Penshel smoke hangs in his trailer.
+^ guile | Where do his chemicals come from? | "Everywhere. Here and there." The dark room door will not open, even for him.
+
+# b03 | The Green Bottle | 355.M41 | Gudrun
+= Ghosts in sepia / The bottle that never emptied / An afterimage
+
+@ 551-553 fight dream:sepia | Inside the photographs | Fight through the sepia ghosts
+with: Gabon
+foes: ghost 4 / ghost 5
+> Weddings, shorelines, the Atenate Mountains, a guild feast. Thirty years of portraits claw at me. Gabon falls among them.
+
+@ 553 talk wild:storm | Behind the trailer | Learn the source
+with: Bakunin, Bequin
+set: fair
+Bakunin: Third shelf up. The green bottle. An old woman gave it me years ago. No matter how much I used, it never emptied. I'll show you!
+Eisenhorn: Bakunin! No!
+
+@ 554 fight dream:warp | The dark room | Shatter the green bottle
+foes: ghost 4
+boss: The green bottle | relic | 2
+>> For an instant I see Aen Froigre among the ghosts. Then the bottle bursts.
+>> We burn the last prints. On every one, fading, the same afterimage: Bakunin, screaming forever.

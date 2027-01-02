@@ -1,0 +1,42 @@
+# 68 | The Narrow Way | 545-556
+: Retreat through the Demiurge and glimpse the arsenal of the ancients.
+@ pavilion_red | The Garden gate
++ valka lin
+> here | Regroup at the gate | 545-546
+smythe: {urgent} Where have you been?
+crossflane: {firm} Only Greenlaw's rearguard is still out there.
+soldier: {nervous} The scholiast carried the girl through, my lord. She was having fits.
+~{dread} Kharn wasn't dead. I was sure of it.
+> survive 20 nahute | Hold the gate against the serpents | 546-547
+smythe: {shout} Fall back to the Schiavona!
+& lin: {shout} Serpents! Cut them down!
+>>
+lin: {shout} Move, you fool!
+~{sad} Two dozen hoplites stayed behind to die for us. I never learned their names.
+@ demiurge_dark | The lightless halls
+> escape | Flee through the twisting halls | 548-550
+crossflane: {shout} Faster!
+smythe: {shout} This is no committee, boy! Go!
+& valka: {urgent} This way! Keep moving!
+@ arsenal | The heart of the Demiurge
+> fight cielcin*3 brute*1 nahute*3 | Reach Lin on the catwalk | 551-553
+valka: {angry} Don't you dare leave me behind again.
+& lin: {shout} Marlowe! Up here!
+>>
+~{awe} In the flashes I saw giants hanging in the dark. Seventy-two engines of the Mericanii.
+hadrian: {shout} Bassander! Fall back!
+> focus 1 | Cut the catwalk | 554
+>>
+$ fx boom
+valka: {urgent} Hurry! They'll find another crossing.
+= The Astrophage | {awe} Chief among the sleeping weapons. Kenotikon, Bleteira, Crymainecca. Names I would learn later.
+@ bay_dark | The hangar door
+> here | Reach the Schiavona | 554-556
+lin: {command3} Shields up! The Pale are on our heels!
+smythe: {angry} Get aboard, Lin. You've helped enough!
+hadrian: {urgent} And you?
+smythe: {command3} We'll hold the door! Get on my ship, Marlowe!
+$ fx boom
+$ fx flash
+~{sad} Fire swallowed the gate. When I looked back for Smythe and Crossflane, there was nothing left but flame.
+% Gore is restrained.

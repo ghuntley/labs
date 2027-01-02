@@ -1,0 +1,42 @@
+# 37 | Tanaran | 300-307
+: Present Tanaran to Kharn Sagara and watch the bargain slip away.
+^ {relief} Valka had come back, and she had brought Tanaran with her.
+@ palace | Hadrian's suite
+> talk valka | Welcome Valka back | 300-301
+valka: {joke} Still here?
+hadrian: {relief} Where else? And the others?
+valka: {calm} I told them to stay. The ship's systems are still locked. Otavia is uneasy.
+tanaran: {calm} This place recalls the vessels of my people.
+yume: {flat} He will see you now.
+= The old city | {curious} From the tram Tanaran and Valka glimpse buildings far below. Yume calls it only the old city.
+@ throne | The throne of Kharn Sagara
++ valka tanaran
+> go | Approach the throne | 302
+& valka: {whisper} Is that him? He looks half machine.
+>>
+hadrian: {wry} Thank you for seeing us so promptly. I know how precious your time is.
+tanaran: {proud} I am Casantora Tanaran Iakato, Baetan of Itani Otiolo.
+kharn: {curious} A Cielcin speaking the tongue of men. In fifteen thousand years I have never seen that. I am Kharn Sagara.
+> here | Hear Tanaran's account | 303-304
+tanaran: {calm} We were taken on pilgrimage. We found the coordinates at Akterumu and did not know humans lived there.
+hadrian: {sad} The Chantry broke my promise and tormented their captain. I ended its suffering. In return it named Aranata and sent me here.
+kharn: {mock} Speaking for your Empire was a mistake.
+= Akterumu | {curious} A person, a place, a ruin? Neither of us knew.
+= Vermin | {cold} Kharn uses the Cielcin word for humans: yukajjimn.
+> debate kharn 2 | Fight to keep your place in the talks | 304-307
+kharn: {command} Tell me, baetan. What do you want?
+tanaran: {firm} To return to my master.
+kharn: {cold} Him I will deal with. Not these two.
++ {angry} I didn't come all this way to lose my prisoner. | kharn: {cold} You will be paid and leave tomorrow.
++ {plead} Let me stay and speak with Aranata, in the name of our shared humanity. | kharn: {scorn3} Humanity! What humanity do we share?
++ {proud} I came of my own will, against the wishes of the Chantry. | kharn: {surprise} Against the Chantry? Curious.
+- {act} Offer him Imperial gold. | kharn: {cold} Your Empire has nothing I want.
+>>
+tanaran: {firm} The humans hold ten more of my clan. If dealing with them ends the killing, so be it.
+kharn: {bitter} They will promise peace and murder you at the table, as they have before.
+valka: {angry} Before? What do you mean?
+kharn: {command} You will remain here, priest, until your master comes.
+hadrian: {plead3 loud} Listen to me!
+~{fear} Cold hands dragged us from the hall.
+= The king stands | {surprise} Kharn tore the hose from his chest and rose. I hadn't known he could.
+= As they have before | {tense} Kharn hints at an earlier betrayal between humans and Cielcin.

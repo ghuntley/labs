@@ -1,0 +1,211 @@
+## Descent
+
+# 10 | Descent into Darkness | Karl Mercer | Mercer, Calvert and Myron make the first descent and learn to ride the handrail.
+
+@ talk hub light=arcs cast=calvert,myron,norton | Lead the first descent
+> {tell} A captain's first duty is his ship, so the first probe falls to Karl Mercer.
+% Karl Mercer | Author of standard life-support texts. He can halve his pulse at will and nearly stop breathing for ten minutes. His desk carries two mottoes: "What have you forgotten?" and "Help stamp out bravery." Being called the bravest man in the Fleet is the one thing that angers him.
+% Joe Calvert | Lightly built, high-strung navigator, ten years younger than Mercer and devoted to early cinema. The two have been partners for years and share a wife on Earth, who has a child by each.
+% Willard Myron | Technical sergeant and mechanical genius on sabbatical from an associate professorship at Astrotech. He refuses a commission. Three is the proven size for an exploring team.
+Calvert: {joke} Night raid into no man's land. Mercer plays the sergeant. I do this in my head all the time. Fairbanks, Connery, Hiroshi. One day it may save my life.
+> {tell} Three plasma arcs flood the hub. Beyond the guide ropes, three wide ladders with recessed rungs cross a plain over a kilometre wide.
+
+@ stairs stairs light=dark from=0 to=1.0 kind=ladder | Descend the Alpha ladder
+* {ask} In near-weightlessness the mind picks its own up. How will you take the ladder?
++ Head first, imagining you climb upward | Mercer: {calm} Easier to see ahead. I'll turn around when the pull gets too strong to ignore.
+- Feet first from the very start | Mercer: {scorn} Awkward, and I couldn't see where I'm going. Head first for now.
+~ 0.25 | Mercer: {calm} Rung two hundred. First hint of weight.
+~ 0.5 | Myron: {tense} Watch the Coriolis force. It's building. Let go and you drift right.
+~ 0.62 | Mercer: {calm} Rung five hundred. Halfway, Skipper. I'm swinging round to go feet first.
+~ 0.8 | > {wonder} Each half-metre drop takes over two seconds. On Earth a man would fall thirty metres in that time.
+! end | Reach the first terrace | {tell} Less than ten kilos of weight, enough to stand on. The ledge is ten metres wide and runs five kilometres around the world.
+
+@ stairs stairs light=dark from=1.0 to=2.0 kind=slide | Slide down to the second terrace
+Calvert: {eager} These stairs were built for going up. Going down, I say we slide on the handrail.
+Myron: {scorn} Ridiculous. Did the Ramans do that?
+Calvert: {eager} They had a funicular, I expect. That would explain the long slots from the hub.
+Myron: {curious} I took those for drains. Could be both. Did it ever rain here?
+Mercer: {joke} Probably. To hell with dignity.
+~ 0.3 | > {tense} A smooth flat bar on pillars a metre high. Squeeze to brake. Too bold a leap and the spin carries the stair away to your left.
+! end | Step off at the second terrace | {joy} A kilometre down in under two minutes.
+Norton: {wry} Enjoy that. The climb back will be harder.
+Mercer: {curious} A tenth of a gee already. Temperature just below freezing, pressure about 300 millibars. A few kilometres lower we can breathe this. I'm taking a sniff.
+> {dread} The air is dead and musty with a faint metallic tang, like the burnt-gunpowder smell Apollo crews noticed in moon dust.
+% Measured steps | Step height shrinks as gravity grows, so the effort of climbing stays roughly constant. For once Mercer is glad the dark hides the sixteen-kilometre face above him.
+
+@ stairs stairs light=dark from=2.0 to=0 kind=climb | Climb back to the hub
+Mercer: {calm} Coming back up, Skipper. No reason to go on until we go all the way.
+~ 0.3 | > {tell} Three or four steps a stride. Calvert was right: the stairs are for climbing.
+~ 0.7 | > {tense} Jump, catch a rung, jump, catch. The repetition invites carelessness.
+! end | Return to the hub | {wry} Under an hour for the round trip, and less than an eighth of the stairway covered.
+
+# 11 | Men, Women and Monkeys | Commander Norton | Surgeon-Commander Ernst clears the way to the plain, and Norton picks his team.
+
+@ talk cabin cast=ernst | Settle the descent plan with Laura Ernst
+> {warm} Norton and Surgeon-Commander Laura Ernst go back years. A brief closeness on Earth, long past, still colours their friendship.
+Ernst: {stern} Karl and Joe are fine. Will shows exhaustion and body loss. Somebody has been cheating in the centrifuge.
+Ernst: {firm} We can drop breathing gear below Level Two. Food, water and thermosuits are all we need. Going down takes an hour, or ten minutes by sled.
+Norton: {tell} Chips is building a sled with parachute braking, for stores at least.
+Ernst: {grave} Allow six hours up, including two one-hour rests. Darkness is the main psychological risk.
+Norton: {firm} I'll mount searchlights on the hub so every party has a beam on it.
+* {ask} Go halfway first, or all the way down?
++ All the way on the first attempt | Ernst: {firm} Time is short and I see no special danger. Go all the way.
+- Stop halfway and come back | Ernst: {firm} With more time I'd be cautious too. We don't have it.
+@ rig cabin kind=tune look=dial | Set the centrifuge schedule
+Norton: {curious} Twenty minutes a day at half a gee?
+Ernst: {stern} It's 0.6 down there. I want a margin.
+! g | Set three quarters of a gee | Ernst: {stern} Three quarters.
+! t | Ten minutes, twice a day | Norton: {joke} You're a hard woman, Laura. I'll announce it just before dinner.
+
+@ talk cabin cast=mercer | Tell Mercer who leads
+Mercer: {wry} Should you lead this one, Skipper? I'm more expendable, and I've been further in. By fifty metres.
+Norton: {joke} Time the commander led. At the first trouble I'll be up those stairs fast enough for the Lunar Olympics. And I bet Joe beats me to the top.
+Mercer: {nervous} I still wish you'd take someone else. Who's your third?
+Norton: {joke} Laura decides. Myron is still two kilos over, even without the moustache.
+Mercer: {wry} She wants to go herself.
+Norton: {joke} If she tops her own fitness list I'll be very suspicious.
+% The captain's distance | Norton guesses most of the crew have found some companionship aboard. A commander cannot. Liaisons across more than two grades of rank are discouraged.
+
+@ walk cabin2 cast=mcandrews,goldie | Look in on the Monkey House
+! goldie | Goldie | {warm} Norton's favourite of the four superchimps: Blackie, Blondie, Goldie and Brownie. Bred from monkey stock for their grasping tails.
+! mcandrews | Chief Steward McAndrews | {tell} Sergeant Ravi McAndrews is their handler and the only one fluent in Simpish sign language. The simps understand hundreds of words but cannot speak.
+! red | The red-coded doorway | {tell} Simps are conditioned never to pass into technical areas.
+? study | The time-and-motion figures | {wry} Under thirty kilos, half a person's food and oxygen, and 2.75 workers' worth of chores over a fifteen-hour day, says the Superchimpanzee Corporation.
+% The order nobody mentions | Simps cannot be taught to use spacesuits. In a hull breach the standing order is to put them down. Once a handler died alongside his charges, so the duty passed to the medical officer. Norton is grateful it is not his.
+
+# 12 | The Stairway of the Gods | Commander Norton | Norton, Calvert and Rodrigo ride the stairway all the way to the plain.
+
+@ stairs stairs light=beam from=2.0 to=7.0 kind=slide cast=calvert,rodrigo | Descend Stairway Alpha to the plain
+> {hush} The searchlight beam is invisible in the clear air. Only its hundred-metre oval shows, creeping down the colossal stair.
+~ 0.08 | > {warm} Oxygen gear left at the second level. The strange luxury of breathing unaided.
+~ 0.45 | > {tell} Fifth level. Nearly half a gee. The gradient has eased from five in one to about two in five.
+~ 0.7 | Norton: {awe} Like an Aztec temple I once visited, magnified a hundredfold. And not a scratch of wear anywhere.
+~ 0.88 | Norton: {firm} Off the rail for the last kilometre. Take the steps two at a time.
+! end | Step onto the plain | {hush} Suddenly there are no more steps. Only flat grey ground fading into the dark.
+% Why no wear? | Norton's guess is that everything seen so far is an emergency backup, or was used only while Rama was built. The theory does not quite satisfy him.
+
+@ walk camp light=beam cast=calvert,rodrigo props=none | Report from the foot of the stairway
+! wave | Wave up at the hub | Norton: {flat} Captain here. All in good shape. Proceeding as planned.
+Kirchoff: {joke} Exec here. Skipper, the news services have been howling for a week. Can you give us a little more?
+! stage | Describe the scene | Norton: {awe} A huge darkened stage with one spotlight. The steps climb out of it into blackness. The plain looks perfectly flat.
+! listen | Listen to Rama | Norton: {hush} Below freezing, and quieter than Earth or space. Every sound is swallowed. There are no echoes at all.
+! calvert | Ask Joe for impressions | Calvert: {eager} The first world we can walk on breathing its air. Are all intelligent beings oxygen breathers? I'd guess the Ramans were humanoid and half again our height. Right, Boris?
+! rodrigo | Hear Boris out | Rodrigo: {calm} They breathed oxygen, certainly. Let's wait and see. There may be pictures, statues, even bodies in the towns. If they are towns.
+% Boris Rodrigo | Quiet, dependable communications officer and devout member of the Fifth Church of Christ, Cosmonaut, which holds that Jesus came from space. Its members are admired in the service and never proselytise. Norton wonders whether curiosity helped him choose Boris.
+
+@ talk camp light=beam cast=calvert,rodrigo props=none | Decide on Paris
+Calvert: {eager} The nearest town is only eight kilometres off.
+> {tense} Eight there, eight back, then the stairway. Food and water for twenty-four hours.
+* {wry} Ask the surgeon.
++ Laura, what do you think? | Ernst: {firm} Rest thirty minutes and take a 500-calorie energy module. Then go.
+- Set off without asking | > {wry} Dr Ernst is watching your biotelemetry. Her word is final.
+Calvert: {joy} Thanks, Doc. I always wanted to see Paris. Montmartre, here we come.
+
+# 13 | The Plain of Rama | Commander Norton | A trench floored with crystal stirs an uncanny memory in Norton.
+
+@ walk valley light=beam cast=calvert,rodrigo seq=1 | Detour to the Straight Valley
+~ 0.05 | ^ whistle // {wry} Calvert whistles film themes to fill the silence: marching dwarfs, the River Kwai, Sid Krassman's Napoleon. Rama wants Bach, Beethoven, Sibelius or Tuan Sun. He stops.
+! rim | Reach the rim of the Straight Valley | {awe} Forty metres deep, a hundred wide, nearly ten kilometres long, with two twins spaced around the curve and three more beyond the Sea.
+! rappel | Rappel down on a safety line | {tense} The walls slope at sixty degrees without a foothold. Calvert and Rodrigo anchor the rope.
+! floor | Test the white floor | {curious} Not slippery. Firm footing, cold and hard. Some kind of crystal.
+! peer | Shine your lamp into it | {hush} Translucent but not transparent. Nothing shows inside.
+! tap | Tap it with the geology hammer | ^ tap // {tense} A dull, unmusical knock. Hit harder and it might crack.
+* {ask} Strike with full force?
++ Hold back. This is no time for vandalism. | > {calm} Like smashing a giant plate-glass window. There will be a better chance.
+- Swing harder | > {hush} Some impulse checks your arm. You lower the hammer.
+! walkon | Walk a dozen metres along the floor | ^ dejavu // {dread} Norton stops dead. He knows this place. He has stood here before.
+% Not a canal | The trench starts and stops abruptly and leads nowhere. No stains, no dried sediment. Everything is as clean as if the builders left yesterday.
+
+@ talk valley light=beam cast=calvert,rodrigo | Place the memory
+* {ask} Where have you seen steep walls running to a vanishing point?
++ A railway cutting in England, thirty years ago | > {wry} A summer course in industrial archaeology, taken mostly because of a fellow student whose name he has forgotten.
+- A dry canal on Mars | > {no} No. There was grass on those banks and broken stone underfoot.
+- Inside Syncsat Five | > {no} No. Think of coal smoke and a screaming whistle.
+% The Great Western Railway | Young Bill Norton shovelled coal into a replica locomotive at 100 km/h along thirty restored kilometres and burst from a tunnel into a straight grassy cutting. The course also toured coal mines, cotton mills, blast furnaces and unsafe old reactors.
+Rodrigo: {curious} Found something, Skipper?
+Norton: {firm} Nothing down here. Haul me up. We head straight for Paris.
+> {grave} The lesson stays with him: never let Rama overwhelm you.
+
+# 14 | Storm Warning | Dr Bose | The Committee studies doorless Paris, and Perera warns that Rama is about to thaw.
+
+@ walk paris light=beam cast=calvert,rodrigo | Survey Paris
+> {tell} Norton's party has covered nearly thirty kilometres. Walk the ground the Committee will later study in photographs.
+! blocks | The buildings | {tell} Several hundred plain rectangular blocks, every one thirty-five metres high, with wide streets between.
+! base | The foot of a wall | {curious} No windows, no doors, no seams. The wall flows smoothly out of the ground as if extruded.
+! groove | The grooves in the street | {curious} Slots about five centimetres wide run down every street and straight into each building, like old tram tracks.
+! door | Try to find a way in | {grave} Nothing yields. Without explosives or heavy tools there is no entry, and Norton will not use those yet.
+? east | Orientation | {tell} From the Straight Valley the party turned left, or east by the North Pole convention.
+
+@ talk council cast=price,perera,mackay,solomons | Convene the emergency session
+Bose: {firm} Dr Perera insists we reach Norton on the priority channel we finally obtained. Sir Lewis is chairing a conference and Dr Taylor asks to be excused.
+% Absent members | Taylor lost interest once Rama looked dead: no sensational customs to write about. Price prefers her ruins uncluttered by inhabitants.
+Price: {firm} I read Paris as a storage depot. Transit to every home is absurd, but for heavy stores it makes sense.
+Solomons: {joy} Cocooning! Mothballing. You seal equipment in plastic and pump in inert gas. It was used on whole warships, and museums still do it.
+Perera: {urgent} Mr Ambassador, please. My news is urgent.
+Perera: {grave} One party heads for the Sea while Norton builds a base at Alpha. I advise preparing a full withdrawal at twelve hours' notice.
+
+@ rig council kind=tune look=heat | Model the heat soaking through Rama's hull
+Perera: {tell} Rama is well inside Venus's orbit, where sunlit objects reach five hundred degrees. Yet inside it is frozen.
+! outer | Outer hull | {grave} Heated from near absolute zero, 270 below, until the hull is nearly as hot as molten lead.
+! shell | Heat crossing a kilometre of rock | {dread} The pulse is about to break through. A sharp rise begins within hours.
+Perera: {curious} There's a dessert with a hot outside and ice cream within...
+Mackay: {wry} Baked Alaska. A regrettable favourite at UP banquets.
+Bose: {curious} Then what is the difficulty?
+Perera: {dread} One word, Mr Ambassador. Hurricanes.
+
+# 15 | The Edge of the Sea | Laura Ernst | Ernst leads the march to the Cylindrical Sea and takes the first sample of its ice.
+
+@ walk shore light=beam cast=rodrigo,rousseau seq=1 | March to the edge of the Sea
+> {joke} More than twenty people are inside Rama now. The joke runs that the four simps run Endeavour, with Goldie as Acting Commander.
+% One veteran per team | Norton's rule: each group has exactly one experienced member. Here that is Boris Rodrigo. Sergeant Pieter Rousseau is a reconnaissance specialist with only his eyes and a small telescope.
+~ 0.1 | > {tell} Fifteen kilometres, eight in Earth terms. The only sign of progress is the searchlight pool stretching into an ellipse.
+! edge | Stop at the brink | Hub Control: {urgent} A hundred metres. Slow down. // {dread} A sheer fifty-metre drop. Your shadows leap out across the ice like creatures of the Sea.
+! curve | Take in the curve | {awe} For the first time the curve of Rama is plain. Ernst, who once studied optical illusions, has to force herself to see ice rising into the sky.
+! newyork | Call for the beam on New York | ^ beamny // {wonder} Towers, domes, interlocked spheres and crossing tubes. A reflection flashes back as if someone were signalling. It is too symmetrical, too finished, to be a city.
+! steps | Search east along the cliff | {curious} Rodrigo finds a narrow railless stair cut into the face, running down beneath the ice.
+? barnes | Ruby Barnes's theory | {warm} Sergeant Ruby Barnes, a keen sailor, holds that where there is a sea there are docks and ships, and that boats reveal a whole culture.
+
+@ walk shore light=beam at=ice cast=rodrigo,rousseau seq=1 | Sample the frozen Sea
+! ice | Test your footing | {surprise} Your boot skates almost without friction. This is ice.
+! chip | Break off samples | ^ chip // {tell} Familiar cracks star outward. The melt is faintly cloudy.
+! sniff | Smell the meltwater | Rodrigo: {nervous} Laura, is that safe? // Ernst: {wry} If my detectors missed anything, our insurance lapsed a week ago. It smells like a spoiled algae culture.
+Rousseau: {eager} Solid? Then we can walk to New York.
+Ernst: {joke} Four kilometres over ice, Pieter? Imagine asking Stores for skates.
+Rodrigo: {wry} It's above freezing already. This will melt, and few spacemen can swim four kilometres. I certainly can't.
+% The far cliff | The southern shore rises five hundred metres instead of fifty. Nobody knows why.
+> {hush} Walking home, Ernst thinks she feels the faintest breeze on her cheek. It does not return.
+
+# 16 | Kealakekua | Commander Norton | Perera forecasts a hurricane. At Camp Alpha, Norton asks himself what Captain Cook would do.
+
+@ rig council kind=tune look=wind | Show the Committee how Rama's winds will blow
+Perera: {tell} The Sea will melt from the bottom up. Heated air rises toward the axis.
+! spin | Ground-level air shares Rama's spin | {grave} Over 800 km/h at the ground.
+! rise | Lift that air toward the axis | {dread} It tries to keep its speed. The result is violent turbulence, winds of two to three hundred kilometres an hour.
+Mackay: {joy} The trade winds! I remember them from geography.
+Perera: {urgent} Exactly, Sir Robert. I propose we urge Commander Norton to evacuate at once.
+
+@ walk camp light=beam cast=calvert,myron,rodrigo props=camp | Look over Camp Alpha
+! stores | Scattered stores | {wry} Everything came down by hand and sled. When braking parachutes failed, crates ended a kilometre out on the plain.
+! power | The camp itself | {wistful} Sleeping pads, folding furniture, a power plant, lamps, electrosan toilets, instruments. Most of it will stay here forever.
+! litter | Tidy the perimeter | {warm} Norton is ashamed to leave litter in so pristine a place. Visitors a million years hence should think well of Earth.
+? sled | The cargo sled | {wry} Several crew asked to ride one down. Norton refused, though in an emergency he might relent.
+? paris2 | Reports from the other towns | {tell} London is a cluster of cylinders piped to pumping stations. Rome and Moscow have been visited too. All sealed.
+
+@ rig camp light=beam kind=order look=letter props=camp | Record a letter home
+> {joke} Nearly identical messages from Mars and Earth remind the hero of his duties at home. He carries a chair out into the dark.
+! a | Apologise for the silence | Norton: {joke} A week off the ship. I have three parties out, all on foot. I'd give a lot for a few electric bicycles.
+! b | Cut the line about meeting Laura | > {joke} She met one of his wives. Which one? Safer to erase it.
+! c | Describe the Sea | Norton: {tell} A dilute organic soup. Carbon compounds, phosphates, nitrates, dozens of metallic salts, and not even a dead microbe.
+> {hush} Something brushes his hair.
+
+@ talk camp light=beam cast=crew props=camp | Answer the Committee
+Sergeant: {nervous} Excuse me, Skipper. Priority from Earth.
+> {scorn} "Winds of two hundred kilometres an hour, probably sudden onset." What on earth is the Rama Committee?
+> {wistful} In every crisis Norton privately asks what the captain of the first Endeavour would do.
+% Captain Cook | The 370-ton Whitby collier Endeavour sailed the world from 1768 to 1771. Norton is perhaps the leading living authority on Cook, navigator, scientist and humane commander.
+% Kealakekua Bay | Norton once crossed the Great Barrier Reef in under five minutes from orbit and glimpsed Cooktown. Later, in Hawaii, he passed the pylon replacing a monument lost to the Great Tsunami of '68 and read the plaque at the water's edge where Cook was killed on 14 February 1779.
+* {ask} Two parties are out, four kilometres away. What do you reply?
++ Take precautions and ask what "sudden onset" means | Norton: {flat} Rama Committee, care of Spacecom. Appreciate advice, will take precautions. Please specify "sudden onset".
+- Abandon the plain this minute | > {wry} On so still a night it seems absurd to bolt just as real work begins. He can recall the parties within an hour.
+- Ignore it | > {dread} Mission Control would not have forwarded this lightly. And his hair keeps stirring.
+> {wistful} He cannot pick up the letter again. Cook's wife Elizabeth saw little of him in sixteen years of marriage. His own wives are never more than ten light-minutes away.

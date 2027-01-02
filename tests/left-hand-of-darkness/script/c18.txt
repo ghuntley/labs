@@ -1,0 +1,107 @@
+# 18 | On the Ice | Thanern to Nimmer · Deep winter
+@about Fifty days on the Gobrin. A friendship, a voice in the dark, and the weather without shadows.
+@narr genly
+
+## The heart of warmth | set=tent mood=ember music=hearth me=genly body=genlyIce pages=289-290
+@cast genly a lie
+@cast estraven b lie body=harth
+N tender: Sometimes, falling asleep, I am back in that tent. The hiss of snow on the cloth, the stove a small heart of warmth, Estraven breathing beside me.
+N awe: I was hungry and worn and afraid. I was not happy. What I had was something you cannot earn or keep. I can only call it joy.
+
+## Breaking camp | set=camp mood=dawn music=ice me=genly body=genlyIce pages=290-294
+@cast estraven b kneel body=harthIce
+>explore goal="Break camp and make ready to haul"
+*Boil the orsh | s1
+N wry: I always woke first, from hunger. Estraven fought sleep each morning like a wrestler.
+= Rations | Estraven allotted Genly two extra ounces a day for his larger frame. Gethenian dials turn counterclockwise. Days ran eleven or twelve hours for twelve to eighteen miles.
+*Strike the tent | s2
+>> rite kind=beat skin=lash goal="Fold and stow the tent" n=4
+*Free the frozen runners | b | last who=estraven
+estraven calm: Rock it loose. There. East by the compass, and the wind on our left.
+<
+
+## Across the Gobrin | set=ice mood=clear music=journey me=genly body=genlyIce pages=292-294
+>play trek course=gobrin mate=estraven goal="Haul east across the Gobrin Ice" len=700 camp=1
+@0.08 N awe: In the deep cold our breath froze with a faint crackle. Every breath a small snowstorm.
+@0.3 estraven tense: Sastrugi ahead. Lift her over the ridge, gently now.
+@0.55 N weary: I had pictured the Ice as a frozen pond. For hundreds of miles it was a stormy sea stopped dead.
+@0.85 estraven grave: Make camp properly, Ai. Every peg. However tired you are.
+<
+= Sastrugi | Wind-carved ridges of hard snow up to four feet high. On some evenings Genly hated Estraven's insistence on doing everything right; inside the tent the hatred stayed outside with the cold.
+
+## Shadow and name | set=tent mood=stove music=hearth me=genly body=genlyIce pages=295-302
+@cast genly a ground
+@cast estraven b ground body=harth
+genly tense: I've said something wrong again. I don't even understand what shifgrethor means.
+estraven calm: It comes from an old word for shadow.
+N tender: That night I saw clearly what I had always refused to see. Estraven was woman as well as man. And the fear went out of me.
+= Between them | Out of the difference between them, acknowledged and left untouched, grew a friendship Genly would later call love.
+genly warm: You once asked about mindspeech. Shall I try to teach you?
+estraven wry: You want to catch me in a lie. Very well. Try.
+>play rite kind=tune skin=mind goal="Reach Estraven's mind" n=2 fail=1
+@0.3 estraven sad: Nothing. I thought it would come easily to me.
+<
+estraven weary: I'm deaf as stone. Let us sleep.
+estraven hushed: Praise to the darkness, and to creation still unfinished.
+= The Last Art | Mindspeech must be received before it can be sent. Educers brought it from Rokanon's World centuries ago. Genly was taught at twelve.
+@do mood ember
+
+## A voice in the dark | set=tent mood=ember music=wonder me=genly body=genlyIce pages=302-306
+@cast genly a ground
+@cast estraven b ground body=harth
+N hushed: I felt Estraven slide into sleep, and half asleep myself I called out silently.
+>play rite kind=hold skin=mind goal="Call out in the dark" n=2
+<
+~arek.mind tender: Therem. Therem, my friend.
+estraven fear: Arek! Is that you?
+@do mood stove
+genly urgent: No. It's me, Genly. I'm speaking in your mind.
+estraven fear: You spoke with my brother's voice. Arek is dead. This is more terrible than I imagined.
+estraven fierce: Use my given name! Anyone who enters my skull speaking as the dead has earned that much!
+>parley with=estraven temper=open goal="Steady Estraven after the shock" need=2
+! estraven tense: Not now. Please, not now.
+? estraven fear: Why do I hear you in my brother's voice?
++ candor | tender: I don't know. I'm sorry. Tell me about Arek. | estraven grief: My full brother, a year older. We grew up together at Estre. Fourteen years dead now.
+- probe | curious: What happened between the two of you?
+? estraven tense: There is still something to fear between us.
++ defer | calm: Then we'll stop for tonight. Call me when you're ready, if you ever are.
+- candor | urgent: Try it now, while the link is open.
+<
+@do mood ember
+~estraven hushed: Genry. Can you hear me, Genry?
+N tender: Even in silence, that L was beyond reach.
+
+## The months of storms | set=ice mood=blizzard music=ice me=genly body=genlyIce pages=306-308
+N grave: By the thirty-fifth day we were well short of halfway, and soon the great storms of deep winter closed over us.
+>play trek course=storm mate=estraven goal="Find your partner in the whiteout and hold on" len=420 storm=1
+@0.15 ~genly fear: Therem! Where are you? I can't see anything!
+@0.35 estraven calm: Here. Right beside you. Help me with the tent.
+@0.7 estraven calm: Eat your half ration. I was taught to go hungry as a child. You were not.
+<
+
+## Down there | set=tent mood=stove music=hearth me=genly body=genlyIce pages=308-312
+@cast genly a ground
+@cast estraven b ground body=harth
+genly tense: We're cutting it fine. How is your luck running, Therem?
+estraven grave: I've been thinking of them all, down there. When you reach Karhide, call your ship at once. Don't wait to be welcomed.
+estraven cold: As for me, I remain the traitor. You and I are strangers.
+genly sad: At first.
+estraven calm: At first. For now.
+= Estraven's wager | Argaven will ask after the missing Envoy; Mishnory will lie. When Genly walks out of the north, the Commensals lose face and Karhide gains a triumph. The Harge kings keep their bargains.
+estraven curious: Why send you alone, when so much hangs on one ship?
+genly tender: Alone, I can't change your world. But it can change me. Alone, I have to listen.
+genly wry: Though one small airplane would have helped.
+estraven wry: How would a sane person ever imagine flying?
+= A wingless world | No creature on Gethen has wings. Even the angels of Yomesh only drift down like snow.
+
+## The Unshadow | set=ice mood=unshadow music=wonder me=genly body=genlyIce pages=312-314
+N awe: In mid Nimmer the light went flat. No sun, no sky, no horizon. No shadow under our feet.
+>play trek course=unshadow mate=estraven goal="Keep your bearing in the shadowless white" len=420 blind=1
+@0.1 estraven hushed: The Unshadow. Trust the compass, not your eyes.
+@0.5 genly weary: We're skiing blind with our eyes wide open.
+@0.85 genly fear: Therem, what is that? Something black, coming out of the white!
+<
+@do mood clear
+@do cam reveal
+estraven calm: Crags. The Esherhoth Crags. We're miles from them yet.
+N awe: Drowned mountains, dead for ages. For the first time we turned a little south of east.

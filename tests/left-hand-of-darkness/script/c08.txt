@@ -1,0 +1,121 @@
+# 8 | Another Way into Orgoreyn | Kus to Gor · Summer into autumn
+@about A summer in the east, a regent hungry for war, and a burning welcome across the border.
+@narr genly
+
+## Gorinhering | set=coast mood=mist music=journey me=genly pages=126-128
+@cast chorhawa s1
+@cast child s2
+@cast villager s3
+N calm: I spent the summer wandering Karhide as a guest. Here a stranger is welcome. Your enemy is your neighbour.
+= Gorinhering | A clan-hearth of five hundred above the fogs of the Hodomin Ocean, lived in for four thousand years. Gethen's machine age came slowly, without revolution. The torrent and the glacier both arrive.
+>explore goal="Listen to the people of Gorinhering"
+*Talk with the old teller | s1 | who=chorhawa
+chorhawa joy: Have you heard? The king is with child! At that age! Oh, that's rich.
+= The king is pregnant | Early in Hakanna the bulletin announced an heir of the body. Argaven already had seven children sired in kemmer. The clans laughed and went back to work.
+*Catch up with a child | s2 | who=child
+child curious: Did you really come from the sky? Is it cold up there too?
+= Children of Gethen | In the cities up to a third of adults raise and teach children. In the clans everyone and no one is responsible. Genly never saw a Karhider strike a child.
+*Look out over the fog | s4 | opt
+N calm: I thought nothing could ever bind these scattered hearths into one nation. I was wrong.
+*Set out west | end | last
+<
+
+## The Regent's voice | set=island mood=lamp music=intrigue me=genly pages=128-136
+@cast host c
+@cast ashe b hide=1
+N tense: By autumn Tibe ruled as Regent. Argaven's madness had been dark. Tibe's had a method.
+^tibe fierce: Brave patriots of Karhide have struck across the border! Such a grave awaits every enemy of our nation!
+= Tibe on the air | The Regent praised pride of country and spoke of cutting beneath the veneer of civilization, while avoiding any mention of shifgrethor. Genly concluded Tibe wanted the one sure way to forge a nation: war. Nine Orgota villagers were killed south of Sassinoth.
+host tense: People from the Palace keep asking about you, Mr. Ai. I'm not showing your room any more.
+@do sfx knock
+@do show ashe
+ashe tense: I am a friend of one who befriended you. I come to ask a favour. For Estraven.
+>parley with=ashe temper=proud goal="Hear out the stranger" need=2
+! ashe cold: Forgive me. I presumed too much.
+? ashe cold: You remember the traitor, perhaps. But not as a friend.
++ candor | grave: With gratitude, and with disappointment. Tell me what you need.
+- veil | cold: I'm not sure I recall. Tell me something about this person.
+? ashe fierce: Do you owe Estraven nothing? If your mission outweighs every loyalty, it is an immoral mission.
++ defer | sad: The faults are in the messenger, not the message. What can I do? | ashe tender: Carry this money to Estraven in Orgoreyn. It is all I could save.
+- probe | tense: Who sent you? How do I know this isn't a trap?
+<
+ashe grief: My name is Foreth. I was Estraven's kemmering.
+genly tender: Is there a message I should carry?
+ashe sad: Tell Therem the children are well. No. Nusuth. It doesn't matter.
+= Foreth's gift | Royal Karhidish Merchants' notes of credit, untraceable. Ashe offered both hands in friendship. Genly learned that ethics too can be a field for shifgrethor, and that a master had outplayed him.
+
+## The harvest road | set=fields mood=golden music=journey me=genly pages=136-138
+N warm: My permit came with suspicious speed. I walked northwest between the Sess and the Ey, through the golden harvest.
+>play trek course=harvest foot=1 goal="Walk the harvest road toward the Ey" len=240
+@0.2 N tender: Every farm took me in for three days by custom, and gladly for longer. I was loath to leave.
+@0.55 N awe: At night I stood in the stubble and watched the stars blaze like distant cities.
+@0.85 N calm: The bridge over the Ey. Passerer on this side, Siuwensin on the other.
+<
+inspector cold: I will keep your passport. Here is a permit for the Commensal Transient-House of Siuwensin.
+= Commensal | The root means "to eat together". It names the state, its thirty-three districts, every township and farm, the rulers and the citizens alike.
+
+## Fire at Siuwensin | set=burning mood=blaze music=dread me=genly pages=139-141
+@do sfx boom
+N fear: I woke to what I thought was a nightmare. Explosions, running feet, houses going up in flame.
+>play trek course=raid foot=1 chase=1 goal="Flee the burning village with your pack" len=240
+@0.1 villager fear: Raiders from across the bridge! Run for the fields!
+@0.5 N urgent: I had my pack, my rubies, my ansible. Behind me Siuwensin burned.
+@0.8 N tense: Follow the others down the road. They know where they're going.
+<
+
+## The granary | set=cellar mood=dark music=dread me=genly pages=141-143
+@cast villager b ground
+@cast villager2 c ground
+@cast refugee d ground
+N hushed: Those without papers were locked in a stone granary. In Orgoreyn it is better to have no clothes than no papers.
+>explore goal="Listen in the dark"
+*Listen to the whisper on your left | b | who=villager
+villager fear: They used foray guns, the kind that fire metal. Tiena said they came by truck from Ovord.
+*Listen across the cellar | c | who=villager2
+villager2 weary: But Ovord has no quarrel with Siuwensin. Why would they come?
+N grave: No one complained. No one asked for reasons. Somewhere in the dark a baby cried.
+*Go to the door | end | last
+<
+clerk warm: Mr. Genly Ai? Please come this way. The Envoy is expected.
+N weary: An hour ago I was no one. Now I had a name again, and the relief of it shamed me.
+
+## The road to Mishnory | set=grain mood=overcast music=orgoreyn me=genly pages=143-146
+>play drive course=grain car=1 goal="Drive across the grainlands to Mishnory" len=800
+@0.05 ^radio calm: Order is being maintained along the Eastern Border. Drive carefully.
+@0.3 N wry: Weather, crop yields, factory output. Not one word about the raid. I found that reassuring.
+@0.55 inspector calm: Papers in order. The next Transient-House is thirty miles on.
+@0.85 N awe: Mishnory, the greatest city on this world. Built for winter, and for order.
+<
+= Mishnory | Blank walls, high narrow windows, steep roofs and street lamps on absurdly tall posts, all waiting for ten feet of snow. Pale government blocks and Yomesh temples. Genly felt he had stepped out of a dark age.
+
+## Commissioner Shusgis | set=salon mood=lamp music=orgoreyn me=genly pages=146-151
+@cast genly a
+@cast shusgis b
+shusgis joy: Welcome, welcome, Ambassador! By Meshe, you're nothing like the ice-ogre I expected!
+genly wry: Only an envoy, Commissioner Shusgis.
+shusgis warm: A heater, a shower, furs on the bed. Keep the Envoy warm, they told me. Are you comfortable?
+genly joy: Mr. Shusgis, I feel perfectly at home.
+= Uth Shusgis | First Commensal District Commissioner of Entry-Roads and Ports. In Orgoreyn children are raised in Commensal Hearths, rank is not inherited and fortunes pass to the state. Shusgis is rich regardless.
+shusgis sly: They kept you buried in Erhenrang because they feared you. We don't fear what you bring!
+genly grave: Sometimes I do.
+shusgis joy: Ha! Tonight, a little supper with Commensal Slose. I'm a neutral sort, you understand. Just a plain commissioner.
+
+## The spectre at the feast | set=banquet mood=bright music=intrigue me=genly body=genlyRed pages=151-155
+@cast genly seat1 table
+@cast obsle seat2 table
+@cast estraven seat3 table body=harth
+@cast slose seat4 table
+@cast shusgis seat5 table
+N curious: In Karhide I had been a curiosity. Here, it seemed, I was a key. But to what door?
+= Vanake Slose | Commensal of Kuwera, Third District. Frail, bright-eyed, with the air of a devoted idealist.
+obsle joy: Never snows? Never snows at all! Tell me more, Mr. Ai.
+genly wry: Some worlds are far hotter. Gde is mostly desert. Rather like where your faith sends thieves after death.
+obsle sly: Some say those afterlives are real worlds, out among the stars.
+genly wry: I've been called many things, but no one has yet explained me as a ghost.
+@do cam estraven
+N hushed: And at my elbow, still and dark, sat the ghost.
+genly tense: I didn't expect to find you here, Lord Estraven.
+estraven cold: Without the unexpected, life would hardly be possible.
+genly hushed: I have money for you, from Foreth.
+estraven cold: That is kind of you, Mr. Ai.
+N tense: All through that long, loud supper, I felt that dark and silent presence beside me.

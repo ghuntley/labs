@@ -1,0 +1,36 @@
+= 12 | Requiem | You wake aboard the Daban Urnud in a world where peace is being made and Fraa Jad never arrived.
+
+# Five Hampers | orb | inner | traverse | ala
+~ After a week cooled near death in a Laterran hospital, you open your eyes. Ala is waiting outside.
+* ala | The Valers | Vay fell holding off five defenders. Gratho was struck by debris. Osa and Esma seized a vertex and held it two days before they died.
+* ala | The Magisteria | Shaken and unsure how many more Arbrans were coming, the Pedestal opened talks. Arbre now speaks through two Magisteria: the Saecular Power and the Antiswarm.
+* ala | Absent | Five hampers of food. Jad, Ala says gently, never woke after launch. You tried to save him and he burned up over Arbre. Records surely prove it.
+* jesry | A toast | On a rooftop garden above a curved sea of houseboats, you toast "the late Fraa Jad." Your friends play along. They remember too.
+* keypad | The wrong numbers | The keypad is where you remember it. In the one branch where Jad guessed right you died. In the thousands where he failed, you were taken to Gan Odru.
+* yul | Conservation of momentum | Cord flies to embrace you in the Core. Yul body-checks a reporter aside. "It's not just a good idea, it's the law!"
+* lodoghir | Cooperation | Lodoghir knows. He praises "ever more effective cooperation between the tendencies known to the vulgar as Rhetors and Incanters." Two Thousanders travel with him.
++ Thin air | Alien oxygen binds poorly to Arbran blood until the body adapts.
++ A threat | Jesry notes the great ball valves could vent an entire orb.
++ Banal | Arsibalt complains that convergence has made aliens disappointingly ordinary.
+* sildanic | Fraa Sildanic | A physician of Rambalf and the Laterran Dr. Guo have rewarmed you. Sildanic leaves your questions to the visitor waiting outside.
++ Sounds of an orb | A bowed instrument rehearsing, children arguing, laughter, a power tool. The air feels dense and close.
+? What does the official record say of Jad? | He died shortly after launch | He leads the delegation | He stayed at Elkhazg | Only the survivors remember otherwise.
+? What are the two Magisteria? | The Saecular Power and the mathic Antiswarm | Pedestal and Fulcrum | Rhetors and Incanters | They now govern Arbre jointly.
+? How do your two memories of Orb One fit together? | The right code led to death; wrong codes led to parley with Odru | Both happened in sequence | Odru staged the first | One lethal branch, many survivable ones.
+! "They'll come in handy if we need to change the past." "More than they've already changed it?"
+
+> Rhetor | Said to alter the past by manipulating memories and other physical records.
+# The Tally | orb | dusk | duel | lodoghir
+~ Around an oval pool in Orb Four, five worlds gather to exchange their dead and sign a peace.
+* cord | A good trade | "Even if I croak, it was a good trade." Cord and Yul refused the tracking pills issued to delegates. You take them.
+* emman | Grandfathered in | Each Sack left exemptions. After the Third, you reason, it was the Forals' dowment. You urge Emman to ignore any order to fire, since it would rest on the wrong Narrative. His trigger matches the one Jad carried.
+* coffin | Requiem | The four clock-winders carry Lise to the water singing Edhar's requiem. A barge brings the Valers across the gulf between worlds.
+* barge | Four signatures | Gan Odru, Prag Eshwar, Arbre's minister and a Thousander sign in midwater.
+* lodoghir | Compatible only with absence | You count four coffins. "The tally will not change." Orolo cannot return without undoing the peace. Of Jad: "I'd not presume to say what an Incanter is capable of." This peace is compossible only with his death and Lise's.
+* magnath | The next cosmos | Did the Lineage summon them? Magnath would love the credit but does not know. No one will until Arbrans sail on to the next cosmos.
++ After the aut | "That's the good thing about an aut. The words don't matter."
++ Clout | The Antiswarm earned its seat by doing much and saying little.
+? Why can't Orolo be restored? | This peace is compossible only with his and Lise's deaths | Rhetors refuse on principle | Too much time has passed | Without Lise's remains none of this follows.
+? What do you infer was exempted after the Third Sack? | The dowment behind the Forals | The Ita | Newmatter factories | Each earlier Sack spared some remnant.
+? What is Magnath's answer about the summons? | He does not know | The Lineage sent it | It was pure chance | The answer lies further up the Wick.
+! For the first time since Ethras, two Arbrans of equal dignity sit at one table.

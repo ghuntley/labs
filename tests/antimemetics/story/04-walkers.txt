@@ -1,0 +1,51 @@
+= walkers | The Ones Who Walk Very Slowly | 1 | 59-65 | Giants walk on the Pacific, and being watched is killing them.
+@ shore | Takaluʻi, 1991 | island | anthro | music=wonder doses=1
+% 59
+file.calm: Reference U-2256. Category Omega. Information about this species corrodes. Photographs and electronics fade fastest. Pencil and paper last longest.
++ U-2256 | Cryptomorpha gigantes. Cat. ω. Detailed records kept on paper in vault 1053C at Black River. Complex media decay fastest.
+% 61-62
+narr.reverent: For thousands of years only the people of one Pacific island could see them. A local preparation called kāketou opened the eye.
+narr.reverent: They named them lopoʻongakau. The ones who walk very slowly. Spirits charged with holding up the horizon, so that sky and sea never mix.
++ Kāketou | A traditional preparation of the island of Takaluʻi with mnestic properties resembling Class W. In 1991 an Organization anthropologist followed the legend.
++ Lopoʻongakau | "The ones who walk very slowly." In island myth, kindly but careless keepers of the horizon. Their lapses bring storms.
+!dose kind=kaketo | See as the islanders see
+~ reveal
+% 60-61
+narr.awed: Thirty kilometres out, they are walking on the sea.
+!sketch n=3 | Sketch the walkers in pencil. Don't stare too long.
+* g1 | The nearest walker | Over a kilometre tall, on legs like scaffolds.
+file.awed: The largest creatures ever to live. Adults stand more than a thousand metres tall, yet weigh barely four tonnes. The rest of their mass is hidden the same way they are.
+* g2 | Its feet | Dish-shaped feet that rest on the water.
+file.calm: On broad, dish-shaped feet they walk across the surface of the ocean. Alone, or in herds of up to two thousand.
+* g3 | The herd | Shy of inhabited land.
+file.curious: In their gut lives a second species, U-2256-E, with societies of its own. Staff persist in calling them germs.
+.
++ U-2256-E | Venteuthis monopsii, the "germs". Intelligent symbionts forming complex societies in the digestive tract of U-2256.
+
+@ station | The observation post | island2 | anthro | music=sad doses=1
+% 62-63
+narr.calm: The Organization builds a post on the island. The verdict is Category One. Harmless. Not even worth keeping secret.
+!find | Review the station's records
+* camera | Camera | Photographs fade within minutes.
+file.calm: Photographs fade to nothing in minutes. Tape and disk follow. The team goes back to pencils.
+* chart | Population chart | Decline from 1992, collapse from 1994.
+file.sad: From 1992 the numbers fall. Illness. Infertility. Stillbirths.
+* generator | Field generator, 2002 | The first close-up photograph killed its subject.
+file.grave: In 2002 a field generator strips away their camouflage for one clear photograph. The animal dies instantly. To be seen is to be wounded.
+.
+% 64
+narr.sad: Perhaps simply watching them, year after year, was enough.
+?@12 The walkers are dying. What do you recommend?
+> [walk_stop,heart+1] Stop watching them. {Your recommendation is filed.}
+narr.sad: You recommend that every telescope on the island be turned away.
+> [walk_study,duty+1] Record everything while there's time. {Your recommendation is filed.}
+narr.grave: Some argued for exactly that. Preserve the data, whatever it cost the living.
+> [walk_burn] Destroy the records to save them. {Your recommendation is filed.}
+narr.grave: That was proposed too. Nothing was ever agreed.
+>...
+narr.hollow: The committee adjourns without a decision.
+.
+file.sad: Observation is cut back in 2003. The decline continues. The last known individual dies near Tokelau on the thirtieth of October, 2006.
+% 64-65
+~ corrode
+narr.hollow: Now the corrosion is in the paper too. More than half the archive is gone. In a few years there will be nothing left to read.

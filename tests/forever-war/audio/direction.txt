@@ -1,0 +1,832 @@
+# Direction for every voiced line: key, then "mood: direction", then the speaker and opening words.
+# {sighs} adds a sound before the line. "// @2 mood: direction" turns to another delivery after sentence 2.
+# A trailing * marks a key moment that gets extra takes.
+
+
+## missouri
+6xu2bb   grim: flat, matter-of-fact menace, addressing a tired classroom *  # Drill sergeant: Tonight we're going to show you eight silent ways to kill a 
+ojj90p   wry: skeptical, unimpressed aside  # N: The sergeant doesn't look five years older than me.
+v8l901   cmd: impatient, calling the room to order  # Drill sergeant: Settle down and watch the film.
+1qlgnq3  wry: drowsy, deadpan amusement  # N: Most of it looks like it would make a fair amount of noise. 
+16rua24  ask: skeptical but respectful, challenging the instructor  # Recruit: Sir, how do we know a shovel to the kidneys works on a Taura
+cwzc1s   firm: lecturing with self-important patience  # Drill sergeant: We have a scorched chromosome off a wreck. Their chemistry i
+119v5y8  tense: wary, suddenly awake  # N: The sergeant looks my way.
+1cjc5qt  wry: cheeky, deadpan wisecrack  # M: A megawatt laser ought to find them, sir.
+12lvm6n  wry: dry, pointed comeback // @2 cmd: curt dismissal  # Drill sergeant: Or an emery board, Mandella. That's the whole point. Dismiss
+1gctayv  wry: tired, knowing amusement  # N: The class mumbles the expected obscenity and shuffles out.
+cuhy9l   grim: sober, reading grim news  # N: A ship was destroyed in the Aldebaran sector four years ago.
+mdf6mn   weary: {sighs} worn out, unenthusiastic  # N: Soya again. Two weeks of lunar training have wrung the compa
+1rrogkw  weary: resigned, reading a miserable schedule  # N: Pre-dawn maneuvers. Chow at 0330, formation at 0400. The sle
+2xuzrr   joke: sleepy, teasing, half yawning  # R: You're late, Mandella. Bunk thirty-one, under the heater. Lu
+1hyhdek  wry: gently teasing  # M: Six years of biology, and they have you hauling girders.
+151jxss  ask: curious and a little playful  # R: And you have a physics degree. What did you want to be?
+26pgif   wistful: quiet, wistful regret  # M: A teacher. I was going for the certificate when the letter c
+eqjm4w   grim: cold, clipped, miserable  # N: 0330. Sleet. Four of us to a stringer team, one five-hundred
+zg2ki1   shout: bellowing across a frozen field, blustery drill sergeant  # Dougelstein: Awright, soldier boys and girls! Bridge race against second 
+1dqyc83  panic: sudden panicked shout  # Petrov: Steel! Look out, I'm losing it!
+11ugggc  tense: brisk and focused, working hard  # R: Static clamps on the rise-beams. The epoxy team is right beh
+1xpyhxy  shout: bellowing impatiently  # Dougelstein: Move it! Second platoon is gaining!
+r430y1   firm: straining, stubborn determination  # R: Keep lifting. I am not walking four miles in this.
+1lzy8yl  proud: loud, gruff approval  # Dougelstein: First platoon takes it! You fly.
+t1f6e7   sly: gloating, mock sympathy  # Dougelstein: Second platoon beat you. Enjoy the walk.
+1cb9dbh  relief: tired relief  # N: He blows the whistle for a break and we turn up the heat in 
+1sho6z0  wry: sarcastic, shaking her head  # R: Fifty men, fifty women, every IQ over 150. The elite of the 
+qm7pf4   ask: confiding a private suspicion  # M: Sometimes I think this whole thing is an experiment. See whe
+12nvzzu  awe: marveling, intrigued  # R: Twelve years since they found the collapsar jump. Step in at
+eq3nrl   grim: grave and somber, recounting how the war began  # M: Cheap colonies. Then an escort drone came home alone from Al
+1pfnk2y  weary: {sighs} resigned, unsurprised  # N: The whistle goes early. It always does.
+h94nfh   grim: foreboding, understated  # N: Next stop, the edge of the solar system. Where the real cold
+4yr01w   wry: dry, unimpressed  # N: We leave for Charon, beyond Pluto, in a converted cattle wag
+3rxnph   st: engaging documentary narration  # News: Joe Haldeman's novel was turned down by eighteen publishers,
+1ub7oyd  grim: thoughtful and somber  # N: Word of a battle takes years to arrive. The ship lost near A
+pqes1f   wry: dry, amused  # N: Sleeping partners rotate by roster. The army considers it go
+zch3xa   awe: quiet wonder  # N: Each collapsar keeps one or two frozen worlds in orbit, a fe
+18bgfmo  grim: sober, faintly bitter  # N: Passed in 1996. The draft now takes the brightest and fittes
+
+## charon
+zda93k   wry: strained, gallows humor under heavy gravity  # N: Past the orbit of Pluto, pinned to our couches. Rolling over
+1g3ctwt  disgust: queasy, disgusted recollection  # N: Broken bones, nightmares, and then free fall, which is worse
+15im7eg  wistful: bleak, unimpressed  # N: Charon is a dim off-white smudge. The base is a gray box.
+1y2qje0  joke: {sighs} groaning, joking through nausea  # Freeland: If the gods meant us for free fall, they'd have given us a c
+1eqvw7e  wry: deadpan self-mockery  # M: Vacuum welding. Apparently that makes me infantry.
+9om6aa   joke: hearty, enjoying his own joke  # Major: Welcome to Miami Base. A summery eight point one five Kelvin
+15gotbq  grim: suddenly hard and serious  # Major: Tools fail here. Weapons fail here.
+1cz6hyn  cold: cold, unbothered by the cost  # Major: Ninety-seven of you remain. I will be content if fifty gradu
+49ucrm   wry: dry, appraising, a little uneasy  # N: Captain Sherman Stott has a face like porcelain and a pistol
+1iepq8a  cold: icy, clipped threat, utterly calm *  # S: Twenty-four of the forty-five who built this base died doing
+1213ucr  ask: surprised, intrigued  # N: When the door hisses shut behind the captain, Cortez turns t
+1v7oomm  calm: surprisingly gentle, quiet and steady *  # C: At ease. The captain means that. Out there, discipline is wh
+3z1yab   grim: uneasy realization  # N: Both of them fought in Vietnam and took demotions to command
+uvkl80   firm: respectful and steady  # M: Understood, Sergeant.
+qcar22   warm: proud, chatty technician showing off his work  # Armorer: Opens like a clam. Your name is on the helmet. Bright green 
+1tsczmh  st: matter-of-fact // @1 tense: pointed warning  # Armorer: Left wrist runs the camouflage. And keep those exhaust fins 
+agap68   firm: calling after him, insistent  # Armorer: And walk. Don't run, don't jump.
+xeex2h   awe: hushed wonder at an alien landscape  # N: The sun is a hard white point, eighty times farther off than
+1u8bol5  cmd: clipped, staccato instruction  # S: Two-meter intervals. Walk like a marionette and let the suit
+1wgkbwf  cmd: curt command  # S: Filters down.
+19xfhme  awe: fascinated, watching closely  # N: His laser finger bursts a boulder. He tosses a warm chip ont
+2ou8os   firm: cold, precise instruction  # S: Hydrogen ice. Under a warm boot it has no friction at all. I
+dsuweg   hush: confidential, relieved whisper  # McCoy: Touch helmets and nobody hears us. No roster on this rock, t
+1s18kxk  warm: fond, amused  # N: Sean McCoy is the smallest of us, barely five feet. She shiv
+1ni455f  firm: calm, methodical briefing  # C: Demolition. Bore a hole with the laser, seat a timed charge,
+1l6vij4  grim: low, serious warning  # C: Don't cook the rock. Hydrated crystals let go all at once.
+thccpx   tense: sharp, alert  # C: Bovanovitch, what's wrong?
+dmelqu   panic: terrified, screaming in panic  # Bovanovitch: Rockslide! I'm stuck! I can't move my legs!
+go451v   shout: harsh, urgent command, cutting through panic  # C: Then use your arms. Push! You can move a ton with each hand.
+13zg16j  relief: gasping, exhausted relief  # Bovanovitch: I'm free.
+qp86af   flat: flat, emotionless  # C: Go as fast as you can.
+wrpj80   tense: breathless, mounting dread  # N: She comes over the rim with ninety seconds left. She runs, f
+x7kyk6   tense: urgent, controlled command  # C: All right, Bovanovitch. Get down on your stomach and lie sti
+13qd6pp  grim: slow, helpless dread *  # N: She doesn't hear, or she wants a little more distance. She k
+10phi3c  grief: quiet, heavy grief  # N: We build a cairn. That night Rogers cries, and nobody says m
+adzszp   wry: fond amusement  # N: A cast-iron glottis and an opinion on everything. Smoking is
+y13vqc   st: informative, measured  # N: One month of training, the last two weeks at an isolated dar
+pm8r3c   grim: grave and wary  # N: Stott and Cortez are what remains of the 1991 expedition. Co
+1nchnke  grim: somber warning  # N: Eleven trainees died in the first two months. On a small ast
+1jscxhm  st: easy recollection  # N: Omar Ahnizar was first through fitting. The airlock glows wi
+1auxat2  st: matter-of-fact explanation  # N: Suits run on a plutonium core and fuel cells, topped up on c
+12osgvm  grim: quiet, somber  # N: Charges are rated by yield and spread. Bovanovitch drew a de
+
+## fireteam
+zak2y7   wry: dry anticipation  # N: Twelve soldiers, practice grenades, lasers turned down low, 
+1ybwfq8  cmd: confident, crisp squad leader  # MG: Potter here. I have Fire Team A. Freeman has B on our right.
+1cw3veu  firm: firm warning, a hint of concern  # MG: A hit blinds your image converter and you're dead for the da
+1yhyjkt  shout: shouting a battlefield order  # MG: Move! B team, cover us.
+193j4l2  shout: urgent battlefield shout  # MG: More of them! Open up, A team!
+g3xe8e   tense: frustrated, alarmed  # Freeman: Our grenades are falling thirty meters short!
+1hd7h3p  tense: tense, watching losses mount  # N: Pink beacons wink on across the field. Team B has lost three
+1yjboe0  firm: focused, decisive  # M: I'm turning my converter up to log two.
+oai71k   panic: desperate shout for help  # Smithy: Freeman and Samuels are out. Mandella, cover me!
+1x10zg1  shout: fierce, commanding shout  # MG: Bracket it! Walk the salvos in!
+wiphzg   tense: quick and tense // @2 wry: wry resignation  # N: I stay up too long reloading. The world goes blind and silen
+a5clod   warm: concerned, close  # MG: You okay, Mandella?
+1v9gntq  joke: deadpan joke  # M: Sorry. I died of boredom twenty minutes ago.
+1u9uajd  warm: gentle and practical  # MG: Stand up and take my hand.
+kxzrm8   joy: delighted, laughing, affectionate *  # MG: Nice shooting, Mandella. Four direct hits. You knocked the b
+1kwaywl  tender: soft, amused intimacy  # N: She is closer than she needs to be.
+1foj0xh  joke: flirtatious, grinning  # M: Worth dying for, then.
+1ex107y  tender: teasing and tender  # MG: Don't make a habit of it.
+ajdtzo   wry: mock modest  # M: Just doing the arithmetic.
+1cb8qmg  cold: cold, contemptuous, clipped  # S: Each of you represents a million dollars and a quarter of a 
+1g3vhk2  sad: quiet sorrow  # N: Four more names are taped over in black on the roll-call boa
+ked3hv   warm: casual, hiding her kindness  # MG: I told him I ordered you to hold that position. So I'm on wa
+al9w8v   wistful: wistful  # N: Our last real meal for a while.
+89y5jl   tender: intimate, quietly defiant  # N: We spend the night together. Some things the army doesn't ge
+f5rb05   wry: sardonic  # N: A "dead" trainee's suit lights a pink beacon so the medics, 
+af2ptt   wry: wry wince  # N: Even practice lasers leave singed eyebrows and pink rectangl
+3puqz8   grim: heavy, somber  # N: Eleven dead in two weeks. Dahlquist maimed and sent home.
+
+## darkside
+1dbpwn2  awe: hushed, eerie wonder  # N: No lights. Image converters at log three or four. The ground
+18ntykc  grim: numb, heavy with responsibility  # N: Foster was crushed. Freeland froze. Now I am acting corporal
+ze0ynq   firm: practical, unhurried briefing  # C: Your building stock is sunk in the helium pools. Fish it out
+neyb6d   awe: quiet fascination  # N: Every crater holds helium at exactly the same level.
+1nbnzww  firm: brisk, no-nonsense  # Ho: Three layers of insulation or the platform sinks.
+1pqb6u4  tense: growing unease  # N: Singer slips and lands on his back. He gets up, staggers. Hi
+nyesbt   weary: groggy, brushing it off  # Singer: I'm okay, Corporal. Just tired. A little dizzy since I fell.
+a1x2jo   tense: alarmed discovery  # J: Uh oh. Look at this. Two of the heat-exchanger fins are bent
+ywzh4z   grim: grim, private, low voice  # Sanchez: Reads zero, Corporal. I can't fix it from outside the suit.
+1q5ki4w  grim: stark realization  # N: There is no pressurized shelter for a thousand kilometers.
+grmhoe   firm: sudden resolve  # M: Then we build one around him.
+1e9u7uk  wry: brisk, with dark humor  # Ho: I can rig a life-support unit. Six meters of slab, welded ti
+4o3cs    firm: earnest, insisting  # J: Look, Mandella. If anybody goes in there, it ought to be me.
+ntmvkt   firm: quiet, unshakable resolve  # M: My job, Doc. My man.
+1esd6um  firm: focused and reassuring  # Ho: Mandella, this is Ho. Stay in your suit a few minutes. It's 
+vapgcj   relief: deep relief  # N: Singer nods inside the new helmet. They pump the box down, c
+63tlc2   shout: startled shout  # Ho: Look!
+1eajidj  wry: sardonic, exasperated  # N: A black ship settles on skids. Stott and Cortez have come to
+kowcpp   firm: businesslike, laying down the law  # C: Potter is acting sergeant. A hundred practice drones are on 
+8sf2di   joke: mischievous, conspiratorial  # MG: We have an hour. There's a frozen hydrogen lake over there, 
+dwct3r   joy: exhilarated, laughing  # MG: Steer with your hands and feet!
+b19dhi   joy: playful challenge, laughing  # MG: Race you to the far side, Corporal!
+1gxgpjk  shout: urgent warning shout  # MG: Second wave, coming in from both sides!
+5zsbx6   grim: stunned, hollow grief  # N: One fragment gets through the wall. Maejima, Friedman and Ga
+1ubh1ru  st: plain recollection  # N: We crossed to the dark side twenty to a flyer.
+10dnkm0  wry: dry humor  # N: On the dark side you nap in your suit and try not to roll ov
+703tqt   wistful: quiet recollection  # N: Inside the welded box I switched on my suit lamp for the fir
+1gzps5e  st: impressed, informative  # N: A gray oblong with an airlock blister, four windows, a gigaw
+
+## stargate
+377k67   weary: bored and weary  # N: Six subjective months of drills on the way to the collapsar.
+1ytv637  ask: weighing a decision  # N: How hard do we push the crossing?
+3skq10   sly: gruff approval  # C: Eager. I like eager.
+1xnpyr3  warm: softly pleased  # MG: A little more time before the war. I won't complain.
+1oq37hi  warm: affable, welcoming  # Sub-major Williamson: You're going somewhere warmer. Aleph Aurigae, a collapsar th
+1cp634q  st: informative briefing  # Sub-major Williamson: The enemy has a base on a hot, cloud-covered portal world. A
+1677ve0  ask: lazy, skeptical drawl  # Stein: Sir, now we know where we're going. Anybody know what we're 
+cez6en   wry: shrugging, noncommittal  # Sub-major Williamson: Undecided. Possibly a peace offer.
+v3zu8k   disgust: {scoffs} scornful disbelief  # C: A peace offer. Sure.
+191zr77  proud: cheerful civic pride  # Sub-major Williamson: Meanwhile, help us grow. Two huts today. One day this will b
+1oerh1   wry: skeptical, uneasy  # MG: Last safe assignment, they keep saying.
+1jjqc2o  wry: nervous gallows humor  # M: The collapsar is three kilometers across. Tidal stress shoul
+1h7a82m  sly: dry sarcasm  # MG: Comforting, William.
+9dnl1l   hush: hushed suspense // @2 awe: awed and uneasy  # N: An hour of falling. A bell. Then two gravities of braking, i
+10u220b  sly: smug, condescending announcement  # Lt. Quinsana: Attention, all crew. This is the captain. You grunts in the 
+184rsqh  proud: self-satisfied, offhand  # Lt. Quinsana: Two fifty-gigaton tachyon missiles. Pursuer and projectile d
+ce9las   weary: weary // @1 awe: awed  # N: Twenty-seven more days of braking. Ahead, a blinding white c
+1bcxo4t  grim: uneasy foreboding  # N: We took the long way here. Whatever is waiting down there ha
+6bdcte   weary: tired, cautiously hopeful  # N: The hard burn cost us sleep and bought us a little surprise.
+euq698   st: curious, informative  # N: A 745-day year, wrapped in cloud that throws back four fifth
+1jhzl3n  st: informative  # N: Stargate is planned as the permanent command post, guarded b
+4e4sw8   wry: amused by the paradox  # N: Whether the jump takes any time depends on who is holding th
+pfmn1y   st: informative  # N: Three more attacks fail. The planet turns once in ten and a 
+
+## landfall
+d51g0i   cold: cold, matter-of-fact brutality  # S: Take the base intact if you can, and one prisoner. Your suit
+1theb8e  tense: terse, braced for impact  # N: Six scoutships, fourteen decoys, eight gravities down.
+19eool4  wry: laconic gallows humor  # C: Trust in th' lord and keep your head down.
+8n16sc   grim: terse and grim  # N: One of the six comes through scorched.
+8y87ko   awe: breathless wonder  # MG: Look at that sky. Like hammered silver.
+ejzn2w   cmd: firm, preparing the troops  # C: Beach in sight. Ten seconds to clear the ships when we touch
+1vsm0fp  shout: roaring an order  # C: Into the brambles! Go!
+412kn4   awe: slow, taking in an alien world  # N: Silver sky, black gravel, slow heavy waves. Seventy-nine deg
+1pdhuv4  firm: businesslike, assigning command  # C: Mandella, you have Platoon Seven. That's the brains: Chavez 
+19s83tv  wry: dry, with a hint of a smile  # C: Plus Rogers, Tate, Petrov, Keating and Lucky Hollister. And 
+i24a9h   wry: skeptical  # C: Let's see what hides best.
+1iprsmq  ask: doubtful  # N: Three patterns to choose from. None of them look right.
+1a9dr9x  cold: flat dismissal  # C: No.
+1lfx26g  disgust: disgusted  # C: Worse.
+16pj39d  disgust: weary contempt  # C: Hopeless.
+17mztn9  weary: {sighs} resigned  # C: Leave it bright green. Lord help us.
+10kpo0y  hush: hushed, cautious  # N: The shrubs snap like glass.
+xyhfke   bitter: sarcastic complaint  # R: Twenty kilometers a day in this. Lovely.
+au1979   awe: quiet wonder  # N: From below, the surface of the sea looked like beaten metal.
+1933tc2  grim: matter-of-fact and grim  # N: Too little oxygen to breathe, even if the heat allowed it.
+1e6yrhn  joke: amused, building to the punchline  # N: Petrov tested lowest for xenophobia. Keating is an acrobat. 
+
+## grazers
+177wngh  ask: intrigued, thinking aloud  # R: Thorns like that, and a bare ring around every trunk. Someth
+146o60t  wry: mildly repulsed curiosity  # N: Finger-length black worms covered in cilia, going nowhere in
+wka309   awe: quiet admiration  # N: Vines spread from each trunk in a cone. At the top, a single
+ie0cy4   tense: alert report // @2 awe: soft, pleading wonder  # MG: Point here. Eight creatures in the open. William, they're an
+t509d4   cold: cold, flat order  # C: All units, fire.
+1x1h3s0  plead: outraged, pleading protest  # MG: Sergeant, they are not Taurans!
+1s69tr4  cold: icy, final  # C: Fire.
+1rclheb  grim: bitter, helpless  # N: The "brains and weirds" are told to watch. The rest open up 
+tiz5td   pain: sickened, barely audible  # M: I feel sick.
+1dh3uo6  grim: clinical // @2 bitter: accusing, angry  # R: Three legs, one arm, flat black teeth. Red blood. And a stom
+3j68q0   ask: baffled  # W: Solid skull. No eyes, no ears. Don't ask me how they find th
+1rkq6f9  grim: grave and shaken  # W: Cerebral hemorrhage. The instant we opened fire.
+3f99du   shock: horrified realization  # M: Ho was Rhine-sensitive. Whatever those things felt, she felt
+1xnepo6  cold: curt, controlling his anger  # C: Five others have headaches. New standing order: nobody harms
+hlmrxl   grim: bleak  # N: They trigger Ho's suit from orbit so nothing is left to stud
+ybnhrk   wistful: sobering realization  # N: Camp on a rise. It occurs to me that we are the aliens here.
+vnjcvw   grief: hoarse, voice cracking with guilt *  # MG: Oh, William. It's so horrible. I killed one of them, the ver
+raz6iu   tender: gentle reassurance  # M: You tried. That counts.
+u60vv1   wistful: aching, lonely  # N: I put a hand on her shoulder. Plastic clicks on plastic.
+1u97myl  cold: stiff, guarded  # M: Orders, Marygay.
+75c9bx   sad: so sad and tired  # MG: Good night, William.
+xvbzza   dream: haunted, dreamlike  # N: I dream I am a machine, and the operator inside me is mad.
+1o7l87l  hush: hushed, eerie  # N: One sits down in front of each guard.
+1lev5t5  awe: dreamy, half in a trance  # Lucky: They think we're funny. They're all thinking the same thing.
+16nxrc8  tense: suspicious, nervous  # Bohrs: Or they're spies.
+63k0v7   tense: strained, under pressure  # N: The pressure behind my eyes keeps building.
+16hnx35  angry: furious bark  # C: Hold fire, damn you!
+1h2idlq  weary: numb exhaustion  # N: Twenty or thirty follow us from then on, taking turns. One s
+cxr64a   st: tired, plain  # N: Four hours of sleep, two on guard.
+15ffyjb  weary: weary recollection  # N: Nine hours, nineteen kilometers, a seven-hour rest with plat
+onqqcq   grim: quiet, unsettled self-examination  # N: I never fired. I only watched, and I am not sure that is any
+10xmdv0  disgust: low, sickened with himself  # N: My laser finger is still warm. I keep wiping it on my leg.
+
+## flower
+ombtch   hush: hushed disbelief  # N: I relieve Doc Jones and see the first Tauran. It rides a bro
+1wf5ibm  awe: fascinated revulsion  # N: A waist I could span with two hands, a horseshoe pelvis, leg
+6xn999   hush: barely breathing  # N: It drifts over and never looks down.
+15ufubu  firm: methodical briefing  # C: Drone photo. Fifty-one huts in a ring on a flat plain. In th
+r5f4mk   ask: quick, pointed suggestion  # Keating: Maybe fifty-one officers.
+1m8lta2  ask: hopeful suggestion  # MG: We could jump right over them.
+11viy2   firm: confident, explaining the plan  # C: They talk by radio; we use phased neutrinos. A fission burst
+k1sjwu   ask: blunt, impatient  # Tate: Why not just bomb it?
+fio9kf   cold: curt and final  # C: Because they want a prisoner. One. Potter, you're relieved. 
+1al1fay  cmd: crisp orders // @2 grim: grim resolve  # C: Flash, drones, seven huts, then sweep. Afterwards scatter to
+kk3n9v   grim: ominous, slow dread  # N: And there is one more thing, Cortez says. A post-hypnotic tr
+1ytnxne  tense: tense // @2 awe: stunned wonder  # N: Filters down. Iridescent bubbles rise from the Flower and me
+1q7zsri  tense: alarmed  # N: More bubbles. The drones fly into them and vanish.
+2jsiv    tense: ominous // @1 frenzy: feverish, ecstatic hatred *  # N: Cortez speaks the phrase. Memories I know are false flood in
+kbvzm3   shout: roaring a battle order  # C: Team A, move out! Take those huts!
+11z8cgh  grim: blunt and cold  # N: The bubbles run two meters off the ground. Chin stood up.
+11jqpd8  grief: sobbing, breaking down  # Petrov: I can't, I can't do this—
+1a1dpxr  angry: furious shout  # C: What the hell is wrong with you, Petrov?
+fzdpfd   frenzy: feverish, relentless  # N: A seam opens in the Flower and a hundred Taurans pour out. W
+jzhzj9   grim: detached, chilling  # N: Perry catches a friendly beam. His camouflage flickers throu
+1ja7l4i  tense: straining, breathless  # N: My hands slide off the bubble. It takes six of us piled on t
+173s014  tense: frantic, chaotic  # N: One cylinder lifts. The shock wave throws me flat. Our priso
+kzzbc9   cmd: sharp command, snapping them awake  # C: Snap out of it. All of you.
+1w9wz49  grief: hollow, dawning horror  # N: The hatred drains away and leaves us looking at what we did.
+1qe6q5j  disgust: shaken, disgusted whisper  # M: It was murder.
+bbomns   cold: flat and cold  # C: It was following orders.
+134h2r9  bitter: anguished, bitter  # M: From somewhere I couldn't even reach.
+qwo7ap   sad: aching regret  # N: What might have happened if we had sat down and tried to tal
+13wlfpb  grim: ominous foreboding  # N: One Tauran escaped through Aleph. Whoever we meet next will 
+1z0u6wf  st: thoughtful  # N: Nothing on the recon photos looked like a landing field.
+1526otf  st: measured  # N: Teams A, B and C spread along the line facing shiny white eg
+1fr0gq1  grim: somber  # N: The bubbles killed three of us in the advance.
+lehp58   wry: grim irony  # N: We learned to run crouched, like speed skaters, under the ce
+172694m  st: factual  # N: Four of the seven launch cylinders were destroyed.
+1cvvyll  grim: bleak, subdued  # N: The Flower was empty. Scientists came down to pick over the 
+
+## anniversary
+ncpeiy   tense: taut, ominous  # N: Chased at nine tenths of the speed of light, on the last jum
+18i8k1b  cold: clipped, interrogating  # S: Squad leaders. Fourteen months in this can. How is morale?
+7bl76d   tense: uneasy  # N: Sub-major Stott waits.
+dkcljf   firm: dutiful, guarded  # M: Solid, sir.
+iwvicl   grim: cynical aside  # N: Nobody admits to fear in these meetings.
+1nq1yoi  weary: honest, exhausted  # M: They're tired and scared, sir. So am I.
+184k7ze  cold: icy rebuke  # S: Noted, Sergeant. I asked about morale, not your feelings.
+19wro7t  grim: bitter, subdued  # N: They erased the hate conditioning at Stargate. Corporal Pott
+z12t2y   st: matter-of-fact // @1 awe: disbelieving wonder  # N: The orders are dated 20 March 2007. By the calendar I have s
+1roxw5p  tense: wary  # N: An ensign hands Stott a note.
+e4349h   cmd: clipped staccato orders  # S: Into the shells by 2000 hours. Evasive maneuvers at 2010.
+1wtvrj0  joke: casual, cheeky  # Tate: Sarge, if you're passing the dispenser, coffee. With sugar.
+vazc2e   joy: grateful, delighted  # Tate: Sugar. You're a saint, Sarge.
+1fh65j0  joke: sly, teasing accusation  # MG: Seven cruisers guarding Stargate now. So. What about you and
+1rcfw2u  joke: defensive at first, then teasing her back  # M: That's not the same thing. And I hear Ensign Singhe has been
+1aa0eld  firm: mock solemn, with real feeling underneath  # MG: If one of us doesn't come back, the other avenges them. Deal
+dm83tr   tender: soft  # N: She holds out her hand.
+w25xoc   warm: warm and solemn  # M: Deal.
+1yf910a  firm: quiet conviction  # M: We both come back.
+14h19t   wistful: detached, floating, resigned  # N: Pale blue fluid closes over me. Somewhere outside, two compu
+vpoir0   pain: wincing, wry complaint  # MG: My shell creased. I'm one large bruise.
+3zwrgi   grim: grave, measured briefing  # K: The enemy drone pulled eighty g, then a hundred and forty-ei
+1772ucg  grim: grave and ominous *  # K: We have lost nine years on this chase. That vessel comes fro
+3hn6rf   bitter: self-reproach  # N: And my long arcs have handed them still more time.
+1uno7cm  relief: grim satisfaction  # N: At least the hard burns bought a little of it back.
+1ik9e67  sly: smug, amused  # Rabi: Check. And mate. Again, Sergeant?
+1yr9g1r  wry: dry  # N: Calorie control keeps every one of us fitted to our suit.
+1a84ech  grim: uneasy  # N: Nobody knows whether the Taurans at Yod-4 have learned infan
+12zlf37  tense: restless, arguing with himself  # N: Back in the fluid I argue with myself. The logistic computer
+1aabce4  bitter: bitter self-disgust  # N: They dropped the conditioning for one reason: we kill better
+17bhbp7  wry: ominous understatement  # N: The light goes green. I was only partly right.
+1j8h311  wry: amused  # N: With enough calendar years banked, a soldier can retire at t
+1bhlje5  wry: wry complaint  # N: The feed hoses of an acceleration shell are olive drab and e
+1hueot   st: informative  # N: Depressurizing after a maneuver takes ten careful minutes.
+1cc8ipi  st: plain  # N: Eight subjective months since Aleph, by her count.
+8x6ik5   wry: sardonic  # N: Ten minutes' warning is all we get. The Navy regards infantr
+
+## bay3
+1uhgugv  shout: alarmed shout  # R: Mandella! Check bay three!
+1649fvs  shock: disoriented, alarmed  # N: The clock jumped from 0520 to 1050. Bergman is wandering in 
+17x0xg0  panic: frantic shouting  # Struve: Medic! I need a medic here!
+p3u79p   shock: horrified, breathless  # N: The crease in her shell has opened her up. There is blood ev
+1skyk8w  pain: weak, confused, in a small voice *  # MG: William? Why is there all this blood? I'm thirsty… water.
+p346g0   tense: urgent, thinking fast  # N: A wound like that means surgery. She can't have water.
+5qcej3   tender: tender, pained  # M: Not yet, honey. I'm sorry. Not yet.
+8g68cy   tender: urgent, soothing, hiding fear  # M: It'll be all right, Marygay. The medic's coming.
+10011jr  plead: faint, pleading  # MG: Water… William, please.
+1suuxtn  cmd: authoritative, brisk  # W: Somebody get a cloth soaked in water. O negative, start the 
+jpibml   weary: tired gallows humor  # W: Sorry I'm late. Business is booming.
+wt3ub7   tense: brisk, controlled urgency  # H: Harmony here. Explosive decompression casualties all over th
+u6c60f   grim: grim  # N: The air smells of burnt metal.
+ugtil1   cmd: sharp reminder  # H: Keep that pressure up.
+131eb40  st: professional // @1 warm: gentle concern  # H: No-shock was correct, though it limits what I can give her n
+1j1odj1  wry: rueful  # M: We try not to.
+lkrp4q   grim: shaken, holding it together  # H: Four squad bays and the armor bay. Thirty dead. No suits lef
+12mmkup  tender: tender, reluctant to leave  # N: I clean her face. Then the Commodore wants me.
+f7mxzn   warm: firm reassurance  # H: Go. I'll send word.
+6f0qgx   st: helpful // @1 wry: awkward, guilty honesty  # Kamehameha: Cold water for blood, Sergeant. …Glad it wasn't me.
+fj3ro9   grim: tight, controlled gravity  # K: Two objects, pebble-sized, above point nine c. They struck t
+1wk7sof  grim: heavy resolve  # K: Relativity pens us in the enemy's past. I am breaking off to
+ceojbf   grim: bleak, resigned dignity  # K: Sixty-two percent chance of success if we fought. Thirty per
+ylgg9b   grief: solemn, grieving  # N: We give our dead to space.
+18r0b9u  firm: weak but firm  # MG: I overheard the doctors, William. Don't pretend.
+1wt86x4  warm: gentle, trying to lighten the mood  # MG: So tell me something. You were born in New Mexico. Were you 
+1qtguns  grim: candid and grave  # W: Fifty-fifty, and that's a guess. Anything over two or three 
+xh58zv   firm: urgent self-command  # N: Think like a physicist.
+1h43p78  firm: urgent, inspired  # M: Float her. An unpressurized shell, supported by fluid.
+t7madu   wry: skeptical amusement  # W: If you've invented an acceleration shield, you'd better file
+1xu1yid  firm: insistent, explaining fast  # M: Archimedes, Doc. Float her in fluid of her own density.
+lr9hbv   sly: dry skepticism  # W: A wrench in a submarine still weighs what it weighs.
+14yoywz  calm: decisive compromise  # H: A compromise, then. Low pressure. Dalton can rig it.
+6qidid   tender: quiet devotion  # N: I ride beside her.
+bjklim   fear: mounting horror  # N: The shell drains. Blood in the fluid. My heart stops.
+x5jd7k   relief: warm, smiling reassurance  # W: Easy. That was expected. She'll be just fine.
+1q2gxyg  wry: bittersweet  # N: Thirty-nine of us come home. My five hundred dollars has gro
+1ekxhuv  st: plain  # N: Stiller and Demy stumbled out of their shells with the rest.
+o571ao   sad: quiet sorrow  # N: Harrison was never found.
+16zm0o6  grief: solemn roll call of the dead  # N: Al-Sadat, Busia, Maxwell, Negulesco, Penworth, LaBatt, Smith
+zyrmk7   grim: thoughtful, grim  # N: Repeller fields at five and ten thousand kilometers. Toffler
+1g98cge  wry: rueful observation  # N: Harmony lives on a synthetic orange drink and has grown hard
+104qjoj  tense: anxious  # N: We were afraid the army would stretch our term, or simply co
+12rvib9  relief: relieved  # N: Six weeks for Marygay to heal, ten months of drills, and a n
+117y296  tender: weak, loving, holding on  # MG: Stay close. Everything is less frightening when you're close
+1vra4wp  bitter: weak and guarded, pushing him away  # MG: You don't have to stand there looking guilty. Sit down, or g
+
+## homecoming
+17okoar  proud: hearty sales pitch  # Gen. Botsford: Service is now five subjective years. For you, instructor's 
+wfwmqd   warm: genial // @1 sly: slyly deflating  # Gen. Botsford: Most of you have about four hundred thousand dollars coming.
+7d7d1e   wry: deadpan  # N: Some of us were smiling. We stop.
+vkzlhy   warm: polite, a little nervous  # Capt. Siri: Thank you, General. I don't quite know where to begin. I was
+1fxeha9  st: earnest briefing  # Capt. Siri: Nine billion people, more than half unemployed. Your friends
+o0k1qk   grim: sober  # Capt. Siri: The Ration War of 2007 saw to the rest. Locusts, rice blight
+9epas4   st: delicate, matter-of-fact  # Capt. Siri: The state encourages same-sex unions; the world can't feed m
+iw1zz0   wry: sympathetic warning  # Capt. Siri: You took the long way home, Sergeant. It will show.
+1fes7bd  wry: faint encouragement  # Capt. Siri: You made good time coming home. That will help. A little.
+1nksgfa  ask: wary  # M: What does a physicist do down there?
+dvrtqn   sly: dry, apologetic  # Capt. Siri: Stands in line, I imagine.
+16s7ezy  firm: stubborn  # M: We'll manage.
+vz77x4   wry: bemused  # N: The first veterans home. We are celebrities.
+oh0opi   proud: grand, booming proclamation  # Secretary General: Earth welcomes her heroes!
+80q9pk   wry: bemused  # N: A week of banquets. Time-Life/Fax pays me a million K for th
+1pnz0dg  joy: overwhelmed with joy and tears, voice trembling *  # B: William. Oh, William.
+cmk406   sad: stricken, quiet  # N: She has grown old all at once.
+v1ehwz   grief: faltering, sorrowful  # B: Your father… a flyer accident. Years ago.
+j77vj2   sad: tearful, trembling  # B: Every year I told myself, next year. I nearly stopped believ
+hict8z   tender: gentle concern  # B: What was it like out there?
+18e674f  weary: offhand // @1 sad: quiet honesty  # M: Mostly boring. When it wasn't boring I was scared.
+h0iydl   warm: gentle courtesy  # Carl: Pleased to meet you, Mr. Mandella.
+1nc8zxn  awe: impressed wonder  # N: Granite towers like mountains, with trees growing out of the
+efq4ee   flat: bored, bureaucratic  # Clerk: The Board assigns by need. There are no openings for a physi
+k6uej1   sly: knowing  # N: Jobs pass hand to hand through dealers, under the table.
+3q89cg   grim: uneasy  # N: Ninety-second floor. Bars on the windows, four locks on the 
+13bzpwc  tense: hesitant, serious  # B: Your father kept something in a shoebox, in the bedroom. Go 
+ijr170   sad: apologetic, fond  # B: He only ever used it to frighten people off.
+2rkhtq   plead: worried pleading  # B: Hire a bodyguard, William. Please.
+a4kh31   wry: wry reassurance  # M: I'm a trained killer, Mother. I'll look into it.
+kibt6r   tense: low, alert  # N: A well-dressed man in the elevator is working a steel pipe o
+2uqe8o   cold: low, dangerous bluff  # M: You want to get caulked?
+12du44x  ask: confused  # Stranger: Caulked?
+80fznm   cold: flat and cold  # M: Killed. Army term.
+18cuned  fear: nervous, backing down  # Stranger: No. I don't want to get caulked.
+xzj4zd   tense: shaken  # N: I step out at forty-seven and don't look back. My hands are 
+1r4cn9d  joke: {laughs} giggling disbelief  # Gunsmith: A laser? Oh, sweetie, of course not! You've been out of the 
+lckqbl   proud: gleeful salesman  # Gunsmith: Now this is a replica six-shooter. Fires flechettes. You hav
+h97ndy   st: plain  # N: To take a commission, walk into any UNEF post.
+1tjt1on  wry: sardonic  # N: Eighteen years of schooling, much of it by holoscreen, then 
+smcunu   grim: grave  # N: Power is rationed. During the famine the Imparciales of Ecua
+t2tp2e   wry: rueful  # N: While we waited for transport I drank in the NCO club under 
+g6mvjz   wistful: reflective  # N: Stott remained to command a new Strike Force Alpha. Cortez b
+vdsqqq   wry: dry  # N: My retirement is 20,000 K a month. Mother once worked nights
+tlrnyq   grim: ominous  # N: Dealers who sublet jobs risk having their memories wiped.
+
+## hyattsville
+1vq5lqd  tense: guarded  # N: I bought the holster, a vest and a boot knife. The cab is ar
+1ply4uo  flat: flat, mechanical  # Cab 3856: Fare to this point, 430 K.
+1bceku2  grim: bleak  # N: Every house behind a wall. Garbage in the gutters.
+1gxnkhl  cold: sneering menace  # Loiterer: Nice coat. Nice boots. Hand over the book, veteran.
+jctemv   shock: astonished // @1 sly: coaxing  # Waitress: A full ration book, at the end of the month? Sell me one, br
+zxsp15   warm: apologetic  # M: I can't. Sorry.
+1d4naou  sly: discreet, businesslike  # Dealer: No names, no records. What do you do?
+18bq6k1  wry: flat  # M: Physics.
+lwudlu   wry: amused dismissal  # Dealer: Physics from the nineties. I could place you as a bodyguard 
+i3xqwk   wry: pitying  # Dealer: And you came home later than most. The world has moved even 
+fkdyki   weary: weary and final  # M: I've had enough of guns.
+o9q8hu   sly: knowing  # Dealer: I'm here every day at eleven.
+uf0749   firm: guarded  # M: Keep my name in mind.
+19apt8z  sly: knowing  # Dealer: Every day at eleven.
+1pxnb7k  joy: overjoyed relief  # MG: William! I had a heck of a time finding you.
+1o5sutt  ask: surprised, delighted  # M: What are you doing in South Dakota?
+z4cmy5   joke: amused  # MG: Digging potatoes.
+6fd5q    st: confiding // @2 warm: warm invitation  # MG: My parents dropped out. Officially they died in Tucson. Let'
+9maa80   grim: grim  # N: Even the monorail to Hyattsville runs under guard. The polic
+nq73p7   bitter: bitter  # N: Twenty-six years of physics happened while I was away.
+
+## london
+g42vd8   joy: bright and adventurous  # MG: Round the world, always heading east.
+16tmhak  tense: troubled, confiding  # M: Could I really shoot somebody down here? I keep wondering.
+1djukr6  wry: chiding  # MG: I couldn't even kill a Tauran. And you sound like old Cortez
+1nzpcvo  firm: defensive  # M: Cortez kept us alive.
+1tnyn8q  bitter: sharp, snapping  # MG: Not many of us.
+1mud7bt  wistful: wistful, disillusioned  # MG: Twenty-seven veterans, William. To everyone else the war is 
+1yjazra  joke: lightening the mood  # M: Then let's spend some of what it paid us.
+1rz65ga  warm: warm, hopeful  # MG: Come on. Let's go and see what's left of the world.
+11hnn0t  awe: peaceful wonder  # N: From the promenade deck we watch Manhattan creep toward the 
+kvw63k   joy: delighted  # MG: Three days to London, and no ration tickets at dinner.
+1pxwune  wry: amused  # N: Gyroscopic tricycles with armor plate. London has changed it
+mbuue1   joke: indulgent amusement  # N: Venison for me, salmon for her. Superb and absurdly expensiv
+vihav3   sad: confiding // @2 relief: grateful  # MG: Dad bought black-market tickets. Counterfeit. While he waite
+wg6hgb   wry: knowing  # MG: The communes grow half the country's produce, so the law loo
+1kjdmuc  wistful: wistful  # N: The music is all nostalgia. So, lately, am I.
+1qvl8gn  wistful: hushed  # N: Marble halls, quieter than I remembered.
+1pnt995  warm: contented  # N: Wrapped in paper, eaten walking.
+3zipre   warm: hopeful  # N: We promised ourselves Stratford tomorrow.
+130irmh  tense: sudden alarm  # N: Two in the morning. A cry from the side street, and the glin
+15p4xbj  fear: alarmed cry  # MG: William, wait—
+9310ik   grim: shaken, numb  # N: One of them is dead. I am hit in the calf, and Marygay binds
+1x09dqt  grim: weary, grim  # N: Hypnotic questioning clears me by morning. Outside the citie
+sf3d13   tender: gentle, pleading softly  # MG: Let's go home. Come to the commune.
+syroeg   st: light  # N: Moving pavements carried us through the jetport to a shared 
+ycpepm   bitter: resentful  # N: Her father blamed UNEF for draining the best minds off Earth
+1uq7kah  wry: amused irony  # N: The dirigibles run on plutonium from obsolete warheads and n
+1x5qhci  weary: disappointed  # N: We gave up on Lisbon and the rest of the world and took a su
+
+## freehold
+kdounu   joy: bright, welcoming  # Rh: Oh, you must be William! I'm Rhonda Wilder. One cold beer, r
+15uzxrn  warm: a little nervous, explaining  # B: Rhonda will be sharing with me. Single people aren't allowed
+gffgog   tense: uneasy  # N: Later, with my mother out, Rhonda sets down her cup.
+33e4v0   firm: frank, firm but kind  # Rh: We're partners, William. We have been for years. You need to
+7l0lkv   warm: accepting, sincere  # M: You're right. Look after her.
+13y8hir  warm: firm and warm  # Rh: I intend to.
+gu7n9j   plead: hurt, pleading  # Rh: William, please. At least tell her yourself.
+1vzs769  st: travel-worn  # N: Jet, helicopter, bus, and then a dirt road.
+od41ko   st: curious observation  # N: Thirty-eight hundred half-meter steps. Domes, sod houses, ch
+ih62eu   joy: delighted surprise  # MG: William! You're early. You should have called. Come and meet
+1adbj6a  warm: homely hospitality  # Ap: Canned beef, cabbage, potatoes, goat cheese. Simple, but the
+1eq2tie  warm: hearty gratitude  # Ri: Will, I don't mind telling you, your coming here is a godsen
+g0d6uz   st: plain  # N: Five acres lie fallow this year.
+3j56x9   warm: contented  # N: Grapes and tomatoes under plastic, warm as breath.
+tuxkft   wry: amused  # N: A voice behind a dome door gave me directions and the use of
+zaodfa   firm: practical  # Ri: Night guard. This is a T-16.
+1lccgx9  wry: amused recognition  # M: An antique. We carried these.
+1ulup8y  grim: serious warning  # Ri: Jumpers raid the communes for food. Hear the siren and you c
+frwee7   tense: mounting alarm // @2 shock: grim realization  # N: Weeks later the siren starts and doesn't stop. Every farm on
+d35u5b   tense: urgent whisper to himself  # N: Keep low. Keep moving.
+ieax6r   panic: frantic, frightened  # MG: William! They bombed the house. Mom's hurt.
+l02f6t   grief: stunned, quiet  # N: Richard is slumped over the rifle in the tower. I cover his 
+1m2uu5c  sad: holding back tears, controlled  # MG: Mother wants to know whether Daddy had a hard time of it.
+19ib8y   tender: gentle  # M: No. I'm sure he didn't feel anything.
+13a9g0w  shout: alarmed shout  # MG: They're coming back!
+1d6g3il  shout: urgent shout  # MG: More on the road!
+1fb9vfx  cmd: focused, commanding  # M: Truck coming up, loaded with loot. I'll take the gunner.
+11pfowh  tense: desperate tension  # N: The truck backs toward the door behind armored glass. I can'
+c2gjfr   grief: numb, troubled  # N: At dawn a dump truck crawls by calling for wounded. April do
+16oznct  grief: quiet, deep sorrow  # N: We bury them side by side. Marygay finally weeps.
+ivghxo   sad: hushed sorrow  # N: We sit in the sun until there is nothing left in her to cry.
+1tsrb0p  tender: gentle comfort  # M: They had a good life here.
+7pjtho   grief: tearful  # MG: They did. They really did.
+voi3pi   wry: amused  # N: Sandbags on stilts and a piano stool to sit on.
+jt4wz7   warm: fond  # N: Bicycles to the recreation hall, a token school, no ration t
+19o9zox  wistful: fond nostalgia  # N: By the second week I could plow a fifth of an acre a day, wi
+
+## zero
+w9cwki   joy: bubbly, starstruck  # Passerby: Hey, you're that soldier! From the faxes! That's really max.
+1pm9zy   cold: curt  # N: I keep walking.
+usgdh3   pain: frail, weak but fond  # B: Willy? Is that you? Don't fuss over me.
+1chp40d  st: professionally pleasant  # Nurse Donalson: She's been living on patent medicine. At seventy everyone ge
+pdnrk9   cold: pleasant, pitiless  # Nurse Donalson: Hers is zero. No treatment. It's been that way since 2010.
+niz8wf   plead: desperate  # M: I have money. I'll pay anything.
+1vj2vsv  cold: smiling, impersonal  # Nurse Donalson: It isn't a question of money, Mr. Mandella.
+jhquro   grief: hollow, devastated *  # N: She dies in four days.
+nhxg7f   bitter: bitter frustration  # N: A twenty-five-thousand-dollar bond and half a day of paperwo
+epj6rl   sad: blunt, numb  # M: Mother's dead.
+1rctoqo  sad: resigned sorrow  # Mike: No surprise. Every time I came down, I wondered if she'd sti
+16ph8gg  warm: earnest, urging  # Mike: Willy, Earth is no place for you and Marygay. Come to Luna. 
+1qg8h5m  sly: smooth, persuasive  # Recruiter: Nine of your group have already come back. Lieutenant, both 
+kb60ok   firm: hard, uncompromising  # M: Luna. Combat training specialist. In writing.
+189yk9k  weary: grudging concession  # Recruiter: That won't be necessary. The Force will… all right. In writi
+1n5mxqc  grim: grim // @1 bitter: bitter realization  # N: Someone has scratched ABANDON HOPE above the door. Underneat
+19tq9hz  grim: reading in disbelief  # M: Platoon commanders. Strike Force Theta. Tet-2.
+lebp2o   disgust: disgusted  # MG: It's so dirty.
+eddbe    wry: resigned shrug  # M: It's so army.
+1eoglkd  bitter: bitter, aching  # N: And the worst of it: it feels like coming home.
+t15q3l   wistful: wistful  # N: A lake, a fuller dome, slidewalks under turning leaves.
+hpd0cb   grim: cold anger  # N: The system that rations care by how much a life is judged to
+15qwwg0  st: plain  # N: A few weightless hours at Earthport, and then down to Grimal
+9ym4jr   wry: bitter amusement, reaching for closeness  # MG: At least they had the decency to cheat us both together.
+1tmjbcg  sad: quiet, distant ache  # N: We read the orders twice, standing a careful arm's length ap
+
+## tet2
+104hsov  wry: cynical  # N: Quick and dirty. That was the briefing, and the plan.
+arlnca   wry: laconic, drugged calm  # Santesteban: Platoon's ready, Lieutenant. Mostly. They've all had their o
+1ox1agt  plead: hesitant, voice breaking  # Collins: Sir, could Halliday and I have one minute?
+16779pp  warm: kind  # M: Take two.
+driaj9   cold: curt  # M: Thirty seconds.
+nwcr9n   grim: grim skepticism  # N: New suits with trauma maintenance. Cut off a limb and the su
+ocyda1   warm: quiet, intimate  # MG: Different platoons. Same rock.
+1o81lj1  firm: earnest  # M: Find me after.
+1uqkl0k  tender: soft promise  # MG: Always.
+1ao6agk  cmd: curt radio order  # C: Two minutes. Get your people lined up.
+ojshkm   cmd: commanding  # C: Commander Cortez to all ships. Converge on the camp.
+wyquo4   tense: strained under pressure  # N: Four g, skimming in above escape velocity inside a false blu
+6xi4ii   flat: flat, mechanical countdown  # Ship: Prepare for ejection. Five. Four. Three—
+4jv51r   tense: laconic unease  # Santesteban: They've learned, sir. Look at them move.
+1qlwlpu  cmd: commanding  # M: Spread out. Use the rocks. Rockets for the heavy ones.
+9bszl7   shout: panicked shout  # Trooper: Lancers on the left! They're coming in fast!
+zoh292   shout: urgent shout  # Santesteban: Heavy! And drones off the right!
+1ma0ln6  shock: stunned // @1 wry: numb irony  # N: Something enormous comes down across my leg, and the iris in
+9xsgy2   tender: tender, wry *  # MG: Hello, broken toy.
+1oicenp  shock: numb disbelief  # N: Her right arm ends above the elbow.
+17xmx61  joke: tender joke  # M: We match.
+zcxd7m   joke: soft laugh  # MG: Bookends.
+1lmmpax  tender: hesitant, tender  # M: How do you feel?
+n1o7ry   weary: numb, faint smile  # MG: Numb. A little stupid. Glad I'm done being a soldier.
+jz8vkl   warm: hopeful  # MG: Did they tell you? We're going to Heaven.
+ddwk4p   wry: airy, wry  # Dr. Foster: Twenty-one amputees, kept under as far as we can. Prosthetic
+1i3kz1s  st: plain  # N: The new armor shunts around severed nerves.
+3xbdmq   wry: sardonic  # N: The assault boats were bare frames. The recovery craft, we w
+bofbc3   grim: grim  # N: In the crowded infirmary the surgeons worked like mechanics 
+1bpm300  grim: resigned  # N: Three more missions lay between us and Heaven. The next was 
+
+## heaven
+1bmi1v0  grim: weary, grim accounting  # N: Aleph-7 was a slaughter: fifty-four dead, twelve of us still
+97g9i4   wry: grim determination  # N: The sooner I get there, the sooner I have a leg again.
+k3wojl   weary: tired, wry  # MG: Let them take it slow. I've had enough of being crushed.
+kydlh1   awe: relieved wonder  # N: The jungle hospital city of an unspoiled world, and a fortun
+1y4o7ae  warm: casual, cheerful bedside manner  # Aide: How you feeling, sir? That's going to be a real leg, just li
+9b5ziy   shock: impressed, incredulous  # Aide: Aleph-null? Wow. Ancient history. They're numbering them out
+gxm7hk   joke: amused  # Aide: And you took the scenic route. Your account's been busy whil
+15qosbs  wry: wry endurance // @1 warm: warm  # N: Watching your own leg fill in, nerve by nerve, is an educati
+2ujwyn   tense: ominous  # N: Whenever a ship lands, the pressor field over the sea drops.
+1yyfx2n  joy: excited, eager  # MG: Twelve meters of it. The recreation committee is organizing 
+72pj7z   tense: low, focused  # MG: Razor tail, eyes on stalks. Wait for it to commit.
+5cb5d3   grim: grim  # N: One swimmer is raked and hauled for the surface.
+1yuxty   wry: rueful  # N: She lives, to grow new legs of her own. I decide to leave th
+1ecgyn3  awe: admiring wonder  # N: Oceanus beneath a transparent roof in a coral reef, Boreas o
+1l6j8ua  st: impressed  # N: Two hundred square kilometers inside a pressor field, with a
+3u2txt   grim: matter-of-fact  # N: Limbs regrow. Hearts and lungs are still machinery.
+1ed483d  grim: wincing recollection  # N: My aide is a third-generation "angel", born on Heaven. Regro
+10fiybv  st: plain  # N: Twenty-three swimmers, a tethered bait and jet-assisted spea
+
+## skye
+18l6pqr  joy: exhilarated, free  # MG: Six months and a thousand kilometers of nobody.
+1vvr5c2  wistful: dreamy, half serious  # MG: We could stay up here and fast until they forget us.
+quzdsn   joke: dry joke  # M: The army never forgets. It only misfiles.
+p3k0y4   warm: peaceful contentment  # N: For a few days neither of us checks the calendar.
+19l94t0  wry: amused cynicism  # N: Skye hangs in the clouds and charges accordingly. The prices
+awqab1   sly: suave, inviting  # Croupier: Players here drop a million in a night, Lieutenant.
+j3i8gx   awe: bemused wonder  # N: A hand-blown glass orrery. It cost more than my father earne
+1o0rmyw  awe: savoring it  # N: Wine older than the war.
+18kvunb  bitter: hollow, bittersweet  # N: Desperate fun. We laugh too loudly.
+19wtg6n  grim: ominous, quiet  # N: The orders come over lunch, above the glass floor.
+1ja0ocu  shock: stunned, disbelieving  # MG: I'm a captain. You're a major.
+1eqfe0o  grim: hollow dread  # M: Different companies. Different ships.
+1lxbzdn  plead: shaken, weakly defiant  # M: I'm going to protest. They can't make me into a commander.
+75yjz4   bitter: incredulous bitterness  # N: I ask for her as my executive officer. My personnel are alre
+6828gd   bitter: bitter, devastated *  # M: They plan in terms of centuries. Not in terms of people.
+16vw3sx  tender: quiet, holding back tears  # MG: We have one day.
+vdhpdn   tender: tender  # M: Then let's not talk about tomorrow.
+1tta0lx  tender: soft, tearful  # MG: No. Not one word.
+2boo53   tender: solemn, loving vow *  # MG: However long.
+8yz8ry   grief: heartbroken, quiet *  # N: A new star flares, dwindles and is gone. She was my last lin
+1ffp8cw  grief: heavy grief // @1 firm: quiet, defiant resolve  # N: Grief sits with me until sunrise. The army has ruled my life
+1sj1fxi  awe: incredulous  # N: Nearly nine hundred million dollars, available at the press 
+p6xi5s   wry: sheepish amusement  # N: Each of us went through roughly half a billion dollars in fo
+
+## major
+1umz1d3  dream: eerie, disoriented  # N: Like a flatworm fed the memories of another, I am filled wit
+1492x9n  warm: genial, amused informality  # Ky: Stay seated. Jack Kynock. Don't Colonel me and I won't Major
+2k1u3i   st: getting down to business  # Ky: Strike Force Gamma, Sade-138. A hundred and nineteen people.
+55bfs4   wry: jaded, candid  # Ky: Total conditioning turned out to be fatal in combat, and rob
+pf22qd   sly: appraising, amused  # Ky: Your profile: a failed pacifist who leads by empathy. A teac
+mbr2vv   sly: wry flattery  # Ky: The average soldier lasts half a campaign. You are something
+1u9qt8w  wry: sardonic  # M: Like John Wayne.
+utr16m   ask: genuinely puzzled  # Ky: John Wayne? I never went in the can. I'm no expert on milita
+1o0gow3  bitter: weary honesty  # M: I only want out.
+1pot2ep  sly: knowing chuckle  # Ky: That is in the profile too.
+1oo45v1  bitter: alienated, wry disbelief  # N: Under a billion people on Earth, born from crèches. Same-sex
+1evll3u  grim: candid // @2 wry: shrugging it off  # Ky: I can't regenerate. From the waist down I am machinery. Have
+1u8efql  wry: deadpan  # M: Make it a double.
+n6pvsw   proud: barking to attention, stiff and proud  # Hi: Tench-hut! Lieutenant Hilleboe, Second Field Officer. I grew
+fa4c5s   grim: detached, uneasy  # N: Rows of similar faces. Drafted at twenty, one in eight thous
+1vumiou  cold: stiff, disapproving  # Hi: With respect, sir, your open-door habit undermines the chain
+1w5jc3r  wry: patient, calculating  # N: I let it ride. For now.
+55oiml   firm: calm authority  # M: My door stays open, Lieutenant.
+1gtb9is  cold: stiff, resentful  # Hi: As you wish, sir.
+bb7upy   tense: breathless, hurried, friendly  # Ch: Sorry, sir! Captain Moore. Charlie. Orders just came in.
+1cnsbcp  wry: cool, faintly bored amusement  # A: Commodore Antopol. I command Masaryk. You command the ground
+1b0jfsd  joke: setting up a joke  # M: There's good news and bad news.
+1kq524w  wry: deadpan deflation  # N: Blank looks. The joke died centuries ago.
+zx8bpk   firm: cool, precise briefing  # A: Sade-138 is in the Large Magellanic Cloud. Four jumps, four 
+job2ot   firm: frank and direct  # D: Diana Alsever. I'll be blunt so we can skip the awkward part
+1u4p1gg  wry: laconic, dismissive  # D: The Eugenics Council once made it a crime. I doubt their gen
+htigxq   wry: dry sarcasm  # M: A curiosity. Thank you, Doctor.
+6pagpi   joke: cheerful invitation  # Ch: Every bar in the sector. A monumental binge. Interested?
+1xisub4  wry: amused recollection  # N: We manage twelve. Charlie makes one polite advance and accep
+12sj5ce  st: plain  # N: Two thousand pages of doctrine, absorbed in three weeks and 
+new6rx   st: formal  # N: Antopol, Moore, Hilleboe, Riland, Rusk, Alsever. Signed 12 M
+orirjc   grim: reflective  # N: Earth gets better, then worse, in cycles. Veterans of Yod-38
+1uny9ea  st: plain  # N: June 2106: the study that ended total conditioning.
+m3qur2   st: impressed  # N: Three weeks of ALSC burns enough energy to run Earth for day
+1nzv2bz  wry: deadpan  # N: Served with a stick of cinnamon. Cloning is illegal.
+2xbk3e   wry: dry  # N: The entire combat strength of humanity. Fraternization betwe
+1k5htdy  st: informative  # N: Hold Sade-138 for two or three years to trace and envelop th
+
+## masaryk
+1xrq6q2  weary: weary, resigned  # N: Six fighters, fifty drones, and twenty months ahead of us in
+1k2is9p  disgust: disgusted  # Ch: Rhinoceros bile. That's what passes for coffee here.
+14ynh97  tense: uneasy confession  # Ch: You were ordered into this. I volunteered. Nobody warned me 
+5fra4v   wry: sympathetic  # M: All that implanted knowledge. They say it wears off.
+1oqkoqp  weary: {sighs} groaning  # Ch: Twenty months on this greasy machine. With Hilleboe.
+k6dud    joke: teasing  # M: Be nice to me and I won't billet you together.
+1hk46fv  wry: fond, wry  # N: I send Hilleboe to brief the platoon leaders. Charlie is ins
+cbkyzg   calm: pleasant, informative  # Lt. Williams: No screens in here, Major. If we're ever lost I shoot star s
+12xhcm7  grim: sobering  # Lt. Williams: Miss a jump out there and home is a hundred and fifty thousa
+xe3917   firm: dutiful  # Riland: Swords, shields, bows, spears. For the stasis field, sir.
+144vpem  st: careful explanation  # Riland: Inside the dome nothing moves faster than 16.3 meters a seco
+wd28sn   grim: rueful  # Riland: We won five easy victories before the Taurans brought spears
+11nye36  joke: sheepish pride  # Blazynski: Ship's cat, Major. Got her own fitted couch and everything.
+4whlwf   joke: sarcastic  # Ch: Hard burn it is. My spine thanks you in advance.
+105jup2  joke: sarcastic cheer  # Ch: The scenic route. More time for the coffee to improve.
+1d4b7wr  fear: nervous, caught red-handed  # Rudkoski: Sir! It's, uh, a reclamation experiment.
+kt0570   wry: amused  # N: Pulling that thread unravels Sergeant Orban's whole economy:
+anu5tf   disgust: wincing at the taste  # M: "Rudkoski's Worst." Strawberry and caraway.
+1uez13l  sad: deflated  # Rudkoski: Yes, sir. Shutting it down, sir.
+higjhw   firm: lenient but firm  # M: Medic's oversight. Nobody flies impaired.
+7sk6z3   wry: amused  # N: Diana samples rather too much of the evidence.
+1wmailq  wry: tipsy, earnest  # D: You have a real problem, Major William.
+16ape0f  joke: dry retort  # M: Not half the problem you'll have in the morning, Lieutenant 
+3p5r0w   joke: tipsy, waving it off  # D: Physician, heal thyself. I know, I know.
+z7anmy   wry: amused  # N: Charlie and I walk her back to her quarters, where Laasonen 
+116l7s7  grim: ominous  # N: Everything known about Sade-138 was taken from the enemy.
+2zc11r   grim: grim  # N: Under the new articles, withdrawal counts as desertion.
+ppf1wq   st: informative  # N: A computer-moderated war game. The tanks themselves have a f
+15qgga8  wry: amused  # N: The cat is always first out of immersion. One platoon came o
+lu0uwj   wry: wry  # N: My open door goes unused. Twenty-first-century English is th
+
+## sade
+1pamh5v  awe: vast, hushed wonder  # N: A rogue planet warmed from within. Overhead hangs the whole 
+7ncyus   firm: brisk  # Ch: Defenses first. A kilometer of perimeter, twenty-five gigawa
+1uspg8v  awe: quiet wonder  # N: The wind is hydrogen and helium. Before dawn the frost throw
+ek4j8o   grim: dry, troubled  # N: Five quiet months. Quiet enough for Private Graubard to put 
+agzasb   angry: exasperated  # Ch: Ship him up to Masaryk before somebody gets killed.
+it90pc   firm: stubborn  # M: I'll handle it in front of the company.
+105z9kf  tense: sharp, sudden  # N: A smuggled chakram. I turn it aside and it opens my palm.
+1skrnqc  firm: brisk and efficient  # D: Hold still. …Sealed.
+1pytd8x  grim: grim  # M: A failed assassin is a worse problem than a successful one.
+1vwmvxe  tense: uneasy, practical  # Ch: You don't have to do it yourself. Detail someone at random.
+15zbvib  firm: pragmatic  # D: Draw slips from a bowl. Or tell the troops plainly how hard 
+1tryyt1  dream: haunted  # N: Old ghosts from the Spanish militias stir in my borrowed mem
+13m51ny  firm: unwavering  # M: No executions. Not by my order.
+1nm9wzk  weary: burdened  # M: I need time.
+1er1nd2  panic: urgent alarm  # D: They found Graubard in his cell. He isn't breathing. Help me
+urm8u1   weary: exhausted defeat  # N: We work over him for half an hour. It does no good.
+164lnzx  tense: growing suspicion  # N: Afterwards I notice a small mark, and details in her account
+eym8n9   cold: quiet, probing  # M: Your story doesn't hold, Diana. But it saved me a lot of tro
+zxyadk   flat: deadpan, unreadable  # D: That's true.
+4h8b6t   ask: innocent concern  # D: Is something the matter, William?
+9p728l   cold: guarded  # M: Nothing.
+jd0ids   bitter: bitter  # N: By morning the troops have a new name for me. Killer.
+oueb0i   wry: clinical condescension  # Wilber: Love has a half-life of about eight months, Major. Chemistry
+6pa4qd   firm: quiet, passionate conviction  # M: Thirty centuries of history say otherwise. Some love outlast
+7czuli   wry: bored  # N: Fencing, quarterstaff, skipping rope, and losing at chess.
+9y742h   firm: resolute  # N: I quit the pills. I would rather feel it.
+1wf4i9a  joke: fond amusement  # N: The ship's cat has moved into my quarters without consulting
+13x1r61  awe: intrigued  # N: We emerged at .75c behind a 300 g scout drone. The world is 
+1d9bhhl  st: plain  # N: A day lasts thirty-eight and a half hours. Fighters ferried 
+1pu3mxm  st: plain  # N: A twelve-seat craft waits inside the stasis dome.
+zv1k8m   wry: grim humor  # N: We joked grimly because the alternative was worse. Then Dian
+
+## contact
+evanm3   tense: grave, controlled alarm *  # Ch: Major. They're here. Point eight c, thirty g deceleration.
+3kx6s7   grim: wry disbelief  # N: The probability table gives a median of 28.9554 days.
+1t5hbdt  wistful: sympathetic  # N: Half of them had quietly hoped nobody would come.
+1frxdpd  grim: foreboding  # N: And the extra decades we spent getting here are riding in wi
+7tlrsd   relief: cautious hope  # N: We got here early. For once, the calendar may be on our side
+tu28vn   firm: confident  # Rusk: I'll watch the early-warning screens, sir. If anything comes
+cmnemi   proud: teasing pride  # Rusk: The kids hit nine in ten, Major.
+1321tns  shout: urgent shout  # Rusk: Turret's live! Put a rocket on it!
+17fx2k7  shock: controlled alarm  # A: A second Tauran cruiser. That has never happened.
+1rk6c7z  tense: anxious, ashamed  # N: For two weeks we watch dots crawl across the display. I catc
+1hnyap5  grim: heavy  # N: One of Antopol's drones kills the first cruiser. Minutes lat
+1kni8de  wistful: somber sympathy  # N: A single fighter flees with three drones. We send a farewell
+6j39hg   ask: tentative suggestion  # Ch: We could rig the whole base to blow and wait in the dome.
+d5110a   angry: sharp // @2 cmd: decisive  # M: And sit blind while they dig in? No. Lend the fighter five o
+19dokyl  wry: grim humor  # M: Primes and powers of two. They do love their numbers.
+15xsvbo  tense: ominous  # N: The ground outside glows. Eight hundred Kelvin and climbing.
+wnmd86   firm: calm resolve  # M: Anyone who wants the dome, go now. I'm staying at this table
+ghxfo2   calm: slow, loyal  # Ch: No, thanks. I'd just as soon stay.
+17kra4r  tense: ominous  # N: Eleven go. And a seventeenth contact appears.
+1n1wynu  grim: uneasy  # N: Variable-yield grenades, vaporizing flechettes, tachyon rock
+10nd8am  st: plain  # N: Fifty troops sheltered in the stasis field during the orbita
+1lfjxo1  grim: somber  # N: Our last fighter died with them. Four falling drones cut a g
+
+## siege
+1p9kimy  tense: urgent report  # Ch: That seventeenth contact had a mirror hull and a porthole. O
+1b4yafb  cmd: decisive  # M: Brill has seventy in the ditches. Fire manually along the fi
+1y85kxk  wry: exasperated // @2 grim: ominous  # N: Trying to sketch the defense, my powered glove rips through 
+9g3m6n   grim: grim  # Ch: Eight more carriers.
+3xzyai   bitter: contemptuous  # N: I remember Stott, safe in orbit while we walked into Aleph.
+1gmmq70  firm: quiet resolve  # M: I'm going up.
+1t6yd0g  tense: worried warning  # Ch: They think the line is a punishment detail. Some of them may
+2zi3gr   warm: quiet confidence  # M: I don't think so. Not anymore.
+1jescla  firm: defiant  # M: Maybe. I'm going anyway.
+97odri   shout: excited battlefield shout  # Brill: Carriers coming down in the mines! One just flipped!
+pzm86l   tense: tense  # N: Sixteen to a carrier. They advance in step and slide around 
+bfzff6   shout: commanding shout  # Brill: They're flanking right! Shift fire!
+1ho7qaw  shout: alarmed shout  # Trooper2: Heavy armor, dead ahead!
+hvg9hu   shout: fierce rallying cry  # Brill: Hold the line! Nobody falls back!
+48me27   st: intrigued  # N: Spidery Tauran numerals were etched on its hull beside the p
+kzq46p   st: plain  # N: The temperature when the carriers came. A tunnel linked us t
+
+## quake
+1y5y7wh  shock: astonished admiration  # N: The cruiser has vanished. On the replay our "coward" whips a
+1s2q2nj  tense: dawning dread // @1 shock: horrified  # M: One took the cruiser. The other is going to hit the planet.
+1exnre6  fear: apprehensive  # Ch: How hard?
+lnic7w   grim: grave // @1 shout: desperate shout *  # M: Twenty times the largest earthquake ever recorded. Everybody
+vrm7n3   sad: regretful  # N: In the scramble there is no time to find the cat.
+1jpissy  hush: eerie stillness // @2 shock: overwhelming, stunned  # N: Dusk. Nobody else comes up. Then the planet rings like a bel
+l1zms4   shout: urgent shout  # Ch: William! Over here, stay with me!
+1ww9tfo  joke: gallows humor  # M: Looks like you'll be starting from scratch, Rudkoski.
+1rizd0z  joke: cheerful gallows humor  # Rudkoski: That's all right, sir. My liver needed the rest.
+tr257b   tense: strained, urgent  # Hi: Fifty-three of us, sir. And here comes the second wave. Five
+9192ce   cmd: forcing calm  # M: Orderly withdrawal to the dome. By sections.
+1onlma5  shout: furious shout  # Hi: Get some rockets on those carriers!
+1161bxh  wry: breathless irony  # N: The orderly withdrawal lasts about four seconds.
+eixxg9   awe: admiring  # N: The fleeing pilot had used the collapsar itself as a weapon 
+5gliq3   wry: sardonic  # N: The manual's dignified term for running away.
+3doi8u   joke: {laughs} gallows humor, grinning through exhaustion  # Rudkoski: I saved one bottle for the occasion, sir. Seemed a shame to 
+
+## stasis
+1ona9da  hush: hushed, eerie  # N: A gray, soundless world fifty meters across.
+h0aku4   grim: hushed, grim  # N: A rocket drifts in through the wall and drops like a thrown 
+es5tjd   firm: urgent, focused  # N: Under the fighter's tail: eight bows, twenty arrows, swords,
+1a71zlq  hush: hushed // @1 tense: sudden alarm  # N: Hours of gray nothing. Then darts, dropping out of the sky.
+1f93zlo  grim: hushed, grim  # N: Shubik falls. Warnings pass from hand to hand by touch.
+xqjgif   tense: fierce, breathless  # N: Scimitars, chakrams, barbed cords. They grab our spearheads 
+14ac45u  sad: exhausted // @3 relief: quiet relief  # N: And then they turn and march out. Twenty-eight of us are sta
+10k3r3o  weary: numb  # N: It becomes arithmetic. Each assault costs both sides. We sle
+1evmlef  grim: bleak dread  # N: Twenty left. Someone holds a staff through the wall and pull
+122mouf  firm: sudden resolve  # N: I remember Charlie's idea and scrape it into the snow: GET N
+s9nsyp   awe: hushed awe  # N: Six of us to each bomb. The generator is walked ten paces of
+1bs6379  wistful: quiet, weary  # N: Charlie and Diana play chess scratched in the snow. Nineteen
+1kd5jqz  shock: stunned // @1 awe: desolate wonder  # N: A roar of radio chatter, then silence. We stand on a pedesta
+1wqypc9  weary: exhausted, wry  # M: As of now, the war is suspended. For us, anyway.
+o0ktbs   grim: hushed  # N: Fused rock to the horizon, still ticking as it cools.
+4ofb14   ask: curious, relaxed  # Ch: Where does a name like Mandella come from?
+oon54i   joke: fond, amused storytelling  # M: My parents were hippies. They picked mandala, and nobody cou
+wihsdl   st: plain  # N: Twelve seats. We take shifts outside.
+2stxw    shout: alarmed // @1 relief: overjoyed relief  # Ch: Contact! …It's ours. It's the other fighter.
+1ajxzxl  st: plain  # N: From the wall to the center of the dome, at a run.
+1iiqhfe  proud: grim pride  # N: In the first volley nearly every arrow found its mark.
+ieawna   sad: sorrowful // @1 relief: relieved  # N: Hilleboe and Orban dead. Charlie, Diana, Wilber, Szydlowska,
+1qfbqhf  st: plain  # N: He reckoned four and a half days.
+
+## return
+1exxpq2  awe: bewildered wonder  # N: Ten months for us. Hundreds of cruisers parked in rows, and 
+apw8iz   calm: serene, gentle *  # Man: Welcome home, Major Mandella. You are free. The war ended tw
+pkt5qk   calm: serene, solemn  # Man: You are the last to return. When you leave, I will destroy S
+338bfg   tender: serene compassion  # Man2: I am sorry for what you have been through. I am afraid even 
+17mv3yo  shock: stunned  # M: What are you?
+1nqzr6o  calm: serene  # Man: I am, we are, clones of a single individual. Once my name wa
+1byr78u  calm: serene, vast  # Man2: Over ten billion individuals. One consciousness.
+1tp3zh5  awe: awestruck  # Ch: Incredible.
+48wf02   calm: calm, sorrowful recounting  # Man: Eleven hundred and forty-three years on false pretenses. Old
+16sq0dl  angry: outraged disbelief  # M: You're telling me we started it?
+19dpw1z  calm: imperturbable  # Man: I am stating what happened.
+sahzm4   calm: serene explanation  # Man2: Taurans have been natural clones for millions of years. Only
+k57fks   wry: gentle, rueful irony *  # Man: Once we could talk, the first question was, "Why did you sta
+litwg5   weary: weary acceptance  # N: I would accept that up was down, if it meant the war was ove
+qnqxvs   bitter: hollow  # N: I lost eighty-eight percent of my company and expected a cou
+16g9k7x  wistful: wistful acceptance  # N: Heaven belongs to Man now. Other worlds are set aside for th
+vwujsk   warm: touched  # N: A short, kind handbook for soldiers out of time.
+1kue6ua  ask: hesitant, awkward  # Ch: I'm going to try it. Have Man switch me over to the old way.
+1jwix4y  warm: shy, sincere  # Ch: Wherever you go, I'd like to come along.
+jak8tn   warm: sincere // @2 wistful: lost  # M: Sure, Charlie. That'd be great. I just don't know where that
+1eme2hz  shock: trembling disbelief *  # N: Stapled to the front page, a small square of paper, brown wi
+180w6wa  ask: concerned  # Ch: William? What's…
+1mw87xg  grief: choked with tears  # M: Leave me be, Charlie. Just for a minute.
+1on5rzd  warm: intimate, warm and hopeful // @4 warm: fond and earnest, explaining her plan // @7 warm: tender and hopeful // @9 tender: deeply loving *  # MG: William. As you can see, I made it. Maybe you will too. Come
+169gjlq  tender: moved  # N: However long, she said.
+kp86i8   wistful: moved  # N: Whatever went unsaid between us, she waited anyway.
+9zbzo9   ask: curious  # Ch: What's this all about?
+j68nu4   warm: quiet, radiant joy *  # M: I just found out where we're going.
+1fdml9i  wry: wry  # N: Records were moved to paper when ours was the last strike fo
+1s92g2t  wistful: wistful, a little lost  # N: Ten days as guests of a species that had outgrown us.
+1ex0nw4  bitter: quiet vindication, anger worn down to sorrow  # N: Every time I held my fire, they called it weakness. It was t
+ct5ase   grief: hollow, crushed by guilt  # N: I think of all the times I pulled the trigger without being 
+1u99pwz  warm: sincere, affectionate pride  # Ch: You know, the ones who made it still talk about you. They'd 
+1vrs54m  sad: gentle, reluctant honesty  # Ch: Some of them never forgave you. I stopped trying to argue wi
+wvi0gj   tender: overwhelmed, voice thick with love *  # N: Through every year and every world, some part of me kept wal
+
+## home
+15btsy5  awe: moved, wondering  # N: She rode that shuttle for more than two and a half centuries
+k42h1m   sad: guilty  # N: I am late. Every long arc I ever took, she paid for a month 
+1t62dps  joke: happy disbelief  # N: For once in my life, I am early.
+1mki1sh  tender: teasing through tears *  # MG: You took your time.
+17oy2c9  joke: tender joke  # M: I got held up.
+qjibp    joke: laughing through tears  # MG: A few centuries. I noticed.
+8faz6q   joy: overwhelmed, tearful joy *  # MG: You're here. You're really here.
+i8cjj    relief: profound peace *  # N: For the first time in eleven hundred years, no clock anywher
+194xgcp  warm: cheerful small-town news  # News: Old-timer has first boy. Marygay Potter-Mandella of Post Roa
+1jmz855  st: respectful  # News: Haldeman served as a combat engineer in Vietnam. The novel w
+1do9uqu  wry: contented  # N: A garden planet. Some find it insufficiently exciting.
+1kyzbnf  warm: warm  # News: Physicist, soldier, teacher. Much of Mandella began there.

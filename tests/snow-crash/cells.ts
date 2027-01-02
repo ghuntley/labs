@@ -17,8 +17,8 @@ export const ui = extract(({ document: d, window: w }) => {
   const h = ((here && el('hud')?.dataset) || {}) as DOMStringMap;
   const n = (k: string) => Number(h[k] ?? 0);
   const clicks: Record<string, any> = {};
-  if (here) for (const id of ['play', 'race', 'chapters', 'online', 'library', 'settings', 'help', 'pause', 'resume', 'restart', 'skipbeat', 'quit', 'dgo', 'dalt', 'dquit', 'settings2', 'o-muted', 'skip', 'auto']) clicks[id] = click(el(id));
-  if (here) { clicks.chapter11 = click(d.querySelector('#chlist [data-ch="11"]')); clicks.chapter3 = click(d.querySelector('#chlist [data-ch="3"]')); clicks.choice = click(d.querySelector('#choices button')); clicks.line = click(el('line')); }
+  if (here) for (const id of ['play', 'race', 'chapters', 'online', 'library', 'settings', 'help', 'pause', 'resume', 'restart', 'skipbeat', 'quit', 'dgo', 'dalt', 'dquit', 'settings2', 'o-muted', 'o-after', 'skip', 'auto']) clicks[id] = click(el(id));
+  if (here) { clicks.chapter11 = click(d.querySelector('#chlist [data-ch="11"]')); clicks.chapter3 = click(d.querySelector('#chlist [data-ch="3"]')); clicks.choice = click(d.querySelector('#choices button')); clicks.line = click(el('line')); clicks.hear = click(d.querySelector('#liblist .hear')); }
   const dialog = d.querySelector('dialog[open]');
   const canvas = el('scene') as HTMLCanvasElement | null;
   const small = here ? [...d.querySelectorAll<HTMLElement>('.menu button, #pause, .close, #debrief button, #talkbar button, #chlist button')].filter(b => {
@@ -46,5 +46,16 @@ export const ui = extract(({ document: d, window: w }) => {
     chap: text('chap'), objective: text('objective'), net: text('net'), line: text('text'),
     final: Number(el('debrief')?.dataset.score ?? 0), won: el('debrief')?.dataset.won === '1', stats: el('dstats')?.children.length ?? 0,
     kicker: text('dkicker'), runs: Number(body.runs ?? 0),
+    coda: h.coda === '1', roam: h.roam === '1', voiced: h.heard !== undefined, voice: h.voice ?? '', heard: n('heard'), skip: text('skip'),
+    auto: el('auto')?.getAttribute('aria-pressed') === 'true', sub: !!el('sub')?.classList.contains('on'), card: !!el('card')?.classList.contains('on'),
+    centred: here ? [...d.querySelectorAll<HTMLElement>('.dock > :not(#puzzle):not(#feed), #talk > *')].filter(e => {
+      if (!e.getClientRects().length) return false;
+      const r = e.getBoundingClientRect(), x = (r.left + r.right) / 2 / w.innerWidth, y = (r.top + r.bottom) / 2 / w.innerHeight;
+      return r.height > 0 && x > 0.35 && x < 0.65 && y > 0.35 && y < 0.65;
+    }).length + (text('marks') ? 1 : 0) : 0,
+    label: text('playlbl'), at: el('play')?.dataset.at ?? '', info: text('info'), saving: !/[?&](quick|autoplay)/.test(w.location.search),
+    mark: (() => { try { const m = JSON.parse(w.localStorage.getItem('snow-crash.mark-v1') || 'null'); return m ? { at: `${m.ch}.${m.b}`, i: Number(m.spot?.i ?? 0) } : null; } catch { return null; } })(),
+    volume: (el('o-voice') as HTMLInputElement | null)?.value ?? null,
+    dof: (el('o-dof') as HTMLInputElement | null)?.value ?? null, quality: canvas?.dataset.quality ?? '',
   };
 });

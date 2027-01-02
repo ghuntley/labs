@@ -1,7 +1,7 @@
 // Franchise signage and foliage cards, painted into shared atlases at load.
 import * as THREE from './three.js';
 import { rng } from '../../core/util.js';
-import { U, patch } from './mats.js';
+import { lit, patch } from './mats.js';
 
 // id: [text, sub, bg, fg, accent, style]
 export const SIGNS = {
@@ -87,13 +87,13 @@ export function signAtlas() {
     x.fillStyle = bg; x.fillRect(0, 0, cw, ch); x.textAlign = 'center'; x.textBaseline = 'middle';
     let tx = cw / 2, tw = cw - 50;
     if (st === 'band') { x.fillStyle = ac; x.fillRect(0, 0, cw, 16); x.fillRect(0, ch - 16, cw, 16); x.fillRect(0, 128, cw, 4); }
-    if (st === 'road') { x.strokeStyle = fg; x.lineWidth = 6; x.beginPath(); x.roundRect(10, 10, cw - 20, ch - 20, 16); x.stroke(); }
+    if (st === 'road') { x.strokeStyle = fg; x.lineWidth = 6; x.beginPath(); rr(x, 10, 10, cw - 20, ch - 20, 16); x.stroke(); }
     if (st === 'bill') { x.strokeStyle = ac; x.lineWidth = 5; x.strokeRect(12, 12, cw - 24, ch - 24); x.lineWidth = 1.5; x.strokeRect(20, 20, cw - 40, ch - 40); }
     if (st === 'arch') { x.strokeStyle = ac; x.lineWidth = 10; for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(cw / 2, ch + 60, 240 - k * 22, Math.PI, 0); x.stroke(); } }
     if (st === 'cross') { x.fillStyle = ac; x.fillRect(40, 76, 80, 28); x.fillRect(66, 50, 28, 80); tx = 300; tw = 330; }
     if (st === 'sun') { x.fillStyle = ac; x.globalAlpha = 0.5; x.beginPath(); x.arc(cw / 2, ch / 2, 80, 0, 7); x.fill(); for (let k = 0; k < 16; k++) { x.save(); x.translate(cw / 2, ch / 2); x.rotate(k / 16 * 6.283); x.fillRect(90, -6, 200, 12); x.restore(); } x.globalAlpha = 1; }
     if (st === 'static') for (let k = 0; k < 2500; k++) { x.fillStyle = `rgba(255,255,255,${R() * 0.5})`; x.fillRect(R() * cw, R() * ch, 4, 4); }
-    if (st === 'neon') { x.strokeStyle = ac; x.lineWidth = 5; x.shadowColor = ac; x.shadowBlur = 14; x.beginPath(); x.roundRect(12, 12, cw - 24, ch - 24, 22); x.stroke(); x.shadowColor = fg; x.shadowBlur = 18; }
+    if (st === 'neon') { x.strokeStyle = ac; x.lineWidth = 5; x.shadowColor = ac; x.shadowBlur = 14; x.beginPath(); rr(x, 12, 12, cw - 24, ch - 24, 22); x.stroke(); x.shadowColor = fg; x.shadowBlur = 18; }
     x.fillStyle = fg;
     const ty = sub ? 82 : ch / 2 + 4;
     fit(x, t, tw, 92, st === 'term' ? 'monospace' : FONT, st === 'term' ? '700' : st === 'bill' || st === 'road' ? '600' : 'italic 800');
@@ -105,17 +105,16 @@ export function signAtlas() {
     uv[id] = [X / c.width + e, 1 - (Y + ch) / c.height + f, (X + cw) / c.width - e, 1 - Y / c.height - f];
   });
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); mat.userData.shared = true;
+  // Backlit panels behind a glossy face. The vertex colour carries brightness;
+  // dimmer, daylight signs lean more on reflected light.
+  const mat = lit({ map: tex, vertexColors: true }, { body: 0.45, rough: 0.4, key: 'sign', emit:
+    'totalEmissiveRadiance = diffuseColor.rgb * mix(0.6, 1.0, smoothstep(0.9, 1.6, vColor.r)); diffuseColor.rgb = min(diffuseColor.rgb / max(vColor.r, 0.1), vec3(1.0)) * mix(0.5, 0.15, smoothstep(0.9, 1.6, vColor.r));' });
   // animated variant for the Metaverse
-  const anim = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); anim.userData.shared = true;
-  anim.onBeforeCompile = s => {
-    s.uniforms.uTime = U.uTime;
-    s.vertexShader = 'varying vec3 vSW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = position;');
-    s.fragmentShader = 'uniform float uTime; varying vec3 vSW;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      float ph = dot(floor(vSW / 20.0), vec3(1.3, 2.1, 0.7));
-      diffuseColor.rgb *= 0.75 + 0.25 * sin(vSW.y * 40.0) + 0.5 * smoothstep(0.9, 1.0, sin(vSW.y * 0.3 - uTime * 3.0 + ph));
-      diffuseColor.rgb *= 0.85 + 0.15 * sin(uTime * 2.0 + ph);`);
-  };
+  const anim = lit({ map: tex, vertexColors: true }, { body: 0.15, rough: 0.25, key: 'signA', frag: [['#include <color_fragment>', `#include <color_fragment>
+      float ph = dot(floor(vW / 20.0), vec3(1.3, 2.1, 0.7));
+      diffuseColor.rgb *= 0.75 + 0.25 * sin(vW.y * 40.0) + 0.5 * smoothstep(0.9, 1.0, sin(vW.y * 0.3 - uTime * 3.0 + ph));
+      diffuseColor.rgb *= 0.85 + 0.15 * sin(uTime * 2.0 + ph);`]] });
+  mat.userData.shared = anim.userData.shared = true;
   return atlas = { tex, uv, mat, anim };
 }
 export const signColor = id => (['#ffffff', '#111111', '#101010', '#1a2a4a'].includes(SIGNS[id][4]) ? (SIGNS[id][5] === 'road' ? SIGNS[id][2] : SIGNS[id][3]) : SIGNS[id][4]);
@@ -125,6 +124,7 @@ export function sign(k, id, x, y, z, w, ry = 0, { gain = 1, anim = false, back =
   const A = signAtlas(), key = anim ? 'signA' : 'sign'; k.custom[key] = anim ? A.anim : A.mat;
   const [u0, v0, u1, v1] = A.uv[id] || A.uv.bnf;
   k.push(x, y, z, ry);
+  if (k.record) k.note(key, 0xffffff, 0, 0, 0, w, h, 0.12, '', null, k.marks);
   const c = new THREE.Color(gain, gain, gain);
   k.quad(key, c, [-w / 2, 0, 0.06], [w / 2, 0, 0.06], [w / 2, h, 0.06], [-w / 2, h, 0.06], [u0, v0, u1, v0, u1, v1, u0, v1]);
   if (back === 2) k.quad(key, c, [w / 2, 0, -0.06], [-w / 2, 0, -0.06], [-w / 2, h, -0.06], [w / 2, h, -0.06], [u0, v0, u1, v0, u1, v1, u0, v1]);
@@ -155,9 +155,11 @@ export function leafMat() {
   x.restore();
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, roughness: 0.8 });
-  patch(m, 'leaf', { macro: 0.3, vmain: 'transformed.x += sin(uTime * 1.3 + position.x * 0.3 + position.z * 0.2) * 0.04 * max(position.y - 1.0, 0.0) * 0.3;', vpars: 'uniform float uTime;\n',
-    frag: [['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);']] });
+  patch(m, 'leaf', { macro: 0.3, sss: 1, vmain: 'transformed.x += sin(uTime * 1.3 + position.x * 0.3 + position.z * 0.2) * 0.04 * max(position.y - 1.0, 0.0) * 0.3;', vpars: 'uniform float uTime;\n',
+    frag: [['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'],
+      ['#include <emissivemap_fragment>', 'scSss = vec3(.2, .3, .1); scThru = .8;']] });
   m.userData.shared = true;
   return leaves = m;
 }
 export const LEAF_UV = i => { const u = (i % 2) * 0.5, v = i < 2 ? 0.5 : 0; return [u, v, u + 0.5, v, u + 0.5, v + 0.5, u, v + 0.5]; };
+function rr(x, a, b, w, h, r) { if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); }

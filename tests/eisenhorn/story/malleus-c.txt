@@ -1,0 +1,344 @@
+# m17 | Rogue Star | 340.M41 | Cinchare
+= Rogue star. / Doctor Savine, Cora and Mr Horn. / In the annex.
+
+@ 435 duel industry:fire | Oet's Star | Face Inquisitor Frontalle
+foes: soldier 2
+boss: Inquisitor Frontalle | gunman | 2
+> Rorken has countersigned the carta. I am Heretic and Extremis Diabolus, and my friends are fugitives with me.
+Frontalle: Eisenhorn the Heretic!
+>> I tried to reason with him. Those were his last words. Hunted at Mallid, Avignor and Trexia Beta, with rumours of Grey Knights on our trail.
+
+@ 436-437 talk ship:dim | Ungish's quarters | Hear what the astropath sees
+with: Ungish
+Ungish: That time again, heretic?
+Eisenhorn: You've seen my mind. You know the purity of my cause.
+Ungish: You're not as clean as you like to think. Dead on Anemae Gulfward in six months, or dead in agony in your service. I've seen it.
+& Tasaera Ungish | A worn-out astropath in an exo-frame, hired by Bequin. She drew the pylons and the daemonhosts from my memory.
+
+@ 437-439 run void:gold | Cinchare debris field | Ride the gravity tides down
+mode: fly
+hero: Medea
+Medea: Whoo! Gravity tides all over the place.
+>> A blue nugget of rare metals orbiting a rogue star. We land as researchers from the Royal Scholam Geologicus.
+
+@ 440-443 search industry:dim | Cinchare Minehead | Search the deserted colony
+with: Aemos, Medea, Kaleil
+* Recorded call [console] | "Allied Imperial Minerals! Duty rotation in fifteen minutes!" Nothing stirs. Three thousand should live here.
+* Stripped infirmary [crate] | Stacked with pickled fish. Next door, hundreds of broken bottles.
+* Fyn Bandelbi [person] | A jumpy Ortog superintendent with a raw mark on his neck. "Everyone's gone. Because of the Gravs."
+>>Kaleil: Lose the guns. And the mask.
+>>Aemos: I am Doctor Savine! This goon is Mr Horn. I hired him for his brawn, and he costs less than a cyber-mastiff.
+>>Medea: So you don't need me to detonate anyone's skull?
+>>Aemos: My pilot. No, Cora.
+
+@ 443-449 probe industry:dim | Security station | Learn what emptied Minehead
+who: Kaleil
+with: Aemos, Medea, Bandelbi
+^ guile | Let Doctor Savine spin his tale. | A twenty-year study of phorydnum for Archduke Frederik. "You've had a wasted journey."
+^ proof | Ask about the Gravs. | Gravity sickness drove the companies out. Aemos recites every symptom. "Thought you were a doctor of metals."
+^ seal | Who remains? | Twenty volunteers keeping the place open for one tech-priest gone rockside. "Bure."
+^ guile | Promise a bonus. | Four days to study the ledgers and visit the workings.
+? What is wrong with Kaleil's story? | The Mechanicus would have foreseen the gravity shift years ahead | Bandelbi's pay is too low | The ale is too old | "Kaleil is clearly lying," says Aemos. "But I'm tired."
+& Magos Geard Bure | An old ally of my master Hapshant.
+
+@ 449-453 search cathedral:red | Annex of the Adeptus Mechanicus | Search the Machine God's chapel
+set: titanhead
+* Abandoned codifiers [console] | Tech-priests would never leave such machines behind.
+* The floating Titan head [statue] | A Warlord's skull hangs unsupported in a shaft of starlight.
+* Severed neural hose [device] | Frayed and cut. More than a hasty departure.
+* Nine metres of print-out [doc] | The sanctum wakes, chatters and dies again. Beneath one desk lie months of machine code.
+>>Medea: Aegis wishes Thorn. Scales fall from eyes. Multifarious, the grasp of changelings. Pattern thimble advised.
+>> Chaos all around. Trust no one.
+
+# m18 | Pattern Thimble | 340.M41 | Cinchare
+= Pattern thimble. / Going rockside. / Geard Bure's translithopede.
+
+@ 454-455 sneak industry:dim | Transit tunnels | Return unseen, pattern thimble
+foes: thug 3
+> Glossia is verbal impressionism. A thimble guards against small, sharp stabs and draws no notice. Ravenor coined the phrase.
+
+@ 455-457 deduce slum:dim | Rec-room billet | Trace Bure's signal
+with: Aemos, Medea
+Aemos: Both companies were fully crewed three months ago. No record of the Gravs. And Gregor, you are no longer an inquisitor.
+Eisenhorn: I can't just stop being a servant of the Emperor.
+Medea: Told you he'd say that.
+? What are the print-outs? | Bure's transmissions, every six hours for eleven weeks | Minehead maintenance logs | Kaleil's reports | Each burst carries a spectrographic fingerprint of the surrounding rock.
+? How does Aemos get a strata chart? | He memorised the code taped to Kaleil's desk | He bribes Bandelbi | He cracks the encryption | Neither Medea nor I had noticed it.
+
+@ 458-460 fight slum:night | Rec-room billet | Repel the night attack
+with: Medea, Aemos
+foes: gunman 2, thug 2 / thug 3, gunman 1
+Medea: Spectres, invasive, spiral vine.
+Eisenhorn: Keep snoring, Aemos, but get ready to move.
+>> Aemos fells a knifeman with one augmetic punch. The dead wear Bandelbi's mark. One captive says Kaleil gave it, chokes out "Lith", and dies.
+
+@ 460-463 run cavern:cold | Deep workings | Dive the prospector pod into the mines
+mode: drive
+hero: Medea
+Aemos: Cradle lock!
+Medea: Sorry.
+>> I burn out the pod's beacon and our three pursuers lose us in the dark.
+
+@ 463-465 fight cavern:fire | Wreck of an Ortog pod | Kill the cave predator
+foes: beast 2
+> Multi-laser fire split this pod less than a month ago. An eyeless silver hunter has been feeding on the scavengers.
+>>Aemos: Bure transmitted from this cavern two weeks ago.
+>>Medea: Depends what that pod was trying to do to him.
+
+@ 465-468 rite cavern:fire | The plasma-cut bore | Speak Hapshant's old cipher
+mode: glossia
+with: Aemos, Medea
+> Seventeen kilometres down, a perfect thirty-metre shaft. At its end crawls a drilling leviathan bristling with multi-lasers.
+* Vade elquum alatoratha semptus | A private tongue unused for a lifetime.
+* The guns hold | A hangar opens in the machine's stern.
+* "Vade smeritus valsara esm." | "Valsarum esoque quonda tasabae."
+>>Bure: Gregor... Uber... It's been a long time.
+
+# m19 | Lith | 340.M41 | Cinchare
+= Walking through stone. / Lith. / The Inmate.
+
+@ 469-473 talk industry:red | Control chapel of the translithopede | Learn what Bure hunts
+with: Bure, Aemos, Medea
+Bure: A Glavian! Your enhancements are so beautiful. Has the Inquisition sent you about the Lith?
+> Seven hundred years old and wholly machine, Bure drives his burrower through solid rock. He has not heard of my disgrace.
+Bure: The Lith is a seven-hundred-tonne decahedron, and it is alive with Chaos. Splinters under the skin bind its worshippers. The whole colony has gone down to it.
+Aemos: Does this help? Its location was on the charts I took from the security office.
+Bure: Eleven weeks! Great wisdom comes from simplicity. Kind? No. Its spawn will see how unkind I can be.
+& The Lith | A sentient Chaos geode in the depths of Cinchare, found by the prospector Farluke. Perhaps the reason the rogue star wanders.
+
+@ 473-475 fight cavern:fire | The nest of the Lith | Hold the line with Bure's stalkers
+with: Stalker, Medea
+foes: cultist 4 / zombie 4, brute 1
+Bure: We've found their nest. They resist. Stalkers.
+>> The lost thousands of Minehead have fused into a fifty-metre worm of flesh that coils around the translithopede.
+>>Bure: I will break it! I will cast it out!
+
+@ 475-478 run cavern:fire | Lava caverns | Fly for the Lith
+mode: drive
+with: Medea
+Medea: This'll be fun. ...I can't. Don't make me go closer.
+Eisenhorn: Sleep.
+>> The Lith murmurs in my head, slow as geology. I record words learned as a child on DeKere's World.
+
+@ 478-480 fight cavern:fire | Over the lava lake | Down Kaleil's pods
+mode: fly
+foes: fighter 2
+>> I spin the pod and split one pursuer on the mining laser.
+>>Kaleil: Horn!
+>>Eisenhorn: Not Horn. Inquisitor Eisenhorn. Don't.
+>> Kaleil dives into the magma.
+
+@ 480-481 rite cavern:green | Before the Lith | Break the Lith with prayer
+mode: ward
+set: lith
+* The Emperor's Prayer of Abrogation | A schoolroom blessing, fed through the pod's sonar.
+* Words against whispers | "How do you like that?"
+* The light goes out | The Lith blackens. Its servants and the great worm die with it.
+
+@ 481-483 talk cathedral:cold | Vault beneath the annex | Reclaim what you left with Bure
+with: Bure, Aemos
+set: casket
+> Aemos embraces me. Bure copies him, clumsily, and I pity the man inside the machine.
+Bure: Hapshant believed you would eclipse his career. I think he was right. You never said why you came.
+Eisenhorn: A century ago I gave you something to keep.
+Bure: He has been most informative over the years.
+>>Pontius: Hello, Eisenhorn.
+>>Eisenhorn: Pontius Glaw. We meet again.
+
+# m20 | Interview with the Damned | 341.M41 | Cinchare
+= Interview with the Damned. / Bure, warsmith. / Orbul Infanta.
+
+@ 484-490 probe cryo:cold | The Inmate's cell | Bargain with Pontius Glaw
+who: Pontius
+set: casket
+Pontius: You think I'm going to help you? So you've finally reached the place where you cross the line. All inquisitors do.
+~ You are about to ask a heretic for forbidden lore.
+~p Take only what is needed to stop Quixos. | I told myself I knew exactly where the line lay.
+~r Take everything he knows. | Every puritan is a potential Quixos. I asked anyway.
+^ guile | Walk out. | "It was on Quenthus Eight, spring of 019.M41. The moment I crossed." A feral pit-fighter named Aaa gave him a golden torc. He put it on. "It was wonderful."
+^ guile | Sip vintage amasec in front of him. | "Is it good?" "No. It is perfect." "Describe the taste. It is three hundred years since I tasted anything."
+^ proof | Ask for the three steps. | "Knowledge. Then keeping some piece of Chaos to study. I'm right here, aren't I? Then the line: using Chaos against Chaos."
+^ mercy | Offer him a body. | "Walk, reach, hold, see. Perhaps touch and taste." "Ask. Ask me, Eisenhorn." "Let us talk of daemonhosts."
+& The three steps | Pontius Glaw's account of an inquisitor's fall: learn Chaos, preserve Chaos, use Chaos.
+unlock: staff
+
+@ 490-493 talk industry:night | Observation mast, Minehead | Answer your friends' doubts
+with: Fischig, Bequin, Nayl
+Fischig: Do you know what you're doing? I feel like we've crossed the line.
+Bequin: The carta against Quixos is ready, and the twenty communiqués.
+Eisenhorn: The end justifies the means, Harlon?
+Nayl: Now that's different. Some means no end will justify. But you have to understand the rules before you break them.
+> Surely my faith held firm, even here. But had it failed, would I ever know?
+
+@ 493-498 search industry:fire | Bure's forge | Receive your new weapons
+with: Bure, Aemos
+* The runestaff haft [weapon] | Titanium core, adamantium sleeve, electrum sun-flare. "I feel like a warsmith again."
+* Barbarisater rewrought [weapon] | Ten pentagrammatic wards on each side of steel folded nine hundred times. I owe clan Esw Sweydyr for this.
+* The crystal skull [relic] | A copy of my own skull, marked with the thirteenth sign of castigation. "I carved it from the Lith itself."
+* Candlemas [device] | Medea plays her father's lyre for the new year. Meteors fall at midnight.
+* Pontius's farewell [echo] | "If I do care whether you lose, what does that say about me? Or you?"
+>>Eisenhorn: Give him mobility, nothing more. He remains a prisoner.
+>>Bure: Good luck.
+>> That was the last time I saw him. At Ymshalus and Palobara my band scatters, and the carta against Quixos goes out.
+& The runestaff | Bure's masterpiece, built from Glaw's lore to channel my will. Its true purpose could not be tested in practice.
+
+@ 498-499 fight ship:dim | Hold of the Essene | Master Barbarisater and the runestaff
+mode: train
+foes: servitor 3 / servitor 2, drone 2
+> The blade hungers for battle. Twice I have to hold it back from Medea. Lightning leaps from the staff's skull.
+
+@ 499-503 talk cathedral:gold | Cathedral of Saint Ezra Outlooking | Consecrate the weapons
+with: Medea, Ungish, Provost
+set: altar
+> Ezropolis on Orbul Infanta. Each noon a million yellow sapfinches are freed to die in the desert, symbols of setting forth.
+Provost: Do you pledge to bear these without taint of concupiscence?
+~ Concupiscence: desire for the forbidden.
+~p "I am without taint, puritus." Mean it. | I say it and try to believe it.
+~r Say the words. The blessing is what matters. | "I am without taint, puritus."
+>>Medea: Did you just lie, Gregor?
+>>Ungish: I dreamed you foreswore before an altar, and my death followed. A hunter is coming, blank and invisible.
+>> Inquisitor Gladus does not come.
+
+@ 504-505 fight cathedral:dusk | Nave of Saint Ezra | Survive the invisible hunter
+mode: survive
+with: Ungish
+boss: Tantalid | brute | 4
+Eisenhorn: Thorn wishes Aegis, craven hounds at the hindmost!
+>> A bolt grazes my neck. Another tears through Ungish. The mirror shield drops.
+>>Tantalid: In the name of the Ministorum of Mankind, I claim your life.
+
+# m21 | The Cell of Five | 343.M41 | Thessalon
+= Death at St Ezra's. / The long hunt. / The cell of five.
+
+@ 506-509 duel cathedral:dusk | Cathedral of Saint Ezra | Execute Arnaut Tantalid
+foes: thug 2
+boss: Arnaut Tantalid | brute | 3
+> He holsters his pistol to finish me formally with the chainsword Theophantus. A mace, a lamp, an iron standard pole. Then Medea throws me Barbarisater.
+>> Three strokes. His hand, his sword, and the witchfinder himself. Ungish is dead. She was right about her fate. I dreaded what else she was right about.
+
+@ 509-511 fight swamp:green | Marshes of Drewlia Two | Purge the plague sect
+with: Medea
+foes: zombie 4 / cultist 3, brute 1
+> The long hunt: Gloricent, Sarum, thirteen weeks hiding from Battlefleet Reaver. The hermit Lukas Cassian I sought was murdered years ago.
+>> A bitter interruption. Through it all, the Inquisition never overturned my carta against Quixos.
+& Tales untold | Inshabel's exploits on Elvara Cardinal are in the archives. Nayl's adventure on Bimus Tertius costs a long night of drinking to hear.
+
+@ 511-514 search ruins:night | Ruined keep on Thessalon | Greet the four who answered
+with: Endor, Voke, Grumman, Ricci
+set: candles
+Bequin: Four.
+* Titus Endor [person] | "Hello, Gregor." Alone among us he wears no rosette openly.
+* Commodus Voke [person] | "For the sake of our history and damn-his-eyes Lyko. I'll hear you out and keep your confidence."
+* Raum Grumman [person] | Neve's envoy from Cadia. "Given the evidence, I would have been here anyway."
+* Massimo Ricci [person] | Rorken's proxy in a houndskull helm. "My lord has faith in you still."
+
+@ 515-516 talk wild:night | Outside the keep | Learn Ricci's other orders
+with: Fischig, Ricci
+Fischig: Neve fought your corner like a she-bear. They call it the Eisenhorn Conspiracy. And notice Heldane isn't here.
+Ricci: If I should discover anything confirming your own heresy...
+Eisenhorn: You're his hatchet man.
+Ricci: I think we know where we stand.
+
+@ 517-519 deduce ruins:night | The council table | Choose the target
+with: Bequin, Voke, Ricci, Grumman
+set: candles
+Bequin: Quixos nurtured the Mystic Path on Maginor. In 239.M41 Inquisitor Lugenbrau died there. Inshabel recovered the transcript.
+? Where is Quixos now? | Farness Beta, where a copy of a Cadian pylon was shipped | Maginor | Serebos | Gideon's letter traces a serebite replica from the masons of Serebos. "If you've ever trusted my advice, trust this now."
+>>Voke: Lugenbrau was my friend's pupil. Quixos must pay.
+>> Twenty wards and amulets from Gideon. Five of us take them up.
+>>Eisenhorn: To this cell of five. To Farness Beta. To the end of Quixos.
+>>Grumman: In the throat of the Cadian Gate. Right on the edge of the Eye of Terror.
+
+# m22 | Farness Beta | 343.M41 | Farness Beta
+= Farness Beta. / Cherubael and Prophaniti. / Quixos.
+
+@ 520-522 fight battle:fire | Ferell Sidor, the altar of the sun | Storm Quixos's excavation
+with: Inshabel, Grumman
+foes: cultist 4, mutant 2 / cultist 3, heavy 1, mutant 1
+set: eye
+> The Staunch Holding of the Cadian Gate. Madorthene's taskforce burns the table mountain before dawn. Fifty of the Distaff bottle up the psychic storm inside.
+Madorthene: The Emperor protects, Gregor.
+Eisenhorn: I hope so, Olm.
+
+@ 522-523 fight tomb:green | Tunnels beneath Ferell Sidor | Fight through to Voke
+with: Inshabel, Endor
+foes: cultist 4 / mutant 3, psyker 1
+> Amid fifty dead, Voke holds Prophaniti at bay. The daemonhost still wears Husmaan's face.
+
+@ 523-525 rite dream:warp | The chute | Banish Cherubael with the runestaff
+mode: bind
+with: Cherubael
+Cherubael: You've come so far. You are the only one who can give me what I want. Destroy me, if you can.
+* The binding will | A daemonhost is only as strong as the will that bound it.
+* The Lith-stone blazes | For a moment I know what it is to be alpha-plus.
+* The Malus Codicium | I glimpse the grimoire Quixos used to make his slaves.
+* Freedom | He smiles as he burns away. I have given him exactly what he wanted.
+
+@ 525 duel tomb:green | The great chamber | Obliterate Prophaniti
+boss: Prophaniti | daemon | 3
+> Voke is dead. He can rest now.
+Eisenhorn: At Kasr Gesh you told me to make my weapons sounder. Is this sound enough?
+
+@ 525-526 probe tomb:dim | The great chamber | Confront Endor with his rosette
+who: Endor
+with: Inshabel
+Eisenhorn: Malleus? When did you change ordos?
+^ seal | Demand the truth. | "Osma forced me on Messina. Old matters from a case. He swore I'd burn."
+^ proof | "You were to watch me." | "I told him nothing! Just enough to keep him satisfied."
+^ will | What were your orders here? | "See Quixos dead. If you lived, arrest you. Or, if you resisted..."
+~ Your oldest friend lies bleeding at your feet.
+~p "Find him a medic. Don't let him out of your sight." | "Gregor, I never meant—" "Get him out of here."
+~r Leave him where he fell. | I turn away. Inshabel lifts him regardless.
+
+@ 526-527 search tomb:warp | Undervault of the excavation | Behold Quixos's work
+with: Ricci, Grumman
+set: pylon, cages
+* The serebite pylon [statue] | A kilometre-deep pit open to the sky, the black replica caged in scaffolding.
+* Hundreds of gibbets [relic] | In each, a captive psyker. Esarhaddon among them, no doubt.
+* Grumman [person] | "What is he doing?" "Something we have to stop."
+>> A blur. Ricci falls, then both Kasrkin, then Grumman. The daemonsword Kharnagar whistles at my face.
+
+# m23 | The Heretic | 343.M41 | Farness Beta
+= The heretic. / Afterwards.
+
+@ 528-530 duel tomb:warp | Foot of the false pylon | Slay Quixos
+boss: Quixos | quixos | 5
+set: pylon, cages
+Quixos: Heretic! Slave of Chaos! Why end my work?
+Eisenhorn: A prototype of what?
+Quixos: A weapon to collapse the Eye of Terror upon itself!
+> Antlers, granite skin, eyes of blood, and a rosette still pinned to his shoulder. This is where radicalism leads.
+>> Barbarisater breaks on Kharnagar, and the broken half drives on through his heart. The ewl caer.
+>>Quixos: Heretic!
+>> Coming from him, it felt like a compliment.
+
+@ 530-531 talk manor:dusk | Gudrun | Remember the fallen
+with: Aemos, Bequin
+> The pylon is destroyed and Esarhaddon executed. The carta against me is abolished. No apology comes; twenty years on, Osma heads the Ordo Malleus.
+> Grumman lies in a Cadian grave field. Ricci has a library on Hesperus. Voke has a brass plaque in the Thorian Sacristy. I missed his caustic manner.
+> According to the official record, the Malus Codicium was never recovered.
+
+# m24 | Winter, 345.M41 | 345.M41 | Gudrun
+= Winter, 345.M41.
+
+@ 532 rite tomb:warp | Stronghold beneath the estate | Bind Cherubael
+mode: bind
+with: Cherubael
+set: candles, chains
+Cherubael: Why?
+Eisenhorn: Because I can.
+* The snaring | You moved me like a regicide piece.
+* The binding | Now that is reversed.
+* Thirteen locks | "There will be a time when you wish to be Quixos's plaything again."
+unlock: cherubael
+
+@ 532-533 search study:night | Study, Gudrun estate | Put away the tools of the rite
+* Chrism and athame [bottle] | Back on the shelf and in the casket.
+* The runestaff [weapon] | On its hooks above the broken halves of Barbarisater.
+* Snow over Gudrun [window] | Early this year. Far off, Jarat rings for dinner.
+* The void safe [book] | I lay the Malus Codicium gently inside.
+~ Jarat rings again.
+~p Hesitate over the safe. | My hand rests on the lid a long moment. Then I seal it.
+~r Seal it without a second thought. | Food, wine and good company will refresh me.
+>> I sealed the safe and went down to dinner.
+& The Malus Codicium | The grimoire behind Quixos's power. Officially never found.

@@ -1,0 +1,358 @@
+# m00 | Thysser's Letter | 337.M41 | Vogel Passionata
+= Case file 442:41F:JL3:Kbu / The wyrd-kin fastness / Mistaken for Gregor
+hero: Thysser
+
+@ 277-278 fight tomb:red | Fastness beneath the main hive | Storm the lair of the wyrd-kin
+foes: cultist 4 / cultist 3, psyker 1
+> Case file 442:41F:JL3:Kbu. Inquisitor Javes Thysser to Lord Rorken, clearance Obsidian. The xenophile wyrd-kin of Vogel Passionata are broken.
+>> In the last throes their messiah Gaethon Richter called up a being of inner light. Nineteen guardsmen, Inquisitor Bluchas and three of my own fell to it.
+
+@ 278-280 fight tomb:warp | Upper landing | Survive the daemonhost
+mode: survive
+boss: Cherubael | daemon | 5
+>>Cherubael: Hush, Gregor. You are worth far too much to throw away. Allow me one small scar, so that no one doubts the tale.
+>> Its talons tear away my mask.
+>>Cherubael: You are not Eisenhorn! I have been tricked!
+>> The Aurora Chapter's assault drives it off. Dying, Richter begs Cherubael to return. I urge that the Ordo Malleus be told. It is always better to be sure.
+
+# m01 | Darknight | 338.M41 | Lethe Eleven
+= I discover I am dead. / Under dark fire, the lair of Sadia. / Tantalid, unwelcome.
+
+@ 281-283 talk street:red | Outside the Hippodrome | Choose your companions for the hunt
+with: Bequin, Aemos, Arianrhod, Qus
+set: eclipse, braziers
+> Nearly a century on. For fourteen days the moon Kux swallows Lethe's sun and the world keeps vigil by firelight.
+> Pye, poisoner to the witch Beldame Sadia, has put half a binary toxin in my water. Unless I take them both, I am a dead man.
+Bequin: It will kill you, Gregor.
+Eisenhorn: If it does, then it is time for Gregor Eisenhorn to die.
+> I choose Mescher Qus, Arianrhod Esw Sweydyr and Zu Zeng. Bequin takes Beronice's seat herself. She does not expect me to live.
+& The Distaff | Bequin, now 125 and kept young by juvenat, left my side sixty-eight years ago to found a cadre of some forty untouchables.
+& Barbarisater | The sabre of Arianrhod Esw Sweydyr of Carthae, carried by the women of her tribe for nineteen generations. She feeds it with her mind until blade and wielder are one.
+
+@ 284-286 search ruins:red | Church of Saint Kiodrus | Find a safe way below
+with: Qus, Arianrhod, Bequin
+set: eclipse
+Ravenor: Talon wishes Thorn, rapturous beasts within. Torus pathway requested, pattern ebony.
+Eisenhorn: Pattern denied. Pattern crucible. Thorn wishes Aegis.
+Medea: Aegis arising.
+* Mosaics of Kiodrus [statue] | He fought at the right hand of Beati Sabbat. Now worms eat his church.
+* Red ribbon [mark] | Ravenor's warning. Tremor sensors and tube charges wait on the stair.
+* Pyramids of skulls [body] | The grave-squares have been plundered.
+*? The bell-tower arch [echo] | "Barbarisater thirsts..."
+
+@ 286-287 fight ruins:red | Grave-yard of Saint Kiodrus | Cut down the shadow-cloaked killers
+with: Arianrhod, Qus, Bequin
+foes: assassin 4 / assassin 4
+>>Bequin: It's high time you understood your own limits.
+>>Eisenhorn: I have no limits.
+>>Ravenor: I believe him, Mistress Bequin. Careful, swordswoman. My weapon has you squarely.
+>>Arianrhod: Then it can keep aiming at me long after your head has rolled into the dirt.
+& Gideon Ravenor | My interrogator, thirty-four, the finest disciple I have had. He and Arianrhod are lovers. The mutant Gonvax follows him with a flamer.
+
+@ 288-290 fight tomb:red | Sacrarium beneath the chapel | Bring down Beldame Sadia
+with: Arianrhod, Ravenor, Bequin
+foes: cultist 4
+boss: Beldame Sadia | spider | 3
+set: altar
+> A haemonculus of the Kabal of the Fell Witch watches her rite. Sadia walks on eight iron spider legs.
+Eisenhorn: Imperial Inquisition! You are charged with treason and manifest disbelief!
+>> The haemonculus kills Gonvax. Arianrhod takes its arm, and its glaive takes her life. Ravenor howls. Sadia flees.
+
+@ 290-291 fight cathedral:red | Upper chapel | Pursue Sadia through the shadows
+foes: assassin 2
+boss: Pye | assassin | 1
+>>Pye: Dead! Dead, dead, dead! How does it feel, inquisitor?
+>> He has given me the second half of the poison. I shoot him as I fall.
+>>Sadia: I want you awake to feel this!
+>> A bolt round ends her. Gold-encrusted boots step into view.
+>>Tantalid: You are an accursed heretic, Eisenhorn. And I claim your life.
+
+# m02 | My Fallen | 338.M41 | Lethe Eleven
+= Something so typically Betancore. / My fallen. / The summons.
+
+@ 292 fight cathedral:red | Chapel of Saint Kiodrus | Drive Tantalid off as Medea Betancore
+hero: Medea
+with: Bequin
+foes: cultist 3, soldier 2
+boss: Tantalid | brute | 2
+set: cutter
+Medea: Imperial Inquisition! Step away from the inquisitor now!
+Tantalid: Ministorum officer! This heretic is mine!
+Medea: Never argue with a gun-cutter.
+>> Autocannon fire shreds the chapel and leaves me untouched. Tantalid's body is never found.
+
+@ 293 talk ship:dim | Gun-cutter medicae bay | Thank Medea
+with: Medea
+Eisenhorn: I owe you.
+Medea: Nothing my father wouldn't have done. He'd have killed Tantalid, though.
+Eisenhorn: He was a better shot. But you'll do.
+> Midas has been dead twenty-six years. May the Emperor lead me to Fayde Thuring, who took him.
+& Medea Betancore | Midas's daughter and my goddaughter, born a month after his death. I recruited her after watching her fly the vortex rapids of the Stilt Hills. She wears his cerise jacket.
+
+@ 293-295 search manor:day | Mansion in Lethe Majeure | Count the cost of Darknight
+with: Aemos
+* Qus's honours [doc] | Nineteen years in my service. Buried at the Guard cenotaph. Gonvax fell too; Ravenor killed the haemonculus and lies gravely wounded.
+* Barbarisater [weapon] | Arianrhod was burned on a hill west of the salt-licks. Duty says return the sabre to Carthae. I lock it in my safebox.
+* Tantalid's file [slate] | Arnaut Tantalid, Thorian witchfinder. He bested me in court on Bradell's World. On Kuuma we fought a small war at Unat Akim over young psykers I meant to save and he meant to burn.
+*? Why now? [echo] | Last I heard he was on the Ophidian campaign.
+& Arnaut Tantalid | To me a zealot. To him I am the spawn of witches.
+
+@ 296-298 talk manor:day | Mansion in Lethe Majeure | Hear news of the Ophidian victory
+with: Aemos
+Aemos: The Ophidian Campaign is over. Warmaster Honorius returns in triumph for a Holy Novena on Thracian Primaris.
+Eisenhorn: I remember them setting out.
+Aemos: The summer of 240. How could either of us forget? Are you not tempted to attend?
+Eisenhorn: I think you know my mind.
+Aemos: I do. Therefore I'm prepared for you to curse me when I give you this.
+
+# m03 | The Ocean House | 338.M41 | Thracian Primaris
+= Capital world. / The Ocean House. / Intruders, past and present.
+
+@ 299-301 run void:dusk | Approaches to Hive Seventy | Fly down into the hive
+mode: fly
+hero: Medea
+set: hive
+> Grandmaster Orsini summons me to the Novena. Twenty-two billion souls under five star-forts. I loathe the place.
+>>Von Baigg: Your itinerary has been prepared. You are expected at the conclave immediately.
+>>Eisenhorn: Immediately on arrival, I'm going home.
+
+@ 301-305 search manor:green | Sea terrace, Ocean House | Settle in among your household
+with: Jarat, Ravenor, Nayl, Aemos
+set: ocean, banquet
+Jarat: Welcome, sir. You have long been from us.
+* Rorken's summons [slate] | He wants me at the Palace of the Inquisition at once.
+* Endor's note [doc] | "Gregor. My greetings to you. Are you home?"
+* A Glossia warning [slate] | "The scalpel strikes fast and hungry mouths are bared. Cadia, at the hour of terce. Hound calls for Thorn. Let Thorn come honed."
+* Dinner talk [person] | Nayl and Ravenor say the Bestowment makes Honorius heir to the late Warmaster Hiju. Aemos fears a house war among the Faurlitz, De Vensii, Fulvatorae, Eirswald and Augustyn.
+* Aldemar Psullus [person] | My frail librarian. Ravenor brings him a palimpsest of the Analecta Phaenomena.
+& Harlon Nayl | Ex-bounty hunter from Loki, a head taller than me, shaven and silent when he chooses.
+
+@ 306-308 deduce study:dim | Inner library | Identify who bugged the Ocean House
+with: Kircher, Ravenor, Aemos
+Kircher: Three intrusions. Six vox-thieves, three farcoders, a thirty-four second gap in the picts. They tried your void-vault and failed.
+? Whose equipment is this? | The Inquisition's | The Ministorum's | The Officio Assassinorum's | Refined Amplox farcoders, far beyond military issue. Assassins come to kill, not listen.
+
+@ 308-310 fight manor:night | Lower foyer, Ocean House | Subdue the intruder
+with: Nayl, Medea
+boss: Hooded intruder | assassin | 2
+> The noise in the pantry is only Medea raiding the larder. Then Nayl appears, fully armed. "Someone's in."
+>>Medea: Lights up! I got him.
+>>Endor: Gregor. You did say you were home.
+
+# m04 | Between Friends | 338.M41 | Thracian Primaris
+= Between friends. / An interview with Lord Rorken. / The Apotropaic Congress.
+
+@ 311-315 probe study:dim | Sanctum, Ocean House | Hear out Titus Endor
+who: Endor
+Eisenhorn: Grain joiliq, shaved ice, a sliver of citrus.
+Endor: You remembered. What was that place off Zansiple Street?
+^ guile | "The Thirsty Eagle." | "Raise 'em and sink 'em and let's have another!" He still wears the saurapt tooth I cut from his leg on Brontotaph.
+^ mercy | Ask why he came in secret. | "You're in trouble. There is talk that you are unsound. That the people who matter think so."
+^ proof | Press for something concrete. | "Twenty days ago on Messina, Inquisitor Osma of the Ordo Malleus questioned me about you. They have some report."
+^ seal | Ask how he got through your door. | An Amplox scrambler, the same make as the bugs. "Spur of the moment. I've never been in before."
+>>Eisenhorn: I would escort you to the door, but you seem familiar with the house.
+& Factions of the Inquisition | Amalathians stand between extremes: Istvaanian and Recongregator radicals on one side, Monodominants and Thorians on the other. Orsini is a closet Monodominant.
+
+@ 315-319 talk cathedral:gold | Rorken's hall of mirrors | Answer Lord Rorken
+with: Rorken
+set: candles
+Rorken: None may escape the penetrating glare of the Inquisition's light.
+Eisenhorn: For to do so means perforce they embrace the outer darkness. Is this about the stories that I am unsound?
+Rorken: On Vogel Passionata a daemonhost spared a man because it thought he was you. It has been identified as Cherubael.
+Eisenhorn: I have had no contact with it since 56-Izar.
+Rorken: Your search continues? Any signs of success?
+~ You think of the Glossia message from Cadia.
+~p Tell Rorken the search goes on, and nothing more. | "No," I said. My first and only lie of the conversation. It tasted foul.
+~r Lie smoothly. This hunt is yours. | "No." The word came easily.
+>>Rorken: I kept it within our ordo, yet word got out. I'd send you away, but you are required for the Apotropaic Congress.
+
+@ 319-322 deduce cathedral:gold | Rorken's chambers | Study the Congress roster
+with: Rorken
+set: candles
+> Thirty-three alpha-level psykers were taken alive at Dolsene by the Astartes with Voke, Heldane and Lyko. Sixty inquisitors will examine them, the first Congress in 279 years.
+? Who nominated you for the Congress? | Inquisitor Osma | Commodus Voke | Lord Rorken | Voke meant to, but Osma had already done so.
+& The Apotropaic Congress | A rare assembly that dissects the nature of exceptional captives. The captives of Dolsene were trained to master the daemons within them.
+
+# m05 | The Triumph | 338.M41 | Thracian Primaris
+= The Triumph. / At the Spatian Gate. / The line breaks.
+
+@ 323-327 search street:day | Avenue of the Victor Bellum | March in the Great Triumph
+with: Ravenor
+set: banners, titan, gate
+> The sky has been scrubbed clean for one day. Two billion voices. I straighten Ravenor's rosette; he wears the badge of clan Esw Sweydyr.
+* The 50th Gudrunite Rifles [mark] | Their band plays the March of the Primarchs behind eighty tanks.
+* The honoured dead [crate] | Fifteen hundred black Rhinos escorted by the Aurora Chapter. A White Consuls dreadnought bears the Emperor's standard.
+* Imperius Volcanus [statue] | Four Warlords, eight Warhounds and a super-Titan. As if pieces of the hive had begun to walk.
+* The Inquisition [person] | Six hundred of us in a ragged wedge behind Orsini, Rorken, Bezier and Sakarof.
+* The captives [device] | Behind Honorius's warbeast, thirty-three psykers float in frosted void cocoons, held by two hundred astropaths.
+
+@ 327-329 talk cathedral:day | Beneath the Spatian Gate | Pay respects you do not feel
+with: Madorthene
+set: gate, candles
+> The gate honours Admiral Spatian, killed taking Uritule IV. Something I cannot name compels me to stop.
+Eisenhorn: Go on, Gideon. I'll catch up.
+Madorthene: Eisenhorn? Quite an event. What is it, old friend?
+> Petals fill the air. Twelve Lightnings sweep down the avenue wingtip to wingtip.
+Madorthene: Emperor's mercy! He's in trouble!
+
+@ 329-330 run street:fire | The Spatian Gate | Drag Madorthene clear of the falling fighters
+mode: flee
+with: Madorthene
+set: gate
+>> Like pearls off a necklace the formation breaks apart and ploughs into the crowd. A catastrophe. And it was just beginning.
+
+# m06 | Doom Comes to Thracian | 338.M41 | Thracian Primaris
+= Doom comes to Thracian. / Chaos unslipped. / Headshot.
+
+@ 331-334 run battle:fire | Avenue of the Victor Bellum | Survive the strafing runs
+mode: flee
+set: gate, titan
+> Four surviving Lightnings come back lower and faster. An attack run. This was never an accident.
+>> One dives into the Warmaster's entourage, another into the Monument. The Warlord Excelsis Gaude kills the last and is beheaded by its wreck.
+
+@ 334-335 fight battle:warp | Behind the Spatian Gate | Cut down the escaped prisoners
+foes: cultist 4 / cultist 3
+boss: Reanimated aurochothere | carnodon | 2
+set: gate
+> Blue flame washes through the crowd. The prisoners are loose. A dead warbeast rises as a puppet and I burst it with my mind.
+
+@ 335-336 fight battle:warp | The burning prisoner trailer | Stop the alpha psykers
+with: Marine
+foes: psyker 2 / psyker 1
+boss: Storm psyker | psyker | 3
+> Three dead, four still caged. More than twenty-five alpha-level psykers are free.
+>>Marine: Inquisitor? What insanity is this?
+>>Eisenhorn: Alert Lord Orsini!
+
+@ 336 rite dream:warp | Inside the compulsion | Fight the will that seizes your hand
+mode: resist
+> A small, veiled figure wearing the Malleus brand, disguised as a victim. The Marine stoops to help it.
+* "Look at the brand!" | "What mark?" the Marine asks.
+* "Kill him." | I fought it. Know that I fought it. My hand fired anyway.
+* "Now finish it." | The compulsion turns on me. I strain against it with all I have.
+>> Another will intervenes. The boltgun that never failed me in a century stays silent.
+
+# m07 | Esarhaddon | 338.M41 | Thracian Primaris
+= Voke, and speculations. / Esarhaddon. / Through the Void.
+
+@ 337-338 talk battle:warp | Avenue of the Victor Bellum | Thank your unlikely saviour
+with: Voke
+set: titan
+Voke: Point. It. Aside. I. Cannot. Hold. It. Much. Longer.
+Eisenhorn: Thank you, Commodus.
+Voke: Facing a plus-alpha psyker takes great courage or great stupidity. This is a great crime. A black day.
+> I had forgotten how he loved understatement. Three inquisitors, Lyko among them, chase the creature into the smoke.
+
+@ 338-341 deduce study:fire | Arbites section house, Blammerside Street | Reason out the purpose of the attack
+with: Voke
+> Five days of anarchy. Cardinal Anderucias dead, Honorius in surgery, perhaps two hundred inquisitors lost. No word of Ravenor. Ten psykers loose in the hive.
+? What was the true aim of the attack? | To free the psykers and cripple those who could contain them | A house war against Honorius | A tragic accident | One fighter struck the Inquisition's ranks. Voke suspects an outside hand.
+>>Voke: The greatest triumph of my life, and look what it becomes. You were close, Gregor. Sheltered by the gate.
+>>Eisenhorn: I stopped to honour the admiral's tomb.
+
+@ 341-343 fight slum:fire | Approach to the Lange palace | Break through Esarhaddon's puppets
+with: Heldane, Kurvel, Roban
+foes: zombie 5 / zombie 4, gunman 2
+Heldane: He's controlling the crowds like puppets. Weapons! Stand ready!
+Eisenhorn: You mind-speak this close to him?
+Heldane: He can read every mind in the city. There is no point in secrecy.
+& Heldane remade | Heldane had his ruined face rebuilt into an equine mask crowned with cables. He wears blood-red plate and carries a power glaive.
+
+@ 344-345 deduce slum:fire | Garden wall of the Lange palace | Find a way through the void shield
+with: Roban, Inshabel, Lucius
+Inshabel: Cannon fodder, that's what we are.
+Lucius: Type-ten conical void. Lady Lange permitted no override.
+? How do you bring the shield down? | Wreck a projector from below and let the pulse stun him | Crack the gate codes like Lyko | Wait for orbital fire | "I think Gregor may be on to something," says Voke, as five hundred puppets close in. "He doesn't like this plan."
+
+@ 345-346 rite cavern:warp | Sewer beneath the projector | Hold your mind and blow the charges
+mode: resist
+with: Kurvel, Roban, Inshabel
+* Esarhaddon strikes | Two guardsmen drop dead. A third turns his gun on us.
+* "Trigger it!" | "We're right on top of the—" "In the name of the God-Emperor!"
+* A moment of silence | The collapsing field becomes, for an instant, an untouchable.
+>> Brother-Sergeant Kurvel shields us with his body and dies. Esarhaddon is deaf, blind and mine.
+& Brother-Sergeant Kurvel | Of the White Consuls. I saw that his name was honoured by his chapter.
+
+# m08 | A Vestige | 338.M41 | Thracian Primaris
+= Esarhaddon's lair. / Lyko the victor. / A vestige.
+
+@ 347-348 search manor:fire | The darkened Lange palace | Learn where Esarhaddon fled
+with: Roban, Inshabel
+Inshabel: How long until he recovers?
+* Shattered glass roof [window] | Psi-storms crackle over a banquet hall strewn with nobles and servants alike.
+* Survivors [person] | Burned and welted. I dare not use the Will on minds so abused.
+* Wounded bodyguard [person] | "When the lights went out he ran for the west exit. Frewa, show them."
+*? A breath of wind [echo] | The air tightens, as if something vast were drawing breath.
+
+@ 348-350 fight industry:green | Palace loading dock | Destroy the possessed cargo servitors
+with: Roban, Inshabel
+foes: servitor 2
+boss: Cargo servitor | servitor | 3
+> Ghan fasl, uin tahn wyla, uwe sax, ura wyla bei, and the ewl caer. Arianrhod's lessons serve me still.
+>> Roban dies on the forks of the second machine. I cut it in half with a stroke the Carthaens surely have no name for.
+>>Eisenhorn: Later! Later for that!
+& Ewl Wyla Scryi | "The genius of sharpness", the Carthaen way of the sword: the ghan fasl figure of eight, the ulsar blocks, the ura wyla bei downslash and the ewl caer deathstroke.
+
+@ 350-351 talk wild:storm | Lawns of the Lange palace | Concede the kill to Lyko
+with: Lyko, Inshabel
+> Ten metres short, I watch Lyko burn the cornered psyker with a plasma gun.
+Eisenhorn: The Emperor will thank you, Lyko.
+Lyko: I do not serve for his gratitude. I do it for the glory of the Imperium.
+
+@ 351-353 talk prison:dim | Hospice off the Street of Prescients | Make your vow to Ravenor
+with: Ravenor
+> They say Lord Helican survived. In truth he died and a double wears his face. Gideon lived, burned beyond recognition, blind, deaf and mute.
+~ What will you promise him?
+~p Justice, by the law of the Inquisition. | I will find who did this and see them judged.
+~r Vengeance, whatever it costs. | I will not rest until I have punished whoever was behind it.
+>> At that time I had little idea where that promise would take me.
+
+@ 353-356 talk manor:green | Sea terrace, Ocean House | Close the Ocean House
+with: Bequin, Aemos, Medea, Nayl
+set: ocean
+Eisenhorn: The household moves to Gudrun. The Distaff goes to Messina. For the five of us, two missions.
+Aemos: Frankly I'm still not over the last adventures, but yes.
+Bequin: Oh, I'd just love to come and watch you get killed.
+Eisenhorn: We're all agreed, then. First, Cadia. Hound needs us. Second, I made a vow to Gideon.
+
+@ 356-357 deduce study:night | Library, Ocean House | Examine Inshabel's evidence
+with: Inshabel
+Inshabel: I am masterless. To file Roban's death I had to read Esarhaddon's. Only the feet and ankles survived the plasma.
+? What proves Lyko burned the wrong man? | There was no Malleus brand on the ankle | The body was too tall | The plasma gun was stolen | "I don't know who Lyko burned on that lawn, but it wasn't Esarhaddon."
+& Nathun Inshabel | Roban's sharp-tongued interrogator, now in my service.
+
+# m09 | A Word with the Phant | 338.M41 | Eechan
+= Eechan, six weeks later. / A word with the Phant. / Knives in the night.
+
+@ 358-361 probe slum:red | Twist bar, Eechan shanty | Bait Phant Mastik
+who: Phant
+with: Nayl
+> Six weeks on the trail. Nayl wears sixteen false eyes; I wear a knot of tentacles. I make the mistake of paying in Imperial coin.
+^ guile | Let Nayl do the talking. | "Don't get fret with two thirsty twists who lucked into a black score."
+^ guile | Ask for alpha-grade psykers. | ++What I got ain't no section-alpha. S'section-alpha-plus.++
+^ proof | Drop a gold ingot on the table. | ++I gotta talk to some people. Where can I reach U?++
+^ seal | Name the Twist and Sleep. | ++You sleep tight. Maybe I call you.++
+& Eechan | A ringed world where mutants, "twists", labour in mill-farms and sap distilleries. Harvesters the size of starships fill the sky with sticky sap-rain.
+
+@ 361-362 sneak slum:storm | Sap-slick alleys | Avoid the Arbites patrols
+with: Nayl
+foes: soldier 3
+set: rings
+> One flash of my rosette would clear the way and might warn Lyko. No one knows we are here.
+
+@ 362-365 fight slum:storm | Back alleys of the shanty | Fight off the ambushers
+with: Nayl
+foes: mutant 3 / mutant 3
+boss: Scaled hulk | brute | 2
+Thug: Spare a few 'perials for a poor badgene?
+> He followed us from the bar. No boltgun tonight, only a rapier and a one-shot flintlock.
+>> Nayl salutes with his shortsword. I return it.
+
+@ 365-366 talk slum:dim | The Twist and Sleep | Bluff the Arbites
+with: Bequin, Nayl, Aemos
+Nayl: Don't worry, Lizzie, I brought the boss back safe.
+Aemos: Most perturbatory. The arbites are coming.
+> Nayl groans in the washroom. Bequin plays my indignant companion until the sergeant apologises and leaves.
+Eisenhorn: Good improvisation.
+Bequin: Don't get any funny ideas, Gregor.
+> I had loved her for years. She is untouchable and I am a psyker. It is one of the great sadnesses of my life.

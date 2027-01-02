@@ -1,0 +1,136 @@
+## Departure
+
+# 42 | Temple of Glass | Commander Norton | The last expedition cuts into London and finds a catalogue written in light.
+
+@ talk london light=day sea=green cast=mercer,calvert,myron | Authorise the break-in
+Mercer: {curious} Think the biots will stop us?
+Norton: {firm} They might. That's one thing I want to learn.
+Mercer: {joke} You've vetoed every attempt till now. Starting to feel you own the place? Or did the Hermians give you ideas?
+Norton: {firm} Maybe I was overcautious. This is our last chance.
+Mercer: {wry} My theory on their manners: they take us for Ramans. One oxygen breather looks like another, and we fall outside their programming.
+% A bank job | Calvert feels cast in one of his beloved heist films. He half expects alarms. How else do biots know where they're needed?
+
+@ rig london light=day sea=green kind=trace look=cut | Cut through the wall
+Myron: {firm} Anyone without goggles, turn away.
+! cut | Guide the laser round the outline | ^ laser // {tense} The air itself burns with a sharp nitrous smell. The cut runs at several metres a minute.
+! push | Knock the slab inward | ^ slabfall // {grave} It drops with a hollow boom. Once more Norton thinks of Carter at the tomb.
+
+@ walk temple cast=mercer,calvert,myron | Explore the forest of glass
+> {awe} A Greek temple built of glass. Hundreds of crystal columns a metre thick march off into the dark.
+! first | Shine your light through a column | {curious} The beam fans and refocuses down the row like an optics experiment. A rap sounds more metallic than glassy.
+! tool | Circle the next column | Mercer: {surprise} Something's inside! Come round this side. // {wonder} A hand tool for a huge, strange hand hangs in the crystal, then vanishes as you move.
+! keys | Another angle | {curious} A small machine with a keyboard for more than five fingers.
+! plates | Another | {curious} Knives and plates, ordinary but for their size, sharing the same space as instruments and containers.
+Calvert: {awe} Holograms. Like a museum.
+* {ask} Why are unrelated objects jumbled together?
++ It's an indexed catalogue of templates | Norton: {eager} Solid blueprints. Like camshafts next to cameras in an index. // Mercer: {wonder} So a Raman dials a code and a copy is made.
+- It's a badly curated museum | Norton: {firm} A museum groups like with like. Think of the odd neighbours in a dictionary.
+- They're real objects frozen in glass | > {no} Several occupy the very same volume. They are patterns of light.
+% One to one | Deeper in, the columns pass two metres across. The Ramans store everything full size. Norton fights the urge to cut one open, like a monkey grabbing at a reflection.
+
+@ walk temple at=deep cast=mercer,calvert,myron seq=1 | Answer Calvert's shout
+Calvert: {eager} Skipper! Karl! Will! Look at this!
+! harness | The harness | {curious} A narrow central band, three slim struts rising to a metre-wide ring with three loops. Pouches, tubes, conductors, little black boxes.
+Mercer: {wry} About two and a half metres, not counting the head. Whatever that was.
+Calvert: {curious} Three arms, probably three legs. The spiders' plan, scaled up. Coincidence?
+Mercer: {firm} We build robots in our image. Why shouldn't they?
+Calvert: {nervous} Do you think they know we're here?
+Mercer: {wry} I doubt we've crossed their threshold. Though the Hermians tried hard.
+Rousseau: {urgent} Skipper, get outside. The lights are going out.
+
+# 43 | Retreat | Commander Norton | Rama's long day ends. The crew races up Stairway Beta as the biots march into the Sea.
+
+@ walk london light=dusk sea=green cast=mercer,calvert,myron props=cut seq=1 | Run for Stairway Beta
+Rousseau: {tense} It faded so slowly I nearly missed it. Light is down forty per cent.
+Norton: {stern} That's it. We're going home. Leave the equipment.
+% Why London | No town lies nearer a stairway. Beta's foot is four kilometres off. The dimming recalls a partial eclipse on a summer day.
+! run1 | Set a steady lope | ^ quake // {tense} A faint tremor. Nothing shows over the Horns.
+! run2 | Keep the pace | Bridge: {tense} Rate gyro positive. Under a microradian a second and holding. Now five. Did you feel that one?
+! beta | Reach the foot of Beta | Norton: {urgent} Get every system live. I don't think Rama reads our textbooks. // ^ beam // {tell} Hub Control's searchlight pricks on eight kilometres up.
+
+@ stairs stairs light=dusk sea=green from=7.0 to=4.0 kind=climb beta=1 cast=mercer,calvert,myron | Climb Stairway Beta
+~ 0.3 | > {weary} Hurrying is impossible. Overdo it and you collapse on the slope.
+~ 0.7 | > {weary} An hour on, gravity is down to a third. Perhaps they left too soon.
+! end | Rest on the fourth platform | Calvert: {fear} What's that noise, Skipper?
+
+@ scan stairs light=dusk sea=green at=4.0 beta=1 kind=cam | Watch Rama call its creatures home
+! whistle | The sound | ^ siren // {dread} A falling whistle from everywhere at once, repeated like a lighthouse siren. Urgent, and not meant for human ears.
+! beads | The valleys | ^ beads // {dread} Beads of light race from both poles toward the Sea. To the Sea, they call. Every one of them feels the pull to obey.
+! south | The southern continent | Rousseau: {alarm} Scores of biots running for the Sea. A crane just went over the edge and the sharks are on it.
+! plain | The plain below | Rousseau: {fear} A bulldozer's going in circles and two crabs are tearing it apart. Skipper, come home now.
+Norton: {weary} Believe me, we're coming as fast as we can.
+
+@ stairs stairs light=night2 sea=green from=4.0 to=0 kind=climb beta=1 pull=1 | Finish the climb
+~ 0.2 | ^ quiet // > {hush} The whistles stop. The six suns burn steadily again, fading and flickering.
+~ 0.5 | > {tense} If Rama thrust southward they could be swept off the slope. Perera's limit was worked out in a comfortable study. Norton keeps a hand near the rail.
+~ 0.85 | > {weary} The ladder. A sling on a cable from the hub does the lifting now.
+! end | Take a last look | {wistful} Dim as full moonlight. Glowing mist hides all but Big Horn's tip. Waves break in a regular pattern over the hidden reefs.
+> {sad} Goodbye to New York, London, Paris, Moscow, Rome. He hopes the Ramans forgive the damage.
+> {wistful} As the inner lock closes: how strange that night falls just as Rama comes nearest the Sun.
+
+# 44 | Space Drive | Commander Norton | In Rama's shadow the stars begin to wheel, and Rama sets off without a single jet.
+
+@ ship eclipse kind=umbra | Hold Endeavour in Rama's shadow
+> {weary} A hundred kilometres off, Rama eclipses the Sun. The crew slept twelve hours. Norton, sedated, dreamed of an endless stair.
+% Aftermath | Rama has swung nearly fifteen degrees. The United Planets are in uproar. Mercury says nothing at all.
+Mercer: {surprise} It's stopped turning. Steady as a rock.
+! shade | Ease back into the umbra | {awe} The corona returns in pearly light. One prominence half a million kilometres tall branches like a tree of crimson fire.
+
+@ rig bridge kind=tune look=gyro props=roll | Trust your eyes or your instruments
+Calvert: {alarm} Skipper, we're rolling! Look at the stars. The gyros read nothing.
+! gyro | Check the rate gyros | {dread} Normal. Just the idle jitter. Yet Sirius slides across the port.
+* {ask} The stars turn and nothing aboard feels it. What explains that?
++ A field gripping every atom of the ship alike | > {grave} Only a powerful gravitational field, or something unknown that acts like one.
+- All the gyros failed together | > {no} Independently, at the same instant? And you would feel the turn.
+- The universe is revolving round Endeavour | > {wry} Pre-Copernican. Try again.
+! radar | Read the Doppler radar | ^ drive // {alarm} Rama is under way at 0.015 g. Perera predicted 0.02 at most. Endeavour tumbles in its wake like flotsam.
+Myron: {surprise} No jets. No plasma. There goes Newton's third law.
+
+@ ship eclipse kind=burn | Burn the last propellant
+> {wry} The next day Endeavour relies on Newton after all.
+! burn | Bend the orbit outward | {grave} Ten million kilometres more perihelion distance: the difference between cooling at ninety-five per cent and certain death.
+
+@ rig bridge kind=tune look=orbit3 | Plot Rama's new course
+! plot | Fit the radar fixes | {tense} Checked and checked again. Rama is not braking.
+> {dread} It is gaining speed, in the worst possible direction. Rama is falling into the Sun.
+Norton: {surprise} A million years of safe guidance, and one sign flipped from plus to minus?
+
+# 45 | Phoenix | Commander Norton | Rama wraps itself in a mirror, drinks from the Sun and leaves the solar system.
+
+@ scan sun kind=scope props=phoenix | Follow Rama through perihelion
+> {grave} Endeavour is past its own perihelion. Rama's will pass under half a million kilometres above the Sun, where any hull should melt ten times further out.
+! haze | Five million kilometres out | ^ haze // {sad} The tiny bar of light shimmers. For a grieving moment Norton thinks it is breaking up.
+! sphere | The cocoon | ^ cocoon // {awe} A perfect mirror sphere about a hundred kilometres across. All that shows is the Sun's reflection.
+! stretch | Hours later | ^ stretch // {wonder} The sphere draws out into an ellipsoid aligned with its flight. Robot solar observatories report the magnetic field bending around it.
+! tube | The tunnel in the corona | ^ tube // {awe} A ghostly tube a hundred thousand kilometres long. Rama races down it at over 2,000 km/s.
+! feed | What flows inward | ^ feed // {wonder} Signs that matter as well as energy streams from the Sun into Rama, repaying a million years of losses.
+* {ask} So what did Rama want from our system?
++ Energy, and speed for the road ahead | > {tell} A refuelling stop. In under two hours its heading swings through more than ninety degrees.
+- A parking orbit near the Sun | > {no} At this speed nothing can hold it.
+- Earth | > {wry} It never so much as glanced our way.
+! leave | Track its departure | ^ depart // {awe} Down out of the ecliptic into the southern sky, aimed at the Greater Magellanic Cloud and the gulfs beyond the Milky Way.
+
+# 46 | Interlude | Commander Norton | News from Mars, a lingering sense of loss, and one unsettling thought on Earth.
+
+@ talk cabin cast=ernst props=dim | Receive the news
+Ernst: {warm} News for you, Bill. It's my department, so I wanted to tell you first.
+Ernst: {wry} Crises come and go, but Martian bureaucracy grinds on.
+Norton: {curious} Port Lowell issued the permit?
+Ernst: {joy} Better. It's been acted on. You're going to have another son. Congratulations.
+Norton: {joke} Thank you. I hope he didn't mind the wait.
+% Thirty years on ice | Like every astronaut Norton banked his future family before long service in space, where radiation damage is a certainty. He wonders if he'll be home for the birth.
+> {wry} The visit, Ernst insists, is purely professional. She is off duty now.
+^ fade
+Ernst: {warm} What are you thinking about? Not turning sentimental?
+Norton: {wistful} About Rama. I'm starting to miss it.
+
+@ scan deep kind=cam props=farewell | Look back one last time
+! star | The last glimpse | {warm} A tiny star outbound beyond Venus. The crew's findings will occupy science for decades, and not one life was lost.
+! loss | What was never learned | {sad} Who the Ramans were and what they wanted. They used the solar system as a fuel stop and passed on. Such indifference stings worse than any insult.
+! self | Fifty-five | {sad} He feels he left his youth on that curving plain. Whatever honours follow, anticlimax will shadow them.
+> {dread} So he tells himself. He should have known better.
+
+@ talk earth props=night | Far away on Earth
+> {hush} Dr Carlisle Perera wakes from restless sleep with a message still ringing from his subconscious. He has told no one.
+^ three
+Perera: {dread} The Ramans do everything in threes.

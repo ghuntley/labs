@@ -1,0 +1,61 @@
+# 17 | The Breaking of the Company | 141-152
+: Fight through the Balmung's hangar and duel Bassander Lin.
+@ imperial_alarm | Outside the loading bay
++ valka switch pallino
+> defend valka 20 legion*4 | Cover Valka while she opens the blast door | 141-142
+$ fx alarm
+switch: {shout} Can you kill that alarm?
+valka: {angry} In a minute!
+& valka: {urgent} Keep them off me!
+>>
+valka: {relief} Dex!
+hadrian: {shout} Let us pass!
+trooper: {fear} That's Lord Marlowe.
+@ hangar_alarm | The Balmung, loading bay
+> fight legion*5 | Draw fire so your people can cross | 143-145
+brux: {firm} Lay down your arms, son. Both captains are on their way.
+hadrian: {mock} Hanas said the same. He's napping in the corridor.
+& pallino: {shout} Go, go! Cross now!
+>>
+brux: {calm} Come down, Hadrian. You're only hurting your friends.
+> search | Cut the Sparrowhawks loose | 145-146
+- First grapple [console] | $ fx boom
+~{tense} The lighter fell like an anchor onto the crates. Men screamed.
+- Second grapple [console] | $ fx boom
+~{wry} This time I shouted a warning, and the cries were only anger.
+>>
+brux: {shout} Bring him down!
+= The White Sword | {cold} A palatine traitor loses both hands and then his head. Common soldiers hang.
+> duel lin | Duel Bassander Lin on the catwalk | 146-150
+lin: {angry} I should have known. You killed three of my men!
+hadrian: {firm} Someone had to do this. Get out of my way.
+$ lin draw
+& lin: {angry} Traitor!
+>>
+hadrian: {sad} I would have liked to work beside you, Lin.
+lin: {shout} You had your chance!
+$ hadrian fall
+~{pain} His forehead broke my nose and put me on my back.
+lin: {scorn} This isn't one of your stories. You're no hero. Put up your sword.
+> focus 1 | Rise as Switch's shot distracts Lin | 151
+$ fx shot
+>>
+$ hadrian rise
+$ lin stagger
+~{tense} My blade took his sword hand at the wrist.
+hadrian: {command} Yield. I said yield!
+hadrian: {tired} The medics will reattach it.
+? {cold} Whent's sword lay on the deck between us.
+* guile | {mock} Take it. "Mine, I think." | ~{cold} It was petty. I took it anyway.
+* valor | {act} Claim the blade as spoils. | switch: {urgent} Come on, Had. You look like death.
+* mercy | {sad} "I'm sorry, Bassander." | ~{sad} I took the sword all the same.
+* mercy 4 | {tender} "Keep your sword, Bassander. Keep your honour with it." | ~ {wry} Honour was one thing. I still needed the sword.
+= Two blades | {proud} Whent's sword is broad and heavy. Olorin's is finer, with a crystal guard and finger loop.
+> escape | Run for the shuttle under fire | 152
+& switch: {shout} The ramp! Move!
+>>
+jinan: {grief3 loud} After everything we've been through!
+hadrian: {shout} Pilot! Fly!
+jinan: {grief3} I loved you!
+~{grief slow} Loved. [pause] The hatch closed, and we fled into the silent Dark.
+% Wounds are described briefly.

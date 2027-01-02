@@ -1,0 +1,29 @@
+# 19 | The Gates of Babylon | 161-165
+: Step into the rain-soaked ring city of March Station.
+@ station | March Station
++ crim switch siran
+> here | Recall your pact with Corvo | 161-162
+hadrian: {sad} If we find nothing here, leave me behind. I can only go home by way of Vorgossos.
+corvo: {firm} I couldn't pry your people off you at gunpoint. And I won't leave either. Those are my worlds burning.
+> follow crim | Walk out through the mist into the rain | 162-163
+& switch: {awe} Is that rain? Inside?
+>>
+~{awe} Rain, inside a station. Towers vanished into cloud, and the crowd moved past with lights beneath their skin and limbs of steel.
+hadrian: {whisper} Mother Earth, keep us in the land of strangers. Shield us from the ghost within the machine.
+= A world in a bottle | {awe} Six hundred miles across, fifty wide and five high. The Celestial Gardens of Jadd hold such worlds in crystal globes.
+= Unseen watchers | {tense} No guards met us, yet I felt the same prickle on my neck as under the cameras of Devil's Rest.
+> follow crim | Follow Crim through the crowd | 164
+& hadrian: {curious} You walk as if you know the place.
+& crim: {joke} That's because I'm a liar. But I've dealt with Extras before. They love freedom, not bloodshed.
+& hadrian: {nervous} Don't call me lordship here.
+& crim: {joke} It's written all over your face.
+& switch: {joke} He's right about that.
+> here | Choose a cover story | 165
+siran: {calm} Say we're selling the Cielcin.
+switch: {firm} Just ask who's sailing for Vorgossos.
+? {think} We needed a story these people would believe.
+* guile | {sly} I'll pose as a lord seeking forbidden life extension. | crim: {joke} Now that they'll believe.
+* valor | {firm} We start with the bonecutters. | crim: {calm} We have to start somewhere.
+* mercy | {firm} We will not offer Tanaran for sale. | siran: {wry} Fine. Your way.
+= Forbidden therapies | {cold} Cloning, implants and certain retroviruses. In the Empire they lead to the Inquisition and the White Sword.
+% A reference to Switch's childhood abuse is excluded.

@@ -1,0 +1,34 @@
+# 38 | The Face of Failure | 308-315
+: Regroup with Valka and hatch a reckless plan.
+^ {tired} My grand bargain had come apart in a single afternoon.
+@ palace | The diplomatic suite
+> talk valka | Share a grim supper | 308-310
+valka: {wry} Will you smile if I admit I was wrong about this place being safe?
+hadrian: {tired} It can't have been for nothing, or he'd have thrown us out. Can you reach the ship?
+valka: {calm} You may say implant, barbarian. No. And the telegraph only reaches your fleet.
+hadrian: {sad} It's Jinan I dread seeing, not Lin.
+valka: {warm} You could come with me. Be my assistant.
+? {tender} It was the offer of another life.
+* guile | {joke} Your bodyguard. | ~{sad} The shadow of Gilliam passed over her face.
+* mercy | {warm} I'm tempted. Truly. | valka: {warm} Think on it.
+* valor | {firm} I can't walk away yet. | valka: {sad} I know.
+* guile 7 | {sly} Keep the offer open. I may yet need somewhere to run. | valka: {joke} I'll hold a cabin for you. A small one.
+> deduce | Puzzle over what you know | 311-313
++ Taken below + Buildings under the tram | ~ {tense} The clients spoke of being taken below. Perhaps to the buildings under the tram.
++ Eyes in the dark + The old legend | ~ {dread} Valka had seen eyes in the dark. And the legend said Sagara kept a Mericanii daimon.
++ The serpent door + Gardens for the children | ~ {think} Whatever Kharn hid lay beyond the serpent door at the foot of the Orchid Stair.
+- Akterumu
+>>
+valka: {wry} Does that frighten you?
+hadrian: {tender} Everything here does, except you.
+> debate valka 2 | Propose your plan | 313-315
+hadrian: {dread} He grows new bodies for his clients. Children.
+valka: {fear} Children. Is that how he has lived so long?
+valka: {wry} You're making that face again. The one before a terrible idea.
++ {sly} Suppose a Mericanii daimon holds the Mistral. We could use it. | valka: {wry} You know nothing about using an AI.
++ {warm} I have you. | valka: {joke} Presumptuous.
+- {joke} Let's kidnap Yume. | valka: {cold} And alert Kharn instantly?
+>>
+hadrian: {joke} Only if you refuse. Do you?
+valka: {joke} No.
+= Why I sought peace | {sad} Part of me, I suspect, began all this to prove to Valka that I was more than a butcher.

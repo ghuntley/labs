@@ -1,0 +1,162 @@
+# 4 | The Traders | 135 | Limmar Ponyets | Profit | Cunning | Nerve | c. 135 F.E. Freelance trader Limmar Ponyets is sent to closed Askone, where atomic goods are sacrilege and a fellow trader awaits the gas chamber.
+= 1 | A Personal Capsule | ship | glyptal
+@120
+Limmar Ponyets is covered in lather when the receiver rattles. On a freelance trader the shower is a two-by-four cubby ten feet from the controls.
+* Encyclopedia: Traders :: Always ahead of the Foundation's political reach, flying patchwork ships, months or years from Terminus. Their honesty was none of the highest. They forged an empire more enduring than the pseudo-religious despotism of the Four Kingdoms.
+* The traders' motto :: A saying of Hardin's. "Never let your sense of morals prevent you from doing what is right!"
+* Tall tales :: Few of the stories about these lonely figures have escaped exaggeration.
+? The receiver keeps rattling.
++ Step out dripping and answer. => Three hours later a second trade ship lies alongside. {c+1}
+- Finish the shower first. => The call waits. Bad news always does. {c-1}
+@121
+Les Gorm comes through the air tube grinning and hands over a tiny gleaming sphere.
+Gorm: I just happened to land on Glyptal IV the day after the mail.
+* Personal Capsule :: Too secret for the sub-ether. It opens for one person, and its tape blackens and crumbles in a minute and a half.
+* The Convention :: Imprisoning a trader breaks it. So does meddling in local politics.
+* Behind quota :: "Damnedest mess! I'm way behind quota."
+? Gorm: "Who's the trader? Anyone I know?"
++ "No!" => Gorm takes the hint. You tell him only that you must go to Askone. {b+1}
+- Tell him the whole story. => Guild or not, that was super-secret. {b-2}
+@122
+Gorm: Askone is a closed area!
+You cannot sell so much as a penknife there.
+* Book of the Spirit :: "I am in the hands of the Galactic Spirit and walk cheerfully in the way he points out." Gorm has never heard of it.
+* Expelled :: Ponyets trained for the priesthood until the Revered Fathers threw him out into a secular education.
+* Eskel Gorov :: Master Trader in name. In truth an agent of the Foundation, as few know.
+* Can't walk out on a friend :: Ponyets's cover story. Gorm has his last cargo aboard and will make quota.
+! route glyptal,askone | Set course from Glyptal IV to closed Askone.
+= 2 | The Grand Master | court | askone
+@123
+A week to Askone, where warships converge without a signal. Another week coaxing signatures from clouds of sub-secretaries.
+Grand Master: Don't speak. I can't endure useless chatter.
+* Picturesque ellipsoids :: Imperial sports cruisers without atomic weapons. Ponyets could handle them, but Gorov is a hostage.
+* The Grand Master :: Small, balding, deeply wrinkled, weighed down by a huge glossy fur collar on the Chair of State behind a gilded door.
+* Useless papers :: For the first time a trader's identification counts for nothing, while cargo rots in the hold.
+? Your lips are already open.
++ Close them and wait. => "That's right. You cannot threaten and I won't abide flattery." {b+1}
+- Open with lavish flattery. => "I won't abide flattery." {c-1,b-1}
+@124
+Grand Master: Your people on Glyptal IV pleaded within two hours of his seizure. Mad little butterflies, landing on our central world by mistake?
+* Ancestral interdict :: Atomic goods lack the ancestral blessing and are accursed. He recites it as a formula.
+* "I have heard that the Foundation is rich." :: "You have nothing else of value?"
+? He hints at a price.
++ Plead that death is irrevocable, and play it safe. => The hint might be a trap. You let it pass. {b+1}
+- Offer him your finest atomics. => "Wicked and accursed." {a-1,c-1}
+@125
+Grand Master: Death by gas. The poorest peasant would suffer no more. I, myself, would suffer no less.
+* Ancestral spirits :: Every man should prepare his soul for the journey to them.
+? Askonian law forbids contact with the condemned.
++ Ask mercy for his soul, as a Tender of the Soul. => "Yet I had never thought you traders to be believers." Permission granted. {b+2}
+- Threaten Foundation reprisals. => The guards step closer. {c-1}
+= 3 | Gold | office | askone
+@125
+The reinforced door booms shut. Eskel Gorov opens one eye.
+Gorov: Ponyets! They sent you?
+* A malevolent demon :: Your route, known to the Board of Trade, passed within fifty parsecs, and you have worked together before.
+@126
+Gorov: Are you wearing a Field Distorter?
+You show the ornamented bracelet on your wrist.
+* Empirical psychology :: A pious man will cut a throat but hesitate to endanger a soul.
+* Gold :: The ransom he wants. Gold is Askone's medium of exchange.
+* Kid gloves :: A bare but large, well-lit cell after two weeks of solitary.
+? Gorov: "Promise him as much as he asks. Then we part, and I try again."
++ "They'll get you before you've gone a parsec." => "It's my assignment to sell atomics to Askone." {c+1}
+- Agree to fetch gold from Terminus and forget it. => Safe, slow, and your quota dies. {a-2}
+@127
+Gorov: The only way to secure the Foundation here is a religion-controlled commercial empire. It's all we can do to hold the Four Kingdoms.
+* Ancestor worship :: A distortion of the anarchy a century ago when Imperial troops were driven out. Atomics mean the hated old regime.
+* What they have, they keep :: Their ships, which spotted Ponyets two parsecs out, likely have atomic drive. They will not innovate.
+* A force-field penknife :: Sell one to a noble and he will push for laws that let him use it.
+* A focus of hostility :: Any system that refuses atomics escapes religious control and may become a centre of resistance.
+! proj faith | In the projection, see why the power of faith has stalled beyond the Four Kingdoms.
+@128
+Ponyets: You're a diplomat, not a trader. This is for someone who's made a business of selling.
+Gorov: Traders are notoriously unpatriotic. Pioneers never are.
+* Tail-backward :: Sending a diplomat to sell and a salesman to pay ransom.
+* Never below quota :: "If it helps the Foundation at the same time, all the better."
+? Gorov: "What are you going to do?"
++ "I don't know yet. But I've never ended below quota." => Two guards fall in beside you. {a+1,c+1}
+- Take the ransom errand and go home. => A patriot's errand at a trader's loss. {a-2}
+= 4 | Transmutation | court | askone
+@129
+A semicircle of bearded councillors. Thin-faced Pherl, the favourite, sits at the Grand Master's right. Before them squats the clumsy machine that cost you a week.
+* Lead-lined quartz :: Ponyets prays it holds. A small army waits outside.
+* Prime enemy, prime victim :: Pherl, with his straggling red moustache.
+* The iron cudgel :: The Grand Master's cane, raised at the machine while he mouths a purifying invocation.
+? Grand Master: "Is it one of your black-magic abominations?"
++ "None of you need touch it. I take the foulness on myself." => "I can turn the iron you discard into gold." {b+2}
+- Invite him to operate it himself. => The council recoils in horror. {c-2}
+@130
+Grand Master: Success at producing gold is a crime that carries its own antidote. Randel, your buckles!
+* Ten minutes :: The buckles centred on the anode screen, crackling and the smell of ozone.
+* Gold through and through :: Indistinguishable from natural gold. Rust and moderate alloying don't matter.
+? The buckles gleam in your outstretched hand.
++ Stop talking. Let the gold argue. => The Grand Master slowly reaches out. {a+2}
+- Keep reciting chemical tests. => You are only filling a vacuum. {a-1}
+@131
+Pherl: Your Veneration, the gold is from a poisoned source.
+* A rose from the mud :: Askone buys from neighbours without asking how their goods were made.
+* Shrines :: Gold spent ornamenting ancestral shrines must lose any taint. "By the bones of my grandfather!"
+* Thirty days :: The gold lies on the altars and Ponyets is held. No disaster means the ancestors accept.
+? How do you seal the bargain?
++ "Hold the gold hostage on the altars, and hold me thirty days." => Even Pherl nods. The uses of a religious education. {b+2,c+1}
+- Demand Gorov's release today. => Pherl's objection carries the room. {b-2}
+= 5 | Pherl's Price | palace | askone
+@132
+In his suburban villa Pherl looks taller and younger.
+Pherl: Why not advance one step? That clumsy show was on purpose.
+* Under guard :: A week to arrange the meeting, and guards everywhere.
+* What lies behind gold :: "Not merely a coin or two."
+? Pherl: "Why the show?"
++ "To attract your attention." => And the thirty days buy time to make it substantial. {b+1}
+- Deny any purpose. => Pherl's down-curved smile deepens. {b-1}
+@133
+Pherl: What if the gold turns out impure?
+Ponyets: When the judges are those most eager to find it pure?
+* The Five Tribes :: Pherl belongs to none. "Impoverished loins and thin blood. Not fifty left alive."
+* Ears made for cropping :: An enemy will interpret the aging Grand Master's spirit after his death.
+* For the masses :: Pherl calls himself enlightened. Ritual is for the masses.
+? Pherl expects an offer of evil little machines.
++ "What would your objection be?" => Let him name it himself. {b+1}
+- Insult his ancestors. => "You criticize my family?" {c-1}
+@134
+Pherl: How do I grow rich shaving in secret with your razor?
+* Neither razor nor disposer :: Educating the masses would pay gigantically, but that is Pherl's concern.
+* The transmuter itself :: Buried in the deepest dungeon of his furthest estate. Gold enough for the Grand Mastership, and five minutes' teaching.
+? What do you offer Pherl?
++ The transmuter. Secrecy is the essence of its use. => The skin of his forehead twitches. {a+2,b+1}
+- A warehouse of atomic razors. => Exactly what he cannot use. {a-2}
+@135
+You name your price, a cubic foot of gold in wrought iron. Pherl will pay a week after delivery, refuses to write it down, and reminds you that the offer alone earns the gas chamber.
+* "Only one of us is a fool." :: Pherl smiles broadly.
+* Two hours :: Long enough to earn back the price.
+? Pherl has you trapped. Or thinks so.
++ "It is agreed, then," in a small voice. => Your eyes might have flickered. {b+2}
+- Walk out. => Into the hands of his guards. {c-2}
+= 6 | Tin for the Quota | ship | askone
+@135
+On the thirtieth day Gorov goes free for five hundred pounds of gold. Sleek little ships escort you both out.
+Gorov: A transmuter won't do. Where did you get one?
+@136
+Ponyets: I juiced it up out of a food irradiation chamber. It works, very temporarily.
+* Why not transmute? :: Power costs are prohibitive, so the Foundation still chases heavy metals across the Galaxy.
+* Gorov's objection :: Pherl will credit the gold, not the machine. The Foundation needs machines used openly.
+* Distortion-bounded beam :: Their talk rides a tight ether-beam between the ships.
+? Gorov is getting shrill.
++ "Not so fast. There are other gadgets involved." => A cautious silence. "What other gadgets?" {b+1}
+- Concede and let him go back. => He would fly straight back to the gas chamber. {c-1}
+@137
+The escort is Pherl's private navy, bound for his mining estates.
+Ponyets: We're stacking up on tin. My entire cargo, at double price plus a bonus.
+* Cover from upstairs :: Gorov is to keep every gun ready while Ponyets collects.
+* The microfilm recorder :: Pherl had never conceived of one.
+* Word against word :: Pherl could always have claimed a patriotic sting. At the word "recorder" Gorov bursts out laughing.
+! act trade askone | Open the Askone trade route and fill both holds with tin.
+@138
+Hidden in the transmuter, the recorder caught Pherl in his sanctum crowing over his first gold like a new-laid egg.
+* Midday in the square :: Ponyets claimed a second recorder would show it to a million fanatics. There was none.
+* Every gadget :: Both cargoes, for all the tin they can carry, in writing. Pherl will use them to recoup and will be the next Grand Master.
+* Three dimensions :: Pherl had never seen colour-sound images in three dimensions.
+!! Gorov: "Have you no sense of morals?"
++ "You know what Salvor Hardin said about that." => Askone is open, and your quota is made. {a+3,b+2,trade+3}
+- Return the recording out of remorse. => Pherl keeps his gold and Askone stays shut. {a-3,trade-2,chaos+1}

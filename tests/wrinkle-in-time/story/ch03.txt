@@ -1,0 +1,156 @@
+# 3 | Mrs. Which | Supper with a new friend, a moonlit confession, and a summons.
+
+== lab | Stew over a Bunsen burner
+set home dusk
+music home
+play meg backdoor
+cast cal calvin lab2
+cast mom mother bench
+follow cal
+talk
+32 cal:joy/buoyant and elated, genuinely moved | Lead on! I've never seen your house, but for the first time in my life I feel like I'm going home.
+32 cal:warm/sincere, friendly warmth | I'm glad we met, Meg. We're going to be friends, you know.
+33 n:joke/with amused delight at the oddity | In the old stone dairy that served as her laboratory, Mrs. Murry was simmering stew over a Bunsen burner.
+33 mom:sly/conspiratorial whisper, then a gracious welcome | Don't tell the twins. They're convinced chemicals get into the meat. Welcome, Calvin.
+33 cal:shy/polite and a little awkward | Thank you, Mrs. Murry. Could I use your phone?
+end
+explore Show Calvin the house
+need phone | Show Calvin the telephone
+33 cal:sad/flat and dutiful on the phone, then deflated | Tell Ma I'll be late. Don't let them lock me out again. {sigh} I don't know why I bother calling.
+34 cal:grief/raw, aching hurt | I love them all, and they don't care a bit. You don't know how lucky you are to be loved.
+34 meg:shy/humbled and quiet | I guess I always took that for granted.
+34 cal:joy/shaking off the gloom, bursting with excitement | But things are going to happen now, Meg. Good things. I can feel it!
+done
+need piano | The photograph on the piano
+34 cal:curious/casual curiosity | Who are these men on the beach?
+34 meg:joke/fond and teasing | Scientists at Cape Canaveral. That's Father, the one who needs a haircut.
+35 cal:think/pleased, thoughtful | I like him. Tall and skinny, like me.
+35 meg:warm/shy warmth | His eyes are blue like yours, too.
+done
+see shelf | The bookshelves
+37 think:proud/secretly proud, savoring it | Father's nickname for me is Megaparsec. That's more than three million light years.
+done
+then bytable | Sit down to homework
+! put mom bystove
+! put meg seatden
+! pose meg sit
+! put cal seatcw
+! pose cal sit
+35 mom:firm/brisk motherly authority, then a sly suggestion | Homework before supper, Meg. Calvin, why not let her help with your math?
+35 cal:confused/skeptical and confused | But I'm several grades ahead of her.
+done
+end
+game quiz math | Help Calvin with his math
+pages 36-37
+cfg {"time":14}
+tip Choose the right answer before time runs out.
+ask 36 cal:curious/playful challenge, testing her | Okay, genius. What's three sevenths as a decimal? | 0.428571… | 0.37 | 0.333…
+ask 37 cal:curious/quizzing her, curious | In E equals m c squared, what does c stand for? | The speed of light | Calories | The constant of gravity
+ask 36 meg:think/patient, encouraging tutor | One ninth is a repeating decimal. Which one? | 0.111… | 0.19 | 0.9
+ask 37 cal:tease/cocky and teasing | Easy one. What's the capital of New York State? | Albany | New York City | Buffalo
+cue 0.5 36 cal:surprise/amazed and delighted | Hey, I actually get it! This is the craziest family.
+end
+talk
+36 mom:joke/fond, amused exasperation | She and her father played with numbers. She knows too many shortcuts, so at school she simply digs in her heels.
+38 cal:tease/mischievous, springing a trick question | Then who wrote Boswell's Life of Johnson?
+38 meg:cross/groaning in protest | Oh, Calvin, I'm hopeless at English.
+38 mom:warm/fond and offhand | She's a little one-sided. Though she still loves playing with her dolls' house.
+38 meg:cross/mortified, shrieking with embarrassment | Mother!
+38 cal:joy/overflowing with joy and relief | Isn't this wonderful? I'm not alone anymore! Do you know what that means to me?
+38 meg:confused/bewildered protest | But everybody at school likes you.
+38 cal:sad/earnest and a little lonely | For all the wrong reasons. There's never been anyone I could really talk to.
+38-39 n:warm/cozy and contented, smiling | Calvin ate five bowls of stew, charmed the twins, and read Charles Wallace to sleep from the book of Genesis.
+! hide cal
+! pose meg idle
+! put meg bymom
+
+! put mom seatmom
+! pose mom sit
+end
+explore Talk with Mother
+need mom | Ask Mother what's wrong
+39 meg:tender/hesitant, caring concern | Mother, are you upset?
+39 mom:grief/holding back tears, honest and heavy | Yes. I miss your father dreadfully. And I think all this has something to do with him.
+39 mom:think/composed and thoughtful | Everything has an explanation, Meg, even when we can't understand it.
+40 mom:solemn/quiet, weighty confidence | Charles Wallace is different. Your father and I believe he is something new.
+40 meg:confused/puzzled and searching | New? But he looks just like anybody else.
+40 mom:think/thoughtful and gentle | People are more than the way they look. What makes him different is deeper than that.
+41 meg:weary/resigned and tired | {sigh} I suppose I'll have to accept it without understanding.
+41 mom:warm/gentle, approving smile | Perhaps that's exactly what I meant.
+41 mom:think/musing softly | Perhaps that's why our visitor didn't surprise me. Because of Charles Wallace.
+! show cal calvin stairs
+41 cal:curious/polite curiosity | What were you working on this afternoon, Mrs. Murry?
+41 mom:hope/light, with quiet faith | Something my husband and I began together. I don't want to fall behind before he comes home.
+41-42 meg:cross/sulky and hurt | Charles says I'm neither one thing nor the other.
+42 cal:brave/cheerful encouragement | Oh, come on. You're Meg, aren't you? Let's go for a walk.
+done
+end
+
+== wall | The stone wall
+set yard night
+music night
+play meg porch
+cast cal calvin porch2
+lead cal garden orchard wall2
+talk
+42 n:tender/hushed, moonlit and dreamy | Outside, dew silvered the grass and the moon hung halfway up the sky.
+end
+explore Walk with Calvin to the stone wall
+see fort | The twins' tree fort
+33 n:warm/fond and quiet | Up in the maple, the twins' half-built fort creaked in the night air.
+done
+go garden | Cross the vegetable garden
+42 n:think/soft, unhurried night-time storytelling | They picked their way between cabbages, pumpkins and tall dry corn, toward the apple orchard.
+done
+go orchard | Walk through the orchard
+43 n:warm/warm and easy, with a smile | Calvin reached into the gnarled branches, picked an apple and handed it to Meg.
+done
+go wall | Sit on the stone wall
+43 cal:curious/careful but blunt | Tell me about your father. People say he ran off.
+43 meg:angry/furious, snapping | Let go of me!
+43 cal:firm/steadying and reassuring | Easy. We both know that isn't true. I just want to sort fact from fiction.
+done
+end
+game quiz facts | Sort fact from fiction
+pages 43-44
+cfg {"time":0,"soft":true}
+tip Help Calvin separate what is known about Father from town gossip.
+ask 43 cal:think/methodical and friendly | Let's start with the facts. What does your father do? | He's a physicist | He's a pilot | He's a politician
+ask 43 cal:curious/checking his facts | And where did he sometimes work? | The Institute at Princeton | A bank in Boston | The village school
+ask 44 cal:think/leaning in, curious | Then he went to work for whom? | The government | A newspaper | Nobody at all
+ask 44 cal:curious/lowering his voice | What kind of work was it? | Classified. Top secret. | Published in every paper | Building bridges
+end
+talk
+44 meg:sad/subdued, remembering | His work was top secret. New Mexico, then Cape Canaveral. At first he wrote every day.
+44 cal:curious/gently probing | Did you always live in this house?
+44 meg:sad/nostalgic and quiet | Only in the summers. Mother still writes to him every night, and the postmistress makes remarks about it.
+45 cal:cross/bitter and indignant on her behalf | Some people just can't understand plain, ordinary love.
+45 meg:grief/voice breaking, hollow | Then the letters just stopped. Nothing.
+45 cal:whisper/hesitant, barely audible | Do you think he could be dead?
+45 meg:plead/desperate denial, almost shouting | No! They'd have told us! They only say he's on a dangerous mission.
+45 cal:tender/very gentle and careful | What if they don't know either?
+45 meg:grief/small, trembling admission | That's what I'm afraid of.
+46 meg:grief/crying, ashamed of herself | I cry too much. I wish I were somebody else.
+46 cal:warm/heartfelt and tender | Oh, Meg. Don't you know you're the best thing that's happened to me in ages?
+46-47 n:hope/warm, gently uplifting | Calvin handed her his handkerchief, and for the first time in a long while, Meg smiled.
+! show cw charles orchard
+47 cw:urgent/breathless and thrilled, running up | Sorry to interrupt, but this is it! We're going!
+47 meg:surprise/startled | Going where?
+47 cw:hope/hushed, shining with hope | I think we're going to find Father.
+! fx shimmer w1
+! show who mrswho w1
+! show whatsit whatsit w2
+47 whatsit:joke/flustered and comic, battling the wind | Oh, this wind! I shall never learn to manage all these clothes.
+48 who:tease/prim and teasing | An old donkey knows more than a young colt. Spanish.
+48 whatsit:cross/huffy, cut off mid-protest | Just because you're a few billion years older...
+! sfx gust
+! fx shimmer w3
+! show which which w3
+48 which:firm/slow, deep and commanding | Enough, girls. This is no time for bickering.
+48 cw:whisper/awestruck whisper | It's Mrs. Which.
+48 which:solemn/very slow, grave and majestic | I shall not materialize completely. I find it very tiring, and we have much to do.
+! fx gust
+! music void
+48 which:firm/sharp, thunderous command | Quiet, child!
+! tesser
+end

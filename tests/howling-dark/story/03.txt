@@ -1,0 +1,71 @@
+# 3 | The Sunken City | 23-34
+: Descend to Arslan, a city built from grounded starships, and bargain with the fixer Samir.
+^ {curious} Arslan was a city of grounded starships, rusting beneath a wounded sky.
+@ arslan | Rustam · Arslan landing field
++ switch ilex greenlaw
+> talk ghen | Brief Ghen at the landing field | 23-27
+greenlaw: {cold} Is Corvo's man meeting us here?
+ghen: {curious} Further in. You still want us sitting tight?
+hadrian: {firm} A full decade would smell of the Legions. Switch, Greenlaw, Ilex and I go ahead. You follow once we have a place.
+ghen: {joke} He means you, Lieutenant.
+ilex: {sad} These hulls will never lift again. They were never built to bear their own weight.
+? {wry} Ghen patted the plasma howitzer beneath his cloak.
+* valor | {firm} Keep the heavy guns ready. | ghen: {joke} I am the heavy guns.
+* mercy | {warm} Stay sharp. I need you in one piece. | ghen: {warm} Save some fun for me, Your Radiance.
+* guile | {whisper} And keep an eye on who watches us. | ghen: {mock} Watch that lieutenant. She's after your title.
+= The Murakami | {awe} A boxy Nipponese supercarrier nearly a mile tall, cracked and rusting over one side of the city.
+= Light gravity | {calm} Rustam pulls at four fifths of standard gravity, far less than the heavy pull I kept aboard ship.
+= Grounded fleet | {sad} After the invasion the interim governor had every surviving freighter and mining ship landed to shelter the refugees.
+= Ilex | {sad} A dryad homunculus who lives mostly on light. She grew up among orbital stations before slavers sold her to bonecutters.
+> follow switch | Follow Switch through the steam-choked streets | 27-29
+& switch: {awe} Look at the size of that wreck. People live in there?
+& ilex: {sad} Thousands of them.
+& ~ {dread} Loudspeakers called the faithful to the Chantry. Switch traced the sun sign over his heart. I kept walking.
+= Holographic fish | {curious} Jewel-bright projections drift out of a market doorway. Imperial restraint has loosened here.
+= Strangers in the crowd | {curious} A Nipponese knight with twin swords, Durantine merchants in drab purple, a queue at a noodle cart.
+= Rooftop gardens | {warm} Hydroponic planters and distant flowering trees show people coaxing life out of the wreck.
+> talk crim | Find Crim in the plaza beneath the Murakami | 29-30
+crim: {happy} William! Hadrian!
+crim: {whisper} I didn't expect you in person, boss.
+hadrian: {firm} Where is he?
+crim: {whisper} A smoke den inside the Murakami, in about two and a half hours.
+greenlaw: {firm} What do you know of him?
+crim: {whisper} Perhaps somewhere quieter?
+> follow crim | Step away with Crim to the support spars | 30
+& crim: {sly hush} Not out here. This city has ears.
+> talk crim | Hear Crim's report | 30-31
+crim: {tense} Samir survived the sack of Suren. He talks as if the Painted Man has always been here. I think he only surfaced after the burning.
+ilex: {wry} With the Empire gone, an arms dealer can do very well.
+hadrian: {sad} Some places feel like the rim of the world, about to tip into chaos.
+greenlaw: {cold} What is that supposed to mean?
+$ switch guard
+switch: {angry} Watch your mouth.
+? {tense} Switch had rounded on her.
+* guile | {mock} You don't read much, do you, Lieutenant? | ~{wry} Greenlaw turned away in a huff.
+* mercy | {tired} Let it go, Switch. She has a point. | switch: {tired} If you say so.
+* valor | {cold} Mind your tone, Lieutenant. | greenlaw: {cold} ...Sir.
+.
+crim: {happy} A sweet, boss? Rose flavoured.
+hadrian: {surprise} This one's cherry.
+crim: {surprise} I thought I'd finished those!
+= Karim Garone | {proud} Called Crim. Son of Jaddian emigrants to the Freeholds, a superb swordsman, today dressed as a merchant in red paisley.
+@ den | Inside the Murakami
++ crim greenlaw
+> debate samir 2 | Convince Samir to arrange a meeting | 31-34
+samir: {nervous} Brave, coming yourself. Guns I can find. Atomics? The black priests still watch, even with the Baroness dead.
+crim: {sly} We'd collect out at the edge of the system.
+greenlaw: {cold} And the Painted Man decides?
+samir: {fear} Don't speak that name. Now tell me, with a face like that, you're Empire, aren't you?
++ {wry} My father held a uranium monopoly on Delos. I have his credit and nothing else. | samir: {wry} The Throne guards such grants closely.
++ {sly} A fallen barony offers rare chances to men like us. | samir: {wry} Hm. Spoken like a trader.
++ {firm} Will you turn away my money, or take me to your master? | samir: {relief} Money spends. I'll take you.
+- {proud} I serve the Legions and demand an audience. | samir: {angry} Then we have nothing to discuss. Try again, more carefully.
+- {nervous} We're simple pilgrims. | samir: {mock} Pilgrims shopping for atomics?
+>>
+samir: {scorn} I don't like your kind, highborn. There's a devil in you, and one day someone will want it put down.
+~{tense} I held his stare. At thirty-five I stood at the edge of a dark wood, and this was only the first wolf.
+= Consul Zhivay | {sly} A former prefect chief rules as interim consul. Samir claims the Chantry holds his strings.
+= Bitter smoke | {tense} Holographic flames drift through the haze while strings wail.
+= The ring scar | {sad} A band of cryoburn circled my left thumb where the Marlowe signet, a devil with a trident, once sat.
+= Olorin's gift | {proud} The highmatter sword at my hip came from Sir Olorin Milta, swordmaster of Jadd.
+% Street solicitation and the drug den's excesses are left out or softened.

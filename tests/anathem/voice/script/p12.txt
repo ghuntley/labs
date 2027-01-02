@@ -1,0 +1,33 @@
+= mystery
+# Five Hampers
+~ tender
+& joy
+* The Valers | {@:grief} Vay fell holding off five defenders. Gratho was struck by debris. Osa and Esma seized a vertex and held it two days before they died.
+* The Magisteria | {@:proud} Shaken and unsure how many more Arbrans were coming, the Pedestal opened talks. Arbre now speaks through two Magisteria: the Saecular Power and the Antiswarm.
+* Absent | {mystery} Five hampers of food. {@:tender} Jad never woke after launch. You tried to save him and he burned up over Arbre. {sly} Records surely prove it.
+* A toast | {warm} On a rooftop garden above a curved sea of houseboats, you raise a glass. {erasmas:sly} To the late Fraa Jad. {@:sly} To the late Fraa Jad. {warm} Your friends play along. They remember too.
+* The wrong numbers | think
+* Conservation of momentum | {joy} Cord flies to embrace you in the Core. Yul body-checks a reporter aside. {@:jokey} It's not just a good idea, it's the law!
+* Cooperation | {sly} Lodoghir knows. {@:smug} How I welcome ever more effective cooperation between the tendencies known to the vulgar as Rhetors and Incanters. {mystery} Two Thousanders travel with him.
++ Thin air | explain
++ A threat | {jesry:dread} Those great ball valves could vent an entire orb.
++ Banal | {arsibalt:weary} Convergence has made aliens disappointingly ordinary.
+* Fraa Sildanic | {@:weary} Dr. Guo of Laterre and I have rewarmed you. I am a physician of Rambalf. Your questions are for the visitor waiting outside.
++ Sounds of an orb | warm
+? curious curious think
+! {jesry:jokey} They'll come in handy if we need to change the past. {erasmas:jokey} More than they've already changed it?
+
+# The Tally
+> mystery
+~ solemn
+& grave
+* A good trade | {@:warm} Even if I croak, it was a good trade. {tense} Cord and Yul refused the tracking pills issued to delegates. You take them.
+* Grandfathered in | {erasmas:think} Each Sack left exemptions. After the Third, it was the Forals' dowment. Ignore any order to fire. It would rest on the wrong Narrative. {@:nervous} That's a lot to ask. {dread} His trigger matches the one Jad carried.
+* Requiem | grief
+* Four signatures | solemn
+* Compatible only with absence | {sad} You count four coffins. {@:grave} The tally will not change. This peace is compossible only with the deaths of Orolo and Lise. {@:sly} As for Jad, I'd not presume to say what an Incanter is capable of.
+* The next cosmos | {erasmas:curious} Did the Lineage summon them? {@:wry} I would love the credit, but I do not know. No one will until Arbrans sail on to the next cosmos.
++ After the aut | {lio:tender} That's the good thing about an aut. The words don't matter.
++ Clout | proud
+? grave curious sly
+! hope

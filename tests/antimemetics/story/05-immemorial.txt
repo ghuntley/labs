@@ -1,0 +1,151 @@
+= immemorial | Immemorial | 2 | 69-85 | A trainee sees a monolith that has always stood behind Wyeleigh.
+@ corridor | First dose | corridor | morgan | music=calm cast=marie@ahead
+% 69
+morgan.urgent: Ms. Quinn! Ms. Quinn, wait!
+narr.wry: Doctor Oli Morgan. Six months in the Division, a head taller than her chief, and learning frighteningly fast.
+marie.impatient: Dr. Morgan. My people usually reach the point sooner than this.
+% 70
+?@8 Quinn is waiting.
+> There's a giant stone in the forest!
+morgan.afraid: There's a stone in the forest. It's the size of a skyscraper. It blocks out the sun. Was it always there?
+> [oli+1] Sorry. Reporting an anomaly east of the site. {Quinn approves of the composure.}
+morgan.determined[steadying herself]: Sorry. Anomaly report. Enormous stone structure, due east. I'd like to know if it's meant to be there.
+>...
+morgan.anxious: Behind you. Out the window. Please just look.
+.
+marie.calm: Yes. You had your first full dose this morning.
+!use window | Look east
+narr.awed: Beyond the glass, where this morning there was only sky, stands a slab of black basalt.
+morgan.confused: What is it?
+marie.calm: Come on. I'll show you.
+
+@ forest | U-9429 | monolith | morgan | music=wonder cast=marie@path follow=marie
+% 70-71
+narr.grave: U-9429. A single block of dark stone, ninety-one metres square and a hundred and forty-seven tall, leaning very slightly north.
++ U-9429 | A 91 × 91 × 147 m cuboid of worked basalt east of Wyeleigh. A weak clouding hides it; a far stronger effect erases memories of any visit.
+!go base | Follow Quinn through the rain
+marie.calm: Most people look straight past it. That's the weak effect. The strong one takes your memory of ever having come here.
+% 72
+morgan.anxious: So we'll forget all this?
+narr.wry: Quinn holds up a battered notebook and a chewed blue biro.
++ Field kit | Besides the Organization "brickphone", operatives carry notebooks, instant cameras, tape dictaphones and radios. Sometimes only paper gets out.
+~ anim marie whisper
+narr.curious: At the foot of the stair Quinn murmurs something to the empty air. Her invisible companion cannot follow her up.
+!go turn | Climb the stair cut into the stone
+
+@ stair | Inside the stone | stair | morgan | music=wonder cast=marie@above
+marie.commanding: Well? What have you got?
+% 73-74
+!find keep | Examine the stone and write it down
+* rock | The rock itself | Foreign basalt. Over three million tonnes, in one piece.
+morgan.curious: This rock isn't local. One piece, three million tonnes at least. Nobody on Earth can move that.
+marie.calm: Correct.
+morgan.confused: Then how did it get here?
+marie.wry: Good question.
+* glyphs | The carvings | Millions of tiny carved rectangles.
+morgan.curious: These little upright rectangles, like a cursor on an old terminal. There must be millions of them.
+marie.grave: Or like tombstones.
+* sky | The silence | Awe and dread, but no threat.
+morgan.reverent: It feels like a warning left for strangers. We thought of ourselves as a mighty people.
+.
+!go top | Climb on to the summit
+
+@ summit | The summit | summit | morgan | music=sad cast=marie@edge
+% 75
+narr.dread: A wet, tilted plateau. The edge is unmarked and the horizon lies somewhere below it.
+!deduce | What is this place?
+> A memorial.
+morgan.determined: It's a memorial. How many of these wars have there been? Antimemetics Wars.
+>! A fortress.
+marie.cold: Look at the carvings again.
+>! A temple.
+marie.cold: Colder.
+.
+% 76
+marie.surprised: Who told you? Have you read the file?
+?@8 Did you overstep?
+> I just guessed. Sorry.
+morgan.anxious: No! I guessed. Sorry.
+> [oli+1,bold_oli] It was the obvious answer. {Quinn likes your nerve.}
+morgan.smug: Nobody told me. It was fairly obvious.
+marie.amused: Was it, now.
+>...
+marie.curious: Oli?
+.
+marie.warm: Don't apologise for being quick, and never slow down for my sake. I hire people who don't think like me. Botanists. Mathematicians. Egyptologists.
+% 76-77
+marie.grave: There are a hundred and forty of us. Most of the world has never been properly looked at.
+marie.grave: We've found one or two of their cities by pure chance. They were human, far ahead of us, thousands of years ago.
++ Lost cities | Ruined cities of an elder human culture, found by accident, one by a researcher crossing the Mojave after visiting U-9010.
+marie.dread: An idea got into them that they had no defence against. Everything they valued is gone for good.
+morgan.grieving: Millions of people died. And the rest of us just forgot?
+% 78
+marie.determined: Yes. Write it down. People can forget anything. Some things we have to remember.
+!use table | Write under the canopy
+!note | Write something that will make you remember
+?@12 What will you write to yourself?
+> [note_dead,heart+1] "Millions died here. Remember them."
+morgan.sad[murmuring as she writes]: Millions of people died for this. Don't you dare forget them.
+> [note_war,duty+1] "Another war is coming. Be ready."
+morgan.determined[murmuring as she writes]: It happened once. It will happen again. Be ready.
+> [note_self] "Trust yourself."
+morgan.warm[murmuring as she writes]: You worked this out on your own. Trust that.
+.
+morgan.anxious: What's the second lesson?
+marie.grave: They may have had an Organization like ours. If they did, it failed them.
+% 79
+marie.angry[passion breaking through]: An idea can end a world. It breeds, it mutates, it hunts, it hides. And people deserve to be safe. That's what we're for.
+marie.cold[composed again]: One war that we know of. And one still to come. Welcome to the Antimemetics Division. This is your first day.
+[note_war] marie.wry: I see you've written my second lesson down already.
+[note_dead] marie.warm: Good. That's the part that matters.
+
+@ rider | The rider | summit | marie | music=dread cast=morgan@table
+% 80
+morgan.curious: What was the idea?
+marie.calm: U-9429-B. We keep it on ice downstairs. Harmless now. To a modern mind it's gibberish, like hieroglyphs.
++ U-9429-B | The memeplex blamed for the elder culture's fall, isolated in the seventies and stored in a Vegas room on B2. Now Cat. 1.
+morgan.hollow: I read hieroglyphs. A few, anyway. What does it look like?
+marie.confused: Ugly. Fascinating. Why?
+% 81
+~ look sky
+morgan.afraid: There's something out there. Like a starving giant. A tower made of spiders, twice as tall as this stone. It's coming.
+morgan.panicked: It's bending down to look at me. Dozens of eyes. There's a man riding it.
+% 82
+marie.urgent: Describe him.
+morgan.afraid: Young, skinny, scruffy hair. He's been shot twice and he doesn't care. He's smiling. He's asking who else is up here with me.
+?@6 The rider is asking about you.
+> [duty+1,hush] Tell him nothing. {The rider doesn't know you're here.}
+marie.commanding: Don't tell him!
+> [heart+1,oli+1,offered] Tell him to talk to me instead. {Oli heard that.}
+marie.furious: Tell that thing if it wants someone, it can come to me!
+.
+!act target=west kind=throw | Throw the radio beacon clear of the stone
+morgan.panicked: He says his work is almost done. He's going to kill me. I can't move!
+% 83
+?@6 Oli is slipping away.
+> [fight_on] Look at me! Fight it!
+marie.desperate: Oli, look at me! You're the best we have. Fight it!
+> [heart+1] I'm right here. I won't leave you.
+marie.tender[breaking]: I'm here, Oli. I've got you. I'm not going anywhere.
+>? [note_self] [trust_self] You saw it first. Trust yourself!
+marie.urgent: You saw what none of us could. Trust yourself now!
+.
+morgan.grieving: He hates us so much.
+!hold secs=6 kind=cpr | Try to bring her back
+narr.grieving: Her heart has stopped. No one is coming. After ten minutes, Quinn stops trying.
+
+@ threshold | The last step | stairfoot | marie | music=dread
+% 84
+narr.weary: On the bottom step, one pace from forgetting, she tries to think of anything worth writing.
+marie.desperate[thinking]: How do you fight something that only eats the best of us? You'd need a counter-idea. A sealed lab. Like the one Hix built, thirty floors down.
+marie.afraid: How many years has this war been going on?
+~ enter red above
+~ sfx rustle
+red.menacing[gleeful]: Marie Quinn! I owe you one for the lake!
+% 85
+~ show swarm
+narr.cold: Spiders pour down the stair like a flood of wet leaves. There is no time to write a single word.
+!go out | Step back over the threshold
+~ wipe
+~ music calm
+narr.hollow: The rain is easing. Quinn lights a cigarette and walks back. Nearly time for her weekly look in on U-2200.

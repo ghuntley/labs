@@ -1,0 +1,34 @@
+# 66 | A Bloody Star | 530-535
+: Witness the destruction of the Cielcin worldship.
+@ pavilion | The pavilion, third day with Valka
++ valka
+> here | Hear Aranata's demand | 530-531
+aranata: {menace} Your gift will fight for us. I have long wished to drink the blood of the Koleritan.
+crossflane: {surprise} You want us to help you conquer the other clans?
+valka: {bitter hush} Your Empire did the same to my people.
+hadrian: {whisper} Later.
+valka: {wry} Barbarian.
+aranata: {command3} This is the service we require!
+@ pavilion_red | Under a bloody star
+> go | Step out beneath the red light | 531-533
+& ~ {dread} The sky above the Garden turned the colour of blood.
+>>
+$ fx red
+$ fx boom
+~{awe} Antimatter fire tore through the worldship. For one shameful instant I thought it beautiful.
+aranata: {angry3} A trick of the vermin!
+kharn: {cold} Someone has attacked the Cielcin ship.
+valka: {fear} What have you done?
+hadrian: {fear} It wasn't me!
+> here | Watch Kharn confront Smythe | 533-535
+kharn: {angry} What is the meaning of this, Tribune?
+smythe: {fear} I don't know.
+kharn: {angry} An Imperial fleet drops from warp and you know nothing?
+crossflane: {shout} Stand down, sir!
+ren: {fear} Father, stop! I'm scared!
+lin: {cold} She isn't lying. She knew nothing. That was the plan.
+$ lin aim
+$ fx shot
+$ kharn fall
+~{fear} Bassander fired twice. And the Undying died.
+= Antimatter | {tense} I had seen that light once before, over Pharos.

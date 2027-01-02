@@ -1,0 +1,236 @@
+# 2 | Unstuck in Time
+
+== listen | limbo | All at once | The span of a life | Listen | 158-171 | me=billy
+~solemn Listen. Billy Pilgrim has come unstuck in time.
+~tell He falls asleep an old widower and wakes on his wedding day. He steps through a door in 1955 and out into 1941.
+~wry He's seen his own birth and death many times. So he says.
+~nervous He has no say in where he goes next. He lives with permanent stage fright.
+> gather 6 life | Gather the moments of Billy's life
+@_1
+~tell Born 1922 in Ilium, New York, a barber's only son. Tall, weak, shaped like a soda bottle.
+@_2
+~tell Drafted, captured in Europe, home in 1945 to finish optometry school.
+@_3
+~tell Engaged to the school owner's daughter, then a mild breakdown and shock treatment near Lake Placid.
+@_4
+~wry Ilium's foundry made sixty-eight thousand workers wear safety glasses. Frames are where the money is. Billy got rich.
+@_5
+~tell A daughter, Barbara. A troubled son, Robert, who became a Green Beret in Vietnam.
+@_6
+~solemn In 1968 a chartered plane hit Sugarbush Mountain. Only Billy lived. His wife died while he recovered. Then he went on the radio and told the world about Tralfamadore.
+@end
+// Billy's biography in brief.
+
+== rumpus | rumpus | 1968 | Ilium, New York | Lenses for Earthling souls | 172-199 | me=billy.r
+~tell Billy wrote to the paper about the Tralfamadorians. Two feet tall, green, shaped like plungers, with one eye in a little hand on top.
+~tell They see in four dimensions and pity us for seeing only three.
+> use typewriter | Write the second letter
+! warp me desk
+> beat 6 type | Type the truth about time
+billy~calm When someone dies, he only seems to die. He's still alive in the past. Every moment has always existed and always will.
+billy~awe They see all moments at once, the way we see a range of the Rockies.
+billy~calm So when I hear someone has died, I just shrug and say what they say. So it goes.
+! sfx chime
+~wry The furnace had died. A mouse ate the thermostat wire. Billy was barefoot in his bathrobe and hadn't noticed the cold.
+! add barbara@a
+barbara~angry Father! Why didn't you answer? I called and called!
+billy~calm I didn't hear you.
+~tell Barbara was twenty-one and sure the crash had damaged his brain. She'd buried her mother and taken charge of everything.
+~wry Billy thought he was prescribing corrective lenses for Earthling souls.
+barbara~plead Father, what are we going to do with you? Put you where your mother is?
+? ~calm It's all true.
+  barbara~angry There's no such planet as Tralfamadore!
+  billy~calm You can't detect it from Earth. They're both small and very far apart.
+? ~curious What part of my letter upsets you?
+  barbara~angry All of it! You're making us a laughingstock!
+barbara~bitter Then why didn't you mention any of this before the crash?
+billy~calm I didn't think the time was ripe.
+* furnace | The dead furnace | ~tell Fifty degrees in the house. His feet were blue and ivory, but his heart glowed like coals.
+* _ | The time warp | ~tell He says he was taken on his daughter's wedding night, lived there for years, and was gone from Earth for a microsecond.
+// The letters; the cold rumpus room; the argument with Barbara.
+
+== maneuvers | field:hill | 1944 | South Carolina | Theoretically dead | 200-207 | me=billy.gi
++ chaplain@a
+~tell Billy first came unstuck in 1944. He was a chaplain's assistant, a joke in the Army. No weapon, no friends, no way to help or hurt anyone.
+> use organ | Take your place at the field organ
+> beat 8 hymn | Play A Mighty Fortress Is Our God
+! add umpire@b
+! move umpire keys
+umpire~smug Bad news, gentlemen. You've been spotted from the air. Theoretically, you're all dead.
+! sfx laugh
+~joke The theoretical corpses laughed and ate a big lunch.
+~wry Years later Billy saw how Tralfamadorian that was. Dead, and eating at the same time.
+~sad Soon after, his father was shot by a friend while hunting deer. So it goes.
+~tell Then orders came. A chaplain's assistant in Luxembourg had been killed, and Billy was to replace him.
+* altar | Portable altar | ~tell An olive drab case lined with crimson plush, holding an aluminum cross and a Bible.
+* organ | Thirty-nine keys | ~joke Organ and altar were both made by a vacuum cleaner company in New Jersey. It said so right on them.
+// Chaplain's assistant; the maneuvers; father's death; sent overseas.
+
+== woods | forest | December 1944 | Luxembourg | A filthy flamingo | 208-213 | me=billy.y
++ scout@a scout2@b weary@c
+~tell Billy reached his regiment just as the Germans destroyed it in the Battle of the Bulge. He never met his chaplain, never got a helmet or boots.
+~tell For three days he tagged behind two scouts and an antitank gunner. No food, no maps. They ate snow.
+~wry Billy wore the cheap shoes he'd bought for his father's funeral. One heel was gone, so he bobbed up and down.
+> follow weary main to=0.45 | Keep up with the others
+~joke He didn't look like a soldier. He looked like a filthy flamingo.
+* gun | The antitank gun | ~tell Roland Weary's crew fired one shot and missed. The blast scorched a black arrow in the snow, pointing right at them.
+* _ | The Tiger tank | ~solemn The tank turned, found the arrow, and killed everyone on the crew but Weary. So it goes.
+// Behind German lines; the four wanderers; Weary's gun crew.
+
+== road | forest | December 1944 | Luxembourg | A second chance | 214-251 | me=billy.y at=c2 enter=cut
++ scout@ditch scout2@ditch2 weary@ditch3
+! sfx shot
+~urgent On the third day someone fired at them from far off as they crossed a brick road.
+> go road | Cross the road
+! sfx shot
+~wry Billy stopped in the middle and waited politely. He thought the marksman deserved another try.
+! sfx shot
+weary~shout Get out of the road, you stupid idiot!
+> dodge 2 shot | Get off the road
+> go ditch | Crawl into the ditch
+weary~smug Saved your life again, you dumb jerk.
+billy~weary You guys go on without me.
+~tell Roland Weary was eighteen, from Pittsburgh. Unpopular, mean, always being ditched. His father collected weapons and instruments of torture.
+weary~menace Look at this trench knife. Spiked knuckles. How'd you like to get hit with this, huh?
+billy~flat I wouldn't.
+weary~smug Know why the blade's got three sides? Makes a wound that won't close.
+billy~flat Oh.
+weary~disgust What do they teach you in college, Joe College?
+billy~flat I wasn't there very long.
+weary~smug There's more to life than books. You'll find that out.
+~tell Billy knew something about wounds. A gruesome crucifix had hung in his boyhood bedroom.
+scout~whisper Time to move.
+* _ | The crucifix | ~wry His mother bought it in a Santa Fe gift shop. Like many Americans, she was building a life out of things found in gift shops.
+* _ | Blood gutter | weary~smug Bet you don't even know what a blood gutter is. It's the groove down the side of a blade.
+* _ | The Iron Maiden | ~disgust Weary's father once gave his wife a lamp shaped like the Iron Maiden of Nuremberg.
+* _ | The substitute organist | ~tell Billy's mother played organ for several churches and meant to join one, once she decided which was right. She never did.
+// Shots on the road; Weary's background and knife; Billy's crucifix. Torture detail omitted.
+
+== musketeers | forest | December 1944 | Luxembourg | The Three Musketeers | 252-267 | me=billy.y at=ditch enter=cut
++ scout@p1 scout2@p2 weary@p3
+weary~firm Close it up and keep it closed!
+~wry Weary carried everything he'd ever been issued, including a bulletproof Bible and a German phrase book for accepting surrenders.
+weary~proud Surrender! Your situation is hopeless! Got it right here in the phrase book.
+> follow weary main from=0.6 to=0.78 | Follow through the pines
+~tell Snug under all that wool, Weary imagined he was already home, telling his family the story.
+weary~proud So we shook hands and called ourselves the Three Musketeers. Then this useless college kid tags along, and we drag him all the way home.
+officer~warm I'm putting you in for Bronze Stars. Anything else I can do for you boys?
+scout~proud Yes sir. Don't ever break up the Three Musketeers.
+! sfx clonk
+! sfx bark
+~tell A branch clonked his helmet. A big dog barked. Weary heard neither.
+> use treespot | Lean against the tree
+! warp me tree lean
+~dreamy Billy leaned back against a pine with his eyes closed, like a poet in the Parthenon.
+* _ | Planted pines | ~tell The pines stood in ranks. Their footprints in the snow read like a dance diagram. Step, slide, rest.
+* _ | Weary's kit | ~joke He had a whistle he wouldn't show anyone until he made corporal, and a balsa block for a pillow.
+// Weary's equipment and fantasy; Billy stops at the tree. The photograph is omitted.
+
+== swing | void | Death | Violet light | The first swing | 268-268 | me=billy
+~dreamy This was when Billy first came unstuck. His attention swung out across his whole life and into death.
+> still 3 | Drift in the violet light
+~whisper Nothing there. Only violet light, and a hum.
+// Death as violet light and a hum.
+
+== prebirth | void:red | Before birth | Red light | Before the beginning | 269-269 | me=billy
+~dreamy Then back past birth, into red light and bubbling sounds.
+> hold 2 breathe | Swing back toward life
+// Pre-birth as red light.
+
+== pool | pool | 1928 | Ilium YMCA | Sink or swim | 269-271 | me=billy.kk
+father~firm Sink or swim, Billy. In you go!
+billy.kk~fear Daddy, no! I can't swim!
+~fear His father threw him into the deep end. It felt like an execution.
+> hold 3 sink | Sink toward the music
+~dreamy On the bottom there was beautiful music everywhere. Somebody rescued him. Billy resented that.
+// The YMCA pool.
+
+== knoll | ward | 1965 | Pine Knoll | How did I get so old? | 272-278 | me=billy
++ mother.o@bed nurse@b
+~tell 1965. Billy's mother lay in a nursing home called Pine Knoll.
+nurse~sad It's pneumonia, Mister Pilgrim. We don't expect her to last.
+> use bedside | Lean close to your mother
+mother.o~whisper How...
+billy~tender How what, Mother?
+mother.o~grief How did I get so old?
+nurse~tender Come along. Let her rest.
+~flat In the hall they wheeled past a body under a sheet. He'd been a famous marathon runner. So it goes.
+// Pine Knoll; his mother's question.
+
+== slovik | ward:wait | 1965 | Pine Knoll | Private Slovik | 279-280 | me=billy
+> use chair | Sit in the waiting room
+! warp me s1
+~tell Under the cushion was a book about Eddie Slovik, the only American shot for cowardice since the Civil War.
+judge~cold Discipline depends on a firm reply. If the death penalty is ever imposed for desertion, it should be here. No clemency is recommended.
+~flat So it goes.
+// The Execution of Private Slovik.
+
+== league | banquet:league | 1958 | Ilium | Water boy | 281-281 | me=billy at=s3 lock=1
++ coach@lectern robert.k@a
+coach~grief Honest to God, I'd count it an honor just to be water boy for these kids!
+> mash 6 clap | Applaud the coach
+// Little League banquet.
+
+== nye | banquet:nye | 1961 | Ilium | New Year's Eve | 282-290 | me=billy gait=walkdrunk
++ partyw@a
+~wry New Year's Eve, 1961. Billy, who rarely drank, was disgracefully drunk among the optometrists.
+> use partyw | Talk to the woman by the bar
+partyw~curious Why do they call you Billy instead of William?
+billy~dazed Business reasons.
+~wry His father-in-law said a grown man named Billy would seem friendly, even a little magical.
+~tell That night Billy was unfaithful to his wife for the only time. There was an ugly scene.
+> search _ _ _ | Find the steering wheel
+@_1
+~joke Out in his car, Billy groped for the wheel. Nothing.
+@_2
+~joke He searched every inch, six inches at a time.
+@_3
+~joke Somebody must have stolen it. He was in the back seat.
+@end
+// New Year's Eve; why "Billy"; the missing steering wheel. The affair stays off-screen.
+
+== creek | forest:creek | December 1944 | Luxembourg | Ditched | 291-303 | me=billy.y
++ weary@c scout@a scout2@b
+weary~angry Wake up! Move!
+billy~weary Go on without me. I'm all right.
+weary~disgust You're all right? I'd hate to see somebody sick.
+> go mid | Stumble down into the creek bed
+! move weary d
+weary~proud Here he is, boys. He'll owe his life to the Three Musketeers.
+! sfx bark
+~fear The dog again. In the winter silence it sounded like a great bronze gong.
+weary~excited So what do the Three Musketeers do now?
+~dreamy Billy felt himself turning painlessly to steam, ready to float up over the trees.
+// Back in the forest; the frozen creek.
+
+== skate | ballroom | Never | A ballroom | Skating in sweat socks | 304-308 | me=billy.y
+~dreamy This wasn't time travel. It was the dream of a freezing young man. Dry white socks, a ballroom floor, thousands cheering.
+> glide 7 | Skate for the crowd
+scout~cold You two find somebody to surrender to. We're done waiting.
+~flat And the scouts ditched Weary and Billy in the creek.
+// The skating hallucination; the scouts leave.
+
+== lions | banquet | 1957 | Ilium Lions Club | A gorgeous instrument | 309-310 | me=billy
+~nervous 1957. The Lions Club had just elected Billy president. He was sure they'd hear his reedy wartime voice.
+> use podium | Step up to the lectern
+! warp me lectern
+> beat 6 speech | Give your acceptance speech
+billy~proud Gentlemen. I promise to look at every problem clearly. It's the one thing I'm trained for.
+! sfx laugh
+billy~warm Thank you. Truly. I'm humbled.
+~joke Out came a rich, gorgeous voice. The miracle had a simple cause. Billy had taken a public speaking course.
+// Elected president of the Lions Club.
+
+== beating | forest:creek | December 1944 | Luxembourg | An audience | 311-318 | me=billy.y at=mid
++ weary@d
+~tell Weary had been ditched again, and Billy would pay.
+weary~grief After everything I did for you! You broke up the Three Musketeers!
+weary~angry You shouldn't even be in the Army!
+> dodge 3 kick | Roll away from Weary's boots
+! pose me cower
+~confused Billy made helpless sounds that were a lot like laughter.
+weary~angry You think it's funny?
+! add corporal@g1 gboy@g2 gboy2@g3 gold@g4 gold2@g5 princess@g6:cower
+! cam g3
+~curious Then Weary saw he had an audience. Five German soldiers and a dog, wondering why one American was killing another so far from home, and why the victim laughed.
+// Weary beats Billy; the Germans arrive.

@@ -1,0 +1,56 @@
+# 17 | An Orgota Creation Myth | A pre-Yomesh text from the Isenpeth cave shrine
+@about How the world was made from ice and sun, and why shadows follow us.
+@narr myth
+@kind tale
+
+## Ice and sun | set=abyss mood=dawn music=tale me=shape pages=286-287
+@cast shape a
+@cast shape2 c
+@cast shape3 d
+@do cam wide
+N awe: In the beginning there was only the ice and the sun.
+N hushed: Over long ages the sun melted a bottomless cleft in the ice. In its walls stood three great shapes of ice, dripping.
+shape pain: I am bleeding.
+shape2 grief: I am weeping.
+shape3 weary: I am sweating.
+= The Isenpeth text | This creation story predates the Yomesh faith and survives in many forms. Genly recorded the version found in the Isenpeth Cave Shrine of the Gobrin Hinterlands.
+>play rite kind=weave skin=create goal="Climb from the abyss and shape the world" n=3
+@0.1 N fierce: The one who bled reached into the sun and tore out handfuls of its soil, and made the hills and valleys.
+@0.45 N calm: The one who wept breathed on the ice and melted it into seas and rivers.
+@0.8 N warm: The one who sweated gathered earth and seawater and shaped trees, beasts and people.
+<
+
+## The sleepers | set=dawnice mood=dawn music=tale me=shape3 pages=287
+N hushed: Thirty-nine sleepers lay on the ice and would not stir.
+>explore goal="Wake the sleepers"
+*Bend over the first sleeper | s1
+N tender: The three shapes crouched in the sunlight until they melted, and that milky water flowed between the sleepers' lips.
+*Bend over the second | s2
+N calm: That milk is drunk only by the children of humankind, and without it none wake to life.
+*Bend over the last | s3 | last
+<
+@do sfx rumble
+N fear: The first to wake was Edondurath, so tall that standing up split the sky and let the snow fall.
+
+## Haharath's flight | set=dawnice mood=dusk music=dread me=haharath pages=287-288
+N grave: Edondurath saw the others stir and was afraid, and struck them down one by one.
+edondurath fierce: Why do they move? Why are they waking? Be still!
+>play trek course=haharath foot=1 chase=1 goal="Run from Edondurath across the plain of ice" len=240
+@0.15 haharath fear: Run. Don't look back.
+@0.6 N tense: Haharath fled far over the ice and the new lands. Another, the youngest, slipped away unseen.
+<
+@do fade
+N sad: Edondurath caught Haharath. Then the giant returned to the Birthplace and built a house of the fallen, and waited.
+
+## The house of bodies | set=house mood=night music=tale me=last pages=288-289
+@cast edondurath b ground
+@cast last a
+N hushed: Each day one frozen body asked, does he burn? And the others answered, no.
+>play rite kind=hold skin=ember goal="Wait in the dark while the dream grows" n=2
+@0.3 dead hushed: Does he burn? Does he burn yet?
+<
+dead fierce: He burns! He burns now!
+N awe: The last sleeper heard, and came into the house. From those two the nations of humankind were born. The name of the younger was never kept.
+edondurath curious: Why does a piece of darkness follow each of our children through the day?
+last grave: Because they were born in a house of flesh, death walks at their heels. We stand in the middle of time.
+last hushed: At first there was sun and ice and no shadow. At the end the sun will swallow itself, and only ice and darkness will remain.

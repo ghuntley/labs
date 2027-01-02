@@ -1,0 +1,26 @@
+# 49 | Two Treasons | 405-411
+: Face Jinan aboard an Imperial interceptor and learn who betrayed you.
+@ demiurge | Above Vorgossos
+> here | Behold Kharn's black ship | 405-406
+~{awe} A blade hundreds of miles long, crowned with spires and a billion carved gods and angels. I had seen it before, in Calagah and beneath the sea.
+@ brig | ISV Schiavona, brig
+> talk jinan | Look up at your visitor | 406-408
+hadrian: {sad} Jinan. I'm sorry.
+smythe: {firm} These orders are for Hadrian Marlowe alone. He is to ignore the recall to Coritani and proceed to Vorgossos by any means necessary.
+jinan: {bitter} You think yourself clever, Lord Marlowe? You found Vorgossos. We found you. Is this what you wanted?
+> focus 2 | Ward off Jinan's blows | 408-409
+>>
+hadrian: {firm} No. Not like this.
+jinan: {grief3} Then what did you want?
+? {grief1} Whatever I said would wound her.
+* mercy | {sad} I told you once. A life with you. | jinan: {grief} Why, Hadrian? Why do it?
+* valor | {firm} Because no one else would. | jinan: {grief} Why?
+= Article 119 | {wry} The clause of the Great Charters under which Smythe conscripted me.
+> here | Ask who sent the signal | 409-411
+hadrian: {firm} Who called Bassander? Was it Otavia?
+jinan: {angry3} Is that all you care about? Three of our people are dead because of you! It was Switch.
+hadrian: {surprise3} No. That's not possible.
+jinan: {cold} He sent us your position. He said you'd gone mad.
+hadrian: {sad} I should never have come.
+jinan: {bitter} Too late. You betrayed all of us.
+= Two treasons | {sad} Against the Empire and against Jinan. Now a third had been done to me.

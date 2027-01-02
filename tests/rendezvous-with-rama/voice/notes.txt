@@ -1,0 +1,151 @@
+# Direction for each field note, read by jobs.py.
+# <title of the note> | <mood> | <direction>
+The toll of 2077 | grave | heavy with grief, solemn
+Dust in the sky | wistful | wistful, bittersweet beauty
+Vermin of the skies | wry | dry amusement
+A brief sensation | tell | matter-of-fact, faintly ironic
+The price of starlight | wry | dry, knowing
+A nudge either way | dread | sober, ominous
+Davidson's grudge | wry | wry amusement
+The only certainty | grave | measured, weighty
+A second sun | dread | quiet awe at a near catastrophe
+A thousandth of a gravity | tell | clear, informative
+The long chase | tell | brisk, purposeful
+Forty days to perihelion | tense | measured urgency
+Expendable | grave | quiet, grave resolve
+Alive, dead or asleep | curious | hushed, wondering suspense
+At the helm | wry | fond, then rueful
+Dr Bose | wry | affectionate, dryly amused
+Seven worlds | tell | informative, lightly ironic
+Lost treasures | wistful | gently wistful
+No line of credit | wry | dry bureaucratic irony
+Norton's record | tell | informative, faintly wry
+Small talk at the table | joke | amused, lighthearted
+Myrna and Caroline | wistful | warm, gently wistful
+A moment for history | wonder | reverent, then wry, then awed
+An inside-out world | wonder | intrigued, marvelling
+By one flash | awe | awed and moved
+Survey figures | tell | crisp, informative
+Fast or slow | curious | thoughtful, expansive
+Perera's frustration | wistful | bittersweet, then quietly hopeful
+Karl Mercer | wry | admiring, dryly amused
+Joe Calvert | tell | lively, fond
+Willard Myron | tell | respectful, informative
+No use for courage | wry | dry, approving
+Choosing up | tense | careful, uneasy
+Measured steps | tell | thoughtful, relieved
+The captain's distance | wistful | discreet, quietly lonely
+The order nobody mentions | grave | quiet, heavy and reluctant
+Why no wear? | curious | thoughtful, unconvinced
+Older than the pyramids | awe | awed, then sobering
+Boris Rodrigo | tell | respectful, quietly curious
+Not a canal | curious | puzzled, intrigued
+New and ancient | wonder | thoughtful, rising anticipation
+The Great Western Railway | eager | fond, spirited reminiscence
+An impossible memory | surprise | unsettled, astonished
+Three valleys | tell | clear, explanatory
+Absent members | wry | dry irony
+Cocoons in the basement | curious | mysterious, intrigued
+Too large to notice | dread | uneasy foreboding
+One veteran per team | tell | steady, informative
+One true direction | calm | calm and reassuring
+The far cliff | curious | puzzled, ominous
+A calculated risk | firm | sober resolve
+The same on Earth | tell | clear, explanatory
+Privacy in the dark | hush | quiet and intimate
+Captain Cook | warm | warm admiration
+Kealakekua Bay | wistful | reflective, then solemn
+The Journals | warm | fond, absorbed
+Listening for wind | tense | hushed, uneasy suspense
+Spring, late | dread | hushed, eerie
+Borrowed analogies | tense | uneasy, weighing the odds
+The grip | tense | strained, tense
+The third picture | dread | vertiginous dread
+Two minutes | awe | hushed awe
+Perera's embarrassment | wry | wry, sympathetic amusement
+Bound to the Sun | grave | weighty, mythic
+The Hermians | wonder | vivid, grand
+Respect without trust | grave | wary, grave
+Nowhere to hide a rocket | tell | clear, conclusive
+Ship Priority | tell | brisk, informative
+"Commander" | wry | wary, then gently wry
+Hints in scripture | dread | solemn foreboding
+Two days lost | tell | flat anticlimax, weary
+Mercer's caution | calm | approving, then pleasantly relieved
+Into the fog | dread | abrupt, eerie suspense
+Ruby Barnes | warm | admiring, playful
+After the wind | calm | settling calm
+Plankton | wistful | fascinated, then wistful
+Remember the Titanic | wry | dry gallows humour
+The flat sea | wonder | quiet wonder
+A jigsaw for generations | wonder | expansive, thoughtful
+Ravi's hunch | warm | warm respect
+The silent machine | dread | hushed suspense
+Dragonfly | wry | impressed, then amused
+The deciding reason | firm | resolute, stirring
+Martian know-how | proud | confident, pleased
+A rule broken | grave | sober, resolute
+The price of descending | calm | calm, explanatory
+The only visitor | tense | apprehensive, then exhilarated
+A sparrow in a cathedral | dread | wondering, then chilled
+A dragonfly on a pin | dread | uneasy fascination
+Spires in a crater | wonder | marvelling
+Icarus | dread | ominous foreboding
+Walking over a grave | tense | creeping dread
+Like a jet stream | tense | tense, focused
+The last Olympics | wistful | detached, wistful regret
+Five minutes | tense | tense, then stark
+No goodbye | proud | quietly proud, bittersweet
+Beetle or crab | wry | fascinated, lightly amused
+No way down | wry | dry, wry
+The ramps | wry | knowing irony
+Posthumous fame | wry | dry gallows humour
+An elevator? | tense | wary suspicion
+The bloom | wonder | fascinated wonder
+Dead ends | grave | grim, methodical
+Half the crackpots in the system | wry | wry amusement
+Norton's briefing | joke | amused, deadpan punchline
+After the wave | curious | unsettled curiosity
+Too early | tense | uneasy, then spirited
+Masters of the Sea | wry | relieved, sheepish amusement
+The evening news | wry | lightly ironic
+Spread thin | grave | anxious, grave
+Training and instinct | tense | uneasy suspense
+Searching | curious | intrigued, wary
+Two camps | wry | wry, scholarly irony
+No way to predict | dread | ominous warning
+Lightning conductors | curious | thoughtful speculation
+An interrupted dream | wistful | wistful, mysterious
+Class AAA | wry | dry irony
+Biot | wry | lightly amused
+Beyond the crest | wistful | nostalgic wonder
+Why? | firm | incredulous, stubborn
+Three days of silence | dread | ominous suspense
+Mercury's people | wry | wry, then fondly rueful
+The weak point | dread | cold, ominous
+Empty chairs | tell | informative, faintly wry
+Is Rama a comet? | wry | knowing, wary
+They want something | grave | grave and pointed
+A seductive plan | wry | sly satisfaction
+Kinship with Hamlet | wry | thoughtful, ironic
+Roosevelt or Perez | grave | wry, then sobering
+Five certain minutes | wry | calm, dry humour
+The message from Inferno West | tense | tense, urgent
+Coincidence | tense | suspicious, tense
+Making history | wry | tempted, then wryly sober
+Hero or villain | wry | wry, wistful
+A clear conscience | warm | calm, warm and weary
+A bank job | joke | playful, conspiratorial
+Guilty conscience | dread | uneasy, menacing
+One to one | wonder | fascinated, wry
+Why London | dread | uneasy, hushed
+Battening down | dread | eerie, drawn in
+Helped through | weary | exhausted
+A sailor's weather | wistful | fond, wistful
+Aftermath | grave | weighty, ominous
+A borrowed shadow | calm | calm relief
+An hour's notice | wry | dry, then wary
+False alarm? | tense | startled, wary
+A comet's path | dread | awed disbelief
+Faster than anything | awe | breathless awe
+Thirty years on ice | warm | tender, hopeful

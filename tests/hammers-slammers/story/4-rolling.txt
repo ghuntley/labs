@@ -1,0 +1,198 @@
+# kobold | Hangman | Kobold | 2725 | 3
+: veh=tank map=forest sky=smoke allies=tank,tank camo=forest foe=Compagnie de Barthe
+@Oosten=local
+@Barthe=foe
+
+== brief
+narr (think) Kobold. Narrow valleys, steep woods, and two peoples who had stopped speaking. Friesland and Aurore hired four regiments to keep the peace between them.
+Oosten (plead: desperate) Leave us the guns. When you go, the men in Portela will still have theirs. It's our lives you're trading away!
+schilling (anger: hot, impulsive) He's right. Those are our settlers down there. We can't just watch.
+pritchard (command: weary firmness) Lieutenant Schilling, our contract says nobody here carries powerguns. Nobody.
+
+>> move mines*1 | Probe the mined valley road
+ai (tense) Antitank mines throughout the road corridor. Heavy armor cannot pass.
+Barthe (smug) You see, Slammers? Your famous tanks are prisoners of my little road.
+
+>> run | Cross the burning forest off the road
+central (command) Incendiaries away. The forest is burning. Drive through the fire lane.
+drummond (grim) Hundred and seventy tons through a forest fire. Hang on.
+
+>> fight ecar*3 skorpion*2 | Engage the Compagnie de Barthe
+pritchard (command) They're scattering out of Portela. Hit their armor, and only their armor.
++8 jenne (pain: crying out) I'm hit! Coolant and fire, all over the hull!
+margritte (urgent) Jenne's down in the turret. Medics, now!
+
+>> fight sabre*1 m1*2 | Destroy Barthe's command group
+Barthe (anger) This was a trap. You arranged all of it!
+
+== after
+narr (grief: slow, grave) It had been a trap. Settlers had been fed lies and sent against Portela, so that the other side's guns would show themselves. The people of that valley were the bait.
+pritchard (grief: anguished) Margi. People don't do this to each other. They can't.
+margritte (cold: very quiet) They did, Danny. We did.
+narr (sad) Sally Schilling had been the unwitting pawn, and spent the rest of her career trying to earn back her name. Rob Jenne went home to Burlage with new skin and an old pension. And Danny Pritchard began to doubt.
+
+
+# plattner | Plattner's World | Plattner's World | 2728 | 3
+: veh=tank map=forest sky=golden allies=car,car camo=plattner foe=Syndicate raiders
+@Forester=localf
+
+== brief
+narr (warm) Sunlight came through the tall woods of Plattner's World in coins of gold. The sap of those trees went into the drugs that keep the rich young.
+Forester (sly: friendly lure) Looking for the raiders' camp? I know these woods better than your satellites. Follow my markers.
+rook (wry) A helpful local. That's never gone wrong.
+
+>> move | Follow the forester's markers
+drummond (tense) Quiet. Even the birds quit.
+
+>> fight skorpion*2 buzz*3 ecar*1 | Survive the forester's ambush
+Forester (cold) Nothing personal. The Syndicate pays better for a dead tank.
+rook (anger) Oh, it is extremely personal!
+
+>> sweep depot*2 gladius*2 | Find the Syndicate's hidden stores
+central (command) Their stores are under the canopy somewhere. Sweep and burn them.
+
+>> fight sabre*1 ecar*2 | Defeat the Syndicate guard
+
+== after
+? In the wreck of the depot: a case of life-extending drugs, worth a fortune offworld.
+> Hand it to the quartermaster [honest]
+drummond (warm) Honest pay sleeps better.
+> Leave it for the forestry crews [gift]
+rook (jokey) Letting the locals live to two hundred. Generous of us.
+<
+narr (wry) The Colonel and his aide had taken such drugs for years. Neither looked a day older than on Melpomone.
+
+
+# progress | Rolling Hot | Prosperity | 2730 | 3
+: veh=tank map=jungle sky=dusk allies=car,car,tank camo=jungle foe=Conservatives name=Deathdealer
+
+== brief
+narr (grim) Prosperity wanted independence from Terra. The Conservatives wanted otherwise, and the Terran World Government quietly armed them.
+narr (tender: sympathetic) Captain June Ranson, called Junebug, had frozen once under fire. They sent her a thousand kilometers behind the lines to rest at Camp Progress.
+ranson (weary: brittle composure) Six cars. Three patched-up tanks. A company of the walking wounded, myself included. Nothing ever happens here.
+ai (urgent) Mass mortar launch detected. Air defence engaging.
+
+>> sky barrage*10 | Shoot the barrage out of the sky over Camp Progress
+ranson (command: snapping into focus) All guns to air defence! Cover the National Army lines!
+
+>> fight t11*3 inf*3 buzz*2 | Clear the Consies out of the camp
+ranson (resolve) Counterattack. Now, while they think we're dead.
+
+>> run inf*3 buzz*2 | Punch through the ambush at Happy Days
+ranson (cold) Infantry in the strip outside the gate. We don't go around. Deathdealer, make a road.
+drummond (dry) Through the souvenir stands it is.
+
+== after
+hammer (command: steady) Junebug. The Consies are besieging Kohang. Scrape together whatever runs and go stiffen the capital.
+ranson (tense: rapid analysis) World Government satellites will track every meter. They'll be waiting the whole way.
+hammer (warm: firm reassurance) I'm not hanging you out to dry. Thirty seconds before you move, every one of those satellites goes dark.
+ranson (resolve: a breath, then steel) Task Force Ranson. Mount up.
+
+
+# kohang | The Road to Kohang | Prosperity | 2730 | 3
+: veh=tank map=river sky=night allies=car,car,tank camo=jungle foe=Conservatives name=Warmonger
+@Kung=official
+
+== brief
+narr (tense: driving pace) One road. A handful of battered vehicles. And between them and Kohang, the best the Conservatives had.
+
+>> chase truck*3 apc*1 | Stop the convoy before it reaches Adako Beach
+ranson (urgent) Vehicles racing us to the bridge. If they carry charges, we lose the crossing. Stop them short!
+
+>> fight bunker*2 t11*2 | Storm the bridge at La Reole
+ranson (command) Fast attack. Artillery walks in ahead of us.
++10 central (alarm) Check fire, check fire! Wrong shells loaded! Those are tank seekers!
++14 rook (grief: shocked) Our own guns hit one of ours. And the bridge just took another!
+
+>> hold 35 t11*6 | Kawana: hold while the scout car paints the enemy
+ranson (think: ice-calm analysis) Thirty light tanks against five of us. Consider the problem. One car goes forward and sees for everyone.
+ranson (resolve) I'll take it myself. You get my sensor feed. Kill what I show you.
++18 ranson (pain: strained but steady) Feed's still good. Keep firing. Keep...
+
+>> run t11*3 | Bring what's left into Kohang
+central (sad: subdued) Task Force Ranson, continue to Kohang.
+
+== after
+narr (grief) June Ranson did not reach Kohang. One crippled tank and four cars did.
+Kung (smug: dismissive) Saved the city? Nonsense. The National Army had everything in hand.
+rook (anger: through her teeth) Say that to her crew. Go on. Say it to their faces.
+narr (solemn) The war was won. Hammer had made an enemy of Terra itself. And in the regiment, the march of Task Force Ranson became the measure of what a Slammer is.
+
+
+# kerwi | The Tank Lords | Kerwi | 2731 | 3
+: veh=tank map=hills sky=overcast allies=tank,car camo=standard foe=Thunderbolt Division castle=1
+@Kiley=lt
+@Elisha=lamartiere
+@Curran=sgt
+@Hetziman=noble
+
+== brief
+narr (wry) On Kerwi the barons kept their people in the mud on purpose. Castles on the hills, and not a machine in sight, until one baron bought mercenaries and King Adrian bought the best.
+Hetziman (smug) Welcome, welcome. My house is honored to host such magnificent engines.
+Curran (warm: amused) This here's the firing pedal, Elisha. Squeeze, don't stamp. Ha! Natural gunner.
+Elisha (awe: breathless) It answers like a living thing.
+
+>> defend 35 ecar*3 gladius*3 | Defend the castle against Ganz's raiders
+Kiley (command) Thunderbolts probing the walls. Keep them off the gate.
+
+>> fight gladius*3 arty*2 skorpion*1 | Cut the raiders' supply line
+Kiley (think) Nothing on this rock can feed a tank. Take their supplies and they starve.
+
+>> take sabre*1 t11*2 | Seize the spaceport
+central (command) The port is the whole war. Hold it and every offworld gun here goes hungry.
+
+== after
+Elisha (fear: hurried whisper) Lieutenant. Sergeant Grant is dead, and my lady Miriam. The Baron did it, and means to lay it at your door.
+Kiley (cold: deadly calm) Then we pay the Baron a call on our way out.
+narr (grim) The platoon left that castle burning. In the gunner's seat of Grant's tank sat Elisha, the newest recruit in the regiment.
+rook (jokey) Heard some princeling knighted Floyd on the way through.
+drummond (dry) Sir Floyd. Don't.
+
+
+# friesland | Standing Down | Nieuw Friesland | 2733 | 3
+: veh=tank map=city sky=smoke allies=tank,tank,car camo=friesland foe=Van Vorn Loyalists
+
+== brief
+narr (solemn) Twenty-eight years after Melpomone, the Slammers came home. Nieuw Friesland was at war with itself, and a rebel named Theismann had hired them to finish it.
+hammer (tender: almost to himself) I have been a long time coming back.
+pritchard (bitter) Half these streets, our own officers grew up on them.
+
+>> fight m1*3 ecar*2 | Fight into the outer districts
+central (command) Loyalist armor in the canal district. The new hulls go forward. Show them why.
+
+>> fight sabre*2 skorpion*2 | Break the Iron Guard
+tedeschi (anger: roaring) Quit admiring the architecture and drive! I'm General Tedeschi and I want that bridge yesterday!
+rook (surprise) Who invited the volcano?
+
+>> hold 40 m1*4 gladius*2 | Hold the government quarter
++15 steuben (sly: silken) Unfortunate news. President Theismann has been struck by a stray round. The Colonel is assuming authority.
+
+>> take bastion*1 m1*2 | Take the last loyalist strongpoint
+
+== after
+narr (grim) The last holdouts died in their barracks without a chance to yield. Tens of thousands were dead across Friesland.
+pritchard (anger: anguished defiance) You can't force order on people at gunpoint. It has never worked!
+hammer (anger: erupting) Then show me one way that does! Every world out there is tearing itself apart. Someone has to stop it!
+hammer (weary: softening) This is my home, Danny. I wanted it to live.
+anneke (calm: poised) And it will. Though not by your hand alone, Alois. We will set it in order together.
+narr (think) He married Anneke Tromp, daughter of the man killed on Melpomone. And every soldier who had ridden with him was given the home they were promised.
+
+
+# peace | A Death in Peacetime | Nieuw Friesland | 2735 | 3
+: veh=tank map=coast sky=overcast allies=tank,car camo=friesland foe=Holdout commandos
+
+== brief
+narr (wry) Peace suited some Slammers badly. In twenty-seven thirty-five the regiment was folded into Friesland's forces and sent back out, so the restless could fight somewhere else.
+miezierk (calm) One domestic matter first. Armed holdouts have seized the harbor battery.
+
+>> fight ecar*3 skorpion*1 | Retake the harbor road
+>> sky drone*5 | Clear the holdouts' drones
+>> fight bastion*1 m1*1 | Disable the harbor battery
+
+== after
+pritchard (dread: low) His security service has become a terror. I don't think Joachim is human anymore.
+steuben (cold: amused menace) Dear Daniel. I never expected to die in bed.
+narr (cold) A single precise shot found Joachim Steuben in a committee room. No one was ever charged.
+pritchard (hope: tentative) He's naming me his deputy. Maybe something decent grows out of all this yet.
+drummond (warm) Got a little house with a garden. Might study for the priesthood. Might keep driving a while first.
+narr (solemn: closing weight) Those who served wear a small gold lion. When you have said you rode with the Slammers, you have said everything.

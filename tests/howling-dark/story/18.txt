@@ -1,0 +1,38 @@
+# 18 | The Other Edge | 153-160
+: Emerge from warp near a newborn star system and find March Station.
+@ bridge | Seven years later · The Mistral, bridge
+> here | Watch the reversion from warp | 153-155
+corvo: {firm} Prime the scoop. I don't want a warp wake announcing us.
+pilot: {calm} Five seconds. Mark.
+$ fx flash
+~{awe} A cold blue giant burned below, ringed by the dust of worlds not yet born.
+hadrian: {curious} Something's moving down there. Miners, trawling the disc.
+corvo: {firm} Any answer from the station? Send again.
+= Warp light | {awe} At warp the stars smear into violet. The ship sits still inside a moving bubble of space.
+> talk pallino | Check on the others in medica | 155-156
+ilex: {calm} The Cielcin and Doctor Onderra have been awake for weeks.
+pallino: {warm} Had. You all right?
+? {sad} Seven years frozen, and Jinan's voice still rang from yesterday.
+* valor | {tired} I'll be fine, Pallino. | pallino: {warm} Aye. Off you go, then.
+* mercy | {sad} Not yet. | pallino: {tender} Give it time, lad.
+@ cell | Tanaran's quarters
+> ask tanaran 2 | Visit Tanaran and Valka | 156-158
+valka: {joke} Hadrian! We were just discussing you.
+- What have you been studying? | tanaran: {curious} Station. What is station?
+hadrian: {surprise} You've been teaching it Galstani?
+valka: {wry} A fair exchange. We've been talking about its gods.
+- Who speaks better? | tanaran: {mock} She speaks our tongue better than you.
+- How was the voyage? | tanaran: {scorn} You freeze yourselves to travel? You are mad. Perhaps your ships are slower.
+= Red light | {wry} The cell is lit deep red to spare Cielcin eyes. The bed is far too short.
+= Tales of Vorgossos | {awe} Some say a palace of ice and diamond, where Kharn Sagara tamed demons and cast out the Exalted.
+@ bridge | The Mistral, bridge
++ valka tanaran
+> talk corvo | Bring Tanaran before Corvo | 158-160
+corvo: {firm} So you're the one. Otavia Corvo.
+tanaran: {proud} I am Casantora Tanaran Iakato. Baetan of Itani Otiolo, of Aeta Aranata.
+corvo: {proud} Captain of the Mistral. Commodore of this company.
+corvo: {calm} There's your station. They're flying us in. Nine hours.
+valka: {awe} How large?
+corvo: {calm} Six hundred miles across.
+~{awe} Old maps filled their edges with monsters. Maps have inner edges too. Here be dragons.
+= Ring city | {awe} March Station circles a nameless blue supergiant, built in secret over centuries.

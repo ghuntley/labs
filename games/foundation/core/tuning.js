@@ -1,0 +1,125 @@
+// Every feel and pacing number in one place. Units are in the names.
+export const T = {
+  // Simulation clock
+  yearsPerSec: [0, 2, 6, 16, 40],
+  maxStepsPerFrame: 12,
+  liveYearsPerSec: 5,
+  liveEndYear: 1400,
+  liveRestartSec: 25,
+  hubPublishMs: 1000,
+
+  // Influence of the player
+  insightStart: 60,
+  insightMax: 150,
+  insightPerYear: 0.9,
+  concordWindowYears: 12,
+  concordBonus: 0.5,
+  undoWindowSec: 6,
+  actionBufferMs: 250,
+  refuseCooldownMs: 300,
+  pressGuardMs: 1500,
+
+  // Projection
+  projRuns: 24,
+  projRunsLow: 12,
+  projHorizon: 1200,
+  projSampleYears: 20,
+  projBudgetMs: 6,
+  projPlanYears: 100,
+  projRefreshYears: 60,
+
+  // Camera
+  camSmoothK: 7,
+  camFlySec: 1.4,
+  camMinDist: 14,
+  camMaxDist: 330,
+  camZoomStep: 0.14,
+  camPanKeySpeed: 0.9,
+  camRotKeySpeed: 1.6,
+  camInertiaDecay: 5,
+  siteMinDist: 14,
+  siteMaxDist: 75,
+  sitePitchMin: 0.02,
+  sitePitchMax: 1.1,
+  siteYawRange: 1.9,
+  siteDropSec: 2.6,
+  siteDragRadPerPx: 0.005,
+  siteKeyScale: 0.45,
+  siteZoomStep: 0.2,
+  siteRefreshSec: 12,
+  pickRadiusPx: 26,
+  pickRadiusTouchPx: 40,
+  dragSlopPx: 6,
+
+  // Feedback
+  traumaDecayPerSec: 1.4,
+  traumaMaxPx: 10,
+  flashSec: 0.5,
+  maxFlashesPerSec: 3,
+  countUpSec: 0.7,
+  toastSec: 4.5,
+  rippleSec: 1.8,
+  fadeSec: 0.45,
+  bannerSec: 3.6,
+  cardSec: 3.2,
+  feedMax: 6,
+  feedFadeSec: 14,
+  autosaveSec: 10,
+  autosaveSoonSec: 1,
+  confirmSec: 5,
+  hintMisses: 2,
+  streakResetSec: 1.2,
+  duckDb: 4,
+  duckSec: 0.4,
+  pitchJitter: 0.06,
+  hapticMs: 25,
+
+  // Chronicle
+  typeCharsPerSec: 90,
+  meterStart: 10,
+  meterMax: 20,
+  detailInsight: 2,
+  choiceInsight: 4,
+  guessTolerance: 2.5,
+  hintAfterSec: 45,
+  chapterInsight: 10,
+
+  // Voices
+  voiceGapSec: 0.28,
+  voiceTurnSec: 0.42,
+  voiceAskGapSec: 0.7,
+  voiceLeadSec: 0.35,
+  voiceCutSec: 0.08,
+  voiceLoadSec: 6,
+  voiceDuckDb: 9,
+  voicePacksKept: 3,
+  voiceAutoSec: 1.8,
+  voiceAutoAfterSec: 3.2,
+  voiceCardMaxSec: 20,
+  voiceGalaxyGapSec: 12,
+  captionChars: 130,
+  captionCharsCompact: 84,
+
+  // Network
+  sendHz: 4,
+  retryMs: 1500,
+  retryMaxMs: 20000,
+
+  // Rendering
+  frameBudgetMs: 22,
+  adaptSec: 2.5,
+  adaptFloor: 0.6,
+  stepDownMs: 50,
+  stepDownAfter: 3,
+};
+
+// Switches for individual feel patterns.
+export const FEEL = {
+  inertia: true,
+  concord: true,
+  undo: true,
+  countUp: true,
+  hints: true,
+  adaptiveRes: true,
+  shake: true,
+};

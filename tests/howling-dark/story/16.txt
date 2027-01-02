@@ -1,0 +1,50 @@
+# 16 | The Tomb | 130-140
+: Thaw the Cielcin priest Tanaran and smuggle it through the Balmung.
+^ {tense} The cubiculum was cold as a tomb. We had come to wake one of its dead.
+@ cubiculum | The Balmung, cubiculum
++ switch crim siran
+> talk okoyo | Begin the thaw | 130-132
+okoyo: {nervous} Are you sure? Their biology isn't ours, and it isn't cattle either.
+hadrian: {firm} They went in without fear. Step back when it opens. Switch, cover it.
+okoyo: {nervous} It's alive. I just don't know if I can keep it that way.
+> steady 2 | Cycle the blood back in yourself | 132
+& okoyo: {tense} Slowly. Keep the flow even.
+>>
+~{awe} Beneath the violet vapour, two hearts began to beat.
+hadrian: {awe} It's alive.
+= Eleven sepulchres | {tense} Cielcin stand seven to nine feet tall, so only livestock crèches could hold them.
+= A child's speech | {wry} The first Cielcin I ever met told me I spoke like a child.
+> talk tanaran | Greet Tanaran | 133-135
+hadrian: {warm} Easy. You've slept a long time.
+tanaran: {tired} Hadrian. Is it the day? Have you found my master, Aranata?
+hadrian: {urgent} I'll explain when we arrive. Come with us.
+tanaran: {doubt} And the others?
+? {tense} I rolled my head in the Cielcin gesture for no.
+* guile | {cold} Only you. Get dressed. | tanaran: {bitter} You take me to be tormented, as you took the captain.
+* mercy | {warm} Only you. I swear no one will harm you. | tanaran: {bitter} So you said before the captain was taken.
+@ imperial_alarm | The Balmung, lower decks
++ tanaran switch crim
+> sneak guard*2 | Lead the hooded Cielcin to the lift | 135-136
+tanaran: {tired} I cannot see. Too bright.
+& crim: {whisper} Keep that hood down.
+>>
+$ fx alarm
+switch: {urgent} A technician spotted us!
+tanaran: {surprise} You fight your own kind. For me? You are a fool.
+hadrian: {wry} Granted. Follow this fool home to your people.
+switch: {sad} This isn't right. These are our people.
+> talk hanas | Face Lieutenant Hanas | 137-138
+hanas: {scorn} Surrender, sir. After everything she did for you.
+hadrian: {angry} Leave her out of this, Hanas.
+$ hanas aim
+hanas: {shout} Drop your weapons and kneel!
+> fight jaddian*4 | Stun the Jaddian troopers | 138-140
+& crim: {shout} Stunners only! Nobody dies today!
+>>
+pallino: {angry} I should've guessed you'd pull something like this, boy.
+valka: {tired} I told him. Once the cameras were mine, I fetched them.
+pallino: {firm} You're not going without us.
+elara: {angry} And we'll be having words about that later!
+hadrian: {shout} Later! Move!
+= Aljanhi | {calm} Human Jaddian soldiers in blue and orange tabards, distinct from the clone mamluks.
+% The description of Cielcin anatomy is omitted.

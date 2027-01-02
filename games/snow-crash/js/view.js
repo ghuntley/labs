@@ -5,6 +5,7 @@ import { loadCommon, loadSurfs } from './gfx/mats.js';
 import { loadModels } from './gfx/models.js';
 import { loadClips, trimBodies } from './gfx/actors.js';
 import { Fx } from './gfx/fx.js';
+import { lensFor, pullFocus } from './gfx/lens.js';
 import { Stage } from './world/stage.js';
 import { buildRoute } from './world/routes.js';
 import { loadCast } from './world/cast.js';
@@ -19,7 +20,7 @@ const kindOf = g => (g.track ? 'ride' : g.mode === 'explore' || g.mode === 'houn
 export class View {
   constructor(canvas, level) {
     this.R = new Renderer(canvas, level);
-    this.opts = { shake: 1, flash: 1, motion: 1 };
+    this.opts = { shake: 1, flash: 1, motion: 1, dof: 1 };
     this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.fov = 60; this.roll = 0;
     this.trauma = 0; this.kickV = 0; this.lights = []; this.fade = 0; this.slow = 0; this.cine = null; this.gen = 0;
     this.glitch = 0; this.snow = 0; this.hurtV = 0; this.flashV = 0;
@@ -43,7 +44,7 @@ export class View {
     if (gen !== this.gen) { S.dispose(); return false; }
     trimBodies(new Set([...(need.cast || []), ...extras]), this.R.q.detail ? 16 : 10);
     this.S = S; this.g = g; this.v = new Cls(this, g, S);
-    this.trauma = this.kickV = this.glitch = this.snow = this.hurtV = this.flashV = this.slow = 0; this.roll = 0;
+    this.sx = this.sy = 0; this.trauma = this.kickV = this.glitch = this.snow = this.hurtV = this.flashV = this.slow = 0; this.roll = 0;
     Object.assign(this.R.fx, { blur: 0, hurt: 0, flash: 0, glitch: 0, snow: 0, mono: 0, thermal: S.thermal || 0, warp: 0 });
     this.fx.smokeTint.setScalar(S.night ? 0.12 : 0.6);
     this.R.time = 10;
@@ -71,6 +72,7 @@ export class View {
     this.trauma = Math.max(0, this.trauma - T.traumaDecayPerS * dt); this.kickV = damp(this.kickV, 0, 4, dt);
     this.hurtV = damp(this.hurtV, 0, 3, dt); this.flashV = damp(this.flashV, 0, 6, dt); this.glitch = damp(this.glitch, 0, 2.5, dt); this.snow = damp(this.snow, 0, 3, dt);
     this.roll = 0;
+    this.lensK = 0; this.lensD = 0; this.lensAt = null; this.lensCut = false;
     this.v.update(dt);
     if (this.cine) this.cine(this, dt);
     cam.position.copy(this.camPos); cam.up.set(0, 1, 0); cam.lookAt(this.camLook);
@@ -83,13 +85,30 @@ export class View {
     // keep a usable horizontal view on tall screens
     let fov = this.fov; if (cam.aspect < 1.2) fov = Math.min(100, fov * (1 + (1.2 - cam.aspect) * 0.55));
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    // frame the scene beside a docked puzzle panel
+    const dock = this.g?.mode === 'puzzle' && !this.cine && !this.g.narr?.coda, tall = cam.aspect < 1;
+    const sx = dock && !tall ? 0.17 : 0, sy = dock && tall ? 0.06 : 0;
+    this.sx = dt ? damp(this.sx || 0, sx, 5, dt) : sx; this.sy = dt ? damp(this.sy || 0, sy, 5, dt) : sy;
+    if (Math.abs(this.sx) + Math.abs(this.sy) > 0.002) cam.setViewOffset(1000, 1000, this.sx * 1000, this.sy * 1000, 1000, 1000);
+    else if (cam.view?.enabled) cam.clearViewOffset();
+    const C = this.S.contacts; C.begin(); this.v.contacts?.(C); C.end();
     this.S.update(dt, R.time, cam, this.fx, R.focus);
     this.fx.update(dt);
     R.extra = [...this.fx.lights, ...this.lights];
     const f = this.opts.flash;
     R.fx.hurt = this.hurtV * 0.6 * Math.max(0.3, f); R.fx.flash = this.flashV * f; R.fx.fade = this.fade;
     R.fx.glitch = Math.min(1, this.glitch + (this.S.glitch || 0)) * (0.25 + 0.75 * f) * (f > 0 ? 1 : 0); R.fx.snow = this.snow * f;
+    this.focusLens(dt);
     R.render(dt);
+  }
+  focusLens(dt) {
+    const g = this.g; let want;
+    if (this.cine) want = lensFor('cine', this.camPos.distanceTo(this.camLook), { fov: this.fov });
+    else if (this.lensK) want = lensFor('scene', this.camPos.distanceTo(this.lensAt || this.camLook), { aperture: this.lensK, depth: this.lensD });
+    else if (g.track) want = lensFor(g.kind === 'fly' ? 'other' : 'ride', this.camPos.distanceTo(this.v.me.root.position));
+    else if (g.me && g.mode !== 'shoot') want = lensFor(g.mode === 'duel' ? 'duel' : 'walk', this.camPos.distanceTo(_p.set(g.me.x, 1.2, g.me.z)));
+    else want = lensFor('other', 10);
+    pullFocus(this.R.lens, want, dt, { cut: this.lensCut, k: this.opts.dof });
   }
   // Screen position of a world point, or null behind the camera.
   project(x, y, z, out = {}) {

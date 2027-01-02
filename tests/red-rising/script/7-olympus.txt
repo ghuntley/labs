@@ -1,0 +1,280 @@
+# 40 | Paradigm
+@about A sudden spring, a surrendered castle, and a guest who is not what he seems.
+% 391
+## Trust | set=hall mood=dim music=intrigue
+@cast mustang b
+darrow think: Everyone in this game betrays everyone. When is it your turn?
+mustang wry: I dragged you out of the snow, remember? You don't have to win this alone.
+% 392
+darrow resolve: Then wake the army. We march on Jupiter tonight.
+% 393
+## The walls of Jupiter | set=pass mood=overcast music=war
+@cast pax b
+@cast sevro c body=oneeye
+@cast jackal far hide=1 as=lucian
+= Sudden spring | Midway through the march the blizzards vanish and the snow melts in a day. The Proctors are playing with the weather, and Jupiter's main army is stranded across the flooded river.
+% 394
+darrow command: Whoever takes the outer wall first gets the prize!
+>play fight foe=jupiter n=5 waves=2 allies=pax,sevro arm=blade goal="Storm the outer walls of Jupiter"
+@0.5 sevro scorn: This is too easy. Where is everybody?
+<
+% 395
+@do show jackal
+@do walk jackal d
+jackal.lucian fear: We surrender! Please. I'm Lucian. There are only eight of us left, and we haven't eaten in weeks.
+% 396
+darrow calm: Keep your freedom, then. You've earned a meal.
+N think: His ring doesn't fit. And he never once tries to hide his hands.
+% 397
+## The feast | set=hall mood=fire music=intrigue crowd=army
+@cast jackal b as=lucian
+@cast sevro c body=oneeye
+@cast pax d
+@cast mustang e hide=1
+% 398
+darrow joy: Bring up the wine! Tonight we drink like Bacchus!
+N sly: My soldiers play their parts beautifully. Soon the hall is full of snoring bodies.
+% 400
+@do show mustang
+mustang shock: Darrow? What is going on here?
+darrow laugh: Not now! Go and find Pax for me!
+N tense: She stares at Lucian a moment too long. Then she leaves.
+% 401
+jackal.lucian curious: What is it you really want, Reaper?
+darrow sly: Answers. Put your hand on the table, Lucian.
+@do sfx chime
+N cold: I spill out the rings of the dead. Jupiter, Venus, Juno, Mercury. Not one from Pluto.
+% 402
+darrow cold!: Hello, Jackal.
+
+# 41 | The Jackal
+@about The Jackal springs a trap of his own, and Darrow pays a terrible price.
+% 403
+## Pinned | set=hall mood=fire music=dread
+@cast jackal b
+@cast sevro c body=oneeye
+@cast pax d hide=1
+@do sfx hit
+N cold: My dagger pins his hand to the table. He gasps once. Then he is perfectly calm.
+jackal calm: So. The Reaper. You're bigger than I expected.
+% 404
+jackal sly: My men will be inside by now.
+darrow smug: Pax is dealing with them. And nobody here drank a drop.
+% 405
+jackal calm: Howlers. Kill him for me, and my father will make you lords.
+sevro scorn: Counteroffer. No.
+% 406
+>parley with=jackal need=1 goal="Refuse the Jackal's bargain"
+? jackal sly: Let me win and you'll have fleets and titles. Be my sword, and let me do the thinking.
++ cold!: I earn what I take. And I don't take scraps from your father. | jackal weary: How disappointingly noble.
+- (Hear him out a little longer) | sevro angry: Reaper. Don't even think about it.
+<
+% 407
+@do show pax
+pax triumph: Fifty of them in the tunnels, all trussed up! Is this the famous Jackal? He's tiny!
+% 408
+darrow cold: They say a jackal will give up anything to escape a trap. Prove it.
+% 409
+N shock: I thought he'd beg. He doesn't. Pax looks away, and the Jackal pays the price without a sound.
+= The price | The Jackal pays a terrible price to escape. Darrow realizes too late that he is facing someone who will give up anything to win.
+% 410
+N dread: A shimmer at the window. The Proctors toss him a sonic charge.
+@do sfx blast
+pax fierce!: Darrow, get down!
+@do hide jackal
+@do fall pax
+% 411
+N grief!: Pax threw himself over me and took every blow meant for my heart. My gentle giant is gone.
+sevro fierce: He's heading for the mountains. Move!
+% 412
+## Into the storm | set=pass mood=storm music=war
+@cast sevro c body=oneeye
+@cast apollo b hide=1
+>play run course=pass by=foot with=sevro race=jackal goal="Hunt the Jackal through the storm" len=320
+@0.4 N angry: Blood on the snow. He's close.
+@0.8 sevro urgent: Reaper, above you!
+<
+% 413
+@do show apollo
+@do sfx blast
+apollo smug: I did warn you, puppet.
+% 414
+N pain: He hauls me three hundred meters into the sky.
+apollo cold: We have Mustang. Lose to the ArchGovernor's son, or she dies. Now, fall.
+% 415
+N fierce!: I don't fall. I'm wearing Fitchner's gravBoots.
+>play fight boss=apollo hp=220 arm=razor sky=1 goal="Defeat Proctor Apollo in the sky"
+@0.2 apollo shock: GravBoots? Where did you...
+@0.7 darrow fierce!: This is for Pax!
+<
+@do fall apollo
+darrow command!: They have Mustang. So we're going up to get her. We take Olympus.
+sevro laugh: Finally, something fun.
+
+# 42 | War on Heaven
+@about Wearing a fallen Proctor's armor, Darrow leads his army against Olympus itself.
+% 416
+## Ascent | set=pass mood=storm music=war body=armor
+@cast sevro b body=oneeye
+@cast thistle c
+N fierce: I strip Apollo's golden armor and give Sevro the ghostCloak. The Howlers clip themselves to my belt.
+>play run course=sky by=fly goal="Fly the Howlers up through the storm to Olympus" len=500
+@0.3 thistle joy: We're flying! We're actually flying!
+@0.8 N awe: Olympus rises out of the clouds, a white palace on a floating mountain.
+<
+% 417
+darrow command: Find Mustang. Take every Proctor you see.
+% 418
+## The halls of the gods | set=olympian mood=bright music=war body=armor
+@cast sevro b body=oneeye
+@cast mercury far hide=1
+= Taken unawares | The Howlers catch Proctor Venus in her chambers, Juno at her leisure and Vulcan watching the battle on his screens. One by one the gods are bound.
+% 419
+>play fight foe=gray n=5 waves=2 allies=sevro,tactus arm=razor goal="Fight through the guards of Olympus"
+@0.4 tactus laugh: Godslayer! They're calling you Godslayer!
+@0.8 N cold: No medBots come for Olympus. Now the Proctors learn what fear tastes like.
+<
+% 420
+@do show mercury
+@do walk mercury c
+mercury laugh: The Reaper! In my house! I'd offer you a drink, but you've broken all the bottles.
+% 421
+>play fight boss=mercury hp=160 arm=razor goal="Beat Proctor Mercury"
+@0.4 mercury joy: Too slow! Oh, nearly!
+<
+mercury weary: Should have drafted you myself. Dreadful mistake.
+darrow wry: You passed on me.
+@do sfx zap
+@do hide mercury
+% 422
+## Jupiter | set=olympus mood=overcast music=war body=armor
+@cast jupiter b
+@cast sevro c body=oneeye hide=1
+jupiter command!: You dare raise a hand against Olympus, boy?
+>play fight boss=jupiter hp=300 arm=razor stop=0.35 goal="Duel Proctor Jupiter"
+@0.3 jupiter scorn: Rage is all Mars ever taught!
+@0.7 N pain: His razor punches through my shield. We crash through a window and tumble down the snow.
+<
+% 423
+jupiter smug: This is only a school. Real soldiers are coming. Who do you think you are?
+% 424
+darrow cold: The first student ever to take Olympus. And you cheat. So can I.
+@do show sevro
+@do sfx swish
+N fierce: Sevro drops the ghostCloak behind him. Jupiter's legs give way.
+sevro smug: Miss me, big man?
+% 425
+= The armory | Milia finds the Proctors' arsenal. Soon the whole army soars on gravBoots in golden armor, and word comes that Mustang has been found.
+
+# 43 | The Last Test
+@about A revelation about Mustang shakes Darrow's trust as he returns to Castle Mars.
+% 426
+## Mustang | set=olympian mood=dawnin music=lament body=armor
+@cast mustang b
+N weary: They drugged her food. The room is wrecked where she fought them.
+% 427
+mustang weary: You stormed Olympus? You're insane.
+darrow warm: Mostly tired. I need you to take half the army and bring me the Jackal.
+mustang curious: You trust me with half your army?
+darrow resolve: I trust you with all of it.
+% 428
+mustang wry: Then I'll bring you his standard, great Reaper.
+@do hide mustang
+= The edit | Sevro finds that the recordings sent to the Drafters run half a day behind. Darrow trusts only him to cut the footage.
+% 429
+@cast fitchner c hide=1
+@do show fitchner
+fitchner wry: Nice armor. Looks familiar. You've still got work to do, mad boy.
+% 430
+fitchner grave: Cassius is waiting at Mars. And there's one more thing you ought to hear.
+% 432
+fitchner grave!: Mustang is the Jackal's twin sister. Virginia au Augustus.
+N shock!: Augustus's daughter. And I've just handed her half my army.
+N dread: Every secret I told her. Every chance she had to tell me. I jump from the edge of Olympus.
+% 433
+## Homecoming | set=gate mood=dawn music=war body=armor
+@cast sevro b body=oneeye
+@cast roque far hide=1
+@cast quinn d hide=1
+@cast pollux e hide=1
+N cold: Castle Mars is broken and starving, besieged on every side. We fall on the besiegers out of the clouds.
+>play fight foe=pluto n=6 waves=3 allies=sevro,thistle,clown arm=razor goal="Break the siege of Castle Mars"
+@0.2 guard.besieger fear: It's the Reaper! The Reaper's alive!
+@0.7 sevro fierce: Howlers, hunt!
+<
+% 434
+= The traitors | Antonia and Vixus are found left to suffer before the walls, cast off by their new masters. Darrow has them freed and sent to the healers.
+N sad: The defenders raise a ragged banner with a slingBlade painted on it. After everything, they kept faith.
+% 435
+@do show roque
+@do walk roque c
+@do show quinn
+@do show pollux
+roque joy!: Brother! I knew it. I told them all you'd come back.
+darrow shock: Roque. I thought you were dead.
+quinn warm: He wouldn't let us give up on you. Neither would I.
+pollux weary: Cassius is inside. Go easy on him. This place broke something in him.
+% 437
+## Blood feud | set=hall mood=dim music=lament body=armor
+@cast cassius b
+darrow sad: I'm sorry about Julian. I truly am.
+cassius cold: You won. Was it worth it?
+darrow resolve: Yes.
+cassius cold!: Then hear me. I declare a blood feud. The next time we meet, one of us dies.
+% 438
+N grief: He walks out. My hands won't stop shaking.
+N resolve: Every castle in the valley flies my banner now. Every one but Pluto's.
+
+# 44 | Rise
+@about Mustang returns with her answer, and the ArchGovernor makes Darrow an offer.
+% 439
+## The gift | set=olympus mood=dawn music=triumph body=armor
+@cast sevro b body=oneeye
+@cast tactus c
+@cast mustang far hide=1
+@cast jackal e hide=1
+tactus scorn: She's an Augustus. She'll come back with her brother at the head of an army.
+darrow tense: Hold the line. Wait for my word.
+% 440
+@do show mustang
+@do walk mustang d
+mustang wry: You worked it out, I see. Stand down, Reaper. I brought you a present.
+@do show jackal
+mustang cold: My brother. Adrius au Augustus. The Jackal. Gift-wrapped.
+N awe!: It's over. I've won.
+% 441
+mustang sad: I should have told you. He stopped being my brother a long time ago.
+darrow warm: You came back. That's what matters.
+= The fallen | Darrow's lieutenants stand beside him: Mustang, Sevro, Roque, Quinn, Tactus, Milia and Nyla. Two places stay empty, for Pax and for Lea.
+% 442
+sevro hushed: Fixed the recordings. That last thing you yelled at Apollo? Gone.
+N dread: Bloodydamn. I said bloodydamn. What does Sevro know?
+## The offer | set=olympus mood=golden music=gold crowd=gold
+@cast clintus b
+@cast augustus c hide=1
+clintus wry: In all my years, we have never held this ceremony on Olympus. Congratulations, I suppose.
+% 443
+N weary: Just like that, the game ends. The slingBlade in my hand feels like a toy.
+@do hide clintus
+@do show augustus
+augustus cold: Walk with me, Darrow. You have caused my family considerable embarrassment.
+% 444
+>parley with=augustus need=2 goal="Win the ArchGovernor's patronage"
+? augustus cold: My son had help. You will say nothing of it.
++ calm: A great house keeps its troubles private. I understand. | augustus smug: Discreet. Good.
+- scorn: Everyone saw you cheat. | augustus cold: Mind your tongue, boy.
+% 445
+? augustus command: I have enemies. The Bellonas want my head. What use are you to me?
++ proud: Make me your lancer and I'll win wars for you. | augustus think: Fleets. The Academy. A place at my side. Yes.
+% 446
++ resolve: You need someone who wins without your name to lean on. | augustus smug: Spoken like a true Iron Gold.
+- angry: I'd never serve a man like you. | augustus scorn: Then you will serve no one at all.
+<
+% 447
+N dread: He is the man who killed Eo. And he is offering me the ladder I need.
+N resolve: Patience. Rise. Learn everything. Then break it all.
+% 448
+darrow grave!: I set aside my father's house and give my blade to yours, Nero au Augustus. Your enemies are mine.
+augustus command!: Then stand, Darrow au Andromedus, lancer of my house. There is much for you to do.
+N fierce!: I was born in the dark. Now I climb among the Golds. And one day, I will bring their empire down.
+@do fade

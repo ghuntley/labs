@@ -1,0 +1,78 @@
+# 15 | To the Ice | Tormenbod Thern · Winter
+@about Eight hundred miles lie between the fugitives and Karhide. The only road is over the glacier.
+@narr genly
+
+## Waking | set=tent mood=stove music=hearth me=genly body=genlyIce pages=242-246
+@cast genly a ground
+@cast estraven b ground body=harth
+N tender: I woke in a dim cone of warmth. Estraven lay asleep an arm's length away, and for the first time I saw that face as it was.
+genly curious: Where do we go from here?
+estraven calm: West to the coast, and wait for spring. Or overland to Karhide, across the Gobrin Ice.
+>parley with=estraven temper=open goal="Choose the road out of Orgoreyn" need=2
+! estraven cold: As you wish.
+? estraven grave: Eight hundred miles. In winter the storms keep to the glacier's edge. That may favour us. Little else will.
++ candor | grave: I'm no match for you in the cold. Have you weighed that? | estraven calm: I have. I think we might make it.
+- defer | tense: Whatever you decide. I leave it all to you.
+? estraven grave: It will be hard. Without luck, we won't survive it.
++ candor | fierce: I'd rather take my chances on the Ice than rot in that place you took me from.
+- probe | tense: And what happens to you, still an exile?
+<
+estraven wry: First, we need more food.
+= Orsh | Brewed from roasted perm grain. Any inhabited place on Winter has either beer or orsh. The Chabe stove, four pounds of heat and light, runs fourteen months on one charge.
+
+## Provisions from Turuf | set=village mood=night music=intrigue me=estraven body=harthIce pages=246-249
+N hushed: Estraven left alone, and came back the next night loaded like a winter saint.
+>play sneak goal="Take provisions from the Turuf stores unseen" n=3 tasks=3
+@0.1 estraven hushed: Kadik germ, dried breadapple, sugar. Quietly now.
+@0.7 estraven tense: That was close. Enough. Back to the skis.
+<
+= Theft | "Stole it," was all Estraven would say. On Winter few crimes are more despised. The hyperfood ration, gichy-michy, allowed a pound a day each for sixty days; stretched, seventy-eight.
+
+## The plan | set=camp mood=clear music=ice me=genly body=genlyIce pages=249-254
+@cast estraven b kneel body=harthIce
+>explore goal="Load the sledge for the crossing"
+*Stow the gichy-michy | s1
+estraven calm: Sixty days at standard ration. We can stretch it to seventy-eight. Twelve miles a day.
+*Check the route on the map | s2
+N grave: North through the mountains, east six hundred miles over the Gobrin, then down to Guthen Bay.
+= The route | About eight hundred miles. The Gobrin covers the Great Continent north of the 45th parallel. Beyond Guthen Bay lie the Shenshey Bogs. Estraven aimed to reach Karhide on Arhad Anner.
+*Lash down the load | b | last who=estraven
+>> rite kind=hold skin=lash goal="Lash the load tight" n=2
+estraven curious: Why did they send you to this world alone?
+genly calm: A lone visitor is a wonder. A pair looks like an invasion.
+estraven wry: In danger, honour. We'll have honour enough when we reach Karhide.
+<
+= No help from the sky | The ship needs at least eight days to arrive. The nearest strong transmitter is at Kuhumey, four hundred miles south, and Obsle still holds the ansible.
+
+## The long haul | set=thore mood=snow music=journey me=genly body=genlyIce pages=255-262
+N calm: We set out at dawn on Tormenbod Thern, over three hundred pounds behind us.
+>play trek course=tarrenpeth mate=estraven goal="Haul north through the Tarrenpeth forest" len=520 camp=1
+@0.08 estraven calm: Soft snow. You pull in harness, I'll push from behind.
+@0.35 N awe: Gethen's winter is bitter, and bright. The sun rides high even now.
+@0.6 estraven calm: Pesthry tracks, all heading south. Tonight we eat meat.
+@0.85 genly weary: Fifteen miles by the meter. I think I'm starting to believe you.
+<
+= A bright winter | Gethen has little axial tilt; its seasons come from an elliptical orbit. Pesthry are fox-sized, egg-laying grazers with white or grey fur. Russy scavenge what is left.
+
+## Talk in the tent | set=tent mood=stove music=hearth me=genly body=genlyIce pages=256-259
+@cast genly a ground
+@cast estraven b ground body=harth
+estraven warm: I once crossed the Kerm Ice with my brother and friends from Stok, just to see a mountain.
+genly curious: You must hate Orgoreyn.
+estraven calm: Can anyone truly love or hate a whole country? I know hills, farms, people. Why draw a line and stop loving beyond it?
+genly wry: Are we to be Mister all the way across the Gobrin?
+estraven cold: Call me Harth, then. First names are for hearth-kin, or friends.
+N sad: That put me out of reach, two feet away in a tent eight feet wide. Good night, Ai. Good night, Harth.
+
+## Into the Fire-Hills | set=firehills mood=rain music=ice me=genly body=genlyIce pages=262-268
+N weary: Then came rain. For a traveller in winter, a thaw is a disaster.
+>play trek course=sembensyen mate=estraven goal="Drag the sledge up through rain and mud" len=420 wet=1
+@0.1 estraven tense: Wheels on the runners. Keep everything inside the tent dry, whatever happens.
+@0.5 genly angry: You don't have to give me orders. I'll tell you when I've reached my limit.
+@0.75 estraven tender: I was worried for you. We still have a long way to go.
+<
+@do mood clear
+@do cam reveal
+N awe: On the ninth day we climbed out of the rain. Before us stood the wall of the Gobrin, and black peaks smoking out of the ice.
+estraven awe: To have seen this makes a life worthwhile.
+N tender: A destination gives you a heading. What stays with you is the road itself.

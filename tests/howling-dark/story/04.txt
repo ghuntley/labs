@@ -1,0 +1,43 @@
+# 4 | The Painted Man | 35-44
+: Meet the shape-shifting arms dealer in an elegant tea house above Arslan.
+@ teahouse | Tea house on the old starliner
++ switch ilex greenlaw crim
+> follow samir | Follow Samir up to the screened terrace | 35-36
+~{curious} I had expected a den of guns and vice. Instead Samir led us into a graceful tea house perched on the hull of a grounded liner.
+& samir: {nervous hush} Speak only when spoken to. And don't stare.
+= Sand-brewed coffee | {warm} Staff heat coffee in a brazier of hot sand, in the Jaddian manner.
+= Hidden transmitter | {sly} Ilex wears a subvocal link behind her ear. No guard bothers to search us.
+> debate painted 3 | Draw out the road to Vorgossos | 36-42
+$ painted sit
+painted: {sly} So these are the mercenaries. You must be Marlowe. What a handsome boy.
+hadrian: {firm} And you must be the Painted Man.
+painted: {menace} I am no one. Remember that. Samir, bring tea.
++ {firm} I came for information, not atomics. | painted: {curious} Did you now? Samir will answer for that. Go on.
++ {sly} I want what the Empire forbids. | painted: {mock} A lord of old King William's blood, shopping for forbidden things. What an age.
++ {sly} I'm a collector. A trader on Pharos spoke of a place that deals with the Cielcin. Vorgossos. | painted: {mock} Vorgossos. How very baroque of you.
+- {proud} Take me to your masters. | painted: {angry} Masters? We aren't your Empire. You deal with me.
+- {tired} Just sell us the atomics and we'll leave. | painted: {wry} How dull. Try honesty, or a better lie.
+>>
+painted: {mock} Enough games. I heard what you did to Whent's people. Delicious. But I can't sell you Vorgossos. Only those its lord permits may find a world without a sun.
+hadrian: {curious} Who is the Undying?
+painted: {mock} You ask for the place and don't know its master?
+= Living tattoos | {tense} Eyes and grinning mouths drift across the creature's porcelain skin, surfacing to distract or to mock.
+= Salvaged fire | {cold} The Painted Man strips atomics from abandoned bases across the Veil and traffics in ships, terraforming gear and thinking machines.
+= March Station | {curious} The creature lets slip another name: March Station, where the Exalted trade.
+> here | Stand your ground | 42-43
+switch: {nervous} Hadrian, we should leave.
+hadrian: {angry} I came here to deal!
+$ som enter
+? {tense} The guards seized my arms.
+* valor | {shout} I need to reach Vorgossos! | painted: {scorn} I don't do business with Imperial spies.
+* guile | {urgent} Name your price. Any price. | painted: {cold} There is no price for an Imperial spy.
+* mercy | {firm} Let my people walk away. | painted: {cold} Spies don't get to bargain.
+> fight som*2 | Break free as the ambush springs | 43-44
+$ fx shot
+~ {urgent} A sniper's shot cracked from the scaffolded rocket across the way, and Ghen and his troopers vaulted the railing.
+$ hadrian draw
+>>
+~ {dread} Not one diner so much as looked up. [pause] Then, all together, they rose in silence.
+painted: {menace3} I warned you. You have no idea what we are.
+= Highmatter | {awe} Olorin's blade springs from its hilt, pale blue as moonlight, its surface rippling like water.
+% The Painted Man's sexual insinuations and the opening reference to abuse are omitted. Violence is restrained.

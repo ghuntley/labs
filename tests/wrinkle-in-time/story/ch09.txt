@@ -1,0 +1,184 @@
+# 9 | IT | Father is found at last, but the mind that rules Camazotz is waiting.
+
+== column | The column
+set corridor
+music dread
+play meg c3
+cast cw charles c3b
+cast cal calvin c3c
+cast boy kid cell1
+cast dad father inside
+opt {"taken":"cw"}
+lead cw c4 c5
+follow cal
+explore Follow Charles Wallace to the cells
+go c4 | Look into the first cell
+132 n:dread/hushed, appalled horror | Behind a clear wall, the little boy from the street bounced his ball in perfect time, crying out with every bounce.
+132 taken:joke/cruel, hollow giggle | {laugh} After today, he will never wish to deviate again.
+done
+go c5 | The next cell
+! cam column
+132 n:wonder/slow, breathless anticipation | In the next cell stood a tall, transparent column. And inside it, a man.
+132 meg:joy/overjoyed cry | Father!
+! sfx thud
+! act meg hit
+133 cal:urgent/urgent warning | Careful! It's like glass. We can't get through.
+133 n:tender/tender, deeply moved | His hair was long, his beard touched with grey, like a castaway. But it was her father.
+! cam off
+133 taken:scorn/sneering, hollow mockery | My, he looks a mess, doesn't he?
+134 cal:tender/gentle and pained | He can't see us, Meg.
+134 meg:plead/distraught, voice cracking | Why? Why can't he?
+134 cal:think/gently working it out | It's like a peephole in a door, only backwards. We can see in, but he can't see out.
+134 n:grief/aching sorrow | He stood as if frozen in ice, near enough to touch and further away than ever.
+134 meg:plead/begging desperately | Charles, let me in to him!
+135 taken:cold/flat, cold ultimatum | Then do as I did. Go in to IT.
+135 meg:angry/angry disbelief | How does that save him?
+135 taken:cold/flat, chilling certainty | IT wants you, and IT will get you.
+done
+end
+game hold ariel | Free the spirit in the cloven pine
+pages 135-136
+cfg {"mode":"steady","time":8,"zone":0.26,"drift":1.0,"label":"Call","color":"#6ab0ff"}
+tip Calvin remembers Mrs. Who's hint. Hold the connection.
+cue 0.1 135 cal:whisper/hushed, searching recitation | For thou wast a spirit too delicate to act her earthy and abhorred commands.
+cue 0.5 136 cal:brave/impassioned, reaching out to him | You're like Ariel, trapped in the cloven pine. Come back to us, Charles!
+end
+talk
+! pose cw lie
+136 cal:weary/exhausted and defeated | He almost came back. I almost had him.
+136-137 cal:grief/broken, overwhelmed | Meg, they're asking too much of us.
+137 meg:surprise/sudden gasp of realization | Mrs. Who's glasses!
+! pose cw idle
+137 taken:angry/shrill, furious snarl | Give me those spectacles!
+end
+game fold glasses | Pass through the wall
+pages 137
+cfg {"stage":{"meg":"c5b","cal":"c5c"},"levels":2,"theme":"atoms"}
+tip Through Mrs. Who's glasses, shift the atoms until a way opens.
+cue 0.2 137 n:urgent/fast and breathless | She jammed the spectacles on and flung herself at the wall.
+end
+talk
+! gift used
+! fx pass
+! put meg inside2
+! put cw cell2
+! music home
+137-138 n:tender/overwhelmed with tender emotion | Cold darkness, and then she was in his arms. This was the moment she had waited for all those long years.
+138 meg:grief/sobbing with joy and relief | Oh, Father! Oh, Father!
+138 dad:surprise/stunned disbelief, then@What alarm | Meg! What are you doing here? Where's your mother?
+138 meg:fear/frightened confusion | Father, can't you see me?
+138 dad:sad/heavy and sorrowful | No, Meg.
+138-139 meg:urgent/hurried, pleading urgency | Here, take these. They're Mrs. Who's glasses. Please try them!
+! fx dark 1
+139 dad:wonder/scientific wonder turning to alarm | Extraordinary! I can almost see the atoms rearranging. Charles! Meg, what's happened to him?
+139 meg:urgent/rapid, urgent explanation | IT has him. We have to help him. You can walk through the walls!
+! move dad cell2b
+139 think:fear/fighting panic, shaky breath | He left me in the dark. Don't panic. Don't panic.
+140 dad:tender/steady, loving reassurance | I'm coming back for you, Meg. Hold on tight and don't be afraid.
+! fx dark 0
+! put dad cell2b
+! put meg cell2c
+140 n:hope/warm, steadfast trust | She clung to him through the icy dark, knowing he would never leave her behind.
+141 taken:cold/flat, ominous displeasure | IT is not pleased. Not pleased at all.
+141 think:hope/breathless, childlike hope | Father will fix everything now. Everything will be all right.
+! pose dad kneel
+141 dad:tender/achingly tender, reaching out | Charles Wallace. I'm your father. Look at me.
+141 taken:scorn/lazy, insolent drawl | Hi, Pop.
+142 dad:firm/stern fatherly rebuke | You will not speak to me that way.
+142 taken:scorn/sneering insolence | Come off it, Pop. You're not the boss around here.
+142 dad:cross/confused and stern | Go where?
+142 taken:cold/flat and hollow | To IT.
+142 dad:firm/alarmed, protective refusal | No. You can't take Meg there.
+! pose dad idle
+142-143 meg:plead/anguished pleading | That isn't Charles! IT is talking through him!
+143 dad:weary/heavy, exhausted resignation | He was only a baby when I left. I have seen IT myself. You know Meg couldn't hold out against IT.
+143 taken:cold/flat and imperious | Exactly. Come along. IT does not like to be kept waiting.
+! put cw c6
+! put meg c5
+! put dad c5b
+! put cal c5c
+end
+explore Follow them out
+go c6 | Catch up
+144 think:grief/crushed, disillusioned sorrow | I was so sure that once I found Father, everything would be all right.
+144 meg:angry/bitter, furious accusation | They betrayed us! They brought us here and abandoned us!
+144 cal:firm/cold and resolute | Give up if you want. I'm sticking with Charles.
+144 meg:shy/ashamed, then calling after him | I didn't mean it. Wait for me!
+done
+end
+
+== approach | The dome
+set camazotz dome
+music it
+play meg ave
+cast cw charles ave2
+cast cal calvin ave3
+cast dad father ave4
+follow cw cal dad
+explore Walk toward the glowing dome
+go dome | Approach the dome
+145 think:sad/hollow and lonely, thinking to herself | Nobody has come to help. Not even Father knows what to do.
+145 n:dread/ominous and awestruck | At the end of the street stood a dome wreathed in violet flame, its silver roof pulsing.
+145 think:plead/silent, desperate prayer | Do something, Father. Please. Save us.
+done
+end
+
+== dome | IT
+set dome
+music it
+play meg door
+cast cw charles a
+cast cal calvin b
+cast dad father c
+cast it brain dais
+opt {"taken":"cw"}
+talk
+! cam enter
+145 n:dread/heavy, oppressive, pulsing dread | Inside, a vast pulse seized her heart and lungs, beating for her.
+! cam off
+146 think:weary/numb and hollow | Charles is gone, and Father can't fix it. Surely nothing could be worse than this.
+end
+explore Step toward the dais
+go d | Look at what lies on the dais
+! put cw d2
+! put cal d3
+! put dad d4
+! cam it
+146 n:dread/mounting revulsion and horror | On the round dais lay a brain. A living brain, without a body, pulsing and commanding. IT.
+147 n:dread/icy horror | Beside it, Charles Wallace's eyes rolled slowly in his soft, round face.
+! cam off
+147 dad:urgent/shouting over a roar | Don't give in!
+147 cal:urgent/straining, shouting back | I won't! Help Meg!
+147 n:dread/pressing, suffocating tension | The dome was utterly silent, yet only a shout could be heard above the rhythm.
+147 think:firm/gritting her teeth, gathering strength | Mrs. Whatsit gave me my faults. Anger. Impatience. Stubbornness.
+done
+end
+game rhythm pulse | Breathe against IT
+pages 147-148
+cfg {"stage":{"meg":"d","cw":"d2","cal":"d5","dad":"d6"},"bpm":72,"beats":22,"mode":"off","label":"Defy"}
+tip Breathe against IT's pulse. Tap off the beat.
+cue 0.1 148 meg:angry/defiant chanting, then@No, frustrated | Georgie Porgie, pudding and pie! No, that's too easy. It falls right into the rhythm.
+cue 0.5 148 meg:brave/defiant, ringing declaration | We hold these truths to be self-evident, that all men are created equal!
+end
+talk
+148 taken:cold/flat, smug correction | But that is exactly what we have on Camazotz. Everybody exactly alike.
+148 meg:grand/triumphant, blazing conviction | No! Like and equal are not the same thing at all!
+149 dad:joy/proud, joyful shout | Good girl, Meg!
+149 think:firm/clinging fiercely to the thought | Like and equal are two entirely different things.
+149 it:cold/vast, cold and inhuman | If you destroy me, you destroy your little brother.
+149 think:fear/horrified realization | And all the children, and their mothers, and everyone in the city? Do they all live through IT?
+end
+game quiz elements | Keep your mind your own
+pages 150
+cfg {"stage":{"meg":"d","cw":"d2","cal":"d5","dad":"d6"},"time":10,"theme":"it"}
+tip Answer quickly before IT clouds your mind.
+ask 150 dad:urgent/urgent, rapid-fire | The periodic table, Meg! Hydrogen, helium, and then? | Lithium | Oxygen | Iron
+ask 150 dad:urgent/urgent encouragement | Keep going! Boron, carbon, nitrogen... | Oxygen | Neon | Gold
+ask 150 dad:urgent/alarmed, rapid-fire | Too rhythmical! What's the square root of five? | 2.236 | 2.5 | 3.162
+ask 150 dad:urgent/pressing, urgent | And the square root of seven? | 2.646 | 3.5 | 1.732
+end
+talk
+150 think:fear/fading, terrified | I can't hold on. It's getting in.
+150 cal:urgent/desperate shout | Tesser, sir! Tesser!
+! tesser dark
+end

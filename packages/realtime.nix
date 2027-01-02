@@ -197,6 +197,12 @@ buildNpmPackage {
     # Burn Vector's sortie clock and combat ledger.
     mkdir -p $out/games/afterburner/js
     cp ${../games/afterburner/js/rules.js} $out/games/afterburner/js/rules.js
+    # Ready Player One's world boss clock and save format.
+    mkdir -p $out/games/ready-player-one/core
+    cp ${../games/ready-player-one/core/live.js} $out/games/ready-player-one/core/live.js
+    # Eisenhorn's Conclave rules and checkpoint format.
+    mkdir -p $out/games/eisenhorn/core
+    cp ${../games/eisenhorn/core/net.js} $out/games/eisenhorn/core/net.js
     # X-Wing Squadron's shared battle runs identically offline and on the hub.
     xw=$out/games/xwing/core
     mkdir -p "$xw"
@@ -209,6 +215,22 @@ buildNpmPackage {
     # Snow Crash's shared uplink and race referee run identically offline and on the hub.
     mkdir -p $out/games/snow-crash/core
     cp ${../games/snow-crash/core/net.js} $out/games/snow-crash/core/net.js
+    # Neuromancer's shared link and co-op raid rules.
+    mkdir -p $out/games/neuromancer/core
+    cp ${../games/neuromancer/core/net.js} $out/games/neuromancer/core/net.js
+    # Hammer's Slammers regiment net and joint operation rules.
+    mkdir -p $out/games/hammers-slammers/core
+    cp ${../games/hammers-slammers/core/net.js} $out/games/hammers-slammers/core/net.js
+    # The Player of Games: Azad rules and opponents run identically offline and on the hub.
+    pog=$out/games/player-of-games/core
+    mkdir -p "$pog"
+    cp ${../games/player-of-games/core/azad.js} "$pog/azad.js"
+    cp ${../games/player-of-games/core/ai.js} "$pog/ai.js"
+    cp ${../games/player-of-games/core/net.js} "$pog/net.js"
+    cp ${../games/player-of-games/core/save.js} "$pog/save.js"
+    # Slaughterhouse-Five's shared glow and page referee run identically offline and on the hub.
+    mkdir -p $out/games/slaughterhouse-five/core
+    cp ${../games/slaughterhouse-five/core/net.js} $out/games/slaughterhouse-five/core/net.js
     # The Matrix referees its broadcast, sparring and siege with the browser's rules.
     mkdir -p $out/games/the-matrix/core
     cp ${../games/the-matrix/core/net.js} $out/games/the-matrix/core/net.js
@@ -251,6 +273,16 @@ buildNpmPackage {
     cp ${../games/rts-revival/core/nav.js} "$tide/nav.js"
     cp ${../games/rts-revival/core/sim.js} "$tide/sim.js"
     cp ${../games/rts-revival/core/wire.js} "$tide/wire.js"
+    # Foundation's shared Galaxy runs identically offline and on the hub.
+    fnd=$out/games/foundation/core
+    mkdir -p "$fnd"
+    cp ${../games/foundation/core/tuning.js} "$fnd/tuning.js"
+    cp ${../games/foundation/core/galaxy.js} "$fnd/galaxy.js"
+    cp ${../games/foundation/core/sim.js} "$fnd/sim.js"
+    cp ${../games/foundation/core/codec.js} "$fnd/codec.js"
+    cp ${../games/foundation/core/convocation.js} "$fnd/convocation.js"
+    cp ${../games/foundation/core/net.js} "$fnd/net.js"
+    cp ${../games/foundation/core/save.js} "$fnd/save.js"
     # Princess Flickerbeams runs the same expedition on the hub and offline.
     beams=$out/games/flickerbeams/js
     mkdir -p "$beams"
@@ -306,6 +338,17 @@ buildNpmPackage {
     # Freeflow's referee for live duels and co-op waves.
     mkdir -p $out/games/freeflow/js
     cp ${../games/freeflow/js/referee.js} $out/games/freeflow/js/referee.js
+    # Anathem's Periklyne referee, answer key and checkpoint format.
+    an=$out/games/anathem/core
+    mkdir -p "$an"
+    cp ${../games/anathem/core/net.js} "$an/net.js"
+    cp ${../games/anathem/core/arena.js} "$an/arena.js"
+    cp ${../games/anathem/core/deck.js} "$an/deck.js"
+    cp ${../games/anathem/core/field.js} "$an/field.js"
+    cp ${../games/anathem/core/powers.js} "$an/powers.js"
+    cp ${../games/anathem/core/save.js} "$an/save.js"
+    cp ${../games/anathem/core/tuning.js} "$an/tuning.js"
+    cp ${../games/anathem/core/util.js} "$an/util.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

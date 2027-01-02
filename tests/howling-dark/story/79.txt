@@ -1,0 +1,37 @@
+# 79 | Departure | 646-650
+: Reunite with your friends and part with one of them.
+^ {calm} The hour came to leave, and I found I did not want to go alone.
+@ hangar | ISV Sieglinde, boarding umbilical
++ valka
+> talk valka | Ask Valka to come | 646-647
+valka: {awe} The Sollan Emperor himself?
+valka: {nervous} I'm not sure I can come. Forum. My implants.
+hadrian: {warm} You're Tavrosi. No one would dare. Only go easy on the witchcraft.
+valka: {joke} Oh! Sorry. Your bad side?
+hadrian: {tender} Come anyway.
+valka: {happy} All right.
+> talk pallino | Greet the Red Company | 647-648
+pallino: {joke} Look at you two! About time!
+elara: {wry} It's not new, dear. You just weren't paying attention.
+siran: {joke} A knight now? Don't expect me to bow.
+crim: {joke} Corvo's haggling with the Legion over the ship. God help them.
+hadrian: {joke} Call me sir and I'll knock you flat.
+ilex: {joke} Wouldn't dream of it, sir.
+~{warm} My friends. I didn't deserve them. Perhaps none of us ever does.
++ none
+> talk switch | Face Switch | 648-650
+hadrian: {cold} William.
+switch: {plead} I should have been there. I'm sorry. I want to come with you.
+hadrian: {bitter} No. You got them killed.
+switch: {plead3} That isn't fair. I thought you'd die on Vorgossos!
+hadrian: {angry3} I did die, Switch! We nearly had peace, and you sold me out to save yourself!
+hadrian: {grief} I counted you my friend.
+switch: {grief} I am your friend.
+? {grief1} These would be my last words to him.
+* valor | {cold} Not anymore. Go. | ~{cold} My hand shook, but I held it out.
+* mercy | {sad} I can't forgive you. Not now. | ~{sad} Perhaps nothing about it was fair.
+.
+switch: {sad} Where should I go?
+hadrian: {cold} Wherever you like.
+~{grief slow} Behind the sealed door I sank down and wept for all of them.
+= The Mistral | {sad} Left behind with the fleet. The faster Schiavona would carry us to Forum.

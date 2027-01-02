@@ -1,0 +1,213 @@
+# 8 | Like the Moon
+
+== campbell | barn | February 1945 | Slaughterhouse Five | Derby's finest moment | 1041-1055 | me=billy.t2
++ campbell@a derby@d
+~tell Two days before the end, Howard Campbell came recruiting for his Free American Corps, in a cowboy hat and a uniform of his own design.
+~wry Billy had heartburn from too much syrup, and saw him through tears.
+> go mid | Hear the recruiter out
+campbell~proud Blue for the American sky. White for the race that built the nation. Red for the blood of patriots.
+campbell~smug Join us and eat steak and pie. You'll have to fight the Communists sooner or later.
+~tell There are almost no characters or confrontations in this story, because war discourages people from being characters.
+! move derby b
+! pose derby fight
+~proud But old Derby became one now.
+derby~angry You're a snake! No. A snake can't help what it is. You're lower than a snake, lower than a rat!
+derby~proud There's not a man here who wouldn't die for freedom and justice and fair play for all!
+derby~firm Americans and Russians together will crush the disease of Nazism!
+! sfx siren
+~solemn Then the sirens of Dresden began to wail.
+// Campbell recruits; Derby answers him.
+
+== shelter | locker | February 1945 | The meat locker | Nothing happened that night | 1056-1059 | me=billy.t2
++ campbell@a guard@b derby@s2
+~tell They sheltered in a meat locker carved from living rock. Candlelight, whitewash, a few carcasses on hooks.
+> use s1 | Brush off a bench and sit
+! warp me s1
+campbell~sad My wife, Resi North, the actress. Killed entertaining the troops in the Crimea.
+~flat So it goes.
+~solemn Nothing happened that night. The next night, the city would die.
+* _ | The toll | ~solemn The novel gives a hundred and thirty thousand dead. Historians today put the number near twenty-five thousand. So it goes.
+// The first shelter. The death toll is given with the modern estimate.
+
+== blame | rumpus | 1968 | Ilium | Who Barbara blames | 1059-1065 | me=billy.r at=desk lock=1
++ barbara@a
+barbara~angry You know who I could just kill? That Kilgore Trout!
+> use barbara | Hear her out
+~tell Trout had written perhaps seventy-five novels. None made money. He lived in a basement and bossed newspaper boys.
+// Barbara blames Trout.
+
+== alley | suburb:alley | 1964 | An alley in Ilium | Kilgore Trout | 1066-1092 | me=billy
++ trout@a pgirl@b pboy@c
+trout~shout Get off your butts and sell the Sunday edition! Top seller wins a week on Martha's Vineyard!
+pgirl~excited Mister Trout, if I win, can I bring my sister?
+trout~disgust Hell no! You think money grows on trees?
+pboy~firm I quit. Long hours, lousy pay.
+trout~bitter Millionaires started out carrying papers!
+pboy~smug Yeah, and I bet they quit after a week.
+! gone pboy
+! sfx bark
+~wry Now Trout had to walk the route himself, and he was terrified of dogs.
+> use trout | Approach Kilgore Trout
+billy~nervous Are you Kilgore Trout? The writer?
+trout~confused The what?
+billy~confused There's a writer named Kilgore Trout. Never heard of him?
+trout~sad Nobody ever did.
+* _ | The money tree | ~wry Trout once wrote about a tree that grew money. People killed each other around its roots and made good fertilizer.
+* _ | The Gutless Wonder | ~bitter Another Trout book: a robot drops burning jelly on people and nobody minds. They only object to his bad breath.
+// Meeting Kilgore Trout.
+
+== route | suburb:route | 1964 | Ilium | One fan letter | 1093-1103 | me=billy
++ trout@a
+! follow trout
+~warm Billy helped deliver the papers. Trout had never met a fan.
+> all h3 h4 h5 | Deliver the papers
+@h3
+trout~bitter All these years, opening the window and making love to the world.
+@h4
+trout~wry Fan letters? One. Some lunatic said I should be President of the World.
+@h5
+billy~warm That was my friend Eliot Rosewater. A grown man, an Army captain.
+trout~joke He writes like a fourteen-year-old.
+@end
+billy~warm Come to our anniversary party. It's in two days.
+// The paper route.
+
+== party | living:party | 1964 | Ilium | A real author | 1103-1125 | me=billy
++ trout@a maggie@b valencia@c
+~joke At the party Trout gobbled canapés and was a sensation, though nobody had read him.
+> use maggie | Listen in on Trout
+maggie~nervous I'm afraid I don't read as much as I should.
+trout~joke We're all afraid of something. I'm afraid of cancer, rats and Dobermans.
+maggie~curious What's the most famous thing you wrote?
+trout~smug A funeral for a great French chef. The mourners sprinkle him with parsley and paprika.
+maggie~curious Did that really happen?
+trout~firm Of course! Writing things that didn't happen is fraud.
+trout~menace And God's listening too. On Judgment Day, if you've been bad, you burn forever. It never stops hurting.
+! pose trout laugh
+! sfx laugh
+* _ | The star sapphire | ~tell In Billy's pocket was an anniversary gift, a star sapphire ring worth eight hundred dollars.
+// Trout teases Maggie White.
+
+== quartet | living:party | 1964 | Ilium | That old gang | 1126-1146 | me=billy at=mid enter=cut
++ feb@q1:sing feb2@q2:sing feb3@q3:sing feb4@q4:sing valencia@near trout@near3 maggie@b
+lion~joy A toast to Billy and Valencia! Eighteen happy years!
+~tell The Febs sang a farewell to old friends, sliding from sour chords to unbearably sweet ones.
+~sad Billy had never had an old gang of his own. He missed one anyway.
+> focus 5 chords | Hold yourself together through the chords
+! fx shake
+~fear Billy's mouth filled with the taste of lemonade. His face twisted as if on a rack.
+valencia~fear Billy! Are you all right? You look like you've seen a ghost.
+trout~curious Let me guess. You saw through a time window.
+valencia~confused A what?
+trout~smug He suddenly saw the past, or the future. Am I right?
+billy~dazed No. Really, I'm okay.
+~confused For years he'd believed he had no secrets from himself. Now he knew there was a big one.
+> use valencia | Give Valencia her present
+valencia~joy For me? Oh my God! Thank you, thank you!
+maggie~awe She's already got the biggest diamond I ever saw outside a movie.
+* _ | Cufflinks | ~wry The old denture lay in his cufflink box, beside Roman coins and tiny working roulette wheels.
+// The quartet upsets Billy; the ring.
+
+== mirror | living:party | 1964 | Ilium | Standing on thin air | 1147-1166 | me=billy at=c enter=cut
++ trout@a feb@q1:sing feb2@q2:sing feb3@q3:sing feb4@q4:sing
+! follow trout
+trout~curious Ever put a dog on a mirror? He looks down, thinks he's standing on air, and jumps a mile. That's how you looked.
+feb~sad Eleven cent cotton and forty cent meat, how in the world can a poor man eat?
+> go upstairs | Escape upstairs
+billy~firm Please. Don't follow me.
+// Trout shadows Billy.
+
+== robert | bath | 1964 | Ilium | Hello, son | 1167-1170 | me=billy
++ robert.t@s1
+robert~nervous Dad?
+> use light | Turn on the light
+~joke Seventeen-year-old Robert sat in the dark wearing a brand new pink electric guitar he would never learn to play.
+billy~calm Hello, son.
+// Robert and his guitar.
+
+== remember | bedroom:nap | 1964 | Ilium | A shimmering memory | 1171-1172 | me=billy music=eerie
++ spot@dog:lie
+> use controls | Lie down and think
+! warp me bed
+! sfx hum
+~warm Good old Spot was still alive then. The vibrating bed drove him out from under it.
+> memory 4 | Search for the memory
+~dreamy Billy didn't travel there. He remembered it, shimmering.
+// Billy remembers.
+
+== raid | locker:raid | February 13, 1945 | The meat locker | Giant footsteps | 1173-1177 | me=billy.t2 at=s1 lock=1 quiet=1
++ dguard@a arch@b gluck@c gboy@d
+~solemn Down in the meat locker on the night Dresden was destroyed. Above, sounds like giants walking.
+> still 6 raid | Wait out the night
+@0
+~solemn Those were strings of high explosive bombs. Down here, only a dusting of whitewash fell.
+@1
+~grief The other guards had gone home to their families. They were all being killed.
+@2
+! move dguard exit
+~grief Now and then a guard climbed the stairs to look. The whole city was one flame.
+@end
+~flat So it goes.
+// The firebombing, heard from below.
+
+== moon | stockyard:ruin | February 14, 1945 | Dresden | A silent quartet | 1178-1181 | me=billy.t2 at=hatch2 quiet=1
++ dguard@q1:gaze arch@q2:mourn gluck@q3:gaze gboy@q4:mourn
+~solemn At noon the next day they came up. The sky was black. The sun was a small angry pinhead.
+~grief Dresden was like the moon. Nothing but minerals. Everyone else was dead.
+> look q2 | Look at the four guards
+~sad Their mouths opened and closed with nothing to say. They looked like a silent film of a barbershop quartet.
+~whisper So long forever, old friends.
+// Emerging into the ruins.
+
+== story | zoo:eve | 1968 | Tralfamadore | Tell me a story | 1182-1186 | me=billy.z at=s1 lock=1
++ montana@s2
+montana~tender Tell me a story, Billy boy.
+> use montana | Tell her about Dresden
+billy~solemn Dresden was destroyed on the night of February thirteenth, 1945.
+billy~sad The four guards just stood there with their mouths open, like a barbershop quartet.
+montana~sad Oh, Billy.
+billy~sad The stones had fallen into low, smooth curves. It was like the moon.
+* crib | Expecting | ~tell Montana was six months pregnant. The nearest strawberries were millions of light years away.
+// Billy tells Montana.
+
+== crossing | ruins | February 1945 | The ruins of Dresden | Across the moon | 1187-1192 | me=billy.t2 quiet=1
++ dguard@a derby@b
+! follow derby
+dguard~weary No food. No water. Form ranks of four. We must cross.
+~solemn To survive they had to climb curve after curve of rubble.
+> follow dguard main to=0.5 | Cross the ruins
+@1
+~weary Up close the curves were jagged, hot and shifting. Nobody spoke. There was nothing right to say.
+@end
+~cold Anyone still moving was a flaw in the design.
+! show f0 f1
+! sfx flyby
+> dodge 4 strafe | Take cover from the planes
+~solemn American fighters strafed them and missed. Others by the river were hit. So it goes.
+~bitter The idea was to hasten the end of the war.
+// Crossing the moonscape; strafing.
+
+== inn | spring:night | February 1945 | Outside Dresden | An inn still open | 1193-1194 | me=billy.t2 music=lament quiet=1
++ dguard@b
+~tell At nightfall they reached a suburb untouched by fire, and an inn that was open for business.
+> follow dguard main | Walk to the inn
+~tender A blind innkeeper, his wife and two daughters knew Dresden was gone. Still they had polished the glasses, wound the clocks, and waited.
+// The inn outside the city.
+
+== guests | inn | February 1945 | Outside Dresden | Are more coming? | 1195-1200 | me=billy.t2 quiet=1
++ innkeeper@a innwife@b inngirl@c dguard@d
+innkeeper~curious Have you come from the city? Are more people coming?
+dguard~grief On the road we took, we saw no one alive.
+> use table | Accept a little soup
+innkeeper~warm You may sleep in my stable tonight. There is soup, a little coffee, some beer.
+innwife~tender Sit. Eat while it's warm.
+* clock | Wound clocks | ~calm The clocks ticked on. The fires crackled.
+// The innkeeper's question.
+
+== goodnight | inn:stable | February 1945 | The stable | Sleep well | 1200-1201 | me=billy.t2 quiet=1
++ innkeeper@a
+> use bed | Lie down in the straw
+! warp me bed
+innkeeper~tender Gute Nacht, Amerikaner. Schlaft gut.
+~whisper Good night, Americans. Sleep well.
+// The innkeeper says good night.

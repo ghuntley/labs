@@ -1,0 +1,93 @@
+# Short lines heard during play. key | speaker | mood | text
+# r.<who>.claim when a rival beats you to a source, .won when the rival prevails, .lost when you do.
+r.jesry.claim | jesry | smug | Too slow, Raz.
+r.jesry.won | jesry | smug | As expected. Try to keep up next time.
+r.jesry.lost | jesry | surprise | Huh. Not bad. Don't let it go to your head.
+r.ala.claim | ala | proud | Already covered that one.
+r.ala.won | ala | smug | Organization wins. Every time.
+r.ala.lost | ala | respect | Fine. You earned that one.
+r.arsibalt.claim | arsibalt | eager | Ah, I believe I reached this first!
+r.arsibalt.won | arsibalt | joy | Oh, splendid! Diligence rewarded.
+r.arsibalt.lost | arsibalt | warm | Well reasoned, my friend. Truly.
+r.tulia.claim | tulia | jokey | I got here before you.
+r.tulia.won | tulia | joy | That was fun. Again sometime?
+r.tulia.lost | tulia | warm | Nicely done. I mean it.
+r.lio.claim | lio | flat | Flanked you.
+r.lio.won | lio | proud | Superior positioning. That's all it was.
+r.lio.lost | lio | respect | Good maneuver. I'll study that.
+r.spelikon.claim | spelikon | cold | Noted for the record.
+r.spelikon.won | spelikon | cold | The record speaks for itself.
+r.spelikon.lost | spelikon | scorn | Adequate. Barely.
+r.gredick.claim | gredick | stern | I was here first.
+r.gredick.won | gredick | smug | Nobody slips past the Master of the Keys.
+r.gredick.lost | gredick | weary | Off you go, then.
+r.barb.claim | barb | eager | I already know that one!
+r.barb.won | barb | excited | I won! That was easy.
+r.barb.lost | barb | angry | That result is statistically unlikely!
+r.trestanas.claim | trestanas | cold | You are late.
+r.trestanas.won | trestanas | cold | Discipline prevails, as it should.
+r.trestanas.lost | trestanas | scorn | Do not mistake luck for merit.
+r.fid.claim | fid | eager | Found it first!
+r.fid.won | fid | joy | I actually won!
+r.fid.lost | fid | warm | Good one. You got me.
+r.yul.claim | yul | warm | Beat you to it, friend.
+r.yul.won | yul | jokey | That's how we do it out here.
+r.yul.lost | yul | respect | Not bad for a clock winder.
+r.crade.claim | crade | smug | I told you I knew the way.
+r.crade.won | crade | proud | You should have followed me from the start.
+r.crade.lost | crade | scorn | Hmph. This proves nothing.
+r.brajj.claim | brajj | cold | Mine.
+r.brajj.won | brajj | cold | Survival favors the quick.
+r.brajj.lost | brajj | scorn | Enjoy it while it lasts.
+r.sammann.claim | sammann | dry | Already indexed.
+r.sammann.won | sammann | wry | Information wants to be found. By me.
+r.sammann.lost | sammann | respect | Impressive, for an avout.
+r.landasher.claim | landasher | warm | This one's mine, friend.
+r.landasher.won | landasher | joy | A fine contest. Come, have a drink.
+r.landasher.lost | landasher | warm | Well played. Orithena salutes you.
+r.spry.claim | spry | jokey | Keep up!
+r.spry.won | spry | joy | I know these paths better than you.
+r.spry.lost | spry | warm | You learn fast.
+r.emman.claim | emman | eager | Got there first.
+r.emman.won | emman | proud | Score one for the engineer.
+r.emman.lost | emman | wry | All right, you win this round.
+r.vell.claim | vell | sly | I believe this was always mine.
+r.vell.won | vell | smug | History will remember it my way.
+r.vell.lost | vell | sly | Enjoy your version. For now.
+r.vell.power | vell | sly | Let me change the subject.
+r.ostrey.claim | ostrey | smug | Allow me to reframe that.
+r.ostrey.won | ostrey | smug | The better story always wins.
+r.ostrey.lost | ostrey | scorn | A temporary misreading.
+r.ostrey.power | ostrey | sly | But surely the real question is elsewhere.
+r.imre.claim | imre | calm | I saw this coming.
+r.imre.won | imre | calm | The path led here all along.
+r.imre.lost | imre | respect | You chose your path well.
+r.imre.power | imre | resolve | Another way opens.
+r.tavener.claim | tavener | calm | As foreseen.
+r.tavener.won | tavener | proud | Foresight carries the day.
+r.tavener.lost | tavener | respect | Well reasoned.
+r.tavener.power | tavener | resolve | One step through, and ahead.
+
+# The Periklyne
+a.gather | choir | solemn | Rhetors. Incanters. Take your places in the Periklyne.
+a.study | choir | command | Let the study begin!
+a.dialog | choir | solemn | And now, Dialog.
+a.win1 | choir | triumph | The Rhetors prevail!
+a.win2 | choir | triumph | The Incanters prevail!
+a.draw | choir | wry | Neither side yields. A stalemate.
+a.revise.1 | lodoghir | smug | I think you'll find that was ours all along.
+a.revise.2 | corlandin | sly | Permit me a small correction to the record.
+a.misdirect.1 | lodoghir | sly | But is that really the question?
+a.misdirect.2 | vell | sly | Oh, look over there.
+a.foresee.1 | jad | calm | I see where this leads.
+a.foresee.2 | paphlagon | wonder | The paths unfold before us.
+a.shift.1 | jad | resolve | Forward, by another way.
+a.shift.2 | haligastreme | command | Through the gap, now!
+a.claim.1 | ostrey | smug | Claimed for the Rhetors.
+a.claim.2 | imre | calm | The Incanters hold this one.
+
+# The turning point
+turn | narrator | solemn | Two tendencies. One would change the past. The other would steer the future. Where do you stand?
+chosen.1 | lodoghir | smug | Welcome, Rhetor. The past is ours to write.
+chosen.2 | jad | solemn | Then walk with the Incanters, and choose with care.
+end | narrator | tender | Here the line is drawn across the leaf.

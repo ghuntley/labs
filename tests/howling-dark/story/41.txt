@@ -1,0 +1,33 @@
+# 41 | The Tree of Life | 329-338
+: Cross the nursery of clones and battle its monstrous keeper.
+@ nursery | The clone nursery
++ valka
+> here | Look up at the hanging pods | 329-331
+valka: {fear} Hadrian. Are those...?
+hadrian: {dread} Clones. Every one of them is him.
+valka: {nervous} Surely they're his clients.
+hadrian: {cold} No. The clients' clones are raised. These are kept waiting.
+= The tree of pods | {fear} Glass vessels hang like fruit from branching arches. Each face carries some echo of Kharn Sagara.
+> sneak guard*1 | Creep past the singing | 331-332
+calvert/off: {sly slow} Build it up with iron and steel, iron and steel, my fair lady.
+& valka: {whisper} What is that thing?
+>>
+$ fx alarm
+calvert: {angry} Intruders! Intruders in my Garden!
+> boss calvert | Fight the Exalted keeper | 332-337
+calvert: {menace3} You've come for the children! You'll leave through the rendering vats!
+& valka: {shout} The joints, Hadrian! Strike the joints!
+& calvert: {mock} Stand still, little man!
+>>
+calvert: {mock} Oh, you're amusing. Perhaps the Master will let me take you apart.
+calvert: {shout} Get out of my head, woman!
+$ fx boom
+~{fear} Valka fired into the pods above. Glass rained down, and the keeper turned on her in fury.
+> talk suzuha | Face the newcomers | 337-338
+suzuha: {cold} Father Calvert, what is this?
+calvert: {angry} Intruders, child. They killed two of your siblings.
+suzuha: {firm} Impossible. They would never allow it. Who are you?
+hadrian: {firm} Hadrian. And who asks?
+suzuha: {proud} I am Kharn Sagara.
+= Adamant hide | {firm} Even highmatter skids off the keeper's plating. Only the joints are common steel.
+% Gore and Calvert's implied sexual threats are omitted.

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ready Player One · The Hunt for Halliday's Egg</title>
+<meta name="description" content="A fully voiced open-world MMORPG through the whole of Ready Player One. Forty chapters, three keys, three gates and shared world bosses.">
+<meta name="theme-color" content="#070a14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/michroma.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=6980bf37">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"three":"../skyspine/vendor/three.module.min.js",
+"./core/arcade.js":"./core/arcade.js?v=ccd4e8ea",
+"./core/bot.js":"./core/bot.js?v=a6e1d671",
+"./core/build.js":"./core/build.js?v=4cf19542",
+"./core/data.js":"./core/data.js?v=608b829f",
+"./core/dsl.js":"./core/dsl.js?v=dd093e46",
+"./core/game.js":"./core/game.js?v=6f8f7fbc",
+"./core/layout.js":"./core/layout.js?v=cd15b16f",
+"./core/live.js":"./core/live.js?v=efe37685",
+"./core/lore.js":"./core/lore.js?v=d4a279ce",
+"./core/models.js":"./core/models.js?v=a82d931d",
+"./core/script.js":"./core/script.js?v=a5080932",
+"./core/sim.js":"./core/sim.js?v=18dad2b0",
+"./core/story.js":"./core/story.js?v=5c8edce5",
+"./core/story1.js":"./core/story1.js?v=a6b62cb0",
+"./core/story2.js":"./core/story2.js?v=52b2a740",
+"./core/story3.js":"./core/story3.js?v=94f03d5a",
+"./core/tuning.js":"./core/tuning.js?v=08f17e5c",
+"./core/util.js":"./core/util.js?v=c5f99a07",
+"./core/zones.js":"./core/zones.js?v=8ae522e3",
+"./core/zones1.js":"./core/zones1.js?v=b567367c",
+"./core/zones2.js":"./core/zones2.js?v=c405fbf6",
+"./core/zones3.js":"./core/zones3.js?v=55eeff20",
+"./js/audio.js":"./js/audio.js?v=1f080bc8",
+"./js/cabinet.js":"./js/cabinet.js?v=14f6b37a",
+"./js/cues.js":"./js/cues.js?v=cd8ee8ee",
+"./js/gfx/aging.js":"./js/gfx/aging.js?v=666dcf1e",
+"./js/gfx/arch.js":"./js/gfx/arch.js?v=f8132eb5",
+"./js/gfx/art.js":"./js/gfx/art.js?v=579d56c4",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=0b63e0df",
+"./js/gfx/atmos.js":"./js/gfx/atmos.js?v=4fa11aa6",
+"./js/gfx/beard.js":"./js/gfx/beard.js?v=43f71819",
+"./js/gfx/beast.js":"./js/gfx/beast.js?v=71ddefb4",
+"./js/gfx/clutter.js":"./js/gfx/clutter.js?v=a81c1314",
+"./js/gfx/figure.js":"./js/gfx/figure.js?v=62ce4421",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=6f827ec2",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=37d81d3c",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=6ee0bb3e",
+"./js/gfx/manifest.js":"./js/gfx/manifest.js?v=a36bce06",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=530ff201",
+"./js/gfx/nature.js":"./js/gfx/nature.js?v=be5e7c4e",
+"./js/gfx/post.js":"./js/gfx/post.js?v=53de554a",
+"./js/gfx/range.js":"./js/gfx/range.js?v=be786a49",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=031c36aa",
+"./js/gfx/rig.js":"./js/gfx/rig.js?v=ca80c587",
+"./js/gfx/siege.js":"./js/gfx/siege.js?v=62ac345e",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=7d95003a",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=6ed83403",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=d5be051a",
+"./js/gfx/world.js":"./js/gfx/world.js?v=654d33c9",
+"./js/hud.js":"./js/hud.js?v=77c5e70a",
+"./js/icons.js":"./js/icons.js?v=22a8de9c",
+"./js/input.js":"./js/input.js?v=32fa96dc",
+"./js/live.js":"./js/live.js?v=ff3e3409",
+"./js/main.js":"./js/main.js?v=f6f78a19",
+"./js/synth.js":"./js/synth.js?v=6b3166e3",
+"./js/trailer.js":"./js/trailer.js?v=7c31eeaa",
+"./js/ui.js":"./js/ui.js?v=cd2a1e5c",
+"./js/view.js":"./js/view.js?v=69e28cd3",
+"./js/voice-index.js":"./js/voice-index.js?v=5ba0c73e",
+"./js/voice.js":"./js/voice.js?v=734c4b8c"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=f6f78a19"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="hudc" aria-hidden="true"></canvas>
+  <div id="veil"></div>
+  <div id="deathveil" hidden></div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move stick"><i></i></div></div>
+    <div id="lookzone"></div>
+    <div id="pads">
+      <button data-act="attack" class="fight" aria-pressed="false" aria-label="Attack"><i data-icon="sword"></i></button>
+      <button data-act="shoot" class="fight" aria-pressed="false" aria-label="Ranged bolt"><i data-icon="bolt"></i></button>
+      <button data-act="dodge" class="fight" aria-pressed="false" aria-label="Dodge"><i data-icon="dodge"></i></button>
+      <button data-act="jump" aria-pressed="false" aria-label="Jump"><i data-icon="jump"></i></button>
+      <button data-act="heal" class="fight" aria-pressed="false" aria-label="Heal"><i data-icon="heal"></i><b></b></button>
+      <button data-act="a0" class="fight ab" aria-pressed="false" aria-label="Ability 1"><i></i><b></b></button>
+      <button data-act="a1" class="fight ab" aria-pressed="false" aria-label="Ability 2"><i></i><b></b></button>
+      <button data-act="a2" class="fight ab" aria-pressed="false" aria-label="Ability 3"><i></i><b></b></button>
+      <button data-act="a3" class="fight ab" aria-pressed="false" aria-label="Ability 4"><i></i><b></b></button>
+      <button data-act="a4" class="fight ab" aria-pressed="false" aria-label="Ability 5"><i></i><b></b></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="play-ui">
+      <div class="dock" id="d-tl">
+        <section id="hero">
+          <div id="lvl" title="Level">3</div>
+          <div class="gauges">
+            <div class="bar hp"><i id="hplag"></i><i id="hpbar"></i><span id="hpv"></span></div>
+            <div class="bar en"><i id="enbar"></i></div>
+            <div class="bar xp"><i id="xpbar"></i></div>
+            <div id="wallet"><span id="credits"></span><span id="score"></span><span id="heronum"></span></div>
+          </div>
+        </section>
+        <section id="quest">
+          <div id="qch" class="lbl"></div>
+          <div id="qtitle"></div>
+          <div id="qtext"></div>
+          <div id="qmeta"><span id="qcount"></span><span id="qdist"></span></div>
+          <button id="qgo" hidden></button>
+          <div id="side" hidden><div id="stitle"></div><div id="stext"></div></div>
+          <button id="raidbox" hidden><span class="lbl" id="raidlbl"></span><b id="raidname"></b><span class="bar"><i id="raidbar"></i></span><small id="raidsub"></small></button>
+        </section>
+      </div>
+      <div class="dock" id="d-tr">
+        <section id="topright">
+          <div class="row"><button id="net" class="pill" title="Players">Solo</button><button id="pause" class="icon" aria-label="Menu" title="Menu (Esc)"><i data-icon="menu"></i></button></div>
+          <canvas id="minimap" width="200" height="200" aria-hidden="true"></canvas>
+          <div id="zonename"></div>
+          <nav id="quick" aria-label="Panels">
+            <button class="icon" data-panel="map" aria-label="Star map" title="Star map (M)"><i data-icon="map"></i></button>
+            <button class="icon" data-panel="hero" aria-label="Character" title="Character (I)"><i data-icon="hero"></i></button>
+            <button class="icon" data-panel="journal" aria-label="Journal" title="Journal (L)"><i data-icon="book"></i></button>
+            <button class="icon" data-panel="emote" aria-label="Emotes" title="Emotes (B)"><i data-icon="chat"></i></button>
+          </nav>
+          <ol id="party" aria-label="Players"></ol>
+        </section>
+        <div id="toasts" class="keep" aria-live="polite"></div>
+      </div>
+      <div class="dock" id="d-tc">
+        <section id="boss" hidden><div id="bossname"></div><div class="bar"><i id="bosslag"></i><i id="bossbar"></i></div><div id="bossmove"></div></section>
+        <section id="focus" hidden><b id="fname"></b><small id="fsub"></small><div class="bar"><i id="flag"></i><i id="fbar"></i></div></section>
+        <div id="nums" aria-hidden="true"></div>
+        <div id="death" class="keep" hidden><h2>Avatar destroyed</h2><p id="deathwhy"></p></div>
+        <div id="banner" class="keep"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      </div>
+      <div class="dock" id="d-bc">
+        <div id="caption" aria-live="polite"><b></b><span></span></div>
+        <div id="hint"></div>
+        <div id="warn" role="status"></div>
+        <div id="channel" hidden><span id="chtext"></span><div class="bar"><i id="chbar"></i></div></div>
+        <button id="prompt" hidden><kbd id="pkey">E</kbd><span id="ptext"></span></button>
+        <section id="actionbar" aria-label="Abilities"></section>
+      </div>
+      <div class="dock" id="d-br"><div id="extras"></div></div>
+    </div>
+
+    <section id="talk" hidden aria-label="Conversation">
+      <div id="talkbox" role="button" tabindex="0" aria-label="Continue">
+        <div id="who"><span id="whoname"></span><small id="whocall" hidden>Incoming call</small></div>
+        <p id="line" aria-live="polite"><span id="lineon"></span><span id="lineoff"></span></p>
+        <div class="bar"><i id="linebar"></i></div>
+      </div>
+      <div id="talkctl">
+        <button id="t-menu" class="icon" aria-label="Menu" title="Menu (Esc)"><i data-icon="menu"></i></button>
+        <button id="t-replay" class="icon" aria-label="Replay line" title="Replay line (R)"><i data-icon="replay"></i></button>
+        <button id="t-auto" aria-pressed="true" title="Advance automatically (A)">Auto</button>
+        <button id="t-skip" title="Skip conversation (X)">Skip</button>
+        <button id="t-next" class="primary">Next</button>
+      </div>
+    </section>
+    <button id="pause2" class="icon" aria-label="Menu" title="Menu (Esc)" hidden><i data-icon="menu"></i></button>
+
+    <section id="ask" hidden aria-label="Choice">
+      <div class="card">
+        <div id="askhead">
+          <div class="row between"><div id="asktitle" class="lbl"></div><div id="askmeta"></div></div>
+          <div id="askwho"></div>
+          <p id="askq"></p>
+        </div>
+        <div id="askopts"></div>
+      </div>
+    </section>
+
+    <section id="card" hidden aria-label="Chapter complete">
+      <div class="card">
+        <div id="ckicker" class="lbl"></div>
+        <h2 id="ctitle"></h2>
+        <p id="csum"></p>
+        <div id="ckeys"></div>
+        <dl id="cstats"></dl>
+        <div id="cperks" hidden><div class="lbl">Choose a perk</div><div id="cperklist"></div></div>
+        <div class="row center" id="cact"><button id="cgo" class="primary">Continue</button><button id="croam">Explore freely</button></div>
+      </div>
+    </section>
+
+    <section id="arcade" hidden aria-label="Arcade">
+      <header><b id="atitle"></b><span id="astatus"></span><span id="alives"></span><span id="ascore"></span><button id="aquit" class="icon" aria-label="Leave game"><i data-icon="close"></i></button></header>
+      <div id="ascreen">
+        <canvas id="acanvas" width="480" height="360" data-game-controls></canvas>
+      </div>
+      <div id="anote" aria-live="polite"></div>
+      <div id="aover"><div id="akicker" class="lbl"></div><h2 id="ahead"></h2><p id="atext"></p><p id="ahelp" class="note"></p><div class="row"><button id="ago" class="primary">Start</button><button id="askip">Skip this game</button><button id="aleave">Leave</button></div></div>
+      <div id="apad" data-game-controls>
+        <div id="adpad"><button data-d="u" aria-label="Up">▲</button><button data-d="l" aria-label="Left">◀</button><button data-d="r" aria-label="Right">▶</button><button data-d="d" aria-label="Down">▼</button></div>
+        <button id="abtn" data-d="a">Fire</button>
+        <div id="alanes" hidden><button data-l="0" aria-label="Lane 1">◀</button><button data-l="1" aria-label="Lane 2">▼</button><button data-l="2" aria-label="Lane 3">▲</button><button data-l="3" aria-label="Lane 4">▶</button></div>
+      </div>
+    </section>
+
+    <section id="panel" hidden aria-labelledby="ptitle">
+      <div class="sheet">
+        <header><h2 id="ptitle"></h2><nav id="ptabs"></nav><button id="pclose" class="icon" aria-label="Close"><i data-icon="close"></i></button></header>
+        <div id="pbody" class="scroll"></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">The Hunt for Halliday's Egg</div>
+      <h1>Ready Player <em>One</em></h1>
+      <p id="record"></p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Enter the OASIS</b><small>Live world with other gunters and shared bosses</small></button>
+      <button id="solo"><b>Play solo</b><small>Offline, with AI gunters</small></button>
+      <div class="row"><button id="chapters">Chapters</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Menu">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="grid">
+          <button data-open="map">Star map</button><button data-open="hero">Character</button>
+          <button data-open="journal">Journal</button><button data-open="board">Scoreboard</button>
+          <button data-open="social">Players</button><button data-open="contracts">Contracts</button>
+          <button id="settings2">Settings</button><button id="help2">Guide</button>
+        </div>
+        <button id="skipstep" hidden><b>Skip this objective</b><small>Move on to the next part of the story</small></button>
+        <button id="unstuck"><b>Return to safe ground</b></button>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-chapters" aria-labelledby="h-chapters">
+    <header><h2 id="h-chapters">Chapters</h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></header>
+    <div class="scroll" id="chlist"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Gunter's guide</h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>The Hunt</h3>
+      <ul>
+        <li>Forty voiced chapters follow the whole novel. Follow the gold marker. When the next step is on another world, use the travel button under your objective.</li>
+        <li>Conversations play on their own like an audiobook. Tap to move on, turn Auto off to read at your own pace, or skip.</li>
+        <li>Lost? Auto-walk carries you to the objective. Any objective can be skipped from the menu.</li>
+        <li>Progress saves automatically. Come back later and Continue picks up where you stood.</li>
+        <li>One Grail Diary page is hidden for every chapter. Look for a faint blue glow.</li>
+      </ul>
+      <h3>Combat</h3>
+      <ul>
+        <li>Chain three strikes for a heavy finisher. Bolts and abilities spend energy.</li>
+        <li>Red shapes on the ground fill up before they strike. Step out or dodge. Dodging at the last instant is a perfect dodge and refunds energy.</li>
+        <li>Healing charges return slowly. Every ten levels you choose one of three perks.</li>
+        <li>Spend credits at a quartermaster or supply kiosk. If you fall in a story fight, foes hit a little softer next time.</li>
+      </ul>
+      <h3>Other gunters</h3>
+      <ul>
+        <li>Up to eight gunters share each live instance. Everyone follows their own story, and you can see, visit, emote and call out to one another.</li>
+        <li>World bosses appear across the OASIS. Damage is shared and everyone who helps is rewarded. Call a rally from the Players panel to summon the boss of the world you stand on.</li>
+        <li>Healing near another gunter heals them a little too.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of Ernest Cline's novel. Voices are original synthetic performances. Built with Fish Audio (Drama 3); voices designed with Qwen3-TTS and ZONOS3-Mini. Characters from the Microsoft Rocketbox library (MIT). Animation by Quaternius (CC0) and the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Textures and skies from Poly Haven (CC0). Music rendered with the FluidR3 soundfont. Fonts Michroma and Saira (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Ready Player One</div><div id="loadtext">Connecting to the OASIS</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Connection lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Ready Player One needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

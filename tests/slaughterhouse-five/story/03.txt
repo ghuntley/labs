@@ -1,0 +1,173 @@
+# 3 | If You're Ever in Cody, Wyoming
+
+== capture | forest:creek | December 1944 | Luxembourg | Mopping up | 319-335 | me=billy.y at=mid pose=lie enter=cut
++ weary@d:surrender corporal@g1 gboy@g2 gboy2@g3 gold@g4 gold2@g5 princess@g6:cower
+~wry The Germans were mopping up. The fearsome dog was a shivering farm dog named Princess, borrowed that morning.
+~tell Two captors were boys, two were toothless old farmers. Their corporal had been wounded four times and was sick of war.
+! move corporal b
+! move gboy a
+> look corporal | Look at the golden boots
+~awe In the shine of the corporal's golden cavalry boots, Billy saw Adam and Eve, innocent and eager to be good. He loved them.
+! pose me idle
+gboy~tender Come. Up you get.
+~tell A boy in rags and wooden clogs helped Billy up. The most dangerous thing they found on him was a pencil stub.
+! sfx farshots
+~solemn Three distant shots. The scouts were dead. So it goes.
+corporal~smug Schöne Spielsachen. Nice toys you have.
+corporal~joke A Bible made of steel! Now sit down and give the boy your boots.
+weary~plead No, not my boots! Please!
+~wry Weary got the boy's wooden clogs in exchange.
+! dress weary weary.d
+> follow corporal away to=0.5 | March with your captors
+billy~nervous Excuse me. I beg your pardon.
+* princess | Princess | ~tender Princess had never been to war and had no idea what game this was.
+* corporal | Golden boots | corporal~wry Look deep enough into these boots and you'll see Adam and Eve.
+// Capture; Princess; golden boots; the scouts' deaths; the boot swap.
+
+== cottage | cottage | December 1944 | Luxembourg | Nothing to think | 336-338 | me=billy.y
++ rabbi@s3 weary@s2
+~tell A stone cottage, warm and smoky. They were burning the furniture. Twenty Americans stared into the fire.
+~flat Nobody talked. Nobody had good war stories.
+> use s1 | Sit beside the wounded captain
+! warp me s1
+rabbi~weary It's all right, son. Rest.
+~sad The captain was a chaplain, a rabbi shot through the hand.
+* fire | Furniture in the fire | ~weary Chair legs and table tops, popping in the hearth.
+// The collection point and the wounded rabbi.
+
+== owl | office | 1967 | Ilium | The jade green owl | 339-356 | me=billy at=a
++ patient@s1
+~confused Billy woke staring into the glass eyes of a jade green mechanical owl. It was his optometer.
+patient~nervous Doctor? You've gone so quiet. Do you see something terrible?
+billy~dazed No, no. Your eyes are fine. You just need reading glasses.
+! move patient exit
+! gone patient
+> use window | Open the blinds
+! sfx blinds
+~tell Thousands of cars glittered outside. His Cadillac's plate said 1967.
+billy~confused Where have all the years gone?
+> use desk | Read the trade journal
+~wry An editorial warned that 1968 would decide the fate of European optometrists. Billy tried hard to care.
+! sfx siren
+! fx shake
+~joke A siren wailed. Billy expected World War Three. It was only noon.
+* prayer | The framed prayer | ~calm God grant me the serenity to accept the things I cannot change, courage to change the things I can, and wisdom always to tell the difference.
+* _ | Things he couldn't change | ~wry Among the things Billy couldn't change were the past, the present, and the future.
+* frames | Frames | ~wry Frames are where the money is.
+// Falling asleep at work; 1967; the editorial; the noon siren; the prayer.
+
+== staged | march | December 1944 | Luxembourg | A staged capture | 357-360 | me=billy.y
++ weary.d@a photog@b:photo guard@c
+guard2~firm Up! Time to move!
+photog~smug Look at those shoes. The rich American army!
+> use shrubs | Get into the shrubbery
+photog~excited Now come out! Hands up!
+! pose me surrender
+> hold 2 pose | Smile for the camera
+! sfx shutter
+~wry Billy came out wearing a goofy, kindly smile, as odd as the Mona Lisa's. He was in two years at once.
+// The staged photograph.
+
+== drive | ilium | August 1967 | Ilium | Through the ruins of Ilium | 361-365 | me=billy.car
+~tell And then it was a hot August in 1967, and Billy was driving to a Lions Club lunch.
+> drive main | Drive downtown
+@0
+~solemn He stopped at a light in a Black neighborhood burned in the riots a month before. Tank tracks crushed the curbs. It looked like towns from the war.
+! sfx knock
+~tell A man tapped on the window, wanting to talk. The light changed. Billy drove on.
+@1
+~solemn Beyond lay cleared ground like the moon. Billy's childhood home had stood somewhere here. This was urban renewal.
+~flat That was all right with Billy.
+@end
+* _ | Bumper stickers | ~wry Visit Ausable Chasm. Support your police. Impeach Earl Warren. The last two came from his father-in-law.
+// Driving through burned and cleared Ilium.
+
+== marine | banquet | August 1967 | Ilium Lions Club | Back to the Stone Age | 366-380 | me=billy at=s3 lock=1
++ major@lectern lion@s2
+major~firm We have no choice but to fight on in Vietnam. Bomb the North back to the Stone Age if they won't see reason!
+~cold Billy, who had seen what bombing does, didn't protest or shudder. He was simply having lunch.
+> use lion | Be introduced to the major
+lion~proud Major, Billy here's a veteran, and his boy's a sergeant with the Green Berets.
+major~warm Fine outfit. You should be proud of your son.
+billy~firm I am. I certainly am.
+// The Marine major's speech.
+
+== nap | bedroom:nap | August 1967 | Ilium | Magic Fingers | 381-390 | me=billy
+~tell Doctor's orders: a nap every day. Now and then, for no reason, Billy wept quietly. Only his doctor knew.
+> use controls | Switch on the Magic Fingers
+! warp me bed
+! sfx hum
+! fx tears
+~sad Sleep wouldn't come. Tears did. The bed jiggled him while he wept.
+! sfx chime
+> look window | See who's at the door
+~tell Two disabled men were selling magazine subscriptions that would never arrive.
+lion~firm Anyone sees that racket, call the police. Their boss sits in a shiny new car.
+~sad Billy went on weeping.
+* _ | Rich as Croesus | ~joke Billy owned a fifth of a Holiday Inn and half of three frozen custard stands.
+* dog | Spot | ~sad There used to be a dog named Spot. He died. So it goes. Billy liked him a lot.
+* _ | A note on the table | valencia~warm Barbara and I have gone downtown to choose her crystal and silver. Back soon, dear.
+// Wealth; private weeping; Magic Fingers; the subscription racket.
+
+== river | march | December 1944 | Luxembourg | A river of humiliation | 391-404 | me=billy.y at=m1 gait=surrenderWalk fx=halo
++ weary.d@m2
+~tell Back on the march, the wind drew the tears now. Billy saw a glow like Saint Elmo's fire around every head.
+> beat 8 march | Keep in step
+@4
+billy~nervous I beg your pardon.
+weary~grief Walk right! Walk right!
+@end
+~tell At every crossroads more prisoners joined, flowing downhill into a river of tens of thousands.
+> follow weary main from=0.3 to=0.75 | March east into Germany
+@1
+~tell German reserves roared the other way, chewing sausage and waving grenades.
+guard2~shout Ha! Look at the Americans now!
+~disgust One of them spat on Weary from the top of a tank.
+@2
+~dreamy Billy beamed at a lavender farmhouse pocked with bullets.
+@end
+~wry At the German border two cameramen leaned on their camera. They'd run out of film hours ago.
+* _ | Dragon's teeth | ~solemn Concrete tank traps, dead men with bare blue feet. So it goes.
+* far | Smoke on the horizon | ~solemn A thin plume of smoke far off. A battle. People dying. So it goes.
+// The prisoner column; Saint Elmo's fire; crossing into Germany.
+
+== wildbob | railyard | December 1944 | A railroad yard | Wild Bob | 405-419 | me=billy.y
++ wildbob@near weary.d@near2 kurt.y@near3 ohare.y@near4
+~tell Night in a railroad yard. Flashlights danced. Prisoners were sorted by rank.
+> use wildbob | Face the feverish colonel
+wildbob~dazed You one of my boys? What outfit? The Four Fifty-First?
+billy~confused Four Fifty-First what?
+wildbob~weary Infantry regiment.
+wildbob~shout It's me, boys! It's Wild Bob!
+~sad He'd lost his whole regiment, forty-five hundred men, many of them children.
+wildbob~proud Nothing to be ashamed of! After the war, a reunion in Cody, Wyoming. We'll barbecue whole steers!
+wildbob~shout God be with you, boys! If you're ever in Cody, Wyoming, just ask for Wild Bob!
+~tell I was there. So was my old war buddy, Bernard O'Hare.
+* kurt | A tall prisoner | ~wry That's me. And the short one is O'Hare.
+// Wild Bob; the author appears.
+
+== boxcar | boxcar | December 1944 | A boxcar | This ain't so bad | 420-441 | me=billy.y
++ hobo@a
+guard~shout Privates in here! Move!
+~tell Billy and Weary were put in separate cars.
+> use vent | Climb up to the ventilator
+~tell Guards chalked numbers on each car and wired the doors shut.
+hobo~calm I been hungrier than this. I been in worse places. This ain't so bad.
+pow1~plead Hey! A man just died in here!
+guard~flat Yo, yo.
+> look vent | Look into the guards' car
+~awe Across the way was heaven on wheels. Candles, quilts, coffee, wine, bread and soup.
+~solemn They carried the dead man out. It was Wild Bob. So it goes.
+> wait 3 | Wait for the train to move
+hobo~calm This ain't bad. This ain't nothing at all.
+! sfx whistle
+~tender Far off a hospital train whistled, and Billy's engine whistled back. They were saying hello.
+> hold 2 share | Share the bread
+~tender When food came through the vents, the men were quiet and trusting and beautiful. They shared.
+> use floor | Lie down for Christmas night
+! warp me floor
+~dreamy Somewhere in there was Christmas. Billy slept spooned against the hobo.
+* _ | Striped banners | ~tell Orange and black banners marked each train as carrying prisoners, off limits to planes.
+* door | One organism | ~tell To the guards each car was a single creature that ate, drank and excreted through its vents. Billy helped empty the helmets.
+* _ | More prisoners | ~bitter Germany's prisons were full, with no food or fuel left. And still more prisoners came.
+// The boxcar; the hobo; the guards' car; Wild Bob's death; Christmas.

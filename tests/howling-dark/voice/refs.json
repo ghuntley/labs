@@ -1,0 +1,450 @@
+{
+ "hadrian": {
+  "src": "a-cast3/hadrian-21",
+  "text": "Look, I know how this sounds. But have you ever stopped to wonder whether we might be wrong? All I'm asking is that you listen.",
+  "f0": 130,
+  "design": "Male voice. A 32-year-old Englishman with a warm, clear, medium-low baritone and a crisp British accent. An intelligent, passionate young nobleman, articulate and expressive. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 584
+ },
+ "narr": {
+  "src": "a-cast3/narr-11",
+  "text": "I was young when I first left home, and I believed the stars were waiting for me. What did I know of the world then? Very little. But I learned.",
+  "f0": 96,
+  "design": "Male voice. A 55-year-old Englishman with a rich, warm, resonant baritone and refined received pronunciation. An eloquent literary storyteller: intimate, reflective and quietly compelling, with vivid expression. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 10502
+ },
+ "valka": {
+  "src": "a-cast3/valka-20",
+  "text": "You Imperials are all the same, you know. Always so certain. Tell me, have you actually looked at the evidence? I thought not.",
+  "f0": 226,
+  "design": "Female voice. A 35-year-old woman with a clear, warm, medium-low voice and a slight Nordic accent. Intelligent, frank and wryly humorous, speaking with crisp diction. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 505
+ },
+ "lin": {
+  "src": "a-cast2/lin-1",
+  "text": "This is a military operation, and it will be run as one. Have you read your orders? Good. We depart within the hour.",
+  "f0": 92,
+  "design": "Male voice. A 40-year-old career military officer with a clipped, firm, medium-low voice and a crisp British accent. Disciplined, precise and controlled, with formal courtesy. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 9516
+ },
+ "switch": {
+  "src": "a-cast2/switch-1",
+  "text": "You look terrible, you know that? Come on, let's get something to eat. What, you thought I'd let you wander off on your own again?",
+  "f0": 134,
+  "design": "Male voice. A 25-year-old man with a warm, slightly rough, medium-pitched voice and a light Irish accent. An earnest, loyal young bodyguard from the streets: friendly, plain-spoken and quick to joke. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 189
+ },
+ "kharn": {
+  "src": "a-cast2/kharn-0",
+  "text": "You come into my house and ask for favors. Thousands have knelt where you stand. Tell me, little lord. Why should I spare you a single moment?",
+  "f0": 96,
+  "design": "Male voice. A 65-year-old king with a very deep, hard, resonant bass voice. Imperious, weary and unhurried, speaking with absolute authority. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 4145
+ },
+ "jinan": {
+  "src": "a-cast2/jinan-1",
+  "text": "You have been away too long, my love. Did you think I would not notice? Sit with me a while. The war can wait for one evening.",
+  "f0": 187,
+  "design": "Female voice. A 30-year-old woman with a warm, lilting, melodic voice and a light Mediterranean accent. An affectionate but formidable officer: tender one moment and commanding the next. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 7616
+ },
+ "smythe": {
+  "src": "a-cast2/smythe-2",
+  "text": "I've buried enough soldiers for three lifetimes. You want to make peace with them? Fine. But if this goes wrong, it will be on your head, not mine.",
+  "f0": 155,
+  "design": "Female voice. A 60-year-old woman, a veteran general, with a low, weathered, slightly husky alto and a plain English accent. Blunt, pragmatic and commanding, with dry humor. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 3356
+ },
+ "corvo": {
+  "src": "a-cast2/corvo-1",
+  "text": "It's my ship, and I'll fly her how I like. You got a problem with that? Didn't think so. Now strap in. This is going to get rough.",
+  "f0": 165,
+  "design": "Female voice. A 40-year-old mercenary starship captain with a low, husky, confident alto and an Australian accent. Blunt, sardonic and unflappable. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 6679
+ },
+ "pallino": {
+  "src": "a-cast3/pallino-11",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 109,
+  "design": "Male voice. A 60-year-old grizzled veteran soldier with a gravelly, gruff, deep voice and a rough working-class accent. Tough, loyal and wry, like an old drill sergeant. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 6921
+ },
+ "aranata": {
+  "src": "a-cast2/aranata-1",
+  "text": "You are small, and you are weak. Why should my people bargain with prey? Speak, little creature, before my patience ends.",
+  "f0": 93,
+  "design": "Male voice. A 50-year-old warlord with a very deep, cold, slightly rasping voice. Proud and regal, speaking slowly and deliberately. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1448
+ },
+ "tanaran": {
+  "src": "a-cast3/tanaran-10",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 176,
+  "design": "Female voice. A 40-year-old woman with a low, smooth, androgynous contralto. Formal, dignified and precise, speaking carefully. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 10454
+ },
+ "crim": {
+  "src": "a-cast2/crim-2",
+  "text": "Relax, my friend. I know this city better than anyone. Dangerous? Of course it's dangerous. That's what makes it worth the price.",
+  "f0": 125,
+  "design": "Male voice. A 30-year-old charming rogue with a smooth, lively, medium-pitched voice and a faint Mediterranean accent. Playful, cocky and quick-witted. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 6718
+ },
+ "brethren": {
+  "src": "a-cast2/brethren-1",
+  "text": "We have waited long beneath the water. You seek answers, child of dust. But are you prepared to hear them? Come closer. Listen.",
+  "f0": 97,
+  "design": "Male voice. A 60-year-old oracle with a hollow, slightly rasping, resonant voice. Slow, solemn and unsettling, with eerie calm. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 8089
+ },
+ "painted": {
+  "src": "a-cast4/painted-30",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 121,
+  "design": "Male voice. A 40-year-old man with a smooth, velvety, medium-pitched voice and a posh English accent. A cultured, quietly amused and insinuating gentleman. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 6575
+ },
+ "suzuha": {
+  "src": "a-cast2/suzuha-1",
+  "text": "Father says we are not to speak with strangers. Are you really a knight? You don't look like one. Come along, if you must.",
+  "f0": 248,
+  "design": "Female voice. A thirteen-year-old girl with a clear, cool, natural young voice. Haughty, precocious and imperious, speaking with unnatural composure. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 6902
+ },
+ "gibson": {
+  "src": "a-cast2/gibson-2",
+  "text": "Patience, my boy. The answer is rarely where you first look for it. What did I always tell you? Fear is a poison. Now, try again.",
+  "f0": 116,
+  "design": "Male voice. A 75-year-old scholar with a gentle, warm, slightly weathered voice and a soft Welsh lilt. A kindly old tutor: patient, wise and quietly amused. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 4725
+ },
+ "ilex": {
+  "src": "a-cast2/ilex-1",
+  "text": "The readings are strange. I have never seen anything like this before. May I look closer? I think there is something hidden underneath.",
+  "f0": 282,
+  "design": "Female voice. A young woman with a light, airy, lilting and slightly musical voice. Gentle but measured and precise, an unusual and thoughtful engineer. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1202
+ },
+ "yume": {
+  "src": "a-cast2/yume-0",
+  "text": "Welcome. The master will receive you in due course. May I offer you some refreshment? Please follow me, and do not wander.",
+  "f0": 172,
+  "design": "An androgynous, crystalline, polished and erudite voice of a courteous butler. Serene, precise and impeccably polite, with almost no emotion. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 2156
+ },
+ "varro": {
+  "src": "a-cast2/varro-1",
+  "text": "An interesting hypothesis, though unsupported by the evidence. Have you considered the alternative? I thought not. Allow me to explain.",
+  "f0": 106,
+  "design": "Male voice. A 45-year-old scholar with a dry, precise, measured tenor voice and a British accent. Detached, analytical and faintly condescending. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 716
+ },
+ "calvert": {
+  "src": "a-cast2/calvert-1",
+  "text": "Well now, look who has wandered into my halls. Did you really think I wouldn't notice? I believe I am going to enjoy this.",
+  "f0": 113,
+  "design": "Male voice. A 55-year-old man with a rasping, gloating, poisonous voice. Malicious, mocking and cruelly amused, savoring every word. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 708
+ },
+ "ghen": {
+  "src": "a-cast3/ghen-10",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 108,
+  "design": "Male voice. A huge, powerfully built 35-year-old fighter with a very deep bass voice. Easygoing and good-humored. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 7941
+ },
+ "crossflane": {
+  "src": "a-cast2/crossflane-0",
+  "text": "In all my years of service I have seldom heard such a proposal. Who does this young man think he is? We ought to have left him where he was.",
+  "f0": 112,
+  "design": "Male voice. A 70-year-old English knight and aristocrat with a gruff, pompous, blustering voice. Haughty, impatient and old-fashioned. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 6407
+ },
+ "siran": {
+  "src": "a-cast2/siran-1",
+  "text": "Don't bother lying to me. I've known you far too long for that. So, are you going to tell me what happened out there?",
+  "f0": 161,
+  "design": "Female voice. A 35-year-old hard-bitten woman fighter with a rough, husky, low voice and a Scottish accent. Tough, blunt and loyal. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 9697
+ },
+ "brevon": {
+  "src": "a-cast2/brevon-0",
+  "text": "Welcome, welcome. It is so rare to receive a guest of quality. But business is business, you understand. What exactly can you afford?",
+  "f0": 93,
+  "design": "Male voice. A heavyset 55-year-old businessman with a smooth, oily, rich low voice. Genial on the surface and cold underneath, a shrewd merchant. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1209
+ },
+ "cento": {
+  "src": "a-cast2/cento-1",
+  "text": "Yes, come in, come in. You are very tall, my friend. What can I do for you today? New eyes, perhaps? I do excellent work.",
+  "f0": 132,
+  "design": "Male voice. A fussy, excitable 60-year-old little surgeon with a high, nasal, reedy voice and an Eastern European accent. Eager, nervous and fast-talking. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 7717
+ },
+ "hauptmann": {
+  "src": "a-cast2/hauptmann-1",
+  "text": "So you are the young man everyone is talking about. Splendid. Do sit down. I confess I am most curious to hear your side of the story.",
+  "f0": 106,
+  "design": "Male voice. A 65-year-old English general and duke with a deep, hearty, affable voice. Old-fashioned, gracious and shrewd. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 3471
+ },
+ "ren": {
+  "src": "a-cast3/ren-10",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 328,
+  "design": "A young child, a boy of about nine, with a high-pitched, soft, clear child's voice. Shy and gentle. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 1843
+ },
+ "soldier": {
+  "src": "a-cast2/soldier-1",
+  "text": "Sir, the perimeter is secure. We found nothing in the lower decks. Shall I send another squad to check the hangar?",
+  "f0": 137,
+  "design": "Male voice. A 30-year-old soldier with a firm, clear, medium voice. Brisk and dutiful. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 8983
+ },
+ "okoyo": {
+  "src": "a-cast2/okoyo-1",
+  "text": "Hold still. You've been asleep a long time, and your body needs to catch up. Can you tell me your name? Good. That's a start.",
+  "f0": 206,
+  "design": "Female voice. A 40-year-old ship's doctor with a brisk, warm, no-nonsense voice and a light West African accent. Caring but firm. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1597
+ },
+ "song": {
+  "src": "a-cast2/song-0",
+  "text": "Ah, a new face. How delightful. I have waited here longer than I care to admit. Tell me, young man, from which world do you come?",
+  "f0": 123,
+  "design": "Male voice. A genial 75-year-old nobleman with a warm, mellow, cultured voice. Courtly, patient and gently amused. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1137
+ },
+ "samir": {
+  "src": "a-cast2/samir-0",
+  "text": "Keep your voice down, please. You never know who is listening here. What is it you need? I can find most things, for a price.",
+  "f0": 123,
+  "design": "Male voice. A 35-year-old nervous black-market fixer with a quick, slightly nasal voice. Shifty, anxious and ingratiating. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 7497
+ },
+ "jari": {
+  "src": "a-cast4/jari-31",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 118,
+  "design": "Male voice. A 50-year-old man with a thin, hoarse, breathy, wavering voice. Distant and dreamlike. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 6399
+ },
+ "nazzareno": {
+  "src": "a-cast4/nazzareno-31",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 181,
+  "design": "Male voice. A 35-year-old pilot with a friendly, lilting, medium-pitched voice and a light Italian accent. Relaxed and good-natured. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 4041
+ },
+ "nobuta": {
+  "src": "a-cast2/nobuta-0",
+  "text": "My father says your kind are nothing but cattle. Why are you looking at me? You will address me properly.",
+  "f0": 326,
+  "design": "A young, proud adolescent with a high, sharp, haughty voice. Imperious and petulant, like a spoiled royal heir. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 3098
+ },
+ "brux": {
+  "src": "a-cast2/brux-0",
+  "text": "Easy now, son. I'm not sure you know what you're doing. Has anybody signed off on this? Then I'm afraid I can't let you through.",
+  "f0": 117,
+  "design": "Male voice. A 50-year-old quartermaster with a kindly, slow working-class drawl. Easygoing but firm. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 8919
+ },
+ "greenlaw": {
+  "src": "a-cast2/greenlaw-1",
+  "text": "This area is restricted. Who authorized you to be here? I will be reporting this to the captain immediately.",
+  "f0": 229,
+  "design": "Female voice. A 30-year-old female lieutenant with a cool, crisp, clipped voice and a British accent. Stern and suspicious. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1525
+ },
+ "oalicomn": {
+  "src": "a-cast2/oalicomn-1",
+  "text": "Kneel before the master of our people. You will speak only when spoken to. Is this understood, creature?",
+  "f0": 114,
+  "design": "Male voice. A 45-year-old herald with a harsh, ringing, ceremonial voice. Proud, haughty and formal. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 6396
+ },
+ "durand": {
+  "src": "a-cast2/durand-0",
+  "text": "Welcome aboard. The captain is occupied at the moment. Is there something I can help you with? We have had a difficult watch.",
+  "f0": 120,
+  "design": "Male voice. A 35-year-old first officer with a polite, slightly harried voice and a light French accent. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 3720
+ },
+ "elara": {
+  "src": "a-cast2/elara-0",
+  "text": "Look at the state of you. Sit down and eat something. And don't think I've forgotten what you did to my stores.",
+  "f0": 192,
+  "design": "Female voice. A 50-year-old woman quartermaster with a warm, throaty, motherly voice and an Irish accent. Teasing and tough. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1046
+ },
+ "naia": {
+  "src": "a-cast4/naia-30",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 208,
+  "design": "Female voice. A 28-year-old woman with a soft, gentle, medium-pitched voice. Attentive and polite. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 3969
+ },
+ "cartier": {
+  "src": "a-cast2/cartier-0",
+  "text": "The doors won't respond, and I can't raise anyone outside. What are your orders? I'll hold this position as long as I can.",
+  "f0": 221,
+  "design": "Female voice. A 25-year-old female officer with a clear, earnest, youthful voice and a British accent. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 5856
+ },
+ "countess": {
+  "src": "a-cast2/countess-1",
+  "text": "How lovely to see a young person with a book. We used to have such wonderful operas when I was a girl. What brings you here, my dear?",
+  "f0": 207,
+  "design": "Female voice. A frail 80-year-old aristocratic English lady with a thin, quavering, gracious voice. Kindly and wistful. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 9013
+ },
+ "quiet": {
+  "src": "a-cast2/quiet-0",
+  "text": "This must be. You have seen what is to come. Do not be afraid of the dark between the stars.",
+  "f0": 180,
+  "design": "Female voice. Female voice. A serene, ethereal woman of about 30 with a soft, clear, timeless voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 1684
+ },
+ "alistair": {
+  "src": "a-cast2/alistair-1",
+  "text": "You disappoint me. A lord does not indulge in sentiment. Do you imagine the world cares what you feel? Remember who you are.",
+  "f0": 101,
+  "design": "Male voice. A 55-year-old English lord with a deep, icy, severe voice. Cold, exacting and utterly without warmth. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 2439
+ },
+ "marko": {
+  "src": "a-cast4/marko-31",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 123,
+  "design": "Male voice. A 45-year-old sideshow barker with a warm, gravelly voice. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 6647
+ },
+ "pilot": {
+  "src": "a-cast2/pilot-0",
+  "text": "We are cleared for departure. Please secure your harness. The descent will take about twenty minutes.",
+  "f0": 217,
+  "design": "Female voice. A 30-year-old female shuttle pilot with a calm, professional, even voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 7938
+ },
+ "sciarra": {
+  "src": "a-cast2/sciarra-0",
+  "text": "We've lost contact with the forward decks. What are we supposed to do now? I need orders, sir.",
+  "f0": 140,
+  "design": "Male voice. A 30-year-old naval officer with an anxious, earnest, medium voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 7250
+ },
+ "shara": {
+  "src": "a-cast2/shara-0",
+  "text": "Spare a coin for an old woman, lord? I know every corner of this city. But keep your voice low. He hears everything.",
+  "f0": 222,
+  "design": "Female voice. A 75-year-old beggar woman with a cracked, raspy, wheedling voice. Furtive and fearful. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 9315
+ },
+ "som": {
+  "src": "a-cast2/som-0",
+  "text": "You will come with me now. Resistance is not permitted. The master is waiting.",
+  "f0": 94,
+  "design": "Male voice. Male voice. A 40-year-old man speaking in a hollow, flat monotone, slow and mechanical. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 9110
+ },
+ "trooper": {
+  "src": "a-cast4/trooper-30",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 132,
+  "design": "Male voice. A 30-year-old mercenary trooper with a rough, casual voice and an Australian accent. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 8253
+ },
+ "emperor": {
+  "src": "a-cast2/emperor-0",
+  "text": "We have heard your petition. The empire does not forget its servants. Rise, and carry out our will.",
+  "f0": 114,
+  "design": "Male voice. A majestic 50-year-old emperor with a deep, sonorous, commanding voice and regal British diction. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 5120
+ },
+ "eva": {
+  "src": "a-cast4/eva-30",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 231,
+  "design": "Female voice. A 28-year-old receptionist with a pleasant, placid, medium-pitched voice. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 4301
+ },
+ "hanas": {
+  "src": "a-cast4/hanas-31",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 112,
+  "design": "Male voice. A 35-year-old officer with a firm voice and a thick Spanish accent. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 11800
+ },
+ "marquise": {
+  "src": "a-cast2/marquise-0",
+  "text": "This is most irregular. Do you have any idea who I am? I have waited here for eleven years.",
+  "f0": 211,
+  "design": "Female voice. A 60-year-old haughty noblewoman with a shrill, indignant voice and a French accent. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 2804
+ },
+ "archibald": {
+  "src": "a-cast4/archibald-31",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 136,
+  "design": "Male voice. An 60-year-old English nobleman with a slightly nasal voice. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 8989
+ },
+ "captive": {
+  "src": "a-cast4/captive-30",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 223,
+  "design": "Female voice. A 28-year-old woman with a soft, tired, medium-pitched voice. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 5131
+ },
+ "dorayaica": {
+  "src": "a-cast2/dorayaica-0",
+  "text": "You will remember this day. All things end, and I am the ending.",
+  "f0": 103,
+  "design": "Male voice. A sinister 50-year-old overlord with a deep, smooth, hypnotic and chilling voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 4257
+ },
+ "duke": {
+  "src": "a-cast2/duke-0",
+  "text": "We have all waited so long. What difference does another year make now?",
+  "f0": 89,
+  "design": "Male voice. A weary 75-year-old grand duke with a slow, heavy voice and an Indian accent. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 8616
+ },
+ "jacopo": {
+  "src": "a-cast2/jacopo-0",
+  "text": "Aren't they beautiful? Nobody in the galaxy breeds finer animals. Would you like to hold one?",
+  "f0": 172,
+  "design": "Male voice. An enthusiastic 40-year-old pet merchant with a bubbly, eager voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 9629
+ },
+ "machine": {
+  "src": "a-cast2/machine-0",
+  "text": "Please take a seat. Your number will be called shortly. Thank you for your patience.",
+  "f0": 266,
+  "design": "Female voice. A pleasant, neutral, automated female announcement voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 6436
+ },
+ "merchant": {
+  "src": "a-cast2/merchant-0",
+  "text": "I sold everything I owned to come here. Was it worth it? Ask me again in ten years.",
+  "f0": 126,
+  "design": "Male voice. A tired 55-year-old spice merchant with a plain, gravelly voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 3409
+ },
+ "raven": {
+  "src": "a-cast2/raven-0",
+  "text": "Never again, never again. Who goes there at this hour? Go away from here.",
+  "f0": 100,
+  "design": "Male voice. A 50-year-old man with a harsh, croaking, nasal voice. Speaking in a natural, conversational tone at a moderate pace. Clean studio recording, close microphone, like a professional voice actor in a film.",
+  "seed": 875
+ },
+ "waitress": {
+  "src": "a-cast4/waitress-31",
+  "text": "The ship leaves in the morning, I believe. Have you decided whether you're coming with us? There's still time to think it over.",
+  "f0": 238,
+  "design": "Female voice. A 30-year-old waitress with a polite, pleasant, medium-pitched voice. Speaking calmly and naturally in an ordinary conversation, at a moderate pace. Clean studio recording, close microphone.",
+  "seed": 5486
+ }
+}

@@ -1,0 +1,34 @@
+# 24 | The Enigma of Hours | 201-206
+: Surrender the helm and be carried into a ship the size of a city.
+^ {awe} Something vast was waiting for us out there, and it had sent a pilot.
+@ bridge | The Mistral, bridge
+> debate corvo 1 | Persuade Corvo to yield the helm | 201-202
+nazzareno: {calm} With your leave, Captain, I'll route control through my chassis.
+corvo: {cold} And let you into our systems? Hardly.
+nazzareno: {joke} Respectfully, I've been inside them since before I boarded. Captain Eidhin guarantees your safety.
++ {firm} We've come too far to turn back now. | corvo: {firm} Do it.
+- {angry} Throw it back out the airlock. | corvo: {wry} And then what?
+>>
+durand: {fear} What are you doing to our instruments?
+nazzareno: {calm} Protecting my employer's privacy. Six minutes to rendezvous.
+> go | Watch from the viewport as the stars vanish | 202-204
+& ~ {dread} One by one the stars went out, swallowed by something too large to see.
+>>
+$ fx rumble
+hadrian: {awe} It's a city.
+valka: {awe} It's a ship.
+= The Sojourner | {awe} A cylinder perhaps a hundred miles long, open to vacuum at the bow, its inner hull lined with towers.
+= Faces in the dark | {sad} I thought of Demetri's lost crew, of Uvanari, Gilliam, Cat and Gibson.
+> quiz nazzareno | Learn the ship's rules | 204-206
+nazzareno: {calm} Stay in the visitors' port. Carry no weapons there. Violators face summary disembarkation.
+Q {wry} What does summary disembarkation mean?
++ Your ship is ejected without warning, fuel or no fuel
+- A modest fine
+- Confinement to quarters
+>>
+corvo: {calm} I'll freeze most of my crew for the voyage.
+nazzareno: {joke} No need. Vorgossos is only three weeks away. Several thousand light-years.
+corvo: {surprise3} That's impossible.
+valka: {wry} I once served on a courier that managed three thousand times light.
+nazzareno: {proud} Welcome to the Enigma of Hours.
+= Locked guns | {tense} The Mistral's weapons are sealed and an inspection team is coming aboard.

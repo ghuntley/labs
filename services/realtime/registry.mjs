@@ -14,12 +14,29 @@ import { aiShowdown } from './ai-showdown.mjs';
 import { violinHero } from './violin-hero.mjs';
 import { rtsRevival } from './rts-revival.mjs';
 import { afterburner } from './afterburner.mjs';
+import { foreverWar } from './forever-war.mjs';
 import { xwing } from './xwing.mjs';
 import { snowCrash } from './snow-crash.mjs';
+import { hyperion } from './hyperion.mjs';
+import { redRising } from './red-rising.mjs';
+import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
+import { antimemetics } from './antimemetics.mjs';
+import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
+import { templeos } from './templeos.mjs';
+import { wrinkleInTime } from './wrinkle-in-time.mjs';
+import { neuromancer } from './neuromancer.mjs';
+import { hammersSlammers } from './hammers-slammers.mjs';
+import { readyPlayerOne } from './ready-player-one.mjs';
+import { howlingDark } from './howling-dark.mjs';
+import { playerOfGames } from './player-of-games.mjs';
+import { slaughterhouseFive } from './slaughterhouse-five.mjs';
+import { eisenhorn } from './eisenhorn.mjs';
+import { anathem } from './anathem.mjs';
 import { theMatrix } from './the-matrix.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
+import { foundation } from './foundation.mjs';
 import { bendingSim } from './bending-sim.mjs';
 import { inception } from './inception.mjs';
 import { orcGladiators } from './orc-gladiators.mjs';
@@ -688,8 +705,24 @@ export const registry = new Map([
   ['monkey-island', coveRoom(exact, integer)],
   ['medieval-battlebit', medievalBattlebit(exact, integer)],
   ['afterburner', afterburner(exact, integer)],
+  ['forever-war', foreverWar(exact, integer)],
   ['xwing', xwing(exact, integer)],
   ['snow-crash', snowCrash(exact, integer)],
+  ['hyperion', hyperion(exact, integer)],
+  ['red-rising', redRising(exact, integer)],
+  ['left-hand-of-darkness', leftHandOfDarkness(exact, integer)],
+  ['antimemetics', antimemetics(exact, integer)],
+  ['rendezvous-with-rama', rendezvousWithRama(exact, integer)],
+  ['templeos', templeos(exact, integer)],
+  ['wrinkle-in-time', wrinkleInTime(exact, integer)],
+  ['neuromancer', neuromancer(exact, integer)],
+  ['hammers-slammers', hammersSlammers(exact, integer)],
+  ['ready-player-one', readyPlayerOne(exact, integer)],
+  ['howling-dark', howlingDark(exact, integer)],
+  ['player-of-games', playerOfGames(exact, integer)],
+  ['slaughterhouse-five', slaughterhouseFive(exact, integer)],
+  ['eisenhorn', eisenhorn()],
+  ['anathem', anathem(exact, integer)],
   ['the-matrix', theMatrix(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
@@ -697,6 +730,7 @@ export const registry = new Map([
   ['violin-hero', violinHero(exact, integer)],
   ['ghost-driver', ghostDriver(exact, integer)],
   ['flickerbeams', flickerbeams(exact, integer)],
+  ['foundation', foundation(exact, integer)],
   ['bending-sim', bendingSim(exact, integer)],
   ['inception', inception(exact, integer)],
   ['skate-1997', skate1997(exact, integer)],

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Neuromancer · Play the novel</title>
+<meta name="description" content="Play through William Gibson's Neuromancer in 24 fully voiced chapters, from the neon of Chiba City to the Villa Straylight. Break ice in the matrix, ride Molly's simstim and raid a shared core with other players.">
+<meta name="theme-color" content="#05060a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="stylesheet" href="style.css?v=02212f97">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/cast.js":"./core/cast.js?v=e213c629",
+"./core/course.js":"./core/course.js?v=b122da1d",
+"./core/game.js":"./core/game.js?v=1df7eb3c",
+"./core/layouts.js":"./core/layouts.js?v=af715178",
+"./core/net.js":"./core/net.js?v=3c333023",
+"./core/raid.js":"./core/raid.js?v=7576c5e0",
+"./core/script.js":"./core/script.js?v=ff26871f",
+"./core/tasks.js":"./core/tasks.js?v=30b7c57a",
+"./core/tuning.js":"./core/tuning.js?v=ba8708ea",
+"./core/util.js":"./core/util.js?v=e6d9bb04",
+"./core/voice.js":"./core/voice.js?v=9222fbdd",
+"./js/audio.js":"./js/audio.js?v=eecbfcc0",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=629dbadb",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=1980b2d8",
+"./js/gfx/course.js":"./js/gfx/course.js?v=441211de",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=11c00f4f",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=1a3c1484",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=8b8287cf",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=e8685270",
+"./js/gfx/models.js":"./js/gfx/models.js?v=8674a0a0",
+"./js/gfx/people.js":"./js/gfx/people.js?v=af62e88a",
+"./js/gfx/post.js":"./js/gfx/post.js?v=be30327f",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=a20a5074",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=25cfacdd",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=085fb758",
+"./js/gfx/sets1.js":"./js/gfx/sets1.js?v=7763d05f",
+"./js/gfx/sets2.js":"./js/gfx/sets2.js?v=ee801925",
+"./js/gfx/sets3.js":"./js/gfx/sets3.js?v=08f1e133",
+"./js/gfx/sets4.js":"./js/gfx/sets4.js?v=8cffafe5",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=cea3ed07",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=24bf5ed3",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=06ccb8ce",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/view.js":"./js/gfx/view.js?v=f63a8cc9",
+"./js/hud.js":"./js/hud.js?v=26af5f51",
+"./js/input.js":"./js/input.js?v=02085b8c",
+"./js/live.js":"./js/live.js?v=e6113dec",
+"./js/main.js":"./js/main.js?v=f8ac00d4",
+"./js/story/index.js":"./js/story/index.js?v=6025d4dc",
+"./js/story/part1.js":"./js/story/part1.js?v=2c7e43c0",
+"./js/story/part2.js":"./js/story/part2.js?v=7ed3a946",
+"./js/story/part3.js":"./js/story/part3.js?v=533bcb67",
+"./js/story/part4.js":"./js/story/part4.js?v=057d2c10",
+"./js/synth.js":"./js/synth.js?v=3ce98eba",
+"./js/trailer.js":"./js/trailer.js?v=e284a194",
+"./js/voice.js":"./js/voice.js?v=a3b59da3"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=f8ac00d4"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+
+  <div id="hud" hidden>
+    <div id="marks" aria-hidden="true"></div>
+    <section id="tl">
+      <div id="chap" class="lbl"></div>
+      <div id="goal"></div>
+      <div id="far"></div>
+      <div id="goalbar" class="bar" hidden><i></i></div>
+      <div id="bl" hidden>
+        <div class="gauge" id="g-hp" hidden><span class="lbl" id="hplabel">Health</span><div class="bar hp"><i id="hplag"></i><i id="hpbar"></i></div><b id="hpv"></b></div>
+        <div class="gauge" id="g-en" hidden><span class="lbl" id="enlabel">Boost</span><div class="bar en"><i id="enbar"></i></div></div>
+        <div class="gauge" id="g-al" hidden><span class="lbl" id="allabel">Alert</span><div class="bar al"><i id="albar"></i></div></div>
+      </div>
+      <div id="card"><div class="lbl" id="cardk"></div><div id="cardt"></div><div id="cards"></div></div>
+      <div id="optic" aria-live="polite"></div>
+      <div id="toast" aria-live="polite"></div>
+    </section>
+    <section id="tr">
+      <div class="row" id="trtop"><div id="trstat"><span id="net" class="pill">Offline</span><div id="score">0</div></div><button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+      <div id="combo"></div>
+      <div id="linkbox" hidden><div class="row"><span class="lbl" id="linklabel">Link</span><button id="signal" class="mini" title="Signal (G)">Signal</button></div><div class="bar"><i id="linkbar"></i></div></div>
+      <ol id="crew"></ol>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+    <div id="reticle" hidden></div>
+
+    <div id="dock">
+      <div id="hint"></div>
+      <div id="caption"></div>
+      <div id="sub" aria-live="polite"></div>
+      <button id="prompt" hidden><kbd></kbd><span></span></button>
+      <div id="talk" hidden>
+        <i id="vbar" aria-hidden="true"></i>
+        <div id="who"></div>
+        <p id="line" aria-live="polite"></p>
+        <div id="talkbar"><button id="autov" class="mini" aria-pressed="true" title="Advance dialogue automatically">Auto</button><button id="again" class="mini" title="Hear this line again (F)" aria-label="Hear this line again" hidden>↻ Again</button><button id="skip" data-act="skip" class="mini" data-game-controls><i></i>Hold to skip</button><button id="next" class="mini">Next ▸</button></div>
+      </div>
+      <div id="choice" hidden><p id="ask"></p><div id="opts-c"></div></div>
+      <div id="task" hidden>
+        <div id="taskhead"><div class="lbl" id="taskl"></div><div id="taskv"></div></div>
+        <div id="track"><i id="band"></i><i id="sweet"></i><i id="needle"></i></div>
+        <div id="seq"></div>
+        <div class="bar" id="taskp"><i></i></div>
+        <div id="taskh"></div>
+        <button id="taskb" data-act="act" data-game-controls>Press</button>
+      </div>
+    </div>
+
+    <div id="failed" class="over" hidden><div class="panel"><div class="overtext"><div class="lbl">Flatline</div><h2 id="why"></h2></div><div class="row"><button id="retry" class="primary">Try again</button><button id="skipg">Skip this challenge</button></div></div></div>
+    <div id="endc" class="over" hidden><div class="panel"><div class="overtext"><div class="lbl" id="endk"></div><h2 id="endt"></h2><p id="endn"></p></div><div id="ends"></div><div class="row"><button id="go" class="primary">Continue</button><button id="endq">Main menu</button></div></div></div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move stick"><i></i></div></div>
+    <div id="pads">
+      <button data-act="run" id="t-run">Run</button>
+      <button data-act="dash" id="t-dash">Dodge</button>
+      <button data-act="alt" id="t-alt">Shoot</button>
+      <button data-act="act" id="t-act">Use</button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand"><div class="lbl">William Gibson's novel, playable</div><h1>Neuromancer</h1><p>Twenty-four fully voiced chapters from Night City to the Villa Straylight.</p></div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playt">Jack in</b><small id="plays">Begin in Chiba City</small></button>
+      <button id="chapters"><b>Chapters</b><small id="chaps">Choose any chapter</small></button>
+      <button id="raid"><b>Co-op raid</b><small>Break a shared ice core with up to eight cowboys</small></button>
+      <div class="row"><button id="archive">Archive</button><button id="settings">Settings</button><button id="help">Manual</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2><p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="skipg2"><b>Skip this challenge</b></button>
+        <button id="restart"><b>Restart scene</b></button>
+        <div class="row"><button id="log">Recap</button><button id="archive2">Archive</button></div>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Manual</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-ch" aria-labelledby="h-ch"><header><h2 id="h-ch">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="chlist"></div></dialog>
+  <dialog id="dlg-ar" aria-labelledby="h-ar"><header><h2 id="h-ar">Archive</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll prose" id="arlist"></div></dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings"><header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="opts"></div></dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help"><header><h2 id="h-help">Manual</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll prose">
+      <table id="helptable"></table>
+      <h3>On foot</h3>
+      <ul>
+        <li>Gold markers are your objective. Blue glints are optional details that go into the Archive.</li>
+        <li>In a fight, an enemy glows red before striking. Dodge through the blow. Dodging at the last instant is a perfect dodge; strike straight after it for a counter.</li>
+        <li>When sneaking, stay out of the amber sight cones or cloak to slip past.</li>
+        <li>Every line is voiced and moves on by itself. Press once to skip a line, or switch off <b>Auto</b> to read at your own pace. Voice volume and subtitles are in Settings.</li>
+        <li>Any challenge can be skipped from the pause menu. Progress saves itself as you play, and <b>Continue</b> picks up at the same line.</li>
+      </ul>
+      <h3>In the matrix</h3>
+      <ul>
+        <li>Fly through gates and gather data to refill boost. Red walls of ice can be threaded or shot open.</li>
+        <li>Roll to slip through incoming tracers.</li>
+      </ul>
+      <h3>The Link</h3>
+      <ul>
+        <li>While online you share a room with up to seven other players. Those in the same place appear as echoes.</li>
+        <li>Every objective anyone finishes charges the Link. A full Link gives everyone a twenty-second surge: harder hits and half again as many points.</li>
+        <li>In the co-op raid, destroy the sentries shielding the core, then burn through five layers together. Offline, two AI cowboys fly with you.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p>An unofficial fan adaptation of <i>Neuromancer</i> by William Gibson (1984), not affiliated with the author or publisher. Contains stylised violence and mature themes.</p>
+      <p>Hero models built in Blender for this game. Characters from the Microsoft Rocketbox library (MIT). Animation by Quaternius (CC0) and from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, created with funding from NSF EIA-0196217). Textures, props and lighting from Poly Haven (CC0). Fonts Michroma and Saira (SIL OFL).</p>
+      <p>Voices: Built with Fish Audio. Original synthetic voices, designed with Qwen3-TTS (Apache 2.0) and performed with a compressed Fish Audio Drama 3 model. No real person's voice was cloned. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits and licences</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl">Neuromancer</div><div id="loadtext">Warming up the deck</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>Connection lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Neuromancer needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

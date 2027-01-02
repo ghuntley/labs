@@ -1,0 +1,38 @@
+# 33 | Divide and Conquer | 272-278
+: Reunite with your companions and choose to remain behind alone.
+^ {relief} At last they brought me back to my companions.
+@ palace | Guest suite in Kharn's palace
+> talk valka | Rejoin your companions | 272-273
+valka: {relief} Hadrian! What happened to you?
+pallino: {relief} Twenty-three days. We thought they'd hollowed you out. Was it really Sagara?
+ilex: {doubt} Impossible.
+hadrian: {dread} You wouldn't say that if you'd seen him. He wants Tanaran.
+valka: {angry} Then let us signal our ship.
+yume: {flat} No transmissions are permitted. I am afraid that is impossible.
+> here | Decide who goes | 273-276
+switch: {nervous} I'll go. But I don't speak monster.
+valka: {firm} I'll go.
+hadrian: {firm} All of you go. I'll stay.
+switch: {fear} This place is sick. The Chantry should burn it. That thing is a daimon!
+? {tense hush} Kharn might well be listening.
+* valor | {shout} Enough, Switch! | ilex: {angry} That isn't helping anyone.
+* mercy | {whisper} I know. Keep your voice down. | switch: {nervous} But Had...
+.
+crim: {curious} Why stay behind, boss?
+hadrian: {sly} He thinks I'm bluffing. If I stay at his mercy, it proves good faith.
+= Fifteen hours | {calm} The climb back to orbit. Two days there and back.
+= Blind lace | {tense} Valka senses no network here, and Yume hides behind encryption she couldn't break in a century.
+@ bunker | The tramway in the lava tube
+> talk switch | See your friends off | 276-278
+switch: {joke} What kind of name is Anaxander?
+hadrian: {joke} What kind of name is Switch?
+pallino: {joke} Hadrian Anaxander. All these years and you kept that from us.
+switch: {fear} How can I tell it's really you? That you're not some copy?
+hadrian: {warm} It's me, Switch.
+switch: {sad} We shouldn't be here.
+hadrian: {sad} No one should.
+> talk valka | Turn back at Valka's voice | 278
+valka: {tender} I'll be back before you notice. I'm glad you're safe. We were all worried.
+~{warm} She embraced me and was gone before I could return it.
+hadrian: {tender soft} I was worried about you too.
+= The weeping eye | {tense} A blue flame burns over a carved eye at the end of the pier. The blast door is two metres of steel.

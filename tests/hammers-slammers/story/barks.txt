@@ -1,0 +1,97 @@
+# barks | Barks | - | - | 0
+= kill
+rook (triumph) Scratch one!
+rook (excite) Ha! Right through the ring!
+rook (jokey) That's going on the barrel.
+rook (smug) Should've stayed home, mate.
+drummond (calm) Target's down.
+drummond (dry) He won't be getting up.
+drummond (resolve) Good hit. Next one.
+= killheavy
+rook (awe) Via! Look at that turret fly!
+drummond (triumph: rumbling) Big one burning!
+= hurt
+drummond (pain: grunt) Took a hit!
+rook (alarm) Ow! Felt that in my teeth!
+ai (urgent) Hull integrity falling.
+drummond (urgent) Armor's getting thin, Commander!
+= low
+ai (alarm) Warning. Structure critical.
+drummond (urgent) She can't take much more of this!
+rook (fear) We're coming apart over here!
+= dodge
+drummond (resolve) Sliding!
+rook (excite) Missed us!
+= contact
+rook (tense) Company up ahead.
+drummond (tense) Got movement.
+ai (calm) Hostile contacts acquired.
+= arty
+central (command) Rounds on the way.
+central (calm) Shot, over. Splash in five.
+= noarty
+central (dry) Negative. Battery is busy.
+= air
+ai (calm) Intercepting.
+ai (calm) Air defence engaged.
+= buzz
+rook (alarm) Buzzbomb!
+ai (urgent) Missile launch, close.
+= mines
+ai (tense) Mines detected. Clearing net away.
+= found
+ai (calm) Concealed contact revealed.
+rook (sly) Found you.
+= checkfire
+ai (command) Check fire. Noncombatants in the line.
+drummond (command: sharp) Hold fire! Those aren't soldiers!
+= surrender
+foe2 (fear) We surrender! Don't shoot!
+= heat
+ai (tense) Barrel overheating. Ease off.
+= flank
+rook (excite) Right in the side armor!
+= objective
+central (calm) Objective complete. Move up.
+central (warm) Good work, Anvil. Proceed.
+= dead
+central (grim) Anvil Six is down. Recovery crews moving.
+= win
+central (triumph) Area secure. Outstanding work, Anvil Six.
+rook (relief: laughing) [laughs] Still breathing! Drinks on Floyd.
+drummond (relief) That's the day. Taking her home.
+= start
+drummond (calm) Fans up. Ready when you are.
+rook (excite) Anvil's rolling!
+= idle
+drummond (think) My old man grew barley. Never once got shot at for it.
+rook (wry) New planet, same mud. I love this job.
+drummond (warm) Carved this little saint myself. Keeps me honest.
+= live
+central (command) Regiment net is live. Friendly callsigns on your display.
+= surge
+central (triumph) Combined air defence online. All batteries, fire for effect!
+= c_brief1
+central (command) Anvil Six, new contract. Hostiles hold the ground ahead. Clear it.
+= c_brief2
+central (command) Client wants that position taken before dark. You're up.
+= c_brief3
+central (tense) Enemy column inbound on a client outpost. Hold the line.
+= c_brief4
+central (command) Supply run needs an escort through contested ground.
+= c_brief5
+central (tense) Raiders are scattering. Run them down.
+= c_won
+central (triumph) Contract fulfilled. The Bonding Authority has released payment.
+= c_lost
+central (grim) The client has collapsed. All units withdraw to the port.
+= c_month
+miezierk (calm) Another month on the ledger. The client can still just about afford us.
+= title
+narr (solemn: deep cinematic trailer voice) Hammer's Slammers.
+= tr1
+rook (excite) Light them up!
+= tr2
+hammer (command) All units. Advance.
+= tr3
+narr (grim: cinematic) Every world has a war. Every war has a price.

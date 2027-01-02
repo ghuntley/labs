@@ -5,6 +5,8 @@ import { loadSurfs, glow } from '../gfx/mats.js';
 import { model, Fleet, loadModels, MODELS } from '../gfx/models.js';
 import { makeWater } from '../gfx/water.js';
 import { rng } from '../../core/util.js';
+import { dress } from './dress.js';
+import { Contacts, CONTACT } from '../gfx/decals.js';
 
 export const PAINTS = [0x8a1c1c, 0x1c3a6a, 0xc8c8c8, 0x202226, 0x6a7078, 0x2a4a3a, 0xb0a080, 0xe8e8e8, 0x5a2a4a, 0x30343c];
 
@@ -27,7 +29,12 @@ export class Stage {
   async finish(more = []) {
     await Promise.all([loadSurfs(this.k.need), loadModels([...this.props.map(p => p.name), ...more])]);
     this.R.setMood(this.mood, this.over);
+    if (this.sim) dress(this, this.sim);
+    CONTACT.uFog.value.set(this.R.scene.fog.near, this.R.scene.fog.far);
+    CONTACT.uK.value = this.R.q.ao ? 0.8 : 1;
+    this.contacts = new Contacts(160, true); this.group.add(this.contacts.mesh);
     // indoors the key light stands in for ceiling lamps, so walls and roofs don't block it
+    this.R.haze = this.R.q.lamps ? this.k.haze() : [];
     this.k.build(this.group, { shadow: !this.R.mood.inside });
     const by = {};
     for (const p of this.props) {
@@ -65,6 +72,7 @@ export class Stage {
     if (fx) for (const f of this.fires) if (Math.abs(f.x - focus.x) + Math.abs(f.z - focus.z) < 160) { fx.fire(f.x, f.y, f.z, f.s, dt); fx.sprite(f.x, f.y + 0.6 * f.s, f.z, 2.2 * f.s, 0xff6a20, 0.5); }
   }
   dispose() {
+    this.contacts?.dispose();
     for (const f of this.fleets) { f.mesh.removeFromParent(); f.dispose(); }
     disposeTree(this.group);
   }

@@ -1,0 +1,38 @@
+# 10 | Jinan | 87-94
+: Argue with Jinan over the future, and let a dangerous idea take root.
+^ {warm} Jinan's cabin always felt more like home than any palace I was born to.
+@ quarters | The Balmung, Jinan's cabin
+> search | Look around Jinan's cabin | 87
+- Ceramic basin [cup] | ~{calm} For the morning rite of washing face and hands.
+- Incense tapers [candle] | ~{wry} Usually forgotten in their bronze holder.
+- Red silk curtain [relic] | ~{warm} A hero battling a dragon before a walking city, bought in a bazaar on Pharos. She liked the dragon.
+> debate jinan 2 | Tell Jinan why peace matters | 87-90
+jinan: {angry1} Can't you leave it for one day? You're always like this.
+hadrian: {angry} You took his side. Lin has hated me since Emesh.
+jinan: {tired} You aren't a soldier, love. Why does this peace matter so much to you?
++ {sad} I watched the Chantry break their captain. I was part of it. | ~{sad} She listened without a word.
++ {sad} Our people are good people. Nobody deserves a life like this. | jinan: {firm} Better that good people fight than wicked ones.
++ {warm} Four centuries of war. One clan at peace could lead to others. | jinan: {sad} You carry too much on your own shoulders.
+- {angry} Lin is only doing this to spite me. | jinan: {wry} Now you're being dramatic.
+- {angry} I've fought as hard as any soldier here. | jinan: {tired} Hadrian, please.
+>>
+$ hadrian kneel
+hadrian: {tender} When it's over we could go home. To Jadd, or Ubar. Together.
+jinan: {nervous} Ubar? Hadrian, I don't know what to say.
+$ hadrian rise
+= No home to return to | {tired} On Emesh an arranged marriage to Anaïs Mataro. On Delos, my father. In Jadd, perhaps, the locks in my blood could be undone.
+= The cost of war | {sad} I remembered the enslaved Umandh of Emesh and the plague dead in Borosevo's streets.
+> here | Ask the forbidden question | 91-92
+hadrian: {whisper} If Ilex finds a lead and Lin refuses, would you come with me? Hauptmann isn't your commander.
+jinan: {fear} Don't joke about such things.
+? {dread} The idea had already caught in me.
+* guile | {joke} Of course. Only a joke. | ~{tense} I was glad she couldn't see my eyes.
+* valor | {cold} I'm not entirely joking. | jinan: {firm} Then stop. Now.
+.
+hadrian: {plead} Going back means losing you forever. I love you, Jinan.
+jinan: {joke} Well, you aren't wrong. I love you too, strange man.
+> here | Let the night pass | 92-94
+$ fx fade
+jinan: {tender} Do you really think I'd let them take you from me?
+~{sad} For a few hours the whole universe held only the two of us. Nothing is lovely because it lasts.
+% The love scene is kept off-screen and torture recollections are restrained.

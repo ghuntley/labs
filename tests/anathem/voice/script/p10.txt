@@ -1,0 +1,94 @@
+= intrigue
+# Plurality of Worlds
+> wry
+~ warm
+& eager
+* Pinned like a sample | {@:stern} The Geometers can wait indefinitely. My colleagues call this messal a dumping ground. Why should it exist?
+* Only culture | {@:smug} For a Procian, meaning comes from culture alone. Without shared experience the Geometers are unintelligible. Our goal is to merge many worlds into one.
+* Meta-Lorite | {@:jokey} Now we Lorites must cite ideas first had by monsters on distant planets. {sly} Grandsuur Moyra quietly arranged this messal days ago.
+* Four incompatible matters | {warm} Arsibalt's doyn is Paphlagon. {@:wonder} The four blood samples differ from one another as much as from ours. Each comes from a cosmos with slightly shifted constants. {@:think} Their gear is ordinary. Anyone able to make such newmatter would have built better, so it must be natural where they come from.
+* Narratives | {@:solemn} There is one universe. The cosmos we see is a single Narrative, a thread through a Hemn space shared by many others. Traced back, the Narratives converge. There is no backwards.
+* Four names | {mystery} The veiled Matarrhite Zh'vaern supplies the nicknames. {@:calm} Antarct. Pangee. Diasp. Quator.
++ The oil sheen | wonder
++ Varax's gift | sly
++ The Convox day | explain
+* Suur Asquin | {@:warm} I am one of the seven doyns, and I helped my servitor Tris cook this first dinner. {sly} A one-way speaker carries every word to the kitchen, and surely farther.
++ Are they real? | {emman:curious} Are other coherent worldtracks real? {nervous} You balk.
+? smug curious smug
+! {moyra:curious} Is it still going on at this moment, between us and them? {mystery} Moyra vanishes into the night.
+
+# Ice in a Star
+> dread
+~ think
+& think
+* Compossibility | {erasmas:explain} Any state can be written in Hemn space. Only a few carry consistent records of how they arose. {@:think} So ice inside a star implies a heat shield, a launch pad, and the memories of its builders.
+* Time | {erasmas:curious} What does Hemn space give that nothing else does? {@:smug} Time. And relevance, now that strangers from four cosmi have arrived.
+* The feint | tense
+* Old plans | {@:whisper} My new Laboratorium deciphers documents from just before the Terrible Events. They appear to be the Everything Killers.
+* Second Rebirth | {@:whisper} The dead woman was Antarct. The shot in her back was Pangee. Secret cells of servitors want to ally with the Antarcts using telescope guidestar lasers. {erasmas:nervous} Does Ala know? {@:flat} She started it.
++ Forking | explain
++ Reckless talk | dread
+? think curious think
+! dread
+
+# Clathrand's Contention
+> scorn
+~ intrigue
+& curious
+* Cnoöns | {@:explain} Independent theors across ages and cosmi reach the same results. The simplest explanation is that mathematical entities, cnoöns, exist outside our causal domain.
+* Who defines prime? | {foral:stern} Three was prime before brains existed. {@:smug} It is we who supply the definition.
+* Down-Wick of Arbre | {wonder} In the full Wick, Arbre itself may be another inhabited world's Hylaean realm. How to verify it? {jad:calm} We could not, unless those worlds came to us.
+* The World Burner | dread
+* Clathrand | {@:intrigue} Fraa Clathrand of Edhar saw that causal arrows in the Wick share the form of time. Cnoöns affect us as the past does. His work spread in 2700, eight decades before the Rhetors and Incanters.
+* The taboo | {@:nervous} Does this have anything to do with the Third Sack? {@:sad} We Matarrhites survived on a polar island and remember it in every bitter meal.
++ Light bubbles | explain
++ Retracted | {lodoghir:sheepish} My forgery hypothesis happened to be incorrect.
+? curious curious curious
+! urgent
+
+# Antiswarm
+> solemn
+~ tender
+& tense
+* Momentum wheels | explain
+* Two lifetimes gone | {@:sad} Your letter reached an Ala two lifetimes past. I was brought here to organize people.
+* The Antiswarm | {@:resolve} If war comes, every concent scatters into planned cells, each with Ita, linked by the Reticulum. It amounts to a second Rebirth. The packs are handed out in view of the sky as deterrence.
+* Or he changed the past | {@:grave} Orolo really did sweep an analemma across the sky with a guidestar laser. {erasmas:weary} So Lodoghir was right. {@:sly} Either that, or he changed the past. He belongs to my movement.
+* Terrible but right | {@:grief} You have to know I made a terrible decision. The kind Orolo made. {sad} She leaves in tears as your name is called.
+* One fork apart | {@:calm} A mutated cell and a healthy one lie on Narratives a single fork apart. A praxis against aging would choose between them. A mythology of such praxis could arise. {@:mystery} It would be impossible to pay too much attention to the cloaked ones.
+* Layers | {@:eager} The oldest parts are Pangee, then scraps of Diasp, then Antarct, and Quator newest. Barb finds a mount where some piece is missing.
++ PAQD | explain
++ The badge | intrigue
+? stern curious think
+! {surprise} Arsibalt seizes on Jad's wording. {arsibalt:excited} They're not Matarrhites at all!
+
+# The Copper Bowl
+> explain
+~ jokey
+& think
+* Hylaean Flow | {@:wonder} If influence flows down the Wick into brains, it surely touches all matter, evolution included. We notice it only in thought, as stars are seen only at night.
+* The searchlight | {earnest} You recount Orolo's dialogs. {@:explain} Consciousness is a searchlight sweeping Hemn space, bright where many neighboring selves exchange crosstalk.
+* Atamant | {zhvaern:solemn} Saunt Atamant studied one copper bowl for thirty years. Consciousness constitutes time and confers thisness on things.
+* Steering Narratives | {@:solemn} Consciousness amplifies the weak signals that web Narratives together. It amplifies them selectively and so creates feedback loops that steer the Narratives.
+* Or nothing less | {think} Shared theorems may be attractors in that feedback. {@:scorn} Nothing more than attractors. {jad:calm} Or nothing less. {wonder} For a moment the two schools nearly agree.
+* The vanished scratch | {@:mystery} Atamant made a scratch vanish though photographs kept it. Either by changing the records, or by shifting to a cosmos with a different future. {barb:excited} Either he was a Rhetor, or an Incanter!
++ Karvall | hope
++ Amplification | awe
+? calm calm calm
+! tense
+
+# Daban Urnud
+~ tense
+& urgent
+* The forgotten blessing | {@:wry} You forgot to bless your food. You always forget. {tense} Jad holds Paphlagon back.
+* Jules Verne Durand | {@:wry} In my world we call it a Faraday cage. {surprise} He unveils. {@:earnest} I am a linguist of Laterre. {tense} Orhan, his minder from Urnud, is already secured by Lio.
+* The mission | {@:grave} The Pedestal of Urnud and Tro sent me to learn whether Incanters are real. They fear one and weigh a preemptive strike. Fthos opposes them. Laterre is split.
+* Daban Urnud | {jules:solemn} Fleeing a system-wide war, Urnud's colony ship tried to loop into its own past through a rotating cosmos. To preserve causality it was shunted into another Narrative. Four Advents later it is here.
+* Up the Wick | {@:dread} Each Advent seems to reach a more ideal world. The Pedestal dreads that Arbrans hold powers beyond comprehension, and nothing can prove Rhetors and Incanters do not exist.
+* Twenty breaches | {urgent} Charges open the walls. {lio:command} Act! {urgent} Your badge leads through rubble to a casino coach. {soldier:flat} Welcome to Cell 317.
+* Cell 317 | {@:resolve} Four Valers, Sammann, Jesry, Jad, Arsibalt, Jules, you, and me in command. {tender} Ala kept her friends together. You send word that she was right.
++ Husserl's ashtray | sly
++ Starving amid plenty | sad
++ The cost of Advent | grave
+? curious explain grave
+! urgent

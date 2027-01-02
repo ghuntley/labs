@@ -1,0 +1,49 @@
+# 26 | The Oracle | 215-225
+: Wander the Enigma's market and consult a broken seer.
+^ {awe} Inside the Enigma of Hours, a whole city clung to the walls of a single ship.
+@ enigma | The Enigma of Hours, visitors' port
++ switch
+> talk switch | Set out with Switch | 215-217
+switch: {fear} What in hell was that?
+hadrian: {wry} You can turn back. I used to floor Ghen in sparring.
+switch: {joke} Ghen didn't have eight metal legs.
+switch: {scorn} The God Emperor was right to wipe out the Mericanii.
+~{warm} Then a child ran out laughing to hand a tool to a four-armed man. A father and daughter, or near enough.
+= Floating sarcophagus | {curious} Four carved faces, metal arms, and guards in feathered helms bearing a silk canopy.
+> talk jacopo | Admire the caged owl | 218
+jacopo: {happy} You like my owl? No one in the galaxy makes finer pets. Prince Aldia owns two of my cats!
+hadrian: {wry} Beautiful. Another time, perhaps.
+> chase irchtani | Follow the Irchtani through the crowd | 219
+hadrian: {happy} Switch, look! An Irchtani!
+>>
+~{sad} The bird-folk of Simeon the Red, hero of my childhood, vanished into the throng.
+= Simeon the Red | {warm} The explorer who befriended the Irchtani in the tales I loved as a boy.
++ none
+> chase man | Chase the figure in green | 220
+hadrian: {surprise} Gibson!
+>>
+~{sad} Only an old stranger in a green coat. The dead don't return. We carry them.
+> talk marko | Hear out the barker | 220-221
+marko: {happy} The Enigma has but one oracle, and here he is! He drank from the Deep on Apas and sees all of time.
+hadrian: {curious} A Deep?
+marko: {whisper} Wells left by those who came before. Their water rewrites the blood. Jari asked to see his future. Now he sees everything.
+@ oracle | The oracle's chamber
+> talk jari | Question the oracle | 222-224
+jari: {tired} Marko? A guest.
+hadrian: {curious} Can you see the future?
+jari: {think slow} There is no future. Everything already is. Jari drank the dark water. The water gave us eyes.
+jari: {fear} What are you? Your river is broken. You have no beginning.
+jari: {plead soft} Tell me a story. One last time.
+? {grief} Those were Cat's last words to me, spoken a lifetime ago.
+* valor | {shout} Never speak of her! | jari: {cold} Leopards, lions and wolves.
+* mercy | {fear} How can you know that? | jari: {cold} We are not them.
+.
+jari: {dread} There is a hole in your past. Your ship was taken and wiped clean.
+hadrian: {nervous} And my future?
+$ fx flash
+jari: {shout3} Light! Light! Light!
+> escape | Flee the oracle's chamber | 225
+marko: {shout} Get out! Go!
+>>
+~{awe} I remembered the vision at Calagah: a black ship vast as a city, diving into a sun. This must be.
+= The Deep | {tense} A colony of microorganisms that breaks and remakes living things.

@@ -1,0 +1,222 @@
+= induction | Induction | 1 | 9-20 | Marie Quinn is summoned to the C-level, where nobody remembers her.
+@ reception | The waiting room | reception | marie | music=tense cast=rowland@desk,guard@corner doses=1
+% 9
+marie.warm[idle small talk]: So. Did you get up to anything nice over Christmas?
+~ look rowland
+rowland.impatient: You've asked me that. Twice. And then you asked whether you'd asked, and then you apologised.
+marie.weary: I'm sorry.
+rowland.sarcastic: Yes. Exactly like that.
+% 9
+?@9 Rowland is staring at you.
+> [heart+1] It isn't stress. {Rowland softens a little.}
+marie.amused: You think it's my memory. That if I sit still too long, I forget why I came.
+rowland.anxious: I put it down to stress.
+marie.warm: It isn't stress.
+> [rowland_irked] How much longer will he be? {Rowland will remember that. Probably.}
+marie.impatient: Will Mr. Mahlo be much longer?
+rowland.cold[recited many times a day]: This is the C-level. Meetings here last as long as they last. He'll see you when he's ready.
+>...
+rowland.weary: Lovely. Merry Christmas to you too.
+.
+% 10
+narr.calm: A bright January morning on the C-level. Marie Quinn is nearly fifty, and dressed for battle.
+!find | Take stock while you wait
+* window | Look out of the window | Traffic four floors down, a ferry on the river.
+* rowland | Rowland's pass | Everyone here wears a striped pass.
+marie.calm[thinking]: A pass on every lanyard. Mine is orange and red. Hers is plain. Nobody gets onto this floor without one.
+* guard | The silent escort | A bodyguard has waited in the corner all morning.
+* bag | Check your bag | Your Class W dose is due.
+~ sfx chime
+.
+~ sfx door
+~ enter exec1 door
+~ move exec1 lift
+~ move guard lift
+narr.grave: Five executives file out towards the lifts. She knows one of them, Reinhardt, who runs the Organization in Germany. None of them looks at her.
+~ exit exec1
+~ exit guard
+narr.dread: The C-level never calls you in for anything small. It is the end of the world, or it is nothing.
+~ glint
+?@7 Something invisible is nosing at your memories.
+> [sun+1] Not now. Sit. {Sunshine obeys.}
+marie.whisper[to something unseen]: No. Sit still.
+> [fed_xmas,sun+2] Let it have another scrap. {Sunshine is grateful.}
+marie.whisper[fondly]: Go on, then. Just the one.
+narr.wry: A small, unimportant afternoon vanishes. She won't miss it.
+>... [sun-1]
+marie.whisper[sharply]: I said no.
+.
+~ enter levene door
+levene.warm[bright and brisk]: Marie? We're ready for you now.
+!go door | Follow him into Mahlo's office
+
+@ office | Mahlo's office | mahlo | marie | music=tense cast=mahlo@chair,levene@side doses=1 seated=1
+% 11
+~ sfx clunk
+narr.dread: The door shuts with the clunk of heavy machinery. The young man works a second lock, then a third.
+narr.calm: Dark panelling, bookshelves, nineties money. Behind the desk sits Mahlo, small and sour, ageless in a way that shifts with the light. His pass is striped black.
+marie.anxious[brisk, covering nerves]: So what's this about? The invitation had no agenda. When the director for Britain and Ireland says jump, one jumps, but...
+~ anim levene aim
+~ sfx cock
+~ look levene
+narr.dread: To her right, without a sound, the young man has drawn a pistol and levelled it at her head.
+?@6 There's a gun at your head.
+> [mahlo+1,composed] Okay. {Mahlo notes your composure.}
+marie.afraid[very still]: Okay.
+> [duty+1,objected] Is the gun really necessary?
+marie.cold: Is that strictly necessary?
+levene.cold: Hands where I can see them.
+>...
+narr.dread: She grips the armrests and says nothing.
+.
+!hold secs=5 kind=still | Keep perfectly still
+% 12
+mahlo.cold: Who do you work for?
+marie.surprised: What? Oh, God.
+mahlo.cold[reading slowly from notes]: Marie Quinn. Forty-nine. Married, no children. Hikes, climbs, knits, watches birds. A flawless history, and credentials we never issued.
+mahlo.menacing: You hold keys to rooms that were demolished decades ago, and to at least one that hasn't been built yet.
+% 13
+mahlo.cold: Mr. Levene here suggested sending you to Processing. I persuaded him to try asking politely first.
++ Marie Quinn's file | 49, married, no children. Hiker, climber, knitter, birdwatcher. Holds credentials the Organization never issued, including access to sites demolished or not yet built.
+?@8 Who do you work for?
+> [mahlo+1] You. I run your Antimemetics Division.
+marie.determined: Mr. Mahlo, you know me. We've met many times. I run your Antimemetics Division.
+> [bold] Look at me properly. You know my face.
+marie.urgent: Look at my face. Really look. We've sat in this room together a dozen times. I'm your chief of Antimemetics.
+>...
+mahlo.cold: Silence is an answer of sorts.
+marie.determined: I work for you. I run Antimemetics.
+.
+levene.cold: We don't have an Antimemetics Division.
+% 13
+?@10 Explain yourself, at gunpoint.
+> Start with the other divisions.
+marie.determined: Mr. Levene is wrong. There's a division for everything. Telepathics. Inanimates. Cryptozoology. Mine just doesn't always appear on the list.
+> Start with contagious ideas.
+marie.determined: You know about contagious ideas. Concepts that climb into one head and ride it to the next. That's why we have a Memetics Division.
+> [duty+1,mahlo+1] Remind him what's at stake. {Mahlo is listening now.}
+marie.grave: If I'm lying, you lose an afternoon. If I'm right and you ignore me, you lose a great deal more.
+.
+mahlo.calm: Go on.
+% 14
+marie.grave: Then there are the opposite kind. Ideas that can't be passed on. Things that feed on information, above all information about themselves.
+marie.dread: Photograph one and the film stays blank. Write it down and you get hieroglyphs. Look straight at it and see nothing at all.
+marie.grave: Dreams you can't keep. Secrets nobody can share. A whole ecosystem of ideas eating ideas. Sometimes eating pieces of the world. Sometimes people.
+marie.determined: They're dangerous and we don't understand them, so they're ours. That's my division. Dig, Mr. Mahlo. You already know this.
+levene.sarcastic: It's a cover story. A good one. She rehearsed it.
+mahlo.commanding: Levene. Put that away.
+~ anim levene idle
+~ move levene shelf
+% 14-15
+mahlo.curious: Name one.
+marie.calm: U-0055.
+levene.angry: There is no U-0055!
+marie.weary: Check the database.
+levene.impatient: The numbers are random. There are gaps. We have six six six and we have thirteen. We don't have number one, and we don't have fifty-five.
+~ sfx keys
+mahlo.curious: Levene. Come and look at this.
+~ move levene behind
+levene.surprised: Have you seen this before?
+mahlo.wry: Not that I recall. Which, if it's accurate, means we've both read it dozens of times.
+levene.angry: It's a forgery.
+mahlo.calm: Created July 2005, with every signature in place. Including mine.
+levene.desperate: It isn't possible!
+?@6 Levene says it's impossible.
+> [mocked_levene] Are you new here? {Levene bristles.}
+marie.amused[stifling a laugh]: For heaven's sake, Levene. Are you new here?
+> [asked_levene,mahlo+1] How long have you worked for him? {You asked Levene a direct question.}
+marie.curious: Tell me, Mr. Levene. How long have you been in this job?
+levene.angry: I'm asking the questions.
+>...
+.
+~ move levene side
+mahlo.commanding: Not yet.
+% 16
+mahlo.curious: Suppose it's real. Who wrote it? And how is it that you remember?
+marie.grave: Doctor Edward Hix wrote it. He worked for me. He's dead.
+mahlo.curious: What happened to him?
+?@8 What happened to Dr. Hix?
+> [mahlo+1] You'd rather not hear how.
+marie.cold: Trust me. You'd rather not hear how.
+> [heart+1] He was a friend. Leave it.
+marie.sad: He was my friend. Please don't make me open that.
+>...
+narr.grave: Her silence goes on long enough to become an answer.
+.
+narr.wry: The two men travel together through indignation, confusion, disbelief, understanding, and at last horror.
+mahlo.anxious: And if we did know?
+marie.cold: Then it would happen to you. The investigation is closed.
+marie.calm: As for remembering. The Organization has always used amnestics to wipe memories. My people have the reverse problem, so we take mnestics.
+marie.wry: Silent M. Same root as mnemonic. Four families. W, X, Y and Z.
++ Mnestics | The reverse of amnestics. Four families: W, X, Y, Z. Class W is the weakest: a pale green hexagonal pill every twelve hours.
+~ sfx chime
+% 17
+!dose | Take your Class W mnestic
+marie.calm: Class W. The mildest. One every twelve hours. Ask the pharmacy. They'll tell you they don't stock it. Tell them to look again.
+!find seated | While the dose takes hold, look again at the room
+* levene hide | Look at Levene | Levene wears no pass.
+marie.cold[thinking]: No lanyard. No pass. On the C-level.
+* corner hide | The empty corner | There is no second desk anywhere.
+marie.curious[thinking]: One desk in here. One desk outside. So where does his assistant sit?
+* tablet hide | Levene's tablet | Mahlo has a receptionist. He has no assistant.
+marie.determined[thinking]: I checked the org chart this morning. Mahlo has a receptionist called Rowland. He doesn't have an assistant.
+.
+mahlo.relieved: Ah. Now I think I understand why we're having this conversation.
+marie.calm: You missed a dose. Then you forgot why you took them, and who gave them to you, and me, and my whole division.
+!use mahlo | Offer Mahlo the blister pack
+levene.anxious: Mr. Mahlo, don't.
+mahlo.curious: If I take this, we never have to do this again?
+marie.weary: I sincerely hope not.
+~ sfx gulp
+levene.panicked: Sir!
+% 18
+mahlo.curious: So what is U-0055, really?
+marie.calm: Nothing to lose sleep over. A weak one. The only antimeme whose file the uninitiated can even see. Part of it, anyway.
+mahlo.surprised: Part of it?
+~ anim levene pat
+mahlo.grave: How many others are there?
+marie.calm: Of two thousand six hundred Unknowns, fifty-eight are mine. Probably ten more we keep forgetting. And at least two are in this room.
+marie.commanding!: Don't turn around! Eyes on me. You won't see a thing.
+~ anim levene lookaround
+% 19
+marie.wry: One of them follows me about and eats my memories. U-4987. An exotic pet. I make it snacks so it leaves my passwords alone.
++ U-4987 | An invisible creature that follows Marie Quinn and eats memories. She feeds it trivia on purpose. It can be trained.
+levene.anxious: And the other one?
+!deduce | What is Levene?
+> A humanoid antimeme who kept Mahlo off his mnestics.
+>! A nervous new assistant.
+marie.cold[thinking]: New assistants still get a pass and a desk.
+>! A spy from another division.
+marie.cold[thinking]: A spy couldn't make him forget a Class W dose. Nobody forgets those by accident.
+.
+!act target=levene kind=shoot | Deal with the other one
+~ sfx shots
+~ anim levene fall
+levene.surprised[gasping]: How did you...
+[mocked_levene] marie.cold: Told you. New here.
+mahlo.cold[unbothered]: That's Levene's gun. I never saw you touch him.
+[fed_xmas] marie.amused: Good timing. It was feeling cooperative today.
+marie.wry: Stealing a gun unnoticed is hard. Stealing the gun and then the memory of the theft is easier. Some pets can be trained.
+% 19-20
+mahlo.curious: Why?
+[bold] mahlo.wry: I did know your face, in the end.
+marie.determined: You can't forget a Class W dose. You can put it off, but you can't forget unless someone stops you taking it. Only one person was close enough.
+[asked_levene] mahlo.curious: And he wouldn't tell you how long he'd worked here.
+marie.grave: He doesn't work here. No pass, no desk, no entry on the chart. Ask yourself where he sits.
+mahlo.anxious: Then we have a vulnerability.
+?@9 "Then we have a vulnerability."
+> [heart+1,mahlo+1] No. We have a team. {Mahlo will remember that.}
+marie.warm: No. We have a team.
+> [duty+1,asked_raise] Yes. Fund my division properly. {Mahlo notes the request.}
+marie.determined: We do. Give me the people and the budget to close it.
+mahlo.wry: Ever the opportunist.
+>... [mahlo-1]
+narr.dread: For once, she has no reassurance to offer.
+.
+% 20
+mahlo.cold: Is he dead?
+marie.curious: Possibly. Ideas and bodies aren't supposed to mix. Whatever he was, he had a body, and that worries me.
+mahlo.curious: Any side effects to these pills?
+marie.wry: Nausea. A much higher risk of pancreatic cancer. And terrible dreams.
+[asked_raise] + Budget request | Approved in principle by the C-level. The paperwork was lost twice before it reached Finance.
+[rowland_irked] + Reception log | Quinn, M. arrived early and asked after the director. Attitude noted. Reason for visit unknown.

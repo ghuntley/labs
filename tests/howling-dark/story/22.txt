@@ -1,0 +1,41 @@
+# 22 | Blood and Water | 184-192
+: Face Valka's questions and ask Tanaran for its blood.
+@ council | The Mistral, ready room
+> here | Report the bargain | 184-186
+valka: {joke} A blood sample? That's all?
+corvo: {happy} Well done. We got what we wanted for nothing.
+hadrian: {sad} Not for nothing. The ship is called the Enigma of Hours. Are all their names so grand?
+valka: {wry} They call themselves the Exalted.
+switch: {cold} If it refuses, we knock it out and take it.
+hadrian: {firm} I'd rather not. And no shore leave. I dislike this place.
+@ ship | The Mistral, aft corridor
+> talk valka | Explain yourself to Valka | 186-188
+valka: {curious} What's troubling you? Blood isn't a person. You've done worse. Owned slaves, even.
+hadrian: {angry} I never owned slaves! My family is not me. Whatever they make from this will be on me.
+valka: {tender} You carry too much. This isn't one of your mistakes.
+? {tender} She smiled at me, which she seldom did.
+* mercy | {warm} Thank you, Valka. | ~{warm} I found myself smiling back.
+* guile | {joke} Stop that. You're making me uncomfortable. | valka: {joke} Stop what?
+* mercy 5 | {tender} You always know what to say to me. | valka: {wry} Someone in this company has to.
+@ cell | Tanaran's quarters
++ valka
+> debate tanaran 2 | Persuade Tanaran to give blood | 188-191
+tanaran: {doubt} My blood? Why?
+valka: {calm} Scholars wish to learn how your kind is made.
+tanaran: {tense} To build weapons?
++ {calm} Possibly. I won't lie to you. But it may bring you home. | tanaran: {calm} Most would deny that.
++ {warm} We mean to return you to your master. | valka: {warm} To take you home.
+- {cold} We could take it by force and spare your honour. | tanaran: {cold} No.
+- {tired} It's only a little blood. | tanaran: {angry} You mean to pass me on to other masters.
+>>
+tanaran: {plead hush} Promise you will never tell my people.
+hadrian: {calm} As you wish.
+tanaran: {proud} I am baetan. I remember what my people were, and what They made us. An opened door lets many things in.
+> steady 1 | Draw the sample | 192
+tanaran: {firm} Do it.
+>>
+hadrian: {warm} You have my word this will carry you home.
+tanaran: {calm} I believe you.
+= Baetan | {calm} Literally a root, as a mountain has roots. Keeper of a people's sacred past.
+= The Watchers | {curious} The Cielcin name for the ancient builders Valka calls the Quiet.
+= The Grey Rot | {whisper} Some on Emesh whispered the plague was a Chantry punishment.

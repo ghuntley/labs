@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Red Rising</title>
+<meta name="description" content="Play the whole of Pierce Brown's Red Rising. Rise from the mines of Mars, infiltrate the Golds and lead an army through the war games of the Institute, alone or with other players.">
+<meta name="theme-color" content="#140b09">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=37f78a17">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/audio.js":"./js/audio.js?v=787a7697",
+"./js/bot.js":"./js/bot.js?v=d757aba2",
+"./js/campaign.js":"./js/campaign.js?v=653f012c",
+"./js/cast.js":"./js/cast.js?v=66c1210b",
+"./js/courses.js":"./js/courses.js?v=02cc10fb",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=06d2a8d0",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=7f052f65",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=c613c699",
+"./js/gfx/beasts.js":"./js/gfx/beasts.js?v=566d8ebb",
+"./js/gfx/dressing.js":"./js/gfx/dressing.js?v=c90752c0",
+"./js/gfx/edges.js":"./js/gfx/edges.js?v=e6c0cba5",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=0a84b0f5",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=7224bb02",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=52c905a2",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=5b39a985",
+"./js/gfx/post.js":"./js/gfx/post.js?v=852b299d",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=1b07b6c8",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=9b133c0d",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=5ecf51c1",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=403f5ab4",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=39e4e853",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=24591d96",
+"./js/input.js":"./js/input.js?v=17bfeb29",
+"./js/journey.js":"./js/journey.js?v=be6bc966",
+"./js/live.js":"./js/live.js?v=813d7c7f",
+"./js/looks.js":"./js/looks.js?v=da69907a",
+"./js/main.js":"./js/main.js?v=7021998a",
+"./js/modes.js":"./js/modes.js?v=2b075a72",
+"./js/net.js":"./js/net.js?v=5a6eeee5",
+"./js/pack.js":"./js/pack.js?v=70eb0eff",
+"./js/rooms.js":"./js/rooms.js?v=4e7d401c",
+"./js/sets.js":"./js/sets.js?v=e57071d6",
+"./js/sim.js":"./js/sim.js?v=2c7b5c1e",
+"./js/story/c01.js":"./js/story/c01.js?v=4e4a4142",
+"./js/story/c02.js":"./js/story/c02.js?v=a6be9062",
+"./js/story/c03.js":"./js/story/c03.js?v=64132483",
+"./js/story/c04.js":"./js/story/c04.js?v=64dd1b64",
+"./js/story/c05.js":"./js/story/c05.js?v=5161e718",
+"./js/story/c06.js":"./js/story/c06.js?v=1b5466e2",
+"./js/story/c07.js":"./js/story/c07.js?v=85acad49",
+"./js/story/c08.js":"./js/story/c08.js?v=4412cbb6",
+"./js/story/c09.js":"./js/story/c09.js?v=9b8c3c68",
+"./js/story/c10.js":"./js/story/c10.js?v=59c8cb12",
+"./js/story/c11.js":"./js/story/c11.js?v=746904b0",
+"./js/story/c12.js":"./js/story/c12.js?v=2b6d1787",
+"./js/story/c13.js":"./js/story/c13.js?v=dbcb38ec",
+"./js/story/c14.js":"./js/story/c14.js?v=02489c29",
+"./js/story/c15.js":"./js/story/c15.js?v=68a8798c",
+"./js/story/c16.js":"./js/story/c16.js?v=effbd2f2",
+"./js/story/c17.js":"./js/story/c17.js?v=e21cdde3",
+"./js/story/c18.js":"./js/story/c18.js?v=cdfc3190",
+"./js/story/c19.js":"./js/story/c19.js?v=9f158e2e",
+"./js/story/c20.js":"./js/story/c20.js?v=e53665d5",
+"./js/story/c21.js":"./js/story/c21.js?v=21cb796e",
+"./js/story/c22.js":"./js/story/c22.js?v=ca0a0380",
+"./js/story/c23.js":"./js/story/c23.js?v=640edb6d",
+"./js/story/c24.js":"./js/story/c24.js?v=380a9af1",
+"./js/story/c25.js":"./js/story/c25.js?v=fe1baf35",
+"./js/story/c26.js":"./js/story/c26.js?v=93d7a923",
+"./js/story/c27.js":"./js/story/c27.js?v=5bcfcfa3",
+"./js/story/c28.js":"./js/story/c28.js?v=c87138a4",
+"./js/story/c29.js":"./js/story/c29.js?v=df3e551a",
+"./js/story/c30.js":"./js/story/c30.js?v=0f41d305",
+"./js/story/c31.js":"./js/story/c31.js?v=fe0fe99b",
+"./js/story/c32.js":"./js/story/c32.js?v=d4f88917",
+"./js/story/c33.js":"./js/story/c33.js?v=3d40754c",
+"./js/story/c34.js":"./js/story/c34.js?v=7d9a8081",
+"./js/story/c35.js":"./js/story/c35.js?v=6993401f",
+"./js/story/c36.js":"./js/story/c36.js?v=7b4bf150",
+"./js/story/c37.js":"./js/story/c37.js?v=47bfd34f",
+"./js/story/c38.js":"./js/story/c38.js?v=9abd3c8e",
+"./js/story/c39.js":"./js/story/c39.js?v=6c0bc006",
+"./js/story/c40.js":"./js/story/c40.js?v=d1762775",
+"./js/story/c41.js":"./js/story/c41.js?v=ccdc8882",
+"./js/story/c42.js":"./js/story/c42.js?v=44251915",
+"./js/story/c43.js":"./js/story/c43.js?v=537f768e",
+"./js/story/c44.js":"./js/story/c44.js?v=e4068df2",
+"./js/story/index.js":"./js/story/index.js?v=6543d16b",
+"./js/tracks.js":"./js/tracks.js?v=81905c12",
+"./js/trailer.js":"./js/trailer.js?v=40002c3c",
+"./js/tuning.js":"./js/tuning.js?v=a4167dab",
+"./js/util.js":"./js/util.js?v=904260ad",
+"./js/view.js":"./js/view.js?v=e36c9019",
+"./js/voices.js":"./js/voices.js?v=a72a9298",
+"./js/world.js":"./js/world.js?v=95a4cb8a"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=7021998a"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <div id="frame">
+      <section id="tl">
+        <div id="where"><div id="chapter" class="lbl"></div><div id="scenename"></div></div>
+        <div id="goalbox" hidden>
+          <div id="goal"></div>
+          <div class="bar"><i id="goalbar"></i></div>
+          <div id="goalrow"><span id="goalcount"></span><span id="aim" hidden><i id="aimdir"></i><span id="aimtext"></span><b id="aimdist"></b></span></div>
+        </div>
+      </section>
+      <nav id="targets" aria-label="Places to go" hidden></nav>
+
+      <section id="tc">
+        <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+        <div id="warn" role="alert"></div>
+        <canvas id="compass" aria-label="Opponent health" hidden></canvas>
+      </section>
+
+      <section id="tr">
+        <div class="row">
+          <div id="tally"><span id="net" class="pill">Solo</span><div id="score">0</div></div>
+          <button id="journalbtn" class="icon" aria-label="Codex" title="Codex (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+          <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        </div>
+        <div id="party" hidden>
+          <div id="partyhead"><span class="lbl">Pack morale</span><span id="cache" hidden></span></div>
+          <div class="bar faith"><i id="hearthbar"></i></div>
+          <ol id="roster" aria-label="Packmates"></ol>
+          <button id="share">Rally howl</button>
+        </div>
+        <button id="toast" hidden><span class="lbl">Codex</span><b id="toasttitle"></b></button>
+        <div id="feed" aria-live="polite"></div>
+      </section>
+
+      <section id="vitals" hidden>
+        <div class="gauge" id="g1"><span class="lbl" id="g1label">Health</span><div class="bar hp"><i id="g1lag"></i><i id="g1bar"></i></div><b id="g1v">100</b></div>
+        <div class="gauge" id="g2" hidden><span class="lbl" id="g2label"></span><div class="bar"><i id="g2bar"></i></div><b id="g2v"></b></div>
+        <div id="skills"></div>
+      </section>
+
+      <section id="bc">
+        <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+        <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+        <div id="hint"></div>
+      </section>
+
+      <section id="br"><div id="judge"></div><canvas id="gauge" aria-hidden="true" hidden></canvas></section>
+
+      <div id="rite" data-game-controls hidden>
+        <div id="ritehead"><span class="lbl" id="ritelabel"></span><span id="ritepips"></span></div>
+        <canvas id="ritecv" aria-label="Trial"></canvas>
+        <div id="ritecue"></div>
+        <div id="ritehelp"></div>
+        <button id="ritepush">Push</button>
+      </div>
+    </div>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <section id="standing" hidden>
+          <div id="sthead"><span id="stname"></span><span id="pips"></span></div>
+          <div id="sttemper"></div>
+        </section>
+        <div id="talkwho"></div>
+        <p id="talktext"></p>
+        <p id="tell" hidden></p>
+        <div id="choices"></div>
+        <div id="talkbar">
+          <button id="insight" hidden>Read them</button>
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnotes" class="scroll"></div>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Pass it by</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="use" aria-pressed="false"><span>Use</span></button>
+      <button data-act="alt" aria-pressed="false"><span>Dodge</span></button>
+      <button data-act="act" id="t-act" aria-pressed="false"><span>Act</span></button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Pierce Brown</div>
+      <h1><span>Red</span> <span>Rising</span></h1>
+      <div class="tag">Born in the mines. Forged in gold. Rise.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <button id="cross"><b>The shared siege</b><small id="crosssub">Charge and storm a castle with other players</small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Play with others</button>
+        <button id="m-solo" role="radio" aria-checked="false">Play alone</button>
+      </div>
+      <div class="row"><button id="journal">Codex</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p><button id="chapgo" class="primary">Play chapter</button></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="row"><button id="restart">Restart</button><button id="skipscene">Skip scene</button></div>
+        <div class="row"><button id="journal2">Codex</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">Olympus</div>
+      <h2>The Reaper rises</h2>
+      <p>A miner's son has broken the Institute and taken his place at the side of the man who rules Mars. The war for the worlds has only begun.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Read the codex</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Codex</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Helldiver's guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Rising</h3>
+      <ul>
+        <li><b>Fight.</b> Chain three strikes. Dodge as a red attack lands for a perfect dodge and a stronger counter. Heavy blows break guards. Landing hits builds Fury; when it is full, the heavy blow unleashes it.</li>
+        <li><b>Run and ride.</b> You keep moving on your own. Steer, jump the logs and walls in your way, and sprint when chased. Push forward to go faster at the cost of stamina.</li>
+        <li><b>The clawDrill.</b> Follow the silver vein, push to drill faster, watch the heat and avoid gas pockets.</li>
+        <li><b>Climb, drop, drive, fly.</b> Climb in time with the closing ring. Elsewhere steer through the gold rings and around whatever blocks the way.</li>
+        <li><b>Stealth.</b> Crouch to be harder to see and hide inside the blue rings. Throw a stone to turn the guards' heads.</li>
+        <li><b>Parley.</b> Each person has a temperament. <b>Read them</b> spends insight to be sure of an answer. Optional sights while exploring earn more insight.</li>
+        <li><b>Explore.</b> Gold diamonds lead on. Blue circles are optional. Walk up and interact, or tap a marker or its name in the list to go there.</li>
+        <li>Your progress is saved automatically, even partway through a scene. Choose <b>Continue</b> to pick up where you left off.</li>
+        <li>Every chapter is open from the start and any scene can be skipped. The codex collects what you learn about Mars and the Society.</li>
+      </ul>
+      <h3>The pack</h3>
+      <ul>
+        <li>Up to six players share a world. Those in your scene move beside you. Pause to join another player's scene.</li>
+        <li><b>The shared siege</b> puts everyone in one cavalry charge and one assault on the walls. Riding close makes you faster, and every defender a packmate fells falls for you too. Allies ride with you when you are alone.</li>
+        <li><b>Rally howl</b> restores every other player. When a counterattack comes, press it to hold the line together. Deeds raise the pack's morale, and at its peak everyone is restored.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Red Rising</i> by Pierce Brown (2014). All text is newly written; some material is abridged, altered or left out. Voices built with Fish Audio (Drama 3) from original voices designed with Qwen3-TTS. Models built in Blender for this game. Characters, animals and motion capture adapted from the Microsoft Rocketbox library (MIT), with animation by Quaternius (CC0) and the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Textures, skies and scanned rocks from Poly Haven and ambientCG (CC0). Terrain from Mapzen Terrain Tiles on AWS. Music rendered with the FluidR3 soundfont. Fonts: Cinzel and Alegreya Sans (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Red Rising</div><div id="loadtext">Mars</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Something went wrong</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">This game needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

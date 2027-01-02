@@ -1,0 +1,388 @@
+# 3 | The Mayors | 80 | Salvor Hardin | Patience | Faith | Standing | 80 F.E. Thirty years of balance through the religion of science. A regent arms for war abroad while young firebrands demand it at home.
+= 1 | The Deputation | office | terminus
+@71
+Thirty years after the coup, Salvor Hardin is sixty-two and a deputation is on its way.
+Lee: They can't do anything till next election. Give them the brush-off.
+* Encyclopedia: The Four Kingdoms :: Parts of the Province of Anacreon that broke from the First Empire into short-lived kingdoms, Anacreon the largest. Best remembered for the strange society Hardin imposed on them.
+* Forty years :: Hardin has known Yohan Lee forty years. "You've never once learned the gentle art of sneaking up from behind." That is why he is the one man Hardin trusts.
+? Lee wants them turned away.
++ "Have them brought up here." => Flattery is useful with youngsters, especially when it commits you to nothing. {a+1,c+1}
+- Give them the brush-off. => The snub makes tomorrow's front page. {c-2}
+@72
+Lee: I don't feel old, and I'm sixty-six. That fellow Sermak is dangerous.
+* Good Old Days :: Vegan tobacco is a memory. For thirty years Terminus's universe has been itself and four kingdoms. Hardin does not know if there is still an Emperor.
+* Prefecture to quadrant :: Prefecture, province, sector, quadrant, Empire. Now splinter groups with comic-opera kings and petty wars among the ruins.
+* Science as mythology :: Atomic power forgotten, science fading to myth, until the Foundation stepped in.
+? A last-model ground car pulls up below.
++ "Have I ever underestimated anybody?" => You wave Lee back to his chair for moral backing. {a+1}
+- "Arrest him and find a charge later." => That was Lee's advice, and you were supposed to ignore it. {c-2,a-1}
+@73
+A pedal under the desk slides the door aside. Four young men file in. Sef Sermak sits second from the right, bristly yellow moustache trimmed precisely.
+* Fara's cigar box :: A carved silver lid, genuine Empire work from Santanni, once Jord Fara's. The cigars inside are home-grown.
+* First term :: Sermak has already turned the sedate City Council topsy-turvy more than once.
+? Sermak: "You became mayor when you were two years younger than I am now."
++ Smile inwardly. "Do you speak for your colleagues?" => The yearling is a cool customer. {a+1,c+1}
+- Scold his impertinence. => He came hoping you would. {c-1}
+@74
+Sermak: We are forming a new party. We are going to throw you and your clique of appeasers out of City Hall. An outright resignation is all we'll take.
+* Manifest destiny :: The party stands for immediate needs, not a mystic destiny of future Empire. It calls the Council a rubber stamp.
+* Tomorrow :: The party begins official activities tomorrow. Sermak offers the easy way out in recognition of past service.
+? Sermak rises to leave.
++ "Hold on! Sit down!" => He sits a shade too quickly. He is waiting for an offer after all. {a+1,c+1}
+- Let them go. => You learn nothing of what they want. {c-1}
+@75
+Sermak: Stop the bribes immediately. Strengthen Terminus itself, and attack first!
+* Thirty years of aid :: Atomic power, rebuilt plants, medical clinics, chemical laboratories, factories, even servicing the kingdoms' navies.
+* Blackmail :: Sermak's reading: the barbarians grow stronger and will end by annexing Terminus. A huge segment of the population agrees.
+? How do you reply?
++ "Read the framed statement behind me." => "Violence is the last refuge of the incompetent." {a+2}
+- Offer to halt the aid for a year. => Appeasing the anti-appeasers. Sermak smells weakness. {a-1,b-1}
+@76
+Sermak: That's an old man's doctrine.
+Hardin: I applied it as a young man. You were busily being born when it happened.
+* The first solution :: Hardin visited the other three kingdoms one by one. A month after Anacreon landed, its king received a joint ultimatum. Seven days later the last Anacreonian was gone.
+* The stupidest way :: Fighting is easiest and most satisfying to self-respect, and nearly always the stupidest.
+! route smyrno,konom,daribow | Retrace Hardin's circuit of the three kingdoms that forced Anacreon off Terminus.
+@77
+Sermak: Insulin cures a diabetic without a knife, but appendicitis needs an operation.
+* On a sword's point :: Each kingdom wants atomic power and is held off only by fear of the other three. One too strong, or two allied, and the balance fails.
+* Mummery :: Half religion, half balderdash, with a hierarchy of priests. The barbarians took science for sorcery, and the priesthood built itself.
+* Empirical priests :: They run the power plants with purely empirical knowledge and firm belief in the ritual.
+? Sermak: "That was the time to prepare for war."
++ "That was the time for all-out prevention of war." => Science, trade, education, medicine. Terminus became worth more flourishing than conquered. {a+1,b+1}
+- Agree the religion was a mistake. => You undercut the pillar of your own policy. {b-2}
+@78
+Lee slips out and returns with a leaden cylinder. Inside, pages of meaningless code and three pencilled words in a corner.
+* The best remain :: Each year the kingdoms send their best men to be trained as priests. The best of those stay as research students.
+* The hyperwarp :: No one leaps from distorted priestly lore to atomic power, electronics or the theory of the hyperwarp.
+* The one who didn't look :: Only Sermak has the sense not to glance at the paper.
+? You have read the three words.
++ Toss it in the incinerator and end the interview. => "The Government is of the opinion that it knows what it is doing." {a+1}
+- Read it aloud to frighten them. => Panic in the Council by nightfall. {c-2,a-1}
+@79
+Hardin: Ambassador Verisof is returning to Terminus. Temporarily, I hope.
+* A bloodless putsch :: Their own coup cost no lives. "We aren't the Encyclopedists."
+* A month ahead :: Lee has had Sermak under surveillance for a month already.
+* Thou, too, Brutus :: "You're too deep, Hardin." Lunch follows.
+? Lee fears Sermak will win the election.
++ "Quite likely, if nothing happens first." => Things have to break before the election. {a+1}
+~ Have Lee lean on Sermak's followers. => A little pressure now, a little resentment later. {c+1,a-1}
+= 2 | The High Priest | office | terminus
+@80
+"It pays to be obvious, especially if you have a reputation for subtlety." Poly Verisof, fourteen years both high priest and ambassador on Anacreon, travels home second class in civilian clothes.
+* Barefoot on hot metal :: Verisof's image of his double life. He despises the ritual he heads.
+* Jan Smite :: The alias he gives City Hall from a public visiphone at the spaceport, on his first visit in three years.
+* Apocrypha :: Many of the epigrams credited to Hardin are probably invented.
+? As Verisof, how do you travel in secret?
++ Openly, second class, under a plain name. => No one gives you a second look. {a+1}
+- Charter a private courier at night. => Every gossip at the spaceport notices. {c-1}
+@81
+After half an hour in City Hall Park with the editorial page, sports and comics, Verisof is shown in.
+Verisof: A priest in the next cabin tried to lift me out of sordid materialism.
+* Holy Food :: Radioactive synthetics for treating cancer, as a Smyrnian priest calls them. He never knew his high priest without the crimson robe.
+* Verisof's essay :: Unpublished. Science as science had failed the outer worlds, so to be accepted again it had to return in another guise.
+? Verisof warms to his sociology.
++ "Start talking about the situation at Anacreon!" => He puts down the home-grown cigar with distaste. "It's pretty bad." {a+1}
+- Let him recite the whole essay. => Interesting, and the afternoon is gone. {a-1}
+@82
+Verisof: The key man is the Prince Regent, Wienis, King Lepold's uncle.
+* Sixteen in February :: Lepold comes of age next year, if he lives. His father died of a needle bullet on a hunt, called an accident.
+* Wienis :: Hooked nose, a squint in the right eye, hair now gray. "His notion of cracking an egg is to shoot an atomic blast at it."
+* The Temple tax :: Tried two years ago after the old king died. The priests' howl carried to Lucreza. Wienis then raised the income tax twice for armaments.
+? Why does Wienis play so hard?
++ "An over-compensated inferiority complex. Younger sons of royalty." => "It amounts to the same thing. He's foaming to attack." {a+1}
+- "Then he'll be easy to bribe." => Verisof shakes his head. {a-1}
+@83
+An Anacreonian merchant ship has found a derelict Imperial battle cruiser, adrift at least three centuries. Wienis demands the Foundation refit it for his navy, or he will be "forced" to defend himself.
+* Obedience :: Sermons on obedience to appointed authority kept the tax grumbling down. Wienis showed no gratitude.
+* Board of Navigation :: It petitioned for the ship for study. Wienis nearly had convulsions at the request.
+* Half again :: Its cubic capacity is half again that of the entire Anacreonian navy.
+? Wienis expects a refusal as his excuse for war.
++ "Fix it up, and rename it the Wienis with my compliments." => Six months to spare, and the regent robbed of his pretext. {a+2,b+1}
+- Refuse outright. => You hand Wienis the war he wants, on his schedule. {a-2,arms+1}
+- Seize the cruiser for Terminus. => His present fleet would crush you long before repairs were done. {a-2,arms+2}
+@84
+Verisof: Atomic blasts that could blow up a planet, and a shield that could take a Q-beam. Either reveal the plan to the Council, or force the issue now!
+* Doubled strength :: The cruiser will about double Wienis's navy, and yielding looks like weakness.
+* Other ways than elections :: "Do you take me for Wienis?"
+? Verisof: "Why take chances?"
++ "Before the crisis comes? It's the one thing I mustn't do." => "There's Hari Seldon and the Plan." {a+2}
+- Brief the Council on the plan. => Foreknowledge spreads. The future blurs. {a-2,chaos+2}
+@85
+Hardin: As long as more than one course of action is possible, the crisis has not been reached.
+* Linked crises :: Each crisis depends in some measure on the success of those before. This is only the second.
+* A year ago :: Hardin first confided in Verisof only when the ambassador balked at further appeasement.
+! proj crisis | Check the projection: while several futures remain open, the crisis has not arrived.
+@86
+Hardin: Six people now have a fair notion of what's ahead, and I'm afraid Seldon meant no one to know.
+* Kinetic theory :: Seldon could no more work with individuals than kinetic theory with single molecules. He needed blind mobs.
+* No textbooks :: No trained psychologists and no mathematical texts on the science exist on Terminus.
+* Balance, no more :: Hardin first sought only a balance of power. Interference from foresight would knock the Plan out of kilter.
+? Verisof: "How will you spot the right moment?"
++ "When Wienis must attack and the Council must act." => External and internal pressure, with no alternative left. {a+2}
+- "When the omens in the Temples say so." => Verisof has heard better arguments in his own Temples. {a-1}
+@87
+Hardin: I've a notion the pressures were planned to peak together. Wienis will attack before spring, and elections are a year off.
+* The discrepancy :: Unavoidable error, or the price of knowing too much.
+* Brandy :: Verisof won't risk being seen out. Hardin calls for brandy, but not too much.
+? What will you do when the crisis breaks?
++ "I'm going to Anacreon. I want to be on the spot." => A decision made quietly, months ahead. {a+1,b+1}
+- Stay safely in City Hall. => The crisis will be decided where you are not. {b-1}
+= 3 | The Regent and the Boy King | palace | anacreon
+@87
+The Viceregal Palace of Anacreon is a drafty ruin save for the wing Foundation workmen restored. No Emperor has come in two hundred years, but the Nyak hunt remains the royal sport.
+* The Nyakbird :: A feathered flying fortress, hunted from air speedsters with needle guns. Emperors once tried their skill against it.
+* Richest of the prefectures :: Anacreon's old fame has withered with the times.
+@88
+Lepold I, King of Anacreon and, untruthfully, Lord of the Outer Dominions, returns from his forty-sixth Nyak.
+Lepold: Fifty before I come of age! Who'll take the wager?
+* A hunter's record :: His first Nyak at scarcely thirteen, his tenth the week after accession. No courtier dares bet against a king.
+* The wilds of Samia :: Two hours over seventy square miles. Lepold got sunwards, dived torque-wise, struck under the left wing and waited for the plummet.
+* Sour grapes :: Wienis is too old for the rush of air and the foot-steered roll of a speedster.
+? Watch through Wienis's eyes as the boy boasts.
++ "Lepold! Send them away." => The chamberlains back down the stairs. {a+1}
+- Take the wager. => There is deadly danger in winning against a king. {a-1}
+@89
+Wienis: I've been to the ship today. There is only one ship.
+Lepold nibbles a Lera nut and insists the Foundation's goodwill is plain.
+* Two months :: Lepold reminds his uncle he will soon be of age and that a subject should not sit uninvited.
+* "You are a fool, your majesty!" :: Wienis's eyes blaze under grizzled brows, and the king sits down slowly.
+? The boy protests.
++ "Very well! You are a fool, your majesty!" => For a moment sardonic satisfaction crosses the regent's face. {a+1}
+- Apologise at once. => Even in imagination, Wienis would never. {a-1}
+@90
+Wienis: There will be war, Lepold. Not Smyrno. The Foundation itself.
+* The Red Corridor :: Lepold had feared dull talk of trade with Smyrno and the wrangle over the sparsely settled worlds of the Red Corridor.
+* Dribbles and leavings :: All Anacreon's ships, cities and commerce depend on power the Foundation gives grudgingly.
+* Coal and oil :: Wienis himself remembers when Anacreon's cities were warmed by burning them.
+! goto redcorridor | Locate the disputed Red Corridor between Anacreon and Smyrno.
+@91
+Wienis: Your children and your children's children may be kings of the universe.
+* If Smyrno strikes first :: Then Anacreon becomes a vassal. "We must strike first. It's simply self-defense."
+* A sly cur :: Wienis recalls the commoner with a devil's smile and devil's brain who humiliated Lepold's grandfather.
+* "By Seldon!" :: Even the king's oaths come from the Foundation's faith.
+? Wienis invokes Lepold's dead father.
++ Turn away, as if stifling emotion. => "He was my brother." The boy is caught. {a+1}
+- Order him to obey. => Sulking obedience is worth less than zeal. {a-1}
+@92
+Wienis: Besides, we must wait for Salvor Hardin to arrive.
+Lepold: It would be sort of blasphemous to attack the Foundation. If there were really a Galactic Spirit...
+* On the birthday :: Hardin comes for Lepold's birthday. "Probably to soothe us with buttered words."
+* Proof of fear :: To Wienis, the repairs prove the Foundation fears Anacreon.
+* Verisof's lessons :: The king has been listening to the high priest.
+? Note the crack in Wienis's design.
++ Mark it: even the king half believes. => The faith reaches higher than the regent admits. {b+2}
+- Dismiss it as childish nerves. => That is exactly Wienis's mistake. {b-1}
+@93
+Lepold: Everyone believes in the Prophet Hari Seldon and the return of the Earthly Paradise.
+* Divine right :: The king is semi-divine, which ends revolts and ensures obedience. Only he, not a merely human regent, can order this war.
+* Wonders of the faith :: Temple power boxes, ships that fly without men, holy food that cures cancer.
+* Billions of suns :: Wienis offers an empire of every sun in the Galaxy against a wordy paradise.
+? Wienis: "Can Verisof promise more?"
++ Remember who truly commands the priesthood. => Wienis thinks godhead is a tool he holds. {b+1,a+1}
+- Assume the people will follow Wienis regardless. => Bort will make the same error. {b-1}
+@94
+Wienis: Be careful on these Nyak hunts, my boy. With needle guns thickening the air with darts, one can never tell.
+* Next in line :: Wienis and his two arrogant sons stand next to the throne.
+* Kings can order people shot :: Even uncles and cousins, Lepold reflects as he leaves.
+= 4 | The Action Party | council | terminus
+@94
+Lewis Bort, second only to Sermak in the Action Party, has spent months on Anacreon's capital as a private citizen, poking his stubby nose into dusty crannies.
+@95
+Snow falls outside. Around the octagonal table in Sermak's home, Bort delivers his verdict.
+Bort: Our position is a Lost Cause. This religion the Foundation established. It works!
+* The circle :: Dokor Walto, officious; Lem Tarki with his prim little Vandyke; Jaim Orsy.
+* A palace rebellion :: Bort's own idea, to install a friendlier king. Its one flaw is that it is impossible.
+* Seen from Terminus :: Only a large school for priests and the odd show for pilgrims in an obscure corner of the city.
+? As Sermak, hear him out.
++ "What kind of a religion is it, Bort?" => "Hardin's explanations don't often mean much at face value." {a+1}
+- Talk armaments with Walto. => "Forget that. That's an old story." {a-1}
+@96
+Bort: The king presides surrounded by a radioactive aura rising like a coronet above his head.
+* Thessalekian Temple :: Two months ago a tamperer blew up five city blocks. Everyone, priests included, called it divine vengeance.
+* Simple tricks :: Touching the king burns. He moves through the air and fills the temple with pearly light. The priests who work the tricks believe them.
+* Ethics :: High moral standards, much like the philosophies of the old Empire, on strictly authoritarian lines.
+? Sermak bites his lip.
++ "Bad!" => A king who is a minor god cannot be overthrown. {b+1}
+- Propose exposing the tricks. => To people who call an explosion divine vengeance? {b-1}
+@97
+Bort: I could cry like the fountain in City Hall Park. Why? Why? Why?
+* The Zeonian revolt :: Anacreon had run its own affairs since then. Bort thinks two Imperial cruisers could once have retaken it.
+* An old Actionist :: Orsy recalls that Verisof was once an advanced Actionist. Bort calls him a figurehead.
+? Walto: "Outright treason. He's in their pay."
++ "Is Hardin then such a fool? There's something wrong." => Such thorough folly is beyond Hardin. {a+2}
+- Agree it is treason. => The easy answer, and the wrong one. {a-1}
+@98
+Bort: The navy yards are religious sanctuaries. When the time comes, Lepold gives the order and the people fight.
+* A jack-in-the-box :: Sermak's scorn for Orsy's hope of a secret weapon.
+* Next week :: The Anacreonian press speaks only of Lepold's coming of age. Hardin's spokesmen merely denounced rumour-mongers.
+* Wrap tobacco round it :: "You don't question a god."
+? Walto thinks they have months.
++ Bang the table for silence. => Then the front door opens. {a+1}
+- Plan for a spring campaign. => A god needs no propaganda campaign. {a-1}
+@99
+Levi Norast stamps in trailing snow and throws down a newspaper.
+Sermak: Great Space, he's going to Anacreon! I'm going to ask the Council tomorrow that Hardin be impeached.
+* Visicasters :: They are full of it too. Tarki squeaks that Hardin goes to collect his wage.
+= 5 | Departure in the Snow | terminus | terminus
+@99
+Gray dawn over deep snow. A ground car labours through empty streets.
+Lee: They're going to say you sneaked away.
+* Weather-conditioning :: Hardin muses that some day Terminus ought to be weather-conditioned.
+@100
+Lee: A nice dry cell at twenty-five centigrade would suit Sermak.
+* 206 to 184 :: Impeachment failed by twenty-two votes where sixty were expected. Fifty-nine Actionists stormed out.
+* Thirty pieces of silver :: Sermak's charge. The party's name, he howled, is not Actionist for nothing.
+* Bodyguards :: Two of Lee's men up front, hands near their atom blasts.
+? Lee: "Declare martial law, by space!"
++ "Violence is the last refuge..." => "...of the incompetent. Nuts!" {a+1,c+1}
+- Declare martial law. => Then you would truly need bodyguards. {c-2,chaos+1}
+@101
+In three weeks comes the eightieth anniversary. You have visited the Vault every anniversary since the first.
+Hardin: Announce that on March 14th there will be another Seldon recording about the recently, successfully concluded crisis.
+* The radium lock :: No way to learn its settings without dismantling the Vault, which would probably destroy itself.
+* Highly confusing bull :: Whether or not they believe it, they will wait until after March 14th.
+? Lee: "That's bull!"
++ "Highly confusing bull. Keep out of the fire." => "The frying pan is hot enough." The air lock closes. {a+2,c+1}
+- Tell the Council the plain truth. => The plain truth is that you don't know. {c-2}
+= 6 | The Interdict | palace | anacreon
+@102
+Before reaching the capital you make flying visits to eight of the kingdom's larger systems, conferring with local representatives.
+* Twenty-five systems :: Anacreon holds twenty-five stellar systems, six with more than one habitable world, and nineteen billion people.
+* Only the capital :: In thirty years only the capital world has been fully powered, and much of that rests on workable Imperial relics.
+* A fly speck :: Insignificant beside the old Empire, staggering to a man from one sparsely settled planet.
+! act faith anacreon | Prepare the priesthood: strengthen the faith on Anacreon.
+@103
+Past eleven in the palace ballroom. You stand by the wall, unnoticed, after a profitable half hour with a harried Verisof.
+* The throne :: Rhodium-iridium alloy with jewel-set gold chasings, massive because an atomic motor is built inside to float it to the great window.
+* Dukedoms :: Nobles whose grandfathers helped Lepold's grandfather brigandize the kingdom.
+* The deadly aura :: Lepold stands apart in his blaze. Hardin avoids revealing himself and the religious duties that would follow.
+? Wienis: "You must expect to be bored, when you refuse to announce your identity."
++ "We have no comparable spectacles on Terminus." => He invites you to his private chambers. {a+1}
+- Announce yourself to the ballroom. => An hour of ceremonies you have no stomach for. {a-1}
+@104
+Arm in arm you climb the stairs under the lorgnettes of dowager duchesses.
+Wienis: Locris wine, from the royal cellars. Two centuries old, laid down ten years before the Zeonian Rebellion.
+* Emperor of the Periphery :: Wienis's addition to the toast to Lepold I.
+* No favourites :: The Foundation aids any nation that asks, from the high idealism of its founder.
+* The Galactic Spirit helps those who help themselves :: Wienis's use of the popular cant.
+? Wienis: "You would not have repaired it had I not threatened war."
++ "And that threat still stands now?" => He glances at the clock on his desk. {a+1}
+- Promise Anacreon exclusive aid. => An empty promise neither of you believes. {b-1}
+@105
+Wienis: I have always believed in direct action, in carving a straight path to my objective.
+* Uneconomical :: Hardin considers violence an uneconomical way to an end. There are better, if less direct, substitutes.
+* Wienis's philosophy :: Difficulties vanish when faced boldly.
+? He claims not to be incompetent.
++ "A straight path to the throne, for you and your children." => "The king is in a precarious state of health, is he not?" Wienis's voice hardens. {c+1,a+1}
+- Beg him to reconsider. => He takes pleading for fear. {a-1}
+@106
+Wienis: The fleet left fifty minutes ago, at eleven, under my own son aboard the flagship Wienis. The first shot falls at noon tomorrow.
+* Five guards :: Armed police outside the door. Wienis calls it a gesture.
+* Fought, not declared :: Terminus, almost wholly undefended, will learn of the war from atom blasts.
+? You are a prisoner of war.
++ "I'm disappointed. I had set my counterstroke for midnight." => Starting while still regent was less dramatic. {a+2}
+- Demand to contact your government. => "Sit down, Hardin." {a-1}
+@107
+Hardin: Word went out a week ago that at midnight tonight Anacreon goes under the interdict.
+Wienis: Save it for the mob.
+* The interdict :: Every priest on Anacreon strikes. Held incommunicado, Hardin cannot countermand it, and would not.
+* Sacrilege :: For half an hour every temple has told its crowd of the attack on the centre of their religion.
+* Four minutes :: Hardin pours more Locris wine and studies the ceiling.
+!! The second crisis. What is your counterstroke?
++ "Whoever do you think I am saving it for?" => Wienis rushes for the ballroom. Not a shot will be fired. {a+2,b+3,faith+3}
+- Call on the other three kingdoms' fleets. => Their combined navies are no match. The old balance fails. {a-3,arms+2,chaos+3}
+- Offer Wienis the secrets of atomic power. => The bridle slips from your hand. {b-3,chaos+3,tech-2}
+@108
+Under tiny multicoloured Atomo bulbs the throne drifts six inches above the floor. The midnight bell tolls. The aura dies, the throne drops with a crash, and every light goes out.
+* Flares :: Blue, green and red torches meant for the procession after the coronation.
+* Merely human :: For a frozen instant Lepold sits without his aura.
+* Surrounded :: "Your highness, the palace is surrounded by the people of the city."
+? Wienis clenches his fists on the stair.
++ Let the bell do its work. => Darkness, and the roar of the crowd outside. {b+2}
+@109
+Verisof leads the crowd, demanding your release and an end to the war. Only the Argolid Temple still shines in a black city.
+Hardin: Good morning, your majesty. I congratulate you on your coronation.
+* Except in the temples :: No wheel turns, no light, no water, no heat on the wintry half of the planet. Hospitals close, ships are grounded.
+* Pocket Atomo bulb :: Its pearly light is the only glow in Wienis's chambers.
+? Wienis: "Every temple will be put under army supervision."
++ "And how will you give the orders?" => Radio, televisors and ultrawave are dead. {b+2}
+- Offer to restore power in exchange for safe passage. => You would be bargaining from strength like a beggar. {b-2}
+@110
+Hardin: You can send your army into the Argolid Temple. But then what protects your palace, and your lives?
+Wienis: You can't stop my fleet!
+* Reception only :: The one working televisor outside the temples is in this room, fitted to receive.
+* The ultrawave relay :: "The cruiser I myself ordered repaired, but in my own way."
+? Wienis gives you until noon.
++ "Have you ever heard of an ultrawave relay? Sit down and listen." => The televisor flashes to life. {a+1,b+1}
+= 7 | The Curse on the Flagship | fleet | anacreon
+@111
+Theo Aporat, head priest-attendant of the flagship Wienis, helped rebuild her under the holy men of the Foundation. Five minutes to twelve, he enters the communications room.
+* Aporat's work :: Motors, rewired 'visors, communications, replated hull, reinforced beams, and the holiest device of all, the ultrawave relay.
+* Prince Lefkin :: Wienis's son and admiral. "Attend to your souls and your blessings, priest."
+* Two miles long :: Aporat's voice reaches from the stern atom blast to the navigation tables in the prow.
+? As Aporat, open every channel.
++ "Soldiers of the royal flagship Wienis, attend!" => Your acolyte listens in veneration. {b+1}
+- Plead privately with Lefkin again. => He has already dismissed you once. {b-1}
+@112
+Aporat: Let its televisors, which are its eyes, become blind. Let its motors, which are its heart, cease to beat. Let its lights, which are its soul, shrivel into nothing.
+* The sevenfold curse :: Eyes, arms (grapples), fists (atom blasts), heart, voice, breath (ventilation) and soul, before a thousand televisors.
+* Eternal frigidity :: The doom promised to every soul aboard. Even the divine king rules only by the Spirit's consent.
+* It works :: The chief characteristic of the religion of science is that it works.
+? At the stroke of midnight, in the Argolid Temple...
++ Open the ultrawave relay. => And the ship died. The hyperatomic motors fall silent. {b+3}
+- Wait for Lefkin to repent. => The moment passes with the curse unanswered. {b-2}
+@113
+Soldiers grope to touch the hem of Aporat's robe in the circle of his self-powered light.
+Lefkin: Do you cringe before a religion compounded of clouds and moonbeams?
+* His father's face :: Blue eyes from his mother, but the hooked nose and squint are Wienis's.
+* Out the air lock :: Lefkin's threat to every man in earshot.
+? The admiral blasphemes.
++ "Seize the blasphemer." => A score of soldiers drag him down. {b+2}
+- Debate theology with him. => Fear curdles into doubt. {b-1}
+@114
+Beaten and half stunned, Lefkin orders the fleet home.
+Aporat: Speak! Begin: The Anacreonian navy...
+= 8 | Bridle and Saddle | palace | anacreon
+@114
+On the televisor Lefkin recites the ultimatum, prompted and not gently. Wienis collapses into a chair. Lepold bites his gold-braided sleeve.
+* The ultimatum :: Cease the war against the true faith and guarantee, through Theo Aporat, that it will never resume.
+@115
+Wienis is to be tried before an ecclesiastical court, or the navy will blast the palace. You dim the bulb, and for the first time your own faint aura shows.
+* The horse and the wolf :: A fable older than its oldest copies. The horse accepts bridle and saddle to kill the wolf. "Giddy-ap, Dobbin."
+* A quieter aura :: Less spectacular than a king's, and more useful.
+? Wienis sits broken in the shadows.
++ Tell him the fable of the horse and the wolf. => Silence. The shadow does not stir. {a+1,c+1}
+- Gloat over his ruin. => Noise, where a story would cut deeper. {c-1}
+@116
+Hardin: That same religion of science was their bridle and saddle. You killed the wolf, but could not get rid of the...
+Wienis: Blast him!
+* The soldiers :: One aims and lowers his weapon. The rest never move.
+* Force-field :: Wienis's beam is absorbed without the aura so much as brightening.
+* The last refuge :: Wienis takes his own life. "A man of direct action to the end."
+? Wienis levels the atom blast at you.
++ Do not stir. Keep smiling. => The field drinks the beam. {a+2,b+1}
+- Dive for cover. => The soldiers see fear, and for an instant the spell wavers. {b-2}
+= 9 | Nine Hundred and Twenty Years | vault | terminus
+@117
+The Vault is packed, men standing three deep. Of the six who were here thirty years ago, only you remain.
+* All-popular :: A treaty with trembling Lepold, matching treaties with the other three kingdoms, a unanimous vote of confidence and torchlight processions.
+* Unabashed :: Sermak and Bort apologised handsomely and at once launched a new Actionist campaign.
+* Such popularity :: Hardin had it after the first crisis too.
+? Lee taps his watch.
++ "Hello there, Lee. Are you still sour?" => "He's due in five minutes, isn't he?" {c+1}
+@118
+Lee: Sermak wants outright annexation of the Four Kingdoms, by force if necessary.
+Hardin: A fire eater must eat fire even if he has to kindle it himself.
+* Unaged :: The figure has not aged a day. Hardin alone remembers, and has grown old.
+* Bound to be here :: "If you are not here, then the second crisis has been too much for you."
+! guess 98.4 80 100 | What probability does Seldon give that the Plan holds without significant deviation for the first eighty years?
+@119
+Seldon: In the first crisis you held them off by the Balance of Power; in the second you gained mastery by the Spiritual Power over the Temporal.
+* The limit of faith :: Spiritual power can ward off attack but cannot attack in turn. Regionalism, or nationalism, always rises against it.
+* Beyond the rim :: A tangled jungle of barbarism around the Galaxy, and inside it the remains of the Empire, still incomparably mighty.
+* Star's End :: Never forget the other Foundation. "Nine hundred and twenty years of the Plan stretch ahead of you. Go to it!"
+* Safely dead :: "He didn't say when he'd be back." Hardin hopes it is after they are both cozily dead.
+? What does Seldon's warning mean for the next age?
++ Faith holds what we have. Something else must carry us outward. => Beyond the Four Kingdoms, the traders are already moving. {a+2,trade+2}
+- Press the faith onward by conquest, as Sermak wants. => Nationalism will answer. {arms+2,chaos+2}

@@ -1,0 +1,42 @@
+# 67 | Traitor and Patriot | 536-544
+: Stand between Lin and Aranata as the Garden becomes a battlefield.
+@ pavilion_red | The burning Garden
++ valka
+> here | Confront Lin | 536-537
+lin: {cold} Hauptmann's fleet has come to end this.
+aranata: {shout} What have you done?
+hadrian: {urgent} It wasn't us! We were followed!
+lin: {menace} Step aside, Marlowe, or the record will say you died fighting.
+hadrian: {grief3} We were this close!
+> focus 2 | Shatter Aranata's blade | 538
+aranata: {angry3} You killed my people!
+>>
+$ fx clash
+$ aranata stagger
+~{grief slow} I could have ended him there. [pause] I didn't.
+> fight cielcin*3 nahute*2 | Fight back up the hill | 539
+hadrian: {shout} Varro! Bring the girl! Where's the boy?
+jinan: {shout} I have him!
+& valka: {shout} Hadrian, behind you!
+> duel oalicomn | Defeat the herald Oalicomn | 539-540
+oalicomn: {angry} You vermin are monsters. You will pay!
+hadrian: {shout} Take her and run, scholiast!
+> talk nobuta | Persuade Nobuta to come with you | 540-541
+hadrian: {warm} Don't be afraid. I'll keep you safe and return you to your father.
+nobuta: {fear} You killed Oalicomn!
+? {tender} I reached out a hand.
+* mercy | {warm} I brought Tanaran home. Trust me as it did. | nobuta: {fear} Where is my father?
+* guile | {sly} Come with me and I can stop this fighting. | ~{cold} Hostage or rescue. I still don't know which I meant.
++ nobuta
+> escape | Lead Nobuta through the battle | 542-543
+crossflane: {shout} Back to the gate!
+& nobuta: {fear} Father! Where is my father?
+>>
+greenlaw: {urgent} What's that?
+hadrian: {urgent} Aranata's child!
+= Fallen captive | {sad} The translator lay dead in the grass. The talks were over.
+> talk valka | Find Valka at the treeline | 543-544
+valka: {relief} There he is!
+hadrian: {surprise} I told you to go!
+valka: {angry} And abandon you? A hostage, Hadrian?
+hadrian: {urgent} There are five hundred of them aboard! Don't hurt it. Go!

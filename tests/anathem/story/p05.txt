@@ -1,0 +1,84 @@
+= 5 | Voco | In a forgotten cellar you study seventy-eight days of sky. Then the bells begin to call your friends away.
+
+> Lineage | A chain of avout who held property and passed it to chosen heirs. Abolished after the Third Sack.
+# Under Shuf's Dowment | cellar | dark | observe | jesry
+~ Arsibalt has found the legendary treasure vault beneath Shuf's Dowment. It is one arm-span wide, floored with dirt, and empty.
+* book | The oldest trick | You hollow out a compendium of particle theorics disproved eleven centuries ago. Lio smuggles the tablet down inside it. White page-edges in Arsibalt's window mean the coast is clear.
+* tulia | Fewer shiny objects | Some Edharians now claim Orolo was framed. "The concent is just like the outside world, except with fewer shiny objects." You tell Tulia you believe beauty shines in from a true place.
+* tablet | Sammann knew | On the second day Sammann finds the dust jacket you dropped, checks the slot, pockets the jacket and walks away. You erase the frames that show you.
+* tablet | Pie slices | Integrate a clear night and stars draw arcs around the pole. A low polar satellite crosses every ninety minutes while Arbre turns 22.5 degrees, fanning its tracks like cuts in a pie. Several such fans overlap.
+* jesry | A census of birds | "That is not a new result." Orolo could only time each pass. Wider slices mean higher, slower satellites. Compile a census, then hunt for anomalies.
+* jesry | Why Paphlagon? | Cosmographers are common. Paphlagon's metatheorics are rare, so he was likely Evoked for those. Suur Aculoä, a Latter Evenedrician teacher at Baritoe, wrote two books on him.
++ Shuf's tower | Begun around 1200 as a meditation tower, it leaned, and generations of heirs dug ever more foundation beneath it.
++ Seventeen nights | Of seventy-seven recorded nights only seventeen were truly clear.
++ The first frames | The earliest image on the tablet shows the aerocraft carrying Paphlagon away, his face framed in a side window.
+? Why are successive tracks of one polar satellite spread apart? | Arbre rotates beneath the fixed orbital plane | The satellite steers east each orbit | The lens distorts straight lines | Ninety minutes is one sixteenth of a day: 22.5 degrees.
+? What does a wider angle between one satellite's tracks indicate? | A higher orbit with a longer period | A lower, faster orbit | A brighter satellite | More time per orbit lets Arbre turn further.
+? Why does Jesry think Paphlagon was Evoked for his metatheorics? | That expertise is rare, while cosmographers are plentiful | Paphlagon never studied cosmography | The Inquisitors said so | Gardan's Steelyard favors the distinctive reason.
+! For the first time you have a project of your own, and the concent feels like the right place.
+
+> Ringing Vale | A valley of chiming streams and the math founded there in A.R. 17, devoted to the martial arts and strategy called Vale-lore.
+# Day Seventy-Three | meadow | day | vlor | lio
+~ Spring arrives. Under a riverbank Lio makes a request: "I'd like you to punch me in the face."
+* lio | A negative result | Recruits forget their training the first time they are hit. Lio wants proof he has adjusted. He takes you down a dozen times, declares success, and you kick him into the river.
+* lio | What the Ita withhold | The Ita must choose what to tell the hierarchs. Lio asks whether Sammann left you a message on the tablet.
+* arsibalt | The edge of theorics | While you mend his beehive, Arsibalt explains that test equipment draws the line between theorics and metatheorics. When accelerators grew too costly, theors turned to the cosmos.
+* hive | The polycosm | Paphlagon treats Protism as the simplest polycosmic theory: one cosmos for us, one for triangles. Someone in power now finds the polycosm urgent. Two realms make a polycosm. And if many cosmi exist, observers can arise only in those fit for life.
+* tablet | Sammann's gift | On day 69 Sammann sets Orolo's confiscated tablet in plain view. On day 73 he dons welding goggles and stares straight into the sun. The message is plain: look at the sun.
+* tulia | Ignetha Foral | Tulia finds the Important Fid: a former student of Aculoä who wrote on the plurality of worlds, rose high in government, and was dismissed for opposing the Warden of Heaven.
+* ala | Left out | Ala confronts you. "I know you guys are up to something." When no one answers, her face falls and she walks away.
++ Saunt Bunjo's | Thousanders two miles down a salt mine watch for flashes in crystal detectors. Three in the first millennium, none since.
++ Hypotrochian Transquaestiation | Changing the subject so as to imply the point is already won.
++ Wilder theories | Jesry wonders aloud whether Foral is being persecuted and Paphlagon was taken to share her fate. The group talks it through and discards it.
+? Why call simple Protism a polycosmic theory? | It posits two realms of existence | Protas discovered another planet | It denies that triangles exist | Paphlagon's tradition folds it into the wider family.
+? What message does Sammann send on day 73? | Look at the sun | Leave the concent | The tablet is broken | He wears arc goggles and gazes at the sun through lunch.
+? How does the polycosm explain a cosmos fine-tuned for life? | Among many cosmi, observers arise only in suitable ones | A designer tuned it | The tuning is an illusion of measurement | The question grew out of how stars forge nuclei.
+! Jesry insists on viewing "our" tablet himself.
+
+> Eleven | Plants forbidden inside the walls. Cartas listed three; exploration raised the count.
+# Camera Obscura | belfry | dark | pin | ala
+~ You and Jesry find nothing but sunspots. Trapped in the cellar by a visitor, you bury the tablet. The visitor is Ala.
+* ala | Who else knows? | Ala trips the fleeing Jesry with her chord. "Anyone who pays as much attention to you as I do, which probably means no one." You accuse her of spying for Trestanas and wound her.
+* flowers | Saunt Chandera's Bane | After a week as an outcast you carry wildflowers up to the belfry, hiding one forbidden bloom among them. Tulia slips away.
+* pinhole | A pinhole in the boards | Ala and Tulia turned the darkened bell shack into a camera obscura. A palm-sized image of the sun floats on a pinned leaf. You and Ala make peace.
+* screen | Sparks | Blue-white sparks flare and fade about once a second, marching toward the sun. Ala pricks each one with a pin and marks the stroke of two with a triple hole. Outlining the sun at a known time fixes the track against the stars.
+* ala | Hiding in the glare | The track curves: the craft is changing course under power, in the same plasma blue as Cord's mill. It maneuvers only near the sun, hidden from everyone but those who know how to look.
+* lio | I know what it is | Hearing of the curved track and the plasma, Lio goes rigid. You won't believe him until he finds the book.
++ Eclipse of 3680 | As children you watched a totality through just such a pinhole box.
++ Etrevanean | You and Ala agree to declare your bond before witnesses tomorrow.
+? Why does the craft maneuver only when passing near the sun? | To hide its flashes from casual observers | To gather solar power | Because gravity is weaker there | At night anyone would see the sparks.
+? Why outline the sun's disk on the leaf? | Knowing the time fixes the track against the stars | To measure the sun's size | To calibrate the pinhole | An orbit keeps passing the same fixed stars.
+? What does the curve in the pinpricks show? | The object is actively changing course | The plank slipped | The sun moved | A coasting orbit would trace a straight line.
+! For the first time since Anathem you no longer want to leave.
+
+> Terrible Events | The poorly recorded catastrophe that ended the Praxic Age and led straight to the Reconstitution.
+# Six Names | chancel | day | orbit | lio
+~ Before you and Ala can declare your bond, Voco rings. Statho breaks a wax seal. "There are six names! One of them is no longer among us."
+* jesry | This is it | "Voco Fraa Jesry." He punches your shoulder hard enough to remember him by and walks out.
+* ala | The chart | Ala's name is last. You fight through the crowd for one embrace. When the door closes, the pinpricked leaf is tucked in your bolt.
+* book | Pulse drive | Lio's Praxic folio shows a ship pushed by rapid bursts against a great plate on shock absorbers. A coating vaporizes like moisture on a fingertip lifting a coal. No such ship was ever built on Arbre.
+* chart | Phase Two | The track bends about forty-five degrees. Reconnaissance from polar orbit is over. Orolo's name on the list proves the plan was sealed months ago.
+* tulia | Why Ala? | "What would you want someone like her for?" Arsibalt answers at once: "To organize a lot of other people."
+* globe | 51.3 degrees | Careful measurement puts the new inclination near fifty-one degrees. The major concent farthest from the equator lies at 51.3 north: Saunt Edhar.
++ The others called | Suur Bethula and Fraa Athaphrax of the Hundreders, and Fraa Goradon.
++ Mandarast's Conjecture | Billions of worlds of single-celled slime, almost none with complex life.
++ Lawful pinholes | Arsibalt notes no rule forbids letting sunlight through a hole in foil.
+? How do you know the Voco list predates Orolo's Anathem? | His name was on it | The wax was old | Statho said so | Varax and Onali probably left it at Apert.
+? Why dismiss the idea of a returning Arbran ship? | The pulse-drive design was never built | Relativity forbids it | The ship is too small | It existed only as late Praxic drawings.
+? What is special about the ship's new inclination? | It reaches the latitude of Saunt Edhar | It avoids every city | It matches the moon's orbit | Edhar is the major concent farthest from the equator.
+! Within a month the whole math knows, and the chalk halls fill with new theorics.
+
+# Red Light on the Crag | meadow | dusk | observe | arsibalt
+~ Eight weeks later, on a long summer evening, Arsibalt asks whether the visitors' theorics are the same as yours.
+* arsibalt | A shared language | Notation may differ, proofs might even be sung, but the truths should correspond. Arsibalt hopes the Protan forms can be the bridge between species.
+* vista | Ruby on the roofs | The Thousanders' crag glows a grainy red from above, long after sunset. It is laser light, like the guidestars of the great telescope.
+* beam | Smoke | The Thousanders raise smoke so the beam stands visible and its direction can be read. You find the red point exactly where the orbit predicts.
+* jad | Fraa Jad | At three in the morning seventeen are Evoked, you and your friends among them. Last: "Voco Fraa Jad of the Millenarians." The Thousanders' bass shakes the stone.
+* trestanas | Any way you can | Beneath the Great Orrery you receive clothes, a pack, money and a watch. Tredegarh is two thousand miles off. "Is it a Convox?" "It is now." No bolts under open sky. The ship overhead may be watching.
+* jad | Smoke on his clothes | Jad chuckles at the panic of the Powers That Be. You climb a bench and name Cord's machine hall as the meeting place.
++ A wristwatch | Beyond sight of the Mynster there is no other way to know the hour.
++ The wrong fears | "Now it's plain that I've been scared of the wrong things," says Arsibalt.
+? Why do the Thousanders make smoke? | To scatter the laser light and reveal the beam's direction | To signal for help | The laser set their roofs alight | A beam is invisible from the side in clean air.
+? How does Arsibalt hope to communicate with the visitors? | Through shared theoric truths | By teaching them Fluccish | With beacon fires | Proofs should correspond across any notation.
+? Why must the Evoked hide their bolts? | The ship overhead may be watching | Bolts are illegal extramuros | To avoid the Warden of Heaven | No one knows the resolution of its surveillance.
+! "Let's meet when we, I mean when they, ring Provener."

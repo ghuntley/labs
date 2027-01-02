@@ -1,0 +1,91 @@
+= u3125 | U-3125 | 3 | 205-214 | Adam answers a dead woman's recording.
+@ again | The second recording | v601 | adam | music=mystery
+% 205
+rec.hollow: Three years ago we had four thousand staff. Today, ninety.
+rec.weary: I haven't slept without dreaming about Adam...
+~ sfx tapestop
+narr.sad: He always stops it there.
+!use laptop | Play her reply
+% 206
+rec.determined: I remember the vault now. B30. I believe Hix was meant to build the amplifier down there.
++ Irreality amplifier | Hix's design. Vault B30-000 beneath Wyeleigh was, Marie believed, built to house it.
+rec.grave: We've been losing slowly on purpose, to buy him time. The time's up.
+% 207
+rec.confused: If you're watching this, my plan failed. I don't know who you could possibly be. Do you understand a word of this?
+adam.wry: One or two.
+rec.hollow: There's no advice I can give a person who can't exist. Unless...
+~ sfx tapestop
+!find | Gather what she never had
+* schem | The schematics | Plans for an irreality amplifier.
+* files | Your own file | Rare natural resistance. U-4987 is unique.
+% 208
+adam.wry: I got rather lost in your database. Gripping stuff. Surely half of it contradicts the other half.
+* radio | Radio log | No answer on any emergency frequency.
+adam.grave: Nobody's answering. So it looks as though it's down to me.
+% 209
+* map | An older map | UO Stanmoor. The first headquarters, with a vault just like B30.
+.
+!deduce | If she ran the same plan without remembering it...
+> Then she ran it before, at Stanmoor.
+>! Then B30 was the only attempt.
+adam.curious: She forgot and started over constantly. Why would this be the first time?
+>! Then there's nothing left.
+adam.determined: Not until I've checked.
+.
++ UO Stanmoor | The Division's erased original headquarters in the north, with its own vault behind the same "broad-spectrum informational cladding".
+!use laptop | Record an answer
+adam.sad: You were right about all of it. I'm still here. I may be the only one.
+adam.determined: Your plan's older than you knew. There's another vault at Stanmoor. I'm going to go and look.
+adam.wry: Whoever hears this next, follow me. Carefully.
+?@10 Anything else for the record?
+> [heart+1,saved] You saved my life. {She may never hear it.}
+adam.grieving[quietly]: You saved my life. I wish you were here.
+> [vow,duty+1] I'm going to finish this.
+adam.determined: Whatever you started, I'm finishing it. That's a promise.
+>? [confide] [understood] You told me more than you should have.
+adam.warm: Near the end you started telling me things. I understand why now.
+.
+~ sfx tapestop
+adam.whisper: I'm so frightened.
+
+@ edge | The edge of the crater | perimeter2 | adam | music=dread
+% 210
+~ enter red far
+red.impatient: Where did you go? Why can't I keep track of you? You're so faint you barely exist.
+red.sarcastic: You're not one of them, you're not one of us, and you are definitely not the hero.
+% 211
+narr.afraid: The young man from the stone. The same wounds, still open after all this time.
+!deduce | Why hasn't he disarmed you?
+> He can't see into the crater. He doesn't understand what you carry.
+>! He's toying with you.
+adam.curious[thinking]: If he'd seen the gun, he'd have taken it.
+>! Run now.
+adam.afraid[thinking]: Not out there. Not past those.
+.
+red.smug: This is what we really are. We lied to ourselves for millennia. This is how it was always supposed to be.
+% 212
+?@5 Red spreads his arms.
+> [called_lie] That's a lie.
+adam.angry: That is just...
+> [duty+1,raised] Say nothing. Raise the gun. {You have the drop on him.}
+.
+~ glint
+narr.urgent: Sunshine throws itself at Red, a speck of birthdays and trivia against a god.
+!act target=red kind=ray | Fire U-7381
+~ sfx click
+~ anim red fall
+narr.cold: One click. Red falls. But a moment earlier, almost absently, he had pinched the light out.
+% 213
+adam.weary: Sorry. I let him talk too long.
+adam.grieving: Oh. Oh, no.
+?@10 Sunshine is gone.
+> [heart+1] Try to find some words.
+adam.sad: I ought to say a few words.
+> [eulogy,heart+1] Goodbye, little light.
+adam.grieving: Goodbye, you ridiculous little light. Thank you for bringing me home.
+> [kept_moving] Keep moving. {There will be time to grieve later. Perhaps.}
+adam.hollow: Later. I have to keep moving.
+.
+% 214
+adam.determined: What I meant to say was, that's a lie. You're the lie.
+narr.grave: The giants in the trees drift away. The sky stays red. He turns north, alone.

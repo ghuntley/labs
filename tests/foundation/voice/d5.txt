@@ -1,0 +1,78 @@
+# Delivery for each voiced piece of part 5.
+@Mallow
+139: sly | grave | tense | scorn > Sutt5:cold | regret
+140: ominous | guide
+141: sly | tense | angry > Sutt5:cold firm | regret
+142: hush | muse
+142: hush | menace
+@Sutt5
+143: grave | ask | scorn > tense | wry
+144: sly
+@Mallow
+144: tell | eager
+145: urgent | ask | calm > Twer:ask | wry
+146: muse | probe | warm > sly | wry
+147: wry | warm | irked | calm > Twer:worry | regret
+148: muse | worry | command > Mallow:menace | wry
+149: hush | worry | Mallow:cold | regret
+150: ominous | rite | urgent | calm > Parma:fear | regret
+151: tense | rite | tense | angry > Mallow:menace | wry
+152: urgent | grave | cold > sad | regret
+153: rage | hush Mallow:menace | angry | probe > Twer:sigh Mallow:warm | regret
+154: wonder | sly
+154: wry
+155: pomp | ask | Asper:pomp | regret
+156: joke | probe | sly > Asper:pomp | regret
+157: joke | wonder | irked | sly > wonder
+158: sly | probe | eager > Asper:joy | wry
+159: sly | ask | Asper:eager | wry
+160: cold Licia:scorn | ask | sly | regret
+161: tell | command | wry
+161: worry
+162: muse
+162: hush
+163: tense | tense | command > smug | regret
+164: epic | smug | guide
+164: hush | grave | ask | firm > tell
+165: grave | ask | Barr:wry | regret
+166: grave | guide
+167: probe | probe | probe > Barr:passion
+168: grave | hush | warm > Barr:sad | regret
+169: sad | probe | calm > sly | regret
+170: wonder | tense | sly > Mallow:ask | regret
+171: grave | cold | calm > firm
+172: warm | muse | warm | cold
+172: wry
+173: angry | ask | sly > Mallow:sly | regret
+174: command | tense | sly > smug | wry
+175: tense | menace | ask | calm > Tech:hush | regret
+175: wonder
+176: pomp | wry | ask | grave | regret
+177: warm | wry | ask | smug > Jael:muse | wry
+178: probe | tense | Mallow:smug joke | regret
+179: pomp | firm | cold | cold > tense | regret
+180: passion | angry | smug > Mallow:scorn | wry
+181: menace | tense | cold > ominous | regret
+182: wry | probe | calm > Jael:grave | regret
+183: grave
+183: epic
+184: irked | firm | ask | triumph | regret
+185: firm | ask | calm > Mallow:smug | wry
+186: firm | tense | command > wonder
+187: tense | ask | firm | regret
+188: triumph | hush | tense | Mallow:triumph hush
+189: passion | epic | triumph
+190: worry | command | ask | smug > Mallow:smug | regret
+@Asper
+191: angry | ask | sigh > sad
+192: sad
+@Mallow
+192: tense | shock | urgent | urgent | wry
+193: wry | cold | angry | sly > Jael:angry | regret
+194: pomp | firm | probe > grave | regret
+195: firm | ask | triumph > Mallow:triumph | cold | wry
+196: calm | guide
+197: scorn | probe | firm > joy Mallow:laugh | regret
+198: passion | epic | epic | sad | sad
+199: scorn | command | worry | firm > calm
+200: calm | probe | guide

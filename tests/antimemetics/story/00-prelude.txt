@@ -1,0 +1,54 @@
+= prelude | Prelude: U-0055 | 0 | 3-6 | A file nobody at Black River remembers reading.
+@ archive | Black River, Building 67 | archive | clerk | music=dread doses=0
+% 3
+narr.grave: Black River. The Primary Archive Facility of the Unknown Organization.
+narr.wry: You are a records clerk on a late shift, and you have just opened a file you are certain you have never seen before.
+!use terminal | Read the open file
+file.cold: Reference U-0055. Category Epsilon zero, provisional.
+file.calm: The object is held here at Black River, in building sixty-seven, vault 3011A. A concrete cell five metres square, lined with shielding. No guards are to stand outside it.
+.
+% 3-4
+file.grave: U-0055 is a secret that keeps itself. An antimeme. Everything about what it looks like, what it does and where it came from erases itself.
++ U-0055 | Cat. ε0/—. Vault 3011A, building 67, Black River. A 5 × 5 × 2.5 m room clad in cement and electromagnetic shielding. No security posted. A self-keeping secret.
+!find keep | Gather what the file admits
+* shelf1 | Acquisition record | Nobody knows how U-0055 was acquired.
+file.calm: How the Organization came to possess it is unknown.
+* shelf2 | Observation log | It can be seen and recorded, but the memory leaks away.
+file.curious: It is not invisible. Staff have walked in, looked at it, sketched it, photographed it and filmed it. The log is enormous.
+file.dread: But the knowledge leaks out of the mind soon after. Witnesses lose interest halfway through a description. Nobody can copy a photograph of it from memory.
+* cctv | Camera rota | Guards who watch it on camera forget their whole shift.
+file.weary: Guards assigned to watch it on closed circuit finish their shift exhausted, with no memory of the hours before.
+* shelf3 | Construction order | Nobody knows who built the vault, or why.
+% 5
+file.cold: Who ordered the vault built, and what this protocol is meant to achieve, are likewise unknown.
+.
+!note | Write down one fact before it slips away
+narr.wry: Paper. The oldest defence there is.
+!go door | Walk to vault 3011A
+narr.dread: The vault is only a short walk away. Every colleague you pass swears there is no such thing.
+% 5
+~ wipe
+narr.hollow: And then, for no reason you could name, you lose interest.
+file.wry: This file is rediscovered from time to time, usually by accident. The alarm it causes lasts a few minutes at most.
+!find | Piece the rest of the file back together
+* shelf4 | Risk assessment | It may have killed hundreds. We would not know.
+file.grave: A great deal of data has been collected and none of it can be studied. It may have killed hundreds of our people. We would have no way of knowing.
+* shelf5 | Incident report | Two attempts to destroy or move it failed.
+file.cold: At least twice, someone tried to destroy it, or perhaps to move it elsewhere. Both attempts failed. The reasons are unknown.
+* terminal | Addendum, 10 November 2008 | It may be an agent planted here to watch us.
+% 5-6
+file.dread: Addendum, November 2008. Perhaps we never acquired it at all. Perhaps some third party placed it here, to watch us, or to interfere.
+file.hollow: No countermeasure is proposed. None is thought possible.
+
+.
++ Addendum 2008-11-10 | Hypothesis: U-0055 was never acquired. It may be an autonomous or remote agent inserted at Black River to observe or interfere with other Unknowns or the Organization.
+~ wipe
+?@10 The file is slipping away. What do you do with your last clear moment?
+> [clerk_warn,heart+1] Leave a warning for the next clerk. {Someone will find that.}
+narr.warm: You scrawl three words on the cover. Keep reading. Please.
+> [clerk_hide,duty+1] Bury the file where no one will look. {The file goes back into the dark.}
+narr.cold: You slide it behind a cabinet, out of anyone's reach.
+>... [clerk_none]
+narr.hollow: Your hand hovers over the desk until you forget why.
+.
+narr.grave: You close the file. Somewhere, someone remembers it for you.

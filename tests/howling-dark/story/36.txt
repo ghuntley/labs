@@ -1,0 +1,27 @@
+# 36 | The Devil and the Golem | 295-299
+: Dream again of the voice beneath the world and question Yume.
+@ sea | A dream over black water
+> go | Drift toward the broken arch | 295-296
+& brethren: {whisper} Closer.
+>>
+$ fx dread
+brethren: {shout} Listen!
+brethren: {whisper} Hadrian. Listen to me.
+hadrian: {fear} Who's there?
+@ palace | Hadrian's suite
+> here | Weigh the question of choice | 296-297
+gibson: {warm} We're all pawns, my boy. But whoever moves you, your soul stays in your own hands.
+? {bitter} Kharn had set a maze for me, like a rat in a laboratory.
+* valor | {firm} I chose to come here. I choose to stay. | ~{firm} My friends would return.
+* mercy | {sad} I miss Jinan. I miss home. | ~{sad} I would have given anything to wake beneath the painted stars of my childhood room.
+> talk yume | Receive Kharn's apology | 297-299
+yume: {flat} You are on the floor.
+hadrian: {wry} Keen observation.
+yume: {flat} The Master apologises for last evening and hopes no offence was given.
+hadrian: {bitter} None at all. Surely he can see where I am.
+yume: {flat} There is no monitoring in this suite. I cannot lie.
+hadrian: {wry} Am I meant to believe that?
+yume: {flat} Belief is not required. I am a high-order virtual intelligence. Genuine thought is unnecessary.
+hadrian: {firm} Where are my friends?
+yume: {flat} Aboard your ship. They should return shortly, barring the nine percent chance they leave without you.
+= The torn sketch | {cold} Yume cleared away the ruined drawing with the breakfast plates.

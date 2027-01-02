@@ -1,0 +1,101 @@
+= 10 | Messal | Serving dinner at the Plurality of Worlds Messal, you hear the Convox reason its way to other cosmi, and find one sitting at the table.
+
+> Lorite | A historian of thought who shows others that their new idea is old.
+# Plurality of Worlds | messal | night | serve | lodoghir
+~ Seven doyns dine in Avrachon's Dowment while seven servitors cook, listen and argue in the kitchen.
+* foral | Pinned like a sample | Ignetha Foral says the Geometers can wait indefinitely. Colleagues call this messal a dumping ground. Why should it exist?
+* lodoghir | Only culture | For a Procian, meaning comes from culture alone. Without shared experience the Geometers are unintelligible, and the goal is to merge many worlds into one.
+* moyra | Meta-Lorite | Grandsuur Moyra jokes that Lorites must now cite ideas first had by monsters on distant planets. She quietly arranged this messal days ago.
+* paphlagon | Four incompatible matters | Arsibalt's doyn is Paphlagon. The four blood samples differ from one another as much as from ours. Each comes from a cosmos with slightly shifted constants. Their gear is ordinary. Anyone able to make such newmatter would have built better, so it must be natural where they come from.
+* jad | Narratives | "There is one universe. The cosmos we see is a single Narrative, a thread through a Hemn space shared by many others." Traced back, "the Narratives converge. There is no backwards."
+* zhvaern | Four names | The veiled Matarrhite Zh'vaern supplies the nicknames: Antarct, Pangee, Diasp, Quator.
++ The oil sheen | Life-bearing settings of the twenty constants are a leaf-sized sheen on a thousand-mile ocean.
++ Varax's gift | A reminder that you are up to Chapter Five: any penance from Lodoghir would be appealable to the Inquisition.
++ The Convox day | Laboratorium in the morning, Periklyne after Provener, Messal at dusk, Lucub late into the night.
+* asquin | Suur Asquin | One of the seven doyns, she helped her servitor Tris cook the first dinner. A one-way speaker carries every word to the kitchen, and surely farther.
++ Are they real? | In the kitchen Emman asks whether other coherent worldtracks are real. You balk.
+? Why conclude the Geometers' matter is natural to other cosmi? | Their equipment is ordinary; makers of newmatter would have built better | They told the Warden so | Newmatter cannot form blood | Your handling of the parachute is the evidence.
+? What is a worldtrack? | A coherent sequence of states through configuration space | A tunnel in a fourth spatial dimension | The ground path of a satellite | Jad calls it a Narrative.
+? What does Lodoghir say gives symbols meaning? | Culture alone | The Hylaean Theoric World | Physical law | Hence his plan to build a shared culture.
+! "Is it still going on at this moment, between us and them?" Moyra asks, and vanishes into the night.
+
+> Everything Killer | A weapon of terrible sophistication believed used in the Terrible Events. The theors' suspected complicity led to their segregation.
+# Ice in a Star | tredegarh | night | tracks | lio
+~ Wandering toward Lucub with Emman Beldo, a rocket engineer turned aide, you try to explain what makes a worldtrack real.
+* emman | Compossibility | Any state can be written in Hemn space. Only a few carry consistent records of how they arose. Ice inside a star implies a heat shield, a launch pad, and the memories of its builders.
+* jesry | Time | What does Hemn space give that nothing else does? "Time." And relevance, now that strangers from four cosmi have arrived.
+* flash | The feint | A silent radioactive satellite dives at the Hedron's bow to force it to turn. A single spark: destroyed. But the ship turned, and every telescope saw its hidden side.
+* lio | Old plans | Lio's new Laboratorium deciphers documents from just before the Terrible Events. They appear to be the Everything Killers.
+* lio | Second Rebirth | The dead woman was Antarct; the shot in her back was Pangee. Secret cells of servitors want to ally with the Antarcts using telescope guidestar lasers. Who started it? "She did."
++ Forking | A particle may decay or not, so worldtracks fork constantly.
++ Reckless talk | Some in the cells would welcome a Fourth Sack, trusting the Geometers to intervene.
+? What is compossibility? | The mutual consistency of everything in one state, including records of its past | The chance that two events coincide | A treaty between cosmi | A coherent Narrative leaves agreeing traces.
+? Why send a satellite at the Hedron? | To make it turn its shielded side and expose the rest | To destroy it | To deliver a message | The pusher plate always faced Arbre.
+? Why suspect the Antarcts are friendly? | The envoy was Antarct and was shot with Pangee matter | They broadcast greetings | Their planet resembles Arbre | Evidence of a split aboard.
+! You lie awake fearing a Fourth Sack.
+
+> Sphenics | Rivals of Thelenes and Protas who held that theorics happens only between the ears. Forerunners of the Procians.
+# Clathrand's Contention | messal | night | graph | zhvaern
+~ The messallan walls are papered with fresh images of the Hedron. The Adrakhonic proof is plainly real.
+* paphlagon | Cnoöns | Independent theors across ages and cosmi reach the same results. The simplest explanation: mathematical entities, cnoöns, exist outside our causal domain.
+* lodoghir | Who defines prime? | Foral insists three was prime before brains existed. Lodoghir replies that we supply the definition.
+* slate | Down-Wick of Arbre | In the full Wick, Arbre itself may be another inhabited world's Hylaean realm. How to verify it? Jad: "We could not, unless those worlds came to us."
+* egg | The World Burner | Oversized brackets betray a pod of impossible mass, able to set half of Arbre alight. Only heavy, unstable metal weighs so much.
+* moyra | Clathrand | Fraa Clathrand of Edhar saw that causal arrows in the Wick share the form of time. Cnoöns affect us as the past does. His work spread in 2700, eight decades before the Rhetors and Incanters.
+* zhvaern | The taboo | "Does this have anything to do with the Third Sack?" The Matarrhites, Zh'vaern says, survived on a polar island and remember it in every bitter meal.
++ Light bubbles | Diagrams of how cause and effect spread through spacetime.
++ Retracted | Lodoghir concedes his forgery hypothesis "happened to be incorrect."
+? What is Clathrand's Contention? | Influence down the Wick has the same one-way form as time | Time flows backward | Cnoöns can be altered by thought | Nothing we think can make four prime.
+? How was the World Burner's nature deduced? | Its brackets implied a mass only heavy unstable metal could supply | It was labeled | A defector described it | Enough to ignite a hemisphere.
+? In Complex Protism, what might Arbre be to a down-Wick world? | Its Hylaean Theoric World | Its enemy | Invisible to it | Arrows lead out of our domain too.
+! Lucub is cancelled. The whole Convox is put to modeling the ship.
+
+> Rebirth | The opening of the old maths around -500, when avout dispersed and the Praxic Age began.
+# Antiswarm | tredegarh | dawn | orbit | ala
+~ After a night computing the Hedron's inertia, you find Ala alone at a breakfast table under open sky.
+* gyro | Momentum wheels | The ship turned without thrust, so paired counter-rotating wheels on three axes must store its spin. A wobble reveals standing water inside.
+* ala | Two lifetimes gone | Your letter reached an Ala two lifetimes past. She was brought to organize people.
+* ala | The Antiswarm | If war comes, every concent scatters into planned cells, each with Ita, linked by the Reticulum. It amounts to a second Rebirth. The packs are handed out in view of the sky as deterrence.
+* ala | Or he changed the past | Orolo really did sweep an analemma across the sky with a guidestar laser. "So Lodoghir was right." "Either that, or he changed the past." Lodoghir belongs to her movement.
+* ala | Terrible but right | "You have to know I made a terrible decision." The kind Orolo made. She leaves in tears as your name is called.
+* jad | One fork apart | A mutated cell and a healthy one lie on Narratives a single fork apart. Jad allows that a mythology of such praxis could arise. "It would be impossible to pay too much attention to the cloaked ones." A praxis against aging would choose between them.
+* arsibalt | Layers | The oldest parts are Pangee, then scraps of Diasp, then Antarct, and Quator newest. Barb finds a mount where some piece is missing.
++ PAQD | The planners' name for the four-world pact.
++ The badge | A blank slab that will wake and guide you to your cell when the order comes.
+? Why does the Antiswarm resemble a second Rebirth? | Avout disperse into the world with Ita to do urgent practical work | The maths will be burned | A new religion is founded | Segregation cannot survive it.
+? How did Orolo signal the Geometers? | He traced an analemma with the telescope's guidestar laser | By radio from the vineyard | Through the Ita | The evidence was found afterward.
+? How does Jad frame a possible praxis against aging? | Choosing between Narratives separated by one quantum fork | Replacing organs | Slowing time | He calls it only a plausible mythology.
+! Arsibalt seizes on Jad's wording. "They're not Matarrhites at all!"
+
+> Syntactic Faculties | Heirs of Proc who treat language and theorics as games played with symbols.
+# The Copper Bowl | messal | night | tracks | jad
+~ Third messal. Why do the Geometers look like us? In the kitchen, on a dare, you swallow a mouthful of Zh'vaern's stew.
+* paphlagon | Hylaean Flow | If influence flows down the Wick into brains, it surely touches all matter, evolution included. We notice it only in thought, as stars are seen only at night.
+* paphlagon | The searchlight | You recount Orolo's dialogs. Paphlagon refines them: consciousness is a searchlight sweeping Hemn space, bright where many neighboring selves exchange crosstalk.
+* bowl | Atamant | Zh'vaern cites Saunt Atamant, who studied one copper bowl for thirty years. Consciousness constitutes time and confers "thisness" on things.
+* jad | Steering Narratives | "Consciousness amplifies the weak signals that web Narratives together. It amplifies them selectively and so creates feedback loops that steer the Narratives."
+* lodoghir | Or nothing less | Shared theorems may be attractors in that feedback. "Nothing more than attractors," says Lodoghir. "Or nothing less," says Jad. For a moment the two schools nearly agree.
+* zhvaern | The vanished scratch | Atamant made a scratch vanish though photographs kept it. "Either by changing the records, or by shifting to a cosmos with a different future." Barb: "Either he was a Rhetor, or an Incanter!"
++ Karvall | Moyra believes the messal is finally producing new ideas.
++ Amplification | A quantum nudge in a brain moves a person, a society, a world.
+? How does feedback explain the Geometers' resemblance to us? | Crosstalk steers conscious worldtracks together, and closer tracks exchange more | They copied our broadcasts | One species colonized all five worlds | Convergence reinforces itself.
+? Which method corresponds to a Rhetor in the tale of the bowl? | Changing the records | Shifting to a cosmos with a different future | Polishing out the scratch | The Incanter shifts toward another future.
+? In Paphlagon's image, what is a consciousness? | A searchlight moving over neighboring points in Hemn space | A single fixed point | A mirror of the Hylaean world | Its penumbra fades with distance.
+! Foral ends the dinner before anyone answers.
+
+# Daban Urnud | messal | alarm | escape | jules
+~ The stew passed through you unchanged. With your friends you line the messallan in grounded mesh and cut the microphone.
+* arsibalt | The forgotten blessing | "You forgot to bless your food. You always forget." Jad holds Paphlagon back.
+* jules | Jules Verne Durand | "In my world we call it a Faraday cage." He unveils: a linguist of Laterre. Orhan, his minder from Urnud, is already secured by Lio.
+* jules | The mission | The Pedestal of Urnud and Tro sent him to learn whether Incanters are real. They fear one and weigh a preemptive strike. Fthos opposes them; Laterre is split.
+* globe | Daban Urnud | Fleeing a system-wide war, Urnud's colony ship tried to loop into its own past through a rotating cosmos. To preserve causality it was shunted into another Narrative. Four Advents later it is here.
+* jules | Up the Wick | Each Advent seems to reach a more ideal world. The Pedestal dreads that Arbrans hold powers beyond comprehension, and nothing can prove Rhetors and Incanters do not exist.
+* badge | Twenty breaches | Charges open the walls. Lio commands the room: "Act!" Your badge leads through rubble to a casino coach. "Welcome to Cell 317."
+* lio | Cell 317 | Four Valers, Sammann, Jesry, Jad, Arsibalt, Jules, you, and Lio in command. Ala kept her friends together. You send word that she was right.
++ Husserl's ashtray | Atamant was loosely drawn from a Laterran philosopher. The vanishing scratch was bait.
++ Starving amid plenty | Jules can digest only Laterran food.
++ The cost of Advent | Each lasts decades to centuries and remakes every institution it touches.
+? How did you unmask Zh'vaern? | His food passed through undigested | You saw his face | Jad told you | Arbran enzymes cannot act on alien matter.
+? What happens when a ship tries to reach its own past? | It is shunted into a separate Narrative | It is destroyed | It rewrites history | Causality is preserved.
+? What was Jules sent to discover? | Whether the legends of the Incanters are true | The location of the waste | How to grow food on Arbre | The Pedestal fears powers up the Wick.
+! The aircraft lunges forward into the dark.

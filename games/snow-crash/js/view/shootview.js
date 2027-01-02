@@ -1,15 +1,17 @@
 // First-person view behind Reason.
 import * as THREE from '../gfx/three.js';
 import { model } from '../gfx/models.js';
+import { skin } from '../gfx/mats.js';
 import { swell } from '../gfx/water.js';
 import { FootView } from './common.js';
 import { clamp, damp } from '../../core/util.js';
 
 const _d = new THREE.Vector3(), _m = new THREE.Vector3(), _e = new THREE.Vector3();
+const tiled = (g, u, v) => { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * u, a.getY(i) * v); return g; };
 const PAINT = { speedboat: 0x6a2a20, zodiac: 0x333333, trawler: 0x6a3028, turret: 0x808080 };
 
 export class ShootView extends FootView {
-  static needs(g) { return { models: g.turrets ? ['props', 'ships', 'boats'] : ['props', 'boats'] }; }
+  static needs(g) { return { models: g.turrets ? ['props', 'ships', 'boats'] : ['props', 'boats'], surfs: [g.turrets ? 'rust' : 'fabric'] }; }
   constructor(V, g, S) {
     super(V, g, S);
     this.rig = new THREE.Group(); this.rig.rotation.order = 'YXZ'; this.root.add(this.rig);
@@ -20,7 +22,7 @@ export class ShootView extends FootView {
     this.lamp = { x: 0.5, y: 2.5, z: 0.5, c: new THREE.Color(0xffe0c0), r: 6, k: 1, p: S.night ? 6 : 2 };
     this.wy = S.water?.y || 0;
     if (!g.turrets) { // the raft's rim in front of the gunner
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.35, 10, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0xd85a10, roughness: 0.6 }));
+      const rim = new THREE.Mesh(tiled(new THREE.TorusGeometry(2.6, 0.35, 16, 48, Math.PI), 10, 3), skin('fabric', { color: 0xd85a10, roughness: 0.6 }));
       rim.rotation.x = -Math.PI / 2; rim.position.set(0, 0.35, 0.6); this.root.add(rim);
     } else { const b = model('zodiac', 0x222222); b.position.set(0, this.wy + 0.1, -0.5); b.rotation.y = Math.PI; b.scale.setScalar(1.3); this.root.add(b); }
   }
@@ -28,7 +30,7 @@ export class ShootView extends FootView {
     let v = this.foes.get(f); if (v) return v;
     const o = new THREE.Group(); this.root.add(o); v = { o, a: Math.atan2(-f.x, -f.z) };
     if (f.kind === 'hull') {
-      v.m = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), new THREE.MeshStandardMaterial({ color: 0x7a5040, roughness: 0.7, metalness: 0.5, emissive: 0x000000 }));
+      v.m = new THREE.Mesh(tiled(new THREE.PlaneGeometry(10, 7), 3, 2), skin('rust', { color: 0xd8a890, roughness: 0.7, metalness: 0.5, emissive: 0x000000 }));
       o.add(v.m); o.position.set(f.x, f.y, -61.4);
     } else {
       v.m = model(f.kind, PAINT[f.kind], { own: true }); o.add(v.m);

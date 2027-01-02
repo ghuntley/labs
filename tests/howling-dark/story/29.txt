@@ -1,0 +1,37 @@
+# 29 | The Profane City | 238-246
+: Descend into the buried city of Vorgossos and learn the name of its master.
+@ vision | A dream on the long descent
+> escape | Break free of the hands in the dark water | 238-239
+brethren: {whisper} Hadrian. Listen.
+@ vorgossos | The City beneath Vorgossos
++ pallino crim switch valka ilex
+> here | Arrive beneath the dome | 239-240
+pallino: {awe} Well. You don't see that every day.
+crim: {awe} This must have taken centuries.
+valka: {relief} I see people!
+= The dome | {awe} Two miles from floor to crown, with a river pouring through a sluice and albatrosses diving through cloud.
+= White obelisk | {awe} The only structure on the surface, a mile high, threaded with lift cables.
+> go | Cross the plaza into the silent streets | 240-242
+& hadrian: {curious} It reminds me of home.
+& switch: {surprise} Where exactly did you grow up?
+& valka: {cold} Unnatural. Keeping a place like this takes force. Did you see the guards?
+& ilex: {cold} SOMs.
+> talk shara | Question the beggar woman | 243-245
+shara: {nervous} Visitors! Old Shara knows the best magi. Slaves? Soldiers? Weapons?
+hadrian: {warm} Have you seen the Cielcin here? I need the master of this place.
+shara: {dread hush} He's everywhere, lord. He sees everything. He doesn't die. He raised these stones and drove out the demons.
+hadrian: {surprise} You mean Kharn Sagara? The King with Ten Thousand Eyes?
+shara: {fear} Don't say his name!
+hadrian: {surprise} He'd be fifteen thousand years old!
+= A gold hurasam | {wry} Stamped with the Emperor's face. In all my years begging, no one ever gave me so much.
+> here | Face the ring of guardians | 245-246
+$ pallino aim
+hadrian: {shout} Steady! Nobody move!
+som: {flat} Lay down your arms. You will come to no harm.
+? {tense} Thirty faceless guards closed in around us.
+* valor | {proud} I am Hadrian Marlowe, cousin to the Emperor, on a diplomatic mission. | som: {flat} Put down your weapons.
+* guile | {firm} I bring a baetan of the Otiolo clan. I must see Kharn Sagara. | som: {flat} Lay down your arms. You will come to no harm.
+.
+valka: {urgent} There's no one in there listening.
+$ fx dark
+~{tense} The baton came down.

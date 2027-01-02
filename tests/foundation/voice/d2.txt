@@ -1,0 +1,37 @@
+# Delivery for each voiced piece of part 2.
+@Hardin
+37: tell | wry | wry | joke
+38: wry | angry | guide
+39: joke | irked | passion > Pirenne:pomp | wry
+40: angry | wry | sly | firm > Pirenne:ask wry Hardin:joke | regret
+41: pomp | Rodric:ask | calm > Rodric:shock | cold > regret
+42: wry | sly | wry | smug | joke
+43: wonder | joke | wry | Rodric:laugh smug | regret
+44: urgent | guide
+45: firm | tense | sly > Rodric:eager smug | wry
+46: wry Rodric:scorn sly | tense | sly > hush Rodric:shock | regret
+47: tense | smug | shock | calm > triumph | muse
+48: sly | tense | wry > smug | regret
+49: scorn | probe | firm > Hardin:passion | regret
+50: angry | pomp | joke > triumph | wry
+51: passion | tell | muse | sly | regret
+52: ask | joke | ask | calm > muse | regret
+53: joke | pomp | pomp | calm > sly | joke
+54: scorn | wry | wry > Dorwin:flat wry | joke
+55: wry | guide
+56: pomp | ask | smug | Dorwin:scorn cold
+57: wry | guide
+58: ominous | worry | probe > Pirenne:cold | regret
+59: tell | firm | ask | Hardin:smug Pirenne:sigh | wry
+60: tell | triumph | probe | shock | regret
+61: irked | worry | calm > Hardin:firm | firm > regret
+62: rite | tense | scorn > Fara:calm | Fara:warm
+63: scorn | worry | firm > grave | regret
+64: passion | wry | firm > Hardin:passion | regret
+65: probe | grave | firm | regret
+65: hush | sly
+66: sly | worry | command > calm | regret
+67: wonder | calm | wonder | Seldon:warm | Seldon:joke
+68: triumph | shock | calm | regret
+69: grave | guide
+70: smug | sigh | epic | triumph | sad | sad

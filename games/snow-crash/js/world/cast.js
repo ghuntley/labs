@@ -29,6 +29,8 @@ export function who(id, set) {
   if (key === 'yt' && meta) o.bw = true;
   return { id: key, body, names: e[1], o: { ...o, ...(e[2] || {}) } };
 }
+// An extra who wears the body of that name.
+export const extra = body => ({ id: body, body, names: [], o: {} });
 export const speakerBody = (name, set) => { for (const k in C) if (C[k][1][0] === name) return who(k, set); return null; };
 
 export async function loadCast(list) { await Promise.all([...new Set(list)].filter(Boolean).map(loadBody)); }

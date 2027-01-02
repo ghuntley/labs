@@ -10,7 +10,7 @@ class Script extends Sim {
     this.age += dt;
     if (I.c) { this.hold += dt; if (this.hold > T.skipHoldS) return 'skip'; } else this.hold = 0;
     const pressed = this.take('a') || this.take('b'); this.take('c');
-    return (pressed && this.age > 0.12) || ((this.auto || this.quick) && this.age > this.dur);
+    return (pressed && this.age > 0.12) || ((this.auto || this.quick) && (this.narr && this.cur ? this.age > 0.3 && this.narr.cur === this.cur && this.narr.ready : this.age > this.dur));
   }
   skipAll() { this.intel = this.lines.filter(l => l.title).length; this.said = this.lines.length; this.emit('skipped'); this.win(); }
 }

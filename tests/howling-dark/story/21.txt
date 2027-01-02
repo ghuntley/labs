@@ -1,0 +1,44 @@
+# 21 | A Matter of Price | 174-183
+: Negotiate passage to Vorgossos with the merchant Antonius Brevon.
+^ {curious} A long causeway ran out over the fishery, toward the man who sold passage into the dark.
+@ docks | March Station, Freight Lift 013
++ crim switch siran
+> follow crim | Cross the causeway over the fishery | 174-175
+& siran: {surprise} Gulls? Out here in the Dark?
+& crim: {wry} Money buys anything on March Station. Even weather.
+= Gulls | {warm} Real terranic gulls, the first I'd heard since Delos, wheeling under a sunless roof.
+> talk eva | Announce yourself to the receptionist | 175-176
+crim: {proud} I present Lord Hadrian Marlowe, Commandant of the Meidua Red Company.
+eva: {calm} An honour. The purpose of your visit?
+hadrian: {firm} Passage.
+eva: {calm} This way, please.
+@ aquarium | Brevon's office beneath the fishery
++ switch
+> talk brevon | Meet Antonius Brevon | 176-178
+brevon: {happy} Welcome! A palatine visitor. How rare.
+~{fear} The hand inside his glove felt like a skeleton's.
+hadrian: {firm} They say you can get me to Vorgossos.
+raven: {shout} No! No!
+brevon: {joke} Hush, Hrothgar. Cento sent you? How is the little cyclops? Passage is costly. Are you sure?
+= Cairns of books | {curious} Books stacked like stones around a single high-backed chair. Fish drift past the glass.
+= Eva | {cold} A homunculus Brevon designed himself for obedience. The sight of her sickened me.
+> debate brevon 2 | Bargain for passage | 179-181
+brevon: {sly} One hundred thousand marks. An Exalt Sojourner will carry your whole ship. Or pay in blood. Blood is the ultimate currency.
++ {cold} I am not for sale. I've been sold once already. | brevon: {cold} Everyone is for sale. It's only a matter of price.
++ {sly} I have cargo that can't travel in a standard crèche. | brevon: {curious} Cargo? Go on.
+- {nervous} Seventy-five thousand? | brevon: {scorn} This is no bazaar.
+- {act} Offer your own blood. | ~{fear} I could not.
+>>
+brevon: {wry} Pity. I would have liked to wear those eyes.
+> here | Make the other deal | 182-183
+hadrian: {sly} Unless you'd care for another deal. I have the blood of a high-caste Cielcin.
+brevon: {curious} So that's your passenger.
+? {bitter} Other people's blood was cheap to spend.
+* guile | {sly} Would you be interested? | brevon: {calm} Research firms might pay. Who knows what it could cure.
+* mercy | {firm} Only for medical research. | brevon: {angry} Don't lecture me. We funded the ossulum vaccine while your Empire let worlds die.
+* valor | {cold} Get us aboard and it's yours. | brevon: {calm} Done.
+.
+brevon: {firm} A ship leaves within the month. Deliver, and you'll be on it.
+= Coin eyes | {tense} Beneath the dark glasses, blank discs of metal like coins laid on the dead.
+= The ends and the means | {sad} That reasoning led to Gibbeah, to the Mericanii worlds, and would lead to Gododdin.
+% Eva's sexualised design and a reference to Switch's past are omitted.

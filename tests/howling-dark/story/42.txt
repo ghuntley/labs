@@ -1,0 +1,31 @@
+# 42 | The Children of Saturn | 339-345
+: Bargain with Kharn's children for passage to the Brethren.
+^ {tense} The keeper lay beaten, and two children watched us from among the hanging pods.
+@ nursery | The clone nursery
++ valka
+> debate suzuha 2 | Win Suzuha's wary trust | 339-341
+ren: {curious} He's a knight, Suzuha. Aren't you, sir?
+calvert: {menace} Let me kill him, child.
+valka: {shout} Try it!
++ {warm} I'm sorry for what happened. We only want our Cielcin friend. | suzuha: {cold} There are no aliens here.
++ {firm} We're looking for what lies below. You saw we were leaving before he attacked. | ren: {surprise} Below?
+- {act} Threaten the boy. | ~{cold} I could not bring myself to it.
+>>
+valka: {urgent} Do you know what your father will do to you? Come with us.
+hadrian: {angry} He'll use you the moment he needs a body.
+suzuha: {proud} We owe Father everything. Our voices will be woven into his.
+> quiz gibson | Recall which obedience is highest | 342-343
+gibson: {calm} Which form of obedience is highest, Hadrian?
+Q {think} Not the greatest. The highest.
++ Compassion
+- Devotion
+- Fear of pain
+>>
+gibson: {warm} Devotion wears chains. Compassion is highest.
+> talk calvert | Learn of the Brethren | 343-345
+suzuha: {nervous} If we help you, will you let us stay with Father?
+calvert: {dread hush} The Brethren would know. The demons in the water, who were here before the Master. They summoned him across the stars.
+hadrian: {awe} The daimon from the legend.
+~{fear} The great chassis split, and a withered man on spidery metal limbs crawled out.
+calvertman: {sly} Come. Come. Come.
+= Ren and Suzuha | {calm} The two cups and two sticks beneath the tree belonged to them.

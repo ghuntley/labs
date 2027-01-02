@@ -1,0 +1,54 @@
+# 73 | Broken | 595-606
+: Pursue the Cielcin into the burning Garden and face Aranata alone.
+^ {urgent} The Garden was burning, and Aranata was somewhere inside it.
+@ pavilion_red | The burning Garden
++ pallino valka crim
+> talk lin | Warn Lin | 595-597
+pallino: {awe} All this, on a ship?
+ilex: {awe} It's beautiful.
+hadrian: {tense} Nobuta is dead. Aranata has nothing more to lose.
+lin: {surprise} Dead? Smythe was alive? No. I don't believe it.
+soldier: {sad} Sir, we found Lieutenant Greenlaw. She's dead.
+? {sad} Lin's shoulders sagged.
+* mercy | {sad} I'm sorry about your friend. She was a good soldier. | ~{sad} I found I couldn't hate him.
+* valor | {firm} What matters now is what the Pale do next. | lin: {cold} Then what will they do?
+> defend valka 20 cielcin*5 | Protect Valka in the ambush | 597-599
+pallino: {shout} Everybody down!
+lin: {shout} To me!
+hadrian: {shout} Who's next?
+& crim: {shout} More of them from the trees!
+>>
+hadrian: {urgent} Lin, I think the prince plans to blow up its ship and take us along.
+lin: {tense} Are you certain?
+hadrian: {cold} No. But it's what I'd do.
+@ lakeshore_red | The lakeshore
+> here | Confront Aranata | 600-601
+aranata: {angry3} You!
+hadrian: {firm} You can still walk away.
+aranata: {angry3} As your slave? I'll die here and see my child again, but first I'll kill you. The Dark One is mine!
+valka: {firm} I'm not leaving.
+pallino: {firm} She means we're not leaving.
+hadrian: {shout} Go!
++ none
+> doom aranata | Duel Prince Aranata | 601-604
+hadrian: {cold} That sword was Raine Smythe's. You have no right to it.
+& aranata: {menace} Die, little man.
+>>
+$ hadrian kneel
+aranata: {grief3 loud} Sagara said you wanted peace! You took everything from me! You killed Nobuta!
+hadrian: {cold} Yes. I did.
+aranata: {mock} You're tired. Weak, like all your kind.
+alistair: {cold} Get up, boy.
+hadrian: {pain} I can't.
+alistair: {firm} You will.
+> here | Stand one last time | 604-606
+$ hadrian rise
+~{sad} Every friend, every betrayal, every love fell away until only I remained.
+valka: {fear3 loud} Hadrian!
+~{pain} Smythe's blade took my arm. The prince lifted my own sword from the ground.
+hadrian: {tired3} Do it.
+$ fx flash
+$ fx dark
+~{flat} It said nothing. Blue light. Then darkness, and a deep and echoing quiet.
+= Oimn Belu | {wry} The Dark One. Aranata's name for me.
+% Dismemberment and death are described briefly, without graphic detail.

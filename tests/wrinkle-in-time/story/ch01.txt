@@ -1,0 +1,167 @@
+# 1 | Mrs. Whatsit | A hurricane, a midnight visitor, and one impossible word.
+
+== attic | The attic bedroom
+set attic storm
+music storm
+play megnight bed 0 sit
+cast cat cat kitten
+talk
+1 n:dread/hushed, ominous storyteller building suspense | Wind tore across the hill that October night. The old farmhouse groaned, and the trees outside thrashed like drowning things.
+! sfx thunder
+1 n:sad/softly, with quiet sympathy | High in the attic, wrapped in a patchwork quilt, Meg Murry sat shivering at the foot of her brass bed.
+1 think:weary/weary and miserable, talking to herself | {sigh} It's not only the storm. It's the storm piled on top of everything else. On top of me getting everything wrong again.
+! pose meg idle
+end
+explore Look around the attic, then head downstairs
+need window | Look out at the storm
+1 n:eerie/eerie, hushed and mysterious | The moon broke through the racing clouds, and shadows fled across the yard.
+2 think:fear/anxious and jittery, thinking aloud | Hurricane warnings all day on the radio. How is anybody asleep? The roof could come right off.
+done
+see mirror | Look in the mirror
+3 n:tease/with gentle, affectionate amusement | In the wardrobe mirror, a girl with glasses, braces and unruly brown hair glared back.
+3 meg:cross/disgusted with herself, grumbling | {hm} A monster. That's what I look like.
+done
+see desk | Remember the day at school
+1 porter:scorn/cutting, disdainful sarcasm | Really, Margaret. With parents as brilliant as yours, I cannot fathom how you do so poorly.
+1-2 n:firm/brisk and spirited, then rueful | And when a boy on the road home mocked her little brother, Meg had dropped her books and flown at him. She came home bruised.
+done
+see photo | Look at Father's photograph
+2 think:grief/aching with longing, close to tears | I wish Father were here. Mother always says, when your father gets back. But back from where? And when?
+2 think:sad/quietly frustrated and sad | Why can't I hide how I feel, the way she does?
+done
+see kitten | Pet the kitten
+! sfx meow
+3 meg:tender/soft and fond, with a wry little smile | Go back to sleep. You're lucky you're only a kitten.
+done
+see toys | Charles Wallace's rocking horse
+4 n:tease/playful, with a fond wince | In the dark she always found the dolls' house, the rocking horse and the twins' electric trains with her shins.
+4 think:cross/exasperated, half laughing at her own bad luck | Why does everything happen to me?
+done
+then stairs | Go downstairs
+! sfx bark
+3 think:fear/alarmed and nervous, whispering to herself | Fortinbras is barking. He never barks for nothing. What if it's that tramp who stole Mrs. Buncombe's sheets?
+4 think:weary/wistful and a little envious, thinking to herself | Dennys will be snoring and Sandy dreaming about baseball. Nothing ever bothers the twins.
+4 think:hope/tiptoeing whisper, then a small hopeful lift | Past the sleeping twins, over the creaky seventh stair. I'll make some cocoa.
+done
+end
+
+== kitchen | Midnight in the kitchen
+set home night
+music home
+play megnight stairs
+cast cw charlespj seatcw sit
+cast fort dog undtable
+talk
+5 n:warm/warm and cozy, with gentle surprise | The kitchen light was on. Little Charles Wallace sat waiting in his faded blue pajamas.
+5 cw:warm/calm, knowing and affectionate | Hello, Meg. I've been waiting for you.
+! go meg bytable
+5 meg:cross/exasperated and a little hurt | Why didn't you come up? I was terrified up there.
+5 cw:joke/breezy, matter-of-fact and amused | Far too drafty in your attic. Besides, I knew you'd come down. Your milk is on the stove.
+5 think:wonder/fond wonder, privately proud of him | He always knows. People whisper that he's slow, because he hardly speaks in front of them. If only they knew.
+6 dad:tender/gentle, reassuring fatherly warmth | Don't fret about Charles Wallace, Meg. He does things in his own way, in his own time. And so do you.
+6 meg:sad/small and doubtful, remembering | How do you know I'm not just dumb? Isn't it only because you love me?
+7 dad:warm/warm, proud and certain, with a smile in his voice | I do love you. But I've seen what you can do. Wait until Charles Wallace starts talking. You'll see.
+7-8 n:hope/bittersweet, then settling into cozy warmth | Her father never heard the day Charles Wallace began to speak in perfect sentences. Here in the warm kitchen, among the geraniums, the storm felt far away.
+end
+explore Help make the cocoa
+need stove | Check the milk
+7 cw:firm/brisk and bossy, like a tiny cook | You'd better mind the milk. You know you hate it when a skin forms on top.
+7 meg:surprise/puzzled and surprised | Charles, there's twice as much milk here as I need.
+7 cw:sly/innocent, with a secretive little smile | I thought Mother might want some.
+! show mom mother door
+7 mom:curious/amused curiosity, arriving in the doorway | Might want what?
+7 cw:joke/prim and playful, like a tiny butler | Cocoa. And may I offer you a liverwurst and cream cheese sandwich?
+7 meg:curious/hopeful and casual | Could I have tomato instead?
+8 cw:proud/showing off a new word with delight | Let's keep this exclusive. That's my new word today. Impressive, isn't it?
+8 mom:tease/amused, playing along grandly | Prodigious. Now come here, Meg, and let me see that bruise.
+done
+see fort | Scratch Fortinbras behind the ears
+5 n:warm/fond and cheerful | Fortinbras, part setter and part greyhound, thumped his tail on the floor.
+done
+then mom | Let Mother look at your bruise
+! put mom seatmom
+! pose mom sit
+! go meg bymom
+9 mom:tease/gently teasing, affectionate scolding | Moderation, Meglet. I wonder if you'll ever find a happy medium. The Henderson boy's mother telephoned to complain.
+9 meg:sad/glum and apologetic, voice sinking | I'm sorry I fought him. It's been a horrible week. I hate being the odd one out.
+? What does Meg say?
+* I try to pretend I'm like everyone else.
+9 mom:tender/tender, comforting motherly warmth | You're far too honest to pretend. Give it time, darling. It will get easier.
+* If only I looked like you.
+9 cw:proud/solemnly confident, comically blunt | Mother isn't pretty. She's beautiful. So I expect she was dreadful at your age.
+9 mom:joke/laughing warmly, good-humored | {laugh} Quite right. Just give yourself time.
+end?
+done
+end
+talk
+10 cw:think/thoughtful and deliberate, like a little professor | I believe I'll ask Mrs. Whatsit about you.
+10 meg:curious/baffled and curious | Who is Mrs. Whatsit?
+10-11 cw:sly/conspiratorial, savoring the secret | She and her two friends live in the haunted house in the woods. I was saving them for an emergency.
+10 meg:confused/skeptical and puzzled | Nobody lives in that old house.
+10 cw:warm/cheerful and matter-of-fact | They do. Fortinbras chased a squirrel there, and I chased Fortinbras. They're very enjoyable company.
+! sfx thunder
+! fx gust
+11 meg:fear/startled and frightened, crying out | I hate this wind! It's a hurricane!
+11 mom:warm/calm, soothing reassurance | This house has stood for nearly two hundred years. It will stand a little longer.
+! move fort labdoor
+! sfx growl
+11 n:dread/low and tense, slowing with suspense | Then Fortinbras crept out from under the table, growling low at the door to the laboratory.
+12 meg:fear/panicked, in a frightened rush | It's the tramp! The one who took Mrs. Buncombe's sheets!
+12 mom:joke/dry humor, then firm and protective | Then we'd better guard the pillowcases. Stay here, both of you.
+! go mom labdoor
+! hide mom
+12 cw:think/trying hard to sound calm, a hint of worry | Mother can look after herself. Physically, at any rate.
+! wait 1
+! sfx door
+! show whatsit whatsit labdoor
+! show mom mother bylab
+12-13 n:curious/whimsical and amused, relishing each odd detail | When she returned, she held the door for a small, shapeless bundle of scarves, a man's hat, a shocking pink stole and rubber boots.
+13 cw:cross/startled and scolding | Mrs. Whatsit! What are you doing here in the middle of the night?
+13 whatsit:joke/merry, breezy and unbothered | Now, don't fret, my honey. I only got blown off course. I knew this house by the smell.
+13 mom:warm/gracious and welcoming, hiding her surprise | Sit down, Mrs. Whatsit. Would you like a sandwich?
+! go whatsit byguest
+13 whatsit:sly/grandly savoring the thought, with a twinkle | Let me think. I am passionately fond of Russian caviar.
+14 cw:angry/outraged little boy, scolding indignantly | You peeked! That's for Mother's birthday. You'll have tuna fish salad.
+14 whatsit:sad/comically dejected, a theatrical pout | {sigh} Very well.
+end
+explore Make Mrs. Whatsit a sandwich
+need pantry | Fetch a tin of tuna
+14 think:cross/indignant and suspicious, muttering inwardly | A stranger barges in at midnight and Mother acts as if it's perfectly normal. I bet she's the tramp.
+done
+need fridge | Find the sweet pickles
+15 think:cross/grumbling, sullen resentment | Why am I even bothering? I don't trust her one bit.
+done
+then whatsit | Bring her the sandwich
+14 cw:firm/stern and direct, like a small judge | Mrs. Whatsit, why did you take Mrs. Buncombe's sheets?
+14 whatsit:shy/sheepish and guilty, a little wheedling | Well, I needed them, Charles dear. And I can't give them back. I've used them up.
+15 whatsit:warm/sweet and earnest | Do tell your sister my intentions are good.
+15 whatsit:joke/cackling with delight | {laugh} What a cunning boy. How wise of you to let him be himself.
+15 whatsit:plead/comically plaintive, begging a favor | Now, before I eat. My boots are full of water and far too tight. Could somebody give them a pull?
+done
+end
+game hold boots | Pull off Mrs. Whatsit's boots
+pages 15-16
+cfg {"stage":{"meg":"puller"},"mode":"pull","time":9,"zone":0.3,"drift":0.5,"label":"Pull","color":"#e8a04a"}
+tip Hold to pull harder, release to ease off. Keep the needle in the band.
+cue 0.1 16 whatsit:joke/gleeful cheering, straining along | Heave, dearie, heave! My toes are ever so damp!
+cue 0.6 16 mom:joke/straining with effort, amused | Nearly... got... it!
+end
+talk
+! sfx pop
+! pose whatsit lie
+16 n:joke/lively comic timing, laughing under the words | The boot shot off. Mrs. Murry sat down hard, and Mrs. Whatsit toppled over backward, still holding her sandwich high.
+16 whatsit:joke/dazed and jokey, with a rueful chuckle | Oh, dearie me. Have you any liniment? I believe I've sprained my dignity.
+16 cw:cross/prim and embarrassed, impatient | Please get up. You're overdoing it.
+! pose whatsit idle
+17 whatsit:grand/exuberant, theatrical flourish | Time I was off. Wild nights are my glory, lamb!
+! move whatsit labdoor
+17 whatsit:sly/tossed off casually, then suddenly meaningful | Oh, and by the way, pet. There is such a thing as a tesseract.
+! music mystery
+! fx chill
+17 mom:whisper/stunned, barely a whisper | What did you say?
+17 whatsit:solemn/slow, grave and deliberate | I said that there is such a thing as a tesseract.
+! hide whatsit
+! sfx slam
+17 meg:urgent/alarmed and urgent | Mother, what's wrong? What did she mean?
+18 mom:grief/shaken, trembling whisper of disbelief | The tesseract. How could she possibly have known?
+end

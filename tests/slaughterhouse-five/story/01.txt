@@ -1,0 +1,247 @@
+# 1 | More or Less
+
+== study | study | 1968 | Cape Cod | The famous Dresden book | 1-9 | me=kurt
++ sandy@dog
+~wry Most of this really happened. The parts about the war are close to true.
+~tell A man I knew was shot in Dresden for picking up somebody else's teapot. Another one swore he'd hire killers to settle his grudges after the war.
+~joke I changed the names. That's about all I fixed.
+> use typewriter | Sit down at the typewriter
+! warp me desk
+~weary I came home twenty-three years ago sure this book would write itself. All I had to do was say what I saw.
+~wry I figured it would be a masterpiece. Or at least pay well.
+> beat 6 type | Try to write the first page
+~sad Hardly anything came. Hardly anything comes now, and I'm an old man with grown sons and too many cigarettes.
+* papers | Five thousand pages | ~weary I've thrown away about five thousand pages of this. Memory is a poor investment.
+* saber | A ceremonial saber | ~wry That's a Luftwaffe dress saber. I carried it home from the war. Don't ask me what I thought I'd do with it.
+* dog | Sandy | kurt~tender You're all right, Sandy. You know that? You're just fine.
+// Opening claim of truth; teapot and hired gunmen; 23 years of failed attempts; the cost of the book.
+
+== return | river:dresden67 | 1967 | Dresden | If the accident will | 2-6 | me=kurt
++ muller@a ohare@b
+~tell I went back in 1967, on a Guggenheim grant, with my old war buddy Bernard O'Hare.
+ohare~wry Looks like Dayton, Ohio. Only emptier.
+~solemn There must be tons of human bone in that ground.
+> use muller | Talk to the taxi driver
+muller~warm Gerhard Müller. I can take you to the slaughterhouse. I was a prisoner too, you know. Of the Americans.
+? ~curious What's it like living here now, under the Communists?
+  muller~weary At first, terrible. Hard work, no houses, little food. Now it's better. I have a nice flat, and my daughter gets a fine education.
+? ~curious Did you lose anyone in the fire?
+  muller~sad My mother. She burned in the firestorm.
+~flat So it goes.
+> go site | Walk toward the old slaughterhouse
+muller~warm I will write to you at Christmas. Perhaps we meet again in a world of peace and freedom, in my taxi. If the accident will.
+~warm I love that. If the accident will.
+* _ | A postcard | muller~warm We all wish you and your family a merry Christmas and a happy new year.
+// Return to Dresden; O'Hare; Gerhard Müller; his mother; the Christmas postcard.
+
+== glacier | parlor:party | 1950s | A party | An anti-glacier book | 15-32 | me=kurt
++ starr@a
+~wry My memories of Dresden go round and round like that old song about Yon Yonson, who works in a Wisconsin lumber mill and never finishes introducing himself.
+> use starr | Tell the movie producer what you're working on
+starr~curious A book about Dresden. Is it an anti-war book?
+kurt~confused Yes. I suppose it is.
+starr~smug Know what I tell people writing anti-war books? Write an anti-glacier book instead.
+~wry He meant wars will always come, like glaciers. Harrison Starr had a point. I think so too.
+~solemn And even without wars, there'd still be plain old death.
+* _ | Yon Yonson | ~joke They ask my name, I tell them, and it starts all over again. Forever.
+// Limerick omitted; Yon Yonson; Harrison Starr's anti-glacier remark.
+
+== call | study | 1964 | Cape Cod, late at night | Mustard gas and roses | 33-41 | me=kurt
++ sandy@dog
+~wry Late at night I get a certain illness. It involves liquor and the telephone. My breath drives my wife to bed, and I ask the operator for friends I haven't seen in years.
+> use phone | Call O'Hare
+! pose me phone
+~tell He's short and I'm tall. We were Mutt and Jeff in the war, two infantry scouts captured together. Now he's a district attorney in Pennsylvania.
+kurt~excited Listen. I'm writing about Dresden. Could I come down so we can drink and remember?
+ohare~flat I don't remember much. But come ahead.
+kurt~excited The climax has to be poor Edgar Derby. A whole city burns, thousands die, and then they try one soldier for taking a teapot and shoot him. The irony!
+ohare~flat Hmm. That's your trade, not mine.
+! pose me idle
+* radio | Late-night radio | ~wry Talk shows from Boston or New York. I can't bear recorded music when I've been drinking.
+* _ | Old girlfriends | operator~cold I'm sorry, sir. There's no such listing.
+* dog | Sandy doesn't mind | ~warm Sandy never minded mustard gas and roses. I'd tell him I liked him, and he'd tell me he liked me.
+* _ | What time is it? | ~wry My wife always asks what time it is. Sometimes I tell her to search me.
+// Late-night calls; finding O'Hare; proposed climax; radio; old girlfriends; wife asks the time.
+
+== outline | study:day | 1964 | Cape Cod | Crayons on wallpaper | 42-43 | me=kurt
+~wry As a dealer in climaxes, thrills and snappy dialogue, I'd outlined the Dresden story many times.
+> use wallpaper | Unroll the wallpaper
+~warm The prettiest outline was on the back of a roll of wallpaper, drawn in my daughter's crayons. One color for each character.
+> focus 5 crayon | Draw the lines of each life
+~tell Blue meets red, then yellow. Yellow stops, because that character is dead.
+~solemn Dresden burning is an upright band of orange hatching. Every line still alive goes through it and comes out the other side.
+// The crayon outline on wallpaper.
+
+== exchange | field | 1945 | Beet field near Halle | Where the lines stop | 44-51 | me=kurt.y
++ ohare.y@a tommy@b lazzaro@c
+~tell The end of the outline was a beet field on the Elbe, outside Halle. Rain. The war in Europe had been over two weeks.
+~tell Thousands of us on one side, guarded by Russians. Thousands of Russians and Poles on the other, guarded by Americans. One for one.
+ohare~calm No souvenirs for me. I just want to go home.
+~disgust The little man I call Paul Lazzaro had a quart of jewels taken off the dead in Dresden's cellars.
+~flat So it goes.
+> go truck | Climb into the American truck
+tommy~excited Oi. Have a butcher's at this.
+~wry A toothless Englishman kept bouncing his bag on my feet until I looked. Inside was a plaster Eiffel Tower, painted gold, with a clock in it.
+tommy~proud There's a smashing thing!
+~warm In France they fed us chocolate malteds until we were plump. Then I went home, married, and had children.
+* clocks | A wagon of clocks | ~joke Two Russian soldiers looted a whole clock factory. They rode off happy, smoking enormous cigarettes rolled in newspaper.
+* _ | Nations in the rain | ~tell English, Dutch, Belgian, French, Canadian, South African, New Zealand, Australian. All about to stop being prisoners.
+// Prisoner exchange at Halle; souvenirs; Eiffel Tower clock; rest camp and homecoming.
+
+== newsroom | newsroom | 1946 | Chicago City News Bureau | Captain Finn speaking | 59-75 | me=kurt.c
++ nancy@s3
+~tell After the war I studied anthropology at the University of Chicago. They taught that nobody was different from anybody, and nobody was bad or ridiculous.
+kfather~curious You know, you never wrote a story with a villain in it.
+~wry That was my father, shortly before he died. I told him I learned it in college.
+~tell I also covered police news for twenty-eight dollars a week. My first story was a young veteran crushed in an old elevator when his wedding ring caught in the ironwork.
+~flat So it goes.
+> use phone | Phone in the story
+nancy~cold What did his wife say?
+kurt~confused She doesn't know yet. It just happened.
+nancy~firm Call her. Say you're Captain Finn of the police. Break the news and get a statement.
+? ~nervous What? I can't do that.
+  nancy~cold You can. Dial.
+? ~weary All right. I'll call.
+~sad I did. She said what you'd expect. There was a baby.
+> use nancy | Go back to the office
+nancy~curious Did it bother you, seeing him?
+~wry She asked that while eating a Three Musketeers bar.
+kurt~smug Heck no, Nancy. I saw a lot worse in the war.
+* tubes | Pneumatic tubes | ~tell Stories went out in brass and velvet cartridges through tubes under the streets of Chicago.
+* _ | The toughest reporters | ~tell The toughest people in that office were women who'd taken over when the men went to war.
+* _ | Iron lovebirds | ~sad The elevator door was iron lace, with two iron lovebirds on a twig.
+// Anthropology; no villains; City News Bureau; the elevator death; Nancy.
+
+== secret | kitchen:home | 1949 | Schenectady | Secret from whom? | 76-84 | me=kurt.c
++ wife@s1
+~tell Back then few Americans had heard of the Dresden raid. I once told a professor about it at a party.
+prof~cold And do you know about the camps? What the Germans did to the Jews?
+kurt~weary I know. I know. I know.
+~wry The war made everybody tough. I did public relations for General Electric and fought fires as a volunteer in Alplaus.
+boss~smug Tell me again why you were never an officer?
+~warm The kindest, funniest veterans I knew, the ones who hated war most, were the ones who'd really fought.
+> use table | Open the letter from the Air Force
+~tell I'd asked who ordered the raid, how many planes, and why. A public relations man like me wrote back. It was still top secret.
+kurt~angry Secret? My God. From whom?
+wife~wry Maybe they're keeping it from dangerous people like us World Federalists.
+* _ | Scrawny years | ~warm Those were our scrawny years, with scrawny veteran friends and their scrawny wives.
+// Dresden little known; the professor; GE and Alplaus; the boss; the Air Force letter; World Federalists.
+
+== hudson | river | 1964 | The Hudson River | Time to go, girls | 85-87 | me=kurt
++ nanny@a allison@b
+~tell I really did visit O'Hare, around 1964. I brought my daughter Nanny and her friend Allison. They'd never left Cape Cod.
+> go bank | Join the girls at the riverbank
+nanny~awe It just keeps going. And it isn't even salty!
+allison~excited Look at the fish! They're enormous!
+~joke Carp as big as atomic submarines.
+> still 3 | Let them think about the river
+kurt~warm Time to go, girls.
+~wry There was always something to stop for, and then it was always time to go.
+* _ | Party dresses | ~tender White party dresses and black shoes, so strangers would know right away how nice they were.
+* _ | Waterfalls | ~tell Later there were waterfalls leaping into the Delaware valley.
+// The drive with Nanny and Allison; the Hudson and its carp.
+
+== kitchen | kitchen | 1964 | Pennsylvania | You were just babies | 88-110 | me=kurt
++ mary@a ohare@s2
+~tell Mary O'Hare sent the children upstairs. This book is for her, and for Gerhard Müller. She was polite, and chilly.
+mary~cold I've fixed a place where you two can talk undisturbed.
+~wry I pictured leather chairs by a fire. I got a kitchen table under a glaring bulb, like an operating room. One glass. O'Hare couldn't drink hard liquor anymore.
+! sfx ice
+! pose mary work
+~tell She banged the ice tray in the sink and went off to slam doors.
+! gone mary
+> use s1 | Sit with O'Hare
+! warp me s1
+kurt~whisper What did I do?
+ohare~nervous Nothing. It's got nothing to do with you.
+~wry Kind of him. It had everything to do with me.
+> memory 3 | Try to remember the war
+ohare~joke There was that fellow who got into the wine in Dresden. We wheeled him home in a barrow.
+kurt~joke And the Russians with the wagon full of clocks.
+~flat That was about it.
+! add mary@a
+! sfx ice
+mary~angry You were just babies then!
+kurt~confused What?
+mary~angry Babies in the war, like the ones upstairs! But you won't write it that way.
+mary~bitter You'll make yourselves men, and Frank Sinatra and John Wayne will play you. War will look wonderful, and there'll be more of it, fought by more babies.
+~solemn Then I understood. It was war she hated.
+? ~firm I promise you, Mary. No part for Sinatra or Wayne.
+  kurt~warm I'll call it The Children's Crusade.
+? ~tender You're right. We were children.
+  kurt~warm If I ever finish it, I'll call it The Children's Crusade.
+~warm After that she was my friend.
+// The O'Hare kitchen; thin memories; Mary's accusation; the promise and the subtitle.
+
+== crusade | parlor | 1964 | Pennsylvania | The good people of Genoa | 111-124 | me=kurt
++ ohare@s1 mary@s3
+> use book | Look up the real Children's Crusade
+~tell O'Hare found it in Charles Mackay's book on popular delusions, from 1841.
+ohare~solemn History says the Crusaders were ignorant, savage bigots. Romance paints them as glorious heroes.
+ohare~bitter And the result? Millions spent, two million dead, and a few squabbling knights held Palestine for a century.
+ohare~tell In 1213 two monks raised thirty thousand children, supposedly bound for the Holy Land. Even the Pope was thrilled.
+ohare~sad Half of them drowned. The rest were sold into slavery in North Africa.
+~warm A few turned up in Genoa by mistake. Kind people fed them and sent them home.
+mary~joy Hooray for the good people of Genoa!
+* books | A 1908 guide to Dresden | ~tell That night I read an old guide to Dresden. In 1760 Prussian cannonballs bounced off the Frauenkirche's stone dome like rain.
+* _ | Goethe's view | ~solemn Young Goethe saw the ruins from that dome. The sexton told him, that was the enemy's doing.
+// Mackay on the Crusades; Genoa; Mary Endell's Dresden history.
+
+== fair | river:fair | 1964 | New York World's Fair | How wide is the present? | 125-126 | me=kurt
++ nanny@a allison@b
+! follow nanny
+! follow allison
+~tell Next day we crossed the Delaware where Washington did and went to the World's Fair.
+> all _ _ | See yesterday and tomorrow
+@_1
+~wry Ford and Walt Disney showed us the past.
+@_2
+~wry General Motors showed us the future.
+@end
+> look globe | Look up at the globe
+~dreamy I wondered about the present. How wide it was, how deep, how much of it I got to keep.
+// The World's Fair and the question about the present.
+
+== sam | study:day | 1968 | Iowa and Cape Cod | Sam, here's the book | 127-135 | me=kurt
+~tell I taught writing at Iowa for two years.
+sam~warm Three books. That's my offer. What do you say?
+kurt~firm Okay, Sam. The first one will be my famous book about Dresden.
+> use typewriter | Finish the manuscript
+kurt~weary Sam, here's the book.
+~solemn It's short and jumbled because there's nothing intelligent to say about a massacre. Everyone is supposed to be dead and silent.
+~solemn It's always quiet afterward. Except for the birds.
+! sfx bird
+~sad And all they have to say is something like, poo-tee-weet?
+* _ | Advice to my sons | ~firm I've told my sons never to take part in massacres, never to cheer them, and never to work for the people who build the machines.
+* _ | Stories to come | ~joke O'Hare and I laughed our way across Europe. Someday I'll write Russian Baroque, No Kissing, Dollar Bar, and If the Accident Will.
+// Iowa; Sam Lawrence; nothing to say about a massacre; instructions to his sons.
+
+== fog | motel | 1967 | A motel in the Boston fog | Somebody playing with the clocks | 136-145 | me=kurt
+~wry Fog grounded me in Boston. The airline put us non-persons in a motel for a non-night.
+> use clock | Check the clock
+> clock 3 | Wait for time to pass
+~dazed Somebody was playing with the clocks. The second hand twitched, a year went by, and it twitched again.
+~flat As an Earthling I had to believe whatever clocks said.
+> all bag book | Look through your books
+@bag
+~dreamy A poem by Roethke, about waking into sleep and learning by going where you have to go.
+~tell And a life of Céline, a soldier whose skull was cracked in the first war. He wrote that no art is possible without a dance with death.
+~urgent He wanted to freeze a bustling crowd on the page, so they would never disappear.
+@book
+~solemn In the motel Bible I found Sodom and Gomorrah, burned with fire from heaven.
+~flat So it goes.
+@end
+// Boston fog; time stalls; Roethke; Céline; Genesis.
+
+== salt | flats:sodom | Long ago | Outside Sodom | A pillar of salt | 146-157 | me=kurt look=dusk prop=saltpillar@a at=b2
+~tell Lot's wife was told not to look back at where all those people and homes had been.
+> look a | Look back
+~tender But she did. I love her for that. It was so human.
+~sad She became a pillar of salt. So it goes.
+~wry People shouldn't look back. I'm done with it. My next book will be fun.
+~wry This one is a failure, and had to be. It was written by a pillar of salt.
+~tell It begins like this.
+~whisper Listen. Billy Pilgrim has come unstuck in time.
+~wry And it ends like this.
+! sfx bird
+// Lot's wife; the opening and closing lines.

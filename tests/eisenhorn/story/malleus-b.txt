@@ -1,0 +1,272 @@
+# m10 | The Highest Bidder | 338.M41 | Eechan
+= Ruminations on Lyko. / The Chew-after. / The highest bidder.
+
+@ 367-370 deduce slum:dawn | The Twist and Sleep | Recall how you traced Lyko
+with: Aemos, Inshabel, Husmaan
+> Lyko ran, and running damned him. I told no one in the ordos. Voke and Heldane were his partners at Dolsene.
+? Which clue fixed Lyko's destination? | Psi-baffling freight and the Princeps Amalgum's sudden turn for Eechan | A two-second scent trace at Far Hive Beta | A fuzzy Munitorium pict | Aemos sifted it all and seemed to enjoy it.
+? Why would Lyko auction Esarhaddon? | The sale is bait to flush out pursuers | He fears the psyker | He needs the money | It is what I would have done.
+>>Messenger: S'gonna be an auction. Shift two, in the chew-after. ...S'don't trust him.
+& Duj Husmaan | A superstitious skin-hunter from Windhover, recruited on Nayl's word.
+
+@ 371-373 run swamp:gold | The chew-after | Follow the failing tracker
+mode: pursue
+with: Nayl, Bequin, Husmaan
+set: harvester
+Aemos: Only two-point-two per cent of the crop-rats are caught. What? I was only saying.
+> A dying tracker is a nice touch. Just enough charge to lead us to our deaths. I send Inshabel east and Husmaan west.
+
+@ 373-376 probe swamp:gold | The auction clearing | Win the auction
+who: Phant
+with: Nayl, Bequin, Fybes
+Eisenhorn: Eye-gor, from off.
+^ guile | Insist every bidder be named. | Frovys Vassik with a translator skull, old Merdok, a would-be death cultist, and Tanselman Fybes in an orange cooler-suit. Alone, and so the most dangerous.
+^ proof | Ask Bequin what she senses. | "Not the slightest push. It could be Esarhaddon. I doubt it."
+^ guile | Let the bidding climb. | Fybes opens at a thousand bars. Vassik answers. Nine thousand.
+^ seal | "Fifty." | I drop the ingots in the dirt. ++Fifty bid.++
+>>Fybes: Please stop the s'twist talk. It's getting on my nerves.
+>> He peels his face away.
+>>Cherubael: Oh, Gregor. You do so like to make an entrance.
+
+# m11 | No Witnesses | 338.M41 | Eechan
+= Face to face. / No witnesses. / Death along the line.
+
+@ 377-378 probe swamp:warp | The auction clearing | Confront Cherubael
+who: Cherubael
+with: Bequin, Nayl
+Cherubael: It's been a while, Gregor. The untouchable! An almost exact repeat.
+^ seal | Call him another master's slave. | "Don't be uncivil. I knew there was a bond."
+^ proof | Demand the truth about Vogel Passionata. | "A tiny error. Our destinies are entwined. Why else hide your search from your masters?"
+^ will | Why would he spare you? | "Why did you stop at Spatian's tomb? It was me. We've been working together all along."
+>>Lyko: What are you waiting for? Kill them! No witnesses!
+
+@ 378-380 fight swamp:warp | The burning clearing | Strike at Cherubael
+mode: survive
+with: Nayl, Bequin
+foes: soldier 3, heavy 1
+boss: Cherubael | daemon | 5
+Cherubael: Put that away, Gregor. Lyko has no power over me.
+Eisenhorn: Then who does?
+>> My blade opens him and explodes. The wound closes. "You little fool." I wake thirty metres away in the flames.
+
+@ 380-382 run swamp:day | Over the crop fields | Chase Lyko's speeders
+mode: drive
+set: harvester
+Medea: Want them splashed?
+>> Medea destroys one speeder. Lyko's dives for the hangar on a harvester's back. I bail out with a broken wrist and four cracked ribs.
+
+@ 383-385 fight industry:green | Harvester work line | Run down Lyko's last gunman
+foes: gunman 1
+boss: Lyko's gunman | heavy | 2
+set: generator
+> Brytnoth's pistol is lost and my sword is gone. A boot pistol and a cutting lance will have to do.
+
+@ 385-387 rite industry:warp | Beneath the gantry | Tear the master's name from Lyko's mind
+mode: read
+with: Lyko
+Lyko: You should have left well alone. I didn't know what they were going to do!
+* "Who knows?" | "Everyone," I lie. "Rorken and Orsini himself."
+* Counter the assault | I shut down his nerves and drive into his memory.
+* Engram locks | Someone else set these.
+* The face, the name... | Almost.
+>>Cherubael: Nice try, but some secrets must remain.
+>> Lyko goes into the reaper blades. Cherubael lifts the bound Esarhaddon.
+>>Cherubael: I won't forget what you did. You'll have to make it up to me.
+
+# m12 | At Cadia, by Terce | 339.M41 | Cadia
+= At Cadia, by terce. / The pylons. / Talking with Neve.
+
+@ 388-390 search wild:dusk | Grave field beyond Kasr Tyrok | Meet Hound among the graves
+with: Fischig
+set: graves, pylon
+Fischig: So, Thorn, you were none too sharp. What time do you call this? ...Welcome to Cadia.
+* Worn headstones [statue] | Priests read the names to see if they still can be read. Under the Law of Decipherability, once the names fade the field is reused.
+* The distant pylon [mark] | The wind moans through geometry no scholar has explained.
+* Fischig [person] | Silver-haired now, in black fur and mail. He knows his limits and hates to fail. He admired Gideon deeply.
+*? The road from Eechan [echo] | Seven months since Thracian. I tell him everything.
+& Cadia | Gatehouse of the Imperium, guarding the one calm passage into the Eye of Terror. "If the ammo ain't live, this ain't no Cadian practice."
+
+@ 390-391 talk cathedral:dim | Shrine tower | Confide in Fischig
+with: Fischig
+set: aquila, candles
+Fischig: A year I hunt that thing, and the moment I find a trace you meet it across the sector.
+Eisenhorn: He speaks as if he knows what I'm going to do. I can't conceive of doing anything to please a daemon.
+Fischig: If I ever thought you would, I'd shoot you myself.
+~ How do you answer?
+~p "Please do." | I try not to look into the darker of my shadows on the floor.
+~r "Then why does he keep saving my life?" | Fischig has no answer. Neither do I.
+
+@ 392-394 run wild:dusk | Over the Cadian moors | Fly out to the pylon
+mode: drive
+with: Fischig
+set: pylon
+Fischig: Cherubael's been here nine times in forty years. My old boss Isak Actte told me of the Sons of Bael.
+>> Their only aim was to measure the pylons exactly, at the command of a god they called the Cherub of Bael.
+& The Cadian pylons | 5,810 black monoliths, each half a kilometre tall and unique, threaded with winding tubes. Older than mankind here, and thought to calm the Warp around the Gate.
+
+@ 395-398 probe study:dim | Archivum of the minster, Kasr Derth | Win over Inquisitor General Neve
+who: Neve
+with: Fischig
+Fischig: You won't like her.
+^ seal | Present yourself. | "Your fame precedes you. Him I know. One of yours? Much that says about you."
+^ guile | Ask about Gorfal's handling of the case. | "Whoooo! They're measuring us! This is Cadia! I have a hundred cults a month. Don't distract me with an engineering club gone bad."
+^ proof | Name the daemonhost. | "And the beast that controls it is, I think, one of ours." She limps back. "Convince me."
+& Inquisitor General Neve | Violet-eyed, leaning on a silver crutch, overworked and blunt. A thoroughbred puritan.
+
+# m13 | War-bells | 339.M41 | Cadia
+= A reunion. / War-bells. / The long, slow task begins.
+
+@ 399-401 talk ship:gold | Hold of the Essene | Reunite aboard the Essene
+with: Maxilla, Fischig, Bequin, Medea
+set: cutter
+> Low in the east hangs the mauve smudge of the Eye of Terror. Fischig's safest place is an old friend.
+Maxilla: My dear, dear Gregor! And Medea, quite ravishing!
+Fischig: You knew we were coming. You might have smartened up a bit.
+Maxilla: You two I don't know. But I will. That's what dinners are for.
+> A year together has made friends of Fischig and Maxilla. Over Cadian boar and Mordian schnapps, no one speaks of the case.
+
+@ 402 run void:dawn | Approach to Kasr Derth | Thread the Cadian defences
+mode: fly
+hero: Medea
+>> Challenged six times and diverted around a live-fire exercise. How does our enemy come and go, unless he too holds rank?
+
+@ 402-403 deduce study:dim | Ministry of Interior Defence | Begin the long search
+with: Medea, Ibbet
+Ibbet: We have no files on illegal immigration. It doesn't happen.
+? What records should you ask for? | The infractions his system has caught | The immigration files he denies exist | Neve's closed cases alone | Ten and a half weeks in the archives of Kasr Derth. By the end it is deep winter.
+& The Interior Guard | Cadia lives under martial law. One recruit in ten, chosen at random, stays to guard the home world.
+
+# m14 | The Damned Has a Name | 339.M41 | Cadia
+= Winter brings a chance. / The damned has a name. / The pylon at Kasr Gesh.
+
+@ 404-406 search study:cold | Ministry records, midwinter | Chase the last dead ends
+* Aemos's model [console] | No correlation anywhere. No living Son of Bael remains.
+* Kasr Bellan [doc] | A ten-hour round trip to find a misfiled namesake.
+* Restricted transfer [slate] | A shuttle to Kasr Gesh three days before the last cult incident. My highest key reveals the authority: Neve herself.
+*? The Eye [window] | Visible even by day now, like a stain of ink on white paper.
+
+@ 406-408 talk manor:gold | Island tavern in the Caducades | Meet the mysterious smuggler
+with: Maxilla, Bequin, Inshabel
+Bequin: How much longer, Gregor?
+Eisenhorn: Until Candlemas.
+Maxilla: Good morning, Gregor. Smuggling is my forte, so I smuggled myself down to prove it could be done.
+Eisenhorn: Whose clearance did you use?
+Maxilla: Well, Gregor... yours, of course.
+
+@ 408-409 rite study:night | Neve's sanctum | Decrypt the override record
+mode: hack
+with: Neve
+Neve: I never made this trip. Or this.
+* Forty years of flights | Every flare of cult activity matches a transfer cleared with an inquisitor general's code.
+* Who stands above her? | To steal those codes, my enemy had to use his own.
+* Joint authority | Five hours for the highest decryption key.
+>>Neve: Glory from above. Quixos!
+
+@ 409-411 talk study:night | Neve's sanctum | Weigh the fall of Quixos
+with: Neve, Aemos, Fischig
+> Quixos the Great, Quixos the Bright. Burner of the daemons of Artum, transcriber of the Book of Eibon, slayer of Baneglos. Unseen for a century.
+Neve: That would make him a monster!
+Eisenhorn: It's happened before. Ruberu. Derkon. Vandire.
+Aemos: Horus?
+Eisenhorn: If he has fallen, we declare him Heretic and Extremis Diabolus and destroy him.
+Fischig: A craft just landed at Kasr Gesh on the inquisitor general's code.
+Neve: With your permission, I'd like to come.
+& Quixos | One of the most revered inquisitors in history, 342 years old if alive, long whispered to stand too close to the evil he fought.
+
+@ 412-414 sneak ice:night | The pylon at Kasr Gesh | Close in on the surveyors
+with: Bequin, Fischig
+foes: cultist 3
+set: pylon
+> Neve brings six Kasrkin under Captain Echbar. The signal is "Rosethorn". I carry a storm-bolter painted green in memory of Brytnoth's gift.
+>>Eisenhorn: Who is the leader here? ...Cherubael?
+>>Prophaniti: Your witless ally is not here, Eisenhorn. My name is Prophaniti.
+
+# m15 | Rosethorn | 339.M41 | Cadia
+= Rosethorn. / What Cadians are born for. / The last thing I expected.
+
+@ 415-416 fight ice:night | Foot of the pylon | Give the signal: Rosethorn
+with: Fischig, Nayl, Echbar
+foes: cultist 4 / cultist 4
+set: pylon
+Eisenhorn: Rosethorn.
+> Fischig's hand-cast silver shot, stamped with wards, burns the daemonhost. The Kasrkin are somehow more frightening. They are only men.
+>>Eisenhorn: Fischig, take a prisoner before the Kasrkin kill them all!
+>> Where Prophaniti fell, only smoking ground.
+
+@ 416-418 fight ice:warp | Foot of the pylon | Hold off Prophaniti
+mode: survive
+with: Bequin, Echbar
+boss: Prophaniti | daemon | 5
+set: pylon
+Prophaniti: Tenacious. No wonder Cherubael likes you. With her I can't touch your mind. Fortunately, I don't have to.
+>>Prophaniti: The wards hurt, but they are no stronger than the weapon. Learn to make your weapons sounder.
+>> Echbar and two Kasrkin die buying me a moment. It is what every Cadian is born for.
+>>Eisenhorn: Aegis! By scarlet inferno! Thorn redux!
+>> Medea's guns vaporise the host.
+
+@ 419-420 talk ice:dawn | Foot of the pylon | Face what comes next
+with: Husmaan, Fischig, Bequin
+set: pylon
+Husmaan: You have no idea what you're up against. You can destroy my host, but not the links to the master. What's about to happen is far more interesting.
+> Prophaniti wears Husmaan now. He drifts away into the dawn. Twenty armoured carriers crest the rise.
+Osma: Inquisitor Eisenhorn. You stand accused of treason to the Imperium, of the Thracian atrocity and of keeping company with daemonhosts. I arrest you, and your sentence is death.
+& Prophaniti | A second daemonhost of Quixos, bound in chains and iron, crueller and less patient than Cherubael.
+
+# m16 | The Hammer of Witches | 340.M41 | Cadia
+= The Hammer of Witches. / Three months in the Carnificina. / Flight from Cadia.
+
+@ 421-423 talk ice:dawn | Moor below the pylon | Submit to the carta extremis
+with: Osma, Fischig, Neve
+set: pylon
+Eisenhorn: We will not fight our own. Thorn bids Aegis, by cool water, soft.
+Osma: In the name of the Ordo Malleus I call thee diabolus. Dost thou accept this carta?
+Eisenhorn: I take this carta in my hand, so that I may show it false three times over. My rank stays with me until the trial is done.
+Osma: You were one of the best. Rorken pleaded for you. But you have been turned.
+Neve: This is my province!
+Osma: Read the carta and shut up.
+& Leonid Osma | Bezier's right hand in the Ordo Malleus. Brass power armour, white fur, a chrome jaw replacing the one a Khornate berserker took.
+
+@ 423-427 probe prison:cold | Great hall of the Carnificina | Withstand the First Action
+who: Moyag
+with: Riggre
+> A prison hollowed from a sea crag. Fischig is my one permitted spokesman.
+^ guile | "It knows your name." | "I know yours, Moyag. Does that give me power over you?"
+^ proof | Answer von Baigg's testimony. | My own secretary sold me out. "What inquisitor doesn't work in secret?"
+^ seal | Dismiss their threats. | "That's the Second Action. I've been questioned by less squeamish men than you."
+^ guile | Shield Hound. | "Is it not Godwyn Fischig?" For once I am glad my face cannot move. "Not while he is my second."
+^ proof | Name Quixos. | They laugh. "A dead man's code. You could have done that yourself."
+
+@ 427-430 talk prison:cold | Cell in the Carnificina | Swear the truth to Fischig
+with: Osma, Fischig
+Osma: Three months and your story hasn't changed. The Black Ships come in three days. Tomorrow the Ninth Action begins. Confess.
+Eisenhorn: The truth is all on that slate.
+Fischig: In the shrine tower... I need to be sure, Gregor.
+~ Fischig asks whether there is any truth to the charges.
+~p "By the Golden Throne, I am not what Osma says." | "That's enough for me. Your word always has been."
+~r "I couldn't lie to you. Not you." | He nods slowly. I wonder how long that will stay true.
+>>Fischig: Do one thing for me. Eat your supper.
+
+@ 430-432 talk prison:night | Cell corridor | Endure the seizure
+with: Fischig, Riggre
+Riggre: He's faking it!
+Fischig: Will you tell Osma you let his prize captive die on this floor?
+Riggre: Call up transport!
+> Aboard the shuttle Fischig swaps the injector.
+>>Medea: Attention, shuttle. Set down now or I shoot you out of the air.
+
+@ 433 run ice:storm | Islet in the Caducades | Reach the gun-cutter
+mode: flee
+with: Fischig
+set: cutter
+Eisenhorn: You poisoned me.
+Fischig: Aemos woke Pye's poison again. A man who can curse is far from dead.
+>> Nayl orders the shuttle destroyed. May the Emperor forgive us. Officially I died in a storm over the Caducades.
+
+@ 434 talk ship:gold | Bridge of the Essene | Set course for Cinchare
+with: Fischig, Bequin, Aemos, Inshabel
+set: viewport
+Fischig: I was kind of hoping you'd know what to do now.
+Eisenhorn: Cinchare. We lack the strength to fight Quixos, so first we find it.
+Bequin: What's at Cinchare?
+Eisenhorn: An old friend.
+Aemos: Not a friend, exactly. Two old associates.

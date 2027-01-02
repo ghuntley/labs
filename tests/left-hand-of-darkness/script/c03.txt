@@ -1,0 +1,86 @@
+# 3 | The Mad King | Odguyrny Tuwa · Year One
+@about An order of exile on the radio, and an audience with Argaven XV.
+@narr genly
+
+## The anteroom | set=anteroom mood=fire music=intrigue me=genly pages=44-47
+N calm: I went to my audience in new clothes, bought with a third of my fourth ruby. Calm and resolute, right up to the anteroom.
+= One voice | The Ekumen always sends a single First Mobile. Pellelge was killed on Four-Taurus; three Mobiles in a row were locked away on Gao. The practice holds because one truthful voice outweighs fleets, given time.
+>explore goal="Wait for the king's summons"
+*Warm yourself at the fire | s1 | opt
+N wry: Three thousand years of industry, and they still won't heat their houses. Fires here warm the spirit.
+= Rubies | Genly pays his way with gems, which Gethenians prize as Terrans do. For the audience: a white knitfur shirt, grey breeches, a blue-green leather hieb, gloves tucked under the belt.
+*Look at the bowl of fingerstones | s2 | opt
+N curious: A bowl of fingerstones, a stool, a table. The draughts in this house seem to blow in from other centuries.
+*Turn up the carved radio | s3 | last
+@do sfx radio
+^herald cold: By this order, Therem Harth rem ir Estraven, Lord of Estre in Kerm, forfeits all titles and must leave Karhide within three days.
+^herald grave: Whoever shelters the exile, or lends money or goods, will be imprisoned. The crime is treason.
+^herald cold: The so-called Union of Peoples does not exist. It is a fiction of traitors. Signed, Argaven Harge.
+<
+= The Order of Exile | Issued Odguyrny Tuwa at Eighth Hour and posted on gates and road-posts. Karhiders prefer news by radio; there are no newspapers. The anteroom set was carved wood inlaid with silver and bone.
+genly fear: Treason. For urging my alliance. I have to get out of here.
+N tense: I stopped at the door. Running would only confess for me.
+aide cold: Genry Ai. The king will see you now.
+
+## The Red Hall | set=redhall mood=fire music=dread me=genly pages=47-55
+@cast argaven throne body=argavenDark
+N awe: The Red Hall. Slit windows, ragged banners, and my new boots echoing down half a mile of floor.
+>explore goal="Approach the king"
+*Stop at the edge of the dais | a | last
+<
+argaven cold: Come up, Mr. Ai. Sit. They tell me you carry a message.
+genly tense: My lord, I've only just heard of Estraven's disgrace.
+argaven fierce: That posturing traitor! You dined together last night. What lies did you hear about me?
+>parley with=argaven temper=mad goal="Put your case to the king" need=3
+! argaven angry: Don't play games with me, Envoy!
+? argaven sly: All this halfmonth Estraven urged me to send you away. Now who has been sent away?
++ candor | grave: Am I considered part of Estraven's crime? | argaven cold: You? No. I don't punish tools. Only the hand that used them.
+- veil | tense: I hardly knew Estraven at all, my lord.
+? argaven cold: Why should your Ekumen want an alliance with us?
++ candor | warm: For trade, for knowledge. For curiosity, and delight. | argaven cold: Delight. Is that a reason kings give?
+- defer | tense: To honour the greatness of your throne, my lord.
+? argaven fear: Three thousand nations on eighty-three worlds. Why should we deal with monsters out in the void?
++ defer | calm: The nearest is seventeen years away. No one raids across such a distance. | N hushed: I did not say war. Karhidish has no word for it.
+- probe | curious: What exactly frightens you, my lord?
+? argaven fierce: And if I send you packing as well?
++ candor | calm: Then I will go, and perhaps try again with the next generation. | argaven fear: Are you immortal?
+- veil | sly: Others might come in my place, and less politely.
+<
+= Advice from a king | Argaven told Genly to keep clear of factions and trust no one. It was the first open advice anyone had given him in two years. When the king clapped in laughter, a guard slipped from behind the curtains and was snarled away.
+= The Ekumen | Eighty-three habitable worlds, about three thousand nations. A clearing house for trade and knowledge, not a kingdom. All human worlds were settled long ago from Hain.
+= Time-jumping | Ollul lies seventeen years off by NAFAL ship. A round trip costs the traveller hours and Gethen thirty-four years. The idea delighted everyone from a Horden Island fisher onward, except the king.
+N weary: I showed the king pictures from a dozen worlds. Hain, Chiffewar, Terra, Cime. The king dropped them.
+argaven cold: So all of you are fixed in one sex, all your lives? Tibe said as much. I thought it was a joke.
+
+## The ansible | set=redhall mood=fire music=dread me=genly pages=56-60
+@cast genly a
+@cast argaven throne body=argavenDark
+@do prop ansible
+argaven curious: And that box. What is it?
+genly calm: An ansible. Whatever I write here appears on Hain in the same instant, sixty-seven years away by ship.
+= The ansible | It works on the constant of simultaneity, akin to gravity. One end must be fixed on a world of sufficient mass; the other travels. Investigators who lived secretly on Gethen forty years ago left recordings of its languages.
+argaven cold: I don't like tricks. Very well. Ask your machine what makes a person a traitor.
+>play rite kind=tune skin=ansible goal="Send the king's question to Hain" n=3
+@0.1 genly hushed: King Argaven of Karhide asks the Stabiles on Hain.
+@0.7 N tense: A long pause. Somewhere, seventy-two light-years off, someone was hunting for the right words.
+<
+^stabile calm: Greetings to King Argaven. I do not know. No one thinks of themselves as a traitor, which makes it hard to learn.
+= Spimolle G. F. | The reply was signed for the Stabiles in Saire on Hain, 93/1491/45.
+argaven angry: Riddles! A bag of tricks. If they wanted anything from us, they would have come in thousands.
+genly urgent: It doesn't take a thousand to open a door. I came alone so that you could not fear me.
+argaven fierce: But I do fear you! I fear liars, and tricksters, and most of all the truth.
+@do sfx sparks
+argaven fierce: Fear is what rules. Fear is king! Take your tricks and go. You have the freedom of Karhide.
+
+## The open gate | set=palace mood=overcast music=hearth me=genly pages=60-62
+N weary: I had failed. And I could not work out why Estraven was exiled while I walked free.
+>explore goal="Leave the Palace and choose your road"
+*Look into the empty garden | garden
+N sad: The gate of the Corner Red Dwelling stood open. I pictured Estraven walking west alone, with death three days behind.
+= Going afoot | Karhide has no beasts of burden and no aircraft. Most people walk. Death sentences are rare; on Winter, death is usually left to nature or to anger.
+*Read the posted order | s2 | opt
+N curious: Exiled for pleading my cause, yet the king says Estraven argued against me. Which of them was lying?
+*Take the road out | start | last
+N grave: Estraven had been warning me to leave the city. I thought of Tibe's teeth.
+N wry: The old school rule: if acting fails, learn. If learning fails, rest. Rest could wait. I would go east, to the Foretellers.
+<

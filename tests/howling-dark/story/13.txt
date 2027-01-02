@@ -1,0 +1,29 @@
+# 13 | Obedience | 113-115
+: Weigh Raine Smythe's secret offer and the meaning of obedience.
+^ {tense} A secret message had come from Raine Smythe. I read it until I knew every word.
+@ cabinroom | The Pharaoh, Hadrian's cabin
+> search | Reread the secret exchange | 113-114
+- Smythe's message [holo] | smythe: {firm} I ordered you to find Vorgossos. If I order you to defy the recall, the court martial falls on me.
+- Your reply [letter] | hadrian: {nervous} I'll still have obeyed an unlawful order.
+- Her answer [holo] | smythe: {wry} Not if you succeed.
+>>
+~{calm} Scars from molten lead speckled my left arm, the price of my last clever escape. What would this one cost?
+> quiz gibson | Recall the forms of obedience | 114-115
+gibson: {think} Name the eight forms of obedience, Hadrian.
+Q {think} Which of these is among the eight?
++ Obedience out of compassion
+- Obedience out of greed
+- Obedience out of boredom
+Q {curious} What does Bassander Lin obey?
++ Loyalty to the office of his superiors
+- Love for the person of Hadrian
+- Fear of pain
+>>
+alistair: {cold} One kind of man obeys his betters. The other finds order within himself.
+> here | Choose what you obey | 115
+? {think} And what did I obey?
+* mercy | {warm} Compassion, for every life this war devours. | ~{calm} So I told myself.
+* valor | {proud} Devotion to the task only I can do. | ~{firm} I alone could speak with the enemy.
+* guile | {cold} Myself. | ~{cold} Every man obeys something.
+= Eight forms | {calm} Fear of pain, fear of the other, love of the ruler, loyalty to the office, respect for law, piety, compassion, devotion.
+= Fifteen centuries | {tired} Nearly fifteen hundred years separate the man who remembers from the man in that cabin.

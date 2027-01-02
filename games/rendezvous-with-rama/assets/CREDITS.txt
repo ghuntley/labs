@@ -1,0 +1,71 @@
+Rendezvous with Rama: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Rendezvous with
+Rama by Arthur C. Clarke (1973). All narration, dialogue and notes are
+paraphrased and abridged for this game.
+
+Rama, its buildings, biots, ships, rooms and props, the sound effects and
+the original score were made for this game. The following freely licensed
+assets were adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every voice is an original synthetic performance. None imitates a real
+person. The base voices were designed from written descriptions with
+Qwen3-TTS VoiceDesign (Alibaba Qwen, Apache License 2.0). The lines were
+performed by Fish Audio Drama 3 (drama3-small, a compressed derivative),
+run through audio.cpp (Apache License 2.0).
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved.
+https://huggingface.co/fishaudio/drama-3
+Takes were checked with NVIDIA Parakeet TDT 0.6B v2 (CC BY 4.0),
+WeSpeaker, UTMOS, emotion2vec and audEERING's wav2vec2 emotion model.
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+blue_metal_plate, chipped_concrete, coast_sand_03,
+concrete_floor_damaged_01, concrete_floor_worn_001, coral_ground_02,
+dark_rock_02, denim_fabric, fabric_leather_02, farm_soil,
+hangar_concrete_floor, metal_plate, metal_plate_02, moon_01, rock_face_03,
+rough_linen, rubber_tiles, scuffed_cement, snow_02, walnut_veneer.
+Environment maps: hangar_interior, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, moon_lab, qwantani_dusk_2_puresky,
+studio_small_09.
+
+IMAGERY
+Earth: NASA Blue Marble Next Generation, VIIRS Black Marble and MODIS Terra
+corrected reflectance, via NASA GIBS / EOSDIS. Public domain.
+Clouds inside Rama: VIIRS Suomi NPP corrected reflectance over open ocean,
+via NASA GIBS / EOSDIS. Public domain.
+Stars: NASA/Goddard Space Flight Center Scientific Visualization Studio,
+Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.
+The landscape inside Rama is pieced together from Landsat imagery
+(NASA Web-Enabled Landsat Data, WELD), via NASA GIBS / EOSDIS.
+Landsat imagery courtesy of NASA Goddard Space Flight Center and
+U.S. Geological Survey. Public domain.
+Portrait of Captain James Cook by Nathaniel Dance-Holland, 1776.
+Public domain, via Wikimedia Commons.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONT
+Jost, SIL Open Font License 1.1. See OFL-jost.txt.
+
+ENGINE
+three.js, MIT License, Copyright 2010-2024 three.js authors.
