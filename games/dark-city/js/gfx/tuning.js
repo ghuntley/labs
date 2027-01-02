@@ -22,8 +22,10 @@ export const TUNE = {
   beamGain: 0.12,            // R.shaft beams
   // light on faces in staged shots
   rigKey: 1.25,              // exposed irradiance of a key of level 1
-  rigAlien: 0.8,             // the Strangers' chalk skin takes less
-  rigRim: 0.5,               // rim against key
+  rigAlien: 0.6,             // the Strangers' chalk skin takes less
+  rigRim: 1.6,               // edge light against key
+  rigKeepCap: 0.6,           // most of the room's light left on a face, per unit of keep, against the key
+  rigEye: 0.12,              // light for the eyes alone, against key
   rigAdapt: 0.75,            // how far faces are held against the exposure meter
   rigLegacy: 0,              // share left of the acts' own camera-side fills while the rig works
   // relief

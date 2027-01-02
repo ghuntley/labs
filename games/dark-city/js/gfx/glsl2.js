@@ -57,6 +57,28 @@ float gqShade(int v, vec3 P, vec3 N, float soft){
   return s / ${taps}.0;` : 'return gqTap(R, c.xy, z, edge);'}
 }
 int gqFace(vec3 d){ vec3 a = abs(d); return a.x >= a.y && a.x >= a.z ? (d.x > 0.0 ? 0 : 1) : a.y >= a.z ? (d.y > 0.0 ? 2 : 3) : (d.z > 0.0 ? 4 : 5); }
+// Shadow on a face, filtered over a radius in metres. Returns visibility over the inner and the outer half of that disc.
+vec2 gqFaceShade(int v, vec3 P, vec3 N, float metres){
+  mat4 M = mat4(gqS(v, 0), gqS(v, 1), gqS(v, 2), gqS(v, 3));
+  vec4 R = gqS(v, 4), A = gqS(v, 5), B = gqS(v, 6);
+  float w = dot(vec4(M[0][3], M[1][3], M[2][3], M[3][3]), vec4(P, 1.0));
+  if (w <= A.y) return vec2(1.0);
+  float tx = A.x * w, rad = max(1.2, metres / tx);
+  vec3 Q = P + N * (tx * 1.5 + metres * 0.35);
+  vec4 c = M * vec4(Q, 1.0); c.xyz /= c.w;
+  if (c.z >= 1.0 || c.x <= 0.0 || c.y <= 0.0 || c.x >= 1.0 || c.y >= 1.0) return vec2(1.0);
+  float zb = max(c.w - tx * 1.5 - metres * 0.5, A.y);
+  float z = A.z * (zb - A.y) / (zb * (A.z - A.y));
+  float phi = gDither(gl_FragCoord.xy) * (G_TAA_ON ? 6.2831853 : 1.5); vec2 s = vec2(0.0);
+  const int NT = ${Math.max(8, taps + 8)};
+  for (int i = 0; i < NT; i++) {
+    float f = sqrt((float(i) + 0.5) / float(NT)), a = float(i) * 2.39996323 + phi;
+    float t = gqTap(R, c.xy + vec2(cos(a), sin(a)) * f * rad * B.x, z, B.x);
+    if (i < NT / 2) s.x += t; else s.y += t;
+  }
+  s /= float(NT / 2);
+  return vec2(s.x, (s.x + s.y) * 0.5);
+}
 // Shadow of a table light. L points toward the light.
 float gqLampShade(vec4 X, vec3 P, vec3 N, vec3 L){
   int v = X.x > 0.0 ? int(X.x) - 1 : int(-X.x) - 1 + gqFace(-L);
@@ -74,7 +96,11 @@ uniform vec4 uRig[${RIG_N}];
 // 3 key colour, shadow view+1  4 fill colour, fill direction..   5 fill direction, specular
 // 6 rim direction, rim power   7 rim colour, shadow strength     8 kept: lamps, sun, ambient, reflections
 // 9 second subject, strength   10 its key position, reach        11 its key colour, share
-// 12 0, kept rim and fill, gobo id, gobo count    13 gobo scale, softness, 0
+// 12 share of the rim drawn as an outline, kept rim and fill, gobo id, gobo count    13 gobo scale, softness, eye light
+// 14 direction of the eye light, warmth of shadow edges in skin    15 0
+float gSkin = 0.0;   // what this fragment is, for those who say: skin, eye, hair
+float gEye = 0.0;
+float gHair = 0.0;
 float gRigW = 0.0;   // how far the rig governs this fragment
 float gRigB = 0.0;   // 1 on the second subject
 float gRigBody(vec3 P, vec3 H, vec3 ax, float r){
@@ -99,8 +125,14 @@ vec3 gRigKey(vec3 P, out vec3 L){
   float d0 = length(K.xyz - H);
   float fall = clamp((d0 * d0) / (d * d + 0.02), 0.0, 2.0); fall = mix(1.0, fall, 0.6);
   float down = length(P - H);
-  fall *= mix(1.0, 0.12, smoothstep(0.2, K.w, down));
+  fall *= mix(1.0, 0.1, smoothstep(0.16, K.w, down));
   return C * fall;
+}
+// Light from behind that catches the edge of head and shoulders. L points toward it.
+vec3 gRigEdge(vec3 P, out vec3 L){
+  L = uRig[6].xyz;
+  vec3 H = gRigB > 0.5 ? uRig[9].xyz : uRig[0].xyz;
+  return uRig[7].rgb * mix(1.0, 0.15, smoothstep(0.2, 0.9, distance(P, H))) * (gRigB > 0.5 ? uRig[11].w : 1.0);
 }
 // Ambient light as the rig leaves it, with its fill. N world normal.
 vec3 gRigAmb(vec3 E, vec3 N){
