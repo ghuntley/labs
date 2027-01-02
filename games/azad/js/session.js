@@ -172,13 +172,35 @@ export class Session {
     this.s = this.undo.pop(); this.gen = null; this.queue = []; this.refresh(); this.select(0); this.hint = null; return true;
   }
 
-  /** Advances the house by one action. Returns true while the house is still to move. */
+  /** Advances the house by one action. Returns true while the house is still to move.
+   *  With `sliceMs`, long thought is broken up and `pondering` says to call again. */
   get houseTurn() { return !this.net && !this.s.over && this.s.cur !== this.me; }
-  step() {
+  /** Does a slice of the house's thinking ahead of its next step. Returns true while more is needed. */
+  think(sliceMs) {
+    if (!this.houseTurn || this.reply) return false;
+    if (!this.gen) this.gen = this.fresh = AI.turn(this.s, { ...(this.aiOpt || {}), sliced: 1 });
+    if (this.fresh !== this.gen) return false;
+    const t0 = performance.now();
+    for (;;) {
+      const n = this.gen.next();
+      if (n.done || n.value) { this.fresh = null; return false; }
+      if (performance.now() - t0 > sliceMs) return true;
+    }
+  }
+  step(sliceMs = 0) {
+    this.pondering = false;
     if (!this.houseTurn) { this.gen = null; return false; }
     if (this.reply) { const ev = []; this.reply(this.s, ev); ev.push(...E.act(this.s, this.s.cur, { t: 'end' }).ev); const notes = this.after ? this.after(ev, { t: 'end' }) : []; this.refresh(); this.push(ev, { t: 'end' }, notes); return true; }
-    if (!this.gen) this.gen = AI.turn(this.s, this.aiOpt || {});
-    const n = this.gen.next();
+    if (!this.gen) this.gen = AI.turn(this.s, sliceMs ? { ...(this.aiOpt || {}), sliced: 1 } : this.aiOpt || {});
+    this.fresh = null;
+    let n = this.gen.next();
+    if (!n.done && !n.value?.a) {
+      const t0 = performance.now();
+      while (!n.done && !n.value?.a) {
+        if (sliceMs && performance.now() - t0 > sliceMs) { this.pondering = true; return true; }
+        n = this.gen.next();
+      }
+    }
     if (n.done) { this.gen = null; if (this.houseTurn) { const r = E.act(this.s, this.s.cur, { t: 'end' }); this.refresh(); this.push(r.ev, { t: 'end' }); } return this.houseTurn; }
     const ev = n.value.ev, notes = this.after ? this.after(ev, n.value.a) : [];
     if (notes.length || this.replan || n.value.a.t === 'end') { this.gen = null; this.replan = false; }
