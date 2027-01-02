@@ -45,6 +45,7 @@ export class TrackPack {
     this.index = new Map(this.ids.map((id, i) => [id, i]));
     this.segAt = new Uint32Array(this.ids.length + 1); this.evAt = new Uint32Array(this.ids.length + 1);
     for (let i = 0; i < this.ids.length; i++) { this.segAt[i + 1] = this.segAt[i] + a.nseg[i]; this.evAt[i + 1] = this.evAt[i] + a.nev[i]; }
+    this.silent = new Set(m.silent || []);
     this.cache = new Map();
   }
   has(id) { return this.index.has(String(id)); }
@@ -53,6 +54,7 @@ export class TrackPack {
     let tr = this.cache.get(i); if (tr) return tr;
     const a = this.a, s0 = this.segAt[i], n = this.segAt[i + 1] - s0, q = 1 / this.hz;
     tr = makeTrack({ id, dur: a.dur[i] * q, expr: this.exprs[a.expr[i]] || 'neutral', k: a.k[i] / 255, arousal: a.aro[i] / 255, valence: a.val[i] / 127, flags: a.flags[i], conf: a.conf[i] / 255 });
+    if (this.silent.has(i)) tr.silent = true;
     // merge continuation segments (same class, no new word) that the encoder split to fit a byte
     const cls = new Uint8Array(n), t0 = new Float32Array(n), t1 = new Float32Array(n), amp = new Float32Array(n), stress = new Uint8Array(n), word = new Uint8Array(n);
     let t = 0, j = 0, cont = false;
@@ -63,6 +65,7 @@ export class TrackPack {
       cont = (at & 128) !== 0; t += d;
     }
     Object.assign(tr, { n: j, cls: cls.subarray(0, j), t0: t0.subarray(0, j), t1: t1.subarray(0, j), amp: amp.subarray(0, j), stress: stress.subarray(0, j), word: word.subarray(0, j) });
+    if (t * q > tr.dur) tr.dur = t * q;   // lines longer than the 16-bit field
     let et = 0;
     for (let e = this.evAt[i]; e < this.evAt[i + 1]; e++) {
       et += a.evt[e]; const kind = EVENTS[a.evk[e]] || 'other', v = a.evv[e];
