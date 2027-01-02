@@ -652,7 +652,40 @@ def garment(b, bottom, top, n=40, rows=(8, 6, 5), gap=0.012, sleeves=None, armho
     return m
 
 
+def _sleeve2(b, S, L, s, o, g0):
+    """Sleeve with a dense, rounded shoulder cap."""
+    o = {**dict(to=0.97, ease=0.012, rows=12, puff=0.0, bell=0.0, r=None, fold=0.0, nf=7, drop=0.0), **o}
+    X = A(s, 1, 1); ua, ha = b['upperarm'] * X, b['hand'] * X; ax = norm(ha - ua); Ln = np.linalg.norm(ha - ua)
+    P0 = S.P(L); k = len(L); c0 = P0.mean(0)
+    up = A(0, 1, 0); fw = norm(np.cross(ax, up))
+    rel = P0 - c0; th0 = np.unwrap(np.arctan2(rel @ fw, rel @ up))
+    dirn = np.sign(th0[-1] - th0[0]) or 1
+    th1 = th0[0] + dirn * np.arange(k) * 2 * np.pi / k; th1 = th1 + np.mean(th0 - th1)
+    ease = _f(o['ease']); prev = L; end = o['to']; armR = b.limbs['upperarm'][2]
+    x0 = ((c0 - ua) @ ax) / Ln
+    ncap = 6; capL = min(0.16, (end - x0) * 0.5)
+    xs = np.concatenate([x0 + capL * (np.arange(1, ncap + 1) / ncap) ** 1.2, np.linspace(x0 + capL, end, o['rows'] + 1)[1:]])
+    rel0 = rel - np.outer(rel @ ax, ax); r_start = np.linalg.norm(rel0, axis=1); off0 = (rel @ ax)
+    for x in xs:
+        t = np.clip((x - x0) / (end - x0), 0, 1); q = np.clip((x - x0) / capL, 0, 1); bl = sstep(0, 1, q)
+        c = ua + ax * Ln * x - up * o['drop'] * t
+        th = lerp(th0, th1, bl); d = np.cos(th)[:, None] * up + np.sin(th)[:, None] * fw
+        cc = ua + ax * Ln * max(x, 0.08)
+        rr = b.clay.cast(np.tile(cc, (k, 1)), d, armR[0] * 2.0, mode=1); rr[rr < 0] = armR[0]
+        rr = np.minimum(rr, np.median(rr) * 1.15)
+        if o['r'] is not None: rr = np.maximum(rr, _f(o['r'])(np.full(k, t)))
+        rad = rr + g0 + ease(np.full(k, t)) + o['bell'] * t ** 2 + o['puff'] * np.sin(np.pi * t)
+        if o['fold']: rad = rad + o['fold'] * np.sin(th * o['nf'] + t * 5) * np.sin(np.pi * t) ** 0.5 + o['fold'] * 0.8 * np.sin(t * 28 + np.sin(th * 2) * 1.5) * sstep(0.3, 0.6, t)
+        # rounded shoulder: hold the armhole's size a little, then taper onto the arm
+        e_ = 1 - (1 - q) ** 2
+        cen = lerp(c0 + ax * Ln * (x - x0), c, e_)
+        Q = cen + d * lerp(r_start, rad, e_)[:, None] + np.outer(off0 * (1 - e_), ax)
+        ids = S.add(Q, part=np.full(k, float(s)), along=np.full(k, t), ang=th)
+        S.strip(prev, ids, True, flip=False); prev = ids
+
+
 def _sleeve(b, S, L, s, o, g0):
+    if o.get('fine'): return _sleeve2(b, S, L, s, {k: v for k, v in o.items() if k != 'fine'}, g0)
     o = {**dict(to=0.97, ease=0.012, rows=12, puff=0.0, bell=0.0, r=None, fold=0.0, nf=7, drop=0.0), **o}
     X = A(s, 1, 1); ua, ha = b['upperarm'] * X, b['hand'] * X; ax = norm(ha - ua); Ln = np.linalg.norm(ha - ua)
     P0 = S.P(L); k = len(L)
