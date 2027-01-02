@@ -1,5 +1,7 @@
 # Gardens and Freeside: the clinic courtyard, Topkapı, Rue Jules Verne, the roof meadow, Vingtième Siècle and the cells.
 from tk import *
+from orbitkit import *
+import orbitkit as ok, orbitart as oa, orbitgeo as og, orbitflora
 
 
 def mosque(s, x, z, k=1.0, c='#1c2030'):
@@ -15,86 +17,212 @@ def mosque(s, x, z, k=1.0, c='#1c2030'):
             a = i * TAU / 12; s.cb(glow('#ffc080', 1.0, z=1.0), math.cos(a) * 16.1, 21.5, math.sin(a) * 16.1, 1.5, 3, 1.5, 0)
 
 
+def kiosk(s, x, z, ry, w=8, d=6, h=4.5):
+    """An Ottoman pavilion: arcaded front, broad eaves, lead dome."""
+    st = Mat('ashlar', '#b8b4b0'); lead = Mat('sheet', '#6a707c', r=0.5)
+    with s.at(x, 0, z, ry):
+        s.box(st, -w / 2, 0, -d, w / 2, h, -1.5, 0, skip='y'); s.box(st, -w / 2 - 0.3, 0, -d, w / 2 + 0.3, 0.5, 0.3, 0.02, skip='y')
+        n = 4; bw = w / n
+        for i in range(n + 1): s.column(Mat('marble', '#c8c8c8', mode='std'), -w / 2 + i * bw, 0, 0.13, 3.0, y=0.5, n=10)
+        for i in range(n):
+            cx = -w / 2 + (i + 0.5) * bw
+            with s.at(0, 0.5, 0): s.archway(st, cx, bw - 0.3, 2.9, 0.3, 0.15, 0, pointed=True, top=h - 0.5 + 0.3)
+            s.panel(art.M('iznik', '#a0a0b0'), cx, 2.2, -1.48, bw - 0.2, 3.2)
+            s.panel(lampglow('#ffb060', 2.2) if i % 2 else Mat('plain', '#141820', 0.3), cx, 2.0, -1.46, 0.8, 1.5)
+        s.box(st, -w / 2, h + 0.3, -d, w / 2, h + 0.6, 0.15, 0, skip='y')
+        e = 1.3; y0 = h + 0.5
+        V = [(-w / 2 - e, y0, e), (w / 2 + e, y0, e), (w / 2 + e, y0, -d - e), (-w / 2 - e, y0, -d - e), (-w / 4, y0 + 1.6, -d / 4), (w / 4, y0 + 1.6, -d / 4), (w / 4, y0 + 1.6, -d * 0.75), (-w / 4, y0 + 1.6, -d * 0.75)]
+        s.mesh(lead, V, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], 10); s.ceil(wood('#5a4030'), -w / 2 - e, -d - e, w / 2 + e, e, y0)
+        r = min(w, d) * 0.36; s.cyl(st, 0, y0 + 1.2, -d / 2, r, 1.2, 16, caps=''); s.add(lead, sphere(r * 1.05, 20, 8, 0.75, t0=0), T(0, y0 + 2.4, -d / 2))
+        s.cyl(gold(), 0, y0 + 2.4 + r * 0.75, -d / 2, 0.08, 1.4, 6, r2=0.02)
+
+
+def shore(s, pond, n, kinds, k=(0.35, 0.6), tint=None, out=0.15):
+    """Stones set around a rectangular pond to hide its corners."""
+    R = s.R; x0, z0, x1, z1 = pond; per = 2 * ((x1 - x0) + (z1 - z0))
+    for i in range(n):
+        t = (i + R.uniform(-0.3, 0.3)) / n * per; w, d = x1 - x0, z1 - z0
+        if t < w: x, z, nx, nz = x0 + t, z0, 0, -1
+        elif t < w + d: x, z, nx, nz = x1, z0 + t - w, 1, 0
+        elif t < 2 * w + d: x, z, nx, nz = x1 - (t - w - d), z1, 0, 1
+        else: x, z, nx, nz = x0, z1 - (t - 2 * w - d), -1, 0
+        o = dict(tint=tint) if tint else {}
+        s.put(R.choice(kinds), x + nx * out, -0.12, z + nz * out, R.uniform(0, 6), R.uniform(*k), **o)
+
+
 @world('garden')
 def garden(s):
     R = s.R; tk = s.v == 'topkapi'; s.sound('wind' if tk else 'garden', 'istanbul' if tk else 'calm'); s['open'] = False
     s['camAreas'] = [[-13, -17, 13, 13]]
-    s.outdoor(7, (-14, 0, -18, 14, 6, 14), 0.4, 1.5)
+    s.outdoor(7, (-14, 0, -18, 14, 6, 14), 0.4, 1.5); s.subdiv = 2.5
     pond = (-3.9, -3.9, 3.9, 0.9)
     if tk:
-        s.hdri('dawn', 0.7, face=(-0.4, 0, -1), sun=False, tint='#a8b4e0', sat=0.6, showk=0.45)
-        s.sun((-0.5, 0.5, -0.6), '#a0b0e0', 0.5)
-        s.mood('night', env='dusk', fog=('#2a3044', 0.012, 1.0), skyFog=0.7, rim=['#a0b8ff', 0.18], vol=dict(d=0.012, far=60), refl=-0.1, reflK=0.8,
-               grade=dict(sat=0.75, bloom=0.08, gain=[0.95, 1, 1.1], streak=0.1))
-        s.xk = 0.6
-        g = Mat('grass2', '#5a6a60')
-        s.floorcut(g, -17, -21, 17, 17, [pond])
+        s.hdri('dawn', 0.8, face=(-0.4, 0, -1), sun=False, tint='#a8b4e0', sat=0.6, showk=0.45)
+        s.sun((-0.5, 0.45, -0.6), '#a0b0e0', 0.7)
+        s.mood('night', env='dusk', fog=('#26304a', 0.008, 1.0), skyFog=0.6, rim=['#a0b8ff', 0.2], vol=dict(d=0.008, far=60), refl=-0.1, reflK=0.8,
+               grade=dict(sat=0.85, bloom=0.08, contrast=1.1, gain=[0.95, 1, 1.1], streak=0.08))
+        s.xk = 0.7
+        g = oa.tile('ob_turf', '#a8a8a0')
+        def tcol(x, z):
+            t = np.clip((noise2(x * 0.15, z * 0.15, 4) - 0.35) / 0.3, 0, 1)[:, None]; return A((0.7, 0.72, 0.62)) * (1 - t) + A((1.05, 1.1, 1.2)) * t
+        ground(s, g, -17, -21, 17, 17, [pond], 1.0, tcol)
         with s.mode(lmk=0.1): s.floorcut(g, -80, -80, 80, 80, [(-17, -21, 17, 17)], -0.01)
-        gr = Mat('gravel', '#8a8a90'); s.floor(gr, -1.2, 1.2, 1.2, 16, 0.012); s.floor(gr, -1.2, -20, 1.2, -4.2, 0.012)
-        st = Mat('byz', '#b0b0b8')
+        # cold octagonal flagstones
+        fl = Mat('rock', '#7c7c80', sc=0.5); oc = 0.3
+        for (za, zb) in ((1.6, 16), (-19.5, -4.6)):
+            s.floor(Mat('gravel', '#4a4a4c'), -1.35, za, 1.35, zb, 0.008)
+            for j, z in enumerate(np.arange(za + oc, zb - oc * 0.5, oc * 2)):
+                for i in (-1.5, -0.5, 0.5, 1.5):
+                    p = circle(oc * 1.06, 8, i * oc * 2, z, PI / 8); s.slab(fl.k(R.uniform(0.75, 1.05)), p, 0.03 + R.uniform(0, 0.01), 0, caps='t')
+        st = Mat('byz', '#a8a8b0'); ash = Mat('ashlar', '#a0a0a8')
         for (x, z, ry, L_) in ((0, -20, S_, 32), (0, 16, N_, 32), (-16, -2, E_, 36), (16, -2, W_, 36)):
             with s.at(x, 0, z, ry):
-                s.box(st, -L_ / 2 - 1, 0, -1, L_ / 2 + 1, 4.5, 0, 0, skip='y')
-                for i in range(int(L_ / 2)): s.cb(st, -L_ / 2 + 1 + i * 2, 4.5, -0.3, 1.1, 0.9, 0.6, 0.03)
-                for i in range(int(L_ / 6)): s.cb(Mat('ashlar', '#a0a0a8'), -L_ / 2 + 3 + i * 6, 0, 0.2, 0.7, 4.2, 0.4, 0.03)
-                for i in range(3): s.put('ivy', R.uniform(-L_ / 2 + 3, L_ / 2 - 3), 0, 0, 0, 1.2)
+                s.box(st, -L_ / 2 - 1, 0, -1, L_ / 2 + 1, 3.6, 0, 0, skip='y')
+                s.box(ash, -L_ / 2 - 1, 3.6, -1.1, L_ / 2 + 1, 3.8, 0.12, 0.02)
+                for i in range(int(L_ / 2)): s.ext(st, [(-0.55, 0), (0.55, 0), (0.55, 0.5), (0, 0.95), (-0.55, 0.5)], 0.5, -L_ / 2 + 1 + i * 2, 3.8, -0.6)
+                for i in range(int(L_ / 6)): s.cb(ash, -L_ / 2 + 3 + i * 6, 0, 0.2, 0.7, 3.6, 0.4, 0.03)
+                for i in range(4): s.put('ob_ivy', R.uniform(-L_ / 2 + 3, L_ / 2 - 3), 0, 0.02, 0, 1.0, tint='#a0a090')
+        # the Gate of Salutation: twin towers with conical caps
         with s.at(0, 0, -20):
-            s.archway(Mat('ashlar', '#b0b0b8'), 0, 3.0, 2.6, 1.0, 0.8, 0.5); s.put('bigdoor', 0, 0, 0.05, 0, 1.4)
-        mosque(s, 30, -130, 1.3); mosque(s, -90, -150, 1.0, '#242838')
-        m = far('#1c2030'); s.cyl(m, -50, 0, -80, 6, 40, 12); s.cyl(m, -50, 40, -80, 7, 15, 12, r2=0.01); s.cyl(glow('#ffc080', 1.0, z=1.0), -50, 36, -80, 6.1, 2, 12, caps='')
-        for b in s.L['blocks'][1:4]: s.put('baretree', b[0], 0, b[1], b[0], 1.25)
-        s.trees(['baretree', 'baretree2', 'cypress', 'cypress'], -15, -19.5, 15, -16.8, 8, (0.9, 1.3), gap=3)
-        s.trees(['baretree', 'cypress'], -15, 12.8, 15, 15.5, 8, (0.9, 1.3), gap=3)
-        for sx in (-1, 1): s.trees(['baretree2', 'cypress', 'baretree'], min(sx * 12.8, sx * 15.5), -15, max(sx * 12.8, sx * 15.5), 12, 7, (0.9, 1.3), gap=3)
-        s.put('deer', -8, 0, -10, 0.8, 1.1); s.put('deer', -10.2, 0, -7.2, 2.0, 0.95)
-        s.grass(-13, -17, 13, 13, 260, ('lawn', 'lawn', 'dunepatch'), (0.6, 1.1), ok=lambda x, z: abs(x) > 1.4 and not (abs(x) < 4.4 and -4.4 < z < 1.4))
-        for (x, z) in ((-2, 8), (2, -8), (-5.5, -5.5), (6, 3)):
-            s.put('streetlamp', x, 0, z, 0, 0.9, light=0.6); s.halo((x, 3.5, z), '#ffb060', 1.6, 0.6)
-        s.put('parkbench', 5.2, 0, -1.5, W_); s.litter(-10, -14, 10, 10, 60, kinds=('leaf',))
-        s.basin(*pond, depth=0.7, bed=Mat('pebbles', '#707070'), rim=Mat('ashlar', '#a0a0a8'), c='#0a1418', clear=0.4, wave=0.1, scale=1.5, lip=0.3, up=0.25)
+            s.box(ash, -4, 0, -3, 4, 8, 0.3, 0, skip='y')
+            for i in range(6): s.ext(ash, [(-0.45, 0), (0.45, 0), (0.45, 0.5), (0, 0.9), (-0.45, 0.5)], 0.5, -3.4 + i * 1.36, 8, -0.2)
+            s.archway(Mat('marble', '#b0b0b0', mode='std'), 0, 3.0, 2.6, 0.6, 0.6, 0.5, pointed=True); s.put('bigdoor', 0, 0, 0.35, 0, 1.4)
+            s.box(Mat('plain', '#1e3a2a', 0.5), -1.6, 5.6, 0.3, 1.6, 6.6, 0.36, 0); s.rectframe(gold(), 0, 6.1, 3.2, 1.0, 0.06, 0.05, 0.32)
+            for sx in (-1, 1):
+                s.cyl(ash, sx * 5.6, 0, -1.2, 2.3, 11, 8); s.cyl(ash, sx * 5.6, 11, -1.2, 2.6, 0.6, 8)
+                s.cyl(Mat('sheet', '#5a6070', r=0.5), sx * 5.6, 11.6, -1.2, 2.7, 7, 8, r2=0.05); s.cyl(gold(), sx * 5.6, 18.5, -1.2, 0.06, 1.5, 5)
+                for y in (5, 8.5): s.panel(lampglow('#ffb060', 1.5) if y > 6 else Mat('plain', '#101018'), sx * 5.6, y, 1.13, 0.4, 1.1)
+                s.box(iron(), sx * 2.6 - 0.15, 3.0, 0.3, sx * 2.6 + 0.15, 3.5, 0.7, 0.01); s.box(lampglow('#ffa850', 6), sx * 2.6 - 0.1, 3.08, 0.7, sx * 2.6 + 0.1, 3.42, 0.72, 0)
+                s.lamp(sx * 2.6, 3.2, 1.3, 2200, 5, r=10, vol=0.8)
+        kiosk(s, 15.5, -8, W_, 9, 6); kiosk(s, -15.5, 6, E_, 8, 6)
+        # skyline of the old city
+        for i in range(6):
+            a, v = np.meshgrid(np.linspace(i, i + 1, 9) / 6 * TAU, [0, 1]); u = (a / TAU * 6 - i); u = 1 - u if i % 2 else u
+            P = np.stack([np.sin(a) * 160, -22 + v * 42.0, -np.cos(a) * 160], -1)
+            s.add(oa.M('ob_istanbul', '#8090b0', e=0.16, mode='cut', cast=False), grid(P, np.stack([u, v + 0 * u], -1)), lit='vl')
+        for i, b in enumerate(s.L['blocks'][1:4]):
+            s.put('ob_bare0' if i != 1 else 'ob_bare1', b[0], 0, b[1], b[0], 1.3 if i != 1 else 1.4); fpatch(s, 'ob_soil', b[0], b[1], 3.5, 0.8); fpatch(s, 'ob_litter', b[0] + 0.5, b[1] + 0.4, 3.5, mode='cut')
+        b = s.L['blocks'][4]; s.put('ob_bare1', b[0] - 0.3, 0, b[1] - 0.4, 1.0, 1.2)
+        T_ = ['ob_bare0', 'ob_bare1', 'ob_cypress', 'ob_cypress']
+        s.trees(T_, -15, -19.3, 15, -17, 7, (1.0, 1.4), gap=3.2, ok=lambda x, z: abs(x) > 8.5)
+        s.trees(T_, -15, 13.2, 15, 15.3, 7, (1.0, 1.3), gap=3.5)
+        s.trees(T_, -15.5, -16, -13, 1, 5, (1.0, 1.4), gap=3); s.trees(T_, 13, -2, 15.5, 12, 5, (1.0, 1.4), gap=3)
+        for i in range(14):
+            a = i / 14 * TAU; s.put('ob_cypress' if i != 3 else 'baretree', math.cos(a) * 26, 0, -2 + math.sin(a) * 28, a, 1.5, lit='p', nocast=True)
+        s.put('baretree2', -20, 0, -10, 1, 1.6, lit='p', nocast=True)
+        # iron deer on low plinths
+        for (x, z, ry, k) in ((-7.6, -9.6, 0.8, 1.1), (-9.6, -7.4, 2.0, 0.95)):
+            with s.at(x, 0, z, ry): s.box(ash, -1.0, 0, -0.5, 1.0, 0.3, 0.5, 0.03)
+            s.put('deer', x, 0.3, z, ry, k, tint='#c8a890')
+        s.key((-5, 3.5, -6), (-8, 1.2, -9.5), '#ffc890', 5, 50)
+        def pick(x, z):
+            if abs(x) < 1.9 or rect_d(x, z, pond) < 1.0: return None
+            n = float(noise2(x * 0.2, z * 0.2, 11))
+            if n < 0.4: return None
+            return 'ob_dry1' if n > 0.6 else 'ob_dry0'
+        sward(s, -15, -19, 15, 15, 1.5, pick, sc=(0.8, 1.3))
+        for _ in range(16):
+            x, z = R.uniform(-13, 13), R.uniform(-17, 13)
+            if abs(x) > 2.5 and rect_d(x, z, pond) > 2: fpatch(s, 'ob_frost', x, z, R.uniform(3, 6), 0.22)
+        for _ in range(10):
+            x, z = R.uniform(-12, 12), R.uniform(-16, 12)
+            if rect_d(x, z, pond) > 1.5: fpatch(s, 'ob_litter', x, z, R.uniform(2, 3.5), c='#a09080', mode='cut', y=0.035)
+        s.trees(['ob_shrub1', 'ob_shrub0'], -15, -19, 15, -17.5, 8, (0.8, 1.2), gap=2, ok=lambda x, z: abs(x) > 3, tint='#8a8070')
+        for (x, z) in ((-2.2, 8), (2.2, -8), (-5.5, -5.5), (6, 3), (-2.2, -14)):
+            s.put('streetlamp', x, 0, z, 0, 0.9, light=1.0); s.halo((x, 3.5, z), '#ffb060', 1.6, 0.5)
+        s.put('parkbench', 5.4, 0, -1.5, W_)
+        s.basin(*pond, depth=0.7, bed=Mat('pebbles', '#707070'), rim=ash, c='#0a1418', clear=0.4, wave=0.1, scale=1.5, lip=0.35, up=0.3)
         s.fx('fish', p=(0, -0.3, -1.5), r=[2.8, 1.3], i=0.25)
+        for (x, z) in ((-3.6, -3.6), (3.6, -3.6), (-3.6, 0.6)): s.put('ob_reed', x, -0.15, z, x, 1.0, tint='#a09880')
     else:
-        s.hdri('clear', 1.0, face=(0.6, 0, 0.4), showk=0.7); s.sun((0.6, 0.8, 0.4), '#fff0dc', 5.0); s.xk = 1.3
-        s.mood('day', fog=('#c0d0e0', 0.004, 0.8), skyFog=0.5, refl=-0.1, reflK=0.8, grime=0.1, wear=0.2, grade=dict(contrast=1.06, sat=1.05))
-        s.floorcut(Mat('raked2', '#34343a'), -14, -18, 14, 14, [pond])
-        white = Mat('rock', '#e0dcd4')
-        for b in s.L['blocks'][1:]:
-            x, z, r = b
-            s.rock(x, z, r * 1.2, 0.0, white, 1.15, 0.75, n=32); s.rock(x + 0.95, z + 0.6, 0.5, 0, white, 0.7); s.rock(x - 0.8, z + 0.8, 0.3, 0, white, 0.6, n=12)
-            s.add(Mat('moss'), disc(r * 1.25, 24), T(x, 0.01, z))
-            # raked rings
-            m = lathe([(r * 1.25 + 1.6 - i * 0.0625, 0.012 + 0.018 * (0.5 + 0.5 * math.cos(i / 2 * PI))) for i in range(26)], 48, angle=80)
-            s.add(Mat('gravel', '#3a3a40', sc=0.5), m, T(x, 0, z), lit='vl')
-        for z in list(np.arange(12, 2, -1.1)) + list(np.arange(-5, -16, -1.1)):
-            a = np.linspace(0, TAU, 10, endpoint=False); rr = 0.45 * (1 + 0.12 * np.sin(a * 3 + z))
-            s.slab(Mat('concrete', '#b8b8b4'), np.c_[math.sin(z) * 0.3 + np.cos(a) * rr, z + np.sin(a) * rr * 0.85], 0.05, bev=0.015)
-        wd = wood('#5a4030'); pl = Mat('plaster', '#e0dcd4')
-        for (x, z, ry, L_, gate) in ((0, -17, S_, 26, 1), (0, 13, N_, 26, 0), (-13, -2, E_, 30, 0), (13, -2, W_, 30, 0)):
+        s.hdri('clear', 1.0, face=(0.6, 0, 0.4), showk=0.7); s.sun((0.45, 0.8, 0.45), '#fff0dc', 5.0); s.xk = 1.3
+        s.mood('day', fog=('#c0d0e0', 0.003, 0.8), skyFog=0.4, refl=-0.1, reflK=0.8, grime=0.1, wear=0.2, grade=dict(contrast=1.1, sat=1.08))
+        rk = oa.tile('ob_raked')
+        ground(s, rk, -14, -18, 14, 14, [pond], 2.0, lambda x, z: np.repeat((0.85 + 0.3 * noise2(x * 0.2, z * 0.2, 2))[:, None], 3, 1))
+        groups = [('ob_stone0', 'ob_stone1'), ('ob_stone1', 'ob_stone3'), ('ob_stone2', 'ob_stone1'), ('ob_stone0', 'ob_stone2')]
+        for i, b in enumerate(s.L['blocks'][1:]):
+            x, z, r = b; a, c = groups[i]
+            s.put('ob_mound', x, 0, z, i, (r * 1.35, 1.2, r * 1.2))
+            s.put(a, x - 0.1, 0.05, z - 0.1, i * 1.9, r * 1.05); s.put(c, x + 0.85 * r, 0.0, z + 0.55 * r, i, r * 0.6); s.put('ob_stone3', x - 0.8 * r, 0.0, z + 0.7 * r, i * 2, 0.4)
+            s.put('ob_azalea', x - 0.5 * r, 0.1, z - 0.8 * r, i, 0.8); s.put('fern2', x + 0.3, 0.15, z + 0.95 * r, i, 0.7, lod=1)
+            # raked rings around the island
+            r0 = r * 1.3; prof = [(r0 + 1.44 - j * 0.03, 0.004 + 0.018 * (0.5 - 0.5 * math.cos(j / 4 * TAU)) * min(1, j / 4)) for j in range(49)]
+            m = lathe(prof, 56, angle=80); k = 0.8 + 0.35 * np.clip(m.P[:, 1] / 0.022, 0, 1); m.C = np.repeat(k[:, None], 3, 1); m.UV = m.UV * 2
+            s.add(Mat('gravel', '#343436'), m, T(x, 0, z), lit='vl')
+        stn = Mat('rock', '#8e8c88', sc=0.6)
+        for z in list(np.arange(12.5, 2, -1.05)) + list(np.arange(-5.2, -15.5, -1.05)):
+            flagstone(s, stn.k(R.uniform(0.85, 1.05)), math.sin(z) * 0.3, z, R.uniform(0.42, 0.52), 0.8, 0.05, 8)
+        # ---- the clinic: a modern wing behind a timber veranda
+        wd = wood('#4a3426'); pl = Mat('plaster', '#d8d4cc'); hin = Mat('hinoki', '#b09880')
+        for (x, z, ry, L_, gate) in ((0, -17.5, S_, 27, 1), (0, 13.5, N_, 27, 0), (-13.5, -2, E_, 31, 0), (13.5, -2, W_, 31, 0)):
             with s.at(x, 0, z, ry):
-                s.box(pl, -L_ / 2 - 0.5, 0, -0.4, L_ / 2 + 0.5, 4, 0, 0, skip='y')
-                n = round(L_ / 3); bw = L_ / n
-                s.box(wd, -L_ / 2, 0, 0, L_ / 2, 0.3, 0.12, 0.01, skip='z'); s.box(wd, -L_ / 2, 3.0, 0, L_ / 2, 3.2, 0.14, 0.01, skip='z')
-                for i in range(n + 1): s.cb(wd, -L_ / 2 + i * bw, 0, 0.08, 0.2, 4, 0.16, 0.01)
-                for i in range(n):
-                    cx = -L_ / 2 + (i + 0.5) * bw
-                    if gate and abs(cx) < 2: continue
-                    for o in (-1, 1): s.panel(art.M('shoji', e=0.08), cx + o * bw / 4.2, 1.65, 0.02, bw / 2.2 - 0.05, 2.7)
-                # eaves
-                q = quad((-L_ / 2 - 1, 3.7, 1.8), (L_ + 2, 0, 0), (0, 1.0, -3.5)); s.add(Mat('roof', '#808088'), q); s.add(Mat('hinoki', '#a08870'), q.flip().xf(T(0, -0.12, 0)))
-                s.box(wd, -L_ / 2, 3.55, 1.7, L_ / 2, 3.72, 1.82, 0.01)
-                for i in range(int(L_ / 0.6)): s.beam(wd, (-L_ / 2 + i * 0.6, 3.52, 1.75), (-L_ / 2 + i * 0.6, 4.03, 0), 0.07, 0.1, 0)
+                hw = L_ / 2
+                if gate or ry == E_:
+                    s.box(pl, -hw - 0.5, 0, -0.6, hw + 0.5, 3.4, -0.2, 0, skip='y')
+                    s.box(Mat('concrete', '#8a8a88'), -hw, 0, -0.2, hw, 0.35, 1.3, 0.01, skip='y'); s.box(hin, -hw, 0.35, -0.2, hw, 0.42, 1.35, 0.01, skip='y')
+                    n = round(L_ / 3); bw = L_ / n
+                    for i in range(n + 1): s.cb(wd, -hw + i * bw, 0.4, 1.2, 0.16, 2.75, 0.16, 0.01); s.cb(wd, -hw + i * bw, 0.4, -0.12, 0.18, 2.9, 0.16, 0.01)
+                    s.box(wd, -hw, 3.0, 1.1, hw, 3.2, 1.3, 0.01); s.box(wd, -hw, 2.9, -0.2, hw, 3.05, -0.05, 0.01)
+                    for i in range(n):
+                        cx = -hw + (i + 0.5) * bw
+                        if gate and abs(cx) < 2: continue
+                        kind = (i * 7 + int(x)) % 5
+                        if kind == 0:
+                            for j in range(14): s.box(wd, cx - bw / 2 + 0.15 + j * (bw - 0.3) / 14, 0.45, -0.15, cx - bw / 2 + 0.25 + j * (bw - 0.3) / 14, 2.9, -0.05, 0, skip='z')
+                        elif kind == 3:
+                            s.panel(winmat('#e8f0ff', 1.2, 'clinic', 1.0, R.random()), cx, 1.65, -0.18, bw - 0.3, 2.4); s.box(wd, cx - 0.03, 0.45, -0.18, cx + 0.03, 2.9, -0.1, 0)
+                        else:
+                            for o in (-1, 0, 1): s.panel(art.M('shoji', e=0.06), cx + o * (bw - 0.2) / 3, 1.66, -0.17 + 0.03 * (o == 0), (bw - 0.2) / 3, 2.45)
+                    # upper storey of the clinic set back
+                    with s.mode(lmk=0.4):
+                        s.box(Mat('concrete', '#b8b8b4'), -hw, 3.4, -8, hw, 7.2, -2.5, 0, skip='y')
+                        s.panel(winmat('#d0e0f0', 0.8, 'clinic', 0.6, 0.3), 0, 5.6, -2.48, L_ - 2, 1.8, 0, (0, 0, 8, 1))
+                        for i in range(int(L_ / 0.8)): s.box(wd, -hw + 0.4 + i * 0.8, 4.4, -2.5, -hw + 0.48 + i * 0.8, 7.0, -2.1, 0, skip='z')
+                else:
+                    # earthen garden wall on a stone footing
+                    s.box(Mat('rock', '#7a7874'), -hw - 0.5, 0, -0.5, hw + 0.5, 0.7, 0.1, 0.02, skip='y')
+                    s.box(Mat('plaster', '#b8a888'), -hw - 0.5, 0.7, -0.4, hw + 0.5, 3.0, 0, 0, skip='y')
+                    for y in (2.2, 2.4, 2.6): s.box(pl, -hw, y, 0, hw, y + 0.07, 0.01, 0, skip='z')
+                    for i in range(int(L_ / 3.6) + 1): s.cb(wd, -hw + i * 3.6, 0.7, 0.03, 0.16, 2.3, 0.08, 0)
+                    for sg in (-1, 1):
+                        q = quad((-hw - 0.5, 2.95, -0.2 + sg * 0.75), (L_ + 1, 0, 0), (0, 0.45, -sg * 0.75)); two(s, Mat('roof', '#707078'), q)
+                    s.box(Mat('roof', '#606068'), -hw - 0.5, 3.35, -0.32, hw + 0.5, 3.5, -0.08, 0.02)
+                    continue
+                q = quad((-hw - 1, 3.25, 2.3), (L_ + 2, 0, 0), (0, 1.1, -4.8)); s.add(Mat('roof', '#707078'), q); s.add(hin, q.flip().xf(T(0, -0.12, 0)))
+                s.box(wd, -hw - 1, 3.1, 2.22, hw + 1, 3.28, 2.34, 0.01)
+                for i in range(int(L_ / 0.6)): s.beam(wd, (-hw + i * 0.6, 3.1, 2.25), (-hw + i * 0.6, 3.65, -0.2), 0.06, 0.09, 0)
                 if gate:
-                    s.box(wd, -1.6, 0, 0, 1.6, 3.0, 0.2, 0.02); s.quad(lampglow('#f4f8ff', 1.6), (-1.2, 0.05, 0.21), (2.4, 0, 0), (0, 2.7, 0)); s.box(chrome(r=0.3), -0.02, 0, 0.2, 0.02, 2.75, 0.23, 0)
-                    s.wash((0, 1.4, 0.6), 2.4, 2.6, (0, 0, 1), '#e8f0ff', 4)
-        for (x, z) in ((-11.5, -15.5), (-9, -16), (11.5, -15.5), (11.8, -4), (-11.8, 0), (11.5, 11.5), (-11.5, 11.5), (8, -16), (-12, -8), (12, 3)): s.put('bamboo', x, 0, z, R.uniform(0, 6), 1.2)
-        s.put('mapletree', -10.5, 0, -13.5, 1, 0.9); s.put('jpine', 10.5, 0, -12.5, 2, 1.0); s.put('toro', -5.2, 0, -4.6, 0.5, light=0); s.put('toro', 5.0, 0, -4.8, 0.2, light=0)
-        for i in range(16):
-            a = i / 16 * TAU; s.put(R.choice(['tree', 'tree2', 'pine']), math.cos(a) * 22, 0, -2 + math.sin(a) * 25, a, 1.4, lit='p')
-        with s.mode(lmk=0.1): s.floorcut(Mat('grass'), -80, -80, 80, 80, [(-14, -18, 14, 14)], -0.02)
+                    s.box(Mat('concrete', '#6a6a6a'), -1.8, 0.4, -0.2, 1.8, 3.0, 0.0, 0.01)
+                    s.quad(lampglow('#e8f0ff', 1.3), (-1.2, 0.45, 0.01), (2.4, 0, 0), (0, 2.35, 0))
+                    for o in (-1.2, 0, 1.2): s.box(steel('#a0a4a8', 0.3), o - 0.03, 0.42, 0.0, o + 0.03, 2.82, 0.05, 0)
+                    s.box(steel('#a0a4a8', 0.3), -1.23, 2.8, 0, 1.23, 2.86, 0.05, 0)
+                    for j in range(2): s.box(stn, -1.6, 0, 1.35, 1.6, 0.28 - j * 0.14, 1.75 + j * 0.4, 0.01, skip='y')
+                    s.wash((0, 1.6, 0.6), 2.4, 2.4, (0, 0, 1), '#e8f0ff', 3)
+        # planting along the walls
+        for (x, z) in ((-11.8, -15.6), (-8.5, -15.8), (11.8, -15.6), (12.6, -11), (12.7, -5), (12.6, 2), (12.7, 9), (-11.5, 12.6), (-6, 12.8), (6, 12.8), (11.5, 12.6), (8.5, -15.8)):
+            s.put('ob_bamboo', x, 0, z, R.uniform(0, 6), R.uniform(0.9, 1.15))
+        for (x0, z0, x1, z1) in ((12.0, -16, 13.5, 13.5), (-12, 12.0, 13.5, 13.5), (-12, -16.1, -3, -15.2), (3, -16.1, 12, -15.2)):
+            s.box(Mat('moss', '#a0a890'), x0, 0, z0, x1, 0.06, z1, 0.02, skip='y')
+            L_ = max(x1 - x0, z1 - z0)
+            for j in range(int(L_ / 1.6)):
+                t = (j + R.random()) / int(L_ / 1.6); px, pz = (x0 + 0.5, z0 + t * (z1 - z0)) if z1 - z0 > x1 - x0 else (x0 + t * (x1 - x0), (z0 + z1) / 2)
+                s.put(R.choice(['ob_azalea', 'ob_azalea', 'fern', 'ob_stone3', 'ob_shrub0']), px, 0.03, pz, R.uniform(0, 6), R.uniform(0.6, 1.0))
+        s.put('ob_maple', -10.3, 0, -13.8, 1, 1.0); s.put('ob_jpine', 10.6, 0, -13.2, 2, 1.15); s.put('ob_jpine', 11.6, 0, -1.5, 0.5, 1.0); s.put('ob_maple', -10.5, 0, 10.8, 3, 0.9)
+        s.put('ob_jpine', 4.8, 0, -15.0, 4, 0.8)
+        s.put('ob_toro', -5.0, 0, -4.8, 0.5); s.put('ob_toro', 5.0, 0, -4.9, 0.2, 0.9); s.put('toro', -11.3, 0, 3, 0.3, 1.0, light=0)
+        for i in range(18):
+            a = i / 18 * TAU; s.put(['ob_mid0', 'ob_mid1', 'pine', 'ob_mid0'][i % 4], math.cos(a) * 24, 0, -2 + math.sin(a) * 26, a, 1.5, lit='p')
+        for (nm, x, z) in (('mapletree', 22, -8), ('jpine', 20, 6), ('bamboo', 0, 22), ('bamboo', 19, -18)): s.put(nm, x, 0, z, x, 1.6, lit='p')
+        with s.mode(lmk=0.1): s.floorcut(Mat('moss', '#809070'), -80, -80, 80, 80, [(-14, -18, 14, 14)], -0.02)
         s.put('crab', 5, 0, 1, W_, 0.9, tag='@crab', dyn=True, tint='#d8a070')
-        s.basin(*pond, depth=0.7, bed=caustic(Mat('pebbles', '#a0a0a0'), 0.6), rim=Mat('concrete', '#b0b0ac'), c='#10302e', clear=0.65, wave=0.1, scale=1.5, lip=0.3, up=0.25)
+        # pond edged with stones
+        s.basin(*pond, depth=0.7, bed=caustic(Mat('pebbles', '#808080'), 0.6), rim=Mat('rock', '#5a5a58'), c='#0c2422', clear=0.55, wave=0.08, scale=1.5, lip=0.2, up=0.08)
+        shore(s, pond, 26, ['ob_stone3'], (0.35, 0.6), '#8a8884', 0.12)
+        for (x, z, k) in ((-3.9, -3.9, 0.7), (3.9, -3.9, 0.6), (-4.0, 0.8, 0.55)):
+            s.put('ob_stone1', x, -0.1, z, x + z, k, tint='#9a9894'); s.put('ob_mound2', x * 1.08, 0, z, 1, 0.9)
+        for (x, z) in ((-3.4, -3.4), (3.5, -3.3), (-3.5, 0.3), (3.6, 0.5)): s.put('ob_reed', x, -0.12, z, x * 3, 0.9)
         s.fx('fish', p=(0, -0.3, -1.5), r=[2.8, 1.3], i=0.9)
-        for _ in range(9): s.add(Mat('plain', '#3a6a2a', 0.4), disc(R.uniform(0.15, 0.3), 12), T(R.uniform(-3.5, 3.5), -0.09, R.choice([R.uniform(-3.7, -3.2), R.uniform(0.2, 0.7)])))
+        for (x, z) in ((-2.6, -3.0), (2.4, -2.9), (-2.8, 0.0), (1.5, 0.2)): s.put('ob_lilies', x, -0.09, z, x, 0.8, nocast=True)
     s.probe(0, 2, -1.5)
     s.cams(((5, 2.2, 10), (-1, 1, -4)), ((-2, 1.7, -5), (-8, 1.5, -10)) if tk else ((2, 1.7, 6), (7, 1.0, -8)))
 
@@ -227,40 +355,123 @@ def freeside(s):
 @world('meadow')
 def meadow(s):
     R = s.R; s.sound('resort', 'free'); s['open'] = True
-    s.outdoor(6, (-16, 0, -58, 16, 6, 16), 0.5, 2.0)
-    s.spindle(i=1.0, sun=(0.5, 1, 0.35), si=5.5, k=1.0, haze=0.8); s.xk = 1.35
-    s.mood('day', fog=('#b8d0e4', 0.0022, 0.9), refl=-0.1, reflK=0.7, grime=0.1, wear=0.3, emit=0.6, grade=dict(sat=1.0, contrast=1.08), vol=dict(d=0.002, far=100))
-    g = Mat('grass'); side = Mat('rock', '#b8a890', sc=2.5)
-    deck = (2.5, -3.5, 12, 7.5); pool = (4, -2, 8, 6)
-    s.mesa(-16, -14.5, 16, 30, 80, g, side, [deck], 1)
-    s.mesa(-12, -75, 12, -39.5, 80, g, side, (), 2, col=lawn())
-    s.floorcut(Mat('travertine'), *deck, [pool])
-    s.basin(*pool, depth=1.4, bed=caustic(Mat('pooltile', '#50c8e0', e=0.15), 0.8, 0.3), rim=Mat('marble', mode='std'), c='#10a0c0', clear=0.7, wave=0.15, scale=2.0, e=0.05)
-    for z in (-1, 1.2, 3.4, 5.6): s.put('lounger', 10.4, 0, z, W_)
-    s.put('parasol', 11.3, 0, 2.3, 0, 1.1, tint='#f0e0c0'); s.put('cafetable', 10.6, 0, 2.3, 0, 0.6); s.put('tumbler', 10.6, 0.45, 2.3)
-    for o in (-0.25, 0.25): s.pipe(chrome(r=0.2), [(7.7, -1, -1 + o), (7.7, 0.8, -1 + o), (8.4, 0.8, -1 + o), (8.4, 0, -1 + o)], 0.025, 0.2)
-    # breakfast
-    s.put('irontable', -7, 0, -6, 0, 1.1); s.put('breakfast', -7, 0.825, -6); s.put('parasol', -7, 0, -6, 0, 1.15)
+    s.outdoor(6, (-16, 0, -58, 16, 6, 16), 0.5, 2.0); s.subdiv = 3
+    spindle(s, i=1.1, sun=(0.6, 0.8, 0.5), si=5.5, k=1.0, haze=0.6, sc='#ffecd4'); s.xk = 1.3
+    s.mood('day', fog=('#a8c0d8', 0.0016, 0.9), refl=-0.1, reflK=0.7, grime=0.1, wear=0.3, emit=0.6, grade=dict(sat=1.02, contrast=1.1), vol=dict(d=0.0015, far=100), facade=[0.9, 0.85, 0.8, 1])
+    g = oa.tile('ob_turf', '#e8e4d8'); side = Mat('rock', '#b8a890', sc=2.5)
+    deck = (2.5, -3.5, 12.5, 7.5); pool = (4, -2, 8, 6)
+    pathx = lambda z: math.sin(z * 0.3) * 0.5
+    trunks = [(b[0], b[1]) for b in s.L['blocks'][2:]]
+    near, farb = (-16, -14.5, 16, 30), (-12, -75, 12, -39.5)
+    def edge(x, z):
+        return np.where(z > -27, -rect_d(x, z, near), -rect_d(x, z, farb))
+    def tcol(x, z):
+        t = np.clip((noise2(x * 0.13, z * 0.13, 3) - 0.35) / 0.3, 0, 1)[:, None]; t2 = noise2(x * 0.5, z * 0.5, 8)[:, None]
+        c = (A((0.82, 0.92, 0.78)) * (1 - t) + A((1.12, 1.06, 0.86)) * t) * (0.9 + 0.2 * t2)
+        for (tx, tz) in trunks + [(-7, -6)]:
+            d = np.clip(np.hypot(x - tx, z - tz) / 2.2, 0, 1)[:, None]; c = c * (0.7 + 0.3 * d)
+        return c
+    for (b, hs, sd) in ((near, [deck], 1), (farb, [], 2)):
+        n0 = len(s.parts); s.mesa(*b, 80, g, side, hs, sd); del s.parts[n0]
+        ground(s, g, *b, hs, 1.0 if b is near else 1.5, tcol)
+
+    # ---- pool terrace
+    trav = Mat('travertine', '#d8ccb8')
+    s.floorcut(trav, *deck, [pool])
+    for (a, b, c, d) in ((deck[0], deck[1], deck[2], deck[1] + 0.3), (deck[0], deck[3] - 0.3, deck[2], deck[3]), (deck[0], deck[1], deck[0] + 0.3, deck[3]), (deck[2] - 0.3, deck[1], deck[2], deck[3])):
+        s.floor(Mat('travertine', '#a89880'), a, b, c, d, 0.006, lit='vl')
+    x0, z0, x1, z1 = pool
+    bed = caustic(Mat('pooltile', '#58b8c8', sc=0.6), 0.7, 0.35)
+    # shelving floor: shallow at the near end
+    X, Z = np.meshgrid(np.linspace(x0, x1, 5), np.linspace(z1, z0, 9)); dep = -1.0 - 0.9 * np.clip((4 - Z) / 4, 0, 1)
+    m = grid(np.stack([X, dep, Z], -1), np.stack([X, -Z], -1)); k = np.clip(1 + (m.P[:, 1] + 1) * 0.45, 0.5, 1); m.C = np.c_[k * 0.8, k, k]; s.add(bed, m, lit='lm')
+    for (a, b, c, d) in ((x0, z0, x1, z0), (x1, z1, x0, z1), (x0, z1, x0, z0), (x1, z0, x1, z1)):
+        q = quad((a, -1.9, b), (c - a, 0, d - b), (0, 1.9, 0), 2, 4); k = np.clip(0.55 + (q.P[:, 1] + 1.9) * 0.3, 0, 1.1); q.C = np.c_[k * 0.8, k, k]; s.add(bed, q, lit='lm')
+        s.add(Mat('pooltile', '#1e4a78', sc=0.6), quad((a + (0.005 if a == c == x0 else -0.005 if a == c else 0), -0.22, b + (0.005 if b == d == z0 else -0.005 if b == d else 0)), (c - a, 0, d - b), (0, 0.22, 0)))
+    for i in range(3): s.box(bed, x0, -1.2, z1 - 0.9 + i * 0.3, x0 + 1.6, -0.75 + i * 0.25, z1, 0.01, skip='y')
+    # coping stones
+    cop = Mat('travertine', '#e4dccc'); L_ = 0.4
+    def coping(ax, az, bx, bz):
+        n = max(1, round(max(bx - ax, bz - az) / 0.8))
+        for i in range(n):
+            if bx - ax > bz - az: s.box(cop.k(R.uniform(0.93, 1.0)), ax + (bx - ax) * i / n + 0.005, -0.03, az, ax + (bx - ax) * (i + 1) / n - 0.005, 0.05, bz, 0.02, skip='y')
+            else: s.box(cop.k(R.uniform(0.93, 1.0)), ax, -0.03, az + (bz - az) * i / n + 0.005, bx, 0.05, az + (bz - az) * (i + 1) / n - 0.005, 0.02, skip='y')
+    coping(x0 - L_, z0 - L_, x1 + L_, z0 + 0.04); coping(x0 - L_, z1 - 0.04, x1 + L_, z1 + L_); coping(x0 - L_, z0 + 0.04, x0 + 0.04, z1 - 0.04); coping(x1 - 0.04, z0 + 0.04, x1 + L_, z1 - 0.04)
+    s.add(water('#0e7a90', 0.12, 2.5, 0, 0.0, y=0.62), quad((x0, -0.12, z1), (x1 - x0, 0, 0), (0, 0, z0 - z1), 4, 4), lit='vl')
+    for i, z in enumerate((-0.6, 1.0, 3.6, 5.2)):
+        s.put('lounger', 10.3, 0, z, W_ + R.uniform(-0.08, 0.08))
+        if i % 2 == 0: s.box(cloth(['#3a7a8a', '#c87a50'][i // 2]), 9.7, 0.39, z - 0.25, 10.4, 0.41, z + 0.25, 0.008)
+    s.put('ob_umb0', 10.9, 0, 2.3, 0.3, 1.05); s.put('cafetable', 10.6, 0, 2.3, 0, 0.6); s.put('tumbler', 10.6, 0.45, 2.3)
+    for o in (-0.25, 0.25): s.pipe(chrome(r=0.2), [(7.7, -1, -1 + o), (7.7, 0.8, -1 + o), (8.3, 0.8, -1 + o), (8.3, 0, -1 + o)], 0.025, 0.2)
+    # the awning where orders are taken, on the far side of the terrace
+    with s.at(14.9, 0, 1.5, W_):
+        s.floor(trav, -2.2, -1.2, 2.2, 2.4, 0.01, lit='vl')
+        wd = wood('#7a5a40')
+        s.box(trav, -1.6, 0, -0.5, 1.6, 1.05, 0.1, 0.02); s.box(Mat('marble', mode='std'), -1.7, 1.05, -0.55, 1.7, 1.1, 0.2, 0.01)
+        for i in range(16): s.box(wd, -1.55 + i * 0.2, 0.1, 0.1, -1.43 + i * 0.2, 0.98, 0.13, 0)
+        s.box(Mat('plain', '#101418', 0.08), 0.6, 1.1, -0.1, 0.95, 1.13, 0.12, 0.005); s.floor(lampglow('#60c0ff', 1.5), 0.65, -0.05, 0.9, 0.07, 1.132)
+        for sx in (-1.7, 1.7):
+            for sz in (-1.2, 0.9): s.cb(wd, sx, 0, sz, 0.1, 2.6 if sz < 0 else 2.3, 0.1, 0.01)
+        for i in range(12):
+            q = quad((-1.8 + i * 0.3, 2.3, 1.0), (0.3, 0, 0), (0, 0.32, -2.3)); s.add(Mat('plain', '#2e5a48' if i % 2 else '#f0eadc', 0.9, mode='cut'), q)
+            s.add(Mat('plain', '#2e5a48' if i % 2 else '#f0eadc', 0.9, mode='cut'), quad((-1.8 + i * 0.3, 2.1, 1.0), (0.3, 0, 0), (0, 0.2, 0)))
+        s.box(wd, -1.7, 0, -1.3, 1.7, 2.6, -1.2, 0)
+        for y in (1.3, 1.75): s.box(wd, -1.5, y, -1.2, 1.5, y + 0.03, -0.95, 0); s.put('bottlerow%d' % (int(y * 10) % 3), -0.6, y + 0.03, -1.07); s.put('bottlerow1', 0.6, y + 0.03, -1.07)
+        s.box(wd, -0.8, 1.1, -0.2, -0.3, 1.13, 0.05, 0.005)
+        for i in range(6): s.box(Mat('plain', '#f4f0e8', 0.6), -0.76 + i * 0.075, 1.13, -0.1, -0.71 + i * 0.075, 1.16, -0.06, 0.005); s.box(Mat('plain', ['#f08050', '#c03030', '#f0c060'][i % 3], 0.4), -0.765 + i * 0.075, 1.16, -0.105, -0.705 + i * 0.075, 1.172, -0.055, 0)
+    for (x, z) in ((12.2, 7.2), (8.8, -3.1)):
+        s.lathe(Mat('travertine', '#c8b8a0'), x, 0, z, [(0, 0), (0.25, 0), (0.35, 0.55), (0.32, 0.55), (0.3, 0.5)], 14); s.put('ob_shrub2', x, 0.45, z, x, 0.6)
+
+    # ---- breakfast
+    s.put('irontable', -7, 0, -6, 0, 1.1); s.put('breakfast', -7, 0.825, -6); s.put('ob_umb1', -7, 0, -6, 0.2, 1.15)
     for m in ('table2', 'table3', 'table4'): s.seatmark(m, 'cafechair', 0.15)
+    fpatch(s, 'ob_soil', -7, -6, 4.5, 0.35)
+
+    # ---- grove
+    kinds = [('ob_tree2', 0.95), ('ob_tree0', 1.0), ('ob_tree3', 1.1), ('ob_tree2', 0.9), ('ob_tree0', 1.05), ('ob_tree1', 0.95)]
     for i, b in enumerate(s.L['blocks'][2:]):
-        s.put(['tree', 'tree3', 'blossomtree', 'tree2', 'tree', 'tree3'][i], b[0], 0, b[1], i * 1.3, [1.0, 1.1, 1.2, 0.9, 1.1, 1.1][i])
-        for j in range(3): a = j * 2.1 + i; s.put('fern2', b[0] + math.cos(a) * 0.9, 0, b[1] + math.sin(a) * 0.9, a, 0.8, lod=1)
-    s.trees(['tree', 'tree2', 'tree3', 'cypress'], -15, 16, 15, 29, 12, (0.9, 1.3), gap=4)
-    s.trees(['tree', 'tree2', 'cypress'], -11, -74, 11, -58, 10, (0.9, 1.3), gap=4)
-    s.trees(['bush', 'bush2', 'bush3', 'bougain'], -15.5, 14.5, 15.5, 16.5, 14, (0.8, 1.4), gap=1.5)
+        nm, k = kinds[i]; s.put(nm, b[0], 0, b[1], i * 1.3, k)
+        fpatch(s, 'ob_soil', b[0], b[1], 2.6, 0.8)
+        for j in range(5):
+            a = j * 1.26 + i; d = R.uniform(0.7, 1.0)
+            s.put(['ob_flow0', 'fern2', 'ob_flow1', 'ob_grass2', 'ob_flow2'][(i + j) % 5], b[0] + math.cos(a) * d, 0, b[1] + math.sin(a) * d, a, 0.7, lod=1, nocast=True, lit='p')
+    # trees and tables beyond the walkable edge
+    for i, (x, z, nm, k) in enumerate([(-12, 19, 'ob_tree0', 1.1), (-4, 22, 'ob_tree1', 1.1), (5, 19.5, 'ob_tree2', 1.2), (12.5, 21, 'ob_tree0', 1.0), (-9, 26, 'ob_mid0', 1.2), (1, 27, 'ob_mid1', 1.1), (9, 27, 'ob_mid0', 1.2),
+                                       (-8, -61, 'ob_tree1', 1.0), (0, -64, 'ob_tree0', 1.1), (8, -60, 'ob_tree3', 1.2), (-5, -70, 'ob_mid1', 1.1), (6, -70, 'ob_mid0', 1.2), (15.2, -9, 'ob_tree3', 0.9), (-15.3, -6, 'ob_tree2', 0.7), (-15.2, 9, 'ob_tree3', 0.9)]):
+        s.put(nm, x, 0, z, i * 1.7, k)
+    for i, (x, z) in enumerate([(-8, 17), (1.5, 17.5), (9, 16.8), (-4, -59), (4.5, -60.5)]):
+        s.put('ob_bistro', x, 0, z, i); s.put(f'ob_umb{i % 3}', x, 0, z, i, 1.05)
+    # borders
+    shrubs = ['ob_shrub0', 'ob_shrub1', 'ob_shrub2', 'ob_shrub0', 'ob_azalea']
+    s.trees(shrubs, -15.5, 15.0, 15.5, 16.2, 16, (0.8, 1.3), gap=1.6, ok=lambda x, z: abs(x) > 1.5)
     for sx in (-1, 1):
-        s.trees(['bush', 'bush3', 'bougain'], min(sx * 14.3, sx * 15.5), -13, max(sx * 14.3, sx * 15.5), 14, 12, (0.7, 1.2), gap=1.5)
-        s.trees(['bush', 'bush2', 'bush3'], min(sx * 10.3, sx * 11.5), -57, max(sx * 10.3, sx * 11.5), -41, 8, (0.7, 1.2), gap=1.5)
-    ok = lambda x, z: not (1.5 < x < 13 and -4.5 < z < 8.5) and math.hypot(x + 7, z + 6) > 2.4 and abs(x - math.sin(z * 0.3) * 0.5) > 1.5
-    s.grass(-15.5, -14, 15.5, 15, 520, ('lawn', 'lawn', 'lawn', 'lawn', 'lawn2'), (0.8, 1.3), ok=ok); s.grass(-11.5, -58, 11.5, -40, 300, ('lawn', 'lawn', 'lawn2'), (0.8, 1.3))
-    # stepping path to the bridge
-    for z in np.arange(13, -14, -1.0):
-        a = np.linspace(0, TAU, 14, endpoint=False); rr = 0.45 * (1 + 0.12 * np.sin(a * 3 + z * 2) + 0.06 * np.sin(a * 5 + z)); s.poly(Mat('flag', '#b0a898'), np.c_[math.sin(z * 0.3) * 0.5 + np.cos(a) * rr * 1.2, z + np.sin(a) * rr * 0.75], 0.015, lit='vl')
+        s.trees(shrubs, min(sx * 14.6, sx * 15.6), -13.5, max(sx * 14.6, sx * 15.6), 14, 13, (0.7, 1.2), gap=1.7, ok=lambda x, z: not (x > 0 and -1.5 < z < 4.5))
+        s.trees(shrubs, min(sx * 10.6, sx * 11.5), -57, max(sx * 10.6, sx * 11.5), -41, 8, (0.7, 1.1), gap=1.8)
+    s.trees(shrubs, -11, -58.5, 11, -57, 9, (0.8, 1.2), gap=1.8)
+
+    # ---- sward
+    def pick(x, z):
+        if rect_d(x, z, deck) < 0.9 or math.hypot(x + 7, z + 6) < 2.3: return None
+        if z > -15 and abs(x - pathx(z)) < 1.0: return None
+        e = float(edge(x, z)); n = float(noise2(x * 0.18, z * 0.18, 5))
+        if e < 2.6 or (z < -13 and z > -15): return R.choice(['ob_flow0', 'ob_flow1', 'ob_flow2', 'ob_grass2', 'ob_grass1'])
+        if n > 0.62: return R.choice(['ob_flow0', 'ob_flow1', 'ob_grass1', 'ob_flow2'])
+        if n > 0.55: return 'ob_grass1'
+        return 'ob_grass0'
+    sward(s, -15.6, -14.2, 15.6, 18, 1.45, pick)
+    sward(s, -11.6, -60, 11.6, -40, 2.1, pick, sc=(1.2, 1.6))
+    sward(s, -14, 20, 14, 28, 3.0, lambda x, z: 'lawn' if x < 0 else 'lawn2')
+    # stepping path
+    st = Mat('rock', '#a8a094', sc=0.5)
+    for i, z in enumerate(np.arange(15, -14, -0.95)):
+        flagstone(s, st.k(R.uniform(0.8, 1.0)), pathx(z) + (0.2 if i % 2 else -0.2), z, R.uniform(0.4, 0.55), 0.72, 0.03, 7)
+    for i in range(5):
+        t = (i + 1) / 6; flagstone(s, st, pathx(-1) + (-5.2 - pathx(-1)) * t, -1 - 3.6 * t, 0.36, 0.8, 0.03)
     # iron bridge
     ir = enamel('#24382e')
     s.box(Mat('planks', '#c0b0a0'), -2.2, -0.25, -39.8, 2.2, 0, -14.2, 0.01)
     for sx in (-2.25, 2.25):
-        s.railing(ir, [(sx, -14.5), (sx, -39.5)], 1.1, gap=2.5, r=0.03, bars=0.25, mid=0)
+        s.railing(ir, [(sx, -14.5), (sx, -39.5)], 1.1, gap=2.5, r=0.03, bars=0.35, mid=0)
         s.ibeam((sx, -0.45, -14.5), (sx, -0.45, -39.5), 0.5, ir)
         up = [(sx, math.sin(t * PI) * 5, -14.5 - t * 25) for t in np.linspace(0, 1, 21)]; lo = [(sx, -math.sin(t * PI) * 6 - 0.4, -14.5 - t * 25) for t in np.linspace(0, 1, 21)]
         s.sweep(ir, rrect(0.3, 0.4, 0.05, 1), up, closed=True); s.sweep(ir, rrect(0.35, 0.5, 0.05, 1), lo, closed=True)
@@ -270,20 +481,31 @@ def meadow(s):
         for z in (-14.5, -39.5): s.cb(Mat('travertine'), sx * 1.1, -1, z, 0.7, 2.4, 0.7, 0.03); s.put('streetlamp', sx * 1.1, 1.4, z, 0, 0.5, light=0)
     for j in range(6, 15, 2):
         t = j / 20; s.rod(ir, (-2.25, math.sin(t * PI) * 5, -14.5 - t * 25), (2.25, math.sin(t * PI) * 5, -14.5 - t * 25), 0.06, 6)
-    for (x0, x1, z) in ((-16, -2.5, -14.4), (2.5, 16, -14.4), (-12, -2.5, -39.6), (2.5, 12, -39.6)): s.railing(ir, [(x0, z), (x1, z)], 1.0, gap=2, bars=0.3, mid=0)
-    # Desiderata far below
+    for (x0, x1, z) in ((-16, -2.5, -14.4), (2.5, 16, -14.4), (-12, -2.5, -39.6), (2.5, 12, -39.6)): s.railing(ir, [(x0, z), (x1, z)], 1.0, gap=2, bars=0.4, mid=1)
+    # creepers over the cliff edge
+    for x in np.arange(-15, 15, 3.2):
+        if abs(x) > 4: s.put('ob_vine', x + R.uniform(-0.5, 0.5), 0, -14.55, N_, R.uniform(1.0, 1.5), nocast=True)
+    for x in np.arange(-11, 11, 3.5):
+        if abs(x) > 4: s.put('ob_vine2' if int(x) % 2 else 'ob_vine', x, 0, -39.45, 0, R.uniform(1.0, 1.4), nocast=True)
+    # Desiderata far below, the land curving up toward the hull
     Y = -70
-    f = lambda x, z: Y + np.maximum(0, noise2(x * 0.006, z * 0.006, 5) - 0.45) * 60 * np.clip((np.abs(z + 27) - 15) / 40, 0, 1) - 6 * np.exp(-((x + 150) ** 2 + (z + 200) ** 2) / 6000)
-    s.terrain(Mat('aerial'), -700, -700, 700, 500, f, 56, 48, lmk=0.04, col=lawn((0.7, 0.8, 0.7), (1.1, 1.05, 0.95), 0.01))
+    def f(x, z):
+        x, z = np.asarray(x, float), np.asarray(z, float); r = np.abs(x)
+        return Y + np.maximum(0, noise2(x * 0.006, z * 0.006, 5) - 0.45) * 50 * np.clip((np.abs(z + 27) - 15) / 40, 0, 1) + (np.maximum(r - 150, 0) ** 2) / 1400 - 6 * np.exp(-((x + 150) ** 2 + (z + 200) ** 2) / 6000)
+    s.terrain(oa.tile('ob_land'), -800, -800, 800, 600, f, 64, 56, lmk=0.04, col=lawn((0.8, 0.85, 0.8), (1.1, 1.05, 0.95), 0.01))
     s.add(water('#1a6a90', 0.3, 0.3), disc(75, 32), T(-150, Y - 1.5, -200), lit='vl')
-    with s.mode(lmk=0.1): s.floor(Mat('travertine', sc=4), -700, -32, 700, -22, Y + 0.3)
+    with s.mode(lmk=0.1): s.floor(Mat('travertine', sc=4), -300, -32, 300, -22, Y + 0.3)
     free_ = lambda x, z: not (abs(x) < 30 and -90 < z < 45) and abs(z + 27) > 14 and math.hypot(x + 150, z + 200) > 95
-    s.trees(['villa'], -300, -350, 300, 150, 90, (1.0, 1.8), f=f, ok=free_, gap=16, lit='p', nocast=True)
-    s.trees(['fartree'], -250, -300, 250, 120, 160, (1.3, 2.2), f=f, ok=free_, gap=8, nocast=True)
-    s.trees(['casino', 'casino2', 'casino3'], -400, -550, 400, -150, 12, (1.0, 1.8), f=f, ok=free_, gap=70, nocast=True, tint='#a8a8a0')
-    for _ in range(25):
-        x, z = R.uniform(-250, 250), R.uniform(-300, 100)
-        if free_(x, z): s.floor(Mat('plain', '#20c8e0', 0.1, e=0.4), x - 4, z - 2.5, x + 4, z + 2.5, float(f(x, z)) + 0.6, lit='vl')
+    s.trees(['villa'], -260, -300, 260, 120, 45, (1.0, 1.6), f=f, ok=free_, gap=18, lit='p', nocast=True)
+    s.trees(['ob_far'], -260, -300, 260, 120, 160, (1.3, 2.2), f=f, ok=free_, gap=8, nocast=True)
+    s.trees(['casino', 'casino2', 'casino3'], -400, -550, 400, -150, 9, (1.0, 1.8), f=f, ok=free_, gap=70, nocast=True, tint='#b8b8b0')
+    # other mesas standing out of the valley
+    for i, (x, z, w, top) in enumerate(((-75, -60, 14, -12), (80, -95, 16, -6), (-60, 40, 12, -18), (70, 30, 13, -10), (-30, -150, 18, -4), (45, -170, 14, -15))):
+        s.box(Mat('stucco', '#d8d0c0', sc=3), x - w, Y - 5, z - w, x + w, top, z + w, 0, skip='y', lit='vl')
+        for (ry, ox, oz) in ((0, 0, w), (PI, 0, -w), (E_, w, 0), (W_, -w, 0)):
+            s.panel(facade('#ffc890', 1.0, 0.3, i * 0.2), x + ox * 1.005, (Y + top) / 2, z + oz * 1.005, w * 1.9, top - Y - 4, ry, (0, 0, w / 1.5, (top - Y) / 3.5))
+        s.floor(g, x - w, z - w, x + w, z + w, top + 0.05, lit='vl')
+        for j in range(5): s.put('ob_mid%d' % (j % 2) if j < 2 else 'ob_far', x + R.uniform(-w, w) * 0.7, top, z + R.uniform(-w, w) * 0.7, j, R.uniform(0.9, 1.3), lit='p', nocast=True)
     s.gliders(5, 0, -10, -60, 45)
     s.spare('glider', 0, 6, -24); s.spare('crab2', 0, 0.5, -44, 'crab')
     for (x, z, ry, p) in ((-11, -9, 2.5, 'talk'), (-10, -8.2, -0.6, ''), (12.5, -6, -1.2, 'idle2'), (-12, 11, 1.5, ''), (6, 11, 3, 'talk'), (6.5, 10, 0.4, ''), (-3, 10, 2, 'idle3'), (12.8, 9, -1.5, '')): s.crowd_at(x, z, ry, p)
