@@ -23,13 +23,13 @@ const flip = scene('flip', 'Go, Schwartz!', 72, [4072, 4094], 'space', async g =
   g.music('heroic');
   const O = orbit(g, { st: { bag: 0.9 }, air: 0.3 });
   const sw = bigSwitch(O.maid, g, 0);
-  const ship = g.ship('eagle', 'eagle5', [sw.x - 110, sw.y - 10, sw.z + 90], { scale: 2.5 }); ship.aimAt(sw);
-  sw.view({ x: 4, y: 8, z: 48, dur: 10 });
+  const ship = g.ship('eagle', 'eagle5', [sw.x - 150, sw.y - 25, sw.z + 110], { scale: 3 }); ship.aimAt(sw);
+  sw.view({ x: -8, y: 6, z: 62, dx: -75, dy: -10, dur: 10 });
   g.bark('push.1', { force: true });
   const S = g.screen({ kind: 'readout', title: 'MEGA VAC', rows: [['MODE', 'SUCK'], ['AIR LEFT', '10%']], v: 0.1, color: '#ffc040' });
   const grip = g.prop('grip', { shape: 'none', at: O.maid.mark('switch'), size: [10, 10, 10] });
   await g.play('focus', { text: 'Wrestle the vacuum into reverse', style: 'reverse', dur: 9, beam: { from: ship, to: grip, raw: true, off: [0, 0, 10], scale: 1 },
-    onK: (g, s, k) => { sw.set({ sw: k * 0.45, glow: 0.3 + k * 0.7 }); S.v = 0.1 + k * 0.9; S.rows[0][1] = k > 0.6 ? 'S…BLOW?' : 'SUCK'; },
+    onK: (g, s, k) => { sw.set({ sw: k * 0.2, glow: 0.05 + k * 0.2 }); S.v = 0.1 + k * 0.9; S.rows[0][1] = k > 0.6 ? 'S…BLOW?' : 'SUCK'; },
     onStage: (g, s, n) => g.bark(n === 1 ? 'push.2' : 'cheer.' + ((n % 3) + 1), { force: true }) });
   g.screen(null);
   await g.cut(async () => {
