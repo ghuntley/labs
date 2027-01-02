@@ -6,8 +6,30 @@ from concurrent.futures import ThreadPoolExecutor
 ACG_LEAVES = ['LeafSet011', 'LeafSet013', 'LeafSet017', 'LeafSet018', 'LeafSet019',
               'LeafSet022', 'LeafSet023', 'LeafSet024', 'LeafSet027', 'Foliage001', 'Foliage002', 'Foliage003', 'Foliage006']
 PH_LEAVES = ['fern_02', 'calathea_orbifolia_01', 'pachira_aquatica_01', 'jacaranda_tree', 'island_tree_01', 'shrub_sorrel_01']
-MODELS = {}
-TEX = {}
+# scanned props shipped with the outdoors
+MODELS = {
+    'basket2': 'wicker_basket_02', 'bucket': 'wooden_bucket_01', 'tallcrate': 'wooden_crate_02', 'stool': 'chinese_stool',
+    'pot': 'ceramic_pot', 'claypot': 'planter_pot_clay', 'ladder': 'wooden_ladder', 'broom': 'wooden_broom', 'handcart': 'hand_truck',
+    'bin': 'metal_trash_can', 'trashbag': 'trashbag', 'aircon': 'exterior_aircon_unit', 'utility': 'utility_box_01', 'pcrate': 'plastic_crate_02',
+    'carton': 'cardboard_box_01', 'hydrant': 'fire_hydrant', 'planter': 'planter_box_01', 'chalkboard': 'standing_chalkboard_01',
+}
+# furnishings seen only through windows
+FURNISH = ['chinese_cabinet', 'chinese_armchair', 'chinese_tea_table', 'chinese_screen_panels', 'antique_ceramic_vase_01', 'ceramic_vase_01', 'ceramic_vase_03',
+           'ArmChair_01', 'Sofa_01', 'fancy_picture_frame_01', 'fancy_picture_frame_02', 'television_02', 'boombox',
+           'vintage_grandfather_clock_01', 'GothicCabinet_01', 'ClassicConsole_01', 'potted_plant_02', 'potted_plant_04',
+           'bananas', 'food_apple_01', 'lemon', 'food_pears_asian_01', 'brass_pot_01', 'brass_vase_01',
+           'CashRegister_01', 'mantel_clock_01', 'metal_office_desk', 'SchoolChair_01',
+           'Chandelier_03', 'side_table_01', 'drawer_cabinet', 'Rockingchair_01', 'croissant', 'hamburger_buns']
+# surfaces shipped with the outdoors
+TEX = {
+    'ashlar': 'seaworn_sandstone_brick', 'render': 'worn_plaster_wall', 'lime': 'plaster_stone_wall_01', 'stock': 'yellow_brick',
+    'tilewall': 'rectangular_facade_tiles', 'greytile': 'grey_roof_tiles', 'setts': 'cobblestone_pavement', 'paving': 'concrete_pavement',
+    'siding': 'weathered_plank_siding', 'louvre': 'worn_shutter', 'roller': 'painted_metal_shutter', 'boards': 'dark_wooden_planks',
+}
+# scanned only to furnish the rooms rendered behind windows
+ROOMSRC = {'wallpaper': 'decrepit_wallpaper', 'oldfloor': 'old_wood_floor', 'ceiling': 'ceiling_interior', 'velvet': 'velour_velvet', 'linen': 'rough_linen',
+           'satin': 'crepe_satin', 'walnut': 'lacquered_cherry_wood', 'panel': 'dark_paneled_wood', 'terrazzo': 'terrazzo_tiles', 'hessian': 'hessian_230',
+           'whitewood': 'white_planks_clean', 'jacquard': 'floral_jacquard', 'ply': 'plywood', 'marble': 'marble_01'}
 
 def get(url, path=None):
     if path and os.path.exists(path) and os.path.getsize(path) > 0: return
@@ -50,7 +72,8 @@ if __name__ == '__main__':
     jobs = []
     if 'leaves' in what: jobs += [(acg, a) for a in ACG_LEAVES] + [(phleaf, a) for a in PH_LEAVES]
     if 'models' in what: jobs += [(model, k, a) for k, a in MODELS.items()]
-    if 'tex' in what: jobs += [((acg, a[4:]) if a.startswith('acg:') else (tex, k, a)) for k, a in TEX.items()]
+    if 'furnish' in what: jobs += [(model, 'f_' + a, a) for a in FURNISH]
+    if 'tex' in what: jobs += [(tex, k, a) for k, a in {**TEX, **ROOMSRC}.items()]
     def run(j):
         try: j[0](work, *j[1:])
         except Exception as e: print('FAILED', j[1:], e)

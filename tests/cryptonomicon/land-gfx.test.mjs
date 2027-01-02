@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import '../../games/cryptonomicon/js/gfx/build.js';
 import { BUDGET, tierOf } from '../../games/cryptonomicon/js/gfx/land/budget.js';
 import { SPECIES, species, BIG } from '../../games/cryptonomicon/js/gfx/land/flora.js';
 import { recipe, fertility, outside } from '../../games/cryptonomicon/js/gfx/land/cover.js';
@@ -48,4 +49,28 @@ test('outdoor assets exist, fit the budget and use physical materials', () => {
   const size = existsSync(dir) ? readdirSync(dir).reduce((a, f) => a + statSync(new URL(f, dir)).size, 0) : 0;
   assert.ok(size < 14e6, `${size} bytes`);
   for (const f of readdirSync(new URL('js/gfx/land/', root))) assert.ok(!/Mesh(Lambert|Phong|Toon)Material/.test(read('js/gfx/land/' + f)), f);
+});
+
+test('every architectural style builds sound geometry and keeps its footprint and random stream', async () => {
+  const { SetCtx } = await import('../../games/cryptonomicon/js/gfx/setkit.js');
+  const { STYLES, building } = await import('../../games/cryptonomicon/js/gfx/land/arch.js');
+  const { SIGNS, ROOMS } = await import('../../games/cryptonomicon/js/gfx/land/street-atlas.js');
+  const { GROUPS } = await import('../../games/cryptonomicon/js/gfx/land/windows.js');
+  const { rng } = await import('../../games/cryptonomicon/core/util.js');
+  assert.equal(ROOMS.length, 16);
+  for (const g of Object.values(GROUPS)) for (const n of g) assert.ok(ROOMS.includes(n), n);
+  for (const [k, st] of Object.entries(STYLES)) {
+    for (const n of [...st.signs, ...st.blades, ...st.doors, st.rail, ...(st.posters || [])]) assert.ok(SIGNS[n], n);
+    for (const lod of [0, 1, 2]) for (const shop of [false, true]) {
+      const S = new SetCtx({ seed: 3, name: 'x', v: { night: shop } });
+      const H = building(S, 5, -4, 0.3, 13, 10, 4, { style: k, lod, shop, cols: !shop, lit: shop ? 0.4 : 0, alone: lod === 1, wall: 'brick' });
+      assert.ok(H > 8, k); assert.equal(S.cols.length, 1); assert.equal(S.cols[0].hw, 6.5);
+      for (const g of S.b.groups.values()) assert.ok(g.p.every(Number.isFinite) && g.n.every(Number.isFinite), `${k} ${lod}`);
+      assert.ok(S.fronts.win.x.aRoom.a.every(Number.isFinite), k);
+    }
+  }
+  const S = new SetCtx({ seed: 9, name: 'shanghai' }), r = rng(9);
+  S.house(0, 0, 0, 12, 10, 3, { shop: true, awning: [1, 2] });
+  for (let i = 0; i < 4; i++) if (r() < 0.6) r();
+  assert.equal(S.r(), r());
 });

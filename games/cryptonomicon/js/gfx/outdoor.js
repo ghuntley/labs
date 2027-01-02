@@ -2,10 +2,10 @@
 import { THREE, plain, smooth, clamp, instanced, grove, density } from './setkit.js';
 import { cliffs, falls, gorgeBack } from './gorge.js';
 import { shaftMat } from './dress.js';
+import { sf } from './land/surfaces.js';
 
 const PI = Math.PI;
 const flatGround = (S, mat, size = 400, o = {}) => { S.b.box(mat, size, 0.2, size, 0, -0.2, 0, o); };
-const kerbs = (S, half, len, mat = 'concrete') => { for (const s of [-1, 1]) S.b.box(mat, 4, 0.15, len, s * (half + 2), 0, 0); };
 const lampsAlong = (S, half, z0, z1, step, lit) => { let i = 0; for (let z = z0; z <= z1; z += step, i++) { const x = (i % 2 ? 1 : -1) * half; S.put('lamppost', x, z); if (lit) S.lamp(x, 4, z, 0xffb870, 30, 16); } };
 const cover = (S, kinds, n = 10) => { // scattered cover for combat arenas
   const B = S.bounds;
@@ -28,10 +28,13 @@ export function frame(S, x, y, z, w, h, ry) {
 
 function cityStreet(S, style) {
   const half = S.arena ? 11 : 7, len = S.arena ? 34 : 24, r = S.r, lit = S.v.night ? 0.45 : 0;
-  flatGround(S, style.road, 500); kerbs(S, half, 300, style.walk || 'concrete');
+  flatGround(S, style.road === 'cobble' ? sf('setts', { alb: 0.17, desat: 0.3, color: 0xfff0e0 }) : style.road, 500);
+  const end0 = -len - 46, end1 = len + 26;
+  for (const s of [-1, 1]) S.b.box(style.walk || sf('paving', { alb: 0.24, desat: 0.6 }), 4, 0.15, end1 - end0, s * (half + 2), 0, (end0 + end1) / 2);
   S.area(-half - 3.5, half + 3.5, -len, len); S.spawn = { x: 0, z: len - 4, yaw: PI };
+  S.streetOf = { half, len, end0, end1 };
   S.street(half + 4, -110, 90, rr => ({ ...style.pick(rr), lit }));
-  S.house(0, -112, 0, 40, 12, 5, { ...style.pick(r), lit, far: true, detail: true }); S.house(0, 92, PI, 40, 12, 4, { ...style.pick(r), lit, far: true, detail: true });
+  style.pick(r); style.pick(r); // the end blocks of the first layout; land/street.js closes the view now
   lampsAlong(S, half + 0.4, -60, 40, 14, lit);
   // close the playable street with parked vehicles and barriers
   for (const z of [-len - 3, len + 3]) for (let x = -half + 1; x < half; x += 3.2) S.put(style.block || 'sandbags', x, z, style.blockRy || 0, { solid: false });
@@ -41,9 +44,8 @@ function cityStreet(S, style) {
 export const OUT = {
   shanghai(S) {
     S.look = 'golden'; S.lookX = { fog: 0.005, az: 28, sunEl: 20 }; S.amb = 'city'; S.weather = 'notes';
-    const { half } = cityStreet(S, { road: 'cobble', block: 'moneybox', pick: r => ({ wall: r.pick(['stone', 'stucco', 'brick', 'plaster']), color: r.pick([0xd8ccb4, 0xc8b8a0, 0xb0a898, 0xe0d0b0]), floors: r.int(3, 6), cols: r() < 0.4, shop: true, balcony: r() < 0.5, awning: [0x7a2a20, 0x2a4a3a, 0x8a6a30] }) });
-    // hanging shop signs
-    for (let z = -70; z < 30; z += 7) { const s = S.r() < 0.5 ? -1 : 1, c = S.r.pick([0x8a1a14, 0x1a1a1a, 0xa87a20, 0x1e3a5a]); S.b.box(plain(c, 0.6), 0.9, 3, 0.1, s * (half + 3.2), 4.5, z); S.b.box(plain(0xd8b050, 0.4, 0.8), 0.5, 2.4, 0.12, s * (half + 3.2), 4.8, z); }
+    cityStreet(S, { road: 'cobble', block: 'moneybox', pick: r => ({ wall: r.pick(['stone', 'stucco', 'brick', 'plaster']), color: r.pick([0xd8ccb4, 0xc8b8a0, 0xb0a898, 0xe0d0b0]), floors: r.int(3, 6), cols: r() < 0.4, shop: true, balcony: r() < 0.5, awning: [0x7a2a20, 0x2a4a3a, 0x8a6a30] }) });
+    for (let z = -70; z < 30; z += 7) { S.r(); S.r(); }
     S.put('truck', -3, 6, 0.15); S.put('car40', 4, -12, PI); S.put('moneybox', 3, 2, 0.4); S.put('moneybox', -4, -6, 1.2); S.put('cart', 5, 12, 0.3);
     S.put('antenna', -20, -30, 0, { y: 20, far: true });
     S.extras = ['porter', 'porter', 'marine', 'porter'];
@@ -59,8 +61,6 @@ export const OUT = {
     const { half } = cityStreet(S, { road: 'cobble', block: 'cart', blockRy: PI / 2, pick: r => ({ wall: r.pick(['stucco', 'fort', 'plaster']), color: r.pick([0xe8d8b8, 0xd8c0a0, 0xc8b090, 0xe0c8b0]), floors: 2, fh: 3.8, roof: 'roof', balcony: true, shutters: 0x4a3020, ww: 1.8, shop: r() < 0.4 }) });
     for (let z = -50; z < 30; z += 16) S.add(grove('palm', [{ x: half + 1.5, z, s: 0.9 }, { x: -half - 1.5, z: z + 8, s: 1 }]));
     S.put('car40', 4, -10, PI); S.put('cart', -4.5, 0, 0.2);
-    // cathedral dome at the end of the street
-    S.far.cyl('stone', 9, 22, 0, 0, -140, { n: 20 }); const dome = new THREE.SphereGeometry(9.5, 20, 10, 0, PI * 2, 0, PI / 2); dome.translate(0, 22, -140); S.far.add(dome, plain(0x4a7a68, 0.6, 0.4));
     if (night) { S.look = 'night'; for (let i = 0; i < 3; i++) searchlight(S, -60 + i * 60, -150); }
     S.extras = ['local', 'filipina', 'local'];
   },
@@ -93,9 +93,7 @@ export const OUT = {
     if (night) {
       const neon = [0xff3060, 0x30c0ff, 0xffc030, 0x40ff90, 0xc060ff];
       for (let z = -90; z < 40; z += k === 'tokyo' ? 3.5 : 8) {
-        const s = S.r() < 0.5 ? -1 : 1, c = S.r.pick(neon), y = S.r.range(4, 12);
-        const nh = S.r.range(2, 5); S.b.box(plain(0x15151a, 0.5), 0.9, nh, 0.25, s * (half + 3.3), y, z); for (let q = 0.2; q < nh - 0.4; q += 0.7) S.b.box(plain(c, 0.5, 0, 2.2), 0.5, 0.45, 0.28, s * (half + 3.3), y + q, z);
-        S.b.box(plain(S.r.pick(neon), 0.5, 0, 1.1), 0.2, 0.5, 5, s * (half + 3.8), 3.4, z + 1);
+        const s = S.r() < 0.5 ? -1 : 1, c = S.r.pick(neon); S.r(); S.r(); S.r(); // signs now hang on the fronts themselves
         if (Math.abs(z) < 25 && S.r() < 0.5) S.lamp(s * (half + 2), 4, z, c, 25, 14);
       }
     }
@@ -266,7 +264,7 @@ export const OUT = {
     const wall = k === 'campus' ? 'stone' : 'brick';
     S.house(0, -20, 0, 34, 12, 3, { wall, floors: 3, roof: 'slate', roofH: 5, fh: 4, color: k === 'campus' ? 0xb0a898 : 0xd0b0a0, trim: 0xe0d8c8, cols: k !== 'campus', y: 0 });
     for (const s of [-1, 1]) { S.house(s * 20, -18, 0, 8, 10, 4, { wall, fh: 4, y: 0, color: 0xc0a898 }); S.b.cyl('slate', 6, 7, s * 20, 16, -23, { r2: 0.2, n: 4 }); }
-    const dome = new THREE.SphereGeometry(4, 16, 8, 0, PI * 2, 0, PI / 2); dome.translate(0, 17, -26); S.b.cyl(wall, 4, 6, 0, 11, -26); S.b.add(dome, plain(0x5a8a78, 0.6, 0.4));
+    const dome = new THREE.SphereGeometry(4, 16, 8, 0, PI * 2, 0, PI / 2); dome.translate(0, 18, -26); S.b.cyl(wall, 4, 7, 0, 11, -26); S.b.cyl(wall, 4.3, 0.4, 0, 17.7, -26, { n: 20 }); S.b.add(dome, plain(0x5a8a78, 0.6, 0.4));
     if (k === 'bletchley') { for (const s of [-1, 1]) for (let i = 0; i < 2; i++) S.shed(s * 26, -4 + i * 16, PI / 2 * -s, 6, 14, 2.8, 'planks', 'slate', { color: 0x8a7a60 }); S.put('truck', 9, 6, 2.8); S.put('antenna', -30, -40, 0, { s: 2.5 }); S.extras = ['wren', 'soldier', 'civ40']; }
     else { S.put('bench', -6, 0, PI / 2); S.put('bench', 6, -6, -PI / 2); S.put('bicycle', 4, 6, 0.8); S.put('bicycle', 4.6, 6.5, 1); S.extras = ['student', 'student']; }
     S.trees(k === 'campus' ? 'autumn' : 'broad', 40, 24, 90, { ok: (x, z) => Math.abs(x) > 34 || z > 20 || z < -40 });

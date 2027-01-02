@@ -7,6 +7,8 @@ import { grade } from './gfx/looks.js';
 import { settled, plain, U, groundColor } from './gfx/materials.js';
 import { cable } from './gfx/trim.js';
 import { budget } from './gfx/land/budget.js';
+import { sf } from './gfx/land/surfaces.js';
+import { fronts } from './gfx/land/windows.js';
 import { dress, shaftMat } from './gfx/dress.js';
 import { ENVS } from './gfx/manifest.js';
 import { rng, damp, clamp, noise2, smooth } from '../core/util.js';
@@ -185,7 +187,7 @@ export class DriveView {
       if (L.floor) { const l = []; for (let i = 0; i < 26; i++) { const x = (i % 2 ? 1 : -1) * (12 + r() * 40), z = r() * len - len / 2; l.push({ x, z, y: hgt(x, z) - 1, s: r.range(2, 6), ry: r() * 6 }); } g.add(instanced('rock', l, { shadow: false })); }
     }
     if (L.road) {
-      S.b.box(L.road === 'asphalt' ? 'asphalt' : ['cobble', { desat: 0.5 }], half * 2, 0.2, len, 0, -0.18, 0);
+      S.b.box(L.road === 'asphalt' ? 'asphalt' : sf('setts', { alb: 0.2, desat: 0.4 }), half * 2, 0.2, len, 0, -0.18, 0);
       if (L.road === 'asphalt') for (let z = -len / 2; z < len / 2; z += 10) for (const x of L.wide ? [0] : [-half / 3, half / 3]) S.b.box(plain(0xd8d0b0, 0.8), L.wide ? 0.8 : 0.15, 0.02, 4, x, 0.02, z + 2);
       if (L.road === 'asphalt' && !L.wide) for (const s of [-1, 1]) {
         S.b.box(plain(0xc8c8c0, 0.8), 0.14, 0.015, len, s * (half - 0.4), 0.02, 0, { bevel: 0 });
@@ -193,18 +195,17 @@ export class DriveView {
       }
     }
     if (L.city) {
+      S.city = this.m.C.land; fronts(S).night = !!L.night;
       for (const s of [-1, 1]) {
-        S.b.box('concrete', 4, 0.15, len, s * (half + 2), 0, 0);
-        for (let z = -len / 2; z < len / 2; z += 12) S.house(s * (half + 4), z + 6, -s * PI / 2, 12, 10, L.low ? 2 : r.int(3, 6), { wall: r.pick(L.city), color: r.pick([0xd8ccb4, 0xc8b8a0, 0xb0a898]), lit: L.night ? 0.4 : 0, shop: true, roof: L.low ? 'roof' : null, balcony: L.low, y: 0 });
+        S.b.box(sf('paving', { alb: 0.24, desat: 0.6 }), 4, 0.15, len, s * (half + 2), 0, 0);
+        for (let z = -len / 2; z < len / 2; z += 12) S.house(s * (half + 4), z + 6, -s * PI / 2, 12, 10, L.low ? 2 : r.int(3, 6), { wall: r.pick(L.city), color: r.pick([0xd8ccb4, 0xc8b8a0, 0xb0a898]), lit: L.night ? 0.4 : 0, shop: true, roof: L.low ? 'roof' : null, balcony: L.low, y: 0, lod: budget().orn > 1 ? 1 : 0 });
         for (let z = -len / 2 + 10; z < len / 2; z += 30) S.b.put('lamppost', s * (half + 0.6), 0, z);
-        if (!L.low) for (let z = -len / 2; z < len / 2; z += 9) {
-          const c = r.pick([0x8a1a14, 0xa87a20, 0x1e3a5a]), x = s * (half + 3.2); S.b.box(plain(c, 0.6), 0.9, 3, 0.1, x, 4.5, z);
-          if (S.ornate) { const gold = plain(0xc8a050, 0.5, 0.4); S.b.box(plain(0x1a1a1a, 0.6, 0.5), 1.4, 0.06, 0.06, s * (half + 3.35), 7.6, z); for (let i = 0; i < 4; i++) S.b.box(gold, 0.4, 0.4, 0.13, x, 4.8 + i * 0.65, z, { bevel: 0, rz: i % 2 ? 0.78 : 0 }); }
-        }
+        if (!L.low) for (let z = -len / 2; z < len / 2; z += 9) r();
       }
       S.b.box('concrete', 400, 0.2, len, 0, -0.4, 0);
     }
-    if (L.houses) for (let i = 0; i < 4; i++) S.house((i % 2 ? 1 : -1) * (half + 14), -45 + i * 30, i % 2 ? -PI / 2 : PI / 2, 10, 8, 2, { wall: L.houses, y: 0 });
+    if (L.houses) S.city = 'desert';
+    if (L.houses) for (let i = 0; i < 4; i++) S.house((i % 2 ? 1 : -1) * (half + 14), -45 + i * 30, i % 2 ? -PI / 2 : PI / 2, 10, 8, 2, { wall: L.houses, y: 0, alone: true, lod: Math.min(1, budget().orn) });
     if (L.huts) for (let i = 0; i < 3; i++) S.hut((i % 2 ? 1 : -1) * (half + 8), -40 + i * 40, i % 2 ? -PI / 2 : PI / 2);
     if (L.planes) { S.b.put('dakota', -34, 2.2, -20, 0.6); S.b.put('p38', 30, 1.6, 25, -0.8); S.b.put('tent', 28, 0, -30); S.b.put('tower', -28, 0, 35); }
     if (this.m.C.land === 'highway' || this.m.C.land === 'pass') for (let z = -len / 2; z < len / 2; z += 40) { S.b.cyl('pine', 0.15, 9, -half - 4, 0, z, { n: 6 }); S.b.box('pine', 2.4, 0.15, 0.15, -half - 4, 8.4, z); if (S.ornate) for (const t of [-1, 1]) cable(S.b, [-half - 4 + t, 8.6, z], [-half - 4 + t, 8.6, z + 40], 0.8, 0.02); }
@@ -216,6 +217,7 @@ export class DriveView {
     if (L.burn) { S.far.put('workboat', 70, -2, -20, 0.4, 2.2, { rz: 0.3, tint: 0x302820 }); S.far.put('workboat', -60, -1, 30, 2, 1.8, { rz: -0.3, tint: 0x302820 }); }
     if (this.onLand) { S.name = L.city ? 'shanghai' : L.road ? 'road' : L.trees?.includes('palm') ? 'jungle' : 'forest'; S.area(-half - 6, half + 6, -len / 2 + 3, len / 2 - 3); S.lane = half; S.grade = {}; g.add(dress(S)); }
     g.add(S.b.build(), S.far.build({ shadow: false }));
+    if (S.fronts) g.add(S.fronts.build());
     return g;
   }
   make(t) {
