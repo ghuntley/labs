@@ -8,7 +8,7 @@ Built with Fish Audio. Every line was performed with Fish Audio Drama 3 under th
 
 ## Engine and type
 
-- three.js r170, MIT licence.
+- three.js r188, MIT licence.
 - Limelight and Josefin Sans, SIL Open Font License 1.1. Special Elite, Apache License 2.0. Licences are in `app/`.
 
 ---

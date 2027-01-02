@@ -1,8 +1,8 @@
 """Hand-set poses and the means to lay them over captured motion. Metres on the reference frame; x to the figure's left, z forward."""
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
-from common import norm
-from rig import TRACKS, PARENT, align
+from skel import norm
+from skel import TRACKS, PARENT, align
 from mocap import Clip, OFF, HIP, ANK, LEG, UPPER, ARMS, ARML, ARMR, LEGS, TI, fk, slerp, from_local
 
 L1, L2 = np.linalg.norm(OFF['foreArmL']), np.linalg.norm(OFF['handL']); ARM = L1 + L2

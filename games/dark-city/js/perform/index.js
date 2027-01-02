@@ -3,6 +3,9 @@ import * as assets from '../core/assets.js';
 import { Motion } from './motion.js';
 import { Face } from './face.js';
 import { Contact, readTouch } from './contact.js';
+import { Limbs } from './limbs.js';
+import { Body } from './body.js';
+import { Aim } from './aim.js';
 import { Surfaces } from './surface.js';
 import { loadSpeech, trackOf } from './speech.js';
 import { Director } from './direct.js';
@@ -11,7 +14,7 @@ export const loadAnims = () => assets.bytes('perform/anims.bin').then(assets.unp
 
 // Gives a Figure class its movement and expression.
 export function mixin(F) {
-  for (const M of [Motion, Face, Contact]) for (const k of Object.getOwnPropertyNames(M.prototype)) if (k !== 'constructor') Object.defineProperty(F.prototype, k, Object.getOwnPropertyDescriptor(M.prototype, k));
+  for (const M of [Motion, Face, Contact, Limbs, Body, Aim]) for (const k of Object.getOwnPropertyNames(M.prototype)) if (k !== 'constructor') Object.defineProperty(F.prototype, k, Object.getOwnPropertyDescriptor(M.prototype, k));
 }
 
 export function decodeAnims(a) {
@@ -26,7 +29,7 @@ export function decodeAnims(a) {
     for (let k = 0; k < 3; k++) { let v = 0; for (let f = 0; f < c.n; f++) { v += Rt[(c.s + f) * 3 + k]; root[(c.s + f) * 3 + k] = v / 4000; } }
   }
   for (let i = 0; i < grip.length; i++) grip[i] = G[i] / 255;
-  return { clips: a.clips, alias: a.alias || {}, rot, root, grip, nt, hip: a.hip, seat: a.seat };
+  return { clips: a.clips, alias: a.alias || {}, takes: a.takes || {}, rot, root, grip, nt, hip: a.hip, seat: a.seat };
 }
 
 export { readTouch };
