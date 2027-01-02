@@ -25,7 +25,7 @@ export async function createView(canvas, o = {}) {
     held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
     preload, loadSet, clearSet, frame,
     // Between chapters: drop the old set and let go of what earlier chapters used.
-    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); },
+    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); fx.trim?.(); },
     clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; R.renderer.clear?.(); }, resize: (w, h) => R.resize(w, h),
   };
   V.combat = await createCombatView(V);

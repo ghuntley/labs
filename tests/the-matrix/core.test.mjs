@@ -147,3 +147,9 @@ test('a new objective keeps a hint given with it and drops older ones', async ()
   await secs(g, 0.2); assert.equal(g.ui.hint, 'Run');
   await secs(g, 1.2); assert.equal(g.ui.hint, '');
 });
+
+test('an actor named after its anchor spawns on that anchor', async () => {
+  let a, at;
+  await game(async g => { g.setDef.anchors.spot = at = [3, 0, 4]; a = g.spawn('spot', 'neo', 'spot'); await g.until(() => false); });
+  assert.deepEqual([a.pos[0], a.pos[2]], [at[0], at[2]]);
+});
