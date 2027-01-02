@@ -6,7 +6,7 @@ export const TIERS = {
   min: T('min', 0, { scale: 0.5, maxPixels: 3e5, shadows: 0, texSize: 256, lights: 2, particles: 0.25, density: 0.3, crowd: 0.25, post: false,
     spots: 0, cascades: 0, detail: 0, pom: 0, pomShadow: 0, pomRange: 0, clip: false, aniso: 1, msaa: 0, ao: 0, gi: 0, vol: 0, bloom: 0, dof: 0, clouds: 0, sky: 128, mirror: 0, probe: 0, ssr: 0, grass: 0.15, shadowLights: 0 }),
   low: T('low', 1, { scale: 0.75, maxPixels: 9e5, shadows: 1024, texSize: 512, lights: 4, particles: 0.5, density: 0.5, crowd: 0.5, post: true,
-    spots: 1, cascades: 1, detail: 1, pom: 8, pomShadow: 0, pomRange: 12, clip: false, aniso: 2, msaa: 0, ao: 0, gi: 0, vol: 0, bloom: 4, dof: 8, clouds: 6, sky: 256, mirror: 0, probe: 0, ssr: 0, grass: 0.4, shadowLights: 0 }),
+    spots: 1, cascades: 1, detail: 1, pom: 8, pomShadow: 0, pomRange: 12, clip: false, aniso: 2, msaa: 0, ao: 0, gi: 0, vol: 0, bloom: 4, dof: 8, clouds: 8, sky: 384, mirror: 0, probe: 0, ssr: 0, grass: 0.4, shadowLights: 0 }),
   medium: T('medium', 2, { scale: 1, maxPixels: 1.6e6, shadows: 2048, texSize: 1024, lights: 6, particles: 0.75, density: 0.75, crowd: 0.75, post: true,
     spots: 2, cascades: 2, detail: 2, pom: 16, pomShadow: 6, pomRange: 20, clip: true, aniso: 4, msaa: 0, ao: 1, gi: 0, vol: 10, bloom: 5, dof: 16, clouds: 10, sky: 512, mirror: 512, probe: 128, ssr: 0, grass: 0.7, shadowLights: 0 }),
   high: T('high', 3, { scale: 1, maxPixels: 2.6e6, shadows: 2048, texSize: 1024, lights: 8, particles: 1, density: 1, crowd: 1, post: true,
@@ -19,7 +19,7 @@ export const LEVELS = Object.keys(TIERS);
 // Feel and pacing of the renderer.
 export const GFX_TUNE = {
   governorWindowSec: 2, governorSlowMs: 26, governorFastMs: 17.5, governorStepDown: 0.12, governorStepUp: 0.06, governorMinScale: 0.6,
-  governorPatienceSec: 8, governorDropSec: 6,
+  governorPatienceSec: 8, governorDropSec: 6, governorCrawlMs: 70,
   lightFadeSec: 0.35, lightResortSec: 0.25, flashMinGapSec: 0.34, flashMax: 0.85,
   focusRate: 8, shadowNearM: 9, shadowFarM: 48, shadowIndoorM: 16, shadowFarEvery: 3,
   gameplayDof: 0.12, maxCocFrac: 0.014, envRebakeSec: 0.25, lightningGapSec: 7,
@@ -43,14 +43,16 @@ export class Governor {
   // Returns 'scale', 'drop' or null.
   sample(dt, canDrop) {
     const t = this.t;
-    if (dt <= 0 || dt > 0.25) return null;
+    if (dt <= 0 || dt > 1.5) return null;
+    dt = Math.min(dt, 0.25);
     if (this.hold > 0) { this.hold -= dt; return null; }
     this.acc += dt; this.n++;
     if (this.acc < t.governorWindowSec) return null;
     this.ms = (this.acc / this.n) * 1000; const span = this.acc; this.acc = 0; this.n = 0;
     if (this.ms > t.governorSlowMs) {
       this.good = 0;
-      if (this.scale > t.governorMinScale + 1e-3) { this.ceiling = Math.max(t.governorMinScale, this.scale - 0.02); this.scale = Math.max(t.governorMinScale, this.scale - t.governorStepDown); return 'scale'; }
+      if (canDrop && this.ms > t.governorCrawlMs) { this.reset(); return 'drop'; }
+      if (this.scale > t.governorMinScale + 1e-3) { this.ceiling = Math.max(t.governorMinScale, this.scale - 0.02); this.scale = Math.max(t.governorMinScale, this.scale - t.governorStepDown * (this.ms > 40 ? 1.6 : 1)); return 'scale'; }
       this.bad += span;
       if (canDrop && this.bad >= t.governorDropSec) { this.reset(); return 'drop'; }
       return null;

@@ -96,4 +96,6 @@ export default {
     storm: { lighting: 'storm', ambience: 'storm', emitters: [{ fx: 'rain' }], env: { wind: [2.5, 0, 1] } },
     night: { lighting: 'night', ambience: 'forest_dark', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 0], size: 20 }] },
   },
+  assets: ['assets/potion/forest.glb', 'assets/potion/nature.glb'],
+  view: () => import('../view/forest.js'),
 };

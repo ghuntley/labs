@@ -53,7 +53,7 @@ export const T = {
   beltMps: 1.6, jetPeriodSec: 2.6, jetOnSec: 1.0, jetWarnSec: 0.6,
 
   // Pulley ride
-  zipMps: 9, zipLean: 2.4, zipHitLean: 0.45,
+  zipMps: 7.5, zipLean: 2.4, zipHitLean: 0.45,
 
   // Drinking
   sipPerSec: 0.45, sipDrainPerSec: 0.25,

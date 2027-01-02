@@ -16,7 +16,7 @@ function girls(g, around) {
 const R0 = roadX(-20), road = (dx, z, yaw = N) => [roadX(z) + dx, 0, z, yaw];
 function roadside(g) {
   prop(g, 'wall', 'ruinwall', road(-5, -20, E), { size: [6, 1.2, 0.8], solid: true, surface: 'stone' });
-  prop(g, 'arch', 'ruinarch', road(-8.5, -25, 0.6), { size: [4, 5, 1] });
+  prop(g, 'arch', 'ruinarch', road(-9, -27, 0.9), { size: [4, 5, 1] });
 }
 function coachAt(g, at) {
   const c = prop(g, 'coach', 'coach', at, { size: [2.2, 2.8, 4.5] });
@@ -35,7 +35,7 @@ export default chapter({
       const [jill, m2, m3] = girls(g, [bed[0], 0, bed[2] - 0.6]);
       const puss = g.spawn('puss', m2.pos); puss.ride(m2, 'carry', { pose: 'carried', yaw: Math.PI });
       g.music('none'); g.post.fade = 1;
-      const pov = () => cam(g, { pos: [bed[0], 0.35, bed[2] - 0.7], look: [bed[0] + 0.3, 1.6, bed[2] + 0.6], fov: 60, roll: 0.5 });
+      const pov = () => cam(g, { pos: [bed[0] - 0.2, 0.3, bed[2] - 1.0], look: [bed[0] + 0.5, 1.5, bed[2] + 0.8], fov: 62, roll: 0.4 });
       await g.cinema(async () => {
         pov(); shrek.show(false); await g.say('wake.1', { vo: true });
         g.grade({ blur: 0.8 }); await g.fadeIn(1.5); g.grade({ blur: 0 }); g.music('comedy', { level: 0.3 });
@@ -90,6 +90,7 @@ export default chapter({
       coinPath(g, ['threshold', ...loop, 'yard'], 5);
       await route(g, loop, 'Prance around the farmyard', { r: 3.5, count: 'Laps', each: i => { g.fx('dust', { pos: donkey.pos }); if (i === 1) g.sound('whinny'); } });
       await g.reach('yard', { text: 'Finish in the middle of the yard', r: 3 });
+      donkey.place([0, 0, 20, 0.6]); cam(g, { pos: [4.5, 1.6, 26], look: [0, 0.2, 20], fov: 45, blend: 0.5 });
       await g.challenge('rhythm', { beats: 8, bpm: 120, lanes: ['act', 'jump'], labels: { act: 'Prance', jump: 'Rear' }, text: 'Show-pony routine! Hit the beats', onBeat: (i, hit) => { if (hit) { donkey.play(i % 4 === 3 ? 'rear' : 'stomp', { dur: 0.6 }); g.sound('hoof'); g.fx('sparkle', { actor: donkey }); } } });
       g.sound('applause'); cheer(g, 150, 'Magnificent!');
       await g.cinema(async () => {
@@ -104,7 +105,7 @@ export default chapter({
       const puss = g.spawn('puss', [-1.8, 0, 4.5, 0.8], { held: { hand_r: 'potion' } });
       const gs = girls(g); gs.forEach((m, i) => { m.place([-2 + i * 2, 0, -1.5, S]); });
       g.music('comedy', { level: 0.4 });
-      const onP = () => cam(g, { pos: puss.at(0.3, 1.3, 1.5), look: puss.chest, fov: 40 });
+      const onP = () => cam(g, { pos: puss.at(0.3, 1.1, 1.6), look: up(puss.chest, 0.1), fov: 40, blur: 0.2 });
       await g.cinema(async () => { shrek.turn(puss, true); onP(); await g.say('fineprint.1'); await g.say('fineprint.2'); }, { keepCamera: true });
       // Squint at the tiny print.
       const b = prop(g, 'bottle', 'potion', puss.at(0, 0.9, 0.6).concat(puss.yaw), { size: [0.25, 0.4, 0.25], data: { color: '#a0c8ff', glow: 0.3, label: 2 } });
@@ -157,7 +158,7 @@ export default chapter({
       await g.cinema(async () => {
         coach.drive([road(0, 25), road(0, 10)], 6);
         cam(g, { pos: up(road(1, -15), 1.5), look: up(road(0, 30), 2), fov: 25 }); await g.wait(2.5);
-        cam(g, { pos: up(road(-1.5, -18), 1.8), look: up(road(-6.5, -20), 1.2), fov: 45 }); await g.say('sting.1', { move: 'nod' });
+        cam(g, { pos: up(road(-1, -17.5), 2.2), look: up(road(-6.5, -20), 1.2), fov: 45 }); await g.say('sting.1', { move: 'nod' });
       });
       take(g, donkey, { kit: 'walk', speed: 0.6 }); g.banner('Play as Donkey', 'This is your big scene', 2);
       await g.reach(road(0, -24), { text: 'Get into the middle of the road', r: 2.5 });

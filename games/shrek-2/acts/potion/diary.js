@@ -12,8 +12,8 @@ const CAM = { dist: 3.4, fov: 58 };
 function furnish(g) {
   const R = room(g);
   g.thing('diary')?.show(false);
-  R.clock = prop(g, 'clock', 'clock', R.headWall(R.bedSide * (R.bedHalf + 1.5), 2.3), { size: [0.6, 0.9, 0.3] });
-  R.poster = prop(g, 'poster', 'poster', [...offset(R.bed_r, R.bed_r[3], 0, 2.5, -0.5), R.bed_r[3]], { size: [0.9, 0.02, 1.2] });
+  R.clock = prop(g, 'clock', 'clock', R.headWall(R.bedSide * (R.bedHalf + 2.3), 1.9), { size: [0.6, 0.9, 0.3] });
+  R.poster = prop(g, 'poster', 'poster', [...offset(R.bed_r, R.bed_r[3], 0, 2.55, -0.6), R.bed_r[3]], { size: [0.9, 0.02, 1.2] });
   R.toys = prop(g, 'toys', 'toys', R.mantelTop(-0.55), { size: [0.7, 0.35, 0.3] });
   R.doll = prop(g, 'doll', 'doll', R.mantelTop(0.6), { size: [0.2, 0.4, 0.2] });
   if (!R.chestHasTable) prop(g, 'stand', 'sidetable', [R.chestTop[0], 0, R.chestTop[2], R.chest[3]], { size: [0.8, R.chestTop[1], 0.6], data: { h: R.chestTop[1] }, solid: true });
@@ -66,21 +66,21 @@ export default chapter({
       shrek.idle('lie'); g.music('lonely', { level: 0.3 });
       const C = R.clock, bedCam = offset(R.bedMid, R.bedMid[3], R.bedSide * 2.2, 1.6, 3.6);
       await g.cinema(async () => {
-        look(g, up(C.pos, 0.4), C.at(0.3, 0.4, 1.8), { dur: 2.5 });
+        look(g, up(C.pos, 0.48), C.at(0, 0.5, 2.2), { dur: 2.5 });
         g.sound('clock_chime', { pos: C.pos }); C.to({ state: 1 }, 1.5);
         await g.wait(2.2);
-        cam(g, { pos: C.at(0.3, 0.4, 1.6), look: up(C.pos, 0.4), fov: 35, to: { pos: bedCam, look: up(R.bedMid, 0.3), fov: 45 }, dur: 3 });
+        cam(g, { pos: C.at(0, 0.5, 1.9), look: up(C.pos, 0.48), fov: 35, to: { pos: bedCam, look: up(R.bedMid, 0.3), fov: 45 }, dur: 3 });
         await g.wait(1.5); await g.say('restless.1');
       });
       cam(g, { pos: offset(R.bed_r, R.bed_r[3], R.bedSide * 1.6, 2.0, 1.8), look: shrek.chest, fov: 45, blend: 0.6 });
       await wiggle(g, { text: 'Can\'t sleep. Toss and turn with {move}', label: 'Toss', bar: 'Restless', gain: 1.3, onShake: s => { shrek.play('stretch', { dur: 0.5 }); }, update: (v, k) => { shrek.roll = k * 0.35; } });
       shrek.roll = 0;
       await g.cinema(async () => {
-        look(g, up(C.pos, 0.25), C.at(-0.2, 0.3, 1.1), { dur: 3 }); C.set({ state: 1 }); C.to({ state: 2 }, 2); g.sound('cuckoo', { pos: C.pos }); g.sound('music_box', { vol: 0.4 });
+        look(g, up(C.pos, 0.2), C.at(-0.15, 0.25, 1.0), { dur: 3 }); C.set({ state: 1 }); C.to({ state: 2 }, 2); g.sound('cuckoo', { pos: C.pos }); g.sound('music_box', { vol: 0.4 });
         await g.wait(1.2); await g.say('restless.2');
-        const P = R.poster.pos;
-        cam(g, { pos: up(shrek.eye, 1.5), look: shrek.eye, fov: 40 }); await g.say('restless.3');
-        cam(g, { pos: [P[0] + 0.05, P[1] - 1.5, P[2] + 0.05], look: P, fov: 45, dur: 2.5, to: { pos: [P[0] + 0.04, P[1] - 1.2, P[2] + 0.04] } });
+        const P = R.poster, head = offset(R.bed_r, R.bed_r[3], 0, 0.35, -0.75);
+        cam(g, { pos: offset(head, R.bed_r[3], 0, 1.9, 0.5), look: head, fov: 42 }); await g.say('restless.3');
+        cam(g, { pos: P.at(0, -2.1, 0.35), look: P.pos, fov: 45, dur: 2.5, to: { pos: P.at(0, -1.85, 0.3) } });
         await g.say('restless.4');
       });
       await g.timing({ kind: 'hold', action: 'jump', label: 'Heave yourself out of bed', window: 3 });
@@ -104,20 +104,21 @@ export default chapter({
         [sword, 'Look at the wooden sword', 'xtra.2', 'Fiona\'s first sword'],
       ]);
       const beat = async (at, fn) => { Q.on = false; shrek.crouch = false; await g.cinema(async () => { shrek.place(at); await fn(); }); Q.on = true; };
+  const insert = (p, from, o) => { shrek.show(false); look(g, p, from, o); };
       await g.gather({
         window: { at: R.window, label: 'Look outside', r: 1.6, run: () => beat(R.window, async () => {
           cam(g, { pos: shrek.at(0.9, 2.1, -2.2), look: shrek.at(0, 2.6, 20), fov: 45, dur: 3, to: { pos: shrek.at(0.7, 2.1, -1.4) } });
           await g.wait(1); g.cam.frame(shrek, 'close', { side: -1, dur: 3 }); await g.say('creep.1', { move: 'sigh' });
         }) },
         fire: { at: rel(g, R.mantel, -0.8, 0), label: 'Warm your hands', r: 1.3, run: () => beat(rel(g, R.mantel, -0.5, -0.2), async () => {
-          cam(g, { pos: offset(R.hearth, R.mantel[3], 0.5, -0.1, -0.5), look: shrek.eye, fov: 50, dur: 2.5, to: { fov: 46 } });
+          cam(g, { pos: offset(R.hearth, R.mantel[3], 0.9, 0.1, -0.75), look: shrek.eye, fov: 55, dur: 2.5, to: { fov: 50 } });
           shrek.play('reach', { dur: 1.6 }); g.sound('fire_whoosh', { vol: 0.3 }); await g.wait(1.5);
-          const t = up(R.toys.pos, 0.15); look(g, t, R.toys.at(0.3, 0.35, 1.0), { dur: 3 }); await g.say('creep.2');
+          const t = up(R.toys.pos, 0.15); insert(t, R.toys.at(0.3, 0.35, 1.0), { dur: 3 }); await g.say('creep.2'); shrek.show();
         }) },
         doll: { at: rel(g, R.mantel, 0.9, 0), label: 'Squeeze the doll', r: 1.3, run: async () => {
           await beat(rel(g, R.mantel, 0.6, -0.2), async () => {
-            look(g, up(R.doll.pos, 0.22), R.doll.at(-0.25, 0.3, 0.9), { dur: 3 }); shrek.play('take'); g.sound('squeak');
-            R.doll.to({ state: 1 }, 0.2, 'back'); await g.say('creep.3'); R.doll.to({ state: 0 }, 0.3);
+            insert(up(R.doll.pos, 0.22), R.doll.at(-0.25, 0.3, 0.9), { dur: 3 }); shrek.play('take'); g.sound('squeak');
+            R.doll.to({ state: 1 }, 0.2, 'back'); await g.say('creep.3'); R.doll.to({ state: 0 }, 0.3); shrek.show();
             g.cam.frame(shrek, 'close', { dur: 2 }); await g.say('creep.4');
           });
           Q.add(0.25);
@@ -131,15 +132,16 @@ export default chapter({
       const shrek = g.hero('shrek', clear(g, R.mantel, 0.4, 0), { kit: ['sneak'], cam: CAM, yaw: yawTo(R.mantel, at) });
       g.music('mystery', { level: 0.3 }); g.emit('sparkles', { pos: up(R.box.pos, 0.4), size: 0.4 });
       await g.use(at, 'Open the carved box', { text: 'See what is in the corner', r: 1.8 });
-      const stand = [...at.slice(0, 3), yawTo(at, R.box.pos)], B = R.box, top = up(B.pos, 0.25);
-      const side = () => cam(g, { pos: shrek.at(1.8, 1.7, 0.2), look: mix(top, shrek.chest, 0.4), fov: 42 });
-      await g.cinema(async () => { shrek.place(stand); look(g, top, B.at(0.5, 0.7, 1.2), { dur: 2 }); await g.say('box.1', { move: 'reach' }); B.to({ state: 1 }, 0.4, 'back'); g.sound('music_box', { pos: B.pos }); g.fx('sound_rings', { pos: top }); g.music('none', { fade: 0.1 }); });
+      const B = R.box, top = up(B.pos, 0.25), back = clear(g, B.at(0, 0, 1.5), 0.4, 0), stand = [...back.slice(0, 3), yawTo(back, B.pos)];
+      const peek = (r, u, f, o) => { shrek.show(false); look(g, top, B.at(r, u, f), o); };
+      const side = () => { shrek.show(); cam(g, { pos: shrek.at(2.6, 1.8, -0.6), look: mix(top, shrek.chest, 0.5), fov: 48 }); };
+      await g.cinema(async () => { shrek.place(stand); peek(0.5, 0.7, 1.2, { dur: 2 }); await g.say('box.1', { move: 'reach' }); B.to({ state: 1 }, 0.4, 'back'); g.sound('music_box', { pos: B.pos }); g.fx('sound_rings', { pos: top }); g.music('none', { fade: 0.1 }); });
       side(); shrek.emote('shock'); g.say('box.2', { wait: false });
       const stopTune = g.every((dt, r, t) => { if (Math.floor(t.t / 1.6) !== t.k) { t.k = Math.floor(t.t / 1.6); g.sound('music_box', { pos: B.pos, vol: 0.8 }); g.fx('sound_rings', { pos: top }); } });
       await g.timing({ kind: 'mash', label: 'Shut the lid!', count: 7, window: 2.5 });
       stopTune(); B.set({ state: 0 }); g.sound('thud', { pos: B.pos }); g.shake(0.25); shrek.emote('fear');
       // Freeze while she stirs.
-      cam(g, { pos: mix(up(shrek.pos, 2), fiona.eye, 0.35), look: fiona.eye, fov: 30 }); fiona.emote('confused'); fiona.play('yawn', { dur: 2.5 });
+      cam(g, { pos: offset(R.bedMid, R.bedMid[3], 0, 1.8, 3.2), look: offset(R.bed_l, R.bed_l[3], 0, 0.3, -0.6), fov: 35 }); fiona.emote('confused'); fiona.play('yawn', { dur: 2.5 });
       await g.minigame({ kind: 'freeze', state: { text: 'Don\'t move a muscle!', v: 0, bars: [{ label: 'Hold your breath', v: 0, color: '#8ab8ff' }] },
         update(s, dt, g, i) {
           const moving = Math.hypot(i.x, i.y) > 0.3 || i.any;
@@ -149,9 +151,9 @@ export default chapter({
         }, bot() {}, draw: U.frame });
       fiona.emote('sleep');
       await g.cinema(async () => { g.cam.frame(shrek, 'close', { dur: 2 }); shrek.emote('neutral'); await g.say('box.3', { move: 'sigh' }); });
-      look(g, top, B.at(0.6, 0.8, 1.1)); B.to({ state: 0.35 }, 0.5); g.sound('click', { vol: 0.5 });
+      peek(0.6, 0.8, 1.1); B.to({ state: 0.35 }, 0.5); g.sound('click', { vol: 0.5 });
       await steady(g, { text: 'Ease the book out without a sound. Balance with {move}', bar: 'Steady hands', goal: 'Lift', dur: 3.5, slipSound: 'music_box', update: (d, p) => { B.data.lift = p; B.data.tilt = d; } });
-      cheer(g, 100);
+      shrek.show(); cheer(g, 100);
     } },
 
     { id: 'pages', title: 'Dear Diary', film: [1856, 1898], stage: 'fiona-room', variant: 'night', async run(g) {
@@ -189,7 +191,7 @@ export default chapter({
       const R = furnish(g), fiona = sleeper(g, R), door = g.prop('door');
       const shrek = g.hero('shrek', clear(g, R.center, 0.4, 0), { cam: CAM, held: { hand_r: 'diary' }, control: 'none' });
       shrek.turn(R.door, true); g.music('none');
-      const inside = clear(g, rel(g, R.door, 0, g.stageDef.marks.corridor ? 0.5 : 1.3), 0.4, 0);
+      const inside = clear(g, rel(g, R.door, 0, g.stageDef.marks.corridor ? 1.2 : 1.3), 0.4, 0);
       await g.cinema(async () => {
         g.cam.frame(shrek, 'medium'); g.sound('knock', { pos: door.pos }); await g.wait(0.5); shrek.play('startle'); shrek.hold(null);
         const d = prop(g, 'dropped', 'diary', up(shrek.at(0.2, 0, 0.5), 1.2), { size: [0.25, 0.06, 0.3] }); await d.to({ pos: [d.pos[0], 0, d.pos[2]] }, 0.35, 'in'); g.sound('thud', { vol: 0.5 });
@@ -197,8 +199,8 @@ export default chapter({
       });
       g.setControl('free');
       await g.use(inside, 'Answer the door', { text: 'See who is knocking', r: 2 });
-      // Stand the king out in the corridor when the room has one.
-      const out = offset(door.pos, R.door[3], 0, 0, -1.0), hasHall = !!g.stageDef.marks.corridor;
+      // The king steps just inside, clear of the doorway.
+      const out = offset(door.pos, R.door[3], 0, 0, 1.0), hasHall = !!g.stageDef.marks.corridor;
       const hAt = hasHall ? [out[0], 0, out[2], R.door[3]] : [R.door[0], 0, R.door[2], R.door[3]];
       const harold = g.spawn('harold', hAt, { visible: false });
       await g.cinema(async () => {

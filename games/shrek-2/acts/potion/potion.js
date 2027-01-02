@@ -10,8 +10,8 @@ function glade(g, o = {}) {
   const donkey = npc(g, 'donkey', 'donkey'), puss = npc(g, 'puss', 'puss');
   return [shrek, donkey, puss];
 }
-const lowS = (g, s, o = {}) => cam(g, { pos: s.at(0.6, 0.7, 3.2), look: s.eye, fov: 45, ...o });
-const highD = (g, d, o = {}) => cam(g, { pos: d.at(-0.8, 2.6, 3.4), look: d.chest, fov: 42, ...o });
+const lowS = (g, s, o = {}) => cam(g, { pos: s.at(-1.3, 0.7, 3.0), look: up(s.eye, -0.25), fov: 45, ...o });
+const highD = (g, d, o = {}) => cam(g, { pos: d.at(1.6, 2.5, 3.0), look: d.chest, fov: 42, ...o });
 function thunder(g, at, big = 1) { g.flash(0.5 * big, [0.8, 0.85, 1]); g.fx('lightning', { pos: at, scale: big }); g.sound('thunder', { vol: 0.6 + 0.4 * big }); g.shake(0.2 * big); }
 
 function parlour(g) {
@@ -55,7 +55,7 @@ export default chapter({
       await g.cinema(async () => {
         g.sound('cork'); shrek.play('sniff'); await g.wait(1); shrek.play('sneeze'); await g.wait(0.6);
         g.fx('sneeze', { actor: shrek }); g.sound('sneeze'); g.shake(0.2); await g.wait(0.5);
-        cam(g, { pos: [1.5, 0.5, 0.5], look: [-1.8, 0.9, 2.6], fov: 48 }); await g.say('taste.1');
+        cam(g, { pos: [1.8, 0.6, 3.0], look: [-1.8, 0.9, 2.6], fov: 48 }); await g.say('taste.1');
         g.cam.frame(puss, 'medium', { from: shrek }); await g.say('taste.2', { move: 'bow' });
         highD(g, donkey); await g.say('taste.3');
       }, { keepCamera: true });
@@ -65,7 +65,7 @@ export default chapter({
         g.sound('gulp'); donkey.effect('wet', 0.4); await g.wait(1);
         await g.talk(['taste.4', 'taste.5', 'taste.6'], { shots: ['ots', 'close', 'medium'] });
         donkey.effect('wet', 0); donkey.walk('donkey');
-        lowS(g, shrek, { dur: 3, to: { pos: shrek.at(0.4, 0.8, 2.6) } }); g.music('tender', { level: 0.4 });
+        lowS(g, shrek, { dur: 3, to: { pos: shrek.at(-1.1, 0.8, 2.5) } }); g.music('tender', { level: 0.4 });
         await g.say('taste.7', { move: 'toast' });
       });
     } },
@@ -177,8 +177,8 @@ export default chapter({
       await g.reach([-5.5, 0, 1], { text: 'Go and tell your parents', r: 2 });
       off();
       await g.cinema(async () => {
-        fiona.place([-5.2, 0, 0.5]); fiona.turn([-7.5, 0, -4], true);
-        cam(g, { pos: [-4.2, 2.2, 3.5], look: [-9, 1.3, -4.5], fov: 48, dur: 4, to: { pos: [-4.4, 2.1, 2.8] } });
+        fiona.place([-6.6, 0, 0.8]); fiona.turn([-7.5, 0, -4], true);
+        cam(g, { pos: [-3.6, 2.2, 0.5], look: [-8.5, 1.2, -4.5], fov: 48, dur: 4, to: { pos: [-4, 2.1, 0] } });
         hal.lookAt(fiona); lil.lookAt(fiona); await g.say('leave.1');
         fiona.walk([-5.6, 0, -3.6]);
         await g.say('leave.2'); fiona.place([-5.6, 0, -3.8]); fiona.turn([-8, 0, -4], true);
@@ -215,7 +215,7 @@ export default chapter({
         hal.run([-1, 0, 12.5]).then(() => hal.idle('kneel')); lil.run([1, 0, 12.5]).then(() => lil.idle('kneel'));
         await g.wait(2.5);
         await cutTo(g, 'pot-farm', { variant: 'storm' });
-        cam(g, { pos: [14, 2.5, -36], look: [0, 4, -60], fov: 45, dur: 5, to: { pos: [12, 2.5, -39] }, blur: 0 });
+        cam(g, { pos: [8, 2.5, -35], look: [0, 4.5, -60], fov: 45, dur: 5, to: { pos: [7, 2.5, -38] }, blur: 0 });
         await g.wait(1); g.intensity(1); g.hook('glow', 1); g.sound('transform'); g.sound('riser');
         const aura = g.emit('magic_aura', { pos: [0, 3, -55], size: 8, color: '#b080ff' });
         for (let i = 0; i < 4; i++) { g.fx('magic_burst', { pos: [g.rand.range(-4, 4), g.rand.range(2, 7), -55.5], color: '#c0a0ff', scale: 2 }); g.flash(0.25, [0.7, 0.6, 1]); await g.wait(0.7); }

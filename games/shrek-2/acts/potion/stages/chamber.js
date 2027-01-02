@@ -3,7 +3,7 @@
 import { B, block, walls, N, S, E, W } from './util.js';
 
 export const ROOM = { x: 6, z: 6, h: 5.5 };
-export const WINDOW = { x: 0, w: 3, y0: 0.8, y1: 4.2 };
+export const WINDOW = { x: 0, w: 3, y0: 0.6, y1: 4.2 };
 // The distant balcony seen through the window.
 export const FAR = { x: 6, y: -7, z: -24 };
 
@@ -24,6 +24,7 @@ export default {
   },
   props: { door: { kind: 'door', pos: [-3, 0, 6.15], yaw: N, size: [2, 3.2, 0.1], state: 1 } },
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, -2], size: 6 }],
-  env: { interior: true, reverb: 'room', sun: { dir: [0.3, 0.6, -0.75] } },
+  env: { interior: true, reverb: 'room', sun: { dir: [0.3, 0.6, -0.75], intensity: 3.2, shadow: 1, color: '#fff0dc' }, ambient: { color: '#c8c8e0', intensity: 0.6 }, fog: { color: '#8a90a8', density: 0.002 }, vol: 1.2, lamps: 1 },
+  assets: ['assets/potion/chamber.glb', 'assets/potion/nature.glb'],
   view: () => import('../view/chamber.js'),
 };

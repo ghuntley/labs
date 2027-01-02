@@ -22,6 +22,20 @@ for (const q of tiers) {
     const custom = [R.shade(new T.MeshStandardMaterial({ map: tex, normalMap: tex, roughnessMap: tex }), { pom: 0.03, kind: 'stone', moss: 0.3 }), R.shade(new T.MeshStandardMaterial({ map: tex })), R.shade(new T.MeshPhysicalMaterial({ color: 0x884422 }), { kind: 'skin' }),
       R.shade(new T.MeshStandardMaterial(), { kind: 'foliage', sway: 1 }), R.extend(R.clone(R.material('gold')), { emit: 'totalEmissiveRadiance += vec3(.1);' }), R.material('glass'), R.material('lava'), R.material('water'), R.material('glass_stained'), R.material('silk'), R.material('snow'), R.material('nope')];
     custom.forEach((m, i) => { const o = add(new T.Mesh(new T.SphereGeometry(0.3), m)); o.position.set(i * 0.6 - 3, 1, 7); });
+    // per-pixel character controls, wrapped hooks, plain clones
+    const skin = R.extend(R.shade(new T.MeshStandardMaterial(), { kind: 'character' }), { vbegin: 'transformed.y += 0. * s2Time;', emit: 's2Sss = .7; s2Thin = .5; s2Sheen = .4; s2Coat = .2; s2Aniso = .5; s2Tan = vec3(0., 1., 0.); s2Occ = .9;', direct: 'R.directDiffuse += L.color * .001;' });
+    const inner = skin.onBeforeCompile, ikey = skin.customProgramCacheKey(); skin.onBeforeCompile = function (sh, r) { inner.call(this, sh, r); }; skin.customProgramCacheKey = () => ikey + 'w';
+    R.shade(skin, { rim: 0.5 }); out.kept = !!skin.s2.f.direct;
+    const own = new T.MeshStandardMaterial(); own.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n#undef RE_Direct\n#define RE_Direct RE_Direct_Physical'); };
+    R.shade(own, { kind: 'skin' });
+    const plain = R.material('brick').clone();
+    [skin, own, plain, R.shade(new T.MeshStandardMaterial(), { kind: 'eye' }), R.shade(new T.MeshStandardMaterial(), { kind: 'hair' }), R.shade(new T.MeshStandardMaterial(), { kind: 'costume' }), R.material('foliage', { sway: 1 })].forEach((m, i) => { const o = add(new T.Mesh(new T.SphereGeometry(0.3), m)); o.position.set(i * 0.6 - 2, 2, 7); o.castShadow = true; });
+    // effect shaders
+    const fxm = new T.ShaderMaterial({ uniforms: R.fx.uniforms, transparent: true, vertexShader: R.glsl.fx + 'varying vec3 vW; varying vec3 vL; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vL = s2LightAt(w.xyz, vec3(0.)); vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: R.fx.glsl + 'varying vec3 vW; varying vec3 vL; varying float vD; void main(){ gl_FragColor = vec4(s2ApplyFog(vL, vW), .5 * s2Soft(vD, .5)); }' });
+    const puff = add(new T.Mesh(new T.PlaneGeometry(2, 2), fxm)); puff.position.set(0, 0.5, 7); R.fx.layer(puff);
+    add(new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ uniforms: R.fx.uniforms, vertexShader: fxm.vertexShader, fragmentShader: fxm.fragmentShader }))).position.set(1, 1, 7);
+    dev.g.emit('fire', { pos: [4, 0, 4] });
     const im = add(new T.InstancedMesh(new T.BoxGeometry(0.3, 0.3, 0.3), R.material('cobble'), 3)); im.position.set(0, 2, 7);
     add(R.terrain({ bounds: [-5, 20, 5, 30], height: (x, z) => Math.sin(x), layers: [{ material: 'sand' }, { material: 'snow', above: 0.5 }, { material: 'rock', slope: [20, 90] }], holes: [[0, 25, 1]] }));
     const l = R.addLight({ kind: 'torch', pos: [0, 2, 8] }), s = R.addLight({ type: 'spot', pos: [0, 5, 8], target: [0, 0, 8], shadow: true });
@@ -34,6 +48,7 @@ for (const q of tiers) {
     Object.assign(dev.g.post, { dream: 0.3, magic: 0.5, tv: 0.3, sepia: 0.2, dizzy: 0.3, hurt: 0.3, blur: 0.2, desat: 0.2, flash: 0.5 });
     dev.cam([0, 3, 14], [0, 0, 6], 50, 0.8);
     await dev.step(0.1);
+    out.adopted = !!plain.s2; out.auto = R.debug.pool.lamps.some(l => l.def.auto);
     out.lit = dev.measure().luma;
     for (const k in dev.g.post) if (typeof dev.g.post[k] === 'number') dev.g.post[k] = 0;
     l.remove(); s.set({ intensity: 3 });
@@ -43,12 +58,12 @@ for (const q of tiers) {
     out.fade = [a, mid, R.look.sun[0], id, a0];
     dev.g.post.fade = 1; await dev.step(0); out.black = dev.measure().luma; dev.g.post.fade = 0;
     // stash and restore
-    const def = R.debug.stage.def, n = R.debug.pool.lamps.length; root.removeFromParent();
+    const def = R.debug.stage.def, n = R.debug.pool.lamps.filter(l => !l.def.auto).length; root.removeFromParent();
     const tok = R.stashStage(root); R.beginStage({ id: 'x' }); R.addLight({ pos: [0, 0, 0] }); const other = new T.Group(); R.scene.add(other); await R.endStage({ id: 'x' }, other); R.clearStage(other);
     R.scene.add(root); await R.unstashStage(tok, def, root); out.stash = [n, R.debug.pool.lamps.length];
     await dev.step(0);
     // tier change and context loss
-    const t0 = R.tier; R.setTier(t0 === 'low' ? 'medium' : 'low'); await dev.step(0); R.setTier(t0); await dev.step(0);
+    const t0 = R.tier; R.setTier(t0 === 'low' ? 'medium' : 'low'); await dev.step(0); out.retier = !!box.material.s2.f.maps && !!box.material.normalMap; R.setTier(t0); await dev.step(0);
     const ext = R.renderer.getContext().getExtension('WEBGL_lose_context');
     if (ext) { ext.loseContext(); await new Promise(r => setTimeout(r, 200)); R.render({ dt: 0 }); ext.restoreContext(); await new Promise(r => setTimeout(r, 500)); await dev.step(0); out.restored = dev.measure().luma; }
     await dev.load('hall'); await dev.load('relief'); R.trim();
@@ -62,6 +77,7 @@ for (const q of tiers) {
   assert.deepEqual(errors, []); assert.deepEqual(r.faults, []);
   assert.ok(r.lit > 15, 'frame is lit'); assert.ok(r.black < 6, 'fades to black');
   assert.ok(r.fade[1] > r.fade[2] + 0.5 && r.fade[1] < r.fade[4] - 0.5, 'transition is gradual'); assert.equal(r.stash[0], r.stash[1]); assert.equal(r.left, 0);
+  assert.ok(r.kept && r.adopted && r.auto && r.retier, JSON.stringify(r));
   if (r.restored !== undefined) assert.ok(r.restored > 8, 'recovers from context loss');
 }
 console.log('ok');

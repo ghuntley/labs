@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#333}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from '/games/shrek-2/vendor/three.module.min.js';
+import { RoomEnvironment } from '/games/shrek-2/vendor/addons/environments/RoomEnvironment.js';
+import { assets } from '/games/shrek-2/app/assets.js';
+import { createCast } from '/games/shrek-2/cast/index.js';
+import { POSES, pose } from './poses.js';
+
+const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, W / H, 0.02, 100);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
+scene.background = new THREE.Color(0x4a4e55);
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01; sun.shadow.radius = 3;
+const back = new THREE.DirectionalLight(0xc8dcff, 1.2); back.position.set(-3, 3, -4);
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x403428, 0.35);
+scene.add(sun, sun.target, back, hemi);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.9 })); floor.receiveShadow = true; scene.add(floor);
+const level = +(Q.get('level') ?? 3);
+const R = { assets, renderer, scene, camera, q: { level }, settings: {}, shade: m => m };
+const cast = await createCast(R);
+let figs = [];
+const S = window.S = {
+  THREE, cast, scene, camera, renderer, sun, floor, get figs() { return figs; },
+  clear() { for (const f of figs) f.dispose(); figs = []; },
+  async show(refs, o = {}) {
+    S.clear(); refs = [].concat(refs); await cast.preload(refs); let x = 0; const gap = o.gap ?? 1.2;
+    refs.forEach((r, i) => { const f = cast.create(r, { seed: 3 + i, hero: true }); f.faceRig.auto = !!o.live; f.forceSim = true; f.root.position.x = (i - (refs.length - 1) / 2) * gap; if (o.yaw) f.root.rotation.y = o.yaw; scene.add(f.root); figs.push(f); pose(f, o.pose || 'stand'); f.detail(o.detail ?? 1); });
+    S.settle(o.settle ?? 1.0); return figs.map(f => ({ h: f.height, loaded: f.loaded, body: f.body }));
+  },
+  pose(p, i) { figs.forEach((f, j) => { if (i == null || i === j) pose(f, p); }); },
+  settle(t = 1) { for (const f of figs) { f.reset(); for (let i = 0; i < t * 30; i++) f.update(1 / 30, { camera, dist: 1 }); } },
+  step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) for (const f of figs) f.update(dt, { camera, dist: 1 }); },
+  face(e, open = 0, vis) { for (const f of figs) { f.face(typeof e === 'string' ? { [e]: 1 } : e); f.mouth(open, vis); f.snapFace(); } },
+  // frame: 'full' | 'face' | 'bust' | {at:[x,y,z], d}
+  cam(frame = 'full', yaw = 0, pitch = 0.05, zoom = 1) {
+    const f = figs[0], h = f.height; let at = new THREE.Vector3(), d, fov = 30; f.root.updateMatrixWorld(true);
+    const span = figs.length > 1 ? figs.at(-1).root.position.x - f.root.position.x : 0;
+    if (frame === 'full') { at.set(0, h * 0.5, 0); const ext = Math.max(h * 1.12, (span + h * 0.7) / camera.aspect * 1.05, f.rig === 'quad' && figs.length === 1 ? h * 1.5 / camera.aspect : 0); d = ext / 2 / Math.tan(fov * Math.PI / 360); }
+    else if (frame === 'face' || frame === 'bust' || frame === 'eyes') {
+      const e = f.bones.eye_l.getWorldPosition(new THREE.Vector3()), e2 = f.bones.eye_r.getWorldPosition(new THREE.Vector3()); at = e.add(e2).multiplyScalar(0.5);
+      const fs = f.body.faceSize || h * 0.16; const k = frame === 'face' ? 1.25 : frame === 'eyes' ? 0.6 : 2.6; at.y -= fs * (frame === 'face' ? 0.12 : frame === 'bust' ? 0.55 : 0);
+      if (frame !== 'eyes') at.lerp(f.bones.head.getWorldPosition(new THREE.Vector3()).setY(at.y), f.rig === 'quad' ? 0.1 : 0.35);
+      d = fs * k / 2 / Math.tan(fov * Math.PI / 360) * 1.15;
+    } else { at.fromArray(frame.at); d = frame.d; fov = frame.fov || 30; }
+    d /= zoom; const a = yaw * Math.PI / 180; camera.fov = fov; camera.aspect = W / H; camera.updateProjectionMatrix();
+    camera.position.set(at.x + Math.sin(a) * d * Math.cos(pitch), at.y + Math.sin(pitch) * d, at.z + Math.cos(a) * d * Math.cos(pitch)); camera.lookAt(at);
+    const la = a - 0.75; sun.position.set(at.x + Math.sin(la) * 6, at.y + 5, at.z + Math.cos(la) * 6); sun.target.position.copy(at);
+    const r = Math.max(1.5, span * 0.7 + 1, h); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 20 }); sun.shadow.camera.updateProjectionMatrix();
+    back.position.set(at.x + Math.sin(a + 2.4) * 5, 4, at.z + Math.cos(a + 2.4) * 5);
+  },
+  draw() { for (const f of figs) f.update(0, { camera, dist: 0.5 }); renderer.render(scene, camera); return renderer.info.render.triangles; },
+  shot(type = 'image/jpeg') { S.draw(); return c.toDataURL(type, 0.9); },
+};
+if (Q.get('ref')) { await S.show(Q.get('ref').split(',')); S.cam(Q.get('frame') || 'full', +(Q.get('yaw') || 20)); S.draw(); }
+S.ready = true;
+</script>

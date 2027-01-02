@@ -3,7 +3,7 @@ import lines from './lines/eavesdrop.js';
 import * as K from './lib/kit.js';
 import { L, N, S, E, W, HERO, STEED, npc, prop, say, line, scene, shot, push, glide, rel, chase, two, up, off, P, mix, lerp, clamp, damp } from './lib/kit.js';
 import { fill, eavesdrop, barrage } from './lib/games.js';
-import { ROAD } from './stages/road.js';
+import { ROAD, MURK } from './stages/road.js';
 import { lattice } from './lib/ui.js';
 
 const CAM = { dist: 3.8, fov: 58 };
@@ -214,7 +214,7 @@ export default {
         for (const a of gs) a.run([0, 0, 30]);
         await g.fadeOut(0.25);
       });
-      await g.stage('bal-road');
+      await g.stage('bal-road'); g.light('golden', MURK);
       donkey = npc(g, STEED, ROAD[0]); donkey.turn(ROAD[1], true);
       shrek = g.hero(HERO, donkey.pos, { kit: 'rider' }); puss = npc(g, 'puss', donkey.pos);
       shrek.ride(donkey, 'saddle'); puss.ride(donkey, 'saddle2');
@@ -227,7 +227,7 @@ export default {
         onFire: () => { gm.play('cast'); g.sound('wand', { vol: 0.4 }); },
         onHit: n => { if (n === 1) B('flee2.1'); } });
       const r = await g.challenge('ride', { path: ROAD.slice(1), mount: donkey, speed: 15, width: 4.5, text: 'Flee the Fairy Godmother! Dodge her spells', obstacles: 9, look: 'hay', coins: 30, cam: { dist: 8, height: 2.6 },
-        onPoint: i => { if (i === 3) B('flee.3'); if (i === 8) B('flee2.2'); if (i === 12) { g.ambience('meadow'); side = -1; } },
+        onPoint: i => { if (i === 3) B('flee.3'); if (i === 7) g.light('golden', {}, 4); if (i === 8) B('flee2.2'); if (i === 12) { g.ambience('meadow'); side = -1; } },
         update: (s, dt) => {
           H.update(s, dt);
           // The Godmother swoops alongside, ahead enough to be seen.

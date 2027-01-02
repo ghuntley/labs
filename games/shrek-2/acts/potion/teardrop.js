@@ -27,12 +27,12 @@ export default chapter({
       cam(g, { pos: [3, 1.6, -1.5], look: [0, 1, 1.3], fov: 45 });
       await g.use(null, 'Pick up the cat');
       await g.cinema(async () => {
-        shrek.play('grab'); await g.wait(0.25); puss.ride(shrek, [0.25, 1.15, 0.85], { pose: 'hang', yaw: Math.PI });
+        shrek.play('grab'); await g.wait(0.25); puss.ride(shrek, [0.25, 1.15, 0.85], { pose: 'hang', yaw: 2.2 });
         await g.talk(['scruff.1'], { shots: ['two'] });
         await g.choose([{ text: 'Let Donkey decide', value: 'd' }, { text: 'Give him a little shake', value: 's' }], { prompt: 'What to do with the cat?' }).then(async v => { if (v === 's') { shrek.play('shove'); g.sound('meow'); g.shake(0.15); await g.wait(0.7); } });
         await g.talk(L('scruff', 2, 5), { shots: ['close', 'close', 'medium', 'close'] });
         g.music('none', { fade: 0.1 }); g.sound('sting_drama');
-        await g.talk(['scruff.6', 'scruff.7'], { shots: ['close', 'close'] });
+        await g.talk(['scruff.6', 'scruff.7'], { shots: ['close', 'close'], side: -1 });
         twoShot(g, shrek, donkey, { dist: 5, angle: -0.6 });
         puss.dismount(shrek.at(0.3, 0, 1.2)); puss.pos[1] = 0; g.sound('thud', { vol: 0.5 }); g.fx('land_dust', { pos: puss.pos, scale: 0.5 }); puss.play('land');
         shrek.emote('sad'); await g.wait(0.8);
@@ -126,24 +126,24 @@ export default chapter({
 
     { id: 'bubble', title: 'Leave a Message', film: [2208, 2241], stage: 'forest', variant: 'golden', async run(g) {
       const [shrek, donkey, puss] = trio(g, { held: { hand_r: 'card' } });
-      donkey.place([-3.5, 0, 8.5]); puss.place([-4.2, 0, 4.6]);
+      donkey.place([-3.5, 0, 3.6]); puss.place([-2.6, 0, 8]);
       const at = [1.5, 1.2, 6.5];
       g.music('fairy', { level: 0.5 });
       const bub = prop(g, 'bubble', 'bubble', shrek.at(0.2, 1.3, 0.7), { size: [2.6, 2.6, 2.6], scale: 0.05 });
       let gm;
       await g.cinema(async () => {
         faceAll([shrek, donkey, puss], at);
-        cam(g, { pos: [-8, 2.2, 10.5], look: [0, 1.8, 6.5], fov: 48 });
+        cam(g, { pos: [-5, 2.4, 13.5], look: [-0.5, 1.8, 6.5], fov: 48 });
         g.sound('magic'); g.fx('fairy_dust', { pos: bub.pos });
         await bub.to({ pos: [at[0], at[1] - 0.4, at[2]], scale: 1 }, 1.6, 'back');
         gm = fairy(g, [...at, yawTo(at, shrek.pos)], { fx: { ghost: 0.5, glow: 0.3 } }); g.fx('conjure', { actor: gm });
         shrek.hold(null); shrek.emote('awe');
-        cam(g, { pos: [-5.2, 2.3, 5.2], look: gm.chest, fov: 40, dur: 8, to: { pos: [-4.6, 2.3, 5.5] } });
+        cam(g, { pos: [-3.2, 2.6, 9.6], look: gm.chest, fov: 42, dur: 8, to: { pos: [-2.7, 2.6, 9.2] } });
         await g.talk(L('bubble', 1, 3), { cam: false });
       }, { keepCamera: true });
       await g.use(null, 'Pop the bubble');
       await g.cinema(async () => {
-        cam(g, { pos: [-7, 2, 11], look: [-1, 1.6, 6.5], fov: 48 });
+        cam(g, { pos: [-5, 2.2, 13], look: [-1, 1.6, 6.5], fov: 48 });
         g.fx('bubble_burst', { pos: gm.chest, scale: 1.5 }); g.fx('glitter', { pos: gm.chest }); g.sound('bubble_pop'); gm.remove(); bub.remove(); shrek.emote('neutral');
         await g.wait(0.8); face(shrek, donkey); g.music('adventure', { level: 0.6 });
         await g.talk(['bubble.4'], { shots: ['medium'] });

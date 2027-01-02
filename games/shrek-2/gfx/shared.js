@@ -46,6 +46,8 @@ vec3 s2Hash33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.y
 // Height fog shared by the post chain, the sky and any custom shader.
 // fog = (rgb, density), p = (base height, falloff per metre, max opacity, start distance)
 export const GLSL_FOG = /* glsl */`
+#ifndef S2_FOG
+#define S2_FOG
 float s2FogAmount(vec3 ro, vec3 rd, float dist, vec4 fog, vec4 p){
   float k = max(p.y, 1e-4);
   float d = max(dist - p.w, 0.);
@@ -58,6 +60,7 @@ vec3 s2FogColor(vec3 rd, vec3 fogc, vec3 sunc, vec3 sund){
   float s = max(dot(rd, sund), 0.);
   return fogc + sunc * (pow(s, 5.) * .5 + pow(s, 24.) * .7);
 }
+#endif
 `;
 
 export const FSQ_VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -77,7 +80,7 @@ export const toColor = (c, out = new THREE.Color()) => {
   if (typeof c === 'string' && /^\s*[\[(]?\s*[\d.]+\s*,/.test(c)) return toColor(c.replace(/[\[\]()]/g, '').split(',').map(Number), out);
   return out.set(c);
 };
-export const toVec3 = (v, out = new THREE.Vector3()) => (!v ? out : Array.isArray(v) ? out.set(v[0], v[1], v[2]) : out.set(v.x, v.y, v.z));
+export const toVec3 = (v, out = new THREE.Vector3()) => (!v ? out : ArrayBuffer.isView(v) || Array.isArray(v) ? (v.length === 2 ? out.set(v[0], 0, v[1]) : out.set(v[0], v[1], v[2])) : v.isObject3D ? v.getWorldPosition(out) : v.x === undefined && v.pos ? toVec3(v.pos, out) : out.set(v.x, v.y, v.z));
 
 // Loads library images, shrinking them for small tiers, and tracks what is in flight.
 export class Textures {
@@ -210,5 +213,5 @@ export function patchChunks(soft = 12) {
 
   // Practical lights fall off a little more gently up close, so a candle never burns a white hole in the wall beside it.
   C.lights_pars_begin = C.lights_pars_begin.replace('float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );',
-    'float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + 0.35 );');
+    'float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + 0.8 );');
 }

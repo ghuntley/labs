@@ -41,6 +41,8 @@ function bridge(g, v) {
   g.prop('bridge').state = v;
   const down = v > 0.95; g.world.enable('deck', down); g.world.enable('leaf', !down); g.world.enable('bank', !down);
 }
+// A point on the outer face of the drawbridge leaf, `d` metres from the hinge.
+function onLeaf(v, x, d, out = 0) { const t = (1 - v) * Math.PI / 2, o = 0.9 + out; return [x, d * Math.sin(t) - o * Math.cos(t), d * Math.cos(t) + o * Math.sin(t)]; }
 const lowerBridge = (g, v, dur) => { const b = g.prop('bridge'), a = b.state; g.sound('drawbridge'); return g.tween(dur, u => bridge(g, lerp(a, v, u)), 'in'); };
 // March Mongo up the field under fire.
 async function advance(g, M, Wl, to, text, o = {}) {
@@ -53,7 +55,7 @@ async function advance(g, M, Wl, to, text, o = {}) {
   F.end(); g.counter(null);
 }
 const fireball = (g, from, to, dur = 1.6, h = 14) => {
-  const b = prop(g, 'fb' + Math.floor(g.rand() * 1e6), 'fireball', from); const tr = g.emit('magic_trail', { pos: from, color: FIRE, scale: 4 });
+  const b = prop(g, 'fb' + Math.floor(g.rand() * 1e6), 'fireball', from, { data: { color: FIRE } }); const tr = g.emit('magic_trail', { pos: from, color: FIRE, scale: 4 });
   const st = g.every(() => tr.set({ pos: b.pos })); g.sound('fire_whoosh', { pos: from });
   return g.arc(b, to, dur, { height: h }).then(() => { st(); tr.stop(); b.remove(); });
 };
@@ -132,9 +134,9 @@ export default {
         onBeat: (i, hit) => { if (hit) { Wz.spin = 0.6; C.pulse(); } else { Wz.spin = 0.1; f.emote('disgust'); } if (i === 1) B('dance.1', 'dance.2'); } });
       await B.done(6);
       await g.cinema(async () => {
-        gm.mode = 'fixed'; gm.place([-8, 2.5, 23.5, N]); gm.idle('lie');
-        await glide(g, [-8, 6, 23.4], [-8, 4.5, 23.3], [-8, 2.5, 23.5], [-8, 2.5, 23.5], 1.5, { fov: 45 });
-        gm.idle('sing'); gm.place([-8, 2.5, 23.5, N]);
+        gm.mode = 'fixed'; gm.place([-8.1, 2.48, 24.2, N]); gm.idle('lie');
+        await glide(g, [-8, 6, 23.4], [-8, 4.8, 23.3], [-8.1, 2.5, 23.6], [-8.1, 2.5, 23.6], 1.5, { fov: 45 });
+        gm.idle('sing'); gm.place([-8.1, 2.48, 23.6, N]);
         shot(g, [-7, 3.6, 20], gm, { fov: 40 }); g.intensity(1); await say(g, 'dance.3', { move: 'point' });
         g.tween(0.8, u => C.set('show', 0.5 + u * 0.5)); g.emit('stage_lights', { pos: [0, 8, 24], size: [24, 8, 8] }); C.crowd.mood('dance');
         await glide(g, [0, 3, 4], [0, 6, -4], [0, 5, 24], [0, 6, 24], 2, { fov: 60 });
@@ -226,7 +228,7 @@ export default {
       const r = await g.timing({ action: 'dodge', label: 'Duck!', window: 1.6, slow: 0.35, retry: false });
       await g.cinema(async () => {
         say(g, 'advance.5'); M.s.play('duck', { dur: 1 }); M.gi.play('duck', { dur: 1 });
-        const pour = g.emit('milk_pour', { pos: [0, 21, 1], to: M.a.at(0, 20, 0), size: 5, scale: 5 }); const fall = prop(g, 'fall', 'milkfall', [0, 14, 5], { size: [5, 8, 5] });
+        const pour = g.emit('milk_pour', { pos: [0, 21, 1], to: M.a.at(0, 20, 0), size: 5, scale: 5 }); const fall = prop(g, 'fall', 'milkfall', [0, 13, 8], { size: [6, 11, 6], rot: [-0.75, 0, 0] });
         g.sound('splash_big'); g.sound('wave');
         shot(g, [24, 16, 30], [0, 14, 6], { fov: 55 });
         await g.wait(1.2); say(g, 'advance.6');
@@ -265,33 +267,33 @@ export default {
       shot(g, [22, 18, 30], [0, 12, 4], { fov: 55 });
       const B = K.banter(g); B('fall.1');
       await g.challenge('tug', { text: 'One more heave on the drawbridge!', label: 'Heave', start: 0.3, pull: 0.1, update: v => { g.prop('bridge').state = 0.2 + v * 0.25; } });
-      const arms = [-1, 1].map(sd => prop(g, 'arm' + sd, 'arm', [sd * 4, 12, 6], { visible: false }));
+      const arms = [-1, 1].map(sd => prop(g, 'arm' + sd, 'arm', [sd * 4, 12, 6], { visible: false, scale: 0.7 }));
       await g.cinema(async () => {
         B.stop(); const vat = g.prop('vat'); vat.to({ state: 1 }, 0.6);
         const pour = g.emit('milk_pour', { pos: [0, 21, 1], size: 5, scale: 5 }); g.sound('splash_big');
         shot(g, [28, 14, 36], [0, 10, 8], { fov: 58 }); await g.wait(0.8);
         g.sound('wood_break'); g.sound('crumble'); g.fx('crumbs', { pos: M.a.at(0, 16, 3), scale: 10 }); g.shake(0.7);
-        // Top of the half-open leaf.
-        const lip = [3.5, 12.5, 6.5];
+        // Top of the half-open leaf. The torn arms stay clamped to its edge.
+        bridge(g, 0.3); const lip = onLeaf(0.3, 2.5, 15.5, -0.4);
         s.dismount(lip); s.mode = 'fixed'; s.pos = M.a.at(3.5, 17.6, 0);
-        M.a.wear('armless'); arms.forEach(a => a.show());
+        M.a.wear('armless'); arms.forEach((a, i) => { const x = i ? 4.2 : -3.2; a.set({ visible: true, pos: [x, lip[1] - 3.2, lip[2] + 2.4], rot: [-Math.PI / 2 - 0.4, 0, 0] }); });
         say(g, 'fall2.1'); K.hop(g, s, lip, { dur: 0.9, height: 2, stay: true });
-        g.tween(3, u => { M.a.pitch = -u * 1.35; M.a.pos = [u * 10, lerp(-4, -7, u), lerp(9, 6, u)]; }, 'in');
+        g.tween(3, u => { M.a.yaw = lerp(N, Math.PI * 1.5, Math.min(1, u * 2)); M.a.pitch = -u * 1.4; M.a.pos = [u * 8, lerp(-4, -8, u), lerp(9, 8, u)]; }, 'in');
         pour.stop(); vat.to({ state: 0 }, 1);
         await g.wait(0.8); say(g, 'fall.2'); await g.wait(2.2);
-        g.fx('splash', { pos: [14, -5, 10], scale: 10 }); g.sound('splash_big'); g.shake(0.6); await g.wait(0.8);
+        g.fx('splash', { pos: [20, -5, 8], scale: 10 }); g.sound('splash_big'); g.shake(0.6); await g.wait(0.8);
       }, { keepCamera: true });
       // Climb the leaf while the guards pour.
       s.mode = 'fixed'; s.idle('climb'); arms.forEach(a => a.show(false)); bridge(g, 0.12);
-      const where = (x, y) => [x, 4 + y, 1.2 + (1 - y / 11) * 0.2 + y * 0.16];
+      const where = (x, y) => onLeaf(0.12, x, 4 + y, 0.35);
       s.place([...where(0, 0), N]);
       g.cam.drive((cam, dt) => { const want = [s.pos[0] * 0.6, s.pos[1] + 1.5, s.pos[2] + 9]; cam.pos = dt ? K.damp3(cam.pos, want, 6, dt) : want; cam.look = [s.pos[0] * 0.6, s.pos[1] + 2, s.pos[2]]; cam.fov = 58; });
       B('fall2.2', 'fall.3');
       await climb(g, { height: 11, width: 3.8, speed: 0.7, where, bar: 'Up the drawbridge', text: 'Climb with {move} or hold {act}. Dodge the scalding milk!',
         place: (x, y, mv) => { s.pos = where(x, y); s.yaw = N; s.speed = mv ? 2 : 0; },
-        onSpill: sp => { sp.e = g.emit('milk_pour', { pos: [sp.x, 20, 3], size: 2 }); g.fx('milk_splash', { pos: where(sp.x, s.pos[1] - 4), scale: 2 }); },
+        onSpill: sp => { sp.e = g.emit('milk_pour', { pos: onLeaf(0.12, sp.x, 17, 0.6), size: 2 }); g.fx('milk_splash', { pos: where(sp.x, s.pos[1] - 4), scale: 2 }); },
         onEnd: sp => sp.e?.stop(), onHit: () => { s.play('hit'); s.effect('wet', 1); } });
-      await g.cinema(async () => { s.idle('idle'); await K.hop(g, s, [2, 13, -1], { dur: 0.7, height: 1.5, stay: true }); });
+      await g.cinema(async () => { s.idle('idle'); await K.hop(g, s, [2, 13.5, -2], { dur: 0.7, height: 1.5, stay: true }); });
     } },
 
     { id: 'dip', title: 'Saved by a Rose', film: [4449, 4460], stage: 'bal-court', async run(g) {

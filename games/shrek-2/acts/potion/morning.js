@@ -23,13 +23,13 @@ export default chapter({
     { id: 'wake', title: 'Rude Awakening', film: [2292, 2313], stage: 'fiona-room', variant: 'morning', async run(g) {
       const R = room(g);
       const fiona = inBed(g.hero('fiona', R.bed_l, { control: 'none', cam: { dist: 3.4 } }), R.bed_l); fiona.emote('sleep');
-      const pup = g.spawn('puppy', [...offset(fiona.pos, fiona.yaw, 0.3, 0.25, -0.5), fiona.yaw + Math.PI], { mode: 'fixed' });
+      const pup = g.spawn('puppy', [...offset(fiona.pos, fiona.yaw, R.bedSide * 0.55, 0.05, -0.9), fiona.yaw + R.bedSide * 1.6], { mode: 'fixed' });
       g.music('home', { level: 0.3 });
       g.thing('diary')?.show(false);
       const dAt = clear(g, R.between(R.center, R.door, 0.5, 0.8), 0.3, 0);
       const diary = prop(g, 'dropped', 'diary', dAt, { size: [0.25, 0.06, 0.3] });
       await g.cinema(async () => {
-        cam(g, { pos: offset(fiona.eye, fiona.yaw, 0.9, 0.9, 1.3), look: fiona.eye, fov: 40, dur: 3, to: { pos: offset(fiona.eye, fiona.yaw, 0.7, 0.8, 1.0) } });
+        const hd = offset(R.bed_l, R.bed_l[3], 0, 0.3, -0.7); cam(g, { pos: offset(hd, R.bed_l[3], 0.3, 1.5, 1.5), look: hd, fov: 42, dur: 3, to: { pos: offset(hd, R.bed_l[3], 0.25, 1.3, 1.2) } });
         g.sound('bark', { vol: 0.4, rate: 1.3 }); await g.say('wake.1');
       }, { keepCamera: true });
       await wiggle(g, { text: 'Wake up! Wiggle {move}', label: 'Stir', bar: 'Awake', gain: 1.6, onShake: n => { if (g.rand.chance(0.3)) g.sound('bark', { vol: 0.4, rate: 1.4 }); } });
@@ -63,7 +63,7 @@ export default chapter({
       prop(g, 'rug2', 'rugroll', s2.at(0, 1.0, 0.45).concat(s2.yaw), { size: [1.2, 0.25, 0.25], data: { color: '#e8402a' } });
       const off = staff(g); g.music('kingdom', { level: 0.4 });
       await g.cinema(async () => {
-        cam(g, { pos: [0, 1.7, -6.5], look: [0, 1.5, -12], fov: 42, dur: 5, to: { pos: [0, 1.6, -8] } });
+        cam(g, { pos: [0, 1.7, -5.5], look: [0, 1.4, -12], fov: 50, dur: 5, to: { pos: [0, 1.6, -6.8] } });
         await g.say('carpets.1', { move: 'present' });
         await g.talk(L('carpets', 2, 4));
       });

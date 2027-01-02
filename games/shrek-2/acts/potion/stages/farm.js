@@ -56,5 +56,6 @@ export default {
     storm: { lighting: 'storm', ambience: 'storm', emitters: [{ fx: 'rain' }], env: { wind: [3, 0, 1.2] } },
     morning: { lighting: 'morning' },
   },
+  assets: ['assets/potion/farm.glb', 'assets/potion/nature.glb'],
   view: () => import('../view/farm.js'),
 };

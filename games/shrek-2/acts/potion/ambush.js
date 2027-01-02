@@ -125,7 +125,7 @@ export default chapter({
         shrek.place([-21, 0, 19.5]); donkey.place([-21, 0, 16.8]); shrek.turn(HEDGE, true); donkey.turn(HEDGE, true);
         cam(g, { pos: [-17.5, 2.2, 21.5], look: up(HEDGE, 1.5), fov: 45, dur: 3, to: { pos: [-18.5, 2, 21] } });
         await g.say('lost.7', { move: 'point' });
-        g.cam.frame(shrek, 'close', { from: donkey }); await g.say('lost.8', { move: 'facepalm' });
+        shrek.turn(donkey, true); g.cam.frame(shrek, 'close', { from: donkey }); await g.say('lost.8', { move: 'facepalm' });
       });
       off();
       // One more lap, for luck.
@@ -160,7 +160,7 @@ export default chapter({
       g.music('tension', { level: 0.3 });
       await g.cinema(async () => {
         donkey.leader = null; donkey.place([0.3, 0, 13.5, N]); shrek.walk([-0.8, 0, 8]); donkey.walk([1, 0, 8.5]);
-        cam(g, { pos: [8.6, 7.2, -8.6], look: shrek, fov: 32, track: true, dur: 3.5, to: { pos: [8.2, 7, -8.2], fov: 28 } });
+        cam(g, { pos: [6.6, 7.0, -7.6], look: shrek, fov: 32, track: true, dur: 3.5, to: { pos: [6.3, 6.9, -7.2], fov: 28 } });
         g.sound('purr'); await g.wait(3);
       });
       donkey.follow(shrek, { side: 1.6, gap: 1.2 });

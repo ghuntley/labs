@@ -5,13 +5,14 @@ import { L, N, S, E, W, T, HERO, STEED, npc, prop, shared, say, line, scene, sho
 import { temper, strike, fill, roam } from './lib/games.js';
 import * as U from './lib/ui.js';
 import { giant, smashables, GIANT } from './lib/giant.js';
+import { BAKE, INSIDE } from './stages/bakery.js';
 
 const CAFE = [24, 0, 20];
 
 function bakers(g) {
   const s = g.hero(HERO, 'hall', { cam: { dist: 5 } });
   const mm = npc(g, 'muffinman', 'vat_e'), gi = npc(g, 'gingy', 'perch', { mode: 'fixed' });
-  const crew = [npc(g, 'puss', [-5, 0, -20, 2.5], { pose: 'work' }), npc(g, 'pig', 'pig:horst', [6, 0, -19, -2.5], { pose: 'work' }), npc(g, 'pig2', 'pig:dieter', [7, 0, -17.5, -2], { pose: 'stir' }), npc(g, 'pinocchio', [-9, 0, -16, E], { pose: 'work' }), npc(g, 'wolf', [10, 0, -6.5, -2.4], { pose: 'arms_crossed' })];
+  const crew = [npc(g, 'puss', [-5, 0, -20, 2.5], { pose: 'work' }), npc(g, 'pig', 'pig:horst', [6, 0, -19, -2.5], { pose: 'work' }), npc(g, 'pig2', 'pig:dieter', [7, 0, -17.5, -2], { pose: 'stir' }), npc(g, 'pinocchio', [-9, 0, -16, E], { pose: 'work' }), npc(g, 'wolf', [11, 0, -6.5, -2.4], { pose: 'arms_crossed' })];
   return { s, mm, gi, crew };
 }
 // The gang thundering ahead of the giant.
@@ -31,9 +32,9 @@ export default {
       g.ambience('forest_dark'); g.music('scheme', { level: 0.4 });
       const s = g.hero(HERO, 'start', { kit: 'run' }), gi = npc(g, 'gingy', s.pos); gi.ride(s, 'shoulder_l');
       const [d, p] = K.pals(g, s, [STEED, 'puss']);
-      await g.cinema(async () => { await glide(g, [-6, 3.5, 26], [-2, 2.2, 24], [-3, 2.8, 20], [0, 4, 4], 3.5, { fov: 48 }); });
+      await g.cinema(async () => { await glide(g, [-4.4, 2.4, 25], [-3.6, 2.2, 26.5], [-4.8, 2.8, 21], [-2.6, 3.6, 15], 3.5, { fov: 52 }); });
       K.coins(g, [[0, 0, 25], [0, 0, 11]], 7, { kind: 'muffin' });
-      const offS = K.secret(g, [-7, 0, 14], 'Peek in the bread bin', 'Yesterday\'s specials', () => K.note(g, 'Day-old bin', 'Gingerbread seconds. One (1) slightly burnt cousin. Do not feed after midnight.'));
+      const offS = K.secret(g, [-7, 0, 12.5], 'Peek in the bread bin', 'Yesterday\'s specials', () => K.note(g, 'Day-old bin', 'Gingerbread seconds. One (1) slightly burnt cousin. Do not feed after midnight.'));
       await g.use('step', 'Knock', { text: 'Knock on the Muffin Man\'s door', r: 2 });
       offS();
       await g.cinema(async () => {
@@ -44,13 +45,13 @@ export default {
         shot(g, [0.9, 1.75, 9.4], mm, { fov: 42 }); await say(g, 'door.1', { move: 'present' });
         shot(g, s.at(-0.2, 1.9, 1.6), gi, { fov: 36 }); await say(g, 'door.2', { move: 'cheer' });
         g.music('tension', { level: 0.7 });
-        await glide(g, [-8, 2, 30], [-10, 3, 32], [0, 6, 0], [0, 12, -10], 2.5, { fov: 50 });
+        await glide(g, [-3.6, 1.8, 26.5], [-4.5, 2.4, 31], [-1.5, 4, 12], [1, 7, -4], 2.5, { fov: 52 });
         g.fx('lightning', { pos: [10, 40, -40], scale: 3 }); g.sound('thunder'); g.flash(0.8, [0.8, 0.85, 1]); await g.wait(1);
       });
     } },
 
     { id: 'bake', title: 'Bake Big', film: [4195, 4200], stage: 'bal-bakery', async run(g) {
-      g.light('forge'); g.prop('door').set({ state: 1 });
+      g.light(...INSIDE); g.prop('door').set({ state: 1 });
       const { s, mm, gi, crew } = bakers(g), dough = g.prop('dough'), spoon = g.prop('spoon'), tray = g.prop('tray'), oven = g.prop('oven');
       g.music('factory', { level: 0.6 });
       await g.cinema(async () => {
@@ -85,32 +86,32 @@ export default {
       const gd = prop(g, 'gd', 'gumdrop', s.pos, { scale: 0.3 }); const unglue = K.glue(g, gd, s, 0, 1, 0.7);
       await g.use('tray', 'Decorate', { text: 'Bring the gumdrops to the tray', r: 2.5 });
       unglue(); gd.remove(); s.idle('idle'); s.place([0, 0, -20.5, N]); g.setControl('none');
-      shot(g, [0, 8, -18.5], [0, 0.5, -23.5], { fov: 55, blend: 0.5 });
-      await strike(g, { n: 3, text: 'Press each gumdrop into place with {act}', label: 'Press', bar: 'Gumdrop', color: '#b060e0', onHit: k => { tray.to({ state: 0.5 + (k + 1) / 6 }, 0.3, 'back'); g.sound('boing', { rate: 1 + k * 0.2 }); g.fx('sparkle', { pos: [0, 1, -23 + k * 0.6 - 0.6], color: '#d080ff' }); } });
+      shot(g, [0, 10, -18.5], [0, 0.5, BAKE.tray], { fov: 58, blend: 0.5 });
+      await strike(g, { n: 3, text: 'Press each gumdrop into place with {act}', label: 'Press', bar: 'Gumdrop', color: '#b060e0', onHit: k => { tray.to({ state: 0.5 + (k + 1) / 6 }, 0.3, 'back'); g.sound('boing', { rate: 1 + k * 0.2 }); g.fx('sparkle', { pos: [BAKE.drops[k], 1.6, BAKE.tray], color: '#d080ff' }); } });
       await g.cinema(async () => {
         await line(g, 'bake.4', 'medium');
         shot(g, [-8, 5, -15], [0, 3, -26], { fov: 55 }); g.sound('gate'); await oven.to({ state: 1 }, 1);
-        g.sound('sizzle'); await tray.to({ pos: [0, 0.5, -29] }, 1.5); tray.show(false); await oven.to({ state: 0 }, 0.8); g.sound('thud');
+        g.world.enable('tray', false); g.sound('sizzle'); await tray.to({ pos: [0, 0, BAKE.oven - 3.6] }, 1.5); tray.show(false); await oven.to({ state: 0 }, 0.8); g.sound('thud');
       });
       g.setControl('free'); K.back(g);
       await g.use('bellows', 'Work the bellows', { text: 'Stoke the great oven', r: 2.5 });
       s.place('bellows'); g.setControl('none'); shot(g, [4, 4, -17], [6, 3, -26], { fov: 55, blend: 0.5 }); B('bake2.3');
       const heat = g.emit('embers', { pos: [0, 4, -26.5], size: 8 });
-      await temper(g, { text: 'Hold {act} to pump the bellows. Keep the heat just right.', label: 'Pump', bar: 'Oven heat', goal: 'Golden brown', update: (v, p) => { oven.data.heat = v; s.idle(g.input.down.act ? 'push' : 'idle'); } });
-      s.idle('idle'); heat.stop();
+      await temper(g, { text: 'Hold {act} to pump the bellows. Keep the heat just right.', label: 'Pump', bar: 'Oven heat', goal: 'Golden brown', update: (v, p) => { oven.data.heat = v; oven.data.pump = g.input.down.act ? 1 : 0; s.idle(g.input.down.act ? 'push' : 'idle'); } });
+      s.idle('idle'); heat.stop(); oven.data.pump = 0;
       await g.cinema(async () => {
-        g.music('none', { fade: 0.2 }); gi.place([0, 0.02, -21, N]); gi.mode = 'ground';
-        for (const a of [s, mm, ...crew]) { a.place(K.clear(g, [g.rand.range(-6, 6), 0, -19.5])); a.turn([0, 0, -30], true); }
-        shot(g, [0, 0.5, -19.8], [0, 4, -27], { fov: 60 });
+        g.music('none', { fade: 0.2 }); gi.place([0, 0.02, -20.2, N]); gi.mode = 'ground';
+        [s, mm, ...crew].forEach((a, i) => { a.place(K.clear(g, [(i % 2 ? 1 : -1) * (3 + (i >> 1) * 1.4), 0, -19.6 + (i % 3) * 0.5])); a.turn([0, 0, -30], true); });
+        shot(g, [0.6, 0.5, -19.2], [0, 4.5, -27], { fov: 62 });
         g.sound('rumble'); g.shake(0.5); await g.wait(1.2);
-        g.fx('lightning', { pos: [0, 14, -26], to: [0, 6, -27], scale: 2 }); g.sound('thunder'); g.flash(1, [0.8, 0.9, 1]);
+        g.fx('lightning', { pos: [0, 20, -24], to: [0, 11, -27], scale: 2 }); g.sound('thunder'); g.flash(1, [0.8, 0.9, 1]);
         oven.to({ state: 1 }, 0.6, 'out'); g.sound('explosion'); g.fx('steam_puff', { pos: [0, 4, -26], scale: 6 });
-        const m = npc(g, 'mongo', [0, -6, -25, S], { mode: 'fixed', size: 0.6 });
-        K.slide(g, m, [0, 0, -24], 3, { anim: false });
+        const m = npc(g, 'mongo', [0, 0, -31, S], { mode: 'fixed', size: 0.42 });
+        K.slide(g, m, [0, 0, -23.5], 3); g.tween(3, u => m.resize(lerp(0.42, 0.52, u)));
         g.music('rampage', { level: 0.8 });
-        shot(g, [0.5, 0.35, -21.9], gi, { fov: 40 }); gi.turn(S, true); gi.play('cheer');
+        shot(g, [0.5, 0.35, -21.2], gi, { fov: 40 }); gi.turn(S, true); gi.play('cheer');
         await say(g, 'bake.5');
-        shot(g, [3, 1, -12], [0, 9, -24], { fov: 60 }); m.play('roar'); g.sound('roar_giant'); g.shake(0.8); await g.wait(1.8);
+        shot(g, [6, 1.5, -11], [0, 6.5, -23.5], { fov: 62 }); m.play('roar'); g.sound('roar_giant'); g.shake(0.8); await g.wait(1.8);
         await g.fadeOut(0.4);
       });
     } },
@@ -119,7 +120,7 @@ export default {
       g.music('none');
       // Trembling teacups.
       const tab = prop(g, 'tab', 'cafetable', [9.5, 0, 112]);
-      const cups = [-0.25, 0.25].map((x, i) => prop(g, 'c' + i, 'teacup', [9.5 + x, 0.78, 112], { data: { fill: 0.8 } }));
+      const cups = [-0.25, 0.25].map((x, i) => prop(g, 'c' + i, 'teacup', [9.5 + x, 0.78, 112], { data: { fill: 0.8, coffee: true } }));
       const lady = K.sit(npc(g, 'lady', 'townswoman', [9.5, 0, 113, N]), null, 0.45, 'sit_table'), gent = K.sit(npc(g, 'gent', 'townsman', [9.5, 0, 111, S]), null, 0.45, 'sit_table');
       const M = giant(g, [0, 0, 190, N], { control: 'none' });
       const V = vanguard(g, [0, 0, 170, N]);
@@ -170,7 +171,7 @@ export default {
     { id: 'coffee', title: 'Distracted', film: [4225, 4238], stage: 'city', variant: 'night', async run(g) {
       g.music('rampage', { level: 0.5 });
       const M = giant(g, [0, 0, 48, N], { control: 'none' });
-      prop(g, 'cafe', 'cafe', [...CAFE, W]); const cup = prop(g, 'cup', 'bigcup', [CAFE[0] - 2, 9, CAFE[2], W]);
+      prop(g, 'cafe', 'cafe', [...CAFE, W]); const cup = prop(g, 'cup', 'bigcup', [CAFE[0] - 2, 9.3, CAFE[2], W]);
       vanguard(g, [-3, 0, -10, S]);
       // Wrestle the giant's attention back to the road. He wins.
       g.setControl('free');
