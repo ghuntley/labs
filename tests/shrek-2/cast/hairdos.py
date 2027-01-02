@@ -411,37 +411,6 @@ class Sculpt(Wig):
         return lerp(G, sk, np.broadcast_to(k, G.shape[:2])[..., None])
 
 
-def sculpt_gathered(fp, build, line=None, vol=0.014, target=(180, -30), part=0.0, seed=4, rows=18, cols=32, plen=0.5, mid=(78, 10), n=14, w=0.02, th=0.004, clumps=10, amp=0.003, spread=10, cards=0.4, ramp=24, S=None, lift=10, keep=0.0):
-    """`gathered` over a sculpted mass. build(clay, W) adds volume."""
-    W = Sculpt(fp, line or soft_line(), vol, seed, S); build(W.c, W)
-    e0 = float(W.line(0)); ta, te = target; patches = []
-    for s in (1, -1):
-        u = np.linspace(0, 1, cols); split = 0.36
-        f1 = np.clip(u / split, 0, 1); f2 = np.clip((u - split) / (1 - split), 0, 1)
-        src = np.where((u < split)[:, None], parting(s, (1 - f1) * plen, e0 - 2, 30, part), W.root(s * lerp(0, 170, f2 ** 1.1), -2))
-        ang = np.radians(lerp(5, 175, u)); dst = sdir(s * (ta - spread * np.sin(ang)), te + spread * np.cos(ang))
-        sa, se = sang(src); sa = np.abs(sa); da, de = sang(dst); da = np.abs(da)
-        # strands from the hairline run midway to the gather, lifted; those from the parting fan out over the side
-        va2 = lerp(sa, da, 0.5); ve2 = lerp(se, de, 0.5) + lift * (1 - f2) + (mid[1] - lerp(e0, te, 0.5)) * (1 - f2) ** 1.5
-        va1 = pchip([(0, 1), (0.4, 0.62), (1, 0)], f1); va1 = lerp(mid[0] * 0.9, 179.5, va1)
-        ve1 = pchip([(0, 40), (0.4, 55), (1, mid[1] + lift)], f1)
-        va = np.where(u < split, va1, va2 + (mid[0] * 0.9 - 90) * (1 - f2)); ve = np.where(u < split, ve1, ve2)
-        va = gaussian_filter(va, 1.0, mode='nearest'); ve = gaussian_filter(ve, 1.0, mode='nearest'); va[0] = 179.5
-        Dg = path3(src, sdir(s * va, ve), dst, rows, 1.2)
-        t = (np.linspace(0, 1, rows) ** 1.2)[:, None]
-        G = W.lay(W.hit(W.S.c, Dg), 3)
-        G[:, 0, 0] = -s * 0.003 if not part else np.where(t[:, 0] > 0.3, -s * 0.003, G[:, 0, 0])
-        G[0, u < split, 0] -= s * 0.004
-        G = W.feather(G, ramp, 0.003, keep=(sstep(0.03, 0.35, t) * keep * sstep(0.75, 0.45, u)[None]) if keep else None)
-        G = W.embed(G, t, 0.10, 0.0, 0.45)
-        G = lerp(G, W.S.c + dst * (W.skull(dst) + 0.012)[:, None], (sstep(0.65, 1.0, t) * 0.8)[..., None])
-        p = W.sheet(G, sink=(0.002, 0.004), clumps=clumps, amp=amp, t01=(0.0, 0.9), side=(0.0, 0.002))
-        W.comb(p, n, w, th, t=(0.10, 0.93), u=(0.05, 0.8), jit=(0.2, 0.1), cards=cards, rows=12, taper=(0.3, 1.0, 0.3))
-        patches.append(p)
-    d = sdir(ta, te)
-    return W, W.S.c + d * (W.skull(d) + 0.012), patches
-
-
 def sculpt_falling(fp, build, hem, line=None, vol=0.014, part=0.0, seed=3, rows=20, cols=36, open_=60, n=16, w=0.02, th=0.005, clumps=10, amp=0.004, cards=0.45, over=0.015, rag=0.008, S=None, shape=None, lip=0.014, tuck=1.0, groove=0.2):
     """Parted hair over a sculpted mass, ending at hem(u)->y. open_ may be f(t)->az of the front edge."""
     W = Sculpt(fp, line or soft_line(), vol, seed, S); build(W.c, W)
@@ -548,39 +517,6 @@ def tousled(fp, build, line=None, vol=0.012, seed=3, crown=(180, 60), rows=14, c
     return W, p
 
 
-# ====================================================================== guided masses
-def guided(fp, build, guides, line=None, vol=0.014, seed=5, rows=22, cols=30, n=12, w=0.02, th=0.003, clumps=9, amp=0.003, cards=0.35,
-           root_ramp=0.12, root_k=0.8, end_ramp=0.0, end_k=0.0, lip=0.012, sidelip=(0.012, 0.0), tuck=0.3, shape=None, S=None, lay=3, t01=(0.0, 0.85),
-           comb=None, sink=(0.002, 0.003), over=0.0, W=None, close_back=True):
-    """Parted hair laid over a sculpted mass along hand-placed guide strands.
-    guides: list of strands for the left side, front to back; each a list of (az, h) keys where h>0 is
-    arc length above the skull centre (0.1 = 57 degrees) and h<0 is depth below it."""
-    if W is None: W = Sculpt(fp, line or soft_line(), vol, seed, S); build(W.c, W)
-    K_ = np.array([curve(np.array([(a * 0.0016, h) for a, h in g], float), 30) for g in guides])
-    Q = np.swapaxes(PchipInterpolator(np.linspace(0, 1, len(K_)), K_, axis=0)(np.linspace(0, 1, cols)), 0, 1)   # 30, cols, 2
-    az, hh = Q[..., 0] / 0.0016, Q[..., 1]
-    t = np.linspace(0, 1, rows)[:, None]; u = np.linspace(0, 1, cols)[None]
-    patches = []
-    for s in (1, -1):
-        G = W.surf(s * az, hh); G = np.stack([resample(G[:, j], rows) for j in range(cols)], 1)
-        if lay: G = W.lay(G, lay)
-        if close_back: G[:, -1, 0] = -s * 0.004
-        G[0, :, 0] = np.where(np.abs(G[0, :, 0]) < 0.012, -s * 0.004, G[0, :, 0])
-        def down(G, k):
-            O = np.stack([0 * G[..., 0], np.minimum(G[..., 1], W.S.c[1]), np.full(G.shape[:2], W.S.c[2])], -1)
-            sk = W.S.c + norm(G - W.S.c) * (W.skull(G - W.S.c) - 0.003)[..., None]
-            return lerp(G, sk, np.broadcast_to(k, G.shape[:2])[..., None])
-        if root_k: G = down(G, (1 - sstep(0, root_ramp, t)) * root_k)
-        if end_k: G = down(G, sstep(1 - end_ramp, 1, t) * end_k)
-        if tuck: G = down(G, (1 - sstep(0, 0.12, u)) * (1 - sstep(0.1, tuck, t)) * 0.8)
-        if shape is not None: G = shape(s, u, t, G, W)
-        sl = (sidelip[0] * sstep(0.05, 0.35, t[:, 0]) + 0.001, sidelip[1])
-        p = W.sheet(G, sink=sink, clumps=clumps, amp=amp, lip=lip, sidelip=sl, t01=t01, out=W.S.c + A(0, -0.02, 0), side=(0.002, 0))
-        if n: W.comb(p, n, w, th, **{**dict(t=(0.10, 0.95), u=(0.04, 0.92), jit=(0.25, 0.1), cards=cards, rows=13, taper=(0.25, 1.0, 0.25), drift=0.03, over=over), **(comb or {})})
-        patches.append(p)
-    return W, patches
-
-
 def framed(fp, build, line=None, vol=0.016, open_=60, drop=-0.075, gather=-0.065, rows=24, cols=32, n=12, w=0.02, th=0.0035,
            clumps=9, amp=0.0035, cards=0.35, seed=5, lip=0.016, pull=0.8, S=None, sweep_=25, shape=None, tuck=1.0, groove=0.2):
     """Centre-parted hair that falls in full curtains beside the face and is gathered at the nape.
@@ -628,16 +564,6 @@ def dome(W, off=0.008, el0=30):
     az = np.linspace(-180, 180, 24, endpoint=False)[None]; t = np.linspace(0, 1, 7)[:, None]
     e = np.maximum(W.line(az) + 8, el0); D = sdir(az + 0 * t, lerp(e, 88, t))
     return W.sheet(W.S.c + D * (W.skull(D) + off * sstep(0, 0.3, t) - 0.002)[..., None], True, sink=(0, 0), clumps=12, amp=0.001, t01=(0.1, 0.3))
-
-
-def undercap(W, a0=60, lo=-0.07, hi=10, off=0.006, rows=8, cols=24):
-    """A dark inner layer behind hanging hair, so the scalp never shows through."""
-    az = np.linspace(a0, 360 - a0, cols)[None]; t = np.linspace(0, 1, rows)[:, None]
-    h = lerp(W.h_of(hi), lo, t) + 0 * az
-    O, D = W.spine(az + 0 * t, h)
-    r = W.fp.h.clay.cast(O.reshape(-1, 3), D.reshape(-1, 3), 0.4, mode=2).reshape(h.shape)
-    r = np.maximum.accumulate(r, 0) + off - 0.012 * sstep(0.6, 1, t)
-    return W.sheet(O + D * r[..., None], sink=(0.004, 0.0), clumps=8, amp=0.001, t01=(0.05, 0.1), side=(0.004, 0.004))
 
 
 def bouffant(fp, secs, line=None, vol=0.010, seed=2, rows=22, cols=56, twist=25, n=22, w=0.02, th=0.003, clumps=22, amp=0.002, blend=0.04, extra=None, S=None, ramp=0.16, pole=None):

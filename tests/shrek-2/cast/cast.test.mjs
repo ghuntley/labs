@@ -124,3 +124,42 @@ test('a look that was not preloaded still builds', async () => {
   const c2 = await createCast(R); const f = c2.create(refs[0]); assert.ok(f.bones.hips); await c2.ready(); await null; assert.ok(f.loaded);
   f.dispose(); c2.trim(); c2.trim(); c2.trim(); assert.deepEqual(c2.lib.stats(), {});
 });
+
+test('every cast look exists', () => {
+  for (const [id, def] of Object.entries(CHARACTERS)) if (def.owner === 'cast') for (const l of def.looks) assert.ok(LOOKS[`${id}:${l}`], `${id}:${l}`);
+});
+
+test('wings flutter, wider in flight', () => {
+  const f = cast.create('godmother:blue', { seed: 1 }), w = f.helpers.wing_l; assert.ok(w && f.helpers.wing_r);
+  const a = { char: 'godmother', pos: [0, 0, 0], mode: 'ground', pose: 'idle', speed: 0 }, ctx = { g: { actors: new Map([[1, a]]) } };
+  const swing = () => { let lo = 9, hi = -9; for (let i = 0; i < 120; i++) { f.update(1 / 60, ctx); if (i > 60) { lo = Math.min(lo, w.rotation.y); hi = Math.max(hi, w.rotation.y); } } return hi - lo; };
+  const idle = swing(); a.mode = 'fly'; const fly = swing();
+  assert.ok(idle > 0.05 && fly > idle * 1.5, `${idle} ${fly}`);
+  f.dispose();
+});
+
+test('long skirts tent over a stride and lie on the lap', () => {
+  const f = cast.create('fiona:human', { seed: 1 }), G = f.motion.gown; assert.ok(G);
+  const pitch = c => { const v = new THREE.Vector3(0, -1, 0).applyQuaternion(c.root.quaternion); return Math.atan2(v.z, -v.y); };
+  const front = G.cs.reduce((a, b) => (b.fw > a.fw ? b : a)), back = G.cs.reduce((a, b) => (b.fw < a.fw ? b : a));
+  f.forceSim = true;
+  f.bones.thigh_l.rotation.x = -1; f.bones.thigh_r.rotation.x = 0.5;
+  for (let i = 0; i < 30; i++) f.update(1 / 30, {});
+  assert.ok(pitch(front) > 0.5 && pitch(back) < -0.1, `stride ${pitch(front)} ${pitch(back)}`);
+  for (const s of ['l', 'r']) { f.bones['thigh_' + s].rotation.x = -1.5; f.bones['shin_' + s].rotation.x = 1.5; }
+  for (let i = 0; i < 30; i++) f.update(1 / 30, {});
+  assert.ok(pitch(front) > 1.2, `lap ${pitch(front)}`);
+  const v = new THREE.Vector3(0, -1, 0).applyQuaternion(front.root.quaternion.clone().multiply(front.links[front.knee].bone.quaternion));
+  assert.ok(v.y < -0.8, 'hem falls from the knee');
+  f.dispose();
+});
+
+test('knees stay inside long skirts and come out for kicks', () => {
+  const f = cast.create('fiona:ogre', { seed: 1 }), knee = f.skeleton.bones.find(b => b.name === 'tuck_shin_l'); assert.ok(knee);
+  const gap = () => { f.update(1 / 30, {}); f.root.updateMatrixWorld(true); return knee.getWorldPosition(new THREE.Vector3()).distanceTo(f.bones.shin_l.getWorldPosition(new THREE.Vector3())); };
+  for (const s of ['l', 'r']) { f.bones['thigh_' + s].rotation.x = -1.5; f.bones['shin_' + s].rotation.x = 1.5; }
+  assert.ok(gap() > 0.1, 'seated knee is drawn in');
+  f.bones.thigh_r.rotation.x = 0; f.bones.shin_r.rotation.x = 0; f.bones.thigh_l.rotation.x = -1.9; f.bones.shin_l.rotation.x = 0.1;
+  assert.ok(gap() < 1e-3, 'kicking knee follows the leg');
+  f.dispose();
+});

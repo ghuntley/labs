@@ -84,12 +84,20 @@ class Skel:
         E = np.exp(-(Dm - Dm.min(1, keepdims=True)) / sf)
         for j, (_, b, _) in enumerate(cols): W[:, b] += E[:, j]
         W /= W.sum(1, keepdims=True)
-        if it: W = m.smoothed(it, 0.5, 0, None, W)
+        if it:
+            # smooth over welded topology so uv seams cannot open
+            q = np.round(m.v / 1e-5).astype(np.int64); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+            if len(first) < len(m.v): W = Mesh(m.v[first], inv[m.f]).smoothed(it, 0.5, 0, None, W[first])[inv]
+            else: W = m.smoothed(it, 0.5, 0, None, W)
         m.w = (W / W.sum(1, keepdims=True)).astype(np.float32); return m
 
     def transfer(self, m, src, it=0, bvh=None):
         bvh = bvh or src.bvh(); W = bvh.transfer(self.fit(src.w), m.v)
-        if it: W = m.smoothed(it, 0.5, 0, None, W)
+        if it:
+            # smooth over welded topology so uv seams cannot open
+            q = np.round(m.v / 1e-5).astype(np.int64); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+            if len(first) < len(m.v): W = Mesh(m.v[first], inv[m.f]).smoothed(it, 0.5, 0, None, W[first])[inv]
+            else: W = m.smoothed(it, 0.5, 0, None, W)
         m.w = (W / np.maximum(W.sum(1, keepdims=True), 1e-9)).astype(np.float32); return m
 
     def mixw(self, m, bone, f):

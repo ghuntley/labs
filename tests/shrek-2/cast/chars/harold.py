@@ -97,7 +97,7 @@ def tunic(o, sleeves=True, trim_=True):
 
 
 def hose(o, col='#8a94a8'):
-    o.legs(fabric(col, 'knit', extra=[stripes(shade_of(col, 0.8), 0.03, 0.4, 0, 0.6), folds(0.002, 60, (0, 1, 0.3), 3, 3, 0.06)]), gap=0.003)
+    o.legs(fabric(col, 'knit', extra=[stripes(shade_of(col, 0.8), 0.03, 0.4, 0, 0.6), folds(0.002, 60, (0, 1, 0.3), 3, 3, 0.06)]), gap=0.003, fold=0)
 
 
 def royal(o):
@@ -124,7 +124,8 @@ def cloak(o):
     k = o.k
     o.top(coat, 0.1, neck=o.high(0.02), gap=0.024, opening=lambda t: 0.24, hang=1.0, thick=0.008, hem=True, name='coat',
           sleeves=o.sleeve(0.95, lambda t: (0.004 + 0.03 * t ** 2) * k, fold=0.004, rows=12))
-    Gc = skirt_grid(c, o.Y(0.3), 0.14, 0.16, 48, 16, 0.045, 11, 0.03, back=0.05)
+    Gc = skirt_grid(c, o.Y(0.36), 0.14, 0.16, 48, 16, 0.045, 11, 0.03, back=0.05)
+    Gc = Gc - outward(Gc, float(Gc[0, :, 2].mean())) * (0.03 * sstep(0.25, 0.0, np.linspace(0, 1, 16)))[:, None, None]
     r = gown_rig(o, Gc, 0.9, 0.8, 'skirt', 8, back=0.3); o.lk.meta['colliders'] = leg_colliders(o.b, 1.05)
     overskirt(o, mat, Gc, r, 0.22, 0.55, off=0.0, flare=0.03, pw=1.0, famp=0.02, inner=0.6, name='cloak')
     capelet(o, mat, 0.20, 0.03, 0.07, 0.12)
