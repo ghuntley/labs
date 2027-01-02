@@ -282,3 +282,27 @@ test('art stays within its download budget', () => {
   const size = d => readdirSync(new URL('assets/' + d, root), { withFileTypes: true }).reduce((s, e) => s + (e.isDirectory() ? size(d + e.name + '/') : statSync(new URL(`assets/${d}${e.name}`, root)).size), 0);
   assert.ok(size('world/') + size('cast/') + size('course/') < 130e6);
 });
+
+test('steam, fire, weather and holograms build on every tier', async () => {
+  const { airLight, airLevel } = await import('../../games/neuromancer/js/gfx/world/air.js');
+  const { hologram } = await import('../../games/neuromancer/js/gfx/world/holo.js');
+  const { rng } = await import('../../games/neuromancer/core/util.js');
+  for (const [id, v, tier] of [['bunker', '', 'min'], ['alley', '', 'low'], ['garden', 'clinic', 'min']]) {
+    const R = stub(tier), K = await buildWorldSet(R, id, v);
+    for (const [x, y, z] of [...K.steam, ...K.fires, [0, 1, 0]]) {
+      const L = airLight(K.W, x, y + 0.5, z);
+      assert.ok([...L.amb, ...L.key, ...L.dir].every(c => Number.isFinite(c)) && L.amb.every(c => c >= 0), id);
+    }
+    assert.ok(airLevel(K.W) > 0);
+    let n = 0; K.group.traverse(o => { if (o.geometry?.isInstancedBufferGeometry) { n++; assert.ok(o.geometry.instanceCount > 0); for (const a of Object.values(o.geometry.attributes)) assert.ok(a.array.every(Number.isFinite), id); } });
+    assert.ok(n > 0, id);
+    for (const f of K.ticks) f(1, 0.016, R.cam.position);
+    K.dispose();
+  }
+  stub('min');
+  for (const shape of ['fish', 'knot', 'dna', 'castle', 'city', 'ball', 'spindle', 'horror', 'ruins']) {
+    const o = hologram({ shape, s: 1 }, rng(3));
+    assert.ok(o.geometry.attributes.position.array.every(Number.isFinite) && o.geometry.attributes.normal.array.every(Number.isFinite), shape);
+  }
+  assert.deepEqual(missing, []);
+});

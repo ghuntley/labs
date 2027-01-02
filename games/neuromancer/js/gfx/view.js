@@ -363,8 +363,6 @@ export class View {
       const K = this.K, wdt = S.freeze > 0 ? 0 : S.slow > 0 ? dt * 0.3 : dt;
       K.calm = o.flash;
       for (const f of K.ticks) f(this.t, wdt, R.cam.position);
-      this.steamT = (this.steamT || 0) - wdt;
-      if (this.steamT <= 0) { this.steamT = 0.25; for (const s of K.steam) if (Math.hypot(s[0] - R.cam.position.x, s[2] - R.cam.position.z) < 40) this.fx.smoke(s[0], s[1], s[2], '#a0a0a8', { n: 1, sp: 0.3, dir: [0, 1, 0], spread: 0.4, life: 2.5, s: 0.25, s1: 1.3, a: 0.16, g: 0.3 }); for (const s of K.fires) this.fx.burst(s[0], s[1], s[2], '#ff7020', { n: 2, sp: 0.6, dir: [0, 1, 0], spread: 0.5, s: 0.03, g: 0.5, life: 1 }); }
       this.updateCrowd(wdt);
       (this.bodies ||= []).length = 0;
       if (g && this.mode === 'play') this.drawGame(wdt, dt); else this.menuCam(dt);
