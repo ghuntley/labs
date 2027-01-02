@@ -26,7 +26,8 @@ try {
           await C.V.R.ready?.();
           const t = s.t ?? 0.2; if (t > 0.05) await C.seek(t - 1 / 30, Math.min(t, 4));
           await C.step(1 / 30); await C.V.R.ready?.(); await C.step(1 / 60);
-          return { name: s.name, info: C.info() };
+          const info = C.info(); await C.settle?.();
+          return { name: s.name, info };
         }, i);
         const f = join(out, `${n}${r.name ? '-' + r.name : count > 1 ? '-' + i : ''}.jpg`);
         await p.screenshot({ path: f, quality: 88 });

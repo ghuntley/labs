@@ -200,7 +200,7 @@ export function createWater(R, d = {}, home) {
       }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.position.set(cx, y, cz); mesh.name = 'water:' + kind;
   if (d.yaw) mesh.rotation.y = d.yaw;
-  mesh.frustumCulled = !infinite; mesh.renderOrder = transparent ? -5 : 0; mesh.userData.s3skip = true; mesh.receiveShadow = false;
+  mesh.frustumCulled = !infinite; mesh.renderOrder = transparent ? -5 : 0; mesh.userData.s3skip = true; mat.userData.reactive = false; mesh.receiveShadow = false;
   (d.parent || home).add(mesh);
   let mirror = null;
   const wantRefl = d.reflect ?? (kind === 'pond' || kind === 'river' || (kind === 'sea' && R.q.detail >= 3));
@@ -262,7 +262,7 @@ export function createReflector(R, d = {}, home) {
     const g = d.round || d.shape === 'circle' || d.shape === 'ellipse' ? new THREE.CircleGeometry(0.5, 48).scale(w, h, 1) : new THREE.PlaneGeometry(w, h);
     obj = new THREE.Mesh(g); own = true; obj.position.fromArray(d.pos || [0, 1, 0]);
     if (d.normal) obj.quaternion.setFromUnitVectors(n, new THREE.Vector3(...d.normal).normalize()); else obj.rotation.y = d.yaw || 0;
-    (d.parent || home).add(obj);
+  (d.parent || home).add(obj);
   }
   const strength = d.strength ?? (own ? 1 : 0.5), tint = col(d.tint || d.color || '#e8eef0');
   const prevMat = obj.material;
@@ -283,6 +283,7 @@ export function createReflector(R, d = {}, home) {
           gl_FragColor = vec4(applyFog(r * (.94 + .08 * sm), vW), uK.z > .5 ? sat(uK.x * F * (.8 + .4 * sm)) : 1.); }` });
   } else if (own) mat = R.material('mirror', { tint: d.tint });
   let overlay = null;
+  if (mat?.isShaderMaterial) mat.userData.reactive = false;
   if (mat) { if (own) obj.material = mat; else { overlay = new THREE.Mesh(obj.geometry, mat); overlay.renderOrder = 1; overlay.userData.s3skip = true; obj.add(overlay); } }
   obj.userData.s3skip = own || obj.userData.s3skip;
   const H = { object: obj, mirror, p, n, frame, hide: overlay || obj,
@@ -356,20 +357,21 @@ export function createVolume(R, d = {}, home) {
     const a = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) a.set(glow ? [0, 0, 0, s[0] / 2] : [(r() - 0.5) * s[0] * 0.7, (r() - 0.5) * s[1] * 0.4, (r() - 0.5) * s[2] * 0.7, Math.max(s[0], s[2]) * (0.25 + r() * 0.15)], i * 4);
     geo.setAttribute('aI', new THREE.InstancedBufferAttribute(a, 4)); geo.instanceCount = n;
-    u.uAsp = U(glow ? 1 : Math.min(1, (s[1] / Math.max(s[0], s[2])) * 1.6 + 0.15)); u.uAmb = G.uAmb; u.uSunC = G.uSunC;
+    u.uAsp = U(glow ? 1 : Math.min(1, (s[1] / Math.max(s[0], s[2])) * 1.6 + 0.15)); u.uAmb = G.uAmb; u.uSunC = G.uSunC; u.uMist = G.uMist;
     mat = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending,
       vertexShader: `attribute vec4 aI; uniform float uAsp, uTime; varying vec2 vUv; varying vec3 vW; varying float vS;
         void main(){ vUv = position.xy; vS = aI.x * .13 + aI.z * .07; vec3 c = (modelMatrix * vec4(aI.xyz, 1.)).xyz; c.x += sin(uTime * .1 + vS * 9.) * aI.w * .1;
           vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${glow ? 'vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])' : 'vec3(0, 1, 0)'};
           vW = c + rt * position.x * aI.w + up * position.y * aI.w * uAsp; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
-      fragmentShader: COMMON + FOG + `uniform vec3 uCol, uAmb, uSunC; uniform float uI, uTime; uniform sampler2D tNoise; varying vec2 vUv; varying vec3 vW; varying float vS;
+      fragmentShader: COMMON + FOG + `uniform vec3 uCol, uAmb, uSunC, uMist; uniform float uI, uTime; uniform sampler2D tNoise; varying vec2 vUv; varying vec3 vW; varying float vS;
         void main(){ float r = length(vUv); float m = 1. - smoothstep(.1, 1., r);
           ${glow ? 'gl_FragColor = vec4(uCol * m * m * m * uI * .5, 1.);' : `float n = texture2D(tNoise, vUv * .35 + vS + vec2(uTime * .01, 0.)).r * .65 + texture2D(tNoise, vUv * .9 - vS - uTime * .013).g * .35;
           float near = smoothstep(1., 6., length(cameraPosition - vW));
-          vec3 c = uCol * (uAmb * 1.2 + uSunC * .12 + uFogC * .5);
-          gl_FragColor = vec4(applyFog(c, vW), sat(m * smoothstep(.25, .75, n) * .35 * uI) * near);`} }` });
+          vec3 c = uCol * (uAmb * 1.2 + uSunC * .12 + uFogC * .5) * uMist.y;
+          gl_FragColor = vec4(applyFog(c, vW), sat(m * smoothstep(.25, .75, n) * .35 * uI * uMist.x) * near);`} }` });
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 4; obj.add(m);
   }
+  mat.userData.reactive = !!d.reactive;
   (d.parent || home).add(obj);
   const H = { object: obj, type,
     get intensity() { return u.uI.value; }, set intensity(v) { u.uI.value = v; },

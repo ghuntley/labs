@@ -1,6 +1,6 @@
 // Building blocks shared by one-shot effects and emitters.
 import { S } from './atlas.js';
-import { STRETCH, FLAT, AXIS, UPRIGHT } from './particles.js';
+import { STRETCH, FLAT, AXIS, UPRIGHT, WAVE, GUST, PRESSURE } from './particles.js';
 import { rgb } from '../gfx/looks.js';
 import { TUNE, PAL, scaled, boltPath } from './tuning.js';
 import { rng } from '../core/math.js';
@@ -21,7 +21,7 @@ export const basis = d => { const u = norm(cross(d, Math.abs(d[1]) > 0.95 ? [1, 
 
 export function makeKit(F) {
   const K = F.K = { S, C, mix, WHITE, TAU };
-  K.reseed = s => { K.r = rng(s); };
+  K.reseed = s => { K.r = rng(s); K.forget?.(); };
   K.reseed(11);
   const r = (a = 0, b = 1) => a + (b - a) * K.r();
   K.rr = r; K.pick = l => l[Math.floor(K.r() * l.length)];
@@ -44,7 +44,28 @@ export function makeKit(F) {
   // ---- primitives
   K.glow = (p, col, s, life = 0.3, k = 2, a = 1) => { const q = K.sp('glow', p, life).s(s, s * 1.3).c(col, k); q.add = 1; q.a = a; q.fin = 0; q.fout = 1; q.pull = 0.5; return q; };
   K.flash = (p, col, s, life = 0.2, cell = 'flare', k = 3) => { const q = K.sp(cell, p, life).s(s, s * 1.4).c(col, k * (0.5 + 0.5 * F.flashK)); q.add = 1; q.fin = 0; q.fout = 0.8; q.rot = r(0, TAU); q.pull = 0.6; return q; };
-  K.ring = (p, col, s0, s1, life = 0.4, n = null, cell = 'ring', k = 1.5) => { const q = K.sp(cell, p, life).s(s0, s1).c(col, k); q.add = 0.75; q.fin = 0; q.fout = 0.8; if (n) q.axis(FLAT, n[0], n[1], n[2]); else q.pull = 0.5; return q; };
+  K.ring = (p, col, s0, s1, life = 0.4, n = null, cell = 'ring', k = 1.5) => {
+    // a wide ring drawn from a sprite turns into a broad glowing band, so wide ones get a thin front
+    if (s1 > TUNE.bigRingM && (cell === 'shock' || cell === 'ring')) { const q = K.wave(p, col, s0, s1, life, n, WAVE, Math.min(k, TUNE.bigRingGain)); q.a = TUNE.bigRingAlpha; return q; }
+    const q = K.sp(cell, p, life).s(s0, s1).c(col, k); q.add = 0.75; q.fin = 0; q.fout = 0.8; if (n) q.axis(FLAT, n[0], n[1], n[2]); else q.pull = 0.5; return q;
+  };
+  // A front spreading from s0 to s1 metres. kind: WAVE thin line, GUST swept dust, PRESSURE soft arcs of air.
+  K.WAVE = WAVE; K.GUST = GUST; K.PRESSURE = PRESSURE;
+  K.wave = (p, col, s0, s1, life, n, kind = WAVE, k = 1) => {
+    const q = (kind === GUST ? K.bk : K.sp)('shock', p, life).s(s0, s1 * 1.08).c(col, k);
+    q.wave = kind; q.rot = r(0, TAU); q.fin = 0; q.fout = 0.6;
+    if (kind === GUST) { q.lit = 1; q.fin = 0.08; } else q.add = 0.5;
+    if (n) q.axis(FLAT, n[0], n[1], n[2]); else q.pull = 0.5;
+    return q;
+  };
+  // 1 for a lone hit, less for each further hit landing close by at the same moment.
+  const recent = []; K.forget = () => { recent.length = 0; };
+  K.crowd = p => {
+    for (let i = recent.length - 1; i >= 0; i--) if (F.time - recent[i][3] > TUNE.hitCrowdSec || recent[i][3] > F.time) recent.splice(i, 1);
+    let n = 0; for (const h of recent) if (Math.hypot(h[0] - p[0], h[2] - p[2]) < TUNE.hitCrowdM) n++;
+    recent.push([p[0], p[1], p[2], F.time]);
+    return 1 / (1 + n * 0.35);
+  };
   K.puff = (p, col, s0, s1, life = 1, a = 0.6) => { const q = K.bk(S.puff0 + ((K.r() * 4) | 0), p, life).s(s0, s1).c(col, r(0.85, 1.1)); q.a = a; q.lit = 1; q.rot = r(0, TAU); q.spin = r(-0.8, 0.8); q.ero = 0.6; q.drag = 2.5; q.fin = 0.1; q.fout = 0.6; return q; };
   K.flame = (p, col, s0, s1, life = 0.6, k = 2.4) => { const q = K.sp(S.fire0 + ((K.r() * 2) | 0), p, life).s(s0, s1).c(col, k * 0.8); q.add = 0.35; q.fire = 1.05; q.a = 0.9; q.ero = 0.7; q.rot = r(0, TAU); q.spin = r(-2, 2); q.fin = 0.1; q.fout = 0.5; q.drag = 2; return q; };
   K.tongue = (p, col, s, life = 0.5, k = 2.6) => { const q = K.sp(S.flame0 + ((K.r() * 2) | 0), p, life).s(s, s * 0.5).c(col, k * 0.8); q.mode = UPRIGHT; q.asp = 0.8; q.add = 0.3; q.fire = 1.1; q.ero = 0.6; q.rot = r(-0.25, 0.25); q.fin = 0.15; q.fout = 0.5; return q; };
@@ -63,6 +84,19 @@ export function makeKit(F) {
   K.dustRing = (p, n, col, rad, s, life = 0.8, a = 0.5, gy = p[1]) => {
     const m = K.n(n);
     for (let i = 0; i < m; i++) { const an = (i / m) * TAU + r(-0.2, 0.2), sp2 = rad * r(2.6, 3.6); const q = K.puff([p[0] + Math.cos(an) * rad * 0.15, gy + s * 0.35, p[2] + Math.sin(an) * rad * 0.15], col, s * 0.4, s * r(0.9, 1.4), life * r(0.7, 1.2), a); q.v(Math.cos(an) * sp2, r(0.2, 0.8), Math.sin(an) * sp2); q.drag = 3.5; q.soft = gy; }
+  };
+  // What a blow to the ground sends out: a thin front, dust swept along the floor and a low skirt of puffs.
+  K.quake = (p, gy, rad, dust, col, power = 1) => {
+    const g = [p[0], gy + 0.06, p[2]], up = [0, 1, 0], d = dust.map(v => v * TUNE.dustGain);
+    const w = K.wave(g, col, Math.min(0.4, rad * 0.2), rad, TUNE.waveSec, up, WAVE, TUNE.waveGain); w.a = TUNE.waveAlpha * power;
+    const s = K.wave([p[0], gy + 0.04, p[2]], d, rad * 0.25, rad * 1.02, TUNE.gustSec, up, GUST); s.a = TUNE.gustAlpha * power;
+    const size = Math.min(TUNE.waveDustMaxM, 0.35 + rad * 0.13), m = K.n(Math.min(28, 8 + rad * TUNE.waveDustPerM));
+    for (let i = 0; i < m; i++) {
+      const an = (i / m) * TAU + r(-0.25, 0.25), reach = rad * r(0.55, 0.95), sp2 = reach * 4.2;
+      const q = K.puff([p[0] + Math.cos(an) * rad * 0.12, gy + size * 0.3, p[2] + Math.sin(an) * rad * 0.12], d, size * 0.35, size * r(0.8, 1.3), r(0.6, 1.0), TUNE.waveDustAlpha * power);
+      q.v(Math.cos(an) * sp2, r(0.3, 1.1), Math.sin(an) * sp2); q.drag = 4.6; q.soft = gy; q.asp = 1.3; q.rot = r(-0.3, 0.3); q.spin = r(-0.4, 0.4); q.ero = 0.75; q.delay = r(0, 0.05);
+    }
+    return w;
   };
   K.burstBits = (cell, p, n, col, s, speed, floor, d = null, life = 1.2) => { for (let i = K.n(n); i--;) { const v = K.dir(d || [0, 1, 0], d ? 0.9 : 1.3); K.vel(K.bit(cell, K.jit(p, 0.1), typeof col === 'function' ? col() : col, s * r(0.6, 1.4), life * r(0.7, 1.3), floor), v, speed * r(0.4, 1.1)); } };
   K.glints = (p, n, col, rad, s = 0.15, life = 0.7, speed = 2, spreadT = 0.2) => { for (let i = K.n(n); i--;) { const d = K.dir(); const q = K.vel(K.glint(along(p, d, rad * r(0.2, 1)), typeof col === 'function' ? col() : col, s * r(0.6, 1.4), life * r(0.6, 1.3)), d, speed * r(0.3, 1.2)); q.delay = r(0, spreadT); } };
