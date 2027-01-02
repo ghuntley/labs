@@ -130,7 +130,7 @@ let shadowMat = null;
 export function tuftMat(M, key, map, o = {}) {
   return M.get('tuft|' + key, () => {
     const m = plain({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false }); m.forceSinglePass = true;
-    return M.treat(m, { kind: 'fur', scatter: 0.4, trans: 0.2, scatterColor: o.scatterColor || '#ffb080', rim: 1,
+    return M.treat(m, { kind: 'fur', scatter: o.scatter ?? 0.4, trans: o.trans ?? 0.2, scatterColor: o.scatterColor || '#ffb080', rim: o.rim ?? 1,
       hook: { key: 'tuft', pre: FURSSS, vhead: VH, vmain: 'vCol = _col; vSrf = _srf;', fhead: FH + 'float tH(float n){ return fract(sin(n * 91.345) * 47453.5453); }',
         sample: `float n = ${o.strands || 11}.0; float across = vSrf.y * 2.0 - 1.0;
           float cx = (across / (1.0 - 0.5 * vSrf.x) * 0.5 + 0.5) * n + sin(vSrf.x * 3.0 + vSrf.z * 20.0) * 0.5; float id = floor(cx) + floor(vSrf.z * 255.0) * 7.0;
@@ -142,8 +142,8 @@ export function tuftMat(M, key, map, o = {}) {
           float cov = mix(strand * smoothstep(0.0, 0.6, w) * 0.85, soft * 0.6, 0.25 + far * 0.6) * smoothstep(1.0, 0.7, abs(across)) * smoothstep(0.0, 0.15, vSrf.x);
           if (cov < 0.04) discard;
           diffuseColor.a = cov * 0.9;
-          diffuseColor.rgb *= mix(0.9, 1.06, vSrf.x) * (0.95 + 0.1 * tH(id + 3.0)) * mix(1.0, vCol.a, 0.4);
-          sRough = 0.85; sOcc = vCol.a;`,
+          diffuseColor.rgb *= mix(0.88, 1.02, vSrf.x) * (0.95 + 0.1 * tH(id + 3.0)) * mix(1.0, vCol.a, 0.45);
+          sRough = 0.85; sOcc = mix(0.25, 1.0, vCol.a);`,
         normal: 'if (!gl_FrontFacing) normal = -normal;',
         phys: 'material.specularColor *= 0.3; material.specularF90 *= 0.3;' } });
   });

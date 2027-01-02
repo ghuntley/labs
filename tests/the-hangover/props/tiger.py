@@ -320,7 +320,7 @@ def whiskers(body, g, fr):
         for i in range(12):
             r_, c_ = i % 4, i // 4
             L = rng.uniform(.12, .18) * (1 - .07 * r_)
-            strand((sg * (.045 + c_ * .016), .966 + r_ * .0105 + c_ * .003, .93 - c_ * .012), [sg * 1., (r_ - 1.6) * .2 + rng.normal(0, .05), .40 - c_ * .16], L, (0, -.025, -.03), .0012)
+            strand((sg * (.045 + c_ * .016), .966 + r_ * .0105 + c_ * .003, .93 - c_ * .012), [sg * 1., (r_ - 1.6) * .2 + rng.normal(0, .05), .40 - c_ * .16], L, (0, -.025, -.03), .0015)
         for i in range(3):
             strand((sg * (.07 + i * .012), 1.16, .85), [sg * .6, .8, .2], .05, (sg * .02, 0, 0), .0009)
         A = p.arrays('kit'); W = np.zeros((len(A['v']), len(fr.names)))
@@ -375,7 +375,7 @@ def tufts(body, g, L, D, want, K, length, width, lift=(.2, .5), seed=21, seg=2, 
             ctr = P + (d + N * lf * (1 - u * .6)) * ln * u - N * .005
             V_ += [ctr - side * wd * (1 - .4 * u) / 2, ctr + side * wd * (1 - .4 * u) / 2]
         k = 2 * len(us)
-        N_ += [nrm(N + d * .2)] * k; U_ += [w @ uv[tri]] * k; C_ += [[1, 1, 1, .6 + .4 * g['ao'][o]]] * k
+        N_ += [nrm(N + d * .2)] * k; U_ += [w @ uv[tri]] * k; C_ += [[1, 1, 1, .15 + .85 * g['ao'][o]]] * k
         sd = rng.random(); A_ += [[u, s_, sd, 0] for u in us for s_ in (0, 1)]
         W_ += [g['W'][o]] * k; T_ += (tri0 + j * k).tolist()
     body.add('tuft', V_, N_, T_, np.array(W_), U_, C_, A_)
@@ -439,7 +439,7 @@ def build(fresh=False, tex=True):
     mouth_parts(body, fr); whiskers(body, g, fr)
     ok = (L > .15) & (R['ear'] < .3)
     tufts(body, g, L, D, ruff ** 2 * ok, 600, (.025, .04), (.012, .012), (.2, .45), 21, 2, col)
-    tufts(body, g, L, D, (ss(.5, .7, L) * (1 - ruff)) * ok, 600, (.02, .035), (.012, .012), (.15, .4), 22, 2, col)
+    tufts(body, g, L, D, (ss(.5, .7, L) * (1 - ruff)) * ok, 600, (.02, .03), (.012, .012), (.1, .28), 22, 2, col)
     tufts(body, g, L, D, ((1 - R['head']) * (1 - ss(.45, .6, L)) * ss(.08, .15, g['q'][:, 1])) * ok, 1200, (.02, .025), (.012, .01), (.2, .4), 23, 1, col)
     e = g['eyes'][0]; r3 = lambda p: [round(float(x), 3) for x in p]
     body.extra = dict(eye=r3((0, e[1], e[2])), mouth=r3(W1((0, .95, .90))), jawShut=-HD.GAPE)

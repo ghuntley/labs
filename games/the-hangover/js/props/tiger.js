@@ -33,10 +33,10 @@ const CARUP = { ...CAR, y: -0.44, z: -0.3, pitch: -0.62, arch: 0.35, bend: -0.8,
 // sitting up lengthwise between the seats
 const CARFWD = { ...SIT, y: -0.5, z: -0.15, pitch: -0.72, arch: 0.4, np: 0.4, hp: -0.1, flz: -0.25, frz: -0.25, fla: 0.4, fra: 0.4, hlz: 0.35, hrz: 0.35 };
 
-// sharing the bench with a passenger: curled tight on its own half, facing forward
-// Local +X points toward the passenger.
-const SHARE = { ...LIE, y: -0.52, z: -0.12, pitch: -0.12, arch: 0.4, roll: 0, bend: 0.2, np: 0.1, ny: 0.3, hp: 0.1, hy: 0.2, flz: -0.1, frz: -0.14, flx: -0.04, frx: 0.04, hlz: 0.42, hrz: 0.4, hlx: 0.04, hrx: -0.06, hlo: 0.2, hro: 0.3, tcurl: -2.6, tsw: 0.05 };
-const SHAREUP = { ...CARFWD, y: -0.44, z: -0.22, pitch: -0.85, arch: 0.4, bend: 0.3, np: 0.5, ny: 0.35, hp: -0.1, hy: -0.45, flz: -0.42, frz: -0.42, flx: 0.08, frx: 0.1, hlz: 0.3, hrz: 0.3, hlx: 0.02, hrx: -0.03, hlo: 0.2, hro: 0.3, tcurl: -2.4 };
+// sharing the bench with a passenger: curled on its own half, rising to push its head between the front seats.
+// Local +X points toward the passenger and the body is set at a slant.
+const SHARE = { ...LIE, yaw: -0.25, x: -0.02, y: -0.52, z: -0.2, pitch: -0.15, arch: 0.5, roll: 0, bend: 0.55, np: 0.1, ny: 0.6, hp: 0.1, hy: 0.5, flz: -0.4, frz: -0.45, flx: 0.05, frx: 0.05, hlz: 0.35, hrz: 0.33, hlx: 0.05, hrx: -0.05, hlo: 0.2, hro: 0.3, tcurl: -2.8, tsw: 0.05 };
+const SHAREUP = { ...CARFWD, y: -0.46, z: -0.1, pitch: -0.72, arch: 0.4, bend: 0.35, np: 0.5, ny: 0.3, hp: -0.2, hy: -1.2, flz: -0.2, frz: -0.25, flx: 0.05, frx: 0.05, fly: 0.25, fry: 0.2, fla: 1.3, fra: 1.3, hlz: 0.35, hrz: 0.35, hlx: 0.02, hrx: -0.03, hlo: 0.2, hro: 0.3, tcurl: -2.4 };
 const up = s => (s.shared ? SHAREUP : s.across ? CARUP : CARFWD), down = s => (s.shared ? SHARE : s.across ? CAR : CARFWD);
 
 function life(c, t, k = 1) {
@@ -143,9 +143,9 @@ export const CLIPS = {
     const pre = env(t, 0, 0.06, 0.07, 0.16), k = env(t, 0.03, 0.2, 1.6, 2.15), lock = env(t, 0, 0.14, 1.7, 2.2), sh = S(t * 38) * 0.012 * k;
     const low = s.base === 'lie' || s.base === 'sit' || s.car;
     c.z -= 0.04 * pre - 0.05 * k * (low ? 0.3 : 1); c.y -= (low ? 0 : 0.06) * k;
-    const keep = s.car && s.across ? 1 : 1 - lock;
+    const keep = s.car && (s.across || s.shared) ? 1 : 1 - lock;
     c.np += (s.car ? 0.05 : 0.12) * k - 0.08 * pre; c.hp -= 0.3 * k; c.ny *= keep; c.hy = c.hy * keep + sh * 2; c.hr += sh;
-    c.aim = lock; c.lift = 0.4 * k - 0.1 * pre;
+    c.aim = lock; c.lift = (s.shared ? 0.2 : 0.4) * k - 0.1 * pre;
     c.jaw = mix(c.jaw, 1 + sh * 3, k); c.snarl = Math.max(k, pre); c.brow = Math.max(c.brow, k); c.ears = Math.max(c.ears, k); c.lids = mix(c.lids, 0.12, k); c.tongue = 0.6 * k; c.pupil = mix(c.pupil, 0.85, k);
     c.arch += 0.08 * k; c.tsw += 0.5 * k; c.breath = 2 * k;
     if (!low) { c.flx += 0.04 * k; c.frx -= 0.04 * k; c.flz += 0.1 * k; }
@@ -197,13 +197,13 @@ export const BASES = { idle: 1, sit: 1, lie: 1, stalk: 1, walk: 0, run: 0 };
 
 // Where the tiger really sits inside a car, whatever offset it was mounted at.
 // `mate` is the sideways offset of a passenger on the same bench, if there is one.
-// Returns a placement in car space: [x, y, z, turn, scale].
+// Returns a placement in car space.
 export function inCar(ride, seats, mate = null) {
   const [r, , f] = ride.off, across = Math.abs(Math.sin(ride.turn || 0)) > 0.7;
   const rear = seats[seats.length - 1] || [0, 0.45, -1];
   if (mate !== null) { // keep to the free half; car x runs opposite to the mount's `right`
-    const sg = mate > 0 ? 1 : -1, x = sg * Math.max(0.26, Math.abs(rear[0]) - 0.08);
-    return { across: false, shared: true, x, y: rear[1] + 0.02, z: rear[2] + 0.05, turn: 0, mirror: sg > 0, scale: PT.tigerShareScale };
+    const sg = mate > 0 ? 1 : -1, x = sg * Math.max(0.24, Math.abs(rear[0]) - 0.12);
+    return { across: false, shared: true, x, y: rear[1] + 0.02, z: rear[2] + 0.05, turn: -sg * 0.42, mirror: sg > 0, scale: PT.tigerShareScale };
   }
   if (across) { const sg = Math.sin(ride.turn) > 0 ? 1 : -1; return { across, x: 0, y: rear[1] + 0.04, z: rear[2] + 0.08, turn: sg * Math.PI / 2, mirror: sg < 0, scale: PT.tigerCarScale }; }
   return { across, x: -r * 0.5, y: rear[1] - 0.05, z: clamp(f, rear[2] + 0.1, rear[2] + 0.3), turn: 0, mirror: false, scale: PT.tigerCarScale };

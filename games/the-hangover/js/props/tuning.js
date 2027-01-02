@@ -40,7 +40,7 @@ export const PT = {
   tigerJawShut: -0.22,
   tigerJawOpen: 0.72,
   tigerCarScale: 0.82,         // a full-grown tiger is squeezed a little to fit a back seat
-  tigerShareScale: 0.76,       // and a little more when someone sits beside it
+  tigerShareScale: 0.78,       // and a little more when someone sits beside it
   chickenRunAtMps: 1.4,
   furShells: [0, 5, 8, 12, 16],
   furFadeM: 14,

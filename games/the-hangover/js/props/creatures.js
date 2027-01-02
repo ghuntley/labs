@@ -11,7 +11,7 @@ import * as chicken from './chicken.js';
 
 const KINDS = {
   tiger: { mod: tiger, coat: { fur: true, scatter: 0.35, trans: 0.1, scatterColor: '#ffb070', sheen: 0.4, under: 0.9, spec: 0.3, bump: 0.6 }, fur: { len: 0.05, density: 9, comb: 1.3, droop: 0.3 },
-    eye: { iris: '#e0b040', iris2: '#a8701c', white: '#5a4430', lid: '#6a4424', lid2: '#140c08', size: 0.66, open: 0.56, glow: 0.5, glint: 1.4 },
+    eye: { iris: '#e0b040', iris2: '#a8701c', white: '#5a4430', lid: '#6a4424', lid2: '#140c08', size: 0.7, open: 0.5, glow: 0.5, glint: 1.4 },
     sockets: { head: ['head', [0, 0.16, 0.08]], R: ['jaw', [0, -0.03, 0.14]], L: ['jaw', [0, -0.03, 0.14]], mouth: ['jaw', [0, -0.03, 0.14]], back: ['chest', [0, 0.2, 0]], chest: ['chest2', [0, -0.2, 0.15]] } },
   chicken: { mod: chicken, coat: { fur: true, scatter: 0.4, trans: 0.15, scatterColor: '#fff0e0', sheen: 0.4, spec: 0.5, bump: 0.8, rim: 0.7 }, eye: {},
     mats: { feather: (M, cr, f) => coatMat(M, 'chicken-feather', f.map.tex, f.nrm.tex, { fur: true, double: true, scatter: 0.5, trans: 0.4, scatterColor: '#fff0e0', spec: 0.4, bump: 0.6, rim: 0.5 }) },
