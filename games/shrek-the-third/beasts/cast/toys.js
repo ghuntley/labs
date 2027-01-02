@@ -118,6 +118,8 @@ export function gingerbread(c) {
 function A2(A, Mo) { A.eyes = Mo.info.face.eyes.map(e => ({ c: A.L(e.c), r: e.r / A.S, F: [e.axis, e.up, e.fwd], k: e.k })); return A; }
 
 // ------------------------------------------------------------------ Pinocchio
+// A scene that brings its own carrier prop replaces the pouch.
+function hidePouch(rig, S, P, fig) { const pr = fig.lastCtx?.g?.props?.get('carrier'); if (pr && /carrier/.test(pr.kind || '')) S.scale(S.i('pouch'), 0.001); }
 export function pinocchio(c) {
   const wood = mat('wood', '#b88248', { scale: 3, rough: 0.55, bump: 0.3, wear: 0.3, vary: 0.15 }), dark = mat('wood', '#5a3418', { scale: 8, rough: 0.5 });
   const glove = M.cloth('#ece8e0', { scale: 30, wear: 0.1 });
@@ -137,7 +139,7 @@ export function pinocchio(c) {
     hair: { style: 'bowl', col: '#5a3418', mat: dark, low: -0.5, front: 0.55 },
     hat: { k: 'custom', m: M.wool('#b88a24', { scale: 20 }), b: 0.75, tx: -0.1, fn: X => { X.lathe([[0.95, 0], [0.8, 0.35], [0.45, 0.75], [0.12, 1.1], [0, 1.15]], { smooth: true, nv: 10, warp: q => [q[0] + q[1] * q[1] * 0.08, q[1], q[2] - q[1] * q[1] * 0.12] }); X.brim(1.9, -0.12, { curve: 0.05 }); X.use(M.cloth('#7a2a20')); X.lathe([[0.97, 0.03], [0.9, 0.22]]); W.feather(X, [X.R * 0.8, 0.15, -0.1], norm([0.4, 0.8, -0.5]), 1.2, '#b83a2a', { w: 0.14, bend: [0, -0.2, -0.3] }); } },
     style: { stance: 'puppet', gait: 'stiff', lift: 1.5, bob: 1.4, fight: 'kungfu', special: 'fury', gesture: 1.3 },
-    info: { noseGrows: 6, heldK: 0.7, eye: [0.55, 0.5, 0, 1], rest: { bi: 0.4, lid: -0.2 }, fidgets: ['_look', '_shift', 'shrug'] },
+    info: { noseGrows: 6, heldK: 0.7, ...(c.is('carrier') ? { extra: [hidePouch] } : {}), eye: [0.55, 0.5, 0, 1], rest: { bi: 0.4, lid: -0.2 }, fidgets: ['_look', '_shift', 'shrug'] },
     pre({ A, M: Mo }) {
       Mo.use(wood, 'nose'); const b = A.W([0, -0.2, 0.72]);
       Mo.tube([b, add(b, [0, 0, 0.95 * A.S])], t => lerp(0.14, 0.1, t) * A.S, { nu: 10, nv: 4, round1: 1, c: t => shade(wood.c, 1 - t * 0.25) });
@@ -168,7 +170,7 @@ export function pinocchio(c) {
       if (c.is('carrier')) {
         const pk = M.dots('#d88aa0', '#f0c0cc', { scale: 30 }), st = M.cloth('#b06a84', { scale: 24 });
         const p = k.at(0.5, 0, 0.07);
-        Mo.use(pk, 'chest'); Mo.ball(p, [0.11 * H, 0.12 * H, 0.07 * H], { v0: -1, v1: 0.6 });
+        Mo.bone('pouch', 'chest', p); Mo.use(pk, 'pouch'); Mo.ball(p, [0.11 * H, 0.12 * H, 0.07 * H], { v0: -1, v1: 0.6 });
         Mo.ball(p, [0.1 * H, 0.11 * H, 0.062 * H], { v0: -1, v1: 0.6, flip: true, c: shade(pk.c, 0.6) });
         for (const q of [1, -1]) k.line(st, [[0.7, q * 0.5], [1.0, q * 0.7], [1.12, q * 1.6], [1.0, q * 2.5], [0.5, q * 2.9]], 0.01, 0.015);
         k.belt(st, { u: 0.3, off: 0.018, w: 0.08 });

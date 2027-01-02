@@ -103,7 +103,7 @@ function bipedExtras(rig, S, info, fig) {
     // whatever is carried rests between the hands
     const cs = fig.sockets.carry;
     if (cs?.userData.restP && rig.side.L.arm.ok && rig.side.R.arm.ok && !info.fixedCarry) {
-      const base = fig.st.baseName, hold = /^(carry|hold_baby|rock_baby)$/.test(base) || (fig.st.moveW > 0.5 && fig.st.gait === 'carry_walk');
+      const base = fig.st.baseName, hold = /^(carry|hold_baby|rock_baby)$/.test(base) || (fig.st.moveW > 0.5 && fig.st.gait === 'carry_walk') || fig.load?.w > 0.5;
       rig.carryW = (rig.carryW ?? (hold ? 1 : 0)) + ((hold ? 1 : 0) - (rig.carryW ?? 0)) * (1 - Math.exp(-10 * dt));
       if (rig.carryW > 0.001) {
         a.addVectors(S.wp[rig.side.L.hand], S.wp[rig.side.R.hand]).multiplyScalar(0.5);

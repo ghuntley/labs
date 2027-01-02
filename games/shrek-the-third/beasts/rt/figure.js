@@ -1,6 +1,6 @@
 // A live character: mirrors an Actor into a skinned mesh every frame.
 import * as THREE from '../../vendor/three.module.min.js';
-import { CLIPS, EMOTION_FACE } from '../../core/vocab.js';
+import { EMOTION_FACE } from '../../core/vocab.js';
 import { rng } from '../../core/math.js';
 import { TUNE } from './tuning.js';
 import { C, N, SIDE, UPPER, UPPERQ, ARM, newPose, resetPose, blend, blendMask, unwind } from './pose.js';
@@ -14,7 +14,8 @@ import { instantiate, buildLods } from './mesh.js';
 import { addFur } from './fur.js';
 import { castMaterial, castUniforms } from './material.js';
 import { talkGesture, GESTURE_OK } from './talk.js';
-import { gripFor } from './grips.js';
+import { holdPose, keepHeld, adjustHeld } from './grips.js';
+import { settle, seatLift, bearLoad } from './mounts.js';
 import { makeRig } from './rigs.js';
 import { BodyFx } from './bodyfx.js';
 
@@ -24,7 +25,7 @@ const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI *
 const tv = V3(), tv2 = V3(), tq = new THREE.Quaternion(), tm = new THREE.Matrix4();
 
 // Poses that keep their legs whatever the speed.
-const FIXED = /^(sit|lie|ride|broom|carried|sleep|down|swoon|kneel|meditate|hang|swim|tread|fly|hover|climb|bound|chained|driven)/;
+const FIXED = /^(sit|lie|ride|broom|carried|sleep|down|swoon|kneel|meditate|hang|swim|tread|fly|hover|climb|bound|chained|driven|slide|fall)/;
 
 export class Figure {
   constructor(sys, id, costume, o = {}) {
@@ -143,8 +144,10 @@ export class Figure {
 
     // ---- motion estimate
     const pos = this.root.position, yaw = a.yaw ?? this.root.rotation.y;
-    let speed = a.speed || 0; const mounted = !!a.mount;
-    if (mounted && !/gallop|ride/.test(a.base || '')) speed = 0;
+    let speed = a.speed || 0; const mounted = !!a.mount, gaited = !!LOCO[a.base];
+    if (mounted && !gaited && !/gallop|ride/.test(a.base || '')) speed = 0;
+    // scenes that slide an actor along in a gait pose without reporting speed still get steps
+    if (gaited && speed < 0.05 && dt > 0 && !fresh && st.yaw !== null) { const d = Math.hypot(pos.x - st.px, pos.z - st.pz); if (d < 2) speed = Math.min(20, d / dt); }
     if (st.yaw === null || fresh) { st.yaw = yaw; st.px = pos.x; st.py = pos.y; st.pz = pos.z; st.speed = speed; st.turnV = 0; st.acc = 0; }
     if (dt > 0) {
       const dyaw = wrap(yaw - st.yaw) / dt; st.turnV = damp(st.turnV, clamp(dyaw, -12, 12), 10, dt);
@@ -163,7 +166,6 @@ export class Figure {
 
     // ---- choose base
     let base = a.base || 'idle';
-    const grounded = a.grounded !== false || a.mode !== 'ground' && a.mode !== undefined;
     const airborne = TUNE.on.autoAir && a.grounded === false && (a.mode || 'ground') === 'ground';
     if (airborne) st.air += dt; else { if (st.air > 0.25) { st.land = clamp(st.air * 1.2, 0.3, 1); } st.air = 0; }
     st.land = damp(st.land, 0, TUNE.landRecoverK * 0.6, dt);
@@ -173,7 +175,7 @@ export class Figure {
     const fixed = FIXED.test(base) || LIB[base]?.fixed || rig.clip?.(base)?.fixed;
     const moving = !fixed && (st.speed > 0.12 * Math.max(0.5, W) || (gaitName && LOCO[gaitName] !== 'auto' && speed > 0.05));
     // in-place locomotion when a gait is the base pose and nothing moves the actor (treadmill)
-    const tread = !fixed && gaitName && !moving && (LOCO[gaitName] === 'tread' || !!a.data?.tread);
+    const tread = !fixed && !moving && ((gaitName && LOCO[gaitName] === 'tread') || !!a.data?.tread);
     let gspeed = st.speed;
     if (tread) gspeed = (GAITS[gaitName]?.run || gaitName === 'run' ? 5 : gaitName === 'sneak' || gaitName === 'push' || gaitName === 'crawl' ? 1.2 : 1.8) * rig.L * W;
     const standName = gaitName ? (LOCO[gaitName] === 'tread' ? base : ({ sneak: 'sneak_idle', fight_walk: 'fight_idle', carry_walk: 'carry', push: 'push', crawl: 'crawl' })[gaitName] || 'idle') : base;
@@ -186,6 +188,8 @@ export class Figure {
     }
     st.baseT += dt * (LIB[bkey]?.rate ? LIB[bkey].rate(this, a) : 1);
     const c = this.ctx; c.face = null; c.faceW = 1; c.cache = null; c.base = null; c.warp = 1; c.over = null;
+    if (mounted || this.carryKind) settle(this, a, ctx);
+    c.lift = /^ride|^broom/.test(base) ? seatLift(this, a, ctx) : 0;
     const B = resetPose(this.mixP);
     rig.neutral?.(B, c);
     this.evalClip(standName, B, st.baseT, a, 'base');
@@ -242,8 +246,9 @@ export class Figure {
     if (sp) st.line = sp;
     if (st.talkW > 0.01 && st.line) { c.a = a; c.R = rig; talkGesture(P, st.line, st.talkW * (moving ? 0.5 : 1), c, this, moving); }
 
-    // ---- held items shape the arms
-    this.holdPose(P, a, ctx, dt, standName);
+    // ---- carried characters and held items shape the arms
+    bearLoad(this, P, a, ctx, dt, standName);
+    holdPose(this, P, a, dt, standName, !!(LIB[standName]?.hands || LIB[standName]?.busy));
 
     // ---- one-shot
     if (act) {
@@ -269,6 +274,7 @@ export class Figure {
       if (st.actSeq !== -1 && st.actClip) { if (st.actLive > 0.05) { this.outP.set(this.last); st.outW = 1; st.outMask = st.actMask; st.outDur = TUNE.actOutSec * 1.3; } st.actClip = null; st.actSeq = -1; st.actW = 0; st.actLive = 0; }
       if (st.outW > 0) { const w = st.outW; blendM(P, this.outP, w * w * (3 - 2 * w), st.outMask); st.outW = Math.max(0, st.outW - dt / st.outDur); }
     }
+    keepHeld(this, P, a);
     this.last.set(P);
 
     // ---- additive layers: lean, landing, flinch, breathing
@@ -342,8 +348,8 @@ export class Figure {
         this.springs.update(dt, this.inner.matrixWorld, tq, wind || null, this.t, W);
       }
     }
+    adjustHeld(this, a);
     S.flush();
-    this.adjustHeld(a, ctx);
   }
 
   runAct(clip, t, dur, rec, a, P, w, upper, act) {
@@ -427,41 +433,6 @@ export class Figure {
     return -drop * 0.9;
   }
 
-  holdPose(P, a, ctx, dt, base) {
-    const held = a.held; this.grips ||= {};
-    for (const s of ['R', 'L']) {
-      const id = held?.['hand' + s], g = this.grips[s] ||= { w: 0, id: null };
-      if (id) g.id = id; g.w = damp(g.w, id ? 1 : 0, 12, this.age < 0.05 || dt === 0 && this.age === 0 ? 1 : dt);
-      if (g.w < 0.01 || !g.id) continue;
-      const G = gripFor(g.id); g.G = G;
-      if (this.rig.kind !== 'biped' || !G.pose) { if (G.pose) P[SIDE[s].cu] = 0.8; continue; }
-      const free = !LIB[base]?.hands && !(LIB[base]?.busy);
-      const T = this.loco; T.set(P); G.pose(T, s, this.rig, this);
-      const w = g.w * (free ? 1 : 0);
-      if (w > 0) { blendMask(P, T, w * (G.w ?? 1), ARM[s]); if (G.two && !held['hand' + (s === 'L' ? 'R' : 'L')]) blendMask(P, T, w, ARM[s === 'L' ? 'R' : 'L']); }
-      P[SIDE[s].cu] += ((G.curl ?? 0.8) - P[SIDE[s].cu]) * g.w; P[SIDE[s].th] = 0.7; P[SIDE[s].pt] *= 1 - g.w;
-    }
-  }
-  // Items that should stay upright (mugs, lanterns, trays) counter-rotate in the hand.
-  adjustHeld(a, ctx) {
-    if (!this.grips) return;
-    for (const s of ['R', 'L']) {
-      const g = this.grips[s], sock = this.sockets['hand' + s]; if (!g?.G || !sock?.userData.rest || !a.held?.['hand' + s]) continue;
-      const G = g.G; sock.quaternion.copy(sock.userData.rest); sock.position.copy(sock.userData.restP);
-      if (G.q) sock.quaternion.multiply(G.q);
-      if (G.off) sock.translateX(G.off[0]).translateY(G.off[1]).translateZ(G.off[2]);
-      if (G.upright && this.rig.kind === 'biped') {
-        const act = a.act?.clip, free = !(act && /drink|throw|slash|swing|overhead|pour/.test(act)) ;
-        g.up = damp(g.up ?? 1, free ? G.upright : 0, 10, this.dt || 1);
-        if (g.up > 0.01) {
-          const hb = this.rig.side[s].hand; this.S.fk(hb);
-          // desired: socket +Z (or G.axis) up in model space, yaw following the body
-          const want = G.upQ || UPRIGHT; tq.copy(this.S.wq[hb]).invert().multiply(want);
-          sock.quaternion.slerp(tq, g.up);
-        }
-      }
-    }
-  }
   applyLod(l) {
     this.curLod = l; let lods = this.model.lods;
     if (l > 0 && !lods) { if (this.lod >= 0 || this.sys.R?.capture || !this.sys.queueLod) lods = buildLods(this.model); else this.sys.queueLod(this.model); }
@@ -471,7 +442,6 @@ export class Figure {
   }
 }
 const GK = ['L', 'R'], ZERO = V3();
-const UPRIGHT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)); // +Z -> +Y
 const UPPER_ARMS = new Uint8Array(N); for (let i = 0; i < N; i++) UPPER_ARMS[i] = ARM.L[i] | ARM.R[i];
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 function blendM(P, A, w, mask) { if (mask) blendMask(P, A, w, mask); else { unwind(A, P); blend(P, P, A, w); } }
