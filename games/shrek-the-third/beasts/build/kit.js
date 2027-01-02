@@ -19,7 +19,7 @@ export const M = {
   cloth: (c, o) => mat('cloth', c, o), linen: (c, o) => mat('linen', c, o), wool: (c, o) => mat('wool', c, o), velvet: (c, o) => mat('velvet', c, { wear: 0.1, ...o }),
   satin: (c, o) => mat('satin', c, { wear: 0.05, ...o }), knit: (c, o) => mat('knit', c, o), quilt: (c, o) => mat('quilt', c, o), leather: (c, o) => mat('leather', c, o),
   metal: (c, o) => mat('metal', c, o), gold: (o) => mat('metal', GOLD, { rough: 0.3, wear: 0.2, ...o }), silver: (o) => mat('metal', SILVER, { rough: 0.28, wear: 0.2, ...o }),
-  mail: (c = '#8a8e96', o) => mat('mail', c, o), brocade: (c, c2, o) => mat('brocade', c, { c2, wear: 0.1, ...o }), damask: (c, c2, o) => mat('brocade', c, { c2: c2 || shade(c, 1.35), metal: -1, rough: 0.6, wear: 0.1, ...o }),
+  mail: (c = '#8a8e96', o) => mat('mail', c, o), brocade: (c, c2, o) => mat('brocade', c, { c2, wear: 0.1, ...o }), damask: (c, c2, o) => mat('brocade', c, { c2: c2 || shade(c, 1.3), metal: -1, rough: 0.6, wear: 0.1, vary: 0.6, bump: 0.5, ...o }),
   braid: (c, c2, o) => mat('trim', c, { c2: c2 || shade(c, 0.6), metal: -1, rough: 0.7, ...o }), trim: (c, c2, o) => mat('trim', c, { c2: c2 || shade(c, 0.55), ...o }),
   plaid: (c, c2, o) => mat('plaid', c, { c2, ...o }), stripes: (c, c2, o) => mat('stripes', c, { c2, ...o }), bands: (c, c2, o) => mat('stripes', c, { c2, pat: 9, ...o }),
   dots: (c, c2, o) => mat('cloth', c, { c2, pat: 7, scale: 14, ...o }), check: (c, c2, o) => mat('cloth', c, { c2, pat: 8, scale: 14, ...o }),
@@ -29,7 +29,7 @@ export const M = {
 };
 
 // ------------------------------------------------------------------ body presets
-const fem = { fem: 1, heads: 6.2, sh: 0.098, hipW: 0.056, chestW: 0.078, chestD: 0.056, waistW: 0.062, waistD: 0.048, pelW: 0.092, pelD: 0.062, bust: 0.018, armR: 0.022, foreR: 0.018, wristR: 0.013, legR: 0.046, kneeR: 0.028, calfR: 0.029, ankR: 0.018, neck: 0.025, hand: 0.92, foot: 0.92, trap: 0.3 };
+const fem = { fem: 1, heads: 6.2, sh: 0.098, hipW: 0.056, chestW: 0.078, chestD: 0.056, waistW: 0.062, waistD: 0.048, pelW: 0.092, pelD: 0.062, bust: 0.018, armR: 0.022, foreR: 0.018, wristR: 0.013, legR: 0.046, kneeR: 0.028, calfR: 0.029, ankR: 0.018, neck: 0.026, neckLen: 0.032, hand: 0.92, foot: 0.92, trap: 0.3 };
 const teen = { heads: 5.9, sh: 0.108, chestW: 0.082, chestD: 0.057, waistW: 0.07, waistD: 0.052, pelW: 0.082, pelD: 0.058, armR: 0.025, foreR: 0.021, wristR: 0.016, legR: 0.044, neck: 0.028, hand: 1.05, foot: 1.08 };
 export const BUILDS = {
   man: { heads: 6.2 },
@@ -128,10 +128,13 @@ export function panel(B, m, o = {}) {
 // Panel lying on a skirt returned by W.skirt.
 export function skirtPanel(B, S, m, o = {}) {
   const Mo = B.M, c = o.a ?? 0, w = typeof o.w === 'function' ? o.w : () => o.w ?? 0.4, t0 = o.t0 ?? 0, t1 = o.t1 ?? 1, ex = -(o.off ?? 0.004) * B.H;
-  Mo.use(G(m)); const nv = o.nv || Mo.seg(12, 5);
-  const at = (s, t) => { const a = c + s * w(t); return { a, p: S.P(t, a, ex) }; };
-  Mo.grid(o.nu || Mo.seg(8, 4), nv, (u, v) => { const t = lerp(Math.max(0.03, t0), t1, v), { a, p } = at(u * 2 - 1, t); return { p, w: S.wf(p, t, a), uv: [u * 0.4, t * S.L], c: o.c ? o.c(t, a, p) : undefined }; }, { flip: true });
-  if (o.edge) for (const k of [1, -1]) { Mo.use(G(o.edge, 'trim')); Mo.tube(t => at(k, lerp(Math.max(0.03, t0), t1, t)).p, (o.edgeR ?? 0.005) * B.H, { nu: 5, nv, w: (t, _, p) => { const tt = lerp(Math.max(0.03, t0), t1, t); return S.wf(p, tt, c + k * w(tt)); } }); }
+  Mo.use(G(m)); const T0 = Math.max(0.03, t0), nv = o.nv || Math.max(3, Math.round((S.nv || 12) * (t1 - T0)));
+  let wm = 0; for (let i = 0; i <= 4; i++) wm = Math.max(wm, w(lerp(T0, t1, i / 4)));
+  const nu = o.nu || Math.max(2, Math.ceil(wm * 2 / TAU * (S.nu || 36) * 1.5));
+  const surf = S.S || S.P, wa = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const at = (s, t) => { const a = c + s * w(t); return { a, p: surf(t, a, ex) }; };
+  Mo.grid(nu, nv, (u, v) => { const t = lerp(T0, t1, v), { a, p } = at(u * 2 - 1, t); return { p, w: S.wf(p, t, wa(a)), uv: [u * wm * 0.5, t * S.L], c: o.c ? o.c(t, a, p) : undefined }; }, { flip: true });
+  if (o.edge) for (const k of [1, -1]) { Mo.use(G(o.edge, 'trim')); Mo.tube(t => at(k, lerp(T0, t1, t)).p, (o.edgeR ?? 0.005) * B.H, { nu: 4, nv, w: (t, _, p) => { const tt = lerp(T0, t1, t); return S.wf(p, tt, wa(c + k * w(tt))); } }); }
 }
 
 export const SHAPES = {

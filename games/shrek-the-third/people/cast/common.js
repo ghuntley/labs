@@ -125,3 +125,62 @@ export function tabard(k, m, o = {}) {
 }
 // Face paint helpers.
 export const warPaint = c => (p, n, o) => { const ax = Math.abs(p[0]); const s = ss(0.03, 0.015, Math.abs(p[1] + 0.22 + (ax - 0.3) * 0.1)) * ss(0.16, 0.2, ax) * ss(0.46, 0.42, ax) * ss(0.3, 0.5, p[2]); return mix(o, col(c), s * 0.9); };
+// Crisp painted stroke on the face (war paint, scars, freckles). pts in head units [x, y].
+export function faceStroke(A, c, pts, w = 0.03, o = {}) {
+  const Mo = A.M, P = pts.map(([x, y]) => A.front(x, y, 0.1));
+  Mo.use(mat('skin', c, { rough: 0.6, bump: 0.1, sss: 0.3 }), 'head');
+  const flip = pts[pts.length - 1][0] < pts[0][0];
+  Mo.grid(8, 2, (u, v) => { const q = spline(P, u), h = w * (0.4 + 0.6 * Math.sin(u * PI) ** 0.5), s = A.front(q[0], q[1] + (v - 0.5) * 2 * h, 0.1); return { p: A.W(madd(s, A.nrm(s), (o.off ?? 0.006) + (v === 0.5 ? 0.006 : 0))), w: A.faceW(s) }; }, { flip });
+}
+export function freckles(A, c = '#a86a48', n = 14) {
+  if (A.M.detail < 0.5) return; const r = rng(21); A.M.use(mat('skin', c, { bump: 0 }), 'head');
+  for (let i = 0; i < n; i++) { const k = i % 2 ? 1 : -1, x = k * (0.1 + r() * 0.32), y = -0.2 - r() * 0.14, s = A.front(x, y, 0.1); A.M.ball(A.W(s), 0.012 * A.S, { nu: 4, nv: 3, w: A.faceW(s) }); }
+}
+export function wart(A, x, y, r = 0.04, c) { const s = A.front(x, y, 0.1); A.M.use(c ? mat('skin', c) : A.H.skin, A.faceW(s)); A.M.ball(A.W(s), r * A.S, { nu: 6, nv: 4 }); }
+// Decal lying on a limb (tattoos, patches).
+export function limbDecal(k, kind, s, shape, t, a, size, m, off = 0.001) {
+  const { B, M: Mo, H } = k, L = kind === 'arm' ? B.ua : B.th, R = kind === 'arm' ? B.armR(t) : B.legR(t), O = K.SHAPES[shape] || shape;
+  const at = (x, y) => { const tt = t - y * size * H / L, aa = a + x * size * H / R; return kind === 'arm' ? B.arm(s, tt, aa, off * H) : B.leg(s, tt, aa, off * H); };
+  Mo.use(K.G(m), kind === 'arm' ? B.armW(s, t) : B.legW(s, t));
+  const n = O.length;
+  for (const fl of [false, true]) Mo.grid(n, 2, (u, v, i) => { const [x, y] = O[i % n]; return at(x * v, y * v); }, { wrap: true, flip: fl });
+}
+// One sleeve torn off: call after k.top with that sleeve length.
+export function tornSleeve(k, m, s, t1 = 0.3, o = {}) { W.sleeves(k.B, m, { only: s, len: t1, cut: a => 0.08 * Math.sin(a * 5) + 0.05 * Math.sin(a * 9), ...o }); k.cover['arm' + s] = t1 - 0.15; }
+// Ribbon or rope hanging from the belt.
+export function dangle(k, m, a, len = 0.2, o = {}) {
+  const { B, M: Mo, H } = k, p0 = k.at(o.u ?? 0.25, a, o.off ?? 0.025), out = norm([Math.sin(a), 0, Math.cos(a)]);
+  const pts = [p0, add(madd(p0, out, 0.015 * H), [0, -len * 0.5 * H, 0]), add(madd(p0, out, (o.away ?? 0.03) * H), [0, -len * H, 0])];
+  const ids = K.springChain(Mo, o.name || 'dang' + Math.round(a * 10), 'hips', pts, { k: 40, d: 5, g: 0.8 }), wf = K.alongW(ids, pts, Mo.b('hips'));
+  Mo.use(K.G(m), 'hips'); const w = (o.w ?? 0.012) * H;
+  Mo.tube(t => spline(pts, t), t => (o.round ? w : [w * (1 - 0.2 * t), w * 0.25]), { nu: 6, nv: 6, up: out, w: (t, _, p) => wf(p), round1: o.round ? 1 : 0 });
+  if (o.end) { Mo.use(K.G(o.end, 'metal'), wf(pts[2])); Mo.ball(pts[2], w * 1.4, { nu: 6, nv: 4 }); }
+}
+// Wrist wraps / bracers.
+export function bracers(k, m, o = {}) { k.B.both(s => { if (o.only && o.only !== s) return; k.B.limb('arm', s, K.G(m, 'leather'), { t0: o.t0 ?? 1.45, t1: 1.95, off: (t, a, v) => ((o.off ?? 0.006) + 0.004 * (1 - v)) * k.H, hem0: 0.006 * k.H, hem1: 0.005 * k.H, nv: 3 }); }); }
+// Strap over one shoulder.
+export const strap = (k, m, o = {}) => W.sash(k.B, K.G(m, 'leather'), { w: 0.04, off: 0.018, ...o });
+// Capelet / short shoulder cape covering the shoulders all round.
+export function capelet(k, m, o = {}) {
+  const { B, M: Mo, H } = k, mm = K.G(m), gap = o.gap ?? 0.15, drop = (o.drop ?? 0.16) * H, shx = B.shX + B.armR(0.2) * 1.5 + 0.01 * H;
+  const zc = B.spineZ(B.shY), [, f, b] = B.radii(0.7);
+  const P = (u, v, ins = 0) => { const a = lerp(gap, TAU - gap, u), n0 = B.torso(1.1, a, 0.012 * H), sa = Math.sin(a), ca = Math.cos(a);
+    const rx = shx + (o.flare ?? 0.02) * H - ins, rz = (ca > 0 ? f : b) + 0.035 * H - ins, e = ss(0, 0.7, v), fold = 0.006 * H * Math.sin(a * 9) * v;
+    const y = n0[1] - drop * v ** 1.3 * (o.frontK ? lerp(o.frontK, 1, ss(0.2, 1.6, ang(a))) : 1) + (o.scallop ? o.scallop * H * Math.abs(Math.sin(a * 6)) * v : 0);
+    return [lerp(n0[0], sa * (rx + fold), e), y, lerp(n0[2], zc + ca * (rz + fold), e)]; };
+  const wf = (p, v) => wmix(wmix(Mo.w('chest'), Mo.w('shoulder' + (p[0] > 0 ? 'L' : 'R')), 0.5 * ss(0.3, 1, Math.abs(p[0]) / B.shX)), Mo.w('upperArm' + (p[0] > 0 ? 'L' : 'R')), 0.45 * v * ss(0.6, 1.2, Math.abs(p[0]) / B.shX));
+  Mo.use(mm, 'chest');
+  for (const s of [0, 1]) Mo.grid(Mo.seg(28, 12), Mo.seg(6, 3), (u, v) => { const p = P(u, v, s * 0.004 * H); return { p, w: wf(p, v), c: s ? shade(mm.c, 0.55) : mm.c }; }, { flip: !s });
+  if (o.trim) { Mo.use(K.G(o.trim, 'trim')); Mo.tube(t => P(t, 1), 0.006 * H, { nu: 5, nv: Mo.seg(28, 12), w: (t, _, p) => wf(p, 1) }); }
+}
+// Ruffled or pointed skirt overlay (peplum, overskirt).
+export function overskirt(k, m, o = {}) { return k.skirt(m, { u0: 0.33, hem: 0.3, flare: 0.1, off: 0.016, folds: 10, foldA: 0.008, follow: 'skirt', hideLegs: false, ...o }); }
+// Pointed dagged hem for overskirts.
+export const dags = (n, h) => a => h * Math.abs(((a * n / TAU) % 1 + 1) % 1 - 0.5) * 2;
+// Bow on the head.
+export function headBow(k, dir, c, s = 1, off = 0.15) { const d = norm(dir), p = k.A.on(d, off); W.bow(k.B, k.A.W(p), c, s, { w: k.M.w('head'), n: d, tl: 1.3 }); }
+// Skirt with stockings when shortened.
+export function shortHem(k, legs = '#d8d0c0', t0 = 0.3) { hose(k, legs, t0); }
+// Generic variation helpers for extras.
+export const vary = (c, base, amt = 0.1) => { const o = { ...base }; for (const key of ['jw', 'jr', 'chw', 'chr', 'np', 'ntip', 'nw', 'mw', 'er', 'apple', 'ckw']) { const v = o[key] ?? K.HUMAN[key]; o[key] = v * (1 + (c.rnd() - 0.5) * 2 * amt); } o.chy = (o.chy ?? K.HUMAN.chy) + (c.rnd() - 0.5) * amt * 0.5; return o; };
+export const EYE_KEYS = ['brown', 'blue', 'green', 'grey', 'hazel', 'dark'];
