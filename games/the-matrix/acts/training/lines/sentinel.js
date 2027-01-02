@@ -1,4 +1,25 @@
-// Placeholder dialogue.
+// Dialogue for chapter "sentinel". Original paraphrase; ids are stable for voicing.
 export default {
-  'intro.1': { who: 'neo', text: 'This chapter is still being built.', emo: 'calm', int: 0.4, dir: 'placeholder' },
+  'warn.1': { who: "morpheus", text: "Was the warning from Zion?", emo: "urgent", int: 0.7, dir: "Dropping into the seat." },
+  'warn.2': { who: "dozer", text: "No. Another ship.", emo: "anxious", int: 0.6, dir: "Eyes on the controls." },
+  'warn.3': { who: "dozer", text: "Damn. Squiddy's closing fast.", emo: "afraid", int: 0.8, dir: "Alarm blaring." },
+  'squid.1': { who: "neo", text: "Squiddy?", emo: "confused", int: 0.6, dir: "Lost." },
+  'squid.2': { who: "trinity", text: "A Sentinel. A hunter built for a single purpose.", emo: "cold", int: 0.6, dir: "Tight, controlled." },
+  'squid.3': { who: "dozer", text: "Find and kill.", emo: "cold", int: 0.7, dir: "Grim." },
+  'land.1': { who: "morpheus", text: "Put us down. There.", emo: "commanding", int: 0.8, dir: "Pointing, decisive." },
+  'land.2': { who: "dozer", text: "Hold on to something.", emo: "urgent", int: 0.7, dir: "Wrestling the controls." },
+  'emp.1': { who: "morpheus", text: "Tank, status?", emo: "urgent", int: 0.6, dir: "Into the intercom." },
+  'emp.2': { who: "tank", text: "Cutting power.", emo: "urgent", int: 0.6, dir: "Working fast." },
+  'emp.3': { who: "tank", text: "EMP charged and standing by.", emo: "whisper", int: 0.7, dir: "Hushed in the sudden dark." },
+  'what.1': { who: "neo", text: "EMP?", emo: "whisper", int: 0.6, dir: "Whispering to Trinity." },
+  'what.2': { who: "trinity", text: "Electromagnetic pulse. It kills every circuit in range.", emo: "whisper", int: 0.6, dir: "Whispered, precise." },
+  'what.3': { who: "trinity", text: "The only weapon that works on them.", emo: "whisper", int: 0.7, dir: "Grim whisper." },
+  'where.1': { who: "neo", text: "What is this place?", emo: "whisper", int: 0.5, dir: "Whispering." },
+  'where.2': { who: "dozer", text: "Their old maintenance and waste lines.", emo: "whisper", int: 0.5, dir: "Low murmur." },
+  'where.3': { who: "neo", text: "Sewers.", emo: "whisper", int: 0.5, dir: "Realising." },
+  'where.4': { who: "trinity", text: "Cities once stretched for hundreds of miles up there. These tunnels are what's left.", emo: "whisper", int: 0.6, dir: "Mournful whisper." },
+  'quiet.1': { who: "tank", text: "Quiet.", emo: "whisper", int: 0.8, dir: "Sharp hiss." },
+  'still.1': { who: "morpheus", text: "Don't move.", emo: "whisper", int: 0.7, dir: "Barely breathed." },
+  'clear.1': { who: "dozer", text: "It's gone.", emo: "weary", int: 0.5, dir: "Long exhale." },
+  'clear.2': { who: "morpheus", text: "Bring her back up, Tank.", emo: "calm", int: 0.5, dir: "Relief held in check." },
 };

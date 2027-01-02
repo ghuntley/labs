@@ -443,12 +443,12 @@ const COVER = [
 
 export class SiegeSession extends ArenaSession {
   constructor(on, o) { super(SIEGE, siege, on, o); this.kit = 'hero'; this.weapon = 'dual_pistol'; this.foes = []; this.best = 0; this.downT = 0; this.extras = ['civilian:casual', 'civilian:club', 'cop', 'cop:tactical', 'guard', 'soldier', 'jones', 'brown']; this.kitHelp = o?.help || null; }
-  spawnAt() { const i = this.live ? this.seat % 4 : 0; return [[0, 0, 0, 0], [1.5, 0, 0, 0], [-1.5, 0, 0, 0], [0, 0, 1.5, 0]][i]; }
+  spawnAt() { const i = this.live ? this.seat % 4 : 0; if (this.arena?.home) return this.arena.home(i); return [[0, 0, 0, 0], [1.5, 0, 0, 0], [-1.5, 0, 0, 0], [0, 0, 1.5, 0]][i]; }
   enter(g) {
     this.round = -1; this.phase = -1; this.foes = []; this.queue = []; this.helpT = 0;
-    this.open_ = g.setId === 'construct';
+    this.open_ = g.setId === 'construct'; this.arena = null;
     if (this.open_) {
-      if (this.kitHelp?.setupSiege) this.kitHelp.setupSiege(g);
+      if (this.kitHelp?.setupSiege) { this.arena = this.kitHelp.setupSiege(g); g.player.place(this.spawnAt()); }
       else {
         const B = T.siegeArenaM;
         for (const [x, z, sx, sz] of [[B, 0, 1, 2 * B], [-B, 0, 1, 2 * B], [0, B, 2 * B, 1], [0, -B, 2 * B, 1]]) g.world.add({ box: [x, 10, z, sx, 40, sz], clip: true, tag: 'arena-edge' });
