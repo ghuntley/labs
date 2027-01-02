@@ -1,5 +1,5 @@
 // Staging helpers shared by the quest chapters. Pure simulation code.
-import { clamp, lerp, mix3, dist, dist2, local, yawTo, damp, damp3, spline, linear } from '../../../core/math.js';
+import { clamp, lerp, mix3, dist, dist2, local, yawTo, damp, damp3, spline, linear, wrap } from '../../../core/math.js';
 import { TUNE } from './tune.js';
 import { KNOWN } from '../../../core/known.js';
 export * from '../../../core/math.js';
@@ -107,7 +107,15 @@ function blocked(g, subj, skip) {
 }
 // Frame an actor, swinging round anyone in the way.
 export function frame(g, a, kind = 'medium', o = {}) {
-  a = g.actor(a); if (!a) return; const base = { dur: 4, push: 0.05, ...o }, side = base.side ?? 1, from = g.actor(base.from);
+  a = g.actor(a); if (!a) return;
+  // Cross-legged people sit taller than the simulation guesses. Lift the guess while the shot is worked out.
+  const low = [a, g.actor(o.from)].filter((x, i, l) => x && l.indexOf(x) === i && x.base === 'sit_floor' && x.body !== 'quad' && x.body !== 'ogre' && !x.data.seat);
+  if (!low.length) return frame1(g, a, kind, o);
+  for (const x of low) x.data.seat = x.height * 0.1;
+  try { return frame1(g, a, kind, o); } finally { for (const x of low) x.data.seat = 0; }
+}
+function frame1(g, a, kind, o) {
+  const base = { dur: 4, push: 0.05, ...o }, side = base.side ?? 1, from = g.actor(base.from);
   // Riders and carried actors have their origin at the pelvis, so frame them by hand.
   if (a.mount || a.base === 'ride' || a.base === 'carried' || a.base === 'ride_gallop') {
     const e = a.at(0, a.height * 0.42, 0), k = a.frame, d = ({ ecu: 0.8, close: 1.5, medium: 2.8, low: 3, high: 4, full: 5, wide: 9 }[kind] || 2.8) * k * (o.zoom ?? 1);
@@ -115,13 +123,19 @@ export function frame(g, a, kind = 'medium', o = {}) {
     return shot(g, local(look, yaw, 0, kind === 'low' ? -0.8 : kind === 'high' ? 1.5 : 0.1, d), look, { fov: 36, dur: base.dur, push: base.push, aperture: 0.5 });
   }
   if (kind === 'ots' && from && (from.frame > a.frame * 1.2 || from.mount)) kind = 'medium';
-  if (base.zoom === undefined) base.zoom = kind === 'close' ? (a.body === 'quad' ? 1.6 : a.body === 'ogre' ? 1.3 : 1.15) : a.body === 'quad' && kind === 'medium' ? 1.25 : undefined;
-  let p = g.cam.frame(a, kind, base);
+  if (base.zoom === undefined) base.zoom = kind === 'close' ? (a.body === 'quad' ? 1.6 : a.body === 'small' ? 1.5 : a.body === 'ogre' ? 1.3 : 1.15) : a.body === 'quad' && kind === 'medium' ? 1.25 : a.body === 'small' && kind === 'medium' ? 1.2 : undefined;
+  // Keep the lens on the face side when the listener stands behind the subject.
+  const ft = a.faceTarget, face = ft == null ? a.yaw : typeof ft === 'number' ? ft : yawTo(a.pos, g.where(ft).pos);
+  const off2 = from && from !== a ? wrap(yawTo(a.pos, from.pos) - face) : 0, lim = a.base.startsWith('sit') ? 1.3 : 1.0;
+  const bias = !a.goal && !a.path && Math.abs(off2) > lim && !a.base.startsWith('lie') ? clamp(off2, -lim * 0.6, lim * 0.6) - off2 : 0;
+  if (bias && kind === 'ots') kind = 'medium';
+  const one = (k, t = {}) => { const q = { ...base, ...t }; if (bias && k !== 'two' && k !== 'ots') q.angle = (q.angle ?? ({ close: 0.35, ecu: 0.25, wide: 0.6 }[k] ?? 0.5) * (q.side ?? 1)) + bias; return g.cam.frame(a, k, q); };
+  let p = one(kind);
   const skip = kind === 'ots' || kind === 'two' ? from : null;
   if (o.angle !== undefined || !blocked(g, a, skip)) return p;
   const tries = kind === 'ots' || kind === 'two' ? [[kind, { side: -side }], ['medium', { side }], ['medium', { side: -side }]] : [[kind, { side: -side }], [kind, { angle: 0.15 * side }], [kind, { angle: 1.0 * side }], [kind, { angle: -1.0 * side }], [kind, { angle: 1.4 * side }]];
-  for (const [k, t] of tries) { p = g.cam.frame(a, k, { ...base, ...t }); if (!blocked(g, a, k === 'ots' || k === 'two' ? from : null)) return p; }
-  return g.cam.frame(a, kind, base);
+  for (const [k, t] of tries) { p = one(k, t); if (!blocked(g, a, k === 'ots' || k === 'two' ? from : null)) return p; }
+  return one(kind);
 }
 
 // ------------------------------------------------------------------ dialogue
@@ -279,7 +293,7 @@ export const duel = (g, foe, frac, spec = {}) => { const a = g.actor(foe.actor);
 export const revive = (g, a) => { if (!a.alive) g.play.revive(a); a.f = null; a.ctrl = null; a.hpFloor = 0; a.team = 'neutral'; a.stopAnim(); a.pose('idle'); return a; };
 
 // Walk-up interaction that plays an animation and waits a moment.
-export async function act(g, at, label, o = {}) { await g.use(at, label, { anim: o.anim || 'use', ...o }); if (at != null) g.player.turn(at); await g.wait(o.wait ?? 0.45); }
+export async function act(g, at, label, o = {}) { await g.use(at, label, { anim: o.anim || 'use', ...o }); if (at != null) g.player.turn(yawTo(g.player.pos, g.where(at).pos)); await g.wait(o.wait ?? 0.45); g.player.turn(null); }
 // Collect things drawn with kit models.
 export function gatherAll(g, name, items, o = {}) {
   const list = items.map(i => pos(g, i));
@@ -296,7 +310,7 @@ export function startle(g, list) { list.forEach((a, i) => a && g.after(i * 0.07,
 export function cheer(g, list, base = 'cheer') { for (const a of list) if (a) { a.pose(base); a.emote('grin'); } }
 export const pause = (g, s) => g.wait(g.dur(s, 0.1));
 // Place several actors at once: {id: target}
-export function arrange(g, map) { for (const [id, t] of Object.entries(map)) { const a = g.actor(id); if (a) { a.follow(null); a.place(t); } } }
+export function arrange(g, map) { for (const [id, t] of Object.entries(map)) { const a = g.actor(id); if (a) { a.follow(null); a.turn(null); a.place(t); } } }
 // Walk several actors at once.
 export const moveAll = (g, map, o = {}) => g.all(Object.entries(map).map(([id, t]) => go(g.actor(id), t, o)));
 // Run fn once when the player comes near.

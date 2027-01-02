@@ -38,7 +38,7 @@ export default {
       const merlin = g.spawn('merlin', 'seat5'), artie = g.spawn('artie', 'seat2', { base: 'arms_crossed' });
       const donkey = g.spawn('donkey', 'seat3'), puss = g.spawn('puss', 'seat4');
       ctl(g, { fire: 0 }); g.music('campfire', { level: 0.4 });
-      await Q.opening(g, 'intro.1', F(14, 9, 16), F(0, 1, -6), F(6, 4, 10), { look2: F(0, 1, -2) });
+      await Q.opening(g, 'intro.1', F(9, 7, 12), F(0, 1, -8), F(4, 3.2, 8), { look2: F(0, 1.2, -2) });
       g.secret('embers', [-15.5, -70]);
       Q.smashables(g, [[12, -58], [-12, -57]], ['pot', 'leafpile']);
       Q.extra(g, puss, 'Warm up with Puss', async () => { puss.anim('yawn'); g.sfx('purr'); });
@@ -102,7 +102,7 @@ export default {
       await scene(g, async () => {
         Q.lookAll([shrek, donkey, puss, merlin], artie); shrek.emote('surprise'); donkey.emote('surprise');
         g.cam.frameAll([shrek, donkey, puss, merlin], { yaw: 0.3, dur: 2 }); await Q.pause(g, 1.6);
-        await talk(g, 'after', { 1: { cam: 'medium', to: artie, anim: 'scratch' }, 2: { cam: 'close', anim: 'shrug', post: () => { Q.stand(artie); Q.go(artie, 'nook'); } } });
+        await talk(g, 'after', { 1: { cam: 'medium', to: artie, side: -1, anim: 'scratch' }, 2: { cam: 'close', anim: 'shrug', post: () => { Q.stand(artie); Q.go(artie, 'nook'); } } });
         Q.go(merlin, 'door'); await Q.pause(g, 1.5);
       });
     } },
@@ -114,7 +114,8 @@ export default {
       g.music('tender', { level: 0.3 });
       // a smaller fire by the log
       const small = [9.4, 16, -65.6]; thing(g, 'campfire', small, { v: { light: 0 } }); g.emit('fire', { pos: up(small, 0.2), scale: 0.6 });
-      await scene(g, async () => { await Q.go(donkey, Q.rel(g, shrek, 1.3, 0.3)); donkey.turn(shrek); await talk(g, 'nudge', { 1: { cam: 'two', from: shrek, anim: 'shove' } }); shrek.anim('sigh'); });
+      shrek.place([...F(-3.2, 0, 1.6), 0.9]); donkey.place([...F(-1.6, 0, -0.6), 0]);
+      await scene(g, async () => { await Q.go(donkey, [...F(-1.7, 0, 2.4), -2.1]); donkey.turn(shrek); shrek.turn(donkey); await talk(g, 'nudge', { 1: { shot: [F(-2.2, 1.6, 6.6), F(-2.5, 1.2, 2), { fov: 45 }], from: shrek, anim: 'shove' } }); shrek.anim('sigh'); });
       await g.reach([8, -64.5], { text: 'Go and talk to Artie', r: 2 });
       await scene(g, async () => {
         shrek.turn(artie); await talk(g, 'mood.1', { 1: { cam: 'medium', to: artie, anim: 'scratch' } });
@@ -136,20 +137,20 @@ export default {
     { id: 'talk', title: 'Heart to heart', film: [2872, 2974], set: 'q-wilds', stage: NIGHT, async run(g) {
       // The pair sit together at the main fire.
       const A = (a, r) => [...F(Math.sin(a) * r, 0, Math.cos(a) * r), a + Math.PI];
-      const shrek = Q.sit(g.hero('shrek', A(-0.75, 2.5)), 0, 'sit_floor'), artie = Q.sit(g.spawn('artie', A(0.55, 2.4)), 0, 'sit_floor');
-      shrek.turn(artie, true); artie.turn(shrek, true); shrek.yaw -= 0.5; artie.yaw += 0.5;
-      const donkey = Q.lie(g.spawn('donkey', A(2.2, 3.4))), puss = Q.lie(g.spawn('puss', A(-2.3, 3.2)));
+      const shrek = Q.sit(g.hero('shrek', A(Math.PI + 0.5, 2.8)), 0, 'sit_floor'), artie = Q.sit(g.spawn('artie', A(Math.PI - 0.5, 2.7)), 0, 'sit_floor');
+      shrek.turn(artie, true); artie.turn(shrek, true); shrek.yaw -= 0.6; artie.yaw += 0.6;
+      const donkey = Q.lie(g.spawn('donkey', A(-1.5, 4.2))), puss = Q.lie(g.spawn('puss', A(-1.1, 4)));
       donkey.emote('sleep'); puss.emote('sleep');
       g.control('none'); g.music('tender', { level: 0.5 });
-      const two = [F(0.2, 1.5, -3.2), F(0, 0.9, 2.2), { fov: 45 }];
-      const stick = thing(g, 'marshmallow', artie.at(0.2, 0.5, 0.3)); stick.rot[1] = Q.yawTo(artie.pos, FIRE);
+      const two = [F(3.6, 1.9, 2.2), F(0, 0.8, -2.2), { fov: 45 }];
+      const stick = thing(g, 'marshmallow', artie.at(0.3, 0.35, 0.3)); stick.rot[1] = Q.yawTo(artie.pos, FIRE);
       await scene(g, async () => {
         await talk(g, 'talk', { 1: { shot: two, to: artie } });
         await Q.win(g, 1, { side: 1, yesAnim: 'sigh' });
         await talk(g, 'dad', { 1: { cam: 'close', to: shrek, push: 0.1 } });
       }, { keepCamera: true });
       // Poke the embers while the silence settles.
-      shot(g, F(3, 1.8, -3), F(0.3, 0.7, 1), { fov: 45 });
+      shot(g, F(2.6, 2.2, 3.4), F(0, 0.6, -1.2), { fov: 45 });
       await sustain(g, { text: 'Tend the fire while you find the words', label: 'Warmth', dur: 3.5, half: 0.22, wander: false, sfx: 'fire_ignite', quiet: true, hint: 'Tap {attack} gently to keep the fire warm', onTick: (g, s) => ctl(g, { fire: 0.5 + s.v }), onPuff: () => g.fx('sparks', { pos: F(0, 0.5, 0), scale: 0.4 }) });
       ctl(g, { fire: 1 });
       await scene(g, async () => {
@@ -157,15 +158,15 @@ export default {
         await talk(g, 'worse', { 1: { cam: 'medium' }, 2: { cam: 'medium', anim: 'present' }, 3: { cam: 'close', anim: 'laugh', react: [[shrek, 'laugh', 'laugh', 0.3]] } });
       }, { keepCamera: true });
       // Toast a marshmallow together.
-      stick.remove(); const mine = thing(g, 'marshmallow', shrek.at(0.2, 0.6, 0.4)); mine.rot[1] = Q.yawTo(shrek.pos, FIRE);
-      shot(g, F(-3.5, 2, -2.5), F(-0.8, 0.8, 1.2), { fov: 45 });
+      stick.remove(); const mine = thing(g, 'marshmallow', shrek.at(-0.3, 0.5, 0.4)); mine.rot[1] = Q.yawTo(shrek.pos, FIRE);
+      shot(g, F(2.2, 2, 2.6), F(-0.6, 0.7, -1.3), { fov: 45 });
       await sustain(g, { text: 'Toast a marshmallow for Artie', label: 'Golden brown', dur: 4, sfx: 'sizzle', good: 'Toasty!', quiet: true, hint: 'Tap {attack} to hold it at just the right height', onTick: (g, s) => { mine.rot[0] = 0.3 - s.v * 0.5; } });
       mine.remove(); g.fx('sparkle', { pos: artie.chest });
       await scene(g, async () => {
         artie.anim('eat');
         await talk(g, 'lesson', { 1: { shot: two }, 2: { cam: 'close', push: 0.12 } });
         await talk(g, 'end', { 1: { cam: 'medium' }, 2: { cam: 'close', anim: 'nod' }, 3: { cam: 'close', anim: 'disgusted', with: () => { g.fx('sparks', { pos: F(0, 0.5, 0) }); } }, 4: { cam: 'close', anim: 'sigh' } });
-        g.cam.shot({ pos: F(0, 2, -5), look: F(0, 1, 1), fov: 50, to: { pos: F(6, 16, -14), look: F(0, 0, 0) }, dur: 6, aperture: 0 });
+        g.cam.shot({ pos: F(2, 2.2, 4.5), look: F(0, 1, -1.5), fov: 50, to: { pos: F(5, 11, 12), look: F(0, 0, -1) }, dur: 6, aperture: 0 });
         await Q.pause(g, 4); await Q.outro(g, 1.5);
       });
     } },

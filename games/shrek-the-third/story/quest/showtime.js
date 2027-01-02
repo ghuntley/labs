@@ -12,7 +12,7 @@ const seated = (g, id, cast, m, o) => Q.sit(Q.hold(g.spawn(id, cast, m, o)));
 const chorus = (g, spots, base = 'dance') => { const l = g.extras('chorus', ['tree:plain', 'dwarf:evil', 'pirate:deckhand', 'dwarf:evil', 'tree:plain', 'knight:evil'], spots, { base }); l[0].data.voice = 'chorus'; return l; };
 const CHORUS = [at(-3.5, -7.5, 0.2), at(-1.2, -6.5, 0), at(0.8, -8, 0), at(2.6, -6.8, -0.1), at(4.2, -8.5, -0.3), at(-0.2, -5, 0)];
 const vanish = (g, a) => { g.fx('smoke_puff', { pos: a.chest }); a.remove(); };
-const WINGS = [at(-12.5, 0), at(12.5, 0), at(-12.5, 4), at(12.5, 4), at(0, -9)];
+const WINGS = [at(-9, 1), at(9, 1), at(-8, 5), at(8, 5), at(-4, -3)];
 
 // One round of heckling. A good line wins the house; a bad one dies in silence.
 async function heckle(g, n, shrek, ch) {
@@ -139,7 +139,7 @@ export default {
       const serpent = (o = {}) => ({ kind: 'slash', up: 4.2, ...o, make: (g, h) => { h.head = thing(g, 'stage/serpenthead', h.pos, { data: { s: 1.3 } }); return thing(g, 'stage/serpent', h.pos, { data: { s: 1.2 } }); },
         move: (g, h, dt) => { if (!h.v) h.head.pos = up(h.pos, 2.9, 1.45); else { h.v[1] -= 14 * dt; for (let j = 0; j < 3; j++) h.head.pos[j] += h.v[j] * dt; h.head.rot[2] += dt * 8; if (h.head.pos[1] < 0.3) { h.head.pos[1] = 0.3; h.v = [0, 0, 0]; } } h.head.visible = h.obj.visible; if (h.ahead < -13) h.head.remove(); },
         done: (g, h, ok) => { if (!ok) return; h.v = [3, 7, 2]; g.fx('confetti', { pos: [...h.head.pos] }); g.sfx('squeaky'); g.sfx('pop'); } });
-      shot(g, [0, 2.6, 12.5], [0, 1.2, 3], { fov: 46, aperture: 0, tall: 1.1 });
+      shot(g, [0, 1.6, 12.5], [0, 0.9, 3], { fov: 48, aperture: 0, tall: 1.1 });
       g.sfx('gallop');
       await parade(g, { text: 'Gallop heroically through the scenery', body: horse, at: C, yaw: Q.W, label: 'Slash', jumpLabel: 'Leap', count: 'Heroics',
         scroll: (g, d, dd) => { roll(back, dd * 0.6, 0.9, f => -1.5 - (f.i % 2) * 0.6); roll(fore, dd * 0.85, 0.5, () => 0.5); },
@@ -183,24 +183,24 @@ export default {
       Q.extra(g, at(-22, 4), 'Read the prompt sheet', () => Q.note(g, 'Act Three', 'Ogre rises. Ogre roars.\nOgre loses.\n(Do not let the ogre improvise.)', 3.5));
       await scene(g, async () => {
         rumple.turn(mabel, true); rumple.anim('point');
-        await talk(g, 'beast.1', { 1: { shot: [[-15.6, 1.9, -1.2], [-18.5, 1.5, -3], { fov: 42 }], look: false, anim: 'sigh', post: () => mabel.walk(at(-18.5, -10)) } });
+        await talk(g, 'beast.1', { 1: { shot: [[-15.6, 1.9, -1.2], [-18.5, 1.5, -3], { fov: 42 }], look: false, anim: 'sigh', post: () => { mabel.place(at(-22.5, -8.5, 1.2)); } } });
       });
-      await Q.act(g, 'bellows', 'Pump the bellows', { text: 'Fire up the smoke machine', r: 2.2 });
-      rumple.hold(null); rumple.place('bellows');
+      await Q.act(g, at(-20.5, -1.2), 'Pump the bellows', { text: 'Fire up the smoke machine', r: 2.4 });
+      rumple.hold(null); rumple.place(at(-20.5, -1, 0));
       shot(g, [-17.5, 2.8, 4.5], [-20.5, 1, 0.3], { fov: 50 });
       await g.game('mash', { text: 'Pump the bellows', label: 'Pump', count: 12, sfx: 'wind_gust', anim: 'shove', quiet: true, onStep: (g, i) => { if (i % 3 === 0) { g.fx('smoke_puff', { pos: [-18.5, 1.1, 1], scale: 1.5 }); dwarf.anim('shove'); } } });
       await Q.act(g, 'capstan', 'Turn the capstan', { text: 'Hoist the ogre up through the trapdoor', r: 2.4 });
       rumple.place('capstan'); rumple.pose('push');
-      shot(g, [-18, 3.6, -2.2], [-20, 1, -6], { fov: 55 });
+      shot(g, [-22.8, 3.4, -2.4], [-19.8, 1, -6], { fov: 55 });
       await crank(g, { text: 'Hoist the ogre', label: 'Hoist', sfx: 'chain', onStep: (g, i) => { if (i % 4 === 0) for (const w of witches) w.boing(0.3); } });
       rumple.pose('idle');
 
-      const fans = g.extras('fan', 'townsman:fan', [floor(-1, 9, Q.N), floor(0.2, 9.1, Q.N), floor(1.4, 9, Q.N)], { visible: false });
+      const fans = g.extras('fan', 'townsman:fan', [floor(-1, 14.1, Q.N), floor(0, 14.3, Q.N), floor(1, 14.1, Q.N)], { visible: false });
       const noble = seated(g, 'noble', 'townswoman:noble', 'seat3', { held: 'goblet' });
       await scene(g, async () => {
         g.ambience('audience'); g.music('showdown', { level: 0.6 }); dim(g, 0.5, 0.5);
         prince.place(at(-5, 2, 1.2));
-        shot(g, [1.5, 2, 12], [1.5, 4, -4], { fov: 55, aperture: 0 });
+        shot(g, [1.5, 2.5, 13], [1.5, 4.5, -4], { fov: 55, aperture: 0 });
         g.flash(0.6, [1, 0.6, 0.3]); g.sfx('thunder'); g.sfx('fire_ignite'); ctl(g, { flares: 1, shade: 1 });
         g.emit('fog', { pos: [TRAP[0], 0, TRAP[1]], size: [10, 1.5, 6], dur: 8 });
         await Q.pause(g, 1.2);
@@ -212,7 +212,7 @@ export default {
         shrek.anim('look_around');
         // The fans.
         for (const f of fans) { f.show(true); f.pose('cheer'); }
-        shot(g, [0, 1.2, 5.5], [0.2, -0.4, 9.5], { fov: 50 }); house(g, 'cheer', 'cheer', 1.5, 0.8); await Q.pause(g, 1.2);
+        shot(g, [0.5, 0.6, 10.5], [0, -0.3, 14.2], { fov: 50 }); house(g, 'cheer', 'cheer', 1.5, 0.8); await Q.pause(g, 1.2);
         g.sfx('arrow'); g.sfx('thud', { delay: 0.2 }); fans[1].anim('hit'); for (const f of fans) { f.pose('cower'); f.emote('fear'); }
         crowd(g, 'sit'); await Q.pause(g, 0.9); for (const f of fans) f.remove();
 
@@ -250,10 +250,10 @@ export default {
       g.meter('The house is with you', Math.max(0.03, g.vars.laughs / 3));
       await scene(g, async () => {
         // The prompter.
-        prince.place(at(-0.2, -1.4, 2.2)); rumple.place([TRAP[0], -1.4, TRAP[1], -2.2]); g.prop('trap').to({ state: 1 }, 0.3); rumple.show(true); g.sfx('trapdoor', { vol: 0.5 });
+        const hatch = thing(g, 'hatch', at(-3.6, 4.2)); prince.place(at(-2.4, 3.8, -1.2)); rumple.place([-3.6, -1.4, 4.2, 1.2]); rumple.show(true); g.sfx('trapdoor', { vol: 0.5 });
         await g.tween(0.4, u => { rumple.pos[1] = -1.4 + u * 0.95; });
         await talk(g, 'h2', {
-          1: { shot: [[0.2, 1.5, -6], [0.8, 0.9, -2.2], { fov: 50 }], to: prince, post: () => { g.tween(0.3, u => { rumple.pos[1] = -0.45 - u * 1.2; }).then(() => { rumple.show(false); g.prop('trap').to({ state: 0 }, 0.3); }); } },
+          1: { shot: [[-2.6, 1.3, 7.4], [-3.1, 0.9, 4], { fov: 45 }], to: prince, post: () => { g.tween(0.3, u => { rumple.pos[1] = -0.45 - u * 1.2; }).then(() => { rumple.show(false); hatch.remove(); }); } },
           2: { cam: 'medium', to: shrek, anim: 'present', pre: () => prince.place(CH) },
         });
         await heckle(g, 2, shrek, prince);
@@ -281,14 +281,14 @@ export default {
       const shrek = prisoner(g, MARK, { npc: true });
       const prince = g.spawn('charming', 'charming:stage', at(-1.5, 3, 2.2), { held: 'sword' }); prince.anim('windup_heavy', { hold: true });
       const rap = inTower(g); const hair = braid(g);
-      const dr = dragon(g, [-6, 16, 26, Q.N], { base: 'hover' });
+      const dr = dragon(g, [-6, 16, 26, Q.N], { base: 'hover', scale: 0.65 });
       dim(g, 0.3, 0); ctl(g, { wash: '#ff6050' }); spot(g, prince); g.music('villain', { level: 0.7 });
 
       // Dragon strikes first.
       const pig = g.hero('pig:horst', floor(0, 34, Q.N), { id: 'horst', name: 'Horst', data: { voice: 'pig' }, control: 'none' });
       const pigs = [pig, g.spawn('dieter', 'pig:dieter', floor(-1, 36, Q.N)), g.spawn('heimie', 'pig:heimie', floor(1, 36, Q.N))];
       shot(g, [3, 1.5, 9], [-1.5, 3, 2], { fov: 55, aperture: 0 });
-      g.objective('Dragon is overhead!');
+      g.objective('Dragon is overhead!'); g.sfx('wings'); g.sfx('dragon_roar', { vol: 0.4 }); await Q.pause(g, 1.2);
       await Q.mustQte(g, 'Dragon, fire!', { action: 'attack', slow: 0.3 });
       g.objective('');
       await scene(g, async () => {
@@ -330,7 +330,7 @@ export default {
         const wolf = g.spawn('wolf', 'wolf:plain', at(6, 4, -0.8));
         await Q.pause(g, 1.1);
         shot(g, [4, 1.6, 8], wolf.chest, { fov: 42 }); g.sfx('zip'); await Q.pause(g, 0.4);
-        g.fx('poof', { pos: wolf.chest }); wolf.wear('nightgown'); wolf.pose('fight_idle'); g.sfx('growl', { vol: 0.6 }); await Q.pause(g, 0.8);
+        g.fx('smoke_puff', { pos: wolf.chest, scale: 1.2 }); wolf.wear('nightgown'); wolf.pose('fight_idle'); g.sfx('growl', { vol: 0.6 }); await Q.pause(g, 0.8);
       });
 
       // Gingy takes the hair.
@@ -365,7 +365,7 @@ export default {
         dr.place([0, 18, 30, Q.N]); dr.pose('fly');
         shot(g, [8, 3, 0], [0, 8, 14], { fov: 60, aperture: 0, track: dr });
         g.sfx('wings'); g.sfx('gasp');
-        await Q.glide(g, dr, [[-2, 10, 14], [-1, 4, 2], [0.5, 0, -6.5]], 2.6, { stay: true, ease: Q.easeOut });
+        await Q.glide(g, dr, [[-2, 10, 14], [-1, 4, 2], [-1, 0, -7.5]], 2.6, { stay: true, ease: Q.easeOut });
         dr.yaw = 0.3; dr.pose('idle'); g.sfx('land_heavy'); g.shake(0.6); g.fx('land_dust', { pos: [...dr.pos], scale: 4 });
         pigs.forEach((p, i) => p.place(at(-4 + i, 5.5, -1))); g.actor('wolf').place(at(10, 1, -1)); prince.place(at(-8, 3, 1.2)); gingy.place(at(-6, 5));
         pin.place(at(4.6, 4.6, -1.4));
@@ -400,7 +400,7 @@ export default {
 
       // Hold the stage.
       puss.place(at(4, 4, Q.N));
-      await Q.become(g, puss, { sub: 'Clear the stage', follow: false, cam: { dist: 6.5, yaw: Q.N, pitch: 0.35 } });
+      await Q.become(g, puss, { sub: 'Clear the stage', follow: false, cam: { dist: 6.5, yaw: Q.N, pitch: -0.3 } });
       arena(g); prince.run(at(-11, 5, 1), { timeout: 3 }).then(() => prince.pose('arms_crossed'));
       for (const a of [L.beauty, L.cinderella, L.snow, ...pigs, gingy]) a.run(at(a.pos[0] * 0.6 + 3, -3.5 - (a.uid % 3) * 0.5), { timeout: 3 });
       Q.smashables(g, [at(-10, 1), at(10, 5), at(-3, -2)], ['crate', 'vase', 'barrel']);
@@ -420,7 +420,7 @@ export default {
       const L = group(g, [...LADIES, ...CRITTERS], [at(-1, -2.5, -0.8), at(3.5, -2, -1), at(4.5, 0, -1.2), at(0.5, -3.5, -0.6), at(-2.5, -1, -1), at(3, 3, -1.3), at(2.2, 3.6, -1.3), at(5, 2, -1.3), at(0, 4.5, -1.4), at(1, 5.2, -1.4), at(-0.8, 5.4, -1.4)], { base: 'fight_idle' });
       L.horst.data.voice = 'pig';
       const donkey = Q.swapped(g, 'donkey', at(-1, 3, -1.4)), puss = Q.swapped(g, 'puss', at(-1.5, 1, -1.4));
-      const dr = dragon(g, at(0.5, -7.5, -0.2));
+      dragon(g, at(-1.5, -8, 0.2), { scale: 0.65 });
       const friends = [...L.all, donkey, puss];
       g.music('heroic', { level: 0.5 });
       shot(g, houseAt(9, 2, 1.5), houseAt(3, 1.8), { fov: 48 });
@@ -433,9 +433,9 @@ export default {
         spot(g, fiona);
         await talk(g, span(g, 'fiona', 1, 2), {
           1: { shot: [houseAt(7.5, 1.9, 0.8), houseAt(2.2, 1.5), { fov: 40 }], look: false, anim: 'wave', post: async () => { await Q.glide(g, fiona, [houseAt(5.5)], 1.2); } },
-          2: { shot: [[2.6, 2, 4.2], [1.6, 1.8, 0.6], { fov: 38 }], to: fiona, pre: () => { fiona.place(at(2.3, 2, -2.6)); shrek.pose('idle'); g.music('tender', { level: 0.5 }); for (const a of [L.pinocchio, L.gingy, L.horst, L.dieter, L.heimie, donkey, puss]) a.place(at(-6 + (a.uid % 7) * 0.9 - 2, 5.5 + (a.uid % 2), 1)); }, post: async () => {
+          2: { shot: [[0.2, 2, 3.6], [1.5, 1.85, 0.6], { fov: 38 }], to: fiona, pre: () => { fiona.place(at(2.6, 1.9, -2.4)); shrek.pose('idle'); g.music('tender', { level: 0.5 }); for (const a of [L.pinocchio, L.gingy, L.horst, L.dieter, L.heimie, donkey, puss]) a.place(at(-6 + (a.uid % 7) * 0.9 - 2, 5.5 + (a.uid % 2), 1)); }, post: async () => {
             house(g, 'clap', 'aww', 2.5, 0.8); g.fx('hearts', { pos: [1.9, 2.5, 1.2] });
-            shot(g, [-1.5, 2, 5], [1.9, 1.6, 1.2], { fov: 40 }); await Q.pause(g, 1.5);
+            shot(g, [-1.2, 2, 4.8], [2, 1.6, 1.2], { fov: 42 }); await Q.pause(g, 1.5);
           } },
         });
         spot(g, null); g.music('showdown', { level: 0.5 });
@@ -457,7 +457,7 @@ export default {
         await g.all([Q.fling(g, donkey, at(-1, 2), { arc: 1.5, stars: false }), Q.fling(g, puss, at(5, 1), { arc: 1.5, stars: false })]);
       });
       for (const a of [donkey, puss]) a.stopAnim();
-      fiona.mode = 'ground'; fiona.place(at(3, 4.5, Q.N)); g.control('walk'); Q.unfollow(g, { yaw: Q.N, pitch: 0.35 });
+      fiona.mode = 'ground'; fiona.place(at(3, 4.5, Q.N)); g.control('walk'); Q.unfollow(g, { yaw: Q.N, pitch: -0.3 });
       arena(g); prince.run(at(-10, 5.5, 1.2), { timeout: 3 }).then(() => prince.pose('arms_crossed'));
       for (const a of [L.beauty, L.cinderella, L.snow, L.wolf, L.gingy, L.horst, L.dieter, L.heimie, L.pinocchio, donkey]) a.run(at(g.rand.range(-4, 5), -3.5 - g.rand() * 1.5), { timeout: 3 });
       g.banner('Fiona', 'Protect Shrek', 2);
@@ -482,11 +482,11 @@ export default {
         shot(g, ...wide({ y: 6, z: 16, look: [0, 1.5, 0] })); g.sfx('gasp'); await Q.pause(g, 1.6);
         L.gingy.emote('fear'); shot(g, [-0.5, 3.2, 8.5], [-0.5, 0.3, 5.5], { fov: 40 }); await Q.pause(g, 0.5);
         Q.lob(g, 'ball', L.gingy.at(0, 0.1, -0.1), [-0.5, 0.04, 4.9], { v: { col: '#e03060' }, data: { s: 0.2 }, keep: true, arc: 0.2, dur: 0.4 }); g.sfx('pop', { rate: 1.5 }); await Q.pause(g, 0.9);
-        await talk(g, span(g, 'caught', 1, 2), { 1: { cam: 'medium', front: true, look: false }, 2: { cam: 'close', to: fiona, pre: () => shrek.pose('chained') } });
+        await talk(g, span(g, 'caught', 1, 2), { 1: { shot: [[2.8, 1.9, 5.2], [5.2, 1.6, 3], { fov: 42 }], look: false }, 2: { shot: [[3.6, 2, 3.4], [1.6, 1.85, 0.6], { fov: 40 }], to: fiona, pre: () => shrek.pose('chained') } });
       });
       g.possess(shrek, { control: 'none' }); shot(g, [4.5, 2.2, 5.5], [1.5, 1.4, 0.5], { fov: 48 });
       await g.game('mash', { text: 'Break free!', label: 'Strain', count: 20, dur: 5, sfx: 'chain', quiet: true, pass: 0, onStep: (g, i) => { if (i % 5 === 0) { g.fx('sparks', { pos: shrek.at(i % 2 ? 0.9 : -0.9, 1.8, 0) }); g.shake(0.15); } } });
-      g.toast('The chains hold fast.', 2); shrek.pose('chained');
+      shrek.pose('chained'); g.fx('clang', { pos: shrek.at(0.9, 1.9, 0) });
       await scene(g, async () => {
         const mob = g.extras('mob', ['knight:evil', 'pirate:burly', 'knight:evil', 'pirate:deckhand'], [at(-4, 1, 1.5), at(-4.5, 4.5, 1.8), at(-5, 2.8, 1.7), at(-3.5, -0.5, 1.2)], { held: 'axe', base: 'fight_idle' });
         prince.place(at(-2.5, 5, 2));

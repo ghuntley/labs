@@ -65,11 +65,11 @@ export default {
       g.music('pirates', { level: 0.8 }); g.sfx('piano_sting');
       await scene(g, async () => {
         Q.gather(g, [donkey, puss, artie]);
-        await talk(g, 'piano.1', { 1: { cam: 'close', anim: 'rear_up' } });
+        await talk(g, 'piano.1', { 1: { cam: 'full', front: true, anim: 'rear_up' } });
         shot(g, [0, 17.5, -59], [0, 17.3, -70], { fov: 45, to: [0.8, 17.6, -65], dur: 4 });
         ed.walk(G(-6, -67)); steve.walk(G(6, -67.5)); g.fx('music_notes', { pos: up(PIANO, 1.8) });
         await Q.pause(g, 2.2); g.sfx('piano_sting', { rate: 0.8 }); rise(hook);
-        await talk(g, span(g, 'piano', 2, 5), { 2: { cam: 'medium', anim: 'point', to: shrek }, 3: { cam: 'close', push: 0.12 }, 4: { cam: 'close', to: hook }, 5: { cam: 'low', anim: 'draw', with: () => hook.hold('cutlass') } });
+        await talk(g, span(g, 'piano', 2, 5), { 2: { cam: 'medium', anim: 'point', to: shrek }, 3: { cam: 'close', to: shrek, push: 0.12 }, 4: { cam: 'close', to: hook }, 5: { cam: 'low', anim: 'draw', with: () => hook.hold('cutlass') } });
       });
       // Pirates swing in on ropes.
       Q.arrange(g, { shrek: G(0, -60, Q.N) }); Q.gather(g, [donkey, puss, artie]);
@@ -80,10 +80,10 @@ export default {
         move: (g, h, u) => { const a = -1 + u * 1.0 + Math.max(0, h.t - h.warn) * 1.5; h.obj.pos = up(h.pos, 10 - Math.cos(a) * 10, 0, -Math.sin(a) * 10); },
         strike: (g, h, hit) => { if (hit) g.fx('hit', { pos: shrek.chest }); },
         clear: (g, h) => { h.obj.remove(); h.rope.remove(); } });
-      const peg = g.spawn('pirate', 'pirate:pegleg', G(2, -64, 0), { held: 'cutlass' });
+      const peg = g.spawn('pirate', 'pirate:pegleg', G(4, -64, 0), { held: 'cutlass' });
       await scene(g, async () => {
-        peg.place(G(2, -64, 0)); g.fx('land_dust', { pos: peg.pos }); peg.pose('struggle');
-        await talk(g, 'piano.6', { 6: { cam: 'full', front: true } });
+        peg.place(G(4, -63.5, -0.4)); g.fx('land_dust', { pos: peg.pos }); peg.pose('struggle');
+        await talk(g, 'piano.6', { 6: { cam: 'full', front: true, zoom: 0.8 } });
       });
     } },
 
@@ -96,16 +96,16 @@ export default {
       // Team move: duck Artie under a blade, then lift him for the kick.
       const foe = g.spawn('raider', 'pirate:burly', G(1.5, -62, 0), { held: 'cutlass' });
       await scene(g, async () => {
-        Q.arrange(g, { artie: G(1.2, -60.5, Q.N), shrek: G(-0.3, -60.3, 2.4), donkey: G(-4, -58, 2), puss: G(-3, -56.5, 2) });
-        shot(g, [5.5, 17.8, -58.5], [0.8, 17.4, -61], { fov: 48 });
+        foe.place(G(5.2, -65, 0)); Q.arrange(g, { artie: G(5, -63.5, Q.N), shrek: G(3.5, -63.3, 2.4), donkey: G(-4, -58, 2), puss: G(-3, -56.5, 2) });
+        shot(g, [9, 17.8, -61.5], [4.6, 17.4, -64], { fov: 48 });
         foe.anim('windup_heavy', { hold: true }); await g.say('fight.1');
         await Q.mustQte(g, 'Duck Artie!', { action: 'dodge' });
         shrek.anim('shove'); artie.pose('cower'); foe.anim('slash'); g.sfx('swish'); await Q.pause(g, 0.5);
         await Q.mustQte(g, 'Lift him up!', { action: 'grab' });
         shrek.pose('carry'); artie.attach(shrek, [0, 2.1, 0.3], { base: 'carried' }); shrek.turn(foe, true);
         artie.anim('kick_high'); await Q.pause(g, 0.25);
-        await Q.fling(g, foe, G(4, -67)); foe.remove();
-        Q.free(artie); artie.place(G(1.2, -60.5, -1.5)); shrek.pose('idle');
+        await Q.fling(g, foe, G(6.5, -69)); foe.remove();
+        Q.free(artie); artie.place(G(5, -63.5, -1.5)); shrek.pose('idle');
         await talk(g, 'fight.2', { 2: { cam: 'medium', to: shrek, anim: 'fist_pump' } });
       });
       await g.brawl({ text: 'Fend off the pirates', allies: ['donkey', 'puss', 'artie'], music: 'brawl', waves: [
@@ -157,16 +157,16 @@ export default {
         [artie, donkey, puss].forEach((a, i) => a.attach(net, [(i - 1) * 0.6, 0.3, (i % 2) * 0.4], { base: 'struggle' }));
         g.sfx('rope'); await net.to({ pos: [5.8, 18.5, -61] }, 1);
         thing(g, 'wilds/cannon', G(5.8, -52, Q.N), { id: 'cannon' }); thing(g, 'wilds/cannonballs', G(7.2, -52));
-        crew[1].place(G(7, -51, Q.N));
-        await talk(g, span(g, 'chest', 1, 2), { 1: { cam: 'keep' }, 2: { shot: [[8.5, 17.5, -49], [5.8, 17.5, -58], { fov: 50 }], with: () => { g.emit('fuse', { pos: [5.8, 17.2, -51.2] }); g.sfx('fuse'); } } });
+        crew[1].place(G(4.4, -51.6, 2.6));
+        await talk(g, span(g, 'chest', 1, 2), { 1: { cam: 'keep' }, 2: { shot: [[8.8, 18, -48.5], [5.8, 18, -58], { fov: 50 }], with: () => { g.emit('fuse', { pos: [5.8, 17.2, -51.2] }); g.sfx('fuse'); } } });
       });
       shot(g, up(S0, 2.6, 4.5, 0.5), up(S0, 1, 0, 4.2), { fov: 48 });
       crew.forEach((c, i) => i !== 1 && c.place(up(S0, 0, i ? 1.6 : -1.6, 4.2), i ? -Q.E : Q.E));
       await g.game('mash', { text: 'Burst out of the chest!', label: 'Push', count: 18, sfx: 'door_bash', onTick: (g, s) => { lid.rot[0] = -0.5 - s.v * 0.8 - s.kick * 0.15; } });
       await scene(g, async () => {
-        Q.free(shrek); shrek.place(up(S0, 0, 0, 3)); lid.to({ rot: [-2, Q.N, 0] }, 0.2); g.fx('coins', { pos: up(S0, 1, 0, 4.2) }); g.shake(0.5);
+        Q.free(shrek); shrek.place([...up(S0, 0, 1.9, 4.6), 1.2]); lid.to({ rot: [-2, Q.N, 0] }, 0.2); g.fx('coins', { pos: up(S0, 1, 0, 4.2) }); g.shake(0.5);
         Q.fling(g, crew[0], up(S0, 0, -6, 6)); Q.fling(g, crew[2], up(S0, 0, 5, 8));
-        await talk(g, 'chest.3', { 3: { cam: 'low', front: true, anim: 'roar' } });
+        await talk(g, 'chest.3', { 3: { shot: [up(S0, 1.2, 5.6, 6.2), up(S0, 1.7, 1.9, 4.6), { fov: 48 }], anim: 'roar' } });
       });
     } },
 
@@ -185,7 +185,7 @@ export default {
       crew[0].remove(); crew[1].remove();
       await Q.act(g, G(5.8, -50.6), 'Grab the cannon', { text: 'Reach the cannon before it fires!', anim: 'grab', r: 2.5 });
       chat(g, 'chest.4');
-      shot(g, [9, 20, -46], [3, 16.5, -60], { fov: 55, aperture: 0 });
+      shot(g, [10.5, 20.5, -50], [3.5, 16.5, -60], { fov: 58, aperture: 0 });
       const aim = Q.yawTo(cannon.pos, PIANO), y0 = Q.N;
       shrek.pose('push');
       await crank(g, { text: 'Swing the cannon toward the piano', label: 'Heave', onTick: (g, s) => { const y = Q.lerp(y0, aim < 0 ? aim + Q.TAU : aim, Q.clamp(s.v)); cannon.rot[1] = cannon.yaw = y; shrek.pos = Q.local(cannon.pos, y, 0, 0, -1.8); shrek.yaw = y; } });
@@ -200,19 +200,19 @@ export default {
         p.remove(); thing(g, 'wreckage', PIANO); g.fx('explosion', { pos: up(PIANO, 1), scale: 1.5 }); g.fx('splinters', { pos: up(PIANO, 1), scale: 3 }); g.fx('music_notes', { pos: up(PIANO, 2) });
         g.sfx('explosion'); g.sfx('piano_sting', { rate: 0.6 }); g.shake(0.8); g.flash(0.5);
         await talk(g, 'boom.1', { 1: { cam: 'medium', front: true, anim: 'tantrum' } });
-        shot(g, [0, 21, -48], [2, 17, -64], { fov: 55 });
+        shot(g, [0, 19.5, -55], [4, 17.5, -66], { fov: 55 });
         await net.to({ pos: G(5.8, -61) }, 0.5); net.remove(); pals.forEach((a, i) => { Q.free(a); a.place(G(4.5 + i * 1.3, -60 + i, Q.N)); });
         for (const a of [ed, steve, crew[2]]) a.run(G(a.pos[0] * 2 + 20, -80), { speed: 6, direct: true });
         await talk(g, 'boom.2', { 2: { cam: 'keep', anim: 'fist_pump' } });
-        await Q.run(shrek, Q.rel(g, hook, 0, 1.6)); Q.face(shrek, hook); g.music('villain', { level: 0.5 });
+        await Q.run(shrek, Q.rel(g, hook, 0, 1.8)); Q.face(shrek, hook); g.music('villain', { level: 0.5 });
         await talk(g, 'grab', { 1: { cam: 'ots', anim: 'grab', pre: () => { hook.hold(null); } }, 2: { cam: 'close', anim: 'laugh' } });
         // Hook is snagged and hauled off.
         steve.place(hook.at(0, 0, -2)); steve.run(G(30, -85), { speed: 7, direct: true }); hook.attach(steve, [0, 2.5, -1], { base: 'hang' }); g.sfx('boing');
         await Q.pause(g, 1.2); hook.remove(); steve.remove(); ed.remove(); crew[2].remove();
         g.music('sorrow', { level: 0.5 });
-        await Q.moveAll(g, { puss: Q.rel(g, shrek, 1.2, 2.5), donkey: Q.rel(g, shrek, -1.2, 2.8), artie: Q.rel(g, shrek, 0, 3.4) }, { run: true, timeout: 3 });
+        await Q.moveAll(g, { puss: Q.rel(g, shrek, 0.9, 2.4), donkey: Q.rel(g, shrek, -1.3, 2.8), artie: Q.rel(g, shrek, 0.1, 3.6) }, { run: true, timeout: 3 });
         Q.turnAll(pals, shrek, true);
-        await talk(g, 'worry', { 1: { cam: 'medium', to: shrek }, 2: { cam: 'medium', to: shrek }, 3: { cam: 'close', to: artie, anim: 'sigh' }, 4: { cam: 'close', to: shrek, with: async () => { await g.wait(1.5); g.fx('idea', { pos: artie.top, actor: artie }); g.sfx('chime'); artie.turn('door'); } } });
+        await talk(g, 'worry', { 1: { cam: 'medium', to: shrek }, 2: { cam: 'medium', to: shrek, side: -1 }, 3: { cam: 'close', to: artie, anim: 'sigh' }, 4: { cam: 'close', to: shrek, with: async () => { await g.wait(1.5); g.fx('idea', { pos: artie.top, actor: artie }); g.sfx('chime'); artie.turn('door'); } } });
         shot(g, artie.at(1, 2, -3), [0, 17.5, -80], { fov: 40, push: 0.2, dur: 3 }); await Q.pause(g, 1.5); await Q.outro(g);
       });
     } },

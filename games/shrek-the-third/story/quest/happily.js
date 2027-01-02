@@ -3,7 +3,7 @@ import lines from './lines/happily.js';
 import * as Q from './play/lib.js';
 import { dodge, swing, carry, timing } from './play/games.js';
 import { spotlight, hops, sway } from './play/show.js';
-import { at, crowd, house, spot, spot2, gallery, dim, arena, horde, GAL, floor, prisoner, dronkeys, dragon, group, LADIES, CRITTERS, fallen, fallenAt, FALL } from './play/stage.js';
+import { at, crowd, house, spot, spot2, gallery, dim, arena, horde, GAL, prisoner, dronkeys, dragon, group, LADIES, CRITTERS, fallen, fallenAt, FALL } from './play/stage.js';
 const { talk, scene, shot, chat, span, thing, up, ctl } = Q;
 
 const POST = at(4, -0.5, -1.1);     // where Shrek is chained
@@ -24,7 +24,7 @@ function standoff(g, o = {}) {
   for (const [id, p] of Object.entries(named)) V[id] = g.spawn(id, id === 'charming' ? 'charming:stage' : id, Q.facing(g, p, MID));
   V.ed = g.spawn('ed', 'tree:ed', Q.facing(g, at(-4.5, -3.2), MID), { name: 'Ed' });
   V.steve = g.spawn('steve', 'tree:steve', Q.facing(g, at(-1.2, -4.5), MID), { name: 'Steve' });
-  const mob = [['knight:evil', -3.6, 5.6], ['pirate:burly', -2.6, -0.6], ['witch:hag', -7.4, 4], ['knight:evil', -8, 6], ['pirate:deckhand', -8.6, 0.2], ['witch:crone', -9.5, 2.4], ['dwarf:evil', -2.4, 6.6], ['pirate:pegleg', -10, 4.8]]
+  const mob = [['knight:evil', -3.6, 5.6], ['pirate:burly', -2.6, -0.6], ['witch:hag', -7.4, 4], ['knight:evil', -8, 6], ['pirate:deckhand', -8.6, 0.2], ['witch:crone', -9.5, 2.4], ['dwarf:evil', -2.4, 6.6]]
     .map(([c, x, z], i) => g.spawn('mob' + i, c, Q.facing(g, at(x, z), MID), { seed: i + 2, held: o.peace ? undefined : WEAPON[c.split(':')[0]], base: o.peace ? 'idle' : 'fight_idle' }));
   mob[1].data.voice = 'pirate';
   if (!o.peace) { V.hook.hold('cutlass'); V.horseman.hold('axe'); for (const a of friends) a.pose(a.body === 'quad' ? 'idle' : 'hands_up'); fiona.pose('bound'); }
@@ -41,14 +41,15 @@ const side = (a, b, d = 4.5, h = 1.7) => { const m = Q.mix3(a.pos, b.pos, 0.5); 
 
 export default {
   id: 'happily', lines, sets: ['q-theatre'],
-  cast: ['artie', 'artie:crowned', 'shrek:chained', 'shrek', 'fiona:battle', 'charming:stage', 'hook', 'evilqueen', 'horseman', 'rumple', 'mabel', 'merlin', 'raul', 'tree:ed', 'tree:steve', 'knight:evil', 'pirate:burly', 'pirate:deckhand', 'pirate:pegleg', 'witch:hag', 'witch:crone', 'dwarf:evil', 'dwarf:cherub', 'puss:swapped', 'donkey:swapped', 'donkey:cattail', 'puss:donkeytail', 'dragon', 'dronkey:coco', 'dronkey:peanut', 'dronkey:bananas', 'cat:white', 'cat:grey', 'cat:calico', ...LADIES, ...CRITTERS],
+  cast: ['artie', 'artie:crowned', 'shrek:chained', 'shrek', 'fiona:battle', 'charming:stage', 'hook', 'evilqueen', 'horseman', 'rumple', 'mabel', 'merlin', 'raul', 'tree:ed', 'tree:steve', 'knight:evil', 'pirate:burly', 'pirate:deckhand', 'witch:hag', 'witch:crone', 'dwarf:evil', 'dwarf:cherub', 'puss:swapped', 'donkey:swapped', 'donkey:cattail', 'puss:donkeytail', 'dragon', 'dronkey:coco', 'dronkey:peanut', 'dronkey:bananas', 'cat:white', 'cat:grey', 'cat:calico', ...LADIES, ...CRITTERS],
   beats: [
     // ------------------------------------------------------------ down from the rafters
     { id: 'swing', title: 'Everybody freeze', film: [4531, 4547], set: 'q-theatre', async run(g) {
       const artie = artieHero(g, GAL(-7, 0), { noJump: true, cam: { dist: 4.5 } });
       const S = standoff(g);
-      S.charming.place(at(-2, 5, 2));
-      const rush = S.mob.slice(0, 4); rush.forEach((m, i) => m.place(Q.facing(g, at(-1 + (i % 2) * 0.8, -1.5 + i * 1.4), POST)));
+      S.charming.place(at(-3.5, 3, 1.6));
+      const rush = S.mob.slice(0, 4); rush.forEach((m, i) => m.place(Q.facing(g, [at(0.5, -3), at(-1.5, 0), at(1, 2.5), at(-1, 5.5)][i], POST)));
+      for (const a of [S.hook, S.evilqueen, S.horseman, S.rumple, S.mabel, ...S.mob.slice(4)]) a.pos[0] -= 3;
       dim(g, 0.3, 0); ctl(g, { wash: '#ff7050' }); g.music('showdown', { level: 0.7 });
       await Q.opening(g, 'intro.1', [8, 3, 10], [-2, 2, 0], [2, 6, 12], { look2: [-12, 8, 0], during: () => rush.forEach(m => m.walk(m.at(0, 0, 1.2), { speed: 0.5 })) });
       g.coinLine(GAL(-5), GAL(2.5), 6);
@@ -70,21 +71,22 @@ export default {
       gallery(g, null); g.music('heroic', { level: 0.7 });
 
       // Cloud to cloud.
-      const pads = [[-11.5, 8.2, 3.5], [-8, 7.2, 5], [-4.8, 6.4, 3.2]].map(([x, y, z], i) => { const p = thing(g, 'cloudpad', [x, y, z, i]); return { pos: [x, y, z], sway: [0, 0, 1], rate: 1 + i * 0.15, place: q => { p.pos = [...q]; } }; });
+      const pads = [[-11.5, 8.2, 3.5], [-8.5, 7.4, 5], [-5.8, 6.8, 3.2]].map(([x, y, z], i) => { const p = thing(g, 'cloudpad', [x, y, z, i]); return { p, pos: [x, y, z], sway: [0, 0, 1], rate: 1 + i * 0.15, place: q => { p.pos = [...q]; } }; });
       artie.place(GAL(3.5, Q.E, 0.6));
-      Q.chaseCam(g, () => [[artie.pos[0] + 1.5, artie.pos[1] + 2.5, artie.pos[2] + 10], [artie.pos[0] + 2, artie.pos[1] + 0.5, artie.pos[2]], 55], { k: 4 });
+      Q.chaseCam(g, () => [[Math.max(-9, artie.pos[0] + 3), artie.pos[1] + 2.5, 15], [artie.pos[0] + 2, artie.pos[1] + 0.3, artie.pos[2]], 55], { k: 4 });
       await hops(g, { text: 'Leap across the hanging clouds', label: 'Leap', pads, quiet: true });
 
       // Down on a cherub's rope.
-      const pivot = [-2.5, 13, 3], cherub = Q.hold(g.spawn('cherub', 'dwarf:cherub', [-2.5, 5, 3], { solid: false }), null, 'struggle');
+      const pivot = [-2.5, 11.5, 3], cherub = Q.hold(g.spawn('cherub', 'dwarf:cherub', [-2.5, 4, 3], { solid: false }), null, 'struggle');
       const rope = Q.rope(g, [-2.5, 20, 3], 'cherub', { bo: [0, 1.1, 0], sag: 0 });
-      await g.leap(artie, [-3.5, 5.5, 3], 0.6, { arc: 0.8, clip: 'leap', stay: true });
-      rope.data.b = 'artie'; rope.data.bo = [0, 1.9, 0];
+      await g.leap(artie, [-3.8, 4.3, 3], 0.7, { arc: 0.8, clip: 'leap', stay: true });
+      const top = Q.rope(g, [-2.5, 20, 3], pivot, { sag: 0 }); rope.data.a = pivot; rope.data.b = 'artie'; rope.data.bo = [0, 1.9, 0];
+      for (const q of pads) q.p.to({ pos: up(q.p.pos, 16) }, 2.5).then(() => q.p.remove());
       g.sfx('scream', { vol: 0.4, rate: 1.4 }); g.sfx('slide_up'); Q.glide(g, cherub, [[-2, 24, 3]], 1.2, { stay: true, face: false }).then(() => cherub.remove());
-      shot(g, [-2, 6, 15], [-2, 5, 3], { fov: 55, aperture: 0, blend: 0.4 });
+      shot(g, [-2.5, 5.5, 14], [-2.5, 5.5, 3], { fov: 55, aperture: 0, blend: 0.4 });
       rush.forEach((m, i) => { m.place(Q.facing(g, at(-3.5 - (i % 2), 0 + i * 1.3), MID)); m.pose('fight_idle'); });
       await swing(g, { text: "Swing down on the cherub's rope", pivot, len: 5.5, yaw: Q.E, to: MID, dur: 0.9, arc: 1 });
-      rope.remove(); artie.place(MID); spot(g, artie);
+      rope.remove(); top.remove(); artie.place(MID); spot(g, artie);
       await scene(g, async () => {
         artie.anim('stumble'); g.sfx('gasp');
         shot(g, [3, 1.4, 8], [0.5, 1.2, 2.5], { fov: 45 }); await Q.pause(g, 1.2);
@@ -114,15 +116,15 @@ export default {
       // Walk up to the doubters.
       await Q.act(g, at(-1.5, -1.5), 'Hear the trees out', { text: 'Go and hear out the evil trees', r: 2.5, anim: 'beckon' });
       await scene(g, async () => {
-        artie.place(at(-1.8, -1, -2.4)); S.charming.place(at(-5, -0.8, 1.2)); S.ed.place(at(-5.8, -2.6, 1));
+        artie.place(at(0, -0.5, -2.6)); S.charming.place(at(-5, -0.8, 1.2)); S.ed.place(at(-5.8, -2.6, 1)); S.mob[1].place(at(-6, 1)); S.rumple.place(at(-6.5, 3));
         await talk(g, 'trees', {
-          1: { shot: [[-3.5, 1.6, 1.5], [-1.3, 2.4, -4.3], { fov: 45 }], to: artie, anim: 'shake_head' },
+          1: { shot: [[1.8, 2, 1.5], [-1, 2.3, -4.3], { fov: 50 }], to: artie, anim: 'shake_head' },
           2: { cam: 'medium', front: true, look: false, anim: 'tantrum', pre: () => S.charming.turn(0.6, true), post: async () => {
             shot(g, [-1.5, 2.2, 3], [-5.3, 1.8, -1.8], { fov: 48 });
             await Q.go(S.ed, at(-5.5, -2.2, 0.9), { timeout: 1.5 }); g.sfx('creak_tree'); S.ed.anim('grab'); await Q.pause(g, 0.3);
             S.charming.place(Q.rel(g, S.ed, 0, 1.3)); S.charming.pose('struggle'); S.ed.pose('carry'); g.sfx('grab'); await Q.pause(g, 0.8);
           } },
-          3: { shot: [[-1.5, 1.8, 1.8], [-5, 2.2, -1.8], { fov: 45 }], to: artie },
+          3: { shot: [[-0.8, 2.2, 1.2], [-5.2, 2.3, -2], { fov: 48 }], to: artie },
         });
         artie.anim('nod');
       });
@@ -137,7 +139,7 @@ export default {
       await g.reach(MID, { text: 'Take centre stage', r: 1.5 });
       const factions = [
         { name: 'Knights', who: S.mob[0], all: [S.mob[0], S.mob[3], S.mob[6]], at: [at(-3.5, 5), at(-4.8, 6.3), at(-2.5, 6.5)] },
-        { name: 'Pirates', who: S.mob[1], all: [S.mob[1], S.mob[4], S.mob[7]], at: [at(-4, 2.5), at(-5.3, 3.3), at(-5.4, 1.8)] },
+        { name: 'Pirates', who: S.mob[1], all: [S.mob[1], S.mob[4]], at: [at(-4, 2.5), at(-5.3, 3.3)] },
         { name: 'Witches', who: S.mob[2], all: [S.mob[2], S.mob[5]], at: [at(-2.5, -0.8), at(-3.6, -1.6)] },
       ];
       await Q.blink(g, () => {
@@ -151,7 +153,7 @@ export default {
         artie.look(null);
       });
       g.music('heroic', { level: 0.5 });
-      shot(g, [5, 4.5, 6.5], [-3, 1, 2.5], { fov: 55, aperture: 0 });
+      shot(g, [3.5, 5, 11], [-2.5, 1.2, 2.5], { fov: 52, aperture: 0 });
       let said = false; chat(g, 'speech.2', { delay: 0.8 }).then(() => { said = true; });
       await sway(g, { text: 'Win over every corner of the crowd', groups: factions, dur: 10, until: () => said, good: 'They are listening!' });
       await Q.spoken(g);
@@ -177,7 +179,7 @@ export default {
       for (const m of S.mob) { m.pose('idle'); }
       const home = { horseman: at(-8, 4.5, 1.2), evilqueen: at(-1, -3, 0), hook: at(-9.5, 0, 1.3) };
       Q.arrange(g, { ...home, steve: at(2.5, -6, -0.3), rumple: at(-6, 6.5, 2.5), mabel: at(-11, 5.5, 1.5) });
-      S.mob.forEach((m, i) => m.place(i < 6 ? at(-12.8 + (i % 2) * 1.1, -1.5 + i * 1.3, 1.5) : at(i === 6 ? -3.5 : 0.5, -7, 0.2)));
+      S.mob.forEach((m, i) => m.place(i < 6 ? at(-12.8 + (i % 2) * 1.1, -1.5 + i * 1.3, 1.5) : at(-3.5, -7, 0.2)));
       for (const a of S.friends) a.pose('idle'); S.fiona.pose('bound');
       Q.fidget(g, S.mob, ['shrug', 'nod', 'look_around', 'think_tap']);
       g.music('fairytale', { level: 0.5 });
@@ -212,6 +214,7 @@ export default {
           thing(g, 'oven', at(-3.4, -3.8, 0.5), { size: [1.6, 1.5, 1.2], solid: true, cam: false }); thing(g, 'stall', at(1.2, -3.4, -0.4), { size: [1.8, 0.9, 0.8], solid: true });
           q.place(at(-1, -3.6, 0)); artie.place(at(-1, 0.5, Q.N));
           await g.game('catch', { text: 'Catch the fresh bakes flying out of her magic oven', kinds: ['cake', 'pie'], bad: 'tomato', n: 12, need: 7, width: 3.5, at: at(-1, 0.5), yaw: Q.N, count: 'Bakes', height: 6,
+            onTick: (g, s) => { for (const d of s.drops) if (!d.p.data.make) Object.assign(d.p.data, { make: 'drop', drop: d.p.kind }); },
             onStep: (g, i, ok) => { if (ok && i % 3 === 0) q.anim('cast_spell'); } });
           thing(g, 'bread', at(0.8, -3.4, 0, 0.94)); thing(g, 'cake', at(1.6, -3.2, 0, 0.94));
           won(q); q.hold('cake');
@@ -219,7 +222,7 @@ export default {
         hook: async () => {
           const h = S.hook; await meet(h, 'dreams.3', { anim: 'fist_pump' });
           await scene(g, async () => {
-            g.music('none'); shot(g, h.at(0, 2.2, -1.5), h.at(0, 1.3, 8), { fov: 50 }); Q.lookAll([...S.mob, ...S.friends], h); await Q.pause(g, 1.3);
+            g.music('none'); shot(g, [-9, 2.4, 1.5], [2, 1.3, 2], { fov: 50 }); Q.lookAll([...S.mob, ...S.friends], h); await Q.pause(g, 1.3);
             await talk(g, 'dreams.4', { 4: { cam: 'close', front: true, look: false, anim: 'stomp' } });
             Q.lookAll([...S.mob, ...S.friends], null); g.music('fairytale', { level: 0.5 });
           });
@@ -240,7 +243,7 @@ export default {
       const pile = thing(g, 'stage/weaponpile', PILE, { visible: false, data: { s: 1.5 } });
       await scene(g, async () => {
         S.hook.place(Q.facing(g, at(-5, 4.5), PILE)); S.hook.hold('cutlass'); artie.place(Q.facing(g, at(-0.5, 4.5), PILE));
-        Q.frame(g, S.hook, 'medium', { front: true }); S.hook.look(S.hook.at(0.3, 1, 0.5)); await Q.pause(g, 1);
+        Q.frame(g, S.hook, 'medium', {}); S.hook.look(S.hook.at(0.3, 1, 0.5)); await Q.pause(g, 1);
         S.hook.look(null); S.hook.hold(null); S.hook.anim('throw');
         shot(g, [-3, 1.2, 8.5], [-3, 0.5, 4.5], { fov: 50 });
         await Q.lob(g, 'sword', S.hook.chest, up(PILE, 0.2), { dur: 0.5, arc: 0.6 }); g.sfx('clang'); pile.show(true); pile.scale = 0.4;
@@ -312,7 +315,7 @@ export default {
         link.remove(); Q.free(ch); await g.leap(ch, at(-3, 1), 0.5, { arc: 0.6 }); ch.anim('stagger'); g.fx('land_dust', { pos: [...ch.pos] });
         artie.run(at(9, 5), { timeout: 2 }); fiona.run(at(9.5, 3.5), { timeout: 2 }); S.ed.run(at(-3, -8), { timeout: 2 });
       });
-      arena(g); g.control('walk'); Q.unfollow(g, { dist: 7, pitch: 0.3 });
+      arena(g); g.control('walk'); Q.unfollow(g, { dist: 7, pitch: -0.28 });
       Q.smashables(g, [at(-9, 5), at(7, -1), at(-2, -4)], ['crate', 'vase', 'barrel']);
       g.on('bossPhase', () => { g.toast('He is going for the high note! Get clear!', 2.5); house(g, 'boo', 'boo', 2); });
       await Q.duel(g, { type: 'boss_charming', actor: ch, hp: 380 }, 0.25, { text: 'Bring down the curtain on Prince Charming', failText: 'Charming stole the show. Try again!', limit: 100, restoreMusic: false });
@@ -342,15 +345,15 @@ export default {
         g.music('none');
         shrek.stopAnim(); shrek.place(at(-1.3, 3.6, -0.1)); blade.show(true); pin(); shrek.emote('smirk');
         await talk(g, span(g, 'gloat', 2), {
-          2: { shot: [[-3.2, 1.9, 9], [-1.4, 1.6, 4.6], { fov: 42 }], to: ch, with: async () => { await g.wait(0.6); ch.turn(shrek); ch.anim('startle'); } },
+          2: { shot: [[-4.5, 2, 8.5], [-1.4, 1.6, 4.6], { fov: 42 }], to: ch, with: async () => { await g.wait(0.6); ch.turn(shrek); ch.anim('startle'); } },
           3: { cam: 'close', to: shrek, anim: 'tantrum', pre: () => { spot(g, null); ch.turn(shrek, true); } },
-          4: { cam: 'close', to: ch, pre: async () => {
+          4: { shot: [[-3.9, 2.1, 6.4], [-1.35, 1.95, 4.1], { fov: 42 }], to: ch, pre: async () => {
             pinned = false; unpin(); await g.leap(blade, [-0.3, 0.03, 4.2], 0.4, { arc: 0.2 }); blade.set({ rot: [Q.E, 0.7, 0] }); g.sfx('clang');
-            ch.place(shrek.at(0, 0.35, 1.15), shrek.yaw + Q.N); ch.mode = 'fixed'; ch.pose('struggle'); shrek.pose('carry'); g.sfx('grab');
+            ch.place(shrek.at(0.2, 0.3, 1.35), shrek.yaw + Q.N); ch.mode = 'fixed'; ch.pose('struggle'); shrek.anim('grab', { hold: true }); g.sfx('grab');
           }, with: async () => { await g.wait(1.3); shrek.look(fiona); shrek.emote('smile'); } },
-          5: { shot: [fallenAt(12, 3.5, 1.6), fallenAt(7, 0, 2.2), { fov: 50 }], look: false, pre: async () => {
+          5: { shot: [fallenAt(9.8, 1.8, 1.4), fallenAt(6.5, 0, 2.3), { fov: 55 }], look: false, pre: async () => {
             g.music('heroic', { level: 0.6 });
-            Q.free(ch); ch.place([...fallenAt(7), FALL - 0.6]); shrek.place(at(3, 3, -1.8)); shrek.look(null);
+            shrek.stopAnim(); Q.free(ch); ch.place([...fallenAt(7), FALL - 0.6]); shrek.place(at(3, 3, -1.8)); shrek.look(null);
             S.ed.place(at(12, -2, -1)); S.steve.place(at(13, 1, -1.2));
             dr.show(true); dr.place([...fallenAt(-1, -5.5), FALL + 0.3]);
             shot(g, [4, 4, 12], [-5, 4, -4], { fov: 55, aperture: 0 });
@@ -358,7 +361,7 @@ export default {
             dr.anim('tail_swipe'); g.sfx('whoosh_heavy'); await Q.pause(g, 0.5); g.sfx('crumble'); g.sfx('creak_tree', { rate: 0.6 });
             g.world.enable('tower', false);
             g.prop('tower').to({ state: 0.25 }, 2.2, Q.easeIn);
-            await Q.pause(g, 0.6); ch.turn(FALL + Q.N); ch.look(fallenAt(2, 0, 10));
+            await Q.pause(g, 0.6); ch.turn(FALL - 0.3, true); ch.look(fallenAt(3, 0, 12)); ch.emote('fear');
           } },
         });
         ch.look(null); ch.turn(FALL - 1.2, true);
@@ -366,7 +369,7 @@ export default {
         await g.prop('tower').to({ state: 1 }, 0.7, Q.easeIn);
         g.sfx('wall_crash'); g.sfx('crash'); g.shake(1); g.flash(0.3);
         for (let i = 0; i < 5; i++) { g.fx('smoke_puff', { pos: fallenAt(2 + i * 2.5, 1.5, 0.5), scale: 4 }); g.fx('debris', { pos: fallenAt(2 + i * 2.5, 1, 1), surface: 'stone' }); }
-        Q.hold(ch, [...fallenAt(7, 1.2, 0.75), FALL - Q.E], 'idle_sad'); ch.emote('sad');
+        Q.hold(ch, [...fallenAt(7.1, 1.3, 0.8), FALL - Q.E], 'idle_sad'); ch.emote('sad');
         g.world.enable('fallen', true);
         await Q.pause(g, 1.6);
         shot(g, fallenAt(7, 6.5, 2), fallenAt(7, 1, 2), { fov: 42 }); g.sfx('sad_trombone', { vol: 0.6 }); g.fx('ko_stars', { actor: ch }); await Q.pause(g, 2);
@@ -380,7 +383,7 @@ export default {
       fallen(g);
       const artie = artieHero(g, at(2, 5, -2.2));
       const S = standoff(g, { peace: true, free: true, horde: false });
-      Q.hold(S.charming, [...fallenAt(7, 1.2, 0.75), FALL - Q.E], 'idle_sad');
+      Q.hold(S.charming, [...fallenAt(7.1, 1.3, 0.8), FALL - Q.E], 'idle_sad');
       const { shrek, fiona } = S, all = [...S.friends.filter(a => a !== fiona), S.hook, S.evilqueen, S.horseman, S.rumple, S.mabel, ...S.mob];
       all.forEach((a, i) => { const x = Q.lerp(-11, 12, i / (all.length - 1)), z = (x < 4 ? 1.6 : 0) - (i % 2) * 1.2 + Math.abs(x) * 0.12; a.place(Q.facing(g, at(x, z), at(1, 6))); });
       S.ed.place(at(12, -1, -1)); S.steve.place(at(-12, 3, 1.2));
@@ -399,14 +402,15 @@ export default {
       await Q.act(g, crown, 'Pick up the crown', { text: 'Pick up the crown', anim: 'pickup', r: 2 });
       crown.remove(); artie.hold('crown');
       await scene(g, async () => {
-        artie.place(at(1.6, 4.4, 1.4)); shrek.place(at(3.4, 4.2, -1.5)); fiona.place(at(4.8, 3, -1.2));
-        Q.frame(g, artie, 'close', { from: shrek, dur: 2 }); artie.look(artie.at(0, 1, 0.5)); await Q.pause(g, 1.2); artie.look(null);
-        await talk(g, 'crown.1', { 1: { shot: side(artie, shrek, 4.8), to: artie, anim: 'nod' } });
-        Q.frame(g, artie, 'close', { from: shrek, dur: 6 });
+        artie.place(at(1.6, 4.6, 1.2)); shrek.place(at(3.4, 4.4, -1.3)); fiona.place(at(5, 3.2, -1));
+        const onA = () => shot(g, [3.1, 1.7, 6.3], [1.65, 1.5, 4.6], { fov: 36, push: 0.06, dur: 5, aperture: 0.5 });
+        onA(); artie.look(artie.at(0, 1, 0.5)); await Q.pause(g, 1.2); artie.look(null);
+        await talk(g, 'crown.1', { 1: { shot: [[2.2, 1.8, 8.6], [2.5, 1.5, 4.5], { fov: 42 }], to: artie, anim: 'nod' } });
+        onA();
         const v = await g.choose([{ line: 'yes.1', value: 1 }, { line: 'no.1', value: 0 }], { prompt: 'Will you take the crown?', auto: 0 });
         if (!v) {
           await talk(g, 'no.2', { 2: { cam: 'close', to: artie, anim: 'laugh' } });
-          Q.frame(g, artie, 'close', { from: shrek, dur: 4 });
+          onA();
           await g.choose(['yes.1'], { prompt: 'Homework and all?' });
         }
         shrek.emote('smile'); shrek.anim('nod');
@@ -414,7 +418,7 @@ export default {
       // Offer it to the people.
       await g.reach(at(0, 6.5), { text: 'Show the crown to the people', r: 1.3 });
       artie.place(at(0, 6.6, 0)); spot(g, artie);
-      shot(g, [1.5, 2.6, 2.5], [0, 0.5, 16], { fov: 55, aperture: 0 });
+      shot(g, [2.2, 2.8, 3], [0, 0.8, 14], { fov: 55, aperture: 0 });
       artie.anim('present');
       await g.game('mash', { text: 'Raise the crown high', label: 'Raise', count: 10, sfx: 'cheer', anim: 'cheer_once', quiet: true, onTick: (g, s) => crowd(g, s.v > 0.5 ? 'cheer' : 'clap') });
       await Q.mustQte(g, 'Put on the crown', { action: 'use', kind: 'hold', holdSec: 0.8 });
@@ -428,13 +432,13 @@ export default {
         shot(g, [1.6, -0.1, 14.2], raul.eye, { fov: 38 }); raul.emote('cry'); g.fx('tears', { actor: raul }); await Q.pause(g, 1.3);
         // Carried off on their shoulders.
         const bearers = [S.hook, S.mob[1], S.doris, S.mob[0]];
-        bearers.forEach((b, i) => b.place(at(i % 2 ? 0.6 : -0.6, 5.5 + (i >> 1) * 0.8, Q.E)));
-        const litter = g.addProp('litter', { invisible: true, pos: [0, 0, 5.9], yaw: Q.E });
-        bearers.forEach((b, i) => { b.data.overhead = true; b.data.tread = true; b.attach(litter, [i % 2 ? 0.55 : -0.55, 0, i >> 1 ? -0.5 : 0.5], { base: 'carry' }); });
-        artie.attach(litter, [0, 2.1, 0], { base: 'ride' });
-        for (const a of all) if (!bearers.includes(a) && a.distTo(litter) < 12) a.follow(bearers[0], { gap: 3 });
-        Q.glide(g, litter, [[6, 0, 5.5], [12, 0, 3]], 7);
-        await talk(g, 'chant.1', { 1: { shot: [[4, 3.5, 15], [3, 2.2, 5], { fov: 50, aperture: 0 }], with: () => { artie.anim('wave'); g.fx('fireworks', { pos: [-8, 16, 0] }); g.fx('fireworks', { pos: [8, 17, 2] }); } } });
+        const litter = g.addProp('litter', { invisible: true, pos: [-3, 0, 5.5], yaw: Q.E });
+        bearers.forEach((b, i) => { b.data.overhead = true; b.attach(litter, [i % 2 ? 0.5 : -0.5, 0, i >> 1 ? -0.45 : 0.45], { base: 'carry' }); });
+        artie.attach(litter, [0, 2.15, 0], { base: 'ride', yaw: -0.6 }); spot(g, artie);
+        shrek.place(at(6, 2.5, -0.8)); fiona.place(at(7.2, 2.8, -1));
+        all.forEach((a, i) => { if (!bearers.includes(a) && i % 2) a.follow(bearers[i % 4], { gap: 2.5 + (i % 5) * 0.5 }); });
+        Q.glide(g, litter, [[3, 0, 5.5], [9, 0, 5]], 7);
+        await talk(g, 'chant.1', { 1: { shot: [[3, 3, 11.5], artie, { fov: 40, aperture: 0 }], with: () => { artie.anim('wave'); g.fx('fireworks', { pos: [-8, 16, 0] }); g.fx('fireworks', { pos: [8, 17, 2] }); } } });
         await Q.pause(g, 1.5);
       });
     } },
@@ -445,39 +449,44 @@ export default {
       let donkey = Q.swapHero(g, 'donkey', at(-6, 5, -1), { noFight: true, cam: { dist: 5 } });
       let puss = Q.swapped(g, 'puss', at(-7.5, 4, -1)); puss.follow(donkey);
       const shrek = g.spawn('shrek', at(5, 1.5, -0.6)), fiona = g.spawn('fiona', 'fiona:battle', at(6.3, 1.2, -0.8));
-      const party = group(g, [...LADIES, ...CRITTERS, 'hook', 'evilqueen', 'horseman', 'mabel'], Array.from({ length: 15 }, (_, i) => (i < 8 ? at(-11.5 + i * 1.3, 1.8 + (i % 2) * 1.2, 0.3) : at(8 + (i - 8) * 0.8, -1 + (i % 3) * 1.5, -0.8))), { base: 'dance' });
+      const party = group(g, [...LADIES, ...CRITTERS, 'hook', 'evilqueen', 'horseman', 'mabel'], Array.from({ length: 15 }, (_, i) => (i < 8 ? at(-12 + i * 1.1, 0.6 + (i % 2) * 1.1, 0.5) : at(9 + (i - 8) * 0.6, -1.5 + (i % 3) * 1.6, -1))), { base: 'dance' });
       party.all.forEach((a, i) => { if (i % 3 === 0) a.pose('cheer'); });
       const artie = g.spawn('artie', 'artie:crowned', at(-4, 2.5, 0.4), { base: 'cheer' });
       dragon(g, at(-1, 12.5, -9, 0.2), { scale: 0.7, base: 'hover' }); dronkeys(g, [0, 10, 2], 8);
       crowd(g, 'cheer'); g.music('party', { level: 0.6 });
       g.emit('confetti_rain', { pos: [0, 0, 2], size: [24, 12, 14], rate: 0.5 });
-      const merlin = g.spawn('merlin', floor(-9, 13.6, Q.E), { visible: false, held: 'ticket' });
+      const merlin = g.spawn('merlin', at(-1, 3.5), { visible: false, held: 'ticket' });
 
       // A lap of honour before Merlin turns up.
       const pops = [at(-10, 6.5, 0.5), at(0, 7, 0), at(10, 6.5, -0.5)].map(p => thing(g, 'popper', p, { size: [0.8, 1.2, 0.8] }));
-      Q.trail(g, [at(-8, 6), at(8, 6)], 10);
+      Q.trail(g, [at(-8, 5.5), at(8, 5.5)], 8);
       await g.useAll(Object.fromEntries(pops.map((p, i) => ['p' + i, { at: p, label: 'Fire the confetti' }])), { text: 'Set off the confetti cannons', count: 'Cannons', r: 2.2, each: async k => {
         const p = pops[+k[1]]; donkey.anim('kick', { dur: 0.4 }); g.sfx('cannon', { vol: 0.5 }); g.sfx('pop'); g.fx('confetti', { pos: up(p.pos, 1.5), count: 60, scale: 1.5 }); g.fx('fireworks', { pos: up(p.pos, 14, 0, 6) }); house(g, 'cheer', 'cheer', 2, 0.5); g.after(2.1, () => crowd(g, 'clap'));
       } });
-      await Q.blink(g, () => { Q.arrange(g, { donkey: floor(-12.5, 13.5, Q.E), puss: floor(-14, 13.8, Q.E) }); crowd(g, 'clap'); });
+      g.pickups.clear();
+      for (const p of pops) p.remove();
+      // Merlin arrives late, looking for his seat.
+      const X = 0, Z = 3.5, W = (dx, y, dz) => [X + dx, y, Z + dz], F = (dx, dz, yaw = 0) => at(X + dx, Z + dz, yaw);
+      await Q.blink(g, () => { Q.arrange(g, { donkey: F(-6, 2, Q.E), puss: F(-7.5, 1.5, Q.E), shrek: at(7, 1, -1), fiona: at(8, 2.2, -1.2), artie: at(-6, 0.8, 0.6) }); crowd(g, 'clap'); });
+      merlin.place(F(0, 0, -0.6));
       await scene(g, async () => {
-        shot(g, [-9.5, 0.4, 9.6], [-10.5, -0.6, 13.6], { fov: 50 });
+        shot(g, W(-3, 2, 6), W(-1.5, 1.1, 0.5), { fov: 50 });
         Q.flourish(g, 'teleport', { pos: [...merlin.pos], arrive: true }); g.sfx('poof'); await Q.pause(g, 0.4); merlin.show(true);
         await talk(g, 'swap.1', { 1: { cam: 'medium', front: true, look: false, anim: 'look_around' } });
       });
       g.cam.follow({ dist: 5, snap: true });
       await Q.act(g, merlin, 'Confront the wizard', { text: 'Have a word with Merlin', r: 2.6, anim: 'point' });
-      const M = floor(-9, 9.2, 0);
+      const trio = [W(-0.5, 1.8, 6), W(0, 1, 0), { fov: 48 }];
       await scene(g, async () => {
-        Q.arrange(g, { merlin: M, puss: floor(-10, 12.6, 2.85), donkey: floor(-8.2, 12.4, -2.9) }); merlin.hold(null); merlin.anim('recoil');
-        await talk(g, span(g, 'swap', 2, 3), { 2: { cam: 'medium', to: merlin, anim: 'stomp' }, 3: { cam: 'medium', to: puss, anim: 'shrug' } });
+        Q.arrange(g, { merlin: F(1.5, -0.3, -1.3), puss: F(-1.5, -0.5, 1.5), donkey: F(-0.6, 1, 2) }); merlin.hold(null); merlin.anim('recoil');
+        await talk(g, span(g, 'swap', 2, 3), { 2: { shot: [W(0.8, 1.4, 2.4), W(-1.2, 1.1, -0.4), { fov: 45 }], to: merlin, anim: 'stomp' }, 3: { cam: 'medium', to: puss, anim: 'shrug' } });
       });
       await Q.become(g, merlin, { sub: 'Put things right. More or less.', follow: false, control: 'none' });
-      shot(g, [-5, 0.6, 13.5], [-9, -0.6, 11], { fov: 50 });
-      await g.game('sequence', { text: "Remember the words of the spell", steps: ['attack', 'jump', 'heavy', 'jump', 'attack'], labels: { attack: 'Wiggle', jump: 'Twirl', heavy: 'Zap' }, anims: { attack: 'wave', jump: 'twirl', heavy: 'cast_spell' }, show: true, rounds: 2, quiet: true,
+      shot(g, ...trio);
+      await g.game('sequence', { text: 'Remember the words of the spell', steps: ['attack', 'jump', 'heavy', 'jump', 'attack'], labels: { attack: 'Wiggle', jump: 'Twirl', heavy: 'Zap' }, anims: { attack: 'wave', jump: 'twirl', heavy: 'cast_spell' }, show: true, rounds: 2, quiet: true,
         onStep: (g, i, ok) => { Q.flourish(g, ok ? 'sparkle' : 'fizzle', { pos: merlin.at(0, 1.3, 0.6), color: '#c090ff' }); if (!ok) g.sfx('fizzle', { vol: 0.5 }); } });
       await scene(g, async () => {
-        shot(g, [-5, 0.6, 13.5], [-9, -0.6, 11], { fov: 50 });
+        shot(g, ...trio);
         merlin.anim('cast_spell'); g.sfx('spell_cast');
         for (const a of [donkey, puss]) { Q.flourish(g, 'spell_cast', { actor: merlin, to: a, color: '#c090ff' }); a.effect('magic', 1); }
         await Q.pause(g, 1.2); g.flash(0.9, [0.9, 0.8, 1]); g.sfx('magic');
@@ -487,10 +496,10 @@ export default {
         for (const a of [donkey, puss]) { g.fx('magic_burst', { pos: a.chest, color: '#c090ff' }); a.anim('shake_off'); }
         await Q.pause(g, 0.8);
         await talk(g, span(g, 'swap', 4), {
-          4: { cam: 'medium', front: true, look: false, anim: 'rear_up' },
+          4: { shot: [W(0.8, 1.3, 2.6), W(-1.2, 1.1, -0.4), { fov: 48 }], look: false, anim: 'rear_up' },
           5: { cam: 'medium', front: true, look: false, anim: 'hair_flip', post: async () => { Q.face(donkey, puss); puss.anim('hug'); donkey.anim('lick'); g.fx('hearts', { pos: up(Q.mix3(donkey.pos, puss.pos, 0.5), 1.5) }); shot(g, ...side(donkey, puss, 4, 1.2)); await Q.pause(g, 1.3); } },
-          6: { shot: [[-9, -0.4, 9.8], [-9.5, -1, 14], { fov: 50 }], look: false, pre: () => { merlin.place(floor(-7.5, 9.5, -0.5)); donkey.walk(floor(-18, 14), { speed: 1.6 }); puss.walk(floor(-18, 13.2), { speed: 1.6 }); g.emit('smoke', { actor: merlin, socket: 'handR', scale: 0.3, dur: 4 }); },
-            with: async () => { await g.wait(1.4); Q.frame(g, merlin, 'close', { dur: 2 }); } },
+          6: { shot: [W(1.5, 1.3, 2.2), W(-5, 0.7, 1.5), { fov: 50 }], look: false, pre: () => { merlin.place(F(2, 0, -1.4)); donkey.place(F(-1, 1, Q.W)); puss.place(F(-1, 2.2, Q.W)); donkey.walk(F(-12, 1), { speed: 1.5 }); puss.walk(F(-12, 2.2), { speed: 1.5 }); g.emit('smoke', { actor: merlin, socket: 'handR', scale: 0.3, dur: 4 }); },
+            with: async () => { await g.wait(1.5); Q.frame(g, merlin, 'close', { dur: 2 }); } },
         });
         Q.poof(g, merlin);
       });
@@ -505,8 +514,8 @@ export default {
         shrek.place(at(1.6, 5.6, -0.9)); fiona.place(at(2.9, 5.8, -1.3));
         await talk(g, 'end', {
           1: { shot: [[0.5, 2, 9.5], [2.2, 1.7, 5.7], { fov: 40 }], look: false, with: () => { shrek.look(artie); fiona.look(artie); } },
-          2: { cam: 'close', to: shrek, turn: true },
-          3: { cam: 'close', to: fiona, turn: true, push: 0.1 },
+          2: { shot: [[1.2, 1.9, 8.2], [2.85, 1.7, 5.8], { fov: 36, aperture: 0.5 }], to: shrek, pre: () => { fiona.turn(-1.2); shrek.turn(1.2); } },
+          3: { shot: [[3.4, 2, 8.3], [1.65, 1.85, 5.6], { fov: 38, push: 0.1, aperture: 0.5 }], to: fiona },
         });
       });
       shot(g, [2.2, 2, 10.5], [2.25, 1.6, 5.7], { fov: 42 });

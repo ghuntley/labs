@@ -82,7 +82,11 @@ export default {
         await Q.go(merlin, G(0.3, -78.6, 0.6), { direct: true });
         await talk(g, 'out', { 1: { cam: 'medium', front: true, anim: 'shrug' }, 2: { cam: 'full', front: true, pre: async () => { merlin.turn(BOX, true); await merlin.anim('jab'); g.fx('zap', { pos: merlin.top }); g.fx('sparks', { pos: BOX }); g.sfx('zap'); g.flash(0.5, [0.6, 0.9, 1]); merlin.effect('soot', 0.6); merlin.turn(0); ctl(g, { lamp: 1 }); }, anim: 'stagger' } });
         merlin.effect('soot', 0);
-        await talk(g, 'know', { 1: { cam: 'close', to: merlin, anim: 'gasp' }, 2: { cam: 'medium', to: artie, anim: 'shrug' }, 3: { cam: 'ots', to: shrek, anim: 'scratch' }, 4: { cam: 'medium', to: shrek, anim: 'present', with: async () => { await g.wait(2); merlin.anim('slap'); g.sfx('slap'); } } });
+      });
+      await Q.act(g, merlin, 'Ask the wizard for help', { text: 'Approach the wizard', r: 3, anim: 'wave' });
+      await scene(g, async () => {
+        Q.arrange(g, { shrek: G(-1.2, -76, Q.N + 0.3), artie: G(1.6, -76.4, Q.N - 0.6) });
+        await talk(g, 'know', { 1: { cam: 'close', to: merlin, anim: 'gasp' }, 2: { cam: 'medium', to: artie, anim: 'shrug' }, 3: { cam: 'medium', to: shrek, anim: 'scratch' }, 4: { cam: 'medium', to: shrek, anim: 'present', with: async () => { await g.wait(2); merlin.anim('slap'); g.sfx('slap'); } } });
       });
     } },
 

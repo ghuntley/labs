@@ -41,8 +41,7 @@ export default {
       const s1 = standin(1, 'actor:ogre');
       g.music('villain_comic', { level: 0.5 });
       await Q.opening(g, 'intro.1', [-14, 8, 26], [0, 4, -2], [4, 3, 12], { look2: [0, 2, 1] });
-      g.banner('Prince Charming', 'Rehearse your grand finale', 2.2);
-
+      
       const smite = async (s, text) => {
         await g.use(s, 'Take your mark', { text, r: 2.6 });
         ch.place(Q.rel(g, s, 0, 1.7, Math.PI)); s.turn(ch, true);
@@ -53,6 +52,7 @@ export default {
         g.bg(async () => { s.mode = 'fixed'; await g.tween(2, u => { s.pos[0] += g.dt * 7; }, Q.linear); s.remove(); });
       };
       await scene(g, async () => { await talk(g, span(g, 'rehearse', 1, 2), { 1: { cam: 'low', front: true, anim: 'present', look: false }, 2: { cam: 'close', front: true, anim: 'think_tap', look: false } }); });
+      g.banner('Prince Charming', 'Rehearse your grand finale', 2.2);
       await smite(s1, 'Rehearse the finale with your stand-in');
       const s2 = g.spawn('standin2', 'actor:standin', at(-13, 3, Q.E)); s2.run(at(-3, 3, 1.4));
       g.toast('Another stand-in is shoved on.', 2);
@@ -99,8 +99,8 @@ export default {
       g.music('villain', { level: 0.4 });
       await scene(g, async () => {
         Q.arrange(g, { shrek: at(0, -0.8, Q.N), artie: at(1.1, -0.4, Q.N), donkey: at(-1, -1.6, Q.N), puss: at(-1.2, 0.6, Q.N) });
-        await talk(g, 'mummy', { 1: { shot: [[1.8, 1.9, -12.2], [-0.3, 1.5, -11.8], { fov: 50, to: [1.5, 1.8, -12.1] }], look: false } });
-        shot(g, [0.3, 2.2, -12.4], [0, 1.6, -1], { fov: 35, push: 0.15, dur: 2 }); g.sfx('sting'); await Q.pause(g, 1.3);
+        await talk(g, 'mummy', { 1: { shot: [[-1.9, 1.9, -12.4], [-0.3, 1.6, -11.6], { fov: 50, to: [-1.7, 1.85, -12.3] }], look: false } });
+        shot(g, [0.8, 2.4, -10.5], [0, 1.6, -1], { fov: 35, push: 0.15, dur: 2 }); g.sfx('sting'); await Q.pause(g, 1.3);
         Q.stand(ch); ch.place(at(0.9, -11.2, 0)); ch.anim('startle');
         await talk(g, span(g, 'confront', 1, 2), { 1: { cam: 'low', to: ch }, 2: { cam: 'close', to: shrek, anim: 'present' } });
       });
@@ -108,9 +108,9 @@ export default {
       await scene(g, async () => {
         Q.arrange(g, { shrek: at(0.5, -9.6, Q.N), charming: at(0.5, -11, 0), artie: at(2.5, -6, Q.N), donkey: at(-1.5, -6.5, Q.N), puss: at(-2.8, -5.5, 2.8) });
         // the hidden alarm
-        shot(g, [1.8, 1.1, -11.4], [0, 0.85, -12.8], { fov: 40 }); g.sfx('tick'); g.sfx('bell', { vol: 0.4, delay: 0.3 }); await Q.pause(g, 0.9);
+        shot(g, [1.6, 0.8, -11.6], [0, 0.86, -12.8], { fov: 40 }); g.sfx('tick'); g.sfx('bell', { vol: 0.4, delay: 0.3 }); await Q.pause(g, 0.9);
         ch.mode = 'fixed'; ch.pos = [0.5, 0.3, -10.8]; ch.pose('struggle'); shrek.pose('carry');
-        await talk(g, span(g, 'confront', 3), { 3: { shot: [[3.2, 1.9, -10.3], [0.5, 1.8, -10.3], { fov: 42 }] }, 4: { cam: 'close', to: shrek, angle: -0.8 } });
+        await talk(g, span(g, 'confront', 3), { 3: { shot: [[-3, 2, -10.2], [0.5, 1.8, -10.2], { fov: 45 }] }, 4: { shot: [[-1.2, 2.2, -9.4], [0.5, 2.05, -10.8], { fov: 38 }] } });
         Q.free(ch); shrek.pose('idle'); g.sfx('body_fall'); ch.anim('knockdown');
       });
       const gs = guards(g, [at(-1, 4, Q.N), at(1, 5, Q.N), at(0, 7, Q.N), at(-1, 9, Q.N)]);
@@ -130,18 +130,18 @@ export default {
       const shrek = g.hero('shrek', at(-1.5, -7, 1.2), { control: 'none' });
       const { donkey, puss, artie } = Q.party(g, shrek, { who: ['donkey', 'puss', 'artie'], swap: true, follow: false, at: { artie: at(1.5, -6, -1.6), donkey: at(-3, -5, 1.2), puss: at(-3.8, -6.5, 1.4) } });
       const ch = g.spawn('charming', at(3.2, -6.6, -1.9));
-      const gs = guards(g, [at(-2.6, -8.4, 0.8), at(-0.6, -8.8, 0), at(2.4, -4.4, -2.6), at(-5, -9.5, 1.2)]);
+      const gs = guards(g, [at(-3.2, -9, 0.8), at(-1, -10, 0), at(3.6, -3.6, -2.4), at(-5.5, -10.5, 1.2)]);
       g.music('villain', { level: 0.4 });
       await scene(g, async () => {
         await talk(g, span(g, 'artie', 1, 3), {
           1: { cam: 'medium', to: artie }, 2: { cam: 'close', to: ch },
-          3: { cam: 'two', from: artie, to: artie, anim: 'laugh', post: () => { ch.hold('sword'); g.sfx('sword_draw'); ch.anim('thrust', { hold: true }); artie.emote('fear'); } },
+          3: { shot: [[2.2, 1.8, -2.6], [2.4, 1.5, -6.3], { fov: 42 }], to: artie, anim: 'laugh', post: () => { ch.hold('sword'); g.sfx('sword_draw'); ch.anim('thrust', { hold: true }); artie.emote('fear'); } },
         });
       });
       shot(g, [0, 2, -2.5], [0.5, 1.5, -6.8], { fov: 50 });
       await Q.mustQte(g, 'Stop him!', { action: 'attack', slow: 0.3 });
       await scene(g, async () => {
-        shrek.place(at(-0.6, -6.8, 1.4)); gs[0].place(at(-1.8, -8.6, 1)); gs[1].place(at(-2.4, -7.6, 1.4));
+        shrek.place(at(-0.6, -6.8, 1.4)); gs[0].place(at(-2.5, -9.6, 0.6)); gs[1].place(at(-3.6, -8.4, 1)); ch.place(at(3.6, -7.6, -2.2));
         await talk(g, span(g, 'artie', 4), { 4: { cam: 'medium', to: ch, anim: 'reach' }, 5: { cam: 'close', to: shrek, turn: true, pre: () => ch.stopAnim() } });
         g.music('sorrow', { level: 0.5 });
         Q.frame(g, shrek, 'close', { from: artie, dur: 2.5, push: 0.15 }); shrek.emote('sad'); await Q.pause(g, 1.6);
@@ -157,13 +157,13 @@ export default {
         // Puss nearly speaks up.
         shot(g, [-1.2, 1.2, -4.2], [-3.4, 0.8, -5.7], { fov: 45 }); puss.anim('gasp'); donkey.anim('shush'); await Q.pause(g, 1.2);
         await cruel(g, 2, shrek, artie, ch);
-        await talk(g, 'leave', { 1: { cam: 'close', to: shrek, push: 0.12 }, 2: { cam: 'medium', to: artie, anim: 'shrug' } });
+        await talk(g, 'leave', { 1: { cam: 'close', to: shrek, push: 0.12 }, 2: { cam: 'medium', to: artie, turn: true, anim: 'shrug' } });
         ch.hold(null); ch.anim('wave'); gs[2].walk(at(4, -3));
         shot(g, [-2, 2.4, -10], [0.5, 1.3, -2], { fov: 45 });
         artie.walk(at(0, 6), { speed: 1.6, gait: 'walk' }); await Q.pause(g, 3);
         artie.remove(); shrek.emote('sad'); shrek.pose('idle_sad');
-        ch.place(at(1, -7.2, -1.4));
-        await talk(g, 'end', { 1: { cam: 'two', from: shrek, to: shrek } });
+        ch.place(at(1.3, -7, -1.4)); shrek.turn(ch, true);
+        await talk(g, 'end', { 1: { shot: [[0.6, 1.9, -2.8], [0.4, 1.6, -6.9], { fov: 42 }], to: shrek } });
         await g.fadeOut(0.8);
       });
     } },
@@ -181,7 +181,7 @@ export default {
       await g.cut('q-prison');
       const shrek = g.hero('shrek:chained', at(-35, -2, 0.5), { control: 'none' });
       shackle(g, shrek, { r: 1.8 }); shrek.emote('sad'); g.grade({ desat: 0.25 });
-      shot(g, [-32.5, 2, 2], [-35, 1.4, -2], { fov: 48 });
+      shot(g, [-33.5, 2.2, 3], [-35, 1.3, -2], { fov: 50 });
       await g.game('mash', { text: 'Strain against the chains', label: 'Pull', count: 12, dur: 6, sfx: 'chain', anim: 'struggle', quiet: true, pass: 0 });
       g.toast('The chains hold.', 2); shrek.pose('idle_sad');
       await Q.pause(g, 1.5);

@@ -19,7 +19,7 @@ export const TUNE = {
   // cranking
   crankPerStroke: 0.07, crankDecayPerSec: 0.05,
   // rope swing
-  swingPumpK: 1.6, swingDampK: 0.15, swingGravity: 9.8, swingReleaseRad: 0.45,
+  swingPumpK: 0.16, swingDampK: 0.05, swingGravity: 9.8, swingReleaseRad: 0.7, swingAutoK: 0.06,
   // steering the ship
   helmTurnMps: 11, helmGripK: 3, helmSpeedMps: 20, helmHalfWidthM: 16, helmHitSlowSec: 1, helmNearM: 3,
   // dodging in lanes

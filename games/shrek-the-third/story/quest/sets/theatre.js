@@ -30,7 +30,7 @@ for (const s of [-1, 1]) {
 }
 L.slab(-10.5, 0, 8, 10.5, 4, 8.4, { id: 'apron', clip: true, off: true });
 // Keeps brawls on the stage when switched on.
-for (const s of [-1, 1]) { L.slab(s * 14, 0, -12, s * 14.4, 6, 8, { id: 'arena', clip: true, off: true }); L.slab(s * 10, 0, 8, s * 14.4, 6, 8.4, { id: 'arena', clip: true, off: true }); }
+for (const s of [-1, 1]) { L.slab(s * 12, 0, -12, s * 14.4, 6, 8, { id: 'arena', clip: true, off: true }); L.slab(s * 10, 0, 7.6, s * 14.4, 6, 8.4, { id: 'arena', clip: true, off: true }); }
 L.slab(-10.5, 0, 8, 10.5, 6, 8.4, { id: 'arena', clip: true, off: true });
 // scenery
 L.solid(TOWER[0], TOWER[1], { r: 2.2 * TK, h: 12 }, { y: 0, id: 'tower' });
