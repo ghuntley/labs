@@ -2,6 +2,7 @@
 import edge from './edge.js';
 import canal from './canal.js';
 import sky from './sky.js';
+import pier from './pier.js';
 import scenes from './scenes.js';
 
 const rebuild = build => base => ({ ...base, build });
@@ -12,6 +13,7 @@ export default {
     edge: rebuild(edge),
     canal: rebuild(canal),
     sky: rebuild(sky),
+    pier: rebuild(pier),
   },
   dress: {
   },
