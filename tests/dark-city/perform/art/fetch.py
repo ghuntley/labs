@@ -1,5 +1,5 @@
 """Downloads motion sources into $DC_SRC (default /tmp/src).
-  python fetch.py [rb] [ual]
+  python fetch.py [rb] [ual] [pm]
 Then: blender -b --python extract.py -- /tmp/src"""
 import io, json, os, re, sys, urllib.parse, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -44,8 +44,18 @@ def ual():
         open(out, 'wb').write(zf.read(next(i for i in zf.namelist() if i.endswith('/' + inner))))
 
 
+def project_motion():
+    """The Project Motion clips named in the build scripts."""
+    import glob
+    from mocap import pm_path
+    here = os.path.dirname(os.path.abspath(__file__))
+    names = sorted({n for f in glob.glob(f'{here}/*.py') for n in re.findall(r"'((?:cmu|accad|style|push|anim|work)-[a-z0-9_-]+)'", open(f).read())})
+    with ThreadPoolExecutor(8) as ex: list(ex.map(pm_path, names))
+    print(len(names), 'project motion files')
+
+
 if __name__ == '__main__':
     os.makedirs(SRC, exist_ok=True)
-    what = sys.argv[1:] or ['rb', 'ual']
-    for w in what: {'rb': rocketbox, 'ual': ual}[w]()
+    what = sys.argv[1:] or ['rb', 'ual', 'pm']
+    for w in what: {'rb': rocketbox, 'ual': ual, 'pm': project_motion}[w]()
     print('fetched')

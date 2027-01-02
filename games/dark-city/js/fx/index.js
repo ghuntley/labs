@@ -20,6 +20,8 @@ import { caustics } from './caustics.js';
 import { Fields } from './fields.js';
 import { will, groundOf } from './will.js';
 import { Scene } from './scene.js';
+import { goalMark } from './goal.js';
+import { Missiles } from './missiles.js';
 import { makeRng, vec, dirOf, col, hex, num, clamp, isVec, wob, norm, NONE } from './util.js';
 
 export { TUNING, PALETTE };
@@ -370,6 +372,10 @@ export async function createFx(R) {
   fx.weather = new Weather(fx);
   fx.scene = new Scene(fx);
   fx.actorAt = (p, r) => fx.scene.actorAt(p, r);
+  let missiles = null;
+  fx.scene.loaders.push(async info => {
+    if (info.beats.has('duel')) { if (level > 0) await Promise.resolve(R.preload?.(['concrete'])).catch(() => {}); await (missiles ||= new Missiles(fx)).warm(); }
+  });
 
   const _f = new THREE.Vector3(), _c = new THREE.Vector3();
   function see(cam) {
@@ -402,6 +408,7 @@ export async function createFx(R) {
     fx.waters.update(dt);
     fx.weather.update(dt);
     fx.emitters.update(dt);
+    missiles?.update(dt);
     fx.beams.update(dt);
     fx.auras.update(dt);
     fx.aliens.update(dt);
@@ -428,7 +435,7 @@ export async function createFx(R) {
   function clear() {
     fx.timers.length = 0; fx.blasts.length = 0; fx.flashLog.length = 0; fx.load = 0; fx.lastCurtain = null; fx.lastShot = null;
     fx.emitters.clear(); fx.beams.clear(); fx.auras.clear(); fx.aliens.clear(); fx.waters.clear(); fx.weather.clear(); fx.debris.clear();
-    fx.F.clear(); fx.scene?.clear(); fx.ctx = null; fx.W.ground = groundOf(null, null);
+    missiles?.clear(); fx.F.clear(); fx.scene?.clear(); fx.ctx = null; fx.W.ground = groundOf(null, null);
     P.clear(); Dz.clear(); Rb.clear(); lamps.clear();
     fx.decals.forEach(dropDecal); fx.decals.length = 0;
     fx.debris.world.boxes.length = 0; fx.debris.world.collide = null;
@@ -481,6 +488,9 @@ export async function createFx(R) {
     // Called by the stage before a set is built, and again once it stands.
     load: info => fx.scene.load(info),
     attach: ctx => fx.scene.attach(ctx),
+    // Stand-ins for the marks of play in view/marks.js.
+    goalMark: () => goalMark(fx),
+    missiles: () => (missiles ||= new Missiles(fx)),
 
     // Returns false for a name it does not know.
     burst(name, o = {}) {
@@ -555,7 +565,7 @@ export async function createFx(R) {
     dispose() {
       clear();
       for (const s of [fx.debris, fx.F, fx.beams, fx.auras, fx.aliens, fx.weather, lamps, P, Dz, Rb]) s.dispose();
-      fx.surf.dispose(); env.dispose(); tex.dispose(); root.removeFromParent();
+      missiles?.dispose(); fx.surf.dispose(); env.dispose(); tex.dispose(); root.removeFromParent();
     },
   };
   api._fx = fx;

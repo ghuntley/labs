@@ -975,6 +975,7 @@ full('pry', 2.0, _pry, mood='pain')
 
 # ================================================================== packing
 ALIAS = {'stagger': 'stagger_p'}
+TAKES = {}   # how many takes of a clip there are: name, name_1, name_2...
 
 import takes  # noqa: E402
 takes.register(sys.modules[__name__])
@@ -1002,7 +1003,7 @@ def main(names):
     with Pool(4) as pool:
         for n, c in pool.imap_unordered(build, todo):
             if c is not None: pickle.dump(c, open(f'{WORK}/anim/{n}.pkl', 'wb'))
-    pk = Pack(tracks=TRACKS, hip=round(HIP, 4), seat=SEAT, clips={}, alias=ALIAS)
+    pk = Pack(tracks=TRACKS, hip=round(HIP, 4), seat=SEAT, clips={}, alias=ALIAS, takes=TAKES)
     Q, Rt, G, off = [], [], [], 0
     for n in CLIPS:
         if not os.path.exists(f'{WORK}/anim/{n}.pkl'): continue

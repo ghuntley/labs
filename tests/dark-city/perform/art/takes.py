@@ -113,3 +113,6 @@ def register(M):
             M.grasp(p, 'R', lerp(hi, lo, a), (.6, -1, -.3), (-1, -.3, 0), (-.2, lerp(.5, -.2, a), 1), 1., k=k)
             M.grasp(p, 'L', V(.2, .82, .42), (.6, -1, -.3), (0, -1, 0), (-.2, 0, 1), .2, k=k * .9)
         return M.act(fn, 1.1, 30)
+
+    import more
+    more.register(M, add, clip, redo)

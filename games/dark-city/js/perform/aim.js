@@ -24,8 +24,8 @@ export class Aim {
   actFor(name, c, o) {
     const held = this.slots.handR?.id;
     if (name === 'smash' && !held) return this.clip('pound', 'act');
-    const n = c.takes || this.anims.takes?.[name];
-    if (n > 1) { const i = Math.floor(this.rand() * n); if (i) return this.clip(name + '_' + i, 'act') || null; }
+    const n = this.anims.takes?.[name];
+    if (n > 1) { const i = o.take ?? Math.floor(this.rand() * n); if (i) return this.clip(name + '_' + i, 'act') || null; }
     return null;
   }
 

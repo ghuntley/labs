@@ -41,9 +41,8 @@ def smoothc(c, secs=.08, bones=None):
 
 
 def heading(c, i=None, bone='hips'):
-    f = c.W[bone] @ V(0, 0, 1)
-    if np.abs(f[..., 1]).mean() > .8: f = c.W[bone] @ V(0, 1, 0)
-    f = f.mean(0) if i is None else f[i]
+    f = c.W[bone] @ V(0, 0, 1); f = f.mean(0) if i is None else f[i]
+    if abs(f[1]) > .8: f = c.W[bone] @ V(0, 1, 0); f = f.mean(0) if i is None else f[i]
     return np.arctan2(f[0], f[2])
 
 
@@ -160,3 +159,84 @@ def cycle(c, t0=0., t1=None, lo=.7, hi=2.2, fps=30, cycles=1):
     r = seg.root + np.outer(u, seg.root[0] - seg.root[-1])
     o = from_local(L, r[:n], fps=c.fps, loop=True, speed=sp, grip=seg.grip[:n] if seg.grip is not None else None, cycles=cycles)
     return o.centred().rate(fps)
+
+
+def src(name):
+    import os
+    from skel import SRC
+    if os.path.exists(f'{SRC}/npz/anim_{name}.npz'): return rb(name)
+    if name.split('-')[0] in ('cmu', 'accad', 'style', 'push', 'anim', 'work') and '-' in name: return pm(name)
+    return ual(name, loop=False)
+
+
+def pingpong(c):
+    """There and back, for a loop out of a short stretch."""
+    o = concat(c, c.reverse().take(slice(1, len(c) - 1))); o.loop = True; o.meta = dict(c.meta); return o
+
+
+def hold(p, secs, fps=10, **meta):
+    return stack([p] * max(2, int(secs * fps)), fps, True, **meta)
+
+
+def tuck(c, deg=8, sides='LR'):
+    """Draws the upper arms in toward the body."""
+    def fn(p, t, ph):
+        C = p.W['upperChest']
+        for sd in sides: p.turn('upperArm' + sd, C @ R(0, 0, -(1 if sd == 'L' else -1) * deg) @ C.T, True)
+    return edit(c, fn)
+
+
+def grip(c, l=.3, r=None):
+    c = c.copy(); c.grip = np.tile([l, l if r is None else r], (len(c), 1)).astype(float); return c
+
+
+def warp(c, *ks, fps=30):
+    """Retimes through (out time, source time) keys."""
+    o, i = zip(*ks); ts = np.arange(0, o[-1] + 1e-6, 1 / fps)
+    r = c.at(np.interp(ts, o, i)); r.fps = fps; r.loop = False; return r
+
+
+def lag(c, delays):
+    """Delays joints by seconds, so that motion travels out along the limbs."""
+    L = c.local(); t = np.arange(len(c)) / c.fps
+    for b, d in delays.items(): L[b] = c.at(t - d).local()[b]
+    return rebuild(c, L)
+
+
+def above(c, y=.04, bones=('handL', 'handR', 'footL', 'footR', 'head', 'shinL', 'shinR', 'foreArmL', 'foreArmR')):
+    """Lifts the body wherever a joint would sink through the floor."""
+    P = c.P(); low = np.min([P[b][:, 1] - (.09 if b == 'head' else y) for b in bones], 0)
+    up = gaussian_filter1d(np.maximum(0, -low), 2, mode='nearest'); c = c.copy(); c.root[:, 1] += np.maximum(up, -low * .8); return c
+
+
+def lean_of(p):
+    u = p.W['upperChest'] @ V(0, 1, 0); return np.degrees(np.arctan2(u[2], u[1]))
+
+
+def set_lean(p, deg):
+    p.bend(deg - lean_of(p)); return p
+
+
+def onset(c, thr=.25):
+    v = gaussian_filter1d(np.r_[0, np.linalg.norm(np.diff(c.P()['upperChest'], axis=0), axis=1) * c.fps], 2)
+    return max(0, np.argmax(v > thr) / c.fps - .1)
+
+
+def facing(c, i=None, bone='hips'):
+    """Heading from the line across the hips, sound however far the body leans."""
+    x = c.W[bone] @ V(1, 0, 0); x = x.mean(0) if i is None else x[i]
+    return np.arctan2(-x[2], x[0])
+
+
+def square(c, i=None, extra=0., bone='hips'): return c.yaw(-facing(c, i, bone) + extra)
+
+
+def upright(p, lean, yaw=0., k=1.):
+    """Brings the whole trunk to a stated lean and heading, keeping its shape."""
+    x = p.W['hips'] @ V(1, 0, 0); h = np.degrees(np.arctan2(-x[2], x[0]))
+    p.turn('hips', R(0, (yaw - h) * k), True)
+    u = p.P['neck'] - p.P['hips']; side = np.degrees(np.arctan2(u[0], u[1]))
+    p.turn('hips', R(0, 0, side * k * .8), True)
+    u = p.P['neck'] - p.P['hips']; cur = np.degrees(np.arctan2(u[2], u[1]))
+    p.turn('hips', R((lean - cur) * k), True)
+    return p
