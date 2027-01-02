@@ -14,7 +14,7 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 | `draw.js` | Their 2D overlays. Words go in the edge docks of `core/layout.js`. |
 | `tuning.js` | Feel and difficulty values. |
 | `sets/` | Pure set data. `plan.js` turns one description into colliders and the layout the builder reads. |
-| `view/` | Browser-only rendering: one shared set view, props, the skinned cat, the spoon and its live reflection, the plaster wall, pipework fitted to gripping hands, per-shot character lights. |
+| `view/` | Browser-only rendering: one shared set view, props, the skinned cat, the spoon and its live reflection, the plaster wall, hands fitted around the pipework they hold, per-shot character lights. |
 | `clutter.js` | Generated occupancy grid of `neb-core`. |
 
 ## Sets
@@ -47,5 +47,6 @@ node tests/the-matrix/betrayal/shots.mjs list.json out/    # batch captures
 node tests/the-matrix/betrayal/clutter.mjs neb-core        # regenerate clutter.js
 node --test tests/the-matrix/betrayal/play.test.mjs        # touch play and overlay placement
 node tests/the-matrix/betrayal/touch.mjs [--size 844x390]  # the same mechanics in a real browser
+node tests/the-matrix/betrayal/live.mjs <chapter> [--mouse] # whole chapter by keyboard and mouse
 node tests/the-matrix/betrayal/cache.mjs [--webkit]        # set caches load, expire and reload
 ```

@@ -7,23 +7,31 @@ import { damp, clamp, dist, mix3 } from '../../core/util.js';
 
 const HANG = { mode: 'fixed', base: 'idle', solid: false, glasses: false, fx: { wet: 0.12 } };
 const FWD = 0, BACK = Math.PI, X = 0.14;   // climbers face along the shaft, centred in its clear width
-// [right, up, forward] of the right hand and the left hand for a 1.8 m body, each on its own riser:
-// one near the shoulder, the other higher or lower, so the stance never reads as a surrender.
-const GRIPS = [[[0.27, 1.42, 0.28], [0.26, 1.9, 0.2]], [[0.26, 1.88, 0.2], [0.26, 1.38, 0.3]], [[0.27, 1.52, 0.3], [0.3, 1.32, 0.26]], [[0.27, 1.92, 0.18], [0.26, 1.46, 0.28]]];
-const inCavity = p => [clamp(p[0], -0.26, 0.6), p[1], clamp(p[2], -1.8, 1.8)];
+// Stances in the shaft, seen from the plaster side where the lens usually sits. `turn` swings the body
+// toward the pipe bank. Holds are [toward the plaster, up, along the facing, cross]
+// for a 1.8 m body: one for the hand on the plaster side, one for the hand on the pipe side. Each holds
+// its own riser, or a cross pipe overhead, at unlike heights so the stance never reads as a surrender.
+const GRIPS = [
+  { turn: -0.4, near: [0.32, 1.6, 0.3], far: [-0.4, 1.96, 0.04] },
+  { turn: -0.5, near: [0.32, 1.54, 0.3], far: [-0.34, 1.9, 0.14, 1] },
+  { turn: -0.5, near: [0.34, 1.46, 0.26], far: [-0.32, 1.7, 0.3] },
+  { turn: -0.3, near: [0.38, 1.5, 0.22], far: [-0.36, 1.88, 0.16, 1] },
+];
 /** Wedge an actor between the walls of the cavity. `i` picks a variation. */
 function brace(g, a, at, i = 0) {
-  if (at) a.place(at);
+  if (at) { a.place(at); a.data.dir = 0; }
   a.mode = 'fixed'; a.stopAnim(); a.pose('idle'); a.data.gestures = false; a.data.glance = false; a.data.fidget = false; a.data.shift = false;
-  const [R, L] = GRIPS[i % GRIPS.length], k = a.height / 1.8;
-  const r = inCavity(a.at(R[0], R[1] * k, R[2])), l = inCavity(a.at(-L[0], L[1] * k, L[2]));
+  const G = GRIPS[i % GRIPS.length], k = a.height / 1.8, dir = a.data.dir ||= Math.cos(a.yaw) > 0 ? 1 : -1;
+  a.yaw = (dir > 0 ? FWD : BACK) + G.turn * dir;
+  const hold = o => [clamp(a.pos[0] + o[0], -0.28, 0.6), a.pos[1] + o[1] * k, clamp(a.pos[2] + dir * o[2], -1.8, 1.8), ...(o[3] ? [1] : [])];
+  const n = hold(G.near), f = hold(G.far), [r, l] = dir > 0 ? [f, n] : [n, f];
   (g.prop('plaster').data.risers ||= {})[a.id] = [r, l];
   a.ik = { handR: r, handL: l };
   a.hands = { L: 'grip', R: 'grip' };
-  a.data.near = R[1] < L[1] ? 'handR' : 'handL'; a.data.far = a.data.near === 'handR' ? 'handL' : 'handR';
+  a.data.near = r[1] < l[1] ? 'handR' : 'handL'; a.data.far = a.data.near === 'handR' ? 'handL' : 'handR';
   return a;
 }
-function letGo(a, pose = 'fall') { a.ik = {}; a.hands = { L: null, R: null }; a.pose(pose); return a; }
+function letGo(a, pose = 'fall') { a.ik = {}; a.hands = { L: null, R: null }; a.data.dir = 0; a.look(null); a.pose(pose); return a; }
 /** Move one hand off its grip, or free it with `to` null. */
 function hand(a, h, to, pose = 'grip') {
   const ik = { ...a.ik }; if (to) ik[h] = to; else delete ik[h]; a.ik = ik;
@@ -41,26 +49,30 @@ function shaft(g, at = {}) {
   return { neo, A };
 }
 /** Close-up inside the narrow shaft, from in front of the subject along its length. */
-function tight(g, a, side = 1, o = {}) {
-  const e = eyeOf(a), look = up(e, o.dy ?? -0.12), fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+function tight(g, a, o = {}) {
+  const e = eyeOf(a), look = up(e, o.dy ?? -0.07), fx = Math.sin(a.yaw);
   const risers = Object.values(g.prop('plaster').data.risers || {}).flat().filter(Boolean);
   let best = null, bs = -1e9;
-  const D = o.d || 1.2, U0 = o.u ?? 0.12;
-  for (const s of [side, -side]) for (const [off, d, u] of [[0.3, D, U0], [0.12, D, U0], [0.3, D * 0.8, U0 + 0.1], [0.15, D * 1.2, U0 + 0.2], [0.25, D * 0.8, -0.25]]) {
-    // Along the shaft in the direction the subject faces (or `side` when they face a wall).
-    const dir = Math.abs(fz) > 0.4 ? Math.sign(fz) : s, lat = Math.abs(fz) > 0.4 ? s : 1;
-    const p = [clamp(e[0] + off * lat + (Math.abs(fz) > 0.4 ? 0 : fx * 0.4), -0.2, 0.52), e[1] + u, clamp(e[2] + dir * d, -1.72, 1.72)], L = dist(p, look);
+  const D = o.d || 1.1, U0 = o.u ?? 0.06, dir = a.data.dir || Math.sign(Math.cos(a.yaw)) || 1;
+  // Prefer the plaster side, which the body is turned away from, for a three-quarter view.
+  for (const s of [1, -1]) for (const [off, d, u] of [[0.36, D, U0], [0.2, D, U0], [0.34, D * 0.8, U0 + 0.1], [0.2, D * 1.2, U0 + 0.2], [0.3, D * 0.8, -0.2]]) {
+    const p = [clamp(e[0] + off * s, -0.2, 0.54), e[1] + u, clamp(e[2] + dir * d, -1.72, 1.72)], L = dist(p, look);
     if (L < 0.4) continue;
-    let sc = -Math.abs(L - D) * 2 + (s === side ? 0.5 : 0) + ((p[0] - e[0]) * fx + (p[2] - e[2]) * fz) / L * 1.5 - Math.abs(u - U0);
+    let sc = -Math.abs(L - D) * 2 + (s > 0 ? 0.6 : 0) - Math.abs(u - U0);
     for (const b of g.actors.values()) {
       if (b === a || !b.visible || b.pos[0] > 0.8) continue;
       for (const t of [0, 0.3, 0.6]) { const q = mix3(p, look, t); if (q[1] > b.pos[1] - 0.1 && q[1] < b.pos[1] + 2.1 && Math.hypot(q[0] - b.pos[0], q[2] - b.pos[2]) < 0.45) sc -= 4; }
     }
-    for (const r of risers) for (const t of [0.1, 0.3, 0.5, 0.7, 0.85]) { const q = mix3(p, look, t); if (dist(q, r) < 0.16) { sc -= 3; break; } }
+    for (const r of risers) {
+      if (!r[3] && Math.abs(r[1] - look[1]) > 1.8) continue;
+      for (const t of [0.1, 0.3, 0.5, 0.7, 0.85]) { const q = mix3(p, look, t); if (Math.hypot(r[3] ? q[1] - r[1] : q[0] - r[0], q[2] - r[2]) < 0.14) { sc -= 3; break; } }
+    }
     if (sc > bs) { bs = sc; best = p; }
   }
-  best ||= [0.3, e[1] + 0.3, clamp(e[2] + side * 0.7, -1.7, 1.7)];
-  const L = dist(best, look), fov = clamp((o.fov || 42) * 1.2 / L, 26, 62);
+  best ||= [0.3, e[1] + 0.3, clamp(e[2] + dir * 0.7, -1.7, 1.7)];
+  const L = dist(best, look), fov = clamp((o.fov || 40) * 0.8 * 1.1 / L, 24, 60);
+  // Eyes pass just beside the lens.
+  if (a.data.dir) a.look([best[0] + fx * 0.9, best[1] + 0.08, best[2] + dir]);
   const { d: _d, u: _u, dy: _y, ...rest } = o;
   return squeeze(g, best, look, { push: 0.06, aperture: 0.4, ...rest, fov });
 }
@@ -135,7 +147,7 @@ export default chapter({
       await scene(g, async () => {
         // The film's long look down the cavity, turned on its side.
         await shot(g, [0.3, 26.4, -0.6], [0.1, 12, 0.1], { fov: 58, roll: downRoll(g), to: { pos: [0.28, 25.6, -0.5] }, dur: 2.4, aperture: 0.1 });
-        tight(g, A.morpheus, 1, { fov: 36 }); await say(g, 'search.2');
+        brace(g, A.morpheus, null, 1); tight(g, A.morpheus, { fov: 38 }); await say(g, 'search.2');
       }, { keepCamera: true });
       // Cross-section: everyone turns to the pipe wall and climbs.
       cutaway(g, true); g.prop('plaster').data.risers = {};
@@ -156,21 +168,23 @@ export default chapter({
     } },
 
     { id: 'dust', title: 'Dust', film: [4925, 4947], set: 'btr-walls', async run(g) {
-      const { A } = shaft(g, { neo: [X, B - 2.2, 0.6, BACK], cypher: [X, B + 0.4, -0.7, FWD], morpheus: [X, B + 2.8, 0.8, BACK], trinity: [X, B - 4.4, -0.8, FWD], apoc: [X, B - 6.4, 0.7, BACK], switch: null });
+      const { A } = shaft(g, { neo: [X, B - 2.2, 0.6, BACK], cypher: [X, B + 0.05, -0.7, FWD], morpheus: [X, B + 2.8, 0.8, BACK], trinity: [X, B - 4.4, -0.8, FWD], apoc: [X, B - 6.4, 0.7, BACK], switch: null });
       const C = A.cypher;
       g.music('dread', { level: 0.5 });
       const cop = trooper(g, 'cop0', 'b_door');
       await scene(g, async () => {
-        g.cam.handheld = 1.2; tight(g, C, 1);
+        g.cam.handheld = 1.2; brace(g, C, null, 2); tight(g, C);
+        // He slides down his risers and catches himself.
+        C.pos[1] += 0.35;
         g.leap(C, up(C.pos, -0.35), 0.25, { face: false, stay: true }); sfx(g, 'impact_metal', { vol: 0.5 }); g.shake(0.3);
         g.fx('dust', { pos: up(C.pos, 2.2), scale: 0.8, opacity: 0.5 });
         await say(g, 'slip.1');
-        tight(g, A.morpheus, -1, { fov: 36 }); await say(g, 'slip.2');
+        brace(g, A.morpheus, null, 0); tight(g, A.morpheus, { fov: 38 }); await say(g, 'slip.2');
       }, { keepCamera: true });
       g.emit('dust_motes', { pos: up(C.pos, 1.5), size: [1.0, 2, 2], count: 160, intensity: 0.6 });
       // The player takes Cypher's side of the struggle.
       hero(g, SHED.cypher, null, { control: 'none' }); C.mode = 'fixed';
-      tight(g, C, -1, { dur: 12, fov: 46, dy: -0.04 }); C.emote('effort'); C.look(C.at(0.3, C.height * 0.95, 2));
+      tight(g, C, { dur: 12, fov: 44, dy: -0.08 }); C.emote('effort');
       g.say('cough.1', { wait: false });
       walk(g, cop, 'b_cop', { speed: 0.8 });
       // His free hand goes to his mouth whenever the player holds the cough down.
@@ -186,7 +200,7 @@ export default chapter({
       await scene(g, async () => {
         cop.place('b_cop');
         cop.data.sweep = -0.7; drift(g, [1.3, B + 1.6, -1.3], up(cop.eye, -0.2), { fov: 42 }); await pause(g, 1);
-        tight(g, C, 1, { fov: 36 }); g.cam.handheld = 1.5;
+        tight(g, C, { fov: 38 }); g.cam.handheld = 1.5;
         hand(C, C.data.far, grip);
         await say(g, 'cough.2'); g.fx('dust', { pos: C.eye });
         const S = npc(g, 'smith', 'smith', 'b_door');
@@ -197,17 +211,17 @@ export default chapter({
     } },
 
     { id: 'fire', title: 'Through the plaster', film: [4947, 4962], set: 'btr-walls', async run(g) {
-      const { neo, A } = shaft(g, { neo: [X, B + 0.1, -0.6, 0.5], trinity: [X, B - 2.3, 0.8, BACK], apoc: [X, B - 4.5, -0.6, FWD], morpheus: [X, B + 2.6, 0.9, BACK], cypher: null, switch: null });
-      arm(g, neo);
+      const { neo, A } = shaft(g, { neo: [X, B + 0.1, -0.6, FWD], trinity: [X, B - 2.3, 0.8, BACK], apoc: [X, B - 4.5, -0.6, FWD], morpheus: [X, B + 2.6, 0.9, BACK], cypher: null, switch: null });
+      brace(g, neo, null, 2); brace(g, A.trinity, null, 0); arm(g, neo);
       g.music('action', { level: 0.9 });
       const camP = [-0.3, B + 1.55, 0], fov = 80, d = SHAFT.wallX - camP[0], th = Math.tan(fov * Math.PI / 360) * d;
       const toWorld = (x, y) => [SHAFT.wallX, camP[1] + y * th, x * th * 16 / 9];
       await scene(g, async () => {
         g.cam.handheld = 1.5;
-        tight(g, neo, -1, { fov: 44 });
+        tight(g, neo, { fov: 44 });
         for (let i = 0; i < 8; i++) { punch(g, [0.7, B + g.rand.range(0.8, 2.4), g.rand.range(-1.6, 1.6)]); sfx(g, 'smg', { vol: 0.7 }); g.shake(0.3); await g.wait(g.quick ? 0.02 : 0.09); }
         neo.anim('recoil');
-        tight(g, A.trinity, 1);
+        tight(g, A.trinity);
         await say(g, 'fire.1');
       }, { keepCamera: true });
       holes(g, 10);
@@ -233,31 +247,31 @@ export default chapter({
     } },
 
     { id: 'grab', title: 'An Agent', film: [4962, 4989], set: 'btr-walls', async run(g) {
-      const { neo, A } = shaft(g, { neo: [X, B + 0.1, 0, 0.35], morpheus: [X, B + 0.5, 1.35, BACK + 0.5], cypher: [X, B + 2.9, -0.8, FWD], trinity: [X, B - 2.3, -0.8, FWD], apoc: [X, B - 4.6, 0.8, BACK], switch: null });
-      holes(g, 40, 3); arm(g, neo);
+      const { neo, A } = shaft(g, { neo: [X, B + 0.1, 0, FWD], morpheus: [X, B + 0.5, 1.35, BACK], cypher: [X, B + 3.6, -0.8, FWD], trinity: [X, B - 2.3, -0.8, FWD], apoc: [X, B - 4.6, 0.8, BACK], switch: null });
+      holes(g, 40, 3); brace(g, neo, null, 2); brace(g, A.cypher, null, 2); brace(g, A.trinity, null, 1); arm(g, neo);
       const S = npc(g, 'smith', 'smith', [4, B, 0.4, -Math.PI / 2], { team: 'foe' });
       g.music('dread', { level: 0.7 });
       await scene(g, async () => {
         walk(g, S, [1.5, B, 0.1, -Math.PI / 2], { speed: 1.6 });
         await shot(g, [1.1, B + 0.15, -0.9], [2.6, B + 0.25, 0.3], { fov: 40, dur: 1.8 });
-        tight(g, neo, -1); neo.anim('reload'); g.sfx('reload'); await pause(g, 1);
+        tight(g, neo, { fov: 46, dy: -0.12 }); neo.look(neo.at(0.1, neo.height * 0.5, 0.6)); neo.anim('reload', { upper: true }); g.sfx('reload'); await pause(g, 1);
         S.place([1.15, B, 0, -Math.PI / 2]);
         g.prop('plaster').set({ state: 0.4 }); g.fx('debris', { pos: [0.7, B + 1.5, 0], dir: [-1, 0, 0], surface: 'plaster', scale: 0.5, count: 8 });
         g.sfx('wall_break'); impact(g, true);
         delete g.prop('plaster').data.risers.neo;
         neo.hold(null); neo.place([0.4, B + 0.05, 0, Math.PI / 2]); letGo(neo, 'choked'); S.pose('choke');
         g.music('action_big', { level: 1 });
-        tight(g, A.cypher, 1); await say(g, 'grab.1');
+        tight(g, A.cypher); await say(g, 'grab.1');
       }, { keepCamera: true });
       g.cam.handheld = 1.5; drift(g, [-0.05, B + 1.75, -1.05], [0.42, B + 1.6, 0], { fov: 46, push: 0.08 });
       g.say('grab.2', { wait: false }); g.grade({ vignette: 0.8, desat: 0.4 });
       await g.qte({ kind: 'mash', action: 'attack', label: 'Struggle', count: 10, window: 2.5, retry: false });
       await scene(g, async () => {
         g.grade({ vignette: 0, desat: 0 });
-        tight(g, A.trinity, 1); await say(g, 'go.1');
+        tight(g, A.trinity); await say(g, 'go.1');
         // Morpheus goes through the wall.
         shot(g, [4.5, B + 3.4, 0.6], [2.5, B, 0], { fov: 65, aperture: 0.1 });
-        breach(g); S.ik = {}; brace(g, neo, [0.0, B + 0.1, -0.5, 0.7], 0);
+        breach(g); S.ik = {}; brace(g, neo, [0.1, B + 0.1, -0.5, FWD], 2);
         g.fx('debris', { pos: [1.2, B + 1.5, 0.5], dir: [1, 0.2, 0], surface: 'plaster', scale: 1.2, size: [0.2, 2.5, 3] }); g.fx('dust', { pos: [1.8, B + 1.2, 0.5], scale: 1.2, opacity: 0.35, dur: 1.5 });
         g.sfx('wall_break'); g.sfx('boom_low'); impact(g, true); slow(g, 1.2, 0.3);
         delete g.prop('plaster').data.risers.morpheus;
@@ -269,28 +283,28 @@ export default chapter({
         drift(g, [h[0] + 0.9, B + 0.75, h[2] - 1.5], [h[0] - 0.3, B + 0.45, h[2]], { fov: 40, fit: 1.3 });
         A.morpheus.look([h[0] + 0.2, B + 1.0, h[2] - 2]);
         await say(g, 'go.2', { to: A.trinity });
-        tight(g, neo, 1); await say(g, 'go.3');
+        tight(g, neo); await say(g, 'go.3');
         A.morpheus.look([h[0] + 0.47, B + 0.35, h[2] - 0.25]); onPinner(g, h, A.morpheus, { fov: 42 }); await say(g, 'go.4');
       }, { keepCamera: true });
     } },
 
     { id: 'escape', title: 'Let go', film: [4989, 5003], set: 'btr-walls', async run(g) {
       const { neo, A } = shaft(g, { neo: [X, B - 0.5, 0.75, BACK], trinity: [X, B - 0.7, -0.75, FWD], morpheus: null, apoc: [X, B - 3.2, 0.6, BACK], switch: [X, B - 5, -0.6, FWD], cypher: [X, B - 6.8, 0.4, BACK] });
-      breach(g);
+      breach(g); brace(g, neo, null, 3); brace(g, A.trinity, null, 0);
       g.music('chase', { level: 0.8 });
       // Each looks past the other, so the lens sits beside the listener's shoulder.
-      const onT = (o = {}) => { const e = eyeOf(A.trinity); return squeeze(g, [0.5, e[1] + 0.08, 0.45], up(e, -0.1), { fov: 40, push: 0.06, aperture: 0.4, ...o }); };
-      const onN = (o = {}) => { const e = eyeOf(neo); return squeeze(g, [0.5, e[1] + 0.05, -0.45], up(e, -0.1), { fov: 40, push: 0.06, aperture: 0.4, ...o }); };
+      const onT = (o = {}) => { const e = eyeOf(A.trinity); return squeeze(g, [0.5, e[1] + 0.04, 0.25], up(e, -0.07), { fov: 37, push: 0.06, aperture: 0.4, ...o }); };
+      const onN = (o = {}) => { const e = eyeOf(neo); return squeeze(g, [0.5, e[1] + 0.04, -0.25], up(e, -0.07), { fov: 37, push: 0.06, aperture: 0.4, ...o }); };
       await scene(g, async () => {
-        onT(); await say(g, 'go.5');
+        A.trinity.look([0.2, A.trinity.pos[1] + 1.5, 2]); onT(); await say(g, 'go.5');
         g.prop('plaster').data.risers = {}; neo.show(false); A.trinity.show(false);
         shot(g, [0.3, B - 0.6, 0.3], [0.1, 2, 0], { fov: 60, roll: downRoll(g), aperture: 0.1 });
         for (const id of ['apoc', 'switch', 'cypher']) { letGo(A[id]); g.leap(A[id], [0, 0.5, A[id].pos[2]], 2.2, { face: false, stay: true, ease: t => t * t }).then(() => { A[id].show(false); g.sfx('splash', { vol: 0.5 }); }); }
         await pause(g, 1.4);
-        neo.show(true); A.trinity.show(true); brace(g, neo, null, 1); brace(g, A.trinity, null, 0);
+        neo.show(true); A.trinity.show(true); brace(g, neo, null, 3); brace(g, A.trinity, null, 0);
         neo.look(A.trinity); A.trinity.look(neo);
         onN(); await say(g, 'go.6');
-        onT({ fov: 36 }); await say(g, 'go.7');
+        onT({ fov: 34 }); await say(g, 'go.7');
       }, { keepCamera: true });
       for (const id of ['apoc', 'switch', 'cypher']) A[id].remove();
       neo.look(null); A.trinity.look(null);

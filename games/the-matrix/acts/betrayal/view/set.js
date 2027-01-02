@@ -194,7 +194,7 @@ const EXTRA = {
     let fill, front = null;
     if (S.fb) { fill = new THREE.PointLight(0xd8e0d0, 0, 9, 1.2); S.root.add(fill); }
     else {
-      fill = S.R.addLight({ pos: [0, 20, 0], color: '#d8e0d0', intensity: 0, range: 8, radius: 0.4, volumetric: 0, bounce: 0, priority: 4, parent: S.root });
+      fill = S.R.addLight({ pos: [0, 20, 0], color: '#d8e0d0', intensity: 0, range: 8, radius: 0.4, specular: 0, volumetric: 0, bounce: 0, priority: 4, parent: S.root });
       front = S.R.addLight({ pos: [0, 20, -6], color: '#c8d0c8', intensity: 0, range: 14, radius: 1, volumetric: 0, bounce: 0, priority: 4, parent: S.root });
     }
     // Risers that braced climbers hold on to, and loose dressing that narrows the cavity around a close-up.
@@ -211,7 +211,7 @@ const EXTRA = {
       const pl = g.props.get('plaster'); if (breach) breach.visible = (pl?.state || 0) > 0.8;
       if (mid) mid.visible = (pl?.state || 0) < 0.8;
       const d = pl?.data || {}; k += ((d.sweep || 0) - k) * Math.min(1, dt * 5 || 1);
-      holds(g, d.risers);
+      holds(g, d.risers, dt);
       const fg = d.fg && d.fg.cut === g.cam.cuts ? d.fg : null;
       for (const [o, p] of [[fgP, fg?.pipes], [fgW, fg?.wall]]) if (o) { o.visible = !!p; if (p) { o.position.set(p[0], p[1], p[2]); o.rotation.y = p[3]; } }
       if ((d.shots || 0) !== shots) { shots = d.shots || 0; if (shots) { fl = 1; const m = S.V.figs?.get(g.player)?.held?.handR?.obj?.userData?.muzzle; if (m?.isObject3D) { m.getWorldPosition(mz); flash.position.copy(mz); } else flash.position.set(0.25, S.R.camera.position.y - 0.15, 0.2); flash.material.rotation = S.t * 7; if (!S.fb) S.R.flashLight?.(flash.position.toArray(), '#ffb060', 4, 0.06, 3); } }

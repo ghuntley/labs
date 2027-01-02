@@ -38,8 +38,8 @@ P.item('frame', 8.37, -2.0, [0.6, 0.8, 0.04], W, { y: BATH_Y + 1.5, art: 6 });
 P.light([4.6, BATH_Y + 2.8, -3.3], '#f4f2dc', 30, 12, { target: [4, BATH_Y, 1.5], angle: 1.0, shadow: true, volumetric: 0.1 });
 P.light([5, BATH_Y + 3.2, 1.0], '#d8e0c8', 8, 10, { volumetric: 0 });
 P.light([12, BATH_Y + 3, 0], '#a8b8a8', 6, 8, { volumetric: 0 });
-P.light([0, 26, 0], '#cfe0d8', 22, 30, { target: [0, 5, 0], angle: 0.5, volumetric: 0 });
-for (const [y, z, c] of [[16, -1.2, '#d8c8a0'], [19.5, 1.0, '#c8d8c0'], [23, -0.8, '#c8d8c0'], [12, 0.8, '#c8d8c0'], [8, -0.6, '#c8d8c0']]) P.light([0.3, y, z], c, 1.6, 6, { volumetric: 0, radius: 0.5 });
+P.light([0, 26, 0], '#cfe0d8', 22, 30, { target: [0, 5, 0], angle: 0.5, volumetric: 0, specular: 0 });
+for (const [y, z, c] of [[16, -1.2, '#d8c8a0'], [19.5, 1.0, '#c8d8c0'], [23, -0.8, '#c8d8c0'], [12, 0.8, '#c8d8c0'], [8, -0.6, '#c8d8c0']]) P.light([0.3, y, z], c, 1.6, 6, { volumetric: 0, radius: 0.5, specular: 0 });   // vinyl mirrors these lamps as hard blotches
 
 // Basement.
 P.base = 0;
