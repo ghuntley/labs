@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Shrek: Once Upon a Swamp</title>
+<meta name="description" content="Play through the whole of Shrek as a fully voiced 3D storybook adventure, alone or with live companions.">
+<meta name="theme-color" content="#2b1d10">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="app/main.js"></script>
+</head>
+<body data-screen="boot">
+<div id="game">
+<canvas id="scene" aria-label="Game view"></canvas>
+
+<div id="touch" data-game-controls hidden>
+  <div id="lookzone"></div>
+  <div id="stick"><div></div></div>
+  <div id="buttons"></div>
+</div>
+
+<div id="hud" hidden>
+  <canvas id="overlay"></canvas>
+  <div id="tl"><div id="where" hidden></div><div id="goal" hidden aria-live="polite"></div><div id="count" hidden></div>
+    <div id="vitals" hidden><div class="bar hp"><i id="hpg"></i><i id="hp"></i></div><div class="bar sp"><i id="spirit"></i></div><div class="rc"><span id="roarl"></span><div class="bar"><i id="roarc"></i></div></div><div id="combo" hidden></div></div>
+  </div>
+  <div id="tc"><div id="timer" hidden></div><div id="boss" class="meter" hidden><span></span><div class="bar"><i></i></div></div><div id="meter" class="meter" hidden><span></span><div class="bar"><i></i></div></div>
+    <div id="banner" hidden><b></b><span></span></div><div id="toast" hidden></div></div>
+  <div id="tr"><div class="row"><span id="score" hidden></span><button id="emote" hidden aria-label="Wave to companions">☺</button><button id="pausebtn" aria-label="Pause">II</button></div><div id="net" hidden></div><div id="feed"></div></div>
+  <div id="bc">
+    <div id="choice" hidden></div>
+    <div id="prompt" hidden><kbd></kbd><b></b><div class="bar"><s></s><i></i></div></div>
+    <div id="use" hidden><kbd></kbd><span></span></div>
+    <div id="hint" hidden></div>
+    <div id="caption" hidden></div>
+    <div id="sub" hidden aria-live="polite"><b></b><span></span></div>
+  </div>
+  <button id="skipbtn" data-game-controls hidden><span id="skipk">Hold to skip</span></button>
+</div>
+
+<section id="menu" class="screen" hidden>
+  <div class="page">
+    <p class="kicker">A playable fairy tale</p>
+    <h1>Shrek</h1>
+    <p class="tag">Once Upon a Swamp</p>
+    <nav>
+      <button id="play" class="primary"><span id="playl">Open the book</span><small id="plays"></small></button>
+      <button data-open="book">Chapters</button>
+      <button data-open="modes">Side tales</button>
+      <div class="pair"><button data-open="opts">Settings</button><button data-open="help">How to play</button></div>
+      <button id="online" class="quiet" aria-pressed="true">Companions: on</button>
+    </nav>
+    <p id="record"></p>
+    <div id="host"></div>
+  </div>
+</section>
+
+<section id="paused" class="screen dim" hidden>
+  <div class="page narrow">
+    <p class="kicker" id="pk"></p><h2 id="pt"></h2><p id="pn"></p>
+    <nav>
+      <button id="resume" class="primary">Resume</button>
+      <div class="pair"><button id="restart">Restart scene</button><button id="skipscene">Skip scene</button></div>
+      <div class="pair"><button data-open="book">Chapters</button><button id="restartch">Restart chapter</button></div>
+      <div class="pair"><button data-open="opts">Settings</button><button data-open="help">How to play</button></div>
+      <div id="others"></div>
+      <button id="quit" class="quiet">Main menu</button>
+    </nav>
+    <details id="log"><summary>What was said</summary><ol></ol></details>
+  </div>
+</section>
+
+<section id="result" class="screen dim" hidden>
+  <div class="page narrow">
+    <p class="kicker" id="rk"></p><h2 id="rt"></h2><div id="rstars"></div><p id="rx"></p>
+    <dl id="rstats"></dl>
+    <nav><button id="rnext" class="primary">Next</button><div class="pair"><button id="ralt">Play again</button><button id="rquit">Main menu</button></div></nav>
+  </div>
+</section>
+
+<dialog id="d-book" class="wide"><header><h2>Chapters</h2><button data-close aria-label="Close">✕</button></header><div id="book" class="scroll"></div></dialog>
+<dialog id="d-modes"><header><h2>Side tales</h2><button data-close aria-label="Close">✕</button></header><div id="modes" class="scroll"></div></dialog>
+<dialog id="d-opts"><header><h2>Settings</h2><button data-close aria-label="Close">✕</button></header><div id="opts" class="scroll"></div></dialog>
+<dialog id="d-help"><header><h2>How to play</h2><button data-close aria-label="Close">✕</button></header><div class="scroll">
+  <p>Live through the whole story, one scene at a time. Follow the golden marker, talk your way through trouble and poke around for hidden keepsakes. Your place is saved at the start of every scene.</p>
+  <p>In a brawl, watch for the marker over a foe's head and dodge before the blow lands. Landing hits fills your spirit; when it glows, a big hit unleashes a special move.</p>
+  <table id="helpt"></table>
+  <details id="about"><summary>Credits</summary><p>An unofficial fan recreation. All dialogue, music, voices and art were made for this game.</p><pre id="credits"></pre></details>
+</div></dialog>
+
+<div id="loading"><div><p class="kicker" id="lk"></p><h2 id="lt">Shrek</h2><p id="lp"></p><div class="spin"></div></div></div>
+<div id="error" hidden><div class="page narrow"><h2>Oh, bother</h2><p id="errmsg"></p><button id="reload" class="primary">Reload</button></div></div>
+</div>
+</body>
+</html>

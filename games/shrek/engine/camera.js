@@ -1,0 +1,127 @@
+// The camera lives in the simulation so scripted shots behave the same in tests.
+import { TUNE } from './tune.js';
+import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE } from './math.js';
+
+// [distance in head heights, look drop in head heights, fov, angle off the eyeline]
+const FRAMING = { extreme: [2.2, 0, 28, 0.2], close: [3.8, 0.15, 30, 0.35], medium: [7.5, 1.1, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [9, 1.2, 40, 0.5], high: [13, 2, 42, 0.5] };
+
+export class Camera {
+  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.reset(); }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined }); }
+  get forward() { return unit(sub(this.look, this.pos)); }
+  snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
+  cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
+  point(t, up) { const s = this.g.spot(t); if (s.actor && up === undefined) return s.actor.eye; return [s.pos[0], s.pos[1] + (up || 0), s.pos[2]]; }
+  finish() { const d = this.shotNow?.done; if (d) { this.shotNow.done = null; d(false); } this.shotNow = null; }
+
+  // Gameplay camera. { dist, height, shoulder, fov, yaw, pitch, blend, target, fixedYaw }
+  follow(o = {}) {
+    const was = this.mode; this.finish();
+    this.opts = { ...o, blend: 0, snap: false }; this.mode = 'follow'; this.driver = null; this.blur = 0; this.roll = 0;
+    this.target = o.target ? this.g.actor(o.target) : null;
+    const a = this.target || this.g.player;
+    if (a && (o.snap || was !== 'follow')) { this.yaw = o.yaw ?? a.yaw; this.pitch = o.pitch ?? -0.18; this.pivot = null; this.cur = undefined; }
+    else if (o.yaw !== undefined) this.yaw = o.yaw;
+    this.cut(o.blend); if (!o.blend) this.update(0, 0);
+    return this;
+  }
+  // { from, at, fov, roll, to: { from, at, fov, roll }, path: [points], dur, blend, ease, track, blur, focus, ride: actor, rel: [r,u,f] }
+  shot(o) {
+    this.finish();
+    const P = (v, d) => (v === undefined ? [...d] : this.point(v));
+    const a = { pos: P(o.from, this.pos), look: P(o.at, this.look), fov: o.fov ?? 40, roll: o.roll ?? 0 };
+    const b = o.to ? { pos: P(o.to.from, a.pos), look: P(o.to.at, a.look), fov: o.to.fov ?? a.fov, roll: o.to.roll ?? a.roll } : a;
+    const s = this.shotNow = { kind: 'shot', a, b, t: 0, dur: o.dur || 0, ease: ease(o.ease || 'inOut'), path: o.path?.map(p => this.point(p)), track: o.track ?? (o.at !== undefined && this.g.spot(o.at).actor) ?? null, ride: o.ride && this.g.actor(o.ride), rel: o.rel, focus: o.focus };
+    this.mode = 'shot'; this.driver = null; this.blur = o.blur ?? 0.5; this.cut(o.blend);
+    return this.begin(s);
+  }
+  begin(s) { const p = this.g.later(done => { s.done = done; }); this.update(0, 0); if (!s.dur) { s.done = null; return Promise.resolve(true); } return p; }
+  // Frame a character: extreme | close | medium | full | wide | low | high | over | two
+  frame(who, kind = 'medium', o = {}) {
+    const a = this.g.actor(who); if (!a) return Promise.resolve(false);
+    const b = o.with ? this.g.actor(o.with) : null, side = o.side ?? 1, eye = a.eye, hs = Math.max(0.05, a.headSize);
+    const yaw = b ? heading(a.pos, b.pos) : a.yaw;
+    let pos, look, fov;
+    if (kind === 'over' && b) {
+      const y2 = heading(b.pos, a.pos), bs = Math.max(b.headSize, 0.05), be = b.eye;
+      pos = offset(be, y2, bs * 1.9 * side, bs * 0.3, -bs * 4.5); look = [eye[0], eye[1] - hs * 0.4, eye[2]];
+      fov = clamp(2 * Math.atan(hs * 2.2 / Math.max(0.1, dist(pos, look))) * 57.3, 18, 50);
+    } else if (kind === 'two' && b) {
+      const mid = mix3(eye, b.eye, 0.5), big = Math.max(hs, b.headSize), span = Math.max(flat(a.pos, b.pos) + big * 4, Math.abs(eye[1] - b.eye[1]) * 2.2 + big * 3);
+      look = [mid[0], mid[1] - big * 0.8, mid[2]]; fov = 38;
+      const aspect = Math.min(1.78, this.g.aspect), d = Math.max(big * 8, span / (2 * Math.tan(fov / 114.6) * aspect));
+      pos = offset(look, yaw + side * (o.angle ?? 1.35), 0, big * 0.3, d);
+    } else {
+      const [d, drop, f, ang] = FRAMING[kind] || FRAMING.medium;
+      let dd = d * hs * (o.zoom ?? 1), dr = drop * hs;
+      if (kind === 'full' || kind === 'wide') { const body = a.h * a.size; dd = Math.max(dd * 0.8, body * (kind === 'full' ? 2.3 : 4.2)) * (o.zoom ?? 1); dr = Math.min(dr, body * 0.4); }
+      look = [eye[0], eye[1] - dr, eye[2]]; fov = f;
+      pos = offset(look, yaw + (o.angle ?? ang * side), 0, kind === 'low' ? -dd * 0.35 : kind === 'high' ? dd * 0.5 : hs * 0.1, dd);
+    }
+    if (!o.noclip) {
+      const dir = sub(pos, look), l = Math.hypot(...dir), hit = this.g.world.ray(look, unit(dir), l, true);
+      if (hit) pos = along(look, unit(dir), Math.max(Math.min(l, hs * 2), hit.t - 0.15));
+      const gy = this.g.world.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.15) pos[1] = gy + 0.15;
+    }
+    const push = o.push ?? (o.dur ? 0.08 : 0);
+    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
+  }
+  // Circle a subject. Angles relative to its facing.
+  orbit(who, o = {}) {
+    this.finish(); const s0 = this.g.spot(who), base = o.abs ? 0 : s0.yaw || 0, h = s0.actor?.h || 1.8;
+    const s = this.shotNow = { kind: 'orbit', on: s0.actor || s0, t: 0, dur: o.dur ?? 4, ease: ease(o.ease || 'inOut'), a0: base + (o.from ?? 0), a1: base + (o.to ?? Math.PI), r0: o.radius ?? h * 2.2, r1: o.radiusTo ?? o.radius ?? h * 2.2, h0: o.height ?? h * 0.8, h1: o.heightTo ?? o.height ?? h * 0.8, up: o.up ?? h * 0.6, f0: o.fov ?? 45, f1: o.fovTo ?? o.fov ?? 45 };
+    this.mode = 'shot'; this.driver = null; this.blur = o.blur ?? 0.3; this.cut(o.blend);
+    return this.begin(s);
+  }
+  // fn(cam, dt) writes cam.pos, cam.look, cam.fov.
+  drive(fn, o = {}) { this.finish(); this.mode = 'drive'; this.driver = fn; this.blur = o.blur ?? 0; this.cut(o.blend); this.update(0, 0); return this; }
+  kick(v) { this.trauma = clamp(this.trauma + v); }
+
+  update(dt, rdt = dt) {
+    const g = this.g; let { pos, look, fov, roll } = this;
+    if (this.mode === 'follow') {
+      const a = this.target || g.player;
+      if (a) {
+        const o = this.opts, inp = g.input, h = a.h * a.size, k = clamp(h / 1.8, 0.25, 6);
+        if (inp.lookX || inp.lookY) this.idle = 0; else this.idle += rdt;
+        this.yaw -= inp.lookX; this.pitch = clamp(this.pitch - inp.lookY, TUNE.camPitchMin, TUNE.camPitchMax);
+        if (o.fixedYaw !== undefined) this.yaw = followAngle(this.yaw, o.fixedYaw, 4, rdt);
+        else if (this.idle > TUNE.camAutoTurnDelaySec && a.speed > 1 && inp.y > 0.3 && o.autoTurn !== false) this.yaw = followAngle(this.yaw, a.yaw, TUNE.camAutoTurnRate * 0.6, rdt);
+        let want = [a.pos[0], a.pos[1] + (o.height ?? h * TUNE.camHeightFrac), a.pos[2]], far = o.dist ?? TUNE.camDistM * Math.pow(k, 0.8) * (a.info.build === 'ogre' ? 1.15 : 1);
+        if (this.group?.length) { // keep brawlers in view
+          let cx = 0, cz = 0; for (const f of this.group) { cx += f.pos[0]; cz += f.pos[2]; } cx /= this.group.length; cz /= this.group.length;
+          const sp = Math.hypot(cx - a.pos[0], cz - a.pos[2]); want = [mix(want[0], cx, 0.25), want[1], mix(want[2], cz, 0.25)]; far += Math.min(3, sp * 0.35);
+        }
+        this.far = !rdt || this.farNow === undefined || !this.pivot ? far : follow(this.farNow, far, 3, rdt); this.farNow = this.far;
+        this.pivot = !this.pivot || !rdt || dist(this.pivot, want) > 10 * k ? want : [follow(this.pivot[0], want[0], 20, rdt), follow(this.pivot[1], want[1], TUNE.camFollowRate * 0.6, rdt), follow(this.pivot[2], want[2], 20, rdt)];
+        const cp = Math.cos(this.pitch), f = [Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp];
+        let piv = this.pivot; const sh = (o.shoulder ?? TUNE.camShoulderM) * k;
+        if (sh) { const r = [-Math.cos(this.yaw) * Math.sign(sh), 0, Math.sin(this.yaw) * Math.sign(sh)], hit = g.world.ray(piv, r, Math.abs(sh) + 0.2, true); piv = along(piv, r, hit ? Math.max(0, hit.t - 0.2) : Math.abs(sh)); }
+        const back = f.map(v => -v), hit = g.world.ray(piv, back, this.far + 0.3, true), d = hit ? Math.max(0.4 * k, hit.t - 0.3) : this.far;
+        this.cur = !rdt || this.cur === undefined || d < this.cur ? d : follow(this.cur, d, 4, rdt);
+        pos = along(piv, back, this.cur); look = along(pos, f, 10); roll = 0;
+        const tf = (o.fov ?? TUNE.camFovDeg) + (this.fovKick || 0); fov = rdt ? follow(this.fov, tf, 6, rdt) : tf; this.focus = this.cur;
+      }
+    } else if (this.mode === 'shot' && this.shotNow) {
+      const s = this.shotNow; s.t += rdt; const u = s.dur ? s.ease(clamp(s.t / s.dur)) : 1;
+      if (s.kind === 'orbit') { const c = s.on.pos, an = mix(s.a0, s.a1, u), r = mix(s.r0, s.r1, u); pos = [c[0] + Math.sin(an) * r, c[1] + mix(s.h0, s.h1, u), c[2] + Math.cos(an) * r]; look = [c[0], c[1] + s.up, c[2]]; fov = mix(s.f0, s.f1, u); roll = 0; }
+      else {
+        pos = s.path ? spline(s.path, u) : mix3(s.a.pos, s.b.pos, u); look = mix3(s.a.look, s.b.look, u); fov = mix(s.a.fov, s.b.fov, u); roll = mix(s.a.roll, s.b.roll, u);
+        if (s.ride && s.rel) pos = s.ride.at(...s.rel);
+        if (s.track) { const p = this.point(s.track); look = s.sm = s.sm && rdt ? follow3(s.sm, p, 7, rdt) : p; }
+      }
+      this.focus = s.focus ?? dist(pos, look);
+      if (s.done && s.t >= s.dur) { const d = s.done; s.done = null; d(true); }
+    } else if (this.mode === 'drive' && this.driver) { this.driver(this, dt, rdt); ({ pos, look, fov, roll } = this); this.focus = dist(pos, look); }
+    const B = this.blendNow;
+    if (B) {
+      B.t += rdt; const u = EASE.smooth(clamp(B.t / B.dur)), l = dist(pos, look);
+      look = mix3(along(B.from.pos, unit(sub(B.from.look, B.from.pos)), l), look, u); pos = mix3(B.from.pos, pos, u); fov = mix(B.from.fov, fov, u); roll = mix(B.from.roll, roll, u);
+      if (B.t >= B.dur) this.blendNow = null;
+    }
+    Object.assign(this, { pos, look, fov, roll });
+    this.trauma = Math.max(0, this.trauma - TUNE.shakeDecayPerSec * rdt);
+    const q = this.trauma ** 2, t = g.clock, w = this.sway * 0.012;
+    this.shake = [Math.sin(t * 41) * q * TUNE.shakeMaxM + Math.sin(t * 0.8) * w, Math.sin(t * 47 + 1) * q * TUNE.shakeMaxM + Math.sin(t * 1.1 + 2) * w, Math.sin(t * 33 + 2) * q * TUNE.shakeMaxRad];
+  }
+}

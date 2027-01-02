@@ -1,0 +1,22 @@
+// Feel values for the engine. Units are in the names.
+export const TUNE = {
+  stepSec: 1 / 60,
+  maxStepsPerFrame: 5,
+  // movement, for a 1.8 m body; scaled by size
+  walkMps: 1.7, jogMps: 3.8, runMps: 6.2, sneakMps: 1.4,
+  accelSec: 0.1, stopSec: 0.08, turnRadps: 13,
+  jumpHeightM: 1.15, jumpApexSec: 0.38, fallGravityMul: 1.7, shortHopMul: 0.5, airControl: 0.8,
+  coyoteMs: 110, jumpBufferMs: 130, stepUpM: 0.45, snapDownM: 0.5, gravityMps2: 20,
+  // interaction
+  useRadiusM: 2.2, reachRadiusM: 1.6, pickupRadiusM: 1.3,
+  // camera
+  camDistM: 4.6, camHeightFrac: 0.82, camShoulderM: 0.35, camFovDeg: 55, camFollowRate: 12, camRadPerPx: 0.0028,
+  camPitchMin: -1.15, camPitchMax: 0.75, camAutoTurnRate: 1.2, camAutoTurnDelaySec: 1.5,
+  shakeDecayPerSec: 1.8, shakeMaxM: 0.14, shakeMaxRad: 0.03,
+  // dialogue
+  charsPerSec: 14, lineMinSec: 1.3, linePadSec: 0.4, lineGapSec: 0.22,
+  // prompts
+  promptWindowSec: 1.8, promptPerfectSec: 0.22, mashCount: 8, holdSec: 1,
+  hintAfterSec: 40, skipHoldSec: 0.6,
+  timeEaseRate: 9,
+};

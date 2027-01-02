@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, settle } from '../../games/shrek/engine/game.js';
+import { autoplay, makeEnv } from '../../games/shrek/engine/autoplay.js';
+import { World } from '../../games/shrek/engine/world.js';
+import { makeTerrain } from '../../games/shrek/engine/terrain.js';
+import { TUNE } from '../../games/shrek/engine/tune.js';
+import * as Save from '../../games/shrek/engine/save.js';
+import { walls } from '../../games/shrek/engine/kit.js';
+
+const one = (play, set = 'glade', lines = {}) => ({ id: 't', lines, scenes: [{ id: 's', title: 's', set, play }] });
+async function manual(play, set, env) { const g = new Game(makeEnv(env), { headless: true, quiet: true }); await g.start(one(play, set)); await settle(); return g; }
+const forever = g => g.until(() => false);
+
+test('terrain honours shapes', () => {
+  const T = makeTerrain({ size: [100, 100], hills: { amp: 3, scale: 20 }, shapes: [{ flat: [0, 0, 10, 2] }, { path: [[-40, 0, 30], [40, 4, 30]], width: 4 }] });
+  assert.ok(Math.abs(T.height(3, 3) - 2) < 1e-3); assert.ok(Math.abs(T.height(0, 30) - 2) < 0.05); assert.equal(T.surface(0, 30), 'dirt');
+});
+test('walls block and routes go round', () => {
+  const w = new World({ colliders: walls(-5, -5, 5, 5, 3, { doors: [{ side: 'e', at: 0, w: 2 }] }) });
+  const p = [4.9, 0, 3]; assert.ok(w.push(p, 0.3)); assert.ok(p[0] < 4.75);
+  assert.ok(!w.clear([0, 1, 0], [-10, 1, 0])); assert.ok(w.clear([0, 1, 0], [10, 1, 0]));
+  const r = w.route([0, 0, 0], [8, 0, 4]); assert.deepEqual(r.at(-1), [8, 0, 4]);
+});
+test('jump reaches its tuned height', async () => {
+  const g = await manual(g => { g.hero('villager', [0, 0, 0]); return forever(g); });
+  g.input.press('jump'); let top = 0; for (let i = 0; i < 90; i++) { await g.advance(); top = Math.max(top, g.player.pos[1]); }
+  assert.ok(Math.abs(top - TUNE.jumpHeightM) < 0.15, String(top)); assert.ok(g.player.grounded);
+});
+test('coyote time and jump buffering', async () => {
+  const sets = { ledge: { id: 'ledge', floor: null, bounds: [-20, -50, -20, 20, 20, 20], colliders: [{ box: [0, -0.5, 0, 4, 1, 4] }] } };
+  for (const [late, jumps] of [[TUNE.coyoteMs / 2000, true], [TUNE.coyoteMs / 1000 + 0.1, false]]) {
+    const g = await manual(g => { g.on('fell', () => {}); g.hero('shrek', [0, 0, 0]); return forever(g); }, 'ledge', { sets });
+    await g.advance(2); g.player.pos = [5, 0, 0]; await g.advance(Math.round(late * 60) + 1); g.input.press('jump'); await g.advance();
+    assert.equal(g.player.vel[1] > 0, jumps);
+  }
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0]); return forever(g); });
+  g.player.pos[1] = 0.3; g.player.grounded = false; g.player.vel[1] = -5; g.player.f.coyote = 0; g.input.press('jump'); await g.advance(8);
+  assert.ok(g.player.vel[1] > 0);
+});
+test('skipping a cutscene lands in the same state', async () => {
+  const lines = { 'a.1': { who: 'shrek', text: 'Hello there, this is a fairly long line of dialogue.', mood: 'warm', power: 0.5, dir: 'x' } };
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start(one(async g => { const s = g.hero('shrek', [0, 0, 0]); await g.film(async () => { await g.talk('a'); await s.walk([5, 0, 5]); await g.wait(10); g.vars.ok = 1; }); await forever(g); }, 'glade', lines));
+  await g.advance(5); g.skip(); await g.advance(20);
+  assert.equal(g.vars.ok, 1); assert.ok(g.player.distTo([5, 0, 5]) < 0.3); assert.ok(!g.cine);
+});
+test('riding and carrying', async () => {
+  const g = await manual(g => { const d = g.add('dragon', [0, 0, 0, 0]); g.add('shrek', [3, 0, 0]).attach(d, { pose: 'ride' }); d.walk([0, 0, 6]); return forever(g); });
+  await g.advance(120); const s = g.actor('shrek'), d = g.actor('dragon'); assert.ok(s.pos[1] > 4 && Math.abs(s.pos[2] - d.pos[2]) < 1);
+});
+
+const GAMES = {
+  collect: g => g.games.collect({ items: [[3, 3], [-3, 4], [0, 8]], text: 'x' }),
+  collectUse: g => g.games.collect({ items: [[3, 3], [-3, 4]], use: 'Take' }),
+  balance: g => g.games.balance({ dur: 4 }), charge: g => g.games.charge({ rounds: 2 }), steady: g => g.games.steady({ dur: 3 }),
+  rhythm: g => g.games.rhythm({ beats: 8, actions: ['use', 'jump'] }), tug: g => g.games.tug(),
+  aim: g => g.games.aim({ targets: [[-2, 1, 8], [2, 1.5, 8], [0, 2, 9]], cam: { from: [0, 2, -3], at: [0, 1.5, 8] } }),
+  course: g => g.games.course({ path: [[0, -14], [5, 0], [0, 14], [-8, 0]], every: 8, lows: true }),
+  fly: g => g.games.course({ path: [[0, 20, 0], [0, 25, 80], [40, 30, 160]], mode: 'fly', speed: 25, every: 30, width: 6 }),
+  flee: g => g.games.flee({ to: [0, 12], chasers: ['guard', 'guard'] }),
+  sneak: g => g.games.sneak({ to: [0, 12], watchers: [{ path: [[-6, 4], [6, 4]] }] }),
+  stroll: g => g.games.stroll({ path: [[0, 0], [0, 6]], with: [g.add('donkey', [1, -8])] }),
+  carry: g => g.games.carry({ from: [3, 0], to: [-3, 5], model: 'crate' }),
+  search: g => g.games.search({ spots: { a: { at: [2, 0] }, b: { at: [-2, 0], right: true } } }),
+  hazard: async g => { const stop = g.games.hazard({ every: 1, lives: 3 }); await g.wait(3); stop(); },
+  ...Object.fromEntries(['shrek', 'fiona', 'donkey'].map(h => ['brawl_' + h, async g => { g.actors.get('shrek')?.remove(); g.player = null; g.hero(h, [0, -6]); return g.brawl({ waves: [{ foes: [{ type: 'knight', n: 2, at: [0, 5] }, { type: 'archer', at: [5, 8] }] }, { foes: [{ type: 'brute', at: [0, 6] }, { type: 'lancer', at: [4, 6] }] }], allies: h === 'shrek' ? [{ at: [2, -6] }] : [] }); }])),
+  prompts: g => g.games.sequence(['press', 'mash', 'hold', 'timing'].map(kind => ({ kind, label: kind }))),
+};
+for (const [name, fn] of Object.entries(GAMES)) test(`autopilot finishes ${name}`, async () => {
+  let res; const r = await autoplay(one(async g => { g.hero('shrek', [0, -8]); res = await fn(g); }), { limit: 200 });
+  assert.ifError(r.error); assert.equal(r.state, 'done', JSON.stringify(r.stuck) + r.why); assert.deepEqual(r.warnings, []);
+  if (['balance', 'charge', 'steady', 'rhythm', 'aim'].includes(name)) assert.ok(res.q > 0.6, JSON.stringify(res));
+});
+
+test('saves round-trip and stay small', () => {
+  let d = Save.checkpoint(Save.blank(), 3, 2, { vars: { a: 1 }, memory: { found: Array(300).fill('chapter/secret') }, stats: { score: 50 } });
+  assert.ok(Save.valid(d)); assert.equal(Save.resumeAt(d, 3, 2).stats.score, 50); assert.equal(Save.resumeAt(d, 3, 1), null);
+  d = Save.complete(d, 3, 2, 900, {}, 27); assert.ok(Save.valid(d)); assert.equal(d.ch, 4); assert.equal(Save.cleared(d), 1);
+  assert.ok(!Save.valid({ ...d, extra: 1 }));
+});

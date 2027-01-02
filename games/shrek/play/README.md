@@ -1,0 +1,47 @@
+# play: movement, brawling and shared minigames
+
+## Moving
+`g.hero(who, at, { kit, speed, walkOnly, cam, plus, minus })`. Kits are in `KITS` (`engine/vocab.js`); the default is `roam`.
+Outside fights the signature action (`roar`: Shrek roars, Donkey brays, Fiona gives a kiai) emits a `roar` event: `g.on('roar', e => …)`.
+`g.on('fell', …)` replaces the default failure when the player drops below `killY`.
+
+## Brawling
+```js
+await g.brawl({
+  text: 'Flatten the knights', kit: 'ogre',            // ogre | kungfu | hooves, chosen from the hero by default
+  waves: [{ text, foes: [{ type: 'knight', at: ['a', 'b'], n: 4 }], start(g, F) {}, end(g, F) {}, until(g, F) {} }],
+  // or foes: [...]
+  allies: [{ actor: donkey }],                          // or { who: 'fiona', at }
+  max: 6, survive: 30, until(g, F) {}, update(g, F, dt) {},
+  music: 'brawl', after: 'triumph', keep: false, clear: false, noFail: false, failText: '…',
+});
+```
+Foe: `{ type, who, at, n, id, actor, hp, floor (0..1), boss, name, held, stats: { mps, dmg, … }, dmgMul }`. Types are `FOES`.
+Nobody dies: beaten foes are knocked out and stay on the ground unless `clear`.
+Breakable props (`breakable: true`) smash when hit. Props with `wield: 'chair'` can be grabbed and swung (`uses`).
+Events: `hurt {target, src, dmg, dir, heavy}`, `ko {target, src}`, `windup {actor, dur}`, `wave`, `foe`, `roar`.
+`g.sys.spawn(def)`, `hurt`, `stun`, `knockOut`, `heal`, `revive`, `foes()`.
+
+## Minigames: `await g.games.<name>(spec)`
+Most resolve to `{ q }` with q in 0..1. All work with keyboard, gamepad and touch and have an autopilot.
+`onUpdate(s, g, dt)` lets you animate the world from the minigame state.
+
+| name | what the player does | main options |
+| --- | --- | --- |
+| collect | gather items | `items: [at or {at, model, label}]`, `model`, `need`, `use` (label; otherwise walk over), `label`, `time`, `onGet(g, i, n)` |
+| carry | pick up and deliver | `from, to, prop or model, hold, pose, label, dropLabel, text, toText, speed` |
+| search | inspect spots for the right one | `spots: { key: { at, label, right, do } }`, `text` |
+| stroll | walk and talk | `path, with: [actors], lines, lead, each(g, i), text` |
+| balance | counter a drifting needle | `dur, drift, label, onSlip, strict`; state `s.x` -1..1, `s.p` |
+| charge | hold and release in the zone | `rounds, zone, rate, button, onRound(g, i, q), onMiss`; state `s.v` |
+| steady | keep a value in a moving band | `dur, width, wander, center(t), button`; state `s.v, s.inside, s.p` |
+| tug | mash against resistance | `pull, start, button`; state `s.p` |
+| rhythm | press on the beat | `bpm, beats, actions, labels, onBeat(g, i, hit), need` |
+| sequence | chain of timed prompts | `[{ ...prompt, before, then(g, result) }]` |
+| aim | aim and throw at targets | `targets: [at or {at, model, move(t, base, i)}], cam: {from, at, fov}, need, model, projectile, onHit, onShot, time` |
+| course | steer along a path on foot, sliding or flying | `path, mode: 'run'/'slide'/'fly', speed, width, height, every, lows, obstacles, pickups, obstacle, pickup, actor, pose, chaser, events: [{at, do}], lives, cam: {back, up}` |
+| flee | outrun pursuers | `to, via, chasers: [actor or who], from, speed, time, gentle` |
+| sneak | slip past watchers | `to, via, watchers: [{actor or who, path or at, sweep}], range, cone, onSeen` |
+| hazard | dodge marked blasts (not awaited; returns stop) | `every, radius, warn, lives, fx, sound, from, pick(g), onWarn, onHit` |
+
+For anything else write `g.minigame({...})`.
