@@ -33,3 +33,18 @@ export function finite(fig) {
   for (const n in fig.bones) { const b = fig.bones[n]; if (![...b.position.toArray(), ...b.quaternion.toArray()].every(Number.isFinite)) return n; }
   return null;
 }
+
+// Share of triangles on each LOD of a part whose winding agrees with their vertex normals. Scrambled indices score near 0.5.
+export function winding(p) {
+  const { pos: P, nrm: N, index: I } = p;
+  return p.lods.map(([o, c]) => {
+    let ok = 0, n = 0;
+    for (let i = o; i < o + c; i += 3) {
+      const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z); if (l < 1e-14) continue;
+      n++; if (x * (N[a] + N[b] + N[d]) + y * (N[a + 1] + N[b + 1] + N[d + 1]) + z * (N[a + 2] + N[b + 2] + N[d + 2]) > 0) ok++;
+    }
+    return n ? ok / n : 1;
+  });
+}

@@ -245,6 +245,12 @@ export class Figure {
     }
     this.fx.update(dt, F.ch);
     this.moveEars(dt);
+    if (this.meta.flap) {
+      const fl = this.meta.flap, busy = (this.motion?.speed || 0) > 0.1 || this.motion?.air || ctx.actor?.mode === 'fly' || ctx.actor?.mode === 'fixed';
+      this.flapW = follow(this.flapW ?? 0.4, busy ? 1 : 0.35, 4, dt); this.flapT = (this.flapT || 0) + dt * fl.hz * 6.283 * (0.5 + this.flapW * 0.5);
+      const a = Math.sin(this.flapT) * fl.amp * this.flapW;
+      this.bones[fl.bones[0]].rotation.y = a; this.bones[fl.bones[1]].rotation.y = -a;
+    }
     this.motion2.update(dt, this.root, ctx, k < TUNE.springMaxHeights && (this.R.q?.level ?? 3) > 0);
     this.fresh = false;
   }

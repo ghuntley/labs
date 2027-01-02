@@ -1,5 +1,6 @@
 // Which model, optional parts and colours each supporting character uses. Groups vary with the seed.
 import { random, hash } from '../engine/math.js';
+import { mirrorDef, critterDef } from './own.js';
 
 // Tint slots: 1 skin, 2 hair, 3..7 clothing.
 const SKINS = ['#e0b098', '#d8a488', '#d4a088', '#c89678', '#b08468', '#98705a', '#dcae96', '#d2a48c'];
@@ -13,6 +14,8 @@ const PALE = ['#e0d8c0', '#d8c8a0', '#e8e0cc', '#c8b890'];
 const HERALD = [['#2a4a8a', '#9a2420', '#c02a20', '#e0c060'], ['#2e7a78', '#d8d8d0', '#e8e8e0', '#e8e0c8'], ['#7a1e1a', '#2a2a2e', '#2a2a2e', '#d0b060'], ['#3a6a3a', '#c8a040', '#e0c060', '#f0e8d0'],
   ['#5a3a7a', '#c8c8c0', '#c8c8c0', '#e0c060'], ['#c8c4b8', '#2a4a8a', '#2a4a8a', '#b02a20'], ['#b8642a', '#3a3a40', '#e0c060', '#f0e8d0'], ['#2a3a6a', '#c8a040', '#c8a040', '#f0e8d0']];
 const GREENS = ['#6c7a5e', '#5e7040', '#7a7a4a', '#56684e', '#80805a'];
+
+const DWARF = ['#6a7a3a', '#8a4a3a', '#4a6a8a', '#a08a3a', '#5a7a6a', '#7a5a7a', '#8a6a4a'];
 
 const file = n => `assets/folk/${n}.glb`;
 const one = (n, def = {}) => () => ({ model: file(n), ...def });
@@ -68,4 +71,18 @@ export const FOLK = {
   gingy: each('gingy'),
   pinocchio: one('pinocchio'),
   pig: look => ({ model: file('pig'), show: [look] }),
+  mirror: () => mirrorDef(), bird: look => critterDef('bird', look), critter: (look, o) => critterDef('critter', look, o),
+  thelonius: one('thelonius'), mascot: one('mascot'), bishop: one('bishop'), crier: one('crier'),
+  oldwoman: one('oldwoman', { rest: { frown: 0.3, browDown: 0.25 } }), geppetto: one('geppetto'), peterpan: one('peterpan'),
+  cinderella: one('cinderella'), snowwhite: one('snowwhite'), piper: one('piper'),
+  wolf: one('wolf', { rest: { blink: 0.2 } }), mouse: one('mouse'), bear: each('bear'),
+  dwarf: group('dwarf', ['dwarf_a', 'dwarf_b', 'dwarf_c'], (r, m, i) => ({ show: opts(maybe(r, 0.4, 'vest'), maybe(r, 0.4, 'pouch')),
+    pal: { 1: r.pick(SKINS.slice(0, 4)), 2: m === 'dwarf_b' ? r.pick(['#c8c4bc', '#a8a49c']) : r.pick(['#6a4a2a', '#8a5a2a', '#4a3020', '#a07040', '#9a9a90']),
+      3: DWARF[i % 7], 4: r.pick(DULL), 5: r.pick(['#c8b890', '#6a4a2a', '#a89a78']), 6: DWARF[(i * 3 + 2) % 7] } }), 7),
+  witch: group('witch', ['witch_a', 'witch_b'], r => ({ show: [r.pick(['cape', 'apron'])], rest: { smirk: 0.4 },
+    pal: { 3: r.pick(['#2e2a34', '#2a3028', '#342a2a', '#26282e']), 5: r.pick(['#5a3a6a', '#3a5a3a', '#6a2a2a', '#4a4a5a', '#7a5a2a']) } }), 6),
+  fairy: looks({
+    godmother: group('godmother', ['fairy_godmother'], (r, m, i) => ({ pal: { 3: ['#7a8ac8', '#c88ab0', '#7ab0a0'][i], 5: ['#c8b8e0', '#f0d0e0', '#d0e8d0'][i], 7: ['#c8c8d0', '#d8d0c0', '#b0b8d0'][i] } }), 3),
+    pixie: group('pixie', ['fairy_pixie'], (r, m, i) => ({ pal: { 3: ['#8ac860', '#e88ab0', '#70b0e8', '#e8c050'][i], 7: ['#e0c060', '#8a4a2a', '#3a2a20', '#c86a30'][i] } }), 4),
+  }),
 };

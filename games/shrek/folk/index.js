@@ -1,15 +1,20 @@
 // Supporting characters, crowds and hand props. See README.md.
 import * as THREE from '../vendor/three.module.min.js';
 import { HAND_PROPS } from '../engine/vocab.js';
-import { castModule } from '../heroes/shared/index.js';
+import { castModule, Figure } from '../heroes/shared/index.js';
 import { FOLK } from './cast.js';
 
 export const folk = (c, o) => FOLK[c.id]?.(c.costume, o) || null;
+// The mirror accepts pictures before its model has loaded.
+const resolve = (c, o) => {
+  const d = folk(c, o); if (c.id !== 'mirror') return d;
+  return { ...d, make(R, id, opt) { const f = new Figure(R, id, d, opt); f.show ||= (src, so) => { f.pendingShow = [src, so]; }; return f; } };
+};
 
 export async function createCast(R, cast) {
   const mat = new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.7 });
   return {
-    ...castModule(R, 'assets/folk/', folk),
+    ...castModule(R, 'assets/folk/', resolve),
     // Hand prop: origin at the grip, +Z along its length, +Y on the thumb side.
     prop(id) {
       if (!HAND_PROPS.includes(id)) return null;

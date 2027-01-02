@@ -29,17 +29,22 @@ cast.parts.forEach((p, i) => {
     if (s.length < 3) s = levels[levels.length - 1];
     levels.push(s); ranges.push([total, s.length]); total += s.length;
   });
-  // Order triangles (and, without shape keys, vertices) for the codec.
-  levels.forEach((s, l) => { const c = Uint32Array.from(s); const [remap] = MeshoptEncoder.reorderMesh(c, true, true); levels[l] = c; if (l === 0 && !p.nmov && !p.keepOrder) levels.remap = remap; });
-  if (levels.remap) {
-    const remap = new Uint32Array(p.nv).fill(0xffffffff); remap.set(levels.remap); let next = 0; for (let k = 0; k < p.nv; k++) if (remap[k] !== 0xffffffff) next++;
+  // Order triangles (and, without shape keys, vertices) for the codec. reorderMesh rewrites indices in place
+  // with a table of its own, so only level 0 may define the vertex order.
+  const [remap0] = MeshoptEncoder.reorderMesh(levels[0] = Uint32Array.from(idx), true, true);
+  const remap = new Uint32Array(p.nv).fill(0xffffffff); remap.set(remap0);
+  if (p.nmov || p.keepOrder) {
+    const back = new Uint32Array(p.nv); for (let k = 0; k < p.nv; k++) if (remap[k] !== 0xffffffff) back[remap[k]] = k;
+    for (let k = 0; k < levels[0].length; k++) levels[0][k] = back[levels[0][k]];
+  } else {
+    let next = 0; for (let k = 0; k < p.nv; k++) if (remap[k] !== 0xffffffff) next++;
     for (let k = 0; k < p.nv; k++) if (remap[k] === 0xffffffff) remap[k] = next++;
     for (const k in prim.attributes) {
       const vi = J.accessors[prim.attributes[k]].bufferView, st = J.bufferViews[vi].extras.stride, src = raw[vi], dst = new Uint8Array(src.length);
       for (let v = 0; v < p.nv; v++) dst.set(src.subarray(v * st, v * st + st), remap[v] * st);
       raw[vi] = dst;
     }
-    for (const s of levels) for (let k = 0; k < s.length; k++) s[k] = remap[s[k]];
+    for (let l = 1; l < levels.length; l++) levels[l] = Uint32Array.from(levels[l], i => remap[i]);
   }
   const all = big ? new Uint32Array(total) : new Uint16Array(total); levels.forEach((s, l) => all.set(s, ranges[l][0]));
   raw[ia.bufferView] = new Uint8Array(all.buffer); ia.count = total; J.bufferViews[ia.bufferView].byteLength = all.byteLength;

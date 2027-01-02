@@ -222,7 +222,8 @@ def lms(s, **kw): return {k: s.proj(A(v), it=12) for k, v in kw.items()}
 class Beast(Fig):
     """A creature sculpted in one piece. `shape(s)` sculpts the head in head space; P maps head space to the model."""
 
-    def __init__(self, name, h, shape, at, hs, skin, mat='fur', res=0.7, tris=9000, feet=True, **kw):
+    def __init__(self, name, h, shape, at, hs, skin, mat='fur', res=0.7, tris=9000, feet=True, wide=None, **kw):
+        self.tight = wide is not None; self.wide = wide
         self.M = Model(name); self.res = res; self.skin = skin; self.tint = False; self.girth = 0.5; self.style = 'm'; self.mat = mat
         self.B = B = Body(h=h, **kw); B.rig(self.M); self.k = B.k
         self.hair, self.extra, self.opts, self.hopts = [], [], {}, {}
@@ -268,18 +269,36 @@ class Beast(Fig):
         self.F = F = make_face(self.sc, E, Mo, size * hs, self.skin, self.res, lite, lm, pk, tk, brow, bk, lash, gain, [self.P(e) for e in extra], pf, base=(self.base.v, self.base.f), limit=lim, **kw)
         F.S = Scalp(self.sc, self.at, size * 0.4 * hs)
         sk = F.H.skin; self.B.weights(sk, self.sc, 5)
-        keep = sstep(low - 0.06, low + 0.02, self.L(sk.v)[:, 1])[:, None]
+        keep = sstep(low - 0.06, low + 0.02, self.L(sk.v)[:, 1])
+        if self.tight:
+            keep = keep * self.headness(sk.v)
+            keep = np.where(sk['feat'] > 0, 1.0, keep)
+            F.H.jw = F.H.jw * keep
+        keep = keep[:, None]
         for k in F.K: F.K[k] = sk.k[k] = F.K[k] * keep
         o = sk['ft'] >= 0; sk.a['ao'][o] = 0.55 + 0.45 * sk.a['ao'][o]
         self.body = sk; self.G = Garb(self.B, sk, self.res)
+        if self.tight:
+            G = self.G; shell0 = G.shell; B = self.B
+            def shell(field, *a, **kw):
+                s_ = field(sk.v) if callable(field) else field
+                hd = self.sc.mask(sk.v, 'head', soft=0.01 * self.k)
+                lim = np.minimum((0.5 - hd) * 0.1 * self.k, B.neck + 0.03 * self.k - sk.v[:, 1] + np.maximum(0, np.abs(sk.v[:, 0]) - B.sw) * 2)
+                return shell0(np.minimum(s_, lim), *a, **kw)
+            G.shell = shell
         return F
+
+
+    def headness(self, V):
+        B = self.B; L = self.L(V)
+        return sstep(self.wide * 1.35, self.wide, np.abs(L[:, 0])) * (1 - self.sc.mask(V, 'armL', 'armR', soft=0.02 * self.k))
 
     def done(self, eye=None, rigid=None, faceR=None, faceAt=(0, -0.03, 0.05), top=None, **kw):
         M, B, F, G = self.M, self.B, self.F, self.G
         sk = F.H.skin
         if G.cover.any():
             keep = ~G.cover[sk.f].all(1) | (sk['feat'][sk.f] > 0).any(1); sk.f = sk.f[keep]
-        rg = rigid or (lambda V: sstep(-0.16, -0.08, self.L(V)[:, 1]))
+        rg = rigid or (lambda V: sstep(-0.16, -0.08, self.L(V)[:, 1]) * (self.headness(V) if self.tight else 1))
         body = split_face(M, F, eye or dict(iris='#5a3a20', iris2='#8a6038', pupil=0.4), rigid=rg, n_eye=16)
         parts = [body] + [m for m in G.parts if m is not None and len(m.f)]
         hands = self.hands if self.hands is not None else B.hand(self.skin, self.mat, self.res).both()
@@ -444,6 +463,198 @@ def pig():
                                  paint(lathe([(0.074, -0.005), (0.084, 0.0), (0.084, 0.02), (0.076, 0.022)], 20), '#6a3424', 'cloth'),
                                  paint(ball((0, 0.01, 0.1), (0.06, 0.008, 0.05), 12, R=(10, 0, 0)), '#6a3424', 'cloth')])))
     return f.done(eye=dict(iris='#4a6a8a', iris2='#8aa8c0', pupil=0.42), girth=0.8, style='short', headR=0.14, faceR=0.19, faceAt=(0, -0.04, 0.06), look=dict(scatter=[1.0, 0.5, 0.45]))
+
+
+
+def eye_on(f, x, y, r, sink=0.9, **kw):
+    q = f.P(x, y, 0); z = f.L(f.sc.front(q[0], q[1]))[2] - r * sink
+    return f.eye((x, y, z), r, **kw)
+
+
+def nose_tip(f, c, r, colr='#1e1a1a', mat='gloss'):
+    d = ball(c, r, 14).paint(colr, mat); d.tf(None, f.at, f.hs)
+    return f.F.follow(d, k=8, rigid=True, only=('sneer', 'upperUp'))
+
+
+def paw(B, c, mat='fur', claw='#2a2420'):
+    return B.hand(c, mat, 0.6, claw=claw).both()
+
+
+ROUND_EAR = lambda t: 0.55 + 0.45 * np.sin(np.pi * np.clip(t * 0.95 + 0.05, 0, 1)) ** 0.5 - 0.5 * t ** 8
+
+
+# ------------------------------------------------------------------ wolf
+WOLF, WOLFP, WOLFD = '#7e746c', '#cfc6b8', '#564c46'
+
+
+def wolf_head(s):
+    s.ell((0, 0.0, -0.03), (0.105, 0.1, 0.11), k=0.05)
+    s.sym(lambda _: s.ell((0.075, -0.05, -0.03), (0.065, 0.065, 0.075), k=0.04))
+    s.loft([(0, -0.02, 0.0, 0.08, 0.07, 0.09), (0, -0.04, 0.1, 0.058, 0.05, 0.075), (0, -0.05, 0.18, 0.046, 0.04, 0.062), (0, -0.052, 0.225, 0.038, 0.034, 0.05)], front=(0, 1, 0), k=0.04)
+    s.sym(lambda _: s.ell((0.048, 0.045, 0.06), (0.035, 0.018, 0.03), k=0.025))
+    s.sym(lambda _: s.ell((0.05, 0.012, 0.06), (0.03, 0.028, 0.025), k=0.03))
+
+
+@builder
+def wolf():
+    f = Beast('wolf', 1.9, wolf_head, (0, 1.66, 0.05), 1.4, WOLF, 'fur', res=0.75, wide=0.14, k=1.0, hip=0.88, knee=0.48, ankle=0.1, shoulder=1.4, neck=1.47, headj=1.55, sw=0.19, hw=0.1, ua=0.3, fa=0.28,
+              hand=1.25, fingers=3, fthick=1.4, pelvis=(0.16, 0.11, 0.11), belly=(0.16, 0.13, 0.1), waist=(0.15, 0.12, 0.1), chest=(0.18, 0.14, 0.12), top=(0.17, 0.1, 0.1),
+              neckr=0.09, neckz=0.0, necktop=0.05, delt=0.06, uar=(0.05, 0.04), far=(0.042, 0.032), thr=(0.09, 0.055), shr=(0.052, 0.036), foot=(0.3, 0.12), hunch=0.03, trap=0.05)
+    B = f.B
+    E = eye_on(f, 0.052, 0.012, 0.024, 0.85, fwd=(0.4, 0, 1), gaze=(0.2, 0, 1), w=1.0, top=0.45, bot=0.36, tilt=0.15, lid=0.14, reach=1.6, crease=0.6, iris=0.58)
+    Mo = f.mouth(f.seam((0, -0.082, 0.14), 1.6, 10, -0.02, 0.14, 0.05, 0.4), (0, -0.04, -0.03), (0.008, 0.009), (0.003, 0.003), (0.02, 0.025, 0.03), open=0.4, corner=0.3,
+                 inward=(0, 0.05, -1), archw=0.03, archl=0.14, cavh=0.022, set=0.015, thick=0.01, under=0.08, unit=0.05, archp=2.6)
+    def coat(V, N, L):
+        c, t = coat_of(WOLF, V, 0.1, 9)
+        t(WOLFD, sstep(0.2, 0.9, N[:, 1]) * 0.5 + sstep(-0.2, -0.9, N[:, 2]) * 0.4)
+        t(WOLFP, sstep(-0.05, -0.075, L[:, 1]) * sstep(0.0, 0.08, L[:, 2]) * sstep(-0.25, -0.15, L[:, 1]) * 0.9)
+        t(WOLFP, sstep(0.3, 0.8, N[:, 2]) * sstep(0.1, 0.03, np.abs(V[:, 0])) * sstep(1.3, 1.45, V[:, 1]) * sstep(1.6, 1.52, V[:, 1]) * 0.8)
+        return c
+    F = f.build(E, Mo, 0.34, dict(brow_in=(0.025, 0.05, 0.09), brow_mid=(0.052, 0.058, 0.085), brow_out=(0.082, 0.045, 0.06), cheek=(0.085, -0.05, 0.05), nose=(0, -0.03, 0.26), ala=(0.035, -0.045, 0.23), chin=(0, -0.11, 0.18)),
+                coat, dict(lip='#2a2220', lipw=0.9, blushw=0, linerw=0.8), dict(n=6, canine=1.0, point=0.4, h=0.018, span=0.8), '#3a322e', dict(w=0.007, th=0.004),
+                extra=[(0, -0.03, 0.25), (0, -0.12, 0.12), (0, 0.08, 0.05)], low=-0.2, back=-0.05, up=(0, 1, -0.6), front=(0, 0.4, 1))
+    nose_tip(f, (0, -0.035, 0.255), (0.032, 0.024, 0.024))
+    ear, C = leaf_ear((0.07, 0.06, -0.04), (0.55, 1, 0.0), 0.14, 0.048, WOLF, '#b89a90', face=(0.3, 0, 1), cup=0.5, th=0.01, mat='fur', tip=WOLFD,
+                      prof=lambda t: (0.7 + 0.4 * np.sin(np.pi * t)) * (1 - t ** 1.8) + 0.03)
+    ears(f, ear, C, up=(0, 0, 0.25), down=(-0.4, 0, -0.9))
+    # ruff
+    ruff = []
+    for i in range(5):
+        a = A([0.1, -0.02 - i * 0.02, -0.01 - i * 0.008]); d = unit([1, -0.3 - i * 0.25, -0.5])
+        ruff.append(lock([a, a + d * 0.04, a + d * 0.075 + [0, -0.015, 0]], 0.022, 0.5, col=WOLF if i % 2 else WOLFP, up=(0, 0, 1), mat='fur', rows=5))
+    f.hair.append(join(ruff).both())
+    f.hands = paw(B, WOLF)
+    # nightgown and cap
+    GOWN = '#dcaeaa'
+    f.top = f.shirt(GOWN, 'linen', 1.7, hem_u=0.4, v=0, off=0.014, neck=B.neckr * 1.2, loose=0.02, worn=0.05)
+    f.cuff('#f2ece4', 1.6, 1.75, 'lace', off=0.03)
+    f.collar('#f2ece4', 'lace', 0.02, 0.04, off=0.02, y=B.neck - 0.05)
+    f.skirt(GOWN, 'linen', top_u=0.55, hem_y=0.3, flare=0.12, off=0.03, fold=0.02)
+    f.band(f.sk, '#f2ece4', 'lace', 0.05)
+    f.buttons('#f2ece4', 0.85, 0.6, 3, 0.012, 0.03, mat='gloss')
+    p, _ = f.on(0.93, 0, 0.05)
+    f.add(join([ball(p, 0.015, 8)] + [ball(p + [sg * 0.035, 0, 0], (0.035, 0.02, 0.01), 8) for sg in (1, -1)]), '#c85a70', 'silk', 'chest2')
+    bon = rev([(0.0, 0.0), (0.1, 0.0), (0.125, 0.04), (0.11, 0.09), (0.05, 0.12), (0, 0.125)], 28).paint('#efe6e0', 'linen')
+    th = np.arange(60) / 60 * TAU; r = 0.115 + 0.008 * np.sin(th * 20)
+    frill = sweep(np.stack([np.sin(th) * r, 0.005 + 0 * th, np.cos(th) * r], 1), 0.014, 6, closed=True).paint('#f6f0ea', 'lace')
+    f.hair.append(join([bon, frill]).tf((-40, 0, 0), (0, 0.06, -0.09), 0.8))
+    tail(f, [(0, B.hip, -0.1), (0, B.hip - 0.1, -0.35), (0, B.hip - 0.35, -0.55), (0, B.hip - 0.6, -0.6)], 0.05, 0.02, WOLF, prof=lambda t: 0.03 + 0.05 * np.sin(np.pi * t * 0.95 + 0.1))
+    return f.done(eye=dict(iris='#b08a30', iris2='#e0c060', pupil=0.38), girth=0.35, style='m', headR=0.19, faceR=0.28, faceAt=(0, -0.03, 0.08), classes={'fur': {'scale': 6}})
+
+
+# ------------------------------------------------------------------ mouse (authored ten times life size)
+MOUSE = '#e4e0da'
+
+
+def mouse_head(s):
+    s.ell((0, 0.0, -0.03), (0.13, 0.12, 0.14), k=0.06)
+    s.cone((0, -0.02, 0.04), (0, -0.06, 0.24), 0.1, 0.035, k=0.05)
+    s.ell((0, -0.1, 0.08), (0.07, 0.05, 0.1), k=0.04)
+    s.sym(lambda _: s.ell((0.07, -0.06, 0.03), (0.06, 0.06, 0.07), k=0.04))
+
+
+@builder
+def mouse():
+    f = Beast('mouse', 1.6, mouse_head, (0, 1.28, 0.06), 1.3, MOUSE, 'fur', res=0.65, wide=0.14, tris=6000, k=1.0, hip=0.55, knee=0.3, ankle=0.08, shoulder=1.0, neck=1.08, headj=1.16, sw=0.17, hw=0.12, ua=0.2, fa=0.18,
+              hand=1.3, fingers=3, fthick=1.2, pelvis=(0.22, 0.18, 0.18), belly=(0.24, 0.22, 0.18), waist=(0.22, 0.2, 0.17), chest=(0.18, 0.15, 0.15), top=(0.15, 0.12, 0.12),
+              neckr=0.12, neckz=0.02, necktop=0.03, delt=0.06, uar=(0.05, 0.04), far=(0.04, 0.03), thr=(0.11, 0.06), shr=(0.055, 0.035), calf=0, foot=(0.28, 0.1), trap=0.04, blend=1.5, stance=0.03)
+    B = f.B
+    E = eye_on(f, 0.065, 0.02, 0.03, 0.8, fwd=(0.5, 0, 1), gaze=(0.25, 0, 1), top=0.6, bot=0.5, lid=0.12, reach=1.5, crease=0.3, iris=0.7)
+    Mo = f.mouth(f.seam((0, -0.105, 0.13), 1.2, 8, -0.05, 0.2, 0.02, 0.4), (0, -0.06, -0.03), (0.008, 0.009), (0.003, 0.003), (0.016, 0.03, 0.03), open=0.4, under=0.08, archl=0.07, cavh=0.025)
+    def coat(V, N, L):
+        c, t = coat_of(MOUSE, V, 0.04, 8)
+        t('#f2eee8', sstep(0.3, 0.9, N[:, 2]) * sstep(1.1, 0.9, V[:, 1]) * 0.6)
+        t('#e0a8a8', sstep(0.12, 0.05, V[:, 1]))
+        return c
+    F = f.build(E, Mo, 0.4, dict(brow_in=(0.035, 0.065, 0.12), brow_mid=(0.065, 0.072, 0.11), brow_out=(0.1, 0.06, 0.08), cheek=(0.1, -0.06, 0.08), nose=(0, -0.06, 0.28), ala=(0.03, -0.07, 0.25), chin=(0, -0.14, 0.14)),
+                coat, dict(lip='#c89090', lipw=0.6, blushw=0.2), dict(n=1, sizes=[1.0], span=0.25, h=0.03, lower=False), '#a8a098', dict(w=0.007, th=0.004), extra=[(0, -0.06, 0.27), (0, -0.15, 0.12)], low=-0.2)
+    nose_tip(f, (0, -0.055, 0.275), (0.03, 0.025, 0.025), '#d88088')
+    for i in range(3):
+        a = A([0.03, -0.07 + i * 0.008 - 0.008, 0.22]); b = a + [0.16, (i - 1) * 0.04, -0.02]
+        f.hair.append(sweep(np.array([a, mix(a, b, 0.5) + [0, 0.01, 0], b]), [0.004, 0.003, 0.001], 3).paint('#f8f8f8', 'plain').both())
+    # dark glasses
+    g = []
+    for sg in (1, -1):
+        c = A([sg * 0.072, 0.03, 0.16]); R = look((sg * 0.3, 0, 1))
+        g.append(ball(c, (0.045, 0.04, 0.01), 14, R=R).paint('#141418', 'gloss'))
+        th = np.arange(16) / 16 * TAU; ring = c + np.stack([np.cos(th) * 0.046, np.sin(th) * 0.041, 0 * th], 1) @ R.T
+        g.append(sweep(ring, 0.006, 5, closed=True).paint('#2a2a30', 'metal'))
+        g.append(sweep(np.array([c + [sg * 0.045, 0.01, -0.015], (sg * 0.135, 0.03, 0.05), (sg * 0.13, 0.03, -0.03)]), 0.005, 4).paint('#2a2a30', 'metal'))
+    g.append(sweep(np.array([(-0.03, 0.04, 0.175), (0, 0.05, 0.185), (0.03, 0.04, 0.175)]), 0.006, 4).paint('#2a2a30', 'metal'))
+    f.hair.append(join(g))
+    ear, C = leaf_ear((0.08, 0.07, -0.06), (0.7, 0.8, -0.1), 0.17, 0.085, MOUSE, '#e0a0a4', face=(0.4, 0, 1), cup=0.25, th=0.012, prof=ROUND_EAR, mat='skin')
+    ears(f, ear, C, up=(0, 0, 0.2), down=(-0.3, 0, -0.6))
+    f.hands = B.hand('#e0a8a8', 'skin', 0.5).both()
+    tail(f, [(0, 0.5, -0.15), (0, 0.3, -0.45), (0.1, 0.08, -0.8), (0.35, 0.05, -1.1)], 0.035, 0.008, '#d8a0a0', 'skin', n=6, rows=16, stiff=0.2, grav=0.1)
+    with f.opt('cane', True):
+        h = (B.J['hand'] + [0.1, -0.04, 0]) * [-1, 1, 1]
+        C = np.array([h - [0, 0, 0.1], h + [0, 0, 0.9]])
+        f.add(join([sweep(C, 0.018, 6).paint('#f4f4f0', 'gloss'), sweep(np.array([h + [0, 0, 0.75], h + [0, 0, 0.95]]), 0.02, 6).paint('#c02020', 'gloss')]), bone='handR')
+    M = f.done(eye=dict(iris='#2a2020', iris2='#4a3a3a', pupil=0.6), girth=0.6, style='short', headR=0.2, faceR=0.3, faceAt=(0, -0.03, 0.1), classes={'fur': {'scale': 5}})
+    return M.rescale(0.1)
+
+
+# ------------------------------------------------------------------ bears
+def bear_head(s):
+    s.ell((0, 0.0, -0.03), (0.15, 0.14, 0.14), k=0.06)
+    s.sym(lambda _: s.ell((0.08, -0.07, -0.01), (0.08, 0.08, 0.1), k=0.05))
+    s.cone((0, -0.04, 0.06), (0, -0.06, 0.19), 0.075, 0.055, k=0.04)
+    s.ell((0, -0.125, 0.12), (0.055, 0.035, 0.08), k=0.03)
+    s.sym(lambda _: s.ell((0.06, 0.045, 0.09), (0.04, 0.02, 0.03), k=0.03))
+
+
+def bear(look):
+    baby, mama = look == 'baby', look == 'mama'
+    fur, pale = {'papa': ('#6e4c30', '#b89268'), 'mama': ('#7c5636', '#c4a074'), 'baby': ('#8e6440', '#d0ae84')}[look]
+    hs = 1.4 if not baby else 1.75
+    at = (0, 1.68, 0.08) if not baby else (0, 1.62, 0.08)
+    f = Beast('bear_' + look, 1.9, bear_head, at, hs, fur, 'fur', res=0.65, wide=0.16, tris=8000, k=1.0, hip=0.7, knee=0.39, ankle=0.1, shoulder=1.3, neck=1.42, headj=1.52, sw=0.3, hw=0.17, ua=0.32, fa=0.3,
+              hand=1.7, fingers=3, fthick=1.6, flen=0.8, pelvis=(0.3, 0.24, 0.22), belly=(0.35, 0.32, 0.24), waist=(0.34, 0.3, 0.24), chest=(0.32, 0.25, 0.24), top=(0.27, 0.18, 0.2),
+              neckr=0.14 * hs / 1.4, neckz=0.02, necktop=0.05, delt=0.13, uar=(0.12, 0.1), far=(0.1, 0.08), thr=(0.16, 0.12), shr=(0.115, 0.1), calf=0, foot=(0.34, 0.18), trap=0.08, stance=0.03, blend=1.8, hunch=0.03)
+    B = f.B
+    E = eye_on(f, 0.062, 0.015, 0.022 if not baby else 0.027, 0.85, fwd=(0.3, 0, 1), gaze=(0.12, 0, 1), top=0.55, bot=0.42, lid=0.14, reach=1.6, crease=0.5, iris=0.6)
+    Mo = f.mouth(f.seam((0, -0.105, 0.14), 1.4, 9, -0.05, 0.2, 0.03, 0.4), (0, -0.06, -0.03), (0.009, 0.01), (0.003, 0.004), (0.018, 0.03, 0.03), open=0.4, under=0.1, archw=0.04, archl=0.1, cavh=0.028, unit=0.05, inward=(0, 0.05, -1))
+    def coat(V, N, L):
+        c, t = coat_of(fur, V, 0.1, 7)
+        t(pale, sstep(0.1, 0.15, L[:, 2]) * sstep(0.0, -0.03, L[:, 1]) * sstep(-0.2, -0.16, L[:, 1]))
+        t(pale, sstep(0.4, 0.95, N[:, 2]) * sstep(0.22, 0.1, np.abs(V[:, 0])) * sstep(1.3, 1.15, V[:, 1]) * sstep(0.6, 0.8, V[:, 1]) * 0.45)
+        return c
+    F = f.build(E, Mo, 0.4, dict(brow_in=(0.035, 0.055, 0.12), brow_mid=(0.065, 0.062, 0.115), brow_out=(0.095, 0.05, 0.095), cheek=(0.11, -0.06, 0.09), nose=(0, -0.04, 0.25), ala=(0.04, -0.06, 0.22), chin=(0, -0.15, 0.16)),
+                coat, dict(lip='#3a2a24', lipw=0.8, blushw=0, linerw=0.8), dict(n=5, canine=0.6, h=0.016), '#3a2818', dict(w=0.008, th=0.005), lash=0.5 if mama else 0,
+                extra=[(0, -0.04, 0.24), (0, -0.16, 0.12)], low=-0.2, lite=not baby)
+    nose_tip(f, (0, -0.04, 0.24), (0.04, 0.028, 0.026))
+    ear, C = leaf_ear((0.1, 0.09, -0.05), (0.6, 0.8, 0), 0.09, 0.05, fur, pale, face=(0.3, 0, 1), cup=0.35, th=0.016, prof=ROUND_EAR, mat='fur')
+    ears(f, ear, C, up=(0, 0, 0.2), down=(0, 0, -0.5))
+    f.hands = paw(B, fur)
+    f.add(ball((0, B.hip + 0.05, -B.pelvis[2] - 0.02), 0.07, 10), fur, 'fur', 'hips')
+    if mama:
+        f.skirt(fur, 'fur', top_u=0.4, hem_y=0.4, flare=0.04, off=0.0, rig=False, fold=0.0)
+        f.G.parts.remove(f.sk)
+        f.overskirt('#e8e0cc', width=0.8, length=0.9, off=0.03, bib=True)
+        f.belt('#e8e0cc', 0.4, h=0.04, off=0.02, buckle=None, mat='linen')
+        f.hair.append(hat('bow', '#c04a5a').tf(None, (0.05, 0.0, 0.0), 1.2))
+    elif baby:
+        p, _ = f.on(0.95, 0, 0.04)
+        f.add(join([ball(p, 0.03, 8)] + [ball(p + [sg * 0.07, 0, -0.01], (0.07, 0.045, 0.025), 10) for sg in (1, -1)]), '#3a6aa8', 'silk', 'chest2')
+    else:
+        f.vest('#5a6a3a', 'cloth', hem_u=0.2, off=0.025, gap=0.1, v=0.2, th=0.012)
+        f.buttons('#c8a040', 0.6, 0.3, 3, 0.015, 0.035, ang=0.42)
+    M = f.done(eye=dict(iris='#4a2c18', iris2='#7a5030', pupil=0.45), girth=0.9, style='short' if baby else 'ogre', headR=0.22 * hs / 1.4, faceR=0.32 * hs / 1.4, faceAt=(0, -0.04, 0.08), classes={'fur': {'scale': 5}})
+    if baby: M.rescale(0.9 / 1.9)
+    elif mama: M.rescale(1.7 / 1.9)
+    return M
+
+
+@builder
+def bear_papa(): return bear('papa')
+
+
+@builder
+def bear_mama(): return bear('mama')
+
+
+@builder
+def bear_baby(): return bear('baby')
 
 
 if __name__ == '__main__':
