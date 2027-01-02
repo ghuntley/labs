@@ -64,7 +64,7 @@ Helpers live in `js/sets/common.js` and `js/sets/pieces.js`. Read `js/gfx/README
 
 `js/core/dsl.js` lists beats and commands; `js/core/game.js` implements commands and `tasks.js`, `action.js`, `play.js` the beats. Camera: `cam('shot')`, `cam({ pos, at, to, dur, fov })`, `on('actor', 'close|mid|wide|low|high|back|two|over|full', { ang, dist, up, track, orbit, push })`, `say(group, { cam, on: { lineNumber: cmds } })`. Any command with `bg: true` runs without holding up the list. A plain function `g => {}` in a command list runs at once; check `g.fast` before cosmetic work.
 
-Keep every dialogue group, keep scene ids and their order, and keep gameplay working. Anything that changes state must survive `skip`, so avoid putting lasting changes only inside `side(...)`. Browser tests visit some beats by kind, so keep the existing beat kinds in each scene.
+Keep every dialogue group, keep scene ids and their order, and keep gameplay working. A `find` item without `act` plays a reach only when its label promises handling and the thing is within reach. Where its commands do not move the player, the player first steps up to what is handled (`approach: false` prevents that, `true` forces it). Anything that changes state must survive `skip`, so avoid putting lasting changes only inside `side(...)`. Browser tests visit some beats by kind, so keep the existing beat kinds in each scene.
 
 ## Rules
 
