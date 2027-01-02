@@ -27,7 +27,7 @@ export function paneMat(O) {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, { uNight: U.uNight, uTime: lib.time });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPn; varying vec3 vPW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPn = uv; vPW = (modelMatrix*vec4(position, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPn; varying vec3 vPW; uniform float uNight, uTime;' + LIGHT_PARS)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPn; varying vec3 vPW; uniform float uNight, uTime;')
       .replace('#include <color_fragment>', 'vec3 lampC = vColor.rgb; diffuseColor.rgb = vec3(0.025, 0.022, 0.02) + lampC*0.03;')
       .replace('#include <emissivemap_fragment>', `float on = max(uNight, vPn.x); float fl = 0.92 + 0.08*sin(uTime*7.0 + vPW.x*3.1 + vPW.z*1.7);
         totalEmissiveRadiance += lampC*(0.04 + 2.6*on)*fl*(0.55 + 0.9*vPn.y);`);
@@ -61,7 +61,7 @@ export async function clothMat(O, key = 'flag', o = {}) {
   if (O.mats[key]) return O.mats[key];
   const [a, n] = await Promise.all([loadTex('linen'), loadTex('linen_n')]);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
-  m.userData.raw = true;
+  m.userData.raw = true; m.userData.albedo = [0.8, 0.8, 0.8];
   const amp = (o.amp ?? 0.25).toFixed(3);
   const move = `{ float fr = uv.x, ph = uv.y*6.283; vec3 wp = (modelMatrix*vec4(position, 1.0)).xyz; float w = (0.6 + 0.5*uWind)*fr*${amp};
     float t = uTime*(2.2 + uWind*1.3) + ph + wp.x*0.3 + wp.z*0.2;
@@ -91,7 +91,7 @@ export async function scan(O, key, tex, o = {}) {
   const [a, n, h] = await Promise.all([loadTex(tex, true), loadTex(tex + '_n'), loadTex(tex + '_h')]);
   const tile = o.tile || 3;
   const m = surface(a, n, { h, depth: o.depth ?? DEPTH[tex], tile, form: true, cut: false, wear: 0.3, age: 0.7, imp: 0.4, grow: 0.6, cav: 0.6, rough: 1.1, ...o });
-  m.userData.tile = tile; if (o.gain) m.color.setScalar(o.gain);
+  m.userData.tile = tile; m.userData.tex = tex; if (o.gain) m.color.setScalar(o.gain);
   return (O.mats[key] = m);
 }
 export function vary(O, key, name, o = {}, gain) { if (O.mats[key]) return O.mats[key]; const m = variant(name, o); if (gain) m.color.multiplyScalar(gain); return (O.mats[key] = m); }
@@ -104,7 +104,7 @@ export async function hideMat(O, key = 'hide', o = {}) {
   if (O.mats[key]) return O.mats[key];
   const tex = o.tex || 'coral', [a, n] = await Promise.all([loadTex(tex, true), loadTex(tex + '_n')]);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.6, side: o.side ?? THREE.DoubleSide });
-  m.userData.raw = true; const sc = (1 / (o.tile || 1.2)).toFixed(3), k = (o.grain ?? 0.6).toFixed(2), avg = new THREE.Color().setRGB(...lib.avg[tex], THREE.SRGBColorSpace);
+  m.userData.raw = true; m.userData.albedo = [0.9, 0.9, 0.9]; if (o.sway) m.userData.leafy = true; const sc = (1 / (o.tile || 1.2)).toFixed(3), k = (o.grain ?? 0.6).toFixed(2), avg = new THREE.Color().setRGB(...lib.avg[tex], THREE.SRGBColorSpace);
   const L = (avg.r * 0.3 + avg.g * 0.6 + avg.b * 0.1).toFixed(3), sway = (o.sway || 0).toFixed(3);
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, { tH_: { value: a }, tHN: { value: n }, uTime: lib.time, uWind: lib.wind, uWet: lib.wet });
@@ -148,7 +148,7 @@ export async function hideMat(O, key = 'hide', o = {}) {
 export function wareMats(O) {
   if (O.mats.leafy) return;
   const mk = (key, rough, metal, vc = true) => {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: vc, roughness: rough, metalness: metal }); m.userData.raw = true;
+    const m = new THREE.MeshStandardMaterial({ vertexColors: vc, roughness: rough, metalness: metal }); m.userData.raw = true; m.userData.albedo = [0.8, 0.8, 0.8];
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, LIGHT);
       sh.fragmentShader = litShader(sh.fragmentShader.replace('#include <common>', '#include <common>' + LIGHT_PARS), false)
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>

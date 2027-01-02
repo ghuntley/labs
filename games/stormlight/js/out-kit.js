@@ -360,15 +360,17 @@ export class Out {
     const own = new Batch(); own.still = true;
     for (const [m, b] of this.B.b) if (m.userData.depth) { own.b.set(m, b); this.B.b.delete(m); }
     const mine = own.build(true); mine.traverse(o => { if (o.isMesh) o.customDepthMaterial = o.material.userData.depth; }); this.W.add(mine);
-    const far = this.far.B.build(false); far.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); this.W.add(far);
-    this.W.add(this.low.B.build(false));
-    for (const [key, e] of this.inst) this.W.add(instances(key, e, this.mats));
+    // with cascades reaching across the land, the middle distance casts and takes shadows too
+    const wide = this.q.cascades?.length > 2 && !this.L.def.sky;
+    const far = this.far.B.build(wide); far.traverse(o => { if (o.isMesh) { o.receiveShadow = wide; if (wide) { o.geometry.computeBoundingSphere(); const n = o.geometry.index ? o.geometry.index.count : 0; o.castShadow = o.material === this.mats.crag || o.material === this.mats.facade || (n > 3000 && !o.material.transparent && o.material.side !== THREE.DoubleSide && o.material !== this.mats.pane); } } }); this.W.add(far);
+    const low = this.low.B.build(false); low.traverse(o => { o.userData.noBake = true; }); this.W.add(low);
+    for (const [key, e] of this.inst) this.W.add(instances(key, e, this.mats, wide));
     this.g.at(0, 0, 0);
   }
 }
 
 const igeo = new Map();
-function instances(key, e, mats) {
+function instances(key, e, mats, wide) {
   const grp = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
   const coloured = e.list.some(o => o.c);
   e.T.forEach((src, i) => {
@@ -386,7 +388,7 @@ function instances(key, e, mats) {
       if (Array.isArray(o.s)) s.set(...o.s); else s.set(o.s, o.s * (o.sy || 1), o.s);
       im.setMatrixAt(j, m4.compose(p.set(o.x, o.y, o.z), q, s)); if (coloured) im.setColorAt(j, col(o.c));
     });
-    im.castShadow = !!e.o.shadow; if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.receiveShadow = e.o.receive ?? true; im.computeBoundingSphere(); im.userData.shared = true; grp.add(im);
+    im.castShadow = !!e.o.shadow || (wide && key.startsWith('tree-') && mat.userData.leafy); if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.receiveShadow = wide || (e.o.receive ?? true); im.computeBoundingSphere(); im.userData.shared = true; grp.add(im);
   });
   return grp;
 }

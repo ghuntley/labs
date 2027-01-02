@@ -22,20 +22,20 @@ void main(){
   vec3 big = texture2D(tNz, p*0.0021 + uTime*0.002).rgb;
   // gusts ruffle some reaches and leave others calm
   float gust = 0.55 + 0.9*smoothstep(0.3, 0.7, big.r);
-  vec2 g = nrm(r3*p*0.006 + uTime*vec2(0.004, 0.002))*r3*1.2;
-  g += nrm(p*0.023 + fl*0.02 + uTime*vec2(0.011, 0.006))*0.9*(0.4 + 0.6*mid);
-  g += nrm(r1*p*0.061 + fl*0.05 - uTime*vec2(0.013, 0.019))*r1*0.8*(0.25 + 0.75*mid);
+  vec2 g = nrm(r3*p*0.006 + uTime*vec2(0.004, 0.002))*r3*0.8;
+  g += nrm(p*0.023 + fl*0.02 + uTime*vec2(0.011, 0.006))*0.6*(0.4 + 0.6*mid);
+  g += nrm(r1*p*0.061 + fl*0.05 - uTime*vec2(0.013, 0.019))*r1*0.55*(0.25 + 0.75*mid);
   g += nrm(r2*p*0.17 + fl*0.12 + uTime*vec2(-0.02, 0.027))*r2*0.6*near;
   g += nrm(p*0.43 + uTime*vec2(0.04, -0.03))*0.35*near*near;
   // long swell running in one direction
   float sw = sin(dot(p, vec2(0.8, 0.6))*0.21 + uTime*1.1 + big.g*6.0), sw2 = sin(dot(p, vec2(0.96, -0.28))*0.33 + uTime*1.5 + big.b*5.0);
   g += (vec2(0.8, 0.6)*sw*0.10 + vec2(0.96, -0.28)*sw2*0.07)*mid;
-  g *= uChop*gust*(0.45 + 0.55*mid);
+  g *= uChop*gust*(0.45 + 0.55*mid)*(0.65 + 0.35*near);
   vec3 n = normalize(vec3(g.x, 1.0, g.y));
 
   float depth = 60.0;
   if (uBed.w > 0.0) { vec2 bu = (p - uBed.xy)*uBed.z + 0.5; vec2 ed = abs(bu - 0.5); float e = texture2D(tBed, bu).r; depth = mix(e*e*uBed.w - 1.0, 60.0, smoothstep(0.44, 0.5, max(ed.x, ed.y))); }
-  float lightK = 0.25 + dot(uSky, vec3(0.33))*1.6 + dot(uSunC, vec3(0.33))*0.35;
+  float lightK = 0.25 + dot(uSky, vec3(0.33))*1.6 + dot(uSunC, vec3(0.33))*0.25;
   float tr = exp(-max(depth, 0.0)/uClarity);
   vec3 body = mix(uDeep, uShallow, tr*tr*(3.0 - 2.0*tr)*0.9 + tr*0.1)*lightK;
   body *= 0.85 + 0.3*big.g;
@@ -44,18 +44,18 @@ void main(){
   // light through the backs of waves
   float sss = pow(max(dot(normalize(vec3(-V.x, 0.0, -V.z)), normalize(vec3(uSunD.x, 0.0, uSunD.z) + 1e-4)), 0.0), 3.0);
   float crest = clamp(vCrest*0.8 + sw*0.3 + length(g)*1.5, 0.0, 1.5);
-  body += uShallow*uSunC*(0.10 + 0.5*sss)*crest*0.5;
+  body += uShallow*uSunC*(0.06 + 0.4*sss)*crest*0.4;
 
   float ndv = max(dot(n, V), 0.0);
-  float fr = 0.02 + 0.98*pow(1.0 - ndv, 5.0); fr = min(fr, mix(0.55, 0.85, near));
+  float fr = 0.02 + 0.98*pow(1.0 - ndv, 5.0); fr = mix(fr, 0.02 + 0.98*pow(1.0 - max(V.y, 0.0), 5.0), 0.5*(1.0 - near)); fr = min(fr, mix(0.5, 0.8, near));
   vec3 R = reflect(-V, n); R.y = abs(R.y);
   vec3 sky = mix(uSky*1.05, uZen, pow(clamp(R.y*1.6, 0.0, 1.0), 0.6));
   // broken reflections of cloud
   vec2 cp = R.xz/(R.y + 0.12); float cl = texture2D(tNz, cp*0.05 + uTime*0.001).r;
-  sky *= 0.8 + 0.45*smoothstep(0.4, 0.7, cl);
+  sky *= 0.9 + 0.2*smoothstep(0.4, 0.7, cl);
   vec3 col = mix(body, sky, fr);
   float sd = max(dot(R, uSunD), 0.0);
-  col += uSunC*(pow(sd, 900.0)*mix(5.0, 12.0, near) + pow(sd, 120.0)*mix(0.35, 0.8, near) + pow(sd, 16.0)*0.05);
+  col += uSunC*(pow(sd, 1200.0)*mix(2.0, 8.0, near) + pow(sd, 160.0)*mix(0.15, 0.5, near) + pow(sd, 16.0)*0.04);
 
   // foam: lace along the shore, lines of surf rolling in, caps offshore
   float fn = texture2D(tNz, p*0.09 + uTime*0.01).g, fn2 = texture2D(tNz, p*0.31 - uTime*0.02).b;

@@ -26,7 +26,7 @@ export async function floraMat(O, key = 'flora', { near = 3.5, far = 0, sway = 0
   if (O.mats[key]) return O.mats[key];
   const map = await loadAtlas();
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, alphaTest: 0.42 });
-  m.alphaToCoverage = O.q.msaa > 0; m.userData.raw = true; m.shadowSide = THREE.DoubleSide;
+  m.alphaToCoverage = O.q.msaa > 0; m.userData.raw = true; m.userData.leafy = true; m.userData.albedo = [0.09, 0.12, 0.04]; if (far) m.userData.noBake = true; m.shadowSide = THREE.DoubleSide;
   const f = v => v.toFixed(3);
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, { uTime: lib.time, uWind: lib.wind, uWet: lib.wet });

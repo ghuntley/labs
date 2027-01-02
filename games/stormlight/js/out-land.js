@@ -99,9 +99,10 @@ export async function landMat(o = {}) {
     uQ: { value: new THREE.Vector4(o.strata ?? 1, o.fog ?? 1, o.snow ? o.snow[0] : 1e5, o.snow ? o.snow[1] : 0) },
     uD: { value: new THREE.Vector4(o.deep ? o.deep[0] : 0, o.deep ? o.deep[1] : 0, o.deep ? o.deep[2] ?? 12 : 0, o.bump ?? 1) },
     uHaze: { value: new THREE.Vector4(o.haze?.[0] ?? 0, o.haze?.[1] ?? 60, o.haze?.[2] ?? 0, o.sat ?? 1) },
-    uFields: { value: o.fields || 0 }, uTime: lib.time,
+    uFields: { value: o.fields || 0 },
   };
   m.userData.raw = true; m.userData.u = u; m.userData.tile = 1;
+  m.userData.albedo = (o.solid ? grey.clone().multiply(cr) : lin(a).multiply(u.uCA.value)).toArray().map(v => clamp(v, 0.03, 0.8));
   const solid = !!o.solid, fields = !!o.fields, air = !!o.air;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, u);
@@ -114,7 +115,7 @@ export async function landMat(o = {}) {
       vLW = (mm*vec4(transformed, 1.0)).xyz; vLN = normalize(mat3(mm)*objectNormal); vLM = uv; }`);
     let fs = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vLW; varying vec3 vLN; varying vec2 vLM;
-      uniform sampler2D tA, tAN, tB, tBN, tR, tRN, tNz; uniform float uWet, uTopK, uFields, uTime; uniform vec3 uCA, uCB, uCR, uRA, uS1, uS2, uTop; uniform vec4 uP, uQ, uD, uHaze;
+      uniform sampler2D tA, tAN, tB, tBN, tR, tRN, tNz; uniform float uWet, uTopK, uFields; uniform vec3 uCA, uCB, uCR, uRA, uS1, uS2, uTop; uniform vec4 uP, uQ, uD, uHaze;
       ${LIGHT_PARS}
       vec3 lnz(vec2 p){ return texture2D(tNz, p).rgb; }
       float lh(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }`);
@@ -164,9 +165,9 @@ export async function landMat(o = {}) {
         vec2 cs = hb < 0.5 ? vec2(30.0, 14.0) : vec2(15.0, 35.0); vec2 cell = floor(fq/cs) + hb*17.0; float hsh = lh(cell);
         vec2 in_ = fract(fq/cs); float edge = min(min(in_.x, 1.0 - in_.x)*cs.x, min(in_.y, 1.0 - in_.y)*cs.y);
         float rows = 0.5 + 0.5*sin((hb < 0.5 ? fq.y : fq.x)*2.4); rows = mix(rows, 0.5, smoothstep(100.0, 260.0, camD));
-        vec3 crop = hsh < 0.3 ? vec3(0.13, 0.13, 0.06) : hsh < 0.55 ? vec3(0.2, 0.15, 0.09) : hsh < 0.8 ? vec3(0.1, 0.11, 0.06) : vec3(0.24, 0.19, 0.12);
-        float fm = smoothstep(0.6, 0.8, vLM.x)*uFields*step(0.25, lh(cell + 7.0));
-        gc = mix(gc, crop*(0.92 + 0.16*rows)*(0.8 + 0.4*n3_.r)*(0.85 + 0.3*n2.r)*mix(0.6, 1.0, smoothstep(0.4, 2.0, edge)), fm*0.85);` : ''}
+        hsh = mix(hsh, hb, 0.35); vec3 crop = mix(vec3(0.1, 0.11, 0.055), vec3(0.21, 0.16, 0.1), smoothstep(0.2, 0.8, hsh)); crop = mix(crop, gc, 0.25);
+        float fm = smoothstep(0.6, 0.8, vLM.x)*uFields*step(0.3, hb*0.5 + lh(cell + 7.0)*0.6);
+        gc = mix(gc, crop*(0.92 + 0.16*rows)*(0.8 + 0.4*n3_.r)*(0.85 + 0.3*n2.r)*mix(0.6, 1.0, smoothstep(0.4, 2.0, edge)), fm*0.8);` : ''}
       }
       ${air ? `// seen from the air: mottling at every scale, and relief too fine for the mesh
       { vec3 m1 = lnz(wP.xz*0.0061 + 0.3), m2 = lnz(wP.xz*0.043 + 0.7);
@@ -185,7 +186,6 @@ export async function landMat(o = {}) {
       float lao = vColor.a; vec4 fld = fieldAt(wP);
       if (uD.y > 0.0) { float below = max(uD.x - wP.y, 0.0); float reach = uD.z*uSunW.y/max(length(uSunW.xz), 0.05)*1.3 + 1.0 + (n2.r - 0.5)*5.0;
         gSunVis *= 1.0 - smoothstep(reach*0.75, reach*1.25, below); float dp = 1.0 - smoothstep(0.0, uD.y, below); lao *= 0.06 + 0.94*dp*dp; gSunVis *= dp; }
-      ${air ? 'gSunVis *= 1.0 - 0.55*smoothstep(0.52, 0.68, lnz(wP.xz*0.00045 + vec2(uTime*0.0015, 0.0)).r);' : ''}
       vec3 wN = normalize(gW + pert);`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;')
@@ -271,7 +271,7 @@ export async function layLand(O, o) {
     if (!four) G.setAttribute('splat', new THREE.BufferAttribute(S, 1)); G.setIndex(new THREE.BufferAttribute(idx, 1)); return G;
   };
   const A = new THREE.Mesh(cut(inI, false), fm); A.receiveShadow = true; W.add(A);
-  const Bm = new THREE.Mesh(cut(outI, true), lm); Bm.receiveShadow = true; Bm.castShadow = !!o.cast; W.add(Bm);
+  const Bm = new THREE.Mesh(cut(outI, true), lm); Bm.receiveShadow = true; Bm.castShadow = o.cast ?? (O.q.cascades?.length > 2); W.add(Bm);
   // what is drawn, so that things sit on the mesh rather than the function behind it
   const find = v => { if (Math.abs(v) <= inner) return nOut + (v + inner) / step; let a = 0, b = nOut - 1; const q = Math.abs(v); while (a < b) { const m = (a + b) >> 1; if (outs[m] < q) a = m + 1; else b = m; } const p = a ? outs[a - 1] : inner, t = a + clamp((q - p) / (outs[a] - p), 0, 1); return v > 0 ? hiI + t : lo - t; };
   O.surf = (x, z) => { const fi = find(x), fj = find(z), i = Math.min(N - 2, Math.floor(fi)), j = Math.min(N - 2, Math.floor(fj)), u = fi - i, v = fj - j; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v); };

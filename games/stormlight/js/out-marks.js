@@ -16,7 +16,7 @@ const TAU = Math.PI * 2;
 export async function facadeMat(O, key = 'facade', { bay = 4, storey = 5, win = [0.4, 0.55], lit = 0.4, glow = [1.0, 0.62, 0.3], day = 0.15, tex = 'ashlar', strata = 0, fog = 1 } = {}) {
   if (O.mats[key]) return O.mats[key];
   const U = moodU(O), t = await loadTex(tex, true), avg = new THREE.Color().setRGB(...lib.avg[tex], THREE.SRGBColorSpace), f = v => (+v).toFixed(3);
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); m.userData.raw = true;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); m.userData.raw = true; m.userData.albedo = [0.9, 0.9, 0.9];
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, { tF: { value: t }, tNz: { value: lib.noise }, uNight: U.uNight });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMW; varying vec2 vMU; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMW = (modelMatrix*vec4(position, 1.0)).xyz; vMU = uv; vMN = normalize(mat3(modelMatrix)*objectNormal);');
@@ -94,12 +94,12 @@ export async function markMats(O) {
 const tierR = t => 100 - t * 6.2 - t * t * 0.22;
 /** Urithiru: ten great circular tiers, each eighteen storeys, stepping up to a crown. Front toward +z. About 200 m across at scale 1. */
 export function urithiru(g, { lo = false } = {}) {
-  const K = 'tower', R = rng(77), seg = lo ? 40 : 72, stone = col('#b8a48c'), dark = col('#8e7c6a');
+  const K = 'tower', R = rng(77), seg = lo ? 40 : 72, stone = col('#b4a898'), dark = col('#8a8074');
   let y = 0; const A0 = Math.PI / 2 + 2.2, A1 = A0 + 4.4; // open toward the back, where it joins the mountain
   // plinth sunk into the peak
   turn(g, K, [[135, -60], [114, -10], [106, 0], [0, 0]], 0, 0, 0, dark, seg, { sz: 0.85 });
   for (let t = 0; t < 10; t++) {
-    const r = tierR(t), h = t === 0 ? 22 : 17, c = mixc(stone, t % 2 ? '#c4ae90' : '#a89480', 0.6), rn = t < 9 ? tierR(t + 1) : 14;
+    const r = tierR(t), h = t === 0 ? 22 : 17, c = mixc(stone, t % 2 ? '#bcae9c' : '#a89c8e', 0.6), rn = t < 9 ? tierR(t + 1) : 14;
     // three bands of galleries per tier, parted by string courses
     for (let b = 0; b < 3; b++) {
       const bh = h / 3, rr = r - b * 0.5;
@@ -111,10 +111,10 @@ export function urithiru(g, { lo = false } = {}) {
     g.grid(K, [ring(r, y + h), ring(r - 1.5, y + h), ring(Math.max(1, rn - 3), y + h)], c, { uv: () => BLANK, n: () => [0, 1, 0], c: (i, j) => (j === 0 ? tint(c, 1.05) : (i * 7 + t * 3) % 11 < 5 ? col('#5e6a40') : tint(c, 0.9)), ao: (i, j) => (j === 2 ? 0.6 : 1) });
     drum(g, K, 0, y + h, 0, r - 0.2, r - 0.2, 1.3, tint(c, 1.05), { seg, cap: false, win: false, a0: A0, a1: A1, sz: 0.85 });
     // buttress ribs and balconies
-    const ribs = lo ? 14 : 28 - t;
+    const ribs = lo ? 12 : 22 - t;
     for (let i = 0; i <= ribs; i++) {
       const a = A0 - ((A1 - A0) * i) / ribs, px = Math.cos(a) * r, pz = Math.sin(a) * r * 0.85, ry = Math.atan2(Math.cos(a), Math.sin(a) / 0.85);
-      g.in(px, y, pz, ry, g => { block(g, K, i % 4 === 0 ? 4 : 1.8, h + (i % 4 === 0 ? 5 : 1.5), 3, 0, 0, 0.3, tint(c, 0.95), { win: false, taper: 0.4 }); if (i % 4 === 0) turn(g, K, [[2.2, h + 5], [0, h + 11]], 0, 0, 0.3, tint(c, 1.1), 6); });
+      g.in(px, y, pz, ry, g => { block(g, K, i % 4 === 0 ? 4 : 1.8, h + (i % 4 === 0 ? 5 : 1.5) - (i % 8 === 0 && t % 2 === 0 ? 0 : 3), 3, 0, 0, 0.3, tint(c, 0.95), { win: false, taper: 0.4 }); if (i % 8 === 0 && t % 2 === 0) turn(g, K, [[2.2, h + 5], [1.6, h + 7], [0, h + 9]], 0, 0, 0.3, tint(c, 1.05), 8); });
       if (!lo && i < ribs && R() < 0.3) { const a2 = a - (A1 - A0) / ribs / 2; g.in(Math.cos(a2) * r, y + h / 3, Math.sin(a2) * r * 0.85, ry, g => block(g, K, 6, 1, 4, 0, 0, 1.5, tint(c, 1.1), { win: false })); }
     }
     y += h;
@@ -123,15 +123,15 @@ export function urithiru(g, { lo = false } = {}) {
   for (const a of [A0, A0 - (A1 - A0)]) { let yy = 0; for (let t = 0; t < 10; t++) { const r = tierR(t), h = t === 0 ? 22 : 17, px = Math.cos(a) * r, pz = Math.sin(a) * r * 0.85; g.in(px / 2, yy, pz / 2, Math.atan2(-pz, px), g => block(g, K, Math.hypot(px, pz), h, 2, 0, 0, 0, dark, { win: true })); yy += h; } }
   // crown
   drum(g, K, 0, y, 0, 26, 24, 10, stone, { seg: 24 }); y += 10;
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; turn(g, K, [[2.4, y - 10], [2, y + 6], [0, y + 14]], Math.cos(a) * 27, 0, Math.sin(a) * 27, stone, 6); }
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; turn(g, K, [[2.6, y - 10], [2.2, y + 4], [2.8, y + 5], [0, y + 9]], Math.cos(a) * 27, 0, Math.sin(a) * 27, stone, 8); }
   drum(g, K, 0, y, 0, 12, 10, 14, stone, { seg: 20 }); turn(g, K, [[12, y + 14], [12.5, y + 16], [8, y + 17], [6, y + 24], [2, y + 30], [0, y + 44]], 0, 0, 0, tint(stone, 1.1), 16);
   for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; turn(g, K, [[1.6, y], [1.2, y + 12], [0, y + 20]], Math.cos(a) * 13, 0, Math.sin(a) * 13, stone, 6); }
   // grand stair and gate on the front
   for (let i = 0; i < 6; i++) block(g, K, 30 - i * 2, 2, 6, 0, -10 + i * 2, 85 + 30 - i * 5, tint(stone, 0.95), { win: false });
   for (const s of [-1, 1]) { drum(g, K, s * 20, -10, 92, 7, 6, 44, stone, { seg: 12 }); turn(g, K, [[7.5, 34], [7.5, 36], [4, 40], [0, 52]], s * 20, 0, 92, tint(stone, 1.1), 12); }
   // the ten Oathgate platforms spread before it
-  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i - 4.5) * 0.3, d = 150 + (i % 2) * 14, px = Math.cos(a) * d, pz = Math.sin(a) * d * 0.85; turn(g, K, [[16, -40], [13, -12], [12.5, -9], [12.5, -8], [0, -8]], px, 0, pz, dark, 14); drum(g, K, px, -8, pz, 3.5, 3.5, 4, stone, { seg: 10 }); turn(g, K, [[4, -4], [0, -0.5]], px, 0, pz, tint(stone, 1.1), 10);
-    g.in(px * 0.8, -30, pz * 0.8, Math.atan2(px, pz), g => block(g, K, 5, 21.5, d * 0.35, 0, 0, 0, dark, { win: false })); }
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i - 4.5) * 0.3, d = 150 + (i % 2) * 14, px = Math.cos(a) * d, pz = Math.sin(a) * d * 0.85; turn(g, K, [[14, -40], [12, -11], [12.5, -10.5], [12.5, -10], [0, -10]], px, 0, pz, dark, 14); drum(g, K, px, -10, pz, 3.5, 3.5, 4, stone, { seg: 10 }); turn(g, K, [[4, -6], [0, -2.5]], px, 0, pz, tint(stone, 1.1), 10);
+    g.in(px * 0.8, -30, pz * 0.8, Math.atan2(px, pz), g => block(g, K, 5, 19.5, d * 0.35, 0, 0, 0, dark, { win: false })); }
 }
 
 /** A windblade: a tall curved fin of striated rock. Runs along x. */

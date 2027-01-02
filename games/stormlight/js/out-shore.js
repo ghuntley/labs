@@ -79,7 +79,7 @@ export async function shore(O) {
     return y;
   };
   // where the sand gives way to growth
-  const cover = (x, z) => { const d = inland(x, z), n = fb(x * 0.06 + s0, z * 0.06, 4); return clamp(ss(lake ? 40 : 46, lake ? 58 : 64, d + n * 18) * 1.1 + (bare ? 0.25 * ss(0, 0.3, n) * ss(15, 30, d) : ss(0.25, 0.5, n) * 0.75 * ss(-6, 6, O.out(x, z)) * ss(20, 32, d)), 0, 1); };
+  const cover = (x, z) => { const d = inland(x, z), n = fb(x * 0.06 + s0, z * 0.06, 4); return clamp(ss(lake ? 40 : 46, lake ? 58 : 64, d + n * 18) * 1.1 + (bare ? 0.25 * ss(0, 0.3, n) * ss(15, 30, d) : ss(0.1, 0.4, n) * 0.9 * ss(0, 10, O.out(x, z)) * ss(20, 32, d)), 0, 1); };
   const sandC = frost ? [0.62, 0.64, 0.7] : akinah ? [0.8, 0.8, 0.82] : [0.95, 0.93, 0.92];
   const paint = paintFor(O, (x, z, o) => {
     const d = inland(x, z), n = fb(x * 0.15, z * 0.15, 2);
@@ -98,12 +98,16 @@ export async function shore(O) {
     : { deep: frost ? [0.015, 0.04, 0.055] : [0.01, 0.06, 0.085], shallow: frost ? [0.08, 0.16, 0.17] : [0.08, 0.3, 0.28], amp: 0.5, chop: 1, foam: 0.6, clarity: 3.5, bed: h, span: 900, cz: -330 });
   W.dressAs = { ...DRESS.shore, floor: ['steps', 'litter', 'steps', 'crem'], n: 14 };
 
-  boulders(O); looseStones(O);
+  for (const s of L.solids) if (!bare && s.model === 'tree') paint.blot(0, s.x - 1, s.z, 3.2, 0.9, { sx: 1.5 });
+  boulders(O, [1.15, 1.1, 1.05]); looseStones(O);
   if (bare) { for (const t of O.take('tree')) P.deadTree(O.g.at(t.x, 0, t.z, t.ry), R, 5); O.take('grass', 'frillbloom', 'shalebark'); for (const d of O.decor('frillbloom', 'shalebark')) strew(O, `budfalse${lo}`, q => P.budT(q, false, lo), 4, d.x, d.z, d.s * 0.8, { keep: true, sy: 0.8 }); }
-  else replant(O, ['scrub', 'stump'], { s: 1.0 });
+  else replant(O, ['spread', 'stump'], { s: 0.8 });
   for (const s of O.take('skiff')) { g0(O, s.x, s.z, s.ry, 0.25, 0.12); skiff(O.g, { stripe: R.pick(['#6a3a30', '#3a5a60']) }); O.foot(s.x, s.z, 0.8, 2.2, s.ry, 0.5, true); }
   O.g.at(0, 0, 0);
 
+  // shingle banked along the upper beach and around the boulders
+  for (let i = 0; i < 500 * O.k; i++) { const x = R.range(-50, 50), z = coast(x) + 11 + fb(x * 0.1, 4.4, 2) * 4 + R.range(-1.5, 2.5) * R(); if (vn(x * 0.12, 8) < 0.4) continue; strew(O, 'chip', P.chipT, 3, x, z, R.range(0.05, 0.14), { c: grey(R, 0.8, 1.3), sink: 0.15, sy: 0.7 }); }
+  if (!bare) for (const s of L.solids) if (s.model === 'boulder2') for (let i = 0; i < 6 * O.k; i++) { const [dx, dz] = polar(R() * TAU, s.r + R.range(0, 1.2)); strew(O, i % 2 ? 'ros' : 'tubes', i % 2 ? F.rosetteT : F.tubesT, 3, s.x + dx, s.z + dz, R.range(0.5, 0.9), { sink: 0 }); }
   // tide wrack and driftwood
   for (let i = 0; i < 90 * O.k; i++) { const x = R.range(-55, 55), z = coast(x) + 9 + R.range(-2, 3); strew(O, 'wrack', wrackT, 3, x, z, R.range(0.8, 1.5), { sink: 0, ry: R.range(-0.4, 0.4) }); }
   for (let i = 0; i < 40 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(5, 30)); if (O.open(x, z)) strew(O, 'wrack', wrackT, 3, x, z, R.range(0.6, 1), { sink: 0 }); }
