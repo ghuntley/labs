@@ -47,7 +47,7 @@ class Watch {
     const room = Math.min(g.w.b[2] - g.w.b[0], g.w.b[3] - g.w.b[1]);
     this.sight = G.harder(o.sight || (g.w.indoor ? clamp(room * 0.75, 3, P.sneakSightM) : P.sneakSightOutM), 0.4); this.fov = o.fov || P.sneakFovDeg;
     this.sleep = !!o.sleep; this.i = 0; this.wait = 0.5 + i * 0.7; this.path = null; this.k = 0; this.lure = 0; this.speed = o.speed || P.sneakGuardMps;
-    this.p.cone = { r: this.sleep ? 2.5 : this.sight, fov: this.sleep ? 360 : this.fov, k: 0 };
+    this.p.cone = { r: this.sleep ? (o.hear || P.sneakNoiseM) * (G.o.noise ?? 1) : this.sight, fov: this.sleep ? 360 : this.fov, k: 0 };
   }
   sees(me) {
     const b = this.p.b, d = dist2(b, me);

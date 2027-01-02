@@ -28,8 +28,9 @@ for (const [i, id] of scenes.entries()) {
       const k = d.game ? 'g' + d.game.name : d.roam ? 'r' : d.talk ? 't' : 'c';
       if (k !== last) { last = k; since = 0; marks.push({ t: t + (k[0] === 'g' ? 3 : 1.2), k, w: k[0] === 'g' ? 3 : k === 'r' ? 2 : 1 }); }
       else if (since > (k[0] === 'g' ? every : every * 0.6)) { since = 0; marks.push({ t, k, w: k[0] === 'g' ? 1.5 : 0.8 }); } }
-    const ok = marks.filter(m => m.t < t - 0.2); const pick = []; if (!ok.length && t > 0.3) ok.push({ t: t / 2, w: 1 });
-    const n = Math.min(max, ok.length); for (let j = 0; j < n; j++) { const seg = ok.slice(Math.floor(j * ok.length / n), Math.floor((j + 1) * ok.length / n)); if (seg.length) pick.push(seg.sort((a, b) => b.w - a.w)[0].t); }
+    const ok = marks.filter(m => m.t < t - 0.2); const pick = [];
+    const n = Math.max(t > 0.3 ? 1 : 0, Math.min(max, Math.ceil(t / 3)));
+    for (let j = 0; j < n; j++) { const seg = ok.filter(m => Math.floor(m.t / t * n) === j); pick.push(seg.length ? seg.sort((a, b) => b.w - a.w)[0].t : (j + 0.5) / n * t); }
     await trailer.load(ch, i, { skip: 0 }); trailer.script = drive; return pick;
   }, [ch, i, every, max]); } catch (e) { err(`${id}: ${e.message}`); continue; }
   for (let k = 0; k < plan.length; k++) {

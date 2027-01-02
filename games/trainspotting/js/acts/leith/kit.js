@@ -27,7 +27,9 @@ export const N = {
   // Rex bolts
   boltMps: 6.5, leadM: 1.7,
   // Spud's runaway patter
-  patterSec: 14, patterGain: 0.11, patterDrainPerSec: 0.16, patterLo: 0.35, patterHi: 0.8,
+  patterSec: 8, patterTap: 0.07, patterRisePerSec: 0.42, patterDrainPerSec: 0.3, patterZone: 0.42, patterDrift: 0.14, patterCutSec: 2.8, patterGraceSec: 7, patterWordSec: 0.6, patterBarkGapSec: 0.8,
+  // the tightrope of an interview
+  ropeKeen: 0.45, ropeZone: 0.4, ropeChoiceSec: 14,
   // the falling glass
   glassFallSec: 3.2,
   // prising out a car stereo

@@ -208,3 +208,42 @@ export function onBone(g, who, bone, list, st = {}) {
     } };
   });
 }
+
+// A picture painted once onto a wall: paint(ctx, w, h, rnd).
+export function mural(g, { x, y, z, ry = 0, w, h }, paint, { px = 1024, seed = 3, gain = 1 } = {}) {
+  return g.gfx(kit => {
+    const s = kit.screen(w, h, kit.q.mat < 2 ? Math.min(px, 1024) : px * 1.5 | 0);
+    s.mesh.material.dispose(); s.mesh.material = kit.mat({ map: s.tex, roughness: 0.85 }); s.mesh.material.color.setScalar(gain);
+    s.mesh.position.set(x, y, z); s.mesh.rotation.y = ry;
+    let a = seed; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+    paint(s.ctx, s.canvas.width, s.canvas.height, rnd); s.tex.needsUpdate = true;
+    return { dispose: () => dispose(kit) };
+  });
+}
+// The tropical beach on the wall of a council office.
+export function beach(c, W, H, r) {
+  const hz = H * 0.55, grad = (y0, y1, ...st) => { const g = c.createLinearGradient(0, y0, 0, y1); st.forEach((s, i) => g.addColorStop(i / (st.length - 1), s)); return g; };
+  c.fillStyle = grad(0, hz, '#1a5aa8', '#4a9ad8', '#bfe0f0'); c.fillRect(0, 0, W, hz);
+  for (let i = 0; i < 9; i++) { const x = r() * W, y = hz * (0.3 + r() * 0.55), s = H * (0.05 + r() * 0.07);
+    for (let k = 0; k < 14; k++) { const g = c.createRadialGradient(0, 0, 0, 0, 0, s); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.save(); c.translate(x + (r() - 0.5) * s * 4, y + (r() - 0.5) * s * 0.7); c.scale(1.4, 0.8); c.fillStyle = g; c.fillRect(-s, -s, s * 2, s * 2); c.restore(); } }
+  c.fillStyle = grad(hz, H * 0.75, '#1a6a9a', '#2aa8b8', '#8ad8d0'); c.fillRect(0, hz, W, H * 0.3);
+  c.fillStyle = '#3a5a4a'; c.beginPath(); c.ellipse(W * 0.62, hz, W * 0.1, H * 0.025, 0, Math.PI, 0); c.fill();
+  for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(255,255,255,${r() * 0.35})`; c.fillRect(r() * W, hz + r() * H * 0.15, W * 0.02 * r() + 4, 2); }
+  c.fillStyle = grad(H * 0.66, H, '#f0e4c8', '#d8c8a0'); c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= 20; i++) c.lineTo(W * i / 20, H * (0.7 + 0.04 * Math.sin(i * 0.5))); c.lineTo(W, H); c.fill();
+  // granite boulders
+  for (let i = 0; i < 16; i++) { const x = (i < 8 ? r() * 0.3 : 0.7 + r() * 0.3) * W, y = H * (0.78 + r() * 0.2), s = H * (0.08 + r() * 0.14);
+    const g = c.createRadialGradient(x - s * 0.4, y - s * 0.5, s * 0.1, x, y, s * 1.3); g.addColorStop(0, '#c8c0b8'); g.addColorStop(0.6, '#7a7470'); g.addColorStop(1, '#3a3634');
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, s * 1.3, s, r() - 0.5, 0, 7); c.fill(); }
+  const frond = (x, y, a, L, col) => { c.strokeStyle = col; c.lineCap = 'round'; let px = x, py = y;
+    for (let i = 1; i <= 22; i++) { const u = i / 22, nx = x + Math.cos(a) * L * u, ny = y + Math.sin(a) * L * u + L * 0.45 * u * u; c.lineWidth = Math.max(1, L * 0.02 * (1 - u)); c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke();
+      const l = L * 0.28 * Math.sin(u * 3.1) + 4; c.lineWidth = Math.max(1.5, L * 0.014);
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(nx, ny); c.quadraticCurveTo(nx + Math.cos(a + s) * l * 0.6, ny + Math.sin(a + s) * l * 0.6, nx + Math.cos(a + s * 0.8) * l, ny + Math.sin(a + s * 0.8) * l + l * 0.5); c.stroke(); }
+      px = nx; py = ny; } };
+  const palm = (x, y, tx, ty, L) => { c.strokeStyle = '#6a5a48'; c.lineWidth = L * 0.09; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + tx) / 2 + L * 0.2, (y + ty) / 2, tx, ty); c.stroke();
+    for (let i = 0; i < 11; i++) frond(tx, ty, -Math.PI + i / 10 * Math.PI - 0.2 + r() * 0.3, L * (0.7 + r() * 0.4), ['#1e4a24', '#2e6a2a', '#3e7a30', '#16381c'][i % 4]); };
+  for (let i = 0; i < 6; i++) palm(W * (0.55 + i * 0.028), hz, W * (0.55 + i * 0.028) + 5, hz - H * 0.07, H * 0.04);
+  palm(W * 0.08, H, W * 0.2, H * 0.22, H * 0.42); palm(W * 0.95, H, W * 0.8, H * 0.18, H * 0.45); palm(W * 0.4, H * 1.05, W * 0.36, H * 0.12, H * 0.3);
+  for (let i = 0; i < 14; i++) frond(i < 7 ? -10 : W + 10, H * (0.6 + r() * 0.4), i < 7 ? -1.2 + r() : -1.9 - r(), H * 0.35, i % 2 ? '#2a5a28' : '#1a4020');
+  // seams between the panels of the photo mural
+  c.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 1; i < 8; i++) c.fillRect(W * i / 8, 0, 1.5, H);
+}
