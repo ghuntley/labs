@@ -61,3 +61,6 @@ For anything else write `g.minigame({...})`.
 - Walkers step round bystanders and stop beside an occupied destination. `go(t, { avoid: false })` or `data.ghost = true` opts out.
 - `node tests/shrek/tools/playtest.mjs <chapter|realm>` plays like a slow first-timer, with damage on, and reports dead ends, falls and activities that drag.
 - `node tests/shrek/tools/staging.mjs <chapter|realm>` reports speakers out of frame, blocked walks, overlapping bodies and overlong activities.
+
+## Touching and carrying
+`await a.closeIn(b); a.touch('near', b, 'shoulder')` walks up and keeps a hand on someone. `a.clasp(b)` holds hands. `prop.carry(a)` puts a world prop in both hands. `donkey.attach(shrek, { hold: 'under' })` tucks a creature under one arm. Parts and options are in `anim/README.md`.
