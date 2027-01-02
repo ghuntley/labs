@@ -17,7 +17,7 @@ const hunt = scene('hunt', 'How I loathe Yogurt', 45, [2995, 3062], 'desert', as
   g.take(helmet); sandurz.follow(helmet, 2.5, 1);
   g.merch('m', g.by(start, -10, 4), 'Spaceballs: the desert pith helmet');
   const nag = g.nag('sense', 6, 1);
-  await g.play('search', { text: 'Sense where the Schwartz is hiding', items: [{ at: 'temple', hidden: true, label: 'Here!' }], scan: true, scanR: 30, scanLabel: 'Schwartz tingle', r: 3 });
+  await g.play('search', { text: 'Sense where the Schwartz is hiding', style: 'sense', items: [{ at: 'temple', hidden: true, label: 'Here!' }], scan: true, scanR: 30, scanLabel: 'Schwartz tingle', r: 3 });
   nag(); sandurz.follow(null);
   await g.cut(async () => {
     helmet.place(g.at('temple', 0.8, 2.2, Math.PI)); sandurz.place(g.at('temple', -0.8, 2.2, Math.PI));
@@ -84,6 +84,10 @@ const farewell = scene('farewell', 'See you in the sequel', 49, [3132, 3213], 't
   g.music('sad');
   g.take(starr); tag(g, [barf]);
   await g.reach(yogurt, 'Head back to Eagle 5', { r: 3 });
+  barf.follow(null);
+  const yard = g.free(g.by(ship, 9, 0));
+  D2.forEach((d, i) => d.place(g.free(g.by(yard, Math.cos(i * 1.1) * 8, Math.sin(i * 1.1) * 8))));
+  await g.play('herd', { text: 'Round up the Dinks for one last goodbye', style: 'dinks', flock: D2, center: yard, spread: 9, to: g.free(g.by(ship, 6, -3)), r: 2.5, keep: true, time: 60 });
   barf.follow(null);
   await g.cut(async () => {
     starr.place(door); barf.place(g.free(g.by(ship, 3.5, -1.2))); yogurt.place(g.free(g.by(ship, 5.2, 0.8))); g.pair(starr, yogurt, true); barf.face(yogurt, true); D2.forEach(d => d.face(starr, true));

@@ -5,6 +5,13 @@
 import * as THREE from './three.js';
 import { tex } from '../app/assets.js';
 import { ALBEDO } from './baked.js';
+import { ALBEDO2 } from './baked2.js';
+import { LIB, FINISH, canon, texOf, baseOf } from './library.js';
+
+// Every textured surface and its mean albedo. `sand` now wears the wind-rippled dune; the old beach scan is `beachsand`.
+Object.assign(ALBEDO, ALBEDO2);
+for (const [n, s] of Object.entries(LIB)) if (s.tex) ALBEDO[n] = ALBEDO2[s.tex];
+ALBEDO.beachsand = ALBEDO.sand;
 
 const V4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) });
 const C3 = (a = 0, b = 0, c = 0) => ({ value: new THREE.Color(a, b, c) });
@@ -15,11 +22,14 @@ export const U = {
   uPom: V4(16, 30, 6, 1),      // march steps, reach in metres, shadow steps, silhouette cutting
   uEnv: V4(0, 1, 1, 0),        // ground height, how exposed to weather, age, how freshly kept
   uBounce: C3(), uRimC: C3(), uDust: C3(0.3, 0.27, 0.22),
+  uRoomA: V4(), uRoomB: V4(),  // interior box: low and high corners
+  uRoomC: V4(),                // x unused, y: key light lost near the ceiling, z: how strongly the key gathers in pools, w: spacing of those pools
+  uWash: C3(),                 // coloured light thrown over the whole set by effects
 };
 // Light kept for faces: rim and fill from the look, and a soft key beside the camera while people talk.
 export const look = { rim: C3(0.1, 0.1, 0.12), fill: C3(0.05, 0.05, 0.05), key: C3(), keyDir: { value: new THREE.Vector3(-0.55, 0.45, 0.7).normalize() } };
 // detail: full shading; maps: normal maps; pom: 0 off .. 3 full
-export const settings = { detail: true, maps: true, pom: 2, msaa: false };
+export const settings = { detail: true, maps: true, pom: 2, msaa: false, mirror: 0 };
 
 // roughness scale, metalness, normal strength
 const SURF = {
@@ -32,9 +42,46 @@ export const RELIEF = {
   blocks: 0.022, castle: 0.03, flag: 0.012, tiles: 0.003, brick: 0.016, adobe: 0.008, roof: 0.025, slate: 0.012, thatch: 0.02, planks: 0.005,
   deck: 0.006, concrete: 0.003, metal: 0.005, rust: 0.005, iron: 0.015, cracked: 0.01, pale: 0.01, old: 0.025,
 };
-export const hasRelief = n => settings.pom > 0 && n in RELIEF;
+// Relief that reads at a glance on the surfaces this picture leans on.
+Object.assign(RELIEF, { beachsand: 0.006, rock: 0.036, cliff: 0.03, brick: 0.02, blocks: 0.026, metal: 0.008, sand: 0.012, planks: 0.008, pale: 0.016, cracked: 0.014 });
+for (const [n, s] of Object.entries(LIB)) if (s.depth) RELIEF[n] = s.depth;
+// Legacy surfaces retargeted for this film: which maps they wear, how much of their own colour survives (`sat`)
+// and the hue and level they are brought to (`to`, `lift`).
+export const RETARGET = {
+  sand: { tex: 'dune', gain: [0.6, 0.64, 0.7] },
+  beachsand: { tex: 'sand', gain: [1.14, 1.14, 1.14] },
+  metal: { sat: 0.2, to: [0.96, 1, 1.06], lift: 2.1 },
+  wood: { sat: 0.5, to: [1.6, 0.82, 0.42], lift: 1.3 },
+  deck: { sat: 0.6, to: [1.5, 0.86, 0.5], lift: 1.1 },
+  marble: { sat: 0.4, to: [1.06, 1, 0.92], lift: 1.25 },
+  concrete: { sat: 0.4, to: [1, 1, 1], lift: 1 },
+  plaster: { sat: 0.5, to: [1.04, 1, 0.95], lift: 1.5 },
+  leather: { sat: 0.6, to: [1.6, 0.82, 0.5], lift: 1.4 },
+};
+export const mapsOf = n => RETARGET[n]?.tex || texOf(n);
+const lum = a => a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1;
+// Per-channel gain applied to a surface's colour map.
+export function gainOf(n) {
+  n = canon(n); const s = LIB[n];
+  if (s) {
+    const a = ALBEDO[n];
+    // neutral surfaces: the tint is the colour you get. Gaps and cavities keep some of their darkness.
+    const k = s.base !== undefined ? Math.min(2.6, 0.8 / lum(a)) * (s.gain ?? 1) : (s.gain ?? 1);
+    return [k, k, k];
+  }
+  const a = ALBEDO[n]; if (!a) return [1, 1, 1];
+  const R = RETARGET[n];
+  if (R?.tex) return R.gain;
+  const k = Math.min(2.2, Math.max(0.8, Math.sqrt(0.22 / lum(a))));
+  if (!R) return [k, k, k];
+  const l = lum(a);
+  // pull the desaturated mean onto the wanted hue
+  return a.map((c, i) => { const d = l + (c - l) * R.sat; return k * R.lift * (l * R.to[i]) / Math.max(d, 1e-3); });
+}
+export const hasRelief = n => settings.pom > 0 && canon(n) in RELIEF;
 // Surfaces that are built up from measured geometry (edges, curvature).
-export const measured = n => settings.maps && !['glow', 'leaf', 'sail', 'cloth2', 'glass', 'crystal'].includes(n);
+const UNMEASURED = ['glow', 'leaf', 'sail', 'cloth2', 'glass', 'crystal', 'glassClear', 'light', 'neon', 'blink', 'screen', 'scrub', 'drape', 'holo'];
+export const measured = n => settings.maps && !UNMEASURED.includes(canon(n));
 
 export function noiseTexture() {
   if (U.uNoise.value) return U.uNoise.value;
@@ -61,7 +108,7 @@ export function loadLayers() {
 }
 
 const VHEAD = '#include <common>\nvarying vec3 vW; varying float vAO; uniform float uTime; uniform float uWind; uniform vec3 uPlayer;';
-const FHEAD = '#include <common>\nvarying vec3 vW; varying float vAO; uniform float uTime; uniform float uWet; uniform sampler2D uNoise; uniform vec3 uSunV; uniform vec3 uSunC;\nuniform vec3 uBounce; uniform vec3 uRimC; uniform vec4 uPom; uniform vec4 uEnv;';
+const FHEAD = '#include <common>\nvarying vec3 vW; varying float vAO; uniform float uTime; uniform float uWet; uniform sampler2D uNoise; uniform vec3 uSunV; uniform vec3 uSunC;\nuniform vec3 uBounce; uniform vec3 uRimC; uniform vec4 uPom; uniform vec4 uEnv;\nuniform vec4 uRoomA; uniform vec4 uRoomB; uniform vec4 uRoomC; uniform vec3 uWash;';
 
 // Light that has bounced off the ground, and a rim that lifts forms off their background.
 export const BOUNCE = `{
@@ -74,6 +121,20 @@ const RIM = `{
   reflectedLight.indirectSpecular += uRimC * upright * rv * rv * rv * rv * (.35 + .65 * saturate(dot(normal, uSunV) * .5 + .5)) * (.3 + diffuseColor.rgb);
 }`;
 
+// Indoors the key light stands in for many fixtures: it gathers in soft pools and thins out near the ceiling.
+const KEYPOOL = `float keyPool = 1.;
+if (uRoomC.z > 0.) {
+  vec3 lo = vW - uRoomA.xyz, hi = uRoomB.xyz - vW;
+  vec3 inb = step(vec3(-.6), min(lo, hi));
+  float inside = inb.x * inb.y * inb.z;
+  vec2 cell = (vW.xz - (uRoomA.xz + uRoomB.xz) * .5) / uRoomC.w;
+  vec2 f = abs(fract(cell + .5) - .5) * 2.;
+  float pool = 1. - smoothstep(.1, 1.1, length(f));
+  float up = saturate(lo.y / max(uRoomB.y - uRoomA.y, .1));
+  float k = mix(1. - uRoomC.z, 1. + uRoomC.z * .6, pool) * (1. - uRoomC.y * smoothstep(.6, 1., up));
+  keyPool = mix(1., k, inside);
+}
+`;
 // Subsurface scattering: light wraps past the terminator, tinted by what it travelled through, and shines through thin parts.
 export const scatter = (tint, wrap, through) => `
 float sssMask = 1.;
@@ -127,7 +188,8 @@ float pomShade(vec2 uv, float z, vec2 toLight, float n, vec2 dx, vec2 dy){
 }`;
 export const POM_TIERS = [null, { steps: 6, reach: 10, shade: 0, cut: 0 }, { steps: 10, reach: 18, shade: 3, cut: 1 }, { steps: 20, reach: 36, shade: 6, cut: 1 }];
 // Relief deep enough to break the outline of what it covers.
-export const carved = n => hasRelief(n) && !!POM_TIERS[settings.pom].cut && RELIEF[n] >= 0.015;
+const cuts = n => (LIB[n] ? !!LIB[n].cut : RELIEF[n] >= 0.015);
+export const carved = n => hasRelief(n) && !!POM_TIERS[settings.pom].cut && cuts(canon(n));
 export function setRelief(tier) { settings.pom = tier; easeRelief(1); }
 // `k` below 1 trims the cost of relief when frames run slow.
 export function easeRelief(k) {
@@ -168,10 +230,13 @@ export function patch(mat, key, o = {}) {
       .replace('#include <aomap_fragment>', `${o.bare ? '' : BOUNCE + RIM}
         ${o.bare ? '' : 'reflectedLight.indirectSpecular *= mix(1., .45, smoothstep(.6, .95, roughnessFactor) * (1. - metalnessFactor));'}
         reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO; reflectedLight.directDiffuse *= mix(1., vAO, .35);
+        ${o.bare ? '' : 'reflectedLight.indirectDiffuse += material.diffuseColor * uWash * (.6 + .4 * normal.y);'}
         ${o.light || ''}`)
       .replace('#include <opaque_fragment>', (o.out || '') + '\n#include <opaque_fragment>');
+    if (o.radiance) f = f.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + o.radiance);
     if (o.sss) f = f.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + o.sss);
-    if (o.sun) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= ${o.sun};`));
+    const sun = [o.sun, o.bare ? '' : 'keyPool'].filter(Boolean).join(' * ');
+    if (sun) f = f.replace('#include <lights_fragment_begin>', (o.bare ? '' : KEYPOOL) + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= ${sun};`));
     sh.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => key;
@@ -179,11 +244,15 @@ export function patch(mat, key, o = {}) {
 }
 
 const cache = new Map();
-export const isTex = n => n in ALBEDO;
+export const isTex = n => canon(n) in ALBEDO;
+// Every surface name material() knows.
+export const MATERIALS = [...new Set([...Object.keys(ALBEDO), ...Object.keys(FINISH), 'plain', 'glow', 'glass', 'gloss', 'steel', 'chrome', 'crystal', 'leaf', 'cloth2', 'sail', 'glassClear', 'light', 'neon', 'blink', 'screen', 'scrub', 'drape', 'holo'])];
+export { baseOf };
 
 // Surfaces are built for one quality; a change applies from the next scene on.
 export const tierKey = () => `${+settings.detail}${+settings.maps}${settings.pom}`;
 export function material(name) {
+  name = canon(name);
   const k = name + '|' + tierKey();
   if (!cache.has(k)) cache.set(k, make(name).catch(e => { cache.delete(k); throw e; }));
   return cache.get(k);
@@ -196,22 +265,35 @@ const WEATHER = `{
   diffuseColor.rgb *= 1. - uWet*.35;
 }`;
 
+const WEATHER2 = `{
+  float w1 = texture2D(uNoise, vW.xz*.043 + vW.y*.031).r, w2 = texture2D(uNoise, vec2(vW.x+vW.z, vW.y*.25)*.21).g;
+  diffuseColor.rgb *= 1. + (w1 - .5) * .44 * min(uEnv.z, 1.) * uS3.y;
+  diffuseColor.rgb *= 1. + (w2 - .5) * .2 * uS3.y;
+  diffuseColor.rgb *= 1. - uWet*.35;
+}`;
+
 // Layered surfaces (clear coat, sheen) cost more, so lighter settings keep the single layer.
 const layered = (o, more) => (settings.detail ? new THREE.MeshPhysicalMaterial({ ...o, ...more }) : new THREE.MeshStandardMaterial(o));
 
 // The full surface: relief, imperfections, weathering, worn and rounded edges, panel seams.
 // s: { depth, wear, age, flaw, bevel, seam, grain, bump, metal, scan }
 function surface(mat, key, s, hmap) {
-  const tier = hmap ? POM_TIERS[settings.pom] : null, full = settings.detail;
-  const defs = `${tier ? '#define POM' : ''}\n${tier?.cut && s.depth >= 0.015 ? '#define CUT' : ''}\n${full ? '#define FULL' : ''}\n${s.scan ? '#define SCAN' : ''}\n${s.seam ? '#define SEAM' : ''}\n`;
+  const tier = hmap && s.depth > 0 ? POM_TIERS[settings.pom] : null, full = settings.detail;
+  const cut = !!(tier?.cut && (s.cut ?? s.depth >= 0.015)), mask = !!(s.mask && hmap), emit = !!(mask && s.emit);
+  const defs = `${tier ? '#define POM' : ''}\n${cut ? '#define CUT' : ''}\n${full ? '#define FULL' : ''}\n${s.scan ? '#define SCAN' : ''}\n${s.seam ? '#define SEAM' : ''}\n${mask ? '#define MASK' : ''}\n${emit ? '#define EMIT' : ''}\n${s.glint && full ? '#define GLINT' : ''}\n`;
   mat.userData.relief = !!tier;
-  return patch(mat, `${key}${tier ? settings.pom : 0}${tier?.cut && s.depth >= 0.015 ? 'c' : ''}${full ? 'f' : ''}`, {
-    uniforms: { tH: { value: hmap || null }, uKept: { value: s.kept ? 1 : 0 }, uS: V4(s.depth || 0, s.wear, s.age, s.flaw), uS2: V4(s.bevel, s.seam || 1, s.grain || 1, s.bump || 0) },
+  const flags = `${cut ? 'c' : ''}${full ? 'f' : ''}${mask ? 'k' : ''}${emit ? 'e' : ''}${s.glint && full ? 'g' : ''}${s.mirror ? 'M' : ''}`;
+  mat.userData.surf = { key, s, hmap };
+  return patch(mat, `${key}${tier ? settings.pom : 0}${flags}`, {
+    uniforms: { tH: { value: hmap || null }, uKept: { value: s.kept ? 1 : 0 }, uS: V4(s.depth || 0, s.wear, s.age, s.flaw), uS2: V4(s.bevel, s.seam || 1, s.grain || 1, s.bump || 0),
+      uS3: V4(s.sat ?? 1, s.mottle ?? 1, s.emit || 0, s.blink || 0), ...(s.mirror ? MIRROR : {}) },
     vhead: '\nattribute vec4 aEdge; attribute vec4 aSurf; varying vec4 vEdge; varying vec4 vSurf; varying vec3 vO; varying vec3 vON;',
     vbegin: 'vEdge = aEdge; vSurf = aSurf; vO = position; vON = normal;',
     fhead: `\n${defs}
       varying vec4 vEdge; varying vec4 vSurf; varying vec3 vO; varying vec3 vON;
-      uniform sampler2D tH, uWear, uGrain; uniform vec4 uS, uS2; uniform vec3 uDust; uniform float uKept;
+      uniform sampler2D tH, uWear, uGrain; uniform vec4 uS, uS2, uS3; uniform vec3 uDust; uniform float uKept;
+      ${emit ? 'uniform float uGlow;' : ''}
+      ${s.mirror ? MIRROR_HEAD : ''}
       ${tier ? MARCH(tier.steps, tier.shade, 'return textureGrad(tH, p, dx, dy).r;') : ''}`,
     map: `
       vec3 sP = -vViewPosition; float sDist = max(length(sP), 1e-4); vec3 sV = -sP / sDist; vec3 sN = normalize(vNormal);
@@ -262,9 +344,19 @@ function surface(mat, key, s, hmap) {
       }
       #endif
       vec4 scanC = textureGrad(map, sUv, dux, duy);
+      scanC.rgb = mix(vec3(dot(scanC.rgb, vec3(.3, .6, .1))), scanC.rgb, uS3.x);
+      vec3 sMask = vec3(1., 0., 0.);
+      #ifdef MASK
+      sMask = textureGrad(tH, sUv, dux, duy).rgb;
+      #endif
       // kept places show less of the scan's own stains
       if (uEnv.w * uKept > 0.) { vec3 avg = textureLod(map, sUv, 12.).rgb; scanC.rgb = mix(avg, scanC.rgb, .55) * clamp(vec3(.42) / max(avg, vec3(.05)), 1., 2.4); }
+      #ifdef EMIT
+      float sEmit = smoothstep(.12, .5, sMask.b) * sMask.b;
+      diffuseColor.rgb *= mix(scanC.rgb, scanC.rgb / max(diffuse, vec3(.05)), sEmit);
+      #else
       diffuseColor *= scanC;
+      #endif
       #endif
       vec2 wUv = oUv * .45 + vW.xz * .013;
       vec3 wearT = texture2D(uWear, wUv).rgb;
@@ -272,7 +364,8 @@ function surface(mat, key, s, hmap) {
       vec3 grainT = texture2D(uGrain, oUv * uS2.z).rgb;
     `,
     ntap: 'nT = textureGrad(normalMap, sUv, dux, duy).xyz;',
-    color: `${s.scan ? WEATHER : 'diffuseColor.rgb *= .96 + .08 * grainT.b;'}
+    color: `${s.scan ? WEATHER2 : 'diffuseColor.rgb *= .96 + .08 * grainT.b;'}
+      ${emit ? 'diffuseColor.rgb = mix(diffuseColor.rgb, scanC.rgb, sEmit);' : ''}
       vec3 wN = inverseTransformDirection(sN, viewMatrix);
       float age = uS.z * uEnv.z, up = smoothstep(.6, .95, wN.y), side = 1. - smoothstep(.3, .7, abs(wN.y));
       // weathering: rain streaks down walls, grime rising from the ground, dust settling on top
@@ -316,7 +409,14 @@ function surface(mat, key, s, hmap) {
     rough: `roughnessFactor += ((smudge - .45) * .16 + (wearT.r - .45) * .08 + (grainT.b - .5) * .06) * uS.w + scr * .15 + dust * .25 + low * .1 - streak * .08;
       roughnessFactor = mix(roughnessFactor, ${s.metal || s.chip ? '.3' : 'min(1., roughnessFactor + .1)'}, worn);
       roughnessFactor = mix(roughnessFactor, .8, seam);`,
-    metal: s.chip ? 'metalnessFactor = mix(metalnessFactor, .9, worn * .8);' : s.metal ? 'metalnessFactor *= 1. - dust * .6 - grime * .25;' : '',
+    metal: (mask ? 'metalnessFactor = sMask.g;' : '') + (s.chip ? 'metalnessFactor = mix(metalnessFactor, .9, worn * .8);' : s.metal ? 'metalnessFactor *= 1. - dust * .6 - grime * .25;' : ''),
+    emit: emit ? `{
+      float on = 1.;
+      if (uS3.z > 0. && uS3.w > 0.) { vec2 cell = floor(sUv * 24.); float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+        on = h < .55 ? 1. : mix(.15, 1., step(.4, fract(uTime * (.3 + h * 1.7) + h * 7.))); }
+      totalEmissiveRadiance += scanC.rgb * sEmit * uS3.z * uGlow * on;
+      diffuseColor.rgb *= 1. - sEmit * .7;
+    }` : '',
     normal: `
       #ifdef USE_NORMALMAP
       vec3 mapN = vec3((nT.xy*2.-1.)*normalScale, 0.); mapN.z = sqrt(max(1.-dot(mapN.xy,mapN.xy), .05));
@@ -339,26 +439,101 @@ function surface(mat, key, s, hmap) {
         }
       }`,
     sun: tier?.shade ? 'pomLit' : '',
-    light: tier ? 'reflectedLight.indirectDiffuse *= 1. - pomZ * .25; reflectedLight.indirectSpecular *= 1. - pomZ * .4;' : '',
+    light: (tier ? 'reflectedLight.indirectDiffuse *= 1. - pomZ * .25; reflectedLight.indirectSpecular *= 1. - pomZ * .4;' : '') + (s.soft ? 'reflectedLight.directSpecular *= .35;' : '')
+      + `
+#ifdef GLINT
+      { vec3 gc = floor(vW * 180.); float gh = fract(sin(dot(gc, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        vec3 gn = normalize(normal + (fract(gh * vec3(13.1, 71.7, 39.3)) - .5) * 1.2);
+        reflectedLight.directSpecular += uSunC * step(.93, gh) * pow(saturate(dot(reflect(-sV, gn), uSunV)), 60.) * 1.5 * (1. - smoothstep(3., 10., sDist)) * pomLit; }
+      #endif`,
+    radiance: s.mirror ? MIRROR_GLSL : '',
     sss: s.sss,
   });
+}
+
+// A planar reflection laid into glossy floors. The renderer fills these in when a set asks for one.
+export const MIRROR = { tMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirror: V4() }; // x strength, y plane height, z blur
+const MIRROR_HEAD = 'uniform sampler2D tMirror; uniform mat4 uMirrorM; uniform vec4 uMirror;';
+const MIRROR_GLSL = `#if defined( RE_IndirectSpecular )
+if (uMirror.x > 0. && abs(vW.y - uMirror.y) < .06) {
+  vec4 mc = uMirrorM * vec4(vW, 1.); vec2 muv = mc.xy / mc.w;
+  vec3 dn = normal - nonPerturbedNormal; muv += dn.xy * .08;
+  float lod = uMirror.z + roughnessFactor * 9.;
+  vec3 mr = textureLod(tMirror, muv, lod).rgb;
+  float up = smoothstep(.7, .95, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y);
+  float k = uMirror.x * up * (1. - smoothstep(.45, .8, roughnessFactor));
+  radiance = mix(radiance, mr, k);
+  #ifdef USE_CLEARCOAT
+  clearcoatRadiance = mix(clearcoatRadiance, mr, k);
+  #endif
+}
+#endif`;
+
+// The same surface, taking the planar reflection.
+export async function mirrored(name) {
+  const m = await material(name), d = m.userData.surf;
+  if (!d) return m;
+  const c = m.clone(); c.userData = {};
+  return surface(c, d.key, { ...d.s, mirror: true }, d.hmap);
+}
+
+const KIND = {
+  paint: { chip: true, wear: 0.7, age: 0.6, flaw: 0.6, bevel: 0.015, grain: 1.2, bump: 0.03, mottle: 0.5 },
+  metal: { metal: true, wear: 0.8, age: 0.6, flaw: 0.7, bevel: 0.015, grain: 1.5, bump: 0.03, mottle: 0.5 },
+  hard: { wear: 0.4, age: 0.4, flaw: 0.5, bevel: 0.015, grain: 1, bump: 0.04, mottle: 0.35 },
+  wood: { wear: 0.4, age: 0.4, flaw: 0.5, bevel: 0.012, grain: 1, bump: 0.03, mottle: 0.4 },
+  gloss: { wear: 0.2, age: 0.25, flaw: 0.6, bevel: 0.012, grain: 1, bump: 0.015, mottle: 0.2 },
+  soft: { soft: true, wear: 0, age: 0.2, flaw: 0.4, bevel: 0, grain: 1, bump: 0, mottle: 0.4 },
+  stone: { wear: 0.6, age: 0.8, flaw: 0.45, bevel: 0.02, grain: 0.8, bump: 0.1, mottle: 0.8 },
+};
+
+const s0 = L => (L.base === undefined ? [0.15, 0.15, 0.15] : [0.3, 0.3, 0.3]);
+async function libSurface(name, L) {
+  const f = texOf(name), n = L.n ?? 1, K = KIND[L.kind] || KIND.hard;
+  const wantH = settings.maps && (hasRelief(name) || L.mask);
+  const [map, nmap, hmap] = await Promise.all([tex(`gfx/tex/${f}.webp`), settings.maps ? tex(`gfx/tex/${f}_n.webp`, { srgb: false }) : null, wantH ? tex(`gfx/tex/${f}_h.webp`, { srgb: false }) : null]);
+  const o = { vertexColors: true, map, normalMap: nmap, roughness: (L.r ?? 1) * (nmap ? 1 : 0.7), metalness: L.m ?? 0, normalScale: new THREE.Vector2(n, n) };
+  const more = K.soft ? { sheen: L.sheen ?? 0.5, sheenRoughness: L.sheen ? 0.4 : 0.7, sheenColor: new THREE.Color(...(L.sheen ? [0.6, 0.5, 0.5] : s0(L))) }
+    : L.coat ? { clearcoat: L.coat, clearcoatRoughness: 0.18 } : L.aniso ? { anisotropy: L.aniso } : null;
+  const mat = more ? layered(o, more) : new THREE.MeshStandardMaterial(o);
+  mat.color.setRGB(...gainOf(name));
+  if (!settings.maps) {
+    if (!L.emit) return patch(mat, 'lib0');
+    return patch(mat, 'lib0e', { uniforms: { uE: { value: L.emit } }, fhead: '\nuniform float uE; uniform float uGlow;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * smoothstep(.45, .8, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))) * uE * .6 * uGlow;' });
+  }
+  const sss = K.soft ? scatter('1.,.9,.8', 0.4, 0.3) : L.sss ? scatter('1.,.8,.7', 0.25, 0.1) : undefined;
+  const key = 'lib' + (K.chip ? 'p' : K.metal ? 'm' : K.soft ? 's' : L.sss ? 't' : 'h');
+  return surface(mat, key, { ...K, scan: true, depth: L.depth || 0, cut: !!L.cut, mask: !!L.mask, emit: L.emit, blink: L.blink, glint: !!L.glint,
+    wear: L.wear ?? K.wear, age: L.age ?? K.age, flaw: L.flaw ?? K.flaw, mottle: L.glint ? 0.4 : L.flaw ? 0.25 : K.mottle, sss }, hmap);
+}
+
+function finish(name, F) {
+  const o = { vertexColors: true, roughness: F.r, metalness: F.m };
+  const mat = F.coat ? layered(o, { clearcoat: F.coat, clearcoatRoughness: 0.1 }) : new THREE.MeshStandardMaterial(o);
+  if (!settings.maps) return patch(mat, 'fin0');
+  const metal = F.m > 0.5;
+  const key = F.sss ? 'fin' + F.sss : metal ? 'finm' : F.chip ? 'finc' : 'fin';
+  return surface(mat, key, { metal, chip: !!F.chip, wear: F.wear ?? 0.6, age: 0.4, flaw: 0.7, bevel: 0.015, grain: 1.5, bump: F.bump ?? 0.03, seam: F.seam,
+    sss: F.sss === 2 ? scatter('1.,.7,.45', 0.6, 0.8) : F.sss ? scatter('1.,.85,.75', 0.25, 0.1) : undefined });
 }
 
 async function make(name) {
   const base = { vertexColors: true };
   if (settings.maps) await loadLayers();
+  if (LIB[name]) return libSurface(name, LIB[name]);
+  if (FINISH[name]) return finish(name, FINISH[name]);
   if (isTex(name)) {
-    const [r, m, n] = SURF[name] || [1, 0, 1];
-    const [map, nmap, hmap] = await Promise.all([tex(`gfx/tex/${name}.webp`), settings.maps ? tex(`gfx/tex/${name}_n.webp`, { srgb: false }) : null, hasRelief(name) ? tex(`gfx/tex/${name}_h.webp`, { srgb: false }) : null]);
+    const [r, m, n] = SURF[name] || [1, 0, 1], f = mapsOf(name), R = RETARGET[name] || {};
+    const [map, nmap, hmap] = await Promise.all([tex(`gfx/tex/${f}.webp`), settings.maps ? tex(`gfx/tex/${f}_n.webp`, { srgb: false }) : null, hasRelief(name) ? tex(`gfx/tex/${f}_h.webp`, { srgb: false }) : null]);
     // tints are authored against a mid albedo, so lift very dark scans a little
-    const a = ALBEDO[name], l = a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1, k = Math.min(2.2, Math.max(0.8, Math.sqrt(0.22 / l)));
-    const o = { ...base, map, normalMap: nmap, roughness: r * (nmap ? 1 : 0.8), metalness: m, normalScale: new THREE.Vector2(n, n) };
+    const o = { ...base, map, normalMap: nmap, roughness: r * (nmap ? 1 : 0.8), metalness: name === 'metal' ? 0.55 : m, normalScale: new THREE.Vector2(n, n) };
     const soft = name === 'cloth';
     const mat = soft ? layered(o, { sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color(0.5, 0.5, 0.5) }) : new THREE.MeshStandardMaterial(o);
-    mat.color.setScalar(k);
+    mat.color.setRGB(...gainOf(name));
     if (!settings.maps) return patch(mat, 'surf0', { color: WEATHER });
     const smooth = !(name in RELIEF);
     return surface(mat, soft ? 'cloth' : m ? 'scanm' : name === 'marble' || name === 'snow' ? 'scans' : 'scan', {
+      sat: R.sat, glint: name === 'sand', mottle: name === 'sand' ? 0.4 : 1,
       scan: true, kept: ['plaster', 'tiles', 'marble'].includes(name), depth: RELIEF[name] || 0, metal: m > 0, wear: soft ? 0 : m ? 0.8 : 0.6, age: soft ? 0.2 : smooth ? 0.4 : 0.8,
       flaw: smooth ? 0.8 : 0.45, bevel: soft ? 0 : 0.02, grain: 0.8, bump: smooth && !soft ? 0.025 : 0.1,
       sss: soft ? scatter('1.,.9,.8', 0.4, 0.3) : name === 'marble' || name === 'snow' ? scatter('1.,.8,.7', 0.25, 0.1) : undefined,
@@ -373,6 +548,67 @@ async function make(name) {
         color: 'vec3 lamp = diffuseColor.rgb; diffuseColor.rgb = vec3(0.);',
         emit: 'totalEmissiveRadiance = lamp * 4. * uGlow;',
       });
+    }
+    case 'light': // backlit panels and diffusers: softer than glow, brighter at the middle of each face
+      return patch(new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, metalness: 0 }), 'light', {
+        bare: true, fhead: '\nuniform float uGlow;',
+        color: 'vec3 lamp = diffuseColor.rgb; diffuseColor.rgb = lamp * .2;',
+        emit: `{ float fr = saturate(dot(normal, normalize(vViewPosition)));
+          float mott = .9 + .2 * texture2D(uNoise, vW.xy * .8 + vW.z * .6).r;
+          totalEmissiveRadiance = lamp * (.9 + .7 * fr) * mott * uGlow; }` });
+    case 'neon':
+      return patch(new THREE.MeshStandardMaterial({ ...base, roughness: 0.3, metalness: 0 }), 'neon', {
+        bare: true, fhead: '\nuniform float uGlow;',
+        color: 'vec3 lamp = diffuseColor.rgb; diffuseColor.rgb = vec3(0.);',
+        emit: `{ float fr = saturate(dot(normal, normalize(vViewPosition)));
+          totalEmissiveRadiance = mix(lamp, vec3(max(lamp.r, max(lamp.g, lamp.b))), fr * fr * fr * .55) * (2.5 + 4. * fr) * uGlow; }` });
+    case 'blink': // running lights; each place keeps its own rhythm
+      return patch(new THREE.MeshStandardMaterial({ ...base, roughness: 0.4, metalness: 0 }), 'blink', {
+        bare: true, fhead: '\nuniform float uGlow;',
+        color: 'vec3 lamp = diffuseColor.rgb; diffuseColor.rgb = lamp * .1;',
+        emit: `{ vec3 c = floor(vW * 1.7); float h = fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float ph = fract(uTime * (.4 + h * .8) + h * 3.);
+          totalEmissiveRadiance = lamp * (.15 + 4. * smoothstep(0., .05, ph) * smoothstep(.6, .45, ph)) * uGlow; }` });
+    case 'screen': // a lit display with scan lines and drifting readouts
+      return patch(new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, metalness: 0 }), 'screen', {
+        bare: true, fhead: '\nuniform float uGlow;',
+        color: 'vec3 lamp = diffuseColor.rgb; diffuseColor.rgb = vec3(.01);',
+        emit: `{ vec3 wn = abs(inverseTransformDirection(normal, viewMatrix)); vec2 q = wn.y > .7 ? vW.xz : wn.x > wn.z ? vW.zy : vW.xy;
+          float row = floor(q.y * 40.); float h = fract(sin(row * 91.7 + floor(uTime * .7 + fract(row * .37) * 9.)) * 43758.5453);
+          float bar = step(fract(q.x * 1.3 + h), .3 + h * .6) * step(.35, fract(q.y * 40.));
+          float scan = .8 + .2 * sin(q.y * 600.);
+          totalEmissiveRadiance = lamp * (.25 + bar * 1.3 + .3 * texture2D(uNoise, q * .5 + uTime * .02).g) * scan * uGlow; }` });
+    case 'glassClear': { // see-through glazing that still catches reflections
+      const g = patch(new THREE.MeshStandardMaterial({ ...base, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.25, depthWrite: false, envMapIntensity: 1.5, side: THREE.DoubleSide }), 'glassClear', {
+        bare: true,
+        out: `{ float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 4.);
+          float sm = texture2D(uNoise, vW.xy * .7 + vW.z * .5).r;
+          outgoingLight = outgoingLight * .3 + reflectedLight.indirectSpecular * 1.5 + reflectedLight.directSpecular;
+          diffuseColor.a = clamp(.12 + fr * .7 + sm * .08, 0., .95); }` });
+      return g;
+    }
+    case 'holo':
+      return new THREE.ShaderMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uGlow: U.uGlow },
+        vertexShader: 'varying vec3 vC; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vC=color.rgb; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); vY=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*mv; }',
+        fragmentShader: `uniform float uTime, uGlow; varying vec3 vC; varying vec3 vN; varying vec3 vV; varying float vY;
+          void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); float s=.6+.4*sin(vY*160.-uTime*4.); float band=smoothstep(.9,1.,fract(vY*.5-uTime*.4));
+            gl_FragColor=vec4(vC*(.25+f*1.6+band*.8)*s*(.9+.1*sin(uTime*31.))*uGlow,1.); }` });
+    case 'scrub': // dry desert brush: sways a little and lets the sun through
+      return patch(new THREE.MeshStandardMaterial({ ...base, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), 'scrub', {
+        vbegin: `{ vec3 ip = vec3(0.);
+          #ifdef USE_INSTANCING
+          ip = instanceMatrix[3].xyz;
+          #endif
+          float ph = ip.x * .7 + ip.z * .5 + position.x * .9; float k = uWind * .025;
+          transformed.x += sin(uTime * 1.7 + ph) * k + sin(uTime * 5.3 + ph * 3.) * k * .3; transformed.z += cos(uTime * 1.3 + ph) * k * .7; }`,
+        color: 'diffuseColor.rgb *= .75 + .5 * texture2D(uNoise, vW.xz * 3. + vW.y * 2.).b;',
+        light: 'reflectedLight.directSpecular *= .3; reflectedLight.indirectSpecular *= .4;',
+        sss: scatter('1.,.85,.5', 0.5, 0.9) });
+    case 'drape': { // heavy hanging cloth, seen from both sides
+      const [map, nmap] = await Promise.all([tex('gfx/tex/fabric.webp'), settings.maps ? tex('gfx/tex/fabric_n.webp', { srgb: false }) : null]);
+      const mat = layered({ ...base, map, normalMap: nmap, side: THREE.DoubleSide, roughness: nmap ? 1 : 0.9 }, { sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.6, 0.6, 0.6) });
+      mat.color.setScalar(2);
+      return patch(mat, 'drape', { light: 'reflectedLight.directSpecular *= .3;', sss: scatter('1.,.85,.7', 0.5, 0.6) });
     }
     case 'glass': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, metalness: 0.9, envMapIntensity: 1.6 });
     case 'gloss': return hard(layered({ ...base, roughness: settings.detail ? 0.34 : 0.28, metalness: 0.1 }, { clearcoat: 0.6, clearcoatRoughness: 0.14 }), 'gloss', { chip: true, wear: 0.5, age: 0.4, flaw: 0.6, seam: 2, bump: 0.02 });

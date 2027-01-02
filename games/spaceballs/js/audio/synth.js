@@ -32,6 +32,7 @@ export class Synth {
     const T = (dt, f0, f1, d, g, type, o = {}) => this.tone(t + dt, f0 * r, f1 * r, d, g * v, type, { dest, ...o });
     const H = (dt, d, g, type, f0, f1, o = {}) => this.hiss(t + dt, d, g * v, type, f0 * r, (f1 ?? f0) * r, { dest, ...o });
     const arp = (ns, gap = 0.07, g = 0.08) => ns.forEach((m, i) => T(i * gap, hz(m), hz(m), 0.3, g, 'triangle'));
+    name = { saberSwing: 'whoosh', bleep: 'beep', sweep: 'whoosh', creep: 'beep', dink: 'tick', dinkLo: 'tick', tap: 'tick', tapHi: 'tick', cymbal: 'clash', snare: 'thud', stomp: 'thud', clap: 'slap' }[name] || name;
     switch (name) {
       case 'click': case 'button': case 'keypad': case 'switch': case 'tick': T(0, 900, 700, 0.05, 0.08, 'square', { lp: 3000 }); break;
       case 'select': case 'accept': case 'good': arp([76, 83]); break;

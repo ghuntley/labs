@@ -98,3 +98,14 @@ export function cave(B, m, tint, o) {
     surface(B, m, tint, Math.round(W * 3 * q), Math.round(H * 1.4 * q), (u, v) => { const x = (u * 2 - 1) * W, y = v * H - 0.2; return [cx + x, y, z + dir * (bump(x, y, z) + 0.3) * rough * 0.7]; }, { tile: o.tile || 5, flip: !!e, shade, skip: o.skip });
   });
 }
+
+// A pair of sliding leaves, or one leaf that lifts. leaf: model name; w: width of one leaf; lw, lh: the model's own size.
+export const slider = (leaf, w, h, lw = 0.8, lh = 2.6) => async () => {
+  const md = await model(leaf), root = new THREE.Group(), L = [-1, 1].map(s => { const o = instance(md); o.scale.set(w / lw, h / lh, 1); root.add(o); return [o, s]; });
+  const update = (dt, p) => { for (const [o, s] of L) o.position.x = s * (w / 2 + (p.st.open || 0) * w * 0.95); };
+  return { root, update };
+};
+export const lifter = (leaf, rise, o = {}) => async () => {
+  const root = new THREE.Group(), m = instance(await model(leaf)); root.add(m);
+  return { root, update: (dt, p) => { const k = p.st[o.k || 'open'] || 0; if (o.side) m.position.x = k * rise; else m.position.y = k * rise; } };
+};

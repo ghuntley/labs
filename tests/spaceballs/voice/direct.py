@@ -59,7 +59,7 @@ GROUP = {'both': ['barf'], 'pair': ['starr'], 'gang': ['starr', 'vespa', 'dot'],
 
 # Voices that run hot already; their heated lines are directed a notch down.
 EXCITABLE = {'skroob', 'helmet', 'roland', 'schlotkin', 'radar', 'pizzaguy', 'alien'}
-TAME = {'anger': 'irritated', 'outrage': 'indignant', 'panic': 'worried and flustered', 'fear': 'uneasy', 'pain': 'wincing',
+TAME = {'anger': 'irritated', 'outrage': 'offended', 'panic': 'worried and flustered', 'fear': 'uneasy', 'pain': 'wincing',
         'excite': 'eager', 'triumph': 'proud', 'manic': 'gleeful', 'command': 'firm', 'annoy': 'mildly annoyed'}
 
 def spoken(t):
@@ -136,7 +136,7 @@ def job(l, least, salt=0):
         if v in EXCITABLE:
             soft = TAME.get(l['mood'], mild); h, hp = held(say), held(plain)
             calm = T(f'{soft}, conversational', hp)
-            takes = [{'text': T(f'{soft}, {d}' if d else f'{soft}, animated', h)}, {'text': T(f'{mild}, with restraint', h)},
+            takes = [{'text': T(f'{soft}, {d}, with restraint' if d else f'{soft}, with restraint', h)}, {'text': T(f'{mild}, intense but controlled', h)},
                      {'text': calm, 'mild': calm}, {'text': T(f'{soft}, grounded', hp), 'mild': T('animated but conversational', hp)},
                      {'text': T('animated but conversational', hp), 'temp': .8, 'top_p': .8}, {'text': T(f'{soft}, steady voice', hp), 'temp': .8, 'top_p': .8}]
     else:
@@ -149,7 +149,7 @@ def job(l, least, salt=0):
     for i, t in enumerate(takes): t['seed'] = seed + i
     words = len(l['text'].split())
     j = {'id': l['key'], 'voice': v, 'mood': l['mood'], 'want': list(dict.fromkeys([plain, l['text']])), 'words': words, 'aim': aim_for(l), 'takes': takes,
-         'exp': round(.4 + len(plain) / 13.5 + .25 * len(re.findall(r'[.?!;:]', plain)), 2), 'least': max(least, 2) if l.get('beat') or k == 3 or (d and hot) else least, 'top': .9, 'floor': -.1, 'wide': 1}
+         'exp': round(.4 + len(plain) / 13.5 + .25 * len(re.findall(r'[.?!;:]', plain)), 2), 'least': max(least, 2) if l.get('beat') or k == 3 or (hot and (d or l['mood'] in HOT)) else least, 'top': .9, 'floor': -.1, 'wide': 1}
     if hot: j['hot'] = 1; j['top'] = .95
     if whisper: j['soft'] = 1
     if '[' in l['body']: j['extra'] = 1.8

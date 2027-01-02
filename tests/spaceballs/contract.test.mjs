@@ -47,7 +47,6 @@ test('sets are well formed', () => {
 });
 for (const c of CHAPTERS) if (on(c.act)) test(`${c.act}/${c.id} plays through`, async () => {
   const { ch } = await loadChapter(c.id);
-  if (ch.stub) return;
   const ids = new Set();
   for (const s of ch.scenes) { assert.ok(s.id && !ids.has(s.id), `scene id ${s.id}`); ids.add(s.id); assert.ok(s.title, `${s.id} needs a title`); assert.ok(content.sets[s.set], `${s.id} set ${s.set}`); assert.ok(s.src >= c.src[0] - 1 && s.src <= c.src[1] + 1, `${s.id} src ${s.src}`); }
   for (const k of ch.cast || []) assert.ok(V.CAST[k.split(':')[0]], `cast ${k}`);

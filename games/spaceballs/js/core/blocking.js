@@ -132,50 +132,6 @@ export const timing = {
   end(g) { g.prompt = null; },
 };
 
-// Mash to fill a meter while something happens on screen. o: { label, need, decay, onK(g,s,k), onPress(g,s), goalLabel }
-export const pump = {
-  id: 'pump', buttons: { a: 'Go' }, stick: false, hint: 'Keep pressing!',
-  init(g, s, o) { s.k = 0; s.n = 0; g.activity.buttons = { a: o.label || 'Go' }; },
-  update(g, s, dt, I) {
-    const o = s.o, per = 1 / (o.need || 14) * (g.assist ? 1.6 : 1) * Math.sqrt(g.diff.window);
-    if (I.take('a')) { s.k += per; s.n++; if (o.sfx) g.sfx(o.sfx, { vol: 0.5, rate: 0.9 + s.k * 0.4 }); o.onPress?.(g, s, s.n); }
-    else if ((g.o.holdToMash || o.hold) && I.down.a) s.k += dt / (o.holdS || 3);
-    else s.k -= dt * (o.decay ?? 0.08);
-    s.k = clamp(s.k, 0, 1); o.onK?.(g, s, s.k, dt);
-    s.bars = [{ label: o.goalLabel || 'Effort', v: s.k, color: o.color || '#ffc93c' }];
-    if (s.k >= 1 || (o.max && s.t > o.max)) { o.onK?.(g, s, 1, dt); return g.rate(s.t < (o.par || 5) ? 'perfect' : s.t < (o.par || 5) * 2 ? 'good' : 'ok', 2); }
-  },
-  bot(g, s, I, dt) { if ((s.bt = (s.bt || 0) - dt) <= 0) { s.bt = 0.12; I.press('a'); } },
-};
-
-// Look around the sky or a wall and pick out the right spot. o: { from, yaw, pitch, spots:[{yaw,pitch,ok,fn}], fov, range }
-export const scan = {
-  id: 'scan', buttons: { a: 'Look' }, stick: true, hint: 'Look around and pick the right one.',
-  init(g, s, o) {
-    s.from = g.pos(o.from); s.yaw0 = s.yaw = o.yaw || 0; s.pitch0 = s.pitch = o.pitch || 0; s.miss = 0; s.cool = 0.4; s.fov = o.fov || 30;
-    g.activity.buttons = { a: o.label || 'Look' };
-    s.spots = o.spots.map(q => ({ ...q, p: vadd(s.from, dirOf(s.yaw0 + q.yaw, s.pitch0 + q.pitch), o.dist || 100) }));
-    for (const q of s.spots) if (q.prop) q.th = g.prop('spot' + Math.round(q.yaw * 1000) + '_' + Math.round(q.pitch * 1000), { at: q.p, ...q.prop });
-    g.cam.drive(c => { c.pos = { ...s.from }; c.at = vadd(s.from, dirOf(s.yaw, s.pitch), 10); c.fov = s.fov; }, 0.4);
-  },
-  update(g, s, dt, I) {
-    const o = s.o, [rx, ry] = o.range || [0.8, 0.4], sp = (o.speed || 0.6) * dt; s.cool -= dt;
-    s.yaw = clamp(s.yaw - I.x * sp - I.lx, s.yaw0 - rx, s.yaw0 + rx); s.pitch = clamp(s.pitch + I.y * sp - I.ly, s.pitch0 - ry, s.pitch0 + ry);
-    let best = null, bd = o.tol || 0.07, heat = 9;
-    for (const q of s.spots) { const d = Math.hypot(q.yaw + s.yaw0 - s.yaw, q.pitch + s.pitch0 - s.pitch); if (q.ok) heat = Math.min(heat, d); if (d < bd * (g.assist ? 1.5 : 1)) { bd = d; best = q; } }
-    s.reticle = { x: 0, y: 0, lock: !!best };
-    s.marks = s.spots.filter(q => !q.hidden || q === best || s.t > 25).map(q => ({ at: q.p, kind: q.seen ? 'foe' : 'target' }));
-    if (o.meter) s.bars = [{ label: o.meter, v: clamp(1 - heat / 0.6, 0, 1), color: '#60b0ff' }];
-    if (I.take('a') && s.cool <= 0) {
-      s.cool = 0.5;
-      if (best?.ok) { g.sfx('accept'); best.fn?.(g, s); return g.rate(s.miss ? (s.miss < 3 ? 'good' : 'ok') : 'perfect', 2); }
-      s.miss++; g.sfx('deny'); if (best) { best.seen = true; best.fn?.(g, s); }
-      if (o.barks?.miss) g.bark(o.barks.miss); o.onMiss?.(g, s, best);
-    }
-  },
-  bot(g, s, I) { const q = s.spots.find(q => q.ok), dy = q.yaw + s.yaw0 - s.yaw, dp = q.pitch + s.pitch0 - s.pitch; I.x = clamp(-dy * 8, -1, 1); I.y = clamp(dp * 8, -1, 1); if (Math.hypot(dy, dp) < 0.02) I.press('a'); },
-  end(g, s) { if (!s.o.keep) for (const q of s.spots) q.th?.remove(); },
-};
 export const dirOf = (yaw, pitch) => v3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
 
 // Carry things from several places to one. o: { items:[{at,label,model,item}], to, hold, onPick, onDrop }
@@ -209,3 +165,64 @@ export async function flight(g, o) {
   stop(); if (!m.gone) m.remove(); glow.stop();
   return r;
 }
+
+// Height of a craft's origin above the floor when parked.
+export const rideOf = (g, model = 'eagle5') => { const M = g.models[model] || { size: [0, 0, 0] }; return M.ground ? 0 : M.ride ?? M.size[1] / 2; };
+// A craft resting on the ground.
+export function park(g, name, model, at, o = {}) {
+  const m = g.spot(at), { st, ...rest } = o;
+  return g.prop(name, { model, at: [m.x, m.y + rideOf(g, model), m.z], yaw: m.yaw || 0, ...rest, st: { thrust: 0, gear: 1, ...st } });
+}
+// A spot on the ground beside a parked craft's door. out: metres away from the hull; along: toward the nose.
+export function beside(g, ship, out = 1, along = 0, o = {}) {
+  const d = ship.def?.marks?.door || [-1.3, 0, 0], side = (d[0] < 0 ? 1 : -1) * (o.other ? -1 : 1);
+  return g.by(ship, side * (Math.abs(d[0]) + out), d[2] + along, (o.turn ?? 0) + (side > 0 ? -Math.PI / 2 : Math.PI / 2));
+}
+// Keep walkers out of a parked craft's hull.
+export function hull(g, ship) { const d = ship.def?.marks?.door || [-1.3, 0, 0]; return g.world.add({ box: [ship.x, ship.z, Math.abs(d[0]) * 2, ship.size[2] * 0.95], yaw: ship.yaw, y0: -1, y1: 3 }); }
+// Drive one of a set's own effects (warp, plaid, alarm, lights) when the set has them. Returns false otherwise.
+export function setFx(g, k, v = 1) { const p = g.props.get('fx'); if (!p || p.temp || !(k in p.st)) return false; p.set(k, v); return true; }
+// A named shot of the set when it has one, else a fallback.
+export const shotOf = (g, name, alt) => (g.set.shots?.[name] ? name : alt);
+
+// Steer a ground vehicle across open country while its passengers hang on.
+// o: { car, riders, path, speed, rocks, label, goalLabel, onBump }
+export const drive = {
+  id: 'drive', buttons: { a: 'Floor it' }, stick: true, hint: 'Steer around the rocks. Hold to floor it.',
+  init(g, s, o) {
+    s.car = g.thing(o.car); s.riders = (o.riders || []).map(r => g.thing(r));
+    s.path = spline([g.pos(s.car), ...o.path.map(p => g.pos(p))].map(p => [p.x, 0, p.z]));
+    Object.assign(s, { d: 0, x: 0, vx: 0, v: 4, bumps: 0, w: o.width || 7, top: o.speed || 16, jolt: 0 });
+    const n = o.rocks ?? 9; s.rocks = [];
+    for (let i = 0; i < n; i++) {
+      const d = s.path.len * (0.14 + 0.8 * i / n), x = [-0.5, 0.45, 0, -0.2, 0.6, -0.6, 0.2][i % 7] * s.w, p = this.at(g, s, d, x);
+      s.rocks.push({ d, x, p: g.prop('rock' + i, { model: o.rock || 'play/boulder', at: p, yaw: i * 1.7, scale: o.rockScale || 1.6, size: [2, 1.5, 2] }) });
+    }
+    s.car.set('thrust', 1); s.dust = g.emitter('sandBlow', s.car, { off: [0, 0.3, -3], scale: 1.2 }); s.hum = g.loop('engine', 0.4, 0.8);
+    g.cam.drive((c, dt) => { const q = s.car; c.at = q.rel(0, 1.6, 6); const want = q.rel(0, 4.2, -10); want.y = Math.max(want.y, g.world.ground(want.x, want.z) + 1.5); c.pos = s.cp ? vmix(s.cp, want, Math.min(1, (dt || 1) * 6)) : want; s.cp = c.pos; c.fov = 55 + (s.v - s.top) * 0.8; });
+  },
+  at(g, s, d, x) { const F = s.path.frame(clamp(d, 0, s.path.len)), px = F.p.x + F.r.x * x, pz = F.p.z + F.r.z * x; return v3(px, g.world.ground(px, pz), pz); },
+  update(g, s, dt, I) {
+    const o = s.o, c = s.car, boost = I.down.a || I.y > 0.5;
+    s.v += ((s.top * (boost ? 1.45 : 1)) - s.v) * Math.min(1, dt * 1.5);
+    s.d = Math.min(s.path.len, s.d + s.v * dt);
+    s.vx += (I.x * 9 - s.vx) * Math.min(1, dt * 8); s.x = clamp(s.x + s.vx * dt, -s.w, s.w);
+    const F = s.path.frame(s.d), p = this.at(g, s, s.d, s.x), q = this.at(g, s, s.d + 2.5, s.x);
+    s.jolt = Math.max(0, s.jolt - dt * 2);
+    c.x = p.x; c.z = p.z; c.y = p.y + 0.15 + Math.sin(s.t * 9) * 0.05 + Math.sin(s.jolt * 9) * 0.3 * s.jolt;
+    c.yaw = Math.atan2(F.f.x, F.f.z) - s.vx * 0.025; c.pitch = Math.atan2(q.y - p.y, 2.5) * 0.8; c.roll = -s.vx * 0.015;
+    for (const r of s.rocks) if (!r.hit && Math.abs(r.d - s.d) < 2.2 && Math.abs(r.x - s.x) < 2) {
+      r.hit = true; s.bumps++; s.v *= 0.4; s.jolt = 1; g.sfx('crash', { vol: 0.6 }); g.fx('sand', { at: r.p, scale: 2 }); g.shake(0.5); g.rate('miss');
+      for (const a of s.riders) a.do('bump', { upper: true }); o.onBump?.(g, s);
+    }
+    s.hum.set(0.4, 0.6 + s.v / s.top * 0.4);
+    s.bars = [{ label: o.goalLabel || 'Distance', v: s.d / s.path.len, color: '#ffc93c' }];
+    if (s.d >= s.path.len) return g.rate(s.bumps === 0 ? 'perfect' : s.bumps < 3 ? 'good' : 'ok', 2);
+  },
+  bot(g, s, I) {
+    const r = s.rocks.find(r => !r.hit && r.d > s.d - 1 && r.d < s.d + 30);
+    let want = r ? (r.x > 0 ? r.x - 4.5 : r.x + 4.5) : 0; want = clamp(want, -s.w, s.w);
+    I.x = clamp((want - s.x) * 0.8, -1, 1); I.down.a = true;
+  },
+  end(g, s) { for (const r of s.rocks) r.p.remove(); s.dust.stop(); s.hum.stop(); s.car.set('thrust', 0); s.car.pitch = s.car.roll = 0; s.car.y = g.world.ground(s.car.x, s.car.z); },
+};

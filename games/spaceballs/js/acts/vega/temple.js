@@ -31,12 +31,22 @@ const wake = scene('wake', 'Yogurt?', 41, [2680, 2768], 'temple', async g => {
   const all = Object.values(P);
   const yogurt = g.spawn('yogurt', 'yogurt', g.at('statue', 0, 0.5), { visible: false });
   let steam = [], fire = [];
+  gather(g, P, true); ['hero', 'p2', 'p3', 'p4'].forEach((m, i) => all[i].place(g.at(m, 0, -5)));
   await g.cut(async () => {
-    await g.talk('wake', {
+    await g.talk('wake', { upto: 7,
       steam: async () => { g.cam.shot('statue'); g.rumble(2, 0.4); g.sfx('steam'); steam = ['earL', 'earR'].map(k => g.emitter('steam', idol.mark(k), { scale: 2 })); await g.wait(1.8); },
       each: L => { if (L.id === 'wake.2') P.dot.run('hall'); if (L.id === 'wake.4') { P.dot.stop(); P.dot.run('p4'); } },
-      fire: async () => { g.cam.shot('face'); idol.tween({ eyes: 1 }, 0.5); g.sfx('flamer'); g.shake(0.6); fire = ['eyeL', 'eyeR'].map(k => g.emitter('fire', idol.mark(k), { scale: 1.5 })); g.react(all, 'recoil'); await g.wait(1.5); },
     });
+    g.cam.shot('face'); idol.tween({ eyes: 1 }, 0.5); g.sfx('flamer'); g.shake(0.6); fire = ['eyeL', 'eyeR'].map(k => g.emitter('fire', idol.mark(k), { scale: 1.5 })); g.react(all, 'recoil'); await g.wait(1.5);
+  });
+  // The statue puts on a show.
+  g.music('action'); g.take(P.starr);
+  all.slice(1).forEach((a, i) => { a.stop(); a.place([[-4.5, -6], [4.5, -6], [-3.5, -8]][i]); a.face(idol, true); a.pose('cower'); });
+  const eye = g.prop('eyes', { shape: 'none', at: idol.mark('eyeL') });
+  await g.play('dodge', { text: 'Dodge the statue’s fire!', hint: 'Keep out of the marked spots. Dive to escape.', from: eye, n: 6, fx: 'explode', sfx: 'flamer', color: 0xff7020, patterns: ['one', 'line', 'one', 'rain', 'lead', 'cross'], soft: true });
+  await g.cut(async () => {
+    all.forEach(a => a.pose('idle')); gather(g, P, true);
+    await g.talk('wake', { from: 8 });
     g.music('none');
     await g.talk('voice', { away: () => g.cam.shot('statue'), emerge: async () => {
       [...steam, ...fire].forEach(e => e.stop()); idol.tween({ eyes: 0 });

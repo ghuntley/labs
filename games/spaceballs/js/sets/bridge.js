@@ -65,6 +65,7 @@ export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, s
   const sp = S.live('speedo', (c, w, h) => speedo(c, w, h, 0), { px: 768, glow: 1.5 });
   const tvIdle = (c, w, h) => { fill(c, w, h, '#1020a0'); text(c, 'INSERT TAPE', w * 0.1, h * 0.4, w * 0.8, h * 0.2, { f: 'term', fill: '#fff', size: 1.1 }); scan(c, w, h); };
   const tv = S.live('tv', tvIdle, { px: 384 });
+  if (tv.mesh.material) { tv.mesh.userData.idle = tv.mesh.material.map; B.screens.tv = tv.mesh; }
   const tun = warpTunnel(40, 500); tun.position.set(0, 3, 0); B.root.add(tun); S.own(free(tun));
   const RED = new THREE.Color(1, 0.12, 0.08), base = S.real.map(l => ({ i: l.i, c: l.color }));
   let lastA = -1, lastL = -1;

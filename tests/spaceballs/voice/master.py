@@ -176,6 +176,7 @@ def render(arg):
             o = tempo(o, len(o) / len(a)); parts.append((o, int(r.uniform(.01, .05) * SR), .75 if len(others) < 3 else .6))
         if l['who'] == 'crowd': parts += [(shift(a, s), int(r.uniform(.03, .09) * SR), .4) for s in (-2, 1.5)]
         a = mix(parts)
+    if l['voice'] == 'dink': kind = 'room'
     y = master(a, g, kind, seed)
     return l, (encode(y), round(len(y) / SR, 2))
 
@@ -202,3 +203,11 @@ if __name__ == '__main__':
         for n, v in index.items(): f.write(f'{json.dumps(n)}: {json.dumps(v, separators=(",", ":"))},\n')
         f.write('};\n')
     print(f"{len(R)} clips in {len(ch)} packs, {sum(c[1] for c in R.values()) / 60:.1f} minutes")
+    if not os.environ.get('PARTIAL'):
+        with open(os.path.join(HERE, 'takes.jsonl'), 'w') as f:
+            done = set()
+            for l in expand(todo):
+                k = best.get(l['key'])
+                if not k or l['key'] in done: continue
+                done.add(l['key'])
+                f.write(json.dumps({'ch': l['ch'], 'key': l['key'], 'voice': l['voice'], 'prompt': k['text'], 'seed': k.get('i_seed')}) + '\n')
