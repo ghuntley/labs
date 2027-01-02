@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><title>cast studio</title>
+<style>html,body{margin:0;background:#222;overflow:hidden}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+// A neutral studio for inspecting the cast. Driven by shoot.mjs.
+const G = '/games/the-dark-forest/js/';
+const THREE = await import(G + 'gfx/three.js');
+const { settings, U } = await import(G + 'gfx/materials.js');
+const { probe, cfg } = await import(G + 'gfx/assets.js');
+const A = await import(G + 'gfx/actors.js');
+const C = await import(G + 'cast.js');
+const qs = new URLSearchParams(location.search), q = qs.get('q') || 'high';
+settings.level = q; settings.detail = q !== 'min'; cfg.half = q === 'min' || q === 'low';
+const P = A.prepare ? await import(G + 'areas/cast/person.js') : null;
+const canvas = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1;
+r.shadowMap.enabled = q !== 'min'; r.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.03, 60);
+const env = await probe(qs.get('env') || 'studio'); env.mapping = THREE.EquirectangularReflectionMapping;
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(env).texture; scene.environmentIntensity = 0.35;
+scene.background = new THREE.Color(0x34383c);
+const key = new THREE.DirectionalLight(0xfff0e0, 2.6); key.position.set(2.2, 3.2, 2.6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.5, far: 12 }); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02;
+const rim = new THREE.DirectionalLight(0xc8dcff, 1.4); rim.position.set(-2.5, 2.5, -3);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35); fill.position.set(-3, 1, 2);
+scene.add(key, rim, fill);
+A.look.fill.value.setRGB(0.08, 0.08, 0.09); A.look.rim.value.setRGB(0.15, 0.16, 0.18); U.uSunV.value.set(0.6, 0.6, 0.5);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStandardMaterial({ color: 0x4a4c4e, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const size = (w, h) => { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+size(innerWidth, innerHeight);
+await A.loadLips();
+let figs = [];
+
+async function make(id, o, i = 0) {
+  const [name, costume = ''] = id.split(':');
+  const ch = o.ch ?? 10, d = C.dress(name, { ch: { n: ch }, bi: 0, set: '', mode: 'walk' });
+  const body = name.includes('_s') || !d.body || (d.body === 'civ1' && name !== 'civ1') ? name : d.body;
+  const cos = costume || (o.ch !== undefined ? d.costume || '' : '');
+  const def = A.prepare ? await A.prepare(body, cos, !!o.crowd) : await A.loadBody(body);
+  if (o.over && def.cast) { Object.assign(def.rec, o.over); def.sets.clear(); await P.costume(def, cos, !!o.crowd); }
+  const f = new A.Figure(def, { colors: d.colors, idle: o.idle, seed: (o.seed ?? 2) + i, costume: cos, crowd: !!o.crowd, ...(o.o || {}) });
+  scene.add(f.root); f.faceLive = true;
+  if (f.face.p) { f.face.p.holdBlink = o.blink ?? 0; f.face.p.nextMicro = 1e9; }
+  if (o.mood) f.face.force?.(o.mood);
+  const s = { speed: o.speed || 0, pose: o.pose || 'idle', gaze: o.gaze || [0, 0], talk: !!o.talk };
+  if (o.text) { s.line = { t: o.text }; s.talk = true; s.mood = o.mood || 'tell'; }
+  const n = Math.round((o.settle ?? 1) * 30);
+  for (let k = 0; k <= n; k++) { s.at = (o.at || 0) - (n - k) / 30; if (o.pose === 'T') { f.face.update(1 / 30, s); P?.settle(f, 1 / 30, s); } else f.update(1 / 30, s); }
+  if (o.w && f.face.p) f.face.apply(o.w, o.blink || 0);
+  if (o.lod && P && def.cast) P.setLod(f, o.lod);
+  for (const k in o.fx || {}) f[k] = o.fx[k];
+  f.root.updateMatrixWorld(true);
+  return f;
+}
+function look(f, [kind = 'full', yaw = 0.4, zoom = 1, pitch = 0.03]) {
+  const at = b => f.bone(b).getWorldPosition(new THREE.Vector3());
+  const hq = f.bone('head').getWorldQuaternion(new THREE.Quaternion()), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(hq);
+  const eye = f.bone('eyeL') ? at('eyeL').lerp(at('eyeR'), 0.5) : at('head').add(new THREE.Vector3(0, 0.08, 0.09).applyQuaternion(hq));
+  const k = Math.max(0.8, f.height / 1.75);
+  let c, d, a = yaw;
+  if (kind === 'face') { c = eye.clone().add(new THREE.Vector3(0, -0.015, -0.06).multiplyScalar(k).applyQuaternion(hq)); d = 0.72 * k; }
+  else if (kind === 'eyes') { c = eye.clone(); d = 0.3; }
+  else if (kind === 'mouth') { c = eye.clone().add(new THREE.Vector3(0, -0.07, 0).applyQuaternion(hq)); d = 0.36; }
+  else if (kind === 'bust') { c = at('neck').add(new THREE.Vector3(0, 0.0, 0)); d = 1.5 * k; }
+  else if (kind === 'mid') { c = at('chest'); d = 2.5 * k; }
+  else if (kind === 'hand') { c = at('handR'); d = 0.6; }
+  else { c = f.root.position.clone(); c.y += f.height * 0.52; d = Math.max(f.height * 2.1, 2.2); }
+  if (['face', 'eyes', 'mouth'].includes(kind)) a += Math.atan2(fw.x, fw.z);
+  d /= zoom;
+  cam.position.set(c.x + Math.sin(a) * d * Math.cos(pitch), c.y + d * Math.sin(pitch), c.z + Math.cos(a) * d * Math.cos(pitch)); cam.lookAt(c); cam.updateMatrixWorld();
+}
+const clear = () => { for (const f of figs) f.dispose(); figs = []; };
+window.V = {
+  THREE, A, P, scene, cam, r, get figs() { return figs; },
+  // cells: [{ id, cam, mood, w, pose, ... }] drawn into one labelled sheet
+  async sheet(s) {
+    const cells = s.cells.map(c => ({ ...s.each, ...(typeof c === 'string' ? { id: c } : c) })), cols = s.cols || Math.min(6, cells.length), rows = Math.ceil(cells.length / cols);
+    const w = s.w || 320, h = s.h || 320, out = document.createElement('canvas'); out.width = w * cols; out.height = h * rows;
+    const g = out.getContext('2d'), info = {}; size(w, h);
+    for (const [i, c] of cells.entries()) {
+      clear(); const t0 = performance.now();
+      try {
+        const f = await make(c.id, c); figs.push(f); const ms = performance.now() - t0;
+        if (c.js) await new Function('V', 'f', `return (async()=>{${c.js}})()`)(window.V, f);
+        look(f, c.cam || s.cam || ['face', 0.4]); U.uTime.value = c.time ?? 3;
+        r.info.autoReset = false; r.info.reset(); r.render(scene, cam);
+        info[c.label || c.id + (c.mood ? ' ' + c.mood : '')] = { ms: Math.round(ms), calls: r.info.render.calls, ktris: Math.round(r.info.render.triangles / 100) / 10 };
+        g.drawImage(canvas, (i % cols) * w, Math.floor(i / cols) * h);
+      } catch (e) { console.error(c.id, e.stack || e); }
+      const x = (i % cols) * w, y = Math.floor(i / cols) * h, label = c.label || [c.id, c.mood, c.pose].filter(Boolean).join(' ');
+      g.font = '13px sans-serif'; g.fillStyle = '#000'; g.fillText(label, x + 5, y + 16); g.fillStyle = '#ff0'; g.fillText(label, x + 4, y + 15);
+    }
+    clear();
+    return { img: out.toDataURL('image/jpeg', 0.9), info };
+  },
+  ready: true,
+};
+</script></body></html>
