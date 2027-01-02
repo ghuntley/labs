@@ -25,7 +25,10 @@ function glance(c, t, k = 1) {
   const i = Math.floor(t / 2.9), u = smooth(0, 0.6, t - i * 2.9), g = j => (rnd(j * 5.3) - 0.5) * 1.1;
   c.ny += mix(g(i - 1), g(i), u) * k; c.nr += mix(g(i + 20), g(i + 21), u) * 0.25 * k; c.np += mix(g(i + 40), g(i + 41), u) * 0.25 * k;
 }
-function base(c, s) { c.dangle = s.held ? 1 : 0; if (s.seated) c.lean = -0.12; }
+function base(c, s) {
+  c.dangle = s.held ? 1 : 0;
+  if (s.seated) { const h = s.a?.ride?.host?.model; c.lean = s.car || h === 'car_seat' ? -0.22 : -0.1; if (c.lean < -0.2) { c.flx = c.frx = -0.015; } }
+}
 function kick(c, t, f, a) { c.fly += Math.max(0, S(t * f)) * a; c.fry += Math.max(0, -S(t * f)) * a; c.flz += C(t * f) * a * 0.5; c.frz -= C(t * f) * a * 0.5; }
 
 export const CLIPS = {

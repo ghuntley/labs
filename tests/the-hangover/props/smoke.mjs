@@ -57,7 +57,8 @@ try {
       for (const id of [...C.MODELS, 'snapshot']) {
         const t = g.thing('m_' + id, { model: id, at: spot, solid: false }); await step(1);
         const h = c.view.objs.get(t)?.h, s = h && size(h.root); check(s, `${id} missing`);
-        if (s && C.MODEL_SIZE[id]) C.MODEL_SIZE[id].forEach((v, i) => check(Math.abs(s[i] - v) < Math.max(0.12, v * 0.35), `${id} axis ${i} is ${s[i].toFixed(2)}, catalog ${v}`));
+        const tall = { piano: 1, table_round: 1 }; // an open lid, a centrepiece
+        if (s && C.MODEL_SIZE[id]) C.MODEL_SIZE[id].forEach((v, i) => (i === 1 && tall[id]) || check(Math.abs(s[i] - v) < Math.max(0.12, v * 0.35), `${id} axis ${i} is ${s[i].toFixed(2)}, catalog ${v}`));
         t.open = 1; await c.step(1 / 30, 1); t.remove();
         const plain = { id: 'k', model: id, pos: spot, heading: 0, size: [1, 1, 1], state: '', open: 0, data: {}, def: {}, visible: true, speed: 0, steer: 0 };
         const ph = P.create(plain); ph.update(0.016, plain); ph.dispose();
@@ -75,6 +76,10 @@ try {
       check(m.position.y < at[1] + 0.5 && m.position.y > at[1] - 0.2, `debris ended at ${m.position.y - at[1]}`); b.remove();
       const h = P.create({ id: 'sh', model: 'champagne_bottle', pos: spot, data: {}, def: {} }); h.root.position.set(...spot); c.view.root.add(h.root); await c.settle();
       P.shatter(h.root, { vel: [0, 1, 0] }); for (let i = 0; i < 20; i++) P.update(1 / 30, c.view.R.camera, g); await c.step(1 / 30, 1);
+      for (const id of ['wedding_chair', 'chips_pile', 'trash_can', 'balloon']) { const w = P.create({ id: 'sh2', model: id, pos: spot, data: {}, def: {} }); w.root.position.set(...spot); c.view.root.add(w.root); const parts = P.shatter(w.root, { vel: [1, 0, 0] }); if (id === 'wedding_chair') check(parts.length > 2, 'chair did not split'); w.dispose(); }
+      const bt = P.item('beer'); bt.position.set(at[0] + 1, at[1] + 2, at[2]); c.view.root.add(bt); P.debris(bt, { vel: [0, -3, 0], breakAt: 3 });
+      const ball = new T.Mesh(new T.SphereGeometry(0.15), new T.MeshStandardMaterial()); ball.position.set(at[0] - 1, at[1] + 1, at[2]); c.view.root.add(ball); P.debris(ball, { shape: 'ball', vel: [2, 0, 0], knock: true });
+      for (let i = 0; i < 60; i++) P.update(1 / 30, c.view.R.camera, g); check(!bt.visible, 'falling bottle did not break'); await c.step(1 / 30, 1);
       P.decal('scorch', spot, [0, 1, 0]); h.dispose(); P.clear(); await c.step(1 / 30, 1);
     }
     P.trim(); const st = await c.step(1 / 30, 1);

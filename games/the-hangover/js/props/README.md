@@ -20,6 +20,8 @@ Every entry in `VEHICLES`. The view drives them from the thing's fields:
 - `roar` and `swipe` play over `idle`, `sit`, `lie` and `stalk`. `stalk` with no speed is a coiled crouch.
 - A tiger mounted in a car is fitted onto the back seat automatically, curled up across it or sitting up when mounted facing forward.
 - Sockets: `head`, `mouth` (also `R` and `L`), `back`, `chest`.
+- The chicken walks, runs, pecks and flaps. The baby sits with his legs forward, or lets them hang when carried. He reclines in a `car_seat`.
+- Human clip names such as `sneak`, `cheer` or `laugh` map onto creature clips (`CREATURE_ALIAS` in `clips.js`).
 
 ## Hand items
 
@@ -38,14 +40,52 @@ Every entry in `VEHICLES`. The view drives them from the thing's fields:
 
 To lay a `flat` item on a table, turn it -90° about X. Very small items (ring, tooth, single chip) are modelled a little oversize so they read on screen.
 
+## Shared models
+
+Every entry in `MODELS`, plus `snapshot`. Origin at the base centre, front toward +Z. `create` also accepts a hand item or a creature id.
+
+- `open` swings lids (piano, pizza box, flat luggage) and pulls the slot machine lever. `state: 'open'` or `'closed'` overrides the default; the piano lid rests open.
+- An explicit `size` scales the model to that height (`data.stretch` scales each axis). `data.size` is a plain scale factor.
+- `luggage` given a flat size, or `state: 'flat'`, lies open for packing.
+- `balloon` takes `data.color`. Wheels on carts and the stroller turn as they move. The load on `covered_cart` breathes.
+- `blackjack_table` has its dealer at -Z and players at +Z. `craps_table` runs along Z. The piano keyboard faces +Z.
+- Seats for the baby, as mount offsets: `car_seat` `[0, 0.12, 0.02]`, `stroller` `[0, 0.45, 0]`, `high_chair` `[0, 0.55, 0]`. The car seat's harness shows while he is in it.
+
+## Effects
+
+`burst(name, { pos, dir, scale, color })` plays any name in `EFFECTS`. `dir` aims sparks, confetti, exhaust and the like. Things thrown from floor level start a little above it. `spill` leaves a mark.
+
+`loop(name, o)` starts any name in `EMITTERS` and returns `{ set(o), stop() }`. Options: `pos scale color dir`, `follow` (an actor, thing or id) with `off`, and per emitter `radius` (motes, fountain, sprinkler, confetti, haze), `count` (tumbleweed, spotlights), `arc heading` (sprinkler), `style: 'spout'|'ring'` and `water` (fountain). A fountain fits itself to the round solid it stands in. Fixed `heat_haze` and `tumbleweed` loops in a place stay near the camera.
+
+Particles take their light from `R.lightAt`, scale with the tier's `particles` budget and respect `settings.flash` and `settings.motion`.
+
+## Physics
+
+```js
+const b = props.debris(obj, { vel: [2, 3, 0], spin: [0, 4, 0] });
+b.push([0, 2, 0], hitPoint);   // adds velocity, optionally at a world point
+b.remove();
+props.shatter(obj, { vel: [1, 0, 0], at: hitPoint });
+```
+
+`debris(obj, o)` turns any Object3D (or a handle from `create`) into a rigid body that collides with the floor and the place's solids. Options: `vel spin mass bounce friction drag gravity`, `shape` (`box cyl ball`), `size center` to override the measured box, `stuff` (`glass metal wood plastic stone soft paper`), `life` seconds, `sleep` to start at rest, `knock` so walking people and moving cars shove it, `breakAt` (impact speed in m/s that shatters it), `onHit(speed, handle)`, `onKnock`, `restore` (put it back on removal), `keep` (survive `clear`). The handle has `obj pos vel asleep push spin wake remove`.
+
+`shatter(obj, o)` hides the object and breaks it up. Glass, chips, cards and paper burst into small bits; furniture splits into pieces of its own mesh. Options: `vel at force stuff color pieces life keep`. Returns handles of the larger pieces.
+
+`decal(kind, pos, normal, o)` forwards to `R.decal`.
+
 ## Rebuilding
 
-Scripts live in `tests/the-hangover/props/`. They need Blender 5, numpy, scipy, scikit-image and Pillow (`HG_BPY` points at extra Python packages) and `npm i --prefix /tmp/gt @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer`.
+Scripts live in `tests/the-hangover/props/`. They need Blender 5, numpy, scipy, scikit-image and Pillow (`HG_BPY` points at extra Python packages, `HG_SRC` at downloaded sources) and `npm i --prefix /tmp/gt @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer`.
 
 ```
 python3 build_detail.py; python3 build_caratlas.py; python3 build_atlas.py
 blender -b --python build_items.py
+blender -b --python build_models.py
 blender -b --python build_cars.py -- [names]
 blender -b --python tiger.py
+blender -b --python chicken.py
+blender -b --python baby.py
+node --test physics.test.mjs
 node smoke.mjs --q low
 ```

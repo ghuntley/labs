@@ -372,17 +372,25 @@ def _(p): p.circ(.5, .35, .14, (120, 120, 125)); p.circ(.5, .7, .14, (120, 120, 
 
 
 # ---------------------------------------------------------------- models
-@cell('felt_bj', 1024, 512, (22, 92, 58))
+@cell('felt_bj', 1024, 512, (184, 152, 112))
 def _(p):
-    p.grain(.07, 24); k = p.h / p.w
+    # matches the casino's own tables: tan felt, burgundy ink, laid out over 2.4 x 1.3 m
+    p.grain(.06, 24); ink = (122, 20, 32)
     def arc(r, a0, a1, col, w):
-        p.line([(.5 + r * k * math.cos(a), r * math.sin(a)) for a in np.linspace(a0, a1, 60)], col, w)
-    arc(.62, .35, math.pi - .35, GOLD, 6); arc(.74, .35, math.pi - .35, GOLD, 6)
-    p.text(.5, .36, 'BLACKJACK PAYS 3 TO 2', .06, GOLD, 'serifb', fit=.4); p.text(.5, .45, 'Dealer must stand on 17', .035, (230, 225, 200), 'italic', fit=.3)
-    p.text(.5, .68, 'INSURANCE PAYS 2 TO 1', .04, (230, 225, 200), 'serifb', fit=.3)
-    for i in range(7):
-        a = .45 + (math.pi - .9) * i / 6; x, y = .5 + .86 * k * math.cos(a), .86 * math.sin(a); p.circ(x, y, .055, None, GOLD, 6)
-    p.text(.5, .2, 'THE PALACE', .05, (200, 170, 90), 'serif', fit=.2)
+        p.line([(.5 + r * 1.15 / 2.4 * math.cos(a), r / 1.3 * math.sin(a)) for a in np.linspace(a0, a1, 60)], col, w)
+    arc(.62, .25, math.pi - .25, ink, 8); arc(.74, .25, math.pi - .25, ink, 8)
+    def curved(t, r, size, spread):
+        import atlas; f = atlas.font('serifb', size / 1.3 * p.h)
+        for i, ch in enumerate(t):
+            a = math.pi / 2 + (.5 - i / (len(t) - 1)) * spread
+            x, y = (.5 + r * 1.15 / 2.4 * math.cos(a)) * p.w, r / 1.3 * math.sin(a) * p.h
+            g = Image.new('RGBA', (160, 160)); ImageDraw.Draw(g).text((80, 80), ch, font=f, fill=ink, anchor='mm')
+            g = g.rotate(math.degrees(math.pi / 2 - a), Image.BICUBIC); p.im.alpha_composite(g, (int(x - 80), int(y - 80)))
+    curved('BLACKJACK PAYS 3 TO 2', .55, .07, 1.9); curved('INSURANCE PAYS 2 TO 1', .68, .055, 1.7)
+    p.text(.5, .43 / 1.3, 'P', .1, ink, 'serifb')
+    for i in range(5):
+        a = .55 + i * (math.pi - 1.1) / 4; x, y = .5 + math.cos(a) * .98 / 2.4, math.sin(a) * 1.04 / 1.3
+        p.ell(x - .07 / 2.4, y - .07 / 1.3, x + .07 / 2.4, y + .07 / 1.3, None, ink, 7)
 
 
 @cell('felt_craps', 1024, 448, (22, 92, 58))

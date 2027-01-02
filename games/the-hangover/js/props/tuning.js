@@ -36,9 +36,12 @@ export const PT = {
   furShells: [0, 5, 9, 14, 18],
   furFadeM: 14,
 
+  // models
+  glintEverySec: 2.4,
+
   // effects
   maxParticles: 2400,
-  maxChunks: 260,
+  maxMarks: 12,                // decals left by effects
   particleLightEverySec: 0.25,
 
   // physics
