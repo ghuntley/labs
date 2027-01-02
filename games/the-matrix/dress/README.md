@@ -61,7 +61,7 @@ Your settings merge over the table. Lists (`keepOut`, `arenas`, `place`, `avoid`
 `trace.mjs` plays every fight in every chapter with the autopilot and with simulated players, and stores the outline of the floor each encounter covered. That whole floor, a margin of 1.5 to 3 m around it, strips left against walls and any small room it mostly fills stay free of solid clutter and deep wall fittings. Flat litter and decals may remain. `sets.js` adds the bounds some chapters enforce. Declare your own with `arenas: [[-10, -10, 10, 10], {at: 'duel', r: 6}]`. Rerun `trace.mjs` after moving or adding fights.
 
 ### Per object
-`obj.userData.dress = false` keeps dressing off an object, `'skip'` ignores it, `'moving'` treats it as moving. On a material, `userData.dress = {kind: 'brick', decal: false}` or `false`.
+`obj.userData.dress = false` keeps dressing off an object, `'skip'` ignores it, `'moving'` treats it as moving. On an `InstancedMesh` with `frustumCulled = false`, `'props'` says it holds fixed props that the set culls itself; fully filled opaque ones are recognised without it. On a material, `userData.dress = {kind: 'brick', decal: false}` or `false`.
 
 ## Calls
 
@@ -113,7 +113,7 @@ For Blender build scripts, `tests/the-matrix/dress/dresskit.py` offers `bevel be
 
 The set's render triangles are gathered and walkable floor is flooded outward from anchors and recorded play. Wall bases, corners, ledges, table tops, ceilings, kerbs, doorways and stairs are found from that. Decals are cut from the real triangles. Over parallax relief they sink to the mean depth of the surface, and rigid decals avoid deep relief.
 
-Clutter keeps clear of anchors, routes between them, recorded walking and fighting, chase lines in `def.route` and `def.climb`, background crowds, interaction points, doorways, stairs, cover, vault and climb surfaces, props and scripted camera lines. `traces.js` holds those recordings. At runtime an item an actor walks into or a shot looks through is hidden until the beat ends.
+Clutter keeps clear of anchors, routes between them, recorded walking and fighting, chase lines in `def.route` and `def.climb` (one path or several named ones), background crowds, interaction points, doorways, stairs, cover, vault and climb surfaces, props and scripted camera lines. Vehicles and low cover merged into static geometry are recognised by their colliders: nothing is put on them and vehicles take no decals. `traces.js` holds those recordings. At runtime an item an actor walks into or a shot looks through is hidden until the beat ends.
 
 All clutter shares one material: one draw call for shadow casters, one for the rest, plus one per decal atlas in use.
 

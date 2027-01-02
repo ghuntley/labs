@@ -14,7 +14,7 @@ const BLOCK = F.SOLID | F.HIDDEN;
 const WORDED = /text|stencil|sign|poster|flyer|notice|memo|tag|graffiti|bills|arrow|plate|spraymark|roadbox/;
 const SKIP = {};
 // Faces of furniture, speakers and machinery standing free in a room take no fittings or posters.
-const furniture = w => w.block && /generic|metal|painted|plastic|wood|trim/.test(w.kind) && w.len < 3;
+const furniture = w => w.gear || w.block && /generic|metal|painted|plastic|wood|trim/.test(w.kind) && w.len < 3;
 const COMMON = /bag|box|crate|drum|pallet|rubble|brick|cinder|rock|case|greeble|socket|bollard|cone|ac_unit|vent_stack|roof_vent|sandbag|plank|debris|scrap|granite/;
 const ROUND = /bag|drum|bin|can|bucket|plant|tyre|spool|coil|stool|bollard|hydrant|rubble|pot|basket|umbrella|cylinder|vent|granite/;
 
@@ -415,6 +415,7 @@ export class Placer {
     for (const C of r.shuffle(this.L.corners.slice())) {
       if (Z.zone && !Z.zone(C.x + C.dx * 0.4, C.y, C.z + C.dz * 0.4)) continue;
       if (!Z.offRoad(this.L.near(C.x + C.dx * 0.4, C.y, C.z + C.dz * 0.4, 1) || { s: {} })) continue;
+      if (C.a.gear || C.b.gear) continue;
       if (/office|home|hotel/.test(Z.theme.family || '') && (C.h < 1.9 || furniture(C.a) || furniture(C.b))) continue;
       if (!r.chance(layer.rate * Z.k.clutter * Z.room)) continue;
       for (let t = 0; t < 4; t++) {
@@ -433,7 +434,7 @@ export class Placer {
     const mix = resolveMix(layer.mix, propIds, this.avoidP); if (!mix.length) return;
     const home = /office|home|hotel/.test(Z.theme.family || '');
     // indoors things go against real walls, not in front of cabinets and sofas
-    const walls = Z.walls.filter(w => w.len > 0.6 && w.h > (home ? 1.9 : 0.5) && !(home && (furniture(w) || w.kind === 'cloth')) && this.L.regions[w.nodes[0].region].area > 2.5); if (!walls.length) return;
+    const walls = Z.walls.filter(w => w.len > 0.6 && w.h > (home ? 1.9 : 0.5) && !w.gear && !(home && (furniture(w) || w.kind === 'cloth')) && this.L.regions[w.nodes[0].region].area > 2.5); if (!walls.length) return;
     const want = r.count(layer.rate * Z.wallLen / 10 * Z.k.clutter * Z.room);
     // candidate spots along the walls where something could stand
     const spots = [];
@@ -865,7 +866,7 @@ export class Placer {
     along('mid', D.mid, tall, (w, mix, r, l) => onWall(w, mix, r, l, l.h?.[0] ?? 0.9, l.h?.[1] ?? 2.1));
     along('upper', D.upper, tall, (w, mix, r, l) => onWall(w, mix, r, l, 2, 9));
     along('base', D.base, walls.filter(w => w.h > 1.2 || (w.len > 3 && !/wood|generic|metal/.test(w.kind))), (w, mix, r, l) => onWall(w, mix, r, l, 0.15, 0.45));
-    along('edge', D.edge, Z.walls.filter(w => w.len > 1.2 && w.h > 0.4), (w, mix, r, l) => {
+    along('edge', D.edge, Z.walls.filter(w => w.len > 1.2 && w.h > 0.4 && !w.gear), (w, mix, r, l) => {
       const d = pick(mix, r, w.nodes[0].s.kind); if (!d || d === SKIP) return d;
       const sc = r.range(0.8, 1.3) * (l.scale || 1), u = r.range(0.3, Math.max(0.31, w.len - 0.3));
       if (d.anchor === 'top') return this.decal(d, w.at(u, 0.01), r, { n: [0, 1, 0], up: [-w.nx, 0, -w.nz], scale: sc, w: Math.min(d.size[0] * sc, w.len + 0.5), h: d.size[1] * sc, opacity: op(l, r), zone: Z.zone, anchor: 'top', cover: 0.35 });

@@ -1,5 +1,6 @@
 // Where clutter must not go. Marks floor cells and keeps volumes and sight lines for 3D tests. Pure.
 import { K } from './layout.js';
+import { F } from './soup.js';
 import { TUNE } from './tuning.js';
 import { hullDist, hullBox, hullArea, arenasOf } from './arena.js';
 import { areaBox, vec, segBox, boxHit, boxDist, dist, clamp } from './util.js';
@@ -118,6 +119,12 @@ export class Safety {
       this.spots.push({ c: [p[0], p[1] - 0.5, p[2]], r: 0.6, h: 1.5, what: 'clutter' });
     }
     for (const c of src.colliders || []) this.collider(c);
+    // the space an object fills stays taken even where its geometry is missing or sparse
+    for (const { c } of src.things || []) {
+      const ex = Math.abs(c.cos) * c.hx + Math.abs(c.sin) * c.hz, ez = Math.abs(c.sin) * c.hx + Math.abs(c.cos) * c.hz;
+      const square = c.type === 'box' && (Math.abs(c.cos) > 0.99 || Math.abs(c.sin) > 0.99), k2 = square ? 1 : 0.75;
+      this.vols.push({ box: [c.x - ex * k2 + 0.05, c.y0 + 0.05, c.z - ez * k2 + 0.05, c.x + ex * k2 - 0.05, c.y1 + 0.3, c.z + ez * k2 - 0.05], pad: 0, what: 'clutter' });
+    }
     for (const p of src.props || []) {
       if (!p.box) continue;
       const b = p.box, big = (b[3] - b[0]) * (b[5] - b[2]) > 400; if (big) continue;
@@ -341,4 +348,37 @@ export function gridPath(L, a, b, limit = 20000) {
     }
   }
   return null;
+}
+
+// What a collider stands for when it is an object in the set rather than part of the building.
+// 'vehicle' for car, van and lorry shapes in metal, 'cover' for low cover and things to vault.
+export function thingOf(c) {
+  if (c.off || c.type === 'ramp' || c.src?.clip || c.walk === false) return null;
+  const a = Math.min(c.hx, c.hz) * 2, b = Math.max(c.hx, c.hz) * 2, h = c.y1 - c.y0;
+  if (/(^|[_-])(car|van|bus|truck|lorry|taxi|vehicle|heli)\d*($|[_-])/i.test(c.id || '') || c.tag === 'vehicle') return 'vehicle';
+  if (c.type === 'box' && c.mat === 'metal' && a >= 1.5 && a <= 2.8 && b >= 3.4 && b <= 14 && b / a > 1.8 && h >= 1.1 && h <= 4.2) return 'vehicle';
+  if ((c.tag === 'cover' || c.tag === 'vault') && h <= 2.6 && b <= 8 && a >= 0.25) return 'cover';
+  return null;
+}
+
+// Geometry merged into the set's static mesh is told apart by the colliders around it. Nothing is
+// put on top of such objects, their sides are not walls, and vehicles take no decals.
+export function markThings(soup, colliders) {
+  const P = soup.P, out = [];
+  for (const c of colliders || []) {
+    const kind = thingOf(c); if (!kind) continue;
+    out.push({ c, kind });
+    const pad = kind === 'vehicle' ? 0.3 : 0.15, up = kind === 'vehicle' ? 0.6 : 1.5, R = c.rad + pad;
+    soup.each(c.x - R, c.y0, c.z - R, c.x + R, c.y1 + up, c.z + R, t => {
+      const o = t * 9;
+      if (Math.max(P[o + 1], P[o + 4], P[o + 7]) < c.y0 + 0.08) return; // the ground beneath
+      for (let k = 0; k < 9; k += 3) {
+        const x = P[o + k] - c.x, y = P[o + k + 1], z = P[o + k + 2] - c.z;
+        if (y < c.y0 - 0.3 || y > c.y1 + up) return;
+        if (c.type === 'cyl' ? Math.hypot(x, z) > c.r + pad : Math.abs(x * c.cos - z * c.sin) > c.hx + pad || Math.abs(x * c.sin + z * c.cos) > c.hz + pad) return;
+      }
+      soup.flags[t] = (soup.flags[t] | F.THING | F.NOSTAND) & (kind === 'vehicle' ? ~F.DECAL : ~0);
+    }, F.SOLID);
+  }
+  return out;
 }

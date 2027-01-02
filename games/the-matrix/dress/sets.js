@@ -71,10 +71,11 @@ export const SETS = {
   'fin-city': false,
   sewer: false,
   'fin-street': { theme: 'street', density: 1, corridor: 1.2, arenas: [[5.5, -61.5, 14.5, -48], [25.8, -91, 32.2, -75]],
-    zones: [{ area: [2, -100, 16, -26], theme: 'market', density: 1, share: 0.3 }, { area: [7, -26, 34, -13], theme: 'alley', density: 0.7, share: 0.1 }, { area: [16, -100, 34, -70], theme: 'alley', density: 0.9, share: 0.2 }],
+    // the market fills x 3..17 between its stalls; covered passages lead in from the avenue and out to the yard
+    zones: [{ area: [2.5, -97, 17.3, -26], theme: 'market', density: 1, share: 0.3 }, { area: [6.5, -26, 13.5, -12.5], theme: 'alley', density: 0.7, share: 0.1 }, { area: [17.3, -98, 33, -72], theme: 'alley', density: 0.9, share: 0.2 }],
     lanes: [lane([6.8, Y, -30], [6.8, Y, -93], 1.6), lane([13.2, Y, -30], [13.2, Y, -93], 1.6), lane([8.5, Y, -28], [11.5, Y, -38], 4), lane([8.5, Y, -75], [11.5, Y, -93], 5), lane([8, Y, -53], [12, Y, -56.5], 3),
       lane([6, Y, -31], [6, Y, -92], 0.4), lane([14, Y, -31], [14, Y, -78], 0.4),
-      lane([-70, Y, 8.6], [60, Y, 8.6], 1), lane([-40, Y, 10.6], [55, Y, 10.6], 1.2), lane([-70, Y, -10], [60, Y, -10], 2.4), lane([-36, Y, 9.6], [-12, Y, 9.6], 2.6), lane([-14, Y, -9.6], [16, Y, -9.6], 2.6), lane([26, Y, 9.6], [50, Y, 9.6], 2.6)] },
+      lane([-70, Y, 8.6], [60, Y, 8.6], 1), lane([-40, Y, 10.6], [55, Y, 10.6], 1.2), lane([-70, Y, -10], [60, Y, -10], 2.4), lane([-36, Y, 9.6], [-12, Y, 9.6], 2.6), lane([-14, Y, -9.6], [16, Y, -9.6], 2.6), lane([26, Y, 9.6], [50, Y, 9.6], 2.6), lane([-14, 0, -6.5], [-14, 0, 6.5], 3.5), lane([30, 0, -6.5], [30, 0, 6.5], 3.5)] },
   'fin-subway': { theme: 'subway', density: 1, arenas: [[-5.2, -0.3, -31, 4.2, 2, 34], [4, -1.5, -42, 7.4, 0, 40]],
     keepOut: [{ box: [-5.3, 0, -6.4, -4.2, 3.2, -3.2], what: 'all' }, { box: [-5.3, 0, 14.8, -4.2, 3.4, 18.2], what: 'all' }] },
   'fin-tenement': { theme: 'tenement', density: 0.9, avoid: ['carrier_bag'], outside: { theme: 'alley', density: 0.6 },

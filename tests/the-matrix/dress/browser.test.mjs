@@ -152,6 +152,24 @@ test('trim releases shared resources', { skip }, async () => {
   assert.ok(r.held > 0); assert.deepEqual(r.after.held, []); assert.equal(r.after.texMB, 0);
 });
 
+test('the default table keeps off cars and stalls without the owner\'s settings', { skip: skip || (process.env.MX_SETS === 'none' && 'skipped'), timeout: 180000 }, async () => {
+  await H.open('dress=debug');
+  const r = await run(async () => {
+    const T = window.__TRAILER__, V = T.V, D = V.dress, apply = D.apply;
+    D.apply = (ctx, s) => { const base = ctx.g.env.sets[ctx.def.id]; base.env = { ...base.env, dress: undefined }; ctx.def = { ...ctx.def, env: { ...ctx.def.env, dress: undefined } }; return apply(ctx, s); };
+    await T.sandbox('fin-street', { cast: '' });
+    D.apply = apply;
+    const { safe, L } = V.dressed.debug, S = L.soup;
+    const over = p => safe.things.some(({ c }) => { const x = p[0] - c.x, z = p[2] - c.z; return Math.abs(x * c.cos - z * c.sin) < c.hx && Math.abs(x * c.sin + z * c.cos) < c.hz && p[1] > c.y0 + 0.1 && p[1] < c.y1 + 1; });
+    const stall = T.app.g.setDef.colliders.find(c => c.tag === 'cover' && c.mat === 'wood' && c.box[0] > 14);
+    const hit = S.below(stall.box[0], 4, stall.box[2], 4);
+    return { things: safe.things.length, keep: V.dressed.config.keepOut.length, bad: V.dressed.items.filter(i => !i.owner && over(i.isDecal ? i.c : i.pivot)).map(i => i.id || i.d.id), stall: hit ? hit.y : 0, n: V.dressed.items.length };
+  });
+  assert.equal(r.keep, 0); assert.ok(r.things > 20 && r.n > 50);
+  assert.ok(r.stall > 0.6, 'stall geometry was collected');
+  assert.deepEqual(r.bad, []);
+});
+
 test('every set dresses within budget', { skip: skip || (process.env.MX_SETS === 'none' && 'skipped'), timeout: 1800000 }, async t => {
   const sets = pickSets(await allSets(), process.env.MX_SETS);
   const bad = [], seen = []; let n = 0, dressed = 0;

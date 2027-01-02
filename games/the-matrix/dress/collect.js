@@ -53,6 +53,21 @@ export function worldBox(o) {
   return b.isEmpty() ? null : [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z];
 }
 
+const PLAIN = /^(position|normal|uv|uv1|uv2|uv3|color|tangent|_.*)$/;
+// Repeated props that a set culls or swaps by distance itself. Before the first frame such a mesh
+// still holds every placement. Pools for effects, crowds and traffic do not look like this.
+export function culledProps(n) {
+  const u = n.userData || {}, g = n.geometry, m = [].concat(n.material)[0];
+  if (!n.isInstancedMesh || !n.visible || !m || u.noGI || u.noAO || u.tick || u.update || m.transparent || m.isMeshBasicMaterial || m.isShaderMaterial) return false;
+  if (u.dress === 'props') return n.count > 0;
+  if (!n.count || n.count !== n.instanceMatrix.count || n.count > 1000) return false;
+  if (!Object.keys(g.attributes).every(k => PLAIN.test(k))) return false;
+  if (!g.boundingBox) g.computeBoundingBox();
+  g.boundingBox.getSize(_v);
+  const big = Math.max(_v.x, _v.y, _v.z), small = Math.min(_v.x, _v.y, _v.z);
+  return big >= 0.3 && big <= 12 && small > 0.02;
+}
+
 const matcher = list => {
   const L = [].concat(list || []).filter(Boolean);
   if (!L.length) return () => false;
@@ -98,15 +113,16 @@ export function collect(root, o = {}) {
       if (!g.boundingBox) g.computeBoundingBox();
       const mats = [].concat(n.material);
       const m0 = mats[0];
-      const usable = m0 && !m0.isShaderMaterial && !(n.frustumCulled === false && (n.isInstancedMesh || u.noGI || m0.transparent));
+      const culled = n.frustumCulled === false && n.isInstancedMesh && vis && !owner && culledProps(n);
+      const usable = m0 && !m0.isShaderMaterial && (culled || !(n.frustumCulled === false && (n.isInstancedMesh || u.noGI || m0.transparent)));
       if (usable && !(g.morphAttributes?.position?.length)) {
         const cnt = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
         if (n.isInstancedMesh) {
-          if (!n.boundingBox) n.computeBoundingBox();
+          if (!n.boundingBox || culled) n.computeBoundingBox();
           if (_b.copy(n.boundingBox).applyMatrix4(n.matrixWorld).intersectsBox(_box)) {
             const car = /car|bus|taxi|truck|traffic|vehicle/i.test(n.name + (u.inst || ''));
             let own = owner;
-            if (car && !own) { own = { id: n.name, kind: 'node', obj: n, moving: false, vehicle: true, index: owners.push(null) - 1, node: true }; owners[own.index] = own; }
+            if ((car || culled) && !own) { own = { id: n.name, kind: 'node', obj: n, moving: false, vehicle: true, index: owners.push(null) - 1, node: true }; owners[own.index] = own; }
             for (let i = 0; i < Math.min(n.count, 2000); i++) {
               n.getMatrixAt(i, _i); _m.multiplyMatrices(n.matrixWorld, _i);
               if (!_b.copy(g.boundingBox).applyMatrix4(_m).intersectsBox(_box)) continue;
@@ -171,6 +187,7 @@ export function collect(root, o = {}) {
           r.flags &= ~F.DECAL;
           if (it.owner.moving || it.owner.off || it.owner.vehicle || !o.onProps) r.flags |= F.NOSTAND;
           if (it.owner.moving) r.flags |= F.MOVING;
+          if (it.owner.vehicle) r.flags |= F.THING;
         }
         if (!it.vis) { r.flags = (r.flags & F.SOLID) ? F.HIDDEN | F.MOVING : 0; }
       }

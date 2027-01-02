@@ -12,6 +12,7 @@ export const F = {
   DOUBLE: 128,
   NOSTAND: 256, // nothing may stand on it
   HIDDEN: 512,  // currently hidden, may appear
+  THING: 1024,  // a vehicle, stall or other object standing in the set: never a wall
 };
 
 export class Soup {

@@ -6,7 +6,7 @@ import * as THREE from '../../../games/the-matrix/vendor/three.module.min.js';
 import geo from '../../../games/the-matrix/dress/geo.js';
 import { MeshBuilder, triangulate, PROFILES } from '../../../games/the-matrix/dress/mesh.js';
 import { kitBatch, decalBatch, setShown } from '../../../games/the-matrix/dress/batch.js';
-import { collect, crowds, eachPerson } from '../../../games/the-matrix/dress/collect.js';
+import { collect, crowds, eachPerson, culledProps } from '../../../games/the-matrix/dress/collect.js';
 import { F } from '../../../games/the-matrix/dress/soup.js';
 import { frame, quad } from '../../../games/the-matrix/dress/project.js';
 import { DECALS } from '../../../games/the-matrix/dress/catalog.js';
@@ -151,4 +151,21 @@ test('collection sorts fixed, moving, hidden and ignored geometry', () => {
   assert.equal(C.props[0].id, 'crate');
   const seen = []; eachPerson(crowds(root), (x, y, z) => seen.push([x, y, z]));
   assert.deepEqual(seen, [[0, 0, 0], [4, 0, 4]]);
+});
+
+test('props a set culls by distance are still collected', () => {
+  const root = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ name: 'wood' });
+  const make = (name, n, cap = n, size = 2) => {
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(size, size, size), mat, cap); m.name = name; m.count = n; m.frustumCulled = false;
+    for (let i = 0; i < cap; i++) m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i * 4 - 6, 1, 0));
+    root.add(m); return m;
+  };
+  const stall = make('inst_stall0', 3), far = make('inst_stall0_far', 3); far.visible = false; far.userData.noGI = true;
+  const pool = make('chips', 2, 50), traffic = make('t', 3); traffic.userData.tick = () => {};
+  const tiny = make('beads', 3, 3, 0.03);
+  assert.deepEqual([stall, far, pool, traffic, tiny].map(culledProps), [true, false, false, false, false]);
+  const { soup } = collect(root, { box: [-20, -5, -20, 20, 10, 20] });
+  assert.equal(soup.n, 36);
+  const hit = soup.below(-2, 5, 0, 10);
+  assert.ok(hit && soup.flags[hit.t] & F.THING && soup.flags[hit.t] & F.NOSTAND && !(soup.flags[hit.t] & F.DECAL));
 });

@@ -12,7 +12,7 @@ import { PAGES, DECALS, PROPS, CELLS, KIT, DECAL_GROUPS, decalIds, propIds, pars
 import { THEMES, STYLES } from '../../../games/the-matrix/dress/themes.js';
 import { SETS as TABLE, guessTheme } from '../../../games/the-matrix/dress/sets.js';
 import { resolve, merge, themeName, LAYERS, DECAL_LAYERS } from '../../../games/the-matrix/dress/config.js';
-import { keepOut, NO_SOLID } from '../../../games/the-matrix/dress/safety.js';
+import { keepOut, NO_SOLID, thingOf } from '../../../games/the-matrix/dress/safety.js';
 import { classify, reliefDepth, suits, kindByName } from '../../../games/the-matrix/dress/surface.js';
 import { frame, project, snap } from '../../../games/the-matrix/dress/project.js';
 import { hull, hullDist, hullArea, arenasOf, mergeArenas } from '../../../games/the-matrix/dress/arena.js';
@@ -20,6 +20,8 @@ import { encodeInts, encodeArena, decodeInts, decodeTrace } from '../../../games
 import { TRACES } from '../../../games/the-matrix/dress/traces.js';
 import { rng, areaBox, segBox, boxHit, dot } from '../../../games/the-matrix/dress/util.js';
 import { SETS } from '../../../games/the-matrix/core/registry.js';
+import { World } from '../../../games/the-matrix/core/world.js';
+import { pathsOf } from '../../../games/the-matrix/dress/plan.js';
 
 const GAME = pathResolve(import.meta.dirname, '../../../games/the-matrix');
 const mid = b => [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
@@ -203,6 +205,9 @@ test('surfaces are classified and relief is read', () => {
   assert.equal(classify(m({ isShaderMaterial: true })).flags, 0);
   assert.equal(classify(m({ userData: { mx: { id: 'brick', kind: 'std', avg: [0.3, 0.2, 0.1] } } })).kind, 'brick');
   assert.equal(classify(m({ userData: { dress: { kind: 'wood' } } })).kind, 'wood');
+  const fin = (name, kind) => classify(m({ name, userData: { finish: { kind } } })).kind;
+  assert.equal(fin('tx_marble', 'stone'), 'polished'); assert.equal(fin('tx_carpet', 'fabric'), 'carpet'); assert.equal(fin('tx_asphalt', 'ground'), 'asphalt');
+  assert.equal(fin('tx_pavers', 'concrete'), 'paving'); assert.equal(fin('tx_floor', 'concrete'), 'concrete'); assert.equal(fin('tx_wood', 'metal'), 'metal');
   assert.ok(!(classify(m({ userData: { dress: false } })).flags & F.DECAL));
   assert.equal(reliefDepth(m({ normalMap: {}, userData: { pom: { depth: 0.03 } } })), 0.03);
   assert.equal(reliefDepth(m({ userData: { pom: { depth: 0.03 } } })), 0);
@@ -451,6 +456,37 @@ test('streets get kerb furniture and road marks', () => {
 });
 
 // ------------------------------------------------------------------ hand placement
+test('parked cars and stalls merged into the set take no dressing', () => {
+  const car = { box: [0, 0.7, 3, 1.8, 1.4, 4.6], yaw: Math.PI / 2, mat: 'metal' }, van = { box: [10, 1.5, 4, 2.5, 3, 9], yaw: Math.PI / 2, mat: 'metal' };
+  const stall = { box: [-8, 0.7, -5.5, 3, 1.1, 1.6], mat: 'wood', tag: 'cover' }, unseen = { box: [8, 0.7, -5.5, 3, 1.1, 1.6], mat: 'wood', tag: 'cover' };
+  const cols = new World({ colliders: [car, van, stall, { box: [0, 2, 0, 0.8, 4, 0.8], tag: 'cover' }, { box: [0, 1, 0, 2, 2, 5], mat: 'concrete' }] }).cols;
+  assert.deepEqual(cols.map(thingOf), ['vehicle', 'vehicle', 'cover', null, null]);
+  const S = street({ dress: { theme: { from: 'street', top: { rate: 5, mix: 'cup bottle', max: 50 }, base: { rate: 6, mix: 'box_m' }, wall: { rate: 6, list: [['wall_vent', 1, 1.2, 2]] } }, density: 2, routes: false } });
+  const body = surf(S.soup, 'painted');
+  for (const c of [car, van, stall]) { const [x, y, z, w, h, d] = c.box, [ex, ez] = c.yaw ? [d / 2, w / 2] : [w / 2, d / 2]; S.soup.box(x - ex, y - h / 2, z - ez, x + ex, y + h / 2, z + ez, body); }
+  S.def.colliders = [car, van, stall, unseen];
+  const r = run(S);
+  assert.equal(r.safe.things.length, 4);
+  assert.ok(r.props.length > 3 && r.decals.length > 3);
+  const inside = (p, c, pad = 0) => { const [x, y, z, w, h, d] = c.box, [ex, ez] = c.yaw ? [d / 2, w / 2] : [w / 2, d / 2]; return Math.abs(p[0] - x) < ex + pad && Math.abs(p[2] - z) < ez + pad && p[1] > y - h / 2 + 0.1; };
+  for (const c of S.def.colliders) {
+    for (const p of r.props) assert.ok(!inside(mid(p.box), c), `${p.id} on an object`);
+    for (const w of r.L.walls) assert.ok(!inside([w.x, w.y + 0.5, w.z], c, 0.05), 'an object read as a wall');
+  }
+  for (const d of r.decals) assert.ok(!inside(d.c, car, 0.05) && !inside(d.c, van, 0.05), `${d.d.id} on a vehicle`);
+});
+
+test('the market zone covers both rows of stalls and named routes are followed', () => {
+  const def = SETS['fin-street'], zone = TABLE['fin-street'].zones.find(z => z.theme === 'market'), b = areaBox(zone.area);
+  const stalls = def.colliders.filter(c => c.tag === 'cover' && c.mat === 'wood' && c.box[0] < 20);
+  assert.ok(stalls.length > 10);
+  for (const c of stalls) for (const x of [c.box[0] - 0.95, c.box[0] + 0.95]) assert.ok(x > b[0] && x < b[3] && c.box[2] > b[2] && c.box[2] < b[5], `stall at ${c.box[0]},${c.box[2]}`);
+  for (const x of [3, 17]) assert.ok(x > b[0] && x < b[3]);
+  assert.ok(pathsOf(def).length >= 3);
+  assert.equal(pathsOf({ route: [[0, 0, 0], [1, 0, 0]], climb: [[0, 0, 0], [0, 1, 0]] }).length, 2);
+  assert.equal(pathsOf({}).length, 0);
+});
+
 test('hand placement snaps, strips, scatters and builds runs', () => {
   const place = [
     { decal: 'poster1', pos: [-3, 1.6, -5.9], normal: '+z' },

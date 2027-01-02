@@ -50,6 +50,14 @@ const NAMES = [
 const BY_SURF = { concrete: 'concrete', brick: 'brick', plaster: 'plaster', stone: 'stone', wood: 'wood', metal: 'metal', tile: 'tile', carpet: 'carpet', fabric: 'cloth', paper: 'paper', dirt: 'ground', glass: 'glass', water: 'glass', flesh: 'none' };
 const BY_FINISH = { stone: 'stone', concrete: 'concrete', brick: 'brick', plaster: 'plaster', wood: 'wood', metal: 'metal', painted: 'painted', tile: 'tile', fabric: 'cloth', leather: 'cloth', plastic: 'plastic', glass: 'glass', ground: 'ground', organic: 'cloth' };
 
+// A finish kind is coarse. Where the material's name says something finer within it, use that.
+const FINER = { stone: 'polished paving rock facade', concrete: 'paving roof asphalt polished facade', ground: 'asphalt paving roof', plaster: 'paper facade',
+  cloth: 'carpet grate', plastic: 'lino', metal: 'grate trim', painted: 'grate', brick: 'facade', tile: 'polished', glass: 'facade', wood: 'facade' };
+function refine(coarse, named) {
+  if (!coarse) return named;
+  return named && FINER[coarse]?.split(' ').includes(named) ? named : coarse;
+}
+
 // Relief depth in millimetres of library materials, used when the relief module cannot say.
 const RELIEF = { concrete: 4, concrete_dark: 5, concrete_rough: 8, asphalt: 7, asphalt_wet: 7, pavement: 12, brick: 16, brick_dark: 20, brick_painted: 14, plaster: 3, plaster_peeling: 10, plaster_dirty: 4, wallpaper_old: 4, ceiling_tile: 10, carpet: 4, carpet_dirty: 4, wood_floor: 5, wood_worn: 10, tatami: 8, stone_tile: 10, tile_white: 5, tile_green: 5, tile_dirty: 5, tile_check: 4, metal_dark: 6, metal_rust: 5, metal_grate: 12, metal_diamond: 3, corrugated: 18, roof_tar: 12, roof_gravel: 20, curtain: 25, rock: 45, dirt: 25, scorched: 20, organic: 30, flesh_pod: 10, foliage: 25 };
 
@@ -110,7 +118,7 @@ export function classify(m, o = {}) {
     const fin = parse(u.finish);
     let kind = (u.kind === 'd' ? 'mark' : null) || (u.kind === 'glass' || u.kind === 'glassd' || u.kind === 'mirror' || u.kind === 'water' || u.kind === 'puddle' ? 'glass' : null)
       || (u.kind === 'e' || u.kind === 'void' || u.glow === true ? 'glow' : null)
-      || (fin && BY_FINISH[fin.kind]) || kindByName(u.tex || name) || BY_SURF[u.surface] || null;
+      || refine(fin && BY_FINISH[fin.kind], kindByName(u.tex || name)) || BY_SURF[u.surface] || null;
     if (u.kind === 'water' || u.kind === 'puddle' || /puddle|water/.test(name)) r.water = true;
     const e = m.emissive, ei = (m.emissiveIntensity ?? 1) * (e ? e.r + e.g + e.b : 0);
     if (m.isMeshBasicMaterial) kind = kind === 'mark' ? 'mark' : 'glow';

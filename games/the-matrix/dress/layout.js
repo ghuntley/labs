@@ -230,6 +230,7 @@ function findWalls(L) {
       let lo = soup.ray(n.x, n.y + 0.3, n.z, dx, 0, dz, reachP + 0.4), mid = soup.ray(n.x, n.y + 1.1, n.z, dx, 0, dz, reachP + 0.4), hi = soup.ray(n.x, n.y + 1.9, n.z, dx, 0, dz, reachP + 0.6);
       const h = mid || lo || hi;
       if (!h) { n.k |= K.EDGE; continue; }
+      if (h.flags & F.THING) continue;
       if (Math.abs(h.n[1]) > 0.35) continue;
       const l = Math.hypot(h.n[0], h.n[2]); if (l < 0.5) continue;
       const nx = h.n[0] / l, nz = h.n[2] / l;
@@ -366,8 +367,14 @@ function makeWall(L, run) {
   // a free-standing block, such as a speaker stack or a cabinet, has floor or air close behind it
   const mid = P((u0 + u1) / 2, -1.6, 1.2), back = L.find(mid[0], y, mid[2], 0.5);
   const block = !!back && len < 3.5 && !soup.ray(mid[0], mid[1], mid[2], nx, 0, nz, 0.3);
+  // racks and consoles: a short face that stops below the ceiling and carries indicator lights
+  let gear = false;
+  if (len < 5 && height > 1 && height < 2.7 && run[0].n.ceil - y > height + 0.4 && /metal|painted|generic|plastic|glow|trim/.test(s.kind)) {
+    const q = P((u0 + u1) / 2, 0, height / 2 + 0.2);
+    gear = !!soup.overlaps(q[0], q[1], q[2], tx, tz, len / 2, Math.max(0.2, height / 2 - 0.2), 0.2, F.GLOW);
+  }
   const w = {
-    id: 0, nx, nz, tx, tz, off, solid, block, front: front - off, u0, len, y, h: height, x: c[0], z: c[2], s, kind: s.kind, yaw: Math.atan2(nx, nz),
+    id: 0, nx, nz, tx, tz, off, solid, block, gear, front: front - off, u0, len, y, h: height, x: c[0], z: c[2], s, kind: s.kind, yaw: Math.atan2(nx, nz),
     tall: height >= TUNE.minWallM, nodes: run.map(h => h.n), ends: [null, null], indoor: run[0].n.ceil - y < 12,
     at: (u, d = 0, h = 0) => P(u0 + u, d, h),
     hit: (u, h, tol) => onWall(u0 + u, h, tol),

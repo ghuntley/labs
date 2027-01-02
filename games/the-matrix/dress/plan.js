@@ -1,7 +1,7 @@
 // The whole placement pipeline over a triangle soup, free of rendering. Pure.
 import { analyse } from './layout.js';
 import { themeOf, editTheme } from './config.js';
-import { Safety } from './safety.js';
+import { Safety, markThings } from './safety.js';
 import { Placer, manualDecal, manualProp, manualScatter, manualRun } from './place.js';
 import { pickDecal, pickProp } from './catalog.js';
 import { areaBox, inBox, vec, rng, hash, clamp, propBox } from './util.js';
@@ -107,6 +107,7 @@ export function plan(src) {
   const t0 = now(), times = {};
   const auto = (cfg.recipe && (cfg.k.clutter > 0 || cfg.k.decals > 0)) || cfg.zones.length > 0;
   const seeds = src.seeds || seedsFor(def, trace, cfg);
+  const things = auto && cfg.collide !== false ? markThings(soup, src.colliders || src.world?.cols) : [];
   const L = auto ? analyse(soup, { box: src.box, seeds, reach: cfg.reach ?? lv.reachM, maxCells: lv.cells, cell: cfg.cell, world: cfg.collide === false ? null : src.world })
     : analyse(soup, { box: src.box, seeds: [], maxCells: 1 });
   times.analyse = now() - t0;
@@ -115,7 +116,8 @@ export function plan(src) {
   const broken = new Set(), sources = [];
   for (const [id, p] of Object.entries(def.props || {})) if (p && p.breakable && p.pos && p.size) { broken.add(id); sources.push(propBox(p)); }
   for (const s of arr(cfg.sources)) { const p = resolvePos(s, def.anchors); if (p) sources.push([p[0] - 0.3, p[1], p[2] - 0.3, p[0] + 0.3, p[1] + 2, p[2] + 0.3]); }
-  if (auto) safe.gather({ aftermath: cfg.aftermath, broken,  anchors: def.anchors, colliders: src.colliders || src.world?.cols || [], props: src.props || [], trace: cfg.traces === false ? null : trace, keepOut: cfg.keepOut, emitters: def.emitters, routes: cfg.routes, adapt: cfg.adapt, people: src.people, lanes: cfg.lanes, arenas: cfg.arenas, wide: cfg.corridor, paths: [def.route, def.climb].filter(Array.isArray) });
+  if (auto) safe.gather({ aftermath: cfg.aftermath, broken, things,  anchors: def.anchors, colliders: src.colliders || src.world?.cols || [], props: src.props || [], trace: cfg.traces === false ? null : trace, keepOut: cfg.keepOut, emitters: def.emitters, routes: cfg.routes, adapt: cfg.adapt, people: src.people, lanes: cfg.lanes, arenas: cfg.arenas, wide: cfg.corridor, paths: pathsOf(def) });
+  safe.things = things;
   times.safety = now() - t0 - times.analyse;
   const P = new Placer({ L, safety: safe, level: lv, seed: cfg.seed, cfg, wet: src.wet || 0, budget: cfg.budget ? Math.min(cfg.budget, lv.tris * 1.5) : lv.tris, maxDecals: cfg.maxDecals ?? lv.decals });
   P.sources = sources;
@@ -159,6 +161,15 @@ export function plan(src) {
   }
   times.place = now() - t0 - times.analyse - times.safety;
   return { L, safe, P, made, times };
+}
+// Chase and climb lines a set declares, as one list of points or several named ones.
+export function pathsOf(def) {
+  const out = [];
+  for (const r of [def.route, def.routes, def.climb]) {
+    if (!r || typeof r !== 'object') continue;
+    for (const p of Array.isArray(r) ? (Array.isArray(r[0]?.[0]) ? r : [r]) : Object.values(r)) if (Array.isArray(p) && p.length > 1) out.push(p);
+  }
+  return out;
 }
 const INDOOR = new Set(['office', 'home', 'hotel']), OPEN = /asphalt|paving|roof|ground/;
 function outsideOf(L, cfg) {
