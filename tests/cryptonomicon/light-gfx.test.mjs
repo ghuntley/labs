@@ -36,3 +36,28 @@ test('a wall shadows a lamp and a lit wall colours the light it returns', () => 
 test('fittings throw more light down than up', () => {
   assert.equal(spread(-1, 0), 1); assert.ok(spread(1, 1) > 1.2 && spread(-1, 1) < 0.3);
 });
+
+test('the cut-away mountain carves only what has been dug', async () => {
+  const { Tunnel, CELL } = await import('../../games/cryptonomicon/core/games/tunnel.js');
+  const { Section, K, FRONT, DEEP, faceGrid, carve, wet } = await import('../../games/cryptonomicon/js/gfx/light/section.js');
+  for (const arg of ['survey', 'incline', 'dam', 'traps', 'secret', 'chambers', 'escape', 'melt']) {
+    const m = new Tunnel({ mode: 'tunnel', kind: 'dig', arg, seed: 9 }), S = new Section(m), G = carve(S, faceGrid(S, 4));
+    assert.ok(G.P.every(Number.isFinite) && G.N.every(Number.isFinite), arg);
+    for (let n = 0; n < 12 && !m.over; n++) { m.solve(); m.touch(); }
+    S.sync(); carve(S, G);
+    for (let i = 0; i < m.g.length; i++) {
+      const x = S.cx(i), y = S.cy(i); assert.equal(S.cell(x, y), i);
+      if (S.kind[i]) assert.ok(S.z(x, y) < FRONT - DEEP * 0.6, `${arg} hollow ${i}`);
+      else if ([CELL.SOFT, CELL.ROCK, CELL.HARD].includes(m.g[i])) assert.ok(Math.abs(S.z(x, y) - FRONT) < 0.2, `${arg} solid ${i}`);
+      if (m.g[i] === CELL.WATER && m.seen[i]) assert.ok(S.dist(x, y, wet) < 0);
+      if (!m.seen[i]) assert.equal(S.kind[i], K.NONE);
+    }
+    // every column of ground reaches its skyline
+    for (let c = 0; c < m.W; c++) assert.ok(Math.abs(S.ground(c - m.W / 2 + 0.5) - S.top[c]) < 0.2, arg);
+    const w = S.weights(3); assert.equal(w.length, m.W * m.H * 36);
+    assert.ok(S.glow().every(v => v >= 0));
+  }
+  const m = new Tunnel({ mode: 'tunnel', kind: 'dig', arg: 'incline', seed: 9 }), S = new Section(m);
+  assert.ok(S.lake > S.top[0] && S.wetL && !S.wetR);
+  assert.equal(S.sync(), false); m.solve(); assert.equal(S.sync(), true);
+});
