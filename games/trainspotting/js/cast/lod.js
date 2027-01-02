@@ -128,7 +128,8 @@ export function* merge(THREE, parts) {
       const h = A.hollow, keep = []; for (let t = 0; t < idx.length; t += 3) if (!h.getX(idx[t])) keep.push(idx[t], idx[t + 1], idx[t + 2]);
       idx = keep;
     }
-    if (slot === 2) { const k = Math.ceil(idx.length / 3 / 700); if (k > 1) idx = thin(idx, n, k); }
+    if (p.keep) { /* already as light as it gets */ }
+    else if (slot === 2) { const k = Math.ceil(idx.length / 3 / 700); if (k > 1) idx = thin(idx, n, k); }
     else idx = yield* simplifying(pos, idx, Math.max(60, Math.round(idx.length / 3 * (SHARE[p.kind] || 0.3))));
     list.push({ p, A, idx, slot, n });
   }
