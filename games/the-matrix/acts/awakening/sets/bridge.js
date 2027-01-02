@@ -26,6 +26,6 @@ export default {
     bug: { kind: 'bug', pos: [0, -5, 0], size: [0.05, 0.05, 0.2], visible: false, mat: 'metal' },
   },
   emitters: [{ fx: 'rain', intensity: 1.2 }],
-  env: { interior: false, sky: 'rain', wet: 1, rain: 1, fog: 0.014, vol: { density: 0.012, lights: 0.8 }, fill: { key: 0.25, rim: 0.6 }, charLimit: 0.7, giBox: [-12, -1, -30, 12, 14, 60] },
+  env: { interior: false, finish: { imperfect: 1, weather: 1.2, wear: 1.1, damp: 1, dust: 0.3 }, hdri: 'rain', grounding: 1.2, sky: 'rain', wet: 1, rain: 1, fog: 0.014, vol: { density: 0.012, lights: 0.8 }, fill: { key: 0.25, rim: 0.6 }, charLimit: 0.7, giBox: [-12, -1, -30, 12, 14, 60] },
   layout: { seats: SEATS, arch: { w: 14, h: 6.5, spring: 2.5, z0: -16, z1: 16 }, lamps: [26, 46], road: [200, 0, 0], loop: 120, loopLamps: [-45, -15, 15, 45] },
 };

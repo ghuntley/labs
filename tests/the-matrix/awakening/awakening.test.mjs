@@ -132,6 +132,18 @@ test('coyote time and jump buffering forgive mistimed presses', async () => {
   assert.ok(r.vy > 0, 'early press is buffered');
 });
 
+test('a free jump shows a take-off, an airborne pose and a landing', async () => {
+  const g = await sandbox(roofs), a = g.spawn('x', 'trinity', [0, 0, -10]);
+  const r = new Runner(g, a, { leaps: false }); r.reset([0, 0, -10, 0]);
+  a.anim('land'); r.step(DT, 0, 0, true);
+  assert.equal(a.act?.clip, 'jump_start'); assert.equal(a.base, 'fall');
+  while (!r.grounded) { assert.equal(a.base, 'fall'); r.step(DT, 0, 0, false); }
+  assert.equal(a.act?.clip, 'land'); assert.equal(a.base, 'idle');
+  r.reset([0, 0, -1, 0]); while (r.grounded) r.step(DT, 0, 1, false);
+  for (let t = 0; t < A.fallPoseDelaySec + 2 * DT; t += DT) r.step(DT, 0, 1, false);
+  assert.equal(a.base, 'fall', 'stepping off an edge falls promptly');
+});
+
 test('the rooftop route can be run without sprinting or falling', async () => {
   const g = await sandbox(); await g.stage('awk-roofs'); await g.advance(1);
   const R = route([...ROUTE.slice(0, 16), [4, 0, 132]]), a = g.spawn('x', 'trinity', R.at(0).pos);

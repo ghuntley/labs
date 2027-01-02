@@ -102,7 +102,7 @@ def books(b, w, mats, h=0.26, d=0.18):
     while x < w / 2 - 0.05:
         t = b.rnd(0.02, 0.06); hh = h * b.rnd(0.75, 1.05)
         if b.rnd() < 0.06: x += 0.08; continue
-        b.on(b.r.choice(mats), x + t / 2, 0, b.rnd(-0.01, 0.01), t * 0.96, hh, d); x += t
+        b.on(b.r.choice(mats), x + t / 2, 0, b.rnd(-0.01, 0.01), t * 0.96, hh, d, -1); x += t
 
 
 def book_mats():
@@ -305,7 +305,7 @@ def rubble(b, mat, n, spread, s=0.15):
     for i in range(n):
         k = s * b.rnd(0.4, 1.4)
         with b.at(b.rnd(-spread, spread), k * 0.3, b.rnd(-spread, spread), b.rnd(0, 6), b.rnd(-0.5, 0.5), b.rnd(-0.5, 0.5)):
-            b.box(mat, 0, 0, 0, k * 1.6, k * 0.7, k)
+            b.box(mat, 0, 0, 0, k * 1.6, k * 0.7, k, -1)
 
 
 def ac_unit(b, P, w=1.6, h=1.1, d=1.2, body=None):

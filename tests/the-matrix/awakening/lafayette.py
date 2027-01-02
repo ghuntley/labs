@@ -3,6 +3,7 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import props as pr
+import clutter as cl
 
 H = 4.2
 WINS = [-3.0, 0.0, 3.0]; WW, WS, WT = 1.5, 0.55, 3.5
@@ -12,10 +13,12 @@ VITALS = (11.0, 2.0, -2.3)
 
 
 def mats():
-    return dict(wall=M('damask', tex=tex('damask'), rough=0.85), trim=PAINT('trim_old', '#c8c0a8'), trim2=PAINT('trim_dark', '#8a8068'),
+    wax = M('candle', '#cfc6a8', 0.6, finish=dict(kind='organic', sss=0.6))
+    return dict(wall=SURF('damask', 'damask', '#f4f2ee', finish=dict(weather=0.6)), trim=PAINT('trim_old', '#c8c0a8'), trim2=PAINT('trim_dark', '#8a8068'),
+                dado=PAINT('dado', '#8a8068', 'panelling'), wax=wax,
                 gilt=L('brass', 'gilt', rough=0.45), plaster=L('plaster_dirty'), peel=L('plaster_peeling'), ceil=L('plaster_dirty', 'ceil', tint='#8a8474'),
                 floor=L('wood_floor', 'parquet', tint='#8a7058', rough=0.4), wood=L('wood_dark'), marble=L('marble_dark'), soot=M('soot', '#0a0908', 1),
-                drape=CLOTH('drape', '#6e5a44'), lace=M('lace', '#9a9480', 0.9, alpha=0.35, double=True),
+                drape=CLOTH('drape', '#6a5641', 'velvet'),
                 leather=L('leather_red'), glass=L('glass_dirty'))
 
 
@@ -51,7 +54,7 @@ def boiserie(b, T, Lw, h, holes=(), rich=True):
     for a, c in spans:
         if c - a < 0.05: continue
         b.sweep(T['trim'], SKIRT, [(a, 0, 0), (c, 0, 0)])
-        b.bx(T['trim2'], a, 0.3, 0, c, 1.0, 0.012)
+        b.bx(T['dado'], a, 0.3, 0, c, 1.0, 0.012, skip='z')
         b.sweep(T['trim'], RAIL, [(a, 1.0, 0), (c, 1.0, 0)])
         n = max(1, round((c - a) / 1.3)); pw = (c - a) / n
         if pw < 0.5: continue
@@ -67,6 +70,20 @@ def boiserie(b, T, Lw, h, holes=(), rich=True):
                     for yy in (1.25, top): b.box(T['gilt'], x + sx * (pw / 2 - 0.16), yy, 0.03, 0.08, 0.08, 0.03, 0.01)
 
 
+def wear(b, Lw, h, holes, n):
+    """Damp, cracks and scuffs on the clear stretches of a wall."""
+    import random
+    R = random.Random(int(Lw * 100) + len(b.g.v))
+    done = 0
+    for _ in range(n * 8):
+        if done >= n: break
+        s = R.uniform(0.8, 1.5); x = R.uniform(s / 2 + 0.1, Lw - s / 2 - 0.1)
+        if any(abs(x - c) < w / 2 + s / 2 + 0.1 for c, w, *_ in holes): continue
+        k = ['damp', 'crack', 'dirt', 'crack2', 'drip'][done % 5]; done += 1
+        if k == 'dirt': decal(b, k, x, 0.65, 0.014, s, 0.65)
+        else: decal(b, k, x, R.uniform(1.9, h - 1.3), 0.005, s, s * (1.4 if k == 'drip' else 1), roll=0 if k == 'drip' else R.uniform(-0.6, 0.6))
+
+
 def casing(b, T, w, h, grand=True):
     b.frame(T['trim'], w, h, 0.14, 0.05, bottom=False); b.frame(T['gilt'], w + 0.1, h + 0.05, 0.015, 0.06, bottom=False, bev=0)
     if grand:
@@ -80,7 +97,7 @@ def sconce(b, T, x, y, glow):
         b.box(T['gilt'], 0, 0, 0.015, 0.1, 0.3, 0.03, 0.01)
         for s in (-1, 1):
             b.tube(T['gilt'], [(0, -0.05, 0.02), (s * 0.08, -0.12, 0.12), (s * 0.16, -0.05, 0.16), (s * 0.17, 0.05, 0.16)], 0.012, 6)
-            b.cyl(T['gilt'], s * 0.17, 0.05, 0.16, 0.035, 0.02, 8); b.cyl(M('candle', '#cfc6a8', 0.6), s * 0.17, 0.07, 0.16, 0.014, 0.1, 6)
+            b.cyl(T['gilt'], s * 0.17, 0.05, 0.16, 0.035, 0.02, 8); b.cyl(T['wax'], s * 0.17, 0.07, 0.16, 0.014, 0.1, 6)
             b.ball(glow, s * 0.17, 0.2, 0.16, 0.022, 8, 1.6)
 
 
@@ -94,7 +111,7 @@ def chandelier(b, T, glow, drop=1.0):
             for i in range(n):
                 a = i * 2 * PI / n + ring * 0.3; c, s = math.cos(a), math.sin(a)
                 b.tube(T['gilt'], [(c * 0.08, yy - 0.1, s * 0.08), (c * R * 0.6, yy - 0.2, s * R * 0.6), (c * R, yy - 0.08, s * R), (c * R, yy, s * R)], 0.012, 5)
-                b.cyl(T['gilt'], c * R, yy, s * R, 0.04, 0.02, 8); b.cyl(M('candle', '#cfc6a8', 0.6), c * R, yy + 0.02, s * R, 0.014, 0.1, 6)
+                b.cyl(T['gilt'], c * R, yy, s * R, 0.04, 0.02, 8); b.cyl(T['wax'], c * R, yy + 0.02, s * R, 0.014, 0.1, 6)
                 b.ball(glow, c * R, yy + 0.15, s * R, 0.022, 6, 1.6)
                 a2 = a + 2 * PI / n
                 for k in range(1, 6):
@@ -157,6 +174,7 @@ def fireplace(b, T):
     for s in (-1, 0, 1): b.ball(T['gilt'], s * 0.15, 1.15, 0.48, 0.05, 8, 1, 0.4)
     b.bx(Mb, -1.25, 1.3, 0, 1.25, 1.38, 0.62, 0.015); b.bx(W, -1.18, 1.24, 0, 1.18, 1.3, 0.55, 0.02)
     b.bx(T['soot'], -0.6, 0.04, 0, 0.6, 0.95, 0.05)
+    decal(b, 'soot', 0, 1.12, 0.452, 1.1, 0.3)
     for i in range(7): b.rod(L('metal_dark'), (-0.4 + i * 0.133, 0.08, 0.3), (-0.4 + i * 0.133, 0.3, 0.36), 0.012)
     b.rod(L('metal_dark'), (-0.45, 0.25, 0.35), (0.45, 0.25, 0.35), 0.015)
     for i in range(3): b.rod(T['soot'], (-0.3, 0.12 + i * 0.03, 0.12 + i * 0.07), (0.3, 0.14, 0.15 + i * 0.05), 0.05, 7, True)
@@ -168,9 +186,9 @@ def fireplace(b, T):
     b.slab(T['gilt'], [(-0.6, 3.3), (0.6, 3.3), (0.3, 3.45), (0, 3.6), (-0.3, 3.45)], 0.02, 0.1)
     for s in (-1, 1):
         b.lathe(T['gilt'], [(0.001, 0), (0.06, 0), (0.02, 0.05), (0.015, 0.25), (0.04, 0.3), (0.001, 0.31)], s * 0.8, 1.38, 0.35, 10)
-        b.cyl(M('candle', '#cfc6a8', 0.6), s * 0.8, 1.68, 0.35, 0.015, 0.15, 6)
+        b.cyl(T['wax'], s * 0.8, 1.68, 0.35, 0.015, 0.15, 6)
     b.box(W, 0, 1.52, 0.3, 0.3, 0.28, 0.14, 0.02)
-    with b.at(0, 1.53, 0.37, rx=PI / 2): b.cyl(M('candle', '#cfc6a8', 0.6), 0, 0, 0, 0.09, 0.01, 16)
+    with b.at(0, 1.53, 0.37, rx=PI / 2): b.cyl(T['wax'], 0, 0, 0, 0.09, 0.01, 16)
 
 
 def tall_window(b, T):
@@ -199,7 +217,7 @@ def double_door(b, T, P, name, w, h):
 
 
 def main_room():
-    b = B(13); T = mats(); P = pr.pal(); glow = E('candle', '#ffc27a', 6)
+    b = B(13, micro=0.006, least=0.07); T = mats(); P = pr.pal(); glow = E('candle', '#ffc27a', 6)
     x0, z0, x1, z1 = -5, -4, 5, 4
     sides = {'n': ((x0, z0), (x1, z0), [(c - x0, WW, WS, WT) for c in WINS]), 'e': ((x1, z0), (x1, z1), [(1 - z0, 1.2, 0, 2.6)]),
              's': ((x1, z1), (x0, z1), [(x1 + 3, 1.3, 0, 2.7)]), 'w': ((x0, z1), (x0, z0), [])}
@@ -223,7 +241,10 @@ def main_room():
             if k == 'e':
                 sconce(b, T, 3.6, 2.1, glow); sconce(b, T, 6.6, 2.1, glow)
                 with b.at(1.9, 2.2, 0): b.panel(PAPER(), 0, 0, 0.04, 1.3, 1.0, cell(15)); b.frame(T['gilt'], 1.3, 1.0, 0.1, 0.07, 0, -0.5, 0, bev=0.02)
-            for i in range(3): stain(b, b.rnd(1, Lw - 1), H - 1.2, 0.004, 1.6, 1.8, 1)
+            for i in range(3):
+                xx = b.rnd(1, Lw - 1)
+                if not any(abs(xx - cc) < w / 2 + 0.7 for cc, w, *_ in holes): stain(b, xx, H - 1.2, 0.004, 1.4, 1.8, 1)
+            wear(b, Lw, H, holes + ([(4.5, 2.6, 0, 4)] if k == 'w' else [(3.4, 1.6, 0, 4)] if k == 's' else [(1.9, 1.8, 0, 4)] if k == 'e' else []), 3)
     b.quad(T['floor'], (x0, 0, z1), (x1, 0, z1), (x1, 0, z0), (x0, 0, z0))
     b.quad(T['ceil'], (x0, H, z0), (x1, H, z0), (x1, H, z1), (x0, H, z1))
     # coffered ceiling
@@ -234,18 +255,35 @@ def main_room():
             cx, cz = -3.75 + i * 2.5, -3 + j * 2
             with b.at(cx, H, cz, rx=PI / 2): b.frame(T['gilt'], 1.9, 1.4, 0.03, 0.03, 0, -0.7, 0, bev=0)
     with b.at(0, H - 0.18, -0.5): chandelier(b, T, glow, 0.75)
-    b.flat(M('rug', tex=tex('rug'), rough=1), 0, 0.008, -0.5, 5.2, 3.8)
+    b.flat(SURF('rug', 'rug'), 0, 0.012, -0.5, 5.2, 3.8)
+    edge = M('rugedge', '#3a2a26', 1); b.bx(edge, -2.6, 0, -2.4, 2.6, 0.0115, 1.4, skip='yY')
+    with b.extra(2), b.plain():  # fringe on the short ends
+        fr = M('fringe', '#8a7e68', 1)
+        for s in (-1, 1):
+            for i in range(70):
+                z = -2.38 + i * 0.054; L_ = 0.06 + 0.03 * ((i * 7) % 5) / 5
+                b.flat(fr, s * (2.6 + L_ / 2), 0.005, z, L_, 0.022, None, ((i * 13) % 7 - 3) * 0.04)
     # sideboard, side chairs, console
     with b.at(1.6, 0, 3.7, PI):
         pr.cabinet(b, T['wood'], T['gilt'], 1.8, 0.9, 0.5, 1, 3); b.box(T['marble'], 0, 0.92, 0, 1.86, 0.04, 0.54, 0.01)
         b.lathe(M('vase', '#2c4a44', 0.2), [(0.001, 0), (0.08, 0), (0.14, 0.15), (0.07, 0.35), (0.09, 0.42), (0.07, 0.42), (0.001, 0.3)], 0.5, 0.94, 0, 14)
         with b.at(-0.4, 0.94, 0): pr.stack(b, P, 4, mats=pr.book_mats())
     for (x, z, yw) in ((4.6, 3.0, -PI / 2 - 0.2), (4.55, -1.6, -PI / 2 + 0.3), (-4.5, 2.4, PI / 2)):
-        with b.at(x, 0, z, yw): pr.wood_chair(b, T['wood'], M('velvet', '#3e4a36', 0.9))
+        with b.at(x, 0, z, yw): pr.wood_chair(b, T['wood'], T['drape'])
     # fallen plaster and dust
     for (x, z) in ((-4.3, -3.5), (4.5, 3.6), (-0.8, 3.6)):
         with b.at(x, 0, z): pr.rubble(b, T['plaster'], 10, 0.35, 0.06)
         floor_stain(b, x, 0.004, z, 1.6, 3)
+    floor_decal(b, 'scorch', -4.3, 0.043, -0.5, 1.1, 1.6); floor_decal(b, 'dirt', -3, 0.004, 3.3, 1.8); floor_decal(b, 'dirt', 4.3, 0.004, 1, 1.6, yaw=1)
+    floor_decal(b, 'damp', 0.3, 0.004, -3.2, 1.8); floor_decal(b, 'dirt', 3.8, 0.004, -3.4, 1.5, yaw=2)
+    for i, (x, z) in enumerate(((-3.75, -3), (3.75, 1), (-1.25, 3), (1.25, -3))): ceil_decal(b, 'damp' if i % 2 else 'crack', x, H - 0.004, z, 1.7, 1.3, i)
+    # Dressing kept to the edges of the room: other acts stage scenes here.
+    S = cl.Scatter(b, 'lafayette', 13, 1.0).block(-4.0, -3.3, 4.0, 3.3).block(-4.2, 2.6, -1.8, 4).block(4, 0, 5, 2)
+    with b.extra(2):
+        S.fill('hotel', 22, x0 + 0.06, z0 + 0.06, x1 - 0.06, z1 - 0.06, edge=0.5)
+        S.fill([('candlestick', 2), ('vase', 1), ('candle', 1)], 2, 1.45, 3.6, 1.85, 3.85, 0.94, loose=True)
+        S.put('frame_', -4.85, 0, -2.6, PI / 2); S.put('frame_', 3.4, 0, 3.85, PI)
+        S.put('candle', -4.6, 1.38, -0.05); S.put('vase', -4.62, 1.38, -0.98)
     # vestibules seen through the doors when the wings are absent
     with b.group('vestibule'):
         b.room(T['plaster'], -4.2, 4.3, -1.8, 6.5, 3.2, skip='n', floor=T['floor'], ceil=T['ceil'])
@@ -311,11 +349,11 @@ def stairwell(b, T, glow, ch):
     hx, hz, fw, fl, n = 0.85, 1.6, 1.35, 3.6, 7   # half extents of the well, flight width, storey height
     D = fl * n
     sx0, sx1, sz0, sz1 = cx - hx - fw, cx + hx + fw, cz - hz - fw, cz + hz + fw
-    chk = M('checker', '#8a8c84', tex=tex('checker'), rough=0.35)
+    chk = SURF('checker', 'checker', '#8a8c84')
     tread = L('marble', 'tread', tint='#a8a294'); iron = L('metal_dark'); rail = T['wood']
     wall = L('plaster_peeling', 'stairwall', tint='#6f7a70')
     def tiles(x0, z0, x1, z1, y):
-        s = 0.5
+        s = 1.0
         b.quad(chk, (x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0), (x0 / s, -z1 / s, x1 / s, -z0 / s))
     b.room(wall, sx0, sz0, sx1, sz1, D + 8, {'e': [(5.5, 2.6, D, D + ch)]}, y=-D, ceil=T['ceil'])
     b.room(T['plaster'], sx1, 4.2, -9, 6.8, ch, skip='we', ceil=T['ceil'])
@@ -345,6 +383,8 @@ def stairwell(b, T, glow, ch):
         for i in range(cnt):
             p0, p1 = a.lerp(c, i / cnt), a.lerp(c, (i + 1) / cnt); o = p1 + side * fw
             b.bx(tread, p0.x, p1.y - 0.2, p0.z, o.x, p1.y, o.z, skip='y')
+            if f < 2:  # nosing
+                e0 = p1 + (p1 - a).normalized() * 0.03; b.bx(tread, p1.x - (p1.x - e0.x) * 2, p1.y - 0.04, p1.z - (p1.z - e0.z) * 2, o.x + (e0.x - p1.x), p1.y + 0.004, o.z + (e0.z - p1.z), skip='y')
         # stringer under the open edge
         q = [a + Vector((0, 0.05, 0)), c + Vector((0, 0.05, 0)), c - Vector((0, 0.45, 0)), a - Vector((0, 0.45, 0))]
         b.add(T['trim2'], q, [(0, 1, 2, 3), (3, 2, 1, 0)])
@@ -370,14 +410,21 @@ def stairwell(b, T, glow, ch):
                 b.bx(T['wood'], -0.55, 0, 0, 0.55, 2.3, 0.05)
                 if fine:
                     b.frame(T['trim'], 1.1, 2.3, 0.1, 0.06, bottom=False)
+                    decal(b, 'drip', -1.3, 2.4, 0.006, 1.4, 2.2); decal(b, 'crack' if f % 2 else 'damp', 1.4, 1.1, 0.006, 1.2)
                     sconce(b, T, 1.3, 2.0, glow)
                 else: b.ball(glow, 1.3, 2.1, 0.15, 0.06, 6)
     b.flat(E('skylight', '#9fc4d0', 1.5), cx, 7.98, cz, 3.0, 4.5, down=True)
     for i in range(5): b.box(iron, cx - 1.5 + i * 0.75, 7.95, cz, 0.05, 0.05, 4.5)
+    for i in range(7): b.box(iron, cx, 7.95, cz - 2.25 + i * 0.75, 3.05, 0.05, 0.05)
+    for (x, z, yw) in ((sx0, cz, PI / 2), (sx1, sz0 + 0.7, -PI / 2)):
+        with b.at(x, 0, z, yw): decal(b, 'drip', 0, 5, 0.006, 2.5 if yw > 0 else 1.2, 4); decal(b, 'crack2', 0, 1.6, 0.006, 1.6 if yw > 0 else 1.0)
+    floor_decal(b, 'dirt', -10, 0.004, 5.5, 1.8); floor_decal(b, 'crack', -13, 0.004, sz1 - 0.7, 1.2)
+    S = cl.Scatter(b, 'lafayette', 5)
+    with b.extra(2): S.fill('ruin', 10, sx0 + 0.05, sz1 - 1.2, -9.1, sz1 - 0.05, edge=0.4); S.fill('ruin', 4, -11.8, sz0 + 0.05, -10.7, sz0 + 1.2)
 
 
 def wings():
-    b = B(29); T = mats(); P = pr.pal(); glow = E('candle', '#ffc27a', 6)
+    b = B(29, micro=0.006, least=0.1); b.minbev = 0.06; T = mats(); P = pr.pal(); glow = E('candle', '#ffc27a', 6)
     # ---- corridor
     ch = 3.4
     def run(a, c, holes=()):
@@ -404,8 +451,14 @@ def wings():
         with b.at(-0.55): pr.door_leaf(b, T['wood'], T['gilt'], 1.1, 2.4)
     b.quad(T['floor'], (-9, 0, 6.8), (7, 0, 6.8), (7, 0, 4.2), (-9, 0, 4.2))
     b.quad(T['ceil'], (-9, ch, 4.2), (7, ch, 4.2), (7, ch, 6.8), (-9, ch, 6.8))
-    b.flat(CLOTH('runner', '#6a2420'), -1.5, 0.006, 5.5, 15, 1.3, None)
-    for z in (4.95, 6.05): b.flat(M('runner2', '#8a6a3a', 1), -1.5, 0.008, z, 15, 0.05, None)
+    b.flat(SURF('runner', 'runner'), -1.5, 0.01, 5.5, 15, 1.3, (0, 0, 15 / 1.3, 1))
+    b.bx(M('rugedge', '#3a2a26', 1), -9, 0, 4.85, 6, 0.0095, 6.15, skip='yY')
+    with b.at(-9, 0, 4.2): wear(b, 16, ch, [(6, 1.6, 0, 3)], 6)
+    with b.at(7, 0, 6.8, PI): wear(b, 16, ch, [(x, 1.4, 0, 3) for x in (3, 8, 13)], 6)
+    for i, x in enumerate((-6, -0.5, 4)): ceil_decal(b, 'damp' if i != 1 else 'crack2', x, ch - 0.004, 5.5, 1.8, 1.6, i * 2)
+    for x in (-7.5, -4.5, -1.5, 1.5, 4.5): b.bx(T['trim'], x - 0.08, ch - 0.1, 4.2, x + 0.08, ch, 6.8, skip='Y')
+    S = cl.Scatter(b, 'lafayette', 29, 0.8).path([(-9, 5.5), (7, 5.5)], 0.75).block(-4, 4.2, -2, 5)
+    with b.extra(2): S.fill('hotel', 18, -8.9, 4.26, 6.94, 6.74, edge=0.3)
     # ---- stairwell: flights wind down around a tall rectangular well, checkerboard landings at each floor
     with b.group('stairwell'):
         stairwell(b, T, glow, ch)
@@ -424,6 +477,7 @@ def wings():
                 if k == 'w':
                     with b.at(3): casing(b, T, 1.2, 2.6, False)
                 for i in range(4): stain(b, b.rnd(1, 7), b.rnd(1.5, 3.2), 0.004, 2, 2, i % 4 if i % 4 != 2 else 0)
+                wear(b, Lw, H, holes, 3)
         b.quad(T['floor'], (x0, 0, z1), (x1, 0, z1), (x1, 0, z0), (x0, 0, z0)); b.quad(T['ceil'], (x0, H, z0), (x1, H, z0), (x1, H, z1), (x0, H, z1))
         Q = dict(P, red=P['rubber'], blue=P['grey'], beige=L('plastic_beige', 'oldbeige', tint='#8a8676'), white=P['grey'])
         with b.at(8.2, 0, -3.4): rig(b, Q, 3.6, 0, -0.6)
@@ -476,6 +530,12 @@ def wings():
         for i in range(8): b.cable(P['rubber'], (5.3, 2.6 + b.rnd(0, 1.2), -3.5 + i * 0.9), (13.1, 2.6 + b.rnd(0, 1.2), 3.5 - i * 0.8), 0.5, 0.012, 12)
         for (x, z, yw) in ((5.8, -1.2, 0.2), (10.6, 3.5, -0.3)):
             with b.at(x, 0, z, yw): b.on(P['black'], 0, 0, 0, 0.8, 0.5, 0.5, 0.02); b.box(P['steel'], 0, 0.25, 0, 0.82, 0.03, 0.52); b.box(P['steel'], 0, 0.5, 0, 0.82, 0.02, 0.52)
+        for i, (x, z) in enumerate(((7, 0.5), (11.5, 0.2), (8.5, -2.4), (6, 2.4), (11, -3))): floor_decal(b, ['dirt', 'damp', 'dirt', 'soot', 'oil'][i], x, 0.004, z, 1.8, yaw=i * 1.3)
+        for i, (x, z) in enumerate(((7, -2), (11.5, 1.5), (8, 2.5))): ceil_decal(b, 'damp' if i else 'crack2', x, H - 0.004, z, 2.2, yaw=i)
+        S = cl.Scatter(b, 'lafayette', 31, 1.0).block(7, -2, 11.8, 2.6).block(5.2, 0, 7, 2).block(5.3, -1.7, 6.3, -0.7).block(10.1, 3, 11.1, 4)
+        with b.extra(2):
+            S.fill('tech', 20, x0 + 0.06, z0 + 0.06, x1 - 0.06, z1 - 0.06, edge=0.8)
+            S.fill([('coil', 2), ('case', 1), ('gear', 1)], 5, 10.2, -3.9, 12, -2.6)
     with b.group('opschair'):
         lb = L('leather_black', 'opslea', tint='#3a2c24')
         b.cyl(P['steel'], 0, 0, 0, 0.3, 0.04, 16, 0.25); b.cyl(P['chrome'], 0, 0.04, 0, 0.05, 0.3, 10)

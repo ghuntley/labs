@@ -248,12 +248,23 @@ export function signBox(w, h, g) {
   const L = layout(w, h, g), S = stage(L), bw = Math.min(w * (L.tall ? 0.8 : 0.42), 480), bh = Math.min(bw / 2, h * 0.36);
   return { x: w / 2 - bw / 2, y: S.mid - bh / 2 - (L.tall ? 0 : h * 0.06), w: bw, h: bh };
 }
+// The extreme close-up on Morpheus's glasses. Proportions of the pair in units of half the distance between
+// lens centres, and where the pair sits on a screen of this aspect: `fill` is the share of the width it spans,
+// `cy` its centre down the screen and `dx` how far each lens centre lies from the middle, as a share of the width.
+export const LENS = { rx: 0.8, ry: 0.62 };
+export function lensFrame(asp) {
+  const half = 1 + LENS.rx, ratio = LENS.ry / half;
+  const fill = Math.min(0.94, (asp < 1 ? 0.5 : 0.6) / (ratio * asp));
+  return { fill, cy: asp < 1 ? 0.42 : 0.44, dx: fill / 2 / half };
+}
 export function pillBox(w, h, g) {
   const L = layout(w, h, g), k = clamp(Math.min(w, h) / 9, 40, 80);
   // Upright, the cards sit low and leave his face clear.
   if (L.tall) return { dx: Math.min(w * 0.24, 150), y: Math.max(L.clear.b - k * 0.7, h - L.safe.b - Math.max(40, h * 0.06) - k * 0.75 - L.px * 2.6), k, bw: Math.min(w * 0.42, 240) };
-  const bw = Math.min(L.left.w, 180), dx = w / 2 - (L.left.x + Math.min(L.left.w / 2, bw / 2 + 20));
-  return { dx, y: L.thumbs ? Math.min(h * 0.45, h - thumbH(h) - k * 0.75 - L.px * 2.6 + 60) : h * 0.5, k, bw };
+  // Otherwise a low card under each lens, below the middle of the picture.
+  const bh = Math.max(52, L.px * 3.4), bw = Math.min(Math.max(200, L.px * 12), w * 0.4), r = bh * 0.4;
+  const dx = Math.min(Math.max(lensFrame(w / h).dx * w, bw / 2 + 8), w / 2 - bw / 2 - L.safe.l - L.pad);
+  return { dx, y: Math.max(L.clear.b + bh / 2, h - L.safe.b - L.pad - bh / 2), k: r / 0.55, bw, bh, row: true };
 }
 export function traceBox(w, h, s) {
   const tall = h > w, u = unit(w, h), cw = tall ? Math.min(w / 7.5, 90) : Math.min(u * 0.95, w / (s.n + 1.5)), ch = cw * 0.92, z = 1 + (s.zoom ?? s.locked / s.n) * 0.35;
@@ -464,14 +475,16 @@ export const DRAW = {
     if (s.wait) return;
     for (const [d, col, name, what] of [[-1, '#4a8bff', 'BLUE', 'Wake at home'], [1, '#ff4a4a', 'RED', 'See the truth']]) {
       const on = s.sel === d, x = w / 2 + d * B.dx, y = B.y;
-      c.globalAlpha = on ? 1 : 0.7;
-      c.fillStyle = 'rgba(0,4,8,0.6)'; c.fillRect(x - B.bw / 2, y - k * 0.75, B.bw, k * 1.5 + L.px * 2.6);
-      if (on) { c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(x - B.bw / 2, y - k * 0.75, B.bw, k * 1.5 + L.px * 2.6); }
-      glow(c, col, on ? 24 : 6); c.beginPath(); c.ellipse(x, y, k * 0.36, k * 0.16, -0.4, 0, 7); c.fill();
-      if (on) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, k * 0.55, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.02, s.p)); c.stroke(); }
+      const bx = x - B.bw / 2, by = B.row ? y - B.bh / 2 : y - k * 0.75, bh = B.row ? B.bh : k * 1.5 + L.px * 2.6, ix = B.row ? bx + bh / 2 + 4 : x;
+      c.globalAlpha = on ? 1 : 0.75;
+      c.fillStyle = 'rgba(0,4,8,0.66)'; c.fillRect(bx, by, B.bw, bh);
+      if (on) { c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(bx, by, B.bw, bh); }
+      glow(c, col, on ? 24 : 6); c.beginPath(); c.ellipse(ix, y, k * 0.36, k * 0.16, -0.4, 0, 7); c.fill();
+      if (on) { c.strokeStyle = '#fff'; c.lineWidth = B.row ? 3 : 4; c.beginPath(); c.arc(ix, y, k * 0.55, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.02, s.p)); c.stroke(); }
       flat(c);
-      say(c, name, x, y + k * 0.75 + L.px * 0.3, { size: L.px * 1.15, font: COND, plate: false, color: '#fff', max: B.bw });
-      say(c, what, x, y + k * 0.75 + L.px * 1.6, { size: Math.max(13, L.px * 0.85), font: BODY, weight: 500, plate: false, color: '#d8e4f0', max: B.bw });
+      const tx = B.row ? x + bh / 2 : x, tw = B.row ? B.bw - bh - 8 : B.bw;
+      say(c, name, tx, B.row ? y - L.px * 0.65 : y + k * 0.75 + L.px * 0.3, { size: L.px * 1.15, font: COND, plate: false, color: '#fff', max: tw });
+      say(c, what, tx, B.row ? y + L.px * 0.7 : y + k * 0.75 + L.px * 1.6, { size: Math.max(13, L.px * 0.85), font: BODY, weight: 500, plate: false, color: '#d8e4f0', max: tw });
     }
     c.globalAlpha = 1; text(c, L, 'top', s.label);
   },

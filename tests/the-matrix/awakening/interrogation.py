@@ -3,15 +3,16 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import props as pr
+import clutter as cl
 
 LY = layout('interrogation')['default']['layout']
-b = B(88); P = pr.pal()
+b = B(88, micro=0.004, least=0.04, near=[(-3, -1, -6, 3, 4, 3)]); P = pr.pal()
 R, H = 2.6, 3.0
-pan, seam = L('plaster', 'intpanel', tint='#a3b09c', rough=0.55, grime=0.12), M('seam', '#3c4a3c', 0.8)
-flr = L('linoleum', 'intfloor', tint='#a8b0a0', rough=0.38, grime=0.2)
+pan, seam = L('paint', 'intpanel', tint='#c4d2b8', rough=0.5, grime=0.03, macro=0.08, bump=0.3), M('seam', '#5c6a58', 0.8)
+flr = L('linoleum', 'intfloor', tint='#b4bcaa', rough=0.4, grime=0.08)
 DX = 1.2
 MX, MY, MZ = LY['mirror']; MW, MH = LY['mirrorSize']
-W = b.room(seam, -R, -R, R, R, H, {'n': [(DX, 1.1, 0, 2.2)]}, floor=flr, ceil=L('plaster', 'intceil', tint='#8c988a'))
+W = b.room(seam, -R, -R, R, R, H, {'n': [(DX, 1.1, 0, 2.2)]}, floor=flr, ceil=L('paint', 'intceil', tint='#b8c4b0', grime=0.03))
 # large wall panels with fine seams, cut around the door and the mirror
 holes = {'n': [(DX + R - 0.55, DX + R + 0.55, 0, 2.2)], 'w': [(R - MZ - MW / 2, R - MZ + MW / 2, MY - MH / 2, MY + MH / 2)]}
 
@@ -30,20 +31,20 @@ def cut(rects, hole):
 
 for k in 'nesw':
     with b.side(W, k):
-        rects = [(i * 1.3, i * 1.3 + 1.3, y0, y1) for i in range(4) for (y0, y1) in ((0.1, 1.62), (1.62, 2.96))]
-        rects.append((0, 5.2, 0, 0.1))
+        rects = [(i * 1.04, i * 1.04 + 1.04, y0, y1) for i in range(5) for (y0, y1) in ((0.08, 1.5), (1.5, 2.98))]
+        rects.append((0, 5.2, 0, 0.08))
         for h in holes.get(k, []): rects = cut(rects, h)
         for (x0, x1, y0, y1) in rects:
             if x1 - x0 < 0.02 or y1 - y0 < 0.02: continue
-            if y1 <= 0.1: b.bx(seam, x0, y0, 0, x1, y1, 0.022); continue
-            b.bx(pan, x0 + 0.005, y0 + 0.005, 0, x1 - 0.005, y1 - 0.005, 0.014, 0.005)
+            if y1 <= 0.08: b.bx(seam, x0, y0, 0, x1, y1, 0.018); continue
+            b.bx(pan, x0 + 0.003, y0 + 0.003, 0, x1 - 0.003, y1 - 0.003, 0.014, 0.004)
 with b.side(W, 'n', DX):
     b.frame(P['steel'], 1.1, 2.2, 0.05, 0.03, bottom=False, bev=0)
     for y in (0.3, 1.1, 1.9): b.cyl(P['chrome'], -0.55, y, 0.03, 0.012, 0.1, 8)
 # one-way mirror in a steel frame
 with b.side(W, 'w', MZ, MY - MH / 2):
     b.frame(P['steel'], MW, MH, 0.05, 0.04, bev=0.008)
-    b.panel(L('mirror', 'oneway', color='#7d8c84'), 0, MH / 2, 0.012, MW, MH)
+    b.panel(L('mirror', 'oneway', color='#56625a'), 0, MH / 2, 0.012, MW, MH)
     b.bx(P['steel'], -MW / 2 - 0.05, -0.07, 0, MW / 2 + 0.05, -0.05, 0.09)
 # recessed light box over the table
 b.bx(P['steel'], -0.95, H - 0.05, -0.7, 0.95, H, 0.7)
@@ -64,16 +65,52 @@ with b.at(-2.5, 2.88, 2.5, 3 * PI / 4, rx=0.6):
     b.box(P['white'], 0, 0, -0.12, 0.09, 0.09, 0.2, 0.01)
     with b.at(0, 0, -0.02, rx=PI / 2): b.cyl(P['black'], 0, 0, 0, 0.03, 0.03, 10)
 # corridor outside
-b.room(M('hallwall', '#4c5a4c', 0.7), 0.2, -5.2, 2.2, -2.8, H, skip='s', floor=flr, ceil=seam)
+b.room(L('paint', 'intceil', tint='#b8c4b0', grime=0.03), 0.2, -5.2, 2.2, -2.8, H, skip='s', floor=flr, ceil=pan)
 b.flat(E('toplight', '#f0fff0', 3.0), 1.2, H - 0.01, -4.0, 0.3, 1.0, None, down=True)
 # brushed steel table with a rolled edge
-st = L('metal_brushed', 'inttable', rough=0.42)
+st = L('metal_brushed', 'inttable', rough=0.45, tint='#9aa29c')
 b.rbox(st, 0, 0.742, 0, 2.0, 0.036, 1.0, 0.012, 2)
 b.bx(st, -0.95, 0.66, -0.45, 0.95, 0.725, 0.45)
 for sx in (-1, 1):
     for sz in (-1, 1): b.bx(st, sx * 0.91 - 0.025, 0, sz * 0.41 - 0.025, sx * 0.91 + 0.025, 0.7, sz * 0.41 + 0.025, 0.005)
 b.bx(st, -0.91, 0.16, -0.015, 0.91, 0.19, 0.015)
 for sx in (-1, 1): b.bx(st, sx * 0.91 - 0.015, 0.16, -0.41, sx * 0.91 + 0.015, 0.19, 0.41)
+
+# A sterile room: joints in the floor and ceiling, fixings, and only the faintest scuffs.
+joint = M('joint', '#8c9484', 0.8)
+for i in range(1, 5):
+    t = -R + i * 1.04
+    b.flat(joint, t, 0.0015, 0, 0.006, 2 * R, None); b.flat(joint, 0, 0.0015, t, 2 * R, 0.006, None)
+    b.flat(seam, t, H - 0.002, 0, 0.008, 2 * R, None, down=True); b.flat(seam, 0, H - 0.002, t, 2 * R, 0.008, None, down=True)
+for k in 'nesw':
+    with b.side(W, k):
+        if k == 'n': b.bx(P['steel'], 0, 0.08, 0, DX + R - 0.6, 0.09, 0.022); b.bx(P['steel'], DX + R + 0.6, 0.08, 0, 2 * R, 0.09, 0.022)
+        else: b.bx(P['steel'], 0, 0.08, 0, 2 * R, 0.09, 0.022)
+        b.bx(P['steel'], 0, H - 0.02, 0, 2 * R, H, 0.02)
+for sx in (-1, 1):
+    for sz in (-1, 1): b.bx(st, sx * 0.91 - 0.06, 0, sz * 0.41 - 0.06, sx * 0.91 + 0.06, 0.012, sz * 0.41 + 0.06)
+DECALS(0.35)
+floor_decal(b, 'skid', 0.1, 0.003, 1.0, 0.7, 0.9, 0.2); floor_decal(b, 'dirt', 1.2, 0.003, -2.1, 1.0); floor_decal(b, 'skid', -0.1, 0.003, -1.0, 0.6, 0.8, 2.9)
+with b.side(W, 'n', DX): decal(b, 'dirt', -0.8, 1.2, 0.016, 0.35, 0.5)
+with b.side(W, 'e', -1.6): decal(b, 'drip', 0, 2.2, 0.016, 0.6, 0.5)
+with b.side(W, 's', -0.5): decal(b, 'dirt', 0, 0.4, 0.016, 1.2, 0.5)
+with b.extra(2), b.plain():
+    C = cl.pal()
+    for k in 'nesw':
+        with b.side(W, k):
+            pts = []
+            for i in range(5):
+                for (y0, y1) in ((0.08, 1.5), (1.5, 2.98)):
+                    for (px, py) in ((i * 1.04 + 0.05, y0 + 0.05), (i * 1.04 + 0.99, y1 - 0.05)):
+                        if not any(a - 0.08 < px < c + 0.08 and lo - 0.1 < py < hi + 0.08 for a, c, lo, hi in holes.get(k, [])): pts.append((px, py, 0.014))
+            cl.bolts(b, C['tin'], pts, 0.008)
+    with b.side(W, 'n', 0.3): cl.switch(b, C['white'], 0)
+    with b.side(W, 's', -1.9): cl.vent(b, C['white'], C['grey'], 0, 0.4, 0.5, 0.25)
+    with b.side(W, 'e', 1.5): cl.conduit(b, C['pale'], [(0, 0.1, 0.03), (0, 2.98, 0.03)], 0.012); cl.junction(b, C['pale'], 0, 1.4, 0.16, 0.2, 0.06)
+    b.cyl(C['white'], 1.8, H - 0.04, -1.6, 0.06, 0.04, 10); b.cyl(C['tin'], -1.8, H - 0.05, -1.6, 0.015, 0.05, 6); b.cyl(C['tin'], -1.8, H - 0.055, -1.6, 0.03, 0.005, 8)
+    S = cl.Scatter(b, 'interrogation', 88)
+    S.put('wastebin', 2.35, 0, 2.35); S.put('extinguisher', 0.35, 0, -5.0)
+    with b.at(2.2, H, -5.19): cl.vent(b, C['white'], C['grey'], -1.0, -0.5, 0.5, 0.25)
 
 # ---------------------------------------------------------------- monitor wall
 cx, cy, cz = LY['cctv']
@@ -95,7 +132,7 @@ for i in range(-6, 7):
 
 # ---------------------------------------------------------------- props
 with b.group('chair'):
-    seatm = M('chairwhite', '#b8bcb0', 0.4)
+    seatm = L('plastic', 'intchair', tint='#b8bcb0', rough=0.4, grime=0.02)
     b.rbox(seatm, 0, 0.43, 0, 0.44, 0.04, 0.42, 0.015, 2)
     for sx in (-1, 1):
         b.tube(P['chrome'], [(sx * 0.2, 0, 0.2), (sx * 0.2, 0.41, 0.19), (sx * 0.2, 0.41, -0.19), (sx * 0.2, 0.85, -0.25)], 0.013, 8)
@@ -107,14 +144,14 @@ with b.group('door'):
         b.bx(pan, 0, 0, -0.025, 1.1, 2.2, 0.025, 0.005)
         for s in (-1, 1): b.box(P['steel'], 1.0, 1.05, s * 0.03, 0.08, 0.3, 0.01); b.box(P['chrome'], 0.95, 1.05, s * 0.07, 0.13, 0.025, 0.025); b.box(P['chrome'], 1.0, 1.05, s * 0.05, 0.025, 0.025, 0.05)
 with b.group('dossier'):
-    cov = M('binder', '#1c462c', 0.45); pg = M('pages', '#d4d4c4', 0.9)
+    cov = L('leather_black', 'binder', tint='#1c462c', rough=0.45); pg = M('pages', '#d4d4c4', 0.9)
     b.bx(cov, -0.14, 0, -0.16, 0.14, 0.008, 0.16); b.bx(cov, -0.15, 0, -0.16, -0.14, 0.09, 0.16)
     b.bx(pg, -0.12, 0.008, -0.15, 0.13, 0.08, 0.15)
     for k in range(5): b.box([P['red'], P['blue'], M('taby', '#c8b040', 0.6)][k % 3], 0.14, 0.015 + k * 0.013, -0.12 + k * 0.06, 0.02, 0.002, 0.04)
     for z in (-0.1, 0, 0.1): b.tube(P['chrome'], [(-0.11 + 0.035 * math.cos(a / 8 * 2 * PI), 0.045 + 0.035 * math.sin(a / 8 * 2 * PI), z) for a in range(9)], 0.003, 5)
     b.flat(PAPER(), 0.01, 0.0805, 0, 0.22, 0.28, cell(6))
     with b.group('dossier_lid', (-0.145, 0.082, 0), parent='dossier'):
-        b.bx(cov, 0.005, 0, -0.16, 0.285, 0.008, 0.16); b.flat(M('dossiercover', tex=tex('dossier'), rough=0.5), 0.145, 0.0085, 0, 0.27, 0.31)
+        b.bx(cov, 0.005, 0, -0.16, 0.285, 0.008, 0.16); b.flat(SURF('dossiercover', 'dossier'), 0.145, 0.0085, 0, 0.27, 0.31)
 with b.group('case'):
     b.rbox(P['black'], 0, 0.02, 0, 0.1, 0.04, 0.2, 0.01, 2); b.bx(M('foam', '#303030', 1), -0.04, 0.04, -0.09, 0.04, 0.042, 0.09)
     with b.at(-0.05, 0.04, 0, rz=1.9): b.rbox(P['black'], 0.05, 0.008, 0, 0.1, 0.016, 0.2, 0.006, 1)

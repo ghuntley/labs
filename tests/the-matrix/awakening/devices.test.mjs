@@ -188,3 +188,19 @@ test('act 1 code avoids what Safari on iOS lacks', () => {
   const walk = d => { for (const e of readdirSync(d, { withFileTypes: true })) { const u = new URL(e.name + (e.isDirectory() ? '/' : ''), d); if (e.isDirectory()) walk(u); else if (e.name.endsWith('.js')) { const s = readFileSync(u, 'utf8'); for (const re of [/\(\?<[=!]/, /\b(c|ctx|x|g2)\.filter\s*=/, /deviceMemory/, /requestIdleCallback/, /OffscreenCanvas/, /requestPointerLock/, /backdrop-filter/, /\.roundRect\(/]) if (re.test(s)) bad.push(`${e.name}: ${re}`); } } };
   walk(dir); assert.deepEqual(bad, []);
 });
+
+test('the crane kick orbit holds Trinity from head to foot on every screen', async () => {
+  for (const [w, h] of [[1280, 720], [844, 390], [390, 844], [820, 1180]]) {
+    let seen = 0;
+    await autoplay('trace', { beat: 3, single: true, aspect: w / h, each(g) {
+      if (!g.awk?.stage || g.scale > 0.05) return;
+      seen++;
+      const p = g.player.pos, bar = h > w ? 0.07 : 0.105;
+      for (const y of [1.15, 2.35]) {
+        const [x, sy, z] = project(g, [p[0], y, p[2]], w, h);
+        assert.ok(z > 0 && x > w * 0.1 && x < w * 0.9 && sy > h * bar && sy < h * (1 - bar), `${w}x${h}: ${y} m at ${Math.round(x)},${Math.round(sy)}`);
+      }
+    } });
+    assert.ok(seen > 30, 'orbit ran');
+  }
+});

@@ -1,4 +1,5 @@
-import { THREE, load, take, lights, view, halo, door, scatter, backdrop, canvasTex, rng, clamp, gain, crowd } from './kit.js';
+import { THREE, load, take, lights, view, halo, door, scatter, backdrop, canvasTex, rng, clamp, gain, crowd, shafts, lean, meshes, pristine } from './kit.js';
+import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
 import { pointOf, bend } from './rig.js';
 import { wipe } from '../sets/office.js';
 import { A } from '../tuning.js';
@@ -19,7 +20,8 @@ function suds() {
 
 // Traffic crawling along the canyon 120 m below.
 function traffic(y, n) {
-  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1.9, 1.4, 4.4).translate(0, 0.7, 0), new THREE.MeshLambertMaterial(), n), r = rng(8), M = new THREE.Matrix4(), c = new THREE.Color();
+  const body = new THREE.BoxGeometry(1.9, 0.8, 4.4).translate(0, 0.6, 0), cab = new THREE.BoxGeometry(1.5, 0.55, 2.2).translate(0, 1.27, -0.2);
+  const m = new THREE.InstancedMesh(mergeGeometries([body, cab]), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.2 }), n), r = rng(8), M = new THREE.Matrix4(), c = new THREE.Color();
   const cars = Array.from({ length: n }, (_, i) => { m.setColorAt(i, c.set([0xc8a020, 0xc8a020, 0x202224, 0x8a8c8c, 0x6a1a18, 0xb0b0a8][(r() * 6) | 0])); const lane = i % 4; return { along: i % 3 !== 0, lane: [30, 33, 39, 42][lane], lane2: [-22.5, -25.5, -30.5, -33.5][lane], dir: lane < 2 ? 1 : -1, s: r() * 500, v: 7 + lane * 1.5 }; });
   m.frustumCulled = false; m.userData.noGI = true;
   m.userData.tick = t => { cars.forEach((k, i) => { const s = ((k.s + t * k.v) % 500) * k.dir + (k.dir > 0 ? -250 : 250); if (k.along) M.makeTranslation(k.lane, y, s); else M.makeRotationY(Math.PI / 2).setPosition(s, y, k.lane2); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; };
@@ -50,13 +52,15 @@ export async function build(ctx) {
   const { root, def, q, V } = ctx, LY = def.layout;
   const M = await load(ctx, 'office');
   backdrop(ctx, 'day', { r0: 300, r1: 900, y: LY.drop, h0: 50, h1: 200, n: 160 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: 0x3a403e })); ground.rotation.x = -Math.PI / 2; ground.position.y = LY.drop - 0.5; root.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: 0x3a403e, roughness: 0.9 })); ground.rotation.x = -Math.PI / 2; ground.position.y = LY.drop - 0.5; root.add(ground);
 
   const sets = [[], [], []];
   LY.cells.forEach((c, i) => { if (!LY.empty.includes(i)) sets[(i * 7 + (i >> 2)) % 3].push([c.x, 0, c.z, c.open === 'n' ? Math.PI : 0]); });
-  sets.forEach((l, i) => scatter(take(M, 'cub' + i), l, root));
+  sets.forEach((l, i) => { for (const m of scatter(take(M, 'cub' + i), l, root)) if (lean(q) && !/laminate|fabric|beige/.test(m.material.name)) m.castShadow = false; });
+  for (const m of meshes(M, /bossrug/)) m.castShadow = false;
 
   const props = { chair: take(M, 'chair'), bosschair: take(M, 'bosschair'), envelope: take(M, 'envelope'), cell: take(M, 'cell'), window: door(M, 'window', -1.5), officedoor: door(M, 'officedoor', 1.6), gondola: take(M, 'gondola'), scaffold: take(M, 'scaffold') };
+  pristine(props.envelope, props.cell);
   const flap = props.envelope.getObjectByName('env_flap');
   const lcd = halo(0x80e070, 0.25, 0, [0, 0.05, -0.02]); props.cell.add(lcd);
 
@@ -73,7 +77,7 @@ export async function build(ctx) {
   const cars = traffic(LY.drop, q.detail ? 90 : 30); root.add(cars);
   // Squeegees and suds behind the boss.
   const wash = new THREE.Group(); root.add(wash); const sq = [];
-  const blade = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 }), stick = new THREE.MeshStandardMaterial({ color: 0x2a5a9a, roughness: 0.5 }), alu = new THREE.MeshStandardMaterial({ color: 0x9aa0a0, metalness: 0.8, roughness: 0.35 });
+  const blade = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 }), stick = new THREE.MeshStandardMaterial({ color: 0x2a5a9a, roughness: 0.5 }), alu = new THREE.MeshStandardMaterial({ color: 0x9aa0a0, metalness: 1, roughness: 0.35 });
   const film = new THREE.MeshBasicMaterial({ map: suds(), transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
   [1, 2].forEach(i => {
     const [x] = def.anchors['washer' + i];
@@ -94,6 +98,11 @@ export async function build(ctx) {
     { pos: [9, 2.7, -1], color: 0xe8fff6, intensity: 7, range: 12 },
     { pos: [0, 2.7, 10], color: 0xfff0dc, intensity: 8, range: 10 },
   ]);
+  // Daylight slanting in through the glazing. The boss's dark corner office needs far less than the open floor.
+  const day = (x, z, tx, tz, w = 1.8, o = {}) => ({ pos: [x, 2.1, z], target: [tx, 0, tz], size: [w, 2], color: 0xe4f4f0, intensity: 4.5, soft: 1, falloff: 1.2, aniso: 0.3, ...o });
+  const slatted = { type: 'blinds', slats: 12, open: 0.6, intensity: 8, soft: 0.8 };
+  const rays = shafts(ctx, [day(-18.6, -12, -17.4, -8, 2.4, { size: [2.4, 2.4], intensity: 0.6, falloff: 1.6, aniso: 0.5 }), day(1, -12, 2.8, -8, 1.8, slatted), day(20, -9, 16, -9.8, 1.2, { size: [1.2, 1.6], intensity: 4 }),
+    day(-7, -12, -5.2, -8, 1.8, slatted), day(9, -12, 10.8, -8), day(-20, -8, -16.5, -7, 3, { intensity: 0.6, falloff: 1.6, aniso: 0.5 }), day(20, 1, 16.5, 2, 1.6, slatted)]);
   let acc = 0; const hp = new THREE.Vector3();
   return view(ctx, { props,
     // The tear strip peels back from one corner.
@@ -101,6 +110,7 @@ export async function build(ctx) {
     tick(dt, rdt, g, s, t) {
       bend(g, V, rdt);
       wash.visible = !!s.wash;
+      const inside = ctx.R.camera.position.x < 20.4 && ctx.R.camera.position.y > -2; for (const r of rays) r.set(inside ? (s.stealth ? 0.4 : 1) : 0);
       skin.visible = ctx.R.camera.position.x > 20.4; if (skin.visible) skinM.color.setScalar(0.55 * gain(ctx.R));
       if (s.wash) {
         film.color.setScalar(0.6 * gain(ctx.R));

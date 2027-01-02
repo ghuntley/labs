@@ -1,16 +1,18 @@
 import { THREE } from './kit.js';
+import { openShirt } from './shirt.js';
 
 // A layer of cloth grown from a bare body's own skin, so it bends with the same skeleton. Used where the
 // story needs clothing the wardrobe does not have: a shirt torn open, a tee pushed up over the ribs.
-//   kind 'open'   shirt and jacket pulled apart down the front
+//   kind 'open'   white dress shirt pulled apart down the front
 //   kind 'lifted' long-sleeved top bunched up under the chest
 const KINDS = {
-  open: { color: 0x34383c, inner: 0xb8bcb8, lift: 0.016 },
+  open: { color: 0xc8ccc8, inner: 0xc8ccc8, lift: 0.016 },
   lifted: { color: 0x26282b, inner: 0x26282b, lift: 0.014 },
 };
 const ARM = /^(ua|fa|elbow|foreArm|upperArm|shoulderHalf)/, SKIP = /hand|thumb|index|middle|ring|pinky|neck|thTwist|hipHalf|thigh/;
 
-export function garment(fig, kind) {
+export function garment(fig, kind, cast) {
+  if (kind === 'open') { const m = openShirt(fig, cast); if (m) return m; }
   const src = fig?.bodyMesh || fig?.root?.getObjectByName('body'); if (!src?.isSkinnedMesh) return null;
   const K = KINDS[kind], g = src.geometry, P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex;
   const idx = (fig.lods?.find(l => l.geo === g)?.idx[0] || g.index).array, names = src.skeleton.bones.map(b => b.name);
@@ -59,8 +61,8 @@ export function garment(fig, kind) {
 }
 
 // Keeps one garment on whichever figure currently wears `kind`. Call each frame.
-export function dresser() {
+export function dresser(cast) {
   let cur = null, on = null, was = null;
-  const drop = () => { if (cur) { cur.removeFromParent(); cur.geometry.dispose(); cur.material.dispose(); } cur = on = was = null; };
-  return { set(fig, kind) { if (fig === on && kind === was) return; drop(); if (fig && kind) { cur = garment(fig, kind); on = fig; was = kind; } }, drop };
+  const drop = () => { if (cur?.userData.drop) cur.userData.drop(); else if (cur) { cur.removeFromParent(); cur.geometry.dispose(); cur.material.dispose(); } cur = on = was = null; };
+  return { set(fig, kind) { if (fig === on && kind === was) return; drop(); if (fig && kind) { cur = garment(fig, kind, cast); on = fig; was = kind; } }, drop };
 }
