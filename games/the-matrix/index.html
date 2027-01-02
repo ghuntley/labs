@@ -88,6 +88,7 @@
       <nav class="menu">
         <button id="resume" class="primary"><b>Resume</b></button>
         <button id="restart">Restart checkpoint</button>
+        <button id="restartch" hidden>Restart chapter</button>
         <button id="skipbeat">Skip this scene</button>
         <div class="row"><button id="settings2">Settings</button><button id="help2">Controls</button></div>
         <button id="chapters2">Chapters</button>
@@ -114,7 +115,7 @@
   </dialog>
   <dialog id="dlg-programs" aria-labelledby="h-programs">
     <header><h2 id="h-programs">Training programs</h2><button class="close" data-close aria-label="Close">✕</button></header>
-    <div class="scroll"><div class="lbl">Fighter</div><div id="roster" role="radiogroup" aria-label="Fighter"></div><div id="modes"></div></div>
+    <div class="scroll"><div class="lbl">Fighter for sparring and siege</div><div id="roster" role="radiogroup" aria-label="Fighter"></div><div id="modes"></div></div>
   </dialog>
   <dialog id="dlg-settings" aria-labelledby="h-settings">
     <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
@@ -130,7 +131,8 @@
         <li><b>Broadcast.</b> With Online on, up to eight players share one signal. Crew in the same scene appear beside you, and damage either of you deals weakens the same enemies.</li>
         <li>Good play anywhere charges the shared signal. When it fills, everyone gets twelve seconds of <b>Free Mind</b>: restored health, endless focus and harder hits.</li>
         <li>Once per scene, a crewmate in the same scene pulls you back from a flatline. Jump to anyone from the pause menu.</li>
-        <li><b>Sparring</b> is a best-of-three duel in the dojo. <b>Siege</b> puts up to four players against rising waves. Both work offline too.</li>
+        <li><b>Sparring</b> is a best-of-three duel in the dojo. Counter or dodge as your rival strikes, or hold counter to block. <b>Siege</b> puts up to four players against rising waves; stand beside a fallen crewmate to revive them. Both work offline too.</li>
+        <li>Progress saves itself at the start of every scene. <b>Continue</b> brings you back to it.</li>
       </ul>
       <h3>Credits</h3>
       <p class="note">An unofficial fan tribute to The Matrix (1999), written and directed by the Wachowskis. Dialogue is paraphrased, characters are original likenesses and voices are synthetic. Not affiliated with or endorsed by Warner Bros.</p>
