@@ -2,7 +2,8 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { readGlb } from './glb.js';
 import { bodyMaterial, CLASS_NAMES, figureUniforms, loadDetail, loadCards, sharedUniforms } from './material.js';
-import { eyeMaterial } from './eye.js';
+import { eyeMaterial, driveEyes } from './eye.js';
+import { skinMaterial, bodySkin, loadSkin, driveWrinkles } from './skin.js';
 import { FaceDriver, Morpher } from './face.js';
 import { Secondary } from './motion.js';
 import { BodyFx } from './effects.js';
@@ -51,15 +52,38 @@ function dropGeometry(g, base) {
   g.setIndex(null); g.dispose();
 }
 
+// Puts a shared head on a body: its parts, the bones only it has, and its metadata.
+function graft(m, h) {
+  const map = h.bones.map(b => {
+    if (m.index[b.name] !== undefined) return m.index[b.name];
+    const par = m.index[h.bones[b.parent].name], pw = m.bones[par].world, i = m.bones.length;
+    m.bones.push({ name: b.name, parent: par, pos: b.world.map((v, c) => v - pw[c]), world: b.world }); return (m.index[b.name] = i);
+  });
+  const skip = new Set(m.meta.graftSkip || []);
+  for (const p of h.parts) {
+    if (skip.has(p.name) || skip.has(p.tag)) continue;
+    if (p.joints) { p.joints = p.joints.slice(); for (let i = 0; i < p.joints.length; i++) p.joints[i] = map[p.joints[i]]; }
+    m.parts.push(p);
+  }
+  const H = h.meta, M = m.meta;
+  for (const k of ['eye', 'eyeR', 'skin', 'hair', 'faceR', 'faceAt', 'ears', 'spots', 'faces', 'rest', 'mouthGain', 'eyeMax']) if (H[k] !== undefined && M[k] === undefined) M[k] = H[k];
+  if (H.springs) M.springs = [...(M.springs || []), ...H.springs];
+  if (H.jiggle) M.jiggle = [...(M.jiggle || []), ...H.jiggle];
+  if (skip.has('ears')) delete M.ears;
+  for (const k in H.sockets || {}) if (!M.sockets?.[k]) (M.sockets ||= {})[k] = H.sockets[k];
+}
+
 export function loadModel(R, path) {
   let e = models.get(path);
   if (!e) {
     e = { path, model: null, used: epoch, refs: 0 };
     e.ready = Promise.resolve().then(() => R.assets.bytes(path)).then(readGlb).then(async m => {
+      if (m.meta.graft) graft(m, await readGlb(await R.assets.bytes(m.meta.graft)));
       for (const p of m.parts) p.geo = geometry(p);
       if (m.meta.atlas && R.assets.texture && typeof document !== 'undefined' && (R.q?.level ?? 3) > 0) {
         try { const [map, normal] = await Promise.all([R.assets.texture(m.meta.atlas[0], { srgb: true, flipY: false }), R.assets.texture(m.meta.atlas[1], { srgb: false, flipY: false })]); m.atlas = { map, normal }; } catch (err) { console.warn('cast atlas', err); }
       }
+      if (m.meta.skin) m.skin = await loadSkin(R, m.meta.skin.maps);
       if (m.parts.some(p => p.kind === 'cards' || p.kind === 'soft')) await loadCards(R);
       e.model = m; return m;
     });
@@ -96,6 +120,7 @@ export function trimModels(prefix = '') {
     for (const p of e.model.parts) dropPart(p);
     if (e.model.merged) for (const p of e.model.merged.values()) dropPart(p);
     e.model.atlas?.map.dispose(); e.model.atlas?.normal.dispose();
+    for (const k of ['c', 'n', 'm', 'w']) e.model.skin?.[k]?.dispose();
     models.delete(k);
   }
 }
@@ -146,7 +171,8 @@ export class Figure {
 
     const shapes = new Set(), lvl = R.q?.level ?? 3;
     const hide = new Set(def.hide || []), pick = def.show || M.show, show = pick ? new Set(pick) : null;
-    const body = bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes } }); this.mats.push(body); this.material = body;
+    const bskin = M.skin && M.graft ? bodySkin({ ...M.skin, ...def.skin }) : null;
+    const body = bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, skin: bskin }); this.mats.push(body); this.material = body;
     let two = null, atl = null; const cardMats = {};
     let parts = m.parts.filter(p => !(p.tag && (hide.has(p.tag) || (p.opt && !show?.has(p.tag)))) && !(p.min !== undefined && lvl < p.min) && !(lvl === 0 && (p.kind === 'cards' || p.kind === 'soft')));
     if (M.merge) {
@@ -158,11 +184,13 @@ export class Figure {
       const morph = !!p.nmov;
       const g = morph ? instanceGeometry(p.geo, p, true) : p.geo;
       let mat = body;
-      if (p.kind === 'eye') { mat = this.eyeMat ||= eyeMaterial(R, this.U, { ...M.eye, ...def.eye }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      if (p.kind === 'eye') { mat = this.eyeMat ||= eyeMaterial(R, this.U, { ...M.eye, ...def.eye, map: m.skin?.eye }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.kind === 'skin' && p.double) { mat = skinMaterial(R, this.U, null, { ...M.skin, ...def.skin, double: true }); this.mats.push(mat); }
+      else if (p.kind === 'skin') { mat = this.skinMat ||= skinMaterial(R, this.U, m.skin, { ...M.skin, ...def.skin }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.kind === 'custom' || def.materials?.[p.kind] || customKinds[p.kind]) { mat = (def.materials?.[p.kind] || customKinds[p.kind])(R, this.U, p, this); this.mats.push(mat); }
       else if (p.kind === 'cards' || p.kind === 'soft') { mat = cardMats[p.kind] ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, cards: p.kind }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.kind === 'sheer') { mat = cardMats.sheer ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, sheer: true }); if (!this.mats.includes(mat)) this.mats.push(mat); }
-      else if ((p.atlas || p.uv1) && m.atlas) { mat = atl ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas, side: p.double ? THREE.DoubleSide : THREE.FrontSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if ((p.atlas || p.uv1) && m.atlas) { mat = atl ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas, skin: bskin, side: p.double ? THREE.DoubleSide : THREE.FrontSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.double) { mat = two ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, side: THREE.DoubleSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       const mesh = p.joints ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat);
       mesh.name = p.name; mesh.userData.part = p;
@@ -178,7 +206,7 @@ export class Figure {
     if (M.fur && lvl >= 2) this.addFur(M.fur, lvl, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas });
     const eyes = ['eyeL', 'eyeR'].map(n => this.bones[n]).filter(Boolean);
     this.eyeSpots = eyes.map(b => ({ p: b.position.clone(), r: M.eyeR || this.headR * 0.12 }));
-    this.face = new FaceDriver({ shapes, eyes, head: this.bones.head, seed: hash(this.id + this.seed), over: def.faces, visemes: def.visemes, gain: def.faceGain ?? M.faceGain, rest: def.rest || M.rest, eyeMax: M.eyeMax, mouthGain: def.mouthGain ?? M.mouthGain });
+    this.face = new FaceDriver({ shapes, eyes, head: this.bones.head, seed: hash(this.id + this.seed), over: M.faces ? { ...def.faces, ...M.faces } : def.faces, visemes: def.visemes, gain: def.faceGain ?? M.faceGain, rest: def.rest || M.rest, eyeMax: M.eyeMax, mouthGain: def.mouthGain ?? M.mouthGain, lips: def.lips, converge: !!M.skin, act: def.act ?? (M.skin ? 1 : 0.6) });
     this.motion2 = new Secondary(M, this.bones, this.J);
     this.ears = (M.ears || []).filter(e => this.bones[e.bone]).map(e => ({ ...e, b: this.bones[e.bone], chain: this.motion2.byName[e.bone], v: 0, tw: 0, next: 2 + Math.random() * 6 }));
     for (const [n, s] of Object.entries(this.sockets)) this.place(n, s);
@@ -233,7 +261,7 @@ export class Figure {
 
   // ---- face and effects
   setFace(w) { if (this.face) this.face.setFace(w); else this.queue.face = { ...w }; }
-  setMouth(o, v) { if (this.face) this.face.setMouth(o, v); else this.queue.mouth = [o, v]; }
+  setMouth(o, v, lips) { if (this.face) this.face.setMouth(o, v, lips); else this.queue.mouth = [o, v, lips]; }
   setGaze(p) { if (this.face) this.face.setGaze(p); else this.queue.gaze = p; }
   setFx(n, v) { this.fx.set(n, v); }
   setDetail(n) { this.forceDetail = n == null || n < 0 ? null : n; if (this.loaded) this.applyDetail(this.pickDetail(this.dist || 0)); }
@@ -270,6 +298,8 @@ export class Figure {
       const W = F.update(dt, ctx.actor);
       for (const m of this.morphers) m.apply(W);
       if (this.meta.jaw) this.bones.jaw.rotation.x = (W.jawOpen || 0) * this.meta.jaw;
+      if (this.skinMat) driveWrinkles(this.skinMat, W);
+      if (this.eyeMat?.userData.eye.uTurn) driveEyes(this.eyeMat, this.bones.eyeL, W);
       if (this.eyeMat) { const u = this.eyeMat.userData.eye; u.uEye.value.x = (this.pupil0 ??= u.uEye.value.x) * (1 + 0.35 * clamp(F.ch.pupil, -1, 1)); u.uLid.value.set(Math.max(W.blinkL || 0, W.blinkR || 0) * 0.8, F.pitch); }
     }
     this.fx.update(dt, F.ch);

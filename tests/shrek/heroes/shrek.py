@@ -1,27 +1,19 @@
 """Shrek: vest, helmet, groom and bath."""
 import sys, os, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kit'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'faces'))
 from hero import *
 from tailor import *
+from portrait import Seat
+import shrek_head as HD
 
-SKIN = '#76852a'
+SKIN = HD.GREEN
 TUNIC = '#bdb39a'
 VEST = '#3f2d22'
-EYE = dict(iris='#6a3a1c', iris2='#a06a34', pupil=0.42, white='#e6dccb')
 LOOK = dict(scatter=[1.0, 0.62, 0.3], blush=[1.25, 0.78, 0.62], accent='#3a2614')
-BROW = '#4a3a22'
 
 SHAPE = '''
-head/head-fat 1.0, head/head-round 1.0, head/head-age -1.0,
-chin/chin-width 1.2, chin/chin-bones 0.8, chin/chin-height 0.4, chin/chin-prominent 0.4,
-neck/neck-double 1.3, neck/measure-neck-circ 1.3,
-nose/nose-scale-horiz 1.0, nose/nose-volume 1.3, nose/nose-scale-depth -0.5, nose/nose-flaring 0.2, nose/nose-point-width 1.5,
-nose/nose-nostrils-width 0.6, nose/nose-scale-vert -0.3, nose/nose-width1 1.0, nose/nose-width2 1.0, nose/nose-width3 1.0, nose/nose-curve-concave 0.3, nose/nose-trans-up 0.2,
-mouth/mouth-scale-horiz 1.0, mouth/mouth-lowerlip-volume 0.5, mouth/mouth-upperlip-volume -0.5, mouth/mouth-laugh-lines-in 1.0, mouth/mouth-trans-up 0.6,
-cheek/*-cheek-volume 1.2, cheek/*-cheek-inner 0.8,
-eyebrows/eyebrows-trans-forward 0.5, eyebrows/eyebrows-angle-down 0.3,
-eyes/*-eye-scale 1.0, eyes/*-eye-height2 1.2, eyes/*-eye-height1 0.6, eyes/*-eye-height3 0.6, eyes/*-eye-bag 1.0, eyes/*-eye-trans-out 0.8, eyes/*-eye-push1-out 0.5,
-forehead/forehead-trans-backward 0.4,
+head/head-fat 1.0, head/head-round 1.0, neck/measure-neck-circ 1.3,
 hands/*-hand-fingers-diameter 1.6, hands/*-hand-fingers-distance 0.6, hands/measure-wrist-circ 1.5, hands/*-hand-fingers-length -0.3
 '''
 
@@ -34,115 +26,79 @@ def layout():
                 foot=(0.36, 0.17), gut=0.08, seat=0.04, pec=0.03, trap=0.13, hunch=0.03, blend=1.8)
 
 
-EYE_AT = A([0, 2.0, 0.26])
-
-
-def shape_head(P):
-    k = P.hk; L = lambda n: (P.lm(n) - P.o) / k
-    b0 = P.v.copy()
-    W = P.head_warp()
-    shape_profile(W, [(0.12, 0.98, 0.92, 0.95, -0.012, 0), (0.06, 1.03, 0.97, 1.0, -0.006, 0), (0.0, 1.04, 1, 1, 0, 0), (-0.035, 1.13, 1.02, 1.05, 0.006, 0),
-                      (-0.07, 1.24, 1.08, 1.15, 0.012, 0.004), (-0.11, 1.34, 1.12, 1.3, 0.016, 0.006), (-0.14, 1.38, 1.15, 1.4, 0.016, 0.006), (-0.2, 1.4, 1.15, 1.4, 0.016, 0.004)])
-    head_only(P, W); rigid_eyes(P, b0)
-    W = P.head_warp()
-    W.scale(L('nose') + [0, -0.004, -0.012], (0.05, 0.03, 0.05), (1.3, 1.2, 1.1))
-    W.move(L('nose') + [0, 0.0, -0.005], (0.03, 0.022, 0.035), (0, 0.0, 0.004))
-    W.scale(L('seam') + [0, 0, -0.01], (0.075, 0.035, 0.06), (1.15, 1.0, 1.0))
-    W.move(L('seam') + [0, -0.01, -0.02], (0.07, 0.06, 0.07), (0, 0, 0.008))
-    W.move(L('chin') + [0, -0.004, -0.01], (0.06, 0.035, 0.06), (0, -0.002, 0.016))
-    W.move(L('sulcus'), (0.04, 0.012, 0.04), (0, 0, -0.004))
-    W.move(L('underchin') + [0, -0.01, -0.01], (0.12, 0.07, 0.1), (0, -0.02, 0.025))
-    W.move(L('jawang'), (0.08, 0.08, 0.09), (0.012, -0.01, 0.008))
-    W.move(L('cheek') + [-0.012, 0.018, 0], (0.04, 0.032, 0.045), (0.005, 0.003, 0.012))
-    W.move(L('browmid') + [0, 0.004, 0], (0.04, 0.022, 0.04), (0, 0.0, 0.006))
-    b1 = P.v.copy(); head_only(P, W); rigid_eyes(P, b1, 1.2, 2.0)
-    # fill the throat so the jaw runs into the chest
-    o = P.o; H = lambda x, y, z: o + A([x, y, z]) * k
-    def add(s):
-        s.ell(H(0, -0.095, -0.075), A([0.094, 0.07, 0.085]) * k, k=0.1)
-        s.cone(H(0, -0.08, -0.09), H(0, -0.2, -0.12), 0.09 * k, 0.115 * k, k=0.12)
-        s.ell(H(0, -0.128, -0.035), A([0.065, 0.028, 0.05]) * k, k=0.06)
-    s = union(P, None, add)
-    keep = P.feature_keep(nose=0.9, lips=1.0, er=2.3)
-    y = (P.v[:NB, 1] - o[1]) / k; z = (P.v[:NB, 2] - o[2]) / k
-    reg = sstep(-0.34, -0.24, y) * sstep(-0.02, -0.08, y) * sstep(0.5, 0.36, np.abs(P.v[:NB, 0]))
-    reg = reg * (1 - sstep(-0.03, 0.0, z) * sstep(-0.135, -0.11, y))
-    blend_into(P, s, smooth(reg * (1 - keep), P.B.adj, 6, 0.5))
-    reg = np.clip(P.w('head', 'neck')[:NB] * 1.5, 0, 1)
-    P.relax(reg * (1 - keep) * P.outer(), it=12, taubin=True)
-    P.relax(reg * (1 - keep) * P.outer(), it=4)
-    # a rounder, heavier nose
-    bulb_nose(P, 0.005, (0.022, 0.016, 0.02), 0.003)
+HS = 2.05                      # scale of the head
+AT = A([0, 2.01, 0.06])        # where its origin sits
 
 
 def person():
     B = layout()
     P = Person({**mh.macro(1, muscle=0.6, weight=1, ideal=0), **mh.spec(SHAPE)}, h=2.0)
     tidy_ears(P)
-    retarget(P, B, eye=EYE_AT, head=1.8, hand=1.62, foot=(1.45, 1.3, 1.3), fingers=1.22, palm=1.1)
-    sc = B.sculpt(feet=False)
+    retarget(P, B, eye=A([0, 2.0, 0.25]), head=1.8, hand=1.62, foot=(1.45, 1.3, 1.3), fingers=1.22, palm=1.1)
+    sc = B.sculpt(feet=False, neck=False)
     conform_body(P, sc, neck=0.0, keep=sstep(1.56, 1.72, P.v[:NB, 1]) * sstep(0.36, 0.22, np.abs(P.v[:NB, 0])))
-    shape_head(P)
+    seat().fit(P, 1.45, 1.60, reach=0.55)
     settle_rig(P, B)
-    soft_frames(P)
-    P.hinge = P.o + A([0, -0.035, -0.075]) * P.hk
-    def extra(n, D, P):
-        if n == 'jawOpen': return jaw_open(P, P.hinge, 0.27, (0, -0.004, 0.004))
-        return D
-    P.express(extra=extra, gain=dict(smile=1.15, browUp=1.2, browDown=1.2, browIn=1.2, wide=0.8, funnel=0.8, pucker=0.9, sneer=0.8))
+    seat().settle(P, 1.64, 1.80, 0.4, wide=(0.24, 0.36), still=(0.27, 0.40))
     return P, B
+
+
+_seat = []
+def seat():
+    if not _seat:
+        B = layout(); t = B.sculpt(feet=False, legs=False, neck=False)
+        for sg in (1, -1): t.cone((sg * 0.12, 1.66, -0.02), (sg * 0.40, 1.61, 0.0), 0.12, 0.11, k=0.1)
+        _seat.append(Seat(HD.clay()[0], AT, HS).join(t, k=0.06, fade=(-0.19, -0.13), blur=0.012, lo=(-0.36, -0.45, -0.32), hi=(0.36, 0.2, 0.3), cell=0.007, cut=False))
+    return _seat[0]
+
+
+def yoke(H): return seat().yoke(H, drop=0.06, rows=8, tuck=0.004, spread=0.15, edge=lambda a: -0.26 + 0.05 * sstep(0.3, 1.3, a))
+
+
+_head = {}
+def head(P):
+    """Build the shared head once per run."""
+    if _head: return _head
+    S = seat()
+    F = HD.portrait(1.1, lambda H: yoke(H))
+    for s, sg in (('L', 1), ('R', -1)):
+        c = A([sg * 0.07, -0.11, 0.06]); F.jiggles.append(('jowl' + s, c, c, (0.05, 0.05, 0.055), 0.5, dict(max=0.008, hz=5.0, gain=0.6)))
+    path = out_path('heroes', 'shrek_head')
+    F.bake(path, int(os.environ.get('FACE_TEX', 2048)))
+    F.meta['faceR'] = 0.33
+    F.save(path, P.J, AT, HS, S.weights)
+    proxy = Mesh(S.W(F.H.m.v), F.H.m.f)
+    _head.update(path=path, seat=S, mouth=S.W(F.H.mc), proxy=proxy, F=F, reach=0.45)
+    return _head
 
 
 def spots(T, q, g, L):
     P = T.P
-    head = T['head']
-    # freckled crown and shoulders
     c = cells(P * 55 + 3); c2 = cells(P * 110 + 9)
-    zone = np.clip(sstep(0.03, 0.08, q[:, 1]) * head + (1 - head) * 0.6, 0, 1)
     sp = sstep(0.35, 0.1, c[:, 0]) * sstep(0.55, 0.8, c[:, 2]) + 0.6 * sstep(0.3, 0.1, c2[:, 0]) * sstep(0.6, 0.9, c2[:, 2])
-    T.tint('#5c5a22', np.clip(sp, 0, 1) * zone * 0.55)
-    T.tint('#a3a03c', sstep(0.0, 0.5, noise(P * 9, 3)) * 0.25)
-    T.tint('#6c7a2a', sstep(0.0, 0.5, noise(P * 6 + 20, 3)) * 0.3)
-    # warmer muzzle and lids
-    T.tint('#9a8a48', g(L('seam') + [0, 0.004, 0], (0.05, 0.025, 0.04)) * 0.35 * head)
-    T.tint('#a08c40', g(L('nose'), 0.02) * 0.4 * head)
-    T.h += noise(P * 120, 2) * 0.00025
+    T.tint('#807e26', 1.0)
+    T.tint('#5a561a', np.clip(sp, 0, 1) * 0.2)
+    T.tint('#968c30', sstep(0.0, 0.5, noise(P * 7, 3)) * 0.3)
+    T.tint('#68721f', sstep(0.0, 0.5, noise(P * 5 + 20, 3)) * 0.3)
 
 
 def skin(P, extra=spots):
-    return Skin(P, SKIN, tex='middleage_caucasian_male', detail=0.5, chroma=0.15, warm=0.15, lip='#8f8458', lipw=0.7, blush='#a89a3a', blushw=0.4,
-                lid='#7c7a34', lidw=0.4, liner='#2e2812', linerw=0.6, lowliner=0.3, socket=0.15, browc=BROW, broww=0.75, nail='#b5ad78', mottle=0.05, extra=extra, rough=0.1, mouth='#5a2020')
-
-
-FACE = dict(eye=EYE, iris=0.5, look=LOOK,
-            teeth=dict(n=7, col='#e4d8b4', size=1.05, jitter=0.1, square=0.5, gap=0.0, keep=7, drop=0.002, back=0.002),
-            lash=dict(length=0.28, col='#2a2010', lower=0.0, liner=0.6, curl=0.3),
-            brow=dict(pts=[(-0.024, 0.017), (-0.008, 0.024), (0.01, 0.026), (0.026, 0.018)], w=0.0042, col=BROW, taper=(0.9, 1.0, 0.4), count=40, bushy=0.2, length=2.0, wild=0.25, cw=0.3, hairs=420))
-
-
-def ear(P):
-    k = P.hk; o = P.o
-    base = surf(P).cast(o + [0.6, 0.012 * k, -0.085 * k], (-1, 0, 0))[0][0]
-    return ogre_ear(base - [0.012, 0, 0], (1, 0.38, 0.0), 0.105, 0.02, 0.042, SKIN, '#7a5230', bend=(0, 0.015, 0.0), face=(0.2, 0.15, 1), turn=0.3)
-
-
-TONGUE = dict(sink=0.006, col='#9a4a50')
+    return Skin(P, SKIN, tex='middleage_caucasian_male', detail=0.5, chroma=0.15, warm=0.15, lip='#94805a', lipw=0.7, blush='#a8843a', blushw=0.45,
+                nail='#b5ad78', mottle=0.05, extra=extra, rough=0.05, mouth='#5a2020')
 
 
 def make_bust(*a):
-    P, B = person()
-    e, C = ear(P)
-    bust(P, 't', skin(P), extra=[e.both()], tonguekw=TONGUE, **FACE)
+    F = HD.portrait(); F.bake(f'{WORK}/wip/t', 1024); F.bust('t', HS, 2.0)
 
 
 # ------------------------------------------------------------------ clothes
-def neckline(V, r=0.235, drop=0.0):
+def neckline(V, r=0.24, drop=0.0):
     """Positive outside the round neck opening."""
-    x, y, z = V[:, 0], V[:, 1], V[:, 2] - 0.06
+    x, y, z = V[:, 0], V[:, 1], V[:, 2] - 0.02
     d = np.hypot(x, z * 0.95) - r
     # the opening dips in front
-    lim = 1.74 - (0.09 + drop) * sstep(-0.1, 0.25, z)
-    return np.maximum(d, lim - y)
+    lim = 1.81 - (0.15 + drop) * sstep(-0.05, 0.25, z)
+    return np.maximum(d * 0.8 + (lim - y) * 0.6, lim - 0.06 - y)
 
 
 def outfit(H, look):
@@ -160,10 +116,11 @@ def outfit(H, look):
     def tpaint(X):
         ax = np.abs(X.x)
         X.tint('#8a7a60', sstep(x1 - 0.15, x1, ax + X.noise(12) * 0.05) * dirt)
+        nk = sstep(0.04, 0.0, neckline(X.P) + X.noise(20) * 0.015); X.tint('#8a7c68', nk * dirt); X.h += nk * 0.0015 * X.noise(90, 2)
         X.tint('#7d6c52', X.near((0, 1.15, 0.42), (0.3, 0.2, 0.3)) * sstep(-0.1, 0.4, X.noise(9, 4, 3)) * dirt * 1.2)
     tcloth = lambda **kw: Cloth(tun, var=0.06, grime=dirt, grimec='#8a7a66', folds=0.003, foldf=8, folddir=(1, 0.5, 1), k=1.3,
                                 extra=chain(tpaint, creases(elbow, (0.14, 0.2, 0.2), (1, 0.3, 0.3), 70, 0.004), creases((0.42, 1.45, 0.1), 0.15, (0.6, 1, 0.2), 60, 0.004)), **kw)
-    body = T.cut(lambda V: np.minimum.reduce([V[:, 1] - 1.02, x1 - np.abs(V[:, 0]), neckline(V)]), off=0.016, col=tun, mat='linen', th=0.01, drape=6, disp=tdisp, paint=tcloth(), density=0.8, fine=False)
+    body = T.cut(lambda V: np.minimum.reduce([V[:, 1] - 1.02, x1 - np.abs(V[:, 0]), neckline(V)]), off=0.016, col=tun, mat='linen', th=0.012, drape=6, relax=16, disp=tdisp, paint=tcloth(), density=0.8, fine=False)
     H.cards.append(fray(T, body, 0.02, '#a89e88', pick=lambda Q: abs(Q[:, 0].mean()) > 0.8, w=0.04, down=0.0, out=0.2))
     # skirt of the tunic
     by, tilt = 0.97, 0.06
@@ -193,9 +150,9 @@ def outfit(H, look):
         hem_ = 1.28 + 0.02 * sstep(0.1, 0.4, x) - 0.03 * sstep(0, -0.2, z)
         armh = np.hypot((y - 1.58) * 0.75, z - 0.02) - 0.19
         armh = np.maximum(armh, 0.34 - x)
-        return np.minimum.reduce([y - hem_, np.maximum(x - gap, -z), armh, 0.48 - x, neckline(V, 0.275, 0.035)])
+        return np.minimum.reduce([y - hem_, np.maximum(x - gap, -z), armh, 0.48 - x, neckline(V, 0.275, 0.03)])
     vcloth = Cloth(vest, var=0.12, pattern=scales_pat('#5a4030', f=48, depth=0.004, contrast=0.7), edgewear=0.5, edgec='#6a4e3a', hem=0.016, hemc='#33241a', stitch=0.024, stitchc='#6e5640', k=1.4, rough=0.15)
-    v = T.cut(vf, off=lambda V: 0.045 + 0.012 * sstep(1.5, 1.3, V[:, 1]), col=vest, mat='leather', th=0.018, drape=14, hide=False, relax=16, paint=vcloth, density=1.2)
+    v = T.cut(vf, off=lambda V: 0.03 + 0.015 * sstep(1.72, 1.6, V[:, 1]) + 0.012 * sstep(1.5, 1.3, V[:, 1]), col=vest, mat='leather', th=0.018, drape=14, hide=False, relax=16, paint=vcloth, density=1.2)
     T.hide(vf, 0.05)
     # lacing
     (pl, pr), nn = T.front(v, [(0.105, 1.50), (-0.105, 1.50)], 0.004)
@@ -223,9 +180,9 @@ def helmet(H):
     """A battered knight's helm, too small for the head, with a slotted visor on its own hinge."""
     P, M, T = H.P, H.M, H.T
     from scipy import ndimage
-    S = HeadSpace(P, s=2.1)
-    hv = S.L(P.v[:NB][(P.w('head')[:NB] > 0.3)]); top = hv[:, 1].max(); o = S.L(P.o); nose = S.L(P.lm('nose')); chin = S.L(P.lm('chin')); brow = S.L(P.lm('browmid'))
-    c = A([0, o[1] + 0.0, o[2] - 0.085])
+    G = H.graft; Fc = G['F']; S = HeadSpace.__new__(HeadSpace); S.s = 2.1; S.at = AT.copy()
+    hv = S.L(G['proxy'].v); hv = hv[hv[:, 1] > -0.2]; top = hv[:, 1].max(); o = S.L(G['seat'].W([0, 0, Fc.H.E['c'][2]])); chin = S.L(G['seat'].W(Fc.H.lm['chin']))
+    c = A([0, o[1] + 0.0, 0.0])
     sel = hv[hv[:, 1] > o[1] + 0.005]
     rx = np.abs(sel[:, 0]).max() + 0.014; rzf = sel[:, 2].max() - c[2] + 0.014; rzb = (c[2] - sel[:, 2].min()) + 0.014; ry = top - c[1] + 0.016
     # envelope of the head around the vertical axis
@@ -279,9 +236,6 @@ def helmet(H):
     T.piece(vm, paint=metal_paint(STEEL, wear=0.6, rust=0.25, dents=1.0, k=1.2, seed=4, extra=slots), density=1.4, th=0.008, uv='grid', grid=True, lining=1)
     T.piece(S.out(join([vr, boss]), 'visor').paint(hexc(STEEL) * 1.1, 'metal'))
     M.meta['visor'] = dict(bone='visor', open=-1.15)
-    # hide the scalp under the dome
-    q = S.L(P.v[:NB]) - c; el = np.arctan2(q[:, 1], np.hypot(q[:, 0], q[:, 2])); a_ = np.arctan2(q[:, 0], q[:, 2]) % TAU
-    T.hidden |= el > np.interp(a_, az, low, period=TAU) + 0.12
 
 
 def armour(H, body):
@@ -312,7 +266,7 @@ def armour(H, body):
 
 def mud_mask(V):
     n = noise(V * 3.5, 3); drip = noise(V * [9, 2.2, 9] + 5, 2)
-    return sstep(1.40, 1.33, V[:, 1] + n * 0.16 + drip * 0.07) * sstep(0.8, 0.62, np.abs(V[:, 0]) + n * 0.1)
+    return sstep(1.36, 1.29, V[:, 1] + n * 0.12 + drip * 0.07) * sstep(0.8, 0.62, np.abs(V[:, 0]) + n * 0.1)
 
 
 def muddy(X, q, g, L):
@@ -324,7 +278,7 @@ def muddy(X, q, g, L):
     smear = sstep(1.75, 1.4, X.y) * sstep(0.2, 0.4, noise(X.P * [7, 4, 7] + 2, 3)) * 0.8 * (np.abs(X.x) < 0.6)
     hands = sstep(1.0, 1.12, np.abs(X.x) + noise(X.P * 12, 2) * 0.08)
     sp = np.maximum.reduce([sp, smear, hands]) * (1 - sstep(0.03, 0.01, np.minimum(X['dup'], X['dlo'])))
-    m = np.clip(np.maximum(m, sp), 0, 1)
+    m = np.clip(np.maximum(m, sp), 0, 1) * sstep(0.03, 0.12, cKDTree(seat().edge).query(X.P)[0])
     dry = sstep(-0.1, 0.4, noise(X.P * 6 + 30, 3))
     mc = mix(np.tile(hexc('#4a3624'), (len(m), 1)), np.tile(hexc('#6a523a'), (len(m), 1)), dry[:, None]) * (0.9 + 0.2 * noise(X.P * 18, 3))[:, None]
     X.tint(mc, m); X.h += m * (0.0015 + 0.002 * noise(X.P * 16, 3)); X.rough -= m * (0.16 - 0.2 * dry)
@@ -339,9 +293,10 @@ def bare(P):
 
 def build(look='vest'):
     P, B = person()
-    if look == 'bath': bare(P)
+    G = dict(head(P))
+    if look == 'bath': bare(P); G['even'] = 1.0
     F = Frame(P, B, k=1.3)
-    H = Hero('shrek_' + look, P, F); H.tongue = TONGUE; H.skin_density = (2.2, 0.6 if look != 'bath' else 0.9)
+    H = Hero('shrek_' + look, P, F); H.skin_density = (1.0, 0.6 if look != 'bath' else 0.9); H.graft = G
     sk = skin(P); fn = None
     if look == 'bath':
         sk = skin(P, muddy)
@@ -351,16 +306,10 @@ def build(look='vest'):
     else:
         body, _, _ = outfit(H, look)
     if look == 'helmet':
-        helmet(H); armour(H, body)
-    else:
-        e, C = ear(P)
-        H.extra.append(add_ears(H.M, e, C, up=(0, 0, 0.3), down=(0, -0.4, -0.7)))
+        helmet(H); armour(H, body); G['skip'] = ['ears']
     H.jiggle('belly', 'spine', (0, 1.05, 0.2), (0, 1.08, 0.4), (0.36, 0.28, 0.3), 0.8, max=0.025, hz=3.0, gain=0.8)
-    for s, sg in (('L', 1), ('R', -1)):
-        c = P.lm('jawang', sg) + [-sg * 0.03, -0.03, 0.08]
-        H.jiggle('jowl' + s, 'head', c, c, (0.09, 0.09, 0.1), 0.5, max=0.008, hz=5.0, gain=0.6)
-    return H.build(sk, girth=1.0, style='ogre', headR=0.24, faceR=0.33, height=2.2, top=(0, 2.2, 0.08), skin_fn=fn,
-                   classes={'linen': {'scale': 7, 'bump': 0.8}, 'skin': {'scale': 9, 'bump': 0.35}, 'leather': {'scale': 5, 'bump': 0.4, 'rough': 0.6}}, **FACE)
+    return H.build(sk, girth=1.0, style='ogre', headR=0.24, height=2.2, top=(0, 2.2, 0.08), skin_fn=fn, look=LOOK,
+                   classes={'linen': {'scale': 7, 'bump': 0.8}, 'skin': {'scale': 12, 'bump': 0.2}, 'leather': {'scale': 5, 'bump': 0.4, 'rough': 0.6}})
 
 
 if __name__ == '__main__':

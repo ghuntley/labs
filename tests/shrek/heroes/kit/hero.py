@@ -445,7 +445,7 @@ class Hero:
         self.face, self.soft, self.cards, self.extra, self.parts = [], [], [], [], []
         self.jiggles = []
         self.skin_density = (1.6, 0.8)
-        self.gloves = None; self.tongue = {}
+        self.gloves = None; self.tongue = {}; self.graft = None
 
     def on_head(self, m, paint=None, density=1.0, **kw):
         return self.T.piece(m, paint=paint, density=density, bone=None if m.w else 'head', **kw)
@@ -456,9 +456,10 @@ class Hero:
     def _jig(self, m):
         for name, c, r, amt in self.jiggles: m.blend(name, np.exp(-(((m.v - c) / r) ** 2).sum(1)) * amt)
 
-    def build(self, skin, eye, iris=0.48, teeth=None, lash=None, brow=None, girth=0.3, style=None, headR=None, faceR=None, look=None, classes=None,
+    def build(self, skin, eye=None, iris=0.48, teeth=None, lash=None, brow=None, girth=0.3, style=None, headR=None, faceR=None, look=None, classes=None,
               top=None, height=None, ao=0.25, helpers=True, meta=None, nsize=None, gaze=(0, 0, 1), grow=1.04, face_sel=None, skin_fn=None, module='heroes', save=True, quality=84):
         P, F, M, T = self.P, self.F, self.M, self.T
+        if self.graft: return self._grafted(skin, girth, style, headR, faceR, look, classes, top, height, ao, helpers, meta, nsize, skin_fn, module, save, quality)
         k = P.hk; c, r = P.eye()
         if brow is not None:
             b = brows(P, **brow)
@@ -540,6 +541,61 @@ class Hero:
         M.meta.update(meta or {})
         if save: M.save(out_path(module, self.name) + '.glb')
         return M
+
+
+def _grafted(self, skin, girth, style, headR, faceR, look, classes, top, height, ao, helpers, meta, nsize, skin_fn, module, save, quality):
+    """Build a body that wears a separately stored head. graft: dict(path, seat, mouth, proxy, skip)."""
+    P, F, M, T, G = self.P, self.F, self.M, self.T, self.graft
+    tri = P.B.T; S = G['seat']
+    gone = S.hidden(P.v[:NB], G.get('reach', 0.5))
+    vis = ~T.hidden[tri].all(1) & ~gone[tri].all(1) & ~(P.region('mouth') | P.region('socket'))
+    hand = (hands_w(P)[:NB][tri].mean(1) > 0.5)
+    if self.gloves: vis_g = hand.copy(); vis = vis & ~hand
+    bm = skin_mesh(P, vis) if vis.any() else None
+    if bm is not None:
+        bm.a['sss'] = np.zeros(len(bm)); bm.paint(skin.base, 'skin')
+        # near the junction the body's shading follows the shared surface too
+        dd, _ = cKDTree(S.edge).query(bm.v); k = sstep(0.12 * S.s, 0.03 * S.s, dd); i = k > 0
+        if i.any():
+            nn = bm.n.copy(); nn[i] = unit(mix(nn[i], S.Jw.n(bm.v[i], 0.005 * S.s), k[i][:, None])); bm.a['n'] = nn
+        if skin_fn: skin_fn(bm)
+        # sink what lies under the head's skin
+        u = S.under(bm.v, G.get('reach', 0.5)); bm.v = bm.v - bm.n * (sstep(0.004 * S.s, 0.03 * S.s, u) * 0.012 * S.s)[:, None]
+        if self.atlas: bm = self.atlas.add(bm, skin, self.skin_density[1], FIELDS, 'body')
+    if self.gloves:
+        col, mat = self.gloves[:2]
+        g = P.mesh(vis_g); g.v = g.v + g.n * 0.0015 * F.hs; g.a.pop('n'); g.paint(col, mat); T.parts.append(g)
+    if self.atlas and self.atlas.items:
+        M.meta['atlas'] = self.atlas.bake(out_path(module, self.name), q=quality, nq=quality, nsize=nsize)
+    body = [m for m in [bm, *T.close(), *self.extra] if m is not None and len(m.f)]
+    if ao: occlude(body, ao * F.h / 1.8, 14, strength=0.8, floor=0.35, occluders=body + ([G['proxy']] if G.get('proxy') is not None else []))
+    if bm is not None and 'ao' in bm.a:
+        dd, _ = cKDTree(S.edge).query(bm.v); bm.a['ao'] = mix(bm['ao'], 0.95, sstep(0.1 * S.s, 0.02 * S.s, dd) * G.get('even', 0.0))
+    for m in body:
+        self._jig(m)
+        if helpers and not any(n.startswith('sk') for n in m.w): F.helpers(M, m)
+    M.meta['graft'] = G['path'].replace(WORK + '/wip', 'wip') + '.glb'
+    if G.get('skip'): M.meta['graftSkip'] = list(G['skip'])
+    M.add(merge(body), 'body', 'body', lods=(0.4, 0.15))
+    for m in self.soft + self.cards:
+        if m is not None and len(m.f) and not m.w: m.bind('head')
+    s = merge(self.soft)
+    if len(s.f): M.add(s, 'soft', 'soft', lods=(), near=True)
+    cd = merge(self.cards)
+    if len(cd.f): M.add(cd, 'cards', 'cards', lods=(0.5, 0.25))
+    for kind, nm, m, kw in self.parts: M.add(merge([m]), kind, nm, **kw)
+    F.sockets(M, top=top, mouth=G['mouth'])
+    F.measure(M, headR, G['mouth'], girth, style)
+    if height: M.meta['height'] = height
+    if faceR: M.meta['faceR'] = faceR
+    if look: M.meta['look'] = look
+    if classes: M.meta['classes'] = classes
+    M.meta.update(meta or {})
+    if save: M.save(out_path(module, self.name) + '.glb')
+    return M
+
+
+Hero._grafted = _grafted
 
 
 def bust(P, name='t', skin=None, eye=None, iris=0.48, teeth=None, lash=None, brow=None, extra=(), cards=(), soft=(), look=None, classes=None, meta=None, faceR=None, grow=1.04, gaze=(0, 0, 1), tonguekw=None, baked=()):

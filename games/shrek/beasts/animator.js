@@ -210,7 +210,7 @@ export class BeastAnimator {
     this.jaw = ease(this.jaw, talking ? 0 : clamp(P.jaw) * (st.jaw ?? 0.7) * (face && fig.face.recipe(face).jawOpen ? 0.5 : 1), 20);
     fig.face.extra.jawOpen = this.jaw;
     if (fig.face.has.has('tongueOut')) fig.face.extra.tongueOut = P.lick;
-    fig.setMouth(open, vis || (open > 0.03 ? 'A' : 'rest'));
+    fig.setMouth(open, vis || (open > 0.03 ? 'A' : 'rest'), a.line?.lips || null);
     fig.setGaze(g);
     fig.earBias = P.ears; (fig.earPose ||= [0, 0])[0] = P.earL; fig.earPose[1] = P.earR;
     const mo = (fig.motion ||= {}); mo.speed = this.speed; mo.phase = this.phase; mo.air = airborne; mo.clip = A?.clip || stance; mo.gait = this.gait; mo.talk = this.talkW;

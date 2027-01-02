@@ -78,7 +78,7 @@ class Performer {
     fig.setFace(F);
     let open = a.mouth || 0, vis = a.line?.viseme;
     if (talking && !vis) { vis = this.vis = guessViseme(a.line, this.vis); if (vis === 'rest') open *= 0.4; }
-    fig.setMouth(open, vis || (open > 0.03 ? 'A' : 'rest')); fig.setGaze(g);
+    fig.setMouth(open, vis || (open > 0.03 ? 'A' : 'rest'), a.line?.lips || null); fig.setGaze(g);
     this.jaw = ease(this.jaw, clamp(Math.max(open, P.jaw, face && /laugh|roar|shout|shock/.test(face) ? 0.5 : 0)), 20);
     this.fresh = false;
     return P;
