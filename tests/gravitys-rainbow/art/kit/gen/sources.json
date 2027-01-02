@@ -1,0 +1,187 @@
+{
+"art0": {
+"src": "Rocky, Wooded Landscape with a Dell and Weir, Thomas Gainsborough (Cleveland Museum of Art 1984.59, CC0)",
+"w": 640,
+"h": 490
+},
+"art1": {
+"src": "Landscape with a Windmill, Jacob van Ruisdael (Cleveland Museum of Art 1967.19, CC0)",
+"w": 640,
+"h": 461
+},
+"art2": {
+"src": "Seascape, Henry Ward Ranger (Cleveland Museum of Art 1967.21, CC0)",
+"w": 640,
+"h": 463
+},
+"art3": {
+"src": "Still Life with Fish, Bread, and Kettle, Luis Mel\u00e9ndez (Cleveland Museum of Art 1983.97, CC0)",
+"w": 640,
+"h": 458
+},
+"art4": {
+"src": "Portrait of a Man, Gustave Caillebotte (Cleveland Museum of Art 2009.157, CC0)",
+"w": 411,
+"h": 512
+},
+"art5": {
+"src": "Panoramic View of the Alps, Les Dents du Midi, Gustave Courbet (Cleveland Museum of Art 1964.420, CC0)",
+"w": 640,
+"h": 459
+},
+"art6": {
+"src": "Gardener's House at Antibes, Claude Monet (Cleveland Museum of Art 1916.1044, CC0)",
+"w": 640,
+"h": 455
+},
+"art7": {
+"src": "Portrait of a Woman, Gerard ter Borch (Cleveland Museum of Art 1944.93, CC0)",
+"w": 424,
+"h": 512
+},
+"art8": {
+"src": "The Burning of the Houses of Lords and Commons, 16 October 1834, Joseph Mallord William Turner (Cleveland Museum of Art 1942.647, CC0)",
+"w": 640,
+"h": 475
+},
+"art9": {
+"src": "Boats at Berck-sur-Mer, \u00c9douard Manet (Cleveland Museum of Art 1940.534, CC0)",
+"w": 640,
+"h": 385
+},
+"art10": {
+"src": "Still Life with Herrings, Jean-Sim\u00e9on Chardin (Cleveland Museum of Art 1974.1, CC0)",
+"w": 415,
+"h": 512
+},
+"art11": {
+"src": "Point Judith, Rhode Island, Martin Johnson Heade (Cleveland Museum of Art 1970.161, CC0)",
+"w": 640,
+"h": 356
+},
+"art12": {
+"src": "Pomona Britannica:  No. 17 - Plums, George Brookshaw (Cleveland Museum of Art 1955.310, CC0)",
+"w": 394,
+"h": 512
+},
+"art13": {
+"src": "Lillium Pomponium (Turban Lily), plate 7 from Les Liliac\u00e9es, De Gouy (Cleveland Museum of Art 2020.164, CC0)",
+"w": 352,
+"h": 512
+},
+"art14": {
+"src": "Eruption of Mount Vesuvius in 1769, Thomas Sutherland (Cleveland Museum of Art 1959.294, CC0)",
+"w": 512,
+"h": 406
+},
+"art15": {
+"src": "A Young Man with a Chain, Rembrandt van Rijn (Cleveland Museum of Art 1942.644, CC0)",
+"w": 230,
+"h": 389
+},
+"photo0": {
+"src": "An Old Clothes Shop, Seven Dials, John Thomson (Cleveland Museum of Art 2019.51, CC0)",
+"w": 354,
+"h": 448
+},
+"photo1": {
+"src": "Rue de la Montagne-Sainte-Genevi\u00e8ve, Eug\u00e8ne Atget (Cleveland Museum of Art 1985.115, CC0)",
+"w": 351,
+"h": 448
+},
+"photo2": {
+"src": "Street Advertising, John Thomson (Cleveland Museum of Art 2022.78, CC0)",
+"w": 349,
+"h": 448
+},
+"photo3": {
+"src": "Rue Jean-de-Beauvais. Vue prise de la rue des \u00c9coles vers la boulevard Saint-Germain, en travaux, Charles Marville (Cleveland Museum of Art 2010.320, CC0)",
+"w": 355,
+"h": 448
+},
+"rug0": {
+"src": "Classical Turkish Carpet with the Lotto Pattern (Cleveland Museum of Art 2015.61, CC0)",
+"w": 482,
+"h": 768
+},
+"morris": {
+"src": "Tulip, William Morris (Cleveland Museum of Art 1937.579, CC0)",
+"w": 768,
+"h": 611
+},
+"maplondon": {
+"src": "1920 Bacon Pocket Map of London, England and Environs - Geographicus - London-bacon-1920 (Wikimedia Commons, Public domain)",
+"w": 1600,
+"h": 1167
+},
+"maplondon2": {
+"src": "1923 Geographica Pocket Map of London, England - Geographicus - London-geographica-1923 (Wikimedia Commons, Public domain)",
+"w": 1600,
+"h": 1053
+},
+"mapeurope": {
+"src": "Europe in 1923 (Wikimedia Commons, Public domain)",
+"w": 1600,
+"h": 1229
+},
+"mapgermany": {
+"src": "(Stielers Handatlas, 1925 - map 6) Germany 1919-1937, Deutschland. Germany (Wikimedia Commons, Public domain)",
+"w": 1600,
+"h": 1448
+},
+"mapberlin": {
+"src": "Griebens Stadtplan von Berlin 1925 (Wikimedia Commons, Public domain)",
+"w": 1600,
+"h": 1138
+},
+"mapos": {
+"src": "Ordnance Survey One-Inch Tourist Map of Country Round London, Published 1921 (Wikimedia Commons, Public domain)",
+"w": 1600,
+"h": 1240
+},
+"poster0": {
+"src": "INF3-96 Food Production Dig for Victory Artist Peter Fraser (Wikimedia Commons, Public domain)",
+"w": 343,
+"h": 500
+},
+"poster1": {
+"src": "INF3-227 Anti-rumour and careless talk Pay no heed to rumour - official news will be issued freely (Wikimedia Commons, Public domain)",
+"w": 309,
+"h": 500
+},
+"poster2": {
+"src": "INF3-275 Anti-rumour and careless talk Keep it under your - hat (Wikimedia Commons, Public domain)",
+"w": 365,
+"h": 500
+},
+"poster3": {
+"src": "INF3-237 Anti-rumour and careless talk Be careful what you say over the telephone (Wikimedia Commons, Public domain)",
+"w": 333,
+"h": 500
+},
+"poster4": {
+"src": "INF3-128 War Effort Stand Firm (Lion) Artist Tom Purvis (Wikimedia Commons, Public domain)",
+"w": 333,
+"h": 500
+},
+"poster5": {
+"src": "INF3-272 Anti-rumour and careless talk The chatterbug will get you if you don't watch out (Wikimedia Commons, Public domain)",
+"w": 323,
+"h": 500
+},
+"poster6": {
+"src": "INF3-226 Make do and mend (Running figure composed of needlework mending materials) (Wikimedia Commons, Public domain)",
+"w": 340,
+"h": 500
+},
+"poster7": {
+"src": "INF3-278 Anti-rumour and careless talk Careless talk costs lives Artist Reeves (Wikimedia Commons, Public domain)",
+"w": 316,
+"h": 500
+},
+"poster8": {
+"src": "INF3-276 Anti-rumour and careless talk Put a sock in it! (Wikimedia Commons, Public domain)",
+"w": 332,
+"h": 500
+}
+}

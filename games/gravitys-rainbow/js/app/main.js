@@ -83,18 +83,26 @@ function syncInput() {
   const lab = { act: ctl.act, alt: ctl.alt, dash: ctl.dash, left: m === 'steer' ? '◀' : '', right: m === 'steer' ? '▶' : '' };
   if (task.kind === 'find' && !task.d.sense) lab.alt = '';
   if (task.kind === 'go' || task.kind === 'dodge') lab.alt = '';
-  if (m === 'board') { lab.act = ''; lab.alt = task.from ? 'Let go' : ''; }
+  if (m === 'board') { lab.act = ''; lab.alt = ''; } // tapping the chosen clue again lets go
   if (m === 'point') lab.act = task.kind === 'circuit' || task.hist ? (task.hist ? 'Continue' : 'Hop') : '';
   if (m === 'hold') lab.act = '';
   if (task.kind === 'coop' && task.near < 0) lab.act = '';
   if (task.kind === 'find' && !task.d.look && !task.focus) lab.act = '';
+  let n = 0;
   for (const a in lab) {
     const b = $('t-' + a), l = lab[a] || '';
-    if (b.hidden !== !l && !(a === 'act' && input.touch.held.has('act'))) { b.hidden = !l; if (!l) input.touch.held.delete(a); }
+    if (a === 'act' && !l && input.touch.held.has('act')) { n++; continue; }
+    // a button that comes and goes keeps its place, so nothing around it jumps
+    const spare = a === 'act' && !l && (task.kind === 'coop' || task.kind === 'find');
+    if (b.hidden !== (!l && !spare)) b.hidden = !l && !spare;
+    if (b.classList.contains('spare') !== spare) b.classList.toggle('spare', spare);
+    if (!l) input.touch.held.delete(a);
+    if (!b.hidden) n++;
     if (l && b.firstChild.textContent !== l) b.firstChild.textContent = l;
     b.classList.toggle('on', input.latch.has(a));
   }
   $('stickzone').hidden = m !== 'walk';
+  if ($('pads').dataset.n !== String(n)) $('pads').dataset.n = n;
 }
 
 // ---------------------------------------------------------------- title and chapters
@@ -610,7 +618,7 @@ function bindUi() {
   for (const a of ['act', 'alt', 'dash']) input.bindButton($('p-' + a), a);
   for (const b of document.querySelectorAll('#lanes button')) input.bindButton(b, b.dataset.act);
   hud.onPick = i => { if (screen === 'play') { sound.play('ui_ok'); game?.choose(i); } };
-  hud.onClue = i => { if (screen === 'play' && game?.task?.kind === 'link') { input.pick = i; const o = game.task.targets[i]; if (o) game.face(o); } };
+  hud.onClue = i => { if (screen === 'play' && game?.task?.kind === 'link') { input.choose(i); const o = game.task.targets[i]; if (o) game.face(o); } };
   hud.nameFor = by => (by <= -2 ? crewName(-2 - by) : link.peers.get(by)?.name);
   hud.voiced = l => voiced() && !!sound.c && sound.voices.has(l);
   input.onMenu = menu; input.onDevice = () => syncInput();

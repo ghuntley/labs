@@ -3,7 +3,7 @@ import * as THREE from '../gfx/three.js';
 import { createEngine } from '../gfx/engine.js';
 import { TIERS, autoTier } from '../gfx/quality.js';
 import { SETS, setData, layoutOf } from '../sets/index.js';
-import { T } from '../core/tuning.js';
+import { T, FEEL } from '../core/tuning.js';
 import { clamp, damp, dampAngle, wrap, dist, smooth } from '../core/util.js';
 import { stepsOf } from '../core/campaign.js';
 import { peerColor } from '../core/link.js';
@@ -200,7 +200,7 @@ export class View {
       case 'take': break;
     }
   }
-  shake(k) { this.trauma = Math.min(1, this.trauma + k); }
+  shake(k) { if (FEEL.shake) this.trauma = Math.min(1, this.trauma + k); }
   flash(k) { this.flashV = Math.max(this.flashV, k); }
 
   // ------------------------------------------------------------------ tasks
@@ -405,13 +405,22 @@ export class View {
 
   // ------------------------------------------------------------------ camera
   fovFor(f) { const a = this.w / this.h; return a >= 1.3 ? f : Math.min(100, 2 * Math.atan(Math.tan(f * Math.PI / 360) * Math.pow(1.3 / a, 0.75)) * 180 / Math.PI); }
+  // Backs a fixed camera away until `half` metres either side of its target are in frame.
+  fitWidth(pos, to, fov, half) {
+    const need = half / (Math.tan(this.fovFor(fov) * Math.PI / 360) * (this.w / this.h)), d = pos.distanceTo(to);
+    return d >= need ? pos : pos.sub(to).multiplyScalar(need / d).add(to);
+  }
   want(g, dt) {
     const p = g.p, t = g.task, set = g.scene.set, mo = this.comfort.motion;
     if (this.cine) return { ...this.cine(this, g, dt), k: 1000 };
     if (set === 'grid') {
       const c = this.extra.cams?.grid || { pos: [0, 5, 17], at: [0, 4.5, -2], fov: 58 }, b = this.things.get('byron')?.root.position || V();
-      const sway = Math.sin(this.time * 0.2) * 0.6 * mo;
-      return { pos: V(c.pos[0] + b.x * 0.12 + sway, c.pos[1], c.pos[2]), at: V(c.at[0] + b.x * 0.2, c.at[1] + (b.y - 4) * 0.15, c.at[2]), fov: c.fov || 58, k: 3 };
+      const sway = Math.sin(this.time * 0.2) * 0.6 * mo, fov = c.fov || 58;
+      const half = Math.max(...g.world.L.sockets.map(q => Math.abs(q[0] - c.at[0]))) + 1.5;
+      // narrow screens step back a little and travel with Byron
+      const follow = clamp((1.5 - this.w / this.h) / 0.9, 0, 1), px = 0.12 + 0.7 * follow, tx = 0.2 + 0.7 * follow;
+      const pos = V(c.pos[0] + b.x * px + sway, c.pos[1], c.pos[2]), to = V(c.at[0] + b.x * tx, c.at[1] + (b.y - 4) * 0.15, c.at[2]);
+      return { pos: this.fitWidth(pos, to, fov, half * (1 - 0.45 * follow)), at: to, fov, k: 3 };
     }
     if (set === 'ride') {
       const duck = t?.duck > 0 ? 1 : 0; this.duck = damp(this.duck || 0, duck, 14, dt);
@@ -419,7 +428,7 @@ export class View {
       return { pos: V(x, y, 0.6), at: V(x + lean * 0.4, y - 0.25, -12), fov: T.fovDeg + (t ? t.v * 0.5 * mo : 0), roll: -lean * 0.03 * mo, k: 1000 };
     }
     if (t?.kind === 'grid' && g.mode === 'play') {
-      const c = t.c; return { pos: V(c.x, c.y + 2.0, c.z + 1.3), at: V(c.x, c.y, c.z + 0.05), fov: 50, k: 1000 };
+      const c = t.c, to = V(c.x, c.y, c.z + 0.05); return { pos: this.fitWidth(V(c.x, c.y + 2.0, c.z + 1.3), to, 50, 1.4), at: to, fov: 50, k: 1000 };
     }
     if (t?.kind === 'seance') return { pos: at(g.eye()), at: at(t.c, 0.5), fov: 50, dof: 0.3, focus: dist(p, t.c), k: 4 };
     if (this.shot && (g.mode === 'talk' || g.mode === 'choice')) {
@@ -430,7 +439,7 @@ export class View {
     }
     // first person
     this.bob += p.speed * dt * T.bobPerM;
-    const amp = T.bobM * clamp(p.speed / T.walkMps, 0, 1.4) * mo, e = at(g.eye());
+    const amp = FEEL.bob ? T.bobM * clamp(p.speed / T.walkMps, 0, 1.4) * mo : 0, e = at(g.eye());
     e.y += Math.sin(this.bob * 2) * amp;
     if (t?.kind === 'fling') { this.duck = damp(this.duck || 0, t.lean > 0.2 ? 1 : 0, 12, dt); e.y -= this.duck * 0.6; }
     if (set === 'sky') e.y += Math.sin(this.time * 0.8) * 0.02 * mo;
