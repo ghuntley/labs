@@ -3,6 +3,7 @@ import * as THREE from './three.js';
 import { tex, ready } from './assets.js';
 import { U, models, scatter } from './models.js';
 import { surface, terrain, block, boxGeo } from './world.js';
+import { light, glf, L } from './shade.js';
 import { probe } from './env.js';
 import { rng, fbm, ridged, smooth, damp } from '../../core/util.js';
 import { HALL } from '../../core/hub.js';
@@ -34,11 +35,58 @@ function pool(scene, x, y, z, r, color, k = 1) {
 }
 function canvasTex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 
+/** Give a painted canvas relief: its brightness becomes a normal and roughness map. */
+function emboss(src, { depth = 2, rough = .5, vary = .3, weave = 0 } = {}) {
+  const cv = src.image, w = cv.width, h = cv.height, px = cv.getContext('2d').getImageData(0, 0, w, h).data, H = new Float32Array(w * h), r = rng(11);
+  for (let i = 0; i < w * h; i++) { const v = (px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11) / 255; const x = i % w, y = (i / w) | 0; H[i] = v + (weave ? (((x >> 1) + (y >> 1)) & 1 ? weave : 0) + r() * weave : r() * .03); }
+  const out = document.createElement('canvas'); out.width = w; out.height = h; const x2 = out.getContext('2d'), im = x2.createImageData(w, h);
+  const at = (x, y) => H[((y + h) % h) * w + ((x + w) % w)];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, dx = (at(x + 1, y) - at(x - 1, y)) * depth, dy = (at(x, y + 1) - at(x, y - 1)) * depth, l = Math.hypot(dx, dy, 1);
+    // canvas rows run down; three flips canvas textures, so +v is up the canvas
+    im.data[i] = (-dx / l * .5 + .5) * 255; im.data[i + 1] = (dy / l * .5 + .5) * 255; im.data[i + 2] = 255; im.data[i + 3] = 255;
+  }
+  x2.putImageData(im, 0, 0);
+  const rc = document.createElement('canvas'); rc.width = w; rc.height = h; const x3 = rc.getContext('2d'), rm = x3.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) { const v = Math.min(1, Math.max(.05, rough + (.6 - H[i]) * vary + (r() - .5) * .08)) * 255; rm.data[i * 4] = rm.data[i * 4 + 1] = v; rm.data[i * 4 + 2] = 255; rm.data[i * 4 + 3] = 255; }
+  x3.putImageData(rm, 0, 0);
+  const mk = c => { const t = new THREE.CanvasTexture(c); t.wrapS = src.wrapS; t.wrapT = src.wrapT; t.repeat.copy(src.repeat); t.anisotropy = 4; return t; };
+  return { normalMap: mk(out), roughnessMap: mk(rc), roughness: 1 };
+}
+/** Age a standard material: smudges, scuffs, grime, and the shared light. */
+function aged(m, { scale = .5, wear = 1, grime = .5, scatter = 0, trans = 0, sheen = 0, worn = 0 } = {}) {
+  const key = `aged${scale},${wear},${grime},${scatter},${trans},${sheen},${worn}`;
+  m.customProgramCacheKey = () => key;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.tWear = { value: tex('wear', { srgb: false }) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAW; varying vec3 vAN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+{ mat4 mm=modelMatrix;
+#ifdef USE_INSTANCING
+ mm=modelMatrix*instanceMatrix;
+#endif
+ vAW=(mm*vec4(transformed,1.)).xyz; vAN=normalize(mat3(mm)*objectNormal); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWear; varying vec3 vAW; varying vec3 vAN;')
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        { vec3 an=abs(vAN); vec2 p=(an.y>an.x&&an.y>an.z?vAW.xz:an.x>an.z?vAW.zy:vAW.xy)*${glf(scale)};
+          vec3 w=texture2D(tWear,p).rgb, w2=texture2D(tWear,p*3.1+.5).rgb; float k=${glf(wear)}*uLook.x;
+          roughnessFactor=clamp(roughnessFactor+((w.r-.5)*.2+(w2.r-.5)*.1+w2.g*.2)*k,.05,1.);
+          diffuseColor.rgb*=1.+(w.r-.5)*.15*k;
+          float g=${glf(grime)}*uLook.y*clamp(smoothstep(.5,.8,w.b)*.5+(1.-smoothstep(0.,1.2,vAW.y+(w.r-.5)))*.8,0.,1.);
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uDust.rgb*1.5,g); roughnessFactor=mix(roughnessFactor,.85,g*.6); metalnessFactor*=1.-g*.4;
+          ${worn ? `diffuseColor.a*=1.-smoothstep(.55,.75,w2.r*.6+w.r*.4+w2.g*.5)*${glf(worn)}*uLook.z;` : ''}
+          gScatter=vec3(${glf(scatter)}); gTrans=${glf(trans)}; gSheen=${glf(sheen)}; }`);
+    light(sh, { sss: !!(scatter || trans), sheen: !!sheen });
+  };
+  return m;
+}
+
+const GROUND0 = () => 0;
 // ------------------------------------------------------------------ temple
 async function temple(V, sim) {
   const S = V.scene, q = V.R.q, { w, front, veil, back, h } = HALL, env = V.env, waits = [];
   const warm = await probe(V.R, 'temple-in', { probe: 'temple' });
-  const outEnv = S.environment, outI = env.E.env, look = env.look, base = { exp: look.exp, fog: [...look.fog], fogC: [...look.fogC], fogS: [...look.fogS], bloom: look.bloom, shaft: look.shaft, vig: look.vig };
+  const outEnv = S.environment, outI = env.E.env, look = env.look, base = { exp: look.exp, fog: [...look.fog], fogC: [...look.fogC], fogS: [...look.fogS], bloom: look.bloom, shaft: look.shaft, vig: look.vig, vol: look.vol, rim: L.uRimL.value.clone() };
   const add = (m, o) => { waits.push(m.userData.ready); return m; };
 
   // clerestory windows and the light they throw
@@ -58,19 +106,20 @@ async function temple(V, sim) {
     }
   }
   // gold coffers and a frieze
-  const goldM = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: .3 });
   const frieze = new THREE.MeshStandardMaterial({ map: canvasTex(512, 128, (x, W, H) => {
     x.fillStyle = '#c89438'; x.fillRect(0, 0, W, H); x.strokeStyle = '#6a4410'; x.lineWidth = 5;
     x.strokeRect(0, 8, W, H - 16);
     for (let i = 0; i < 4; i++) { const cx = 64 + i * 128; x.beginPath(); x.arc(cx, 64, 34, 0, 7); x.stroke(); for (let k = 0; k < 8; k++) { x.beginPath(); x.ellipse(cx + Math.cos(k * .785) * 18, 64 + Math.sin(k * .785) * 18, 12, 6, k * .785, 0, 7); x.stroke(); } x.beginPath(); x.arc(cx + 64, 64, 8, 0, 7); x.fillStyle = '#7a4c14'; x.fill(); }
   }), metalness: .85, roughness: .38 });
   frieze.map.wrapS = THREE.RepeatWrapping;
+  Object.assign(frieze, emboss(frieze.map, { depth: 5, rough: .36, vary: .5 })); aged(frieze, { scale: .3, grime: .3 });
   const band = (len, x, y, z, ry, ht = 1.1) => { const g = new THREE.PlaneGeometry(len, ht), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / (ht * 4)); const m = new THREE.Mesh(g, frieze); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
   for (const s of [-1, 1]) { band(front - back, s * (w - .14), 12.1, (front + back) / 2, -s * Math.PI / 2); band(front - back, s * (w - .14), 5.65, (front + back) / 2, -s * Math.PI / 2, .9); band(front - back + 4, s * (w + 2.03), 14.2, (front + back) / 2, s * Math.PI / 2, 1.2); band(front - back - 6, s * (w + 6.03), 7.2, (front + back) / 2 - 2, s * Math.PI / 2, .9); }
   band(21.5, 0, 20, front + 9.03, 0, 2.2); for (const s of [-1, 1]) band(5, s * 5.75, 11.2, front + 2.53, 0, 1);
   // gold leaf over the holy of holies
   const leaf = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (x, W, H) => { const r = rng(5); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 150 + r() * 40 | 0; x.fillStyle = `rgb(${v},${v * .78 | 0},${v * .4 | 0})`; x.fillRect(i * 32, j * 32, 32, 32); } x.strokeStyle = 'rgba(80,50,10,.5)'; for (let i = 0; i <= 256; i += 32) { x.strokeRect(i, 0, 0, 256); x.strokeRect(0, i, 256, 0); } }), metalness: 1, roughness: .5 });
   leaf.map.wrapS = leaf.map.wrapT = THREE.RepeatWrapping;
+  Object.assign(leaf, emboss(leaf.map, { depth: 1.5, rough: .48, vary: .4 })); aged(leaf, { scale: .25, wear: .5, grime: .3 });
   const gilt = (W, H, x, y, z, ry) => { const g = new THREE.PlaneGeometry(W, H), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 3, uv.getY(i) * H / 3); const m = new THREE.Mesh(g, leaf); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
   gilt(w * 2, h, 0, h / 2, back + .12, 0); for (const s of [-1, 1]) { gilt(veil - back, h, s * (w - .12), h / 2, (veil + back) / 2, -s * Math.PI / 2); gilt(4.5, h, s * 6.75, h / 2, veil + .32, 0); gilt(4.5, h, s * 6.75, h / 2, veil - .32, Math.PI); }
   gilt(9, 4, 0, 11, veil + .32, 0); gilt(9, 4, 0, 11, veil - .32, Math.PI);
@@ -79,7 +128,7 @@ async function temple(V, sim) {
   // carpet
   const rug = canvasTex(128, 512, (x, W, H) => { x.fillStyle = '#6e1018'; x.fillRect(0, 0, W, H); x.strokeStyle = '#d8a848'; x.lineWidth = 4; x.strokeRect(10, -10, W - 20, H + 20); x.lineWidth = 2; x.strokeRect(18, -10, W - 36, H + 20); for (let i = 0; i < 4; i++) { const y = 64 + i * 128; x.beginPath(); x.moveTo(64, y - 44); x.lineTo(96, y); x.lineTo(64, y + 44); x.lineTo(32, y); x.closePath(); x.stroke(); x.beginPath(); x.arc(64, y, 10, 0, 7); x.stroke(); } });
   rug.wrapT = THREE.RepeatWrapping; rug.repeat.set(1, (front - veil) / 12);
-  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(3, front - veil).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: rug, roughness: .95 })); carpet.position.set(0, .05, (front + veil) / 2); carpet.receiveShadow = true; S.add(carpet);
+  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(3, front - veil).rotateX(-Math.PI / 2), aged(new THREE.MeshStandardMaterial({ map: rug, ...emboss(rug, { depth: 3, rough: .92, vary: .1, weave: .12 }) }), { scale: .4, grime: 0, sheen: .4 })); carpet.position.set(0, .05, (front + veil) / 2); carpet.receiveShadow = true; S.add(carpet);
 
   // glory over the ark
   const glory = shaft(inside, [0, h, -33], [0, 1, -33], 1.2, 3.6, 0xffd890, .9);
@@ -120,20 +169,33 @@ async function temple(V, sim) {
 
   // banners on the court walls and facade
   const cloth = canvasTex(64, 256, (x, W, H) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#c8c8c8'; for (let i = 0; i < 8; i++) x.fillRect(i * 8, 0, 3, H); x.fillStyle = '#ffe08a'; x.fillRect(6, 0, 4, H); x.fillRect(W - 10, 0, 4, H); x.beginPath(); x.moveTo(32, 70); x.lineTo(48, 100); x.lineTo(32, 130); x.lineTo(16, 100); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(0, H); x.lineTo(32, H - 30); x.lineTo(W, H); x.fill(); });
-  const banner = (x, y, z, ry, c, W = 1.6, H = 6) => { const g = new THREE.PlaneGeometry(W, H, 4, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 6) * .06); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: cloth, color: c, roughness: .9, alphaTest: .5, side: THREE.DoubleSide })); m.position.set(x, y - H / 2, z); m.rotation.y = ry; m.castShadow = true; S.add(m); };
+  const weave = emboss(cloth, { depth: 2, rough: .9, vary: .1, weave: .1 }), cloths = new Map(), rods = []; let hangers;
+  const clothMat = c => cloths.get(c) || cloths.set(c, aged(new THREE.MeshStandardMaterial({ map: cloth, ...weave, color: c, alphaTest: .5, side: THREE.DoubleSide }), { scale: .5, grime: .2, scatter: .25, trans: .3, sheen: .4 })).get(c);
+  const banner = (x, y, z, ry, c, W = 1.6, H = 6) => { const g = new THREE.PlaneGeometry(W, H, 8, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = .5 - p.getY(i) / H; p.setZ(i, Math.sin(p.getX(i) * 6) * (.04 + .05 * v) + .02); } g.computeVertexNormals(); const m = new THREE.Mesh(g, clothMat(c)); m.position.set(x, y - H / 2, z); m.rotation.y = ry; m.castShadow = true; S.add(m); rods.push([x, y, z, ry, W]); };
   const cols = [0x2a3c9a, 0x7a1c5a, 0xa01c1c];
   for (const s of [-1, 1]) { banner(s * 9.5, 17.4, front + 9.12, 0, cols[s > 0 ? 0 : 2], 1.8, 9); banner(s * 6.3, 9.8, front + 2.62, 0, cols[1], 1.8, 7); for (let i = 0; i < 5; i++) banner(s * 28.85, 5.6, 21 + i * 10, -s * Math.PI / 2, cols[i % 3], 1.4, 4.2); for (let i = 0; i < 5; i++) banner(s * (w + 6.15), 6.6, -34 + i * 10, s * Math.PI / 2, cols[(i + 1) % 3], 1.6, 5); }
+  { // rods the banners hang from
+    const g = new THREE.CylinderGeometry(.05, .05, 1, 8).rotateZ(Math.PI / 2), im = new THREE.InstancedMesh(g, aged(new THREE.MeshStandardMaterial({ color: 0xb07a3a, metalness: 1, roughness: .35 })), rods.length), o = new THREE.Object3D();
+    rods.forEach(([x, y, z, ry, W], i) => { o.position.set(x + Math.sin(ry) * .04, y + .04, z + Math.cos(ry) * .04); o.rotation.y = ry; o.scale.set(W + .4, 1, 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.castShadow = true; S.add(im); hangers = im;
+  }
   // paved way and steps up to the house
-  const marble = add(surface('marble', { color: 0xd8c8b0, rough: .6 }));
-  block(S, marble, 6, .04, 42, 0, .02, 47).castShadow = false;
-  for (const s of [-1, 1]) block(S, goldM, .15, .06, 42, s * 3.05, .03, 47).castShadow = false;
+  const mo = { color: 0xd8c8b0, rough: .6 }; add(surface('marble', mo));
+  block(S, 'marble', mo, 6, .04, 42, 0, .02, 47, 0, { noShadow: true }, GROUND0);
+  for (const s of [-1, 1]) block(S, '#d9a441', {}, .15, .06, 42, s * 3.05, .03, 47, 0, { noShadow: true, metal: 1, rough: .3 }, GROUND0);
   // distant city on the hills
   const r = rng(77), houses = new THREE.InstancedMesh(boxGeo(1, 1, 1), add(surface('ashlar', { color: 0xd8c0a0, tri: true })), 220), M4 = new THREE.Matrix4();
   let n = 0;
   for (let i = 0; i < 2500 && n < 220; i++) { const a = r() * 6.283, d = r.range(130, 300), x = Math.sin(a) * d, z = 10 + Math.cos(a) * d; if (fbm(x * .008, z * .008, 2, 3) < .56 || z > 60 && Math.abs(x) < 40) continue; const hw = r.range(6, 12), hh = r.range(3, 7); M4.makeRotationY(r() * 3).scale(new THREE.Vector3(hw, hh + 8, hw * r.range(.7, 1.3))).setPosition(x, sim.h(x, z) + hh / 2 - 4, z); houses.setMatrixAt(n++, M4); }
   houses.count = n; S.add(houses);
+  // parapets and roof rooms break up the skyline
+  const tops = new THREE.InstancedMesh(houses.geometry, houses.material, n * 2), M5 = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) { houses.getMatrixAt(i, M4); const k = r();
+    tops.setMatrixAt(i * 2, M5.makeScale(1.06, .06, 1.06).setPosition(0, .5, 0).premultiply(M4));
+    tops.setMatrixAt(i * 2 + 1, M5.makeScale(.4 * k + .2, .25 + k * .2, .45).setPosition(.2 * (k - .5) * 2, .6, -.15).premultiply(M4)); }
+  S.add(tops);
 
-  let k = -1;
+  let k = -1, wasIn = null;
   return {
     ready: Promise.all(waits),
     update(dt) {
@@ -142,6 +204,9 @@ async function temple(V, sim) {
       k = k < 0 || dt === 0 ? target : damp(k, target, 4, dt);
       inside.visible = k > .02 || c.z < front + 30;
       S.environment = k > .5 ? warm : outEnv;
+      if (wasIn !== k > .5) { wasIn = k > .5; if (wasIn) { env.bounce([.5, .32, .16], 0, .5); L.uRimL.value.set(1.25, .95, .65, base.rim.w); } else { env.bounce([.36, .28, .2], 0); L.uRimL.value.copy(base.rim); } V.R.post.light.inside = wasIn; }
+      for (const l of V.lamps) l.air = (l.z < front) === wasIn; // walls keep each lamp's glow on its own side
+      look.vol = base.vol * (1 - k); look.glow = 1 - k * .4;
       S.environmentIntensity = k > .5 ? 1.25 : outI * (1 - k);
       look.exp = base.exp + (1.1 - base.exp) * k; look.bloom = base.bloom + .05 * k; look.shaft = base.shaft * (1 - k); look.vig = base.vig + .15 * k;
       look.fog = [base.fog[0] + .002 * k, base.fog[1] * (1 - k), 0, 2000];
@@ -156,7 +221,7 @@ async function temple(V, sim) {
       }
       for (const { g, m } of gates) m.material.uniforms.uK.value = damp(m.material.uniforms.uK.value, sim.near && sim.near.lx === g.x && sim.near.lz === g.z ? 3 : 1.5, 5, dt || 1);
     },
-    dispose() { st.dispose(); houses.geometry.dispose(); houses.dispose(); for (const m of [winMat, frieze, leaf]) m.map.dispose(); rug.dispose(); cloth.dispose(); },
+    dispose() { st.dispose(); houses.geometry.dispose(); houses.dispose(); tops.dispose(); hangers.geometry.dispose(); hangers.material.dispose(); hangers.dispose(); for (const m of [winMat, frieze, leaf]) m.map.dispose(); for (const t of [frieze.normalMap, frieze.roughnessMap, leaf.normalMap, leaf.roughnessMap, carpet.material.normalMap, carpet.material.roughnessMap, weave.normalMap, weave.roughnessMap]) t.dispose(); rug.dispose(); cloth.dispose(); },
   };
 }
 
@@ -178,6 +243,15 @@ function ribbon(pts, loop, o0, o1, y0 = 0, y1 = 0, filter, colorAt) {
   if (g.attributes.normal.getY(0) < 0) { g.setIndex(I.reverse()); g.computeVertexNormals(); }
   return g;
 }
+let rubberM;
+function rubber(g) {
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, i % 2, .5);
+  if (!rubberM) {
+    const t = canvasTex(64, 4, (x, W, H) => { const gr = x.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); });
+    rubberM = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: .55, map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); rubberM.userData.keep = true;
+  }
+  return g;
+}
 function road(V, sim) {
   const { pts, half, loop, kerb } = sim.world.road, S = V.scene;
   const put = (g, m) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; S.add(o); return o; };
@@ -185,12 +259,15 @@ function road(V, sim) {
   put(ribbon(pts, loop, -half, half, .02, .02), asph);
   const verge = surface('dirt', { color: 0x8a8070 });
   put(ribbon(pts, loop, half, half + 3, .01, -.5), verge); put(ribbon(pts, loop, -half - 3, -half, -.5, .01), verge);
-  const paint = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const line = c => aged(new THREE.MeshStandardMaterial({ color: c, roughness: .6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { scale: .6, grime: 0, worn: .5 });
+  const paint = line(0xd8d8d0);
+  // rubber laid down along the racing line
+  if (kerb) for (const o of [-2.2, 2.2]) put(rubber(ribbon(pts, loop, o - 1.3, o + 1.3, .025, .025)), rubberM).renderOrder = 1;
   for (const s of [-1, 1]) { const o = s * (half - .6); put(ribbon(pts, loop, o - .12, o + .12, .03, .03), paint); }
-  if (!kerb) put(ribbon(pts, loop, -.1, .1, .03, .03, i => i % 3 === 0), new THREE.MeshStandardMaterial({ color: 0xd8a020, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  if (!kerb) put(ribbon(pts, loop, -.1, .1, .03, .03, i => i % 3 === 0), line(0xd8a020));
   else {
     const n = pts.length, bend = i => { const a = pts[(i - 3 + n) % n].ry, b = pts[(i + 3) % n].ry; return Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) > .12; };
-    const km = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 });
+    const km = aged(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), { scale: .8, grime: 0 });
     // kerbs need unshared vertices per segment for hard colour edges
     for (const s of [-1, 1]) {
       const g = ribbon(pts, loop, s > 0 ? half - .3 : -half - 1.1, s > 0 ? half + 1.1 : -half + .3, .06, .06, bend).toNonIndexed(), c = new Float32Array(g.attributes.position.count * 3);
@@ -198,7 +275,7 @@ function road(V, sim) {
       g.setAttribute('color', new THREE.BufferAttribute(c, 3)); put(g, km);
     }
     const chk = canvasTex(128, 32, (x) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#eee'; x.fillRect(i * 8, j * 8, 8, 8); } }); chk.magFilter = THREE.NearestFilter;
-    const p = pts[0], m = put(new THREE.PlaneGeometry(half * 2, 3).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: chk, roughness: .7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
+    const p = pts[0], m = put(new THREE.PlaneGeometry(half * 2, 3).rotateX(-Math.PI / 2), aged(new THREE.MeshStandardMaterial({ map: chk, roughness: .7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), { scale: .8, grime: 0 }));
     m.position.set(p.x, p.y + .05, p.z); m.rotation.y = p.ry;
   }
   return { ready: Promise.all([asph.userData.ready, verge.userData.ready]) };

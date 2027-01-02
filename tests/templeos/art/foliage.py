@@ -1,4 +1,4 @@
-"""Paint the foliage atlas (4x2 cells of 512) and the tileable detail maps.
+"""Paint the foliage atlas (4x2 cells of 512) and the tileable noise, puff and water maps.
 usage: python3 foliage.py OUTDIR"""
 import sys, math, random
 import numpy as np
@@ -112,11 +112,6 @@ def fbm(beta=2.0, ax=1, ay=1, seed=0):
     r = np.random.default_rng(seed); w = r.standard_normal((N, N)); F = np.fft.fft2(w)
     fy = np.fft.fftfreq(N)[:, None] * ay; fx = np.fft.fftfreq(N)[None, :] * ax; f = np.sqrt(fx ** 2 + fy ** 2); f[0, 0] = 1
     o = np.real(np.fft.ifft2(F / f ** (beta / 2))); o = (o - o.mean()) / o.std(); return o
-def cells(n, seed):
-    r = np.random.default_rng(seed); p = r.random((n, 2)) * N; yy, xx = np.mgrid[0:N, 0:N]; best = np.full((N, N), 1e9)
-    for px, py in p:
-        dx = np.abs(xx - px); dx = np.minimum(dx, N - dx); dy = np.abs(yy - py); dy = np.minimum(dy, N - dy); best = np.minimum(best, dx * dx + dy * dy)
-    return np.sqrt(best) / (N / math.sqrt(n))
 def nrm(h, k):
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k
     n = np.dstack([-gx, -gy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True); return n
@@ -126,25 +121,7 @@ u8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
 nz = np.dstack([fbm(2.4, seed=1), fbm(2.0, seed=2), fbm(3.0, seed=3)])
 Image.fromarray(u8(nz * .2 + .5)).resize((256, 256), Image.LANCZOS).save(f'{OUT}/noise.webp', quality=92, method=6)
 
-# detail atlas: 4x2 tiles of 256, each rg = normal, b = cavity. layers 1..7
-yy, xx = np.mgrid[0:N, 0:N] / N
-H = {
-    1: fbm(1.8, seed=11) * .5 + fbm(1.0, 8, 1, 12) * .15,                      # grime
-    2: fbm(2.0, seed=13) + np.abs(fbm(2.2, seed=14)) * .8,                     # stone
-    3: fbm(1.8, 1, 10, 15) + np.sin(xx * 60 + fbm(2.5, seed=16) * 3) * .4,     # wood
-    4: (np.sin(xx * math.pi * 128) * np.sin(yy * math.pi * 128)) * .6 + fbm(2.4, seed=17) * .8,  # cloth
-    5: fbm(2.0, seed=18),                                                      # foliage
-    6: fbm(1.8, 1, 6, 19),                                                     # fur
-    7: cells(140, 20) * 2 + fbm(2.5, seed=21) * .3,                            # hammered
-}
-K = {1: 1.5, 2: 5, 3: 3, 4: 2.5, 5: 3, 6: 2.5, 7: 9}
-det = np.zeros((512, 1024, 3), np.uint8); det[:] = (128, 128, 128)
-for i, h in H.items():
-    h = (h - h.mean()) / h.std(); n = nrm(h, K[i] * .5)
-    t = np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, h * .2 + .5])
-    t = np.asarray(Image.fromarray(u8(t)).resize((256, 256), Image.LANCZOS))
-    det[(i // 4) * 256:(i // 4 + 1) * 256, (i % 4) * 256:(i % 4 + 1) * 256] = t
-Image.fromarray(det).save(f'{OUT}/detail.webp', quality=70, method=6)
+# the detail atlas for models is painted by wear.py
 
 # water normals
 w = fbm(3.0, 1, 1.6, 31) + .4 * fbm(2.6, 1.5, 1, 32); n = nrm(w, 8)

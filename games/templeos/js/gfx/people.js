@@ -4,6 +4,8 @@
 import * as THREE from './three.js';
 import { loadPack, tex, ready } from './assets.js';
 import { clamp, lerp, damp, smooth } from '../../core/util.js';
+import { LOOK } from '../../core/tuning.js';
+import { Q as SQ, light } from './shade.js';
 
 const BONES = 'hips spine chest chest2 neck head clavL uaL faL handL fingL fing2L clavR uaR faR handR fingR fing2R thL shL ftL toeL thR shR ftR toeR'.split(' ');
 const B = Object.fromEntries(BONES.map((b, i) => [b, i])), NB = 26;
@@ -78,30 +80,50 @@ export function loadPeople() {
     Q = Float32Array.from(a.i16(a.meta.q), v => v / 32767); H = Float32Array.from(a.i16(a.meta.h), v => v / 32767 * 4);
     cast = c.meta;
     const waits = [];
-    for (const [k, e] of Object.entries(cast.b)) { const map = tex('', { file: `cast_${k}.webp`, repeat: false }); waits.push(map); bodies[k] = { ...e, ...geo(c, e, false), map, J: e.J }; }
+    for (const [k, e] of Object.entries(cast.b)) { const map = tex('', { file: `cast_${k}.webp`, repeat: false }); waits.push(map); if (SQ.level > 0) waits.push(bodyNormals(k)); bodies[k] = { ...e, ...geo(c, e, false), map, J: e.J }; }
     for (const [k, e] of Object.entries(cast.g)) garb[k] = { ...e, ...geo(c, e, true) };
-    waits.push(tex('linen_n', { srgb: false }));
+    waits.push(tex('linen_n', { srgb: false }), wearTex());
     await ready(...waits);
   })();
 }
 
-function bodyMat(map, dye, boots) {
+const FRAME = `vec3 bumpN(vec3 N,vec2 uv,vec2 n){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(uv),s1=dFdy(uv);
+  vec3 p1=cross(q1,N),p0=cross(N,q0); vec3 T=p1*s0.x+p0*s1.x,B=p1*s0.y+p0*s1.y;
+  float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); return normalize(N+(T*n.x-B*n.y)*im); }`;
+const wearTex = () => tex('wear', { srgb: false }), bodyNormals = k => tex('', { file: `cast_${k}_n.webp`, repeat: false, srgb: false });
+
+function bodyMat(map, nmap, dye, boots) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: .72, metalness: 0, alphaTest: .4, side: THREE.DoubleSide });
   const u = { value: new THREE.Vector4(...(dye || [1, 1, 1, 0])) }, fl = { value: 0 };
   m.userData.dye = u; m.userData.flash = fl;
-  m.customProgramCacheKey = () => 'body' + (boots ? 'b' : '');
+  const fine = !!nmap;
+  m.customProgramCacheKey = () => 'body' + (boots ? 'b' : '') + (fine ? 'n' : '');
   m.onBeforeCompile = sh => {
-    sh.uniforms.uDye = u; sh.uniforms.uFl = fl;
-    if (boots) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBY=position.y;');
-    sh.fragmentShader = (boots ? '#define BOOTS\nvarying float vBY;\n' : '') + sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDye; uniform float uFl;')
+    sh.uniforms.uDye = u; sh.uniforms.uFl = fl; sh.uniforms.tWear = { value: wearTex() }; if (fine) sh.uniforms.tBN = { value: nmap };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position;');
+    sh.fragmentShader = (boots ? '#define BOOTS\n' : '') + (fine ? '#define FINE\n' : '') + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
-        { vec3 a=diffuseColor.rgb; float skin=smoothstep(.02,.08,a.r-a.g)*smoothstep(0.,.03,a.g-a.b)*step(a.g,a.r*.75);
-          float l=dot(a,vec3(.3,.59,.11)); diffuseColor.rgb=mix(a,(l*1.8+.03)*uDye.rgb,uDye.a*(uDye.a>.95?1.:1.-skin));
-#ifdef BOOTS
- if(vBY<.3) diffuseColor.rgb=vec3(.09,.05,.025)*(.6+l*2.);
+        vec3 a=diffuseColor.rgb; float skin=smoothstep(.02,.08,a.r-a.g)*smoothstep(0.,.03,a.g-a.b)*step(a.g,a.r*.75);
+        float l=dot(a,vec3(.3,.59,.11)); diffuseColor.rgb=mix(a,(l*1.8+.03)*uDye.rgb,uDye.a*(uDye.a>.95?1.:1.-skin));
+#ifdef FINE
+        vec3 bn=texture2D(tBN,vMapUv).rgb; float br=clamp(bn.b,.25,.95); vec2 bxy=(bn.rg*2.-1.)*.9;
+#else
+        float br=.72; vec2 bxy=vec2(0.);
 #endif
- }`)
+        vec3 wr=texture2D(tWear,vB.xy*2.3+vB.z).rgb;
+        br=mix(br,.48,skin*.7); br=clamp(br+(wr.r-.5)*.25*uLook.x,.2,1.);
+#ifdef BOOTS
+        if(vB.y<.3){ diffuseColor.rgb=vec3(.09,.05,.025)*(.6+l*2.); skin=0.; br=.55+wr.g*.3; }
+#endif
+        float mud=(1.-smoothstep(.02,.3,vB.y+(wr.r-.5)*.25))*uLook.y*(1.-skin);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*.7,min(uDust.rgb,vec3(.3))*.6,.5),mud*.5); br=mix(br,.95,mud);
+        if(uWet>0.){ diffuseColor.rgb*=1.-.25*uWet; br=mix(br,.3,.6*uWet); }
+        gScatter=mix(vec3(.1),vec3(.55,.24,.14),skin); gTrans=skin*.18; gSheen=(1.-skin)*.5;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=br;')
+      .replace('#include <normal_fragment_maps>', 'normal=bumpN(normal,vMapUv,bxy+ (wr.rb-.5)*.08*(1.-skin));')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.8,.6)*uFl;');
+    light(sh, { rim: LOOK.rimPeople, sss: true, sheen: true });
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec4 uDye; uniform float uFl; uniform sampler2D tWear,tBN; varying vec3 vB;\n' + FRAME + '\nvoid main() {');
   };
   return m;
 }
@@ -110,16 +132,30 @@ function garbMat(t) {
   const u = { value: new THREE.Color(t || '#ffffff') }, fl = { value: 0 };
   m.userData.tint = u; m.userData.flash = fl; m.customProgramCacheKey = () => 'garb';
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTint = u; sh.uniforms.uFl = fl; sh.uniforms.tL = { value: tex('linen_n', { srgb: false }) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; varying vec4 vG; varying vec2 vGU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG; vGU=uv;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; uniform float uFl; uniform sampler2D tL; varying vec4 vG; varying vec2 vGU;')
+    sh.uniforms.uTint = u; sh.uniforms.uFl = fl; sh.uniforms.tL = { value: tex('linen_n', { srgb: false }) }; sh.uniforms.tWear = { value: wearTex() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; varying vec4 vG; varying vec2 vGU; varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG; vGU=uv; vB=position;');
+    sh.fragmentShader = sh.fragmentShader
       // aG.a: 0..0.5 = metal amount (untinted), 0.5..1 = cloth tint amount
       .replace('#include <map_fragment>', `float gm=vG.a<.5?vG.a*2.:0.; float gt=vG.a>=.5?(vG.a-.5)*2.:0.; vec3 lt=texture2D(tL,vGU*8.).rgb;
-        diffuseColor.rgb=vG.rgb*mix(vec3(1.),uTint,gt)*(gm>.3?1.:.7+.6*lt.b);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.88,.35,gm);')
+        float isM=step(.3,gm); vec3 wr=texture2D(tWear,vGU*3.).rgb, wr2=texture2D(tWear,vGU*9.+.3).rgb;
+        diffuseColor.rgb=vG.rgb*mix(vec3(1.),uTint,gt)*(isM>.5?1.:.7+.6*lt.b);
+        float gr=mix(.88,.35,gm);
+        gr=clamp(gr+uLook.x*((wr.r-.5)*mix(.15,.35,isM)+wr2.g*.3*isM),.08,1.);
+        // sun-faded shoulders, dusty hems, rubbed metal
+        diffuseColor.rgb*=1.+(wr.r-.5)*.16*uLook.x*(1.-isM);
+        float fade=smoothstep(1.2,1.6,vB.y)*.06*uLook.y*(1.-isM);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*1.15,fade);
+        float mud=(1.-smoothstep(.05,.4,vB.y+(wr.r-.5)*.3+(wr2.r-.5)*.12))*uLook.y;
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*.65,min(uDust.rgb,vec3(.3))*.6,.45),mud*mix(.55,.3,isM)); gr=mix(gr,.95,mud*.7);
+        float rub=isM*smoothstep(.55,.75,wr2.r+wr.g*.4)*uLook.z; diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb*1.4+.05,vec3(1.)),rub*.6); gr=mix(gr,.2,rub*.6);
+        if(uWet>0.){ diffuseColor.rgb*=1.-.3*uWet*(1.-isM); gr=mix(gr,.35,.6*uWet); }
+        gSheen=(1.-isM)*.4; gScatter=vec3(.12)*(1.-isM); gTrans=.06*(1.-isM);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gr;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gm;')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+vec3(lt.rg-.5,0.)*(gm>.3?.1:.7));')
+      .replace('#include <normal_fragment_maps>', 'normal=bumpN(normal,vGU,(lt.rg*2.-1.)*(isM>.5?.12:.8)+(wr.rb-.5)*.1*(1.-isM));')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.8,.6)*uFl;');
+    light(sh, { rim: LOOK.rimPeople, sss: true, sheen: true });
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uTint; uniform float uFl; uniform sampler2D tL,tWear; varying vec4 vG; varying vec2 vGU; varying vec3 vB;\n' + FRAME + '\nvoid main() {');
   };
   return m;
 }
@@ -172,7 +208,8 @@ export class Person {
     this.bones = BONES.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; });
     this.skel = new THREE.Skeleton(this.bones, BONES.map(() => new THREE.Matrix4()));
     const dye = L.dye && tint ? [...new THREE.Color(tint).toArray().map(v => v * 1.6), L.dye[3]] : L.dye;
-    this.mats = [bodyMat(body.map, dye, !!g)];
+    const nmap = SQ.level > 0 && bodies[L.b] ? bodyNormals(L.b) : null;
+    this.mats = [bodyMat(body.map, nmap, dye, !!g)];
     const add = (gg, m) => { const s = new THREE.SkinnedMesh(lo ? gg.lo : gg.hi, m); s.bindMode = THREE.DetachedBindMode; s.bind(this.skel, new THREE.Matrix4()); s.castShadow = shadow; s.receiveShadow = true; s.frustumCulled = false; this.root.add(s); return s; };
     add(g ? under(L.b, g.keep) : body, this.mats[0]);
     if (g) { const m = garbMat(tint || L.t); this.mats.push(m); add(g, m); }

@@ -144,7 +144,7 @@ def elephant():
             o.append(blob(nt + Vector((0, .1, .05)), .55, (1.1, 1.05, 1)))
             o.append(blob((0, c['y'] + .35, .5), .8, (.9, .9, 1.4)))
             return o
-        sk = S('#7d7772', .9, d=2, v=.1)
+        sk = S('#7d7772', .9, d=2, v=.1, k='skin')
         for sx in (1, -1):
             c['m'].add(sweep([nt + Vector((sx * .25, -.45, .45)), nt + Vector((sx * .35, -.95, .8)), nt + Vector((sx * .32, -1.0, 1.3))], [.09, .065, .015], 8), S('#efe6d0', .35))
             e = displace(ball(.6, 14, 10, (.1, 1.25, .9)), .06, 3, 1)
@@ -176,7 +176,7 @@ def bird(name, span=1.0, body='#6b4a2e', wing=None, tip=None, headc=None, beak='
 
 def bat():
     m = Model('bat', ground=False, sharp=60); s = .5
-    fur = S('#4a3a34', .9, d=6, v=.15); mem = S('#3a2c2e', .6, d=1, v=.15); bone = S('#2a2022', .6)
+    fur = S('#4a3a34', .9, d=6, v=.15); mem = S('#3a2c2e', .6, d=1, v=.15, k='thin'); bone = S('#2a2022', .6)
     m.add(fuse([blob((0, 0, 0), .06, (.9, .85, 1.5)), blob((0, .015, .1), .045)] + [limb([(sx * .02, .04, .1), (sx * .04, .1, .09)], [.018, .004]) for sx in (1, -1)], .008, 500, 2), fur)
     for sx in (1, -1):
         j1 = m.joint((sx * .04, .01, .02), (0, 0, sx), .9, 0, 2)

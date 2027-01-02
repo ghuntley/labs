@@ -30,3 +30,7 @@ export const continue_names_a_program = ok(u => !u.carry || /^Continue: .+/.test
 export const text_stays_at_the_edges = ok(u => !u.stray);
 export const only_the_chosen_hymn_is_sung = ok(u => !u.sung || (u.app === 'jukebox' && u.sung === u.hymn && u.singing === 'true'));
 export const one_oracle_word_is_lit_at_a_time = ok(u => u.lit <= 1 && (!u.lit || u.answer === 'words'));
+export const every_scene_has_image_light = ok(u => u.loading || (u.gfx.lit === 'hdri' && /^(min|low|medium|high|ultra)$/.test(u.gfx.tier)));
+export const the_temple_is_dressed = ok(u => u.loading || u.screen !== 'hub' || (u.gfx.theme === 'temple' && u.gfx.clutter > 0 && u.gfx.decals > 0));
+export const effects_respect_quality_and_settings = ok(u => u.loading || (
+  u.gfx.dof >= 0 && u.gfx.dof <= 1 && (u.gfx.tier !== 'min' || (!u.gfx.fx && !u.gfx.relief)) && (!/dof/.test(u.gfx.fx) || /medium|high|ultra/.test(u.gfx.tier))));

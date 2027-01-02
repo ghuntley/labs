@@ -17,6 +17,10 @@ SKY = {
     'warm': 'table_mountain_2_puresky',
 }
 
+# photographed interiors and a star field, used only as light probes
+ROOM = {'temple': 'voortrekker_interior', 'warmroom': 'warm_restaurant_night', 'cold': 'drachenfels_cellar',
+        'studio': 'studio_small_09', 'space': 'satara_night_no_lamps'}
+
 def get(url, path):
     if os.path.exists(path) and os.path.getsize(path) > 0: return path
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -27,16 +31,17 @@ def files(i, w): return json.load(open(get(f'https://api.polyhaven.com/files/{i}
 
 def tex(a):
     w, (k, i) = a; f = files(i, w)
-    for m, n in (('Diffuse', 'd'), ('nor_gl', 'n'), ('arm', 'a')):
+    for m, n in (('Diffuse', 'd'), ('nor_gl', 'n'), ('arm', 'a'), ('Displacement', 'h')):
         if m in f: get(f[m]['1k']['jpg']['url'], f'{w}/tex/{k}_{n}.jpg')
         else: print('missing', i, m, list(f))
 
-def sky(a):
+def sky(a, res='2k'):
     w, (k, i) = a; f = files(i, w)
-    get(f['hdri']['2k']['hdr']['url'], f'{w}/sky/{k}.hdr')
+    get(f['hdri'][res]['hdr']['url'], f'{w}/sky/{k}.hdr')
 
 if __name__ == '__main__':
     w = sys.argv[1]
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(tex, [(w, t) for t in TEX.items()]))
         list(ex.map(sky, [(w, t) for t in SKY.items()]))
+        list(ex.map(lambda t: sky((w, t), '1k'), ROOM.items()))

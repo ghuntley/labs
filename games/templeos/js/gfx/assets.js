@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 
 const BASE = new URL('../../assets/', import.meta.url).href;
-const REV = 'c38e3c35'; // content hash written by tests/templeos/stamp.mjs
+const REV = 'f3f90c5a'; // content hash written by tests/templeos/stamp.mjs
 export const url = p => `${BASE}${p}?v=${REV}`;
 export const loading = { asked: 0, got: 0, failed: 0 };
 

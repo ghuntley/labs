@@ -26,10 +26,16 @@ def branch(m, rng, a, d, L, r, depth, tips, spread=.7, up=.25, surf=BARK, kids=3
         side = d.orthogonal().normalized(); side.rotate(Matrix.Rotation(ang, 3, d))
         branch(m, rng, o, d + side * spread * 1.3, L * rng.uniform(.55, .75), r * .55, depth - 1, tips, spread, up, surf, max(2, kids - 1))
 
+def roots(m, r, bark, n=5):
+    for i in range(n):
+        a = i * 2 * PI / n + .4 * (i % 2); d = Vector((math.cos(a), 0, math.sin(a)))
+        m.add(tube([d * r * .5 + Vector((0, r * 1.6, 0)), d * r * 1.3 + Vector((0, r * .4, 0)), d * r * 2.6 + Vector((0, -r * .3, 0))], [r * .45, r * .35, r * .1], 5, cap=False), bark, sharp=80)
+
 def broadleaf(name='oak', seed=1, H=7, col='#7c8a48', n=7, size=1.7, spread=.7, flat=1.0, trunk=.35, layer=LEAF, depth=2, kids=4, bark=BARK, up=.25):
     rng = random.Random(seed); m = Model(name, ao=.6); tips = []
     top = Vector((rng.uniform(-.3, .3), H * trunk, 0))
     m.add(sweep([(0, -.3, 0), (.05, H * trunk * .5, 0), top], [H * .06, H * .04, H * .035], 9, 2, cap=False), bark, sharp=80)
+    roots(m, H * .05, bark)
     for k in range(kids):
         a = k * 2 * PI / kids + rng.uniform(0, 1)
         branch(m, rng, top - Vector((0, .2, 0)), (math.cos(a) * spread, 1, math.sin(a) * spread), H * .36, H * .028, depth, tips, spread, up, bark)
@@ -39,7 +45,7 @@ def broadleaf(name='oak', seed=1, H=7, col='#7c8a48', n=7, size=1.7, spread=.7, 
 
 def acacia():
     rng = random.Random(7); m = Model('acacia', ao=.6); tips = []; bk = S('#4e4036', .95, d=3, v=.2)
-    m.add(sweep([(0, -.3, 0), (.2, 1.2, 0), (.1, 2.2, .1)], [.3, .22, .2], 8, 2, cap=False), bk, sharp=80)
+    m.add(sweep([(0, -.3, 0), (.2, 1.2, 0), (.1, 2.2, .1)], [.3, .22, .2], 8, 2, cap=False), bk, sharp=80); roots(m, .25, bk, 4)
     for k in range(4):
         a = k * 1.6 + .3; branch(m, rng, (.1, 2.1, .1), (math.cos(a), 1.1, math.sin(a)), 2.6, .15, 2, tips, .9, -.05, bk)
     for t in tips:
@@ -68,6 +74,7 @@ def palm():
     pts = [(.9 * (i / 8) ** 2, H * i / 8 - .2, 0) for i in range(9)]
     m.add(tube(pts, [.32 - .14 * i / 8 + (.03 if i % 2 else 0) for i in range(9)], 9, cap=False), S('#7a6650', .95, d=3, v=.2), sharp=80)
     top = Vector(pts[-1]); m.add(ball(.35, 8, 6), S('#5a4630', .9), p=top)
+    for i in range(5): a = i * 1.26; m.add(ico(.13, 1), S('#6a4a24', .7, d=3), p=tuple(top + Vector((math.cos(a) * .32, -.3, math.sin(a) * .32))))
     for i in range(14):
         a = i * 2.4; el = .9 - i * .1; d = Vector((math.cos(a), 0, math.sin(a))); side = Vector((-d.z, 0, d.x)); L = rng.uniform(3.2, 4.2)
         # fronds droop: build manually as a bent strip
@@ -122,7 +129,11 @@ def log():
 def cactus():
     m = Model('cactus', sharp=70); g = S('#4f6e3c', .7, d=5, v=.1)
     def ribbed(pts, r):
-        b = sweep(pts, [r] * (len(pts) - 1) + [r * .5], 12, 4); return b
+        b = sweep(pts, [r] * (len(pts) - 1) + [r * .5], 16, 4); b.verts.index_update()
+        c = [sum((v.co for v in b.verts[i:i + 16]), Vector()) / 16 for i in range(0, len(b.verts) - 15, 16)]
+        for i, v in enumerate(b.verts):
+            if i % 2 and i // 16 < len(c): v.co = c[i // 16] + (v.co - c[i // 16]) * .86
+        return b
     m.add(ribbed([(0, -.1, 0), (0, 1.5, 0), (0, 3, 0), (0, 3.3, 0)], .25), g)
     m.add(ribbed([(0, 1.2, 0), (.7, 1.3, 0), (.8, 2.2, 0), (.8, 2.4, 0)], .17), g); m.add(ribbed([(0, 1.6, 0), (-.6, 1.7, .1), (-.65, 2.5, .1), (-.65, 2.7, .1)], .16), g)
     return m

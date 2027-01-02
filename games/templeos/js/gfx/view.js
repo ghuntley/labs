@@ -1,11 +1,17 @@
 // Draws any simulation: builds its world once, then mirrors entities each frame.
 import * as THREE from './three.js';
 import { applyEnv } from './env.js';
-import { terrain, water, surface, blocks, plane, boxGeo } from './world.js';
+import { terrain, water, surface, plane, boxGeo, masonry, blockMat, GROUND_TINT } from './world.js';
+import { decalMesh, Contacts, Cover } from './decals.js';
+import { lens } from './post.js';
+import { L } from './shade.js';
+import { tex } from './assets.js';
+import { layout, floorFinder } from '../../core/masonry.js';
+import { plan, arena } from '../../core/dressing.js';
 import { Herd, Culler, scatter, models, loadKits } from './models.js';
 import { FX, rgb } from './fx.js';
 import { Person, loadPeople } from './people.js';
-import { T } from '../../core/tuning.js';
+import { T, LOOK } from '../../core/tuning.js';
 import { clamp, damp } from '../../core/util.js';
 import { SETS } from './sets.js';
 
@@ -14,7 +20,7 @@ const colCache = new Map();
 const C = (c, k = 2) => { const key = c + k; let v = colCache.get(key); if (!v) colCache.set(key, v = rgb(c, k)); return v; };
 
 export class View {
-  constructor(R) { this.R = R; this.trauma = 0; this.opts = { shake: 1, flash: 1, motion: 1 }; this.time = 0; this.labels = []; }
+  constructor(R) { this.R = R; this.trauma = 0; this.opts = { shake: 1, flash: 1, motion: 1, dof: 1 }; this.time = 0; this.labels = []; }
 
   async load(sim) {
     this.dispose();
@@ -30,22 +36,46 @@ export class View {
     if (W.ground) {
       const g = W.ground;
       if (g.flat) { const m = surface(g.flat, g.mat || {}); plane(scene, m, g.size || 400, g.size || 400, g.y || 0); waits.push(m.userData.ready); }
-      else { const t = terrain({ size: g.size || 400, seg: Math.round(q.terrain * (g.detail || 1)), h: g.h || (() => 0), kind: g.kind, mask: g.mask, cx: g.cx, cz: g.cz, over: g.over, skirt: g.skirt ?? 4 }); scene.add(t); waits.push(t.userData.ready); this.ground = t; }
+      else { const holes = sim.blocks.filter(b => !b.ry && b.w > 20 && b.d > 20 && b.opacity === undefined && b.y - b.h / 2 <= sim.h(b.x, b.z) && b.y + b.h / 2 > sim.h(b.x, b.z)).map(b => [b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2, b.y - b.h / 2, b.y + b.h / 2]);
+        const t = terrain({ holes, size: g.size || 400, seg: Math.round(q.terrain * (g.detail || 1)), h: g.h || (() => 0), kind: g.kind, mask: g.mask, cx: g.cx, cz: g.cz, over: g.over, skirt: g.skirt ?? 4 }); scene.add(t); waits.push(t.userData.ready); this.ground = t; }
     }
     if (W.water) { this.water = water(env, W.water); this.water.position.x = W.water.x || 0; this.water.position.z = W.water.z || 0; scene.add(this.water); }
-    const groups = new Map();
-    for (const b of sim.blocks) {
-      const m = b.mat?.startsWith('#') ? flat(b.mat, b) : surface(b.mat || 'castle', b.o || {}), key = m.id + (b.noShadow ? 'n' : 's');
-      if (!groups.has(key)) { groups.set(key, { m, list: [], shadow: !b.noShadow }); if (m.userData.ready) waits.push(m.userData.ready); }
-      groups.get(key).list.push(b);
+    // light bounced off this ground, and the weather on it
+    const G = W.ground, groundAt = G ? (G.flat ? () => G.y || 0 : (x, z) => sim.h(x, z)) : null;
+    const c0 = sim.cam.at || (sim.cam.e ? [sim.cam.e.x, sim.cam.e.y, sim.cam.e.z] : [0, 0, 0]);
+    let tint = G ? GROUND_TINT[G.flat || G.kind || 'grass'] || GROUND_TINT.stone : W.water ? [.05, .1, .14] : null;
+    if (W.set === 'temple') tint = [.36, .28, .2];
+    else if (G?.mat?.color !== undefined && tint) { const k = new THREE.Color(G.mat.color); tint = [tint[0] * k.r * 1.6, tint[1] * k.g * 1.6, tint[2] * k.b * 1.6]; }
+    this.floorY = groundAt ? (W.set === 'temple' ? 0 : groundAt(c0[0], c0[2])) : 0;
+    env.bounce(tint, this.floorY, env.E.inside ? .6 : 1);
+    if (W.weather === 'rain') L.uWet.value = .8;
+    if (G && !G.flat && /desert|dry/.test(G.kind)) L.uDust.value.w *= .2;
+    const post = this.R.post; post.floor = this.floorY; post.noise = tex('noise', { srgb: false }); post.lamps = []; post.spot = null;
+
+    const patches = layout(sim.blocks, { ground: groundAt });
+    const D = plan(sim, { patches, density: q.clutter ?? 1 });
+    const made = masonry(scene, sim.blocks, blockMat, { patches }).concat(D.trim.length ? masonry(scene, D.trim, blockMat, { ground: groundAt }) : []);
+    for (const m of made) waits.push(m.material.userData.ready);
+    const carved = made.some(m => m.material.userData.cut);
+    const dm = decalMesh(D.decals, G && !G.flat ? groundAt : null); if (dm) { scene.add(dm); waits.push(tex('decals', { srgb: false, repeat: false }).userData.ready); }
+    this.cover = D.cover ? new Cover(scene, D, LOOK.clutterReachM * (q.fancy ? 1 : .7)) : null;
+    this.coverBox = null;
+    const A = arena(sim.cam);
+    if (this.cover && A && sim.cam.mode === 'frame' && !sim.cam.k) { const m = A.w * .25; this.coverBox = A.side ? [A.x0 - m, A.x1 + m, A.z0 - 30 * this.cover.plan.scale * .5, A.z1 + 20] : [A.x0 - m, A.x1 + m, A.z0 - m, A.z1 + m]; }
+    this.floorAt = groundAt || sim.blocks.length ? floorFinder(sim.blocks, groundAt) : null;
+    // with real shadows the soft patch only seats things; without, it stands in for them
+    this.contacts = this.floorAt ? new Contacts(scene, 400, q.shadow ? (q.ao ? .55 : .8) : 1.3) : null;
+
+    const props = sim.props.filter((p, i) => !p.lod || (i * .618) % 1 < q.density).concat(D.props);
+    if (this.contacts) {
+      for (const p of props) { if (this.contacts.n > 150) break; if (p.lod || p.noShadow) continue; this.seat(p, .8); }
+      this.contacts.keep();
     }
-    for (const g of groups.values()) blocks(scene, g.m, g.list, g.shadow);
-    const props = sim.props.filter((p, i) => !p.lod || (i * .618) % 1 < q.density);
-    const st1 = scatter(scene, props.filter(p => !p.noShadow)), st2 = scatter(scene, props.filter(p => p.noShadow), false); this.statics = { dispose() { st1.dispose(); st2.dispose(); }, cull(c) { st1.cull(c); st2.cull(c); } }; this.culler ||= new Culler(); this.culler.min = q.fancy ? .0015 : .003;
+    const st1 = scatter(scene, props.filter(p => !p.noShadow)), st2 = scatter(scene, props.filter(p => p.noShadow), false); this.statics = { dispose() { st1.dispose(); st2.dispose(); }, cull(c) { st1.cull(c); st2.cull(c); } }; this.culler ||= new Culler(); this.culler.min = q.fancy ? .0015 : q.lean ? .005 : .003;
     this.herd = new Herd(scene); this.glowHerd = new Herd(scene, false); this.herd.cull = this.glowHerd.cull = this.culler;
     this.fx = new FX(scene, q); this.fx.amb = clamp(env.E.I / 3, .15, 1.1);
     this.people = new Map(); this.solid = null;
-    this.scene = scene; this.env = env; this.sim = sim; this.camInit = false; this.trauma = 0; this.fovKick = 0; this.acc = 0;
+    this.scene = scene; this.env = env; this.sim = sim; this.camInit = false; this.focused = false; this.trauma = 0; this.fovKick = 0; this.acc = 0;
     this.camPos = new THREE.Vector3(); this.camAt = new THREE.Vector3(); this.override = null;
     this.set = null;
     const cam = this.R.camera; cam.near = W.near || .1; cam.far = W.far || 3000; cam.updateProjectionMatrix();
@@ -57,6 +87,7 @@ export class View {
     this.carry = null; if (W.carry) { this.carry = new THREE.PointLight(W.carry.c || 0xffc890, W.carry.I || 15, W.carry.d || 15, 1.4); scene.add(this.carry); }
     if (W.head) { const s = new THREE.SpotLight(W.head.c || 0xfff0d8, W.head.I || 400, W.head.d || 120, W.head.a || .5, .6, 1.2); scene.add(s, s.target); this.head = s; }
     this.R.post.fx.hurt = 0; this.R.post.fx.flash = 0;
+    Object.assign(this.R.canvas.dataset, { tier: this.R.tier, lit: this.scene.environment ? 'hdri' : '', relief: carved ? 'cut' : q.pom ? 'pom' : '', clutter: D.props.length + (D.cover ? 1 : 0), decals: D.decals.length, theme: D.theme || '', fx: '' }); this.shown = '';
     await Promise.race([Promise.all(waits), new Promise(r => setTimeout(r, 6000))]);
     return token === this.token;
   }
@@ -65,11 +96,12 @@ export class View {
     this.token = null;
     if (!this.scene) return;
     this.set?.dispose?.();
-    this.statics.dispose(); this.herd.dispose(); this.glowHerd.dispose();
+    this.statics.dispose(); this.herd.dispose(); this.glowHerd.dispose(); this.cover?.dispose(); this.contacts?.dispose(); this.cover = this.contacts = null;
     for (const p of this.people.values()) p.dispose();
     this.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh) { o.geometry.dispose(); if (o.material.dispose && !o.material.userData.keep) o.material.dispose(); } });
     this.env.sun.shadow.map?.dispose();
     this.scene = this.sim = this.water = this.ground = this.head = this.carry = this.set = null;
+    this.R.post.lamps = []; this.R.post.spot = null; this.R.post.light = null;
   }
 
   /** Handle one simulation event. */
@@ -94,12 +126,30 @@ export class View {
     }
   }
 
+  /** Lay a contact shadow under a person or model. */
+  seat(e, k = 1) {
+    const s = e.s || 1; let rx, rz, ox = 0, oz = 0, y0 = e.y || 0;
+    if (e.p) { rx = rz = .5 * s; }
+    else {
+      const m = models.get(e.m); if (!m || !m.solid || NO_SEAT.has(e.m)) return;
+      const sx = s * (e.sx ?? 1), sz = s * (e.sz ?? 1), tree = m.leaf && m.size.y > 3;
+      rx = (tree ? .9 : m.size.x * .62) * sx; rz = (tree ? .9 : m.size.z * .62) * sz;
+      if (Math.max(rx, rz) < .08 || Math.max(rx, rz) > 40 || m.size.y * s * (e.sy ?? 1) < .12) return;
+      if (!tree) { const c = Math.cos(e.ry || 0), n = Math.sin(e.ry || 0), cx = (m.lo.x + m.hi.x) / 2 * sx, cz = (m.lo.z + m.hi.z) / 2 * sz; ox = cx * c + cz * n; oz = -cx * n + cz * c; }
+      y0 += Math.max(m.lo.y, -.5) * s * (e.sy ?? 1);
+    }
+    const x = e.x + ox, z = e.z + oz, f = this.floorAt(x, y0, z);
+    if (f === -Infinity || (this.water && f < this.water.position.y - .3)) return;
+    this.contacts.add(x, f, z, rx, rz, e.ry || 0, y0 - f, k);
+  }
+
   draw(e, dt, i) {
     if (e.hide) return;
+    if (this.contacts && (e.p || e.m) && !e.noShadow && !e._seated && Math.abs(e.rx || 0) < .6 && Math.abs(e.x - this.camPos.x) + Math.abs(e.z - this.camPos.z) < 160) this.seat(e);
     if (e.m === 'robed' && this.hasPeople) { // the nearest of a crowd become real people
       const near = this.camPos.distanceToSquared(_v.set(e.x, e.y, e.z)) < (e._near ? 900 : 600) && this.crowdN < this.crowdMax;
       e._near = near;
-      if (near) { this.crowdN++; const f = e._f ||= { p: FOLK[i % FOLK.length], lo: true, tint: e.tint, idle: i % 2 ? 'idle2' : 'idle3' }; f.x = e.x; f.y = e.y; f.z = e.z; f.ry = e.ry; f.s = e.s; f.speed = e.speed; f.over = e.over; return this.draw(f, dt, i); }
+      if (near) { this.crowdN++; const f = e._f ||= { p: FOLK[i % FOLK.length], lo: true, tint: e.tint, idle: i % 2 ? 'idle2' : 'idle3' }; f.x = e.x; f.y = e.y; f.z = e.z; f.ry = e.ry; f.s = e.s; f.speed = e.speed; f.over = e.over; f._seated = true; return this.draw(f, dt, i); }
     }
     if (e.p && this.hasPeople) {
       let P = this.people.get(e);
@@ -197,7 +247,7 @@ export class View {
     this.camera(dt);
     const focus = s.world.focus ? _f.set(...s.world.focus) : s.cam.mode === 'fps' ? _f.copy(this.camPos).addScaledVector(this.R.camera.getWorldDirection(_w), 12) : _f.copy(this.camAt);
     this.culler.set(this.R.camera, focus, this.R.q.shadow ? (s.world.shadow || 30) * Math.min(4, 1.5 / Math.max(.3, this.env.dir.y)) : 0); this.statics.cull(this.culler);
-    this.herd.begin(); this.glowHerd.begin();
+    this.herd.begin(); this.glowHerd.begin(); this.contacts?.begin();
     let i = 0; this.crowdN = 0; this.crowdMax = Math.max(0, this.R.q.people - 8);
     for (const e of s.ents) this.draw(e, dt, i++);
     for (const e of s.emitters || []) this.draw(e, dt, i++);
@@ -212,7 +262,8 @@ export class View {
         this.herd.put('beam', o);
       } else this.fx.beams.add(l.a[0], l.a[1], l.a[2], l.b[0], l.b[1], l.b[2], l.w, C(l.c, 3));
     }
-    this.herd.end(); this.glowHerd.end();
+    this.herd.end(); this.glowHerd.end(); this.contacts?.end();
+    if (this.cover) { const c = this.cover, ahead = Math.min(c.reach * .4, 14); this.R.camera.getWorldDirection(_w); const l = Math.hypot(_w.x, _w.z) || 1; const far = this.camPos.distanceTo(this.camAt) > c.reach; c.update(far ? this.camAt.x : this.camPos.x + _w.x / l * ahead, far ? this.camAt.z : this.camPos.z + _w.z / l * ahead, this.coverBox, this.culler, this.R.camera); }
     for (const [e, P] of this.people) if (P.seen !== this.frame) { P.dispose(); this.people.delete(e); }
     // weather
     const wx = s.world.weather;
@@ -238,9 +289,31 @@ export class View {
     if (this.water) this.water.position.y = s.world.water.y || 0;
     if (this.water && s.world.water.follow !== false) { this.water.position.x = Math.round(this.camPos.x / 50) * 50; this.water.position.z = Math.round(this.camPos.z / 50) * 50; }
     this.env.follow(focus);
+    this.lensAndAir(dt);
     const F = this.R.post.fx; F.hurt = damp(F.hurt, 0, 3, dt); F.flash = damp(F.flash, 0, 5, dt);
     this.fx.update(dt, this.R.camera);
     this.R.render(this.scene, this.time);
+    const on = Object.keys(this.R.post.on).join(' '); if (on !== this.shown) this.R.canvas.dataset.fx = this.shown = on;
+  }
+
+  /** Tell the lens where to focus and the air which lamps light it. */
+  lensAndAir(dt) {
+    const P = this.R.post, s = this.sim, c = this.override || s.cam, F = P.focus;
+    let d = this.camPos.distanceTo(this.camAt);
+    if (c.mode === 'fps') d = 14;
+    else if (c.mode === 'follow' && c.e) d = Math.hypot(c.e.x - this.camPos.x, c.e.y + 1 - this.camPos.y, c.e.z - this.camPos.z);
+    if (c.focus) d = c.focus;
+    const l = lens(c.mode, { dist: d, extent: c.mode === 'frame' ? Math.max(c.d || 0, (c.h || 0) * .5) : 0, dof: c.dof });
+    const jump = !this.focused || !dt || Math.abs(d - F.dist) > F.dist;
+    F.dist = jump ? d : damp(F.dist, d, LOOK.focusPerSec, dt); this.focused = true;
+    F.k = l.k * (c.mode === 'frame' && s.ctl?.pointer ? .6 : 1); F.band = l.band; F.near = l.near;
+    P.userDof = this.opts.dof ?? 1;
+    const out = P.lamps; out.length = 0;
+    for (const f of this.fx.lights) if (f.l.intensity > 1) out.push(f.l);
+    // steady floodlights over a board or a pitch hang far overhead and leave the air clear
+    for (const q of this.lamps) if (q.flicker !== false && (q.air ?? true)) out.push(q.L);
+    P.spot = this.head && s.me ? this.head : null;
+    if (s.world.ground?.h) { P.floor = damp(P.floor, s.h(this.camAt.x, this.camAt.z), jump ? 1e3 : 2, dt || 1); L.uBounce2.value.w = P.floor; }
   }
 
   /** Screen point (-1..1) to the ground or a vertical plane. */
@@ -259,10 +332,5 @@ export class View {
 }
 const UP = new THREE.Vector3(0, 1, 0);
 const FOLK = ['pilgrim', 'woman', 'pilgrim2', 'woman2', 'peasant', 'peasant2', 'elder'];
-const flats = new Map();
-export function flat(c, o = {}) {
-  const k = c + (o.rough ?? '') + (o.metal ?? '') + (o.glow ?? '') + (o.opacity ?? '');
-  if (!flats.has(k)) { const m = new THREE.MeshStandardMaterial({ color: c, roughness: o.rough ?? .6, metalness: o.metal ?? 0, emissive: o.glow ? c : 0, emissiveIntensity: o.glow || 0, transparent: o.opacity !== undefined, opacity: o.opacity ?? 1 }); m.userData.keep = true; flats.set(k, m); }
-  return flats.get(k);
-}
+const NO_SEAT = new Set(['ring', 'gloworb', 'disc', 'hex', 'beam', 'panel', 'torch', 'blades', 'straw', 'stones', 'twigs', 'coins', 'shards', 'finial', 'pyramid', 'door', 'veil', 'chain', 'marker', 'fence', 'cable']);
 export { models, boxGeo };

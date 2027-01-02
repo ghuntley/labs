@@ -149,7 +149,12 @@ export class FX {
 }
 let _mt;
 function markTex() {
-  if (_mt) return _mt; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  if (_mt) return _mt; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const blot = (px, py, r, a) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(.5, `rgba(255,255,255,${a * .6})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); };
+  blot(64, 64, 56, 1);
+  // ragged tongues and flecks around the core
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = 18 + r() * 26; blot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 6 + r() * 12, .5); }
+  for (let i = 0; i < 40; i++) { const a = r() * 6.283, d = 30 + r() * 28; x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 2, 2); }
   return _mt = new THREE.CanvasTexture(c);
 }

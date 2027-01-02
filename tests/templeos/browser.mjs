@@ -338,17 +338,47 @@ try {
         await w.tap('#b-pause'); await w.tap('#leave'); await screen(w, 'hub');
         await ctx.close();
       }
+      // the richer shaders compile here too
+      const ctx = await wk.newContext({ viewport: { width: 320, height: 180 } }), w = await ctx.newPage(); w.setDefaultTimeout(120000);
+      w.on('pageerror', e => errors.push(e.message)); w.on('console', m => { if (m.type() === 'error' && /THREE|WebGL|shader/i.test(m.text())) errors.push(m.text().slice(0, 600)); });
+      await w.goto(url + '?trailer=1&q=high'); await wait(w, () => window.__TRAILER__);
+      for (const [id, opts] of [['hub', {}], ['castle', {}], ['egypt', { scene: 'camp' }]]) {
+        const bad = await ev(w, async ([id, opts]) => { await __TRAILER__.setup(id, { opts }); await __TRAILER__.step(.1); return __TRAILER__.R.r.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length; }, [id, opts]);
+        assert.equal(bad, 0, id);
+      }
+      await ctx.close();
     } finally { await wk.close(); }
-    console.log('webkit: iPhone and iPad OK');
+    console.log('webkit: iPhone and iPad, and the full set of shaders OK');
   }
 
   if (want('quality')) {
     const q = await open({ viewport: { width: 480, height: 270 } }, { query: '?debug', offline: true });
-    await q.click('#settings'); await q.selectOption('#o-q', 'low');
-    await wait(q, () => TOS.R.tier === 'low' && document.body.dataset.loading === '0' && TOS.view.scene);
-    await q.click('#o-classic'); await q.click('#m-close'); await enter(q, '#solo'); await q.waitForTimeout(800);
+    q.setDefaultTimeout(120000);
+    // draw one frame now and report what ran and how bright the picture is
+    const look = () => ev(q, () => {
+      const { R, view } = TOS; view.render(.016);
+      const gl = R.r.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let sum = 0, sq = 0, n = 0; for (let i = 0; i < px.length; i += 4 * 7) { const v = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += v; sq += v * v; n++; }
+      const d = { ...R.canvas.dataset }, mean = sum / n;
+      return { ...d, fx: d.fx.split(' ').filter(Boolean), mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)), hdr: R.post.hdr, fog: R.post.look.fog[0], cover: view.cover?.count || 0, seats: view.contacts?.n || 0 };
+    });
+    const tier = async t => { await q.selectOption('#o-q', t); await wait(q, t => TOS.R.tier === t && TOS.R.canvas.dataset.tier === t && document.body.dataset.loading === '0' && TOS.view.scene, t); };
+    const seen = (l, what) => { assert.equal(l.lit, 'hdri', what); assert.ok(l.mean > 8 && l.mean < 245 && l.spread > 6, `${what}: flat picture ${l.mean} ${l.spread}`); };
+    let l = await look(); seen(l, 'min'); assert.deepEqual(l.fx, []); assert.ok(l.clutter > 0 && l.decals > 0 && l.seats > 0);
+    await q.click('#settings'); await tier('low');
+    l = await look(); seen(l, 'low'); assert.equal(l.relief, 'pom'); assert.ok(l.fx.includes('ao') && l.fx.includes('bloom') && !l.fx.includes('dof'), l.fx.join());
+    await q.click('#m-close'); await enter(q, '#solo');
+    await go(q, 'dungen'); await q.click('#b-pause'); await q.click('#settings2'); await tier('high');
+    l = await look(); seen(l, 'high'); assert.equal(l.relief, 'cut'); assert.ok(l.fog > 0);
+    for (const f of l.hdr ? ['ao', 'contact', 'gi', 'vol', 'dof', 'bloom'] : ['ao', 'contact', 'bloom']) assert.ok(l.fx.includes(f), `high lacks ${f}`);
+    await q.fill('#o-dof', '0'); l = await look(); assert.ok(!l.fx.includes('dof') && l.dof === '0');
+    await q.fill('#o-dof', '1');
+    await q.click('#o-classic'); l = await look(); assert.deepEqual(l.fx, []); await q.click('#o-classic');
+    await q.click('#m-close'); await q.click('#resume'); await screen(q, 'play');
+    for (const [id, o] of [['egypt', { scene: 'camp' }], ['varoom'], ['tictactoe'], ['xcaliber']]) { await go(q, id, o); l = await look(); seen(l, id); assert.ok(l.clutter > 0, id); }
+    await q.click('#b-pause'); await q.click('#settings2'); await tier('medium'); l = await look(); seen(l, 'medium'); assert.ok(!l.fx.includes('gi'));
     await q.context().close();
-    console.log('quality switching OK');
+    console.log('quality: tiers, relief, clutter, light and lens effects, depth of field setting, classic mode OK');
   }
 
   if (want('capture')) {

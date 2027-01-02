@@ -142,7 +142,12 @@ def sea():
     return m
 
 def altar():
-    m = Model('altar')
+    m = Model('altar', finish='panel', seam=1.5)
+    for i in range(8): m.add(box(.5, .9, .05), G2, p=(-2.6 + i * .74, .6, -3.01))
+    m.add(box(6.2, .14, 6.2, .03), G2, p=(0, .07, 0)); m.add(box(6.12, .1, 6.12, .03), G2, p=(0, 1.2, 0))
+    for k in range(4):  # bronze network around the upper stage
+        for i in range(7):
+            for d in (1, -1): m.add(box(.06, 1.1, .05), G2, M(r=(0, k * PI / 2, 0)) @ M((-1.8 + i * .6, 1.9, 2.32), (0, 0, d * .6)))
     m.add(box(6, 1.2, 6, .05), BRONZE, p=(0, .6, 0)); m.add(box(4.6, 1.4, 4.6, .05), BRONZE, p=(0, 1.9, 0)); m.add(box(4.9, .15, 4.9, .03), G2, p=(0, 2.65, 0))
     for sx in (1, -1):
         for sz in (1, -1): m.add(sweep([(sx * 2.2, 2.7, sz * 2.2), (sx * 2.35, 3.1, sz * 2.35), (sx * 2.3, 3.4, sz * 2.3)], [.25, .15, .03], 8), G2)
@@ -168,7 +173,7 @@ def table():
     m.add(box(1.6, .08, .8, .02), G, p=(0, 1.0, 0)); m.add(box(1.66, .05, .86, .01), GP, p=(0, 1.06, 0)); m.add(box(1.5, .12, .7), G2, p=(0, .9, 0))
     for sx in (1, -1):
         for sz in (1, -1): m.add(lathe([(.05, 0), (.04, .2), (.06, .3), (.035, .5), (.05, .9)], 8), G, p=(sx * .7, 0, sz * .3))
-        for i in range(6): m.add(ball(.16, 12, 6, (1, .28, .8)), S('#c89a58', .8, d=2, v=.1), p=(sx * .38, 1.13 + i * .085, 0))
+        for i in range(6): m.add(ball(.16, 12, 6, (1, .28, .8)), S('#c89a58', .8, d=2, v=.1, k='wax'), p=(sx * .38, 1.13 + i * .085, 0))
         m.add(lathe([(.06, 0), (.02, .05), (.02, .15), (.08, .22), (.09, .3)], 10), GP, p=(sx * .7, 1.08, .25))
     return m
 
@@ -247,6 +252,8 @@ def crt():
         m.add(box(w, h, .08, .015, 2), beige, p=(x, y, .15))
     m.add(box(sw, sh, .01), S('#050505', .1), p=(0, cy, .125))
     m.add(box(.03, .015, .01), S('#40ff60', .3, e=4), p=(.3, cy - sh / 2 - .05, .192))
+    for i in range(4): m.add(cyl(.012, .012, 8), dk, p=(.08 + i * .045, cy - sh / 2 - .05, .193), r=(PI / 2, 0, 0))
+    m.add(box(.12, .02, .006), dk, p=(-.26, cy - sh / 2 - .05, .192))
     for i in range(6): m.add(box(.3, .01, .015), dk, p=(0, cy + .27 - i * .012, -.12 - i * .04), r=(-.4, 0, 0))
     m.meta['screen'] = [0, cy, .14, sw, sh]
     return m
@@ -268,6 +275,9 @@ def desk():
     for sx in (1, -1):
         for sz in (1, -1): m.add(lathe([(.06, 0), (.07, .1), (.04, .2), (.06, .4), (.04, .7), (.06, .8)], 10), CEDAR, p=(sx * .98, 0, sz * .43))
     m.add(box(1.9, .12, .9), DARKWOOD, p=(0, .74, 0))
+    for x in (-.6, 0, .6): m.add(box(.5, .09, .02, .005), CEDAR, p=(x, .74, .455)); m.add(ball(.018, 6, 4), GP, p=(x, .74, .475))
+    for sx in (1, -1): m.add(box(.05, .05, .86), CEDAR, p=(sx * .98, .2, 0))
+    m.add(box(1.96, .05, .05), CEDAR, p=(0, .2, 0))
     return m
 
 def lectern():
@@ -320,15 +330,23 @@ def brazier():
 
 def plinth():
     m = Model('plinth')
+    for k in range(4):
+        mm = M(r=(0, k * PI / 2, 0))
+        m.add(box(.6, .5, .03, .01), STONE.but(c='#b8a684'), mm @ M((0, .6, .455))); m.add(torus(.16, .02, 16, 4), G, mm @ M((0, .6, .475), (PI / 2, 0, 0)))
+    m.add(box(1.0, .06, 1.0, .02), STONE, p=(0, .97, 0)); m.add(box(1.04, .08, 1.04, .02), STONE, p=(0, .24, 0))
     m.add(box(1.2, .2, 1.2, .03), STONE, p=(0, .1, 0)); m.add(box(.9, .8, .9, .03), STONE.but(c='#d8c8a8'), p=(0, .6, 0)); m.add(box(1.1, .12, 1.1, .03), G, p=(0, 1.06, 0))
     return m
 
 def portal():
     """stone gateway that leads to another part of the system"""
     m = Model('portal')
+    for i in range(11): m.add(box(.22, .16, 1.08, .02), STONE.but(c='#b8a480'), p=(-2.1 + i * .42, 4.2, 0))
     for sx in (1, -1):
-        m.add(box(.7, 4, .8, .05), STONE, p=(sx * 1.7, 2, 0)); m.add(box(.9, .4, 1.0, .04), STONE, p=(sx * 1.7, .2, 0)); m.add(box(.9, .3, 1.0, .04), G, p=(sx * 1.7, 4.1, 0))
-        m.add(box(.12, 3.4, .84), GP, p=(sx * 1.7, 2.1, 0))
+        m.add(lathe([(.25, 0), (.25, .15), (.12, .3), (.16, .5), (0, .9)], 8), G, p=(sx * 2.2, 5.15, 0))
+        m.add(box(.5, .5, 1.1, .04), G2, p=(0, 4.6, 0), r=(0, 0, PI / 4)) if sx > 0 else None
+        for i in range(6): m.add(box(.7 + (i % 2) * .06, .6, .8 + (i % 2) * .06, .04), STONE.but(c='#c8b48e' if i % 2 else '#bfa985'), p=(sx * 1.7, .7 + i * .6, 0))
+        m.add(box(.7, .4, .8, .05), STONE, p=(sx * 1.7, .2, 0)); m.add(box(.9, .4, 1.0, .04), STONE, p=(sx * 1.7, .2, 0)); m.add(box(.9, .3, 1.0, .04), G, p=(sx * 1.7, 4.1, 0))
+        m.add(box(.12, 3.4, .9), GP, p=(sx * 1.7, 2.1, 0))
     m.add(box(4.6, .7, 1.0, .05), STONE, p=(0, 4.6, 0)); m.add(box(5.0, .2, 1.2, .04), G, p=(0, 5.05, 0))
     m.add(torus(.45, .06, 20, 6), GP, p=(0, 5.7, 0), r=(PI / 2, 0, 0)); m.add(ico(.25, 2), S('#ffffff', .2, e=3, t=1), p=(0, 5.7, 0))
     return m
@@ -343,13 +361,22 @@ def door():
 def column():
     """gilded interior pilaster"""
     m = Model('column')
-    m.add(box(1.0, .6, 1.0, .04), G2, p=(0, .3, 0)); m.add(cyl(.38, 11, 16, .34), G, p=(0, 6.1, 0))
+    m.add(box(1.0, .6, 1.0, .04), G2, p=(0, .3, 0))
+    def flute(u, v):
+        a = u * 2 * PI; r = .38 - .04 * v - .025 * abs(math.sin(a * 8)); return (r * math.sin(a), .6 + v * 11, r * math.cos(a))
+    bm = grid(48, 1, flute); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m.add(bm, G, sharp=60)
+    for i in range(8): a = i * PI / 4; m.add(ball(.1, 6, 4, (1, 1.6, .5)), G, p=(math.sin(a) * .5, 12.0, math.cos(a) * .5), r=(.4, a, 0))
     for y in (1, 4, 8, 11.4): m.add(torus(.38, .06, 16, 6), GP, p=(0, y, 0))
     m.add(lathe([(.34, 11.6), (.6, 12.2), (.6, 12.4)], 16), GP); m.add(box(1.3, .3, 1.3, .03), G2, p=(0, 12.55, 0))
     return m
 
 def laver():
-    m = Model('laver')
+    m = Model('laver', finish='panel', seam=.8)
+    for k in range(4):
+        mm = M(r=(0, k * PI / 2, 0)); m.add(box(1.1, .6, .04, .015), G2, mm @ M((0, 1.0, .81))); m.add(torus(.2, .03, 14, 4), BRONZE, mm @ M((0, 1.0, .84), (PI / 2, 0, 0)))
+    for sx in (1, -1):
+        for sz in (1, -1):
+            for i in range(3): m.add(box(.04, .64, .04), BRONZE, p=(sx * .9, .4, sz * .55), r=(i * PI / 3, 0, 0))
     m.add(box(1.6, 1.0, 1.6, .04), BRONZE, p=(0, 1.0, 0))
     for sx in (1, -1):
         for sz in (1, -1): m.add(torus(.35, .06, 14, 6), BRONZE, p=(sx * .9, .4, sz * .55), r=(0, 0, PI / 2)); m.add(cyl(.08, .2, 8), G2, p=(sx * .9, .4, sz * .55), r=(0, 0, PI / 2))

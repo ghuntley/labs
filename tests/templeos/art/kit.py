@@ -15,14 +15,25 @@ def hexc(c):
 
 class S:
     """surface"""
-    def __init__(s, c, r=0.6, m=0.0, e=0.0, t=0.0, d=0, v=0.06):
-        s.c, s.r, s.m, s.e, s.t, s.d, s.v = hexc(c), r, m, e, t, d, v
+    def __init__(s, c, r=0.6, m=0.0, e=0.0, t=0.0, d=0, v=0.06, k=None):
+        # k: finish, see FINISH; None picks one from the other values
+        s.c, s.r, s.m, s.e, s.t, s.d, s.v, s.k = hexc(c), r, m, e, t, d, v, k
     def but(s, **k):
-        o = S(s.c, s.r, s.m, s.e, s.t, s.d, s.v)
+        o = S(s.c, s.r, s.m, s.e, s.t, s.d, s.v, s.k)
         for a, b in k.items(): setattr(o, a, hexc(b) if a == 'c' else b)
         return o
 
 # detail layers: 0 none, 1 grime/metal, 2 stone, 3 wood, 4 cloth, 5 foliage, 6 fur, 7 hammered
+# finishes read by js/gfx/models.js
+FINISH = dict(plain=0, worn=1, panel=2, skin=3, thin=4, wax=5, clean=6, masonry=7, plank=8)
+
+def finish(sf, model):
+    if sf.k: return FINISH[sf.k]
+    if sf.e > .3 or (sf.r < .1 and sf.m > .3): return FINISH['clean']
+    if sf.d == 4: return FINISH['thin' if sf.r > .6 else 'wax']
+    if sf.d in (5, 6): return FINISH['skin']
+    if model.finish and (sf.d == 1 or sf.t > 0): return FINISH[model.finish]
+    return FINISH['worn']
 GOLD = S('#e8b04a', .28, 1, d=7, v=.05)
 GOLD2 = S('#c98f35', .38, 1, d=7, v=.06)
 BRONZE = S('#a8703c', .36, 1, d=1, v=.1)
@@ -267,11 +278,77 @@ def limb(pts, rs, n=10, flat=1.0, up=None):
         if r > 0.004 and flat == 1.0: parts.append(xf(ico(r * .98, 2), M(p)))
     return join(*parts)
 
+# ------------------------------------------------------------------ finishing
+def soft(sf): return sf.d in (4, 5, 6) or sf.e > .3 or (sf.r < .1 and sf.m > .3)
+
+def extent(bm):
+    co = np.array([v.co[:] for v in bm.verts], np.float32)
+    return co.min(0), co.max(0)
+
+def microbevel(bm, sf, scale):
+    """Round off every sharp outside edge of a hard part by a hair."""
+    if soft(sf) or len(bm.faces) > 60 or len(bm.verts) < 4: return False
+    if sum(len(f.verts) == 3 for f in bm.faces) > len(bm.faces) / 2: return False
+    bm.normal_update()
+    lo, hi = extent(bm); ext = np.sort(hi - lo)
+    if ext[1] < .15 * scale or ext[0] < .02 * scale: return False
+    es = [e for e in bm.edges if len(e.link_faces) == 2 and e.is_convex and e.calc_face_angle(0) > math.radians(55)]
+    if not es or len(es) > 40 or (len(es) > 12 and ext[1] < .5 * scale): return False
+    w = float(min(max(ext[0] * .08, .004 * scale), .025 * scale, ext[0] * .3))
+    bmesh.ops.bevel(bm, geom=es, offset=w, segments=1, profile=0.5, affect='EDGES', clamp_overlap=True)
+    bm.normal_update(); return True
+
+def frame(bm):
+    """Box frame of a blocky part: (axes 3x3, centre, half extents, which axes end in an edge)."""
+    if len(bm.faces) > 400 or len(bm.faces) < 4: return None
+    fs = sorted(((f.calc_area(), f.normal.copy()) for f in bm.faces), key=lambda t: -t[0])
+    tot = sum(a for a, _ in fs)
+    if tot <= 0: return None
+    a = fs[0][1].normalized()
+    b = next((n for _, n in fs if abs(n.dot(a)) < .2), None)
+    if b is None:  # a thin plate: follow its longest edge
+        f0 = max(bm.faces, key=lambda f: f.calc_area()); e0 = max(f0.edges, key=lambda e: e.calc_length())
+        b = (e0.verts[1].co - e0.verts[0].co).normalized()
+        if abs(b.dot(a)) > .2: return None
+    b = (b - a * b.dot(a)).normalized(); c = a.cross(b)
+    ax = np.array([a[:], b[:], c[:]], np.float32)
+    share = np.zeros(3)
+    for ar, n in fs:
+        d = np.abs(ax @ np.array(n[:])); k = int(d.argmax())
+        if d[k] > .97: share[k] += ar / tot
+    co = np.array([v.co[:] for v in bm.verts], np.float32) @ ax.T
+    lo, hi = co.min(0), co.max(0); half = (hi - lo) / 2
+    if half.min() < 1e-4: return None
+    # an axis ends in a real edge when a fair share of the surface faces along it
+    ideal = np.array([half[1] * half[2], half[0] * half[2], half[0] * half[1]]); ideal /= ideal.sum()
+    on = share > ideal * .5
+    # how squarely the part fills its box, seen along the main axis
+    q = np.abs(co - (lo + hi) / 2) / np.maximum(half, 1e-6)
+    fill = np.minimum(q[:, 1], q[:, 2]).max()
+    if on[0] and fill > .8 and (half[0] < .35 * min(half[1], half[2]) or on.sum() >= 2): on[:] = True
+    if on.sum() < 2: return None
+    return ax, (lo + hi) / 2, half, on
+
+def convexity(bm):
+    out = np.zeros(len(bm.verts), np.float32)
+    for v in bm.verts:
+        acc = 0; n = 0
+        for e in v.link_edges:
+            d = e.other_vert(v).co - v.co; l = d.length
+            if l > 1e-7: acc -= d.dot(v.normal) / l; n += 1
+        out[v.index] = acc / n if n else 0
+    return out
+
+logq = lambda m: int(np.clip(round((math.log2(max(m, 1e-3)) + 10) * 14), 1, 255))  # 1 mm .. 300 m
+
 # ------------------------------------------------------------------ model
 class Model:
-    def __init__(s, name, ao=1.0, ground=True, sharp=40):
+    def __init__(s, name, ao=1.0, ground=True, sharp=40, finish=None, seam=0, fine=True):
         s.name, s.parts, s.joints, s.ao, s.ground, s.sharp = name, [], [], ao, ground, sharp
+        s.finish, s.fine = finish, fine
         s.stack = [Matrix.Identity(4)]; s.j = 0; s.meta = {}
+        if seam: s.meta['seam'] = seam
+        if not ground: s.meta['air'] = 1
     def joint(s, pivot, axis, amp, phase=0.0, mode=0, parent=0):
         """mode 0 swing, 1 spin, 2 flap (swing by anim amount), 3 steer/aim"""
         s.joints.append([*map(float, pivot), *map(float, Vector(axis).normalized()), float(amp), float(phase), mode, parent])
@@ -286,19 +363,42 @@ class Model:
     def pop(s): s.stack.pop()
 
     def build(s, rays=20):
-        P, N, C, A, J, I = [], [], [], [], [], []
+        P, N, C, A, J, I, E = [], [], [], [], [], [], []
         base = 0
+        if s.parts:
+            ext = [extent(p[0]) for p in s.parts if len(p[0].verts)]
+            size = float((np.max([e[1] for e in ext], 0) - np.min([e[0] for e in ext], 0)).max()) if ext else 1
+        else: size = 1
+        scale = min(max(size / 4, .5), 6)
+        budget = 1200  # extra triangles that micro-bevels may add to one model
         for bm, surf, j, paint, sharp in s.parts:
+            hard = s.fine and (sharp if sharp is not None else s.sharp) <= 50 and not soft(surf)
+            if hard and budget > 0:
+                t0 = tris(bm)
+                if microbevel(bm, surf, scale): budget -= tris(bm) - t0
+            bm.normal_update(); bm.verts.index_update()
+            fr = frame(bm) if hard else None
+            cv = convexity(bm)
+            area = {}
+            if hard:
+                # faces are weighted before they are cut into triangles
+                lay = bm.faces.layers.float.new('w'); big = max((f.calc_area() for f in bm.faces), default=1) or 1
+                for f in bm.faces: f[lay] = f.calc_area() / big
             bmesh.ops.triangulate(bm, faces=bm.faces[:])
             bm.verts.index_update(); bm.normal_update()
             lim = math.cos(math.radians(sharp if sharp is not None else s.sharp))
+            if hard and sharp is None: lim = math.cos(math.radians(max(s.sharp, 50)))
+            if hard:
+                lay = bm.faces.layers.float['w']
+                area = {f: f[lay] ** 2 for f in bm.faces}
+            if fr: ax, ctr, half, on = fr; hq = tuple(logq(h) if o else 0 for h, o in zip(half, on))
             key = {}
             for f in bm.faces:
                 fn = f.normal
                 for l in f.loops:
                     v = l.vert; n = Vector()
                     for g in v.link_faces:
-                        if g.normal.dot(fn) > lim: n += g.normal * g.calc_area()
+                        if g.normal.dot(fn) > lim: n += g.normal * (area[g] + 1e-6 if hard else g.calc_area())
                     n = n.normalized() if n.length > 1e-12 else fn.copy()
                     k = (v.index, round(n.x, 2), round(n.y, 2), round(n.z, 2))
                     idx = key.get(k)
@@ -309,6 +409,11 @@ class Model:
                         var = 1 + sf.v * noise.noise(v.co * 3.1 + Vector((1.3, 7.7, 2.1))) * 2 if sf.v else 1
                         P.append(tuple(v.co)); N.append(tuple(n)); C.append((*(min(1, c * var) for c in sf.c), sf.t))
                         A.append((sf.r, sf.m, min(1, sf.e / 8), sf.d / 255)); J.append(j)
+                        c8 = int(np.clip(128 + cv[v.index] * 400, 0, 255)) if v.index < len(cv) else 128
+                        if fr:
+                            q = np.clip(np.round(((ax @ np.array(v.co[:], np.float32)) - ctr) / half * 127.5 + 127.5), 0, 255).astype(int)
+                            E.append((*q, *hq, c8, finish(sf, s)))
+                        else: E.append((128, 128, 128, 0, 0, 0, c8, finish(sf, s)))
                     I.append(idx)
             base += len(key); bm.free()
         s.parts = []
@@ -316,6 +421,7 @@ class Model:
         ao = s.occlusion(P, N, I, rays) if s.ao > 0 and len(P) else np.ones(len(P), np.float32)
         P, N, I = P.reshape(-1, 3), N.reshape(-1, 3), I.reshape(-1, 3)
         C, A, J = np.array(C, np.float32).reshape(-1, 4), np.array(A, np.float32).reshape(-1, 4), np.array(J, np.uint8)
+        E = np.array(E, np.uint8).reshape(-1, 8)
         cards = getattr(s, 'cards', [])
         if cards:
             p2, n2, c2, a2, j2, i2, o2 = [], [], [], [], [], [], []; b = len(P)
@@ -327,8 +433,9 @@ class Model:
                 b += len(V)
             P = np.vstack([P, np.array(p2, np.float32)]); N = np.vstack([N, np.array(n2, np.float32)]); C = np.vstack([C, np.array(c2, np.float32)])
             A = np.vstack([A, np.array(a2, np.float32)]); J = np.concatenate([J, np.array(j2, np.uint8)]); I = np.vstack([I, np.array(i2, np.int32)]); ao = np.concatenate([ao, np.array(o2, np.float32)])
+            E = np.vstack([E, np.tile(np.array([128, 128, 128, 0, 0, 0, 128, 0], np.uint8), (len(p2), 1))])
             s.meta['cards'] = 1
-        s.P, s.N, s.I, s.C, s.A, s.J, s.AO = P, N, I, C, A, J, ao
+        s.P, s.N, s.I, s.C, s.A, s.J, s.AO, s.E = P, N, I, C, A, J, ao, E
         return s
 
     def occlusion(s, P, N, I, rays):
@@ -369,13 +476,14 @@ def pack(models, path):
         att = np.round(np.clip(m.A, 0, 1) * 255).astype(np.uint8)
         ao = np.round(np.clip(m.AO, 0, 1) * 255).astype(np.uint8)
         # planar layout compresses better
-        v = np.zeros((n, 20), np.uint8)
+        v = np.zeros((n, 27), np.uint8); v[:, 19:27] = m.E
         v[:, 0:6] = q.view(np.uint8).reshape(n, 6); v[:, 6] = m.J; v[:, 7] = ao
         v[:, 8:11] = nq.view(np.uint8).reshape(n, 3); v[:, 11] = col[:, 3]
         v[:, 12:15] = col[:, :3]; v[:, 15] = att[:, 3]; v[:, 16:19] = att[:, :3]
         idx = m.I.reshape(-1).astype(np.uint16 if n < 65536 else np.uint32)
         e = dict(n=n, c=[round(float(x), 5) for x in c], s=sc, lo=[round(float(x), 3) for x in lo], hi=[round(float(x), 3) for x in hi],
                  v=put(v.T.copy().reshape(-1)), i=put(idx))
+        e['w'] = 27
         if m.joints: e['j'] = [[round(x, 4) for x in j] for j in m.joints]
         e.update(m.meta); meta[m.name] = e
     js = json.dumps(meta, separators=(',', ':')).encode(); js += b' ' * ((-len(js)) % 4)
@@ -437,3 +545,27 @@ def card(m, o, right, up, col, layer, centre=None, bend=0.0, seg=1, j=0, flip=Fa
             nn = (nn + Vector((0, .35, 0))).normalized()
             V.append((tuple(p), tuple(nn), (1 - i) if flip else i, v))
     m.cards.append((V, c, layer, j, shade))
+
+# ------------------------------------------------------------------ small fittings that break up an outline
+def rivets(m, a, b, n, r, surf, j=None):
+    a, b = Vector(a), Vector(b)
+    for i in range(n): m.add(ico(r, 1), surf, p=tuple(a.lerp(b, (i + .5) / n)), j=j)
+
+def slats(m, c, w, h, n, surf, r=(0, 0, 0), depth=.04, j=None):
+    """a louvred vent in the local xy plane, facing +z"""
+    mm = M(c, r)
+    for i in range(n): m.add(box(w, h / n * .55, depth), surf, mm @ M((0, -h / 2 + (i + .5) * h / n, 0), (.5, 0, 0)), j=j)
+
+def greebles(m, c, w, d, n, h, surfs, seed=1, j=None):
+    """boxes and stubs scattered over a w x d patch of deck"""
+    rng = random.Random(seed)
+    for _ in range(n):
+        x, z = c[0] + rng.uniform(-.5, .5) * w, c[2] + rng.uniform(-.5, .5) * d; s = rng.choice(surfs); k = rng.uniform(.4, 1) * h
+        if rng.random() < .25: m.add(cyl(k * .5, k * 1.4, 8), s, p=(x, c[1] + k * .7, z), j=j)
+        else: m.add(box(k * rng.uniform(1, 3), k, k * rng.uniform(1, 3)), s, p=(x, c[1] + k / 2, z), j=j)
+
+def rail(m, pts, h, r, surf, posts=2.0):
+    P = [Vector(p) for p in pts]; up = Vector((0, h, 0))
+    for a, b in zip(P, P[1:]):
+        m.add(rod(a + up, b + up, r, 4), surf); n = max(1, round((b - a).length / posts))
+        for i in range(n + (1 if b is P[-1] else 0)): q = a.lerp(b, i / n); m.add(rod(q, q + up, r, 4), surf)

@@ -33,6 +33,24 @@ export const T = {
   sendHz: 10, interpMs: 120, retryMs: 1500, maxRetryMs: 20000
 };
 
+// Strength of each rendering effect. 0 switches one off. Distances in metres.
+export const LOOK = {
+  // surfaces
+  relief: 1, reliefNearM: 14, reliefFarM: 34, reliefShadow: .8, silhouette: 1,
+  imperfection: 1, weathering: 1, edgeWear: 1, decals: 1, seams: 1,
+  bevelM: .035, wearM: .09, grimeM: 1.4,
+  // light
+  bounce: 1, bounceReachM: 6, lampBounce: .15, screenBounce: .35,
+  rim: 1, rimPeople: .7, rimThings: .3, scatter: 1,
+  contactShadow: .75, contactShadowM: .45, blobShadow: .5,
+  volume: 1, volumeReachM: 70, lampGlow: 1,
+  // scenery
+  clutter: 1, clutterCellM: 12, clutterReachM: 36, trim: 1,
+  // lens
+  bloom: .8, bloomMax: .45, fogMin: .0006,
+  dof: 1, dofMaxPx: 3.5, dofBand: 1, dofNear: .3, focusPerSec: 5,
+};
+
 // Per-program balance. Speeds in m/s, times in seconds, distances in metres.
 export const G = {
   egypt: { people: 100, maxPeople: 1024, perTent: 40, calfEverySec: 10, calfChance: .5, horebObjs: 256, bushFindM: 7, battleSec: 14, armDropSec: 2, quail: 128, strikes: 3 },

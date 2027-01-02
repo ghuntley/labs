@@ -20,8 +20,12 @@ def body(src):
     nrm = v[:, 8:11].copy().view(np.int8) / 127
     return m, v, idx, pos, nrm
 
+def normals(out):
+    """normal xy and roughness of each body"""
+    for k, s in BODIES.items(): shutil.copy(SRC + f'cast/{s}_n.webp', f'{out}/cast_{k}_n.webp')
+
 if __name__ == '__main__':
-    W, OUT = sys.argv[1], sys.argv[2]; os.makedirs(W, exist_ok=True)
+    W, OUT = sys.argv[1], sys.argv[2]; os.makedirs(W, exist_ok=True); normals(OUT)
     for k, s in BODIES.items():
         m, v, idx, pos, nrm = body(s)
         np.savez(f'{W}/{k}.npz', pos=pos, nrm=nrm, J=np.array(m['J']).reshape(-1, 3), si=v[:, 16:20], sw=v[:, 20:24] / 255, idx=idx[:m['r'][0]].reshape(-1, 3), eye=np.array(m['eye']))

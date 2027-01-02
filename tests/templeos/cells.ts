@@ -51,6 +51,7 @@ export const ui = extract(({ document: d, window: w }) => {
     dialog: !!d.querySelector('dialog[open]'), close: click(el('labs-close')),
     clicks, small, stray,
     drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
+    gfx: { tier: canvas?.dataset.tier ?? '', lit: canvas?.dataset.lit ?? '', relief: canvas?.dataset.relief ?? '', clutter: Number(canvas?.dataset.clutter ?? 0), decals: Number(canvas?.dataset.decals ?? 0), theme: canvas?.dataset.theme ?? '', fx: canvas?.dataset.fx ?? '', dof: Number(canvas?.dataset.dof ?? 1) },
     locked: !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     app: body.app ?? '', prog: body.prog ?? '', appTitle: text('app-title'), appKids: el('app-body')?.children.length ?? 0, title: text('title-now'),
     seals: Number(body.seals ?? 0), points: Number(body.points ?? 0), shownSeals: text('seals'), runs: Number(body.runs ?? 0), peers: Number(body.peers ?? 0),

@@ -48,8 +48,8 @@ function dungeon(s, g, h, fps) {
     if (ch === 'g') s.prop('potted', x + g.c * .3, z + g.c * .3, { s: g.c / 2.4 });
     if (ch === 't') { s.box(x, .02, z, g.c * .8, .04, g.c * .8, '#c89a30', { rough: .3, metal: 1, noShadow: true }); }
     if (!g.open(i, j - 1) && (i * 7 + j * 3) % 5 === 0) {
-      const tz = z - g.c / 2; s.prop('torch', x, 2, tz, { s: 1.5 });
-      s.add({ x, y: 2.75, z: tz + .48, emit: { k: 'fire', s: .35, rate: 10 }, halo: { c: '#ff9030', s: 2.5, k: 1 } });
+      const tz = z - g.c / 2, ty = Math.min(2, h - .5); s.prop('torch', x, tz + .03, { y: ty, s: 1.5 });
+      s.add({ x, y: ty + .75, z: tz + .48, emit: { k: 'fire', s: .35, rate: 10 }, halo: { c: '#ff9030', s: 2.5, k: 1 } });
       if (n++ % 2 === 0) s.world.lamps.push({ x, y: 2.8, z: tz + 1, I: 35, d: 18 });
     }
   }

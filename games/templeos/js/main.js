@@ -1,6 +1,6 @@
 // Boot, screens, the frame loop and the glue between temple, programs and network.
 import { $, h, btn, setText, show, stars as starStr } from './dom.js';
-import { T } from '../core/tuning.js';
+import { T, LOOK } from '../core/tuning.js';
 import { PROGRAMS, CATS, byId, TOUR, loadSim } from '../core/catalog.js';
 import { Hub, CAT_COLORS } from '../core/hub.js';
 import * as S from '../core/save.js';
@@ -26,7 +26,7 @@ const body = document.body, STEP = 1 / T.stepHz;
 
 // ---------------------------------------------------------------- preferences
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const prefs = { q: 'auto', classic: false, muted: false, music: .7, sfx: .8, voice: 1, subs: true, sing: true, speaker: false, shake: calm ? 0 : 1, flash: calm ? .3 : 1, motion: calm ? 0 : 1, assist: false, speed: 1, rumble: true, scale: 1, tour: true, look: 1, invert: false, ratings: {} };
+const prefs = { q: 'auto', classic: false, muted: false, music: .7, sfx: .8, voice: 1, subs: true, sing: true, speaker: false, shake: calm ? 0 : 1, flash: calm ? .3 : 1, motion: calm ? 0 : 1, dof: 1, assist: false, speed: 1, rumble: true, scale: 1, tour: true, look: 1, invert: false, ratings: {} };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('templeos.prefs-v1') || '{}')); } catch { /* defaults */ }
 const savePrefs = () => { try { localStorage.setItem('templeos.prefs-v1', JSON.stringify(prefs)); } catch { /* private mode */ } };
 
@@ -342,7 +342,7 @@ function setPref(k, v) {
   if (k === 'subs') { if (!voice.on && !v) voice.stop(); showSub(voice.line); }
 }
 function applyPrefs() {
-  Object.assign(view.opts, { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion });
+  Object.assign(view.opts, { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion, dof: prefs.dof }); $('scene').dataset.dof = prefs.dof;
   R.setClassic(!!prefs.classic); body.classList.toggle('classic', !!prefs.classic); body.classList.toggle('calm', !prefs.motion);
   $('b-classic').setAttribute('aria-pressed', !!prefs.classic); document.documentElement.style.setProperty('--ui', prefs.scale); sound.apply();
 }
@@ -352,7 +352,7 @@ function settings() {
   const sel = h('select', { id: 'o-q', onchange: e => setPref('q', e.target.value) }, ['auto', ...Object.keys(TIERS)].map(t => h('option', { value: t, selected: prefs.q === t }, { auto: `Auto (${R.tier})`, min: 'Minimal', low: 'Low (phones)', medium: 'Medium', high: 'High', ultra: 'Ultra' }[t])));
   modal(h('h2', null, 'Settings'), h('label', { class: 'opt' }, h('span', null, 'Graphics quality'), sel), check('classic', 'Classic 16 colours, 640×480'),
     check('muted', 'Mute'), range('voice', 'Voices'), check('subs', 'Subtitles'), range('music', 'Music'), range('sfx', 'Effects'), check('speaker', 'PC speaker sound'),
-    range('shake', 'Screen shake'), range('flash', 'Flashes'), range('motion', 'Camera motion'), range('look', 'Look sensitivity', .3, 2.5), check('invert', 'Invert look'), range('scale', 'Interface size', .8, 1.4),
+    range('shake', 'Screen shake'), range('flash', 'Flashes'), range('motion', 'Camera motion'), range('dof', 'Depth of field'), range('look', 'Look sensitivity', .3, 2.5), check('invert', 'Invert look'), range('scale', 'Interface size', .8, 1.4),
     check('rumble', 'Vibration'), check('assist', 'Assist mode (gentler; scores stay off the board)'), range('speed', 'Game speed', .5, 1, .1), check('tour', 'Show the guided tour'),
     h('div', { class: 'row' }, closeB(), progress.requestReset && screen === 'title' ? btn('Reset progress', () => { closeOverlay(); progress.requestReset(); }) : null));
 }
@@ -561,7 +561,7 @@ async function boot() {
   progress.mount?.({ hosts: [$('host'), $('host2')], boards: { [MODE]: 'Temple points' }, describe: S.describe, apply: (d, reset) => { save = S.clone(d); if (reset) forgetPlace(); refresh(); if (screen === 'title') hub.goal = ''; }, ready: c => live.setClient(c) });
   const away = () => keepPlace(); addEventListener('pagehide', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
   life?.(() => { if (screen === 'play') pause(); live.leave(); progress.checkpoint(save); }, () => { last = performance.now(); if (online) live.play(); });
-  if (params.has('debug') || QUICK) window.TOS = { get sim() { return sim; }, get screen() { return screen; }, get save() { return save; }, get app() { return app; }, hub, view, R, input, live, prefs, open, toHub, seal, T, sound, voice, get place() { return place; } };
+  if (params.has('debug') || QUICK) window.TOS = { get sim() { return sim; }, get screen() { return screen; }, get save() { return save; }, get app() { return app; }, hub, view, R, input, live, prefs, open, toHub, seal, T, LOOK, sound, voice, get place() { return place; } };
   const go = params.get('go'); if (go && byId[go]) { enter(!params.has('solo'), true); open(go); }
 }
 boot();
