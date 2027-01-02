@@ -58,7 +58,7 @@ export async function createEngine({ canvas, tier = 'high', gfx = 'auto', fixed 
     const { Post } = await import('./post.js');
     post = E.post = new Post(E, G, await Post.load(E.q));
     E.bloom = { strength: post.u.bloom };
-    post.setLook(E.look); post.setWorld(E.set?.world || null); applyVol();
+    post.setLook(E.look, E.set?.world?.night || 0); post.setWorld(E.set?.world || null); applyVol();
   }
 
   E.resize = (w, h, dpr = globalThis.devicePixelRatio || 1) => {
@@ -89,10 +89,12 @@ export async function createEngine({ canvas, tier = 'high', gfx = 'auto', fixed 
     if (v === true) v = {}; if (typeof v === 'number') v = { density: v };
     if (!v || !W) { u.vol.value.x = 0; return; }
     const f = look.fog || {};
-    const hgt = num(v.height ?? f.height, 0);
-    u.vol.value.set(num(v.density ?? v.d, 0.015), hgt > 0 ? 1 / hgt : num(v.falloff, 0), num(v.base ?? f.base, W.ground || 0), num(v.far ?? v.distance, W.outdoor ? 70 : 40));
-    u.vol2.value.set(num(v.g ?? v.anisotropy, 0.65), num(v.noise, 0.4), num(v.ambient ?? v.amb, 0.25), num(v.lights, 1) * 1.2);
-    const sc = G.sunCol.value, sk = num(v.sun, 1) * 2.5, t = rgb(v.color ?? v.tint, [1, 1, 1]);
+    const hgt = num(v.height ?? f.height, 0), open = W.open || 0, mixk = (a, b) => a + (b - a) * open;
+    // Outdoors the same density is seen through far more air, so it is thinned to keep the view clear.
+    const dens = num(v.density ?? v.d, 0.015) * mixk(0.8, 0.45);
+    u.vol.value.set(dens, hgt > 0 ? 1 / hgt : num(v.falloff, 0), num(v.base ?? f.base, W.ground || 0), num(v.far ?? v.distance, mixk(36, 60)));
+    u.vol2.value.set(num(v.g ?? v.anisotropy, mixk(0.55, 0.7)), num(v.noise, 0.5), num(v.ambient ?? v.amb, 0.12), num(v.lights, 1) * 0.9);
+    const sc = G.sunCol.value, sk = num(v.sun, 1) * mixk(2.0, 0.6), t = rgb(v.color ?? v.tint, [1, 1, 1]);
     u.volSun.value.set(sc.x * sk * t[0], sc.y * sk * t[1], sc.z * sk * t[2]);
     const amb = f.color ? rgb(f.color) : W.skyAvgV || [0, 0, 0];
     u.volAmb.value.set(amb[0] * t[0], amb[1] * t[1], amb[2] * t[2]).multiplyScalar(W.outdoor ? 0.6 : 0.2);
@@ -112,13 +114,13 @@ export async function createEngine({ canvas, tier = 'high', gfx = 'auto', fixed 
       F.k.value.set(dens, hgt > 0 ? 1 / hgt : 0, num(f.base, W?.ground || 0), num(f.max, 1));
       F.k2.value.set(num(f.start, 0), W?.hasSun ? num(f.sun ?? f.scatter, 1) : 0, num(f.g, 0.7), num(f.sky, hgt > 0 ? 1 : 0.6));
       const sc = rgb(f.sunColor, [G.sunCol.value.x, G.sunCol.value.y, G.sunCol.value.z]);
-      F.sun.value.set(sc[0] * 0.25, sc[1] * 0.25, sc[2] * 0.25);
+      F.sun.value.set(sc[0] * 0.12, sc[1] * 0.12, sc[2] * 0.12);
     } else { F.k.value.x = 0; U.fogD.value = 0; }
     F.on = dens > 0 || !!W?.fogAlways;
     E.scene.fogNode = F.on ? F.node : null;
     const wd = look.windDir || [0.8, 0.6]; G.wind.value.set(wd[0], wd[1], num(look.windStrength, 1));
     W?.setLook?.(look);
-    post?.setLook(look); applyVol();
+    post?.setLook(look, W?.night || 0); applyVol();
     E.camera.near = look.near ?? 0.05; E.camera.far = look.far ?? 4000; E.camera.updateProjectionMatrix();
   };
   E.useSet = set => {

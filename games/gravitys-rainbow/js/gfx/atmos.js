@@ -68,7 +68,7 @@ export function createSky(G, { img, top, horizon, bottom, gain = 1, sunDisc = 0,
     }
     if (F.on) {
       // haze gathers toward the horizon
-      const d = float(1500), f = F.amount(F.depth(cameraPosition.y, D.y.mul(d), d)).mul(F.k2.w);
+      const d = float(600), f = F.amount(F.depth(cameraPosition.y, D.y.mul(d), d)).mul(F.k2.w).mul(D.y.max(0).smoothstep(0.0, 0.5).mul(0.6).oneMinus());
       c.assign(mix(c, F.tint(D), f));
     }
     return c;

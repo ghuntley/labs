@@ -112,3 +112,5 @@ Hints in `material.userData` (or `userData.gr`):
 - `backLight`, `rim`, `keepEnv`, `castShadow`, `receiveShadow`, `ssr: false`, `clue`, `noAttach`.
 
 For shaders that light themselves, `set.field` offers TSL: `irradiance(N)`, `each(fn, {P, N, back})` (inside an `Fn`), `sunVisibility(P, N)`, `sunDir`, `sunColor`, `reflection(R, rough)`, `fog(c)`, `dither()`, `sh`, `keyDir`, `key`, `fillDir`, `fill`, `rimDir`, `rim`. `set.field.at` is the same read from the volume at each point, for crowds and effects. `figureLight` in `js/gfx/figure.js` holds the per-object nodes independently of the set. `set.surface(desc, maps)` builds a material like the set's own.
+
+`look.night` (0–1) exposes and grades a set as night; bakes set it by themselves for known night HDRIs or `sky.night: true`.
