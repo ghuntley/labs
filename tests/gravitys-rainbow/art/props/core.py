@@ -41,7 +41,7 @@ class Surf:
 
 
 class Piece:
-    __slots__ = ('mesh', 'mat', 'L', 'LN', 'bone', 'dens', 'X', 'J', 'W', 'seed', 'hi', 'keepuv', 'size', 'lod', 'tag', 'occ')
+    __slots__ = ('mesh', 'mat', 'L', 'LN', 'bone', 'dens', 'X', 'J', 'W', 'seed', 'hi', 'keepuv', 'size', 'lod', 'tag', 'occ', 'share', 'lods')
 
 
 class Prop(geo.Geo):
@@ -63,12 +63,13 @@ class Prop(geo.Geo):
     def cls(s, name, **k): s.classes[name] = k
     def mark(s, k, x=0, y=0, z=0): s.marks[k] = r3(s.w(x, y, z), 4)
 
-    def add(s, mat, mesh, m=None, lit=None, X=None, skin=None, hi=None, dens=None, keepuv=None, grain=None, L=None):
+    def add(s, mat, mesh, m=None, lit=None, X=None, skin=None, hi=None, dens=None, keepuv=None, grain=None, L=None, share=None, lods=None):
+        """share: pieces with the same key and topology reuse the texels of the first. lods: [I1, I2] explicit coarser index lists."""
         if mesh is None or not len(mesh.I): return s
         W = s.M if m is None else s.M @ m
         g = mesh.xf(W); g.UV = np.array(mesh.UV, float); g.I = np.array(g.I, np.int32)
         q = Piece(); q.mesh = g; q.mat = mat; q.bone = s.cur; q.dens = (dens if dens is not None else 1.0) * s.dens * mat.dens
-        q.keepuv = s.keepuv if keepuv is None else keepuv; q.lod = s.lodk; q.tag = s.tag; q.occ = s.occ
+        q.keepuv = s.keepuv if keepuv is None else keepuv; q.lod = s.lodk; q.tag = s.tag; q.occ = s.occ and share is None and lods is None; q.share = share; q.lods = lods
         q.seed = len(s.pieces) * 7.31 + 1.7
         # local frame for painting, with x along the longest side so that grain follows the timber
         sc = np.linalg.norm(W[:3, :3], axis=0); Lp = mesh.P * sc; Ln = mesh.N
@@ -391,7 +392,11 @@ def tileset(p, cls, c, h, r, ao=None, metal=0.0, strength=4.0, height=False, q=8
     sh = h.shape; f = lambda v: np.broadcast_to(np.asarray(v, np.float32), sh)
     ao = f(1.0) if ao is None else ao
     files = {}
+    small = k.pop('small', {})
     for key, im in (('c', lin2srgb(c)), ('n', h2n(h, strength)), ('o', np.dstack([h if height else ao, f(r), f(metal)]))):
-        nm = f'{cls}{key}'; p.extra_tex[nm] = (np.clip(im, 0, 1).astype(np.float32), q); files[key] = f'{p.name}_{nm}.webp'
+        im = np.clip(im, 0, 1).astype(np.float32)
+        if key in small:
+            import cv2; im = cv2.resize(im, None, fx=small[key], fy=small[key], interpolation=cv2.INTER_AREA)
+        nm = f'{cls}{key}'; p.extra_tex[nm] = (im, q); files[key] = f'{p.name}_{nm}.webp'
     p.cls(cls, atlas='-', rep=1, **files, **k)
     return Surf('flat', cls=cls)

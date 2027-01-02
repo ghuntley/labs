@@ -48,6 +48,7 @@ def tri_area(P, I): return 0.5 * np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]]
 
 def clean(q):
     g = q.mesh; I = g.I; a = tri_area(g.P, I); ok = (a > 1e-12) & np.isfinite(g.P[I]).all((1, 2))
+    if q.share is not None or q.lods is not None: ok[:] = True
     if not ok.all(): q.mesh = Mesh(g.P, g.N, g.UV, I[ok])
     bad = np.linalg.norm(q.mesh.N, axis=1) < 0.5
     if bad.any(): q.mesh.N = np.where(bad[:, None], vnormals(q.mesh.P, q.mesh.I), q.mesh.N)
@@ -83,6 +84,15 @@ def small_uv(g):
 
 def unwrap(pieces, res, pad, tiny=0.0):
     """-> per piece (vertex map, indices, uv in texels)."""
+    first, own, src = {}, [], []
+    for i, q in enumerate(pieces):
+        if q.share is not None and q.share in first: src.append(first[q.share]); continue
+        if q.share is not None: first[q.share] = len(own)
+        src.append(len(own)); own.append(q)
+    maps = _unwrap(own, res, pad, tiny)
+    return [maps[k] for k in src]
+
+def _unwrap(pieces, res, pad, tiny=0.0):
     import xatlas
     areas = [tri_area(q.mesh.P, q.mesh.I).sum() * q.dens ** 2 for q in pieces]; area = sum(areas)
     prep = []
@@ -178,8 +188,12 @@ def bake_atlas(p, pieces, res, o, tracer, scale):
     if o.get('uv'):  # hand-laid UVs in 0..1 (v down)
         maps = [(np.arange(len(q.mesh.P)), q.mesh.I.astype(np.int64), q.mesh.UV * res) for q in pieces]
     else: maps = unwrap(pieces, res, o.get('pad', 2 if res <= 1024 else 3), o.get('tiny', 0.0006))
-    D = gather(pieces, maps); P, N, I, UV = D['P'], D['N'], D['I'], D['A']
-    tid, bary, dist = nz.raster(UV.astype(np.float64), I.astype(np.int64), res, res)
+    D = gather(pieces, maps); D['maps'] = maps; P, N, I, UV = D['P'], D['N'], D['I'], D['A']
+    seen, dup = set(), np.zeros(len(pieces), bool)
+    for k, q in enumerate(pieces):
+        if q.share is not None: dup[k] = q.share in seen; seen.add(q.share)
+    tid, bary, dist = nz.raster(UV.astype(np.float64), I[~dup[D['pid'][I[:, 0]]]].astype(np.int64), res, res)
+    Iall = I; I = I[~dup[D['pid'][I[:, 0]]]]
     ys, xs = np.nonzero(tid >= 0); t = tid[ys, xs]; w = bary[ys, xs].astype(np.float64)[:, :, None]; tri = I[t]
     at = lambda V: (V[tri] * w).sum(1)
     tp_, tn = at(P), norm(at(N)); pid = D['pid'][tri[:, 0]]
@@ -265,7 +279,7 @@ def bake_atlas(p, pieces, res, o, tracer, scale):
     if out.used_e or o.get('mask'): res_['e'] = fill(img(np.clip(out.e, 0, 1)), mask)
     if out.used_a: res_['c'] = np.dstack([res_['c'], fill(img(np.clip(out.a, 0, 1)), mask)])
     print(f'  atlas {res}: {len(pieces)} pieces, {len(I)} tris, {mask.mean():.0%} used, {texel * 1000:.1f} mm/texel, {time.time() - t0:.1f}s', flush=True)
-    D['uv'] = UV / res
+    D['uv'] = UV / res; D['I'] = Iall
     return D, res_
 
 
@@ -293,7 +307,7 @@ def build(p, fast=False):
     for an, pieces in atl.items():
         o = {**p.o, **p.o.get('atlases', {}).get(an, {})}
         if an is None or an == '-':
-            D = gather(pieces, [(np.arange(len(q.mesh.P)), q.mesh.I.astype(np.int64), q.mesh.UV) for q in pieces]); D['uv'] = D['A']; files = {}
+            mp = [(np.arange(len(q.mesh.P)), q.mesh.I.astype(np.int64), q.mesh.UV) for q in pieces]; D = gather(pieces, mp); D['maps'] = mp; D['uv'] = D['A']; files = {}
         else:
             res = o.get('res', p.res); res = max(128, res // 2) if fast else res
             D, ims = bake_atlas(p, pieces, res, o, tracer if not o.get('selfao') else _self(pieces), scale)
@@ -303,6 +317,7 @@ def build(p, fast=False):
                 if sz < res and im.shape[0] > sz: im = cv2.resize(im, (sz, sz), interpolation=cv2.INTER_AREA)
                 fn = f'{pre}_{k}.webp'; save_img(im, f'{OUT}/{fn}', q=o.get(k + 'q', {'c': 82, 'n': 80, 'o': 78, 'e': 80}[k])); files[k] = fn
                 cv2.imwrite(f'{WORK}/{pre}_{k}.jpg', (u8(im[..., :3])[..., ::-1]))
+        maps_of = D['maps']
         tcls = np.array([pieces[i].mat.cls for i in D['pid'][D['I'][:, 0]]]); tlod = np.array([pieces[i].lod for i in D['pid'][D['I'][:, 0]]])
         for cn in dict.fromkeys(tcls):
             c = dict(p.classes[cn]); c.pop('atlas', None); c.pop('clear', None)
@@ -310,12 +325,26 @@ def build(p, fast=False):
             u, inv = np.unique(J, return_inverse=True); J = inv.reshape(-1, 3)
             sub = {k: D[k][u] for k in ('P', 'N', 'uv', 'J', 'W', 'X')}
             L = [J]
+            # explicit coarser meshes for some pieces
+            fixed = np.array([pieces[i].lods is not None for i in D['pid'][D['I'][sel][:, 0]]])
+            extra = [[], []]; off = 0
+            for k, q in enumerate(pieces):
+                vm = maps_of[k][0]
+                if q.lods is not None and q.mat.cls == cn:
+                    back = np.full(len(q.mesh.P), -1); back[vm] = np.arange(len(vm)) + off
+                    for li in range(2):
+                        if q.lods[li] is not None and len(q.lods[li]): extra[li].append(back[np.asarray(q.lods[li])])
+                off += len(vm)
+            if any(extra):
+                u = np.union1d(u, np.concatenate(extra[0] + extra[1])); J = np.searchsorted(u, D['I'][sel])
+                sub = {k: D[k][u] for k in ('P', 'N', 'uv', 'J', 'W', 'X')}; L = [J]
             for li, r in enumerate(ratios):
-                keep = J[(tl == 0) | (tl > li + 1)]   # lodk=1: dropped from LOD1 on; lodk=2: from LOD2 on
-                if len(keep) < 4: keep = J
-                n = max(8, int(len(J) * r))
+                keep = J[((tl == 0) | (tl > li + 1)) & ~fixed]   # lodk=1: dropped from LOD1 on; lodk=2: from LOD2 on
+                if len(keep) < 4 and not extra[li]: keep = J
+                n = max(8, int((~fixed).sum() * r))
                 attr = f32(np.c_[sub['N'], sub['uv']])
-                L.append(reduce(sub['P'], keep, attr, [0.4, 0.4, 0.4, 1.5, 1.5], n, li))
+                K = reduce(sub['P'], keep, attr, [0.4, 0.4, 0.4, 1.5, 1.5], n, li) if len(keep) else np.zeros((0, 3), int)
+                L.append(np.concatenate([K] + [np.searchsorted(u, e) for e in extra[li]]) if extra[li] else K)
             for li, K in enumerate(L): total[li] += len(K)
             meshes.append(dict(name=cn, P=sub['P'], N=norm(sub['N']), uv=sub['uv'], L=L, J=sub['J'] if skinned else None, W=sub['W'], X=sub['X'] if c.pop('vx', False) else None))
             man['cls'][cn] = {**files, **c}

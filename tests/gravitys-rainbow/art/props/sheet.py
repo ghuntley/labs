@@ -2,7 +2,7 @@
 import sys, os, re
 from PIL import Image, ImageDraw
 a = sys.argv[1:]; out, d = a.pop(0), a.pop(0); o = {'--cols': '6', '--w': '400', '--vs': ''}
-while a and a[0] in o: o[a.pop(0)] = a.pop(0)
+while a and a[0] in o: k = a.pop(0); o[k] = a.pop(0)
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../harness/props.js')).read()
 order = re.findall(r"^  (\w+): \{ bench", src, re.M); have = [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.jpg')]
 names = a or ([n for n in order if n in have] + [n for n in have if n not in order])

@@ -11,7 +11,7 @@ export const PT = {
   octoBlendK: 5, octoWarnK: 9, octoGrabK: 22, octoRecoverK: 3,
   octoArmStiffHz: 3.2, octoArmTipStiff: 0.35, octoArmDamp: 0.55, octoArmGravity: 2.5,
   octoBreathHz: 0.45, octoBreathAmp: 0.06, octoStrideM: 1.5, octoBodyLagHz: 2.2, octoBodyDamp: 0.45,
-  octoRearM: 0.75, octoChromaK: 2.5, octoReachK: 4, octoBlinkS: 0.18, octoIdleEveryS: 6,
+  octoRearM: 0.3, octoChromaK: 2.5, octoReachK: 4, octoBlinkS: 0.25, octoIdleEveryS: 6,
 
   // crab
   crabKickHz: 7, crabSwingHz: 1.6, crabSwingDamp: 0.12,
