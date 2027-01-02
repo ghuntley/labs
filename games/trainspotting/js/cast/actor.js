@@ -321,7 +321,7 @@ export class Actor {
     for (let b = B.spine; b < LEG0; b++) { qa.fromArray(P, b * 4).slerp(qb.fromArray(tmp, b * 4), w).toArray(P, b * 4); }
   }
   snapshot(fade) {
-    if (this.cur || this.started) { this.prev.set(this.pose); this.prp = this.rp.slice(); this.fade = fade > 0 ? 0 : 1; this.fadeDur = fade || 1; }
+    if (this.cur || this.started) { this.prev.set(this.pose); this.prp = this.rp.slice(); this.fade = fade > 0 ? 0 : 1; this.fadeDur = fade || 1; this.prevLie = this.lieK || 0; this.prevRoll = this.rollK || 0; }
     else this.fade = 1;
     this.started = true;
   }
@@ -461,17 +461,21 @@ export class Actor {
         }
       }
     }
+    // hand-made poses from scenes may tip the whole body over
+    const lie = this.def?.lie || 0, roll = this.def?.roll || 0; this.lieK = lie; this.rollK = roll;
     if (this.fade < 1) {
       this.fade = Math.min(1, this.fade + dt / this.fadeDur);
       const w = this.fade * this.fade * (3 - 2 * this.fade);
       for (let k = 0; k < NT * 4; k += 4) { qa.fromArray(this.prev, k); qb.fromArray(P, k); qa.slerp(qb, w).toArray(P, k); }
       for (let i = 0; i < 3; i++) R[i] = this.prp[i] + (R[i] - this.prp[i]) * w;
+      this.lieK = (this.prevLie || 0) + (lie - (this.prevLie || 0)) * w; this.rollK = (this.prevRoll || 0) + (roll - (this.prevRoll || 0)) * w;
     }
     for (let b = 0; b < NT; b++) this.bones[b].quaternion.fromArray(P, b * 4);
     const h = this.bones[0];
     h.position.set(R[0] * this.hip, R[1] * this.hip, R[2] * this.hip);
+    if (this.lieK) { qa.setFromEuler(e3.set(this.lieK, this.rollK, 0, 'XYZ')); h.quaternion.premultiply(qa); }
 
-    const down = !!clip?.floor;
+    const down = !!clip?.floor || !!this.lieK;
     if (this.stoop && !down) { qa.setFromEuler(e3.set(this.stoop, 0, 0)); this.bones[B.chest].quaternion.multiply(qa); qa.setFromEuler(e3.set(-this.stoop * 0.7, 0, 0)); this.bones[B.neck].quaternion.multiply(qa); }
     if (this.lean) { qa.setFromEuler(e3.set(Math.abs(this.lean) * 0.2 + (this.pitchLean || 0), 0, -this.lean)); this.bones[B.spine].quaternion.premultiply(qa); }
     else if (this.pitchLean) { qa.setFromEuler(e3.set(this.pitchLean, 0, 0)); this.bones[B.spine].quaternion.premultiply(qa); }
