@@ -5,7 +5,7 @@ import { U, LITE, NOISE } from '../materials.js';
 import { PROBE_GLSL, LEVELS } from '../world/probes.js';
 import { CASTCFG } from './body.js';
 
-export const MAXM = 8;
+export const MAXM = 12;
 const v3s = n => Array.from({ length: n }, () => new THREE.Vector3());
 const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
 const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
@@ -52,6 +52,7 @@ const VERT = `
 in vec4 aInfo; in float aMorph;
 uniform highp sampler2D tMorph; uniform vec2 uMorph[${MAXM}]; uniform int uNM; uniform float uMorphN;
 out vec3 vW; out vec3 vN; out vec2 vUv; out vec3 vBind; out vec3 vBN; out float vAO; flat out vec3 vInfo;
+out vec3 vBV;
 void main(){
   vec3 transformed = position; vec3 objectNormal = normal;
   if (aMorph >= 0.0) for (int i=0;i<${MAXM};i++){ if (i>=uNM) break;
@@ -61,6 +62,12 @@ void main(){
   #include <skinning_vertex>
   vec4 w = modelMatrix*vec4(transformed,1.0);
   vW = w.xyz; vN = normalize(mat3(modelMatrix)*objectNormal); vUv = uv; vBind = position; vBN = normal;
+  // the way to the eye, in the space the mesh was bound in
+  mat3 toW = mat3(modelMatrix);
+  #ifdef USE_SKINNING
+  toW = toW*mat3(skinMatrix);
+  #endif
+  vBV = transpose(toW)*(cameraPosition - w.xyz);
   vAO = aInfo.z; vInfo = vec3(floor(aInfo.xy*255.0+0.5), aInfo.w);
   gl_Position = projectionMatrix*viewMatrix*w;
 }`;
@@ -69,6 +76,12 @@ const FRAG = `
 #define PI 3.14159265
 precision highp float;
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec3 vBind; in vec3 vBN; in float vAO; flat in vec3 vInfo;
+in vec3 vBV;
+uniform vec4 uEye;   // centre of the left eye, radius (0: painted eyes)
+uniform vec4 uLid;   // top and bottom of the opening, half width, sideways offset
+uniform vec4 uIris;  // colour, size
+uniform vec4 uGaze;  // yaw, pitch, how far the lids are shut, mouth opening
+uniform vec4 uExpr;  // brow creases, smile creases, front of the mouth, creases on
 uniform sampler2D tMap, tNrm, tMsk, tDet;
 uniform vec3 uSH[4]; uniform vec3 uKD[4]; uniform vec3 uKC[4]; uniform vec3 uRimC; uniform vec4 uBK; // x spec, y probe, z gain
 uniform vec4 uDye, uDye2, uFlash, uLook; uniform vec3 uHolo; uniform float uAlpha, uMode, uWetC; uniform vec2 uDL; uniform vec2 uTexK;
@@ -100,6 +113,29 @@ mat3 frame(vec3 N, vec3 p, vec2 uv){
   float det=max(dot(T,T),dot(B,B)); float sc = det==0.0 ? 0.0 : inversesqrt(det); return mat3(T*sc,B*sc,N);
 }
 float strand(vec3 T, vec3 V, vec3 L, float e){ vec3 H=normalize(L+V); float th=dot(T,H); return pow(sqrt(max(1.0-th*th,0.0)), e)*smoothstep(-1.0,0.0,th); }
+// An eye drawn in its own frame. d: direction from the centre; v: toward the viewer. Returns albedo; cornea is 1 over the iris.
+vec3 eyeball(vec3 d, vec3 v, vec3 painted, out float cornea){
+  float R = 0.33*uIris.w;
+  vec2 p = d.xy/max(d.z, 0.2)*0.95;
+  float r0 = length(p)/R;
+  cornea = 1.0-smoothstep(0.92, 1.08, r0);
+  // the iris lies behind the cornea
+  vec2 q = p - v.xy*0.07*sat(1.0-r0*r0);
+  float r = length(q)/R, a = atan(q.y, q.x+1e-5);
+  float fib = nz(vec2(a*2.2, r*0.6))*0.6 + nz2(vec2(a*5.0+3.0, r*1.3))*0.4;
+  vec3 base = uIris.rgb;
+  vec3 ir = base*(0.4+1.0*fib);
+  ir = mix(ir, base*vec3(1.25,1.05,0.85)+0.005, (1.0-smoothstep(0.35,0.6,r))*0.5);   // collarette
+  ir *= mix(1.0, 0.25, smoothstep(0.72, 1.0, r));                                  // limbal ring
+  ir = mix(vec3(0.004), ir, smoothstep(0.28, 0.38, r));                              // pupil
+  // sclera: never paper white, warmer and veined toward the corners
+  float far = smoothstep(0.36, 0.85, length(d.xy));
+  vec3 sc = mix(vec3(0.6,0.56,0.53), vec3(0.5,0.34,0.31), far);
+  float vein = smoothstep(0.62,0.8,nz(vec2(a*3.0, length(d.xy)*2.0)))*far;
+  sc = mix(sc, vec3(0.5,0.2,0.18), vein*0.35);
+  sc *= 0.85+0.3*sat(lum(painted)*1.4);
+  return mix(sc, ir, 1.0-smoothstep(0.94, 1.06, r0));
+}
 #endif
 
 void main(){
@@ -128,7 +164,7 @@ void main(){
   float skin = (mapped && alb.r > alb.g*1.25 && alb.g > alb.b && l > 0.04) ? 1.0 : 0.0; float ao = vAO; float low = reg==2.0?1.0:0.0;
 #else
   vec3 mk = mapped ? texture(tMsk, vUv).rgb : vec3(cls==13?1.0:0.0, 1.0, reg==2.0?1.0:0.0);
-  float skin = mk.r; float ao = mk.g*vAO; float low = mk.b;
+  float skin = mk.r; float ao = mk.g*vAO; float low = reg > 0.5 ? mk.b : 0.0;
 #endif
   bool cloth = reg > 0.5 && reg < 2.5;
   if (cloth) { vec4 dy = mix(uDye, uDye2, low); float rel = clamp(l/max(mix(uDL.x,uDL.y,low),0.01), 0.25, 2.5); alb = mix(alb, dy.rgb*rel, dy.a*(1.0-skin)); }
@@ -165,6 +201,36 @@ void main(){
     mn += (dd.xy*skin*0.16 + (cls==1?dd.xy:dd.zw)*(1.0-skin)*k)*near;
   }
 #endif
+  float cornea = 0.0, lidOcc = 1.0;
+  if (eye && uEye.w > 0.0) {
+    float sg = vBind.x < 0.0 ? -1.0 : 1.0;
+    vec3 d = normalize(vBind - vec3(uEye.x*sg, uEye.yz));
+    vec3 bv = normalize(vBV);
+    alb = eyeball(d, bv, alb, cornea);
+    // undo the gaze to find where this point sits between the lids
+    float cy = cos(uGaze.x), sy = sin(uGaze.x), cp = cos(uGaze.y), sp = sin(uGaze.y);
+    vec3 h = vec3(d.x, d.y*cp - d.z*sp, d.y*sp + d.z*cp); h = vec3(h.x*cy + h.z*sy, h.y, -h.x*sy + h.z*cy);
+    vec2 o = h.xy*uEye.w; o.x = (o.x*sg - uLid.w)/uLid.z;
+    float arc = sqrt(max(1.0-o.x*o.x, 0.0));
+    float mid = (uLid.x+uLid.y)*0.5, top = mix(mid+(uLid.x-mid)*arc, uLid.y, uGaze.z), bot = mid+(uLid.y-mid)*arc;
+    float span = max(uLid.x-uLid.y, 0.004);
+    float fromTop = sat((top-o.y)/(span*0.4)), fromBot = sat((o.y-bot)/(span*0.3));
+    lidOcc = mix(0.35, 1.0, smoothstep(0.0,1.0,fromTop))*mix(0.75,1.0,fromBot)*mix(0.5,1.0,smoothstep(1.1,0.6,abs(o.x)));
+    ao = lidOcc;
+  }
+  // creases gather as the face works
+  if (uExpr.w > 0.0 && skin > 0.3 && reg < 0.5) {
+    float up = sat(mk.b*2.0-1.0)*uExpr.x*uExpr.w, dn = sat(1.0-mk.b*2.0)*uExpr.y*uExpr.w;
+    float k = max(up, dn);
+    if (k > 0.01) {
+      vec2 c = (vBind.xy - vec2(0.0, uEye.y))*1000.0; // millimetres
+      float wob = nz(c*0.05)*3.0;
+      float lines = up > dn ? sin((c.y + wob + abs(c.x)*0.08)*1.05) : sin((abs(c.x)*0.8 + c.y*0.45 + wob)*1.3);
+      if (up > dn && abs(c.x) < 9.0 && c.y < 26.0) lines = sin(c.x*1.4+wob);
+      mn += (up > dn ? vec2(0.0, lines) : vec2(lines*sign(c.x), lines*0.5))*0.14*k;
+      alb *= 1.0 - 0.07*k*sat(-lines);
+    }
+  }
   if (eye||glass||cls==15) mn = vec2(0.0);
   vec3 tn = vec3(mn, sqrt(max(1.0-dot(mn,mn),0.05)));
   vec3 N = normalize(TBN*tn);
@@ -175,10 +241,19 @@ void main(){
   float nv = max(dot(N,V), 1e-3);
   // feet and undersides sit in their own shade
   ao *= mix(0.7, 1.0, smoothstep(0.0, 0.5, vBind.y));
-  if (mouth) ao = max(ao, 0.3)*0.8;
+  float deep = 0.0;
+  if (mouth) {
+    // light dies quickly behind the lips
+    deep = uExpr.z != 0.0 ? sat((uExpr.z - vBind.z - 0.004)/0.04) : 0.5;
+    float side = sat(abs(vBind.x)/0.03);
+    ao = mix(0.85, 0.12, smoothstep(0.0, 1.0, deep))*mix(1.0, 0.7, side)*mix(0.7, 1.0, sat(uGaze.w*1.5+0.3));
+    alb *= mix(vec3(1.0,0.93,0.86), vec3(0.8,0.55,0.5), deep);
+    rough = 0.35;
+  }
+  if (cls==16) { alb *= 0.6; rough = 0.7; }
   vec3 occ = mix(vec3(ao), pow(vec3(max(ao,0.02)), vec3(0.8,1.0,1.1)), skin); // light bleeding into creases stays warm
-  vec3 f0 = metal ? alb : vec3(mix(cls==2||cls==10||glass ? 0.05 : cls==1 ? 0.045 : 0.035, 0.028, skin));
-  if (eye) f0 = vec3(0.03);
+  vec3 f0 = metal ? alb : vec3(mix(cls==2||cls==10||glass ? 0.05 : cls==1 ? 0.045 : 0.035, 0.026, skin));
+  if (eye) { f0 = vec3(0.028); rough = uEye.w > 0.0 ? mix(0.22, 0.04, cornea) : rough; }
   vec3 dif = metal ? vec3(0.0) : alb;
   float sheenK = (1.0-skin)*(cls==0?0.5:cls==3?0.35:cls==4?0.8:cls==5?0.9:cls==2?0.25:0.0);
   vec3 Nd = normalize(mix(N,G,0.5*skin));
@@ -196,7 +271,8 @@ void main(){
     if (hair) w = vec3(0.25); if (eye) w = vec3(0.2);
     vec3 d = clamp((vec3(nd)+w)/(1.0+w), 0.0, 1.0); d = d*d*(3.0-2.0*d)*0.5+d*0.5;
     d /= (1.0+w*0.5);
-    E += C*d*mix(vec3(1.0), occ, 0.6)*mix(0.4,1.0,smoothstep(-0.6,0.0,ng));
+    E += C*d*mix(vec3(1.0), occ, (eye||mouth)?1.0:0.6)*mix(0.4,1.0,smoothstep(-0.6,0.0,ng));
+    if (cornea > 0.0) E += C*cornea*sat(0.5-dot(G-V*dot(G,V), L)*4.0)*sat(dot(G,L)+0.3)*0.35*lidOcc; // light gathers across the iris
     float l1 = max(nl,0.0);
     vec3 H = normalize(L+V); float nh = max(dot(N,H),0.0), vh = max(dot(V,H),0.0);
     vec3 F = f0+(1.0-f0)*pow(1.0-vh,5.0);
@@ -205,8 +281,8 @@ void main(){
       spc += C*(vec3(s1*0.018)+alb*s2*0.25)*sat(ng)*ao;
       trans += C*alb*pow(sat(dot(V,-L)),4.0)*0.6;
     } else {
-      float D = D_GGX(nh,a); if (skin>0.01) D = mix(D, 0.85*D+0.15*D_GGX(nh,min(a*1.9,1.0)), skin);
-      spc += C*min(D*V_S(nv,l1,a)*F*l1, vec3(eye?30.0:8.0))*self;
+      float D = D_GGX(nh,a); if (skin>0.01) D = mix(D, 0.7*D+0.3*D_GGX(nh,min(a*1.8,1.0)), skin);
+      spc += C*min(D*V_S(nv,l1,a)*F*l1, vec3(eye?12.0:8.0))*((eye||mouth)?ao*ao:self);
       if (sheenK>0.0) { float sh = pow(1.0-nh, 4.0)*0.6+0.1; spc += C*(alb*1.5+0.02)*sh*sheenK*l1*0.25*self; }
       // thin flesh glows when lit from behind
       trans += C*skin*vec3(0.6,0.12,0.05)*alb*pow(sat(dot(V,-normalize(L+G*0.4))),4.0)*0.35*(0.4+ao);
@@ -216,7 +292,17 @@ void main(){
   float so = sat(pow(nv+ao, exp2(-16.0*rough-1.0))-1.0+ao);
   vec3 env = envAt(R, hair?0.5:rough);
   vec3 ind = env*(hair ? vec3(0.012)+alb*0.1 : envBRDF(f0, rough, nv))*so;
-  if (eye) { ind *= 1.5; E *= 0.8; }
+  if (eye) {
+    ind = env*envBRDF(vec3(0.04), rough, nv)*mix(0.2, 1.6, cornea)*lidOcc; E *= 0.9;
+    // a catchlight up and to one side of the viewer, in the colour of the key
+    vec3 rt = normalize(cross(vec3(0.0,1.0,0.0), V)+vec3(1e-4,0.0,0.0)); vec3 upv = cross(V, rt);
+    float sd = dot(uKD[0], rt) < 0.0 ? -1.0 : 1.0;
+    vec3 cl = normalize(V + rt*0.3*sd + upv*0.22);
+    vec3 Hc = normalize(cl+V); float g = max(dot(G,Hc),0.0);
+    vec3 key = uKC[0]*0.25 + shAt(V)*0.6;
+    spc += (key+0.15)*(smoothstep(0.9975,0.9992,g)*4.0 + pow(g,300.0)*0.25)*sat(lidOcc*2.5)*(uEye.w>0.0?1.0:0.5);
+  }
+  if (mouth) ind *= ao;
   if (cls==15) { // mirrored lenses always find something bright to throw back
     float hz = smoothstep(-0.5,0.6,R.y); vec3 base = max(shAt(vec3(0.0,1.0,0.0))/PI + uKC[0]/PI*0.4, vec3(0.03));
     float city = 0.75+0.5*nz(vec2(atan(R.z,R.x)*4.0, R.y*3.0));
@@ -227,7 +313,7 @@ void main(){
   if (skin>0.0) col += alb*shAt(G)/PI*fr*0.25*skin*ao;
   // rim from behind, strongest on the upper body
   float rim = pow(1.0-nv0, 3.0)*smoothstep(-0.4,0.5,G.y)*smoothstep(0.3,1.2,vBind.y);
-  col += uRimC*rim*(0.2+alb*1.6+ (hair?0.3:0.0))*mix(0.4,1.0,ao);
+  if (!eye && !mouth) col += uRimC*rim*(0.2+alb*1.6+ (hair?0.3:0.0))*mix(0.4,1.0,ao);
   if (cls==11) col = alb*uLook.x;
   if (glass) {
     float F = 0.04+0.96*pow(1.0-nv,5.0);
@@ -250,7 +336,16 @@ export function castUniforms(def, look = {}) {
     uLoc: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3() }, uFace: { value: new THREE.Vector4() },
     uLook: { value: new THREE.Vector4(def.meta.glow ?? 3, def.meta.glass ?? 0.35, 0, 0) }, uTexK: { value: new THREE.Vector2(2, def.map.image ? 2 * def.map.image.height / def.map.image.width : 1) },
     uTime: U.uTime, uNoise: U.uNoise, ...ENV,
+    uEye: { value: new THREE.Vector4() }, uLid: { value: new THREE.Vector4() }, uIris: { value: new THREE.Vector4() }, uGaze: { value: new THREE.Vector4() }, uExpr: { value: new THREE.Vector4() },
   };
+  const F = def.feat, M = def.meta;
+  if (F) {
+    u.uExpr.value.set(0, 0, F.mouth, M.crease || 0);
+    if (F.r > 0.008 && F.r < 0.03 && M.eyes) {
+      const [r, top, bot, hw, off, size] = M.eyes, c = new THREE.Color().setRGB(M.iris[0], M.iris[1], M.iris[2], THREE.SRGBColorSpace);
+      u.uEye.value.set(F.eye[0], F.eye[1], F.eye[2], r); u.uLid.value.set(top, bot, hw, off); u.uIris.value.set(c.r, c.g, c.b, size);
+    }
+  }
   const dye = (t, c, k) => { if (!c) return; const C = new THREE.Color(c); t.value.set(C.r, C.g, C.b, k ?? 1); };
   dye(u.uDye, look.dye, look.dyeK); dye(u.uDye2, look.dye2 || look.dye, look.dyeK);
   return u;
