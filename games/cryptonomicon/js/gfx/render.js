@@ -195,8 +195,8 @@ export class Renderer {
   // lamps: [{x,y,z,color,power,range,flicker}] ; the nearest few become real lights
   setLamps(l) { this.lamps = l || []; }
   updateLights() {
-    const n = this.q.lights, f = this.focus;
-    const near = this.lamps.length > n ? this.lamps.map(l => [l, (l.x - f.x) ** 2 + (l.z - f.z) ** 2 - (l.pri || 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]) : this.lamps;
+    const n = this.q.lights, f = this.focus, all = this.flashes?.length ? [...this.flashes, ...this.lamps] : this.lamps;
+    const near = all.length > n ? all.map(l => [l, (l.x - f.x) ** 2 + (l.z - f.z) ** 2 - (l.pri || 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]) : all;
     for (let i = 0; i < n; i++) {
       const P = this.lights[i], l = near[i];
       if (!l) { P.intensity = 0; continue; }

@@ -7,6 +7,7 @@ import { groundColor } from './materials.js';
 import * as THREE from './three.js';
 import { dress } from './dress.js';
 import { trim } from './trim.js';
+import { ext } from './ext/index.js';
 
 export const SETS = { ...OUT, ...IN };
 const SUN = { w: [-0.75, 0.6, -0.3], e: [0.75, 0.6, -0.3], n: [-0.3, 0.6, -0.75], s: [0.3, 0.6, 0.75] };
@@ -24,8 +25,10 @@ const DRY = new Set(['med', 'beach', 'ruins', 'fortress', 'road', 'docks', 'tunn
 
 export function buildSet({ set, v = {}, era = 40, seed = 1, arena = false }) {
   const S = new SetCtx({ era, seed, arena, v: { ...v }, name: set });
+  ext('prepare', S, { set, v, era, seed, arena });
   (SETS[set] || SETS.study)(S);
   trim(S);
+  ext('build', S);
   if (v.look && !S.indoor) S.look = v.look;
   const x = { ...S.lookX };
   if (S.indoor && S.windows?.length && !x.sunDir) x.sunDir = SUN[S.windows[0].k];
@@ -41,7 +44,8 @@ export function buildSet({ set, v = {}, era = 40, seed = 1, arena = false }) {
   }
   S.dark = ['night', 'dim', 'cave', 'sub', 'crypt', 'fire', 'under', 'works'].includes(S.look);
   S.root.add(dress(S));
-  return S.finish();
+  S.finish(); ext('built', S);
+  return S;
 }
 
 // A built set as plain data, for tools that rebuild or relight it. Metres, +y up.

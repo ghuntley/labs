@@ -6,6 +6,8 @@ import { MATS } from '../../games/cryptonomicon/js/gfx/manifest.js';
 import { QUALITY, TIERS, autoQuality, Governor } from '../../games/cryptonomicon/js/gfx/quality.js';
 import { harmonics } from '../../games/cryptonomicon/js/gfx/lighting.js';
 import { themeFor } from '../../games/cryptonomicon/js/gfx/dress.js';
+import { NAMES, vistaFor } from '../../games/cryptonomicon/js/gfx/vista.js';
+import { CHAPTERS } from '../../games/cryptonomicon/core/story.js';
 import { T } from '../../games/cryptonomicon/core/tuning.js';
 
 const root = new URL('../../games/cryptonomicon/', import.meta.url);
@@ -23,7 +25,7 @@ test('every scanned surface ships colour, normal and relief maps', () => {
     for (const s of ['', '_n', '_h']) assert.ok(has(`mat/${k}${s}.webp`), k + s);
     assert.ok(SURF[k], k); assert.ok(SURF[k].kind in KINDS); assert.ok(SURF[k].depth > 0 && SURF[k].depth < 0.05, k);
   }
-  for (const f of ['props_n.webp', 'props_r.webp', 'foliage_n.webp', 'detail.webp', 'detail2.webp', 'wear.webp', 'decals.webp']) assert.ok(has(f), f);
+  for (const f of ['props_n.webp', 'props_r.webp', 'foliage_n.webp', 'detail.webp', 'detail2.webp', 'wear.webp', 'decals.webp', 'fx.webp', 'vistas.webp']) assert.ok(has(f), f);
   for (const f of readdirSync(new URL('assets/cast/', root)).filter(f => f.endsWith('.bin'))) assert.ok(has(`cast/${f.replace('.bin', '_n.webp')}`), f);
 });
 
@@ -77,11 +79,17 @@ test('harmonics of an even sky return its radiance', () => {
 test('every set has a dressing theme and no lit surface is unphysical', () => {
   const src = read('js/gfx/outdoor.js') + read('js/gfx/indoor.js');
   for (const [, s] of src.matchAll(/^  ([a-z]+)\(S\)/gm)) if (!['open', 'dive'].includes(s)) assert.notEqual(themeFor(s), 'none', s);
-  for (const d of ['js/', 'js/gfx/']) for (const f of readdirSync(new URL(d, root)).filter(f => f.endsWith('.js'))) assert.ok(!/Mesh(Lambert|Phong|Toon)Material/.test(read(d + f)), f);
+  for (const d of ['js/', 'js/gfx/', 'js/gfx/ext/', 'js/gfx/cast/']) for (const f of readdirSync(new URL(d, root)).filter(f => f.endsWith('.js'))) assert.ok(!/Mesh(Lambert|Phong|Toon)Material/.test(read(d + f)), f);
 });
 
 test('the governor eases off under load but respects a 30 fps power cap', () => {
   const run = dt => { const g = new Governor(), seen = new Set(); for (let i = 0; i < 40 / dt; i++) seen.add(g.sample(dt)); return [g.dyn, seen]; };
   const [slow, seen] = run(1 / 20); assert.ok(slow < 0.7 && seen.has('lower'));
   assert.equal(run(1 / 30)[0], 1); assert.equal(run(1 / 60)[0], 1);
+});
+
+test('every room looks out on a view that exists', () => {
+  assert.equal(NAMES.length, 16);
+  for (const ch of CHAPTERS) for (const sc of ch.scenes) for (const dark of [false, true]) assert.ok(NAMES.includes(vistaFor({ name: sc.set, v: sc.v, era: ch.era, seed: sc.seed }, 'city', dark)), sc.set);
+  assert.equal(vistaFor({ name: 'hall', v: { kind: 'air', dusk: true }, era: 90, seed: 1 }, 'air', false), 'dusk');
 });
