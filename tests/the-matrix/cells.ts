@@ -1,0 +1,55 @@
+import { extract } from '@antithesishq/bombadil';
+import { getFingerprint } from '@antithesishq/bombadil/browser';
+
+export const ui = extract(({ document: d, window: w }) => {
+  const el = (id: string) => d.getElementById(id);
+  const shown = (id: string) => !!el(id) && !el(id)!.hidden;
+  const text = (id: string) => el(id)?.textContent ?? '';
+  const click = (node?: Element | null) => {
+    if (!node || !node.getClientRects().length || (node as HTMLButtonElement).disabled) return undefined;
+    const r = node.getBoundingClientRect();
+    const point = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    return node.contains(d.elementFromPoint(point.x, point.y)) ? { Click: { point, fingerprint: getFingerprint(node) } } : undefined;
+  };
+  const here = w.location.pathname.startsWith('/games/the-matrix/');
+  const links = d.querySelectorAll('a[href="/games/the-matrix/"]');
+  const body = d.body?.dataset ?? {};
+  const h = ((here && el('hud')?.dataset) || {}) as DOMStringMap;
+  const clicks: Record<string, any> = {};
+  if (here) {
+    for (const id of ['play', 'chapters', 'programs', 'online', 'settings', 'help', 'pause', 'resume', 'restart', 'skipbeat', 'quit', 'rnext', 'ralt', 'rquit', 'settings2', 'o-muted', 'qte']) clicks[id] = click(el(id));
+    clicks.ch2 = click(d.querySelector('#chlist [data-ch="rooftops"]')); clicks.ch3 = click(d.querySelector('#chlist [data-ch="white-rabbit"]'));
+    clicks.spar = click(d.querySelector('[data-mode="spar"]')); clicks.siege = click(d.querySelector('[data-mode="siege"]'));
+    clicks.choice = click(d.querySelector('#choices button'));
+  }
+  const dialog = d.querySelector('dialog[open]');
+  const canvas = el('scene') as HTMLCanvasElement | null;
+  const small = here ? [...d.querySelectorAll<HTMLElement>('.menu button, #pause, .close, #chlist button, #choices button, #modes button')].filter(b => {
+    const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 43 || r.width < 43);
+  }).length : 0;
+  const app: any = (w as any).__MX__;
+  return {
+    here,
+    listed: !['/', '/games/'].includes(w.location.pathname) || (links.length === 1 && links[0].textContent === 'The Matrix'),
+    hasLink: links.length === 1, entry: click(links[0]),
+    screen: here ? body.screen ?? '' : '',
+    ready: here && !!body.screen && body.screen !== 'loading' && body.screen !== 'error',
+    loading: body.loading === '1',
+    panels: ['title', 'pausemenu', 'result'].filter(shown),
+    hud: shown('hud'),
+    dialog: dialog?.id ?? '', close: click(dialog?.querySelector('[data-close], #labs-close')),
+    clicks, small,
+    drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
+    locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
+    chapters: d.querySelectorAll('#chlist [data-ch]').length,
+    state: body.state ?? '', ch: body.ch ?? '', beat: Number(body.beat ?? 0), runs: Number(body.runs ?? 0),
+    err: !!app?.err,
+    hp: h.hp === undefined || h.hp === '' ? null : Number(h.hp),
+    score: Number(h.score ?? 0), shownScore: Number(text('score').replaceAll(',', '')),
+    sub: shown('sub'), subText: el('sub')?.lastElementChild?.textContent ?? '',
+    choices: shown('choices') ? d.querySelectorAll('#choices button').length : -1,
+    net: text('net'), where: text('where'),
+    kind: el('result')?.dataset.kind ?? '', final: Number(el('result')?.dataset.score ?? 0), kicker: text('rkicker'),
+    finite: !app?.g?.player || app.g.player.pos.every((v: number) => Number.isFinite(v)),
+  };
+});

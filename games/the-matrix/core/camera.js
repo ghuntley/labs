@@ -20,7 +20,7 @@ export class Camera {
 
   // Return to the gameplay camera behind the player.
   follow(o = {}) {
-    const was = this.mode;
+    const was = this.mode; this.followOpts = { ...o, blend: undefined, yaw: undefined, pitch: undefined, snap: undefined };
     this.target = o.target ? this.g.actor(o.target) : null;
     this.dist = o.dist ?? T.camDistM; this.height = o.height ?? T.camHeightM; this.shoulder = o.shoulder ?? T.camShoulderM; this.baseFov = o.fov ?? T.camFov;
     this.mode = 'follow'; this.s = null; this.custom = null; this.aperture = 0; this.roll = 0;
@@ -60,7 +60,7 @@ export class Camera {
     let pos, look, fov;
     if (kind === 'ots' && other) {
       const y2 = yawTo(other.pos, a.pos);
-      pos = local(other.pos, y2, 0.42 * side, 0, -0.85); pos[1] = other.eye[1] + 0.05; look = [eye[0], eye[1] - 0.08, eye[2]]; fov = 35;
+      pos = local(other.pos, y2, 0.55 * side, 0, -1.25); pos[1] = other.eye[1] + 0.08; look = [eye[0], eye[1] - 0.12, eye[2]]; fov = clamp(60 / Math.max(1, dist(pos, look)) * 1.6, 24, 42);
     } else if (kind === 'two' && other) {
       const mid = mix3(a.eye, other.eye, 0.5), d = Math.max(2.6, dist(a.pos, other.pos) * 1.5);
       pos = local(mid, yaw + Math.PI / 2 * side, 0, -0.1, d); look = [mid[0], mid[1] - 0.25, mid[2]]; fov = 40;

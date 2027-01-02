@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, flush } from '../../games/the-matrix/core/game.js';
+import { World } from '../../games/the-matrix/core/world.js';
+import { makeEnv, autoplay } from '../../games/the-matrix/core/headless.js';
+import { T } from '../../games/the-matrix/core/tuning.js';
+import { CHAPTERS } from '../../games/the-matrix/core/chapters.js';
+import { blankSave, validSave } from '../../games/the-matrix/core/net.js';
+import * as P from '../../games/the-matrix/core/progress.js';
+import { room } from '../../games/the-matrix/core/kit.js';
+
+const lines = { 'a.1': { who: 'neo', text: 'One line of speech here.', emo: 'calm', int: 0.5, dir: 'x' }, 'a.2': { who: 'morpheus', text: 'And an answer.', emo: 'angry', int: 0.5, dir: 'x' } };
+async function game(run, o = {}, more = []) {
+  const g = new Game(makeEnv(), { headless: true, quiet: true, ...o });
+  await g.start({ id: 't', lines, beats: [{ id: 'one', set: 'construct', run }, ...more] });
+  return g;
+}
+const secs = (g, s, dt = 1 / 60) => g.advance(Math.round(s / dt), dt);
+
+test('chapters cover the film without gaps', () => {
+  assert.equal(CHAPTERS[0].film[0], 0);
+  for (let i = 1; i < CHAPTERS.length; i++) assert.equal(CHAPTERS[i].film[0], CHAPTERS[i - 1].film[1]);
+  assert.ok(CHAPTERS.at(-1).film[1] >= 7760);
+});
+
+test('collision world', () => {
+  const w = new World({ colliders: [...room(-5, -5, 5, 5, 3, { gaps: [{ side: 's', at: 0, w: 1.5 }] }), { box: [2, 0.5, 0, 1, 1, 1], yaw: 0.7 }, { ramp: [-3, 0, 0, 1, 1, 4] }, { cyl: [0, 0, -3, 0.5, 2] }] });
+  const p = [4.9, 0, 0]; assert.ok(w.collide(p, 0.3)); assert.ok(Math.abs(p[0] - 4.7) < 1e-6);
+  assert.ok(Math.abs(w.ground(-3, 0.5, 0).y - 0.5) < 1e-6);
+  assert.equal(w.ground(2, 1, 0).y, 1);
+  const hit = w.raycast([0, 1, 0], [0, 0, -1]); assert.ok(Math.abs(hit.t - 2.5) < 1e-6); assert.ok(hit.normal[2] > 0.99);
+  assert.ok(w.clear([0, 1, 0], [0, 1, 10])); assert.ok(!w.clear([0, 1, 0], [10, 1, 0]));
+  const path = w.path([3, 0, 3], [3, 0, 8]); assert.ok(path.length >= 2, 'routes through the door');
+});
+
+test('beats chain, clean up and retry from the checkpoint', async () => {
+  let runs = 0;
+  const g = await game(async g => { g.vars.n = 1; g.spawn('x', 'neo', [0, 0, 0]); g.emit('rain'); }, {}, [{ id: 'two', set: 'construct', async run(g) { runs++; g.vars.n++; assert.equal(g.actors.size, 0); assert.equal(g.emitters.size, 0); await g.wait(0.5); if (runs === 1) await g.fail('nope'); } }]);
+  assert.equal(g.beat, 1); await secs(g, 0.6); assert.equal(g.state, 'failed'); assert.equal(g.failReason, 'nope');
+  g.retry(); await flush(); assert.equal(g.vars.n, 2); await secs(g, 0.6); assert.equal(g.state, 'done'); assert.equal(g.stats.deaths, 1);
+});
+
+test('stale continuations never resume', async () => {
+  let late = false;
+  const g = await game(async g => { g.bg(async () => { await g.wait(0.2); late = true; }); await g.wait(5); }, {}, [{ id: 'b', run: g => g.wait(5) }]);
+  g.skipBeat(); await secs(g, 0.5); assert.equal(late, false);
+});
+
+test('script errors surface as an error state', async () => {
+  const g = await game(async () => { throw new Error('boom'); }); assert.equal(g.state, 'error');
+});
+
+test('dialogue timing, skipping and cutscene skip', async () => {
+  const g = await game(async g => { g.hero('neo', [0, 0, 0], { cam: { dist: 2 } }); g.spawn('morpheus', 'morpheus', [0, 0, 2]); await g.scene(() => g.talk('a')); g.vars.done = 1; await g.wait(99); });
+  await secs(g, 0.1); assert.equal(g.line.id, 'a.1'); assert.ok(g.cine && !g.free);
+  g.input.tap('interact'); await secs(g, 0.05); assert.equal(g.line.id, 'a.1', 'too early to skip');
+  await secs(g, 0.3); g.input.tap('interact'); await secs(g, 0.05); assert.equal(g.line.id, 'a.2'); assert.equal(g.actor('morpheus').face, 'angry');
+  g.skip(); await secs(g, 0.1); assert.equal(g.vars.done, 1); assert.ok(g.free); assert.equal(g.cam.dist, 2);
+});
+
+test('timed prompts: perfect, miss and retry', async () => {
+  const out = [];
+  const g = await game(async g => { out.push(await g.qte({ window: 1 })); out.push(await g.qte({ window: 1, retry: false })); out.push(await g.qte({ window: 1 })); await g.wait(9); });
+  await secs(g, 0.6); g.input.tap('interact'); await secs(g, 0.05); assert.deepEqual(out, ['perfect']);
+  await secs(g, 1.1); assert.equal(out[1], 'miss');
+  await secs(g, 1.2); assert.ok(g.ui.qte, 'retried'); g.input.tap('interact'); await secs(g, 0.05); assert.equal(out[2], 'good');
+  const s = await game(async g => { out.push(await g.qte({ window: 1 })); await g.wait(9); }, { difficulty: 0 }); await secs(s, 1.8); assert.equal(out[3], 'good');
+});
+
+test('choices ignore an instant press', async () => {
+  let v; const g = await game(async g => { v = await g.choose(['a', { text: 'b', value: 'B' }]); await g.wait(9); });
+  g.input.choice = 1; await secs(g, 0.05); assert.equal(v, undefined);
+  await secs(g, 0.3); g.input.choice = 1; await secs(g, 0.05); assert.equal(v, 'B');
+});
+
+test('movement is frame-rate independent and slow motion scales it', async () => {
+  const walk = async (dt, slow) => { const g = await game(async g => { const a = g.spawn('a', 'neo', [0, 0, 0]); if (slow) g.slowmo(0.5, 0, { now: true }); await a.walk([0, 0, 20]); }); await secs(g, 2, dt); return g.actor('a').pos[2]; };
+  const a = await walk(1 / 30), b = await walk(1 / 144), c = await walk(1 / 60, true);
+  assert.ok(Math.abs(a - b) < 0.1); assert.ok(Math.abs(c / a - 0.5) < 0.08);
+});
+
+test('slow motion expires on real time', async () => {
+  const g = await game(async g => { g.slowmo(0.2, 0.5); await g.wait(99); });
+  await secs(g, 0.4); assert.ok(g.scale < 0.3); await secs(g, 1); assert.equal(g.scale, 1);
+});
+
+test('the proving ground is playable', async () => { const r = await autoplay('range'); assert.equal(r.state, 'done'); assert.deepEqual(r.warnings, []); });
+
+test('scoring and saves', () => {
+  const st = { score: 3000, kills: 5, deaths: 0, time: 100, perfect: 4, hits: 9, combo: 20, secrets: 0 };
+  const t = P.tally(st, { beats: 4 }); assert.equal(t.grade, 4);
+  assert.ok(P.tally({ ...st, deaths: 5 }, { beats: 4 }).grade < 4); assert.equal(P.tally(st, { beats: 4, skips: 3 }).grade, 1);
+  assert.ok(P.tally({ ...st, score: 1e9 }).score <= 999999);
+  let d = P.complete(blankSave(), 0, t); d = P.complete(d, 0, { score: 10, grade: 1 });
+  assert.ok(validSave(d)); assert.equal(d.g[0], '4'); assert.equal(d.ch, 1); assert.equal(P.cleared(d), 1);
+  assert.ok(validSave(P.complete(d, 28, t))); assert.ok(validSave(P.at(d, 99, 99)));
+  assert.ok(T.coyoteMs >= 80 && T.jumpBufferMs >= 80);
+});
