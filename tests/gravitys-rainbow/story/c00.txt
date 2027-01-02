@@ -1,0 +1,22 @@
+# 0 | Barks | none
+@about Lines shared across chapters and the co-op We-System.
+
+## Barks | set=none at=none
+slothrop confused: Nah. Those two don't go together. Even I'm not that paranoid.
+slothrop nervous: I'm seeing connections in my soup now. Gotta slow down.
+slothrop hope: Okay. Breathe. Just a street. Just a day.
+slothrop paranoid: Somebody's watching. I can feel it.
+slothrop urgent: They've made me! Time to disappear!
+roger cross: No, no. That's spurious correlation.
+roger eager: Yes! That fits beautifully.
+pirate wry: Not quite. Do try to be sinister in a more orderly fashion.
+dispatch calm: Welcome to the We-System. Find the hidden nodes and wire them together before the sweep.
+dispatch eager: Node secured. Lovely work.
+dispatch hope: Another agent has joined the network. Do wave.
+dispatch urgent: Sweep incoming. Get clear of the marked ground.
+dispatch joy: The network is live! Their system is down, and ours is up.
+dispatch sad: The sweep got through. Shake it off and rebuild.
+dispatch warm: A fellow agent sent you a little help.
+dispatch sly: Counterforce surge. Double points for everyone, briefly and unofficially.
+N sly: Remember, a question They are happy to let you ask is seldom the one that matters.
+N wry: Nothing here. Which is, of course, exactly what They would want you to find.

@@ -1,0 +1,39 @@
+# 7 | Custard at Altitude | III. In the Zone
+@about The quickest way to Berlin is a leaking balloon full of pies. The Major has an aeroplane.
+
+## The clearing | set=sky as=slothrop at=basket music=romp
+@cast schnorp pilot
+schnorp joy: Climb in, climb in! Schnorp's Express to Berlin. No tickets, no customs, no questions, and absolutely no sitting on the cargo.
+slothrop confused: Your cargo is pies.
+schnorp proud: Two hundred custard pies. Baked this morning for an American officers' club that will be very disappointed.
+@do sfx burner
+N awe: The balloon shrugs off the ground. Below, the Harz mountains roll away in folds of pine and morning mist.
+>find look=1 | Take in the view
++ v1 | The peak of the Brocken
+schnorp warm: The Brocken. At sunrise there, a man's shadow falls across the clouds, ten miles tall. The old people thought they were seeing gods.
++ v2 | The roads full of wanderers
+N sad: On every road, people walking. Soldiers without armies, families without towns. The whole continent changing places on foot.
+<
+@do sfx plane
+@do plane
+slothrop dread: Uh, Schnorp? Is that little aeroplane part of the tour?
+major command [radio]: You in the balloon! This is the United States Army! Land immediately and surrender those pies!
+schnorp cross: He wants my pies? Over my dead pastry!
+slothrop eager: We don't have any guns. But we do have two hundred rounds of custard.
+>fling n=8 | Pelt the Major's spotter plane with custard pies
+@0.25 schnorp joy: Direct hit! Right in the propeller!
+@0.5 major angry [radio]: I can't see! There's custard all over my windscreen! This is an outrage!
+@0.8 slothrop smug: Special delivery from the Kenosha Evening Star!
+<
+@do planegone
+schnorp awe (moved): Beautiful. In thirty years of smuggling, that is the finest thing I have ever seen.
+= The pie fight | An unarmed balloon, one spotter plane and a cargo of custard. No official record of the engagement exists, which is how everyone prefers it.
+? One pie left.
+* Eat it
+slothrop warm: To peace, Schnorp. Or whatever this is.
+schnorp joy (laughing): To whatever this is! It is much better for business!
+* Keep it as evidence
+slothrop sly: I'm saving this one. Someday somebody's going to ask, and I'll want proof.
+schnorp wry: In the Zone, my friend, proof melts by Thursday.
+<
+N tell: Toward evening a ruined city spreads beneath them, vast and silent as a map of the moon. Berlin.

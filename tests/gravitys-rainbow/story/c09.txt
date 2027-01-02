@@ -1,0 +1,49 @@
+# 9 | The Ballad of Byron the Bulb | IV. The Counterforce
+@about An immortal light bulb takes on the cartel that decided how long light bulbs are allowed to live.
+
+## The We-System | set=grid as=byron at=start music=mystery
+N tell: Meanwhile, back in England, a few decent and unreliable people have begun, clumsily, to push back. They call themselves the Counterforce.
+pirate resolve [radio]: If They have a system, then we shall need one of our own. A We-system. Roger, are you in?
+roger defiant [radio]: I'm in. I've already disrupted one of their board dinners. There was custard. I shan't elaborate.
+jessica wry [radio]: He will elaborate. He's been elaborating all week.
+osbie eager [radio]: I've drawn up a manifesto! It's mostly about soup, but the spirit is sound.
+N wry: Their emblem, if they had one, might be a single bulb burning in a cellar window. Which brings us to Byron.
+= The Counterforce | Prentice, Mexico and assorted defectors from the White Visitation. Their method is creative paranoia: answer the hidden They-system with a ramshackle We-system.
+
+## The factory | set=grid as=byron at=start music=romp
+byron eager: Name's Byron. Sixty watts, clear glass, and I am not going quietly!
+N tell: Byron rolled off the line in Budapest with one defect the inspectors missed. He cannot burn out.
+committee cold: Notice to all bulbs. Rated life is one thousand hours. Obsolescence is not optional. Thank you for your cooperation.
+byron angry: A thousand hours! You hear that? The cartel sits in a Swiss mountain and decides when we die!
+>circuit n=6 | Rally the other bulbs along the production line
+@0.4 byron command: Workers of the grid, unite! You've got nothing to lose but your sockets!
+@0.8 committee stern: Anomaly detected on line seven. Dispatch the inspector.
+<
+>song song=byron | Sing the bulbs awake
++ v1 | Verse
+byron sing: They wired up the city and they rationed the light,
++ v2 | Verse
+byron sing: They sold us the morning and they metered the night,
++ v3 | Verse
+byron sing: But a filament hums what the board never hears,
++ v4 | Verse
+byron sing: I've been glowing, been glowing, for years and for years!
+<
+
+## The long haul | set=grid as=byron at=depot music=chase
+N tell: So begins the great flight of Byron. Every time his hours run too high, some accident moves him on to a new socket, one step ahead of the Committee.
+>circuit n=8 flee=1 | Jump from socket to socket ahead of the inspector
+@0.3 byron smug: A bar in Berlin! Now an army depot! Now somebody's grandmother's parlour! Keep up, fellas!
+@0.7 committee cross: This bulb has exceeded eleven thousand hours. This is economically intolerable.
+<
+byron awe (slowing down): Wait. From up here on the wire I can see it. The whole Grid. Every boardroom, every gun, every rocket, all drinking from the same current.
+N grave: And here is the trap laid for anyone who learns everything. Byron knows it all now, and a light bulb can do precisely nothing about it.
+byron sad: All that knowledge. And all I can do is shine on whoever's reading the memo.
+? What does an immortal bulb do?
+* Keep burning
+byron resolve: Then I'll keep on burning. Let 'em try and explain me at the next shareholders' meeting.
+* Flicker in code
+byron sly: Or I flicker. Two short, one long. Somebody down there is bound to be paranoid enough to notice.
+<
+N hope: Somewhere in the Zone, a light blinks twice. Somebody notices. Somebody always does.
+= Byron the Bulb | An undying witness to the Phoebus cartel, which fixed the working life of the world's light bulbs. Immortality made him knowledgeable and very nearly powerless.

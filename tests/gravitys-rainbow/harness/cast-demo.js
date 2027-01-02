@@ -1,0 +1,1 @@
+export default async H => { const a = H.engine.services.cast.create('roger'); a.place(0, 0, 0, 0.5); return { shots: { actor: { pos: [1.5, 1.6, 2.5], at: [0, 1.2, 0], fov: 45 } }, update: dt => a.update(dt) }; };

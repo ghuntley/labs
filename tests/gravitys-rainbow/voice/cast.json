@@ -1,0 +1,339 @@
+{
+"narr": {
+"sex": "m",
+"age": [
+38,
+58
+],
+"f0": [
+90,
+130
+],
+"n": 5,
+"design": "Male voice. An American storyteller in his late forties with a rich, smoky, agile baritone. Mischievous, conspiratorial and wildly imaginative, sliding from deadpan comedy to hushed dread. Intimate and knowing, like a hip 1970s radio host telling you a secret. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Nobody in London admits to hearing it arrive. First the street comes apart, and only afterwards, politely late, does the sound show up to apologize.",
+"alt": "Male voice. A charismatic American narrator around fifty. Warm, slightly gravelly, wry and theatrical baritone with sly comic timing and an undertow of paranoia. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film."
+},
+"slothrop": {
+"sex": "m",
+"age": [
+24,
+34
+],
+"f0": [
+110,
+160
+],
+"n": 5,
+"design": "Male voice. A 27-year-old American lieutenant from Massachusetts in the 1940s. Easygoing, boyish, slightly nasal tenor with a loose, amiable drawl. Bewildered, good-natured and increasingly jumpy, with quick comic reactions. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Now hold on a second. I was just walking down the street, minding my own business, and all of a sudden everybody wants to know where I had lunch.",
+"alt": "Male voice. A lanky young American officer in his twenties. Relaxed, goofy, good-humored voice with a faint New England accent, prone to nervous disbelief. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film."
+},
+"pirate": {
+"sex": "m",
+"age": [
+30,
+42
+],
+"f0": [
+95,
+135
+],
+"n": 4,
+"design": "Male voice. A British Army captain in his mid-thirties. Cultured, crisp Received Pronunciation baritone, dry, unflappable and faintly weary, with understated wit. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Do sit down. The war will still be there in twenty minutes, and these bananas, I regret to say, will not.",
+"alt": "Male voice. An urbane English intelligence officer in the 1940s. Smooth, measured, well-bred baritone, ironic and composed under pressure. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"pick": "pirate.a1"
+},
+"osbie": {
+"sex": "m",
+"age": [
+22,
+32
+],
+"f0": [
+120,
+175
+],
+"n": 4,
+"design": "Male voice. A slim Englishman in his late twenties. Light, gentle, whimsical tenor voice with a posh English accent. Speaking calmly and clearly at a moderate pace, in a natural conversational tone. Clean studio recording, close microphone.",
+"ref": "I've had the most marvellous idea over breakfast. We shall grow pineapples next, and possibly keep a small orchestra in the cellar."
+},
+"bloat": {
+"sex": "m",
+"age": [
+28,
+40
+],
+"f0": [
+100,
+145
+],
+"n": 3,
+"design": "Male voice. A smug British staff officer around thirty. Plummy, oily, self-satisfied upper-class voice, hearty in a false and condescending way. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Purely routine, old man. Nothing to concern yourself with. I simply happened to be passing with a camera."
+},
+"tantivy": {
+"sex": "m",
+"age": [
+24,
+34
+],
+"f0": [
+110,
+160
+],
+"n": 3,
+"design": "Male voice. A young Englishman in his mid-twenties. Warm, friendly, medium-pitched voice with a pleasant English accent. Cheerful and loyal. Speaking in a calm, natural conversational tone at a moderate pace. Clean studio recording, close microphone.",
+"ref": "Cheer up, old chap. If the roof comes in this afternoon, at least we shan't have to finish all this filing.",
+"pick": "tantivy.b1"
+},
+"roger": {
+"sex": "m",
+"age": [
+26,
+36
+],
+"f0": [
+105,
+150
+],
+"n": 4,
+"design": "Male voice. A young English statistician around thirty. Quick, earnest, slightly breathless light baritone with an educated British accent. Clever, anxious, rumpled and passionate about numbers. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "You can't bargain with it. The odds don't remember yesterday. Each square has exactly the same chance as it had before, and that's the whole horror of it."
+},
+"jessica": {
+"sex": "f",
+"age": [
+22,
+32
+],
+"f0": [
+185,
+250
+],
+"n": 4,
+"design": "Female voice. A young Englishwoman in her mid-twenties serving in the wartime army. Clear, warm, practical mezzo voice with a natural 1940s British accent. Sensible, brisk and kind, with gentle humor. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Roger, you've been staring at that map since breakfast. Come and have some tea before you start counting the raindrops."
+},
+"pointsman": {
+"sex": "m",
+"age": [
+45,
+60
+],
+"f0": [
+85,
+125
+],
+"n": 4,
+"design": "Male voice. A British scientist in his early fifties. Precise, clipped, cold and controlled voice with a refined English accent. Ambitious, obsessive and quietly sinister beneath impeccable manners. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Everything has a cause, and every cause has its effect. Find me the switch, and I shall show you the man.",
+"pick": "pointsman.a2"
+},
+"eventyr": {
+"sex": "m",
+"age": [
+45,
+65
+],
+"f0": [
+75,
+115
+],
+"n": 3,
+"design": "Male voice. A gaunt middle-aged spiritualist medium. Deep, hollow, slow and resonant bass voice with a soft, unplaceable European accent. Trance-like and otherworldly. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "There is someone else at the table tonight. He has come a long way, and he wishes to speak about the market.",
+"pick": "eventyr.a2"
+},
+"dodson": {
+"sex": "m",
+"age": [
+50,
+68
+],
+"f0": [
+85,
+125
+],
+"n": 3,
+"design": "Male voice. An elderly English academic and naval officer. Fussy, pedantic, slightly tremulous and melancholy voice with an old-fashioned Oxford accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "I wonder, Lieutenant, whether you might read that paragraph once more. Purely for my own curiosity, you understand.",
+"pick": "dodson.a0"
+},
+"waxwing": {
+"sex": "m",
+"age": [
+30,
+45
+],
+"f0": [
+95,
+140
+],
+"n": 4,
+"design": "Male voice. An American hustler in his late thirties. Low, gravelly, smooth New York voice, sly and confident. Speaking in a calm, natural conversational tone at a moderate pace. Clean studio recording, close microphone.",
+"ref": "You need papers? I've got papers for countries that don't even exist yet. For you, my friend, I can offer a special rate.",
+"pick": "waxwing.b0"
+},
+"squali": {
+"sex": "m",
+"age": [
+32,
+48
+],
+"f0": [
+90,
+135
+],
+"n": 3,
+"design": "Male voice. An Argentine anarchist in his late thirties. Passionate, lyrical, warm baritone speaking English with a clear Argentine Spanish accent. Idealistic and intense. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Where I come from, the plain went on forever. Then came the fences, and with the fences came the end of everything."
+},
+"glimpf": {
+"sex": "m",
+"age": [
+50,
+68
+],
+"f0": [
+100,
+150
+],
+"n": 4,
+"design": "Male voice. An elderly man of about seventy, a retired professor. Aged, thin, dry and precise voice with a light German accent. Speaking calmly and clearly at a moderate pace, in a natural conversational tone. Clean studio recording, close microphone.",
+"ref": "I have worked in these laboratories for forty years. In all that time, I have never once misplaced a single document.",
+"alt": "Male voice. A grandfatherly European academic in his late sixties with a soft, reedy, careful voice and a German accent. Speaking calmly and clearly at a moderate pace, in a natural conversational tone. Clean studio recording, close microphone."
+},
+"schnorp": {
+"sex": "m",
+"age": [
+30,
+50
+],
+"f0": [
+100,
+155
+],
+"n": 4,
+"design": "Male voice. A heavyset German man in his mid-forties. Deep, warm, hearty baritone with a German accent. Good-humored and roguish. Speaking in a calm, natural conversational tone at a moderate pace. Clean studio recording, close microphone.",
+"ref": "Welcome aboard, my friend. Mind the pies down there. Today we fly to Berlin, and I promise you the view is worth every penny.",
+"pick": "schnorp.b0"
+},
+"tchitch": {
+"sex": "m",
+"age": [
+35,
+50
+],
+"f0": [
+80,
+120
+],
+"n": 3,
+"design": "Male voice. A Soviet intelligence officer around forty. Hard, metallic, sardonic low voice speaking English with a Russian accent. Intelligent, amused and dangerous. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "We are looking for the same thing, you and I. The only difference is that I know what I will do when I find it."
+},
+"saure": {
+"sex": "m",
+"age": [
+58,
+75
+],
+"f0": [
+95,
+150
+],
+"n": 4,
+"design": "Male voice. An old man in his seventies, a cheerful Berlin street trader. Raspy, warm, aged voice with a German accent and a smile in it. Speaking calmly and clearly at a moderate pace, in a natural conversational tone. Clean studio recording, close microphone.",
+"ref": "Come in out of the cold, my friend. In this cellar I sell a little of everything, and I ask no questions whatsoever."
+},
+"gustav": {
+"sex": "m",
+"age": [
+35,
+55
+],
+"f0": [
+85,
+130
+],
+"n": 2,
+"design": "Male voice. A dour, intense German composer in his forties. Grave, gloomy, portentous voice speaking English with a German accent. Humorless and severe. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Rossini is lemonade. Beethoven is the abyss. One does not whistle on the way to the abyss."
+},
+"byron": {
+"sex": "m",
+"age": [
+25,
+45
+],
+"f0": [
+120,
+180
+],
+"n": 4,
+"design": "Male voice. An American man in his thirties with a clear, bright, slightly nasal tenor. A quick-witted, sardonic 1940s newspaper reporter. Speaking in a calm, natural conversational tone at a moderate pace. Clean studio recording, close microphone.",
+"ref": "The name's Byron. They figure a guy like me lasts about a thousand hours. Well, I've got news for the gentlemen on the board.",
+"pick": "byron.b1"
+},
+"zhlubb": {
+"sex": "m",
+"age": [
+50,
+65
+],
+"f0": [
+85,
+130
+],
+"n": 4,
+"design": "Male voice. A heavyset American businessman in his late fifties. Deep, gravelly, jowly voice, self-important and a little oily. Speaking in a calm, natural conversational tone at a moderate pace. Clean studio recording, close microphone.",
+"ref": "Folks, please relax and stay in your seats. It's only a slight technical delay. The management has everything under control.",
+"pick": "zhlubb.b2"
+},
+"warden": {
+"sex": "m",
+"age": [
+40,
+60
+],
+"f0": [
+90,
+135
+],
+"n": 3,
+"design": "Male voice. A working-class London man in his fifties. Rough, low, gravelly voice with a Cockney accent. Blunt but good-natured. Speaking calmly and clearly at a moderate pace, in a natural conversational tone. Clean studio recording, close microphone.",
+"ref": "You can't come down this way, mate. Half the street came down last night, and I reckon the rest of it won't be far behind."
+},
+"major": {
+"sex": "m",
+"age": [
+40,
+55
+],
+"f0": [
+80,
+125
+],
+"n": 2,
+"design": "Male voice. A blustering American Army major in his forties. Loud, barking, red-faced Midwestern voice, pompous and short-tempered. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "I want that man found, and I want him found yesterday! Nobody walks off with government property on my watch!",
+"pick": "major.a1"
+},
+"operator": {
+"sex": "f",
+"age": [
+25,
+40
+],
+"f0": [
+180,
+250
+],
+"n": 2,
+"design": "Female voice. A 1940s British telephone operator and radio announcer. Crisp, polished, impeccably polite BBC diction, calm and faintly amused. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+"ref": "Good morning. I have a priority call for you from headquarters. Do hold the line, it may be frightfully important.",
+"pick": "operator.a1"
+}
+}

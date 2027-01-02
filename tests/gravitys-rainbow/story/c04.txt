@@ -1,0 +1,78 @@
+# 4 | An Octopus on Leave | II. Un Perm' au Casino
+@about Slothrop is sent to the Riviera for a rest. The rest has been very carefully arranged.
+
+## The beach | set=riviera as=slothrop at=start music=riviera
+@cast tantivy shade
+@cast bloat rocks
+N warm (luxuriating): Spring, and the Côte d'Azur. After London, the sunlight feels like a clerical error in Slothrop's favour.
+tantivy joy: Smell that! Salt, pine and absolutely no high explosive. Pass me the sun oil.
+bloat sly: Lovely spot. Very photogenic. I may take a few snaps for the album.
+slothrop joke: Teddy, you brought a camera to the beach and a crab in a bucket. I'm choosing not to ask.
+>song song=riviera | Strum along with Tantivy
++ v1 | Verse
+tantivy sing: Farewell to the fog and the powdered egg,
++ v2 | Verse
+tantivy sing: Got a deckchair each and a sunburnt leg,
++ v3 | Verse
+slothrop sing: Got a hunch that the sunshine was ordered for them,
++ v4 | Verse
+tantivy sing: Have another ice cream and forget the mayhem!
+<
+@do octopus
+tantivy fear (shouting): Slothrop! In the shallows! It's got my towel, and it's coming for the picnic!
+N awe: Out of the Mediterranean rises an octopus of unreasonable size and unmistakable purpose.
+bloat urgent (too quickly): Don't harm it! Whatever you do, Slothrop, don't harm it!
+slothrop surprise: Don't harm it? It's eating France!
+bloat nervous: Here! Take this crab! It'll follow the crab!
+>lure | Lure the octopus back out to sea with the crab
+@0.3 slothrop nervous: That's it, buddy. Nice crab. Follow the crab.
+@0.7 tantivy eager: He's going for it! Keep it just out of reach!
+<
+@do octopusgone
+tantivy confused: I don't wish to seem ungrateful. But who carries a spare crab?
+= Grigori at large | The octopus went for Slothrop's party and nobody else's. Bloat had a live crab ready before it appeared.
+
+## The casino | set=riviera as=slothrop at=terrace music=mystery
+@cast dodson chess
+N sly: By morning Tantivy has been recalled to London. Slothrop's uniform has vanished from his room, along with his papers. In their place, a loud checked suit.
+slothrop cross: They took my dog tags. They took my shoes. What kind of hotel steals only the identity?
+dodson shy (clearing his throat): Lieutenant. Sir Stephen Dodson-Truck. I am to be your, ah, tutor. In technical German.
+slothrop wry: On my vacation.
+dodson warm: One can learn a great deal on vacation. Do you play chess?
+>find sense=1 | Use Suspect to search the terrace
++ c1 | Examine the reading list
+slothrop think: Plastics catalogues. Company reports. This isn't a phrasebook, it's a syllabus.
++ c2 | Check the waiter's notepad
+slothrop paranoid: He's written down everything I ate and what time I scratched my ear.
++ c3 | Look under the roulette table
+slothrop dread: A microphone. Even the roulette wheel is listening.
++ c4 | Open the abandoned briefcase
+slothrop curious: A shipping manifest. One item, no number, black housing. Destination, the Mittelwerk, under a mountain at Nordhausen.
+<
+>link | Work out who arranged this holiday
++ c2>c3 | The notepad and the microphone
+slothrop tense: Every word, every sandwich. It's all going in a file.
++ c1>c4 | The syllabus and the manifest
+slothrop resolve: They're training me. They want me to go looking for that Black Box.
+<
+? Confront Sir Stephen?
+* Ask him straight out
+slothrop stern: Level with me, Sir Stephen. Who's running this show?
+dodson sad (crumbling): A man named Pointsman. I'm so sorry. They have something on all of us. I only wanted to play chess.
+* Let him off easy
+slothrop kind: You look worse than I feel. Go home, Sir Stephen.
+dodson grave: Listen to me, then. They are watching from London. If you mean to run, run tonight.
+<
+= The Black Box | An unlisted component fitted to a single rocket. No drawing of it survives in any file Slothrop has seen. Every road around it leads to Nordhausen.
+
+## The back stairs | set=riviera as=slothrop at=terrace music=chase
+@do hide dodson
+@cast waxwing bar
+waxwing sly (low): Psst. Lieutenant. You got the look of a man who needs to be somebody else.
+slothrop paranoid: Who's asking?
+waxwing smug: Blodgett Waxwing. Documents, introductions, discreet exits. First rule of this business: you never see the boss, but you can always get somebody to lean on him for you.
+>sneak to=exit | Slip past the watchers to the harbour gate
+@0.5 waxwing whisper: Easy. When they look away, you move. When they look back, you're a potted palm.
+<
+waxwing proud: Welcome to your new life, Mister Ian Scuffling, war correspondent. Try to look cynical.
+slothrop wry: That part I can manage.

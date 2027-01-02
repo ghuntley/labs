@@ -1,0 +1,65 @@
+# 1 | Banana Breakfast | I. Beyond the Zero
+@about December 1944. On a Chelsea rooftop, Captain Prentice picks fruit and watches something rise in the east.
+
+## The glasshouse | set=roof as=pirate at=start music=dawn
+N dread (slow, hushed opening): Before the light, before the birds, a long tearing sound crosses the winter sky.
+N tell: It has happened before. Nothing that is happening now can be compared with it, and yet here we are again, comparing.
+N wry: Captain Geoffrey Prentice, known to his friends and to several filing cabinets as Pirate, has just woken from somebody else's nightmare.
+pirate weary (sighing): Whose dream was that? Some brigadier's, I expect. They always have such tedious ones.
+N tell: That is Pirate's peculiar gift. He manages other people's fantasies, so that busy officials needn't. The Firm finds it terribly useful.
+>go at=glass | Step into the rooftop glasshouse
+<
+N warm: Up here, in soil of doubtful origin, grows the only banana plantation in Chelsea.
+pirate proud (fondly): Good morning, my beauties. Ripening nicely, in open defiance of the Ministry of Food.
+>find take=banana | Pick four ripe bananas
++ b1 | Pick bananas
+pirate joke: One for the omelette.
++ b2 | Pick bananas
++ b3 | Pick bananas
+osbie eager (calling up from below) [muffled]: Prentice! Is that you creeping about up there? We're perishing!
++ b4 | Pick bananas
+<
+@do trail
+N awe (hushed): And then, far out over the river, beyond the cranes and the chimney pots, a new star climbs.
+>find look=1 | Look east, over the river
++ trail | Watch the light in the east
+<
+pirate tense (barely breathing): That isn't the morning star. Stars don't climb.
+N dread: A white feather of vapour, scratched straight up the sky from Holland. In five minutes it will come down somewhere in London.
+pirate wry (dry, steadying himself): Well. If it's meant for this roof, there's nothing to be done. And if it isn't, the fritters will burn.
+= The vapour trail | Seen at dawn from Pirate Prentice's roof. The new rockets outrun their own noise, so the blast arrives first and the sound of its approach follows.
+
+## Breakfast | set=roof as=pirate at=kitchen music=romp
+@cast osbie table
+@cast bloat side
+osbie joy: Bananas! Gentlemen, civilisation has been spared another day!
+bloat smug: Prentice. I happened to be in the neighbourhood. At six in the morning. Don't read anything into it.
+pirate wry: I never read anything into you, Bloat. It's all printed on the label.
+osbie eager: To your stations! We have batter, we have morale, and I have composed a little something.
+>song song=banana | Cook the Banana Breakfast in time
++ v1 | Verse
+osbie sing: Oh the milk is blue and the eggs are dust,
++ v2 | Verse
+osbie sing: And the tea tastes faintly of boiler rust,
++ v3 | Verse
+osbie sing: But up on the roof where the searchlights play,
++ v4 | Verse
+osbie sing: There's a tropical sunrise on every tray!
++ v5 | Chorus
+bloat sing: So fry away, fry, let the wireless moan,
++ v6 | Chorus
+osbie sing: It's the grandest bunch that the Blitz has known!
+<
+osbie joy (laughing): Magnificent! I've never been so moved by a pancake.
+@do sfx phone
+bloat sly: That'll be for you, I should think. It generally is.
+>find | Answer the telephone
++ phone | Pick up the receiver
+<
+operator calm: Captain Prentice? Hold the line for the Firm, please.
+firm flat: Prentice. A message has arrived for you at Greenwich. By air. In the usual container.
+pirate cross: By rocket? They're posting letters by rocket now?
+firm flat: Do collect it before lunch. And Prentice, you never had this conversation.
+@do sfx hangup
+N sly: Pirate hangs up. Across the table Teddy Bloat studies the ceiling with enormous interest, one hand resting on a bag just large enough for a camera.
+= The Firm | The unnamed employer behind Pirate's errands. Its messages arrive in graphite capsules carried inside incoming rockets.

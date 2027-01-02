@@ -1,0 +1,52 @@
+# 5 | The First Morning Outside | II. Un Perm' au Casino
+@about In neutral Zürich, with no name and no employer, Slothrop takes a courier job for an Argentine anarchist.
+
+## Niederdorf | set=zurich as=slothrop at=start music=night
+N tell: Zürich. The war stops politely at the border. Every café holds three spies, two bankers and a man selling a slightly used secret.
+slothrop awe (quietly): No orders. No briefing. Nobody's expecting me anywhere. So this is what outside feels like.
+N wry: It feels, within the hour, remarkably like being followed.
+>find sense=1 | Spot who is tailing you
++ w1 | The reader under the lamp | watch=1
+slothrop paranoid: Reading a menu in the dark. Sure.
++ w2 | The loiterer by the fountain | watch=1
+slothrop sly: That guy's been tying the same shoelace for ten minutes.
++ w3 | The shadow on the bridge | watch=1
+slothrop weary: Three of them. I must be very popular for a nobody.
+<
+>sneak to=cafe | Lose your tail and reach the Café Nimbus
+@0.5 slothrop whisper: Duck through the arcade. Nice and casual.
+<
+
+## Café Nimbus | set=zurich as=slothrop at=cafe music=night
+@cast squali table
+squali warm: Sit, my friend. You have the face of a man the century has misplaced.
+slothrop joke: Ian Scuffling. Press. I misplace myself professionally.
+squali proud: Francisco Squalidozzi, of Argentina. We borrowed a submarine. It is a long story and a beautiful one.
+squali sad: When gauchos still rode there, the pampas had no fences. One could ride for a month in any direction. Then the state drew lines, and called the lines reason.
+squali eager: Now look at Germany. Every border has been bombed away. For a few months, the whole land is open. An open space, without a single fence!
+slothrop confused: And you want to move in?
+squali resolve: I want one message carried to Geneva. They watch me. You, they only suspect.
+? Take the job?
+* For the cause
+slothrop resolve: Open country, huh? I could use some of that. Hand it over.
+squali joy: Spoken like a true gaucho!
+* For the fee
+slothrop smug: What's in it for Mister Scuffling?
+squali wry: Enough francs to reach Nordhausen, and a name to ask for when you arrive. Yes. I know where you are going. Everyone at this table always knows.
+<
+= Squalidozzi's errand | Argentine exiles hope to settle in the lawless middle of postwar Germany. Their message must reach a contact in Geneva by way of a dead drop in Zürich.
+
+## The drop | set=zurich as=slothrop at=cafe music=chase
+>sneak to=drop n=4 | Carry the message to the drop by the old bridge
+@0.4 N sly: Second rule for the nervous traveller: the innocent have nothing to fear, which is why nobody here is innocent.
+<
+>link | Leave the right signal with the message
++ note>chalk | The coded note and the chalk mark
++ coin>flower | The foreign coin and the flowerpot
+slothrop hope: Message delivered. No alarms. I'm getting good at this.
+<
+@do sfx bell
+N grave: Back in England, Pointsman learns that his prize subject has slipped the leash. He takes the news badly. The office furniture takes it worse.
+pointsman angry [phone]: Find him! He cannot simply walk out of the experiment!
+roger smug [phone]: It rather looks as though he has. Splendid, really. Quite unpredictable.
+N tell: And so Tyrone Slothrop, free as a rumour, buys a ticket north, toward the mountains and the dark.

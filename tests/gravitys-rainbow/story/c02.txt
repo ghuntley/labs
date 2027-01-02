@@ -1,0 +1,73 @@
+# 2 | Pins on the Map | I. Beyond the Zero
+@about Lieutenant Slothrop sifts the rubble of London and begins to suspect that the rubble is sifting him.
+
+## The incident | set=london as=slothrop at=start music=rain
+@cast warden cordon
+N tell: Meet Lieutenant Tyrone Slothrop, of Massachusetts. He works for a shabby corner of Allied intelligence whose entire job is poking through what the rockets leave behind.
+@do strike far
+slothrop nervous: There it goes again. First the bang, then the whoosh. Like a movie run backwards.
+N dread: Faster than sound. If you hear one, it has already missed you. The one with your name on it will arrive in perfect silence.
+warden cross: Oi, Yank! You're late. The other lot have been and gone with the good bits.
+slothrop confused: What other lot? I'm supposed to be the other lot.
+warden wry: Black motor. Nice coats. Didn't say. They never do.
+>find | Search the crater for fragments
++ f1 | Sift the broken bricks
+slothrop weary: Brick. More brick. Half a teapot. Somebody's Tuesday.
++ f2 | Check under the fallen beam
+slothrop sad (quietly): A mantel clock. Stopped at ten past two.
++ f3 | Lift the twisted panel
+slothrop curious: Now this is something. A scrap of casing, black as liquorice, and no serial number anywhere.
+<
+warden tense: Mind yourself! That wall's about to come down!
+>dodge n=6 kind=debris | Keep clear of the falling masonry
+@0.5 warden urgent: Keep moving, son! Don't stand under it gawping!
+<
+warden hope (catching his breath): Still in one piece? Go on, hop it back to your office.
+
+## The feeling | set=london as=slothrop at=street music=rain
+N sly: On the walk back, it finds him again. The Feeling. A prickle at the back of the neck, as though the sky had just glanced down at this particular corner.
+slothrop paranoid: Oh no. Not here. I like this street. They've got a decent chip shop.
+>find sense=1 | Use Suspect to find where the Feeling is strongest
++ p1 | Mark the corner by the pillar box
+slothrop nervous: Right here. I'll stick a pin in it when I get back.
++ p2 | Mark the steps of the laundry
+slothrop confused: And here too? Two in one afternoon. That's a record.
++ p3 | Notice the man with the newspaper | watch=1
+slothrop paranoid (whispering): Same fella from yesterday. Same newspaper. He hasn't turned a page since Tuesday.
+<
+= The Feeling | A prickle of dread that visits Slothrop at random London corners. He records each one with a coloured pin. He has told almost nobody.
+
+## The office | set=london as=slothrop at=office music=mystery
+@cast tantivy desk2
+tantivy warm: Slothrop! You look like something the cat dragged in and then thought better of.
+slothrop joke: Afternoon to you too. Anybody been at my desk?
+tantivy joke: How could one possibly tell? Your desk is an archaeological site.
+N wry: Tantivy's desk is a model of order. Slothrop's is a sedimentary record of lost memos, biscuit tins and one ukulele.
+>find | Look over the office
++ desk | Rummage through your desk
+slothrop proud: Everything in its place. I just don't know where the places are.
++ uke | Strum the ukulele
+@do sfx uke
+tantivy plead (laughing): Not the ukulele. I beg you. We're at war as it is.
++ memo | Read the memo in the in-tray
+slothrop confused: Reassigned for observation? Observation of what? By who?
++ map | Pin today's corners on the map
+<
+tantivy curious: I say. What exactly are all those little coloured pins?
+? What do you tell Tantivy?
+* The truth
+slothrop shy: Places where I got a bad feeling. That's all. It's a hobby.
+tantivy kind: A hobby. Of course. Perfectly normal hobby for the end of the world.
+* A cover story
+slothrop smug: Best fish and chips in London. I'm compiling a guide.
+tantivy wry: You've pinned a sewage works and the back of King's Cross.
+<
+tantivy tense (lowering his voice): Look here. Teddy Bloat was in at lunchtime, photographing that map. I thought you ought to know.
+>link | Tie together what doesn't add up
++ map>car | The pins and the black car
+slothrop paranoid: Bloat photographs my pins, and a black car beats me to the crater.
++ frag>memo | The blank casing and the memo
+slothrop tense: A part with no number, and orders with no signature. Somebody's tidying up.
+<
+N dread: Coincidence is a word for people who haven't been paying attention. Slothrop is beginning to pay attention.
+= The blank casing | A fragment of matte black housing with no serial number. Later paperwork calls the missing component only the Black Box.

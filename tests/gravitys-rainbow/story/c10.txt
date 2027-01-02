@@ -1,0 +1,62 @@
+# 10 | The Last Delta-T | IV. The Counterforce
+@about At a crossroads on the Heath, Slothrop lets go of the chase. In a cinema not yet built, the film runs out.
+
+## The crossroads | set=heath as=slothrop at=start music=heath
+N tell: Late summer on the Lüneburg Heath. Heather to the horizon, larks overhead, and one American who has finally run out of people to run from.
+slothrop weary (calm, almost peaceful): Nordhausen. Berlin. Cuxhaven. I followed every thread, and the threads just lead to more thread.
+>find | Wander the crossroads
++ h1 | Look at the weathered signpost
+slothrop think: Four arms, four directions. From up in the sky I bet this looks just like a target. Or a compass.
++ h2 | Kneel by the stream
+slothrop surprise (delighted, soft): No kidding. A harmonica. My old harmonica, wedged between the stones. How did you get here?
+@do sfx harp
++ h3 | Read the scrap of newspaper
+N grave: A torn page, caught in the gorse. A photograph of a white cloud over a city in Japan, and a headline with most of its letters missing.
+slothrop sad: So that's what the arc was for. That's where all of it was heading.
+<
+>link free=1 | Let the threads go, one by one
++ k1>k2 | Cut the thread to the Firm
+slothrop resolve: You can keep your Black Box.
++ k3>k4 | Cut the thread to the map
+slothrop hope: And you can keep your pins.
++ k5>k6 | Cut the thread to Tyrone Slothrop
+slothrop awe (barely a whisper): Huh. Look at that. It's so light out here.
+<
+@do rainbow
+N awe: Rain moves off eastward, and over the wet heath stands a rainbow. The same curve. The very same arc, with nothing falling at the end of it.
+>find look=1 | Look up at the rainbow
++ bow | Watch the arc of colour
+<
+N sad (gentle): After this, nobody can say for certain where Tyrone Slothrop went. Some friends thought they glimpsed him in a crowd, or on the cover of a record. He had simply come unstrung, and scattered into the day.
+= Scattering | Slothrop neither finds the rocket nor is captured. He thins out of the story. The Counterforce counts this, on good days, as the only clean escape anyone made.
+
+## The Orpheus | set=theatre as=audience at=seat music=dread fx=hall
+@cast zhlubb aisle
+N cold: Which leaves us. Here in the dark of the Orpheus Theatre, in Los Angeles, a long way and many years from the Heath.
+zhlubb pompous: Ladies and gentlemen, Richard Zhlubb, your manager. Please remain seated. There is a slight irregularity with the film.
+@do sfx snap
+@do filmsnaps
+zhlubb nervous (forced chuckle): Nothing to worry about! The projectionist is a personal friend. A little darkness never hurt anybody.
+N dread: But look up. Above the last row, the ceiling has gone thin as paper. And high over the city, at the top of its arc, something has begun to fall.
+N dread (very slow): It has one breath of space left to cross. This is the moment between the frames. This is where we came in.
+zhlubb plead: Everybody stay calm! Have some popcorn! Sing something, for crying out loud!
+N kind (warmly, inviting): There is an old hymn for moments like this. Follow along. All of us, now.
+>song song=hymn | Follow the bouncing ball
++ v1 | Verse
+N hymn: The wire may hum, the furnaces roar,
++ v2 | Verse
+N hymn: The ledgers close at night,
++ v3 | Verse
+N hymn: But somewhere past the counting floor
++ v4 | Verse
+N hymn: Still burns a stubborn light.
++ v5 | Verse
+pirate hymn: So keep a lamp in the window,
++ v6 | Verse
+jessica hymn: And keep a song in the hall,
++ v7 | Verse
+roger hymn: For the ones the mighty pass over
++ v8 | Verse
+slothrop hymn: Are the ones who carry us all.
+<
+@do blackout

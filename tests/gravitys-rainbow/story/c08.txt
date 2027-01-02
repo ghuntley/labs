@@ -1,0 +1,69 @@
+# 8 | Rocketman | III. In the Zone
+@about Dressed as an opera extra, Slothrop runs one errand across the ruins of Berlin for the king of the black market.
+
+## Säure's cellar | set=berlin as=slothrop at=cellar music=berlin
+@cast saure bar
+@cast gustav piano
+N tell: Berlin in July. Four armies carve up one shattered city, and in the cracks between them the black market blooms like bindweed.
+saure joy (cackling): Aha! The American who fell out of the sky! Sit, sit. Emil Säure, at your service, for a modest percentage.
+slothrop weary: I'm looking for something. A black housing, no number on it. Came out of Nordhausen.
+saure sly: Everyone is looking for something. I am looking for a parcel, buried beside a villa in Potsdam, where the great men are busy carving up the world.
+slothrop cross: Potsdam's crawling with guards. I can't walk in there looking like this.
+saure eager: Exactly! So you will not look like this. From the opera house cellar, I have liberated a costume.
+@do costume
+N grand: A horned helmet. A green velvet cape. And so, among the ruins, Rocketman is born.
+slothrop confused: I look like a Viking who lost a bet.
+>song song=rocketman | Learn the Ballad of Rocketman
++ v1 | Verse
+saure sing: Who stalks through the rubble in velvet and horn?
++ v2 | Verse
+saure sing: Who's never been seen since the day he was born?
++ v3 | Verse
+slothrop sing: It's only some guy who would like to go home,
++ v4 | Verse
+saure sing: It's Rocketman, Rocketman, king of the Zone!
+<
+
+## The argument | set=berlin as=slothrop at=cellar music=berlin
+gustav scorn: Enough of this hurdy-gurdy. Rossini! Tunes for shopkeepers. Music must have the weight of Beethoven or it is nothing.
+saure angry: Nothing? With Rossini you can dance! With your Beethoven everybody just marches toward the end of the world, nodding wisely!
+gustav pompous: One does not dance in the presence of the sublime.
+? Whose side are you on?
+* Rossini, and a good tune
+slothrop warm: I'm with the old man. People have had enough endings. Give 'em a tune.
+saure joy: You hear, Gustav? Even a barbarian in a helmet understands!
+* Beethoven, and the abyss
+slothrop think: I don't know. Lately the abyss has been getting pretty good reviews.
+gustav proud: At last. A critic.
+<
+
+## The parcel | set=berlin as=slothrop at=street music=chase
+saure sly [radio]: The parcel is under the lime tree, past the checkpoints. Walk like a hero, Rocketman. Nobody stops a hero. Usually.
+>sneak to=tree n=4 | Cross the checkpoints and dig up the parcel
+@0.5 slothrop whisper: Just a legendary figure out for a stroll. Nothing to see.
+<
+>find | Dig up the parcel
++ parcel | Dig under the lime tree
+slothrop surprise: Got it. Heavier than it looks. And it's ticking. Why is it ticking?
+saure joke [radio]: That is only the alarm clock I packed it with. Probably. Hurry back!
+<
+>dodge n=8 kind=search | Dash back through the searchlights
+@0.5 major command [radio]: That's him! That's the fella in the cape! After him!
+<
+
+## The trade | set=berlin as=slothrop at=cellar music=mystery
+@cast saure bar
+saure warm: My friend! My hero! You have earned your answer, for what little it is worth.
+saure sly: The rocket you want was fired in the last days, from the Lüneburg Heath, in the north. And the Black Box? Some say it was never a part at all. Some say it was a promise.
+slothrop cross: A promise? I crossed half of Europe in a cape for a promise?
+>link | Lay out everything you have gathered
++ k1>k2 | Pointsman's file and the cartel's money
+slothrop dread: The same company that paid for the laboratory paid for the rocket. Both sides. One owner.
++ k3>k4 | The blank manifest and your own name
+slothrop fear: That's my name. On a purchase order. Dated years before the war. They've had me on the books all along.
++ k5>k6 | The pins on the map and the arc over the Heath
+slothrop awe: It was never about where they fall. It's about who's holding the string.
+<
+N dread: For a moment he sees the whole design, glittering, every thread pulled tight. It is almost beautiful. That is the worst thing about it.
+N sad: And then the opposite fear, colder still. What if nothing is connected? What if no one is watching, and never was?
+= Anti-paranoia | The condition in which nothing is connected to anything. Slothrop finds he can bear it even less than the alternative.

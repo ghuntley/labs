@@ -1,0 +1,62 @@
+# 3 | The White Visitation | I. Beyond the Zero
+@about In a requisitioned asylum above the sea, a statistician and a Pavlovian argue over what Slothrop's pins mean.
+
+## The grid | set=visitation as=roger at=start music=mystery
+@cast jessica window
+N tell: On the south coast stands a house called the White Visitation, lately filled with psychics, statisticians and men who do things to dogs. All of them work for the war.
+N wry: Roger Mexico is the statistician. He is clever, rumpled, and in love with nothing so much as an honest equation.
+jessica warm: Roger. You've been glaring at that map since breakfast. It's starting to look personal.
+roger eager: Jessica, come and see. I've ruled London into squares, and I'm counting where the rockets fall.
+>grid n=24 | Plot the incoming strikes on Roger's grid
+@0.3 roger think: There. Clusters here, empty squares there. It looks deliberate, doesn't it?
+@0.7 jessica nervous: That square by our old canteen has never been hit. Surely it's due one?
+<
+roger kind: That's just it. No square is ever due. The rockets keep no ledger. Each one falls as if it were the first.
+N tell: The pattern has a name, the Poisson distribution. It will tell you how many squares get hit twice. It will never tell you which.
+= Poisson's grid | Roger divides south London into quarter-kilometre squares. Strikes scatter at random, and randomness, looked at long enough, forms clumps that seem planned.
+
+## Cause and effect | set=visitation as=roger at=lab music=dread
+@cast pointsman bench
+pointsman cold: Mexico. Come in. I want you to look at two maps.
+roger weary: I've seen them, Pointsman.
+pointsman eager (quietly intense): Then see them again. The lieutenant's pins and your strikes. They agree. Square for square.
+>link | Compare the two maps
++ pinsA>hitsA | Pins in Stepney and strikes in Stepney
+roger confused: That one matches.
++ pinsB>hitsB | Pins in Greenwich and strikes in Greenwich
+roger nervous: So does that one. To within a street.
++ dates>hitsA | The dates on the pins and the dates of the strikes
+roger surprise: But he placed the pins days before the rockets fell. That's impossible.
+<
+pointsman smug: Impossible is merely a reflex no one has isolated yet. The man responds before the stimulus arrives.
+roger defiant: Or it's chance! Put enough pins on enough maps and one of them will fit. There doesn't have to be a cause!
+pointsman scorn: No cause. You people would abolish cause and effect and call it progress.
+roger bitter: And you'd take him apart to find the switch.
+pointsman menace (softly): Only to look, Mexico. Only to look.
+>find | Look around Pointsman's laboratory
++ book | Examine the chained book
+N sly: The Book. Seven men bought this volume of Pavlov together. Five are now dead. Pointsman tries not to count.
++ tank | Peer into the tank
+roger surprise: Good Lord. Is that an octopus?
+pointsman proud: That is Grigori. My most gifted pupil. He has been watching a great many films lately.
++ reel | Check the film reel
+roger dread: Slothrop's face. Reel after reel of it. You're teaching that thing to know him.
+<
+= Grigori | A large octopus in Pointsman's care, shown hours of footage of one American lieutenant.
+
+## The séance | set=visitation as=roger at=parlour music=dread fx=hall
+@cast eventyr medium
+@cast jessica chair
+N eerie: After dark, the other department goes to work. Carroll Eventyr sits very still, and lends his voice to the dead.
+jessica whisper: Sit down, Roger. And try not to calculate out loud.
+>seance n=5 | Tune in to the voice on the other side
+@0.4 eventyr eerie: The table is growing cold. Someone is coming through the static.
+<
+roland eerie: You think the war is about politics. The war is about buying and selling.
+roland eerie: Follow the cartels. Follow the wire from the lamp back to the boardroom. Control is the only product.
+roger whisper: Cheerful sort, isn't he.
+roland eerie (fading): Ask who profits from the arc. Ask what was promised in the dark.
+@do sfx gust
+jessica sad: He's gone. Roger, your hands are shaking.
+roger resolve: Jessica, if Pointsman gets his way with that American, none of us is safe. Not even the ones doing the sums.
+N grave: Outside, over the Channel, the Advent snow begins. Somewhere a choir is practising. Somewhere else, an order is typed with Slothrop's name on it.
