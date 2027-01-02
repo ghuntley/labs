@@ -71,7 +71,7 @@ try {
     const frame = () => { R.render({ cut: true, dt: 0, time: 1, realTime: 1, post: {}, focus: cam.focus || 4, aperture: cam.aperture || 0 }); return grab(); };
     const cam = {};
     const view = (pos, look, fov = 45) => { R.camera.position.set(...pos); R.camera.fov = fov; R.camera.updateProjectionMatrix(); R.camera.lookAt(...look); R.camera.updateMatrixWorld(); };
-    const look = async (id, env = {}) => { await R.setLook(id, { grain: 0, cloudShadow: 0, ...env }, 0); await R.ready(); };
+    const look = async (id, env = {}) => { await R.setLook(id, { grain: 0, cloudShadow: 0, autoExposure: false, ...env }, 0); await R.ready(); };
     // Renders with a setting changed and back again, and records how much moved.
     const probe = async (name, off, on, min = 0.15) => { await R.ready(); const a = frame(); await off(); const b = frame(); await on(); const d = diff(a, b); info[name] = +d.toFixed(2); ok(d >= min, `${name} has no visible effect (${d.toFixed(3)})`); };
     const swap = (m, other) => { const was = m.material; return [() => { m.material = other; }, () => { m.material = was; }]; };
@@ -126,7 +126,7 @@ try {
     await probe('lightShaft', () => shaft.set({ visible: false }), () => shaft.set({ visible: true }), 0.1); shaft.remove();
     const decal = V.world.decal('scorch', { pos: [1.2, 0, 1.8], size: 2 }); V.root.add(decal);
     await probe('decals', () => { decal.visible = false; }, () => { decal.visible = true; }, 0.1);
-    await env('fog', 'day', { ...day, fog: { density: 0.08 } }, { fog: false }, 1);
+    await env('fog', 'day', { ...day, fog: { density: 0.08, exact: true } }, { fog: false }, 1);
     clear();
 
     const skin = o => R.shade(new T.MeshStandardMaterial({ color: '#c89878', roughness: 0.6 }), { kind: 'skin', character: true, fill: 0, ...o });
@@ -144,6 +144,32 @@ try {
     await look('day', day);
     if (q.dof) { cam.focus = 3.4; cam.aperture = 1; await probe('depthOfField', () => { cam.aperture = 0; }, () => { cam.aperture = 1; }, 0.3); cam.aperture = 0; }
     const hot = frame(); ok(hot[(67 * 240 + 120) * 4] > 200, 'bright light survives tone mapping');
+
+    // metered exposure and the grade
+    {
+      const mean = x => { let s = 0; for (let i = 0; i < x.length; i += 4) s += x[i] + x[i + 1] + x[i + 2]; return s / (x.length / 4) / 3; };
+      lamp.visible = false;
+      const dim = { ...day, autoExposure: { target: 50 } }, hotEnv = { ...day, autoExposure: { target: 0.001 } };
+      if (q.meter && R.floatOK) {
+        await look('day', dim); const opened = mean(frame()), a = R.meterInfo();
+        await look('day', { ...dim, autoExposure: false }); const fixed = mean(frame());
+        ok(Math.abs(R.meterInfo().ev) < 1e-3, 'autoExposure: false holds exposure');
+        await look('day', hotEnv); frame(); const b = R.meterInfo();
+        info.meter = [+a.ev.toFixed(2), +b.ev.toFixed(2)];
+        ok(a.ev > 0.1 && a.ev <= a.lim[1] + 1e-2, `the meter opens up in the dark (${a.ev})`);
+        ok(b.ev < -0.1 && b.ev >= b.lim[0] - 1e-2, `the meter stops down in bright light (${b.ev})`);
+        ok(opened > fixed + 0.5, `metering reaches the picture (${opened.toFixed(1)} vs ${fixed.toFixed(1)})`);
+        await look('day', { ...dim, autoExposure: { strength: 0, ev: 1 } }); frame();
+        ok(Math.abs(R.meterInfo().ev - 1) < 0.01, 'autoExposure.ev offsets');
+      } else ok(R.meterInfo() === null, 'no meter on this tier');
+      await look('night', { toe: 0 }); const deep = mean(frame());
+      await look('night', { toe: 1 }); const open = mean(frame());
+      info.toe = +(open - deep).toFixed(2); ok(open > deep + 0.2, `toe opens shadows (${deep.toFixed(1)} -> ${open.toFixed(1)})`);
+      await look('overcast', { fog: { density: 0.03 } }); const thin = U.uFogP.value.x;
+      await look('overcast', { fog: { density: 0.03, exact: true } });
+      ok(thin < 0.03 && Math.abs(U.uFogP.value.x - 0.03) < 1e-6, 'heavy fog is thinned unless exact');
+      lamp.visible = true; await look('day', day);
+    }
 
     // ------------------------------------------------------------ shot lighting
     {

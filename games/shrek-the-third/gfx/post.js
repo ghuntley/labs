@@ -1,9 +1,11 @@
 // HDR post chain: ambient occlusion and contact shadows, one bounce of screen-space light, shadowed volumetric light,
 // sun shafts, depth of field, bloom, ACES tone mapping, grade, the gameplay channels in core POST, and FXAA.
 import * as THREE from '../vendor/three.module.min.js';
-import { fullscreen, pass } from './glsl.js';
+import { fullscreen, pass, glf } from './glsl.js';
 import { G } from './shade.js';
 import { createTAA } from './taa.js';
+import { createMeter } from './meter.js';
+import { HAZE, GRADE } from './exposure.js';
 
 const U = v => ({ value: v });
 const DEPTH = `
@@ -20,6 +22,12 @@ vec3 vnormal(vec2 uv, vec3 p, vec2 px){
 `;
 export const VOL_LIGHTS = 4;
 const SAFE = 'vec3 safe(vec3 c){ return (c.r == c.r && c.g == c.g && c.b == c.b) ? clamp(c, 0., 256.) : vec3(0.); }\n';
+// Exposure with the meter's correction folded in.
+const METERED = 'uniform highp sampler2D tMeter; float metered(){ return exp2(texelFetch(tMeter, ivec2(0), 0).r); }\n';
+const FIXED = 'float metered(){ return 1.; }\n';
+// Level the opening of shadows is judged on: the pixel's own and, within a stop, that of its surroundings.
+const AROUND = `uniform sampler2D tAround; float judged(float l, vec2 uv, float e){ float a = log2(max(l, 1e-5)), b = texture2D(tAround, uv).r + log2(e); return exp2(a + clamp(b - a, -1., 1.) * ${glf(GRADE.local)}); }\n`;
+const ALONE = 'float judged(float l, vec2 uv, float e){ return l; }\n';
 
 export class Post {
   constructor(renderer, q, floatOK = true, o = {}) {
@@ -43,7 +51,11 @@ export class Post {
     this.noise = U(0);
     this.common = { tDepth: U(this.scene.depthTexture), uNF: U(new THREE.Vector2(0.1, 1000)), uTan: U(new THREE.Vector2(1, 1)) };
 
-    this.down = P(`
+    const metering = !!(q.meter && floatOK && o.meter !== false), MET = metering ? METERED : FIXED;
+    this.meter = metering ? createMeter({ P, draw: this.draw, hdr, common: this.common }) : null;
+    this.tMeter = U(null); this.tAround = U(this.meter?.around || null);
+
+    this.down = P(MET + `
       uniform sampler2D tSrc; uniform vec2 uPx; uniform float uFirst; uniform vec3 uThr;
       vec3 S(vec2 o){ return texture2D(tSrc, vUv + o * uPx).rgb; }
       void main(){
@@ -51,14 +63,14 @@ export class Post {
         if (uFirst > .5) {
           vec3 a = safe(S(vec2(-1, -1))), b = safe(S(vec2(1, -1))), c = safe(S(vec2(-1, 1))), d = safe(S(vec2(1, 1)));
           vec4 w = 1. / (1. + vec4(luma(a), luma(b), luma(c), luma(d)));
-          o = (a * w.x + b * w.y + c * w.z + d * w.w) / dot(w, vec4(1.)) * uThr.z;
+          o = (a * w.x + b * w.y + c * w.z + d * w.w) / dot(w, vec4(1.)) * uThr.z * metered();
           float br = max(o.r, max(o.g, o.b)); float soft = clamp(br - uThr.x + uThr.y, 0., 2. * uThr.y); soft = soft * soft / (4. * uThr.y + 1e-4);
           o *= max(soft, br - uThr.x) / max(br, 1e-4);
         } else {
           o = S(vec2(0)) * 4. + S(vec2(-1, -1)) + S(vec2(1, -1)) + S(vec2(-1, 1)) + S(vec2(1, 1)); o /= 8.;
         }
         gl_FragColor = vec4(o, 1.);
-      }`, { tSrc: U(null), uPx: U(new THREE.Vector2()), uFirst: U(0), uThr: U(new THREE.Vector3(1, 0.6, 1)) });
+      }`, { tMeter: this.tMeter, tSrc: U(null), uPx: U(new THREE.Vector2()), uFirst: U(0), uThr: U(new THREE.Vector3(1, 0.6, 1)) });
     this.up = P(`
       uniform sampler2D tSrc; uniform vec2 uPx;
       void main(){ vec2 p = uPx;
@@ -134,7 +146,7 @@ export class Post {
 
     this.vol = P(DEPTH + `
       #define VN ${q.vol || 8}
-      uniform highp sampler2DShadow tShadow; uniform sampler2D tNoise; uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uSunW, uVolC; uniform vec4 uVol; uniform float uTime, uN;
+      uniform highp sampler2DShadow tShadow; uniform sampler2D tNoise; uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uSunW, uVolC; uniform vec4 uVol; uniform float uTime, uN, uCap;
       uniform vec4 uLP[${VOL_LIGHTS}]; uniform vec3 uLC[${VOL_LIGHTS}];
       float lit(vec3 w){ vec4 s = uShadowM * vec4(w, 1.); s.xyz /= s.w;
         if (s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1. || s.z > 1.) return .6;
@@ -159,8 +171,10 @@ export class Post {
           float I = (atan((full - b) / h) - atan(-b / h)) / h;
           acc += uLC[i] * min(I, 3.) * (1. - smoothstep(L.w * .1, L.w * .5, h));
         }
+        // haze adds depth without veiling the scene
+        float hl = luma(acc) * uCap; if (hl > 1e-5) acc *= (hl / (1. + hl / ${HAZE.volCap.toFixed(3)})) / hl;
         gl_FragColor = vec4(acc, 1.);
-      }`, { ...this.common, uN: this.noise, tShadow: U(null), tNoise: G.tNoise, uShadowM: U(new THREE.Matrix4()), uCamW: U(new THREE.Matrix4()), uCamP: U(new THREE.Vector3()),
+      }`, { ...this.common, uCap: U(1), uN: this.noise, tShadow: U(null), tNoise: G.tNoise, uShadowM: U(new THREE.Matrix4()), uCamW: U(new THREE.Matrix4()), uCamP: U(new THREE.Vector3()),
       uSunW: U(new THREE.Vector3(0, 1, 0)), uVolC: U(new THREE.Color()), uVol: U(new THREE.Vector4(0, 50, 0, 0.05)), uTime: G.uTime,
       uLP: U(Array.from({ length: VOL_LIGHTS }, () => new THREE.Vector4())), uLC: U(Array.from({ length: VOL_LIGHTS }, () => new THREE.Color())) });
     this.soft = P(DEPTH + `
@@ -209,9 +223,10 @@ export class Post {
 
     this.g = {
       ...this.common, tSrc: U(this.scene.texture), tBloom: U(null), tAO: U(null), tRays: U(null), tGI: U(null), tVol: U(null), tDof: U(null), tGlow: U(null),
-      uExp: U(1), uBloom: U(0.06), uTime: U(0), uAsp: U(1), uPx: U(new THREE.Vector2()),
+      uExp: U(1), uExp0: U(1), tMeter: this.tMeter, uBloom: U(0.06), uTime: U(0), uAsp: U(1), uPx: U(new THREE.Vector2()),
       uLift: U(new THREE.Vector3()), uGain: U(new THREE.Vector3(1, 1, 1)), uShade: U(new THREE.Vector3(1, 1, 1)), uHigh: U(new THREE.Vector3(1, 1, 1)),
       uLook: U(new THREE.Vector4(1, 1, 0.3, 0.01)),
+      uCurve: U(new THREE.Vector4(0.5, 0, 0.05, 0)), tAround: this.tAround, // contrast pivot, shadow opening, its reach, easing of vivid colour
       uA: U(new THREE.Vector4()), // fade, flash, whiteout, desat
       uB: U(new THREE.Vector4()), // blur, hurt, vignette, dream
       uC: U(new THREE.Vector4()), // dizzy, speed, sepia, iris
@@ -220,10 +235,10 @@ export class Post {
     };
     const defs = {};
     if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.gi) defs.GI = 1; if (q.vol) defs.VOL = 1; if (q.dof) defs.DOF = 1; if (q.post) defs.RICH = 1; if (temporal) defs.PRELIT = 1;
-    this.comp = P(`
+    this.comp = P(MET + (metering ? AROUND : ALONE) + `
       uniform sampler2D tSrc, tBloom, tAO, tRays, tGI, tVol, tDof, tGlow;
-      uniform float uExp, uBloom, uTime, uAsp, uMotion; uniform vec2 uPx;
-      uniform vec3 uLift, uGain, uShade, uHigh, uFadeC, uFlashC; uniform vec4 uLook, uA, uB, uC, uD;
+      uniform float uExp0, uBloom, uTime, uAsp, uMotion; uniform vec2 uPx;
+      uniform vec3 uLift, uGain, uShade, uHigh, uFadeC, uFlashC; uniform vec4 uLook, uCurve, uA, uB, uC, uD;
       vec3 aces(vec3 c){ // Stephen Hill's fit of the ACES RRT and ODT
         c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c;
         vec3 a = c * (c + .0245786) - .000090537, b = c * (.983729 * c + .4329510) + .238081;
@@ -231,7 +246,11 @@ export class Post {
       }
       vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
       vec3 src(vec2 uv){ return safe(texture2D(tSrc, uv).rgb); }
+      // contrast about a pivot; black stays black and white stays white
+      vec3 curve(vec3 c){ float p = uCurve.x; vec3 k = vec3(uLook.y); c = sat3(c);
+        return mix(p * pow(c / p, k), 1. - (1. - p) * pow((1. - c) / (1. - p), k), step(p, c)); }
       void main(){
+        float uExp = uExp0 * metered();
         vec2 uv = vUv, cc = uv - .5; float r2 = dot(cc, cc);
         float dream = uB.w, dizzy = uC.x;
         if (dream > .001) uv += vec2(sin(uv.y * 9. + uTime * 1.3), cos(uv.x * 8. + uTime * 1.1)) * .004 * dream * uMotion * (.4 + r2 * 4.);
@@ -263,6 +282,7 @@ export class Post {
         #endif
         #endif
         c *= uExp;
+        if (uCurve.y > 0.) { float j = judged(luma(c), uv, uExp), q = j / uCurve.z; c *= 1. + uCurve.y * smoothstep(0., ${glf(GRADE.toeFloor)}, j) / (1. + q * q); }
         #ifdef BLOOM
         vec3 bl = texture2D(tBloom, uv).rgb;
         c += bl * uBloom * (1. + uD.x * 3. + dream);
@@ -273,7 +293,8 @@ export class Post {
         // grade
         float L = luma(c);
         c *= mix(uShade, uHigh, smoothstep(.02, 1., L)) * uGain;
-        c = max(mix(vec3(luma(c)), c, uLook.x * (1. - sat(uA.w))), 0.);
+        float top = max(c.r, max(c.g, c.b)), vivid = (top - min(c.r, min(c.g, c.b))) / max(top, 1e-4);
+        c = max(mix(vec3(luma(c)), c, uLook.x * (1. - uCurve.w * smoothstep(${glf(GRADE.calmFrom)}, 1., vivid)) * (1. - sat(uA.w))), 0.);
         if (dream > .001) { float e = smoothstep(.05, .45, r2); c = mix(c, c * vec3(1.08, .98, 1.15) + vec3(.10, .07, .14), sat(dream) * (.25 + e * .75)); }
         c = aces(c * 1.15);
         if (uC.z > .001) { float l = luma(c); c = mix(c, sat3(vec3(l * 1.18, l * .98, l * .72) + vec3(.02, .01, 0.)), sat(uC.z)); }
@@ -284,7 +305,7 @@ export class Post {
         if (uC.y > .001) { float a = atan(cc.y, cc.x); c += step(.93, hash12(vec2(floor(a * 60.), floor(uTime * 20.)))) * smoothstep(.1, .4, r2) * uC.y * .3; }
         #endif
         c = toSRGB(c);
-        c = sat3((c - .5) * uLook.y + .5);
+        c = curve(c);
         c = uLift + c * (1. - uLift);
         c += (hash12(gl_FragCoord.xy + fract(uTime) * 311.) - .5) * (uLook.w + 1. / 255.);
         if (uC.w > .001) { float R = (1. - sat(uC.w)) * length(vec2(uAsp, 1.)) * .5; float d = length(cc * vec2(uAsp, 1.)); c *= 1. - smoothstep(R - .01, R + .005, d) ; if (uC.w >= .999) c = vec3(0.); }
@@ -298,9 +319,10 @@ export class Post {
     this.taa = null;
     if (temporal) {
       this.taa = createTAA({ r: renderer, P, draw: this.draw, hdr, common: this.common, taps: o.blur === false ? 0 : q.mblur || 0 });
-      this.pre = P(`
-        uniform sampler2D tSrc, tAO, tRays, tGI, tVol, tOpaque; uniform float uExp, uReact;
+      this.pre = P(MET + `
+        uniform sampler2D tSrc, tAO, tRays, tGI, tVol, tOpaque; uniform float uExp0, uReact;
         void main(){
+          float uExp = uExp0 * metered();
           vec2 uv = vUv; ivec2 px = ivec2(gl_FragCoord.xy);
           vec4 raw = texelFetch(tSrc, px, 0); vec3 c = safe(raw.rgb);
           float mask = raw.a > .75 || raw.a < .1 ? 0. : raw.a > .375 ? -1. : -.5;
@@ -324,7 +346,7 @@ export class Post {
         c += texture2D(tRays, uv).rgb;
         #endif
           gl_FragColor = vec4(c, mask);
-        }`, { tSrc: U(this.scene.texture), tAO: this.g.tAO, tRays: this.g.tRays, tGI: this.g.tGI, tVol: this.g.tVol, uExp: this.g.uExp, tOpaque: U(null), uReact: U(0) }, { defines: { ...defs } });
+        }`, { tSrc: U(this.scene.texture), tAO: this.g.tAO, tRays: this.g.tRays, tGI: this.g.tGI, tVol: this.g.tVol, uExp0: this.g.uExp0, tMeter: this.tMeter, tOpaque: U(null), uReact: U(0) }, { defines: { ...defs } });
     }
 
     this.fxaa = P(`
@@ -383,6 +405,13 @@ export class Post {
       if (f.rays[2] > 0.001) this.draw(this.rays, this.rayRT); else { r.setRenderTarget(this.rayRT); r.setClearColor(0, 1); r.clear(); }
       g.tRays.value = this.rayRT.texture;
     }
+    g.uExp0.value = g.uExp.value;
+    if (this.meter) {
+      const M = f.meter;
+      if (M && !(taa && taa.still > 0 && !this.meter.fresh)) this.meter.run(this.scene.texture, M);
+      else if (!M) { this.meter.run(this.scene.texture, { m: { target: 1, adapt: 0, ev: 0 }, lim: [0, 0], exposure: 1, dt: 0, jump: 1, aspect: 1 }); this.meter.fresh = true; }
+      this.tMeter.value = this.meter.texture;
+    }
     let src = this.scene;
     if (taa) {
       const u = this.pre.uniforms, op = taa.opaqueTex;
@@ -412,5 +441,5 @@ export class Post {
     if (taa) taa.finish(this.ldr.texture, f.sharpen ?? 1); else this.draw(this.fxaa, null);
   }
 
-  dispose() { this.taa?.dispose(); for (const t of this.targets) t.dispose(); this.scene.depthTexture.dispose(); for (const m of this.mats) m.dispose(); }
+  dispose() { this.taa?.dispose(); this.meter?.dispose(); for (const t of this.targets) t.dispose(); this.scene.depthTexture.dispose(); for (const m of this.mats) m.dispose(); }
 }

@@ -15,6 +15,7 @@ import { createShotLight } from './shotlight.js';
 import { FOG, COMMON } from './glsl.js';
 import { createVelocity } from './velocity.js';
 import { TAA, shutterFor, splitSize } from './tuning.js';
+import { EXPOSE, meterFor, limitsFor, gradeFor, held, fitHaze, hazeKept } from './exposure.js';
 
 export { TIERS };
 export const LOOKS = Object.keys(LOOK_DEFS);
@@ -81,21 +82,24 @@ export async function createRenderer(canvas, o = {}) {
     const ex = 1 / Math.sqrt(L.exposure);
     G.uRimC.value.setRGB(...L.rim).multiplyScalar(L.rimK * 0.55 * ex);
     G.uFill.value.setRGB(L.sun[0] * 0.5 + 0.5, L.sun[1] * 0.5 + 0.5, L.sun[2] * 0.5 + 0.5).lerp(tmpC.setRGB(...L.amb).multiplyScalar(1 / Math.max(0.2, ...L.amb)), 0.35).multiplyScalar(L.fill * 0.55 * ex);
-    G.uFogC.value.setRGB(...L.fog).multiplyScalar(L.flat ? 1 : L.interior > 0.5 ? 1 : L.skyK * 0.95);
-    G.uFogS.value.setRGB(...L.glow).multiplyScalar(L.fogSun * 0.4 * Math.min(1, L.power / 2.5));
-    G.uFogP.value.set(L.fogD, Math.max(1e-4, L.fogFall), L.fogY + groundY * (1 - (L.fogAbs || 0)), L.fogMax); G.uFogStart.value = L.fogStart;
+    const fk = L.flat || L.interior > 0.5 ? 1 : L.skyK * 0.95;
+    const kept = flags.nohaze ? 1 : hazeKept(L, R.lookEnv);
+    haze = fitHaze({ ...L, fog: L.fog.map(v => v * fk) }, kept); haze.kept = kept; R.haze = haze; G.uMist.value.set(haze.mist, haze.mistLevel, haze.air);
+    G.uFogC.value.setRGB(...L.fog).multiplyScalar(fk * haze.gain);
+    G.uFogS.value.setRGB(...L.glow).multiplyScalar(L.fogSun * 0.4 * Math.min(1, L.power / 2.5) * haze.glow);
+    G.uFogP.value.set(haze.density, Math.max(1e-4, L.fogFall), L.fogY + groundY * (1 - (L.fogAbs || 0)), haze.max); G.uFogStart.value = haze.start;
     G.uAge.value.set(L.age, L.moss, L.dust, L.soot); G.uWet.value = L.interior > 0.5 && !R.lookEnv?.wet ? L.wet * 0.5 : L.wet;
     G.uWind.value.set(L.windDir[0], L.windDir[1], L.wind, 0); G.uLeaf.value.setRGB(...L.leaf); G.uAutumn.value = L.autumn || 0;
     R.wind = G.uWind.value; R.exposure = L.exposure;
     sky.apply(L);
     const g = post.g;
-    g.uBloom.value = L.bloom; g.uLook.value.set(L.sat, L.con, L.vig, L.grain);
-    g.uShade.value.set(...L.shade); g.uHigh.value.set(...L.high); g.uLift.value.set(...L.lift); g.uGain.value.set(...L.gain);
+    g.uBloom.value = L.bloom; g.uLook.value.set(L.sat * L.fitSat, L.con, L.vig, L.grain);
+    g.uShade.value.set(...L.shade); g.uHigh.value.set(...L.high); g.uLift.value.set(...L.lift); g.uGain.value.set(L.gain[0] * L.fitBal[0], L.gain[1] * L.fitBal[1], L.gain[2] * L.fitBal[2]);
     post.ao.uniforms.uK.value = L.ao; post.gi.uniforms.uGain.value = 0.9 * L.gi;
     const far = L.far || 2500, near = L.near || 0.1;
     if (camera.far !== far || camera.near !== near) { camera.far = far; camera.near = near; camera.updateProjectionMatrix(); }
   }
-  const lightDir = new THREE.Vector3(0, 1, 0), tmpC = new THREE.Color(); let sunBase = 1, probeKey = '';
+  const lightDir = new THREE.Vector3(0, 1, 0), tmpC = new THREE.Color(); let sunBase = 1, probeKey = '', haze = { vol: 1, lamps: 1, air: 1, mist: 1, kept: 1 };
   function bakeProbe(L) {
     const key = [L.id, L.probe, L.ambient, L.amb, L.ambGround, L.dir.map(v => v.toFixed(2)), L.zenith, L.backdrop].join('|');
     if (key === probeKey && scene.environment) return Promise.resolve();
@@ -235,7 +239,7 @@ export async function createRenderer(canvas, o = {}) {
       const taa = !!q.taa && floatOK && !flags.notaa && R.taaOn !== false;
       if (!taa) q.taa = q.mblur = 0;
       setShadeQuality({ ...q, taa }); Mat.setupKit(q, renderer, scene); rig?.dispose(); if (!first) { Mat.touchAll(); refreshAll(); }
-      post?.dispose(); post = new Post(renderer, q, floatOK, { taa, blur: !flags.noblur }); R.post = post;
+      post?.dispose(); post = new Post(renderer, q, floatOK, { taa, blur: !flags.noblur, meter: !flags.nometer }); R.post = post;
       velocity.dispose(); G.uTaa.value.set(0, 0, 0, 0);
       if (post.taa) { post.taa.velocity = velocity; velocity.skinOnly = q.taa < 2; velocity.budget = q.taa < 2 ? 24 : TAA.velDraws; }
       sky.setQuality(q);
@@ -325,7 +329,7 @@ export async function createRenderer(canvas, o = {}) {
       gov.grace = Math.max(gov.grace, 1.5);
     },
     clearSet(root) {
-      R.building = false; Mat.kitPhase(false, true); rig.clear(); velocity.clear(); post.taa?.reset(); for (const f of setHooks) f('clear', R.def, root);
+      R.building = false; Mat.kitPhase(false, true); rig.clear(); velocity.clear(); post.taa?.reset(); if (post.meter) post.meter.fresh = true; cineNew = true; for (const f of setHooks) f('clear', R.def, root);
       root?.removeFromParent();
       for (const L of [...lights]) L.remove();
       for (const t of [...things]) t.remove();
@@ -347,7 +351,7 @@ export async function createRenderer(canvas, o = {}) {
       const instant = !(dur > 0) || !cur;
       if (!instant && to && to.id === L.id && JSON.stringify(to) === JSON.stringify(L)) return;
       from = cur; to = L;
-      if (instant) { if (cur && cur.id !== L.id) post.taa?.reset(); blendT = 1; blendDur = 0; R.look = null; apply(L); } else { blendT = 0; blendDur = dur; R.look = null; }
+      if (instant) { if (cur && cur.id !== L.id) { post.taa?.reset(); if (post.meter) post.meter.fresh = true; } blendT = 1; blendDur = 0; R.look = null; apply(L); } else { blendT = 0; blendDur = dur; R.look = null; }
       return bakeProbe(L);
     },
 
@@ -355,6 +359,8 @@ export async function createRenderer(canvas, o = {}) {
     // shotLight(desc) lights the subjects of staged shots for the rest of the beat; null clears. See README.md.
     shotLight: d => rig.set(d),
     get shotInfo() { return rig.info; },
+    // What the exposure meter chose: { ev, level, high }. Stalls the GPU, so only for tools.
+    meterInfo: () => (post.meter ? { settings: { ...mf.m }, lim: [...mf.lim], ...post.meter.read(renderer) } : null),
     // flashLight(pos, color, intensity, range, life) or flashLight({pos, color, intensity, range, life|dur})
     flashLight(pos, color = '#ffd9a0', intensity = 30, range = 14, life = 0.25) {
       if (pos && !Array.isArray(pos) && !pos.isVector3 && !pos.isObject3D) ({ pos, color = '#ffd9a0', intensity = 30, range = 14, life = pos.dur ?? 0.25 } = pos);
@@ -522,10 +528,38 @@ export async function createRenderer(canvas, o = {}) {
   }
 
   const pf = { focus: 6, aperture: 0, rays: [0, 0, 0] };
+  const mf = { m: {}, lim: [0, 0], exposure: 1, dt: 0, jump: 0, subject: null, aspect: 1, hold: 1, around: false }, subj = [0, 0, 0, 0], camWas = new THREE.Vector3(1e9, 0, 0), gr = {};
+  let cineK = 0, cineNew = true, seenT = -1, settleT = 0;
+  function meterFeed(L, f, g) {
+    const dt = Math.max(0, f.rdt ?? f.dt ?? 0), cut = !!f.cut || camWas.distanceTo(camera.position) > TAA.jumpM, script = f.post?.exposure || 0;
+    camWas.copy(camera.position);
+    // captures take the metered value outright at cuts, after seeks and for stills, so they repeat exactly
+    const still = post.taa ? post.taa.still : -1;
+    if (R.capture) { const gap = R.time - seenT - dt; settleT = cut || cineNew || gap > 0.1 || gap < -0.1 ? EXPOSE.settleSec : Math.max(0, settleT - dt); seenT = R.time; }
+    const snap = R.capture && (cut || still === 0 || (still < 0 && (dt === 0 || settleT > 0)) || !!f.snap);
+    const cine = (f.cine ?? !!f.g?.cine) ? 1 : 0;
+    cineK = cut || snap || cineNew ? cine : cineK + (cine - cineK) * (1 - Math.exp(-dt / EXPOSE.cineSec)); cineNew = false;
+    gradeFor(L, cineK, script, gr);
+    g.uCurve.value.set(gr.pivot, gr.gain, gr.reach, gr.calm);
+    if (!post.meter) return;
+    meterFor(L, undefined, mf.m); limitsFor(mf.m, cineK, mf.lim);
+    mf.exposure = L.exposure * 2 ** L.fitEv; mf.dt = dt; mf.jump = snap ? 1 : cut ? EXPOSE.cutShare : 0; mf.aspect = camera.aspect;
+    mf.hold = held(script); mf.around = gr.gain > 0;
+    mf.subject = null;
+    const at = rig.info.on && rig.state.subs[0];
+    if (at) {
+      tmp.copy(at.p).project(camera);
+      if (tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 1) {
+        const r = (0.3 * at.size) / Math.max(0.3, at.p.distanceTo(camera.position)) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+        subj[0] = tmp.x * 0.5 + 0.5; subj[1] = tmp.y * 0.5 + 0.5; subj[2] = Math.min(0.6, Math.max(0.08, r * 1.5)); subj[3] = EXPOSE.subject * rig.info.strength; mf.subject = subj;
+      }
+    }
+    pf.meter = mf;
+  }
   function feed(L, f) {
     const g = post.g, P = f.post || {}, S = R.settings, mo = S.motion ?? 1;
     const lit = sun.castShadow && sun.shadow.intensity > 0 && sunBase > 0.05;
-    g.uExp.value = L.exposure * 2 ** (P.exposure || 0) * (1 + bolt * 0.3);
+    g.uExp.value = L.exposure * 2 ** (L.fitEv + (P.exposure || 0)) * (1 + bolt * 0.3);
     g.uTime.value = f.realTime ?? R.time; g.uMotion.value = mo;
     g.uA.value.set(P.fade || 0, P.flash || 0, P.whiteout || 0, P.desat || 0);
     g.uB.value.set(P.blur || 0, P.hurt || 0, P.vignette || 0, Math.max(P.dream || 0, L.dream));
@@ -533,16 +567,17 @@ export async function createRenderer(canvas, o = {}) {
     g.uD.value.set(P.glow || 0, P.bars || 0, L.soft, 0);
     setV(g.uFadeC.value, P.fadeColor, 0); setV(g.uFlashC.value, P.flashColor, 1);
     pf.focus = f.focus || 6; pf.aperture = Math.max(0, f.aperture || 0);
+    meterFeed(L, f, g);
     if (post.aoRT) { tmp.copy(lightDir).transformDirection(camera.matrixWorldInverse); post.ao.uniforms.uL.value.set(tmp.x, tmp.y, tmp.z, lit ? L.contact * Math.min(1, sunBase / 1.5) : 0); }
     if (post.volRT) {
       const u = post.vol.uniforms, map = lit && sun.shadow.map?.depthTexture;
       const inside = L.interior > 0.5;
-      u.uVol.value.set(map ? L.vol * (inside ? 0.003 : 0.0012 + Math.min(0.003, L.fogD * 0.2)) : 0, Math.min(70, sun.shadow.camera.right * 2.2), groundY, inside ? 0.02 : 0.06);
-      u.tShadow.value = map || null; if (map) u.uShadowM.value.copy(sun.shadow.matrix);
+      u.uVol.value.set(map ? L.vol * haze.vol * (inside ? 0.003 : 0.0012 + Math.min(0.003, L.fogD * 0.2)) : 0, Math.min(70, sun.shadow.camera.right * 2.2), groundY, inside ? 0.02 : 0.06);
+      u.uCap.value = L.exposure * 2 ** L.fitEv * (1 - haze.kept); u.tShadow.value = map || null; if (map) u.uShadowM.value.copy(sun.shadow.matrix);
       u.uSunW.value.copy(lightDir); u.uVolC.value.copy(sun.color).multiplyScalar(Math.min(3.5, sun.intensity));
       for (let i = 0; i < VOL_LIGHTS; i++) {
         const l = active[i];
-        if (l && !l.isSpotLight) { u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); const c = G.uLC.value[i]; u.uLC.value[i].setRGB(Math.min(c.x, 80), Math.min(c.y, 80), Math.min(c.z, 80)).multiplyScalar(0.0006 * L.lampGlow * (l.glow ?? 1)); }
+        if (l && !l.isSpotLight) { u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); const c = G.uLC.value[i]; u.uLC.value[i].setRGB(Math.min(c.x, 80), Math.min(c.y, 80), Math.min(c.z, 80)).multiplyScalar(0.0006 * L.lampGlow * haze.lamps * (l.glow ?? 1)); }
         else u.uLP.value[i].w = 0;
       }
     }

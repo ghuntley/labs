@@ -15,6 +15,7 @@ export const GREY = solid(128, 128, 128), FLATN = solid(128, 128, 255), WHITE = 
 export const G = {
   uTime: U(0), uWind: U(new THREE.Vector4(0.8, 0.6, 1, 0)), uSunD: U(new THREE.Vector3(0, 1, 0)), uSunC: U(new THREE.Color(1, 1, 1)),
   uFogC: U(new THREE.Color()), uFogS: U(new THREE.Color()), uFogP: U(new THREE.Vector4(0.002, 0.01, 0, 0.95)), uFogStart: U(0),
+  uMist: U(new THREE.Vector3(1, 1, 1)), // fitted strength and brightness of mist banks, and of backdrop haze
   uAmb: U(new THREE.Color(0.3, 0.3, 0.35)), uAmbG: U(new THREE.Color(0.1, 0.1, 0.1)), uBounce: U(new THREE.Color()), uRimC: U(new THREE.Color()), uFill: U(new THREE.Color()),
   uEnvK: U(new THREE.Vector4(1, 0, 0, 0)), // x: ibl diffuse share, y: ground height, z: cloud shadow, w: window glow
   uAge: U(new THREE.Vector4(0.5, 0, 0, 0)), // weathering, moss, dust, soot

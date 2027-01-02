@@ -3,13 +3,15 @@ import * as THREE from '../vendor/three.module.min.js';
 
 // Facing modes
 export const FACE = 0, STRETCH = 1, FLAT = 2, AXIS = 3, UPRIGHT = 4;
+// Shapes drawn in the shader instead of read from the atlas, so they stay crisp at any size.
+export const WAVE = 1, GUST = 2, PRESSURE = 3;
 
 const BLEND = { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 
 const VERT = `
 attribute vec3 iP; attribute vec4 iC; attribute vec4 iS; attribute vec4 iV; attribute vec4 iX; attribute vec2 iG;
 uniform vec3 uLit, uSunL, uSunD; uniform float uGain; uniform int uLN; uniform vec4 uLP[16]; uniform vec4 uLC[16];
-varying vec2 vUv; varying vec4 vC; varying vec4 vX; varying vec3 vW; varying vec2 vG;
+varying vec2 vUv; varying vec4 vC; varying vec4 vX; varying vec3 vW; varying vec2 vG; varying vec2 vQ;
 void main(){
   vec2 q = position.xy; vC = iC; vX = iX;
   float mode = iV.w, c = cos(iS.y), s = sin(iS.y);
@@ -30,6 +32,8 @@ void main(){
   vec3 w = iP + off;
   float cell = iS.z; vec2 g = vec2(mod(cell, 8.), floor(cell / 8. + .001));
   vUv = (g + clamp(vec2(q.x, -q.y) * .5 + .5, .02, .98)) / 8.;
+  vQ = vec2(size, iS.z);
+  if (iX.w < -.5) vUv = q;
   vW = w;
   vG = vec2(w.y - iG.y, 1. / max(size * .6, .05));
   // light per corner: sky, sun wrapping round the puff, and nearby lamps
@@ -55,11 +59,47 @@ void main(){
 export function particleMaterial(R, atlas) {
   const U = R.uniforms;
   return new THREE.ShaderMaterial({
-    uniforms: { tA: { value: atlas }, ...R.fogUniforms(), uLN: U.uLN, uLP: U.uLP, uLC: U.uLC, uLit: { value: new THREE.Color(1, 1, 1) }, uSunL: { value: new THREE.Color(0, 0, 0) }, uGain: { value: 1 } },
+    uniforms: { tA: { value: atlas }, tNoise: U.tNoise, ...R.fogUniforms(), uLN: U.uLN, uLP: U.uLP, uLC: U.uLC, uLit: { value: new THREE.Color(1, 1, 1) }, uSunL: { value: new THREE.Color(0, 0, 0) }, uGain: { value: 1 } },
     vertexShader: VERT,
     fragmentShader: R.glsl.COMMON + R.glsl.FOG + `
-      uniform sampler2D tA; varying vec2 vUv; varying vec4 vC; varying vec4 vX; varying vec3 vW; varying vec2 vG;
+      uniform sampler2D tA, tNoise; varying vec2 vUv; varying vec4 vC; varying vec4 vX; varying vec3 vW; varying vec2 vG; varying vec2 vQ;
+      // A spreading front. Returns (shade, alpha). Widths are in metres, so a wide wave stays a thin line.
+      vec2 wave(float kind, vec2 q, float R, float seed, float age, float px){
+        float d = length(q); if (d > 1.) return vec2(0.);
+        vec2 dir = q / max(d, 1e-4);
+        float n1 = texture2D(tNoise, dir * .23 + seed * .37).r, n2 = texture2D(tNoise, dir * .9 + seed * .71 + .3).g;
+        if (kind < 1.5) { // thin broken front with a short tail
+          float front = .93 - (n1 - .5) * .06;
+          float m = (front - d) * R, w = max(min(.07 + R * .025, .22), px * 1.5), tail = min(.3 + R * .15, 1.1);
+          float line = smoothstep(-w, 0., m) * (1. - smoothstep(0., w * 1.8, m));
+          float back = m > 0. ? exp(-m / tail) * .4 : 0.;
+          float gap = mix(.35, 1., smoothstep(.3, .65, n1 * .6 + n2 * .5)) * smoothstep(age * .7 - .3, age * .7 + .1, n2 * .6 + n1 * .5);
+          return vec2(1., (line + back * (.5 + n2)) * gap);
+        }
+        if (kind < 2.5) { // dust swept outward in streaks
+          float front = .9 - (n1 - .5) * .25 - (n2 - .5) * .08;
+          float m = (front - d) * R, tail = min(.6 + R * .35, 2.6);
+          float body = smoothstep(-.15 - R * .03, .25, m) * exp(-max(m, 0.) / tail);
+          float st = texture2D(tNoise, dir * 1.7 + seed + d * R * .02).g, st2 = texture2D(tNoise, q * R * .11 + seed * .13).r;
+          float a = body * smoothstep(.25 + age * .35, .75, st * .5 + st2 * .6 + body * .35);
+          return vec2(.75 + .35 * st2, a);
+        }
+        // a soft arc of pressed air
+        float front = .86 - (n1 - .5) * .12;
+        float m = (front - d) * R, w = max(.06 + R * .07, px * 2.);
+        float a = exp(-m * m / (w * w * (m > 0. ? 6. : 1.)));
+        return vec2(1., a * mix(.3, 1., smoothstep(.3 + age * .2, .7 + age * .1, n1 * .7 + n2 * .45)));
+      }
       void main(){
+        float px = fwidth(length(vUv)) * vQ.x;
+        if (vX.w < -.5) {
+          vec2 wv = wave(-vX.w, vUv, vQ.x, vQ.y, vX.z, px);
+          float a = sat(wv.y) * vC.a; if (a < .004) discard;
+          vec3 c = vC.rgb * wv.x; float f = fogAmt(vW);
+          vec3 solid = mix(c, fogCol(normalize(vW - cameraPosition)), f);
+          gl_FragColor = vec4(mix(solid, c * (1. - f * .7), vX.x) * a, a * (1. - vX.x));
+          return;
+        }
         vec4 t = texture2D(tA, vUv);
         float a = t.a * vC.a;
         // erosion dissolves smoke and fire as they age
@@ -97,7 +137,7 @@ export class P {
     this.r = this.g = this.b = 1; this.r1 = this.g1 = this.b1 = -1; this.a = 1; this.add = 0; this.lit = 0; this.ero = 0; this.fire = 0;
     this.grav = 0; this.drag = 0; this.fin = 0.08; this.fout = 0.5; this.floor = -1e9; this.bounce = 0; this.wind = 0; this.turb = 0; this.seed = 0;
     this.ax = 0; this.ay = 1; this.az = 0; this.pop = 0; this.fn = null; this.flip = 0; this.att = null; this.stick = false; this.d = 0; this.keep = false;
-    this.pull = 0; this.soft = -1e9; this.lin = false; this.onLand = null; this.flick = 0;
+    this.wave = 0; this.pull = 0; this.soft = -1e9; this.lin = false; this.onLand = null; this.flick = 0;
     return this;
   }
   // chainable setters keep recipes short
@@ -182,6 +222,7 @@ export class Particles {
     if (p.mode === STRETCH) { V[i4] = p.vx; V[i4 + 1] = p.vy; V[i4 + 2] = p.vz; } else { V[i4] = p.ax; V[i4 + 1] = p.ay; V[i4 + 2] = p.az; }
     V[i4 + 3] = p.mode;
     X[i4] = p.add; X[i4 + 1] = p.lit; X[i4 + 2] = p.ero * k; X[i4 + 3] = p.fire ? p.fire * (1 - k * 0.6) : 0;
+    if (p.wave) { X[i4 + 2] = k; X[i4 + 3] = -p.wave; Sx[i4 + 2] = p.seed; }
     Gx[i2] = p.pull; Gx[i2 + 1] = p.mode === FLAT ? -1e5 : Math.max(p.soft, -1e5);
   }
 

@@ -128,11 +128,12 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 | `interior` | Indoor looks are interiors already. An outdoor look (say `night`) used in a set marked `interior` keeps its sky. `false` turns an indoor look's backdrop off. |
 | `sun` | `false` or `{ dir:[x,y,z]` (toward the sun) or `el, az` in degrees, `color, intensity, shadow` (0..1 or false), `shadowRange, disc }` |
 | `sky` | `'#rrggbb'` flat colour, `false`, a probe name, or `{ zenith, horizon, ground, glow, glowK, intensity, clouds, cloudLit, cloudDark, stars, moon, disc, discSize, probe, visible }` |
-| `fog` | density number, `false`, or `{ color, density, falloff, height, max, sun, start }`. `height` is the world height where fog is densest; it defaults to `groundY`. |
+| `fog` | density number, `false`, or `{ color, density, falloff, height, max, sun, start, exact }`. `height` is the world height where fog is densest; it defaults to `groundY`. `exact: true` keeps fog and haze as authored. |
 | `ambient` | number or `{ intensity, color, ground }` |
 | `wind` | strength number (1 is a breeze, 3 a storm), `[x, z]` vector, or `{ strength, dir }` |
 | `rim` | number or `{ intensity, color }` |
-| `grade` | `{ exposure, bloom, saturation, contrast, vignette, grain, shadows:[r,g,b], highlights:[r,g,b], lift, gain }` (also accepted at top level) |
+| `grade` | `{ exposure, bloom, saturation, contrast, vignette, grain, shadows:[r,g,b], highlights:[r,g,b], lift, gain, toe, calm, autoExposure }` (also accepted at top level) |
+| `autoExposure`, `haze` | See Exposure, grade and haze. |
 | weather and mood | `wet wind clouds stars lightning gale waves volumetrics rays bounce fill lamps lampGlow windows dream sepia soft ao gi contact cloudShadow` |
 | ageing | `age moss dust soot` (0..1) applied to every library surface |
 | `autumn` / `leaf` | 0..1 autumn shift, or an `[r,g,b]` multiplier for foliage |
@@ -144,6 +145,20 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 `gale: 0..1` (1 in `storm`) brings a heavy cloud deck down to the horizon and turns the sea slate-coloured. `waves` above 1.3 adds whitecaps and wind-drawn foam to the sea.
 
 Indoor looks let part of the key light through ceilings (`sun.shadow` 0.6) so closed rooms keep their form. Set `sun: { shadow: 1 }` when real window openings should shape the light.
+
+## Exposure, grade and haze
+
+Each look carries a grade fitted to measured frames of the film (`FIT` in `exposure.js`): a small exposure correction, a white balance, how far deep shadows open and how far very vivid colour is eased. It applies on top of what a set authors, so existing `env` values keep their meaning.
+
+On `low` and up the renderer meters the frame on the GPU and eases exposure part of the way toward the look's target, inside limits of about one stop per look. The middle of the frame and the subject of a staged shot count for more, and bright highlights hold back any opening up. Cutscenes may go darker and open up less than play. Darkening through `g.grade({ exposure })` is left alone. Under `?trailer=1` the meter settles at once on cuts, seeks and stills.
+
+- `autoExposure: false` turns metering off for a set. A number sets its strength (0..1, default 0.65). `{ strength, target, down, up, ev }` sets the target level, the limits in stops and a fixed offset in stops.
+- `toe` (0..1) opens deep shadows before tone mapping. `calm` (0..1) eases strongly saturated colour. `contrast` turns about the look's middle grey and never clips to black.
+- `R.meterInfo()` returns `{ ev, level, high, lim, settings }` or null. It stalls the GPU, so keep it for tools.
+
+Heavy fog is thinned, the air just in front of the lens stays clear, and very bright fog, volumetric haze, mist banks and backdrop haze are held back. `dream`, `memory`, `magic` and `neutral` keep theirs, and storms keep half. `fog: { exact: true }` or `haze: 1` keeps everything as authored; `haze` between 0 and 1 blends.
+
+`?gfx=nometer` and `?gfx=nohaze` switch these off for comparison.
 
 ## Lights
 

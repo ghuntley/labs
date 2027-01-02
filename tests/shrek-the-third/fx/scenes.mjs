@@ -59,6 +59,22 @@ export const scenes = {
     await stage(C, H, { look: 'day', build: yard('flagstone') });
     return [{ cam: [0, 6, 5, 0, 0, 0], t: 0.5, run: (g, C2) => C2.V.fx.list.decals.forEach((kind, i) => C2.V.fx.decal({ kind, pos: [((i % 5) - 2) * 2, 0, ((i / 5) | 0) * 2 - 2], size: 1.6 })) }];
   },
+  // Combat effects at the sizes brawls use, by day and at night.
+  brawl: async (C, H) => {
+    await stage(C, H, { look: 'day', build: yard(), floorMat: 'stone', cast: ['shrek', 'fiona'], run: g => { g.spawn('shrek', [0, 0, 0, 0.4]); g.spawn('fiona', [2.2, 0, -0.5, -1.2]); } });
+    const cam = [0, 4.5, 10, 0, 0.8, 0], out = [];
+    const fx = (C2, n, o) => C2.V.fx.spawn(n, o);
+    const list = {
+      wave: C2 => fx(C2, 'shockwave', { pos: [0, 0, 0], radius: 6, scale: 1.6 }),
+      crack: C2 => fx(C2, 'ground_crack', { pos: [0, 0, 0], radius: 5, scale: 1.6 }),
+      hits: C2 => { for (let i = 0; i < 4; i++) fx(C2, 'hit_heavy', { pos: [1.5 + (i % 2), 1.2, -1 + i * 0.6], dir: [1, 0, 0], scale: 0.75 }); },
+      roar: C2 => fx(C2, 'roar', { pos: [-3, 1.9, 0], dir: [1, 0, 0], radius: 9, scale: 1.6 }),
+      magic: C2 => fx(C2, 'magic_burst', { pos: [0, 1.2, 0], radius: 6, scale: 1.6 }),
+    };
+    for (const look of ['day', 'stage-night']) for (const n in list) for (const t of n === 'wave' ? [0.12, 0.3] : [n === 'roar' ? 0.5 : n === 'hits' ? 0.1 : 0.25])
+      out.push({ name: `${n}-${look}-${t}`, cam, t, run: (g, C2) => { C2.V.fx.clear(); g.look(look); list[n](C2); } });
+    return out;
+  },
   actor: async (C, H) => {
     await stage(C, H, { look: 'day', build: yard(), cast: ['shrek', 'fiona', 'donkey'], run: g => { g.spawn('shrek', [-2.5, 0, 0, 0.5]); g.spawn('fiona', [0, 0, 0, 0]); g.spawn('donkey', [2.5, 0, 0, -0.5]); } });
     return [{ cam: [0, 2, 8, 0, 1.4, 0], t: 0.7, run: g => { g.fx('ko_stars', { actor: 'shrek' }); g.fx('hearts', { at: 'fiona' }); g.fx('idea', { actor: 'donkey' }); g.emit('magic_aura', { actor: 'fiona' }); } }];

@@ -23,7 +23,7 @@ try {
     const sharp = x => { let d = 0, n = 0; for (let j = 10; j < Hh - 10; j++) for (let i = 10; i < W - 10; i++) { const k = (j * W + i) * 4 + 1; d += Math.abs(x[k] - x[k + 4]) + Math.abs(x[k] - x[k + W * 4]); n++; } return d / n; };
     const note = (k, v) => (info[k] = +v.toFixed(2));
 
-    await H.stage(C, { look: 'day', floor: null, env: { sun: { el: 40, az: 20 }, exposure: 2.2, grain: 0, cloudShadow: 0, fog: false, volumetrics: 0, rays: 0, wind: 0 }, build() {} });
+    await H.stage(C, { look: 'day', floor: null, env: { sun: { el: 40, az: 20 }, exposure: 2.2, autoExposure: false, grain: 0, cloudShadow: 0, fog: false, volumetrics: 0, rays: 0, wind: 0 }, build() {} });
     await R.loadMaterials(['brick', 'cobble']);
     const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = true; V.root.add(m); return m; };
     add(new T.BoxGeometry(60, 30, 0.5), R.material('brick'), 0, 5, -6);
