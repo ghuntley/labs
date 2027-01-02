@@ -1,0 +1,296 @@
+351 fear,grave
+352 weary
+joff|weary|What can you do, soldier?|exhausted, faint
+goto|weary|I am an engineer. And I have lived in this jungle for six months.|weary but steady
+joff|curious|Six months in the jungle? That, I can use.|intrigued, hopeful
+353 weary
+jcorp|urgent|You must carry my message home. Promise me!|weak and pleading
+354 grave
+355 sad
+goto|sad|I never even learned the boy's name.|quiet sorrow
+356 calm
+357 wry
+julieta|firm|We need coffee, Bobby. Go and fetch some.|brisk and blunt
+358 tender,sad
+julieta|curious|Who is she, in this photograph?|guarded curiosity
+shaftoe|sad|She's in Manila. If she's still alive.|sad, heavy
+359 sad,surprise
+360 wry
+doug|firm|You want to dive, you write me a dive plan first.|stern, no-nonsense
+randy|weary|An hour of work, and my tables were in feet.|exasperated, groaning
+361 wonder
+362 curious
+363 curious
+doug|curious|Waterhouse. Does the name von Hacklheber mean anything to your family?|probing, careful
+364 awe
+randy|whisper|Waterhouse. And underneath it, Lavender Rose.|awed whisper
+365 weary
+366 cold
+amajor|cold|Let's be frank. You were sent here to keep Churchill happy.|cold, condescending
+lawrence|wry|Thank you for boiling it down so neatly, sir.|dry sarcasm
+367 smug
+amajor|smug|Go break some codes at Central Bureau. Consider your mission accomplished.|smug, dismissive
+368 wry
+= Waterhouse gathers what is left of his dignity.
+lawrence|wry|Shall I see myself out, then?|stiff, wounded dignity
+369 calm
+370 grave
+bischoff|grave|That is Dönitz's own hand. Sit down, Bobby. There are things you should know.|grave and hushed
+371 bitter
+bischoff|bitter|And what does Germany send in return? Enigma machines!|spitting with contempt
+372 excited
+bischoff|excited|A meteor? Come, Bobby, we must go and find it!|boyish excitement
+373 urgent
+julieta|angry|Stay where you are! Oh. It's only you two.|fierce alarm breaking into relief
+otto|firm|Don't stand there. Take the saw and help.|gruff, impatient
+374 grief
+375 wry
+root|wry|I am here because a certain Mrs. Tenney forgot to close her eyes.|wry, understated
+376 wry
+377 joke
+randy|wry|From beginner to expert in one cut. Just like a bad math lecture.|dry, amused
+378 wry
+379 weary
+380 warm
+381 warm
+aurora|sly|You must be Mr. Waterhouse. What a pleasure.|silken, flirtatious
+amy|warm|Flowers? For me? Okay, that's sweet.|surprised and touched
+382 nervous
+randy|nervous|I should warn you, I learned this from a video.|nervous, sheepish
+amy|joke|I noticed. Just keep moving.|teasing, laughing
+383 sly
+randy|think|The value of those coordinates? That depends on what's there.|thoughtful, guarded
+384 warm
+mcteague|warm|Well now, aren't you a fine looking young man. The room is yours.|motherly, bustling
+385 relief
+sinkov|warm|It's all right, gentlemen. I can vouch for Waterhouse.|reassuring, courteous
+386 awe
+mary|curious|Is something the matter? You've gone very quiet.|concerned curiosity
+387 angry
+mary|angry|Do you always stare at people like that?|sharp and indignant
+388 grave
+rudy|calm|Gentlemen, I owe you an explanation. Please, sit.|composed and formal
+389 fear
+390 think
+root|curious|And who were your superiors, Dr. von Hacklheber?|searching, wary
+391 sly
+rudy|smug|I followed the anomalies, and they led me straight to Lawrence.|quietly smug
+392 think
+393 grave
+shaftoe|surprise|So that's what we were for. The whole damn time.|stunned, bitter realization
+394 grief
+rudy|grief|Angelo! What have they done to you?|anguished cry
+angelo|weary|Rudolf. They kept my hands whole, so that I could sign.|weak and broken
+395 cold
+goring|cold|What an awkward policy. However shall we patch this up?|false geniality, menacing
+396 grave
+goring|cold|Work for me, Doctor, and your friend stays safe.|cold, menacing bargain
+rudy|cold|As a scholar, I have only one small favor to ask.|icy, controlled
+397 sly
+398 resolve
+rudy|resolve|I propose we take the gold for ourselves. There are many deserving charities.|resolute, measured
+bischoff|wry|A conspiracy. Why not? I have nothing better planned.|wry, nonchalant
+399 joke
+= Root freezes where he sits.
+shaftoe|joke|Congratulations, Rudy. You're the first man ever to surprise the padre.|laughing, delighted
+400 weary
+401 surprise
+402 nervous
+403 tense
+404 sly
+405 joke
+bongbong|joke|Yes, my name is Bong-Bong. Go ahead and laugh, everybody does!|laughing heartily at yourself
+doug|firm|Are you serious about this, Randy? And about my daughter?|stern, searching
+406 story
+407 wry
+408 joke
+bongbong|joy|Sorry about that, sir! The pigs don't like my horns!|cheerful, shouting over the engine
+409 warm
+410 think
+411 tense
+412 sly
+doug|sly|Always pack spare batteries. Checkpoints run on them.|sly, knowing
+413 wry
+jackie|whisper|Too many people watching us here, boss.|tense whisper
+414 wry
+doug|wry|One story in a thousand is true. Maybe.|dry skepticism
+415 wry
+416 tense
+417 awe
+randy|surprise|Ow! My knee! Doug, come look at this.|yelping, then urgent
+doug|calm|Sit down, Randy. Have a cigar.|calm, weighty
+418 awe
+419 think
+420 grave
+doug|grave|Money's worthless if you can't spend it. That's the message.|grave and grim
+421 wry
+randy|wry|So, cheers from somewhere over the Pacific.|wry, toasting
+422 curious,tense
+julieta|cold|Did it ever occur to you that she might have had your child?|cutting and cold
+423 tense
+bischoff|proud|Isn't she beautiful? She runs on rocket fuel.|proud and delighted
+424 sly
+bischoff|sly|Thank you, Jens. And do remember to check your mail.|sly, conspiratorial
+425 sly,surprise
+otto|proud|Whoever comes first, Russians or Americans, Otto will sell.|cunning, boastful
+root|whisper|Wake up, Bobby. Quietly.|urgent whisper
+426 tense
+root|urgent|The Germans are coming to kill you. You know too much.|urgent and grave
+427 angry
+shaftoe|angry|Otto sold me out? That greedy old troll!|outraged
+428 resolve
+shaftoe|firm|One of us has to marry that girl, and it can't be me.|blunt, insistent
+root|calm|Then I suppose it will have to be me.|calm, resigned
+429 wry,tense
+= Root reasons that a marriage in name only will serve. / They take up positions behind the seawall as two black Mercedes pull in.
+root|wry|God may provide for her, but God does not issue passports.|dry wit
+430 urgent,grief
+root|weary|Bobby. Take me to the church.|fading, barely breathing
+431 sad
+doctor|grave|I'm sorry. He's gone.|sober, sorrowful
+rudy|firm|Go and see that the certificate is filed, Bobby.|controlled, urgent
+julieta|sad|Go on, Bobby. Do as he says.|sad, strained
+432 cold
+shaftoe|cold|I sold you out too, Otto. Sail for England. See you in Manila.|cold, satisfied revenge
+433 think
+434 think
+435 think
+436 nervous
+rod|joke|You've been staring at that same page for an hour, mate.|good-natured ribbing
+437 nervous
+lawrence|nervous|I could tell her about Japanese bulldozer production. Women like facts, don't they?|hopelessly earnest and nervous
+438 excited,surprise
+lawrence|excited|You're from Qwghlm! I know a greeting!|eager, overexcited
+mary|angry|What did you just say to me?|shocked and offended
+439 wry
+rod|warm|Hold still, mate. For what it's worth, I think you meant well.|easygoing, kind
+440 warm
+rod|joke|Wrong glottal stop. Don't worry. Mary knows what you meant.|amused, chuckling
+441 weary
+ferdinand|warm|Those letters above his head puzzle you, don't they?|gentle, knowing
+442 bitter
+goto|bitter|My father taught me there are no demons. And now I have become one.|bitter anguish
+nun|warm|Rest now. You are safe here with us.|soothing, gentle
+443 grave
+ferdinand|calm|Our society is open to anyone who wishes to join.|calm and welcoming
+444 wry
+~moto|curious|You are a soldier, yes?|casual curiosity
+~goto|flat|No. I dig holes.|flat, guarded
+445 tense
+446 cold
+mori|cold|You must not speak of your work to anyone. You are here for something very important.|cold, stern warning
+447 grief
+= Goto kneels and translates the dying driver's prayer.
+goto|grief|He says, Father, into your hands I commend my spirit.|grieving, voice trembling
+448 nervous,relief
+customs|cold|Traveling alone? Open the bag, please.|gruff and bored
+randy|nervous|I work on the Internet.|awkward, nervous
+customs|warm|Oh, the Internet! Go right ahead.|suddenly cheerful
+449 think
+avi|think|Suppose you wanted to start a brand new currency. How would you do it?|musing, intriguing
+450 excited
+avi|excited|We're bankers, Randy. That trip into the jungle was a credit check.|excited revelation
+451 wry
+avi|wry|By the way, my assistant now considers herself Amy's advocate.|dry, amused
+452 joke
+453 warm
+avi|curious|While you're up there, look into those old missionaries for me.|casually curious
+454 smug
+randy|smug|For once, Avi, I know something you don't.|smug, enjoying it
+455 think
+rod|warm|Polished your shoes for you. In case you fancy coming to church.|easygoing, friendly
+456 resolve
+lawrence|resolve|Rod, I think I'll come to church with you.|quietly determined
+457 wonder
+mnrh|warm|Welcome, welcome! Forgive our organ. It has a mind of its own.|jovial, hearty
+458 angry,excited
+drkh|angry|Equal temperament is an abomination! A conspiracy!|spluttering outrage
+lawrence|excited|If you'll just look at these numbers. Oh. I think I've proved something.|eager, then surprised
+459 awe,excited
+lawrence|excited|I know how to do it! I know how to build the memory!|ecstatic, shouting
+mary|surprise|Lawrence? Where are your shoes?|astonished, amused
+460 surprise
+amy|warm|Morning, sunshine. Meet my cousins.|cheerful, teasing
+robin|firm|Robin Shaftoe, sir. Pleasure to meet you.|earnest and polite
+marcus|warm|Marcus Aurelius. Everybody calls me M.A.|friendly, easy
+461 wry
+marcus|firm|Sorry about your divorce, sir.|earnest, awkward sympathy
+randy|weary|It's not a divorce. We were never married.|weary, exasperated
+462 sad
+~amy|nervous|Also, I sort of rammed your car. I'm really sorry.|wincing, apologetic
+463 warm
+amy|sad|I thought you were running back to her.|hurt, vulnerable
+randy|tender|Amy, I was leaving you a message.|tender, earnest
+464 angry,warm
+amy|firm|And stop apologizing for having feelings!|fierce affection
+465 sad
+466 resolve
+467 awe
+noda|proud|Study it well, Lieutenant. This will be your greatest work.|proud, commanding
+goto|whisper|Three peaks. Like Golgotha.|awed, ominous whisper
+468 cold
+noda|cold|Absolute secrecy. That is your first and highest duty.|cold and severe
+mori|firm|No one leaves my perimeter, Captain.|zealous, clipped
+469 grave
+470 wry
+comstock|firm|Recorders running? Good. And whatever you do, no coffee for Waterhouse.|brisk, scheming
+graves|firm|No coffee, sir. Understood.|crisp, deferential
+471 excited
+lawrence|excited|They're the same system! Azure and Pufferfish are one and the same!|ecstatic, rapid-fire
+472 think
+graves|whisper|Sir, he's drinking the coffee.|alarmed whisper
+473 excited
+474 smug
+lawrence|proud|My machine produced these cards this morning.|proud, earnest
+comstock|angry|That's impossible! No such machine exists!|blustering disbelief
+475 weary
+comstock|weary|Bury. Disinter. That's all I've written in five hours.|exhausted muttering
+476 awe
+477 proud,joke
+lawrence|proud|I call it a digital computer. Oh, and I'm engaged to be married.|proud, then offhand
+comstock|sly|Congratulations, son. I'll just hang on to these photographs.|sly, false warmth
+478 warm
+robin|excited|A thousand miles? We can do that in our sleep.|eager, cocky
+479 wry
+marcus|warm|Beans again, sir. We're keeping costs down for you.|friendly, thrifty
+480 wry
+randy|whisper|Amy, could you tell them I'm not actually broke?|embarrassed whisper
+robin|excited|So the money is just numbers, secured by math? That's brilliant.|excited, impressed
+481 warm
+amy|warm|In my family, if you ask for help, people show up. That's how it works.|warm and sincere
+482 joke
+483 resolve
+484 warm
+randy|wry|Mostly I just don't want to be humiliated.|wry, self-deprecating
+amy|tender|Now you sound like a Shaftoe.|tender, approving
+485 resolve
+486 joke
+airman|surprise|You work for The General? Why didn't you say so!|startled, impressed
+shaftoe|smug|Didn't want to make a fuss.|smug, casual
+487 resolve
+shaftoe|resolve|I know Manila, sir. And I have a wife and child there.|earnest, determined
+488 surprise
+macarthur|firm|Tell me, Sergeant. North of Tarlac, what condition are the cane fields in?|commanding, testing
+shaftoe|firm|No cane up there, sir. Nothing but rice paddies.|confident and crisp
+489 tense,joke
+490 proud
+shaftoe|proud|Douglas, sir. I figure his name is Douglas.|proud, moved
+macarthur|joy|Douglas! A fine name. A very fine name!|booming, delighted vanity
+491 firm
+macarthur|firm|Your new job, Shaftoe, is to use your head.|grand, commanding
+492 proud
+macarthur|proud|Go over there and tell them I am coming.|grand and stirring
+493 wonder
+494 think
+495 warm
+496 wry
+red|think|The goal, Nina, is a division everyone perceives as fair.|pedantic, reasonable
+nina|firm|I only want that console. It stood in the hall when I was a girl.|insistent, sentimental
+497 wry
+498 wry
+499 joke
+robin|nervous|Sir, where do you want this very ugly blanket?|awkward and polite
+500 sly
+nina|sly|Oh, put that trunk right over there. Way out at the far end.|sly, falsely casual
+501 awe
+randy|whisper|Lavender Rose. This is it.|excited whisper

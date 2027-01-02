@@ -1,5 +1,6 @@
 // Follow camera, conversation coverage and authored shots.
 import { F } from '../core/feel.js';
+import { Closer } from './lens.js';
 import { clamp, lerp, damp, wrap, yawTo, dist2, dist3, smooth, turnTo } from '../core/util.js';
 
 const V = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -8,7 +9,7 @@ const add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 const faceOf = a => a.face();
 
 export class Rig {
-  constructor() { this.pos = [0, 2, 5]; this.at = [0, 1, 0]; this.fov = 55; this.dist = 3; this.pivot = null; this.key = ''; this.from = null; this.blend = 1; this.idle = 0; this.t = 0; this.focus = 4; this.aperture = 0; this.side = 1; this.mode = 'follow'; }
+  constructor() { this.pos = [0, 2, 5]; this.at = [0, 1, 0]; this.fov = 55; this.dist = 3; this.pivot = null; this.key = ''; this.from = null; this.blend = 1; this.idle = 0; this.t = 0; this.focus = 4; this.aperture = 0; this.side = 1; this.mode = 'follow'; this.closer = new Closer(); }
 
   // Keeps a camera position on the near side of walls.
   fit(g, at, pos, pad = 0.25) {
@@ -84,7 +85,8 @@ export class Rig {
   }
 
   authored(g, s, t) {
-    const v = this.frame(g, s, t);
+    let v = this.frame(g, s, t);
+    if (v && (s.lens || s.keep)) v = { ...v, keep: true };
     if (v && (s.light !== undefined || s.subject !== undefined)) return { ...v, light: v.light ?? s.light, subject: v.subject ?? s.subject };
     return v;
   }
@@ -156,9 +158,9 @@ export class Rig {
   }
 
   update(g, dt, inp, aspect = 1.78) {
-    this.t += dt;
+    this.t += dt; this.aspect = aspect;
     const c = g.cam; let v = null, key, mode, blend = F.camBlendSec;
-    if (this.sceneN !== g.sceneN) { this.sceneN = g.sceneN; this.snap = true; this.pivot = null; this.key = ''; this.cache = null; this.last = null; this.held = 0; }
+    if (this.sceneN !== g.sceneN) { this.sceneN = g.sceneN; this.snap = true; this.pivot = null; this.key = ''; this.cache = null; this.last = null; this.held = 0; this.closer = new Closer(); }
     if (this.override) { v = this.override(dt, g, this); key = 'o'; mode = 'shot'; blend = 0; }
     else if (c.shot) { c.shot.t += dt; v = this.authored(g, c.shot, c.shot.t); key = 's' + c.shot.n; mode = 'shot'; blend = c.shot.blend || 0; }
     else if (c.talk && !g.scene.noCover) {
@@ -169,6 +171,8 @@ export class Rig {
       v = this.cov; mode = 'talk'; blend = 0;
       if (v) { const u = Math.min(0.12, (this.covT = key === this.key ? this.covT + dt : 0) * 0.012); v = { ...v, pos: V(v.pos, v.at, u) }; if (c.talk.light !== undefined) v.light = c.talk.light; if (c.talk.subject !== undefined) v.subject = c.talk.subject; }
     }
+    let recut = false;
+    if (v && !this.override) { v = this.closer.apply(g, v, key, this, dt, aspect); recut = this.closer.cut; }
     // A shot outlasts its beat: through the fade that ends a scene, and through a pause before the next shot.
     if (v) { this.last = { v, key, mode, n: c.freed }; this.held = 0; }
     else if (this.last && this.key === this.last.key) {
@@ -178,7 +182,7 @@ export class Rig {
     if (!v) this.last = null;
     if (!v && g.me) { v = this.follow(g, dt, inp); key = 'f' + c.n; mode = 'follow'; blend = this.mode === 'follow' ? 0 : this.mode === 'talk' ? 0.5 : 0.6; }
     if (!v) { const s = g.kit.shots.main || Object.values(g.kit.shots)[0]; v = s ? this.authored(g, s, this.t) : { pos: [0, 3, 8], at: [0, 1, 0], fov: 50, ap: 0 }; key = 'idle'; mode = 'shot'; }
-    let cut = false;
+    let cut = recut && !this.from;
     if (key !== this.key) {
       if (this.snap || !blend || !this.key) { cut = true; this.from = null; if (mode === 'follow') { this.snap = true; this.pivot = null; v = this.follow(g, dt, inp); } }
       else { this.from = { pos: this.pos, at: this.at, fov: this.fov }; this.blend = 0; this.blendT = blend; }
