@@ -29,7 +29,7 @@ export function trim(keep = 1) {
   epoch++;
   for (const f of trimmers) try { f(keep); } catch (e) { console.warn('trim', e); }
   for (const [k, p] of cache) {
-    if (epoch - (used.get(k) ?? 0) <= keep || /assets\/(gfx|fx|cast|anim|combat|audio|app)\//.test(k)) continue;
+    if (epoch - (used.get(k) ?? 0) <= keep || /assets\/(gfx|relief|fx|cast|anim|combat|audio|app)\//.test(k)) continue;
     if (k[0] === 'g') p.then(g => g.scene?.traverse(n => { n.geometry?.dispose(); for (const m of [].concat(n.material || [])) freeMat(m); }), () => {});
     else if (k[0] === 't') p.then(t => t.dispose(), () => {});
   }
