@@ -31,6 +31,7 @@ import { hitchhikersGuide } from './hitchhikers-guide.mjs';
 import { neuromancer } from './neuromancer.mjs';
 import { recursion } from './recursion.mjs';
 import { hammersSlammers } from './hammers-slammers.mjs';
+import { integralTrees } from './integral-trees.mjs';
 import { readyPlayerOne } from './ready-player-one.mjs';
 import { howlingDark } from './howling-dark.mjs';
 import { playerOfGames } from './player-of-games.mjs';
@@ -736,6 +737,7 @@ export const registry = new Map([
   ['neuromancer', neuromancer(exact, integer)],
   ['recursion', recursion(exact, integer)],
   ['hammers-slammers', hammersSlammers(exact, integer)],
+  ['integral-trees', integralTrees(exact, integer)],
   ['ready-player-one', readyPlayerOne(exact, integer)],
   ['howling-dark', howlingDark(exact, integer)],
   ['player-of-games', playerOfGames(exact, integer)],

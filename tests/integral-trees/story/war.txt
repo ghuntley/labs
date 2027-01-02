@@ -1,0 +1,63 @@
+# war | Skirmish | Callouts for team battles.
+
+@ c_start | 
+anthon:shout | Take their standard and bring it home! Go for Gold!
+@ c_took | 
+anthon:shout | We've got their standard! Cover the carrier!
+@ c_lost | 
+anthon:urgent | They have our standard! Run them down!
+@ c_score | 
+anthon:joy | Captured! Let them remember that!
+@ c_concede | 
+anthon:angry | They scored on us. Answer them!
+@ c_return | 
+anthon:proud | Our standard is home.
+@ c_gen | 
+anthon:urgent | Our generator is down! Get it repaired!
+@ c_kill | 
+anthon:proud | Clean shot!
+@ c_win | 
+anthon:joy | Victory! The sky is ours!
+@ c_lose | 
+anthon:weary | Fall back. We'll ride again.
+@ c_attack | 
+debby:shout | Attack their base!
+@ c_defend | 
+debby:urgent | Defend the standard!
+@ c_help | 
+debby:urgent | I need help over here!
+@ c_yes | 
+debby:firm | On my way!
+@ c_nice | 
+merril:joke | Ha! Right out of the sky!
+
+@ l_start | 
+patry:shout | Navy, launch! Seize their standard!
+@ l_took | 
+patry:shout | Enemy standard taken. Escort it home!
+@ l_lost | 
+patry:urgent | Our standard is gone. Intercept!
+@ l_score | 
+patry:proud | Captured. Well flown, Navy.
+@ l_concede | 
+patry:angry | They've scored. Tighten that defense!
+@ l_return | 
+patry:firm | Standard recovered.
+@ l_gen | 
+patry:urgent | Generator destroyed. Repairs, now!
+@ l_kill | 
+patry:proud | Splendid shooting.
+@ l_win | 
+patry:grand | The field is ours. Victory for the Navy!
+@ l_lose | 
+patry:weary | Withdraw. This isn't finished.
+@ l_attack | 
+ordon:shout | Push their base!
+@ l_defend | 
+ordon:urgent | Guard our standard!
+@ l_help | 
+ordon:urgent | Need a hand here!
+@ l_yes | 
+ordon:firm | Right away!
+@ l_nice | 
+mark:joke | Ha! Plucked him right out of the air!

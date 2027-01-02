@@ -258,6 +258,18 @@ buildNpmPackage {
     # House of Leaves' expedition ledger and bookmark format.
     mkdir -p $out/games/house-of-leaves/core
     cp ${../games/house-of-leaves/core/net.js} $out/games/house-of-leaves/core/net.js
+    # The Integral Trees runs the same skirmish on the hub and offline.
+    ring=$out/games/integral-trees/core
+    mkdir -p "$ring"
+    cp ${../games/integral-trees/core/math.js} "$ring/math.js"
+    cp ${../games/integral-trees/core/tuning.js} "$ring/tuning.js"
+    cp ${../games/integral-trees/core/world.js} "$ring/world.js"
+    cp ${../games/integral-trees/core/sim.js} "$ring/sim.js"
+    cp ${../games/integral-trees/core/ai.js} "$ring/ai.js"
+    cp ${../games/integral-trees/core/arenas.js} "$ring/arenas.js"
+    cp ${../games/integral-trees/core/skirmish.js} "$ring/skirmish.js"
+    cp ${../games/integral-trees/core/net.js} "$ring/net.js"
+    cp ${../games/integral-trees/core/save.js} "$ring/save.js"
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"
