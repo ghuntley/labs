@@ -1,0 +1,21 @@
+{
+ "luoji": {
+  "age": 32,
+  "sex": "male",
+  "height": 1.78,
+  "build": "m_lean",
+  "appearance": "Lean oval face, relaxed ironic eyes, the careless charm of a young lecturer.",
+  "hair": {
+   "style": "loose",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#2a1e18, rubber:#151210)",
+    "trousers (wool:#2c2e34)",
+    "shirt_in (shirt:#a9b3bd)",
+    "blazer (tweed:#5a4232, tweed:#5a4232, plastic:#1c1a18)"
+   ]
+  }
+ }
+}
