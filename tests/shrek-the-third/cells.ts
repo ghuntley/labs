@@ -27,7 +27,7 @@ export const ui = extract(({ document: d, window: w }) => {
   }
   const dialog = d.querySelector('dialog[open]'), canvas = el('scene') as HTMLCanvasElement | null;
   const small = here ? [...d.querySelectorAll<HTMLElement>('#panel button, #pause, #skip, #choices button')].filter(b => {
-    const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 43 || r.width < 43);
+    return b.offsetWidth > 0 && (b.offsetHeight < 43 || b.offsetWidth < 43); // layout size, unaffected by entrance animations
   }).length : 0;
   // Words of play that stray into the middle of the screen.
   const W = w.innerWidth, H = w.innerHeight;
