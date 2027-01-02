@@ -1,5 +1,6 @@
 // Renders review sheets through the viewer.
 // node tests/shrek/heroes/snap.mjs turn shrek --out /tmp/a.png
+// node tests/shrek/heroes/snap.mjs lips shrek | say shrek [--text ..] [--n 16 --gap 0.1]
 // node tests/shrek/heroes/snap.mjs face shrek [--faces smile,angry] | visemes shrek | fx shrek | line shrek,fiona,donkey
 // node tests/shrek/heroes/snap.mjs poses donkey --clips idle,sit,buck
 // node tests/shrek/heroes/snap.mjs clips donkey --clips walk,sit [--n 4] [--mode face]
@@ -95,6 +96,22 @@ const url = await page.evaluate(async A => {
     if (A.kind === 'visemes') {
       S.mode = 'face'; S.manualFace = true; S.yaw = num('yaw', 0.3); S.step(1 / 30, 20); cols = num('cols', 5);
       for (const v of V.VISEMES) cells.push({ label: v, run: () => { S.vis = v; S.open = v === 'rest' ? 0 : 0.8; S.step(1 / 30, 1); F().fig.face.fresh = true; S.step(1 / 30, 2); } });
+    }
+    if (A.kind === 'lips' || A.kind === 'say') {
+      const SP = await import('/games/shrek/engine/speech.js');
+      S.mode = 'face'; S.manualFace = true; S.yaw = num('yaw', 0.3); S.step(1 / 30, 20);
+      if (A.kind === 'lips') {
+        cols = num('cols', 8);
+        for (const s of ['sil', ...SP.LIP_SHAPES]) cells.push({ label: s, run: () => {
+          const T = SP.makeSpeech({ text: 'x', dur: 1 }, { segs: s === 'sil' ? [] : [[0, 1, s, 1]] }); S.lips = T.at(0.5); S.open = S.lips.jaw;
+          F().fig.face.fresh = true; S.step(1 / 30, 2);
+        } });
+      } else {
+        const line = { text: A.text || 'Ogres are like onions. Onions have layers!', dur: num('dur', 3), t: 0, mood: A.mood, stress: A.stress || 'onions' };
+        SP.speak(line); F().a.line = line; const n = num('n', 16), t0 = num('t0', 0), gap = num('gap', 0.1); cols = num('cols', 8);
+        const go = to => { while (line.t < to - 1e-6) { line.t += 1 / 60; S.lips = SP.speak(line); S.open = S.lips.jaw; S.step(1 / 60, 1); } };
+        for (let i = 0; i < n; i++) { const t = t0 + i * gap, o = line.speech.at(t); cells.push({ label: `${t.toFixed(2)} ${o.shape}`, run: () => go(Math.max(t, 1 / 60)) }); }
+      }
     }
     if (A.kind === 'fx') {
       cols = num('cols', 6);

@@ -13,11 +13,11 @@ test('hero models have sound triangles, LODs and textures', async () => {
   for (const f of readdirSync(GAME + '/assets/heroes')) {
     if (!f.endsWith('.glb')) continue;
     const m = await readGlb(await bytes('assets/heroes/' + f));
-    for (const t of m.meta.atlas || []) assert.ok(existsSync(`${GAME}/${t}`), t);
+    for (const t of [...(m.meta.atlas || []), ...Object.values(m.meta.skin?.maps || {}), ...(m.meta.graft ? [m.meta.graft] : [])]) assert.ok(existsSync(`${GAME}/${t}`), t);
     let tris = [0, 0, 0];
     for (const p of m.parts) {
       for (let i = 0; i < 3; i++) tris[i] += p.lods[Math.min(i, p.lods.length - 1)][1] / 3;
-      if (p.kind === 'cards' || p.kind === 'soft') continue;
+      if (p.kind === 'cards' || p.kind === 'soft' || p.double) continue;
       winding(p).forEach((w, i) => assert.ok(w > (i ? 0.7 : 0.9), `${f} ${p.name} lod ${i}: ${w.toFixed(2)}`));
     }
     assert.ok(tris[0] < 75000, `${f}: ${tris[0]} triangles`);
@@ -51,4 +51,34 @@ test('the visor of the knight helmet lifts', async () => {
   const { make } = await stage(1), { a, fig, run } = await make('shrek:helmet');
   run(0.1); assert.ok(Math.abs(fig.bones.visor.rotation.x) < 0.01);
   a.data.visor = 1; run(1); assert.ok(fig.bones.visor.rotation.x < -1);
+});
+
+test('sculpted heads are grafted on with their own skin and a wide gape', async () => {
+  const { make } = await stage(2);
+  for (const [id, l] of looks) {
+    const { fig, run } = await make(`${id}:${l}`);
+    if (fig.meta.graft) {
+      assert.ok(fig.skinMat && fig.meta.skin.maps.c1, `${id}:${l} skin`);
+      assert.ok(fig.face.has.has('gape'), `${id}:${l} gape`);
+      fig.setFace({ roar: 1 }); run(0.5);
+      assert.ok(fig.face.W.gape > 0.5 && fig.skinMat.userData.skin.uWr.value.y > 0.5, `${id}:${l} roar`);
+      assert.ok(fig.eyeMat.userData.eye.uTurn);
+    }
+    fig.dispose();
+  }
+});
+
+test('coarticulated speech opens vowels, shuts closures and lifts the brows on stress', async () => {
+  const { makeSpeech, speak } = await import('../../../games/shrek/engine/speech.js');
+  const { make } = await stage(2), { a, fig, run } = await make('shrek');
+  const T = makeSpeech({ text: 'ma ma', dur: 2 }, { segs: [[0.2, 0.7, 'aa', 1], [0.8, 1.0, 'PP', 1], [1.2, 1.7, 'O', 1]], beats: [[0.4, 1]] });
+  const at = (t, face = {}) => { fig.setFace({ ...face, blink: 0 }); fig.setMouth(0, 'A', T.at(t)); run(0.3); return { ...fig.face.W }; };
+  const open = at(0.4); assert.ok(open.jawOpen > 0.5 && open.browUpL > 0.1, JSON.stringify(open));
+  const shut = at(0.86, { laugh: 1 }); assert.ok((shut.jawOpen || 0) < 0.05 && shut.press > 0.8, JSON.stringify(shut));
+  const round = at(1.4, { smile: 1 }); assert.ok(round.funnel > 0.5 && round.smileL < 0.4, JSON.stringify(round));
+  a.line = { text: 'What are you doing in my swamp?', dur: 2, t: 0 };
+  for (let i = 0; i < 60; i++) { a.line.t += 1 / 30; fig.setMouth(0.5, 'A', speak(a.line)); run(1 / 30); }
+  a.line = null; fig.setMouth(0, 'rest', null); fig.setFace({}); run(1);
+  assert.ok((fig.face.W.jawOpen || 0) < 0.02);
+  fig.setGaze([3, 2, 3]); run(0.2); assert.ok(fig.face.yaw > 0.3);
 });

@@ -26,7 +26,7 @@ if (Q.get('gfx')) {
 } else {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(innerWidth, innerHeight, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 500);
   scene.background = new THREE.Color(0x6d7480);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
@@ -58,6 +58,7 @@ S.add = async (who, x = 0, o = {}) => {
   if (Q.get('model') && !o.live) {
     const { Figure } = await import(G + 'heroes/shared/index.js'), c = V.castInfo(who); let def = {};
     if (c.by === 'beasts') def = (await import(G + 'beasts/index.js')).beast(c.id, c.costume) || {};
+    if (c.by === 'heroes') def = (await import(G + 'heroes/cast.js')).HEROES[c.id]?.(c.costume) || {};
     made = new Figure(R, who, { ...def, model: `wip/${Q.get('model')}.glb` }, { hero: true }); await made.ready;
   }
   const a = new Actor(g, who + S.figs.length, who, { data: { calm: true, still: true, ...(o.data || {}) }, seed: o.seed ?? 1, held: o.held });
@@ -83,7 +84,7 @@ S.step = (dt = 1 / 30, n = 1) => {
       if (a.mount) { const c = S.figs.find(f => f.a === a.mount.on); c.fig.root.updateMatrixWorld(true); c.fig.socket(a.mount.socket).getWorldPosition(fig.root.position); }
       const ctx = { ground: () => 0, camera: R.camera, dist: 2, g, world: g.world, actor: a, held, wind: S.wind };
       if (!S.tpose) an.update(dt, a, ctx);
-      if (S.manualFace) { fig.setFace({ ...(S.face ? { [S.face]: S.facew } : {}), blink: S.blink || 0 }); fig.setMouth(S.open, S.vis); fig.setGaze(S.gaze || null); }
+      if (S.manualFace) { fig.setFace({ ...(S.face ? { [S.face]: S.facew } : {}), blink: S.blink || 0 }); fig.setMouth(S.open, S.vis, S.lips || null); fig.setGaze(S.gaze || null); }
       fig.update(dt, ctx);
     }
   }

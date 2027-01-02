@@ -131,6 +131,15 @@ if (vFur < 0.04) discard;
 }
 `;
 
+export const NOISE = /* glsl */`
+float cHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float cNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(cHash(i), cHash(i + vec3(1, 0, 0)), f.x), mix(cHash(i + vec3(0, 1, 0)), cHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(cHash(i + vec3(0, 0, 1)), cHash(i + vec3(1, 0, 1)), f.x), mix(cHash(i + vec3(0, 1, 1)), cHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+`;
+
 const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 uniform sampler2DArray uDetail;
@@ -155,12 +164,7 @@ float cShellTone = 1.0;
 float cTrans = 0.0, cFilm = 0.0;
 float cSss, cThin, cSheen, cHair, cIrid, cSpec; vec3 cScatterCol; vec3 cTan; vec3 cGeoN;
 
-float cHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float cNoise(vec3 x) {
-  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(cHash(i), cHash(i + vec3(1, 0, 0)), f.x), mix(cHash(i + vec3(0, 1, 0)), cHash(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(cHash(i + vec3(0, 0, 1)), cHash(i + vec3(1, 0, 1)), f.x), mix(cHash(i + vec3(0, 1, 1)), cHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
+${NOISE}
 mat3 cFrame(vec3 p, vec3 n, vec2 uv) {
   vec3 q0 = dFdx(p), q1 = dFdy(p); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
   vec3 q1p = cross(q1, n), q0p = cross(n, q0);
@@ -297,7 +301,7 @@ if (mode == 1 || mode == 3 || mode == 0 || mode == 4) { float macro = cNoise(bp 
 #endif
 `;
 
-const FX = /* glsl */`
+export const FX = /* glsl */`
 float hy = vBind.y * uBody.x;
 if (uFx1.x + uFx1.y + uFx2.x + uFx2.y > 0.001) {
   vec3 q = vBind * uBody.x * 7.0;
@@ -331,7 +335,7 @@ cGeoN = normal;
 }
 `;
 
-const EMIT = /* glsl */`
+export const EMIT = /* glsl */`
 {
   vec3 V0 = normalize(vViewPosition); float fr0 = 1.0 - saturate(dot(normal, V0));
   if (mode == 7) totalEmissiveRadiance += albedo * cc.z;
@@ -376,14 +380,14 @@ const LIGHT_END = /* glsl */`
 }
 `;
 
-const OUT = /* glsl */`
+export const OUT = /* glsl */`
 if (uFx3.x > 0.001) outgoingLight = mix(outgoingLight, vec3(0.004, 0.004, 0.006), uFx3.x);
 `;
-const FADE = /* glsl */`
+export const FADE = /* glsl */`
 if (uFx2.w > 0.001) { float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (dth < uFx2.w) discard; }
 `;
 
-function inject(src, tag, code, before = false) {
+export function inject(src, tag, code, before = false) {
   if (!src.includes(tag)) { console.warn('cast shader: missing', tag); return src; }
   return src.replace(tag, before ? code + '\n' + tag : tag + '\n' + code);
 }
@@ -440,23 +444,25 @@ export function bodyMaterial(R, U, o = {}) {
   if (o.cards) uni.uCards = cardsUniform;
   if (o.shell) uni.uShell = { value: new THREE.Vector4(0, o.shell.len, o.shell.density, 0) };
   if (o.rig) Object.assign(uni, o.rig.uniforms);
+  const K = o.skin; if (K) Object.assign(uni, K.uniforms);
   const defs = (o.shell ? '#define C_SHELL\n' : '') + (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + (o.cards ? '#define C_CARDS\n' : '') + (o.cards === 'soft' ? '#define C_SOFT\n' : '') + (o.sheer ? '#define C_SHEER\n' : '') + '#define cPatched 1\n';
-  const out = patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}${o.sheer ? 's' : ''}${o.shell ? 'f' : ''}${o.rig ? '|' + o.rig.key : ''}`, uni, sh => {
+  const out = patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}${o.sheer ? 's' : ''}${o.shell ? 'f' : ''}${o.rig ? '|' + o.rig.key : ''}${K ? '|' + K.key : ''}`, uni, sh => {
     sh.vertexShader = defs + inject(inject(sh.vertexShader, '#include <common>', VERT_PARS), '#include <begin_vertex>', VERT_MAIN + (o.shell ? SHELL_VERT : ''));
     if (o.shell) sh.vertexShader = inject(sh.vertexShader, '#include <skinning_vertex>', SHELL_BEND);
     if (o.rig) sh.vertexShader = o.rig.vertex(sh.vertexShader);
     let f = sh.fragmentShader;
-    f = inject(f, '#include <common>', FRAG_PARS);
-    f = inject(f, '#include <lights_physical_pars_fragment>', DIRECT);
+    f = inject(f, '#include <common>', FRAG_PARS + (K ? K.pars : ''));
+    f = inject(f, '#include <lights_physical_pars_fragment>', DIRECT + (K ? K.direct : ''));
     f = inject(f, '#include <clipping_planes_fragment>', FADE);
-    f = inject(f, '#include <color_fragment>', SURF + FX + 'diffuseColor.rgb = albedo;');
+    f = inject(f, '#include <color_fragment>', SURF + (K ? K.surf : '') + FX + 'diffuseColor.rgb = albedo;');
     f = inject(f, '#include <roughnessmap_fragment>', 'roughnessFactor = cRough;');
     f = inject(f, '#include <metalnessmap_fragment>', 'metalnessFactor = cMetal;');
     // cards keep the normal of the mass they cover on both faces
     if (o.cards) f = inject(f, '#include <normal_fragment_begin>', 'normal = normalize(vNormal); nonPerturbedNormal = normal;');
-    f = inject(f, '#include <normal_fragment_maps>', NORMAL);
+    f = inject(f, '#include <normal_fragment_maps>', NORMAL + (K ? K.normal : ''));
+    if (K) f = inject(f, '#include <lights_fragment_begin>', K.pre, true);
     f = inject(f, '#include <emissivemap_fragment>', EMIT);
-    f = inject(f, '#include <aomap_fragment>', LIGHT_END);
+    f = inject(f, '#include <aomap_fragment>', (K ? K.end : '') + LIGHT_END);
     f = inject(f, '#include <opaque_fragment>', OUT, true);
     sh.fragmentShader = defs + f;
   });

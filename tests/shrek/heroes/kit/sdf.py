@@ -106,7 +106,7 @@ def cells(p):
     p = fp(p).reshape(-1, 3); o = np.zeros((len(p), 3), np.float32); lib().cells(ptr(p), len(p), ptr(o)); return o.astype(float)
 
 
-T = dict(ell=0, cone=1, box=2, cyl=3, torus=4, poly=5, plane=6, loft=7, begin=8, end=9, grid=10)
+T = dict(ell=0, cone=1, box=2, cyl=3, torus=4, poly=5, plane=6, loft=7, begin=8, end=9, grid=10, push=11)
 O = dict(add=0, sub=1, int=2, tag=3)
 REC = 40
 MIRROR = np.diag([-1., 1, 1])
@@ -265,6 +265,11 @@ class Sculpt:
         G = np.asarray(G, np.float32); off = len(self.data); self.data += G.ravel().tolist()
         ext = (np.array(G.shape) - 1) * h
         return self._push('grid', lo, np.eye(3), [off, h * self.s, *G.shape], lohi=(self.W(lo), self.W(A(lo) + ext)), **kw)
+
+    def push(self, c, r, amt, R=None, soft=False):
+        """Brush the existing surface outward (amt > 0) or inward inside an ellipsoid."""
+        r = A([r] * 3 if np.isscalar(r) else r) * self.s
+        return self._push('push', c, self._R(R), [*r, amt * self.s, 1.0 if soft else 0.0], r, op='sub', k=0)
 
     def from_mesh(self, m, h, pad=None, blur=0.0, **kw):
         """Add the volume enclosed by a mesh (open borders are capped)."""

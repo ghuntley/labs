@@ -62,7 +62,7 @@ static void worley(V p, float &f1, float &f2, float &id) {
 }
 
 // ------------------------------------------------------------------ primitives
-enum { T_ELL, T_CONE, T_BOX, T_CYL, T_TORUS, T_POLY, T_PLANE, T_LOFT, T_BEGIN, T_END, T_GRID };
+enum { T_ELL, T_CONE, T_BOX, T_CYL, T_TORUS, T_POLY, T_PLANE, T_LOFT, T_BEGIN, T_END, T_GRID, T_PUSH };
 enum { O_UNION, O_SUB, O_INT, O_TAG };
 // record: 40 floats
 const int REC = 40;
@@ -256,6 +256,12 @@ static float evalR(const Scene &sc, int i0, int i1, V p, float lim, const int *L
     const Prim &q = sc.P[i];
     const Prim &E = q.type == T_BEGIN ? sc.P[q.jump] : q;
     int op = E.op; float k = E.k, e;
+    if (q.type == T_PUSH) {
+      // soft brush: moves the surface out (or in) inside an ellipsoid
+      V l = toLocal(q, p); float r2 = (l.x * l.x) / (q.a[0] * q.a[0]) + (l.y * l.y) / (q.a[1] * q.a[1]) + (l.z * l.z) / (q.a[2] * q.a[2]);
+      if (r2 < 1) { float f = 1 - r2; d -= q.a[3] * f * f * (q.a[4] > 0 ? f : 1); }
+      continue;
+    }
     if (op == O_TAG) { if (q.type == T_BEGIN && !L) ii = q.jump; continue; }
     if (op != O_INT) {
       float bd = boxD(q, p), reach = (op == O_UNION ? min(d, lim) : lim) + k;
