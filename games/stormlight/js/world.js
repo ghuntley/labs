@@ -6,6 +6,7 @@ import { dressWorld, Decals, onlookers } from './dress.js';
 import { DRESS } from '../core/dress.js';
 import * as A from './arch.js';
 import * as Fu from './furnish.js';
+import * as Sets from './sets.js';
 import { rng, clamp } from '../core/util.js';
 import { fracture, weather, edgeOf } from '../core/fracture.js';
 
@@ -949,12 +950,16 @@ const BUILD = {
   },
 };
 
+/** Helpers shared with the builders in sets.js. */
+const KIT = { vn, fbm, ridge, ss, C, terrain, curved, mesh, plateau, plate, merge, water, mist, lamp, GLOW, scatter, feetOf, mountains, edgeH, outdoor, shattered, creepers, strew, turned, dais, room, flip, windows, beamOf, house, bunting, rug, cloudSea, below, arena, BUILD };
+
 export async function buildWorld(g, L) {
   if (!lib.waterN) lib.waterN = await loadTex('water_n');
   const root = new THREE.Group(), R = rng(L.env + L.seed * 101);
   const W = { root, L, site: L.site || {}, q: g.q, lamps: [], fires: [], beams: [], pre: [], decals: new Decals(), feet: [], style: {}, h: () => 0, add: o => (root.add(o), o), sunAz: [0.7, 2.3, 4.0][L.seed % 3] + R.range(-0.3, 0.3) };
   const B = new Batch();
-  await BUILD[L.env](W, L, R, B);
+  if (Sets.BUILD[L.env]) await Sets.BUILD[L.env](W, L, R, B, KIT, () => BUILD[L.env](W, L, R, B)); else await BUILD[L.env](W, L, R, B);
+  await Sets.SETS[L.env]?.(W, L, rng(`sets:${L.env}:${L.seed}`), B, KIT);
   const flat = W.h; if (!L.def.out || W.flat || ['plains', 'shadesmar', 'vision', 'ship', 'city', 'market', 'chasm'].includes(L.env)) W.floor = () => 0; else W.floor = (x, z) => Math.max(-0.05, Math.min(0.05, flat(x, z)));
   if (!W.noDecor) {
     const LL = W.swapScale ? { ...L, solids: L.solids.filter(s => s.model !== 'pillar') } : L;

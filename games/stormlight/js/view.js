@@ -1,7 +1,8 @@
 // Mirrors a mission into the 3D scene: bodies, animation, props, effects and camera.
 import * as THREE from './three.js';
 import { Figure, kit, BONE, tickKit } from './chars.js';
-import { Creature, prop, model, lib } from './models.js';
+import { prop, model, lib } from './models.js';
+import { Creature } from './creatures.js';
 import { buildWorld, applyMood } from './world.js';
 import { Fx, decal, GEO, heart, fan } from './fx.js';
 import { sightLine } from '../core/route.js';

@@ -30,3 +30,11 @@ class Pack:
         raw = b'SLK1' + struct.pack('<I', len(h)) + h + b''.join(self.blobs)
         with open(path, 'wb') as f: f.write(gzip.compress(raw, 9, mtime=0))
         import os; print(f'{path}: {len(raw)/1e6:.2f} MB raw, {os.path.getsize(path)/1e6:.2f} MB')
+
+
+def read(path):
+    """Reads a pack back: (meta, {name: flat array})."""
+    raw = gzip.decompress(open(path, 'rb').read()); n = struct.unpack_from('<I', raw, 4)[0]
+    meta = json.loads(raw[8:8 + n]); inv = {v: k for k, v in TYPES.items()}
+    views = {k: np.frombuffer(raw, '<' + inv[t], c, 8 + n + o) for k, (t, o, c) in meta.pop('views').items()}
+    return meta, views

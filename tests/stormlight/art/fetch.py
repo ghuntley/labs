@@ -15,6 +15,8 @@ TEX = {
 SKY = {'day': 'kloofendal_48d_partly_cloudy_puresky', 'dawn': 'belfast_sunset_puresky', 'dusk': 'kloppenheim_06_puresky',
        'overcast': 'kloofendal_overcast_puresky', 'storm': 'overcast_soil_puresky', 'night': 'kloppenheim_02_puresky',
        'hall': 'small_cathedral_02', 'warm': 'fireplace'}
+# Surfaces that fill the view in the places seen most, fetched at 2k for the sharper set.
+HERO = ['ground', 'cliff', 'dirt', 'blocks', 'ashlar', 'flag', 'paving', 'marble', 'plaster', 'planks', 'wood', 'mud', 'cracked', 'ash']
 
 def get(url, dst):
     if os.path.exists(dst) and os.path.getsize(dst) > 0: return
@@ -28,11 +30,15 @@ def tex(item):
     for m, n in (('Diffuse', 'd'), ('nor_gl', 'n'), ('arm', 'a'), ('Rough', 'r'), ('Displacement', 'h')):
         if m in f and (m != 'Rough' or 'arm' not in f): get(f[m]['1k']['jpg']['url'], f'{SRC}/tex/{k}_{n}.jpg')
 
+def hero(k):
+    f = files(TEX[k])
+    for m, n in (('Diffuse', 'd'), ('nor_gl', 'n'), ('arm', 'a')): get(f[m]['2k']['jpg']['url'], f'{SRC}/tex2k/{k}_{n}.jpg')
+
 def sky(item):
     k, a = item; f = files(a)
     get(f['hdri']['4k' if k in ('day', 'dusk', 'dawn') else '1k' if k in ('hall', 'warm') else '2k']['hdr']['url'], f'{SRC}/sky/{k}.hdr')
 
 if __name__ == '__main__':
     with cf.ThreadPoolExecutor(8) as ex:
-        list(ex.map(tex, TEX.items())); list(ex.map(sky, SKY.items()))
+        list(ex.map(tex, TEX.items())); list(ex.map(sky, SKY.items())); list(ex.map(hero, HERO))
     print('fetched')

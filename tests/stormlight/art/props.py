@@ -1,6 +1,7 @@
 """Models weapons, props, plants, rocks, architecture and creatures in Blender.
 
-  blender -b --python props.py -- OUT_DIR
+  blender -b --python props.py -- OUT_DIR [name,name,...]
+  SL_PROPS=OUT_DIR python packprops.py
 Each model is a set of meshes tagged with a surface material and tint; occlusion is ray cast per vertex.
 """
 import os, sys, math, json
@@ -1018,6 +1019,12 @@ def larkin():
 
 creature('chasmfiend', chasmfiend, 1.5); creature('chull', chull, 0.8); creature('axehound', lambda: quadruped('#8a6a50', 0.9), 0.3)
 creature('whitespine', lambda: quadruped('#b8b0a0', 1.7, True), 0.5); creature('thunderclast', thunderclast, 4); creature('unmade', unmade, 1.0); creature('larkin', larkin, 0.1)
+
+
+# Further models, and replacements for those above, live in models/*.py and share these helpers.
+import glob
+for _f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models', '*.py'))):
+    exec(compile(open(_f).read(), _f, 'exec'), globals())
 
 
 # ================================================================== build
