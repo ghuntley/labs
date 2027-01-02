@@ -15,7 +15,7 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.normpath(os.path.join(HERE, '../../../games/trainspotting'))
 SRC = os.environ.get('TS_SRC', '/tmp/ts/src')
-NOBAKE = {'leaf', 'clear', 'glow', 'lamp', 'pane', 'glass', 'window', 'headlamp', 'decal', 'decal2'}
+NOBAKE = {'leaf', 'clear', 'glow', 'lamp', 'pane', 'glass', 'window', 'headlamp', 'decal', 'decal2', 'lit', 'beacon'}
 
 
 def hemi(n, seed=0):
@@ -117,7 +117,9 @@ def prop_geo(name):
     if name in _props: return _props[name]
     if _packs is None:
         import glob
-        _packs = [load_pack(f) for f in sorted(glob.glob(f'{GAME}/assets/props/*.bin'))]
+        order = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london']  # as in js/gfx/view.js: later packs win
+        fs = sorted(glob.glob(f'{GAME}/assets/props/*.bin'), key=lambda f: -order.index(os.path.basename(f)[:-4]) if os.path.basename(f)[:-4] in order else 1)
+        _packs = [load_pack(f) for f in fs]
     out = None
     for meta, V_ in _packs:
         key = name[:-2] if name.endswith('_s') and name[:-2] in meta.get('cars', {}) else name

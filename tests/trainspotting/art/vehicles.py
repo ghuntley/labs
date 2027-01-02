@@ -21,8 +21,20 @@ def wheel(m, r=.31, w=.2, seg=20):
             m.m('metal', '#9a9a9a')
 
 
-def car(L=4.4, W=1.75, H=1.42, belt=.92, clear=.2, hood=1.25, boot=.9, rake=.6, rear=.5, paint='#6a1c1c', wr=.31, wb=None, boxy=.5, van=False, chrome=False, wheels=True, seg=28):
-    """Returns (body mesh, wheel positions)."""
+def car(*a, kind=None, **k):
+    """Returns (body mesh, wheel positions). kind names a builder in motors.py."""
+    if not kind: return _car(*a, **k)
+    import motors
+    wheels = k.pop('wheels', True); wr = k.get('wr', .31); k['wr'] = wr
+    body, wp = motors.KINDS[kind](**k)
+    if wheels:
+        wm = Mesh(); wheel(wm, wr, wr * .64)
+        for p in wp:
+            with body.at(*p): body.merge(wm)
+    return body, wp
+
+
+def _car(L=4.4, W=1.75, H=1.42, belt=.92, clear=.2, hood=1.25, boot=.9, rake=.6, rear=.5, paint='#6a1c1c', wr=.31, wb=None, boxy=.5, van=False, chrome=False, wheels=True, seg=28):
     m = Mesh(); hl, hw = L / 2, W / 2
     wb = wb or L * .6; zf, zr = wb / 2 + .05, -wb / 2 + .05
     zc0, zc1 = hl - hood, -hl + boot  # windscreen base, rear window base

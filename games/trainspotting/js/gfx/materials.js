@@ -342,7 +342,7 @@ function surfAge(o) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.07, 0.025) * (0.6 + 0.8 * we.b), moss * 0.65); sRough = mix(sRough, 0.95, moss); }
     if (isK(K_METAL)) { float rust = smoothstep(0.6, 0.8, gr.b * 0.6 + we.g * 0.4 + (neglect - 0.4) * 0.4 + grime * 0.3) * (1.0 - inside * 0.8) * mix(0.3, 0.8, uK.x);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.06, 0.02) * (0.6 + we.b), rust); sRough = mix(sRough, 0.85, rust); sMetal *= 1.0 - rust; }
-    if (isK(K_CAR)) { float road = saturate((1.0 - vBake.x) * 1.8 + (we.g - 0.5) * 0.5) * 0.5 * (1.0 - up);
+    if (isK(K_CAR)) { float road = saturate((1.0 - vBake.x) * 1.4 + (we.g - 0.5) * 0.3) * 0.4 * (1.0 - up);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.13, 0.1), road * 0.5); sRough = mix(sRough, 0.8, road); sCoat = 1.0 - road; }
     if (isK(K_GILT)) { float tarnish = saturate(cav * 2.0 + (1.0 - vBake.x) * 1.5 + (gr.r - 0.6)) * 0.6; diffuseColor.rgb *= 1.0 - tarnish * 0.6; sRough += tarnish * 0.3; }
     if (isK(K_GLAZE) && inside < 0.5) { sRough = max(sRough, 0.7 + (gr.r - 0.5) * 0.2); diffuseColor.rgb *= 0.8; sWorn = 0.45; } // weather takes the polish off marble
@@ -420,6 +420,7 @@ export function surface(name, { bake = true } = {}) {
   return using(`m:${name}:${bake}:${matQuality.level}`, async () => {
     const S = SURF[name] || SURF.matte, T = tier(), simple = matQuality.level === 0;
     if (S.clear) return clearGlass();
+    if (S.lit || S.beacon) return sign(S);
     if (S.unlit || S.pane || S.lamp) { const m = await emitter(name, S); return draws(m, m.map, m.normalMap, m.userData.hgt); }
     const decal = S.kind === 'decal', big = S.tex === 'scan' || S.tex === 'paintings' || S.atlas || decal ? 2 : 1;
     const rep = { repeat: !decal && S.tex !== 'scan' && !S.atlas };
@@ -513,6 +514,26 @@ async function emitter(name, o) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = eH.b;')
       .replace('#include <normal_fragment_maps>', o.tex ? '{ vec3 mapN; mapN.xy = eN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }' : '');
   });
+}
+
+// Back-lit print (screens, destination blinds, taxi signs) and the flashing blue lamps of emergency vehicles.
+async function sign(o) {
+  if (o.beacon) {
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true });
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, fogU, { uT: G.uTime });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSide = step(0.0, position.x);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vSide;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        float ph = fract(uT * 1.3 + vSide * 0.5); float on = step(ph, 0.1) + step(0.18, ph) * step(ph, 0.28);
+        diffuseColor.rgb *= 0.25 + ${o.emit.toFixed(1)} * on;`);
+    };
+    m.customProgramCacheKey = () => 'beacon';
+    return m;
+  }
+  const map = await tex(`tex/${o.tex}.webp`, { repeat: false, max: tier().max * 2 });
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, map, color: new THREE.Color(o.emit, o.emit, o.emit) });
+  return draws(linkFog(m), map);
 }
 
 // Clear glass: what lies behind shows through, dimmed by whatever the surface reflects.

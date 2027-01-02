@@ -31,6 +31,7 @@ let PROPS = null;
 const surf = m => (m === 'leaf' ? leafMaterial() : surface(m));
 const propSurf = async m => { const P = PROPS, lv = P.level, mat = await surf(m); if (P.level === lv) P.M[m] = mat; return mat; };
 const stand = new THREE.MeshBasicMaterial({ visible: false });
+const UNLIT = new Set(['glow', 'clear', 'decal', 'decal2', 'beacon']);
 
 // Loads the library of props and the surfaces of any prop named somewhere in `within`.
 export async function loadProps(within) {
@@ -76,7 +77,7 @@ export function propMesh(name, { shadow = true, own = false } = {}) {
   for (const { m, g } of geos) {
     let mat = P.M[m] && resident(P.M[m]) ? P.M[m] : stand;
     if (own && m === 'headlamp') { mat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(4, 4, 4) }); }
-    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = shadow && m !== 'glow'; mesh.receiveShadow = true; mesh.userData.m = m; grp.add(mesh);
+    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = shadow && !UNLIT.has(m); if (m === 'decal' || m === 'decal2') { mesh.renderOrder = 1; mesh.visible = matQuality.level > 0; } mesh.receiveShadow = true; mesh.userData.m = m; grp.add(mesh);
     if (mat === stand) propSurf(m).then(s => { if (mesh.material === stand) mesh.material = s; }).catch(() => {});
   }
   return grp;
@@ -168,7 +169,7 @@ export class View {
       if (m === 'pane' && d.view) mat = this.glassMat || (this.glassMat = clearGlass(0x101418, 0.08));
       const me = new THREE.Mesh(g, mat); me.userData.own = true; me.userData.m = m;
       if (m === 'decal' || m === 'decal2') { me.receiveShadow = true; me.renderOrder = 1; me.visible = this.q.mat > 0; this.world.add(me); return; }
-      const emis = ['glow', 'lamp', 'pane', 'glass', 'headlamp', 'clear'].includes(m);
+      const emis = ['glow', 'lamp', 'pane', 'glass', 'headlamp', 'clear', 'lit', 'beacon'].includes(m);
       me.castShadow = !emis && m !== 'window'; me.receiveShadow = !emis;
       if (indoor && me.castShadow) { me.material.shadowSide = THREE.DoubleSide; }
       this.world.add(me);
