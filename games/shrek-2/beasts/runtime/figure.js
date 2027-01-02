@@ -241,6 +241,7 @@ export function createFigure(def, lib, o = {}) {
     // a jaw bone turned by the animator opens the mouth too
     if (all.jaw && def.jawFromBone !== false) { const a = 2 * Math.atan2(all.jaw.quaternion.x, all.jaw.quaternion.w); if (a > 0.01) W.jawOpen = Math.max(W.jawOpen || 0, a / (def.jawRad || 0.3)); }
     if (fig.onFace) fig.onFace(W, dt);
+    if (def.nose && all.nose) all.nose.scale.z = 1 + (cur.nose || 0) * TUNE.noseGrow;
     U.uFxD.value.z = Math.min(1, face.ch.blush); U.uFxD.value.w = face.ch.tears;
     if (frac > TUNE.faceCullFrac || fresh) for (const m of morphs) if (m.mm.apply(W, fresh)) { m.pa.needsUpdate = true; m.na.needsUpdate = true; }
     for (const e of eyes) {
