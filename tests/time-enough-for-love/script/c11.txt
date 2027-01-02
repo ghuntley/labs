@@ -1,0 +1,78 @@
+# 11 | Three Years Early | Missouri · August 1916
+@about Land in a cow pasture, talk your way past a constable, fix a Tin Lizzie, and post a letter across twenty-three centuries.
+@narr laz
+@kind journey
+
+## The green hills | set=pasture mood=summer music=ragtime me=laz body=lazOveralls
+@alias Ted Bronson
+@do cam wide
+N awe: Home. Real grass, real sky, and the smell of Missouri in summer.
+@do sfx bull
+laz shock: And a real bull!
+>play trek course=pasture chase=1 len=200 goal="Beat the bull to the fence"
+@0.1 laz urgent: I came two thousand years for this?
+@0.6 laz joke: Nice bull. Reasonable bull!
+<
+laz weary: {breath} So much for a quiet landing.
+
+## Stranger in town | set=smalltown mood=summer music=ragtime me=laz body=lazOveralls
+@alias Ted Bronson
+@cast constable b
+laz shock: August first, 1916? I'm three years early!
+~laz tense: And half the money in my pocket hasn't been printed yet.
+constable curious: Morning, stranger. Passing through?
+>parley with=constable temper=sheriff need=2 goal="Satisfy the town constable"
+! constable cold: That so? Maybe you'd better come along with me.
+? constable curious: What line of work are you in?
++ plain | warm: Farm raised. Handy with engines. I'll turn my hand to most things. | constable warm: That's an honest answer.
+- yarn | proud: I'm a traveler from the forty-third century.
+- dodge | sly: Oh, this and that.
+? constable sly: You're not one of those agitators, are you?
++ quip | joke: Me? I can't even get a mule to follow me. | constable joke: {laugh} All right, all right.
+- bluff | proud: Do you know who I am?
+- mum | (Whistle and look away.)
+? constable curious: Got a name, son?
++ deal | warm: Ted Bronson. Point me to some work and you'll hear it again. | constable warm: Try the blacksmith, Ted.
+- dodge | cross: Does it matter?
+- plain | calm: Lazarus Long, of the planet Tertius.
+<
+= Pocket change | Cash dated after 1916 would pass for counterfeit. Ted Bronson destroyed it behind the smithy and started over with pocket change.
+
+## The Tin Lizzie | set=smalltown mood=golden music=ragtime me=laz body=lazOveralls v=forge
+@alias Ted Bronson
+@cast laz byCar
+@cast smith forge
+smith gruff: Mechanic, are you? Soft hands. Thirty cents an hour, and I might fire you by noon.
+smith sly: See if you can start that Ford.
+~laz wry: Somebody pulled a wire loose. He's testing me.
+>play rite kind=weave skin=engine n=3 goal="Coax the Model T back to life"
+@0.2 ~laz calm: Spark back, throttle open, thumb alongside the crank.
+@0.7 smith cross: Any day now.
+<
+@do sfx engine
+smith gruff: Hmph. Now get on that forge and give me some air.
+N wry: He never mentioned the wire. Neither did I.
+= The flivver | A Ford runabout with a wooden box where the back seat had been. Tom Heimenz the blacksmith paid thirty cents an hour and asked a great many questions.
+
+## North to Kansas City | set=road mood=dusk music=ragtime me=laz body=lazOveralls
+@alias Ted Bronson
+N story: That evening I patched a tire for old Doctor Chaddock, and he let me take the wheel.
+>play drive course=county len=700 goal="Drive Doctor Chaddock's Maxwell down the county road"
+@0.1 chaddock joy: Easy on the ruts, Red! She's older than she looks!
+@0.5 N warm: Fireflies, dust, and a brass horn. I'd forgotten how good the old days smelled.
+@0.8 chaddock warm: Railroad's just ahead. You can catch the night freight north.
+<
+
+## A letter to the future | set=kc mood=summer music=ragtime me=laz body=lazSuit
+@alias Ted Bronson
+@cast chapman b
+N story: I rode a freight train into Kansas City and looked up the lawyer who handled Ira Howard's old foundation.
+laz calm: Mister Chapman, Ira Howard sent me.
+chapman shock: Mister Howard has been gone forty years. But I know the phrase. Sit down.
+>play rite kind=weave skin=letters n=2 goal="Seal your letter inside five nesting envelopes"
+@0.2 N sly: Each envelope addressed to a different century. The last one to me.
+<
+chapman grave: To be held until the year 2100? Most irregular. It will be done.
+= Delay Mail | Five envelopes, one inside the next, each to be opened in a later age. Inside: "Arrived three years early. Please collect me on 2 August 1926."
+N wry: This country joins the war in 1917. August, I figured. Something about the guns of August. I'll be in South America by July.
+= The Guns of August | A phrase Lazarus half remembered from school. It belongs to 1914, when the war began in Europe. The United States entered in April 1917.

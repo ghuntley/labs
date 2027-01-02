@@ -1,0 +1,69 @@
+# 12 | The Idle Hour | Kansas City · 1916–1917
+@about Hustle a stake at the pool table, play chess with your own grandfather, and make a choice you swore you never would.
+@narr laz
+@kind journey
+
+## Other people's optimism | set=poolhall mood=lamp music=ragtime me=laz body=lazSuit
+@alias Ted Bronson
+@cast hustler b
+N sly: I needed travel money, and Kansas City was full of optimists.
+hustler sly: Rack 'em up, professor? Dollar a game?
+>play rite kind=beat skin=pool n=5 goal="Run the table at the Idle Hour"
+@0.1 ~laz sly: Miss a couple first. Let him feel lucky.
+@0.6 hustler cross: Say, you hustled me!
+<
+N proud: I put the winnings on Wilson to win the election, then into the market. Knowing the future beats hard work.
+= The Idle Hour Billiard Parlor | Pool tables in front, and in the back a quiet corner for cards and chess. Ted Bronson spent his evenings there for one reason.
+
+## The man at the chess table | set=poolhall mood=lamp music=hearth me=laz body=lazSuit
+@alias Ted Bronson
+@cast gramp seat2 table
+@cast laz seat1 table
+~laz awe: Gramp. Younger than I ever knew him, and scowling at a chessboard.
+gramp gruff: You play, or are you just blocking my light?
+>parley with=gramp temper=gruff need=2 goal="Win a seat across from Gramp"
+! gramp cross: Don't hand me a line of hogwash, young man.
+? gramp cross: What do you do for a living, Mister Bronson?
++ plain | calm: I've hustled some pool. These days I invest. | gramp wry: Pool's an honest game. Sit down.
+- yarn | proud: I'm a captain of industry, sir.
+- dodge | sly: A little of everything, nothing to speak of.
+? gramp sly: Where'd you say you were from?
++ dodge | wry: Here and there. I never had much family to speak of. | gramp calm: Hm. Keep your secrets, then. Your move.
+- plain | warm: Right here in Kansas City. You'd know the street.
+- bluff | proud: Old Boston family. Very distinguished.
+? gramp curious: What do you make of this war in Europe?
++ quip | wry: I make it a fine reason to stay in Missouri. | gramp joke: {laugh} Can't argue with the sentiment.
+- bluff | proud: We'd clean it up in a month.
+- deal | sly: Good for the price of steel.
+<
+>play rite kind=weave skin=chess n=3 goal="Hold your own against Gramp at chess"
+@0.1 ~laz warm: He taught me this opening. Or he will, in about ten years.
+@0.6 gramp gruff: Stop grinning and defend your queen.
+<
+gramp warm: Good game, Ted. Come by again.
+= Ira Johnson | Country doctor, veteran and skeptic. Lazarus had remembered a giant carved out of granite and found a wiry man about his own size, with his own face.
+
+## April | set=kc mood=rain music=war me=laz body=lazSuit
+@alias Ted Bronson
+@cast gramp b
+@do sfx bell
+N grave: April 1917. Congress declared war four months before I expected it.
+gramp angry: They turned me away, Ted! Said I was too old. I wore blue before that clerk was born.
+gramp fierce: When do you sign up?
+laz grave: Mister Johnson, getting into this war is a blunder. Even the winners will lose.
+gramp cold: Then I've nothing more to say to you. Good day.
+@do leave gramp
+~laz sad: I had gold in my belt and a train south. All I had to do was get on it.
+= The slacker question | In the spring of 1917 a healthy man out of uniform drew hard looks. Lazarus had planned to sit the war out in South America.
+>play rite kind=hold skin=resolve n=1 goal="Weigh the road south against the old man's respect"
+<
+laz weary: {sigh} Of all the fool things. Where's that recruiting office?
+
+## Private Bronson | set=kc mood=overcast music=war me=laz body=lazDoughboy
+@alias Private Bronson
+@cast gramp b
+laz calm: Private Bronson, reporting, sir.
+gramp shock: Well, I'll be. You enlisted? After all that talk?
+laz wry: I never said I wouldn't. I said it was a mistake.
+gramp warm: Give me your hand, son. I'm proud of you.
+~laz pain: Same grip. I think he broke three fingers.

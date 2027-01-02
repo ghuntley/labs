@@ -1,0 +1,57 @@
+# 13 | Camp Funston | Kansas · 1917
+@about Drill a platoon of farm boys, impress a captain who looks uncomfortably familiar, and try to stay out of the trenches.
+@narr laz
+@kind journey
+
+## The meanest drillmaster in Kansas | set=camp mood=overcast music=war me=laz body=lazDoughboy
+@alias Corporal Bronson
+N wry: Camp Funston had two kinds of weather. Dust and mud. I was a corporal inside a month.
+N sly: The Army was amazed how much a raw recruit knew. I didn't mention the six wars I'd been in since.
+>play march course=drill len=200 goal="March the platoon across the parade ground"
+@0.1 laz fierce: Left! Left! Your other left, Miller!
+@0.45 recruit weary: Corporal, my feet are killing me!
+@0.55 laz gruff: Feet grow back. Keep in step!
+@0.85 N warm: They hated me by Tuesday. By spring they could march.
+<
+= Camp Funston | A vast training camp on the Kansas plains beside Fort Riley. Instructors from France and Britain came to teach trench fighting to an army raised almost overnight.
+
+## Captain Smith | set=office mood=dayin music=war me=laz body=lazDoughboy
+@alias Sergeant Bronson
+@cast brian b
+brian calm: At ease, Sergeant. My father-in-law speaks highly of you.
+~laz shock: Captain Brian Smith. My father. Stand up straight, Ted.
+>parley with=brian temper=brass need=2 goal="Get through the interview with Captain Smith"
+! brian cross: That's not the answer I expected, Sergeant.
+? brian curious: How do we find out which men never get mail, without burying the clerks in paperwork?
++ deal | calm: One extra column on the weekly report, sir. No new forms. | brian joy: Now that's soldiering.
+- yarn | warm: Well, sir, in my experience of military history...
+- mum | (Stare straight ahead.)
+? brian curious: Why did you turn down officer school?
++ bluff | proud: Takes a year, sir. I was afraid the war would be over. | brian warm: Just what the old man said you'd say.
+- plain | calm: Lieutenants have a very short life expectancy, sir.
+- quip | joke: Officers have to salute too much, sir.
+? brian tense: They're asking for my best instructors to go to France. You want to go?
++ dodge | calm: I go where the Army sends me, sir. | brian calm: Spoken like a regular.
+- plain | fear: Honestly, sir? Not even slightly.
+- yarn | proud: Ship me tonight, sir! I'll finish it myself!
+<
+~laz gruff: Instructor. Behind the lines. I can live with behind the lines.
+= Behind the lines | Sergeant Bronson volunteered for nothing and avoided promotion toward the front. The Army sent its best instructors to France anyway.
+
+## Leave | set=kc mood=dusk music=hearth me=laz body=lazDoughboy
+@alias Sergeant Bronson
+@cast gramp b body=grampUniform
+N story: They gave me a weekend pass before shipping out. Gramp met me in uniform, standing a foot taller.
+gramp proud: Home Guard, Sergeant. Somebody's got to watch Kansas City.
+>explore goal="Spend your last evening in Kansas City"
+*Hear the news from Gramp | b | who=gramp
+gramp gruff: Keep your head down and your feet dry. That's the whole art of war.
+*Look toward the lights of Electric Park | s1
+N warm: A hundred thousand bulbs strung over the park. I'd promised myself one ride on that roller coaster.
+= Electric Park | Kansas City's amusement park, outlined every night in thousands of electric lights, with a roller coaster, band concerts and a fountain.
+*Post one last letter | s2 | opt
+N wry: Dear family. Having a fine time. Don't believe the newspapers.
+*Catch the train back to camp | end | last
+gramp tender: Come home, Ted.
+laz warm: That's the plan, sir. That's always the plan.
+<

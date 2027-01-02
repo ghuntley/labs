@@ -1,0 +1,32 @@
+import { always } from '@antithesishq/bombadil';
+import { ui } from './cells.ts';
+
+type U = typeof ui.current;
+const ok = (f: (u: U) => boolean) => always(() => !ui.current.ready || f(ui.current));
+const live = (f: (u: U) => boolean) => always(() => !ui.current.ready || !ui.current.playing || !ui.current.hud || f(ui.current));
+const PANEL: Record<string, string> = { title: 'title', select: 'select', paused: 'pausemenu', ending: 'ending' };
+const MODES = ['talk', 'choice', 'wait', 'explore', 'trek', 'fly', 'drive', 'march', 'sneak', 'duel', 'rite', 'done', 'failed'];
+
+export const listed_once_in_catalog = always(() => ui.current.listed);
+export const renderer_never_fails = always(() => ui.current.screen !== 'error');
+export const exactly_one_screen_matches_state = ok(u => (u.screen === 'play' ? u.panels.length === 0 : u.panels.length === 1 && u.panels[0] === PANEL[u.screen]) && u.hud === (u.screen === 'play' || u.screen === 'paused'));
+export const scene_is_drawn_and_touch_locked = ok(u => u.drawn && u.locked);
+export const buttons_are_touch_sized = ok(u => u.small === 0);
+export const no_dialog_over_live_play = ok(u => u.screen !== 'play' || !u.dialog);
+export const one_note_is_read_at_a_time = ok(u => u.reading <= 1);
+export const one_company_is_chosen = ok(u => u.screen !== 'title' || u.company === 1);
+export const chapter_select_lists_every_chapter = ok(u => u.screen !== 'select' || (u.chapters === 14 && u.picked === 1 && u.scenes > 0));
+export const progress_stays_within_the_book = ok(u => u.cleared >= 0 && u.cleared <= 54);
+export const a_bookmark_offers_continue = ok(u => u.screen !== 'title' || !u.mark || u.play === 'Continue');
+export const bookmark_belongs_to_the_scene_in_play = live(u => !u.mark || u.scene === 'cross' || u.mark.split(':')[0] === u.scene);
+export const score_display_never_leads = live(u => Number.isInteger(u.score) && u.score >= 0 && u.score <= 20000 && u.shownScore <= u.score);
+export const mode_and_progress_stay_valid = live(u => MODES.includes(u.mode) && u.progress >= 0 && u.progress <= 100 && u.name.length > 0);
+export const no_words_float_in_the_middle = live(u => u.result || u.astray === '');
+export const every_goal_has_words = live(u => !u.goalbox || u.goal.length > 0);
+export const dialogue_always_has_words = live(u => !u.talk || u.line.length > 0);
+export const choices_only_while_choosing = live(u => u.result || u.mode !== 'choice' || u.choices >= 2);
+export const task_panel_only_during_tasks = live(u => u.result || u.rite === (u.mode === 'rite'));
+export const gauges_only_while_acting = live(u => u.result || !u.vitals || !['talk', 'choice', 'explore', 'rite'].includes(u.mode));
+export const result_only_after_the_scene = live(u => !u.result || ((u.mode === 'done' || u.mode === 'failed') && u.won === (u.mode === 'done')));
+export const at_most_six_travellers = live(u => u.peers >= 0 && u.peers <= 5);
+export const graphics_quality_is_a_known_level = ok(u => ['min', 'low', 'medium', 'high', 'ultra'].includes(u.quality));

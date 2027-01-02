@@ -1,0 +1,90 @@
+# 9 | Happy Valley | Beyond the Rampart Range
+@about Plant a homestead in an untouched valley, cope with dragons in the corn, and see off three unwelcome visitors.
+@narr laz
+@kind tale
+
+## Buck's River | set=valley mood=dawn music=wonder me=laz body=lazPioneer v=wild
+@alias Bill Smith
+@cast buck b
+@do cam reveal
+N awe: And then the gorge let go of us. Meadow, timber, a lazy river, and one white peak over it all.
+N warm: No human had ever stood there. I called it Happy Valley.
+buck joy: Home, boss?
+laz tender: Home, Buck. That river's yours. We'll call it Buck's River.
+= Happy Valley | Rich bottomland under the snowcap Lazarus named Mount Hope. The river became Buck's River. The only drawback stood about as tall as a wagon and ate vegetables.
+
+## Dragons in the corn | set=valley mood=summer music=frontier me=laz body=lazPioneer v=dragons
+@alias Bill Smith
+@cast buck b
+N story: That valley would grow anything. The trouble was the neighbors.
+@do cam dragon
+@do sfx roar
+buck fear: Boss! Big! Big thing!
+N wry: Picture a six-legged triceratops with an appetite. Harmless, unless one fell on you.
+>explore goal="Get the homestead on its feet"
+*Fence the cornfield | s1
+>> rite kind=beat skin=work n=4 goal="Drive fence posts around the corn"
+N gruff: One dragon can eat a whole field overnight. I should have called the place Dragon Valley.
+= Dragons | Armored, six-legged grazers. Lopers leave them alone. They are too dim to be driven off for good and very fond of corn.
+*Raise the windmill | s2
+>> rite kind=hold skin=rope n=2 goal="Hoist the windmill onto its tower"
+N proud: I'd hauled the gears over the mountains. The tower and sails I built myself.
+*Put the mules to work | b | who=buck
+N sly: Till the wind blew, ten mules walking a treadmill kept the lights on. Mule power.
+buck gruff: Buck not tired. Buck a little tired.
+*Build up the adobe walls | s3 | opt
+>> rite kind=beat skin=work n=3 goal="Lay another course of adobe"
+N calm: Mud and straw, dried in the sun. Good enough for Egypt, good enough for me.
+*Drive off the loper pack | end | last
+@do sfx bark
+N tense: Come sundown, the little lopers hunted in packs.
+<
+>play duel n=3 foe=loper gear=staff goal="Help the mules drive the lopers off"
+@0.1 buck fierce: Buck fight!
+@0.6 N fierce: That's it! Send them back to the hills!
+<
+= Notebook: self-reliance | A settler should be able to mend a harness, set a bone, plan a barn, cook a meal, take orders, give orders, and know when to do which. Leave narrow specialties to insects.
+
+## He always did his best | set=valley mood=golden music=hearth me=laz body=lazPioneer v=stone
+@alias Bill Smith
+@cast laz a mourn
+N sad: Buck was old when we set out, and the crossing took the last of his strength. He saw one green summer in the valley.
+N tender: I cut his name in a stone, and under it the truest thing I knew. He always did his best.
+= Buck's stone | A slab of sandstone above the river. In later years the wagon road ran right past it.
+
+## Uninvited guests | set=valley mood=dusk music=intrigue me=laz body=lazPioneer v=raid
+@alias Bill Smith
+@cast montgomery b
+@cast darby c
+N grave: Seven years on, the first wagon followed my trail. I wish it had been anybody else.
+montgomery sly: Nice spread you've got. Name's Montgomery. We'll be staying.
+>parley with=montgomery temper=bully need=2 goal="Keep the Montgomerys at arm's length"
+! montgomery joke: {laugh} Hear that, boys? He's nervous.
+? montgomery sly: You out here all by yourself, friend?
++ bluff | calm: Just me and a dozen very bad-tempered mules. | montgomery tense: Mules. Right.
+- plain | warm: All alone. Stay as long as you like!
+- dodge | tense: Why do you ask?
+? montgomery cross: We'll take that pasture by the river.
++ plain | cold: Valley's forty miles long. Pick any other piece of it. | montgomery gruff: We'll think it over.
+- deal | tense: How about half my herd instead?
+- mum | (Step aside.)
+? montgomery sly: How about you invite us in for supper?
++ deal | calm: Supper's on the porch. Guns stay on your wagon. | montgomery cross: You always this unfriendly?
+- quip | joke: Only if you're cooking.
+- yarn | warm: Come in, come in. Let me show you where I keep everything.
+<
+N cold: They came back after dark for what wasn't theirs. They'd forgotten about the dogs. And the mules.
+@do mood night
+>play sneak tasks=1 n=3 goal="Slip around the raiders and turn their team loose"
+@0.1 ~laz hushed: Quiet now. Let them think I'm asleep.
+@0.5 montgomery cross: Spread out. Find him!
+<
+@do sfx bray
+@do hide montgomery
+@do hide darby
+@do mood dawn
+N wry: By sunrise the Montgomerys were walking back toward Hopeless Pass. It's a long walk.
+N hope: After them came better neighbors. For years the only law in Happy Valley was to treat each other right.
+minerva warm: Thank you for telling me all this, Lazarus.
+laz wry: Leave that part out of the notebook. Folks will think I've gone soft.
+= Notebook: the knafn | On a faraway planet lives a small scaly creature that is pure delight to meet. Lazarus gives its catalog number, then admits he made the number up.
