@@ -112,7 +112,7 @@ export function water({ y = 0, size = 6000, color = 0x0a2a30, shallow = 0x1a6a70
         float c=h(p); vec2 g=vec2(h(p+vec2(e,0.))-c, h(p+vec2(0.,e))-c)/e;
         float k=uP.y*2.2/(1.+dist*.012);
         vec3 n=normalize(vec3(-g.x*k,1.,-g.y*k));
-        float fr=.02+.98*pow(1.-max(dot(n,V),0.),5.);
+        float fr=.02+.98*pow(1.-clamp(dot(n,V),0.,1.),5.);
         vec3 R=reflect(-V,n); R.y=abs(R.y);
         vec3 refl=mix(uHor,uZen,pow(clamp(R.y,0.,1.),.5));
         float amb=dot(uHor,vec3(.33))*1.2+.03;

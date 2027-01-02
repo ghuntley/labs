@@ -168,7 +168,7 @@ function skin(def, u, cut, coat) {
         if (K(5.)) outgoingLight = diffuseColor.rgb * (2.5 + 2.*uFx2.z);
         if (K(3.)) outgoingLight += vec3(.2,.45,1.2)*uFx.y*1.5;
         if (K(10.)) outgoingLight += vec3(.5,.6,.8)*(.15+.5*pow(1.-nv,2.));
-        if (K(13.)) { float nv2 = abs(dot(normal, normalize(vViewPosition))); vec3 iri = .5+.5*cos(6.283*(nv2*1.2+vRest.x*.25+uFx.w*.1+vec3(0.,.33,.67)));
+        if (K(13.)) { float nv2 = saturate(abs(dot(normal, normalize(vViewPosition)))); vec3 iri = .5+.5*cos(6.283*(nv2*1.2+vRest.x*.25+uFx.w*.1+vec3(0.,.33,.67)));
           outgoingLight = outgoingLight*.6 + diffuseColor.rgb*(.4+.5*pow(1.-nv2,1.5))*(.85+.15*sin(uFx.w*2.+vRest.x*3.)) + iri*.18*(1.-nv2*.5); }
         if (K(12.)) outgoingLight += vec3(.05,.05,.07)*(.5+pow(1.-nv,2.));
         if (K(14.)) { float vein = smoothstep(.55,.75,texture2D(uNoise, vRest.xz*1.5+vRest.y).b); outgoingLight = outgoingLight*vec3(1.,.8,.85) + vec3(1.,.08,.12)*(uFx2.z*(.25+vein*1.2)+pow(1.-nv,2.)*.5); }
@@ -179,6 +179,7 @@ function skin(def, u, cut, coat) {
         }
         if (uFx2.y > 0.) outgoingLight += uAura*4.*(1.-smoothstep(0.,.12,nz-(uFx2.y*1.1-.05)));
         outgoingLight += vec3(1.,.9,.8)*uFx2.x;
+        if (!(outgoingLight.r >= 0. && outgoingLight.g >= 0. && outgoingLight.b >= 0.)) outgoingLight = diffuseColor.rgb * uFill;
       }
       #include <opaque_fragment>`);
   };

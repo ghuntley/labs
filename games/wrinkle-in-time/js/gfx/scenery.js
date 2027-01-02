@@ -290,7 +290,7 @@ export class Scenery {
       }
       case 'orb': {
         const m = own(new THREE.SphereGeometry(0.3, 32, 20), new THREE.ShaderMaterial({ uniforms: { ...cu(0x80a0ff, 1), uTime: U.uTime, tNoise: { value: noiseTexture() } }, vertexShader: VERT,
-          fragmentShader: HEAD + `void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); float a=texture2D(tNoise,vUv*2.+vec2(uTime*.05,0.)).r, b=texture2D(tNoise,vUv*3.-vec2(uTime*.07,uTime*.03)).g;
+          fragmentShader: HEAD + `void main(){ float f=max(1.-abs(dot(normalize(vN),normalize(vV))),0.); float a=texture2D(tNoise,vUv*2.+vec2(uTime*.05,0.)).r, b=texture2D(tNoise,vUv*3.-vec2(uTime*.07,uTime*.03)).g;
             vec3 c=mix(vec3(.05,.05,.2),uC,smoothstep(.4,.8,a*b*2.2))*1.6+vec3(.6,.7,1.)*pow(f,3.)*1.5+pow(max(dot(normalize(vN),normalize(vec3(-.4,.6,.7))),0.),60.)*4.; gl_FragColor=vec4(c*uA,1.); }` }));
         m.position.set(e.x, e.y, e.z); this.hooks.orb = m;
         this.tick.push(dt => { if (Math.random() < dt * 8) fx.emit(e.x + (Math.random() - 0.5) * 0.5, e.y, e.z + (Math.random() - 0.5) * 0.5, { color: 0xa0c0ff, i: 3, s0: 0.03, s1: 0, vy: 0.4, life: 1.2 }); });
@@ -305,7 +305,7 @@ export class Scenery {
             void main(){ vec3 n=normalize(vN); float d=dot(n,uSun); vec3 a=texture2D(tMap,vUv).rgb; float c=texture2D(tC,vUv+vec2(uTime*.004,0.)).r*uK;
               float sea=step(a.r*1.2,a.b)*uK; vec3 col=mix(a*1.3,vec3(1.),c*.85); float lit=smoothstep(-.1,.6,d);
               vec3 o=col*lit*1.8+vec3(1.,.9,.8)*pow(max(dot(reflect(-uSun,n),vV),0.),40.)*sea*(1.-c)*.8;
-              float f=pow(1.-max(dot(n,vV),0.),2.5); o+=mix(vec3(.8,.4,.2),vec3(.25,.5,1.),uK)*f*(.2+lit)*1.2; o+=col*.02;
+              float f=pow(1.-clamp(dot(n,vV),0.,1.),2.5); o+=mix(vec3(.8,.4,.2),vec3(.25,.5,1.),uK)*f*(.2+lit)*1.2; o+=col*.02;
               gl_FragColor=vec4(o,1.); }` }), g);
         m.rotation.set(0.3, 2.5, 0.2);
         const halo = own(new THREE.SphereGeometry(e.r * 1.08, 48, 24), glowMat('void main(){ float f=abs(dot(normalize(vN),normalize(vV))); gl_FragColor=vec4(uC*pow(f,2.2)*uA,1.); }', cu(e.clouds ? 0x4080ff : 0xff8040, 2.2), { side: THREE.BackSide }), g);
@@ -346,7 +346,7 @@ export class Scenery {
         m.position.set(e.x, e.y, e.z); m.rotation.y = e.ry; break;
       }
       case 'column': {
-        const m = own(new THREE.CylinderGeometry(e.r, e.r, e.h, 40, 1, true), glowMat(`void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); float n=texture2D(tNoise,vec2(vUv.x*3.,vUv.y-uTime*.1)).r;
+        const m = own(new THREE.CylinderGeometry(e.r, e.r, e.h, 40, 1, true), glowMat(`void main(){ float f=max(1.-abs(dot(normalize(vN),normalize(vV))),0.); float n=texture2D(tNoise,vec2(vUv.x*3.,vUv.y-uTime*.1)).r;
           float ends=(1.-smoothstep(0.,.15,min(vUv.y,1.-vUv.y))); gl_FragColor=vec4(uC*(pow(f,2.)*.9+.05+n*.12+ends*.5)*uA,1.); }`, cu(0x80b8ff, 1)));
         m.position.set(e.x, 0.3 + e.h / 2, e.z); this.hooks.column = m; break;
       }

@@ -70,7 +70,9 @@ music ixchel
 play megfur a
 cast beast beast beast
 talk
+! cam wake
 172 n:tender/soft and drowsy, waking | When she woke, a dull grey light filled the chamber, and Aunt Beast's furry head drooped in sleep.
+! cam off
 173 beast:warm/deep, contented, turning grave at the end | What a lovely sleep. You may call our world Ixchel. We share a sun with lost Camazotz, and nothing more.
 end
 explore Explore the chamber before leaving

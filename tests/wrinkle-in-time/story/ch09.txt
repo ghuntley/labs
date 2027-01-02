@@ -133,7 +133,9 @@ cast dad father c
 cast it brain dais
 opt {"taken":"cw"}
 talk
+! cam enter
 145 n:dread/heavy, oppressive, pulsing dread | Inside, a vast pulse seized her heart and lungs, beating for her.
+! cam off
 146 think:weary/numb and hollow | Charles is gone, and Father can't fix it. Surely nothing could be worse than this.
 end
 explore Step toward the dais

@@ -76,12 +76,12 @@ export function makeLight(color, r = 0.4, seed = 0, beam = true) {
 // A knot of the Black Thing, reaching out with tendrils.
 export function makeShadow(r, rim, seed = 0) {
   const G = geo(), o = new THREE.Group(), spin = new THREE.Group(); o.add(spin); o.userData.spin = spin;
-  const body = mat(`void main(){ vec3 n=normalize(vN); float f=1.-max(dot(n,normalize(vV)),0.); float a=fbm3(vP*.35+vec3(uSeed,uTime*.05,0.)), b=fbm3(vP*.9-vec3(0.,uTime*.08,uSeed));
+  const body = mat(`void main(){ vec3 n=normalize(vN); float f=1.-clamp(dot(n,normalize(vV)),0.,1.); float a=fbm3(vP*.35+vec3(uSeed,uTime*.05,0.)), b=fbm3(vP*.9-vec3(0.,uTime*.08,uSeed));
     float vein=(1.-smoothstep(0.,.05,abs(a-.5)))*smoothstep(.4,.7,b);
     vec3 c=vec3(.004,.002,.008)+uC*(pow(f,3.)*.9+vein*.5)*(.6+.8*b);
     gl_FragColor=vec4(c,(1.-smoothstep(.55,1.,f+(b-.5)*.7))*uA); }`, rim, rim, { solid: true, seed, wob: 0.12 });
   mesh(spin, G.ball, body, 11, false).scale.setScalar(r * 0.75);
-  const tm = mat(`void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); float a=nz(vec2(vUv.x*2.-uTime*.3,vUv.y+uSeed));
+  const tm = mat(`void main(){ float f=max(1.-abs(dot(normalize(vN),normalize(vV))),0.); float a=nz(vec2(vUv.x*2.-uTime*.3,vUv.y+uSeed));
     gl_FragColor=vec4(vec3(.004,.002,.008)+uC*pow(f,2.5)*.8*(.5+a),(1.-smoothstep(.4,1.,vUv.x+(a-.5)*.5))*(1.-smoothstep(.6,1.,f))*uA); }`, rim, rim, { solid: true, seed, wob: 0.1 });
   for (let i = 0; i < 7; i++) { const t = mesh(spin, G.tendril, tm, 11, false); t.scale.setScalar(r * (0.8 + (i % 3) * 0.2)); t.rotation.set(i * 1.3 + seed, i * 0.9, (i % 2 ? 0.5 : -0.4)); if (i) t.userData.ownMat = false; }
   const aura = mesh(o, G.soft, mat(`void main(){ float f=max(dot(normalize(vN),normalize(vV)),0.); float a=fbm3(vP*.5+vec3(uTime*.06,uSeed,0.)); gl_FragColor=vec4(vec3(.01,.0,.02),smoothstep(.1,.9,f+(a-.5)*.8)*.55*uA); }`, rim, rim, { solid: true, seed }), 10, false);
@@ -92,7 +92,7 @@ export function makeShadow(r, rim, seed = 0) {
 // A hollow semblance, the way things merely look.
 export function makeVeil(r, color, seed = 0) {
   const G = geo(), o = new THREE.Group(), spin = new THREE.Group(); o.add(spin); o.userData.spin = spin;
-  const v = mesh(spin, G.veil, mat(`void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); float a=nz(vec2(vUv.x*3.+uSeed,vUv.y*1.2-uTime*.12)), b=nz(vec2(vUv.x*7.,vUv.y*3.-uTime*.2)+uSeed);
+  const v = mesh(spin, G.veil, mat(`void main(){ float f=max(1.-abs(dot(normalize(vN),normalize(vV))),0.); float a=nz(vec2(vUv.x*3.+uSeed,vUv.y*1.2-uTime*.12)), b=nz(vec2(vUv.x*7.,vUv.y*3.-uTime*.2)+uSeed);
     float body=smoothstep(0.,.45,vUv.y+(a-.5)*.6);
     vec3 c=mix(vec3(.03,.03,.04),uC*.6,pow(f,2.5)*.7+smoothstep(.55,.8,b)*.12);
     gl_FragColor=vec4(c,min(body*(.55+.35*f)*(.7+.5*a)*uA,.92)); }`, color, color, { solid: true, seed, wob: 0.05 }), 11, false);

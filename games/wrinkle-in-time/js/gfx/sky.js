@@ -64,13 +64,14 @@ vec3 bodies(vec3 c, vec3 d){
       vec2 q=vec2(dot(d,t),dot(d,b))/sin(r); float l=length(q);
       float halo=exp(-max(l-1.,0.)*14.)*(kind>.5?.5:.08);
       if(l<1.){
-        vec3 n=normalize(t*q.x+b*q.y-B.xyz*sqrt(1.-l*l));
+        float zc=sqrt(max(1.-l*l,1e-4)); // never negative, even where a compiler flattens this branch
+        vec3 n=normalize(t*q.x+b*q.y-B.xyz*zc);
         float lit=sat(dot(n,normalize(uSunDir-B.xyz*.9))*1.1+.1);
-        vec2 su=vec2(atan(q.x,sqrt(1.-l*l)+.3),q.y)*.35+float(i)*.37+uSeed;
+        vec2 su=vec2(atan(q.x,zc+.3),q.y)*.35+float(i)*.37+uSeed;
         float f=fbm(su);
         vec3 s;
         if(kind>.5){ float land=smoothstep(.48,.56,f); s=mix(col*.35,mix(col,vec3(.5,.42,.3),.5),land); float cl=smoothstep(.5,.75,fbm(su*vec2(1.,2.2)+.2)); s=mix(s,vec3(1.),cl*.8); s+=col*pow(l,4.)*.8; }
-        else s=col*texture2D(tMoon,vec2(.5+atan(q.x,sqrt(1.-l*l))/6.283+float(i)*.21,.5+asin(clamp(q.y,-1.,1.))/3.1416)).rgb*2.2;
+        else s=col*texture2D(tMoon,vec2(.5+atan(q.x,zc)/6.283+float(i)*.21,.5+asin(clamp(q.y,-1.,1.))/3.1416)).rgb*2.2;
         vec3 o=s*lit*(uSunCol*.5+.4);
         float edge=(1.-smoothstep(.985,1.,l));
         c = uMode>.5 ? mix(c,o,edge) : mix(c, c*.55+o*1.3, edge);
@@ -132,6 +133,8 @@ void main(){
   } else c=vec3(0.);
   if(uDark>0.) c=darkness(c,d);
   c+=uFlash*vec3(.7,.75,1.)*(uMode<.5?.6:.2);
+  // one invalid pixel here would black out the light of the whole scene
+  c=vec3(c.r>=0.&&c.r<6e4?c.r:0., c.g>=0.&&c.g<6e4?c.g:0., c.b>=0.&&c.b<6e4?c.b:0.);
   gl_FragColor=vec4(c,1.);
 }`;
 

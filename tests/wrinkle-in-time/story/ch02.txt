@@ -136,7 +136,9 @@ cast cal calvin b
 cast who mrswho rocker sit
 cast fort dog c
 talk
+! cam enter
 30 n:curious/cozy, curious and whimsical | Inside, a black pot bubbled over a merry fire. A plump little woman in enormous spectacles was busily sewing sheets.
+! cam off
 30 cw:cross/reproachful, like a tiny parent | You really shouldn't have taken those sheets. What are they for?
 30 who:joy/overjoyed greeting, then@Le crisp scholarly delight | Charlsie, my pet! Le coeur a ses raisons. French. Pascal. The heart has its reasons.
 end

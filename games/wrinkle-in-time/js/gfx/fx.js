@@ -8,7 +8,7 @@ void main(){ vUv=position.xy; vC=icol; vK=imisc.z; vSeed=imisc.y*7.;
   vec4 mv=viewMatrix*vec4(ipos,1.); mv.xy+=q*imisc.x; gl_Position=projectionMatrix*mv; }`;
 const PFRAG = `uniform sampler2D tNoise; uniform float uTime; varying vec2 vUv; varying vec4 vC; varying float vK; varying float vSeed;
 void main(){ float r=length(vUv); if(r>1.) discard; float a;
-  if(vK<.5) a=pow(1.-r,2.);
+  if(vK<.5) a=(1.-r)*(1.-r);
   else if(vK<1.5){ float n=texture2D(tNoise,vUv*.25+vSeed).r; a=(1.-smoothstep(.2,1.,r+(n-.5)*.9))*.8; }
   else if(vK<2.5){ float n=texture2D(tNoise,vUv*.3+vec2(vSeed,-uTime*.8)).g; a=(1.-smoothstep(.1,1.,r+(n-.5)*1.1)); }
   else a=(1.-smoothstep(0.,.15,abs(r-.8)));

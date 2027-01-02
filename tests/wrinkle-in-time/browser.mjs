@@ -416,5 +416,24 @@ try {
     await f.context().close();
     console.log('capture: deterministic and offline OK');
   }
+  if (want('light') && !live) {
+    // A single invalid pixel in the sky would black out the light of a whole scene.
+    const f = await open({ viewport: { width: 320, height: 180 } }, { query: '?trailer=1&q=low' });
+    await wait(f, () => window.__TRAILER__);
+    const bad = await ev(f, async () => {
+      const A = window.__TRAILER__, R = A.view.R, { LOOKS } = await import('./js/looks.js');
+      const count = rt => { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b); let n = 0; for (const v of b) if ((v & 0x7c00) === 0x7c00) n++; return n; };
+      if (!R.floatOK) return [];
+      const out = [];
+      for (const [k, o] of Object.entries(LOOKS)) if (o.bodies || o.dark || o.liveSky) { await R.setEnv(o); if (count(R.envRT)) out.push(k); }
+      for (const [id, o] of [['uriel', { line: 'Carry them' }], ['vision', { game: 'lights', skip: 3 }]]) {
+        await A.scene(id, o); A.skip(0.5); A.step(); if (count(R.post.scene)) out.push(id);
+      }
+      return out;
+    });
+    assert.deepEqual(bad, [], 'no invalid pixels');
+    await f.context().close();
+    console.log('light: skies and scenes render valid pixels OK');
+  }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
