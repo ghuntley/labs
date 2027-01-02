@@ -2,11 +2,11 @@
 import * as THREE from '../../vendor/three.js';
 import { PEOPLE } from '../core/catalog.js';
 import { unpack } from './pack.js';
-import { B, NB, NT, SIDE, BONES, Frame, clamp, damp, hash, rng, qrot, qmul, qbasis, qeuler, qinvmul } from './rig.js';
+import { B, NB, NT, SIDE, BONES, Frame, clamp, damp, hash, rng, qinvmul } from './rig.js';
 import { Library } from './motion.js';
 import { Animator } from './anim.js';
 import { Face, S as SH, SHAPES, EXPR, measureMouth } from './face.js';
-import { holdOf } from './acting.js';
+import { holdOf, learnGrip, HOLDS } from './holds.js';
 import { decodeMesh, geometry, setLevel, cheapShadow, morph, skeleton, skinned, shrink, lapDepth } from './model.js';
 import { findTable, findWheel } from './around.js';
 import { budget } from './detail.js';
@@ -113,7 +113,14 @@ export async function createPeople(R) {
       live.add(this); this.wear(a.look);
     }
     socket(n) { return this.sockets[n] || this.root; }
-    attach(n, obj) { this.socket(n).add(obj); this.items[n] = obj; }
+    attach(n, obj) {
+      const u = obj.userData || {};
+      if (u.grip && HOLDS[u.item || obj.name.slice(6)]?.grip !== u.grip) {
+        const id = u.item || obj.name.replace(/^item:/, '') || this.a.hands?.[n];
+        if (id) { const b = new THREE.Box3().setFromObject(obj); learnGrip(id, u.grip, u.radius, b.isEmpty() ? null : [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]); }
+      }
+      this.socket(n).add(obj); this.items[n] = obj;
+    }
     wear(look) {
       this.look = look; const gen = ++this.gen;
       const go = () => {
@@ -285,22 +292,20 @@ export async function createPeople(R) {
     }
     // Turn a held item to suit how it is gripped.
     orient(s, id) {
-      const S = SIDE[s], sock = this.sockets[S.s], H = holdOf(id), sg = S.sg;
+      const S = SIDE[s], sock = this.sockets[S.s], H = holdOf(id), sg = S.sg, F = this.F, an = this.anim, two = an.itemAt;
+      if (two && two.w > 0.5 && two.s === s && H.grip !== 'hang' && (H.both || H.grip === 'flat')) { sock.position.fromArray(two.lp); sock.quaternion.fromArray(two.lq); return; }
       // hand space: fingers along sg*X, palm faces -Y, thumb toward +Z
-      let y, z; // item up and forward in hand space
-      switch (H.grip) {
-        case 'up': y = [0, 0, 1]; z = [sg, 0, 0]; break;
-        case 'tool': y = [0, 0, 1]; z = [sg, 0, 0]; break;
-        case 'aim': y = [0, 0, 1]; z = [sg, 0, 0]; break;
-        case 'flat': y = [0, -1, 0]; z = [sg, 0, 0]; break;
-        case 'tray': y = [0, -1, 0]; z = [sg, 0, 0]; break;
-        case 'hang': case 'mid': { // stays upright in the world
-          qinvmul(_q, 0, this.anim.rig.wq, S.hand * 4, _i, 0); sock.quaternion.fromArray(_q); return;
-        }
-        default: y = [0, 0, 1]; z = [sg, 0, 0];
+      const o = H.off; sock.position.set(sg * (F.palm + o[0]), -0.025 * F.k - o[1], o[2]);
+      if (!H.ax) { // stays upright in the world
+        qinvmul(_q, 0, an.rig.wq, S.hand * 4, _i, 0); sock.quaternion.fromArray(_q);
+        if (H.turn) sock.rotateY(Math.PI / 2);
+        return;
       }
-      const x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
-      qbasis(_q, 0, x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]); sock.quaternion.fromArray(_q);
+      const [u, f] = H.ax;
+      _y.set(u[0] * sg, -u[1], u[2]).normalize(); _z.set(f[0] * sg, -f[1], f[2]); _z.addScaledVector(_y, -_z.dot(_y)).normalize(); _x.crossVectors(_y, _z);
+      sock.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+      if (H.flutter) sock.rotateX((Math.sin(an.t * 2.3) * 0.03 + Math.sin(an.t * 5.1) * 0.012 + an.sway[2] * 3) * H.flutter);
+      if (H.shift) sock.position.add(_v.fromArray(H.shift).applyQuaternion(sock.quaternion));
     }
     dispose() { this.dead = true; this.clear(); live.delete(this); turn.delete(this); this.root.removeFromParent(); }
   }
@@ -321,4 +326,4 @@ export async function createPeople(R) {
     feel: FEEL,
   };
 }
-const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _q = new Float32Array(4), _i = new Float32Array([0, 0, 0, 1]);
+const _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _q = new Float32Array(4), _i = new Float32Array([0, 0, 0, 1]);

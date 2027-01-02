@@ -116,10 +116,10 @@ export function onTable(c, s, P, w = 1, lift = 0, dx = 0, dz = 0) {
 
 // A hand that holds something rests it on the table.
 export function holdOnTable(c, s, P, hold, w = 1) {
-  const p = P.at[s], k = c.k, cup = hold.grip === 'up' || hold.grip === 'tool' || hold.grip === 'aim';
-  if (cup) { set(H.f, -0.4, 0, 1); set(H.n, -1, 0, -0.3); } else { set(H.f, -0.35, 0, 1); set(H.n, -0.3, 1, 0); }
+  const p = P.at[s], g = hold.grip, cup = g === 'upright' || g === 'swing' || (g === 'point' && hold.ax[0][2] === 1);
+  if (cup) { set(H.f, -0.4, 0, 1); set(H.n, -1, 0, -0.4); } else if (g === 'point') { set(H.f, -0.35, 0, 1); set(H.n, -0.2, -1, 0); } else { set(H.f, -0.35, 0, 1); set(H.n, -0.15, 1, 0); }
   set(H.e, 0.7 + c.wide * 3, -0.7, -0.5); H.g = hold.g;
-  put(c, s, p[0], p[1] + (hold.lift ?? (cup ? 0.07 : 0.05)) * k, p[2], w);
+  put(c, s, p[0], p[1] + (cup ? hold.lift : 0.04), p[2], w);
 }
 
 export function onWheel(c, s, P, w = 1) {

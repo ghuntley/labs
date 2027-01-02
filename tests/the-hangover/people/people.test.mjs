@@ -264,3 +264,15 @@ test('the carrier and satchel fit the body that wears them', async () => {
     }
   }
 });
+
+test('hands follow the grip each item declares', async () => {
+  const { GRIPS, holdOf, learnGrip } = await import('../../../games/the-hangover/js/people/holds.js');
+  const src = new URL('../../../games/the-hangover/js/props/itemdata.js', import.meta.url);
+  if (existsSync(src)) { const { ITEM_DATA } = await import(src); for (const id in ITEM_DATA) if (GRIPS[id]) assert.equal(GRIPS[id][0], ITEM_DATA[id][0], `grip of ${id}`); }
+  assert.equal(learnGrip('mystery', 'hang', 0.02, [-0.1, -0.4, -0.2, 0.1, 0, 0.2]).hang, true);
+  assert.equal(holdOf('mystery').grip, 'hang'); delete HOLDS.mystery;
+  const an = new Animator(lib, frame('phil'), { who: 'phil', seed: 1 });
+  run(an, actor({ hands: { R: 'map' } }), 0.5);
+  const l = an.rig.grip([0, 0, 0], 0), r = an.rig.grip([0, 0, 0], 1);
+  assert.ok(an.itemAt.w > 0.9 && Math.abs(l[0] - r[0] - 0.34) < 0.06, 'both hands on the edges of a map');
+});
