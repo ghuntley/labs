@@ -28,7 +28,7 @@ export default [
 // ------------------------------------------------------------------ 22
 chapter('interrogation', { power: 3 }, [
   scene('grill', 'grill', { me: ['john', 'jSeat', { pose: 'sit' }], music: 'tension', init: [hide(['book', 'pg0', 'pg1', 'pg2', 'pg3', 'pg4'])], cast: { bumstead: ['bumstead_home', 'lean'] } }, [
-    cut(cam('main'), 1.5, 'photo:1', inspect('portrait', 'photo:2')),
+    cut(cam('main'), 1.5, 'photo:1', inspect('may', 'photo:2')),
     cut(show(['book', 'pg0', 'pg1', 'pg2', 'pg3', 'pg4']), act('bumstead', 'smash'), sfx('thud', 'book'), shake(0.2), 'pages:1', cam('top'), say('pages:2', { cam: 'top' }), 'pages:3', inspect('guide', 'pages:4'), clue('Drawings from nowhere', 'The guidebook that was blank in your hands is now full of a child\'s pictures.'), 'pages:5-6', shake(0.3)),
     cut(walk('bumstead', 'pace1'), 'puzzle:1-2'),
     choose('How do you answer him?', [['"I\'m as lost as you are."', ['puzzle:3']], ['Remind him of Walenski', ['appeal', 'puzzle:3']]]),
@@ -53,7 +53,7 @@ chapter('glass', { power: 3 }, [
   scene('visit', 'visit', { me: ['john', 'jSeat', { pose: 'sit' }], music: 'sorrow', cast: { emma: ['emma', 'eSeat', 'sit'], cop: ['cop', 'guard'] }, init: [phone('me'), phone('emma')] }, [
     cut(cam('main'), 2, 'sorry'),
     choose('Tell her what you suspect?', [['Tell her everything', ['strangers:1-2', kind(5)]], ['Begin gently', [note('You search for a kinder way to say it. There is none.', 2.5), 2, 'strangers:1-2']]]),
-    cut('strangers:3', glimpse(['shadowKiss', 'couple'], 'strangers:4', { each: 2 }), walk('cop', 'guard2'), 'time:1-2', music('romance'), 'time:3-4'),
+    cut('strangers:3', glimpse(['shadowKiss#1', 'shadowKiss', 'couple'], 'strangers:4', { each: 2 }), walk('cop', 'guard2'), 'time:1-2', music('romance'), 'time:3-4'),
     tune('pane', 'Reach through the glass', { stay: true, time: 3, label: 'Let the glass fall away', unit: 'Feeling', cam: 'main', done: 'glassDust', burst: 'glassDust', scale: 1.2, begin: [phone('me', false), phone('emma', false), act('me', 'reach'), act('emma', 'reach')] }),
     cut(hide('pane'), fx('glassDust', 'pane', 1.5), debris('pane', 'glass', 20, 0.03), cam('main'), 2.5, clue('What cannot be faked', 'The memories were planted. What passed between you through the glass was not.'), act('cop', 'pull'), fadeOut(1)),
   ]),
@@ -121,7 +121,7 @@ chapter('canal', { power: 3 }, [
   scene('canal', 'canal', { me: ['john', 'start'], music: 'revelation', cast: { bumstead: 'start', schreber: 'start' }, init: [rowers, drift] }, [
     cut(black, sfx('splash', null, 0.4), say('dark:1', { cam: 'above' }), cam('above'), fadeIn(3), say('dark:2', { cam: 'above' })),
     leg([[0, -15], [0, -30]], 'Row out along the canal', 'mix'),
-    cut(recall(['couple', 'letter', 'print'], 'killer:1-2'), afloat('killer:3-4', 2, -36), clue('The experiment', 'A killer\'s past was chosen for you at random. They wanted to learn whether a person is more than their memories.')),
+    cut(recall(['slideFamily', 'couple', 'knife'], 'killer:1-2'), afloat('killer:3-4', 2, -36), clue('The experiment', 'A killer\'s past was chosen for you at random. They wanted to learn whether a person is more than their memories.')),
     leg([[4, -55], [8, -80]], 'Follow the channel into the fog', 'why'),
     cut(city('lock1', { h: 16 }, 1, { bg: true }), say('gate', { cam: 'above' }), clue('A dying race', 'The Strangers share one mind. They are nearly extinct and hope the human soul will save them.')),
     leg([[8, -92]], 'Clear the way ahead', [], { stops: { 0: { at: 'lock1', city: { lock1: { h: 2 } }, label: 'Sink the barrier', time: 3, begin: [sfx('groan'), fx('splash', [8, 0, -103], 3)], then: [sfx('waterRush'), fx('splash', [8, 0, -105], 4)] } } }),
@@ -130,7 +130,7 @@ chapter('canal', { power: 3 }, [
     leg([[1, -155], [-6, -180]], 'Press deeper', 'you:1-3'),
     cut(afloat('you:4-5', 2, -184)),
     leg([[-6, -192]], 'Another barrier blocks the channel', [], { stops: { 0: { at: 'lock2', city: { lock2: { h: 2 } }, label: 'Force the barrier down', time: 3, begin: [sfx('groan')], then: [sfx('waterRush'), fx('splash', [-6, 0, -205], 4)] } } }),
-    cut(afloat('past:1', 1, -200), inspect('guide', 'past:2'), afloat('past:3', 1, -198), inspect('guide', 'past:4'), clue('Your own drawings', 'You were never a child here. Your gift filled those pages.')),
+    cut(afloat('past:1', 1, -200), inspect('guide#1', 'past:2'), afloat('past:3', 1, -198), inspect('guide#2', 'past:4'), clue('Your own drawings', 'You were never a child here. Your gift filled those pages.')),
     leg([[-6, -230], [-1, -255], [4, -280]], 'Row toward the last of the city', 'from'),
     cut(cam('above'), 3),
   ]),
