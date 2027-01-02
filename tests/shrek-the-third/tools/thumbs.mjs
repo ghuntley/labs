@@ -1,6 +1,6 @@
 // Captures the chapter pictures shown in the chapter list.
-//   node tools/thumbs.mjs [--only regex] [--q high] [--keep dir]
-// thumbs.json lists candidate moments per chapter as [beat, line id]. The first well-exposed one is used.
+//   node tools/thumbs.mjs [--only regex] [--q high] [--keep dir] [--all]
+// thumbs.json lists candidate moments per chapter as [beat, line id]. The first well-exposed one is used. --all --keep dir saves every candidate.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { args, serve, browser, page, GAME } from './lib.mjs';
@@ -28,9 +28,11 @@ for (const [ch, list] of Object.entries(M)) {
     }, [ch, beat, line]).catch(e => { console.log(ch, line, e.message.slice(0, 200)); return null; });
     if (!r) continue;
     r.score = r.sd - Math.max(0, 45 - r.m) * 2 - Math.max(0, r.m - 190) * 2; r.line = line;
+    if (a.all) { writeFileSync(join(a.keep, `${ch}_${line}.webp`), Buffer.from(r.img.split(',')[1], 'base64')); continue; }
     if (!best || r.score > best.score) best = r;
     if (r.m > 45 && r.m < 190 && r.sd > 22) break;
   }
+  if (a.all) continue;
   if (!best) { console.log('MISSING', ch); continue; }
   writeFileSync(join(a.keep || out, ch + '.webp'), Buffer.from(best.img.split(',')[1], 'base64'));
   console.log(ch, best.line, Math.round(best.m), Math.round(best.sd));
