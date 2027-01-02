@@ -8,7 +8,7 @@ import { castMaterial, makeFx, setFxEnabled, FX_SLOTS } from './shaders.js';
 import { TUNING as T } from './tuning.js';
 import { seatProp } from './props.js';
 import { headLayers, poreLayer } from './textures.js';
-import { lodIndex, useLod, tuckAt } from './assemble.js';
+import { lodIndex, useLod, tuckSkin, tuckNeck } from './assemble.js';
 import { skinUniforms } from './skinlight.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4();
@@ -112,18 +112,17 @@ export class Figure {
     this.fxU.uFxT.value.w = C.R?.settings?.flash ?? 1;
     this.mats = []; this.meshes = []; this.own = []; this.lods = [];
 
-    if (A.tuck) { // the base of the neck goes in with the shoulders
-      const sh = body.jb[K.bi.upperArmL];
-      for (let i = 0; i < K.face.nskin * 3; i += 3) {
-        const d = A.tuck * tuckAt(FP[i], FP[i + 1], sh); if (d <= 0) continue;
-        FP[i] -= Math.sign(FP[i]) * d * 0.5; FP[i + 1] -= d * 0.8; FP[i + 2] = sh.z + (FP[i + 2] - sh.z) * (1 - d * 6);
-      }
-    }
     for (let i = 0; i < FP.length; i++) FP[i] *= k;
+    if (A.tuck) tuckNeck(FP, K.face.nskin, body.jb[K.bi.upperArmL], k, A.tuck); // the base of the neck goes in with the shoulders
     this.face = new Face(K, FP, body.s * k, head, this.rand);
     this.faceN = new Float32Array(FP.length);
     this.texHeld = { tex: new Set() };
     C.tex.owned(this.texHeld, () => { this.buildHead(rec); this.buildBody(rec); C.dress(this, rec); });
+    // Scenes may lay another figure's clothing over this one (acts/awakening/view/shirt.js).
+    if (this.bodyMesh && !A.tuck) {
+      const lent = e => { const m = e.child, t = m.isSkinnedMesh && m.material?.userData?.tuck; if (t) this.tuckUnder(e.type === 'childadded' ? t : 0); };
+      root.addEventListener('childadded', lent); root.addEventListener('childremoved', lent);
+    }
 
     this.sockets = {}; this.wind = new THREE.Vector3(); this.windSet = false; this.time = this.rand() * 10;
     this.eyeBase = [new THREE.Quaternion(), new THREE.Quaternion()]; this.eyeOut = [new THREE.Quaternion(), new THREE.Quaternion()];
@@ -236,6 +235,25 @@ export class Figure {
     const geo = this.shareGeo(A.skin);
     this.bodyMesh = this.mesh(geo, this.mat('body', { tBody: tx.get('skin/body.webp'), tBodyN: tx.get('skin/body_n.webp'), tPore: poreLayer(tx, this.detail), uBodyP: v4(rec.skin?.muscle ?? 0.6, 0, 0, 0), uTint: { value: this.tone }, uSkinP: this.skinP }), 'body');
     this.lods.push({ geo, idx: A.skin.lods, L: A.skin.L });
+  }
+  /** Draw the shoulders in under close-cut clothing borrowed from another figure; 0 lets them out again. */
+  tuckUnder(t) {
+    if (this.disposed || (this.tucked?.t || 0) === t) return;
+    const K = this.K, sh = this.body.jb[K.bi.upperArmL], k = this.k, geo = this.bodyMesh.geometry, src = this.asm.skin.geo.attributes;
+    const f = this.face, n = K.face.nskin * 3;
+    if (!this.tucked) {
+      const N = new Float32Array(src.position.count * 3);
+      for (let i = 0; i < src.position.count; i++) { N[i * 3] = src.normal.getX(i); N[i * 3 + 1] = src.normal.getY(i); N[i * 3 + 2] = src.normal.getZ(i); }
+      const pos = attr(new Float32Array(src.position.array), 3).setUsage(THREE.DynamicDrawUsage);
+      const own = new THREE.BufferGeometry(); own.setAttribute('position', pos); this.own.push(own);
+      geo.setAttribute('position', pos);
+      this.tucked = { t: 0, N, pos, neck: f.base.slice(0, n) };
+    }
+    const U = this.tucked; U.t = t;
+    U.pos.array.set(src.position.array); if (t) tuckSkin(U.pos.array, U.N, sh, k, t); U.pos.needsUpdate = true;
+    const next = U.neck.slice(); if (t) tuckNeck(next, K.face.nskin, sh, k, t);
+    for (let i = 0; i < n; i++) { f.P[i] += next[i] - f.base[i]; f.base[i] = next[i]; }
+    const H = this.headPart, a = H.geo.attributes.position; expand(H.src, f.P, 3, a.array); a.needsUpdate = true;
   }
   shareGeo(part) { // per-instance wrapper so each figure picks its own LOD
     const g = part.geo, geo = new THREE.BufferGeometry(); for (const k in g.attributes) geo.setAttribute(k, g.attributes[k]);

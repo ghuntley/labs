@@ -33,15 +33,26 @@ export function tuckAt(x, y, sh) {
   return t * t * (3 - 2 * t) * u * far;
 }
 
+/** Draw skin positions (scaled by k) in along their normals. */
+export function tuckSkin(P, N, sh, k, tuck) {
+  for (let i = 0; i < P.length; i += 3) {
+    const d = tuck * k * tuckAt(P[i] / k, P[i + 1] / k, sh);
+    if (d > 0) for (let a = 0; a < 3; a++) P[i + a] -= N[i + a] * d;
+  }
+  return P;
+}
+/** The same for the base of the neck on the head mesh. */
+export function tuckNeck(P, n, sh, k, tuck) {
+  for (let i = 0; i < n * 3; i += 3) {
+    const d = tuck * tuckAt(P[i] / k, P[i + 1] / k, sh); if (d <= 0) continue;
+    P[i] -= Math.sign(P[i]) * d * 0.5 * k; P[i + 1] -= d * 0.8 * k; P[i + 2] = sh.z * k + (P[i + 2] - sh.z * k) * (1 - d * 6);
+  }
+  return P;
+}
+
 export function skinGeometry(K, body, k, hidden, N, from = 0, tuck = 0) {
   const B = K.body, P = body.pos.map(v => v * k);
-  if (tuck) {
-    const sh = body.jb[K.bi.upperArmL];
-    for (let i = 0; i < B.n; i++) {
-      const d = tuck * k * tuckAt(body.pos[i * 3], body.pos[i * 3 + 1], sh);
-      if (d > 0) for (let a = 0; a < 3; a++) P[i * 3 + a] -= N[i * 3 + a] * d;
-    }
-  }
+  if (tuck) tuckSkin(P, N, body.jb[K.bi.upperArmL], k, tuck);
   const lods = B.wl.map((wt, l) => {
     if (l < from) return null;
     if (!hidden) return B.lods[l];

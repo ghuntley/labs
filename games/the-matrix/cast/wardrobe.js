@@ -264,6 +264,7 @@ export class Wardrobe {
       const geo = fig.shareGeo(A.wear);
       fig.wearMesh = fig.mesh(geo, fig.mat('wear', { tMaps: this.maps.u, tDetail: this.fab.u, uFab: this.fabU, uArm: { value: A.arm }, ...(this.finish ? { tMarks: marksLayer(this.tex, this.detail) } : {}) }, { tint: A.tint, finish: this.finish, params: { side: THREE.DoubleSide } }), 'wear');
       fig.lods.push({ geo, idx: A.wear.lods, L: A.wear.L });
+      if (A.tuck) fig.wearMesh.material.userData.tuck = A.tuck;
     }
     for (const hr of A.hairs) {
       const geo = fig.shareGeo(hr), hp = hr.face ? {} : rec.hairP || {};

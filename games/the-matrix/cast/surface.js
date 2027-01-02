@@ -50,14 +50,15 @@ float relief = uFab[int(min(layer, ${f(FAB_SLOTS - 1)}))];
 #if C_FIN > 0
 // The grain of the cloth is laid out in metres over the bind pose, with the arms turned to hang straight down,
 // because the UVs of many garments are stretched.
+// Sleeves are cut as separate panels, so the grain changes direction at a seam and does not swirl.
 vec3 gp = vRest, gn = cSafe(vRestN, vec3(0.0, 0.0, 1.0));
-if (vFin.w > 0.0) {
-  float sd = gp.x < 0.0 ? -1.0 : 1.0, turn = uArm.z * vFin.w, tc = cos(turn), ts = sin(turn);
-  mat2 R = mat2(tc, ts, -ts, tc);
-  gp.xy = (R * (vec2(gp.x * sd, gp.y) - uArm.xy) + uArm.xy) * vec2(sd, 1.0);
-  gn.xy = (R * vec2(gn.x * sd, gn.y)) * vec2(sd, 1.0);
-}
 vec3 rdx = dFdx(gp), rdy = dFdy(gp);
+if (vFin.w > 0.5) {
+  vec2 sd = vec2(gp.x < 0.0 ? -1.0 : 1.0, 1.0); float tc = cos(uArm.z), ts = sin(uArm.z);
+  mat2 R = mat2(tc, ts, -ts, tc);
+  gp.xy = (R * (gp.xy * sd - uArm.xy) + uArm.xy) * sd;
+  gn.xy = (R * (gn.xy * sd)) * sd; rdx.xy = (R * (rdx.xy * sd)) * sd; rdy.xy = (R * (rdy.xy * sd)) * sd;
+}
 vec3 vdx = dFdx(-vViewPosition), vdy = dFdy(-vViewPosition);
 vec3 n0 = cSafe(gl_FrontFacing ? vNormal : -vNormal, vec3(0.0, 0.0, 1.0)), r1 = cross(vdy, n0), r2 = cross(n0, vdx);
 float det = dot(vdx, r1); float idet = sign(det) / max(abs(det), 1e-14);
@@ -140,7 +141,7 @@ if (kind < 5.5) {
   sheen *= 1.0 + smudge * 0.5 * imp;
   // creases gather where the cloth bends and rubs
   float bend = clamp(0.15 + vFin.y * 1.3, 0.0, 1.0);
-  float crK = bend * imp * (0.7 * isCloth + 0.8 * isHide + 0.45 * isGloss + 0.3 * isSilk) * (relief > 0.0 ? 0.4 : 1.0), cr = crease * crK;
+  float crK = bend * imp * (0.5 * isCloth + 0.8 * isHide + 0.45 * isGloss + 0.3 * isSilk) * (relief > 0.0 ? 0.4 : 1.0), cr = crease * crK;
   #if C_FIN > 1
   if (crK > 0.05 && fineK > 0.0) {
     bool sd = sideK > 0.5; vec2 cu = sd ? su : mu, cx = sd ? sdx : mdx, cy = sd ? sdy : mdy;
@@ -151,7 +152,7 @@ if (kind < 5.5) {
     cBump -= gv / max(1.0, length(gv) * 3.0); // folds sink in
   }
   #endif
-  alb *= 1.0 - cr * 0.10 * (isCloth + isHide);
+  alb *= 1.0 - cr * 0.08 * (isCloth + isHide);
   rough += cr * 0.06 * skin_;
 
   // ---- weathering
