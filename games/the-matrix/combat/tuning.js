@@ -163,7 +163,7 @@ export const TUNE = {
     tallHeroFrac: 0.6, tallDropFullM: 3.4, tallAimK: 5,
     // with a wall or post crowding the lens, look for a heading with room
     crampM: 2.8, tallCrampM: 3.2, roomM: 4.2, roomGain: 0.8, roomFoeW: 1.6, roomTurnW: 0.7, roomK: 2.5, roomHoldSec: 1.2, roomClearM: 0.3,
-    grabOffsetRad: 0.9,
+    grabOffsetRad: 1.3, grabK: 4,
   },
 
   flow: {

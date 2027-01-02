@@ -224,6 +224,15 @@ test('on a wide screen too, an idle camera leaves a post that hides the hero', a
   assert.ok(h.g.cam.curDist > 3 && h.g.world.clear(h.g.cam.pos, h.p.chest, 'cam'), `room ${h.g.cam.curDist}`);
 });
 
+test('a grab is seen from the side', async () => {
+  for (const [w, hgt] of [[1280, 720], TALL[0]]) {
+    const h = await framed(w, hgt), e = h.foe({ type: 'master', at: [0, 0, 1.2] }); await h.run(0.05);
+    ML.startGrab(h.c, e, h.p); await h.run(0.8);
+    const [p, q] = [h.p, e].map(a => project(h.g, a.chest, w, hgt));
+    assert.ok(inside(p, w, hgt) && inside(q, w, hgt)); assert.ok(Math.abs(p[0] - q[0]) > hgt * (w > hgt ? 0.12 : 0.05), `apart ${p[0] - q[0]}`);
+  }
+});
+
 test('cinematic inserts keep both fighters in an upright frame', async () => {
   const [w, hgt] = TALL[0], h = await framed(w, hgt); const e = h.dummy({ at: [0, 0, 1.4] }); await h.run(1);
   for (let i = 0; i < 2; i++) {

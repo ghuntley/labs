@@ -47,6 +47,13 @@ test('telegraph lessons, callouts and finishers dock at the edges', async () => 
   await check(h, ['FINISH']);
 });
 
+test('repeated and counted callouts replace the earlier one', async () => {
+  const h = await setup({ fight: open() }); h.dummy();
+  for (const s of ['Counter', 'Strikes 1/4', 'Counter', 'Strikes 2/4']) h.c.callout(s, 'good');
+  assert.deepEqual(h.c.callouts.map(q => q.text), ['Counter', 'Strikes 2/4']);
+  await check(h, ['STRIKES 2/4']);
+});
+
 test('the grab prompt docks with its progress', async () => {
   const h = await setup({ fight: open() }); const e = h.dummy({ type: 'master' });
   ML.startGrab(h.c, e, h.p); await h.run(0.2);

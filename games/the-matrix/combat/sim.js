@@ -232,7 +232,11 @@ class Combat {
   flash(e, k = 1) { if (!TUNE.on.hitFlash || !e.f || TUNE.opts.flashMul <= 0) return; e.f.flash = TUNE.feel.flashSec; e.effect('flash', TUNE.feel.flashAmt * k * TUNE.opts.flashMul); }
   cine(a, e, o) { return this.camera.insert(a, e, o); }
   cineOrbit(a, o) { return this.camera.orbit(a, o); }
-  callout(text, kind = 'info') { this.callouts.push({ text, kind, t: 0 }); if (this.callouts.length > 3) this.callouts.shift(); this.g.event('callout', { text, kind }); }
+  // A repeat, or the next count of the same tally, replaces the one on screen.
+  callout(text, kind = 'info') {
+    const same = s => String(s).replace(/\d+/g, '#');
+    if (this.callouts.length) this.callouts = this.callouts.filter(q => same(q.text) !== same(text));
+    this.callouts.push({ text, kind, t: 0 }); if (this.callouts.length > 3) this.callouts.shift(); this.g.event('callout', { text, kind }); }
   count(k, a) { if (a && a !== this.g.player) return; this.counts[k] = (this.counts[k] || 0) + 1; if (this.enc) this.enc.counts[k] = (this.enc.counts[k] || 0) + 1; }
   bark(a, trig, force) { return this.barks.say(a, trig, force); }
   say(id, a) { return this.barks.play(id, a ? this.g.actor(a) : null, true); }

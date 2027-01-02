@@ -16,7 +16,7 @@ export const halfWidth = (fov, aspect) => Math.tan(viewFov(fov, aspect) * Math.P
 
 export class CombatCam {
   constructor(c) { this.c = c; this.g = c.g; this.fn = (cam, a, rdt) => this.assist(cam, a, rdt); this.reset(); }
-  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.fit = 0; this.mid = 0; this.squeeze = 0; this.seek = null; this.seekT = 0; this.sightT = 0; this.spread = 1; this.lean = 1; this.way = null; this.wayT = 0; this.wayHold = 0; }
+  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.fit = 0; this.mid = 0; this.squeeze = 0; this.seek = null; this.seekT = 0; this.sightT = 0; this.spread = 1; this.lean = 1; this.way = null; this.wayT = 0; this.wayHold = 0; this.heldSide = 0; }
 
   attach() { const cam = this.g.cam; if (!cam.assist) cam.assist = this.fn; }
   detach() {
@@ -95,7 +95,7 @@ export class CombatCam {
             let mx = 0, mz = 0; for (const e of src) { const d = Math.max(1, dist2(e.pos, a.pos)); mx += (e.pos[0] - a.pos[0]) / d / d; mz += (e.pos[2] - a.pos[2]) / d / d; }
             if (Math.hypot(mx, mz) > 0.05) want = Math.atan2(mx, mz);
           }
-          const way = TUNE.on.camRoom && src.length ? this.findRoom(cam, a, want ?? cam.yaw, src, rdt, dist_) : (this.way = null);
+          const way = TUNE.on.camRoom && src.length && f.state !== 'grabbed' ? this.findRoom(cam, a, want ?? cam.yaw, src, rdt, dist_) : (this.way = null);
           if (way !== null) cam.yaw = dampAngle(cam.yaw, way, C.roomK, rdt);
           else if (want !== null) { const off = wrap(want - cam.yaw); if (Math.abs(off) > lerp(0.5, C.tallFollowRad, tall)) cam.yaw += clamp(off, -1, 1) * C.autoFollowK * rdt * (inp.device === 'touch' || g.auto ? 1.5 : 0.8) * lerp(1, 1.4, tall); }
         }
@@ -131,7 +131,7 @@ export class CombatCam {
           } else if (this.avoid > 0 && this.avoid < 0.5 && !sees(this.side, 1)) this.avoid = 1;
         }
         const want = to + this.side * off * this.spread;
-        if (d > 0.8) cam.yaw = dampAngle(cam.yaw, want, C.lockK * (d < 2 ? 0.6 : 1), rdt);
+        if (d > 0.8 && !(f.state === 'grabbed' && this.idle > 0.3)) cam.yaw = dampAngle(cam.yaw, want, C.lockK * (d < 2 ? 0.6 : 1), rdt);
         cam.pitch = damp(cam.pitch, C.duelPitchRad - 0.06 + C.tallPitchRad * tall + clamp((e.pos[1] - a.pos[1]) * 0.08, -0.2, 0.25), 4, rdt);
         dist_ = Math.max(dist_, (C.duelDistM + clamp(d - 3, 0, 6) * 0.25) * lerp(1, C.tallDistMul, tall));
         if (tall > 0 && !f.shelter) {
@@ -156,9 +156,13 @@ export class CombatCam {
     }
     // while held, swing aside so that both bodies show
     if (f.state === 'grabbed' && live(f.grabBy) && !g.cine && this.idle > 0.3) {
-      const to = yawTo(a.pos, f.grabBy.pos), rel = wrap(cam.yaw - to), off = lerp(C.grabOffsetRad, C.grabOffsetRad * 0.7, tall);
-      if (Math.abs(rel) < off) cam.yaw = dampAngle(cam.yaw, to + (rel < 0 ? -1 : 1) * off, 3, rdt);
-    }
+      const to = yawTo(a.pos, f.grabBy.pos), rel = wrap(cam.yaw - to), off = lerp(C.grabOffsetRad, C.grabOffsetRad * 0.8, tall);
+      if (!this.heldSide) {
+        const s = rel < 0 ? -1 : 1, room = k => this.roomBehind(a, to + k * off, cam.pitch, a.pos[1] + h, 3);
+        this.heldSide = room(s) < 2 && room(-s) > room(s) + 0.8 ? -s : s;
+      }
+      if (rel * this.heldSide < off) cam.yaw = dampAngle(cam.yaw, to + this.heldSide * off, C.grabK, rdt);
+    } else this.heldSide = 0;
 
     // a lower pivot lifts the fighters clear of the thumbs
     // (less so up close, where it would put the lens inside the hero)
