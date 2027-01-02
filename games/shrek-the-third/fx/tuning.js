@@ -8,6 +8,15 @@ export const TUNE = {
   emitterCullM: 90, prewarmSec: 3,
   breathSec: 1.4, breathRangeM: 8, roarSec: 1.1, roarRangeM: 7, boltSpeedMps: 26, fireballSpeedMps: 16,
   clothCullM: 60, visionFormSec: 1.6,
+  // Combat effects must leave the floor and the fighters readable.
+  waveSec: 0.55, waveAlpha: 0.9, waveGain: 1.5,         // the thin front of a shockwave
+  gustSec: 0.9, gustAlpha: 0.6,                         // dust swept along the ground behind it
+  waveDustAlpha: 0.45, waveDustMaxM: 1.3, waveDustPerM: 3.6,
+  dustGain: 0.9,                                        // keeps dust from glowing against the ground
+  bigRingM: 1.5, bigRingGain: 1.6, bigRingAlpha: 0.8,   // limits on glowing rings wider than bigRingM
+  hitCrowdSec: 0.12, hitCrowdM: 4,                      // hits landing together share their brightness
+  hitAlpha: 0.95, hitGlow: 0.28,
+  roarAlpha: 0.85,
 };
 
 // Where on a character an effect starts when it is given an actor and no explicit point.

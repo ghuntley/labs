@@ -305,7 +305,7 @@ export function createProps(R) {
           const im = new THREE.InstancedMesh(G[layer], matFor(layer, mm, o, false), its.length);
           dressMesh(im, layer, mm, o, size < 0.8); if (li === 1 && size < 3) im.castShadow = false;
           if (tinted) im.setColorAt(0, _c.set(1, 1, 1));
-          im.count = 0; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(im); L.push(im);
+          im.count = 0; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.velocity = false; g.add(im); L.push(im);
         }
         S.lods.push(L);
       });

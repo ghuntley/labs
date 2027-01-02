@@ -17,6 +17,11 @@ for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitiv
     uv.setArray(out).setNormalized(true);
   }
   const c = p.getAttribute('COLOR_0'); if (!c) continue;
+  if (p.getMaterial()?.getExtras().vc) { // painted colour with occlusion in alpha
+    const n = c.getCount(), out = new Uint8Array(n * 4), e = [];
+    for (let i = 0; i < n; i++) { c.getElement(i, e); for (let j = 0; j < 3; j++) out[i * 4 + j] = Math.round(Math.min(1, e[j]) * 255); out[i * 4 + 3] = Math.min(255, Math.round((e[3] ?? 1) * 63) * 4 + 3); }
+    c.setArray(out).setType('VEC4').setNormalized(true); continue;
+  }
   // keep occlusion only, coarsely stepped so it compresses
   const n = c.getCount(), out = new Uint8Array(n * 4), e = [];
   for (let i = 0; i < n; i++) { c.getElement(i, e); const v = Math.round(e[0] * 63) * 4 + 3; out.set([v, v, v, 255], i * 4); }

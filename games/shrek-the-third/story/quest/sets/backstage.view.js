@@ -26,7 +26,7 @@ export async function build(ctx) {
   S.atlas.rect(S.art('dr', 512, 128, sign('Dressing Rooms', { bg: '#5a1a2a' })), 0, 5.3, sz0 + 0.05, 3.6, 0.9);
   for (const [s, z] of [[1, 41], [-1, 36], [-1, 26], [1, 35.5]]) S.atlas.rect(bill, s * 12.97, 2.6, z, 1.3, 1.8, -s * PI / 2);
   for (const [x, z] of [[-10, 50], [9, 50.5]]) S.atlas.rect(bill, x, 2.6, sz1 - 0.03, 1.3, 1.8, PI);
-  for (let i = 0; i < 5; i++) { const x = r.range(-9, 9), z = 18 + i * 7; g.put(model('cloud' + (i % 3)), x, 5.6, z, r() * 3, 0.6); g.use('rope').tube([[x, 5.6, z], [x, 7, z]], 0.015, { seg: 3 }); }
+  for (let i = 0; i < 5; i++) { const x = r.range(-9, 9), z = 18 + i * 7; g.put(model('cloud' + (i % 2)), x, 5.6, z, r() * 3, 0.6); g.use('rope').tube([[x, 5.6, z], [x, 7, z]], 0.015, { seg: 3 }); }
   const scuff = S.art('scuff', 128, 128, stain('30,20,10', 0.35)); for (let i = 0; i < 16; i++) S.stain(scuff, r.range(-11, 11), 0, r.range(16, 50), r.range(1.5, 3), r() * 6);
   const paint = S.art('splat', 128, 128, stain('60,90,160', 0.6)); for (let i = 0; i < 6; i++) S.stain(paint, r.range(6, 11), 0, r.range(19, 26), 1.2, r() * 6);
 
