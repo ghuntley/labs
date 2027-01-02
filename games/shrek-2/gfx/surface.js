@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { U, GLSL_UNIFORMS, GLSL_COMMON } from './shared.js';
 import { EDGE_BIAS } from './geometry.js';
+import { RIG_U, RIG_PARS, RIG_BEGIN, RIG_POST } from './rig.js';
 
 // Ray march through a height field. H(uv) gives height, 1 at the top.
 // Returns depth 0..1 reached, or -1 if the ray passed tMax without landing.
@@ -158,26 +159,14 @@ const LIGHT_POST = (f) => /* glsl */`
   reflectedLight.indirectSpecular *= computeSpecularOcclusion(nv, s2Occ, material.roughness);
   // bounce from the ground, strongest near the floor and on faces turned down
   float near = exp(-max(vS2W.y - s2Env.x, 0.) * .12);
-  reflectedLight.indirectDiffuse += alb * s2Bounce * saturate(.55 - wN.y * .55) * (.35 + .65 * near) * s2Occ * s2L2.z;
+  reflectedLight.indirectDiffuse += alb * s2Bounce * saturate(.55 - wN.y * .55) * (.35 + .65 * near) * s2Occ * s2L2.z${f.char ? ' * s2RigK.z' : ''};
   ${f.sss ? `reflectedLight.indirectDiffuse += alb * s2ScatterC * s2Ambient * s2Sss * .12 * s2Occ;` : ''}
   ${f.sheen ? `reflectedLight.indirectDiffuse += mix(alb, vec3(1.), .3) * s2Ambient * pow(1. - nv, 3.) * s2Sheen * .45 * s2Occ;` : ''}
   ${f.coat ? `#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
   if (s2Coat > 0.) reflectedLight.indirectSpecular += getIBLRadiance(V, nonPerturbedNormal, .08) * (.04 + .96 * pow(1. - nv, 5.)) * s2Coat * s2Occ;
   #endif` : ''}
   ${f.char ? `
-  // character fill: a soft key from beside the lens keeps faces readable in any light
-  vec3 fd = normalize(vec3(-.6, .5, .62));
-  float fl = saturate(dot(normal, fd) * .75 + .3);
-  reflectedLight.indirectDiffuse += (alb + material.specularColor * metalnessFactor * .25) * s2Fill * fl * fl * s2FillK * mix(.5, 1., s2Occ);
-  ${f.eye ? `// a steady catchlight keeps eyes alive
-  float glint = smoothstep(.985, .995, dot(reflect(-V, nonPerturbedNormal), normalize(vec3(-.4, .5, .75))));
-  reflectedLight.directSpecular += (s2Fill * 6. + s2Ambient * 2. + .15) * glint * s2FillK;` : `
-  // rim, brighter on the side the key light comes from
-  vec3 sv = normalize((viewMatrix * vec4(s2SunDir, 0.)).xyz);
-  float rim = smoothstep(.45, 1., 1. - nv); rim *= rim;
-  float sideK = .3 + .7 * saturate(dot(normal, sv) * .8 + .5);
-  float back = .7 + 1. * saturate(-dot(V, sv));
-  reflectedLight.directDiffuse += s2Rim * rim * sideK * back * (.3 + alb * 1.8 + material.specularColor * .5) * s2RimK * saturate(wN.y * .6 + .8) * mix(.4, 1., s2Occ);`}` : `
+${RIG_POST(f.eye)}` : `
   float rim = pow(1. - nv, 4.);
   reflectedLight.indirectDiffuse += s2Rim * rim * (.15 + alb) * .25 * s2RimK * s2Occ * saturate(wN.y * .5 + .6);`}
 }
@@ -503,6 +492,13 @@ ${f.out || ''}
 `;
 }
 
+// Under temporal accumulation, cut-out edges are dithered from frame to frame and resolve smoothly.
+const ALPHA = `uniform vec4 s2Frame;
+#ifdef USE_ALPHATEST
+#define S2_ALPHA_HOOK if (s2Frame.y > 0.) { float s2aw = clamp(fwidth(diffuseColor.a), 0., .5); diffuseColor.a += (fract(s2Ign(gl_FragCoord.xy) + s2Frame.x * .618034) - .5) * s2aw; }
+#endif
+`;
+
 // Replaces a chunk. If an earlier patch already expanded the chunk, the code goes around its text.
 const swap0 = (src, inc, code, prev) => {
   const tag = `#include <${inc}>`;
@@ -516,6 +512,8 @@ function hashKey(s) { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < s.length
 // Installs the surface shader on a standard material. `f` selects features; `uni` holds its own uniforms.
 // An onBeforeCompile the material already had runs first.
 // `hook` lets a later change reach callers who wrapped onBeforeCompile in the meantime.
+let rigTaps = 0;
+export const setRigTaps = n => { rigTaps = n; };
 export function install(mat, f, uni, hook) {
   const prev = hook ? hook.prev : mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? mat.onBeforeCompile : null;
   const prevKey = hook ? hook.prevKey : prev ? mat.customProgramCacheKey() : '';
@@ -524,7 +522,7 @@ export function install(mat, f, uni, hook) {
     hook = { prev, prevKey };
     const h = hook;
     mat.onBeforeCompile = h.outer = function (sh, r) { h.run.call(this, sh, r); };
-    mat.customProgramCacheKey = () => h.key;
+    mat.customProgramCacheKey = () => h.key + (mat.s2?.f.char ? '|r' + rigTaps : '');
   }
   const state = { f, base: f, uni, prev, prevKey, hook, ext: null };
   const swap = (src, inc, code) => swap0(src, inc, code, prev);
@@ -532,16 +530,24 @@ export function install(mat, f, uni, hook) {
   hook.run = function (sh, r) {
     if (prev) prev.call(this, sh, r);
     Object.assign(sh.uniforms, U, uni);
+    if (f.char) Object.assign(sh.uniforms, RIG_U);
     let v = sh.vertexShader, s = sh.fragmentShader;
     v = swap(v, 'common', '#include <common>\n' + VERT_PARS(f));
     v = swap(v, 'begin_vertex', '#include <begin_vertex>\n' + VERT_BEGIN(f));
     v = swap(v, 'project_vertex', '#include <project_vertex>\n' + VERT_WORLD(f));
     const pars = (f.lite ? f.fpars || '' : fragPars(f)).replace(GLSL_UNIFORMS, '');
-    s = swap(s, 'common', `#include <common>\n${GLSL_UNIFORMS}\n${GLSL_COMMON}\nvarying vec3 vS2W;\n${LIGHT_GLOBALS}`);
+    s = swap(s, 'common', `#include <common>\n${GLSL_UNIFORMS}\n${GLSL_COMMON}\nvarying vec3 vS2W;\n${LIGHT_GLOBALS}${ALPHA}`);
     s = swap(s, 'clipping_planes_pars_fragment', '#include <clipping_planes_pars_fragment>\n' + pars);
     // a shader that brings its own lighting model keeps it
     const own = prev && /RE_Direct|lights_fragment_begin/.test(s.replace('#include <lights_fragment_begin>', ''));
-    s = swap(s, 'lights_physical_pars_fragment', '#include <lights_physical_pars_fragment>\n' + (own ? LIGHT_PARS({}).replace(/#undef RE_Direct\n#define RE_Direct s2Direct/, '') + SUN_HOOK({ sunHook: f.sunHook }) : LIGHT_PARS(f) + SUN_HOOK(f)));
+    let rig = '';
+    if (f.char) {
+      // without the hooks in place the rig stays out and the loose fill remains
+      const hooked = s.includes('#include <lights_fragment_begin>') || s.includes('S2_RIG_HOOK');
+      const cast = /\bcRaw\b/.test(s) && /\bcShadow\b/.test(s), eye = !!f.eye || !!mat.userData.eye;
+      rig = RIG_PARS(hooked ? rigTaps : 0, eye, cast) + (hooked ? RIG_BEGIN(eye) : '');
+    }
+    s = swap(s, 'lights_physical_pars_fragment', '#include <lights_physical_pars_fragment>\n' + rig + (own ? LIGHT_PARS({}).replace(/#undef RE_Direct\n#define RE_Direct s2Direct/, '') + SUN_HOOK({ sunHook: f.sunHook }) : LIGHT_PARS(f) + SUN_HOOK(f)));
     if (f.lite) {
       if (f.map) s = swap(s, 'map_fragment', f.map);
       if (f.color) s = swap(s, 'color_fragment', '#include <color_fragment>\n' + f.color);
