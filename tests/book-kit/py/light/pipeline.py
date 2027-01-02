@@ -1159,14 +1159,7 @@ def finish_lm(C, S, L, R, X):
             valid = valid & ~lone; mask = img(valid.astype(np.float32)) > 0
         dv[valid] = lmap.wfilter(lmap.wfilter(dv[valid], P, N, J, tx * 2.5), P, N, J, tx * 2.5)
     prep = lambda a: lmap.fill(img(a), mask)
-    I0 = prep(Ind)
-    Ind = T.denoise(I0)
-    # the denoiser now and then paints a speck into an even area: hold it near what went in
-    l0, l1 = I0 @ LUM, np.maximum(Ind @ LUM, 1e-7)
-    ref = cv2.GaussianBlur(l0, (0, 0), 1.5)
-    calm = cv2.GaussianBlur(np.abs(l0 - ref), (0, 0), 2.5) < 0.06 * ref
-    held = np.clip(l1, ref * 0.93, ref * 1.07)
-    Ind = Ind * np.where(calm & mask, held / l1, 1.0)[..., None].astype(np.float32)
+    Ind = T.denoise(prep(Ind))
     D = prep(D)
     if D.max() > 0:
         D = D * 0.35 + T.denoise(D) * 0.65

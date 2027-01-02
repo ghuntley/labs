@@ -148,20 +148,6 @@ def _despeckle(V, J, k, out):
         f = lim / l0 if l0 > lim else 1.0
         for a in range(3): out[i, a] = V[i, a] * f
 
-@nb.njit(parallel=True, cache=True)
-def _demote(V, G, J, k, out):
-    # lifts lone dark texels where occlusion is even, which no real shadow explains
-    n = J.shape[1]; L = np.empty(n); A = np.empty(n)
-    for i in nb.prange(V.shape[0]):
-        for q in range(n):
-            j = J[i, q]; L[q] = V[j, 0] * 0.3 + V[j, 1] * 0.6 + V[j, 2] * 0.1; A[q] = G[j]
-        l0 = L[0]; g0 = A[0]; L.sort(); A.sort()
-        f = 1.0
-        if A[n // 4] > A[n // 2] - 0.04 and g0 > A[n // 2] - 0.06 and L[n // 4] > L[n // 2] * 0.8:
-            lim = L[n // 2] * k
-            if l0 < lim and l0 > 1e-8: f = lim / l0
-        for a in range(3): out[i, a] = V[i, a] * f
-
 def wfilter(V, P, N, J, R):
     V = np.ascontiguousarray(V, np.float32); out = np.empty_like(V)
     _wfilter(V, P, N, J, np.asarray(R, np.float32), out); return out
@@ -259,8 +245,6 @@ def smooth_indirect(V, guide, P, N, tx, strength=1.0):
     med = float(np.median(tx))
     J = neighbours(P, N, tx, 24)
     V = despeckle(V, J, 3.0)
-    if J.shape[1] >= 12:
-        o1 = np.empty_like(V); _demote(V, G, J, 0.8, o1); V = o1
     out = np.empty_like(V)
     _gfilter(V, G, P, N, J, tx * 2.2, 0.3, 1.5, 1.0, out); V = out.copy()
     if strength <= 0:
