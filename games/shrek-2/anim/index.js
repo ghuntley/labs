@@ -1,4 +1,4 @@
-// Procedural animator for bipeds and quadrupeds. See README.md.
+// Animator for bipeds and quadrupeds, mixing captured and procedural motion. See README.md.
 import * as THREE from '../vendor/three.module.min.js';
 import { required } from '../core/rig.js';
 import { MOVES } from '../core/ids.js';
@@ -6,15 +6,19 @@ import { Biped } from './biped.js';
 import { Quad } from './quad.js';
 import { LIB } from './moves.js';
 import { ANIM as T } from './tuning.js';
+import { loadBank, BANK } from './motion.js';
+import { bake, clips } from './crowd.js';
 
 const frustum = new THREE.Frustum(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere();
 let seen = null, seenAt = -1;
 
 export async function createAnim(R) {
+  const bank = loadBank(R?.assets); await bank;
   const reg = new Map(); let count = 0;
   return {
     tuning: T,
-    async preload() {},
+    async preload() { await bank; },
+    motion: BANK, clips, bake,
     has: name => !!(LIB[name] || MOVES[name]),
     // Where an actor's eyes are drawn, in world space.
     eyes: a => reg.get(a)?.eyes || null,

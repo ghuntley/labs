@@ -1,20 +1,25 @@
 # anim: movement and performance
 
-A procedural animator for every biped and quadruped. Poses are written in terms of each body's own measurements and solved with inverse kinematics, so one move fits a 0.2 m mouse, a round ogre and a 22 m giant.
+An animator for every biped and quadruped. Captured motion and authored poses share one set of channels written in terms of each body's own measurements and solved with inverse kinematics, so one move fits a 0.2 m mouse, a round ogre and a 22 m giant.
 
 ```js
 const anim = await createAnim(R);
-await anim.preload(moves);          // nothing to load
+await anim.preload(moves);          // the captured motion bank (assets/anim/motion.bin)
 anim.has('punch');
 const an = anim.bind(fig, actor);   // figures without a full skeleton only speak and emote
 an.update(dt, actor, ctx);          // ctx { g, world, ground, camera, dist, held }
 an.reset(); an.dispose();
 anim.eyes(actor);                   // where the eyes are drawn, [x, y, z] (also an.eyes)
+anim.clips('g_');                   // names of captured clips
+anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{ hips, q }] } for crowds
 ```
+
+`bake` takes `'walk'`, `'run'`, `'sprint'`, any captured clip or any move, and works on a plain skeleton `{ rig: 'biped', id, bones, rest, height, body }`. If the bank fails to load, everything falls back to procedural motion.
 
 ## What it does by itself
 
-- **Locomotion** from `actor.speed` and actual travel, in any direction. Bipeds walk, jog and run; quadrupeds walk, trot and gallop. Turning on the spot takes steps, bodies lean into acceleration and turns, feet follow slopes, and jumps and landings come from `actor.grounded`.
+- **Locomotion** from `actor.speed` and actual travel, in any direction. Bipeds walk, run and sprint on captured cycles, with a gait of their own for each lead and build, coloured by sadness, anger or joy. Starts, stops and reversals carry weight through the body. Planted feet stay locked to the ground, settle with a step after stopping and step round when turning on the spot. Quadrupeds walk, trot and gallop. Bodies lean into turns, feet follow slopes, and jumps and landings come from `actor.grounded`.
+- **Idling**: captured shifts of weight under each character's stance, and captured fidgets.
 - **Acting** while `actor.line` is set: gestures chosen by mood and power, beats on `line.words` or mouth movement, head motion and lip sync.
 - **Attention**: heads follow `actor.gaze`, a fighter's target, whoever is speaking, or someone nearby.
 - **Faces** through `fig.face` and `fig.mouth`. Figures with `fig.faceRig` keep their own blinking and receive `fig.gaze`.
@@ -55,6 +60,8 @@ anim.eyes(actor);                   // where the eyes are drawn, [x, y, z] (also
 | `skel.js`, `body.js` | Skeleton, two-bone IK, body measurements, pose channels |
 | `pose.js`, `shapes.js`, `clip.js` | Authoring poses and keyed moves |
 | `stances.js`, `gestures.js`, `actions.js`, `combat.js` | The biped library, assembled in `moves.js` |
+| `motion.js`, `crowd.js` | Captured motion bank, fitting to each body, baking for crowds |
+| `steps.js` | Planted feet, starts, stops and turns |
 | `biped.js`, `gait.js`, `talk.js`, `hold.js`, `pairs.js` | Biped controller and its layers |
 | `quad.js`, `quadmoves.js` | Quadruped controller and library |
 | `life.js` | Sensing, attention, speech rhythm and expression |
@@ -62,7 +69,9 @@ anim.eyes(actor);                   // where the eyes are drawn, [x, y, z] (also
 ## Testing
 
 ```
-node --test tests/shrek-2/anim/anim.test.mjs
+node --test tests/shrek-2/anim/*.test.mjs
+node tests/shrek-2/anim/mocap/build.mjs                   # rebuild assets/anim/motion.bin
+node tests/shrek-2/anim/compare.mjs loco /tmp/after       # fixed comparison strips
 node tests/shrek-2/anim/soak.mjs all                      # every chapter, headless
 node tests/shrek-2/anim/shoot.mjs shrek,puss idle,punch /tmp/a.jpg --u 0.2,0.4 --o '{"held":"sword","yaw":60}'
 ```
