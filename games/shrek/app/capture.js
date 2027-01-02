@@ -12,11 +12,11 @@ export function install({ app, V, hud, audio, load, sandbox, showHud }) {
   const ff = async (g, dt) => { const k = g.setId + g.variant; await tick(g, dt); owed += dt; g.events = g.events.filter(e => !/^(fx|sound|shake)$/.test(e.type)); if (owed > 0.25 || k !== g.setId + g.variant) { draw(g, owed, owed, true); owed = 0; } };
   const T = {
     ready: true, app, V, audio,
-    async load(ch, scene = 0, o = {}) { each = lens = null; cues = []; clock = owed = 0; showHud(!!o.hud); hud.noBars = o.bars === false; const g = await load(ch, scene, { auto: o.auto ?? true, seed: o.seed ?? 7, vars: o.vars }); if (!g) throw new Error('load failed'); await tick(g, 1 / 60); draw(g, 1 / 60, 1 / 60, true); await ready(); draw(g, 0, 0); return g.chapter.id; },
+    async load(ch, scene = 0, o = {}) { each = lens = null; cues = []; clock = owed = 0; showHud(!!o.hud); hud.reset(); hud.noBars = o.bars === false; const g = await load(ch, scene, { auto: o.auto ?? true, seed: o.seed ?? 7, vars: o.vars }); if (!g) throw new Error('load failed'); await tick(g, 1 / 60); draw(g, 1 / 60, 1 / 60, true); await ready(); draw(g, 0, 0); return g.chapter.id; },
     sandbox: (set, o = {}) => T.load(sandbox(set, o), 0, o),
     async step(dt = 1 / 60, n = 1, skip = false) { for (let i = 0; i < n; i++) { await tick(app.g, dt); draw(app.g, app.g.dt ?? dt, dt, skip); } },
-    async skip(sec, warm = 0) { const g = app.g; for (let t = 0; t < sec - warm - 1e-6; t += 1 / 30) await ff(g, 1 / 30); if (owed) { draw(g, owed, owed, true); owed = 0; } for (let t = 0; t < warm; t += 1 / 30) { await tick(g, 1 / 30); draw(g, 1 / 30, 1 / 30, true); } await ready(); cues = []; },
-    async until(fn, max = 120) { const g = app.g; let t = 0; for (; t < max && !fn(g); t += 1 / 30) await ff(g, 1 / 30); draw(g, owed, owed, true); owed = 0; await ready(); return t < max ? t : -1; },
+    async skip(sec, warm = 0) { const g = app.g; for (let t = 0; t < sec - warm - 1e-6; t += 1 / 30) await ff(g, 1 / 30); if (owed) { draw(g, owed, owed, true); owed = 0; } for (let t = 0; t < warm; t += 1 / 30) { await tick(g, 1 / 30); draw(g, 1 / 30, 1 / 30, true); } await ready(); cues = []; if (sec > 0.5) V.cuts = -1; },
+    async until(fn, max = 120) { const g = app.g; let t = 0; for (; t < max && !fn(g); t += 1 / 30) await ff(g, 1 / 30); draw(g, owed, owed, true); owed = 0; await ready(); if (t > 0.5) V.cuts = -1; return t < max ? t : -1; },
     camera(pos, look, fov = 45, o = {}) { lens = pos ? () => ({ pos, look, fov, blur: o.blur ?? 0.2, roll: 0 }) : null; V.cuts = -1; },
     lens(fn) { lens = fn; V.cuts = -1; },
     each(fn) { each = fn; },

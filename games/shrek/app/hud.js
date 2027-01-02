@@ -1,6 +1,6 @@
 // In-game interface. Everything with words sits at an edge of the screen.
 import { dock, project, clearZone, TITLE_FONT } from '../engine/layout.js';
-import { TOUCH_NAMES } from './devices.js';
+import { TOUCH_NAMES, NO_STICK } from './devices.js';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -15,12 +15,12 @@ export class Hud {
   }
   txt(s) { return String(s || '').replace(/\{(\w+)\}/g, (_, a) => `[${this.dev.label(a)}]`); }
   put(id, v, fn) { if (this.cache[id] === v) return; this.cache[id] = v; const e = $(id); if (fn) fn(e, v); else { e.textContent = v ?? ''; e.hidden = !v; } }
-  reset() { this.cache = {}; this.choice = null; this.ghost = 1; this.shown = undefined; this.hpWas = 1; $('feed').replaceChildren(); }
+  reset() { this.cache = {}; this.boxT = 0; this.choice = undefined; this.ghost = 1; this.shown = undefined; this.hpWas = 1; $('feed').replaceChildren(); }
   feed(t) { const f = $('feed'), d = el('div', '', t); f.append(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.remove(), 5000); }
 
   update(g, dt, x = {}) {
     this.g = g; const u = g.ui, H = g.sys?.hud, body = document.body;
-    body.classList.toggle('cine', g.cine); body.classList.toggle('still', !u.game && !g.free); body.classList.toggle('choosing', !!u.choice); body.classList.toggle('aiming', !!u.prompt || (!!u.game && g.control === 'none' && (!!u.game.cursor || /^(charge|steady|tug|rhythm|echo|cook|creep|hush|pluck|pour)$/.test(u.game.kind)))); body.classList.toggle('nohud', !u.show);
+    body.classList.toggle('cine', g.cine); body.classList.toggle('still', !u.game && !g.free); body.classList.toggle('choosing', !!u.choice); body.classList.toggle('aiming', !!u.prompt || (!!u.game && g.control === 'none' && (!!u.game.cursor || NO_STICK.test(u.game.kind)))); body.classList.toggle('nohud', !u.show);
     this.put('goal', g.cine ? '' : this.txt(u.goal));
     this.put('where', x.where || '');
     const sc = g.stats.score; this.shown = this.shown === undefined || sc < this.shown || !dt ? sc : Math.min(sc, this.shown + Math.max(1, (sc - this.shown) * Math.min(1, dt * 8), 120 * dt));
@@ -69,11 +69,14 @@ export class Hud {
     if (this.dev.device === 'touch') {
       let list = [];
       if (P) list = [P.action]; else if (u.choice || g.cine) list = []; else if (u.game) list = [...(u.buttons || []), ...(g.control === 'walk' && u.use ? ['use'] : [])];
+      else if (g.still) list = u.use ? [u.use.action] : [];
       else if (g.free) { list = H ? [...H.buttons] : [...(g.can('jump') ? ['jump'] : []), ...(g.can('roar') ? ['roar'] : []), ...(g.can('sneak') ? ['sneak'] : []), ...(g.can('brawl') ? ['hit', 'heavy', 'dodge'] : [])]; if (u.use) list.unshift(u.use.action); }
       const labels = { ...(H ? { roar: H.roarLabel } : g.sys?.style ? { roar: g.sys.style.label } : {}), ...(u.labels || {}) };
       if (u.use && !P) labels[u.use.action] = 'Use';
+      for (const a of list) if (!this.buttons[a]) { const b = el('button', 'tb tb-' + a, TOUCH_NAMES[a] || a); b.dataset.act = a; b.type = 'button'; this.dev.bindButton(b, a); $('buttons').append(b); this.buttons[a] = b; }
+      body.classList.toggle('lanes', !!u.game && list.length > 1 && list.length <= 4 && g.control === 'none' && u.game.kind !== 'course');
       const key = list.join() + JSON.stringify(labels);
-      if (this.cache.tb !== key) { this.cache.tb = key; for (const [a, b] of Object.entries(this.buttons)) { const i = list.indexOf(a); b.hidden = i < 0; b.style.order = i; b.classList.toggle('main', i === 0); b.textContent = labels[a] || TOUCH_NAMES[a]; } }
+      if (this.cache.tb !== key) { this.cache.tb = key; for (const [a, b] of Object.entries(this.buttons)) { const i = list.indexOf(a); b.hidden = i < 0; b.style.order = i; b.dataset.i = i; b.classList.toggle('main', i === 0); b.textContent = labels[a] || TOUCH_NAMES[a]; } }
     }
     this.draw(g, x);
   }
@@ -91,6 +94,16 @@ export class Hud {
       if (u.mark) safe(() => this.marker(c, g, u.mark.at, w, h, 1));
       for (const m of x.guests || []) safe(() => this.guest(c, g, m, w, h));
       if (g.sys?.fight && g.player) for (const f of g.sys.fighters) if (f.up && f.side === 'foe' && f.f?.st === 'windup') safe(() => this.threat(c, g, f, w, h));
+    }
+    if (u.card || u.game) {
+      if (!this.boxT || (this.boxT -= 1) <= 0 || this.boxKey !== this.cache.sub + '|' + this.cache.count + this.cache.hint + this.cache.goal + this.cache.use) {
+        this.boxT = 20; this.boxKey = this.cache.sub + '|' + this.cache.count + this.cache.hint + this.cache.goal + this.cache.use;
+        const B = $('bc').getBoundingClientRect(), T = $('tc').getBoundingClientRect(), touch = g.input.device === 'touch';
+        let bottom = B.height ? B.top : h - 12, top = T.height ? T.bottom : 12;
+        if (touch && h > w) { const K = $('buttons').getBoundingClientRect(); bottom = Math.min(bottom, K.height ? K.top - 8 : h); if (!document.body.classList.contains('aiming')) bottom = Math.min(bottom, h - 180); }
+        if (h > w) top = Math.max(top, $('tl').getBoundingClientRect().bottom);
+        g.hudBox = { w, h, top, bottom };
+      }
     }
     if (u.card) safe(() => drawCard(c, w, h, u.card, g));
     if (u.game) safe(() => drawGame(c, w, h, u.game, g, s => this.txt(s)));

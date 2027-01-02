@@ -7,13 +7,14 @@ import { CLIP_INFO } from '../anim/info.js';
 import { CHAPTERS } from '../engine/chapters.js';
 import { hash, follow, followAngle, dist } from '../engine/math.js';
 import { arenaChapter, ARENA_HEROES } from '../play/arena.js';
+import { SETS } from '../engine/registry.js';
 
 export const BOARDS = { [IDS.story]: 'Best chapter', [IDS.arena]: 'Tournament' };
 const CLIP_IDS = ['', ...Object.keys(CLIPS), ...Object.keys(CLIP_INFO)], CLIP_IX = new Map(CLIP_IDS.map((c, i) => [c, i]));
 const FATAL = ['closed', 'replaced', 'policy', 'player_changed', 'unauthorized', 'forbidden', 'invalid_mode', 'not_found'];
 const COLORS = ['#7fd0ff', '#ff9ad5', '#b6e04a', '#ffb35c', '#c9a6ff', '#6ff0d0'];
 const EMOTE_TEXT = { wave: 'waves', cheer: 'cheers', laugh: 'laughs', dance: 'dances', bow: 'bows', flex: 'shows off' };
-const NET = { sendSec: 0.12, idleSendSec: 0.5, eventSec: 0.15, retryMs: 1500, retryMaxMs: 30000, cheerCoolSec: 20, cheerHeal: 15 };
+const NET = { sendSec: 0.12, idleSendSec: 0.5, eventSec: 0.15, retryMs: 1500, retryMaxMs: 30000, cheerCoolSec: 20, cheerHeal: 15, pointsPerDeed: 100 };
 
 export const placeOf = g => (g.setId ? (hash(g.setId + '/' + g.variant) % MAX.place) + 1 : 0);
 const bodyIx = a => { const i = BODIES.indexOf(`${a.who}:${a.costume}`); return i >= 0 ? i : Math.max(0, BODIES.indexOf(a.who)); };
@@ -30,7 +31,7 @@ export class Online {
   modes() {
     return [{ id: 'arena', title: 'Tournament Together', blurb: 'Up to four heroes hold the DuLoc arena through ten rounds of knights. Friends from the story fill in when you play alone.', board: IDS.arena,
       picks: ARENA_HEROES.map(h => ({ who: h, label: { shrek: 'Shrek', donkey: 'Donkey', fiona: 'Fiona', 'fiona:ogre': 'Ogre Fiona' }[h] })),
-      chapter: o => arenaChapter({ ...o, online: !!this.client && this.hooks.prefs?.online !== false && !o.solo }) }];
+      chapter: o => arenaChapter({ sets: SETS, ...o, online: !!this.client && this.hooks.prefs?.online !== false && !o.solo }) }];
   }
   join(g, info) {
     this.leave();
@@ -98,7 +99,7 @@ export class Online {
   packet() {
     const g = this.g, a = g.player; if (!a) return null;
     const C = this.mode === ARENA ? g.arena?.center || [0, 0, 0] : [0, 0, 0];
-    const flags = (a.grounded === false && a.mode === 'walk' ? F.AIR : 0) | (a.up ? 0 : F.DOWN) | (!a.visible || g.cine || a.mount || g.ui.game && g.control === 'none' ? F.HIDE : 0) | (a.act?.hold ? F.HOLD : 0) | (a.sneaking ? F.SNEAK : 0);
+    const flags = (a.grounded === false && a.mode === 'walk' ? F.AIR : 0) | (a.up ? 0 : F.DOWN) | (!a.visible || g.cine || a.mount || (this.mode === ROAD && (g.control !== 'walk' || g.cam.back)) || g.ui.game && g.control === 'none' ? F.HIDE : 0) | (a.act?.hold ? F.HOLD : 0) | (a.sneaking ? F.SNEAK : 0);
     const b = packBody({ x: a.pos[0] - C[0], y: a.pos[1] - C[1], z: a.pos[2] - C[2], yaw: a.yaw, speed: a.speed, who: bodyIx(a), stance: CLIP_IX.get(a.stance) || 0, act: a.act ? CLIP_IX.get(a.act.clip) || 0 : 0, n: a.acts, flags, hp: a.hp / (a.maxHp || 100) });
     if (this.mode === ROAD) return { c: q(this.info.chapter, 0, 63), s: q(g.index, 0, 63), w: placeOf(g), b, d: this.deeds };
     if (!this.world || g.arena?.ref !== this.ref) return null;
@@ -114,6 +115,7 @@ export class Online {
     if (e.type === 'hurt' && e.src === g.player && !e.remote && e.target.side === 'foe') { const i = g.sys.fighters.indexOf(e.target); if (i >= 0) this.hits.set(i, (this.hits.get(i) || 0) + e.dmg / e.target.maxHp * 1000); }
     else if (e.type === 'ko' && e.target.side === 'foe' && !e.remote) deed(2);
     else if (e.type === 'score' && (e.why === 'secret' || e.why === 'prompt')) deed(e.why === 'secret' ? 5 : 1);
+    else if (e.type === 'score' && !g.sys?.fight && e.n > 0) { this.earned = (this.earned || 0) + e.n; const n = Math.floor(this.earned / NET.pointsPerDeed); if (n) { this.earned -= n * NET.pointsPerDeed; deed(Math.min(n, 3)); } }
     else if (e.type === 'sceneDone') deed(3);
     else if (e.type === 'roar') this.emit(EV.ROAR);
   }
@@ -170,7 +172,7 @@ export class Online {
     }
     const here = placeOf(g), C = this.mode === ARENA ? g.arena?.center || [0, 0, 0] : [0, 0, 0];
     for (const p of this.peers.values()) {
-      const s = p.s, show = s && (this.mode === ARENA || (p.w === here && !g.cine && !(s.flags & F.HIDE)));
+      const s = p.s, show = s && (this.mode === ARENA || (p.w === here && !g.cine && !g.cam.back && !(s.flags & F.HIDE)));
       if (!show) { this.unsee(p); continue; }
       const pos = [s.x + C[0], s.y + C[1], s.z + C[2]];
       if (p.a && p.who !== s.who) this.unsee(p);

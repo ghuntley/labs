@@ -5,7 +5,7 @@ export const MODES = {};
 
 const L = (who, text) => ({ who, text, mood: 'warm', power: 0.5, dir: 'Testing line.' });
 export const chapters = {
-  arena: async () => ({ default: arenaChapter({ solo: true }) }),
+  arena: async () => ({ default: arenaChapter({ solo: true, sets: (await import('../engine/registry.js')).SETS }) }),
   // Fixed course used by automated tests.
   trial: async () => ({ default: { id: 'trial', mode: true, sets: ['glade'], cast: ['shrek', 'donkey'], lines: { 't.1': L('donkey', 'Ready when you are, big green.'), 't.2': L('shrek', 'Then stop talking and follow me.') }, scenes: [
     { id: 'walk', title: 'Walk', set: 'glade', async play(g) {

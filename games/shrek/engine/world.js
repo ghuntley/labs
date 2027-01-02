@@ -2,7 +2,7 @@
 // Colliders: { box: [cx, cy, cz, sx, sy, sz], yaw } | { min, max } | { cyl: [x, y0, z, r, h] }
 //            { ramp: [cx, y0, cz, sx, rise, sz], yaw }  rising toward local +Z
 // Flags: surface, tag, id, off, ghost (blocks bodies only), pass (bodies pass, camera blocked), nocam.
-import { clamp } from './math.js';
+import { clamp, mix, toSegment } from './math.js';
 import { terrainOf } from './terrain.js';
 
 export function collider(c) {
@@ -61,11 +61,22 @@ export class World {
   }
   // Ground height for placing things: the terrain or floor, ignoring nothing below `from`.
   heightAt(x, z, from = 1e4) { return this.ground(x, from, z)?.y ?? this.base(x, z) ?? 0; }
-  // Water surface over (x, z), or null. water: [{ y, area: [x0, z0, x1, z1] } | { y, disc: [x, z, r] }]
+  // Water surface over (x, z), or null. water: [{ y, area | disc | ellipse | poly } | { path, width }]
   waterAt(x, z) {
     for (const w of this.water) {
+      if (w.kind === 'waterfall') continue;
+      if (w.path) {
+        const half = (w.width || 4) / 2;
+        for (let i = 1; i < w.path.length; i++) {
+          const a = w.path[i - 1], b = w.path[i], s = toSegment(x, z, a, b); if (s.d > half) continue;
+          return { ...w, y: a.length === 3 ? mix(a[1], b[1], s.t) : w.y ?? (this.base(x, z) ?? 0) + (w.lift ?? 0.15) };
+        }
+        continue;
+      }
       if (w.area && (x < w.area[0] || z < w.area[1] || x > w.area[2] || z > w.area[3])) continue;
-      if (w.disc && Math.hypot(x - w.disc[0], z - w.disc[1]) > w.disc[2]) continue;
+      const c = w.disc || w.circle; if (c && Math.hypot(x - c[0], z - c[1]) > c[2]) continue;
+      if (w.ellipse && Math.hypot((x - w.ellipse[0]) / w.ellipse[2], (z - w.ellipse[1]) / w.ellipse[3]) > 1) continue;
+      if (w.poly) { let inside = false; const P = w.poly; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = [P[i][0], P[i].at(-1)], [xj, zj] = [P[j][0], P[j].at(-1)]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside; } if (!inside) continue; }
       return w;
     }
     return null;
