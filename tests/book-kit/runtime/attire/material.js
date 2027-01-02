@@ -56,19 +56,20 @@ export function makePalette(entries) {
   return t;
 }
 
-/** Splits the weave sheet into a texture array holding only the layers asked for. */
+/** Splits the weave sheet (or gathers single tiles, when `path` is a function of the id) into a texture array. */
 export async function weaveArray(engine, path, ids, size, order = WEAVE_IDS) {
-  const img = await engine.assets.image(path, 8192);
-  const cols = 6, cell = img.width / cols, n = Math.min(size, cell);
+  const tiles = typeof path === 'function' ? await Promise.all(ids.map(id => engine.assets.image(path(id), size))) : null;
+  const img = tiles ? tiles[0] : await engine.assets.image(path, 8192);
+  const cols = 6, cell = tiles ? img.width : img.width / cols, n = Math.min(size, cell);
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, n) : Object.assign(document.createElement('canvas'), { width: n, height: n });
   const cx = cv.getContext('2d', { willReadFrequently: true });
   const data = new Uint8Array(n * n * 4 * ids.length), index = {};
   ids.forEach((id, k) => {
     const i = Math.max(0, order.indexOf(id)); index[id] = k;
-    cx.drawImage(img, (i % cols) * cell, Math.floor(i / cols) * cell, cell, cell, 0, 0, n, n);
+    if (tiles) { cx.drawImage(tiles[k], 0, 0, n, n); tiles[k].close?.(); } else cx.drawImage(img, (i % cols) * cell, Math.floor(i / cols) * cell, cell, cell, 0, 0, n, n);
     data.set(cx.getImageData(0, 0, n, n).data, k * n * n * 4);
   });
-  img.close?.();
+  if (!tiles) img.close?.();
   const t = new THREE.DataArrayTexture(data, n, n, ids.length);
   t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = engine.q.aniso; t.needsUpdate = true;

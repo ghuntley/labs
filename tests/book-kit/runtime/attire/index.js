@@ -10,12 +10,14 @@ import { TUNING, TIERS } from './tuning.js';
 import { decode, octDecode } from './pack.js';
 import { makePalette, writeSlot, weaveArray, PATTERNS } from './material.js';
 import { makeDecals, normDecal, EMBLEMS } from './decal.js';
-import { coverGeometry, coverColors } from './cover.js';
+import { coverGeometry, coverColors, coverSafe } from './cover.js';
 import * as hair from './hair.js';
 
 export { CATALOG, FABRICS, HAIR_COLORS, TUNING, PATTERNS, EMBLEMS, normalize, isMinor };
 const slotOf = id => CATALOG[id]?.slot;
 const HARD = ['metal', 'paint', 'hard', 'glow'];
+const ORDER = { base: 0, feet: 1, bottom: 2, full: 3, top: 3, hands: 4, armour: 5, outer: 6, gear: 7, acc: 7, jewel: 8, face: 9, head: 10 };
+const layerOf = M => Math.max(0, ...(M.items || []).map(i => ORDER[slotOf(i.id)] ?? 5));
 
 const STATE_SLOT = { wear: ['A', 'x'], dirt: ['A', 'y'], fray: ['A', 'z'], wet: ['A', 'w'], snow: ['B', 'x'], damage: ['B', 'y'], frost: ['B', 'x'] };
 
@@ -29,7 +31,7 @@ export async function install(engine, options = {}) {
   // ------------------------------------------------------------ shared resources
   let manifest = null, shared = null;
   const assets = new Map(), looks = new Set();
-  const path = p => (/^(\/|https?:|blob:|data:)/.test(p) ? p : base + p);
+  const path = p => (p.startsWith('./') ? p.slice(2) : /^(\/|https?:|blob:|data:)/.test(p) ? p : base + p);
   async function getManifest() {
     if (!manifest) {
       // garments in index.bin, grooms in hair.bin
@@ -41,10 +43,10 @@ export async function install(engine, options = {}) {
   async function getShared() {
     if (!shared) shared = (async () => {
       const man = await getManifest(), s = { weave: null, marks: null, index: {}, bytes: 0 };
-      if (tier.weave && gl) {
+      if (tier.weave && gl && man.weaves !== false) {
         try {
           const ids = man.weaves || WEAVE_IDS;
-          const [w, marks] = await Promise.all([weaveArray(engine, path(man.weave || 'shared/weave.webp'), ids, tier.weave, man.weaves), engine.assets.texture(path('shared/marks.webp'), { srgb: false, max: Math.min(1024, tier.tex) })]);
+          const [w, marks] = await Promise.all([weaveArray(engine, man.tiles ? id => path(man.tiles + id + '.webp') : path(man.weave || 'shared/weave.webp'), ids, tier.weave, man.weaves), engine.assets.texture(path('shared/marks.webp'), { srgb: false, max: Math.min(1024, tier.tex) })]);
           Object.assign(s, { weave: w.texture, index: w.index, marks, bytes: w.bytes });
         } catch (e) { console.warn('attire: shared textures missing', e.message); }
       }
@@ -55,8 +57,9 @@ export async function install(engine, options = {}) {
   let sharedNow = { weave: null, marks: null, index: {} };
 
   // ------------------------------------------------------------ materials
+  const layerFor = f => sharedNow.index[fabricOf(f).weave] ?? sharedNow.index.twill ?? sharedNow.index.plain ?? 0;
   function clothMat(o) {
-    const entries = o.entries.map(e => ({ ...e, layer: sharedNow.index[fabricOf(e.fabric).weave] ?? 0 }));
+    const entries = o.entries.map(e => ({ ...e, layer: layerFor(e.fabric) }));
     const avg = entries[0] ? colorOf(entries[0].color ?? fabricOf(entries[0].fabric).hex) : [0.5, 0.5, 0.5];
     if (!gl) {
       const f = fabricOf(entries[0]?.fabric);
@@ -82,7 +85,7 @@ export async function install(engine, options = {}) {
     };
     kit.get = n => st[n] ?? 0;
     kit.entries = entries;
-    kit.setEntry = (i, patch) => { Object.assign(entries[i], patch); entries[i].layer = sharedNow.index[fabricOf(entries[i].fabric).weave] ?? 0; writeSlot(pal.image.data, i, entries[i]); pal.needsUpdate = true; };
+    kit.setEntry = (i, patch) => { Object.assign(entries[i], patch); entries[i].layer = layerFor(entries[i].fabric); writeSlot(pal.image.data, i, entries[i]); pal.needsUpdate = true; };
     m.addEventListener('dispose', () => pal.dispose());
     m.userData.avg = avg; m.userData.attire = true;
     for (const s of STATES) if (o[s] != null) kit.set(s, o[s]);
@@ -158,6 +161,13 @@ export async function install(engine, options = {}) {
       e.color = c.map(v => v * k); e.color2 = c2;
       for (const s of ['wear', 'dirt', 'damage', 'fray']) if (it.state[s] != null) e[s] = s === 'wear' ? Math.max(it.state[s], 0) : it.state[s];
       return e;
+    });
+    // slots cut from the same cloth as another follow its colour, fabric and print
+    entries.forEach(e => {
+      const m = e.like && entries.find(q => q.item === e.item && q.name === e.like); if (!m) return;
+      const it = byId[e.item] || { colors: {}, fabrics: {} };
+      if (!it.colors[e.name] && !R.palette[e.name]) { e.color = m.color; e.pattern = m.pattern; } else delete e.like;
+      if (e.like && it.fabrics[e.like] && !it.fabrics[e.name]) { e.fabric = m.fabric; delete e.rough; }
     });
     let pos = api._fit(look, a);
     const ids = M.items.map(i => i.id), worn = id => (!only || only.has(id)) && (!R.minor || CATALOG[id]?.minor);
@@ -240,7 +250,7 @@ export async function install(engine, options = {}) {
   function dressCover(look) {
     const fig = look.figure, R = look.recipe; if (!R.minor) return;
     const c = coverColors(look.parts.filter(p => !p.base), slotOf);
-    if (c) for (const k of ['top', 'bottom']) if (c[k]) c[k] = modestColor(colorOf(c[k]), R.skin, R.seed);
+    if (c) for (const k of ['top', 'bottom']) if (c[k]) c[k] = coverSafe(modestColor(colorOf(c[k]), R.skin, R.seed));
     look.cover = c;
     if (hasOwnCover(fig)) { fig.coverColor?.(c); return; }
     const b = fig._attireBase; if (!b) return;
@@ -266,14 +276,23 @@ export async function install(engine, options = {}) {
     const each = f => look.parts.forEach(f);
     const mats = p => p.mats || [p.mat];
     const safe = (id, c) => (R.minor && coversBody(id) ? modestColor(c, R.skin, R.seed) : c);
-    const entriesOf = (p, fn) => { const kit = p.mat.userData.kit; if (p.kind === 'wear' && !p.base) kit.entries?.forEach((e, i) => { const patch = fn(e); if (patch) kit.setEntry(i, patch); }); };
+    const entriesOf = (p, fn) => {
+      const kit = p.mat.userData.kit; if (p.kind !== 'wear' || p.base || !kit.entries) return;
+      const done = kit.entries.map(fn);
+      kit.entries.forEach((e, i) => {
+        let patch = done[i];
+        if (!patch && e.like) { const j = kit.entries.findIndex(q => q.item === e.item && q.name === e.like); if (j >= 0 && done[j]) { patch = { ...done[j] }; delete patch.color2; } }
+        else if (patch && e.like) delete e.like;
+        if (patch) kit.setEntry(i, patch);
+      });
+    };
     Object.assign(look, {
       set(n, v) {
         if (n === 'flash' && !fig.cast) v = v * (engine.comfort?.flash ?? 1);
         if (R.minor && MODEST_LIMITS[n] != null) v = Math.min(v, MODEST_LIMITS[n]);
         if (R.minor && n === 'open') v = 0;
         // a minor's clothing fades only together with the whole figure
-        if (R.minor && (n === 'fade' || n === 'dissolve' || n === 'hologram' || n === 'shimmer') && fig.cast && fig.state?.[n] !== v) v = fig.state?.[n] ?? 0;
+        if (R.minor && (n === 'fade' || n === 'dissolve' || n === 'hologram' || n === 'shimmer') && fig.state?.[n] !== v) v = fig.state?.[n] ?? 0;
         look.state[n] = v; if (n === 'open') { look.open = v; return look; }
         each(p => mats(p).forEach(m => m.userData.kit?.set(n, v))); return look;
       },
@@ -324,6 +343,8 @@ export async function install(engine, options = {}) {
         if (look.covered && !fig.disposed) fig.hideSkin(null);
         if (!look.replaced && !fig.disposed) {
           if (look.hidBase) fig.showPart?.('base', true);
+          if (look.hidHair) fig.showPart?.('hair', true);
+          if (look.hidShoes) fig.showPart?.('shoes', true);
           if (R.minor && look.cover) fig.coverColor?.(null);
         }
         // the modest base layer of a minor outlives its look
@@ -362,7 +383,9 @@ export async function install(engine, options = {}) {
     const R = normalize(recipe, who); R.skin = who.skin ? colorOf(who.skin) : null;
     const ticket = fig._attireTicket = (fig._attireTicket || 0) + 1;
     sharedNow = await getShared();
-    const files = opts.files || (opts.fitted ? [opts.fitted] : null);
+    // cast names a fitted look from the asset root
+    const fitted = opts.fitted && (fig.cast && !/^(\/|https?:|blob:|data:|\.\/)/.test(opts.fitted) ? './' + opts.fitted : opts.fitted);
+    const files = opts.files || (fitted ? [fitted] : null);
     const { list, missing } = files ? { list: files.map(f => (typeof f === 'string' ? { file: f } : f)), missing: [] } : await resolve(R, who);
     const loaded = []; let given = null, pad = opts.pad;
     await Promise.all(list.map(async (e, i) => {
@@ -380,6 +403,11 @@ export async function install(engine, options = {}) {
         } else loaded[i] = [{ ...e, a }];
       } catch (err) { console.warn('attire:', err.message); missing.push(e.file); }
     }));
+    if (fitted && !opts.files && !loaded[0]) {
+      // the fitted look is unavailable: wear the shared garments of the same recipe
+      const r = await resolve(R, who); missing.push(...r.missing);
+      loaded[0] = (await Promise.all(r.list.map(async x => { try { return { ...x, a: await loadAsset(x.file) }; } catch (err) { missing.push(x.file); return null; } }))).filter(Boolean);
+    }
     if (fig.disposed || ticket !== fig._attireTicket) return fig.attire || null;
     const all = loaded.flat().filter(Boolean);
     const look = makeLook(fig, R); look.wearer = api._wearer(fig, given); look.missing = missing; look.lod = opts.lod ?? null;
@@ -387,13 +415,19 @@ export async function install(engine, options = {}) {
     look.pad = pad ?? (R.minor && hasOwnCover(fig) && !fig.locked.some(p => p.data?.under) ? T.coverPadM * (fig.height / 1.8) : 0);
     if (missing.length && !options.quiet) console.warn('attire: not installed:', missing.join(', '));
     const hide = new Set();
-    const wears = all.filter(e => e.a.meta.type === 'wear');
+    // innermost first, so that separately shipped garments stack as they would in one outfit
+    const wears = all.filter(e => e.a.meta.type === 'wear').sort((x, y) => (x.a.meta.items.length > 1 ? -1 : layerOf(x.a.meta)) - (y.a.meta.items.length > 1 ? -1 : layerOf(y.a.meta)));
+    let lastCover = wears.length - 1;
+    wears.forEach((e, i) => { if (e.a.meta.items.some(it => coversBody(it.id) && (!e.only || e.only.has(it.id)))) lastCover = i; });
     for (const [i, e] of wears.entries()) {
       const M = e.a.meta;
-      const p = await wearPart(look, e.a, e.only, i === wears.length - 1); e.a.refs++; look.parts.push(p);
+      const p = await wearPart(look, e.a, e.only, i === lastCover); e.a.refs++; look.parts.push(p);
       if (!e.a.pk.arrays.cover || !look.wearer.cage) (M.hide || []).forEach(r => hide.add(r));
       for (const it of M.items) if (it.hidesHair && !p.hidden.has(it.id)) look.hidesHair = it.hidesHair;
     }
+    // cords shipped on their own ride on whatever skirt the look has
+    const sims = look.parts.map(p => p.sim).filter(Boolean);
+    for (const s of sims) s.adopt?.(sims);
     for (const e of all) {
       if (e.a.meta.type === 'wear' || !api._hairPart) continue;
       const g = e.groom || (e.a.meta.type === 'beard' ? R.beard : R.hair) || normalize({ hair: e.a.meta.id }, who).hair;
@@ -416,10 +450,19 @@ export async function install(engine, options = {}) {
     if (fig.light && !fig.cast) look.setLight(fig.light);
     if (fig.cast) {
       for (const k in fig.state || {}) look.set(k === 'frost' ? 'snow' : k, fig.state[k]);
+      if (fig.parts?.hair?.data?.standIn && fig.showPart) {
+        if (look.hidesHair) { if (!fig.parts.hair.off || prev?.hidHair) { fig.showPart('hair', false); look.hidHair = true; } }
+        else if (prev?.hidHair && !R.hair) fig.showPart('hair', true);
+      }
+      if (fig.parts?.shoes?.data?.standIn && fig.showPart) {
+        const shod = look.parts.some(p => p.kind === 'wear' && p.items.some(id => !p.hidden.has(id) && (slotOf(id) === 'feet' || CATALOG[id]?.shod)));
+        if (shod) { fig.showPart('shoes', false); look.hidShoes = true; }
+        else { if (prev?.hidShoes) fig.showPart('shoes', true); Promise.resolve().then(() => fig.ready).then(() => { if (fig.attire === look) fig.showPart('shoes', true); }); }
+      }
       // cast's stand-in clothing stays on unless something covers the body
       if (!R.minor && fig.parts?.base && fig.showPart) {
         if (look.covers) { fig.showPart('base', false); look.hidBase = true; }
-        else { if (prev?.hidBase) fig.showPart('base', true); Promise.resolve().then(() => fig.ready).then(() => { if (fig.attire === look && !look.covers) { fig.showPart('base', true); if (fig.parts.shoes?.data?.standIn) fig.showPart('shoes', true); } }); }
+        else { if (prev?.hidBase) fig.showPart('base', true); Promise.resolve().then(() => fig.ready).then(() => { if (fig.attire === look && !look.covers) fig.showPart('base', true); }); }
       }
     }
     look.ready = Promise.resolve(look);
@@ -443,7 +486,7 @@ export async function install(engine, options = {}) {
       await Promise.all(jobs);
     },
     list(q) { return Object.values(CATALOG).filter(e => !q || (typeof q === 'function' ? q(e) : e.kind === q || e.tags.includes(q) || e.setting === q || e.slot === q)).map(e => e.id); },
-    info: id => CATALOG[id] || null,
+    info(id) { const c = CATALOG[id], e = api.manifest?.items?.[id]; return c && e && typeof e === 'object' ? { ...c, slots: e.slots, fabrics: e.fabrics, tris: e.tris, bytes: e.bytes, installed: true } : c || null; },
     has: id => !!api.manifest?.items?.[id],
     dress,
     /** Dresses a figure built offline. cast calls this and then dress() itself, so there it only waits. */

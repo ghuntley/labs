@@ -68,7 +68,7 @@ vec3 mk = vec3(0.3, 0.2, 0.5);
 mat3 fr = aFrame(s.P, s.N, uv);
 vec2 m = uv * uMisc.x;   // metres
 
-float wear = aSat(p3.w + uStateA.x), dirt = aSat(p4.a + uStateA.y), fray = aSat(p5.y + uStateA.z) * (1.0 - locked);
+float wear = aSat(p3.w + uStateA.x), dirt = aSat(p4.a + uStateA.y), fray = aSat(p5.y + uStateA.z);
 float wet = aSat(max(uStateA.w, kitWet())), snow = aSat(max(uStateB.x, kitSnow())), dmg = aSat(p5.x + uStateB.y);
 
 float cav = 0.5; vec3 marks = vec3(0.5, 0.0, 0.5), marks2 = marks;
@@ -91,8 +91,8 @@ float cav = 0.5; vec3 marks = vec3(0.5, 0.0, 0.5), marks2 = marks;
   marks = texture2D(tMarks, m * 1.7 + uMisc.w).rgb;
   if (p6.w > 0.0) {
     // slubs: long streaks down the warp, as in denim and linen
-    float sl = texture2D(tMarks, vec2(m.x * 14.0, m.y * 1.3) + uMisc.w).r - 0.5;
-    sl += (texture2D(tMarks, vec2(m.x * 31.0, m.y * 3.1) + uMisc.w).b - 0.5) * 0.5;
+    float sl = texture2D(tMarks, vec2(m.x * 40.0, m.y * 2.5) + uMisc.w).r - 0.5;
+    sl += (texture2D(tMarks, vec2(m.x * 90.0, m.y * 6.0) + uMisc.w).r - 0.5) * 0.6;
     cav += sl * 0.12 * p6.w; mk.r += sl * 0.05 * p6.w;
   }
   #if KIT_Q >= 2
@@ -166,6 +166,14 @@ if (dmg > 0.001) {
 #if defined(A_TEARS)
 if (fray > 0.001 && soft && locked < 0.5 && vAux.z > 0.5) { if (mk.r > 0.55 && marks2.b + (mk.r - 0.8) * 2.0 > 1.25 - fray * 0.6) discard; }
 #endif
+
+// ---- fraying: edges and rubbed places go pale and fuzzy, with loose threads
+if (fray > 0.001 && soft) {
+  float fz = aSat((mk.r - 0.45 + (marks2.b - 0.5) * 0.5) * 3.0) * fray;
+  float thr = step(0.5, fract(m.x * 420.0 + marks.r * 3.0)) * 0.5 + step(0.6, fract(m.y * 380.0 + marks2.r * 3.0)) * 0.5;
+  col = mix(col, mix(p4.rgb, vec3(aLum(p4.rgb)), 0.5) * (0.8 + 0.4 * thr), fz * 0.6);
+  rough = mix(rough, 1.0, fz); sheen += fz * 0.3; nT.xy += (vec2(thr, marks2.b) - 0.5) * fz * 0.4;
+}
 
 // ---- dirt gathers low and in hollows
 float dm = aSat((mk.g * 0.8 + dirt * 0.8 - 0.65 + (wn - 0.5) * 0.6 + (0.5 - mk.b) * 0.4) * 1.8) * aSat(dirt * 6.0);

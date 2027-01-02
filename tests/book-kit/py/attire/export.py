@@ -91,10 +91,15 @@ def fit_profile(F):
 def build_mesh(F, B, garments, lods=(0.4, 0.15)):
     """Final render mesh in bind space."""
     nb = F.nb; sims = []; base = {}
-    nxt = nb
+    nxt = nb; at = {}
     for gm in garments:
         for i, s in enumerate(gm.sims):
+            at[id(s)] = nxt
             base[(id(gm), i)] = nxt; s = dict(s); s['base'] = nxt; s['item'] = gm.id; nxt += len(s['P']); sims.append(s)
+            r = s.pop('_ride', None)
+            if r is not None:
+                if id(r) in at: s['ride'] = at[id(r)]
+                else: s['rides'] = True
     assert nxt <= 255, f'{nxt} bones'
     V, N, UV, J, W, AUX, T, ITEM = [], [], [], [], [], [], [], []; o = 0
     for gm, low, high, off, src in B.pieces:
@@ -147,6 +152,7 @@ def build_mesh(F, B, garments, lods=(0.4, 0.15)):
 
 
 def oct_enc(n):
+    n = np.nan_to_num(np.asarray(n, float)); n[np.abs(n).sum(1) < 1e-9] = (0, 1, 0)
     n = n / np.abs(n).sum(1, keepdims=True); x, y, z = n.T
     sx, sy = np.where(x >= 0, 1, -1), np.where(y >= 0, 1, -1)
     ox = np.where(z < 0, (1 - np.abs(y)) * sx, x); oy = np.where(z < 0, (1 - np.abs(x)) * sy, y)

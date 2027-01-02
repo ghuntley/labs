@@ -47,6 +47,10 @@ def make_sim(gm, g, kind='skirt', rows=6, cols=12, pin=1, anchor=None, blend=0.1
         Xe = np.concatenate([Xs, Xs[:, :1]], 1) if closed else Xs
         rr, cc = np.meshgrid(ri, ci, indexing='ij')
         P = np.stack([ndimage.map_coordinates(Xe[..., k], [rr, cc], order=1, mode='nearest') for k in range(3)], -1)
+        if KINDS[kind].get('guide') and 'pad' not in kw:
+            # folds dip inside the mid surface; keep their valleys clear of the legs too
+            dip = np.percentile(np.linalg.norm(X - Xs, axis=2)[R0 // 4:], 90)
+            kw['pad'] = round(float(np.clip(0.035 + dip / F.s, 0.035, 0.07)), 3)
     rows, cols = P.shape[:2]
     Q = P.reshape(-1, 3)
     if anchor is None: W = F.weights(Q, ['torso', 'neck'] if kind in ('cape',) else None)
@@ -58,7 +62,9 @@ def make_sim(gm, g, kind='skirt', rows=6, cols=12, pin=1, anchor=None, blend=0.1
         W = mixw({'chest2': 1.0}, len(Q), F.nb)
     if free is None:
         free = np.clip((np.arange(rows) - pin + 1) / max(1, (rows - pin) * 0.7), 0, 1); free[:pin] = 0; free = np.repeat(free[:, None], cols, 1)
+    ride = kw.pop('ride', None)
     s = dict(kind=kind, rows=rows, cols=cols, closed=bool(closed), P=Q, W=W, free=np.asarray(free, float).ravel(), **{**KINDS[kind], **kw})
+    if ride is not None: s['_ride'] = ride
     bind(g, s, len(gm.sims), g.va['gu'], g.va['gv'], blend)
     return s
 

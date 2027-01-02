@@ -111,6 +111,14 @@ export function normalize(recipe, who = {}) {
     const it = item(e, base), i = list.findIndex(x => x.id === it.id);
     if (i >= 0) list[i] = it; else list.push(it);
   }
+  // opts.hood: 'up' | 'down' | 'none' on any item chooses the hood of the look
+  const hood = list.map(i => i.opts.hood).find(h => h != null);
+  if (hood != null) {
+    const want = hood === true || hood === 'up' ? 'hood_up' : hood === 'down' ? 'hood_down' : null, at = list.findIndex(i => i.id === 'hood_up' || i.id === 'hood_down');
+    const src = list.find(i => i.opts.hood != null);
+    if (at >= 0) { if (want) list[at] = { ...list[at], id: want }; else list.splice(at, 1); }
+    else if (want && CATALOG[want]) { const h = item(want, base); if (src.colors.main) h.colors.main = src.colors.main; list.push(h); }
+  }
   const palette = {};
   for (const [k, v] of Object.entries(recipe.colors || {})) palette[k] = colorOf(v);
   const natural = who.hair ? { color: colorOf(who.hair) } : null;

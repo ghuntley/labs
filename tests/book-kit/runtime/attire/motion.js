@@ -76,6 +76,7 @@ export class Motion {
       });
       return p;
     });
+    for (const p of this.pieces) if (p.d.ride != null) this.ride(p, this.pieces.find(q => q.d.base === p.d.ride));
     this.used = [...this.used];
     this.last = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.wind = new THREE.Vector3(); this.grav = new THREE.Vector3(0, -1, 0);
     this.lean = [0, 0, 0]; this.gy = -1e9; this.cut = fig.cut;
@@ -93,6 +94,55 @@ export class Motion {
     return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
   }
 
+  /** Lets loose cords ride on a skirt of another part of the same look. */
+  adopt(others) {
+    for (const p of this.pieces) {
+      if (p.host || !p.d.rides) continue;
+      for (const o of others) { const h = o !== this && o.pieces.find(q => q.drape && q.d.closed); if (h) { this.ride(p, h); p.hostM = o; break; } }
+    }
+  }
+
+  /** Ties a cord or panel to the cloth under it: its targets move with the nearest nodes of `host`. */
+  ride(p, host) {
+    if (!host) return;
+    const P = p.rest, H = host.rest, idx = new Int32Array(p.n * 4), wt = new Float32Array(p.n * 4);
+    for (let i = 0; i < p.n; i++) {
+      const best = [];
+      for (let j = 0; j < host.n; j++) {
+        const d = Math.hypot(P[i * 3] - H[j * 3], P[i * 3 + 1] - H[j * 3 + 1], P[i * 3 + 2] - H[j * 3 + 2]);
+        if (best.length < 4 || d < best[3][0]) { best.push([d, j]); best.sort((a, b) => a[0] - b[0]); best.length = Math.min(4, best.length); }
+      }
+      let sum = 0;
+      best.forEach(([d, j], k) => { idx[i * 4 + k] = j; wt[i * 4 + k] = 1 / (d * d + 1e-4); sum += wt[i * 4 + k]; });
+      for (let k = 0; k < 4; k++) wt[i * 4 + k] /= sum || 1;
+    }
+    p.host = host; p.hi = idx; p.hw = wt; p.hn = new Float32Array(p.n * 3);
+    host.sk ||= new Float32Array(host.n * 3);
+  }
+
+  follow(p) {
+    const h = p.host, g = p.g, { R, C } = h, G = h.g, sk = h.sk, live = !this.fresh && this.ease >= 0;
+    const M = p.hostM || this;
+    if (h.skT !== M.tick) { h.skT = M.tick; for (let j = 0; j < h.n; j++) M.skin(h, j, sk, j * 3); }
+    for (let i = 0; i < p.n; i++) {
+      const k = i * 3; let dx = 0, dy = 0, dz = 0;
+      for (let a = 0; a < 4; a++) {
+        const j = p.hi[i * 4 + a] * 3, w = p.hw[i * 4 + a]; dx += (G[j] - sk[j]) * w; dy += (G[j + 1] - sk[j + 1]) * w; dz += (G[j + 2] - sk[j + 2]) * w;
+        if (live) { dx += (h.x[j] - h.g0[j]) * w; dy += (h.x[j + 1] - h.g0[j + 1]) * w; dz += (h.x[j + 2] - h.g0[j + 2]) * w; }
+      }
+      g[k] += dx; g[k + 1] += dy; g[k + 2] += dz;
+      // outward direction of the host there
+      const j = p.hi[i * 4], r = (j / C) | 0, c = j % C;
+      const c0 = h.d.closed ? (c - 1 + C) % C : Math.max(c - 1, 0), c1 = h.d.closed ? (c + 1) % C : Math.min(c + 1, C - 1);
+      const A = (r * C + c0) * 3, B = (r * C + c1) * 3, U = (Math.max(r - 1, 0) * C + c) * 3, D = (Math.min(r + 1, R - 1) * C + c) * 3;
+      const ux = G[B] - G[A], uy = G[B + 1] - G[A + 1], uz = G[B + 2] - G[A + 2], vx = G[D] - G[U], vy = G[D + 1] - G[U + 1], vz = G[D + 2] - G[U + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const F = h.drape?.F, ox = F ? G[j * 3] - F[0] : 0, oz = F ? G[j * 3 + 2] - F[2] : 1;
+      if (nx * ox + nz * oz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      p.hn[k] = nx; p.hn[k + 1] = ny; p.hn[k + 2] = nz;
+    }
+  }
+
   reset() { this.fresh = true; this.snap = true; }
   dispose() { this.pieces = []; }
 
@@ -108,6 +158,7 @@ export class Motion {
   targets() {
     for (const i of this.used) this.skinM[i].multiplyMatrices(this.bones[i].matrixWorld, this.inv[i]);
     if (this.hasDrape) for (let g = 0; g < 2; g++) for (let i = 0; i < 3; i++) { const e = this.bones[this.legB[g][i]].matrixWorld.elements, o = this.legs[g][JOINTS[i]]; o[0] = e[12]; o[1] = e[13]; o[2] = e[14]; }
+    this.tick = (this.tick || 0) + 1;
     for (const p of this.pieces) {
       p.g0.set(p.g);
       if (p.drape) {
@@ -116,7 +167,7 @@ export class Motion {
         c.floor = this.gy; c.base = this.last.y; c.dt = this.ease; c.speed = Math.hypot(this.vel.x, this.vel.z);
         p.drape.solve(this.skinM[BONE.hips].elements, this.legs, p.anchor, p.g, this.lean, p.d.closed ? 0 : this.look.open || 0);
         this.settle(p);
-      } else for (let i = 0; i < p.n; i++) this.skin(p, i, p.g, i * 3);
+      } else { for (let i = 0; i < p.n; i++) this.skin(p, i, p.g, i * 3); if (p.host && (!p.hostM || p.hostM.tick)) this.follow(p); }
     }
     for (const c of this.cols) { c.A.copy(c.a).applyMatrix4(this.skinM[c.b]); c.E.copy(c.e).applyMatrix4(this.skinM[c.b]); }
   }
@@ -180,7 +231,7 @@ export class Motion {
     const carry = 1 - inertia * Math.min(1, T.maxSpeedMps / Math.max(sp, 1e-3));
     this.carryV = dt > 0 ? [mx / dt * carry, my / dt * carry, mz / dt * carry] : [0, 0, 0];
     if (dt > 0 && !fresh) for (const p of this.pieces) {
-      const k = p.drape ? Math.max(carry, T.skirtCarry) : carry;
+      const k = p.drape || p.host ? Math.max(carry, T.skirtCarry) : carry;
       for (let i = 0; i < p.n * 3; i += 3) { p.x[i] += mx * k; p.x[i + 1] += my * k; p.x[i + 2] += mz * k; p.o[i] += mx * k; p.o[i + 1] += my * k; p.o[i + 2] += mz * k; }
       const pt = p.drape?.parter, on = pt ? Math.max(pt.on, pt.rec) : 0;
       if (on > 0) for (let i = 0; i < p.n * 3; i += 3) {
@@ -278,6 +329,11 @@ export class Motion {
         }
         if (l > 1e-5) { const s = (R - l) / l; x[k] += dx * s; x[k + 1] += dy * s; x[k + 2] += dz * s; }
       }
+    }
+    if (p.host) for (let i = 0; i < n; i++) {
+      // never sink into the cloth it rides on
+      const k = i * 3, N = p.hn, d0 = (x[k] - g[k]) * N[k] + (x[k + 1] - g[k + 1]) * N[k + 1] + (x[k + 2] - g[k + 2]) * N[k + 2];
+      if (d0 < 0) { x[k] -= N[k] * d0; x[k + 1] -= N[k + 1] * d0; x[k + 2] -= N[k + 2] * d0; }
     }
     const gy = this.gy + 0.015;
     for (let i = 0; i < n; i++) if (free[i] > 0 && x[i * 3 + 1] < gy) { x[i * 3 + 1] = gy; p.o[i * 3] += (x[i * 3] - p.o[i * 3]) * 0.5; p.o[i * 3 + 2] += (x[i * 3 + 2] - p.o[i * 3 + 2]) * 0.5; }

@@ -46,7 +46,7 @@ class Last:
 
     def height(self, q):
         """Top of the upper above the sole plane."""
-        return np.interp(q, [0, 0.2, 0.38, 0.5, 0.62, 0.75, 0.88, 1.0], [0.075, 0.095, 0.10, 0.080, 0.060, 0.047, 0.039, 0.030]) * self.k * lerp(1, self.toe_h, ss(0.4, 0.8, q))
+        return np.interp(q, [0, 0.2, 0.38, 0.5, 0.62, 0.75, 0.88, 1.0], [0.075, 0.095, 0.10, 0.078, 0.056, 0.042, 0.034, 0.024]) * self.k * lerp(1, self.toe_h, ss(0.4, 0.8, q))
 
     def lift(self, q): return self.spring * ss(0.7, 1.0, q) ** 2
 
@@ -62,7 +62,7 @@ def _sole(L, y0, thick, grow=0.004, heel=0.0, n=48, bevel=0.003, heel_len=0.28):
     O, q = L.outline(n, grow); c = np.stack([L.cx(q), L.z(np.clip(q, 0.1, 0.9))], 1)
     d = norm(O - c)
     top = y0 + thick + L.lift(q) + heel * ss(0.55, 0.3, q)
-    bot = y0 + L.lift(q) * 1.0 + (heel * 0.9 * ss(heel_len + 0.02, heel_len + 0.06, q) * ss(0.62, 0.5, q) if heel else 0)
+    bot = y0 + L.lift(q) * 1.0 + (heel * 0.6 * ss(heel_len, heel_len + 0.05, q) * ss(0.6, 0.42, q) if heel else 0)
     rows = []
     prof = ((0.0, bevel), (0.12, 0.0), (0.62, 0.0), (0.70, 0.0015), (0.78, -0.0005), (0.92, -0.0005), (1.0, bevel)) if thick > 0.014 else ((0.0, bevel), (0.15, 0.0), (0.85, 0.0), (1.0, bevel))
     for f, ins in prof:
@@ -94,7 +94,7 @@ def shoe(F, s='L', shaft=0.0, ease=0.008, sole=0.018, heel=0.012, toe=0.014, wid
     w = L.halfwidth(qc); H = L.height(qc); yb = base + L.lift(qc) + heel * ss(0.55, 0.3, qc)
     # upper section: rounded box sitting on the sole
     dx = np.abs(X - L.cx(qc)) / np.maximum(w, 1e-3); dy = (Y - yb) / H
-    pw = lerp(2.8, 2.2, ss(0.3, 0.8, qc))
+    pw = lerp(2.6, 2.1, ss(0.3, 0.8, qc))
     e = (np.abs(dx) ** pw + np.abs(np.maximum(dy, 0)) ** pw) ** (1 / pw)
     d = (e - 1) * np.minimum(np.maximum(w, 0.01), H)
     d = np.where((q < 0) | (q > 1), np.maximum(d, 0.002) + np.maximum(-q, q - 1) * (L.z1 - L.z0) + 0.0, d)
@@ -151,16 +151,17 @@ def laces(F, L, g, q0=0.68, y1=None, n=7, width=0.022, r=0.0022, cross=True):
     """Criss-cross lacing up the front of a shoe, with eyelets."""
     S = surf(g); k = F.s; y1 = y1 or L.ytop - 0.015
     # centre line found by casting at the front of the boot, sweeping from the toe box up the shaft
-    piv = np.array([L.cx(0.3), L.ank[1] + 0.0, L.ank[2] - 0.01])
-    a0 = np.array([L.cx(q0), L.base + L.height(q0) * 0.8, L.z(q0)])
+    piv = np.array([L.cx(0.3), L.base + 0.01 * k, L.ank[2] - 0.01])
+    a0 = np.array([L.cx(q0), L.base + L.height(q0), L.z(q0)])
     ang0 = np.arctan2(a0[1] - piv[1], a0[2] - piv[2])
-    angs = np.linspace(ang0, 0.0, 16)
+    angs = np.linspace(ang0, np.arctan2(L.ank[1] - piv[1], 0.06 * k), 16)
     O = np.repeat(piv[None], 16, 0); D = np.stack([0 * angs, np.sin(angs), np.cos(angs)], 1)
-    if y1 > piv[1] + 0.01:
-        ys = np.linspace(piv[1], y1, 16)[1:]; O = np.concatenate([O, np.stack([0 * ys + piv[0], ys, 0 * ys + piv[2]], 1)]); D = np.concatenate([D, np.tile([0, 0, 1.], (len(ys), 1))])
-    else:
-        keep = (piv[1] + np.sin(angs) * 0.08) < y1; O, D = O[keep], D[keep]
     P, N, ok = S.cast(O, D, True, 0.3); P, N = P[ok], N[ok]
+    if y1 > P[-1, 1] + 0.01:
+        ys = np.linspace(P[-1, 1], y1, 16)[1:]; O = np.stack([0 * ys + piv[0], ys, 0 * ys + piv[2]], 1)
+        P2, N2, ok = S.cast(O, np.tile([0, 0, 1.], (len(ys), 1)), True, 0.3); P, N = np.concatenate([P, P2[ok]]), np.concatenate([N, N2[ok]])
+    else:
+        keep = P[:, 1] < y1; P, N = P[keep], N[keep]
     P = ndimage.gaussian_filter1d(resample(P, 40, False), 2, axis=0, mode='nearest'); P, N = S.near(P)
     N = norm(ndimage.gaussian_filter1d(N, 3, axis=0, mode='nearest'))
     t = norm(np.gradient(P, axis=0)); sd = norm(np.cross(N, t))
@@ -182,3 +183,59 @@ def laces(F, L, g, q0=0.68, y1=None, n=7, width=0.022, r=0.0022, cross=True):
     Q = np.stack(Q, 1)
     tongue = sheet(Q, False, ('n', np.repeat(N[:, None], 5, 1))); tongue.W = S.weights(tongue.V); tongue.meta['kind'] = 'ribbon'
     return lace, eye, tongue
+
+
+def sandal(F, s='L', sole=0.012, straps=((0.74, 0.026, 0.0), (0.56, 0.03, 0.02))):
+    """Open sandal: a thin sole and straps laid over the hull of the foot. Returns (sole, [straps], last)."""
+    from scipy.spatial import ConvexHull
+    from .field import sample_surface
+    from .trim import limb_ring
+    k = F.s; L = Last(F, s, ease=0.003, toe=0.006, spring=0.004)
+    m = ((F.part['foot' + s] + F.part['leg' + s]) > 0.5) & (F.V[:, 1] < 0.3 * k)
+    body = G(F.V, F.tris(m), W=F.W)
+    P, _, _ = sample_surface(body.V, body.T, spacing=0.003)
+    y0 = float(np.percentile(P[:, 1], 0.5))
+    so = _sole(L, y0 - sole + 0.003, sole, 0.003, 0.0, bevel=0.002)
+    so.W = smooth(F.weights(so.V, ['foot' + s], k=10, sigma=0.03), so.A, 6); so.meta.update(kind='sole')
+    out = []
+    for q, w, tilt in straps:
+        rows = []
+        for o in np.linspace(-0.5, 0.5, 5):
+            z = L.z(q) + o * w * k
+            S_ = P[(np.abs(P[:, 2] - z - tilt * (P[:, 0] - L.cx(q)) / 0.05) < 0.006) & (P[:, 1] < 0.12 * k)]
+            if len(S_) < 10: continue
+            Q = S_[:, :2]; Q = np.concatenate([Q, [[Q[:, 0].min(), y0], [Q[:, 0].max(), y0]]])
+            H = Q[ConvexHull(Q).vertices]
+            c = np.array([Q[:, 0].mean(), y0])
+            a = np.linspace(0.0, np.pi, 20); D = np.stack([np.cos(a), np.sin(a)], 1)
+            e = np.roll(H, -1, 0) - H; A0 = H - c
+            den = D[:, None, 0] * e[None, :, 1] - D[:, None, 1] * e[None, :, 0]; den = np.where(np.abs(den) < 1e-12, 1e-12, den)
+            t = (A0[None, :, 0] * e[None, :, 1] - A0[None, :, 1] * e[None, :, 0]) / den
+            u = (A0[None, :, 0] * D[:, None, 1] - A0[None, :, 1] * D[:, None, 0]) / den
+            r = np.where((u >= -1e-6) & (u <= 1 + 1e-6) & (t > 0), t, 0).max(1)
+            r[0] = r[1]; r[-1] = r[-2]
+            xy = c + D * (r + 0.004)[:, None]
+            rows.append(np.stack([xy[:, 0], xy[:, 1], z + tilt * (xy[:, 0] - L.cx(q)) / 0.05], 1))
+        if len(rows) < 3: continue
+        R = gsm(np.array(rows), 0.8)
+        g = sheet(R, False, np.array([L.cx(q), y0 - 0.02, L.z(q)]))
+        g.W = smooth(F.weights(g.V, ['foot' + s], k=8, sigma=0.02), g.A, 4); g.meta['kind'] = 'band'
+        out.append(g)
+    ring = limb_ring(Surf(body), F, 'leg' + s, 1.94, 1.985, 0.004, 28, 3, stiff=True)
+    ring.W = smooth(F.weights(ring.V, ['foot' + s, 'leg' + s], k=8, sigma=0.02), ring.A, 4); ring.meta['kind'] = 'band'
+    out.append(ring)
+    # heel strap from the ankle ring down to the sole
+    R_, C_, _c = ring.meta['shape']; top = ring.V.reshape(R_, C_, 3)
+    top = top[np.argmin(top[..., 1].mean(1))]
+    back = top[top[:, 2] < L.ank[2] - 0.02 * k]
+    ang = np.arctan2(back[:, 0] - L.ank[0], -(back[:, 2] - L.ank[2])); back = back[np.argsort(ang)]
+    O, qq = L.outline(64, 0.0); O = O[qq < 0.12]
+    oa = np.arctan2(O[:, 0] - L.ank[0], -(O[:, 1] - L.ank[2])); O = O[np.argsort(oa)]
+    A_ = resample(back, 14, False); B_ = resample(np.stack([O[:, 0], 0 * O[:, 0] + y0, O[:, 1]], 1), 14, False)
+    R = np.array([lerp(A_, B_, t) for t in np.linspace(0, 1, 6)])
+    S = Surf(body); q2, n2 = S.near(R); d = ((R - q2) * n2).sum(-1, keepdims=True)
+    R = R + n2 * np.maximum(0.004 - d, 0); R = gsm(R, 0.7)
+    g = sheet(R, False, np.array([L.ank[0], y0 + 0.04, L.ank[2] + 0.03]))
+    g.W = smooth(F.weights(g.V, ['foot' + s, 'leg' + s], k=8, sigma=0.02), g.A, 4); g.meta['kind'] = 'band'
+    out.append(g)
+    return so, out, L

@@ -290,9 +290,12 @@ def sheet_of(ids, path, size=N, q=80):
 def build(out=None):
     out = out or f'{OUT}/shared'
     n, img = sheet_of(list(CAT['weaves']), f'{out}/weave.webp'); print('weave', n)
+    # single tiles, so that a game downloads only the weaves it uses
+    os.makedirs(f'{out}/weave', exist_ok=True)
+    for k in CAT['weaves']: save_img(layer(k), f'{out}/weave/{k}.webp', 80)
     print('marks', save_img(marks(), f'{out}/marks.webp', 85))
     return img
 
 
 if __name__ == '__main__':
-    build()
+    build(sys.argv[1] if len(sys.argv) > 1 else None)

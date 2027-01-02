@@ -8,7 +8,7 @@ MODEST_BASE = 'base_modest'
 LIMITS = CAT['modestLimits']
 MODEST_OPTS = {'hood', 'variant', 'pattern', 'emblem', 'insignia', 'decals', 'outgrown', 'up'}
 # options the runtime applies; any other needs the garment built for this figure
-LIVE_OPTS = {'pattern', 'emblem', 'insignia', 'decals', 'outgrown'}
+LIVE_OPTS = {'pattern', 'emblem', 'insignia', 'decals', 'outgrown', 'hood'}
 FALLBACK = ['#3d4a5c', '#5a4a3c', '#44523f', '#5c3b3b']
 COVERS = {'top', 'bottom', 'full', 'outer', 'base', 'armour'}
 
@@ -106,6 +106,17 @@ def normalize(recipe, minor=False, skin=None, hair=None):
         it = _item(e, base); k = next((n for n, x in enumerate(items) if x['id'] == it['id']), None)
         if k is None: items.append(it)
         else: items[k] = it
+    src = next((i for i in items if i['opts'].get('hood') is not None), None)
+    if src is not None:
+        h = src['opts']['hood']; want = 'hood_up' if h is True or h == 'up' else 'hood_down' if h == 'down' else None
+        at = next((n for n, i in enumerate(items) if i['id'] in ('hood_up', 'hood_down')), None)
+        if at is not None:
+            if want: items[at] = {**items[at], 'id': want}
+            else: items.pop(at)
+        elif want:
+            it = _item(want, base)
+            if src['colors'].get('main'): it['colors']['main'] = src['colors']['main']
+            items.append(it)
     pal = {k: color(v) for k, v in (recipe.get('colors') or {}).items()}
     nat = {'color': color(hair)} if hair is not None else None
     h = _groom(recipe.get('hair'), nat); b = _groom(recipe.get('beard'), h or nat)

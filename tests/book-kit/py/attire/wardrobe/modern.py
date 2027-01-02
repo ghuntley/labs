@@ -3,15 +3,15 @@ from .common import *
 
 
 def footwear(F, under, id, upper=('leather', '#4a3022'), base=('rubber', '#2a2624'), lace='#3a2c22', shaft=0.2, laced=True, nl=7, cap=True, **kw):
-    gm = Garment(F, id, under, main=dict(fabric=upper[0], color=upper[1], color2='#8a7458'), sole=dict(fabric=base[0], color=base[1]), trim=('canvas', lace), metal=('iron', '#55504a'))
+    gm = Garment(F, id, under, main=dict(fabric=upper[0], color=upper[1], color2='#6e5a44', rough=0.58), sole=dict(fabric=base[0], color=base[1]), trim=('canvas', lace), metal=('iron', '#55504a'))
     for s in 'LR':
         g, so, L = shoe(F, s, shaft=shaft, **kw)
         def paint(t, L=L):
             q = (t.z - L.z0) / (L.z1 - L.z0); yb = t.y - L.base
             # toe cap, heel counter, quarters
-            if cap: t.seam((q - 0.76 - 0.05 * (yb / 0.05)) * 0.28, t.x, 'top', where=(yb < 0.08))
-            t.seam((q - 0.30 + yb * 1.2) * 0.28, t.y, 'top', where=(yb < 0.12))
-            t.stitch(yb, t.z + t.x, 0.008, thread=0.5)
+            if cap: t.seam((q - 0.76 - 0.05 * (yb / 0.05)) * 0.28, t.x, 'top', where=(yb < 0.08), k=0.7)
+            t.seam((q - 0.30 + yb * 1.2) * 0.28, t.y, 'top', where=(yb < 0.12), k=0.7)
+            t.stitch(yb, t.z + t.x, 0.008, thread=0.4)
             # flex creases over the vamp and at the ankle
             S = Strokes(3); S.zigzag(5, 0.0, 0.175, 0.215, 0.03, 0.004, 0.0012, 0.25)
             t.h = t.h + strokes(t.x - L.cx(q), q * 0.28, 0, S.S) * (yb > 0.02)
@@ -23,18 +23,18 @@ def footwear(F, under, id, upper=('leather', '#4a3022'), base=('rubber', '#2a262
         gm.add(g, 'main', thick=0.004, collide=True, paint=paint, kind='shoe', tris=1600, stitch=dict(kind=None, hem=0.008, rows=1), reach=0.05, margin=0.02, density=1.2)
         gm.add(so, 'sole', hard=True, paint=lambda t: t.groove(((t.z * 80) % 1 - 0.5) * 0.0125, 0.002, 0.001, 0.3, where=t.N[:, 1] < -0.5), density=0.6)
         if laced:
-            l, e, tg = laces(F, L, g, n=nl, q0=0.66, width=0.019, r=0.0019)
+            l, e, tg = laces(F, L, g, n=nl, q0=0.64, width=0.017, r=0.0017)
             gm.add(tg, 'main', walls=0.003, paint=chain(stitches(1, 0.004), lambda t: t.fill(1.0, shade=0.8)), stitch=False)
             gm.add(l, 'trim', density=0.5, nopaint=True); gm.add(e, 'metal', density=0.4, nopaint=True)
     gm.hide.append(lambda P: (P[:, 1] < (F.y(shaft) - 0.03 if shaft else 0.05)) & (np.abs(P[:, 0]) < 0.4))
     return gm
 
 
-@item()
-def boots_work(F, under, **o): return footwear(F, under, 'boots_work', ('leather', '#4e3426'), ('rubber', '#2e2824'), '#5a4634', 0.19, nl=9, sole=0.016, heel=0.012, toe_h=1.0, shaft_ease=0.006, ease=0.006, width=0.97, grow=0.003)
+@item(solo=True, q=dict(res=512, budget=0.28))
+def boots_work(F, under, **o): return footwear(F, under, 'boots_work', ('leather', '#4e3426'), ('rubber', '#2e2824'), '#5a4634', 0.19, nl=8, sole=0.013, heel=0.010, toe=0.008, toe_h=1.0, shaft_ease=0.006, ease=0.005, width=0.95, grow=0.0025)
 
 
-@item()
+@item(solo=True, over=['jeans'])
 def tshirt(F, under, color='#7c7d7a', inner=False, **o):
     gm = Garment(F, 'tshirt', under, main=('jersey', color))
     g = top(F, hem=0.90, sleeve=0.55, ease=0.006 if inner else 0.010, fit=0.7 if inner else 0.5, fall=0.3, sleeve_fit=0.8 if inner else 0.6, sleeve_ease=0.006 if inner else 0.010,
@@ -46,9 +46,9 @@ def tshirt(F, under, color='#7c7d7a', inner=False, **o):
     return gm
 
 
-@item()
+@item(solo=True, over=['boots_work'])
 def jeans(F, under, color='#2e3a50', **o):
-    gm = Garment(F, 'jeans', under, main=dict(fabric='denim', color=color, color2='#9a7448', wear=0.35), metal=('bronze', '#a8703c'))
+    gm = Garment(F, 'jeans', under, main=dict(fabric='denim', color=color, color2='#8a6c48', wear=0.35), metal=('bronze', '#a8703c'))
     s = F.s; waist = 1.03
     g = trousers(F, waist=waist, length=1.93, ease=0.007, leg_ease=0.010, fit=0.4, taper=0.76, under=under, edge=0.011)
     drape_legs(F, gm, g, 'medium', 0.9, 5, stack=1.0)
@@ -101,11 +101,11 @@ def belt_leather(F, under, color='#3e2a1e', y=1.005, width=0.036, **o):
     return gm
 
 
-@item()
+@item(solo=True, over=['jeans', 'belt_leather', 'tshirt'])
 def jacket_field(F, under, color='#5d5b45', open=True, **o):
     """M-65 style field jacket in cotton sateen."""
     s = F.s
-    gm = Garment(F, 'jacket_field', under, main=dict(fabric='sateen', color=color, color2='#6a6750', wear=0.3), lining=('sateen', '#4a4838'), metal=('iron', '#4a4640'),
+    gm = Garment(F, 'jacket_field', under, main=dict(fabric='sateen', color=color, color2='#6a6750', wear=0.3), lining=dict(fabric='sateen', color=color, like='main'), metal=('iron', '#4a4640'),
                  trim=dict(fabric='nylon', color='#34342c', color2='#8a7a58'))
     hem_y = 0.84; waist = 1.09
     # an open jacket parts from the chest down and swings a little wider at the hem

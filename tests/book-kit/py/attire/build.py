@@ -8,6 +8,7 @@ from .pack import Writer, clean
 import kitpack
 
 QUALITY = {'hero': dict(res=2048, budget=0.42), 'support': dict(res=1024, budget=0.28), 'extra': dict(res=512, budget=0.14), 'crowd': dict(res=256, budget=0.07)}
+SOLO = dict(res=1024, budget=0.3)   # a single garment shipped on its own
 
 
 def registry():
@@ -62,13 +63,15 @@ def body_key(F):
     return 'm' if F.sex >= 0.5 else 'f'
 
 
-def build_wear(F, id, ids, out=None, res=2048, budget=0.5, name=None, log=print, dev=True):
+def build_wear(F, id, ids, out=None, res=2048, budget=0.5, name=None, log=print, dev=True, over=()):
     out = out or OUT; key = body_key(F)
     if name is None:
         # a second cut of the same id for another body gets its own file
         p = f'{out}/index.bin'; cur = kitpack.load(p)[0]['items'].get(id, {}) if os.path.exists(p) else {}
         name = id if not cur or cur.get(key) == f'items/{id}.bin' or not any(k in cur for k in 'mftc') else f'{id}_{key}'
-    gms, L = dress_items(F, ids, log=log)
+    gms, L = dress_items(F, list(over) + list(ids), log=log)
+    # garments an item is cut over shape it but are not shipped with it
+    gms = gms[len(over):]
     B = bake.bake(F, gms, res, budget, log=log)
     r = export.write(F, B, gms, name, out, L, log=log)
     if dev and F.id.startswith('dev_'):
@@ -76,6 +79,7 @@ def build_wear(F, id, ids, out=None, res=2048, budget=0.5, name=None, log=print,
     e = {key: f'items/{name}.bin', 'tris': r['meta']['tris'], 'bytes': r['bytes'], 'slots': sorted({s['name'] for s in r['meta']['palette']}),
          'fabrics': sorted({s['fabric'] for s in r['meta']['palette']})}
     if name == id: e['file'] = f'items/{name}.bin'
+    else: del e['tris'], e['bytes']
     if len(gms) > 1 or CATALOG_KIND(id) == 'outfit': e['items'] = [g.id for g in gms]
     manifest_update(out, {id: e})
     return r
@@ -87,15 +91,15 @@ def CATALOG_KIND(i):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('ids', nargs='+', help="ids, or 'all'"); ap.add_argument('--body'); ap.add_argument('--res', type=int); ap.add_argument('--out')
+    ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('ids', nargs='+', help="ids, 'all', or 'solo' for every garment shipped on its own"); ap.add_argument('--body'); ap.add_argument('--res', type=int); ap.add_argument('--out')
     ap.add_argument('--q', default='hero'); ap.add_argument('--fast', action='store_true'); ap.add_argument('--jobs', type=int, default=1)
     a = ap.parse_args(argv)
     q = dict(QUALITY['extra' if a.fast else a.q])
     if a.res: q['res'] = a.res
     ids = a.ids
-    if ids == ['all']:
+    if ids in (['all'], ['solo']):
         OUTFITS, ITEMS = registry()
-        ids = list(OUTFITS) + [i for i, f in ITEMS.items() if getattr(f, 'solo', False)]
+        ids = (list(OUTFITS) if ids == ['all'] else []) + [i for i, f in ITEMS.items() if getattr(f, 'solo', False)]
     jobs = [(i, a.body, a.out, q, a.fast or bool(a.res)) for i in ids]
     if a.jobs > 1:
         import multiprocessing
@@ -114,9 +118,10 @@ def _one(job):
             groom.build(i, form.dev(body) if body else None, out)
             return True
         OUTFITS, ITEMS = registry()
-        spec = OUTFITS.get(i, dict(items=[i], body=getattr(ITEMS.get(i), 'body', 'm')))
+        f = ITEMS.get(i)
+        spec = OUTFITS.get(i) or dict(items=[(i, getattr(f, 'solo_opts', {}))], body=getattr(f, 'body', 'm'), over=getattr(f, 'over', ()), q=getattr(f, 'q', SOLO))
         F = form.dev(body) if body else form.base(spec.get('body', 'm'))
-        build_wear(F, i, spec['items'], out, **{**q, **({} if fixed else spec.get('q', {}))})
+        build_wear(F, i, spec['items'], out, over=spec.get('over', ()), **{**q, **({} if fixed else spec.get('q', {}))})
         print(f'  {i} done in {time.time()-t:.0f}s', flush=True); return True
     except Exception:
         traceback.print_exc(); return False

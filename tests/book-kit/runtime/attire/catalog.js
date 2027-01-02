@@ -325,7 +325,7 @@ export const MINOR_OUTFIT_SWAP = { hardsuit: 'flash_suit', courier_cyber: 'couri
   uniform_1940s: 'cadet_scifi', infantry_modern: 'cadet_fatigue', gold_uniform: 'cadet_formal', street_cyber: 'casual_future', crew_scifi: 'cadet_scifi' };
 
 // Built so far. Everything else above is planned.
-export const READY = new Set([]);
+export const READY = new Set(['casual_jacket', 'jacket_field', 'tshirt', 'jeans', 'belt_leather', 'boots_work', 'monk', 'robe_monk', 'hood_up', 'hood_down', 'cord_belt', 'sandals']);
 
 const rows = s => s.trim().split('\n').map(l => l.split('|'));
 const minor = new Set(MINOR.split(/\s+/));

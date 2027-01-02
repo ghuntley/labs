@@ -6,11 +6,8 @@ HOME = os.environ.get('KIT_HOME', '/tmp/kit')
 SRC = os.environ.get('ATTIRE_SRC', f'{HOME}/src')
 
 # Poly Haven scans (CC0) used for weave detail and wear.
-SCANS = ['stretch_poplin', 'denim_fabric_06', 'denim_fabric_05', 'denmin_fabric_02', 'caban', 'poly_wool_herringbone', 'knitted_fleece', 'cotton_jersey',
-         'rough_linen', 'hessian_380', 'hessian_230', 'crepe_satin', 'velour_velvet', 'brown_leather', 'leather_red_03', 'fabric_leather_02', 'scuba_suede',
-         'curly_teddy_natural', 'polar_fleece', 'terlenka', 'bi_stretch', 'quatrefoil_jacquard_fabric', 'ribbed_corduroy', 'book_pattern', 'waffle_pique_cotton',
-         'metal_plate_02', 'rusty_metal_02', 'jogging_melange']
-ACG = ['Chainmail004', 'Fabric004', 'Metal032', 'Metal009', 'Fabric048', 'Leather037', 'Fabric019', 'Fabric031']
+SCANS = ['poly_wool_herringbone', 'ribbed_corduroy', 'hessian_380', 'book_pattern', 'hessian_230', 'leather_red_03', 'fabric_leather_02', 'curly_teddy_natural', 'polar_fleece', 'quatrefoil_jacquard_fabric']
+ACG = ['Fabric019', 'Chainmail004']
 HDRI = ['studio_small_09', 'kloofendal_48d_partly_cloudy_puresky', 'photo_studio_loft_hall']
 
 

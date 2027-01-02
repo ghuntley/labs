@@ -74,6 +74,23 @@ function finish(pos, nrm, uv, ji, wt, idx, low) {
   return g;
 }
 
+/** The test cast applies to colours of a minor's fixed clothing (runtime/cast/figure.js safeCover). */
+export function safeCover(c) {
+  if (!c) return false;
+  const [r, g, b] = c, f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  const L = 116 * y - 16, A = 500 * (x - y), B = 200 * (y - z), C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI;
+  return !(L > 20 && L < 93 && h > 22 && h < 88 && C > 7 && C < 55 && !(C > 30 && h < 48));
+}
+
+/** The nearest colour to `c` that a fixed cover accepts: less chroma first, then darker. */
+export function coverSafe(c) {
+  if (!c || safeCover(c)) return c;
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  for (const k of [0.7, 0.5, 0.35, 0.2, 0]) { const q = c.map(v => l + (v - l) * k); if (safeCover(q)) return q; }
+  return c.map(v => v * 0.2);
+}
+
 /** Colours for a base layer from the garments over it: the innermost top and bottom. */
 export function coverColors(parts, slotOf) {
   const out = {}; let topRank = 9, botRank = 9;

@@ -74,9 +74,18 @@ def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0
     tb = F.torso; t = tb.t; R = tb.R.copy(); s = F.s
     sh = F.J['uaL'][1]; top = top or sh - 0.10 * s
     yr = F.yref(t); e = curve(ease, yr) * s
+    if F.minor:
+        # loose, unshaped clothing for figures under 18
+        e = np.maximum(e, 0.012 * s); fit = min(fit, 0.3); chest = 0.0; smooth_ = max(smooth_, 4.0)
     # remove small anatomy
     R = ndimage.gaussian_filter(R, (smooth_, smooth_ * 0.8), mode=('nearest', 'wrap'))
     R = np.maximum(R, tb.R - 0.004)
+    if F.sex < 0.5 and not F.minor and (boxy or fit < 0.5):
+        # heavier cloth spans the bust and falls from it instead of following each curve
+        band = np.exp(-((t - F.y_chest) / (0.09 * s)) ** 2)[:, None] * np.maximum(np.cos(tb.ang), 0)[None] ** 0.5
+        wide = ndimage.gaussian_filter(ndimage.maximum_filter(R, (7, 9), mode=('nearest', 'wrap')), (4, 4), mode=('nearest', 'wrap'))
+        R = lerp(R, np.maximum(R, wide), np.clip(band * 1.3, 0, 1))
+        fall = fall * 0.6
     H = R + e[:, None]; dy = t[1] - t[0]; i0 = np.searchsorted(t, top)
     if under is not None:
         # ease is measured from the body; inner layers only push the shell out where they need room
@@ -155,6 +164,10 @@ def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, squ
     sleeve_r: radius curve over t in reference metres. open_front: half width of a front opening (number or curve over yr)."""
     s = F.s; neck = neck or {}
     sh = F.J['uaL'][1]
+    if F.minor:
+        hem = min(hem, 1.0) if hem < 1.05 else hem; sleeve_ease = max(sleeve_ease, 0.010); sleeve_fit = min(sleeve_fit, 0.6)
+        if body_ease is not None: body_ease = max(body_ease, 0.008)
+        neck = {k: (min(v, 0.04) if k in ('front', 'v') else v) for k, v in neck.items()}
     under = under if under else None
     tb = torso_block(F, ease, fall, fit, flare=flare, hem=hem, square=square, chest=chest, under=under.tube if under else None, boxy=boxy)
     if cinch:   # (height, depth, width): a drawcord pulls the shell in
@@ -311,6 +324,7 @@ def trousers(F, waist=1.04, length=1.92, ease=0.010, leg_ease=0.012, leg_r=None,
              crotch_drop=0.015, taper=None, front_dip=0.01, panels=True, seat=0.0):
     """Trousers. length along the leg (1 knee, 2 ankle). leg_r: radius curve over t in reference metres."""
     s = F.s; cy = F.L['crotch'][1]; hy = F.J['thL'][1]
+    if F.minor: ease = max(ease, 0.010); leg_ease = max(leg_ease, 0.012); fit = min(fit, 0.35); seat = 0.0; length = max(length, 0.8)
     under = under if under else None
     tb = torso_block(F, ease, fall=0.6, fit=0.6, top=F.y(waist) + 0.02, smooth_=3.0, under=under.tube if under else None)
     # below the widest hip the pelvis block tapers into the legs
@@ -422,7 +436,8 @@ def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0,
     rr = r + amp * wav * Vv ** 0.8 * (1 if not sim else 0.6)
     if wave is not None:
         # authored folds that the solver only relaxes
-        rr = np.maximum(r + amp * wave(A, Vv) * (0.25 + 0.75 * Vv ** 0.7) * ss(0, 0.08, Vv), r_env + 0.004)
+        fd = amp * (wave(A, Vv) + 0.5) * (0.35 + 0.65 * Vv ** 0.7) * ss(0, 0.08, Vv)
+        rr = np.maximum(r + fd, r_env + 0.004)
     if pleat: rr = rr + pleat * s * np.sin(A * folds) * ss(0, 0.3, Vv)
     # keep meridian length roughly constant when flaring
     yy = ys + (hem_curve(A) * s * Vv if hem_curve is not None else 0)
@@ -437,6 +452,7 @@ def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0,
     gores(g, max(1, int(round(du[-1, -1] / max(L, 0.3)))))
     g = orient(g, np.stack([0 * g.V[:, 0], g.V[:, 1], 0 * g.V[:, 0] + F.zc], 1))
     g.va['ang'] = A.ravel().copy()
+    if wave is not None: g.va['fold'] = fd.ravel().copy()
     if sim:
         pin = (Vv.ravel() == 0).astype(float)
         col = sdf if sdf is not None else torso_dummy(F)

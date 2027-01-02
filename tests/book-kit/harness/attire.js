@@ -109,7 +109,7 @@ export default async (engine, P, { THREE }) => {
     if (fig) { look?.dispose(); fig.dispose(); fig.root.removeFromParent(); }
     const who = spec.body || 'm';
     fig = /^(m|f|m2|f2|old)$/.test(who) ? await devBody(who) : await castBody(who); scene.add(fig.root);
-    const recipe = { ...(spec.recipe || {}) };
+    const recipe = Array.isArray(spec.recipe) ? { items: spec.recipe } : typeof spec.recipe === 'string' ? { outfit: spec.recipe } : { ...(spec.recipe || {}) };
     if (spec.wear) recipe.outfit = spec.wear;
     if (spec.hair) recipe.hair = { style: spec.hair, color: spec.hc || undefined, grey: +(spec.grey || 0), tip: spec.tip, streak: spec.streak };
     if (spec.beard) recipe.beard = { style: spec.beard };

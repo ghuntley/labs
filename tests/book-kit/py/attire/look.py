@@ -173,7 +173,7 @@ def _dress(body, recipe, out_dir, name, quality):
         c = cover_colors(R, [m['palette'] for m in metas])
         if c:
             res['cover'] = {k: (_hex(v) if k != 'fabric' else v) for k, v in c.items()}
-            if hasattr(b, 'set_cover'): w.meta['pad'] = 0.0
+            if hasattr(b, 'fitR'): w.meta['pad'] = 0.0
     for m in metas:
         for it in m.get('items', []):
             if it.get('hidesHair'): res['hides_hair'] = True
