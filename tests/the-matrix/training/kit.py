@@ -1,0 +1,456 @@
+"""Modelling kit for the training act's Blender builds.
+
+Geometry is accumulated per (group, material) in game space (Y up, metres) and turned into
+Blender meshes at export. A transform stack lets parts be authored in local space.
+
+    blender -b --factory-startup -P tests/the-matrix/training/build_<set>.py
+"""
+import sys, os, math, random, json
+from contextlib import contextmanager
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+import bpy, bmesh
+from mathutils import Vector, Matrix, Euler
+import mxb
+
+OUT = 'assets/training/'
+PI = math.pi
+TAU = math.tau
+
+
+def L(mid, tag=None, **kw):
+    return mxb.lib(mid, tag, **kw)
+
+
+def M(name, color='#808080', rough=0.5, metal=0.0, **kw):
+    return mxb.mat(name, color, rough, metal, **kw)
+
+
+def E(name, color, k=3.0):
+    """Emissive material."""
+    return mxb.mat('em_' + name, '#101010', 0.5, 0.0, emit=color, emit_k=k)
+
+
+def T(name):
+    """Material the runtime replaces (screens, decals, signs)."""
+    return mxb.mat('rt_' + name, '#202020', 0.4)
+
+
+def V(*a):
+    return Vector(a[0] if len(a) == 1 else a)
+
+
+def rot(yaw=0, pitch=0, roll=0):
+    return Euler((pitch, yaw, roll), 'ZXY').to_matrix().to_4x4()
+
+
+class Kit:
+    def __init__(self, name, seed=1):
+        mxb.reset()
+        self.name = name
+        self.parts = {}      # (group, matname) -> [verts, faces, smooth, uvs]
+        self.mats = {}
+        self.groups = {'static': {}}
+        self.g = 'static'
+        self.xf = Matrix.Identity(4)
+        self.r = random.Random(seed)
+        self.inst = []
+        self.extra = {}
+        self.mat = None
+
+    # ------------------------------------------------------------ state
+    @contextmanager
+    def group(self, name, origin=(0, 0, 0), **props):
+        prev = self.g
+        self.g = name
+        self.groups.setdefault(name, {'origin': origin, **props})
+        try:
+            yield self
+        finally:
+            self.g = prev
+
+    @contextmanager
+    def at(self, x=0, y=0, z=0, yaw=0, pitch=0, roll=0, s=1):
+        if isinstance(x, (tuple, list, Vector)):
+            x, y, z = x
+        prev = self.xf
+        sc = s if isinstance(s, (tuple, list)) else (s, s, s)
+        self.xf = prev @ Matrix.Translation((x, y, z)) @ rot(yaw, pitch, roll) @ Matrix.Diagonal((*sc, 1))
+        try:
+            yield self
+        finally:
+            self.xf = prev
+
+    @contextmanager
+    def along(self, a, b):
+        """Frame whose +Y runs from a to b."""
+        a, b = V(a), V(b)
+        d = b - a
+        q = Vector((0, 1, 0)).rotation_difference(d.normalized())
+        prev = self.xf
+        self.xf = prev @ Matrix.Translation(a) @ q.to_matrix().to_4x4()
+        try:
+            yield d.length
+        finally:
+            self.xf = prev
+
+    def rand(self, a=0, b=1):
+        return self.r.uniform(a, b)
+
+    def pick(self, seq):
+        return self.r.choice(seq)
+
+    # ------------------------------------------------------------ raw
+    def add(self, mat, verts, faces, smooth=False, uv=None):
+        mat = mat or self.mat
+        key = (self.g, mat.name)
+        self.mats[mat.name] = mat
+        P = self.parts.get(key)
+        if P is None:
+            P = self.parts[key] = [[], [], [], []]
+        o = len(P[0])
+        xf = self.xf
+        P[0].extend(tuple(xf @ Vector(v)) for v in verts)
+        flip = xf.determinant() < 0
+        for i, f in enumerate(faces):
+            if len(set(f)) < 3:
+                continue
+            ff = [o + j for j in f]
+            u = [uv[j] for j in f] if uv is not None else None
+            if flip:
+                ff.reverse()
+                if u: u.reverse()
+            P[1].append(ff)
+            P[2].append(smooth if isinstance(smooth, bool) else smooth[i])
+            P[3].append(u)
+
+    def bm(self, mat, bm, smooth=False):
+        bm.verts.index_update()
+        self.add(mat, [v.co.copy() for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], smooth)
+        bm.free()
+
+    # ------------------------------------------------------------ primitives
+    def box(self, mat, x, y, z, sx, sy, sz, bev=0.0, yaw=0, pitch=0, roll=0, seg=1):
+        """Box centred at x,y,z."""
+        if yaw or pitch or roll:
+            with self.at(x, y, z, yaw, pitch, roll):
+                return self.box(mat, 0, 0, 0, sx, sy, sz, bev, seg=seg)
+        hx, hy, hz = sx / 2, sy / 2, sz / 2
+        if bev > 0:
+            b = min(bev, hx * 0.9, hy * 0.9, hz * 0.9)
+            if seg == 1:
+                return self._chamfer(mat, x, y, z, hx, hy, hz, b)
+            bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+            for v in bm.verts: v.co = Vector((v.co.x * sx + x, v.co.y * sy + y, v.co.z * sz + z))
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=b, segments=seg, affect='EDGES', profile=0.5)
+            return self.bm(mat, bm, True)
+        v = [(x + a * hx, y + b * hy, z + c * hz) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+        self.add(mat, v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+
+    def _chamfer(self, mat, x, y, z, hx, hy, hz, b):
+        v, idx = [], {}
+        H = (hx, hy, hz)
+        for ax in range(3):
+            for s in range(8):
+                sg = [1 if s >> i & 1 else -1 for i in range(3)]
+                p = [sg[i] * (H[i] if i == ax else H[i] - b) for i in range(3)]
+                idx[(ax, s)] = len(v); v.append((x + p[0], y + p[1], z + p[2]))
+        F = []
+        def face(f):
+            a, bb, c = (Vector(v[i]) for i in f[:3])
+            n = (bb - a).cross(c - a)
+            if n.dot(a - Vector((x, y, z))) < 0: f = f[::-1]
+            F.append(f)
+        for ax in range(3):
+            o1, o2 = [i for i in range(3) if i != ax]
+            for side in (0, 1):
+                face([idx[(ax, side << ax | p << o1 | q << o2)] for p, q in ((0, 0), (1, 0), (1, 1), (0, 1))])
+            for p in (0, 1):
+                for q in (0, 1):
+                    s0 = p << o1 | q << o2; s1 = s0 | 1 << ax
+                    face([idx[(o1, s0)], idx[(o1, s1)], idx[(o2, s1)], idx[(o2, s0)]])
+        for s in range(8):
+            face([idx[(0, s)], idx[(1, s)], idx[(2, s)]])
+        self.add(mat, v, F)
+
+    def blk(self, mat, x, y, z, sx, sy, sz, **kw):
+        """Box standing on y."""
+        self.box(mat, x, y + sy / 2, z, sx, sy, sz, **kw)
+
+    def span(self, mat, x0, y0, z0, x1, y1, z1, **kw):
+        self.box(mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), **kw)
+
+    def quad(self, mat, a, b, c, d, uv=True):
+        """Quad a=bottom-left, b=bottom-right, c=top-right, d=top-left (counter-clockwise seen from front)."""
+        self.add(mat, [a, b, c, d], [(0, 1, 2, 3)], False, [(0, 0), (1, 0), (1, 1), (0, 1)] if uv is True else uv)
+
+    def panel(self, mat, x, y, z, w, h, yaw=0, pitch=0, uv=None):
+        """Flat panel facing +Z (before yaw), centred."""
+        with self.at(x, y, z, yaw, pitch):
+            self.add(mat, [(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [(0, 1, 2, 3)], False,
+                     uv or [(0, 0), (1, 0), (1, 1), (0, 1)])
+
+    def lathe(self, mat, prof, x=0, y=0, z=0, n=16, a0=0, a1=TAU, smooth=True, sx=1, sz=1, cap=False, uv=False):
+        """Revolve [(r, y), ...] around Y. Profile runs bottom to top for outward faces."""
+        full = abs(a1 - a0 - TAU) < 1e-6
+        cols = n if full and not uv else n + 1
+        v, U, F, S = [], [], [], []
+        m = len(prof)
+        acc = [0]
+        for i in range(1, m):
+            acc.append(acc[-1] + math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]))
+        for i in range(cols):
+            a = a0 + (a1 - a0) * i / n
+            for j, (r, h) in enumerate(prof):
+                v.append((x + math.sin(a) * r * sx, y + h, z + math.cos(a) * r * sz))
+                U.append((i / n, acc[j] / (acc[-1] or 1)))
+        for i in range(n):
+            i2 = (i + 1) % cols
+            for j in range(m - 1):
+                F.append((i * m + j, i2 * m + j, i2 * m + j + 1, i * m + j + 1))
+        self.add(mat, v, F, smooth, U if uv else None)
+        if cap and full:
+            for j, up in ((0, False), (m - 1, True)):
+                r, h = prof[j]
+                if r <= 0: continue
+                ring = [(x + math.sin(a0 + TAU * i / n) * r * sx, y + h, z + math.cos(a0 + TAU * i / n) * r * sz) for i in range(n)]
+                f = list(range(n))
+                self.add(mat, ring, [f if up else f[::-1]], False)
+
+    def cyl(self, mat, x, y, z, r, h, n=12, r2=None, cap=True, bev=0):
+        r2 = r if r2 is None else r2
+        if bev:
+            prof = [(r - bev, 0), (r, bev), (r2, h - bev), (r2 - bev, h)]
+        else:
+            prof = [(r, 0), (r2, h)]
+        self.lathe(mat, prof, x, y, z, n, cap=cap)
+
+    def rod(self, mat, a, b, r, n=8, r2=None, cap=True):
+        with self.along(a, b) as l:
+            self.cyl(mat, 0, 0, 0, r, l, n, r2, cap)
+
+    def beam(self, mat, a, b, w, d=None, bev=0):
+        with self.along(a, b) as l:
+            self.box(mat, 0, l / 2, 0, w, l, d or w, bev)
+
+    def sphere(self, mat, x, y, z, r, n=12, m=8, s=(1, 1, 1), lo=-PI / 2, hi=PI / 2):
+        prof = [(max(1e-4, math.cos(lo + (hi - lo) * j / m)) * r, math.sin(lo + (hi - lo) * j / m) * r * s[1]) for j in range(m + 1)]
+        self.lathe(mat, prof, x, y, z, n, sx=s[0], sz=s[2])
+
+    def torus(self, mat, x, y, z, R, r, n=20, m=6, a0=0, a1=TAU):
+        prof = [(R + math.cos(-PI + TAU * j / m) * r, math.sin(-PI + TAU * j / m) * r) for j in range(m + 1)]
+        self.lathe(mat, prof, x, y, z, n, a0, a1)
+
+    def tube(self, mat, pts, r, n=6, cap=False, smooth=True, ribs=0):
+        """Sweep a circle along a polyline. r may be a function of u in 0..1."""
+        P = [V(p) for p in pts]
+        if len(P) < 2: return
+        t0 = (P[1] - P[0]).normalized()
+        up = Vector((0, 1, 0)) if abs(t0.y) < 0.9 else Vector((1, 0, 0))
+        N = t0.cross(up).normalized()
+        v, F = [], []
+        for i, p in enumerate(P):
+            t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+            N = (N - t * N.dot(t))
+            if N.length < 1e-5: N = t.orthogonal()
+            N.normalize(); B = t.cross(N)
+            u = i / (len(P) - 1)
+            rr = r(u) if callable(r) else r
+            if ribs: rr *= 1 + (ribs if i % 2 else -ribs)
+            for k in range(n):
+                a = TAU * k / n
+                v.append(p + (N * math.cos(a) + B * math.sin(a)) * rr)
+        for i in range(len(P) - 1):
+            for k in range(n):
+                k2 = (k + 1) % n
+                F.append((i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k))
+        self.add(mat, v, F, smooth)
+        if cap:
+            self.add(mat, v[:n], [list(range(n))[::-1]]); self.add(mat, v[-n:], [list(range(n))])
+
+    def cable(self, mat, a, b, sag=0.3, r=0.015, seg=10, n=5, wob=0.0):
+        a, b = V(a), V(b)
+        ph = self.rand(0, 6)
+        pts = []
+        for i in range(seg + 1):
+            u = i / seg; w = 4 * u * (1 - u)
+            p = a.lerp(b, u); p.y -= sag * w
+            if wob: p.x += math.sin(u * 7 + ph) * wob * w; p.z += math.cos(u * 5 + ph) * wob * w
+            pts.append(p)
+        self.tube(mat, pts, r, n)
+
+    def spline(self, mat, pts, r, seg=6, n=6, **kw):
+        self.tube(mat, catmull(pts, seg), r, n, **kw)
+
+    def pipe(self, mat, pts, r, n=10, bend=0.2):
+        """Polyline with rounded corners."""
+        P = [V(p) for p in pts]; out = [P[0]]
+        for i in range(1, len(P) - 1):
+            a, b, c = P[i - 1], P[i], P[i + 1]
+            d = min(bend, (a - b).length / 2, (c - b).length / 2)
+            p0, p1 = b + (a - b).normalized() * d, b + (c - b).normalized() * d
+            for k in range(5):
+                u = k / 4
+                out.append(p0.lerp(b, u).lerp(b.lerp(p1, u), u))
+        out.append(P[-1])
+        self.tube(mat, out, r, n)
+
+    def extrude(self, mat, poly, h, y=0, smooth=False, caps=True):
+        """Extrude a 2D polygon [(x, z)] upward from y by h."""
+        area = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
+        if area > 0: poly = poly[::-1]   # want clockwise in (x,z) = ccw seen from above
+        n = len(poly)
+        v = [(p[0], y, p[1]) for p in poly] + [(p[0], y + h, p[1]) for p in poly]
+        F = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        self.add(mat, v, F, smooth)
+        if caps:
+            self.add(mat, v[n:], [list(range(n))]); self.add(mat, v[:n], [list(range(n))[::-1]])
+
+    def side(self, mat, poly, w, x=0, smooth=False):
+        """Extrude a side profile [(z, y)] along X, centred on x."""
+        with self.at(x, 0, 0, roll=PI / 2):
+            # local (lx, ly, lz) -> (-ly, lx, lz)
+            self.extrude(mat, [(p[1], p[0]) for p in poly], w, -w / 2, smooth)
+
+    def front(self, mat, poly, d, z=0, smooth=False):
+        """Extrude a front profile [(x, y)] along Z, centred on z."""
+        with self.at(0, 0, z, pitch=PI / 2):
+            # local (lx, ly, lz) -> (lx, -lz, ly)
+            self.extrude(mat, [(p[0], -p[1]) for p in poly], d, -d / 2, smooth)
+
+    def grid(self, mat, f, nu, nv, smooth=True, uv=None, flip=False):
+        """Surface f(u, v) -> (x, y, z). Front face is where u x v points (u right, v up => +Z)."""
+        vs, U, F = [], [], []
+        for j in range(nv + 1):
+            for i in range(nu + 1):
+                u, w = i / nu, j / nv
+                vs.append(f(u, w)); U.append(uv(u, w) if uv else (u, w))
+        for j in range(nv):
+            for i in range(nu):
+                a = j * (nu + 1) + i
+                q = (a, a + 1, a + nu + 2, a + nu + 1)
+                F.append(q[::-1] if flip else q)
+        self.add(mat, vs, F, smooth, U if uv else None)
+
+    def loft(self, mat, rings, smooth=True, closed=True, caps=True, uv=None):
+        """Skin a list of equal-length rings. Rings run ccw seen from the end the loft travels toward."""
+        n = len(rings[0]); vs = [p for r in rings for p in r]; F = []
+        for i in range(len(rings) - 1):
+            for k in range(n if closed else n - 1):
+                k2 = (k + 1) % n
+                F.append((i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k))
+        self.add(mat, vs, F, smooth, uv)
+        if caps and closed:
+            self.add(mat, list(rings[0]), [list(range(n))[::-1]]); self.add(mat, list(rings[-1]), [list(range(n))])
+
+    def rbox(self, mat, x, y, z, sx, sy, sz, r=0.05, n=3, **kw):
+        """Soft rounded box (cushions)."""
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+        for v in bm.verts: v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(r, sx * .45, sy * .45, sz * .45), segments=n, affect='EDGES', profile=0.5)
+        with self.at(x, y, z, **kw):
+            self.bm(mat, bm, True)
+
+    def rock(self, mat, x, y, z, r, s=(1, 1, 1), sub=1, jag=0.3, smooth=False):
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+        for v in bm.verts:
+            k = 1 + self.rand(-jag, jag)
+            v.co = Vector((x + v.co.x * s[0] * k, y + v.co.y * s[1] * k, z + v.co.z * s[2] * k))
+        self.bm(mat, bm, smooth)
+
+    def ring_of(self, n, R, a0=0, a1=TAU, cx=0, cz=0):
+        """Yield (i, x, z, yaw) around a circle; yaw faces outward."""
+        for i in range(n):
+            a = a0 + (a1 - a0) * i / n
+            yield i, cx + math.sin(a) * R, cz + math.cos(a) * R, a
+
+    # ------------------------------------------------------------ instances
+    def instance(self, proto, x, y, z, yaw=0, s=1, pitch=0, roll=0):
+        """Place a copy of prototype group `proto` (authored at the origin)."""
+        sc = s if isinstance(s, (tuple, list)) else (s, s, s)
+        m = self.xf @ Matrix.Translation((x, y, z)) @ rot(yaw, pitch, roll) @ Matrix.Diagonal((*sc, 1))
+        self.inst.append((proto, m))
+
+    # ------------------------------------------------------------ output
+    def _mesh(self, name, keys, origin):
+        me = bpy.data.meshes.new(name)
+        verts, faces, sm, mi, uvs = [], [], [], [], []
+        ox, oy, oz = origin
+        for k, key in enumerate(keys):
+            vs, fs, ss, us = self.parts[key]
+            o = len(verts)
+            me.materials.append(self.mats[key[1]])
+            verts.extend((p[0] - ox, -(p[2] - oz), p[1] - oy) for p in vs)
+            for f, s, u in zip(fs, ss, us):
+                faces.append([o + i for i in f]); sm.append(s); mi.append(k)
+                if u is None:
+                    a, b, c = vs[f[0]], vs[f[1]], vs[f[2]]
+                    e1 = (b[0] - a[0], b[1] - a[1], b[2] - a[2]); e2 = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+                    nx = abs(e1[1] * e2[2] - e1[2] * e2[1]); ny = abs(e1[2] * e2[0] - e1[0] * e2[2]); nz = abs(e1[0] * e2[1] - e1[1] * e2[0])
+                    if nx >= ny and nx >= nz: u = [(vs[i][2], vs[i][1]) for i in f]
+                    elif ny >= nz: u = [(vs[i][0], vs[i][2]) for i in f]
+                    else: u = [(vs[i][0], vs[i][1]) for i in f]
+                uvs.extend(u)
+        me.from_pydata(verts, [], faces)
+        me.polygons.foreach_set('use_smooth', sm)
+        me.polygons.foreach_set('material_index', mi)
+        lay = me.uv_layers.new(name='UVMap')
+        lay.data.foreach_set('uv', [c for u in uvs for c in u])
+        me.validate(clean_customdata=False)
+        me.update()
+        return me
+
+    def build(self):
+        C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+        Ci = C.inverted()
+        self.objs = {}
+        protos = {p for p, _ in self.inst}
+        col = bpy.context.scene.collection
+        for g, props in self.groups.items():
+            keys = [k for k in self.parts if k[0] == g]
+            if not keys: continue
+            props = dict(props); o = props.pop('origin', (0, 0, 0))
+            me = self._mesh(g, keys, o)
+            if props.pop('autosmooth', 0):
+                me.set_sharp_from_angle(angle=math.radians(50))
+            if g in protos:
+                self.objs[g] = (me, props); continue
+            ob = bpy.data.objects.new(g, me); col.objects.link(ob); ob.location = mxb.G(*o)
+            for k, v in props.items(): ob[k] = v
+            self.objs[g] = ob
+        for i, (p, m) in enumerate(self.inst):
+            me, props = self.objs[p]
+            ob = bpy.data.objects.new(f'{p}.{i:03d}', me); col.objects.link(ob); ob.matrix_world = C @ m @ Ci
+            for k, v in props.items(): ob[k] = v
+        for k, v in self.extra.items(): bpy.context.scene[k] = v
+        return self.objs
+
+    def export(self, name=None, **kw):
+        if not hasattr(self, 'objs'): self.build()
+        n = 0
+        for (g, _), P in self.parts.items():
+            n += sum(len(f) - 2 for f in P[1])
+        print(f'[{self.name}] unique tris {n}, parts {len(self.parts)}, instances {len(self.inst)}')
+        return mxb.export(OUT + (name or self.name) + '.glb', export_gpu_instances=False, **kw)
+
+
+def catmull(pts, seg=6):
+    P = [V(p) for p in pts]
+    P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for k in range(seg):
+            t = k / seg
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    out.append(P[-2])
+    return out
+
+
+def rrect(w, h, r, n=4):
+    """Rounded rectangle outline, ccw in (x, y)."""
+    out = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, PI / 2), (-w / 2 + r, -h / 2 + r, PI), (w / 2 - r, -h / 2 + r, 3 * PI / 2)):
+        for i in range(n + 1):
+            a = a0 + PI / 2 * i / n
+            out.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    return out

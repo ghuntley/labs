@@ -10,6 +10,7 @@ import { NET, EMOTES, ROSTER, BOARD_STORY, BOARD_SIEGE, blankSave, validSave } f
 import * as P from '../core/progress.js';
 import { PAR } from '../core/par.js';
 import { LinkSession, SparSession, SiegeSession } from '../core/arena.js';
+import * as siegeKit from '../combat/siege.js';
 import { Devices, DEFAULT_KEYS, NAMES, keyName, TOUCHN } from './input.js';
 import { Live } from './live.js';
 import { Rain } from './rain.js';
@@ -54,7 +55,7 @@ function applyPrefs() {
   const r = document.documentElement.style; r.setProperty('--u', prefs.hud); r.setProperty('--subs', prefs.subSize);
   audio?.setVolumes({ master: prefs.muted ? 0 : prefs.master, music: prefs.music, sfx: prefs.sfx, voice: prefs.voice });
   app.audioSession?.mute(prefs.muted);
-  if (fightOpts) Object.assign(fightOpts, { aimAssistMul: prefs.aimHelp, holdToCombo: prefs.holdCombo, cinematic: prefs.cineCam });
+  if (fightOpts) Object.assign(fightOpts, { aimAssistMul: prefs.aimHelp, holdToCombo: prefs.holdCombo, cinematic: prefs.cineCam, hints: prefs.hints });
   if (app.g) tune(app.g);
 }
 function tune(g) { g.userScale = prefs.speed; g.opts.hints = prefs.hints; g.opts.autoMash = prefs.toggle || prefs.assist; g.opts.assist = prefs.assist; }
@@ -152,7 +153,7 @@ function prefetch(i) {
 async function playMode(kind, fresh = false) {
   live.leave();
   if (kind === 'spar' || kind === 'siege') {
-    const spar = kind === 'spar', sess = new (spar ? SparSession : SiegeSession)(hooks, { who: prefs.who });
+    const spar = kind === 'spar', sess = new (spar ? SparSession : SiegeSession)(hooks, { who: prefs.who, help: siegeKit });
     run = { kind, skips: 0, ranked: ranked() };
     progress.start(BOARD_SIEGE);
     const g = await enter(sess.chapter(spar ? 'dojo' : 'construct'), 0, { quick: false }, { id: sess.mode, kicker: 'Training program', title: spar ? 'Sparring' : 'Siege', tip: spar ? 'Best of three. A program stands in until a challenger arrives.' : 'Hold out together against rising waves.' }, sess);

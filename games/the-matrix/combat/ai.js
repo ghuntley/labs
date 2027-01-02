@@ -2,11 +2,14 @@
 import { WEAPONS } from '../core/vocab.js';
 import { clamp, damp, dampAngle, dist, dist2, yawTo, wrap, approach, turnTo } from '../core/util.js';
 import { TUNE, SMITH_PHASES, ARCH } from './tuning.js';
-import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, fall, knockback, clearSpot, safeGround, wallAhead, clipInfo, followRoot, authored } from './body.js';
-import { startMove, updateMove, endMove, foeMove, wallSlam, knockDown, targetable, react, isDuelist } from './melee.js';
+import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, fall, knockback, clearSpot, safeGround, wallAhead, clipInfo, followRoot, authored, adaptive } from './body.js';
+import { startMove, updateMove, endMove, foeMove, wallSlam, knockDown, targetable, react, isDuelist, startRagdoll } from './melee.js';
+import { eyeFrom, shields } from './cover.js';
+import { bestWay, ringSpotFor, escapeSpot, shapeKnock } from './ring.js';
 import { fireAt, aimClip, idleClip, reloadClip } from './guns.js';
 
-const AI = TUNE.ai, M = TUNE.melee;
+const AI = TUNE.ai, M = TUNE.melee, FF = TUNE.firefight;
+const trading = (a, t) => a.team === 'foe' && a.f.arch.role === 'gunner' && !!t?.f?.hero && isGun(t.weapon);
 
 // ---------------------------------------------------------------- director
 export class Director {
@@ -19,6 +22,7 @@ export class Director {
   limit(kind) {
     const c = this.c, d = c.diff, p = c.g.player, spec = c.enc?.spec || {};
     let n = kind === 'melee' ? (spec.meleeTokens ?? d.meleeTokens) : (spec.rangedTokens ?? d.rangedTokens);
+    if (kind === 'ranged' && spec.rangedTokens === undefined && c.g.difficulty > 0 && p && isGun(p.weapon) && c.enemies.length >= FF.extraTokensFrom) n += FF.extraTokens;
     if (p && p.hp < p.maxHp * 0.3 && c.g.difficulty < 2) n = Math.max(1, n - 1);
     return n + Math.max(0, c.heroes().length - 1);
   }
@@ -34,7 +38,7 @@ export class Director {
     if (target.f.state === 'down' || target.f.finishing || target.f.state === 'grabbed') return false;
     s.add(a); a.f.token = kind; a.f.waitT = 0;
     const gap = AI.attackGapSec * this.c.diff.gapMul / this.c.pressure;
-    if (kind === 'melee') this.gap = gap * this.c.g.rand.range(0.7, 1.3); else this.rgap = gap * 0.6;
+    if (kind === 'melee') this.gap = gap * this.c.g.rand.range(0.7, 1.3); else this.rgap = gap * (trading(a, target) ? FF.tokenGapMul : 0.6);
     return true;
   }
   free(a) { if (!a.f) return; this.melee.delete(a); this.ranged.delete(a); a.f.token = null; }
@@ -76,6 +80,7 @@ export class Director {
       const to = dirTo(p.pos, t.pos), facing = -(to[0] * p.n[0] + to[2] * p.n[2]); if (facing < 0.5) continue;
       let s = da + Math.abs(dt_ - (r0 + r1) / 2) * 0.4 - facing * 2 + (p.col.tag === 'cover' ? -4 : 0) + (p.low ? -1 : 0);
       if (o.flank) s -= (1 - Math.abs(to[0] * o.flank[0] + to[2] * o.flank[2])) * 8;
+      if (o.flank && t.f?.shelter && shields(t, p.pos)) s += 8;
       if (p === a.f.lastCover) s += 6;
       if (s < bs) { bs = s; best = p; }
     }
@@ -120,6 +125,7 @@ function halt(a, dt) { a.speed = approach(a.speed, 0, 30 * dt); a.vel[0] = a.vel
 export function updateFoe(c, a, dt) {
   const g = c.g, f = a.f;
   if (!a.alive) { updateDead(c, a, dt); return true; }
+  if (f.ragOwn) { if (a.ragdoll === f.ragOwn) a.ragdoll = null; f.ragOwn = null; }
   if (f.puppet) return true;
   if (a.goal) { if (f.mv || f.tele) c.interrupt(a); return false; }
   if (f.stop > 0) return true;
@@ -156,7 +162,8 @@ export function updateFoe(c, a, dt) {
     case 'held': halt(a, dt); if (f.st >= f.dur || !live(f.heldBy)) { f.heldBy = null; f.ghost = false; if (f.pair) { if (a.act === f.pair.act) a.stopAnim(); f.pair = null; } toIdle(c, a, 0.4); } return true;
     case 'air': a.speed = 0;
       // hold the airborne part of the clip for as long as the juggle lasts
-      if (a.act?.clip === 'launched' && authored(g)) a.act.t = Math.min(a.act.t, f.spiked ? M.airPoseSec * 2.4 : M.airPoseSec + 0.04 * Math.sin(f.st * 5));
+      if (a.act?.clip === 'launched' && adaptive(g)) a.act.t = Math.min(a.act.t, 0.6);
+      else if (a.act?.clip === 'launched' && authored(g)) a.act.t = Math.min(a.act.t, f.spiked ? M.airPoseSec * 2.4 : M.airPoseSec + 0.04 * Math.sin(f.st * 5));
       if (f.st > 4 || (a.grounded && f.st > 0.2)) landed(c, a, 5); return true;
     case 'down': halt(a, dt); if (f.st >= f.dur && a.grounded) { f.thrownBy = null; setState(a, 'getup', M.getUpSec); const quick = f.arch.role !== 'brawler' && f.arch.role !== 'gunner'; play(a, quick ? 'kip_up' : 'get_up', { dur: quick ? M.getUpSec : M.getUpSec * 1.5 }); if (!quick) f.dur = M.getUpSec * 1.5; } return true;
     case 'getup': halt(a, dt); if (f.st >= f.dur) { toIdle(c, a, 0.3); f.armor = f.arch.boss ? 0.8 : 0; if (isDuelist(f) && a.team === 'foe') rally(c, a); } return true;
@@ -176,11 +183,12 @@ export function updateFoe(c, a, dt) {
     case 'bdodge': updateBulletDodge(c, a, dt); return true;
   }
   if (g.state !== 'play') { halt(a, dt); return true; }
+  if (f.reel) { if (a.act !== f.reel) f.reel = null; else if (a.speed > 0.5) { a.stopAnim(); f.reel = f.root = null; } }
 
   const role = f.arch.role;
   if (role === 'civilian' || a.team === 'neutral' && !f.def.hostile) { updateCivilian(c, a, dt); return true; }
   f.think = (f.think || 0) - dt;
-  if (f.think <= 0 || (f.target && !live(f.target))) { f.think = AI.thinkSec * g.rand.range(0.8, 1.2); f.target = chooseTarget(c, a); if (f.target) f.seen = g.world.clear(a.eye, f.target.chest); }
+  if (f.think <= 0 || (f.target && !live(f.target))) { f.think = AI.thinkSec * g.rand.range(0.8, 1.2); f.target = chooseTarget(c, a); if (f.target) f.seen = g.world.clear(a.eye, f.target.f?.shelter ? eyeFrom(f.target) : f.target.chest); }
   const t = f.target;
   if (f.delay > 0) { f.delay -= dt; halt(a, dt); return true; }
   if (!live(t)) {
@@ -202,13 +210,14 @@ function landed(c, a, v) {
   const f = a.f; c.sfx('body_fall', a); c.g.fx('land_dust', { pos: [...a.pos], scale: f.spiked ? 1.4 : 0.8 });
   if (f.spiked) { c.g.fx('ground_crack', { pos: [...a.pos], scale: 0.5 }); c.g.shake(0.25); }
   f.spiked = false; f.juggle = 0; setState(a, 'down', M.downSec * 0.8);
-  if (!ownAct(a) || a.act.clip !== 'launched' || authored(c.g)) play(a, 'knockdown', { hold: true, from: authored(c.g) ? 0.45 : 0.6 });
+  const held = ownAct(a) && a.act.clip === 'launched';
+  if (!held || (authored(c.g) && !(adaptive(c.g) && a.act.t > 0.45))) play(a, 'knockdown', { hold: true, from: authored(c.g) ? 0.45 : 0.6 });
 }
 function thrownSplash(c, a) {
   const f = a.f; if (f.root ? f.root.t > f.root.meta.dur * 0.8 : Math.hypot(f.kv[0], f.kv[2]) < 2) { f.thrownBy = null; return; }
   for (const e of c.foes(f.thrownBy)) if (e !== a && targetable(e) && !e.f.puppet && dist2(e.pos, a.pos) < M.throwSplashM * 0.7) {
-    const by = f.thrownBy, d = f.root ? [-Math.sin(a.yaw), 0, -Math.cos(a.yaw)] : flat(f.kv[0], f.kv[2]); f.thrownBy = null;
-    c.damage(e, M.throwSplashDmg, by, { kind: 'melee', move: 'throw_hip', dir: d });
+    const by = f.thrownBy, d = f.root ? f.root.to || [-Math.sin(a.yaw), 0, -Math.cos(a.yaw)] : flat(f.kv[0], f.kv[2]); f.thrownBy = null;
+    c.damage(e, M.throwSplashDmg * (by.f?.perks?.melee || 1), by, { kind: 'melee', move: 'throw_hip', dir: d });
     if (live(e)) react(c, e, by, { react: 'down', knock: 6, tier: 'heavy', dmg: 20, breaks: false }, d, 30);
     c.sfx('punch_heavy', e); break;
   }
@@ -217,6 +226,13 @@ function thrownSplash(c, a) {
 export function updateDead(c, a, dt) {
   const f = a.f, g = c.g; if (f.puppet) return;
   f.deadT = (f.deadT || 0) + dt; a.speed = 0;
+  if (f.rag && f.deadT >= f.rag.at) startRagdoll(a);
+  if (f.ragOwn) {
+    // a script that animates or moves the body takes it back
+    if (a.ragdoll !== f.ragOwn) f.ragOwn = null;
+    else if (a.act !== f.ragAct || a.teleported !== f.ragTp || a.alive) { a.ragdoll = f.ragOwn = null; }
+    else f.ragOwn.t += dt;
+  }
   if (f.settled) return;
   if (a.mode === 'ground') {
     const hit = (f.root && followRoot(g, a, dt)) || knockback(g, a, dt); if (hit) wallSlam(c, a, hit);
@@ -267,8 +283,9 @@ function ringSpot(c, a, t, r) {
     const rel = wrap(an - g.cam.yaw), lim = 1.9;
     if (Math.abs(rel) > lim && !f.token) an = g.cam.yaw + Math.sign(rel) * lim;
   }
-  for (const k of [1, 0.7, 0.45]) { const p = [t.pos[0] + Math.sin(an) * r * k, t.pos[1], t.pos[2] + Math.cos(an) * r * k]; const gr = safeGround(g, p[0], p[1], p[2]); if (gr && !g.world.collide([p[0], gr.y, p[2]], 0.3)) return [p[0], gr.y, p[2]]; }
-  return [...t.pos];
+  let out = [...t.pos];
+  for (const k of [1, 0.7, 0.45]) { const p = [t.pos[0] + Math.sin(an) * r * k, t.pos[1], t.pos[2] + Math.cos(an) * r * k]; const gr = safeGround(g, p[0], p[1], p[2]); if (gr && !g.world.collide([p[0], gr.y, p[2]], 0.3)) { out = [p[0], gr.y, p[2]]; break; } }
+  return ringSpotFor(c, a, t, r, out);
 }
 
 function phaseDef(a) { return a.type === 'boss_smith' || a.f.arch.role === 'boss' ? SMITH_PHASES[Math.min(a.f.phase || 0, SMITH_PHASES.length - 1)] : null; }
@@ -301,6 +318,7 @@ export function beginAttack(c, a, t, id, o = {}) {
   if ((A.boss && m.heavy) || f.rally > g.time || (t.f?.hero && isDuelist(f) && (A.punish || A.boss || m.heavy) && (f.def.block ?? A.block) > 0.3)) f.armor = Math.max(f.armor || 0, wind + 0.3);
   a.speed = 0;
   if (!o.chained || f.dur > 0.2) play(a, m.heavy ? 'windup_heavy' : 'windup_light', { dur: f.dur + 0.05, fade: 0.08 });
+  if (m.clash && t === g.player) c.hintOnce('clash', 'He is leaping at you. Strike with {attack} to meet him in mid-air, or {dodge}.', 3);
   if (t === g.player) { c.sfx(m.unblockable ? 'riser' : 'cloth', a, { vol: m.unblockable ? 0.5 : 0.6, rate: m.unblockable ? 1.6 : 1 }); if (m.heavy) c.sfx('grunt', a, { vol: 0.7 }); }
   g.event('telegraph', { actor: a, target: t, kind: f.tele.kind, dur: wind, move: id });
   if (m.heavy && g.rand() < 0.3) c.bark(a, 'attack');
@@ -340,17 +358,42 @@ function afterAttack(c, a) {
 function updateBrawler(c, a, t, dt) {
   const g = c.g, f = a.f, A = f.arch, d = dist2(a.pos, t.pos), face = yawTo(a.pos, t.pos);
   const duel = A.role === 'duelist' || A.role === 'agent' || A.role === 'boss';
-  const speed = (f.def.speed || A.mps) * (f.phase ? 1.1 : 1);
+  // brawlers sprint through gunfire
+  const speed = (f.def.speed || A.mps) * (f.phase ? 1.1 : 1) * (!duel && d > 4 && a.team === 'foe' && t.f?.hero && isGun(t.weapon) ? FF.rushMul : 1);
   if (a.base !== f.stance && !f.keepBase) a.base = f.stance;
   a.aim = null;
   if (f.def.hold || f.anchored) { halt(a, dt); a.yaw = dampAngle(a.yaw, face, 8, dt); if (f.t <= 0 && d < AI.engageM + 0.5 && c.dir.ask(a, 'melee', t)) beginAttack(c, a, t, chooseAttack(c, a, t, d)); return; }
+
+  if (c.ring?.on) { const out = escapeSpot(c, a, t); if (out) { leapTo(c, a, out, { dur: 0.6, arc: 1.3 }); g.event('escape', { actor: a, target: t }); return; } }
+
+  // Smith's signature: spring back, then meet the hero in mid-air
+  if (A.role === 'boss' && t.f?.hero && !c.can(t, 'onehand')) {
+    if (f.clashNext) { f.clashNext = false; f.inv = 0; if (d > 2.5 && c.dir.ask(a, 'melee', t)) { beginAttack(c, a, t, 'clash'); f.armor = 1.6; return; } }
+    f.clashT ??= g.time + AI.clashFirstSec;
+    if (g.time > f.clashT && d < 3.5 && a.grounded && (f.def.heavies || phaseDef(a)?.heavies || []).includes('clash')) {
+      f.clashT = g.time + AI.clashGapSec;
+      const away = dirTo(t.pos, a.pos), y0 = Math.atan2(away[0], away[2]);
+      for (const o of [0, 0.5, -0.5, 1, -1]) {
+        const q = [t.pos[0] + Math.sin(y0 + o) * AI.clashBackM, t.pos[1], t.pos[2] + Math.cos(y0 + o) * AI.clashBackM];
+        if (!g.world.walkable(a.pos, q, 0.4) || g.world.ceiling(q[0], q[1] + 0.5, q[2]) < q[1] + 3 || (c.ring?.on && c.ring.at(q[0], q[2]) < 1)) continue;
+        c.dir.free(a); leapTo(c, a, q, { dur: 0.5, arc: 0.8 }); a.yaw = yawTo(q, t.pos); f.clashNext = true; f.inv = 0.6; g.fx('land_dust', { pos: [...a.pos] }); return;
+      }
+      f.clashT = g.time + 4;
+    }
+  }
+  if (A.boss && c.can(t, 'onehand')) {
+    // he keeps swinging, if only to be turned aside
+    f.t = Math.min(f.t, TUNE.one.bossGapSec);
+    if (f.t <= 0 && d < 7 && c.dir.ask(a, 'melee', t)) f.token = 'melee';
+    if (f.token && d < AI.engageM + 0.4) { beginAttack(c, a, t, g.rand.pick(f.def.moves || A.moves)); f.armor = 1.2; f.chainLeft = 1; return; }
+  }
 
   // punish a whiffed or sloppy hero
   if (A.punish && t.f?.whiff > 0 && d < 3 && f.t < 1) f.t = 0;
 
   if (f.t <= 0 || f.token) {
     const maxL = Math.max(0, ...(f.def.heavies || phaseDef(a)?.heavies || A.heavies).map(h => foeMove(h).lunge || 0));
-    if (!f.token && d < Math.max(7, maxL) && Math.abs(t.pos[1] - a.pos[1]) < 2) {
+    if (!f.token && d < Math.max(!duel && a.team === 'foe' && isGun(t.weapon) ? FF.rushM : 7, maxL) && Math.abs(t.pos[1] - a.pos[1]) < 2) {
       f.waitT = (f.waitT || 0) + dt;
       if (c.dir.ask(a, 'melee', t)) { f.closing = 0; f.wantLunge = d > 3.5 && maxL >= d && g.rand() < (A.boss ? 0.7 : 0.4); if (!t.f?.hero) f.token = 'free'; }
     }
@@ -397,7 +440,7 @@ function updateLeap(c, a, dt) {
   const f = a.f, L = f.leap, u = clamp(f.st / L.dur, 0, 1);
   for (let i = 0; i < 3; i++) a.pos[i] = L.from[i] + (L.to[i] - L.from[i]) * u;
   a.pos[1] += L.arc * 4 * u * (1 - u);
-  if (u >= 1) { a.grounded = true; a.vel = [0, 0, 0]; f.leap = null; f.path = null; f.goalP = null; c.g.fx('land_dust', { pos: [...a.pos] }); c.sfx('land', a); toIdle(c, a, 0.3); }
+  if (u >= 1) { a.grounded = true; a.vel = [0, 0, 0]; f.leap = null; f.ghost = false; f.slot = null; f.path = null; f.goalP = null; c.g.fx('land_dust', { pos: [...a.pos] }); c.sfx('land', a); toIdle(c, a, 0.3); if (f.clashNext) { f.t = 0; c.dir.gap = 0; } }
 }
 
 // Defence against an incoming hero strike. Returns 'evade' | 'block' | null.
@@ -419,6 +462,11 @@ export function defend(c, e, src, m) {
   }
   if (['hurt', 'broken', 'down', 'air', 'held', 'getup', 'recover', 'yield'].includes(f.state) && !(f.state === 'hurt' && A.punish)) {
     return null;
+  }
+  // the same cold heavy again and again is read and answered
+  if (skilled && m.heavy && src.f.mv?.o.opener && (src.f.repeat || 0) >= M.repeatReadAt && g.difficulty > 0 && !(f.open > 0) && (f.state === 'idle' || f.state === 'recover')) {
+    rally(c, e); if (A.evade || g.rand() < 0.5) return evade(c, e, src);
+    c.interrupt(e); setState(e, 'idle'); return f.guardMax ? 'block' : null;
   }
   if (f.open > 0) return null;
   if (f.state === 'phase') return 'evade';
@@ -450,11 +498,13 @@ function rally(c, e) { const f = e.f; f.rally = c.g.time + M.duelRiseArmorSec; f
 function evade(c, e, src) {
   const g = c.g, f = e.f; c.interrupt(e);
   const d = dirTo(src.pos, e.pos), s = g.rand() < 0.5 ? 1 : -1, back = g.rand() < 0.4;
-  f.evadeDir = back ? d : [-d[2] * s, 0, d[0] * s]; f.evadeCool = 1.5;
+  const side = [-d[2] * s, 0, d[0] * s], other = [d[2] * s, 0, -d[0] * s];
+  f.evadeDir = bestWay(c, e, back ? [d, side, other] : [side, other, d], 1.5); f.evadeCool = 1.5;
+  const isBack = f.evadeDir === d;
   setState(e, 'evade', 0.4); e.yaw = yawTo(e.pos, src.pos);
   // moving along (-d.z, d.x)*s ...
   const right = [-Math.cos(e.yaw), 0, Math.sin(e.yaw)], rs = right[0] * f.evadeDir[0] + right[2] * f.evadeDir[2];
-  play(e, back ? 'dodge_back' : rs > 0 ? 'dodge_r' : 'dodge_l', { dur: 0.45 });
+  play(e, isBack ? 'dodge_back' : rs > 0 ? 'dodge_r' : 'dodge_l', { dur: 0.45 });
   c.sfx('whoosh', e, { vol: 0.6 }); g.event('evade', { actor: e, src });
   f.t = Math.min(f.t, 0.3);
   return 'evade';
@@ -465,7 +515,8 @@ const runClip = a => { const k = gunOf(a.weapon).cls; return k === 'rifle' ? 'ri
 function updateGunner(c, a, t, dt) {
   const g = c.g, f = a.f, A = f.arch, d = dist2(a.pos, t.pos), face = yawTo(a.pos, t.pos), H = gunOf(a.weapon), W = WEAPONS[a.weapon];
   const [r0, r1] = f.range || A.range, speed = f.def.speed || A.mps;
-  const anchored = f.def.hold || f.def.turret || f.anchored;
+  const anchored = f.def.hold || f.def.turret || f.anchored, trade = trading(a, t);
+  if (trade && !f.traded) { f.traded = true; if (f.def.wait === undefined) f.t = Math.min(f.t, FF.waitSec + g.rand() * FF.waitJitterSec); if (c.dir.rgap > FF.openGapSec) c.dir.rgap = FF.openGapSec; }
 
   // close quarters
   if (d < 1.9 && !anchored && f.state !== 'burst' && Math.abs(t.pos[1] - a.pos[1]) < 1.5) {
@@ -473,7 +524,9 @@ function updateGunner(c, a, t, dt) {
   }
 
   if (f.state === 'aim' || f.state === 'burst') {
-    if (A.advance && d > r0 && !anchored) moveDir(c, a, dirTo(a.pos, t.pos), speed * 0.5, dt, face); else { halt(a, dt); a.yaw = dampAngle(a.yaw, face, 12, dt); }
+    if (A.advance && d > r0 && !anchored) moveDir(c, a, dirTo(a.pos, t.pos), speed * 0.5, dt, face);
+    else if (f.strafe && !anchored && !f.cover) { const to = dirTo(a.pos, t.pos); moveDir(c, a, [-to[2] * f.strafe, 0, to[0] * f.strafe], FF.strafeMps, dt, face); }
+    else { halt(a, dt); a.yaw = dampAngle(a.yaw, face, 12, dt); }
     a.base = aimClip(a.weapon, a); a.crouch = false;
     const dy = t.chest[1] - a.eye[1]; a.aim = { yaw: face, pitch: Math.atan2(dy, Math.max(d, 0.5)), w: 1 };
     if (f.state === 'aim') {
@@ -483,12 +536,12 @@ function updateGunner(c, a, t, dt) {
     }
     f.shotT -= dt;
     if (f.shotT <= 0) {
-      if (!g.world.clear(a.eye, t.chest) && !f.suppress) f.left = 0;
+      if (!g.world.clear(a.eye, t.f?.shelter ? eyeFrom(t) : t.chest) && !f.suppress) f.left = 0;
       else { fireAt(c, a, t, f.suppress && g.rand() < 0.7 ? { hit: false } : {}); f.left--; f.mag = (f.mag ?? W.mag) - 1; f.shotT = H.burstGapSec * (a.team === 'hero' ? 1.3 : 1); }
     }
     if (f.left <= 0) {
       c.dir.free(a); f.suppress = false;
-      f.t = (f.def.gap ?? AI.burstGapSec * (A.role === 'agent' ? 0.8 : 1)) * c.diff.gapMul * g.rand.range(0.7, 1.4);
+      f.t = (f.def.gap ?? AI.burstGapSec * (A.role === 'agent' ? 0.8 : trade ? FF.gapMul : 1)) * c.diff.gapMul * g.rand.range(0.7, 1.4);
       setState(a, 'idle'); f.peek = 0;
       if (f.mag <= 0 || (g.rand() < 0.15 && f.cover)) { f.mag = Math.min(W.mag, 12); setState(a, 'reload', 1.5); reloadClip(a, 1.4); c.sfx('reload', a, { vol: 0.5 }); if (g.rand() < 0.5) c.bark(a, 'reload'); }
     }
@@ -498,24 +551,41 @@ function updateGunner(c, a, t, dt) {
 
   // choose a position
   f.coverT = (f.coverT || 0) - dt;
+  if (t.f?.shelter?.age > TUNE.cover.campSec && !f.flanking && f.coverT > 1 && !A.advance && f.campSeen !== t.f.shelter) { f.campSeen = t.f.shelter; f.coverT = g.rand() * 1.5; }
   if (!anchored && (f.coverT <= 0)) {
+    f.flanking = false;
     f.coverT = AI.coverHoldSec * g.rand.range(0.7, 1.4);
     const exposed = f.cover && (() => { const to = dirTo(f.cover.pos, t.pos); return -(to[0] * f.cover.n[0] + to[2] * f.cover.n[2]) < 0.3 || dist2(f.cover.pos, t.pos) < r0 * 0.6; })();
-    const flank = A.flank && g.rand() < A.flank;
-    if (f.cover && (exposed || f.cover.col.off || g.rand() < 0.3 || flank && g.rand() < 0.5)) { f.lastCover = f.cover; f.cover = null; }
-    if (!f.cover && !A.advance && g.rand() < (f.def.cover ?? A.cover ?? 0)) {
-      f.cover = c.dir.findCover(a, t, flank ? { flank: dirTo(t.pos, a.pos), max: AI.coverSearchM * 1.3 } : {});
+    // a hero who stays put behind one piece of cover gets flanked
+    const camped = t.f?.shelter && t.f.shelter.age > TUNE.cover.campSec && shields(t, a.pos);
+    const flank = (A.flank && g.rand() < A.flank) || (camped && !A.advance && g.rand() < TUNE.cover.campFlankFrac);
+    if (f.cover && (exposed || f.cover.col.off || g.rand() < 0.3 || flank && (camped || g.rand() < 0.5))) { f.lastCover = f.cover; f.cover = null; }
+    if (!f.cover && !A.advance && !(camped && flank && g.rand() < 0.5) && g.rand() < (f.def.cover ?? A.cover ?? 0)) {
+      // in a firefight the first burst comes before a long run to cover
+      f.cover = c.dir.findCover(a, t, trade && !f.volley && f.seen && !camped ? { max: FF.coverFirstM } : flank ? { flank: dirTo(t.pos, a.pos), max: AI.coverSearchM * 1.3 } : trade && f.seen ? { max: FF.coverLaterM } : {});
       if (f.cover && flank) { c.bark(a, 'flank'); g.event('flank', { actor: a }); }
     }
     if (!f.cover) {
       f.spot = null;
-      if (d > r1 || d < r0 || !f.seen || flank || g.rand() < 0.35) {
+      if (camped && flank) {
+        // come around the nearer end of the hero's cover
+        const C = t.f.shelter, side = (a.pos[0] - C.pos[0]) * C.t[0] + (a.pos[2] - C.pos[2]) * C.t[2] >= 0 ? 1 : -1, base = Math.atan2(-C.n[0], -C.n[2]);
+        for (const s of [side, -side]) for (const k of [1.7, 2.1, 1.4]) {
+          if (f.spot) break;
+          const an = base - s * k, rr = Math.max(5, r0 + 1), p = [t.pos[0] + Math.sin(an) * rr, t.pos[1], t.pos[2] + Math.cos(an) * rr], gr = safeGround(g, p[0], p[1], p[2], 3);
+          if (!gr) continue; p[1] = gr.y;
+          if (!g.world.collide([...p], 0.35) && g.world.clear([p[0], p[1] + 1.6, p[2]], eyeFrom(t))) { f.spot = p; f.flanking = true; f.coverT = 6; g.event('flank', { actor: a }); }
+        }
+      }
+      if (f.flanking) { /* on the way */ }
+      else if (trade && !f.volley && f.seen && !camped && d < r1 * 1.5) f.coverT = 1.5;
+      else if (d > r1 || d < r0 || !f.seen || flank || g.rand() < 0.35) {
         const want = g.rand.range(r0, r1) * (A.advance ? 0.6 : 0.85);
         let an = yawTo(t.pos, a.pos) + (flank ? (g.rand() < 0.5 ? -1 : 1) * 1.1 : g.rand.range(-0.5, 0.5));
         for (let i = 0; i < 6; i++, an += 0.9) {
           const p = [t.pos[0] + Math.sin(an) * want, a.pos[1], t.pos[2] + Math.cos(an) * want], gr = safeGround(g, p[0], Math.max(p[1], t.pos[1]), p[2], 3);
           if (!gr) continue; p[1] = gr.y;
-          if (!g.world.collide([...p], 0.35) && g.world.clear([p[0], p[1] + 1.6, p[2]], t.chest)) { f.spot = p; break; }
+          if (!g.world.collide([...p], 0.35) && g.world.clear([p[0], p[1] + 1.6, p[2]], t.f?.shelter ? eyeFrom(t) : t.chest) && !(camped && i < 4 && shields(t, p))) { f.spot = p; break; }
         }
         if (!f.spot && !f.seen) f.spot = [...t.pos];
       }
@@ -528,7 +598,7 @@ function updateGunner(c, a, t, dt) {
   if (goal && !anchored && dist2(a.pos, goal) > 0.4) {
     const gd = dist2(a.pos, goal);
     // stop advancing on the target once in range with sight
-    if (!f.cover && f.seen && d < r1 && d > r0 && f.t <= 0 && gd > 3 && !A.advance) f.spot = null;
+    if (!f.cover && !f.flanking && f.seen && d < r1 && d > r0 && f.t <= 0 && gd > 3 && !A.advance) f.spot = null;
     else {
       moving = true; a.crouch = false;
       const run = gd > 4;
@@ -536,7 +606,7 @@ function updateGunner(c, a, t, dt) {
       steer(c, a, goal, run ? speed : speed * 0.55, dt, run ? {} : { face });
       if ((f.stuck || 0) > 2) { f.stuck = 0; f.lastCover = f.cover; f.cover = null; f.spot = null; f.coverT = 2; }
     }
-  } else if (!f.cover && !anchored && (d > r1 * 1.2 || (!f.seen && !goal))) { moving = true; a.base = runClip(a); steer(c, a, t.pos, speed, dt, { within: r0 }); if ((f.stuck || 0) > AI.stuckSec) unstick(c, a, t); }
+  } else if (!f.cover && !anchored && !f.flanking && (d > r1 * 1.2 || (!f.seen && !goal))) { moving = true; a.base = runClip(a); steer(c, a, t.pos, speed, dt, { within: r0 }); if ((f.stuck || 0) > AI.stuckSec) unstick(c, a, t); }
   if (moving) { a.aim = null; if (!(A.advance && f.seen && d < r1)) return; }
   else { halt(a, dt); a.yaw = dampAngle(a.yaw, face, AI.turnK, dt); f.spot = null; }
 
@@ -546,7 +616,7 @@ function updateGunner(c, a, t, dt) {
   a.aim = inCover ? null : { yaw: face, pitch: 0, w: 0.8 };
 
   if (f.t <= 0 && d < Math.min(AI.sightM, Math.max(r1 * 2, 30))) {
-    const sees = f.seen || (inCover && g.world.clear([a.pos[0], a.pos[1] + 1.65, a.pos[2]], t.chest));
+    const sees = f.seen || (inCover && g.world.clear([a.pos[0], a.pos[1] + 1.65, a.pos[2]], t.f?.shelter ? eyeFrom(t) : t.chest));
     if (!sees) {
       if (inCover && !f.cover.low) { // step out sideways from tall cover
         const side = [-f.cover.n[2], 0, f.cover.n[0]];
@@ -556,13 +626,20 @@ function updateGunner(c, a, t, dt) {
       f.t = 0.4; return;
     }
     f.waitT = (f.waitT || 0) + dt;
+    // most gunners hold fire at a ducked hero; some keep their head down
+    if (t.f?.shelter && !t.f.shelter.peek && shields(t, a.pos) && !A.suppress && g.rand() > TUNE.cover.suppressFrac * (t.f.shelter.age < 3 ? 1 : 0.5)) { f.t = g.rand.range(0.6, 1.2); return; }
     if (c.dir.ask(a, 'ranged', t)) startAim(c, a, t);
   }
 }
 
 export function startAim(c, a, t, o = {}) {
   const f = a.f, A = f.arch, H = gunOf(a.weapon);
-  const dur = (o.dur ?? AI.aimSec) * (t.f?.hero ? c.diff.windupMul : 0.6) * (H.heavy ? 1.25 : 1);
+  let dur = (o.dur ?? AI.aimSec) * (t.f?.hero ? c.diff.windupMul : 0.6) * (H.heavy ? 1.25 : 1);
+  f.strafe = 0;
+  if (trading(a, t) && o.dur === undefined) {
+    dur = Math.max(FF.minAimSec, dur * FF.aimMul);
+    if (!f.cover && !A.advance && c.g.rand() < 0.5) { const s = c.g.rand() < 0.5 ? 1 : -1, to = dirTo(a.pos, t.pos); if (c.g.world.walkable(a.pos, [a.pos[0] - to[2] * s * 2, a.pos[1], a.pos[2] + to[0] * s * 2])) f.strafe = s; }
+  }
   setState(a, 'aim', dur); a.crouch = false;
   f.suppress = !!A.suppress && !o.n && c.g.rand() < 0.3;
   f.burstN = o.n || (f.suppress ? H.burst * 2 : Math.max(1, Math.round(H.burst * c.g.rand.range(0.7, 1.2))));
@@ -660,7 +737,7 @@ export function checkPhase(c, a) {
   Object.assign(f, custom.set || {});
   play(a, custom.clip || (a.cast === 'morpheus' ? 'come_on' : f.phase > 1 ? 'power_up' : 'wipe_blood'), { dur: 1.3 });
   g.fx('shockwave', { pos: [...a.pos], scale: 0.8 }); c.sfx('boom_low', a, { vol: 0.8 }); g.shake(0.35);
-  for (const h of c.foes(a)) if (h.f?.hero && !h.invulnerable && dist2(h.pos, a.pos) < 3.5) { const d = dirTo(a.pos, h.pos); c.interrupt(h); h.f.kv = [d[0] * 9, 0, d[2] * 9]; }
+  for (const h of c.foes(a)) if (h.f?.hero && !h.invulnerable && dist2(h.pos, a.pos) < 3.5) { const d = dirTo(a.pos, h.pos); c.interrupt(h); h.f.kv = [d[0] * 9, 0, d[2] * 9]; shapeKnock(c, h); }
   if (P?.unmask && a.cast === 'smith' && f.def.costumeShift !== false) { a.glasses = false; if (P.blood) a.effect('blood', P.blood); }
   a.emote(a.cast === 'morpheus' ? 'focus' : 'rage', 0.8);
   c.bark(a, 'phase', true);

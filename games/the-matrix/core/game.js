@@ -205,7 +205,8 @@ export class Game {
   // ------------------------------------------------------------ actors
   spawn(id, cast, at = [0, 0, 0], o = {}) {
     const old = this.actors.get(id); if (old) old.remove();
-    const a = new Actor(this, id, cast, o); this.actors.set(id, a); a.place(at, o.yaw);
+    // Placed before it is registered, so g.spawn('guard', 'guard', 'guard') finds the anchor.
+    const a = new Actor(this, id, cast, o); a.place(at, o.yaw); this.actors.set(id, a);
     if (o.held) for (const [s, p] of Object.entries(o.held)) a.hold(p, s);
     if (o.fx) Object.assign(a.fx, o.fx);
     this.event('spawn', { actor: a });
@@ -358,8 +359,10 @@ export class Game {
   }
 
   // ------------------------------------------------------------ objectives and interaction
-  objective(text, target = null, o = {}) { this.ui.objective = text || ''; this.ui.marker = target == null ? null : { target, label: o.label || '' }; this.objT = 0; this.stuckHint = o.hint || ''; this.ui.hint = ''; if (text) { this.event('objective', { text }); } }
-  hint(text, dur = 5) { this.ui.hint = text || ''; this.hintT = text ? dur : 0; }
+  objective(text, target = null, o = {}) { this.ui.objective = text || ''; this.ui.marker = target == null ? null : { target, label: o.label || '' }; this.objT = 0; this.stuckHint = o.hint || '';
+    // A hint given in the same breath as the objective belongs to it.
+    if (!(this.realTime - (this.hintAt ?? -9) < T.hintCarrySec)) this.ui.hint = ''; if (text) { this.event('objective', { text }); } }
+  hint(text, dur = 5) { this.ui.hint = text || ''; this.hintT = text ? dur : 0; this.hintAt = this.realTime; }
   banner(title, sub = '', dur = 3) { this.ui.banner = { title, sub, t: 0, dur }; this.event('banner', { title, sub }); }
   toast(text, dur = 2.5) { this.ui.toast = { text, t: 0, dur }; }
   score(n, why) { this.stats.score = Math.max(0, Math.round(this.stats.score + n)); this.event('score', { n, why }); }
@@ -428,17 +431,17 @@ export class Game {
         this.sfx('qte_hit'); this.score(r === 'perfect' ? 150 : 75, 'qte'); if (r === 'perfect') this.stats.perfect++; return r;
       });
   }
-  // Custom mechanic. def: {init(s,g), update(s,dt,g,input) -> undefined | result, bot(s,input,g), end(s,g), touch:[actions]}
+  // Custom mechanic. def: {init(s,g), update(s,dt,g,input) -> undefined | result, bot(s,input,g), end(s,g), touch:[actions], labels:{action:'Boost'}, tap:true}
   // While active, s is exposed as g.ui.activity for the HUD or a view painter.
   activity(def) {
     if (this.skipping && def.bot !== undefined) this.unskip();
     const s = { t: 0, ...(def.state || {}) }; const prev = this.ctrl;
     if (def.control !== undefined) this.control(def.control); 
-    this.ui.activity = s; s.kind = def.kind || 'custom'; if (def.touch) this.ui.touch = def.touch;
+    this.ui.activity = s; s.kind = def.kind || 'custom'; if (def.touch) this.ui.touch = def.touch; this.ui.labels = def.labels || null; this.ui.tap = !!def.tap;
     this.input.ax = this.input.ay = 0; def.init?.(s, this);
     return this.task((dt, rdt) => { if (!this.auto) this.input.steer(rdt); s.t += def.real ? rdt : dt; const r = def.update(s, def.real ? rdt : dt, this, this.input); return r === undefined || r === false || r === null ? false : { value: r }; },
       { real: def.real, kind: 'activity', bot: (inp, t) => def.bot ? def.bot(s, inp, this) : t.cancel(def.autoResult ?? true),
-        init: t => { t.end = () => { def.end?.(s, this); this.ui.activity = null; this.ui.touch = null; this.ui.prompt = null; if (def.control !== undefined) this.control(prev); }; } });
+        init: t => { t.end = () => { def.end?.(s, this); this.ui.activity = null; this.ui.touch = null; this.ui.labels = null; this.ui.tap = false; this.ui.prompt = null; if (def.control !== undefined) this.control(prev); }; } });
   }
   // Combat encounter, implemented by combat/. See combat/README.md.
   fight(spec) { if (!this.combat) throw new Error('no combat module'); this.unskip(); return this.combat.fight(spec); }
