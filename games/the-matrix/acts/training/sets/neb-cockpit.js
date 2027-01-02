@@ -11,4 +11,5 @@ export default {
     mid: [0, 0, -0.1, S], outside: [0, 3, 30, Math.PI] },
   props: { seat_l: { kind: 'seat', pos: [0.7, 0, 0.6], size: [0.7, 1, 0.7] }, seat_r: { kind: 'seat', pos: [-0.7, 0, 0.6], size: [0.7, 1, 0.7] }, radar: { kind: 'radar', pos: [0, 1, 1.5], size: [0.6, 0.4, 0.6] } },
   env: { interior: true }, variants: { dark: { env: { dim: 0.15 } }, alarm: { look: 'alarm', ambience: 'ship_alarm' } },
+  assets: ['assets/training/neb-cockpit.glb'], view: () => import('../view/neb-cockpit.js'),
 };

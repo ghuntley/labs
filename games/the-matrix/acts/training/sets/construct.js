@@ -16,4 +16,5 @@ export default {
     guns: { anchors: { rack_l: [-2.5, 0, 0, W], rack_r: [2.5, 0, 0, E] },
       props: { racks: { kind: 'gunracks', pos: [0, 0, 0], size: [8, 2.4, 40] } } },
   },
+  assets: ['assets/training/construct.glb'], view: () => import('../view/construct.js'),
 };

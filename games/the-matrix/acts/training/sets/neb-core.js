@@ -34,6 +34,7 @@ export default {
     chamfer(1, 1), chamfer(1, -1), chamfer(-1, 1), chamfer(-1, -1)],
   anchors, props,
   env: { interior: true },
+  assets: ['assets/training/neb-core.glb'], view: () => import('../view/neb-core.js'),
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, 0], size: [12, 5, 12] }],
   variants: { night: { look: 'real-world', env: { dim: 0.4 } }, alarm: { look: 'alarm', ambience: 'ship_alarm' }, wrecked: { look: 'alarm', ambience: 'ship_alarm', env: { wrecked: true } }, dark: { env: { dim: 0.15 }, ambience: 'hum' } },
 };

@@ -14,4 +14,5 @@ export default {
     shrine: [6.2, 0, 0, E], entry: [-9.5, 0, 0, E], wall_n: [-2.5, 0, -6.3, S], wall_s: [2.5, 0, 6.3, N] },
   props: {}, env: { interior: true },
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, 0], size: [12, 5, 9] }],
+  assets: ['assets/training/dojo.glb'], view: () => import('../view/dojo.js'),
 };

@@ -11,4 +11,5 @@ export default {
     bed_edge: [-0.95, 0, -0.4, E], shelf: [0.3, 0, -1.4, N], hall_mid: [-3, 0, 3.2, E] },
   props: { bed: { kind: 'bunk', pos: [-1.3, 0, -0.5], size: [1, 0.5, 2.1] }, door: { kind: 'door', pos: [0.8, 0, 2.1], size: [1.1, 2.2, 0.1], mat: 'metal' } },
   env: { interior: true }, variants: { night: { env: { dim: 0.35 } } },
+  assets: ['assets/training/neb-quarters.glb'], view: () => import('../view/neb-quarters.js'),
 };
