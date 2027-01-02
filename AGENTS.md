@@ -42,6 +42,21 @@ text selection, drag and long-press callouts outside intentional text entry.
 - Suppress `selectstart`, `contextmenu` and `dragstart` except within those fields or `select`. Use `event.composedPath()` for all these exceptions and UI taps, not `event.target.closest()` (targets can be text nodes or nested SVG).
 - Run `node --test tests/games-touch-lock.test.mjs`. Also verify real touch start/move/end, simultaneous controls, scrolling and text entry; `.click()` alone misses lost taps.
 
+## Book and movie adaptations: MetaHuman-level realism
+
+Every game adapted from a book or movie must aim for MetaHuman-level realism.
+This is a standing rule for new adaptations and for updates to existing ones.
+
+- Characters: photoreal faces with individual anatomy, lifelike skin with
+  subsurface scattering and pore detail, wet and refractive eyes, strand-based
+  hair, and believable bodies, hands and clothing.
+- Performance: natural facial expression, accurate lip sync, eye movement and
+  captured-quality body motion with convincing contact.
+- Worlds: sets, props, materials, lighting and effects at the same photoreal
+  standard, so characters and their surroundings belong in one picture.
+- MetaHuman is the benchmark for quality. Use assets and tools whose licences
+  allow publishing in a browser game.
+
 ## Book and movie adaptations: rendering requirements
 
 Every game adapted from a book or movie must use the rendering techniques
