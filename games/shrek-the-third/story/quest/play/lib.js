@@ -101,10 +101,12 @@ export function shot(g, p, look, o = {}) {
   const fov = Math.min(80, (o.fov || 45) * (k / got)), lift = g.aspect < 1 && Array.isArray(look) ? o.lift ?? (g.cine ? 0 : TUNE.tallLiftFrac) : 0;
   const aim = (q, l) => (lift ? [l[0], l[1] - lift * 2 * dist(q, l) * Math.tan(viewFov(fov, g.aspect) * Math.PI / 360), l[2]] : l);
   if (lift && to?.look) to.look = aim(to.pos, to.look);
-  return g.cam.shot({ pos: P0, look: Array.isArray(look) ? aim(P0, L) : look, fov, to, dur: o.dur || (to ? 5 : 0), blend: o.blend, linear: o.linear ?? !o.to, aperture: o.aperture ?? 0.25, roll: o.roll, track: o.track });
+  return g.cam.shot({ pos: P0, look: Array.isArray(look) ? aim(P0, L) : look, fov, to, dur: o.dur || (to ? 5 : 0), blend: o.blend, linear: o.linear ?? !o.to, aperture: o.aperture ?? 0.25, roll: o.roll, track: o.track, ...lit(o) });
 }
+// Who a shot is about and how it should be lit travel on to the renderer.
+const lit = o => ({ ...(o.subject !== undefined ? { subject: o.subject } : {}), ...(o.light !== undefined ? { light: o.light } : {}) });
 // Shot placed in an actor's frame: right, up, forward.
-export const shotOn = (g, a, r, u, f, o = {}) => shot(g, a.at(r, u, f), o.look || a.at(0, o.h ?? a.height * 0.75, 0), { track: false, ...o });
+export const shotOn = (g, a, r, u, f, o = {}) => shot(g, a.at(r, u, f), o.look || a.at(0, o.h ?? a.height * 0.75, 0), { track: false, subject: a, ...o });
 // Is another actor standing between the lens and the subject?
 function blocked(g, subj, skip) {
   const c = g.cam.pos, e = subj.eye, dx = e[0] - c[0], dz = e[2] - c[2], l2 = dx * dx + dz * dz || 1;
@@ -128,7 +130,7 @@ export function frame(g, a, kind = 'medium', o = {}) {
   if (a.mount || a.base === 'ride' || a.base === 'carried' || a.base === 'ride_gallop') {
     const e = a.at(0, a.height * 0.42, 0), k = a.frame, d = ({ ecu: 0.8, close: 1.5, medium: 2.8, low: 3, high: 4, full: 5, wide: 9 }[kind] || 2.8) * k * (o.zoom ?? 1);
     const yaw = (from && from !== a ? yawTo(a.pos, from.pos) : a.yaw) + (o.angle ?? 0.4 * side), look = up(e, kind === 'close' || kind === 'ecu' ? -0.05 : -0.3 * k);
-    return shot(g, local(look, yaw, 0, kind === 'low' ? -0.8 : kind === 'high' ? 1.5 : 0.1, d), look, { fov: 36, dur: base.dur, push: base.push, aperture: 0.5 });
+    return shot(g, local(look, yaw, 0, kind === 'low' ? -0.8 : kind === 'high' ? 1.5 : 0.1, d), look, { fov: 36, dur: base.dur, push: base.push, aperture: 0.5, subject: a, light: o.light });
   }
   if (kind === 'ots' && from && (from.frame > a.frame * 1.2 || from.mount)) kind = 'medium';
   if (base.zoom === undefined) base.zoom = kind === 'close' ? (a.body === 'quad' ? 1.6 : a.body === 'small' ? 1.5 : a.body === 'ogre' ? 1.3 : 1.15) : a.body === 'quad' && kind === 'medium' ? 1.25 : a.body === 'small' && kind === 'medium' ? 1.2 : undefined;
@@ -175,12 +177,13 @@ export async function talk(g, lines, dir = {}, o = {}) {
     const dur = g.lineDur(l) + 0.4;
     if ((o.cam ?? g.cine) && !g.skipping) {
       const subj = g.actor(d.on) || a;
-      if (d.shot) shot(g, d.shot[0], d.shot[1], { dur, push: 0.04, ...d.shot[2] });
-      else if (d.all) g.cam.frameAll(d.all, { yaw: d.yaw, up: d.up ?? 0.15, dur });
+      const light = d.light ?? o.light;
+      if (d.shot) shot(g, d.shot[0], d.shot[1], { dur, push: 0.04, ...lit({ subject: d.subject, light }), ...d.shot[2] });
+      else if (d.all) g.cam.frameAll(d.all, { yaw: d.yaw, up: d.up ?? 0.15, dur, ...lit({ subject: d.subject, light }) });
       else if (subj && d.cam !== 'keep' && !(o.keep && !d.cam)) {
         let kind = d.cam || l.cam || kinds[n % kinds.length]; const from = g.actor(d.from) || (subj === a ? other : a);
         if ((kind === 'ots' || kind === 'two') && (!from || from === subj || dist(subj.pos, from.pos) > 7 || (!d.cam && Math.max(subj.frame, from.frame) / Math.min(subj.frame, from.frame) > 2.2))) kind = 'medium';
-        frame(g, subj, kind, { from: d.front ? null : from, side: d.side ?? o.side ?? 1, angle: d.angle, zoom: d.zoom, dur, push: d.push ?? 0.06 });
+        frame(g, subj, kind, { from: d.front ? null : from, side: d.side ?? o.side ?? 1, angle: d.angle, zoom: d.zoom, dur, push: d.push ?? 0.06, ...lit({ subject: d.subject, light }) });
       }
     }
     n++;
@@ -285,7 +288,7 @@ export const mustQte = (g, label, o = {}) => prompt(g, { label, action: 'attack'
 export const beat = (g, s = 0.6) => g.wait(g.quick ? 0.05 : s);
 
 // Smoothly driven camera for activities.
-export function chaseCam(g, fn, o = {}) { let first = true; return g.cam.drive((c, dt, rdt) => { const [p, l, fov = 55] = fn(c); const k = o.k || 6; if (first || !rdt) { c.pos = p; c.look = l; c.fov = fov; first = false; } else { c.pos = damp3(c.pos, p, k, rdt); c.look = damp3(c.look, l, k * 1.5, rdt); c.fov = damp(c.fov, fov, 4, rdt); } c.roll = o.roll ? o.roll() : 0; }, { blend: o.blend ?? 0.6 }); }
+export function chaseCam(g, fn, o = {}) { let first = true; return g.cam.drive((c, dt, rdt) => { const [p, l, fov = 55] = fn(c); const k = o.k || 6; if (first || !rdt) { c.pos = p; c.look = l; c.fov = fov; first = false; } else { c.pos = damp3(c.pos, p, k, rdt); c.look = damp3(c.look, l, k * 1.5, rdt); c.fov = damp(c.fov, fov, 4, rdt); } c.roll = o.roll ? o.roll() : 0; }, { blend: o.blend ?? 0.6, ...lit(o) }); }
 export const unfollow = (g, o = {}) => g.cam.follow({ ...(g.heroOpts?.cam || {}), blend: 0.6, ...o });
 
 // Several persuasion rounds with a meter. Rounds are numbers or option objects for win().

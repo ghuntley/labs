@@ -15,104 +15,12 @@ def crownshape(s):
     return [(-s, 0), (s, 0), (s * 1.15, s), (s * .5, s * .5), (0, s * 1.2), (-s * .5, s * .5), (-s * 1.15, s)]
 
 
-# ---------------------------------------------------------------- Rapunzel's tower. Window sill at y=5.2, floor inside at 4.3, facing +Z.
-m = Model('stagetower', ao=1.2)
-ST, ST2 = M('stone', '#b0a48e'), M('trim', '#c4b8a0')
-R = 2.0
-rad = lambda y: R * (1.12 - y * .022)
-m.lathe([(rad(0), 0), (rad(2), 2), (rad(4.3), 4.3)], mat=ST, seg=28)
-m.lathe([(rad(7.2), 7.2), (rad(8.4), 8.4), (rad(8.4) + .3, 8.8), (rad(8.4) + .3, 9.4), (0, 9.4)], mat=ST, seg=28)
-m.cyl(rad(4.3) - .05, .05, 0, 4.25, 0, 'plank', seg=24)
-# wall around the window opening
-A = .42
-m.lathe([(rad(4.3), 4.3), (rad(7.2), 7.2)], mat=ST, seg=24, a0=A, a1=TAU - A)
-m.lathe([(rad(4.3), 4.3), (rad(5.2), 5.2)], mat=ST, seg=6, a0=-A, a1=A)
-m.lathe([(rad(4.3) - .3, 7.2), (rad(4.3) - .3, 4.3)], mat=M('stone', '#6a6058'), seg=20, a0=A, a1=TAU - A)
-m.lathe([(rad(7.2) - .3, 7.2), (0, 7.2)], mat='dark', seg=16)
-zf = rad(6) * math.cos(A)
-xw = rad(6) * math.sin(A)
-# spandrels over the arched window
-for s in (-1, 1):
-    pts = [(s * (xw + .05), 7.25), (0, 7.25), (0, 7.0)] + [(s * math.cos(a) * xw, 6.25 + math.sin(a) * xw * .95) for a in [PI / 2 * (1 - i / 6) for i in range(1, 7)]] + [(s * (xw + .05), 6.25)]
-    m.extrude(pts, .35, 0, 0, zf + .02, ST, bev=0)
-    m.box(.25, 1.2, .4, s * (xw + .08), 5.15, zf + .05, ST2, bev=.03)
-m.tube([(math.cos(a) * (xw + .08), 6.3 + math.sin(a) * (xw * .95 + .05), zf + .2) for a in [PI * i / 10 for i in range(11)]], .14, ST2, seg=6)
-m.box(xw * 2 + .6, .18, .6, 0, 5.05, zf + .12, ST2, bev=.03)
-for y in (1.2, 4.1):
-    m.lathe([(rad(y), y), (rad(y) + .1, y + .06), (rad(y) + .1, y + .25), (rad(y), y + .3)], mat=ST2, seg=28)
-for i in range(14):
-    a = i / 14 * TAU
-    m.box(.55, .6, .3, math.sin(a) * (rad(9) + .18), 9.4, math.cos(a) * (rad(9) + .18), ST2, ry=a, bev=.03)
-    m.box(.25, .5, .3, math.sin(a) * rad(8.4), 8.1, math.cos(a) * rad(8.4), ST2, ry=a, taper=(1.2, 1.3), bev=.02)
-m.lathe([(1.7, 9.4), (1.1, 10.6), (.4, 12.2), (0, 13.4)], mat=M('slate', '#6a4a7a'), seg=20)
-m.cyl(.05, 1.0, 0, 13.2, 0, GOLD, seg=6); m.ball(.15, 0, 13.5, 0, GOLD, seg=8, rings=6)
-m.extrude(arch(1.2, 2.1), .1, 0, 0, rad(1) - .02, M('plank', '#5a3a24'))
-m.tube([(math.cos(a) * .7, 1.5 + math.sin(a) * .7, rad(1.5) + .05) for a in [PI * i / 8 for i in range(9)]], .12, ST2, seg=6)
-for i in range(26):  # proud blocks
-    a = random.uniform(.6, TAU - .6) if i % 2 else random.uniform(-1.4, 1.4); y = random.uniform(.3, 8)
-    if abs(math.atan2(math.sin(a), math.cos(a))) < .6 and (y < 2.6 or y > 4.8): continue
-    m.box(.5, .28, .1, math.sin(a) * rad(y), y, math.cos(a) * rad(y), ST2 if i % 3 else ST, ry=a, bev=.03)
-
-# ---------------------------------------------------------------- giant clamshell
-PEARL, PEARL2 = M('gloss', '#e8d8e4'), M('gloss', '#c8d0f0')
-
-
-def shell(m, R, depth, sign, rim=True):
-    """Scallop shell hinged at the origin, opening toward +Z. sign -1 bowl, +1 lid."""
-    n = 9
-
-    def pt(u, v, off=0):
-        a = lerp(-1.35, 1.35, u); r = R * v * (.92 + .08 * math.cos(a))
-        rib = math.cos((u * n) * TAU) * .5 + .5
-        r2 = r * (1 + .06 * rib * v)
-        y = sign * (depth * math.sin(v * PI) ** .8 * (.5 + .5 * math.cos(a * .8)) + rib * .22 * v) + off
-        return (math.sin(a) * r2 * 1.1, y, math.cos(a) * r2 * .95 + .1)
-    m.grid(n * 6, 10, lambda u, v: pt(u, v), PEARL, thick=.08, out=(0, -sign * 5, 1))
-    m.grid(n * 4, 8, lambda u, v: pt(u, v * .97, -sign * .1), PEARL2, out=(0, sign * 5, 1, -1))
-    if rim: m.tube([pt(i / 54, 1) for i in range(55)], .09, GOLD, seg=6, n=80)
-
-
-m = Model('clambase', ao=.8)
-with m.at(0, 1.3, -1.6): shell(m, 3.4, 1.0, -1)
-m.cyl(1.7, .1, 0, 1.0, .2, M('velvet', '#6a4aa0'), seg=24); m.cyl(.5, .8, 0, .3, .2, 'brass')
-m.lathe([(0, 0), (2.6, 0), (2.2, .3), (1.4, .5), (1.6, .8), (0, .9)], mat=M('paint', '#3a6aa8'), seg=24, wob=lambda a, h, i: math.sin(a * 12) * .06)
-m = Model('clamlid', ground=False, ao=.8)  # hinge at origin
-shell(m, 3.4, 1.6, 1)
-
-# ---------------------------------------------------------------- swamp stump house. Door opening at +Z, 1.8 wide, 2.6 high.
-m = Model('swamphouse', ao=1.2, sharp=60)
-BARK = M('bark', '#7a5a40')
-sr = lambda y: 2.3 + 1.3 * max(0, 1 - y / 2.2) ** 2 - y * .08
-def wob(a, h, i):
-    d = abs(math.atan2(math.sin(a), math.cos(a))); k = smooth((d - .4) / .8)
-    return (math.sin(a * 7) * .07 + math.sin(a * 13 + 1) * .03) * (1.6 - min(h, 4) / 4) * k - (1 - k) * max(0, 1 - 2.4 / sr(h))
-prof = [(sr(y), y) for y in (0, .5, 1.0, 1.6, 2.2, 2.8)]
-D = .48
-m.lathe(prof, mat=BARK, seg=36, a0=D, a1=TAU - D, wob=wob)
-m.lathe([(sr(2.8), 2.8), (sr(3.6), 3.6), (sr(4.4), 4.4), (sr(4.4) - .3, 4.6), (0, 4.5)], mat=BARK, seg=40, wob=wob)
-m.lathe([(1.9, 3.2), (1.9, 0)], mat=M('wood', '#3a2818'), seg=16, a0=D + .05, a1=TAU - D - .05)
-m.lathe([(2.0, 3.2), (0, 3.2)], mat='dark', seg=12)
-for s in (-1, 1): m.box(.4, 2.9, .8, s * 1.2, 0, 2.0, BARK, bev=.1, seg=2)
-m.box(2.8, .5, .8, 0, 2.7, 2.0, BARK, bev=.12, seg=2)
-for i in range(7):
-    a = .9 + i * (TAU - 1.8) / 6
-    m.tube([(math.sin(a) * 2.2, 1.6, math.cos(a) * 2.2), (math.sin(a) * 3.2, .5, math.cos(a) * 3.2), (math.sin(a + .15) * 4.3, -.1, math.cos(a + .15) * 4.3)], lambda t: .5 - t * .35, BARK, seg=8)
-# canopy of hanging willow
-m.tube([(0, 4.3, 0), (.3, 6, -.2), (-.2, 7.5, 0)], lambda t: .8 - t * .4, BARK, seg=10)
-LEAF, LEAF2 = M('leaf', '#5a7a34'), M('leaf', '#6e8a3a')
-m.blob(3.4, 0, 7.6, 0, LEAF, s=(1.2, .55, 1.1), amp=.18)
-for i in range(22):
-    a = i / 22 * TAU + random.uniform(-.1, .1); r = random.uniform(3.0, 3.8); L = random.uniform(1.8, 3.4)
-    if abs(math.atan2(math.sin(a), math.cos(a))) < .5: L = 1.6
-    m.tube([(math.sin(a) * r * .7, 8.2, math.cos(a) * r * .65), (math.sin(a) * r, 7.4, math.cos(a) * r * .9), (math.sin(a) * r * 1.05, 7.2 - L, math.cos(a) * r * .95)], lambda t: .55 * (1 - t * .9), LEAF if i % 2 else LEAF2, seg=6, flat=.5)
-m.blob(1.0, -2.4, 3.9, .8, M('moss'), s=(1.2, .4, 1))
-m = Model('swampdoor', ground=False, ao=.4)  # hinged at its foot, falls toward +Z
-m.extrude([(-1.0, 0), (1.0, 0), (1.0, 2.3), (.6, 2.7), (-.6, 2.7), (-1.0, 2.3)], .12, mat=M('plank', '#8a6440'), bev=.02)
-for y in (.5, 2.0): m.box(1.9, .14, .05, 0, y, .08, OAKD)
-m.ball(.08, .7, 1.2, .12, 'iron', seg=8, rings=6)
+import finale
+finale.build()
+random.seed(77)
 
 # ---------------------------------------------------------------- hanging cloud flat
-for k, (w, seed) in enumerate([(4.0, 1), (5.5, 2), (3.2, 3)]):
+for k, (w, seed) in enumerate([(4.0, 1), (5.5, 2)]):
     random.seed(seed)
     m = Model(f'cloud{k}', ground=False, ao=.8, sharp=80)
     CL = M('soft', '#e8e4f0')
@@ -166,20 +74,12 @@ m.rod((0, 1.05, .85), (0, 1.05, 1.5), .12, .05, 'brass'); m.rod((0, 1.4, -.8), (
 # ---------------------------------------------------------------- conductor's stand and timpani
 m = Model('stand', ao=.3)
 m.cyl(.25, .04, mat=IRON, seg=12); m.cyl(.025, 1.1, mat=IRON, seg=6)
-m.box(.7, .45, .03, 0, 1.05, 0, OAKD, rx=-.5); m.box(.6, .36, .02, 0, 1.1, .04, 'paper', rx=-.5, bev=0)
+m.box(.7, .45, .03, 0, 1.05, 0, OAKD, rx=-.5); m.box(.6, .36, .02, 0, 1.1, .04, M('paper', '#8a7c66'), rx=-.5, bev=0)
 m = Model('timpani', ao=.4)
 m.lathe([(0, .35), (.25, .4), (.45, .6), (.5, .9), (0, .9)], mat='copper', seg=20)
 m.cyl(.51, .03, 0, .9, 0, M('leather', '#e0cca8'), seg=20)
 for i in range(3):
     a = i / 3 * TAU; m.rod((math.sin(a) * .45, 0, math.cos(a) * .45), (math.sin(a) * .4, .6, math.cos(a) * .4), .025, mat=IRON)
-
-# ---------------------------------------------------------------- proscenium crest
-m = Model('crestpiece', ground=False, ao=.6)
-m.extrude(crownshape(1.6), .3, 0, 0, 0, GOLD, bev=.05)
-for x, y in ((-1.84, 1.6), (0, 1.92), (1.84, 1.6)): m.ball(.25, x, y + .1, 0, GOLD)
-for i, x in enumerate((-1, 0, 1)): m.ball(.2, x, .4, .18, M('gloss', ['#c01030', '#2050c0', '#c01030'][i]), s=(1, 1, .5))
-for s in (-1, 1):
-    m.tube([(s * 1.6, .2, 0), (s * 3, .5, 0), (s * 4.2, 0, 0), (s * 4.6, .6, 0), (s * 4.1, .9, 0), (s * 3.9, .5, 0)], lambda t: .16 - t * .1, GOLD, seg=6)
 
 # ---------------------------------------------------------------- dressing room vanity (mirror openings left empty for reflectors)
 m = Model('vanity', ao=.5)
@@ -261,16 +161,6 @@ m.beam((.15, .1, 0), (.5, 1.1, 0), .1, .14, M('fine', '#8a4a2a'))
 m.tube([(-.15, 1.5, 0), (.1, 1.45, 0), (.3, 1.2, 0), (.52, 1.12, 0)], .04, GOLD)
 for i in range(7):
     x = -.08 + i * .08; m.rod((x, .2 + i * .13, 0), (x, 1.45 - i * .05, 0), .005, mat=M('gloss', '#f0f0e0'), seg=4)
-
-m = Model('bigcrown', ground=False, ao=.1)
-m.lathe([(.13, 0), (.145, .08), (.13, .08), (.12, 0), (.13, 0)], mat=GOLD, seg=24)
-for i in range(8):
-    a = i / 8 * TAU
-    with m.at(math.sin(a) * .14, .07, math.cos(a) * .14, ry=a):
-        m.extrude([(-.05, 0), (.05, 0), (0, .12 if i % 2 == 0 else .08)], .015, mat=GOLD, bev=.003)
-        m.ball(.018, 0, .125 if i % 2 == 0 else .085, 0, GOLD, seg=6, rings=4)
-        m.ball(.02, 0, -.03, .005, M('gloss', '#c01030' if i % 2 else '#2050c0'), seg=6, rings=4)
-m.lathe([(.125, .04), (.1, .12), (0, .15)], mat=VELV, seg=16)
 
 # weapon pile
 m = Model('weaponpile', ao=.3)

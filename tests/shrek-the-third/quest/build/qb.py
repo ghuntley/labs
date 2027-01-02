@@ -2,7 +2,8 @@
 
 Everything is authored in game coordinates (Y up, front +Z, metres). Each finished model becomes one
 node of a GLB. Materials are named lib_<id>__<n> and carry {tint, glow, flags, scale, two} as extras;
-COLOR_0 holds ambient occlusion baked with ray casts. story/quest/kit/scene.js folds the result into
+COLOR_0 holds ambient occlusion baked with ray casts. Parts given `paint` (a function of position returning sRGB)
+carry their own colour per vertex instead, with occlusion in alpha, and their material is marked `vc`. story/quest/kit/scene.js folds the result into
 the shared batched material.
 """
 import bpy, bmesh, math, random, os, json, zlib
@@ -58,7 +59,7 @@ def T(x=0, y=0, z=0, ry=0, rx=0, rz=0, s=1):
 
 
 class Part:
-    def __init__(self, bm, mat, uv=None): self.bm, self.mat, self.uv = bm, M(mat), uv
+    def __init__(self, bm, mat, uv=None): self.bm, self.mat, self.uv, self.paint, self.shade = bm, M(mat), uv, None, None
 
 
 class Model:
@@ -66,7 +67,7 @@ class Model:
     def __init__(self, name, **meta):
         self.name, self.meta, self.parts, self.stack, self.cur = name, meta, [], [Matrix()], M('wood')
         self.ao = meta.pop('ao', None); self.ground = meta.pop('ground', True); self.sharp = meta.pop('sharp', 40)
-        self.meta = meta
+        self.aomin = meta.pop('aomin', .35); self.meta = meta
         _models.append(self)
 
     @contextmanager
@@ -186,15 +187,18 @@ class Model:
         if sub: bm = subsurf(bm, sub)
         return self.add(bm, mat, local)
 
-    def grid(self, nu, nv, fn, mat=None, thick=0, sub=0, out=None):
+    def grid(self, nu, nv, fn, mat=None, thick=0, sub=0, out=None, skip=None, uv=None):
         bm = bmesh.new(); vs = [[bm.verts.new(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
         for j in range(nv):
-            for i in range(nu): bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
+            for i in range(nu):
+                if skip and skip((i + .5) / nu, (j + .5) / nv): continue
+                bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
+        if skip: bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         if out is not None: orient(bm, out)
         if thick: bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if sub: bm = subsurf(bm, sub)
-        return self.add(bm, mat)
+        return self.add(bm, mat, uv=uv)
 
     def blob(self, r, x=0, y=0, z=0, mat=None, s=(1, 1, 1), amp=.25, f=1.4, sub=3, seed=None, floor=None, **k):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
@@ -277,6 +281,25 @@ def displace(part, amp=.02, f=4, seed=0):
     return part
 
 
+def paint(part, fn):
+    """Give a part its own colour per vertex: fn(local position) -> sRGB triple."""
+    part.paint = fn; id, tint, o = part.mat; part.mat = (id, None, tuple(sorted({**dict(o), 'vc': 1}.items()))); return part
+
+
+def hexc(h): return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+def mixc(a, b, t):
+    a = hexc(a) if isinstance(a, str) else a; b = hexc(b) if isinstance(b, str) else b; t = max(0, min(1, t))
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+def mulc(a, k):
+    a = hexc(a) if isinstance(a, str) else a
+    return tuple(min(1, x * k) for x in a)
+
+
+def cut(part, keep):
+    """Remove the faces whose centre fails keep(centre)."""
+    bmesh.ops.delete(part.bm, geom=[f for f in part.bm.faces if not keep(f.calc_center_median())], context='FACES'); return part
+
+
 def deform(part, fn):
     for v in part.bm.verts: v.co = V(fn(v.co.copy()))
     return part
@@ -310,7 +333,7 @@ def smooth(t): t = max(0, min(1, t)); return t * t * (3 - 2 * t)
 
 # ---------------------------------------------------------------- finishing
 def _finish(m):
-    out = bmesh.new(); uvl = out.loops.layers.uv.new('UVMap'); mats = []
+    out = bmesh.new(); uvl = out.loops.layers.uv.new('UVMap'); mats = []; painted = {}
     for p in m.parts:
         bm = p.bm; bm.normal_update()
         if p.mat not in mats: mats.append(p.mat)
@@ -320,6 +343,8 @@ def _finish(m):
         longax = max(range(3), key=lambda i: ext[i]); off = (random.random() * 5, random.random() * 5)
         W = p.world; sc = W.to_scale(); flip = W.determinant() < 0
         vm = {v: out.verts.new(W @ v.co) for v in bm.verts}
+        if p.paint:
+            for v, o in vm.items(): painted[o] = p.paint(v.co)
         rad = max(ext.x, ext.z) / 2
         for f in bm.faces:
             vs = [vm[v] for v in f.verts]
@@ -329,7 +354,12 @@ def _finish(m):
             nf.material_index = mi; nf.smooth = f.smooth
             n = f.normal; ax = max(range(3), key=lambda i: abs(n[i]))
             src = f.loops[::-1] if flip else f.loops[:]
-            if p.uv == 'cyl' and abs(n.y) < .8:
+            if callable(p.uv):
+                uvs = [p.uv(l.vert.co) for l in src]
+                if max(u for u, _ in uvs) - min(u for u, _ in uvs) > 4:  # across the seam of a wrapped mapping
+                    top = max(u for u, _ in uvs); span = getattr(p, 'span', 0)
+                    if span: uvs = [(u + span if top - u > span / 2 else u, v) for u, v in uvs]
+            elif p.uv == 'cyl' and abs(n.y) < .8:
                 angs = [math.atan2(l.vert.co.x, l.vert.co.z) for l in src]
                 if max(angs) - min(angs) > math.pi: angs = [a + TAU if a < 0 else a for a in angs]
                 uvs = [(a * rad * sc.x, l.vert.co.y * sc.y) for a, l in zip(angs, src)]
@@ -345,7 +375,7 @@ def _finish(m):
     lim = math.radians(m.sharp)
     for e in out.edges:
         if len(e.link_faces) == 2 and e.calc_face_angle(0) > lim: e.smooth = False
-    _bake(out, m)
+    _bake(out, m, painted)
     bmesh.ops.transform(out, matrix=Matrix.Rotation(math.pi / 2, 4, 'X'), verts=out.verts)  # Y up -> Z up
     me = bpy.data.meshes.new(m.name); out.to_mesh(me); out.free()
     for k in mats: me.materials.append(_material(k))
@@ -361,7 +391,7 @@ for i in range(20):
     _DIRS.append(V((math.cos(a) * r, math.sin(a) * r, math.sqrt(1 - u))))
 
 
-def _bake(bm, m):
+def _bake(bm, m, painted={}):
     col = bm.loops.layers.float_color.new('ao')
     if not bm.verts: return
     lo = V([min(v.co[i] for v in bm.verts) for i in range(3)]); hi = V([max(v.co[i] for v in bm.verts) for i in range(3)])
@@ -382,8 +412,9 @@ def _bake(bm, m):
                         tg = -o.y / w.y
                         if 0 <= tg < reach and (t is None or tg < t): t = tg
                     if t is not None: occ += 1 - t / reach
-                a = cache[key] = max(.35, 1 - occ / len(_DIRS) * 1.1)
-            l[col] = (a, a, a, 1)
+                a = cache[key] = max(m.aomin, 1 - occ / len(_DIRS) * 1.1)
+            c = painted.get(l.vert)
+            l[col] = (c[0], c[1], c[2], a) if c else (a, a, a, 1)
 
 
 def export(name):

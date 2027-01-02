@@ -298,8 +298,8 @@ export default {
 
       // Shrek finds the strength.
       g.possess(shrek, { control: 'none' }); g.banner('Shrek', 'Not on my watch', 1.8);
-      shot(g, [0.5, 2.2, 3.5], [4, 1.6, -0.5], { fov: 48 });
-      await g.game('mash', { text: 'Break those chains!', label: 'Break free', count: 16, sfx: 'chain', quiet: true, onStep: (g, i) => { if (i % 4 === 0) { g.fx('sparks', { pos: shrek.at(i % 8 ? 0.9 : -0.9, 1.9, 0) }); g.shake(0.2); } } });
+      shrek.pose('struggle'); shot(g, [0.5, 2.2, 3.5], [4, 1.6, -0.5], { fov: 48 });
+      await g.game('mash', { text: 'Break those chains!', label: 'Break free', count: 16, sfx: 'chain', quiet: true, onStep: (g, i) => { if (i % 4 === 0) { g.fx('sparks', { pos: shrek.at(i % 8 ? 0.7 : -0.7, 1.0, 0.3) }); g.shake(0.2); } } });
       await scene(g, async () => {
         shrek.anim('break_free', { dur: 0.8 }); await Q.pause(g, 0.4);
         shrek.unchain(); shrek.wear('tunic'); g.fx('shockwave', { pos: [...shrek.pos], radius: 4 }); g.fx('debris', { pos: shrek.chest, surface: 'metal' }); g.sfx('impact_cine'); g.shake(0.6); g.flash(0.4);
@@ -307,7 +307,7 @@ export default {
         // Whip the chain round his sword and haul him off.
         artie.place(at(-1, 5, Q.N)); ch.place(at(-1, 3.4, 0)); ch.anim('windup_heavy', { hold: true }); shrek.place(at(3, 1.5, -1.1));
         shot(g, [1, 4, 12], [1.5, 1.2, 2.5], { fov: 55, aperture: 0 });
-        const link = Q.rope(g, 'shrek', 'charming', { chain: true, as: 'handR', bs: 'handR', sag: 0, w: 0.06 }); g.sfx('chain'); shrek.anim('throw');
+        const link = Q.rope(g, 'shrek', 'charming', { chain: true, as: 'handR', bs: 'handR', sag: 0.05, w: 0.035, col: '#4a4a50' }); g.sfx('chain'); shrek.anim('throw');
         await Q.pause(g, 0.4); g.sfx('clang');
         ch.mode = 'fixed'; ch.pose('struggle'); ch.stopAnim(); g.sfx('whoosh_heavy');
         const a0 = Q.yawTo(shrek.pos, ch.pos), R = Math.min(4, shrek.distTo(ch));

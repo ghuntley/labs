@@ -2,207 +2,391 @@ import { Scene, THREE, loadModels, model, sharedGeo } from '../kit/scene.js';
 import '../kit/things.js';
 import { P } from '../kit/props.js';
 import * as A from '../kit/arch.js';
+import * as K from '../kit/craft.js';
+import { shade } from '../kit/geo.js';
 import { farCastle } from '../kit/land.js';
-import { banner, fonts, notice, stain, text, clothBg, frame, charge } from '../kit/paint.js';
-import { backdrop, flatArt, playbill, portrait, stageFloor, ogreShadow } from '../kit/art.js';
+import { banner, fonts, notice } from '../kit/paint.js';
+import { playbill, ogreShadow } from '../kit/art.js';
 import { flames, halos, motes } from '../kit/glow.js';
-import { GROUND as G, WING, HOUSE, BIG, TK, FALL, TOWER, CLAMK, TRAP, CATWALK, SEATS, seatY, LAYOUT, RESERVED } from './theatre.js';
+import { rig, screen, toward, glowOf, v3, f1 } from '../kit/light.js';
+import { cards, inlay } from '../kit/cards.js';
+import { mass } from '../kit/mass.js';
+import { GROUND as G, WING, HOUSE, BIG, TK, FALL, TOWER, CLAMK, TRAP, CATWALK, SEATS, seatY, LAYOUT, RESERVED, KEY } from './theatre.js';
 
-const PI = Math.PI, RED = '#8a1a26', GOLD = '#e0b040', WOOD = '#5a3a26', STONE = '#a89c90';
+const PI = Math.PI, RED = '#7a1a24', GOLD = '#d8a840', WOOD = '#5e4230', STONE = '#a89a88';
+const BACK = -12.4, GANTRY = 21;   // the painted cloth and the beam it hangs from
+const c3 = (c, k) => { const v = glowOf(c, k); return v3([v.x, v.y, v.z]); };
+
+// Where the night show's light falls.
+function nightRig(S) {
+  const lamps = [];
+  for (const x of [-9, -4.5, 0, 4.5, 9]) lamps.push({ pos: [x, 0.5, 7.4], color: '#ff9a48', k: 0.5, r: 4.5 });
+  for (const s of [-1, 1]) {
+    lamps.push({ pos: [s * 20, 5, -3], color: '#ffa860', k: 0.7, r: 11 }, { pos: [s * 19, 3, 4], color: '#ffa860', k: 0.4, r: 8 });
+    for (const z of [16, 30]) lamps.push({ pos: [s * 19.5, G + 2.5, z], color: '#ff9040', k: 0.9, r: 9 });
+  }
+  for (let i = 0; i < 5; i++) lamps.push({ pos: [-24 + i * 12, G + 4, 39], color: '#ffa050', k: 0.8, r: 10 });
+  lamps.push({ pos: [CATWALK.x + 1, CATWALK.y + 3, 0], color: '#ffc890', k: 0.35, r: 9 });
+  return rig(S, {
+    key: 'theatre', lamps, uniforms: { uWash: new THREE.Vector3(1, 1, 1) }, head: 'uniform vec3 uWash;',
+    body: `
+      // the key covers the playing area and dies away upstage, overhead and beyond the wings
+      float onStage = qBox(vW, vec3(-13., -.6, -9.5), vec3(13., 9., 8.2), 3.);
+      float pool = qOval(vW.xz, vec2(0., 2.5), vec2(11., 8.), .6);
+      float up = 1. - smoothstep(5., 13., vW.y);
+      float towerLit = qOval(vW.xz, vec2(${f1(TOWER[0])}, ${f1(TOWER[1])}), vec2(3.4), .3) * (1. - smoothstep(9., 14., vW.y));
+      float gal = qBox(vW, vec3(-17., 8.5, -9.), vec3(-14., 12., 5.5), 1.5);
+      qKey = max(max(onStage * mix(.3, 1., pool) * up, towerLit * .55), max(gal * .35, .05));
+      // warm light thrown back off the boards and up from the footlights
+      float low = 1. - smoothstep(0., 7., vW.y);
+      qAdd += ${c3('#ffa860', 0.36)} * uWash * onStage * (.35 + .65 * pool) * (.4 + .6 * low) * (.55 + .45 * sat(qN.z * .6 + .5 - qN.y * .3));
+      // cool wash over the scenery
+      float back = smoothstep(-4., -11., vW.z) * (1. - smoothstep(14., 20., abs(vW.x)));
+      qAdd += ${c3('#5a78e0', 0.2)} * back * (.5 + .5 * sat(qN.z + .3));
+      qAmb = mix(.7, mix(1., .6, sat(qN.y)), onStage);`,
+  });
+}
 
 export async function build(ctx) {
-  const S = new Scene(ctx, { seed: 77, kit: { grime: 0.3 } }), g = S.geo, r = S.r, v = S.variant, night = !v, empty = v === 'rehearsal';
-  await Promise.all([loadModels(ctx.R, 'stage'), fonts()]);
+  const S = new Scene(ctx, { seed: 77, kit: { grime: 0.35 } }), g = S.geo, r = S.r, v = S.variant, night = !v, empty = v === 'rehearsal', premiere = v === 'premiere';
+  const hi = S.lod >= 1, lo = S.lod < 0.6;
+  const L = night ? nightRig(S) : null;
+  const [, , sky, nat, show] = await Promise.all([
+    loadModels(ctx.R, 'stage'), fonts(),
+    cards(S, 'stage-sky', { opaque: true, glow: night ? 0.5 : 0.12, keyK: night ? 0 : 0.8, bump: 0.3, rough: 0.95 }),
+    cards(S, 'stage-flats', { glow: night ? 0.1 : 0.04, back: '#4a3a2c', sway: true, shadow: !night || hi, keyK: night ? 0.8 : 1 }),
+    cards(S, 'stage-show', { glow: night ? 0.22 : 0.06, back: '#4a3a2c', shadow: true }),
+    inlay(S, 'stage-floor', 0, 0.012, 3.3, 3.9, { tint: [0.62, 0.6, 0.5], rough: 0.7 }),
+  ]);
   const glowList = [];
 
   // ------------------------------------------------------------ courtyard
-  g.use('cobble', '#a89a88').with({ uvK: 1.2 }, () => g.quad([-60, G, 70], [60, G, 70], [60, G, -60], [-60, G, -60]));
-  const wallO = { wcol: STONE, rcol: '#4a5a8a', floors: 3, fh: 5, kind: 'round', arcade: true, glow: 0.25, sides: false, chimneys: 0, bays: 14, quoins: false };
-  for (const s of [-1, 1]) g.at(s * 40, G, 10, -s * PI / 2, () => A.hall(g, 80, 12, wallO));
-  g.at(0, G, 52, PI, () => A.hall(g, 70, 12, { ...wallO, door: true, arcade: false }));
-  g.at(0, G, -36, 0, () => A.hall(g, 80, 12, { ...wallO, floors: 4, arcade: false }));
-  for (const [x, z] of [[-36, 48], [36, 48], [-36, -32], [36, -32]]) A.tower(g, x, z, 6, 30, { y: G, col: STONE, rcol: '#4a5a8a', spire: 16, glow: 1 });
-  S.root.add(S.make(f => farCastle(f, 20, 10, -150, 2.2, { wall: '#d0c4b4', roof: '#4a5a8a' }), { shadow: false }));
-  const ban = S.art('ban', 200, 500, banner(RED, GOLD, 'crown', { text: 'C' })), ban2 = S.art('ban2', 200, 500, banner('#4a2a6a', GOLD, 'C'));
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) g.at(s * 33.6, G, -10 + i * 10, -s * PI / 2, () => S.atlas.hang(g, i % 2 ? ban : ban2, 0, 14, 0.3, 2.2, 5.5, { ph: i, wind: 0.3 }));
-  for (let i = 0; i < 6; i++) g.at(-25 + i * 10, G, 45.6, PI, () => S.atlas.hang(g, i % 2 ? ban2 : ban, 0, 14, 0.3, 2.2, 5.5, { ph: i, wind: 0.3 }));
-  // market stalls along the back of the house
-  for (let i = 0; i < 7; i++) g.at(-24 + i * 8, G, 41, PI, () => A.house(g, 5, 4, { floors: 1 + (i % 2), chimney: false, glow: 1, rcol: ['#8a4a3a', '#5a6a4a', '#6a5a7a'][i % 3] }));
-  for (const s of [-1, 1]) P.bunting(g, [s * 33, 13, 40], [s * 24, 17, 9], { cols: [RED, GOLD, '#4a2a6a'], sag: 2, gap: 1.2, drop: 0.8 });
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * 20, z = 14 + i * 7; g.at(x, G, z, () => P.brazier(g, { light: i % 2 ? 0 : 14 })); glowList.push([x, G + 1.4, z, 2.2]); }
+  g.use('cobble', '#8a7e70').with({ uvK: 1.2 }, () => g.quad([-70, G, 80], [70, G, 80], [70, G, -70], [-70, G, -70]));
+  const yard = S.newGeo({ lod: Math.min(S.lod, 0.8) });
+  for (const s of [-1, 1]) yard.at(s * 34, G, 8, -s * PI / 2, () => K.cloister(yard, 80, { col: STONE, h: 9, depth: 4, glow: night ? 1.2 : 0, n: 14 }));
+  yard.at(0, G, -30, 0, () => K.cloister(yard, 70, { col: STONE, h: 10, depth: 4, glow: night ? 1 : 0, n: 12 }));
+  yard.use('stone', shade(STONE, 0.8)).span(-40, G, 50, 40, G + 12, 52, { bev: 0 });
+  for (const [x, z, h] of [[-40, 50, 26], [40, 50, 30], [-40, -36, 34], [40, -36, 28], [8, -44, 40]]) A.tower(yard, x, z, 5.5, h, { y: G, col: STONE, rcol: '#46527a', spire: 15, glow: night ? 0.5 : 0, face: Math.atan2(-x, -z) });
+  // half-timbered houses crowd behind the stands
+  for (let i = 0, x = -33; x < 33; i++) {
+    const w = r.range(6, 8.5), fl = 3 + (i % 3 === 1 ? 1 : 0) - (i % 4 === 3 ? 1 : 0);
+    yard.at(x + w / 2, G, 45 + r.range(-1, 1.5), PI + r.range(-0.06, 0.06), () => A.house(yard, w, 6, { floors: fl, cross: i % 2 === 0, glow: night ? 0.8 : 0.4, rcol: ['#6a4a40', '#4a5468', '#5a5048'][i % 3], roof: i % 2 ? 'slate' : 'tile', col: ['#c8b898', '#b8a888', '#c0a890'][i % 3], beam: '#3a281c' }));
+    x += w + r.range(0.2, 1);
+  }
+  S.root.add(S.object(yard, { shadow: !night, chunk: 60, name: 'yard' }));
+  S.root.add(S.make(f => farCastle(f, 30, 14, -170, 2.2, { wall: '#b8ac9c', roof: '#46527a' }), { shadow: false }));
+  const ban = S.art('ban', 200, 500, banner(RED, GOLD, 'crown', { text: 'C' })), ban2 = S.art('ban2', 200, 500, banner('#3e2a5e', GOLD, 'C'));
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) g.at(s * 33.2, G, -6 + i * 11.4, -s * PI / 2, () => { g.use('iron').box(2.6, 0.08, 0.08, 0, 8.6, 0.3, { bev: 0 }); S.atlas.hang(g, i % 2 ? ban : ban2, 0, 8.6, 0.3, 2, 5, { ph: i, wind: 0.3 }); });
+  for (const s of [-1, 1]) for (const z of [16, 30]) { const x = s * 19.5; g.at(x, G, z, () => P.brazier(g, { light: 0 })); glowList.push([x, G + 1.5, z, 2.6]); }
 
   // ------------------------------------------------------------ stage deck
-  g.use('deck', '#8a7c58').span(-14, -0.2, -12, 14, 0, 8, { bev: 0 });
-  for (const s of [-1, 1]) g.use('worn').span(s * 14, -0.2, -12, s * WING, 0, 8, { bev: 0 });
-  g.use('panel', '#6a3a2a').span(-WING, G, 7.7, WING, -0.2, 8, { bev: 0 });
-  for (const s of [-1, 1]) g.use('worn').span(s * WING - 0.1, G, -12, s * WING + 0.1, -0.2, 8, { bev: 0 });
-  g.use('gold').box(48, 0.12, 0.2, 0, -0.25, 8.05);
-  for (let x = -22; x <= 22; x += 4) g.at(x, G + 0.75, 8.05, () => { g.use('gold').extrude(A.star(0.4, 0.18), 0.06, 0, 0, 0, { bev: 0 }); });
-  const floorArt = S.art('floor', 1024, 600, stageFloor);
-  S.atlas.quad(floorArt, [-13.5, 0.02, 7.5], [13.5, 0.02, 7.5], [13.5, 0.02, -10], [-13.5, 0.02, -10], { decal: true });
-  for (const s of [-1, 1]) g.at(s * 12, G, 12, () => A.stairs(g, 3, 1.6, 4, { mat: 'plank', n: 8 }));
-
-  // ------------------------------------------------------------ proscenium and fly tower
+  const DECK = '#7a6c48';
+  if (hi) {
+    g.use('dark').quad([-14, -0.05, 8], [14, -0.05, 8], [14, -0.05, -12.5], [-14, -0.05, -12.5]);
+    K.boards(g, -14, -12.5, 14, 8, 0, { col: DECK, w: 0.32, len: 4.5, th: 0.05, bev: 0.01, uneven: 0.004, uvK: 2.5 });
+  } else g.use('deck', DECK).with({ uvK: 1.3 }, () => g.quad([-14, 0, 8], [14, 0, 8], [14, 0, -12.5], [-14, 0, -12.5]));
+  for (const s of [-1, 1]) g.use('worn', '#6a5848').span(s * 14, -0.2, -12.5, s * WING, 0, 8, { bev: 0 });
+  // carved front: a moulded lip, sun masks and a row of painted waves
+  g.use('worn', '#3e2e26').with({ uvRot: true }, () => g.span(-WING, G, 7.7, WING, -0.1, 7.95, { bev: 0 }));
+  for (const s of [-1, 1]) g.use('worn', '#3e2e26').span(s * WING - 0.1, G, -12.5, s * WING + 0.1, -0.2, 8, { bev: 0 });
+  g.use('wood', '#6a4a30').sweep([[0, -0.32], [0.08, -0.28], [0.1, -0.2], [0.18, -0.14], [0.2, -0.04], [0.16, 0.005], [-0.1, 0.005]], [[-WING, 7.95], [WING, 7.95]]);
+  for (const x of [-7, 0, 7]) g.put(model('stagemask'), x, G + 0.72, 8.08, 0, [1.15, 0.82, 1]);
+  for (let x = -10.4; x <= 10.4; x += 1.3) if ([-7, 0, 7].every(m => Math.abs(m - x) > 2.4)) { g.use('wood', '#6a4a30').box(0.22, 1.3, 0.16, x, G, 8.02); }
+  for (let x = -8.4; x <= 8.5; x += 4.2) show.add('waves', x, G - 0.05, 8.5, 0, { w: 4.6, h: 0.75, flip: Math.round(x) % 2 === 0, tint: 0.7 });
   for (const s of [-1, 1]) {
-    g.use('paint', '#5a1a2a').box(10, 18, 1.5, s * 19, 0, 7.75);
-    g.use('gold'); for (const x of [14.2, 23.8]) g.box(0.4, 18, 1.7, s * x, 0, 7.75);
-    for (let y = 0; y < 18; y += 6) g.box(10, 0.3, 1.7, s * 19, y, 7.75);
-    for (const x of [14.8, 23.2]) A.column(g, s * x, 0, 8.9, 0.45, 14, { mat: 'marble', col: '#d8ccb8', flutes: true });
-    g.at(s * 19, 0, 8.52, () => {
-      const pt = S.art('pt' + s, 400, 560, portrait({ crown: s > 0, hat: s < 0 ? '#6a2a8a' : null, coat: s > 0 ? '#a01e28' : '#2a6a5a', rays: true, bg: s > 0 ? '#4a5a9a' : '#8a4a6a', caption: s > 0 ? 'His Majesty' : 'The Star' }));
-      g.use('gold').box(5.4, 7.4, 0.15, 0, 3.3, 0.05); S.atlas.on(g, pt, 0, 7, 0.15, 5, 7);
-      S.atlas.hang(g, ban, 0, 17, 0.2, 2.2, 5, { wind: 0.2 });
+    g.at(s * 12, G, 12, () => {
+      A.stairs(g, 3, 1.6, 4, { mat: 'wood', col: '#6a5040', n: 8 });
+      for (const k of [-1, 1]) { g.use('wood', WOOD); K.hewn(g, [k * 1.55, 0, 0], [k * 1.55, 1.1, 0], 0.16); K.hewn(g, [k * 1.55, 1.6, -4], [k * 1.55, 2.7, -4], 0.16); K.hewn(g, [k * 1.55, 1, 0], [k * 1.55, 2.6, -4], 0.1, 0.12); }
     });
-    g.use('worn', '#7a6450').span(s * WING, 0, -12.5, s * (WING + 0.4), 20, 8, { bev: 0 });
-    // scaffold on the outside
-    g.use('wood', WOOD); for (let z = -12; z <= 8; z += 5) { g.box(0.3, 22, 0.3, s * 25, G, z); for (let y = 2; y < 20; y += 6) g.beam([s * 25, y, z], [s * 25, y + 6, Math.min(8, z + 5)], 0.18); }
-    for (let y = 2; y < 22; y += 6) g.box(0.25, 0.25, 20, s * 25, y, -2);
   }
-  g.use('paint', '#5a1a2a').box(48.4, 4, 1.6, 0, 14, 7.75); g.use('gold').box(48.6, 0.4, 1.9, 0, 14, 7.75); g.box(48.8, 0.5, 2, 0, 18, 7.75);
-  const title = S.art('title', 1600, 180, (c, w, h, rr) => { clothBg(c, w, h, rr, '#3a1030'); frame(c, w, h, 10, GOLD, 8); text(c, 'The Ballad of Prince Me', w / 2, h / 2 + 6, w * 0.8, 120, { fill: '#f4cc60', shadow: 'rgba(0,0,0,.8)' }); charge(c, 'star', 90, 90, 50, GOLD); charge(c, 'star', w - 90, 90, 50, GOLD); });
-  S.atlas.rect(title, 0, 16.1, 8.6, 26, 2.9, 0, { lit: night });
-  g.put(model('crestpiece'), 0, 18.5, 8, 0, 1.6);
-  for (let x = -13.5; x <= 13.5; x += 1.5) { g.use('glow', '#ffd890').ball(0.13, x, 14.2, 8.75, { rows: 4 }); if (x % 3 === 0) glowList.push([x, 14.2, 8.9, 0.9]); }
-  // valance
-  for (let i = 0; i < 7; i++) g.use('velvet', RED).grid(10, 4, (u, w) => [-14 + i * 4 + u * 4, 14 - w * (0.8 + Math.sin(u * PI) * 1.2), 7.6 + Math.sin(u * PI) * 0.3, 0.7 + 0.3 * Math.sin(u * PI)]);
-  // fly grid
-  g.use('wood', WOOD); for (let z = -12; z <= 8; z += 4) g.box(48, 0.5, 0.4, 0, 20, z); for (let x = -24; x <= 24; x += 8) g.box(0.4, 0.4, 20, x, 20.5, -2);
-  g.use('worn', '#4a3a30').span(-WING, 0, -12.6, WING, 20, -12.2, { bev: 0 });
+
+  // ------------------------------------------------------------ open timber rigging
+  // Scaffold towers flank the stage and carry an arched gantry; nothing closes the sky in.
+  const towers = [[-17.2, -10.6, 3.6, GANTRY], [17.2, -10.6, 3.6, GANTRY], [-16.4, 6.6, 2.6, 13.5], [16.4, 6.6, 2.6, 13.5]];
+  for (const [x, z, w, h] of towers) g.at(x, 0, z, () => K.scaffold(g, w, w * (z > 0 ? 0.8 : 1), h, { col: WOOD, levels: Math.round(h / 4.4), roof: z < 0 ? '#4a4050' : null, cross: hi }));
+  const arch = (z, y0, rise, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1; return [t * 16, y0 + rise * (1 - t * t), z]; });
+  const top = x => GANTRY + 0.4 + 2.6 * (1 - (x / 16) ** 2);
+  K.truss(g, arch(-10.6, GANTRY + 0.4, 2.6, lo ? 6 : 12), 1.3, { col: WOOD, t: 0.36, wide: 1.2 });
+  for (const s of [-1, 1]) { g.use('wood', WOOD); K.hewn(g, [s * 15.6, GANTRY - 5, -10.6], [s * 11, GANTRY + 0.6, -10.6], 0.3); K.hewn(g, [s * 15.6, GANTRY - 3, -10.6], [s * 13.2, GANTRY - 0.2, -10.6], 0.24); }
+  // a lighter flying beam over the forestage for the cherubs' ropes
+  for (const z of [-4.5, 3.5]) {
+    g.use('wood', shade(WOOD, 0.8)); K.hewn(g, [-17, 20.3, z], [17, 20.3, z], 0.28, 0.36);
+    for (const s of [-1, 1]) K.hewn(g, [s * 16.6, 20.3, -10.6], [s * 16.6, 20.3, 4], 0.3, 0.36);
+  }
+  for (const s of [-1, 1]) { g.use('wood', WOOD); K.hewn(g, [s * 16.6, 13.5, 6.6], [s * 16.6, 20.4, 3.8], 0.26); g.use('rope', '#8a7450').rope([s * 16.6, 20.3, 3.8], [s * 23.5, 0, 7.5], 0.03, 0.2); }
+  // the wings are screened from the house by crags and hoardings
+  for (const s of [-1, 1]) {
+    g.put(model('crag0'), s * 20.5, G, 9.2, s * 0.4 + (s > 0 ? 2.6 : 0), [1.5, 1.45, 1.2]);
+    g.put(model('crag1'), s * 25.5, G, 10.5, s * 1.3, [1.6, 1.5, 1.4]);
+    g.put(model('crag2'), s * 16.2, G, 10.2, s * 2, [1.0, 1.0, 0.8]);
+    g.put(model('crag1'), s * 27.5, G, 2, s, [1.8, 2.2, 1.8]);
+    g.at(s * 21, 0, 7.6, () => K.hoarding(g, 6.5, 5, { ragged: 0.25, col: '#4a3a2e' }));
+    g.at(s * (WING + 0.2), 0, -2.2, s * PI / 2, () => K.hoarding(g, 20.5, 7, { ragged: 0.15, col: '#4a3a2e' }));
+    g.use('wood', WOOD); for (let z = -12; z <= 8; z += 5) { K.hewn(g, [s * 24.5, G, z], [s * 24.5, 9, z], 0.35); }
+    K.hewn(g, [s * 24.5, 8.5, -12.5], [s * 24.5, 8.5, 8], 0.3, 0.35);
+  }
+  // frame behind the cloth
+  g.use('canvas', '#1c2030').span(-16.5, 0, BACK - 0.3, 16.5, 19, BACK - 0.1, { bev: 0 });
+  for (const s of [-1, 1]) g.at(s * 20.2, 0, -12.3, () => K.hoarding(g, 8, 8, { ragged: 0.2, col: '#40342a' }));
   // catwalk
-  const C = CATWALK;
-  const cl = C.z1 - C.z0, cz = (C.z0 + C.z1) / 2;
-  g.use('plank').box(2.4, 0.15, cl, C.x, C.y - 0.15, cz);
-  g.use('wood', WOOD); for (const s of [-1, 1]) { g.box(0.08, 0.08, cl, C.x + s * 1.2, C.y + 1, cz, { bev: 0 }); for (let z = C.z0; z <= C.z1; z += 2) { g.box(0.08, 1, 0.08, C.x + s * 1.2, C.y, z, { bev: 0 }); if (s < 0 && (z - C.z0) % 6 === 0) g.box(0.25, C.y, 0.25, C.x - 1.2, 0, z); } }
+  const C = CATWALK, cl = C.z1 - C.z0, cz = (C.z0 + C.z1) / 2;
+  g.at(C.x, 0, cz, PI / 2, () => K.boards(g, -cl / 2, -1.2, cl / 2, 1.2, C.y, { col: '#6e5844', th: 0.1, w: 0.3 }));
+  g.use('wood', WOOD);
+  for (const s of [-1, 1]) {
+    K.hewn(g, [C.x + s * 1.1, C.y - 0.25, C.z0], [C.x + s * 1.1, C.y - 0.25, C.z1], 0.2, 0.3);
+    for (let z = C.z0; z <= C.z1 + 0.01; z += 2) {
+      g.use('wood', WOOD).box(0.12, 1.1, 0.12, C.x + s * 1.2, C.y, z, { bev: 0.01 });
+      if (z < C.z1 - 0.1) { g.use('rope', '#9a8058').rope([C.x + s * 1.2, C.y + 1.02, z], [C.x + s * 1.2, C.y + 1.02, z + 2], 0.03, 0.12, { n: 5 }); g.rope([C.x + s * 1.2, C.y + 0.55, z], [C.x + s * 1.2, C.y + 0.55, z + 2], 0.02, 0.1, { n: 4 }); }
+      if (s < 0 && (z - C.z0) % 6 === 0) { g.use('wood', WOOD); K.hewn(g, [C.x - 1.2, 0, z], [C.x - 1.2, C.y, z], 0.28); K.hewn(g, [C.x - 1.2, C.y - 2.2, z], [C.x + 0.8, C.y - 0.3, z], 0.18); }
+      if (s > 0 && (z - C.z0) % 4 === 0) g.use('rope', '#8a7450').tube([[C.x + 1.2, C.y + 1, z], [C.x + 1.2 - 1, 20.3, z]], 0.025, { seg: 3 });
+    }
+  }
   g.at(C.x - 1.4, 0, C.z0 + 1, PI / 2, () => P.ladder(g, C.y + 1));
-  S.light([C.x + 2.5, C.y + 3, 1], { color: '#ffd0a0', intensity: 45, range: 16, priority: 1 });
-  if (night) S.light([HOUSE[0] - 3, 3.5, HOUSE[1] + 5.5], { color: '#ffc890', intensity: 22, range: 10 });
   // a follow spot on the gallery that chapters can aim: ctl.gallery = [x,y,z] | actor id
   const galSrc = [C.x + 1.7, C.y + 1.1, C.z1 - 0.6];
   g.use('iron').beam([C.x + 1.1, C.y - 0.1, galSrc[2]], [galSrc[0], C.y - 0.05, galSrc[2]], 0.12);
 
-  // ------------------------------------------------------------ scenery
-  const sky = S.art('sky', 2000, 1100, backdrop);
-  S.atlas.rect(sky, 0, 9, -12, 32, 18, 0, { lit: 'soft' });
-  const arts = { waves: S.art('waves', 768, 256, flatArt('waves')), tree: S.art('tree', 320, 480, flatArt('tree')), dunes: S.art('dunes', 640, 320, flatArt('dunes')), deer: S.art('deer', 256, 256, flatArt('deer')), hills: S.art('hills', 768, 256, flatArt('hills')), rocks: S.art('rocks', 512, 512, flatArt('rocks')), griffin: S.art('griffin', 320, 320, flatArt('griffin')), cactus: S.art('cactus', 256, 320, flatArt('cactus')), sun: S.art('sun', 320, 320, flatArt('sun')), wave: S.art('wave', 320, 256, flatArt('wave')) };
-  const FL = { waves: [9, 3], tree: [4, 6], dunes: [8, 4], deer: [2, 2], hills: [12, 4], rocks: [8, 8], griffin: [2.6, 2.6], cactus: [1.4, 1.75], sun: [5, 5], wave: [2.2, 1.75] };
-  const flat = (k, x, z, a = 0, s = 1, y = 0) => { const [w, h] = FL[k]; g.at(x, y, z, a, () => { S.atlas.on(g, arts[k], 0, h * s / 2, 0, w * s, h * s, { lit: 'soft' }); g.use('wood').beam([0, 0, -1], [0, h * s * 0.5, -0.05], 0.08, 0.08, { bev: 0 }); }); };
-  flat('rocks', 1, -11.3, 0, 1.5); flat('hills', -7, -10.8, 0, 1.3); flat('hills', 7, -10.6, 0, 1.3); flat('tree', -3.8, -10.2, 0.1, 1.4); flat('tree', 4.5, -10.3, -0.1, 1.2); flat('tree', -14, -10, 0.4, 1.5); flat('tree', 14.5, -10.5, -0.4, 1.5);
-  for (const s of [-1, 1]) for (const z of [-9, -4.5, 6.3]) { flat('tree', s * 14.6, z, -s * 0.6, z > 0 && s < 0 ? 1 : 1.3); g.at(s * 17.3, 0, z - 0.3, () => P.curtain(g, 2.4, z > 0 && s < 0 ? 8 : 14, { col: '#2a1a2a', folds: 5 })); }
-  // clouds hanging in banks
-  const clouds = [[], [], []];
-  for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, t = r(), x = s * (5.5 + t * 9), y = 7 + r() * 8, z = -11.5 + r() * 1.2; clouds[i % 3].push([x, Math.min(y, 16), z, r.range(-0.2, 0.2), r.range(0.9, 1.5)]); g.use('rope').tube([[x, y, z], [x, 20, z]], 0.015, { seg: 3 }); }
-  clouds.forEach((l, i) => S.inst(model('cloud' + i), l));
+  // ------------------------------------------------------------ painted scenery
+  sky.add('all', 0, -0.3, BACK, 0, { w: 34, h: 19.2, bend: -1.2, seg: 16, rows: 4, foot: 0.8, top: 1, tint: night ? [0.8, 0.85, 1] : [1, 0.95, 0.95] });
+  const MOON = [0.5, 12.6, BACK + 1.5];
+  show.add('moon', ...MOON, 0, { h: 6.8, mid: true, glow: night ? 0.22 : 0.05, tint: night ? [0.62, 0.7, 1.0] : [0.9, 0.85, 0.85] });
+  if (night) glowList.push([MOON[0], MOON[1], MOON[2] - 0.3, 10, '#2a3a80']);
+  g.use('rope', '#6a5a48'); for (const x of [-1.5, 1.5]) g.tube([[MOON[0] + x, MOON[1] + 2.5, MOON[2] - 0.05], [MOON[0] + x, top(x), -10.6]], 0.02, { seg: 3 });
+
+  // banks of cloud cut-outs rising to either side of the moon; before the premiere they fill the whole opening
+  const CL = ['cloud0', 'cloud1', 'cloud2', 'cloud3'];
+  const bank = (list, full) => {
+    const rows = lo ? 8 : 12, step = lo ? 3.4 : 2.6;
+    for (let j = 0; j < rows; j++) {
+      const t = j / (rows - 1), y = (full ? 2.5 : 5.5) + t * (full ? 15 : 12.5);
+      for (let x = -16.5 + (j % 2) * step / 2; x <= 16.5; x += step) {
+        const ax = Math.abs(x + r.range(-0.6, 0.6)), edge = full ? 0 : 2.5 + t * 8.5 + (x > 0 ? 1 : 0);
+        const crest = full ? 0.55 + ax / 30 : 1.05 - Math.max(0, ax - 14) / 8;
+        if (ax < edge || t > crest + r.range(-0.1, 0.1)) continue;
+        const w = r.range(4.2, 6) * (lo ? 1.25 : 1) * (1 - t * 0.2), z = BACK + 1.7 + (1 - t) * 1.8 + r() * 0.12 + (full ? 1.2 : 0);
+        const k = (0.55 + 0.4 * t) * r.range(0.85, 1.05);
+        list.push({ k: r.pick(CL), x: x + r.range(-0.7, 0.7), y: y + r.range(-0.5, 0.5), z, yaw: r.range(-0.25, 0.25), w, mid: true, flip: r() < 0.5, round: 0.5, seg: 2, rows: 2,
+          tint: night ? [k * 0.7, k * 0.74, k * 0.95] : [k, k * 0.93, k * 0.88], foot: 0.6, top: 1.1, glow: night ? 0.1 : 0, sway: 0.06, hang: true });
+      }
+    }
+    return list;
+  };
+  const hang = list => { g.use('rope', night ? '#4a4450' : '#7a6448'); for (const c of list) for (const s of [r.range(-0.2, 0.2)]) { const x = c.x + s * c.w; g.tube([[x, c.y + c.w * 0.12, c.z - 0.04], [x, top(Math.max(-16, Math.min(16, x))) - 1.2, c.z - 0.04]], 0.018, { seg: 3 }); } };
+  if (!empty) { const clouds = bank([], premiere); nat.list.push(...clouds); hang(clouds); }
+  else { const clouds = bank([], false).filter((_, i) => i % 3 === 0); nat.list.push(...clouds); hang(clouds); }
+
+  // standing flats, each propped from behind
+  const flat = (set, k, x, z, h, a = 0, o = {}) => {
+    const { y = 0, prop = true, ...rest } = o;
+    set.add(k, x, y - 0.05, z, a, { h, foot: 0.6, top: 1.05, flip: r() < 0.5, ...rest });
+    if (prop && !lo && h > 2.5) g.at(x, y, z, a, () => { g.use('wood', '#5a4634').beam([0, 0, -1.1], [0, Math.min(3, h * 0.5), -0.06], 0.08, 0.08, { bev: 0 }); g.box(0.1, 0.08, 1.2, 0, 0, -0.6, { bev: 0 }); });
+  };
+  const dimT = k => (night ? [k * 0.85, k * 0.9, k] : k);
+  if (!premiere) {
+    // ground rows along the back
+    for (let i = 0; i < 4; i++) show.add('hills', -12 + i * 8, -0.2, BACK + 1.3 + (i % 2) * 0.15, 0, { w: 10, h: 3.2, flip: i % 2 === 1, tint: dimT(0.7), foot: 0.6 });
+    flat(show, 'rocks', -3.2, -11.2, 7.5, 0.1, { tint: dimT(0.75), flip: false });
+    for (const [k, x, z, h, a] of [['oak', 3.6, -11.3, 7, -0.1], ['deadtree', -0.2, -10.9, 6.5, 0.15], ['deadtree', -13.2, -10.8, 8.5, 0.4], ['oak', -6.4, -11.4, 6, 0.2], ['deadtree', 6.2, -11.2, 8, -0.3], ['oak', 14, -11, 8, -0.5], ['deadtree', 1.6, -10.6, 4.2, 0]]) flat(nat, k, x, z, h, a, { tint: dimT(0.8) });
+    for (let i = 0; i < (lo ? 8 : 16); i++) { const x = -14 + (i + r()) * 28 / (lo ? 8 : 16); flat(nat, r.pick(['agave', 'swords', 'fern', 'reeds', 'swords']), x, -10.5 + r() * 0.5, r.range(1.4, 2.6), r.range(-0.3, 0.3), { tint: dimT(r.range(0.7, 0.95)) }); }
+  }
+  // legs masking the wings, leaving the ways on at z = -1.5 and 4
+  for (const s of [-1, 1]) for (const [z, k, h] of [[-8.6, 'oak', 8], [-5.2, 'deadtree', 7.5], [1.3, 'deadtree', 6.5], [5.6, 'oak', 6]]) {
+    const x = s * (z > 0 ? 14.9 : 14.4);
+    flat(nat, k, x, z, h, -s * 0.75, { tint: dimT(0.75), w: h * 0.6 });
+    flat(nat, r.pick(['swords', 'agave', 'fern']), x - s * 0.5, z + 0.5, r.range(1.8, 2.6), -s * 0.6, { tint: dimT(0.8) });
+    if (z < 0) g.at(s * 17.6, 0, z - 0.4, () => P.curtain(g, 2.6, 8, { col: '#1e1a24', folds: 6, depth: 0.15 }));
+  }
+
+  // the stump house under its willow
   g.put(model('swamphouse'), HOUSE[0], 0, HOUSE[1], HOUSE[2], BIG);
+  g.at(HOUSE[0], 0, HOUSE[1], HOUSE[2], () => {
+    const ring = (n, rad, y, k, h, o = {}) => { for (let i = 0; i < n; i++) { const a = (o.a0 ?? -2.2) + ((o.a1 ?? 2.2) - (o.a0 ?? -2.2)) * (i + 0.5) / n + r.range(-0.1, 0.1), rr = rad * r.range(0.92, 1.08); nat.on(g, k, Math.sin(a) * rr, y + r.range(-0.3, 0.3), Math.cos(a) * rr * 0.9, { yaw: a, h: h * r.range(0.85, 1.15), w: o.w, bend: 0.8, flip: i % 2 === 0, tint: dimT(o.k || 0.9), foot: 0.75, top: 1, sway: 0.05, hang: true, tilt: o.tilt || 0 }); } };
+    // broad mantles of fronds over both shoulders, layered front to back
+    const mantle = (x, y, z, w, yaw, k = 1, flip = false) => nat.on(g, 'drape', x, y, z, { yaw, w, h: w * 0.5, bend: w * 0.12, seg: 10, flip, tint: dimT(k), foot: 0.7, top: 1.1, sway: 0.04, hang: true });
+    mantle(0, 3.0, -1.6, 10.5, 0, 0.7, true);
+    mantle(-2.6, 2.7, 0.2, 7, -0.5, 0.85); mantle(2.6, 2.8, 0.2, 7, 0.5, 0.85, true);
+    mantle(-3.2, 3.0, -0.6, 7, -1.5, 0.75, true); mantle(3.2, 3.0, -0.6, 7, 1.5, 0.75);
+    mantle(0, 3.1, 1.9, 8.6, 0, 1);
+    if (!lo) { ring(2, 2.9, 2.9, 'willow', 2.2, { w: 2.6, a0: -1.5, a1: -0.5, k: 0.95 }); ring(2, 2.9, 2.9, 'willow', 2.2, { w: 2.6, a0: 0.5, a1: 1.5, k: 0.95 }); }
+    for (const [k, a, d, h] of [['swords', 0.75, 3.6, 2.3], ['agave', -0.8, 3.7, 2.0], ['reeds', 1.15, 3.9, 2.6], ['fern', -1.2, 3.8, 1.8], ['swords', -1.6, 4.2, 2.4], ['reeds', -0.62, 4.3, 1.5], ['fern', 0.6, 4.4, 1.2], ['agave', 1.7, 4, 2.2]]) nat.on(g, k, Math.sin(a) * d, -0.05, Math.cos(a) * d, { yaw: a * 0.6, h, flip: a < 0, foot: 0.55, tint: dimT(0.95) });
+  }, BIG);
+  // scrub at the tower's foot, kept off the line it falls along
+  for (const [k, a, d, h] of [['fern', -1.3, 3.0, 1.8], ['deadtree', -2.2, 3.4, 6], ['agave', -0.75, 2.9, 1.3], ['swords', 2.6, 3.2, 2.2]]) flat(nat, k, TOWER[0] + Math.sin(a) * d, TOWER[1] + Math.cos(a) * d, h, a * 0.5 + 0.3, { tint: dimT(0.85), prop: false });
+
   // run-time flats for the musical
-  for (const k of Object.keys(arts)) S.maker('flat_' + k, p => { const [w, h] = FL[k], s = p.data.s || 1, grp = new THREE.Group(), pc = S.atlas.piece(S.R, arts[k], w * s, h * s, { base: true, lit: 'soft' }); if (p.data.flip) pc.scale.x = -1; grp.add(pc); return grp; });
+  const FL = { waves: [9, 3], tree: [4, 6], dunes: [8, 4], deer: [2, 2], hills: [12, 4], rocks: [8, 8], griffin: [2.6, 2.6], cactus: [1.4, 1.75], sun: [5, 5], wave: [2.2, 1.75] };
+  const ART = { tree: [nat, 'oak'] };
+  for (const k of Object.keys(FL)) S.maker('flat_' + k, p => {
+    const [w, h] = FL[k], s = p.data.s || 1, [set, name] = ART[k] || [show, k], grp = new THREE.Group(), q = set.ratio(name);
+    // keep the painting's proportions inside the old footprint, stretching wide strips a little
+    let H = h * s, W = H * q; if (W > w * s * 1.25) { W = w * s * 1.25; H = Math.max(W / q, Math.min(H, W / q * 1.5)); }
+    grp.add(set.piece(name, { w: W, h: H, flip: !!p.data.flip, foot: 0.75, glow: night ? 0.1 : 0 }));
+    return grp;
+  });
   // Falling bakes for the catch game.
   const bakes = {};
   S.maker('drop', p => { const k = p.data.drop; bakes[k] ||= S.object(sharedGeo(k)); const o = bakes[k].clone(), grp = new THREE.Group(); o.scale.setScalar(k === 'cake' ? 1 : 1.6); grp.add(o); return grp; });
   // giant ogre shadow thrown on the backdrop: ctl.shade 0..1
   const shadeC = document.createElement('canvas'); shadeC.width = shadeC.height = 256; ogreShadow(shadeC.getContext('2d'), 256, 256);
   const shadeT = new THREE.CanvasTexture(shadeC), shadeM = new THREE.MeshBasicMaterial({ map: shadeT, transparent: true, opacity: 0, depthWrite: false, color: 0x000000, fog: false });
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).translate(0, 6, 0), shadeM); shade.position.set(TRAP[0] - 1, 0, -8.5); shade.renderOrder = 3; shade.visible = false; S.root.add(shade); S.trash.push(shadeT, shadeM, shade.geometry);
+  const shadeO = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).translate(0, 6, 0), shadeM); shadeO.position.set(TRAP[0] - 1, 0, -8.5); shadeO.renderOrder = 3; shadeO.visible = false; S.root.add(shadeO); S.trash.push(shadeT, shadeM, shadeO.geometry);
   const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128; { const c = glowC.getContext('2d'), gr = c.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,170,80,1)'); gr.addColorStop(0.6, 'rgba(255,110,40,0.6)'); gr.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }
   const glowT = new THREE.CanvasTexture(glowC), glowM = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).translate(0, 5, -0.2), glowM); halo.renderOrder = 2; shade.add(halo); S.trash.push(glowT, glowM, halo.geometry);
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).translate(0, 5, -0.2), glowM); halo.renderOrder = 2; shadeO.add(halo); S.trash.push(glowT, glowM, halo.geometry);
 
   // ------------------------------------------------------------ moving parts
   const part = (id, ...kids) => { const grp = new THREE.Group(); grp.add(...kids); return S.prop(id, grp); };
   const sized = (name, k) => { const o = S.object(model(name)); o.scale.setScalar(k); const w = new THREE.Group(); w.add(o); return w; };
   // state topples the tower along FALL, twisting so its window ends up facing the house.
   const tilt = new THREE.Group(), body = sized('stagetower', TK); tilt.rotation.order = 'YXZ'; tilt.rotation.y = FALL - TOWER[2]; body.rotation.y = TOWER[2] - FALL; tilt.add(body);
-  part('tower', tilt).userData.set = s => { tilt.rotation.x = s * 1.5; tilt.position.y = s * 1.35 * TK; body.rotation.y = (TOWER[2] - FALL) * (1 - s) - 1.6 * s; };
+  // rubble left where it stood
+  const rubble = S.make(c => { for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 1 + (i % 7) * 0.45; c.use('trim', i % 2 ? '#a89a84' : '#9e917e').box(0.5 + (i % 3) * 0.25, 0.4, 0.45, Math.sin(a) * d, i < 6 ? 0.35 : 0, Math.cos(a) * d, { ry: i, rz: (i % 3 - 1) * 0.3 }); } });
+  rubble.position.set(TOWER[0], 0, TOWER[1]); rubble.visible = false; S.root.add(rubble);
+  part('tower', tilt).userData.set = s => { tilt.rotation.x = s * 1.5; tilt.position.y = s * 1.35 * TK; body.rotation.y = (TOWER[2] - FALL) * (1 - s) - 1.6 * s; rubble.visible = s > 0.9; };
   const leaf = sized('swampdoor', BIG); part('swampdoor', leaf).userData.set = s => { leaf.rotation.x = s * 1.5; };
-  const halves = [-1, 1].map(s => { const h = S.make(c => { c.at(-s * 7, 0, 0, () => P.curtain(c, 14, 14, { col: RED, folds: 20, depth: 0.25 })); c.use('gold').box(14, 0.3, 0.5, -s * 7, 0.2, 0, { bev: 0 }); }); h.position.x = s * 14; return h; });
-  part('curtain', ...halves).userData.set = s => { for (const h of halves) h.scale.x = 1 - s * 0.86; };
-  const lids = [-1, 1].map(s => { const l = S.make(c => c.use('plank', '#6a5a3a').box(1.5, 0.06, 3, -s * 0.75, 0, 0)); l.position.x = s * 1.5; l.userData.s = s; return l; });
+  // The "curtain" is a wall of cloud flats that flies out and parts to either side.
+  const halves = [-1, 1].map(s => {
+    const list = [], rows = lo ? 6 : 8, per = lo ? 4 : 5;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < per; i++) {
+      const w = 16 / per * 1.7, k = 0.7 + 0.3 * j / rows;
+      list.push({ k: CL[(i + j) % 4], x: -s * (i + 0.3 + (j % 2) * 0.4) * 14 / per, y: 1.2 + j * 13 / rows, z: (rows - j) * 0.08 + i * 0.01, yaw: 0, w, mid: true, flip: (i + j) % 2 === 0, round: 0.5, seg: 2, rows: 2, tint: [k * 0.8, k * 0.84, k], foot: 0.7, top: 1.1, glow: 0.15 });
+    }
+    const h = nat.mesh(list, { shadow: false }); h.position.x = s * 14; return h;
+  });
+  part('curtain', ...halves).userData.set = s => { halves.forEach((h, i) => { const d = i ? 1 : -1; h.position.set(d * (14 + s * 6), s * 16, 0); h.scale.set(1 - s * 0.5, 1, 1); h.visible = s < 0.98; }); };
+  const lids = [-1, 1].map(s => { const l = S.make(c => { for (let i = 0; i < 5; i++) c.use('wood', shade(DECK, 0.9 + (i % 2) * 0.1)).box(0.29, 0.05, 3, -s * (0.15 + i * 0.3), 0, 0, { bev: 0.005 }); c.use('iron', '#3a3a3e'); for (const z of [-1, 1]) c.box(1.2, 0.012, 0.08, -s * 0.65, 0.05, z, { bev: 0 }); }); l.position.x = s * 1.5; l.userData.s = s; return l; });
   const hole = S.make(c => c.use('dark').box(3, 0.03, 3, 0, 0, 0, { bev: 0 }));
-  part('trap', hole, ...lids).userData.set = s => { for (const l of lids) l.rotation.z = -l.userData.s * s * 1.7; };
+  part('trap', hole, ...lids).userData.set = s => { for (const l of lids) { l.rotation.z = -l.userData.s * s * 1.7; l.visible = s > 0.01; } hole.visible = s > 0.01; };
+  // a faint seam marks the trap while it is shut
+  g.use('dark'); for (const s of [-1, 1]) { g.box(3, 0.004, 0.025, TRAP[0], 0, TRAP[1] + s * 1.5, { bev: 0 }); g.box(0.025, 0.004, 3, TRAP[0] + s * 1.5, 0, TRAP[1], { bev: 0 }); }
   const lid = S.object(model('clamlid')); lid.position.set(0, 1.3, -1.6);
   const shell = new THREE.Group(); shell.scale.setScalar(CLAMK); shell.add(S.object(model('clambase')), lid);
   part('clam', shell).userData.set = s => { lid.rotation.x = -s * 1.5; };
 
   // ------------------------------------------------------------ wings
+  const D = (kind, x, z, yaw = 0, s = 1, y = 0) => S.dress(kind, x, y, z, yaw, s);
   for (const it of LAYOUT.items) {
-    if (it.kind === 'clutter') g.at(it.x, 0, it.z, it.yaw, () => P.clutter(g, { k: 1 }));
-    else if (it.kind === 'desk') g.at(it.x, 0, it.z, it.yaw, () => { P.table(g, { w: 1.6, d: 0.8, h: 0.9 }); g.at(-0.4, 0.9, 0, () => P.lantern(g, { always: true, light: 6 })); g.at(0.3, 0.9, 0, () => P.books(g)); });
+    if (it.kind === 'clutter') { if (!D('c_crates', it.x, it.z, it.yaw, 1.2)) g.at(it.x, 0, it.z, it.yaw, () => P.clutter(g, { k: 1 })); D('barrel', it.x + 1.2, it.z + 0.6, 1); }
+    else if (it.kind === 'desk') g.at(it.x, 0, it.z, it.yaw, () => { P.table(g, { w: 1.6, d: 0.8, h: 0.9 }); g.at(-0.4, 0.9, 0, () => P.lantern(g, { always: true, light: false })); g.at(0.3, 0.9, 0, () => P.books(g)); });
     else g.put(model(it.kind), it.x, 0, it.z, it.yaw);
   }
   for (const s of [-1, 1]) {
+    // pin rail with its lines and counterweights
     g.use('wood', WOOD).box(0.2, 0.2, 16, s * 23.6, 1.2, -2);
-    for (let i = 0; i < 14; i++) { const z = -9.5 + i * 1.1; g.use('rope').tube([[s * 23.5, 1.3, z], [s * 23.5, 20, z]], 0.02, { seg: 3 }); if (i % 3 === 0) g.at(s * 23.2, 3 + (i % 4), z, () => P.sandbag(g), 1.5); }
-    g.at(s * 20, 6, -3, () => { g.use('rope').tube([[0, 0.5, 0], [0, 14, 0]], 0.02); P.lantern(g, { always: true, light: 60, range: 22 }); }); g.lights[g.lights.length - 1].priority = 1;
-    S.light([s * 19, 3, 3], { color: '#ffc890', intensity: 25, range: 14 });
+    for (let i = 0; i < 14; i++) { const z = -9.5 + i * 1.1; g.use('rope', '#8a7450').tube([[s * 23.5, 1.3, z], [s * 23.5, 12, z]], 0.02, { seg: 3 }); g.use('wood').cyl(0.03, 0.4, s * 23.6, 1.1, z, { seg: 5 }); if (i % 3 === 0) g.at(s * 23.3, 3 + (i % 4), z, () => P.sandbag(g), 1.5); if (i % 4 === 1) g.at(s * 23.2, 0, z + 0.3, () => K.coil(g)); }
+    g.use('wood', WOOD).box(0.3, 0.3, 20, s * 23.6, 12, -2);
+    for (const z of [-11, -1, 7]) K.hewn(g, [s * 23.8, 0, z], [s * 23.8, 12.3, z], 0.3);
+    g.at(s * 20, 6, -3, () => { g.use('rope').tube([[0, 0.5, 0], [0, 14, 0]], 0.02); P.lantern(g, { always: true, light: false }); });
+    glowList.push([s * 20, 6.2, -3, 1.6]);
+    D('c_sandbags', s * 22.8, -4.5 * (s > 0 ? 2 : 1.8), s); D('c_trunk', s * 21.5, 6.3, PI + 0.2); D('c_paint', s * 18.5, -11.3, 0.4); D('c_lumber', s * 23, s > 0 ? -2.5 : 4.5, PI / 2);
+    D('c_costumes', s * 22.6, s > 0 ? 4 : -4, -s * PI / 2); D('weapon_rack', s * 20, -11.5, 0); D('c_broom', s * 23.4, 6.5, 1); D('stool', s * 18.6, 6.4, 0);
   }
+  D('chest', 22.5, -9, -PI / 2); D('c_papers', 19.2, 4.4, 1);
   const cue = S.art('cue', 256, 320, notice('CUES', '1. Lights\n2. Cherubs\n3. Clam\n4. Ogre\n5. Applause\n(mandatory)', { bsize: 0.08 }));
-  S.atlas.rect(cue, 23.9, 2.2, 4.5, 1, 1.25, -PI / 2);
+  S.atlas.rect(cue, 23.95, 2.2, 4.5, 1, 1.25, -PI / 2);
   if (empty) { // building work in progress
-    for (const [x, z, a] of [[-1, -9, 0.2], [12.5, 4, -0.6], [-12.5, 3, 0.5]]) g.at(x, 0, z, a, () => { g.rot(-0.2, 0, 0, () => P.ladder(g, 5)); });
-    for (const [x, z] of [[-12, -1], [12, 0], [3, -9.5]]) g.at(x, 0, z, x, () => { P.bucket(g); g.at(0.6, 0, 0.3, () => P.crate(g, { s: 0.7 })); });
-    flat('waves', -20, -10, 0.3, 0.6); flat('dunes', 20, -9.5, -0.3, 0.6);
+    for (const [x, z, a] of [[-1, -9.6, 0.2], [13, 5.5, -0.6], [-13, -3.5, 0.5]]) g.at(x, 0, z, a, () => { g.rot(-0.2, 0, 0, () => P.ladder(g, 5)); });
+    for (const [x, z] of [[-12.5, -1], [12.5, -1], [3, -9.8], [-6, -10]]) { if (!D('c_paint', x, z, x)) g.at(x, 0, z, x, () => P.bucket(g)); D('c_planks', x + 1, z - 0.3, z); }
+    D('c_lumber', -5, -10.2, 0.2); D('c_tools', 6, -9.8, 1); D('c_handcart', 13, 2.5, 2);
+    // a rail fence and spare flats waiting to go up
+    for (const [x, z, a] of [[-4, -10.3, 0.1], [-1, -10.4, -0.05]]) g.at(x, 0, z, a, () => P.fence(g, 3));
+    flat(show, 'waves', -20, -10, 1.8, 0.3); flat(show, 'dunes', 20, -9.8, 2.2, -0.3);
   }
 
   // ------------------------------------------------------------ orchestra and audience
-  g.use('carpet', '#6a1a2a').box(16, 0.04, 3.5, 0, G, 11.75, { bev: 0 });
-  g.use('carved', '#6a2a24').box(16.4, 1, 0.2, 0, G, 13.5); g.use('gold').box(16.6, 0.1, 0.3, 0, G + 1, 13.5);
-  for (const s of [-1, 1]) g.use('carved', '#6a2a24').box(0.2, 1, 3.5, s * 8.1, G, 11.75);
+  g.use('worn', '#4a3a30').box(16, 0.06, 3.5, 0, G, 11.75, { bev: 0 });
+  g.at(0, G, 13.5, () => { K.hoarding(g, 16.4, 1, { col: '#4e3428', bw: 0.5 }); g.use('wood', '#6a4a30').box(16.6, 0.1, 0.3, 0, 1, 0); });
+  for (const s of [-1, 1]) g.at(s * 8.1, G, 11.75, s * PI / 2, () => K.hoarding(g, 3.5, 1, { col: '#4e3428', bw: 0.5 }));
   for (let i = 0; i < 6; i++) g.put(model('stand'), -6 + i * 2.4, G, 11.6, PI);
   g.put(model('timpani'), -7, G, 10.6); g.put(model('timpani'), -5.8, G, 10.5, 0, 0.85); g.put(model('harp'), 7, G, 10.7, 0.5);
-  const seats = [];
-  for (const s of [-1, 1]) for (let i = 0; i < SEATS.rows; i++) {
-    const z = SEATS.z0 + i * SEATS.gap, y = seatY(i), w = SEATS.x1 - SEATS.x0, cx = s * (SEATS.x0 + w / 2);
-    if (i) g.use('worn').box(w, y - G, SEATS.gap, cx, G, z, { bev: 0, skip: 'b' });
-    g.use('plank', '#7a4a2a').box(w - 0.2, 0.08, 0.45, cx, y + 0.4, z + 0.1, { bev: 0 }); g.box(w - 0.2, 0.4, 0.06, cx, y + 0.6, z + 0.35, { bev: 0 });
-    g.use('wood', WOOD); for (let x = SEATS.x0 + 0.3; x < SEATS.x1; x += 3) g.box(0.1, 1, 0.4, s * x, y, z + 0.15, { bev: 0 });
-    for (let x = SEATS.x0 + 0.6; x < SEATS.x1 - 0.3; x += 0.95) if (r() < 0.85 && !RESERVED.some(m => Math.abs(m[0] - s * x) < 0.5 && Math.abs(m[2] - z) < 0.5)) seats.push([s * x, y, z + 0.1, PI]);
+  const seats = [], far = [], stands = S.newGeo({ lod: Math.min(S.lod, 0.5) });
+  const gap = lo ? 0.9 : 0.75, near = lo ? 3 : hi ? 6 : 4;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < SEATS.rows; i++) {
+      const z = SEATS.z0 + i * SEATS.gap, y = seatY(i), w = SEATS.x1 - SEATS.x0, cx = s * (SEATS.x0 + w / 2);
+      if (i) stands.use('worn', '#4a3a2e').box(w, y - G, SEATS.gap, cx, G, z, { bev: 0, skip: 'b' });
+      stands.use('wood', '#6a4a32').box(w - 0.2, 0.08, 0.45, cx, y + 0.4, z + 0.1, { bev: 0 }); stands.box(w - 0.2, 0.3, 0.06, cx, y + 0.65, z + 0.38, { bev: 0 });
+      stands.use('wood', WOOD); for (let x = SEATS.x0 + 0.3; x < SEATS.x1; x += 3) stands.box(0.1, 1, 0.4, s * x, y, z + 0.15, { bev: 0 });
+      for (let x = SEATS.x0 + 0.5; x < SEATS.x1 - 0.3; x += gap) if (r() < 0.95 && !RESERVED.some(m => Math.abs(m[0] - s * x) < 0.55 && Math.abs(m[2] - z) < 0.5)) (i < near ? seats : far).push([s * (x + r.range(-0.08, 0.08)), y, z + 0.1, PI + r.range(-0.15, 0.15) + s * x * 0.012]);
+    }
+    // steeper galleries behind, packed for the show
+    const extra = lo ? 3 : 6;
+    for (let i = 0; i < extra; i++) {
+      const z = SEATS.z0 + (SEATS.rows + i) * 1.3, y = seatY(SEATS.rows) + 0.5 + i * 0.75, x0 = 3.2, x1 = 26, w = x1 - x0, cx = s * (x0 + w / 2);
+      stands.use('worn', '#40322a').box(w, y - G, 1.3, cx, G, z, { bev: 0, skip: 'b' });
+      stands.use('wood', '#5e4230').box(w, 0.08, 0.4, cx, y + 0.4, z + 0.1, { bev: 0 });
+      for (let x = x0 + 0.5; x < x1; x += gap * 1.05) if (r() < 0.92) far.push([s * x, y, z + 0.1, PI + r.range(-0.15, 0.15) + s * x * 0.012]);
+    }
+    // side pens for standing groundlings
+    for (let i = 0; i < 4; i++) stands.at(s * (18 + i * 0.01), G, 18 + i * 3.6, PI / 2, () => P.fence(stands, 3.6));
   }
-  g.use('carpet', '#7a1a2a').box(3, 0.03, 30, 0, G, 28.5, { bev: 0 });
+  S.root.add(S.object(stands, { shadow: false, name: 'stands' }));
+  g.use('carpet', '#5a1a24').box(3, 0.03, 30, 0, G, 28.5, { bev: 0 });
   const bill = S.art('bill', 400, 560, playbill);
-  for (const s of [-1, 1]) g.at(s * 4, G, 35, () => { g.use('wood').box(1.8, 2.4, 0.1, 0, 0.6, 0); for (const x of [-0.8, 0.8]) g.box(0.1, 3, 0.1, x, 0, -0.1); S.atlas.on(g, bill, 0, 1.8, 0.06, 1.6, 2.24); });
-  const scuff = S.art('scuff', 128, 128, stain('30,20,10', 0.3)); for (let i = 0; i < 12; i++) S.stain(scuff, r.range(-14, 14), 0.01, r.range(-9, 7), r.range(1, 2.5), r() * 6);
+  for (const s of [-1, 1]) g.at(s * 21, G, 14, () => { g.use('wood').box(1.8, 2.4, 0.1, 0, 0.6, 0); for (const x of [-0.8, 0.8]) g.box(0.1, 3, 0.1, x, 0, -0.1); S.atlas.on(g, bill, 0, 1.8, 0.06, 1.6, 2.24); });
+  // strings of lanterns over the house
+  if (!empty) for (const s of [-1, 1]) for (const [a, b] of [[[s * 17, 12, 8], [s * 30, 8, 30]], [[s * 30, 8, 30], [s * 4, 9, 42]]]) {
+    g.use('rope', '#3a3030').rope(a, b, 0.02, 2.5);
+    const n = lo ? 6 : 12; for (let i = 1; i < n; i++) { const t = i / n, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 10 * t * (1 - t) - 0.15, a[2] + (b[2] - a[2]) * t]; g.use('lamp', i % 3 ? '#ffb060' : '#ff8050').ball(0.14, ...p, { rows: 3, seg: 6 }); if (night) glowList.push([...p, 0.9]); }
+  }
 
   // ------------------------------------------------------------ light
-  const foot = []; for (let x = -10; x <= 10; x += 2) { g.use('brass').ball(0.2, x, 0, 7.8, { half: true, rows: 4 }); g.use('glow', '#ffc070').ball(0.1, x, 0.15, 7.65, { rows: 3 }); foot.push([x, 0.25, 7.6, 0.8]); }
+  const foot = [];
+  for (let x = -9; x <= 9; x += 3) { g.put(model('footlight'), x, 0, 7.75, 0, 1.1); foot.push([x, 0.22, 7.7, 0.7, '#ffa050']); }
   const wash = [];
   if (night) {
-    for (const x of [-7, 7]) wash.push(S.light([x, 2.5, 8], { color: '#ffb870', intensity: 30, range: 18, priority: 1 }));
-    wash.push(S.light([0, 12, 14], { type: 'spot', target: [0, 0, -1], angle: 0.75, color: '#ffd8a8', intensity: 90, range: 40, priority: 2 }));
-    wash.push(S.light([0, 10, -9], { color: '#7080ff', intensity: 30, range: 22 }));
-  }
-  else for (const x of [-7, 7]) S.light([x, 6, 6], { color: '#ffc890', intensity: 40, range: 22, priority: 1 });
-  const lamps = halos(S, [...glowList, ...(night ? foot : [])], { k: night ? 0.6 : 0.25 });
+    screen(S, { bounds: [-60, -50, 60, 70], dir: toward(KEY.el, KEY.az), cell: 1.5, lit: (x, z) => Math.abs(x) < 15 && z > -13 && z < 9.5 });
+    // a soft cross light from the other tower and a low warm kick from the footlights
+    wash.push(S.light([13, 9, 9], { type: 'spot', target: [-1, 0.5, 0], angle: 0.6, color: '#ffc890', intensity: 45, range: 40, priority: 2 }));
+    wash.push(S.light([0, 1.2, 9.5], { color: '#ff9a50', intensity: 9, range: 14, priority: 1, glow: 0 }));
+    wash.push(S.light([-2, 7, -9.5], { type: 'spot', target: [0, 1.5, 3], angle: 0.7, color: '#6a88ff', intensity: 22, range: 30, priority: 1.5 }));
+    S.light([C.x + 2.5, C.y + 3, 1], { color: '#ffd0a0', intensity: 22, range: 14, priority: 0.5, glow: 0.3 });
+    for (const s of [-1, 1]) S.light([s * 20, 5.5, -2], { color: '#ffb070', intensity: 40, range: 20, priority: 0.5, flicker: 'candle' });
+    S.light([0, 4, 11], { type: 'spot', target: [0, -1, 22], angle: 0.9, color: '#d08a58', intensity: 16, range: 36, priority: 0.2 });
+  } else S.light([0, 6, 8], { color: '#ffc890', intensity: 25, range: 24, priority: 1, glow: 0 });
+  const lamps = halos(S, [...glowList, ...(night ? foot : [])], { k: night ? 0.55 : 0.2 });
   // follow spots: ctl.spot = [x,y,z] | actor id, ctl.spot2 likewise
   const spots = ['spot', 'spot2', 'gallery'].map((key, i) => {
-    const src = i === 2 ? galSrc : [i ? 10 : -10, 13.2, 10], L = S.light(src, { type: 'spot', target: [0, 0, 0], angle: i === 2 ? 0.13 : 0.12, penumbra: 0.4, color: '#fff0d0', intensity: 220, range: 45, beam: 0.6, priority: 3 });
-    const head = S.add(S.object(model('spotlight')), ...src); if (i < 2) g.use('iron').box(0.1, 0.1, 2.5, src[0], 11.5, 9.5); else { head.rotation.y = PI / 2; head.scale.setScalar(0.7); } L.set({ visible: false });
-    return { key, L, head, at: new THREE.Vector3(0, 0, 0), on: false };
+    const src = i === 2 ? galSrc : [i ? 15.6 : -15.6, 14.8, 6.4], L2 = S.light(src, { type: 'spot', target: [0, 0, 0], angle: i === 2 ? 0.13 : 0.1, color: '#ffe2b8', intensity: i === 2 ? 200 : 150, range: 50, beam: i === 2 ? 0.5 : 0.3, priority: 3 });
+    const head = S.add(S.object(model('spotlight')), ...src); if (i === 2) { head.rotation.y = PI / 2; head.scale.setScalar(0.7); } else g.use('iron').cyl(0.08, 0.6, src[0], 13.5, src[2], { seg: 6 });
+    L2.set({ visible: false });
+    return { key, L: L2, head, at: new THREE.Vector3(0, 0, 0), on: false };
   });
   const flares = flames(S, [-6, -3, 0, 3, 6, 9].map(x => [x - 1.5, 0, TRAP[1] - 3, 1.6]), { k: 2.5 }); flares.level(0);
   const flareL = S.light([TRAP[0], 2, TRAP[1] - 2], { color: '#ff8030', intensity: 60, range: 20, flicker: 'fire' }); flareL.level(0);
   const petals = motes(S, { center: [0, 6, 0], size: [26, 12, 14], n: 300, col: '#ff4060', col2: '#ff90a0', vel: [0.2, -1.2, 0], r: 0.07, sway: 0.6, add: false, leaf: true, k: 1, twinkle: 0 }); petals.visible = false;
-  if (night) motes(S, { center: [0, 6, 0], size: [30, 12, 16], n: 120, col: '#ffe0b0', vel: [0.05, 0.05, 0], r: 0.025, sway: 1, k: 0.8 });
+  if (night) motes(S, { center: [0, 5, 0], size: [26, 10, 16], n: 90, col: '#ffd8a0', vel: [0.05, 0.05, 0], r: 0.02, sway: 1, k: 0.6 });
 
-  const crowd = empty ? null : S.crowd('audience', seats, 'sit', { seed: 4, staySeated: true, shadows: false, k: S.lod < 0.6 ? 0.55 : 0.8 });
+  const crowd = empty ? null : S.crowd('audience', seats, 'sit', { seed: 4, staySeated: true, shadows: false, colors2: ['#8a7c66', '#3a2e26', '#7a6c58'] });
+  const throng = empty ? null : mass(S, far, { k: 0.9 });
   // Villains massed along the back of the stage for the finale: ctl.horde = crowd anim.
   const hordeSpots = [];
-  for (let i = 0; i < 44; i++) { const row = i % 3, x = -13 + (Math.floor(i / 3) / 14) * 26 + row * 0.6 + r.range(-0.3, 0.3), z = -9.3 + row * 1.5 + r.range(-0.3, 0.3); if (Math.hypot(x + 9, z + 6.5) < 3.4 || Math.hypot(x - HOUSE[0], z - HOUSE[1]) < 4) continue; hordeSpots.push([x, 0, z, Math.atan2(-x * 0.5, 6 - z)]); }
+  for (let i = 0; i < 44; i++) { const row = i % 3, x = -13 + (Math.floor(i / 3) / 14) * 26 + row * 0.6 + r.range(-0.3, 0.3), z = -9.3 + row * 1.5 + r.range(-0.3, 0.3); if (Math.hypot(x + 9, z + 6.5) < 3.4 || Math.hypot(x - HOUSE[0], z - HOUSE[1]) < 4.6) continue; hordeSpots.push([x, 0, z, Math.atan2(-x * 0.5, 6 - z)]); }
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) hordeSpots.push([s * (11.5 + (i % 2) * 1.4), 0, -2.5 + Math.floor(i / 2) * 1.8 + (i % 2) * 0.8, -s * 1.3]);
   let horde = null;
   const fl = S.ease('flares', 0, 6), dim = S.ease('dim', 0, 3), sh = S.ease('shade', 0, 2.5), tmp = new THREE.Vector3(); let washCol = '';
-  S.wear(['scuff', 'mark', 'dust', 'scuff'], [-12, -8, 12, 6.5], 22, { y: 0, opacity: 0.6, ok: (x, z) => Math.hypot(x - 1.5, z + 2.5) > 3.2 }); S.wear(['splat', 'papers', 'scuff', 'dust'], [-23, -10, 23, 6], 16, { y: 0, ok: x => Math.abs(x) > 15.5 }); S.wear(['crack', 'stain', 'moss'], [-32, 14, 32, 44], 24, { y: -1.6, size: [2, 4], ok: (x, z) => Math.abs(x) > 19 || z > 35 });
+  const offRose = (x, z) => Math.hypot(x - 1.5, z + 2.5) > 3.2 && Math.hypot(x, z - 3.3) > 4.5;
+  S.wear(['scuff', 'mark', 'dust', 'scuff'], [-12, -8, 12, 6.5], 18, { y: 0, opacity: 0.5, ok: offRose });
+  S.wear(['splat', 'papers', 'scuff', 'dust'], [-23, -10, 23, 6], 16, { y: 0, ok: x => Math.abs(x) > 15.5 });
+  S.wear(['crack', 'stain', 'moss', 'straw'], [-32, 10, 32, 40], 24, { y: -1.6, size: [2, 4], ok: (x, z) => Math.abs(x) > 18 || (z < 14 && Math.abs(x) > 9) });
+  if (empty) S.wear(['splat', 'scuff', 'papers'], [-10, -9, 10, 6], 10, { y: 0, opacity: 0.7, ok: offRose });
   return S.done({ ao: { bounds: [-26, -2, -14, 26, 22, 14], cell: 0.6 }, chunk: 50, update(dt, gm) {
     const c = S.ctl;
-    if (crowd) { crowd.go?.(c.crowd || 'sit'); crowd.object.visible = !c.empty; }
+    if (crowd) { crowd.go?.(c.crowd || 'sit'); crowd.object.visible = throng.object.visible = !c.empty; throng.excite(/cheer|boo/.test(c.crowd || '') ? 1 : c.crowd === 'clap' ? 0.25 : 0); }
     for (const s of spots) {
       const t = c[s.key], a = typeof t === 'string' ? gm.actor(t) : null, p = a ? a.chest : Array.isArray(t) ? t : null;
       if (!!p !== s.on) { s.on = !!p; s.L.set({ visible: s.on }); if (p) s.at.fromArray(p); }
-      if (p) { s.at.lerp(tmp.fromArray(p), c.snapSpot ? 1 : 1 - Math.exp(-dt * 8)); s.L.set({ target: s.at.toArray(), color: c[s.key + 'Col'] || '#fff0d0' }); s.head.lookAt(s.at); }
+      if (p) { s.at.lerp(tmp.fromArray(p), c.snapSpot ? 1 : 1 - Math.exp(-dt * 8)); s.L.set({ target: s.at.toArray(), color: c[s.key + 'Col'] || '#ffe2b8' }); s.head.lookAt(s.at); }
     }
     const f = fl(dt); flares.level(f); flareL.level(f);
-    const d = 1 - dim(dt) * 0.85; for (const l of wash) l.level(d); if (night) lamps.level(0.6 * d);
-    if ((c.wash || '') !== washCol) { washCol = c.wash || ''; if (wash[2]) wash[2].set({ color: washCol || '#ffd8a8' }); }
-    const k = sh(dt); shade.visible = k > 0.01; if (shade.visible) { shadeM.opacity = Math.min(0.9, k * 1.5); glowM.opacity = Math.min(0.8, k * 1.5); shade.scale.setScalar(0.3 + k * 0.7); }
-    if (c.horde && !horde) horde = S.crowd('villains', hordeSpots, c.horde, { seed: 9, k: S.lod < 0.6 ? 0.6 : 1 });
+    const dm = dim(dt), d = 1 - dm * 0.85; for (const l of wash) l.level(d);
+    if (night) { lamps.level(0.55 * (1 - dm * 0.6)); L.set(1, 1, d); L.u.uQ.value.w = 1 - dm * 0.55; }
+    if ((c.wash || '') !== washCol) {
+      washCol = c.wash || ''; if (wash[0]) wash[0].set({ color: washCol || '#ffc890' });
+      if (L) { const k = new THREE.Color(washCol || '#ffffff'); L.u.uWash.value.set(0.4 + k.r * 0.6 + (washCol ? k.r * 0.6 : 0), 0.4 + k.g * 0.6 + (washCol ? k.g * 0.6 : 0), 0.4 + k.b * 0.6 + (washCol ? k.b * 1.5 : 0)); }
+    }
+    const k = sh(dt); shadeO.visible = k > 0.01; if (shadeO.visible) { shadeM.opacity = Math.min(0.9, k * 1.5); glowM.opacity = Math.min(0.8, k * 1.5); shadeO.scale.setScalar(0.3 + k * 0.7); }
+    if (c.horde && !horde) horde = S.crowd('villains', hordeSpots, c.horde, { seed: 9, k: lo ? 0.6 : 1 });
     if (horde) { horde.object.visible = !!c.horde; if (c.horde) horde.go?.(c.horde); }
     petals.visible = !!c.petals;
   } });

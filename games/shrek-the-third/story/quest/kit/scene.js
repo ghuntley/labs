@@ -26,6 +26,9 @@ export async function prepare(R) {
   R.kit.use([...usedIn(R.scene, R.kit)]);
 }
 export const abandon = () => { slots = null; };
+// The light rig of the set on show, for props that arrive later.
+let live = null;
+export const liveRig = () => live;
 function usedIn(root, kit) {
   const seen = new Uint8Array(256), done = new Set();
   root?.traverse(n => { const a = n.material?.userData?.kit && n.geometry?.attributes?.s3m; if (!a || done.has(a) || !a.normalized) return; done.add(a); for (let i = 0; i < a.array.length; i += 4) seen[a.array[i]] = 1; });
@@ -96,7 +99,7 @@ export function disposeObject(o) { o.traverse(n => { if (n.userData.own) { n.geo
 
 // ------------------------------------------------------------------ Blender models folded into the kit
 // GLBs from tests/shrek-the-third/quest/build hold one node per model. Materials are lib_<id> with
-// extras {tint, glow, flags, scale, two}; COLOR_0 red carries baked occlusion (1 = open).
+// extras {tint, glow, flags, scale, two}; COLOR_0 red carries baked occlusion (1 = open), or with `vc` a colour per vertex and occlusion in alpha.
 const models = new Map();
 export async function loadModels(R, file) {
   const path = `assets/quest/${file}.glb`, gl = await R.assets.gltf(path);
@@ -113,7 +116,7 @@ export async function loadModels(R, file) {
       if (src.index) geo.setIndex(Array.from(src.index.array));
       geo.applyMatrix4(n.matrixWorld);
       if (!geo.attributes.normal) geo.computeVertexNormals();
-      g.with({ mat: MATS[id] ? id : 'plain', col: u.tint, glow: u.glow, flags: u.flags || 0, uvK: u.scale || 1, vary: 0, layer: u.two ? 'two' : null, wind: u.wind || 0 }, () => g.add(geo, { flipV: true, uvScale }));
+      g.with({ mat: MATS[id] ? id : 'plain', col: u.tint, glow: u.glow, flags: u.flags || 0, uvK: u.scale || 1, vary: 0, layer: u.two ? 'two' : null, wind: u.wind || 0 }, () => g.add(geo, { flipV: true, uvScale, vc: !!u.vc }));
     });
     g.meta = node.userData || {};
     models.set(key, g);
@@ -149,7 +152,7 @@ export class Scene {
   newGeo(o = {}) { return new Geo({ seed: o.seed || 5, lod: o.lod ?? this.lod, ...o }); }
   // Cached small model built once per set.
   proto(key, fn, o) { let g = this.cache.get(key); if (!g) { g = this.newGeo(o); fn(g); this.cache.set(key, g); } return g; }
-  object(geo, o = {}) { const ob = toObject(this.R, geo, { kit: this.kitOpts, ...o }); this.owned.push(ob); return ob; }
+  object(geo, o = {}) { const ob = toObject(this.R, geo, { kit: this.kitOpts, ...o }); if (this.rig && o.rig !== false) this.rig.apply(ob); this.owned.push(ob); return ob; }
   // Build a standalone object.
   make(fn, o = {}) { const g = this.newGeo(o); fn(g); if (o.ao) g.bakeAO(o.ao); const ob = this.object(g, o); ob.userData.lights = g.lights; return ob; }
   add(ob, x = 0, y = 0, z = 0, ry = 0) { ob.position.set(x, y, z); ob.rotation.y = ry; this.root.add(ob); return ob; }
@@ -170,6 +173,9 @@ export class Scene {
   volume(o) { return this.R.addVolume(o); }
   emit(name, o) { try { const e = this.fx.emit(name, o); this.emitters.push(e); return e; } catch { return { set() {}, stop() {} }; } }
   kitProp(kind, x, y, z, ry = 0, o = {}) { const p = this.world.prop(kind, o); p.position.set(x, y, z); p.rotation.y = ry; if (o.s) p.scale.multiplyScalar(o.s); this.root.add(p); return p; }
+  // Static dressing from the shared prop library, merged at the end. False when that library is missing.
+  get shared() { return !!(this.world?.batch && this.world.variants && this.R.kit); }
+  dress(kind, x, y, z, yaw = 0, scale = 1, o = {}) { if (!this.shared) return false; (this.dressing ||= []).push({ kind, x, y, z, yaw, scale, ...o }); return true; }
   scatter(kind, list, o) { if (!list.length) return null; const p = this.world.scatter(kind, list, o); this.root.add(p); return p; }
   // Wear from the shared decal library, gathered into one draw. Skipped on the bare engine.
   decal(kind, pos, o = {}) { if (this.world?.decals) (this.decals ||= []).push({ kind, pos, ...o }); }
@@ -204,14 +210,17 @@ export class Scene {
     const stat = this.object(this.geo, { chunk: o.chunk, name: 'static' }); this.root.add(stat); this.static = stat;
     for (const l of this.geo.lights) { if (l.fx) this.emit(l.fx, { pos: l.at || l.pos, scale: l.scale || 1, ...(l.o || {}) }); if (l.intensity !== 0) this.light(l.pos, l); }
     this.geo = null; this.cache.clear();
-    if (this.decals) { const d = this.world.decals(this.decals); if (d) this.root.add(d); }
-    const art = this.atlas.build(this.R); if (art) { this.root.add(art); this.owned.push(art); }
+    if (this.dressing?.length) { const b = this.world.batch(this.dressing, { cell: o.chunk || 40, ...o.dress }); this.root.add(b); await b.userData.ready; this.rig?.apply(b); this.trash.push({ dispose: () => b.userData.dispose?.() }); }
+    if (this.decals) { const d = this.world.decals(this.decals); if (d) { this.root.add(d); if (this.rig) { await d.userData.ready; this.rig.apply(d, true); } } }
+    const art = this.atlas.build(this.R); if (art) { this.root.add(art); this.owned.push(art); this.rig?.apply(art, true); }
+    for (const c of this.cards || []) c.build();
+    if (this.rig) live = this.rig;
     const self = this;
     return Object.assign(this.out, {
       pickup: p => self.kitPickup(p),
       prop(p) { const mk = p.data?.make && self.makers[p.data.make]; return mk ? mk(p) : null; },
       update(dt, rdt, g) { self.g = g; const gap = self.gt === undefined ? 0 : g.time - self.gt; self.gt = g.time; if (gap > dt + 0.1) dt = Math.min(gap, 5); self.t += dt; for (const f of self.ticks) f(dt, g, rdt); for (const c of self.crowds) c.update?.(dt); o.update?.(dt, g, rdt); },
-      dispose() { o.dispose?.(); slots = null; for (const pk of self.V?.pickups?.values() || []) pk.removeFromParent(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
+      dispose() { o.dispose?.(); slots = null; if (live === this.rig) live = null; for (const pk of self.V?.pickups?.values() || []) pk.removeFromParent(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
       ...o.extra,
     });
   }

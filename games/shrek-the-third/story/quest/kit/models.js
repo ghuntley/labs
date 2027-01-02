@@ -1,6 +1,6 @@
 // Run-time models for props added by chapters: g.addProp(id, { model: 'q', data: { make, v } }).
 import * as THREE from '../../../vendor/three.module.min.js';
-import { toObject, claimSlots, sharedGeo, lodOf, SHARED, loadModels, hasModel } from './scene.js';
+import { liveRig, toObject, claimSlots, sharedGeo, lodOf, SHARED, loadModels, hasModel } from './scene.js';
 import './props.js';
 import './things.js';
 
@@ -71,6 +71,7 @@ export async function build(V, p) {
   let proto = geos.get(key);
   if (!proto) geos.set(key, proto = toObject(V.R, g, { map }));
   const ob = proto.clone(); ob.traverse(n => { n.userData.own = false; });
+  liveRig()?.apply(ob);
   const grp = new THREE.Group(); grp.add(ob);
   if (d.off) ob.position.fromArray(d.off); if (d.rot) ob.rotation.set(...d.rot); if (d.s) Array.isArray(d.s) ? ob.scale.fromArray(d.s) : ob.scale.setScalar(d.s);
   if (d.spin || d.bob) { let t = 0; grp.userData.update = (dt, dd) => { t += dt; if (dd.spin) ob.rotation[dd.axis || 'y'] += dt * dd.spin; if (dd.bob) ob.position.y = (dd.off?.[1] || 0) + Math.sin(t * 3) * dd.bob; }; }

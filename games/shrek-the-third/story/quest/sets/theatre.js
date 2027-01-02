@@ -74,6 +74,9 @@ M('side', -21, 20, E, GROUND);
 export const LAYOUT = L;
 export const RESERVED = ['seat', 'seat2', 'seat3'].map(k => L.marks[k]);
 
+// The key light of the night show: a warm bank of lamps high on the house's left.
+export const KEY = { el: 34, az: -38, intensity: 2.6, ambient: 0.75 };
+
 export default {
   id: 'q-theatre', look: 'stage-night', ambience: 'theatre', floor: GROUND, floorMat: 'stone', bounds: [-34, -10, -30, 34, 60, 46],
   colliders: L.cols, marks: L.marks,
@@ -84,11 +87,27 @@ export default {
     trap: { pos: [TRAP[0], 0, TRAP[1]], size: [3, 0.1, 3] },
     clam: { pos: [CLAM[0], 0, CLAM[1]], yaw: -0.3, size: [6, 3, 5], visible: false },
   },
-  assets: ['assets/quest/stage.glb'],
-  env: { sun: { el: 50, az: 15, intensity: 1.3 }, shadowRange: 26, fog: { density: 0.004 }, ambient: 0.9 },
+  assets: ['assets/quest/stage.glb', 'assets/quest/art/stage-sky.webp', 'assets/quest/art/stage-flats.webp'],
+  env: {
+    sun: { el: KEY.el, az: KEY.az, intensity: KEY.intensity, color: '#ffb878', disc: 0 }, shadowRange: 24, groundY: 0,
+    sky: { zenith: '#070c24', horizon: '#1c2850', ground: '#0a0c16', clouds: 0.2, cloudLit: '#34406a', cloudDark: '#0c1228', stars: 1, glowK: 0, intensity: 0.9 },
+    fog: { color: '#141c38', density: 0.006, falloff: 0.03, max: 0.6, sun: 0, start: 12 },
+    ambient: { intensity: KEY.ambient, color: '#5a68a8', ground: '#5a3a22' },
+    rim: { intensity: 0.8, color: '#8aa4ff' }, fill: 0.3, bounce: 0.5, volumetrics: 0.5, lampGlow: 0.7, wind: 0.5,
+    grade: { exposure: 1.05, bloom: 0.09, saturation: 1.1, contrast: 1.1, vignette: 0.45, shadows: [0.95, 0.98, 1.08], highlights: [1.06, 1.01, 0.92] },
+    shotLight: { from: 'sun', color: '#ffc890', rimColor: '#8aa8ff', fill: 0.22 },
+  },
   variants: {
-    rehearsal: { look: 'dusk', ambience: 'construction', env: { sun: { el: 12, az: -60 } } },
-    premiere: { look: 'occupied', ambience: 'audience', env: { sun: { el: 14, az: -50 } } },
+    rehearsal: { look: 'dusk', ambience: 'construction', env: {
+      shotLight: 'auto',
+      sun: { el: 16, az: -55, intensity: 3.0, color: '#ffa868' }, sky: { zenith: '#3a4c90', horizon: '#e8a080', clouds: 0.4 }, fog: { color: '#9a8098', density: 0.003, sun: 0.8 },
+      ambient: { intensity: 0.95, color: '#8a90c8', ground: '#6a4a38' }, rim: { intensity: 0.9, color: '#ffa878' }, fill: 0.35, bounce: 0.7, volumetrics: 0.8, lampGlow: 1, wind: 0.8,
+      grade: { exposure: 1.05, contrast: 1.08, saturation: 1.08, vignette: 0.35 } } },
+    premiere: { look: 'golden', ambience: 'audience', env: {
+      shotLight: 'auto',
+      sun: { el: 15, az: -50, intensity: 3.4, color: '#ffae68' }, sky: { zenith: '#4a5aa0', horizon: '#f0a878', clouds: 0.45, cloudLit: '#ffb890', cloudDark: '#7a6890' }, fog: { color: '#c09890', density: 0.0025, sun: 0.8 },
+      ambient: { intensity: 0.95, color: '#9898c8', ground: '#7a5440' }, rim: { intensity: 0.9, color: '#ffb878' }, fill: 0.3, bounce: 0.7, volumetrics: 0.8, lampGlow: 1, wind: 0.8,
+      grade: { exposure: 1.0, contrast: 1.08, saturation: 1.1, vignette: 0.35 } } },
   },
   shots: [[0, 6, 36, 0, 5, 0], [8, 2.5, 6, -8, 4, -6], [0, 3, -4, 0, 1, 25], [-17, 2.5, 5, -21, 1.2, -6], [-16, 11, 4, 0, 0, -3]],
   view: () => import('./theatre.view.js'),

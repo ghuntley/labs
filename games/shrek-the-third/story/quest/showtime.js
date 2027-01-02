@@ -3,7 +3,7 @@ import lines from './lines/showtime.js';
 import * as Q from './play/lib.js';
 import { crank, dodge, charge } from './play/games.js';
 import { spotlight, parade } from './play/show.js';
-import { at, shackle, crowd, house, spot, spot2, gallery, curtain, flat, rise, dim, arena, horde, inTower, windowShot, braid, towerAt, houseAt, SILL, GAL, floor, MARK, prisoner, cherubs, dronkeys, dragon, wide, audience, group, LADIES, CRITTERS, CLAM, TRAP, TOWER } from './play/stage.js';
+import { at, shackle, crowd, house, spot, spot2, gallery, flat, rise, dim, arena, horde, inTower, windowShot, braid, towerAt, houseAt, SILL, GAL, floor, MARK, IRONS, prisoner, cherubs, dronkeys, dragon, wide, audience, group, LADIES, CRITTERS, CLAM, TRAP, TOWER } from './play/stage.js';
 const { talk, scene, shot, chat, span, thing, up, ctl } = Q;
 
 const CH = at(-1.6, 3, 2.3);   // where Charming menaces Shrek
@@ -43,7 +43,7 @@ async function flourish(g, shrek, ch, n) {
     spawn: (g, h) => { h.x0 = ch.pos[0]; ch.anim('windup', { hold: true }); return Q.marker(g, h.pos, 0.7); },
     move: (g, h, u) => { h.obj.data.u = u; if (!h.hit) ch.pos = [Q.lerp(h.x0, h.pos[0], Q.smooth(Math.min(1, u * 1.6))), 0, 4.2 - Q.easeIn(u) * 2]; },
     strike: (g, h, hit) => { ch.anim(h.i % 2 ? 'thrust' : 'overhead', { dur: 0.4 }); g.sfx('swish'); g.fx('slash', { pos: up(h.pos, 1.3) }); if (!hit) { g.sfx('laugh_crowd', { vol: 0.25 }); } else g.sfx('gasp', { vol: 0.5 }); } });
-  ch.pose('idle'); ch.stopAnim(); shrek.place(MARK); shrek.pose('chained'); ch.place(CH);
+  ch.pose('idle'); ch.stopAnim(); shrek.place(MARK); shrek.pose(IRONS.base); ch.place(CH);
 }
 
 export default {
@@ -59,9 +59,9 @@ export default {
       const raul = seated(g, 'raul', 'raul', 'seat');
       const knight = seated(g, 'fanK', 'knight:evil', 'seat2', { held: 'torch' });
       const winch = thing(g, 'winch', GAL(-2, Q.E, -0.5), { size: [1.2, 1, 0.8] });
-      g.prop('curtain').state = 0; dim(g, 0.3, 0);
+      dim(g, 0.6, 0);
       g.music('showtune', { level: 0.5 }); g.ambience('audience');
-      await Q.opening(g, 'intro.1', [10, 9, 38], [0, 7, 0], [0, 4, 22], { look2: [0, 5, 0], during: () => g.after(2.5, () => { curtain(g, 1, 3.5); g.sfx('drumroll', { vol: 0.5 }); }) });
+      await Q.opening(g, 'intro.1', [8, 5, 40], [0, 8, -4], [0, 3.5, 27], { fov: 42, look2: [0, 6.5, -4], during: () => { g.after(0.8, () => { g.sfx('drumroll', { vol: 0.5 }); dim(g, 0.3, 3); }); } });
       g.banner('Rumpelstiltskin', 'Stage manager, against all advice', 2.4);
       g.coinLine(GAL(-5), GAL(2.5), 6);
       g.secret('rafters', GAL(-8.3, 0, -0.6));
@@ -209,7 +209,7 @@ export default {
         ctl(g, { shade: 0, flares: 0 }); dim(g, 0.15, 1); spot(g, shrek);
         g.possess(shrek, { control: 'none' });
         await Q.go(shrek, MARK, { speed: 1.8, timeout: 3 });
-        shackle(g, shrek, { r: 2.1, f: -0.4, posts: true, base: 'chained' }); g.sfx('chain');
+        shackle(g, shrek, IRONS); g.sfx('chain');
         shrek.anim('look_around');
         // The fans.
         for (const f of fans) { f.show(true); f.pose('cheer'); }
@@ -440,7 +440,7 @@ export default {
           } },
         });
         spot(g, null); g.music('showdown', { level: 0.5 });
-        shrek.pose('chained'); fiona.turn(prince, true);
+        shrek.pose(IRONS.base); fiona.turn(prince, true);
         await talk(g, span(g, 'fiona', 3), {
           3: { shot: [[-1.6, 2, 3.2], [1.5, 1.7, 0.6], { fov: 42 }], to: prince },
           4: { cam: 'close', to: shrek, anim: 'think_tap', post: () => { prince.anim('present'); g.sfx('gong'); } },
@@ -483,11 +483,11 @@ export default {
         shot(g, ...wide({ y: 6, z: 16, look: [0, 1.5, 0] })); g.sfx('gasp'); await Q.pause(g, 1.6);
         L.gingy.emote('fear'); shot(g, [-0.5, 3.2, 8.5], [-0.5, 0.3, 5.5], { fov: 40 }); await Q.pause(g, 0.5);
         Q.lob(g, 'ball', L.gingy.at(0, 0.1, -0.1), [-0.5, 0.04, 4.9], { v: { col: '#e03060' }, data: { s: 0.2 }, keep: true, arc: 0.2, dur: 0.4 }); g.sfx('pop', { rate: 1.5 }); await Q.pause(g, 0.9);
-        await talk(g, span(g, 'caught', 1, 2), { 1: { shot: [[2.8, 1.9, 5.2], [5.2, 1.6, 3], { fov: 42 }], look: false }, 2: { shot: [[3.6, 2, 3.4], [1.6, 1.85, 0.6], { fov: 40 }], to: fiona, pre: () => shrek.pose('chained') } });
+        await talk(g, span(g, 'caught', 1, 2), { 1: { shot: [[2.8, 1.9, 5.2], [5.2, 1.6, 3], { fov: 42 }], look: false }, 2: { shot: [[3.6, 2, 3.4], [1.6, 1.85, 0.6], { fov: 40 }], to: fiona, pre: () => shrek.pose(IRONS.base) } });
       });
-      g.possess(shrek, { control: 'none' }); shot(g, [4.5, 2.2, 5.5], [1.5, 1.4, 0.5], { fov: 48 });
-      await g.game('mash', { text: 'Break free!', label: 'Strain', count: 20, dur: 5, sfx: 'chain', quiet: true, pass: 0, onStep: (g, i) => { if (i % 5 === 0) { g.fx('sparks', { pos: shrek.at(i % 2 ? 0.9 : -0.9, 1.8, 0) }); g.shake(0.15); } } });
-      shrek.pose('chained'); g.fx('clang', { pos: shrek.at(0.9, 1.9, 0) });
+      g.possess(shrek, { control: 'none' }); shrek.pose('struggle'); shot(g, [4.5, 2.2, 5.5], [1.5, 1.4, 0.5], { fov: 48 });
+      await g.game('mash', { text: 'Break free!', label: 'Strain', count: 20, dur: 5, sfx: 'chain', quiet: true, pass: 0, onStep: (g, i) => { if (i % 5 === 0) { g.fx('sparks', { pos: shrek.at(i % 2 ? 0.7 : -0.7, 1.0, 0.3) }); g.shake(0.15); } } });
+      shrek.pose(IRONS.base); g.fx('clang', { pos: shrek.at(0.7, 1.0, 0.3) });
       await scene(g, async () => {
         const mob = g.extras('mob', ['knight:evil', 'pirate:burly', 'knight:evil', 'pirate:deckhand'], [at(-4, 1, 1.5), at(-4.5, 4.5, 1.8), at(-5, 2.8, 1.7), at(-3.5, -0.5, 1.2)], { held: 'axe', base: 'fight_idle' });
         prince.place(at(-2.5, 5, 2));
