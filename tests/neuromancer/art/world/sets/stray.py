@@ -650,83 +650,156 @@ def _disc(r, n=48):
 
 # ------------------------------------------------------------------ the beach
 def shore(z): return -15 + np.sin(z * 0.05) * 1.5
+def _ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def _calm(x, z):
+    """0 near the bunker door and the places people meet."""
+    k = _ss(5, 11, np.hypot(x - 17, z + 92))
+    return k * _ss(3, 8, np.hypot(x + 10.5, z + 100))
 def dune(x, z):
-    d = x - shore(z); h = np.where(d < 0, d * 0.08, np.minimum(d, 30) * 0.035)
-    e = np.clip((x - 30) / 8, 0, 1)
-    h = h + np.minimum(np.maximum(x - 30, 0), 40) * 0.12 + (np.sin(z * 0.1 + x * 0.2) * 1.0 + (noise2(x * 0.06, z * 0.04, 2) - 0.4) * 7) * e
-    return h + np.sin(x * 0.3 + z * 0.2) * 0.04 + (noise2(x * 0.15, z * 0.15, 7) - 0.5) * 0.15 * np.clip(d / 10, 0, 1)
+    x, z = np.asarray(x, float), np.asarray(z, float)
+    d = x - shore(z); calm = _calm(x, z)
+    # cusps along the berm and a runnel behind it
+    cusp = np.sin(z * 0.28 + np.sin(z * 0.05) * 2) * 0.5 + 0.5
+    dd = d + (cusp - 0.5) * 2.0 * _ss(2, 8, d)
+    h = np.where(d < 0, d * 0.08, 0.03 * np.minimum(d, 6) + 0.5 * _ss(5, 13, dd) + 0.025 * np.maximum(np.minimum(d, 45) - 10, 0))
+    run = 16 + 3 * np.sin(z * 0.07 + 1)
+    h = h - 0.42 * np.exp(-((d - run) / 2.6) ** 2) * _ss(0.35, 0.6, noise2(z * 0.03, z * 0 + 3, 5, 2)) * calm
+    # wind-scoured hummocks and hollows
+    n1 = noise2(x * 0.09, z * 0.06, 7, 3) - 0.5; n2 = noise2(x * 0.3, z * 0.22, 8, 2) - 0.5
+    h = h + (n1 * 0.9 + n2 * 0.18) * _ss(8, 20, d) * (0.3 + 0.7 * calm)
+    # the dune front: an eroded scarp, then ridged dunes
+    front = 27 + 3 * np.sin(z * 0.045) + (noise2(z * 0.1, z * 0 + 9, 3, 2) - 0.5) * 6
+    e = x - front
+    scarp = 1.6 * _ss(-0.5, 2.5, e) * (0.5 + noise2(z * 0.05, z * 0 + 1, 11, 2))
+    r = 1 - np.abs(noise2(x * 0.035 + z * 0.01, z * 0.025, 2, 3) - 0.5) * 4
+    gul = np.abs(noise2(x * 0.05, z * 0.25, 12, 2) - 0.5)
+    dunes = scarp + np.maximum(e, 0) * 0.12 + _ss(0, 14, e) * (np.clip(r, 0, 1) * 5 + (noise2(x * 0.02, z * 0.02, 4, 3) - 0.4) * 8 - gul * 3)
+    h = h + np.minimum(dunes, 30) * _ss(6, 14, np.hypot(x - 19, z + 92))
+    # drifts banked around the bunker
+    bx, bz = x - 19, z + 92
+    bank = np.exp(-(((bx - 4.0) / 7) ** 2 + (bz / 10) ** 2)) * 5.0 * _ss(-5.0, 1.5, bx - np.maximum(4.5 - np.abs(bz), 0) * 1.2)
+    bank = bank + 1.5 * np.exp(-(((bx + 1.0) / 4) ** 2 + ((np.abs(bz) - 6) / 3.2) ** 2)) * (0.8 + 0.4 * noise2(x * 0.3, z * 0.3, 5, 2))
+    return h + bank
 
 
 @world('beach', share={'day': 'dusk', 'dawn': 'dusk'})
 def beach(s):
     R = s.R; v = s.v or 'dusk'; s.sound('surf', 'beach'); s['open'] = True
-    s.outdoor(3, (-16, -0.5, -152, 32, 6, 22), 1.0, 3.0)
-    P = {'dusk': dict(sky='dusk', i=0.8, sun=(-1, 0.3, -0.5), sc='#c0a0a8', si=1.0, fog='#6a6874', env='dusk', xk=0.8, glow=1.0),
-         'day': dict(sky='heavy', i=1.2, sun=(-0.5, 0.8, 0.3), sc='#e0e4e8', si=1.5, fog='#a8acb0', env='overcast', xk=1.1, glow=0.5),
-         'dawn': dict(sky='dawn', i=1.0, sun=(-1, 0.3, -0.6), sc='#ffc0a0', si=2.0, fog='#a8a0a4', env='dawn', xk=0.95, glow=0.8)}[v]
-    s.hdri(P['sky'], P['i'], face=P['sun'], sun=False, sat=0.4, showk=0.7); s.sun(P['sun'], P['sc'], P['si'], 0.05); s.xk = P['xk']
-    s.mood('day', env=P['env'], refl=0, reflK=0.8, rim=[P['sc'], 0.14], grime=0.3, wear=0.8, wind=1.6, skyFog=0.9, vol=dict(d=0.004, far=100),
-           grade=dict(sat=0.6, bloom=0.06, contrast=1.05, vig=0.4, grain=0.035))
-    s.fog(P['fog'], 0.003, 0.8)
-    sand = Mat('sand', '#8c8c90')
-    col = lambda x, y, z: np.repeat((0.6 + 0.4 * np.clip((x - shore(z) - 1) / 5, 0, 1) + (noise2(x * 0.05, z * 0.05, 4) - 0.5) * 0.3)[:, None], 3, 1)
-    s.terrain(sand, -40, -180, 60, 50, dune, 100, 230, col)
-    with s.mode(lmk=0.1):
-        for (a, b, c, d) in ((-40, -700, 60, -180), (-40, 50, 60, 300), (60, -700, 300, 300)): s.terrain(sand, a, b, c, d, lambda x, z: dune(x, z) - 0.05, 20, 60, col, lmk=0.08)
+    s.outdoor(3, (-16, -0.5, -152, 32, 8, 22), 1.0, 3.0)
+    P = {'dusk': dict(sky='dusk', i=0.8, sun=(-1, 0.25, -0.6), sc='#c8a8b0', si=1.5, fog='#4e4c56', env='dusk', xk=0.8, glow=1.0, sat=0.45, show=0.6, fd=0.0022),
+         'day': dict(sky='heavy', i=1.0, sun=(-0.6, 0.6, 0.4), sc='#e0e4e8', si=2.2, fog='#8c9096', env='overcast', xk=0.95, glow=0.5, sat=0.3, show=0.5, fd=0.0018),
+         'dawn': dict(sky='dawn', i=0.9, sun=(-1, 0.2, -0.6), sc='#ffc8a8', si=2.6, fog='#8a8690', env='dawn', xk=0.9, glow=0.8, sat=0.5, show=0.55, fd=0.002)}[v]
+    s.hdri(P['sky'], P['i'], face=P['sun'], sun=False, sat=P['sat'], showk=P['show']); s.sun(P['sun'], P['sc'], P['si'], 0.04); s.xk = P['xk']
+    s.mood('day', env=P['env'], refl=0, reflK=0.7, rim=[P['sc'], 0.14], grime=0.3, wear=0.8, wind=1.6, skyFog=0.7, shadowR=20, vol=dict(d=0.0015, far=100),
+           grade=dict(sat=0.7, bloom=0.05, contrast=1.1, vig=0.45, grain=0.03))
+    s.fog(P['fog'], P['fd'], 0.8, h=0.02, y=0, max=0.85)
+    sand = Mat(sa3.img('sl_sand'), '#b4b4b8')
+    def col(x, y, z):
+        d = x - shore(z); n = noise2(x * 0.05, z * 0.05, 4) - 0.5
+        k = 0.8 + 0.2 * _ss(4, 16, d) + n * 0.35
+        # dark wrack along the tide line
+        k = k * (1 - 0.3 * np.exp(-((d - 9 - np.sin(z * 0.2)) / 0.8) ** 2) * _ss(0.4, 0.6, noise2(z * 0.2, z * 0, 6, 2)))
+        return np.repeat(k[:, None], 3, 1) * (1, 1, 1.03)
+    s.terrain(sand, -26, -165, 46, 35, dune, 90, 250, col)
+    for (a, b, c, d, nx, nz) in ((-40, -700, 60, -165, 20, 50), (-40, 35, 60, 300, 20, 24), (46, -700, 300, 300, 30, 80)):
+        s.terrain(sand, a, b, c, d, lambda x, z: dune(x, z) - 0.08, nx, nz, col, lmk=0.08)
     s.groundmap(lambda x, z: np.maximum(-0.1, dune(x, z)), -16, -152, 32, 22, 1.0)
-    s.sea(-1200, -1200, -8, 900, 0, '#1a2026', 0.5, 0.6, 0.12)
+    s.sea(-1200, -1200, -60, 900, 0, '#161c22', 0.45, 0.6, 0.04)
+    s.sea(-60, -1200, -6, 900, 0, '#1a2226', 0.4, 0.8, 0.12)
     line = []
     for z in np.arange(60, -230, -2.0):
         x = float(shore(z)); line.append([round(x, 2), float(z)] + [round(float(dune(np.array(x + o), np.array(z))), 2) for o in (-9, -4, 0, 1.6, 3.2)])
-    s.fx('surf', line=line, c=P['fog'], i=1.3)
-    H_ = lambda x, z: float(dune(np.array(float(x)), np.array(float(z))))
-    # bunker
-    by = H_(19, -92); cc = Mat('boardform', '#7a7a78'); cd = Mat('concrete', '#666664')
+    s.fx('surf', line=line, c='#c8ccd0', i=1.2 * P['xk'])
+    H_ = lambda x, z: float(dune(float(x), float(z)))
+    S_ = lambda z: float(shore(z))
+    def patch(mat, x, z, w, d, ry=0.0, uv=(0, 0, 1, 1), n=3, lift=0.03):
+        """A decal laid over the sand."""
+        u, t = np.meshgrid(np.linspace(-0.5, 0.5, n + 1), np.linspace(-0.5, 0.5, n + 1)); c, sn = math.cos(ry), math.sin(ry)
+        X = x + u * w * c - t * d * sn; Z = z - u * w * sn - t * d * c
+        s.add(mat, grid(np.stack([X, dune(X, Z) + lift, Z], -1), np.stack([uv[0] + (u + 0.5) * (uv[2] - uv[0]), uv[1] + (t + 0.5) * (uv[3] - uv[1])], -1)))
+    # lines of breakers further out
+    foam = sa3.dec('sl_foam', 0.4)
+    for k, off in enumerate((-16, -27, -42)):
+        z = 40 + k * 7
+        while z > -260:
+            L_ = R.uniform(18, 34); x = S_(z - L_ / 2) + off + R.uniform(-2, 2)
+            s.add(foam, quad((x - 3, 0.06, z), (6 + k * 2, 0, 0), (0, 0, -L_), uv=(0, 0, 1, 1))); z -= L_ + R.uniform(2, 20)
+    # bunker, buried in the drifts
+    by = H_(15, -92); cc = Mat('boardform', '#60605e'); cd = Mat('concrete', '#5c5c5a')
     with s.at(19, by, -92, W_):
-        s.box(cc, -4, -1, -3, 4, 2.8, 2.4, 0.05, skip='y')
-        s.wallface(cc, -4, 4, -1, 2.8, [(0, -1, 1.7, 3.15), (2.25, 1.6, 1.5, 0.3)], 0.6, z=3.0)
-        for sx in (-1, 1): s.box(cc, sx * 4, -1, 2.4, sx * 3.95, 2.8, 3.0, 0)
-        s.box(cd, -4.4, 2.8, -3.4, 4.4, 3.3, 3.4, 0.06)
-        s.box(cd, -1.2, 2.15, 3.0, 1.2, 2.45, 3.5, 0.03)
-        for sx in (-1, 1): s.box(cd, sx * 4.2, -1, 2.8, sx * 3.5, 2.8, 3.3, 0.04)
-        s.quad(Mat('plain', '#ff7020', e=2.5, mode='emit', z=1.0), (-0.85, -1, 2.42), (1.7, 0, 0), (0, 3.15, 0)); s.quad(lampglow('#ff8030', 3), (1.5, 1.6, 2.42), (1.5, 0, 0), (0, 0.3, 0))
-        s.add(art.M('halo', '#ffb060', e=3, mode='add', z=1.0), quad((-1.2, -0.6, 2.45), (2.4, 0, 0), (0, 2.4, 0), uv=(0, 0, 1, 1)))
-        with s.at(-0.85, -0.2, 3.0, -1.9): s.box(Mat('rust2'), 0, 0, -0.04, 1.6, 2.3, 0.04, 0.01)
-        s.wash((0, 1.2, 3.6), 1.6, 2, (0, -0.2, 1), '#ff8030', 10 * P['glow'], vol=1.0); s.halo((0, 1.2, 3.6), '#ff8030', 5, 0.5 * P['glow'])
-        s.cyl(Mat('rust'), 2, 3.3, -1, 0.12, 1.6, 10); s.steam(2, 5.0, -1)
-        with s.at(-2, 3.3, 1.5, 0.3, rz=0.12): s.box(cd, -1.2, 0, -1, 1.2, 0.5, 1, 0.04)
-        for _ in range(9):
-            x, z = R.uniform(-3.5, 3.5), R.uniform(-2, 3); s.tube(Mat('rust'), [(x, 3.2, z), (x + 0.1, 3.7, z), (x + R.uniform(-0.4, 0.4), 3.8 + R.random() * 0.6, z + R.uniform(-0.4, 0.4))], 0.02, 4)
-        for _ in range(4): s.decal(R.choice(['leak', 'leak2', 'drip']), R.uniform(-3, 3), 2.0, 2, 1.5, z=3.0, a=0.8)
-        for (x, z, r) in ((0, -3.5, 6), (5, -1.5, 4), (-5, -2, 4)): s.add(sand, sphere(r, 20, 10, 0.45, t0=0), T(x, -0.3, z))
-    rk = Mat('rock', '#5a5a5e')
-    for _ in range(14): x, z = R.uniform(22, 36), R.uniform(-136, -122); s.put(R.choice(['crag', 'crag2', 'crag3']), x, H_(x, z) - 0.5, z, R.uniform(0, 6), R.uniform(1.2, 4), tint='#909098')
+        s.box(cc, -4, -1.5, -3, 4, 2.7, 1.9, 0.08, skip='y')
+        s.wallface(cc, -4, 4, -1.5, 2.7, [(0, -1.5, 1.4, 3.5), (2.3, 1.6, 1.4, 0.28)], 1.1, z=3.0, reveal=cd)
+        for sx in (-1, 1): s.box(cc, sx * 4, -1.5, 1.9, sx * 3.98, 2.7, 3.0, 0)
+        s.ext(cd, [(-4.3, 0), (4.3, 0), (4.3, 0.3), (3.9, 0.6), (-3.9, 0.6), (-4.3, 0.3)], 6.6, 0, 2.65, -3.3, bev=0.04)
+        for sx in (-1, 1): s.box(cd, sx * 4.1, -1.5, 2.9, sx * 3.4, 2.6, 3.5, 0.06)
+        s.box(cd, -1.1, 2.0, 3.0, 1.1, 2.3, 3.4, 0.04)
+        s.quad(Mat('plain', '#ff7020', e=2.2, mode='emit', z=1.0), (-0.7, -1.5, 1.92), (1.4, 0, 0), (0, 3.5, 0)); s.quad(lampglow('#ff8030', 3), (1.6, 1.6, 1.92), (1.4, 0, 0), (0, 0.28, 0))
+        s.add(art.M('halo', '#ffb060', e=3, mode='add', z=1.0), quad((-1.0, -0.3, 1.95), (2.0, 0, 0), (0, 2.2, 0), uv=(0, 0, 1, 1)))
+        s.floor(cd, -0.7, 1.9, 0.7, 3.0, 0.02)
+        s.wash((0, 1.1, 3.5), 1.4, 2, (0, -0.2, 1), '#ff8030', 12 * P['glow'], vol=1.0); s.halo((0, 1.1, 3.6), '#ff8030', 5, 0.5 * P['glow'])
+        s.cyl(Mat('rust2'), 2, 3.2, -1, 0.12, 1.4, 10); s.cyl(Mat('rust2'), 2, 4.6, -1, 0.2, 0.12, 10, r2=0.02); s.steam(2, 4.8, -1)
+        for _ in range(10):
+            x, z = R.uniform(-3.5, 3.5), R.uniform(1.5, 3.1); s.tube(Mat('rust2'), [(x, 3.1, z), (x + 0.1, 3.6, z), (x + R.uniform(-0.4, 0.4), 3.7 + R.random() * 0.5, z + R.uniform(-0.4, 0.4))], 0.018, 4)
+        for x in (-2.6, -1.6, 1.3, 2.6, 3.0): s.decal(R.choice(['leak', 'leak2', 'drip']), x, 1.9, 1.4, 1.6, z=3.0, a=0.8)
+        s.decal('crack1', -2.2, 1.2, 1.8, z=3.0, a=0.8); s.decal('ruststain', 2.3, 1.1, 1.4, z=3.0, a=0.7)
+        s.put('sl_rubble', -2.4, -0.15, 3.5, 0.4, 0.5); s.put('sl_woodpile', 2.2, -0.05, 3.45, 0, 1.0)
+    s.put('sl_searock', 27, H_(27, -80) - 0.6, -80, 1, 0.8)
+    # rocks at the north end and out in the surf
+    for _ in range(9):
+        x, z = R.uniform(27, 40), R.uniform(-140, -118); n = R.choice(['sl_searock', 'sl_searock2', 'sl_boulder'])
+        s.put(n, x, H_(x, z) - 0.5, z, R.uniform(0, 6), {'sl_searock': R.uniform(1, 1.8), 'sl_searock2': R.uniform(1.5, 3), 'sl_boulder': R.uniform(2, 4)}[n])
+    for (x, z, n, k, ry) in ((-26, -150, 'sl_searock', 1.6, 0.3), (-30, -156, 'sl_searock2', 3.5, 1), (-24, -8, 'sl_searock2', 2.2, 2), (-22, -40, 'sl_searock', 0.9, 0.2), (-60, -60, 'sl_boulder', 9, 1), (-75, -250, 'sl_boulder', 18, 2), (-110, -330, 'sl_boulder', 26, 0), (-50, 40, 'sl_boulder', 8, 3)):
+        s.put(n, x, -0.3 * k, z, ry, (k, k * 1.3, k), far=k > 5)
+    for (x, z, k, ry) in ((70, -330, 3.0, -0.5), (150, -420, 4, -0.3), (-20, -420, 2.5, 0.2), (90, -200, 2.0, -1.3), (80, 120, 2.5, -2.2)): s.put('sl_cliff', x, -3, z, ry, k, far=True, nocast=True)
+    clear = lambda x, z, r=4: s.clear_of_marks(x, z, r) and not (11 < x < 26 and -99 < z < -85) and not (r > 2 and abs(z + 91) < 5 and x < 16)
+    # groynes, breakwater and a wreck
+    for z0 in (-45, -128, -175): s.put('sl_groyne', S_(z0) + 6, 0.0, z0, PI + 0.05)
+    for i in range(7):
+        x = S_(-70) - 1 - i * 2.0; z = -70 + i * 0.6 + R.uniform(-1, 1); s.put('sl_boulder', x, -0.6, z, R.uniform(0, 6), R.uniform(1.6, 2.6), far=i > 2)
+    s.put('sl_wreck', 33, H_(33, -40) - 0.6, -40, 0.5, 1.1, rz=0.25)
+    s.put('sl_wreck', -21, -0.9, -118, 2.2, 1.3, rz=-0.3)
+    for (x, z) in ((32, -15), (34, -70), (31, -110), (36, 10), (20, -160), (8, 28), (33, -55)): s.put(R.choice(['sl_rubble', 'sl_rubble2']), x, H_(x, z) - 0.1, z, R.uniform(0, 6), R.uniform(1, 1.8))
+    for (x, z) in ((31, -25), (35, -100), (30, 0), (-5, 30)): s.put('sl_stump', x, H_(x, z) - 0.15, z, R.uniform(0, 6), 1.8)
+    # driftwood and flotsam
     for _ in range(22):
-        x, z = R.uniform(-6, 28), R.uniform(-150, 20)
-        if s.clear_of_marks(x, z, 4) and not (13 < x < 24 and -98 < z < -86): s.put(R.choice(['drift', 'drift', 'drift2']), x, H_(x, z) - 0.05, z, R.uniform(0, 6), R.uniform(0.6, 1.3), tint='#a0a0a0')
-    for _ in range(25):
-        x, z = R.uniform(-8, 28), R.uniform(-150, 20); s.put('crag2', x, H_(x, z) - 0.05, z, R.uniform(0, 6), R.uniform(0.1, 0.3), lod=1, lit='p')
-    s.grass(29, -170, 55, 40, 420, ('dunepatch', 'dunegrass'), (0.8, 1.5), f=H_, lod=0)
-    s.grass(18, -160, 29, 25, 60, ('dunegrass',), (0.6, 1.1), f=H_, ok=lambda x, z: not (-98 < z < -86 and x < 24))
-    for (x, z, r) in ((-55, -250, 10), (-70, -262, 6), (-70, -30, 5), (-110, -320, 16), (-48, 30, 4), (-24, -150, 2.2), (-27, -154, 1.4), (-22, -10, 1.6)):
-        s.rock(x, z, r, -r * 0.3, Mat('rock', '#5a5a5e', sc=max(1, r / 3)), 1.3, 0.8, 28)
-    wd = Mat('bark', '#6a645e')
-    for z0 in (-45, -160):
-        for i in range(16):
-            x = -13 - i * 1.1; h = R.uniform(0.5, 1.4)
-            if R.random() < 0.2: continue
-            s.rod(wd, (x, -1.5, z0), (x + R.uniform(-0.15, 0.15), h * (1 - i / 30), z0 + R.uniform(-0.15, 0.15)), 0.14, 7, 0.11)
+        z = R.uniform(-150, 20); x = S_(z) + R.uniform(8, 34)
+        if clear(x, z): s.put(R.choice(['drift', 'drift', 'drift2']), x, H_(x, z) - 0.06, z, R.uniform(0, 6), R.uniform(0.6, 1.2), tint='#a0a0a0', far=True)
+    for _ in range(32):
+        z = R.uniform(-155, 25); x = S_(z) + R.uniform(8, 30)
+        if clear(x, z, 3): s.put(R.choice(['sl_twigs', 'sl_jetsam', 'sl_twigs']), x, H_(x, z) - 0.02, z, R.uniform(0, 6), R.uniform(0.8, 1.3), lod=1, nocast=True)
+    for _ in range(20):
+        z = R.uniform(-155, 25); x = S_(z) + R.uniform(5, 40)
+        if clear(x, z, 3): s.put('sl_boulder', x, H_(x, z) - 0.08, z, R.uniform(0, 6), R.uniform(0.2, 0.45), lod=1, far=True)
+    wr = sa3.dec('sl_wrack', 0.95)
+    for _ in range(150):
+        z = R.uniform(-160, 30); near = R.random() < 0.7; x = S_(z) + (R.gauss(9, 1.5) if near else R.uniform(10, 38))
+        if not clear(x, z, 1.5): continue
+        k = R.choice([0, 0, 1, 3, 2]) if near else R.choice([1, 3, 3, 2]); w = R.uniform(0.6, 1.3)
+        with s.mode(lod=1 if _ % 2 else 0): patch(wr, x, z, w, w, R.uniform(0, 6), sa3.sub(k, 2, 2))
+    # one line of footprints
+    fp = sa3.dec('sl_print', 0.5)
+    with s.mode(lod=1):
+        for i in range(90):
+            z = 18 - i * 0.7; x = 1.5 + 2 * math.sin(z * 0.05) + (0.13 if i % 2 else -0.13); patch(fp, x, z, 0.13, 0.28, 0, n=1, lift=0.02)
+    s.grass(28, -170, 55, 40, 380, ('dunepatch', 'dunegrass'), (0.8, 1.5), f=H_, lod=0)
+    s.grass(20, -160, 29, 25, 70, ('dunegrass',), (0.6, 1.1), f=H_, ok=lambda x, z: not (-99 < z < -85 and x < 26) and s.clear_of_marks(x, z, 3))
     # the far city, or ruin
-    for i in range(60):
-        z = R.uniform(-900, -650); x = R.uniform(-60, 360) + (-z - 650) * 0.3; k = (0.5 + math.exp(-(((x - 140) / 140) ** 2))) * R.uniform(0.6, 1.2)
-        s.put(R.choice(['ruin', 'ruin2', 'ruin3']), x, -5, z, R.uniform(0, 3), k, rx=R.uniform(-0.06, 0.06), rz=R.uniform(-0.08, 0.08), nocast=True)
-        if R.random() < 0.25:
-            for _ in range(3): s.cb(glow('#ffb070', 4, z=1.0), x + R.uniform(-4, 4), R.uniform(8, 30) * k, z + 12 * k, 1.6, 2, 0.5, 0)
-    s.terrain(Mat('rock', '#505054', sc=6), -150, -1100, 800, -600, lambda x, z: np.clip((-z - 610) / 40, 0, 1) * np.clip((x + 130) / 100, 0, 1) * (8 + noise2(x * 0.01, z * 0.01) * 20) - 4, 50, 12, lmk=0.05)
+    s.terrain(Mat('concrete', '#404044', sc=6), -250, -1100, 800, -560, lambda x, z: _ss(570, 640, -z) * _ss(-230, -120, x) * (6 + noise2(x * 0.01, z * 0.01) * 14) - 4, 50, 12, lmk=0.05)
+    city = sa3.M('sl_ruins', '#c0c0c4', e=0.12, mode='cut', cast=False)
+    for (x, z, w, flip) in ((150, -700, 620, False), (420, -820, 700, True), (-60, -900, 560, True)):
+        ry = math.atan2(-x, -60 - z); h = w / 4 * 1.15
+        with s.at(x, 2, z, ry): s.add(city, quad((-w / 2, 0, 0), (w, 0, 0), (0, h, 0), 6, 2, uv=(1, 0, 0, 1) if flip else (0, 0, 1, 1)))
+    for i in range(11):
+        x = R.uniform(-40, 380); z = R.uniform(-640, -590); k = R.uniform(1.0, 2.0) * (0.7 + 0.6 * math.exp(-(((x - 150) / 150) ** 2)))
+        s.put(R.choice(['sl_hulk', 'sl_hulk2', 'sl_hulk', 'sl_stack']), x, 2, z, R.uniform(0, 3), k, rz=R.uniform(-0.06, 0.06), nocast=True, far=True)
+    for (x, z, k) in ((-60, -330, 0.8), (60, -300, 0.7), (-120, -420, 1.2)): s.put('sl_hulk2', x, -6, z, x, k, rz=0.12, nocast=True)
+    mist = sa3.dec('sl_mist', 0.6)
+    for (x, z, w) in ((100, -560, 500), (300, -600, 500), (-100, -500, 400), (0, -380, 300), (-150, -300, 300)):
+        with s.at(x, -4, z, math.atan2(-x, -60 - z)): s.add(mist, quad((-w / 2, 0, 0), (w, 0, 0), (0, w / 7, 0), 4, 1, uv=(0, 0, 1, 1)))
     for i in range(9):
         cz = -10 - (i // 3) * 55; s.put('gull', -15, 12 + (i % 3) * 3, cz, 0, 1.4, anim=dict(orbit=[-12, cz, 14 + i * 2, 0.25], ph=i * 1.1, bob=1.0, bank=0.3), nocast=True, lit='p')
-    s.probe(0, 2, -60); s.probe(10, 2.5, -92)
-    s.cams(((4, 2.6, -60), (-6, 2, -110)), ((6, 2.2, -84), (17, 2.2, -92)), ((2, 2, -20), (-30, 1, -40)))
+    s.probe(0, 2.5, -60); s.probe(10, 3, -92)
+    s.cams(((4, 3.0, -60), (-6, 2.5, -110)), ((6, 2.8, -84), (17, 2.6, -92)), ((2, 2.6, -20), (-30, 1, -40)))
 
 
 @world('bunker')

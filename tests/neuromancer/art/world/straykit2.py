@@ -4,6 +4,7 @@ import numpy as np
 from tk import *
 from straykit import *
 import strayart2 as sa2
+import strayart3 as sa3
 
 PAINTINGS = [f'sl_painting{i}' for i in range(6)]
 
