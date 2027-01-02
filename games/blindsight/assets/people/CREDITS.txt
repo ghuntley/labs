@@ -1,0 +1,18 @@
+Blindsight characters: credits and licences
+
+Built by tests/blindsight/cast/. All files are modified derivatives.
+
+Google GNM v4 head and OpenXR expression models, and GNM Prediction (landmark
+and mesh regressors used to fit heads). Copyright 2026 Google LLC.
+Apache License 2.0. https://github.com/google/GNM
+Meshes were simplified, reshaped and re-rigged. Licence: LICENSE-APACHE-2.0.txt
+
+MakeHuman base mesh, targets, rig and skins, and MPFB 2 data. CC0 1.0.
+https://static.makehumancommunity.org  https://github.com/makehumancommunity/mpfb2
+
+Civilian clothes adapted from CC0 MakeHuman assets: male_casualsuit05, shoes03
+and shoes04 (MakeHuman system assets), and toigo_male_suit_3, toigo_female_suit_2,
+toigo_wool_pants and toigo_ankle_boots_female by Margaret Toigo (MRT).
+
+Faces of the adults come from generated portraits of invented people.
+Hair, the other clothing, suits and the remaining textures were made for this game.
