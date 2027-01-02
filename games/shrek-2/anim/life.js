@@ -56,7 +56,7 @@ export class Life {
       const lim = Math.max(3, this.fig.height * 2) + 40 * dt;
       if (mx * mx + mz * mz > lim * lim) { mx = my = mz = dyaw = 0; }
     }
-    if (dt <= 0 && !this.fresh) return;
+    if (dt <= 0 && !this.fresh) { this.dyaw = 0; return; }
     this.px = p.x; this.py = p.y; this.pz = p.z; this.pyaw = yaw;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     let lx = dt > 0 ? (mx * c - mz * s) / dt : 0, lz = dt > 0 ? (mx * s + mz * c) / dt : 0;
@@ -74,7 +74,7 @@ export class Life {
       this.accel = damp(this.accel, clamp((this.speed - prev) / dt / Math.max(0.3, this.fig.height / 1.8), -30, 30), 6, dt);
       this.vy = damp(this.vy, my / dt, 15, dt);
     }
-    this.raw = real;
+    this.raw = real; this.dyaw = dyaw;
     // air and landing
     const air = a.mode === 'ground' && a.grounded === false && !a.mount;
     if (air) { this.fallV = Math.max(this.fallV, -(a.vel?.[1] || 0) / sc); this.airT = (this.airT || 0) + dt; }

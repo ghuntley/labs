@@ -20,6 +20,7 @@ export const U = {
   s2Env: u(new THREE.Vector4(0, 0, 0, 1)),           // floor height, wetness, snow, weathering
   s2Misc: u(new THREE.Vector4(1, 1, 1, 1)),          // exposure, glow gain, relief range scale, relief step scale
   s2Air: u(new THREE.Vector4(0, 0, 0, 0)),           // leaf dapple, indoors, gaps in the canopy, 0
+  s2Frame: u(new THREE.Vector4(0, 0, 0, 0)),         // temporal phase, 1 while frames accumulate, 0, 0
   s2Push: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e4, 0, 0))), // bodies parting the grass
   s2Noise: u(null), s2Wear: u(null), s2Water: u(null),
 };
@@ -205,13 +206,30 @@ export function patchChunks(soft = 12) {
 		S2_SUN_HOOK
 		#endif
 		#endif
+		#ifdef S2_RIG_SUN
+		S2_RIG_SUN
+		#endif
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 	}
 	#pragma unroll_loop_end
 #endif
+#ifdef S2_RIG_HOOK
+	S2_RIG_HOOK
+#endif
 
 `;
-  C.lights_fragment_begin = C.lights_fragment_begin.slice(0, a) + block + C.lights_fragment_begin.slice(b);
+  // Hooks for shot lighting on characters (rig.js). They live in the shared chunks so that shaders
+  // which expand those chunks themselves still get them.
+  const hook = n => `#ifdef ${n}\n${n}\n#endif\n`;
+  const lamps = C.lights_fragment_begin.slice(0, a).replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + hook('S2_LIGHT_PRE'))
+    .replace(/RE_Direct\( directLight,/g, m => '\n' + hook('S2_LAMP_HOOK') + m);
+  C.lights_fragment_begin = lamps + block + C.lights_fragment_begin.slice(b);
+  C.lights_fragment_maps = C.lights_fragment_maps.replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', m => `#if defined( RE_IndirectDiffuse )\n${hook('S2_AMB_HOOK')}#endif\n` + m) + `\n#if defined( RE_IndirectSpecular )\n${hook('S2_SPEC_HOOK')}#endif\n`;
+  C.alphatest_fragment = `
+#ifdef S2_ALPHA_HOOK
+S2_ALPHA_HOOK
+#endif
+` + C.alphatest_fragment;
 
   // Practical lights fall off a little more gently up close, so a candle never burns a white hole in the wall beside it.
   C.lights_pars_begin = C.lights_pars_begin.replace('float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );',
