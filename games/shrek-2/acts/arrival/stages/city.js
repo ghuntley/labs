@@ -19,7 +19,7 @@ for (let z = 108; z > -116; z -= 16) for (const s of [-1, 1]) {
 export const GATE_Z = 124;
 
 export default { id: 'city',
-  assets: ['assets/arrival/city.glb'], view: () => import('./city.view.js'),
+  assets: ['assets/arrival/city.glb', 'assets/arrival/kingdom.glb'], view: () => import('./city.view.js'),
   lighting: 'city', ambience: 'city', floor: 0, surface: 'stone', bounds: [-60, -5, -140, 60, 80, 200],
   surfaceAt: (x, z) => (z > 128 && Math.abs(x) > 7 ? 'grass' : 'stone'),
   solids: [block(-22, -55, 20, 14, 130), block(22, -55, 20, 14, 130), block(-22, 75, 20, 14, 90), block(22, 75, 20, 14, 90),

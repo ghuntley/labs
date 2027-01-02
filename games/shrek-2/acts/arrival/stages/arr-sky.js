@@ -30,7 +30,7 @@ export const HOUSES = (() => {
   return out;
 })();
 export default { id: 'arr-sky',
-  assets: ['assets/arrival/arr-sky.glb', 'assets/arrival/city.glb'], view: () => import('./arr-sky.view.js'),
+  assets: ['assets/arrival/arr-sky.glb', 'assets/arrival/kingdom.glb'], view: () => import('./arr-sky.view.js'),
   lighting: 'moonlit', ambience: 'wind', floor: 0, surface: 'stone', bounds: [-250, -10, -600, 250, 200, 150], solids: [],
   marks: { start: [0, 0, -470, Math.PI], stop: [0, 0, -488, Math.PI], air: [0, 45, 0, Math.PI] },
   env: { sun: { dir: [-0.5, 0.6, 0.45], intensity: 2.0 }, sky: { moonDir: [0.25, 0.24, -0.94], moonSize: 6, sun: false, clouds: 0.3 }, ambient: { intensity: 0.42 }, bounce: { color: '#ff9a50', intensity: 0.25 },
