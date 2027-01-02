@@ -444,6 +444,7 @@ class Part:
         P = spline(path, smooth, closed) if smooth else np.asarray(path, float)
         rr = np.asarray(r, float)
         if rr.ndim: rr = np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(rr)), rr)
+        if closed and np.linalg.norm(P[0] - P[-1]) > 1e-9: P = np.vstack([P, P[:1]]); rr = np.r_[rr, rr[:1]] if rr.ndim else rr
         return s.sweep(P, circle(1, s.seg(sides, 3)), closed, caps=caps, scale=np.broadcast_to(rr, (len(P),)).copy(), mat=mat)
 
     def beam(s, a, b, w, h, bev=.004, up=(0, 1, 0), mat=None):

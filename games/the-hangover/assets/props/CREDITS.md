@@ -1,6 +1,6 @@
 # Props assets
 
-Vehicles, lettering and the tiger's coat, rig and motion were made for this game by the scripts in `tests/the-hangover/props/`. Every outside source below is dedicated to the public domain under CC0 1.0.
+Vehicles, items, lettering and the tiger's coat, rig and motion were made for this game by the scripts in `tests/the-hangover/props/`. Every outside source below is dedicated to the public domain under CC0 1.0.
 
 ## Models
 - `tiger.glb`: body rebuilt from [African Lioness](https://mint.gg/free-3d-models/african-lioness), Mint, CC0. Reshaped, given a new jaw, eyes, teeth, fur, skeleton and coat.

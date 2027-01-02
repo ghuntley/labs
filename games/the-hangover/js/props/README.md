@@ -21,12 +21,30 @@ Every entry in `VEHICLES`. The view drives them from the thing's fields:
 - A tiger mounted in a car is fitted onto the back seat automatically, curled up across it or sitting up when mounted facing forward.
 - Sockets: `head`, `mouth` (also `R` and `L`), `back`, `chest`.
 
+## Hand items
+
+`item(id)` returns a Group with its origin at the grip, +Y up and +Z forward, or `null` for an unknown id. Its bounds are right immediately, even before the mesh loads. `userData.grip` says how it is carried and `userData.radius` gives the radius of the held part in metres. The same table is plain data in `itemdata.js`.
+
+| grip | Meaning | Examples |
+| --- | --- | --- |
+| `upright` | Fingers round a vertical body. | cups, bottles, bouquet, radio |
+| `flat` | Pinched near the lower edge, lying in the XY plane with the face toward +Z. | phone, paper, clipboard, book, cards, steak |
+| `point` | Aimed along +Z, top toward +Y. | taser, flashlight, remote, pen, cigar |
+| `swing` | Long handle along +Y, head up. | bat, crowbar |
+| `hang` | Carried by a handle with the body hanging below. | bags, keys, extinguisher |
+| `tray` | Horizontal, resting on the palm. | tray, plate |
+| `palm` | Small thing sitting in the hand. | chips, dice, ringbox |
+| `wear` | Origin at the centre of the head, for the `head` socket. | shades, cap |
+
+To lay a `flat` item on a table, turn it -90° about X. Very small items (ring, tooth, single chip) are modelled a little oversize so they read on screen.
+
 ## Rebuilding
 
 Scripts live in `tests/the-hangover/props/`. They need Blender 5, numpy, scipy, scikit-image and Pillow (`HG_BPY` points at extra Python packages) and `npm i --prefix /tmp/gt @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer`.
 
 ```
-python3 build_detail.py; python3 build_caratlas.py
+python3 build_detail.py; python3 build_caratlas.py; python3 build_atlas.py
+blender -b --python build_items.py
 blender -b --python build_cars.py -- [names]
 blender -b --python tiger.py
 node smoke.mjs --q low
