@@ -416,7 +416,7 @@ ${o.fragmentShader}`, vertexShader: `uniform float uTime;\n${o.vertexShader}` })
   watch(get, fn) { let last; const f = () => { const v = get(); if (v !== last) { fn(v, last); last = v; } }; f(); this.ticks.push(f); }
 
   async finish() {
-    this.out(this.g, this.root, { name: 'act3' });
+    this.out(this.g, this.root, { name: 'act3', casters: this.casters });
     if (this.atlas.items.length) { const t = this.atlas.pack(); this.artMat.map = t; this.artMat.needsUpdate = true; this.ends.push(() => { t.dispose(); this.artMat.dispose(); }); }
     else this.artMat.dispose();
     if (this.decals.length) try { this.R.decals?.(this.decals, { parent: this.root }); } catch (e) { console.warn('act3 decals', e.message); }

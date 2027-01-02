@@ -170,7 +170,7 @@ export function beat(s, which, n = 0, patch) {
   let i = -1, c = 0;
   s.beats.forEach((b, j) => { if (i < 0 && (b.k === which || b.goal?.includes(which)) && c++ === n) i = j; });
   if (i < 0) { console.warn(`act3: ${s.id} has no beat ${which}`); return s; }
-  s.beats[i] = typeof patch === 'function' ? patch(s.beats[i]) : { ...s.beats[i], ...patch };
+  s.beats[i] = { ...s.beats[i], ...(typeof patch === 'function' ? patch(s.beats[i]) : patch) };
   return s;
 }
 // The cut that speaks a group.

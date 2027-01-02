@@ -1,7 +1,6 @@
 // Staging in and around Neptune's Kingdom.
-import { walk, place, face, look, pose, act, show, hide, sfx, fx, all, seq, post, shake, flash, debris, set, ease, shift, hold, music, cam as cam0 } from '../../core/dsl.js';
-import { T } from './tuning.js';
-import { shot, frame, close, mid, wide, low, high, ots, two, restage, beat, cutOf, item, cam, vis, bg, isCam, talk } from './shots.js';
+import { walk, place, pose, act, sfx } from '../../core/dsl.js';
+import { shot, frame, close, mid, two, restage, beat, cutOf, item, cam, isCam } from './shots.js';
 
 export default {
   'neptune/hall': s => restage(s, {

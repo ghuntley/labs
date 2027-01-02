@@ -1,6 +1,6 @@
 // The rooftops at midnight: a course over a city that is rebuilding itself.
 import { rng, clamp, smooth, damp, lerp } from '../../core/util.js';
-import { PI, TAU, H, arc, rrect } from './geo.js';
+import { PI, H, arc, rrect } from './geo.js';
 import { N, S, E, W, glow, wipe, wipeThing, block, undrawn, dressWith, tremor } from './kit.js';
 import { truss, girder, railing, ladder, pipe, valve, gear, cable, bulkhead, windowAt, holed, leaf, rubble, barrel, crate } from './parts.js';
 import { IRON, RUSTY, AMBER, stack, waterTower, bulkheadHut, skylight, vent, goose, plant, duct, parapet, fireEscape, mast, laundry, coop, latticeCol, roofSign } from './roofkit.js';

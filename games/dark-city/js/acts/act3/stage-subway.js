@@ -1,7 +1,6 @@
 // Staging under the city.
-import { walk, place, face, look, pose, act, show, hide, sfx, fx, all, seq, post, shake, flash, shift, hold, music, amb, fadeOut, over } from '../../core/dsl.js';
-import { T } from './tuning.js';
-import { shot, frame, close, mid, wide, low, high, ots, two, restage, beat, cutOf, item, cam, vis, bg, isCam, talk } from './shots.js';
+import { walk, place, pose, act, sfx, fx, shift, hold } from '../../core/dsl.js';
+import { shot, close, mid, ots, two, restage, beat, cutOf, item, cam, bg } from './shots.js';
 
 // Eddie and John by the exhibition poster.
 const onE = (o = {}) => ots('walenski', 'me', { sh: 1, fov: 34, ...o });
