@@ -138,7 +138,7 @@ body.touch .cells button { min-height: 42px; }
 #taps button.on { background: #fff; color: #111; }
 #hud.ctl.tapping #bottom { bottom: calc(var(--sb) + var(--pad)); width: min(560px, calc(100vw - 2 * var(--pad))); }
 
-#choices { position: absolute; right: calc(var(--sr) + var(--pad)); bottom: calc(var(--sb) + var(--pad) + 90px); width: min(400px, 40vw); display: flex; flex-direction: column; gap: 6px; animation: slide .2s ease-out; }
+#choices { position: absolute; right: calc(var(--sr) + var(--pad)); bottom: max(calc(var(--sb) + var(--pad)), var(--under, 0px)); width: min(420px, calc(37vw - var(--pad))); display: flex; flex-direction: column; gap: 6px; animation: slide .2s ease-out; }
 #ask { margin: 0; background: var(--o); color: var(--ink); font-weight: 700; padding: 4px 10px; align-self: flex-start; }
 #ask:empty { display: none; }
 #askbar { height: 5px; background: #333; } #askbar i { display: block; height: 100%; background: var(--o); }
@@ -146,6 +146,8 @@ body.touch .cells button { min-height: 42px; }
 #opts button { background: rgba(10, 10, 10, .85); font-weight: 500; display: flex; align-items: baseline; }
 #opts button:hover, #opts button.sel, #opts button:focus-visible { background: var(--paper); }
 #opts button.sel kbd, #opts button:hover kbd { background: var(--o); }
+#choices.long { gap: 4px; } #choices.long #opts { gap: 4px; } #choices.long #opts button { padding: .4em .7em; font-size: .92em; line-height: 1.2; }
+#card.long h2 { font-size: 1.9em; } #card.stamp.long h2 { font-size: 2.4em; }
 #result { position: absolute; right: calc(var(--sr) + var(--pad)); bottom: calc(var(--sb) + var(--pad)); width: min(420px, calc(100vw - 2 * var(--pad))); background: rgba(10, 10, 10, .92); border-top: 6px solid var(--o); padding: 14px 18px; animation: slide .3s ease-out; pointer-events: auto; }
 #result h2 { font-size: 2.2em; } #result p { margin: .4em 0 .8em; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; } .row button { flex: 1; text-align: center; text-transform: uppercase; }
@@ -162,11 +164,16 @@ body.touch .cells button { min-height: 42px; }
 #pads button { position: absolute; pointer-events: auto; border-radius: 50%; width: 64px; height: 64px; padding: 4px; text-align: center; font-size: 13px; line-height: 1.05; text-transform: uppercase; background: rgba(0, 0, 0, .5); border-color: rgba(255, 255, 255, .5); touch-action: none; }
 #pads [data-act=act] { right: 0; bottom: 0; width: 86px; height: 86px; background: rgba(255, 90, 0, .8); color: #111; border-color: var(--o); font-size: 15px; }
 #pads [data-act=alt] { right: 96px; bottom: 6px; } #pads [data-act=run] { right: 14px; bottom: 98px; }
+#pads button.long { font-size: 12px; line-height: 1; text-transform: none; } #pads [data-act=act].long { font-size: 13px; }
 #pads button.on { background: #fff; color: #111; }
 body.touch #keys { display: none; }
 #hud.ctl #bottom { bottom: calc(var(--sb) + 180px); }
 @media (max-aspect-ratio: 1/1) { #hud.ctl:not(.tapping) #sub { font-size: 1em; padding: 4px 10px; } #hud.ctl #card:not(.stamp) { display: none; } }
-@media (min-aspect-ratio: 1/1) { #hud.ctl #bottom { bottom: calc(var(--sb) + var(--pad)); width: min(560px, calc(100vw - 400px)); } }
+@media (min-aspect-ratio: 1/1) {
+  #hud.ctl #bottom { bottom: calc(var(--sb) + var(--pad)); width: min(560px, calc(100vw - 400px)); }
+  #hud.grid#hud #bottom { left: calc(var(--sl) + var(--pad)); transform: none; width: calc(100vw - min(360px, 34vw) - 3 * var(--pad) - var(--sl) - var(--sr)); }
+  #hud.grid #dock { position: absolute; left: calc(100% + var(--pad)); bottom: 0; width: min(360px, 34vw); }
+}
 
 #loading, #error { position: absolute; inset: 0; background: var(--ink); display: flex; align-items: flex-end; padding: calc(var(--pad) * 2) calc(var(--pad) * 2) calc(var(--sb) + var(--pad) * 3); transition: opacity .3s; z-index: 5; }
 #loading.done { opacity: 0; pointer-events: none; }
@@ -184,10 +191,20 @@ body.touch #keys { display: none; }
   #title nav { display: grid; grid-template-columns: 1fr 1fr; } #title nav #play, #title nav #select { grid-column: span 2; } #title nav button { font-size: .9em; padding: .4em .7em; } #title nav #play { font-size: 1.25em; }
   #title h1 { font-size: clamp(54px, 17vw, 96px); text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
   .poster { margin: auto auto 0; }
-  #choices { left: calc(var(--sl) + var(--pad)); width: auto; bottom: calc(var(--sb) + var(--pad) + 120px); }
-  #card { bottom: auto; top: calc(var(--st) + 26vh); }
+  #choices { left: calc(var(--sl) + var(--pad)); width: auto; }
+  #card { bottom: auto; top: calc(var(--st) + 20vh); max-width: 80vw; } #card h2, #card.long h2 { font-size: 1.8em; } #card.stamp h2 { font-size: 2.6em; } #card.stamp.long h2 { font-size: 2.1em; }
+  #buttons button { padding: .3em .6em; } #aidbtn { max-width: 76px; line-height: 1.05; }
+  #score { font-size: 1.4em; padding: 2px 8px; gap: 6px; white-space: nowrap; } #score small { max-width: 44px; white-space: normal; text-align: center; line-height: 1.1; }
+  #pads { height: 110px; } #pads [data-act=run] { right: 84px; bottom: 78px; width: 56px; height: 56px; }
+  #hud.ctl #bottom { bottom: calc(var(--sb) + 164px); }
+  #hud.ctl #prompt { padding: 3px 10px; } #hud.ctl #widget { padding: 5px 10px; } #hud.ctl #bottom, #hud.ctl #dock { gap: 4px; }
   .side { justify-content: flex-end; background: rgba(10, 10, 10, .85); } .side > * { max-width: none; }
-  #tl { width: 58vw; }
+  #tl { width: calc(100vw - 150px); max-width: 340px; } #tr { max-width: 130px; } #tr:has(#skipbtn:not([hidden])) { max-width: none; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  #hud.ctl #sub { font-size: .95em; line-height: 1.2; } #hud.ctl #bottom { bottom: calc(var(--sb) + 150px); }
+  #pads { bottom: calc(var(--sb) + 12px); } #pads [data-act=run] { right: 96px; bottom: 76px; width: 52px; height: 52px; } #stick { top: calc(100% - var(--sb) - 80px); }
+  #opts button { padding: .35em .7em; font-size: .92em; line-height: 1.2; } #choices, #opts { gap: 4px; } #choices.long #opts button { font-size: .86em; padding: .3em .6em; }
 }
 @media (max-height: 500px) {
   :root { --fs: calc(14px * var(--ts)); }
@@ -195,11 +212,11 @@ body.touch #keys { display: none; }
   .poster { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; align-content: start; }
   #title h1 { font-size: 64px; } #title nav { grid-column: 2; grid-row: 1 / span 5; } .tag { margin-bottom: .4em; }
   .side { justify-content: flex-start; } .side h2 { font-size: 1.8em; } .side nav { display: grid; grid-template-columns: 1fr 1fr; max-width: 520px; }
-  #card { bottom: auto; top: 34%; } #card h2, #card.stamp h2 { font-size: 1.8em; }
+  #card { bottom: auto; top: 32%; max-width: min(320px, 35vw); } #card h2, #card.stamp h2, #card.long h2, #card.stamp.long h2 { font-size: 1.7em; }
   #choices { bottom: calc(var(--sb) + var(--pad)); width: min(340px, 36vw); gap: 4px; } #opts { gap: 4px; } #opts button { padding: .3em .7em; }
   #hud.choosing #bottom { left: calc(var(--sl) + var(--pad)); transform: none; width: 56vw; }
-  #hud.tapping#hud #bottom, #hud.grid#hud #bottom { left: calc(var(--sl) + var(--pad)); transform: none; width: calc(100vw - min(300px, 34vw) - 3 * var(--pad) - var(--sl) - var(--sr)); }
-  #hud.tapping #dock, #hud.grid #dock { position: absolute; left: calc(100% + var(--pad)); bottom: 0; width: min(300px, 34vw); }
+  #hud.tapping#hud #bottom, #hud.grid#hud#hud #bottom { left: calc(var(--sl) + var(--pad)); transform: none; width: calc(100vw - min(300px, 34vw) - 3 * var(--pad) - var(--sl) - var(--sr)); }
+  #hud.tapping #dock, #hud.grid#hud #dock { position: absolute; left: calc(100% + var(--pad)); bottom: 0; width: min(300px, 34vw); }
   #hud.tapping #taps button { height: 50px; min-width: 44px; } #taps { gap: 4px; } #hud.tapping #taps { flex-wrap: wrap; }
   .cells button, body.touch .cells button { min-height: 40px; padding: 0; }
   #tl { width: min(300px, 36vw); } #toasts div:nth-last-child(n+2) { display: none; } #stats { font-size: 1.2em; margin-top: 0; } .meter { margin-top: 3px; }

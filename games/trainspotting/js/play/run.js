@@ -1,5 +1,5 @@
 // Running: the chase and the dash.
-import { Play, Route, routeTo, P, clamp, damp, dampAngle, lerp, dist2, EXTRAS, ring, freeAll, isRef } from './base.js';
+import { Play, Route, routeTo, P, clamp, damp, dampAngle, lerp, dist2, EXTRAS, ring, halo, freeAll, isRef } from './base.js';
 
 // model: [half width, half depth, can be vaulted]
 const HURDLES = { g_crates: [1.2, 0.3, 1], g_barrier: [1.1, 0.25, 1], g_bins: [1.25, 0.35, 1], g_bench: [0.9, 0.3, 1] };
@@ -196,8 +196,16 @@ export class Chase extends Play {
     return { x: clamp((best - this.off) * 3, -1, 1), act: !!hurdle && this.air <= 0, altHeld: this.stam > 0.5 || (this.sprinting && this.stam > 0.1) ? (this.sprinting = true) : (this.sprinting = false) };
   }
   draw(kit) {
-    const marks = this.loot.map(l => ({ l, m: ring(kit, 0.35, [2, 1.1, 0.3], 0.06, 0.6) }));
-    return { update: () => { for (const { l, m } of marks) { m.visible = !l.done && l.s - this.s < 50; if (m.visible) m.position.set(l.p.x, this.g.w.height(l.p.x, l.p.z) + 0.04, l.p.z); } }, dispose: () => freeAll(kit) };
+    const marks = []; // a pool, since a run may be laid out again
+    return { update: () => {
+      let n = 0;
+      for (const l of this.loot) {
+        if (l.done || l.s - this.s > 50) continue;
+        const o = marks[n++] ||= { m: ring(kit, 0.4, [2, 1.1, 0.3], 0.07, 0.7), h: halo(kit, [0.9, 0.5, 0.12], 0.9) };
+        o.m.visible = o.h.visible = true; o.m.position.set(l.p.x, this.g.w.height(l.p.x, l.p.z) + 0.04, l.p.z); o.h.position.set(l.p.x, l.p.y + 0.1, l.p.z);
+      }
+      for (; n < marks.length; n++) marks[n].m.visible = marks[n].h.visible = false;
+    }, dispose: () => freeAll(kit) };
   }
 }
 

@@ -21,7 +21,7 @@ export class Hud {
   toast(text, kind = '') { const t = el('div', kind, text); $('toasts').append(t); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => t.remove(), T.toastSec * 1000); }
   card(c) {
     if (!c) { this.vis('card', false); this.cardT = 0; return; }
-    const e = $('card'); e.children[0].textContent = c.title; e.children[1].textContent = c.sub || ''; e.classList.toggle('stamp', !!c.stamp);
+    const e = $('card'); e.children[0].textContent = c.title; e.children[1].textContent = c.sub || ''; e.classList.toggle('stamp', !!c.stamp); e.classList.toggle('long', String(c.title).length > 14);
     e.hidden = true; void e.offsetWidth; e.hidden = false; this.cardT = c.stamp ? 60 : c.sec || T.cardSec;
   }
   hint(t, sec = 6) { if (!this.prefs.hints) return; this.text('hint', t); this.hintT = sec; }
@@ -33,6 +33,8 @@ export class Hud {
     $('ask').textContent = c.q || ''; this.vis('askbar', c.limit > 0);
     const box = $('opts'); box.textContent = '';
     c.list.forEach((o, i) => { const b = el('button'); b.type = 'button'; if (this.input.device === 'keys') b.append(el('kbd', '', String(i + 1))); b.append(el('span', '', o.text)); b.onclick = () => pick(i); box.append(b); });
+    const size = c.list.reduce((n, o) => n + o.text.length + 30, (c.q || '').length);
+    $('choices').classList.toggle('long', size > 200 || c.list.length > 3);
     this.mark();
   }
   mark() { [...$('opts').children].forEach((b, i) => b.classList.toggle('sel', i === this.sel && this.input.device !== 'touch')); }
@@ -60,11 +62,11 @@ export class Hud {
     // subtitles
     const s = d.talk || d.voice, loud = !!d.sc.loud && s && !s.line.vo;
     const show = s && (this.prefs.subs || !voiced || loud);
-    this.vis('sub', show);
+    this.vis('sub', show); 
     if (show) {
       if (this.line !== s.line) {
         this.line = s.line; this.pg = -1; const e = $('sub');
-        this.pages = pages(s.line.text, innerWidth < 600 ? 90 : 130);
+        this.pages = pages(s.line.text, innerWidth < 600 || innerHeight < 500 ? 90 : 130);
         e.children[0].textContent = s.line.vo && s.line.who === 'renton' ? '' : s.line.as || nameOf(s.line.who); e.children[0].style.color = colorOf(s.line.who);
         e.classList.toggle('vo', s.line.vo); e.classList.toggle('loud', loud);
       }
@@ -74,7 +76,8 @@ export class Hud {
     if (d.choice !== this.choice && !d.choice) this.choose(null);
     if (d.choice?.limit) $('askbar').firstChild.style.width = `${Math.max(0, 100 - d.choice.t / d.choice.limit * 100)}%`;
 
-    const f = d.walking && d.focus ? d.focus.label : d.game && !d.talk && !d.choice ? d.game.prompt : '';
+    let f = d.walking && d.focus ? d.focus.label : d.game && !d.talk && !d.choice ? d.game.prompt : '';
+    if (f && this.input.device === 'touch' && d.game && controls?.act && f.toLowerCase() === String(controls.act).toLowerCase()) f = '';
     this.vis('prompt', !!f);
     if (f) { const k = this.input.device === 'touch' ? '' : this.input.label('act'); if (this.c.p !== k + f) { this.c.p = k + f; $('prompt').children[0].textContent = k; $('prompt').children[1].textContent = f; } }
 
@@ -86,6 +89,7 @@ export class Hud {
       }
     }
     this.widget(d.talk ? null : d.widget); this.taps(d.talk ? null : d.widget, controls);
+    if (d.choice) { const b = $('bottom'), lift = b.offsetHeight ? Math.round(innerHeight - b.offsetTop + 8) : 0; if (lift !== this.under) { this.under = lift; $('choices').style.setProperty('--under', lift + 'px'); } }
     // titles sit above whatever is stacked along the bottom
     if (this.cardT > 0) { const b = $('bottom'), lift = b.offsetHeight ? Math.round(innerHeight - b.offsetTop + 10) : 0; if (lift !== this.lift) { this.lift = lift; $('card').style.setProperty('--lift', lift + 'px'); } }
 
@@ -101,6 +105,17 @@ export class Hud {
       }
     }
     this.vis('arrow', on);
+  }
+
+  // The on-screen stick and buttons for touch.
+  pads(c, w, inGame) {
+    const t = this.input.device === 'touch'; document.body.classList.toggle('touch', t);
+    const on = t && !!c, tapping = on && !!w && (w.k === 'grid' || w.k === 'keys' || w.k === 'beats' && w.lanes > 1);
+    this.vis('touch', on && !tapping); $('hud').classList.toggle('ctl', on); $('hud').classList.toggle('tapping', tapping);
+    if (!on || tapping) return;
+    $('touch').classList.toggle('nostick', !c.move);
+    const L = { act: c.act, alt: c.alt, run: c.run && inGame ? 'Run' : '' };
+    for (const b of $('pads').children) { const l = L[b.dataset.act] || ''; b.hidden = !l; if (b.firstChild.textContent !== l) { b.firstChild.textContent = l; b.classList.toggle('long', l.length > 10); } }
   }
 
   // On touch, beats and sequences get buttons of their own.

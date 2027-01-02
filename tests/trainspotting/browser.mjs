@@ -35,13 +35,14 @@ const fixture = (p, i = 0, steps = ['talk', 'choose', 'roam', 'game']) => ev(p, 
   const lines = { a: 'spud!manic: Right then, here we go again, down the road and round the corner before anybody notices.\nrenton!wry: After you.', b: 'vo!calm: This is how it starts, every single time, with somebody saying it will only take a minute.' };
   window.F = { log: [] };
   const run = function* (g) {
+    const log = g.rehearsal ? [] : F.log;
     for (const s of steps) {
       const [k, arg] = s.split(':');
       if (k === 'talk') yield g.say('a');
-      if (k === 'choose') F.log.push(yield g.choose('Which way now?', ['Left along the canal and hope for the best', 'Right through the market', { say: 'a.1' }]));
+      if (k === 'choose') log.push(yield g.choose('Which way now?', ['Left along the canal and hope for the best', 'Right through the market', { say: 'a.1' }]));
       if (k === 'roam') { const at = g.w.free(g.near(g.me, 6)); yield g.tasks('Find the thing', [{ at, label: 'Pick it up', take: true, prop: 'g_wallet' }]); }
       if (k === 'free') { if (arg) g.over('b'); yield g.free('Have a wander', () => false); }
-      if (k === 'game') F.log.push(yield g.play(arg || 'hold', { goal: 'Give it a go', n: 3 }));
+      if (k === 'game') log.push(yield g.play(arg || 'hold', { goal: 'Give it a go', n: 3 }));
     }
   };
   const mk = id => scene({ id, title: 'Fixture', place: 'Leith', set: 'park', me: ['renton', 'lawn'], cast: { spud: ['spud', 'lawn@0,2,3.14'] }, run });

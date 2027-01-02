@@ -74,14 +74,8 @@ function syncInput() {
   const g = game, c = controlsOf(g);
   const m = !g || screen !== 'play' ? '' : result ? 'menu' : g.choice ? 'choose' : g.talk ? 'talk' : c ? 'play' : '';
   if (m !== input.mode) { input.mode = m; input.clear(); }
-  const t = input.device === 'touch'; document.body.classList.toggle('touch', t);
   input.mouseActs = !!g?.game && (!c?.move || !!c?.click); input.freeAim = !!c?.aim; input.tapActs = !!g?.game && !c?.move && !c?.look;
-  const on = t && m === 'play', wk = g?.widget, tapping = on && !!wk && (wk.k === 'grid' || wk.k === 'keys' || wk.k === 'beats' && wk.lanes > 1);
-  $('touch').hidden = !on || tapping; $('hud').classList.toggle('ctl', on); $('hud').classList.toggle('tapping', tapping);
-  if (!on || tapping) return;
-  $('touch').classList.toggle('nostick', !c.move);
-  const L = { act: c.act, alt: c.alt, run: c.run && g.game ? 'Run' : '' };
-  for (const b of $('pads').children) { const l = L[b.dataset.act]; b.hidden = !l; if (l && b.firstChild.textContent !== l) b.firstChild.textContent = l; }
+  hud.pads(m === 'play' ? c : null, g?.widget, !!g?.game);
 }
 
 // ---------------------------------------------------------------- menus

@@ -608,7 +608,7 @@ export function rehearse(d, budgetMs = 120) {
   const note = r => { for (const id in r.cast) { const a = r.cast[id]; models.add(a.model); if (a.held) props.add(a.held); } for (const id in r.props) props.add(r.props[id].model); };
   try {
     const r = new Director(d.ch, { load: (s, go) => { if (first) { first = false; go(); } }, on: e => { if (e === 'game' || e === 'use') note(r); } }, { games: d.games, layouts: d.layouts });
-    r.flags = structuredClone(d.flags); r.start(d.si); note(r);
+    r.rehearsal = true; r.flags = structuredClone(d.flags); r.start(d.si); note(r);
     for (let n = 0; n < 4000 && (r.mode === 'play' || r.mode === 'fail'); n++) {
       if (r.mode === 'fail') r.pass();
       r.update(1 / 15, autopilot(r));
