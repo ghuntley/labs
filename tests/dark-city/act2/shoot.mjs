@@ -5,6 +5,7 @@
 //        name                   a shot of the set
 //        x,y,z/x,y,z[/fov]      a free camera
 //        +N                     advance N seconds, then shoot (~N advances without shooting)
+//        *N                     play N seconds with effects running, then shoot
 //        @text                  advance until a line containing text (+ for spaces)
 //        >js                    run js with A, g, S in scope
 //        label=view             names the file
@@ -40,6 +41,7 @@ try {
           const adv = secs => { for (let i = 0; i < secs * 10; i++) { A.skip(0.1); if (i % 3 === 0) { A.stage.time += 0.3; A.stage.syncThings(0.3); for (const hk of A.stage.hooks) hk.update?.(0.3, A.stage.time); } } };
           if (v[0] === '>') { const res = await (new Function('A', 'g', 'S', `return (async () => { ${v.slice(1)} })()`))(A, g, S); return { log: res === undefined ? '' : JSON.stringify(res) }; }
           if (v[0] === '+') { adv(+v.slice(1)); v = '-'; }
+          if (v[0] === '*') { for (let i = 0; i < +v.slice(1) * 15; i++) A.step(1 / 15); v = '-'; }
           if (v[0] === '~') { adv(+v.slice(1)); return { log: '' }; }
           if (v[0] === '@') { const q = v.slice(1).replace(/\+/g, ' '); for (let i = 0; i < 3000 && !g.leaving && !g.line?.l.text.toLowerCase().includes(q.toLowerCase()); i++) { if (g.line && !g.line.over) g.line.t = g.line.dur; const was = A.idle; A.idle = false; A.skip(0.05); A.idle = was; } adv(0.8); v = '-'; }
           if (v === '-') A.cam(null);

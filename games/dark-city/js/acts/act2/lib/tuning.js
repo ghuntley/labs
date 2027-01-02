@@ -13,6 +13,12 @@ export const T = {
   eyeGlow: 0.9,
   // midnight
   churnEverySec: 0.9,
+  seamGlow: 0.22,              // light leaking from under a moving building
+  seamHeightM: 3,
+  seamNearM: 4, seamFarM: 22,  // the glow thins as the camera closes in
+  seamNearK: 0.25,
+  seamLight: 40, seamLightRangeM: 14,
+  seamClearM: 9,               // that light keeps this far from the player
   // the Goodwins' house
   transformSec: 16,             // length of the whole change from poor to rich
   // the works

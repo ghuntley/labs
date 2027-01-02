@@ -20,7 +20,7 @@ export default {
     const look1 = (i, g, x, z, s) => it => ({ ...it, cmds: [place('me', [x - s * 1.0, 0, z + 0.9, s < 0 ? -2.2 : 2.2]), talk(g, { 1: [over1(x, z, s), act('me', 'reach')] }), ...it.cmds.slice(1)] });
     const mixStep = (i, v, a) => r => ({ ...r, ok: [cam(vessel(a, 1.7)), act('me', 'reach'), all(set('vial' + i, 1, 2.2, { ease: 'linear' }), seq(0.9, sfx('pour'), set('mix', v, 1))), fx('pulse', 'mix', 0.4), 'mix' + (i + 1)] });
     return beats(sc, {
-      0: cut({ fade: 1, dur: 0 }, cam(shot([-5.6, 2.0, 20.5], [-6, 1.0, 8], { to: [-5.8, 1.9, 17], dur: 8, fov: 48, ap: 0.3 })), { fade: 0, dur: 1.2 }, 0.5,
+      0: cut({ fade: 1, dur: 0 }, cam(shot([-6.9, 2.3, 20.5], [-5.6, 1.1, 8], { to: [-6.8, 2.2, 17.5], dur: 8, fov: 48, ap: 0.3 })), { fade: 0, dur: 1.2 }, 0.5,
         talk('order', { 1: null, 2: shot([1.5, 4.0, 23], [-1.5, 0.8, 6], { to: [1.0, 3.4, 18], at2: [-0.5, 1.2, 0], dur: 8, fov: 60, ap: 0 }) })),
       1: b => items(b, { 0: look1(0, 'albums', -3.1, 17, -1), 1: look1(1, 'letters', 3.1, 11.5, 1), 2: look1(2, 'wallets', -3.1, 6, -1) }),
       3: cut(place('me', 'bench'), place('guard', [2.6, 0, BZ + 3.6, -2.4]), pose('me', 'work'),

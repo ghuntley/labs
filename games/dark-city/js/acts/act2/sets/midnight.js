@@ -388,18 +388,29 @@ function avenueM(S, A) {
 function upheaval(S) {
   if (!S.lv) return;
   const g = S.g, c = g.city, near = c.list.filter(b => b.solid && Math.abs(b.x) < 40 && b.z < 110);
-  const seam = S.tex(64, 64, (x, w, h) => fill(x, grad(x, 0, 0, 0, h, 'rgba(255,255,255,0)', 'rgba(255,255,255,.25)', 'rgba(255,255,255,1)'), 0, 0, w, h), { linear: true });
+  const seam = S.tex(128, 64, (x, w, h, r) => {
+    for (let i = 0; i < w; i += 2) { const k = 0.35 + 0.65 * Math.abs(Math.sin(i * 0.11) * Math.sin(i * 0.037 + 1)) * (0.7 + r() * 0.3); fill(x, grad(x, 0, h * (1 - k), 0, h, 'rgba(255,255,255,0)', 'rgba(255,255,255,0)', `rgba(255,255,255,${0.12 * k})`, `rgba(255,255,255,${k})`), i, 0, 2, h); }
+  }, { linear: true });
   const pool = [];
   for (let i = 0; i < S.tier(0, 3, 6); i++) {
-    const m = S.glowMat(0xffa850, 0, { map: seam, add: true, side: THREE.DoubleSide });
+    const m = S.glowMat(0xffa850, 0, { map: seam, add: true });
     const me = S.mesh(new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, 1, 4, 1, true).rotateY(PI / 4).translate(0, 0.5, 0), m); me.visible = false; me.renderOrder = 3;
     pool.push({ me, m, b: null, k: 0 });
   }
-  const glowL = S.light(0, -20, 0, { color: 0xffa050, intensity: 300, range: 30, dynamic: true, bounce: false }); glowL.k(0);
-  let acc = 0, lk = 0;
+  const glowL = S.light(0, -20, 0, { color: 0xffa050, intensity: T.seamLight, range: T.seamLightRangeM, dynamic: true, bounce: false, haze: 0.2 }); glowL.k(0);
+  // The nearest point of a building's foot to (x, z), pushed `out` metres clear of the wall.
+  const foot = (b, x, z, out = 0, slide = 0) => {
+    const [lx, lz] = b.local(x, z), hw = b.w / 2, hd = b.d / 2;
+    let px = clamp(lx, -hw, hw), pz = clamp(lz, -hd, hd);
+    const d = Math.hypot(lx - px, lz - pz);
+    if (Math.abs(lx) - hw > Math.abs(lz) - hd) { px = (Math.sign(lx) || 1) * (hw + out); pz = clamp(pz + slide, -hd, hd); }
+    else { pz = (Math.sign(lz) || 1) * (hd + out); px = clamp(px + slide, -hw, hw); }
+    const [wx, wz] = b.world(px, pz); return [wx, wz, d];
+  };
+  let acc = 0, lk = 0, lit = null;
   S.on((dt, t) => {
     if (!dt) return;
-    const cam = S.R.camera.position; let best = null, bk = 0;
+    const cam = S.R.camera.position, me = g.me?.p || [cam.x, cam.y, cam.z]; let best = null, bk = 0;
     for (const b of near) {
       const mv = Math.max(b.moving, b.strain * 0.6);
       if (mv < 0.15 || b.h < 0.5) continue;
@@ -410,13 +421,26 @@ function upheaval(S) {
     for (const s of pool) {
       if (!s.b) continue;
       const b = s.b, mv = Math.max(b.moving, b.strain * 0.6);
-      s.k = damp(s.k, mv > 0.1 ? mv : 0, 3, dt);
+      s.k = damp(s.k, mv > 0.1 ? Math.min(1, mv) : 0, 3, dt);
       if (s.k < 0.02 && mv < 0.1) { s.b = null; s.me.visible = false; continue; }
-      s.me.visible = true; s.me.position.set(b.x, b.y, b.z); s.me.rotation.y = b.yaw; s.me.scale.set(b.w + 0.5, 3 + s.k * 5, b.d + 0.5);
-      const f = s.k * (0.55 + 0.15 * Math.sin(t * 7 + b.i) * S.flashK); s.m.color.setRGB(f, f * 0.55, f * 0.22);
+      // close to the lens the glow thins to a line at the foot of the wall
+      const far = seg(foot(b, cam.x, cam.z)[2], T.seamNearM, T.seamFarM);
+      s.me.visible = true; s.me.position.set(b.x, b.y, b.z); s.me.rotation.y = b.yaw; s.me.scale.set(b.w + 0.5, lerp(0.8, T.seamHeightM, far) * (0.6 + 0.4 * s.k), b.d + 0.5);
+      const f = s.k * T.seamGlow * lerp(T.seamNearK, 1, far) * (0.85 + 0.15 * Math.sin(t * 7 + b.i) * S.flashK); s.m.color.setRGB(f, f * 0.55, f * 0.22);
     }
-    lk = damp(lk, best ? Math.min(1, bk * 1.5) : 0, 3, dt); glowL.k(lk);
-    if (best) { const dx = cam.x - best.x, dz = cam.z - best.z, d = Math.hypot(dx, dz) || 1, e = Math.min(d, Math.max(best.w, best.d) * 0.6); glowL.obj.position.set(best.x + dx / d * e, 2, best.z + dz / d * e); }
+    // The light hugs the wall and slides along it, away from whoever stands near.
+    if (best !== lit && lk < 0.05) lit = best;
+    let want = 0;
+    if (lit) {
+      const [lx, lz] = lit.local(me[0], me[2]), side = (Math.abs(lx) - lit.w / 2 > Math.abs(lz) - lit.d / 2 ? lz : lx) > 0 ? -1 : 1;
+      let [x, z] = foot(lit, me[0], me[2], 1.2);
+      const gap = Math.hypot(x - me[0], z - me[2]);
+      if (gap < T.seamClearM) [x, z] = foot(lit, me[0], me[2], 1.2, side * Math.sqrt(T.seamClearM ** 2 - gap ** 2));
+      const clear = Math.min(Math.hypot(x - me[0], z - me[2]), Math.hypot(x - cam.x, z - cam.z));
+      glowL.obj.position.set(x, lit.y + 0.8, z);
+      if (lit === best) want = Math.min(1, bk * 1.5) * seg(clear, T.seamClearM * 0.5, T.seamClearM);
+    }
+    lk = damp(lk, want, 3, dt); glowL.k(lk);
     acc += dt;
     if (acc > 0.5 && best && S.hi) {
       acc = 0; const b = best, [lx, lz] = b.local(cam.x, cam.z);
