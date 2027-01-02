@@ -1,0 +1,8 @@
+Rorschach and the scramblers
+
+Meshes, motion and most surface structure were generated procedurally for this
+game by the scripts in tests/blindsight/alien/.
+
+Surface detail derived from Poly Haven scans, https://polyhaven.com, CC0 1.0 Universal:
+burned_ground_01, cliff_side, coral_ground_02, dark_rock_02, metasequoia_bark,
+quarry_wall_02, rock_wall_10, seaside_rock
