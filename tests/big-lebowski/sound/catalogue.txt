@@ -1,0 +1,188 @@
+# What each recorded sound should be. effects.py searches Freesound's CC0 recordings and picks by ear.
+# name | searches (; separated) | seconds | level dB | AudioSet labels that fit | flags
+# flags: n=K variants, v vocal (speech allowed), m musical, c cut from the start of the loudest event,
+#        s slow attack (keep the lead-in), x=word reject titles containing it, t=word title must match one of these
+
+[sfx]
+whoosh | whoosh swish; swoosh fast | 0.7 | -24 | Whoosh, swoosh, swish | n=2 s
+scrub | scrubbing; scrub brush scrubbing | 0.45 | -27 | Rub; Toothbrush; Sanding; Scrape; Scratch | n=2 t=scrub
+step | single footstep wood floor; footstep indoor | 0.35 | -30 | Walk, footsteps | n=4 t=step,foot
+stepOut | single footstep concrete; footstep pavement | 0.35 | -30 | Walk, footsteps | n=4 t=step,foot
+take | pick up object; grab object foley | 0.4 | -26 | Thunk; Tap; Rustle |
+
+bowlrelease | bowling ball drop; bowling ball release; heavy ball thud wood | 0.6 | -20 | Thump, thud; Thunk; Basketball bounce | n=2
+pin | single bowling pin knock | 0.8 | -21 | Wood; Knock |
+pins | bowling pins; bowling pins hit; bowling spare | 1.8 | -17 | Smash, crash; Clatter; Breaking; Wood; Thunk; Chop | n=3 t=bowl,pin x=singing,tibet
+strike | bowling strike | 2.6 | -14 | Smash, crash; Clatter; Breaking; Wood; Explosion | n=3 t=bowling,strike x=singing,tibet,match,lightning,bowl_sing
+gutter | bowling gutter; gutter ball; bowling ball gutter | 1.8 | -20 | Roll; Rumble; Thunk; Thump, thud | t=gutter,bowling
+ballreturn | bowling ball return; bowling return | 2.5 | -21 | Mechanisms; Roll; Thunk; Clatter | s t=bowling,return
+sweep | bowling pinsetter; pinsetter; bowling machine | 2.8 | -23 | Mechanisms; Gears; Clatter; Whir | s t=bowling,pin,sweep,setter
+buzzer | buzzer wrong answer; game buzzer | 0.9 | -22 | Buzzer |
+
+knock | knock on door three; knocking door | 1.3 | -19 | Knock; Door | n=2
+door | wooden door open and close; door opening | 1.6 | -21 | Door; Cupboard open or close | n=2 t=door x=metal,car,force
+slam | door slam | 1.3 | -16 | Slam; Door |
+doorbell | doorbell ding dong | 2.4 | -20 | Doorbell; Ding-dong |
+phone | old telephone ring; rotary phone ringing | 2.6 | -21 | Telephone bell ringing; Telephone |
+# cellphone is synthesised
+beeper | pager beep; beeper | 1.2 | -23 | Beep, bleep |
+beep | answering machine beep | 0.6 | -23 | Beep, bleep; Sine wave |
+hangup | hang up phone; telephone hang up receiver | 0.6 | -22 | Telephone; Clicking; Thunk | t=hang,phone,receiver x=intercom
+dial | touch tone dialing; phone dialing | 1.8 | -24 | Telephone dialing, DTMF |
+switch | light switch | 0.3 | -24 | Clicking |
+click | mechanical click; switch click | 0.25 | -25 | Clicking | n=2 x=menu,videogame
+register | cash register | 1.6 | -20 | Cash register; Coin (dropping) |
+typewriter | typewriter typing | 1.6 | -23 | Typewriter |
+camera | camera shutter | 0.6 | -21 | Camera; Single-lens reflex camera |
+
+paper | paper rustle; paper handling | 0.8 | -25 | Crumpling, crinkling; Rustle | n=2
+pen | pen writing; pencil scribble | 1.0 | -27 | Writing; Scratch |
+zipper | zipper | 0.8 | -24 | Zipper (clothing) |
+cloth | cloth rustle; clothing movement foley | 0.7 | -27 | Rustle; Flap | n=2
+glass | glass set down table; put glass on table | 0.5 | -23 | Glass; Chink, clink | n=2
+clink | glasses clink toast; cheers glasses | 0.9 | -21 | Chink, clink; Glass | n=2
+ice | ice cubes glass; ice in glass; ice cubes | 1.0 | -23 | Chink, clink; Glass; Stir | t=ice
+pour | pouring into glass; pour water glass | 1.6 | -24 | Pour; Fill (with liquid); Liquid | t=glass,drink,pour x=pot,kettle
+gulp | gulp swallow; drinking gulp | 0.7 | -23 | Liquid; Gurgling |
+sip | sip drink; slurp | 0.7 | -25 | Liquid; Gurgling |
+cork | cork pop; bottle cork | 0.5 | -20 | Burst, pop; Plop |
+can | soda can open | 0.9 | -22 | Burst, pop; Sizzle; Spray |
+
+thud | body fall; heavy thud | 0.8 | -17 | Thump, thud; Thunk | n=3 x=moan,voice,grunt,scream
+punch | punch impact; punch sound effect | 0.5 | -17 | Whack, thwack; Slap, smack; Thump, thud | n=3 t=punch x=kamen
+slap | face slap; slap | 0.45 | -18 | Slap, smack | n=2 t=slap x=paper
+bump | bump into furniture; wood bump | 0.6 | -20 | Thump, thud; Thunk; Wood | n=2
+crash | car crash; crash impact debris | 2.4 | -15 | Smash, crash; Breaking |
+smash | glass shatter; glass smash | 1.8 | -17 | Shatter; Glass | n=2
+crunch | metal impact crunch; car crash metal crunch; metal crush | 1.0 | -18 | Crunch; Crushing; Smash, crash | n=2 t=metal,crash,car,crunch x=paper,grass
+clank | metal clank | 0.8 | -20 | Clang; Dishes, pots, and pans | n=2
+clang | metal pipe hit; crowbar; heavy metal clang | 1.4 | -18 | Clang; Bell | n=2 x=spoon,lid
+boom | explosion boom; cinematic boom | 3.0 | -15 | Boom; Explosion |
+splash | water splash | 1.0 | -20 | Splash, splatter | n=2
+splashbig | big splash water; cannonball splash | 2.4 | -16 | Splash, splatter |
+flush | toilet flush | 4.0 | -21 | Toilet flush | s
+bubbles | bubbles water | 1.4 | -24 | Gurgling; Liquid |
+drip | water drip single; single drop water | 0.5 | -25 | Drip; Plop |
+sizzle | sizzle frying | 1.6 | -24 | Sizzle; Frying (food) |
+match | match strike | 1.2 | -23 | Fire; Crackle; Scratch |
+snip | scissors snip; scissors cut | 0.6 | -22 | Scissors | n=2
+
+horn | car horn honk | 1.0 | -19 | Vehicle horn, car horn, honking | n=2
+brake | car brakes squeal; tire screech | 1.5 | -20 | Tire squeal; Skidding |
+engine | car engine rev | 2.0 | -19 | Accelerating, revving, vroom; Engine | s
+ignition | car engine start | 3.0 | -20 | Engine starting |
+sputter | engine sputter; car engine fail start | 2.2 | -20 | Engine starting; Engine knocking; Engine | s
+cardoor | car door close | 0.8 | -19 | Slam; Door; Car | n=2
+siren | police siren short; siren whoop | 2.5 | -22 | Police car (siren); Siren | s
+passby | car pass by | 3.5 | -21 | Car passing by | s n=2
+
+bark | small dog bark; dog yapping | 1.2 | -20 | Bark; Yip; Dog | n=2
+squeal | ferret squeal; animal squeak; guinea pig squeal | 0.9 | -21 | Squeal; Rodents, rats, mice; Animal | n=2
+gasp | man gasp; gasp | 0.7 | -22 | Gasp | v n=2
+cheer | small crowd cheer; crowd cheering | 2.6 | -20 | Cheering; Crowd; Whoop | v s
+groan | man groan; groan | 1.2 | -22 | Groan; Wail, moan | v
+applause | applause small audience | 3.2 | -21 | Applause; Clapping | v s
+laugh | man laugh; laughter | 1.8 | -22 | Laughter; Belly laugh; Chuckle, chortle | v n=2 x=baby,evil,witch
+murmur | crowd murmur; audience reaction murmur | 2.5 | -25 | Hubbub, speech noise, speech babble; Chatter; Crowd | v s t=crowd,audience,walla
+
+sting | dramatic sting; suspense hit | 3.0 | -19 | Orchestra; Scary music; Boom | m
+reveal | reveal sting; magical reveal | 2.8 | -21 | Chime; Harp; Orchestra; Glockenspiel | m s
+dream | dream harp glissando; dreamy transition | 3.0 | -22 | Harp; Chime; Wind chime | m s
+sparkle | magic sparkle; chime sparkle | 1.6 | -23 | Chime; Glockenspiel; Wind chime; Jingle, tinkle | m
+boing | cartoon boing; spring boing | 1.0 | -21 | Boing | m
+wahwah | sad trombone; wah wah wah fail | 3.2 | -20 | Trombone; Brass instrument; Funny music | m
+rimshot | ba dum tss; rimshot joke | 1.8 | -19 | Rimshot; Cymbal; Drum kit | m
+heartbeat | heartbeat | 1.0 | -19 | Heart sounds, heartbeat |
+gong | gong hit | 4.0 | -19 | Gong | m
+cock | gun cock; pistol cock | 0.6 | -21 | Clicking; Mechanisms |
+bang | loud bang; bang impact | 1.4 | -16 | Bang; Explosion |
+fire | fire whoosh ignite; flame burst | 2.2 | -19 | Fire; Crackle | s
+thunder | thunder clap | 4.5 | -18 | Thunder; Thunderstorm |
+creak | door creak; wood creak | 1.4 | -23 | Creak; Squeak | n=2
+rattle | door handle rattle; rattling locked door | 1.0 | -22 | Rattle; Clatter; Door | t=rattl,handle,knob,lock
+hammer | hammer nail | 1.2 | -20 | Hammer |
+
+keys | keys jingle | 0.9 | -23 | Keys jangling |
+cash | counting bills; paper money; banknotes | 1.0 | -23 | Rustle; Shuffling cards; Flap | t=money,bill,cash,note,count
+whack | baseball bat hit; whack | 0.6 | -17 | Whack, thwack; Chop | n=2
+bonk | cartoon bonk; bonk head | 0.7 | -19 | Wood block; Thunk; Boing |
+splat | splat; wet splat | 0.8 | -19 | Squish; Splash, splatter |
+gurgle | gurgle; drain gurgle | 1.6 | -23 | Gurgling |
+cough | man cough | 1.0 | -22 | Cough | v
+sneeze | sneeze | 1.3 | -21 | Sneeze | v
+whistle | whistle attention; human whistle | 1.2 | -22 | Whistling; Whistle | v
+scream | male scream; man yelling scream | 1.6 | -20 | Screaming; Yell | v x=child,kid,baby,wound,pain,death
+boo | crowd boo; booing | 2.4 | -21 | Crowd | v s
+ooh | crowd ooh; crowd gasp; audience ooh | 2.0 | -21 | Crowd; Gasp | v s t=ooh,ooo,gasp,wow,ohh
+
+tape | cassette insert; cassette player button; tape deck | 1.2 | -22 | Mechanisms; Clicking | t=tape,cassette x=fight
+scratch | record scratch | 1.0 | -20 | Scratching (performance technique); Scratch | m
+chime | chime single; bell chime | 2.2 | -22 | Chime; Bell; Ding | m
+bell | desk bell; service bell | 1.4 | -21 | Bell; Ding; Bicycle bell | m
+skid | tire skid; car skid | 1.8 | -19 | Skidding; Tire squeal |
+fireworks | fireworks | 3.5 | -19 | Fireworks; Firecracker |
+chopper | helicopter flyby | 4.5 | -20 | Helicopter | s
+lighter | lighter flick | 0.8 | -23 | Clicking; Fire |
+fizz | fizz; soda fizzing; carbonated | 1.6 | -25 | Sizzle; Liquid | s t=fizz,soda,carbon
+crinkle | plastic wrapper crinkle; plastic bag crinkle | 1.0 | -24 | Crumpling, crinkling; Rustle | t=crinkl,crumpl,wrapper,plastic x=thud,bin
+rip | paper rip; tearing paper | 0.9 | -22 | Tearing |
+gunshot | gunshot single | 1.6 | -16 | Gunshot, gunfire |
+burstfire | machine gun burst | 1.6 | -17 | Machine gun; Gunshot, gunfire |
+dun | dramatic orchestral hit; orchestra hit; suspense sting | 3.2 | -18 | Orchestra; Brass instrument; Scary music; Timpani | m t=orch,hit,sting,dramatic,dun
+tada | tada fanfare; ta da | 2.4 | -19 | Trumpet; Brass instrument; Jingle (music) | m
+munch | eating chips crunch; chewing crunchy | 1.2 | -23 | Chewing, mastication; Biting; Crunch |
+yawn | yawn man | 2.0 | -23 | Sigh; Breathing | v s
+
+[amb]
+room | living room tone; room tone apartment | 16 | -40 | Inside, small room; Silence; Air conditioning |
+hall | large hall room tone; empty hall ambience | 16 | -36 | Inside, large room or hall; Reverberation |
+alley | bowling alley ambience; bowling alley | 24 | -27 | Inside, public space; Smash, crash; Crowd; Hubbub, speech noise, speech babble | v t=bowling,bowl
+bar | bar ambience; pub ambience crowd | 22 | -29 | Hubbub, speech noise, speech babble; Chatter; Inside, public space | v
+diner | diner ambience; restaurant ambience | 22 | -29 | Hubbub, speech noise, speech babble; Dishes, pots, and pans; Cutlery, silverware | v
+store | supermarket ambience; grocery store ambience | 20 | -31 | Inside, public space; Hubbub, speech noise, speech babble | v
+city | city ambience los angeles; city ambience day | 22 | -29 | Traffic noise, roadway noise; Outside, urban or manmade |
+suburb | suburban ambience birds; suburb daytime ambience | 22 | -32 | Bird; Outside, rural or natural; Chirp, tweet |
+night | night crickets ambience; suburban night ambience | 22 | -33 | Cricket; Insect |
+wind | wind ambience; wind blowing | 20 | -29 | Wind; Rustling leaves |
+desert | desert wind; desert ambience | 22 | -31 | Wind; Outside, rural or natural |
+sea | ocean waves beach; beach waves ambience | 24 | -27 | Ocean; Waves, surf |
+pool | water lapping pool; pool water gentle; lapping water | 20 | -32 | Water; Slosh; Splash, splatter; Liquid |
+fire | fireplace crackling; campfire | 18 | -30 | Fire; Crackle |
+car | car interior driving; inside car ambience | 16 | -28 | Car; Vehicle; Engine |
+freeway | highway traffic; freeway ambience | 20 | -28 | Traffic noise, roadway noise |
+party | walla party; cocktail party; party chatter no music | 22 | -28 | Hubbub, speech noise, speech babble; Crowd; Chatter | v x=dj,music,club
+drone | dark ambient drone; low drone | 20 | -31 | Ambient music; Hum; Scary music | m
+void | space ambience drone; ethereal drone | 20 | -33 | Ambient music; New-age music | m
+office | office ambience | 18 | -34 | Inside, small room; Typing; Computer keyboard; Air conditioning | v
+theater | theater audience ambience; audience waiting murmur | 20 | -32 | Crowd; Hubbub, speech noise, speech babble; Inside, large room or hall | v
+gallery | museum ambience; art gallery ambience | 20 | -34 | Inside, large room or hall; Inside, public space | v
+bath | bathtub water movement; bath water splash gentle | 16 | -33 | Bathtub (filling or washing); Drip; Water; Slosh | t=bath,tub
+street | city street traffic ambience; urban street ambience | 22 | -29 | Traffic noise, roadway noise; Outside, urban or manmade; Car; Vehicle | t=street,traffic,city,urban x=footstep
+crowd | crowd ambience outdoor; large crowd | 20 | -28 | Crowd; Hubbub, speech noise, speech babble | v
+club | crowded bar walla; busy bar crowd | 20 | -29 | Crowd; Hubbub, speech noise, speech babble; Chatter | v x=dj,concert
+underwater | underwater ambience | 16 | -29 | Water; Gurgling; Sonar |
+
+[loop]
+engine | car engine loop; engine idle loop | 4 | -22 | Engine; Idling; Medium engine (mid frequency) |
+roll | bowling ball rolling; bowling ball roll | 2.5 | -22 | Roll; Rumble; Skateboard | t=bowling,roll
+pour | pouring water loop; pouring liquid | 3 | -25 | Pour; Fill (with liquid); Water tap, faucet |
+wind | strong wind loop; wind howling | 8 | -25 | Wind |
+scrub | scrubbing; scrubbing carpet | 2.5 | -26 | Rub; Toothbrush; Sanding |
+motor | servo motor; small electric motor whir; power window | 3 | -26 | Whir; Mechanisms; Power windows, electric windows |
+breath | heavy breathing; breathing | 4 | -27 | Breathing; Pant | v
+projector | 16mm projector; film projector running | 4 | -27 | Mechanisms; Sewing machine; Clickety-clack | t=projector x=out
+siren | police siren loop; siren | 6 | -26 | Police car (siren); Siren |
+crowd | crowd cheering loop; crowd noise | 8 | -25 | Crowd; Cheering | v
+static | tv static; radio static | 4 | -30 | Static; White noise |
+hum | electrical hum; fluorescent hum | 4 | -30 | Hum; Mains hum |
+fire | large fire burning; bonfire | 8 | -24 | Fire; Crackle |
+waves | waves crashing | 10 | -25 | Waves, surf; Ocean |
+rain | rain loop; steady rain | 8 | -26 | Rain; Rain on surface |
+whale | whale song; humpback whale | 10 | -25 | Whale vocalization | m
+compressor | air compressor; compressor motor | 4 | -27 | Engine; Mechanisms; Hum; Pump (liquid) |
+chopper | helicopter loop; helicopter hovering | 6 | -24 | Helicopter |
+traffic | traffic loop; passing traffic | 10 | -26 | Traffic noise, roadway noise |
+fan | electric fan; ceiling fan | 4 | -30 | Mechanical fan |
+bubbles | underwater bubbles; bubbling | 5 | -26 | Gurgling; Boiling |
+murmur | crowd murmur; walla | 10 | -28 | Hubbub, speech noise, speech babble; Chatter | v
+bike | motorcycle idle; motorbike engine loop | 4 | -23 | Motorcycle; Engine | t=motor
