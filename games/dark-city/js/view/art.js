@@ -122,6 +122,7 @@ export const PICTURES = {
   ferry: (x, W, H, r) => { x.fillStyle = grad(x, 0, H, '#05070c', '#101828', '#05080c'); x.fillRect(0, 0, W, H); x.fillStyle = '#1a1c22'; x.fillRect(W * 0.2, H * 0.5, W * 0.6, H * 0.12); x.fillRect(W * 0.28, H * 0.4, W * 0.44, H * 0.1); x.fillRect(W * 0.36, H * 0.32, W * 0.28, H * 0.08); x.fillRect(W * 0.48, H * 0.2, W * 0.04, H * 0.12); for (let i = 0; i < 160; i++) { const row = Math.floor(r() * 3), px = W * (0.22 + row * 0.08 + r() * (0.56 - row * 0.16)), py = H * (0.55 - row * 0.09); x.fillStyle = '#ffd890'; x.fillRect(px, py, 5, 7); x.fillStyle = 'rgba(255,200,120,.25)'; x.fillRect(px, H * 0.64 + r() * H * 0.25, 4, 10); } },
   knife: (x, W, H, r) => { x.fillStyle = grad(x, 0, H, '#200', '#600', '#100'); x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(255,220,200,.8)'; x.lineWidth = 10; spiral(x, W / 2, H / 2, H * 0.4, 5, 6, r); x.fillStyle = '#ddd'; x.beginPath(); x.moveTo(W * 0.3, H * 0.8); x.quadraticCurveTo(W * 0.6, H * 0.6, W * 0.75, H * 0.15); x.quadraticCurveTo(W * 0.55, H * 0.5, W * 0.28, H * 0.72); x.fill(); },
   shadowKiss: (x, W, H) => { x.fillStyle = grad(x, 0, H, '#c8a070', '#402818'); x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(255,240,200,.5)'; x.fillRect(W * 0.3, H * 0.1, W * 0.4, H * 0.8); person(x, W * 0.46, H * 1.05, H * 0.85, '#0a0604'); person(x, W * 0.55, H * 1.05, H * 0.78, '#0a0604'); },
+  cardback: (...a) => PICTURES.letter(...a), directory: (...a) => PICTURES.news(...a), slideBook: (...a) => PICTURES.slideBoy(...a), may: (...a) => PICTURES.portrait(...a),
   dark: (x, W, H, r) => { x.fillStyle = '#050608'; x.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) person(x, W * (0.1 + i * 0.1), H * (0.9 + r() * 0.1), H * (0.5 + r() * 0.2), '#000', true); x.globalCompositeOperation = 'destination-over'; x.fillStyle = grad(x, 0, H, '#1a2430', '#4a5a68'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; },
   tank: (x, W, H, r) => { x.fillStyle = grad(x, 0, H, '#2a9aa8', '#0c4a60', '#062430'); x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(180,255,240,.08)'; for (let i = 0; i < 8; i++) { const a = r() * W; x.beginPath(); x.moveTo(a, 0); x.lineTo(a + 40, 0); x.lineTo(a + 120, H); x.lineTo(a + 20, H); x.fill(); } x.fillStyle = '#8a7a58'; x.fillRect(0, H * 0.9, W, H * 0.1); x.strokeStyle = '#2a6a3a'; x.lineWidth = 8; for (let i = 0; i < 12; i++) { const a = r() * W; x.beginPath(); x.moveTo(a, H); x.bezierCurveTo(a + 30, H * 0.8, a - 30, H * 0.7, a + 10, H * (0.4 + r() * 0.3)); x.stroke(); } },
 };
@@ -129,23 +130,28 @@ export const PICTURES = {
 export function pictureCanvas(kind, aspect = 1.5, seed = 1, px = 512) {
   const W = aspect >= 1 ? px : Math.round(px * aspect), H = aspect >= 1 ? Math.round(px / aspect) : px;
   const [c, x] = canvas(Math.max(8, W), Math.max(8, H));
-  (typeof kind === 'function' ? kind : PICTURES[kind] || PICTURES.painting)(x, c.width, c.height, rng(seed));
+  (typeof kind === 'function' ? kind : PICTURES[String(kind).split('#')[0]] || PICTURES.painting)(x, c.width, c.height, rng(seed));
   return c;
 }
 
 // Image files standing in for painted pictures, filled in by story/content.js.
 export const IMAGES = {};
-export function imageFor(kind, seed = 1) {
-  const e = typeof kind === 'string' && IMAGES[kind]; if (!e) return null;
-  const src = e.src || e, list = Array.isArray(src) ? src : [src];
-  return { src: list[Math.abs(Math.floor(seed)) % list.length], over: e.over, fit: e.fit };
+// `kind` may carry a variant as 'kind#2'. An entry is a path, a list of paths chosen by seed, or
+// { src, tall, wide, seen, over, fit } where tall and wide suit the frame and seen is what a vision shows.
+export function imageFor(kind, seed = 1, aspect = 0, vision = false) {
+  if (typeof kind !== 'string') return null;
+  const [name, pick] = kind.split('#'), e = IMAGES[name]; if (!e) return null;
+  const src = (vision && pick === undefined && e.seen) || (aspect && aspect < 1 && e.tall) || (aspect >= 1 && e.wide) || e.src || e.wide || e.tall || e.seen || e, list = Array.isArray(src) ? src : [src];
+  return { src: list[Math.abs(Math.floor(pick !== undefined ? +pick : seed)) % list.length], over: e.over, fit: e.fit };
 }
-// Draws a decoded image to cover the frame.
-export function imageCanvas(img, aspect, seed, px, over) {
+// Draws a decoded image to cover the frame, or whole inside it with fit 'contain'.
+export function imageCanvas(img, aspect, seed, px, over, fit) {
   const W = aspect >= 1 ? px : Math.round(px * aspect), H = aspect >= 1 ? Math.round(px / aspect) : px;
   const [c, x] = canvas(Math.max(8, W), Math.max(8, H));
-  const iw = img.width, ih = img.height, k = Math.max(c.width / iw, c.height / ih);
-  x.drawImage(img, (c.width - iw * k) / 2, (c.height - ih * k) / 2, iw * k, ih * k);
+  const iw = img.width, ih = img.height, k = (fit === 'contain' ? Math.min : Math.max)(c.width / iw, c.height / ih);
+  if (fit === 'contain') { x.fillStyle = '#d8ccb0'; x.fillRect(0, 0, c.width, c.height); }
+  x.imageSmoothingQuality = 'high';
+  if (fit === 'stretch') x.drawImage(img, 0, 0, c.width, c.height); else x.drawImage(img, (c.width - iw * k) / 2, (c.height - ih * k) / 2, iw * k, ih * k);
   over?.(x, c.width, c.height, rng(seed));
   return c;
 }

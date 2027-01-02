@@ -123,7 +123,7 @@ add('goodwin', { look: 'interior', amb: 'room', name: "The Goodwins' house" }, (
     t.prop('tableLong', 0, 0, 0, { y: 0, variant: 'grand' }); t.prop('chandelier', 0, 0, 0, { y: 4.6, s: 1.4 }); t.prop('fireplace', 0, -5.6, 0, { y: 0, variant: 'grand' });
     t.prop('cabinet', -6.6, -2, E, { y: 0, variant: 'grand' }); t.prop('cabinet', 6.6, -2, W, { y: 0, variant: 'grand' }); t.prop('sideboard', 6.6, 2.5, W, { y: 0, variant: 'grand' }); t.prop('rug', 0, 0, 0, { y: 0, s: 2 });
     t.prop('piano', -4.8, 3.5, 0.8, { y: 0 }); for (const x of [-1, 0, 1]) { t.prop('plate', x, -0.3, 0, { y: 0.76 }); t.prop('plate', x, 0.3, 0, { y: 0.76 }); } t.prop('vase', 0, 0, 0, { y: 0.76 });
-    t.picture('painting', -3.5, 2.6, -5.85, 1.6, 1.2); t.picture('portrait', 3.5, 2.6, -5.85, 1.1, 1.4); t.cyl(-1.3, 0.76, 0, 0.03, 0.3, 'brass'); t.cyl(1.3, 0.76, 0, 0.03, 0.3, 'brass');
+    t.picture('painting', -3.5, 2.6, -5.85, 1.6, 1.2); t.picture('portrait', 3.5, 2.6, -5.85, 1.1, 1.4, 0, { seed: 6 }); t.cyl(-1.3, 0.76, 0, 0.03, 0.3, 'brass'); t.cyl(1.3, 0.76, 0, 0.03, 0.3, 'brass');
   });
   k.block(0, 0, 0, 1.4, 0.8, 0.9);
   k.light(0, 2.4, 0, { intensity: 10, range: 8 }); k.thing('glow', { at: [0, 3.4, 0], lamp: true, v: V }, t => { t.light(0, 0, 0, { intensity: 40, range: 16, color: 0xffd8a0 }); });
