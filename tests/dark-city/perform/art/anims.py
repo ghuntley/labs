@@ -1,14 +1,12 @@
 """Every pose, act and gait, as clips in assets/perform/anims.bin.
 python anims.py [names...]"""
 import sys, os, pickle
-sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'cast', 'art'))
 import numpy as np
 from multiprocessing import Pool
 from scipy.spatial.transform import Rotation as Rot
 from scipy.ndimage import gaussian_filter1d
-from common import Pack, OUT, WORK, norm
-OUT = os.path.join(os.path.dirname(OUT), 'perform')
-from rig import TRACKS, PARENT
+from skel import Pack, OUT, WORK, norm
+from skel import TRACKS, PARENT
 from mocap import *
 from poise import *
 
@@ -215,7 +213,7 @@ def _():
     return bake(fn, 8, 6)
 
 
-@clip('stoop')
+@clip('stoop', posed=1)
 def _():
     """Schreber's carriage: rounded, guarded, weight off the bad leg."""
     def fn(p, t, ph):
@@ -977,6 +975,9 @@ full('pry', 2.0, _pry, mood='pain')
 
 # ================================================================== packing
 ALIAS = {'stagger': 'stagger_p'}
+
+import takes  # noqa: E402
+takes.register(sys.modules[__name__])
 
 
 def build(name):

@@ -4,6 +4,7 @@ import { clamp, dist2 } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
 
 const v3 = new THREE.Vector3();
+const AUTO_TALK = /^(talk|talk2|talkAngry|talkSad|talkNervous)$/;
 
 export class Director {
   constructor(R) { this.R = R; this.cheap = (R.q?.level ?? 2) === 0 && !R.speech; this.reset(); }
@@ -61,9 +62,31 @@ export class Director {
   drive(dt, s, { a, g, fig, stage }) {
     if (!a || !g) return;
     this.hear(g);
-    let m = this.mem.get(fig); if (!m) this.mem.set(fig, (m = { look: [0, 0, 0], on: null, hold: 0 }));
+    let m = this.mem.get(fig); if (!m) this.mem.set(fig, (m = { look: [0, 0, 0], on: null, hold: 0, talk: 0 }));
     s.attend = this.cheap ? 0 : this.attention(g, a, s);
+    // the body keeps its own stance while speaking; gestures are laid over it
+    if (s.pose && s.pose !== a.pose) {
+      if (!a.pose && AUTO_TALK.test(s.pose)) s.pose = null;
+      else if (s.pose === 'sitTalk' && a.pose === 'sit') s.pose = 'sit';
+    } else if (a.pose && AUTO_TALK.test(a.pose)) s.pose = null;
+    fig.directed = !this.cheap;
     if (this.cheap) { if (s.heard) s.heard = null; return; }
+    const inTalk = !!(s.line && !s.line.inner) || s.attend > 0.4;
+    m.talk = inTalk ? T.talkHoldSec : Math.max(0, m.talk - dt);
+    s.talking = m.talk > 0 || (!!g.cam?.talk && this.cast.has(a));
+    s.scene = g.line ? g.line : m.key; if (g.line) m.key = g.line;
+    // how closely the camera holds this figure
+    const rig = stage?.rig, cine = s.cine || !!(g.cam?.shot || g.cam?.talk);
+    let fr = 0;
+    if (cine) {
+      fr = s.subject ? 0.7 : 0.4;
+      if (rig?.pos && rig.fov) {
+        const d = Math.hypot(rig.pos[0] - a.p[0], rig.pos[1] - a.p[1] - 1.5, rig.pos[2] - a.p[2]), h = 2 * d * Math.tan((rig.fov * Math.PI) / 360);
+        fr = clamp((T.frameWideM - h) / (T.frameWideM - T.frameCloseM), 0.25, 1);
+        if (!s.subject && h > 3) fr = 0.2;
+      }
+    }
+    s.frame = fr;
 
     // eyes meet the other's real eyes, and stay there through the pause between lines
     const ln = g.line, talking = !!g.cam?.talk;
