@@ -1,0 +1,37 @@
+TempleOS: The Third Temple — credits and licences
+
+An independent fan recreation. Models, garments, foliage, code and sound
+synthesis were made for this game.
+
+TEMPLEOS
+TempleOS by Terry A. Davis (1969-2018), released into the public domain.
+https://github.com/cia-foundation/TempleOS
+Hymns, melodies, the 8x8 font (from FreeDOS), level layouts, Moses Comics
+and the ideas behind every program come from its sources.
+Bible quotations are from the King James Version.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com — CC0 1.0 Universal.
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES AND SKIES
+Poly Haven, https://polyhaven.com — CC0 1.0 Universal.
+aerial_grass_rock, asphalt_02, belfast_sunset_puresky, brown_mud_dry,
+cliff_side, coast_sand_02, cobblestone_floor_04, concrete_floor_02,
+dark_wood, dense_sand, japanese_cedar_planks,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+kloppenheim_06_puresky, large_sandstone_blocks_01, leafy_grass, marble_01,
+medieval_blocks_03, medieval_wood, monastery_stone_floor,
+qwantani_moonrise_puresky, rock_face_03, rough_linen, snow_02,
+table_mountain_2_puresky, wood_floor
+
+ENGINE
+three.js r170, MIT License, https://threejs.org

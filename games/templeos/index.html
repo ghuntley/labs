@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<title>TempleOS: The Third Temple</title>
+<meta name="description" content="Walk through Terry A. Davis's TempleOS rebuilt as a 3D temple: HolyC, the oracle, AfterEgypt, forty games, demos and hymns, with other pilgrims live.">
+<meta name="theme-color" content="#120d08">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=6b29519b">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/catalog.js":"./core/catalog.js?v=a24cb4b1",
+"./core/data/files.js":"./core/data/files.js?v=f2ec800d",
+"./core/data/font.js":"./core/data/font.js?v=5cf1c996",
+"./core/data/hymns.js":"./core/data/hymns.js?v=ee52046f",
+"./core/data/maps.js":"./core/data/maps.js?v=0428d08c",
+"./core/data/words.js":"./core/data/words.js?v=e3e059a3",
+"./core/dc.js":"./core/dc.js?v=eb59ed3e",
+"./core/demos.js":"./core/demos.js?v=b67a1bc7",
+"./core/docs.js":"./core/docs.js?v=3f1f9feb",
+"./core/doldoc.js":"./core/doldoc.js?v=780122fa",
+"./core/games/apps.js":"./core/games/apps.js?v=fa3a20b0",
+"./core/games/arcade.js":"./core/games/arcade.js?v=23182fba",
+"./core/games/board.js":"./core/games/board.js?v=e377586e",
+"./core/games/egypt.js":"./core/games/egypt.js?v=54f74f74",
+"./core/games/physics.js":"./core/games/physics.js?v=b07d0a75",
+"./core/games/race.js":"./core/games/race.js?v=f781e90e",
+"./core/games/roam.js":"./core/games/roam.js?v=c427b720",
+"./core/games/war.js":"./core/games/war.js?v=5764305a",
+"./core/holyc.js":"./core/holyc.js?v=17d27ef8",
+"./core/hub.js":"./core/hub.js?v=be227aeb",
+"./core/music.js":"./core/music.js?v=21742170",
+"./core/oracle.js":"./core/oracle.js?v=63db7212",
+"./core/save.js":"./core/save.js?v=64e531ba",
+"./core/shell.js":"./core/shell.js?v=76ba9a3d",
+"./core/sim.js":"./core/sim.js?v=bbef8ddf",
+"./core/tuning.js":"./core/tuning.js?v=52581a13",
+"./core/util.js":"./core/util.js?v=31c00d94",
+"./js/apps.js":"./js/apps.js?v=e04b949b",
+"./js/audio.js":"./js/audio.js?v=25b5ded3",
+"./js/dom.js":"./js/dom.js?v=13378a31",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=2c9a6059",
+"./js/gfx/env.js":"./js/gfx/env.js?v=5f9e3be6",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=44fd3485",
+"./js/gfx/models.js":"./js/gfx/models.js?v=13e8eba7",
+"./js/gfx/people.js":"./js/gfx/people.js?v=f64ec9f9",
+"./js/gfx/post.js":"./js/gfx/post.js?v=b2d36bb9",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=67aec853",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=cd67f2f7",
+"./js/gfx/skies.js":"./js/gfx/skies.js?v=71471c01",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/view.js":"./js/gfx/view.js?v=357c9ec2",
+"./js/gfx/world.js":"./js/gfx/world.js?v=9a900d12",
+"./js/hud.js":"./js/hud.js?v=4f2106dd",
+"./js/input.js":"./js/input.js?v=a7d6924d",
+"./js/live.js":"./js/live.js?v=94155ebd",
+"./js/main.js":"./js/main.js?v=c4b41939",
+"./js/screen.js":"./js/screen.js?v=a3c638d0",
+"./js/synth.js":"./js/synth.js?v=3ddada0b",
+"./js/trailer.js":"./js/trailer.js?v=9ecb7aa1"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=c4b41939"></script>
+</head>
+<body data-screen="loading">
+<canvas id="scene" aria-label="Game view"></canvas>
+<div id="surface" data-game-controls></div>
+<canvas id="ascii" hidden></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="top">
+    <div id="where"><b id="title-now"></b><span id="seals"></span></div>
+    <div id="stats"></div>
+    <div id="tools">
+      <button id="b-net" type="button" title="Pilgrims here"><i></i><span id="net">Solo</span></button>
+      <button id="b-classic" type="button" title="16-colour mode (C)" aria-label="16-colour mode">▦</button>
+      <button id="b-menu" type="button" title="All programs (Tab)">☰ <span>Programs</span></button>
+      <button id="b-pause" type="button" title="Pause (Esc)" aria-label="Pause">Ⅱ</button>
+    </div>
+  </div>
+  <div id="hp" hidden></div>
+  <div id="prog"><i></i></div>
+  <button id="tour" type="button" hidden></button>
+  <div id="banner" role="status"></div>
+  <div id="card" hidden></div>
+  <div id="hint" hidden></div>
+  <button id="prompt" type="button" hidden></button>
+  <canvas id="mini" width="160" height="160" hidden></canvas>
+  <div id="cross" hidden></div>
+  <div id="simui" hidden></div>
+  <div id="roster" hidden></div>
+</div>
+
+<div id="controls" data-game-controls hidden>
+  <div id="stick"><i></i></div>
+  <div id="acts"><button type="button" data-act="c"></button><button type="button" data-act="b"></button><button type="button" data-act="a"></button></div>
+</div>
+
+<section id="app" hidden>
+  <header><h1 id="app-title"></h1><span id="app-src"></span><button id="app-menu" type="button">☰ Programs</button><button id="app-close" type="button" aria-label="Close">✕</button></header>
+  <div id="app-body"></div>
+</section>
+
+<section id="title" class="screen" hidden>
+  <div class="title-box">
+    <p class="kicker">A playable tribute to Terry A. Davis</p>
+    <h1>Temple<span>OS</span></h1>
+    <p class="sub">The Third Temple</p>
+    <p class="lede">Walk the courts of Solomon's temple, write HolyC, consult the oracle and play the games, demos and hymns of one man's operating system.</p>
+    <nav class="menu">
+      <button id="play" type="button" class="main big">Enter the temple</button>
+      <button id="solo" type="button">Enter alone</button>
+      <button id="browse" type="button">Browse all 50 programs</button>
+      <div class="row"><button id="settings" type="button">Settings</button><button id="help" type="button">How to play</button></div>
+      <span id="host"></span>
+    </nav>
+    <p id="record"></p>
+  </div>
+  <p class="foot">TempleOS is in the public domain. This is an independent fan recreation.</p>
+</section>
+
+<section id="pausemenu" class="screen dimmed" hidden>
+  <div class="panel narrow">
+    <h2 id="p-title">Paused</h2>
+    <p id="p-keys"></p>
+    <nav class="menu">
+      <button id="resume" type="button" class="main">Resume</button>
+      <button id="restart" type="button">Restart</button>
+      <button id="p-menu" type="button">All programs</button>
+      <button id="leave" type="button">Return to the temple</button>
+      <div class="row"><button id="settings2" type="button">Settings</button><button id="help2" type="button">Help</button></div>
+      <button id="quit" type="button">Title screen</button>
+      <span id="host2"></span>
+    </nav>
+  </div>
+</section>
+
+<section id="result" class="screen dimmed" hidden>
+  <div class="panel narrow">
+    <p class="kicker" id="r-kicker"></p>
+    <h2 id="r-title"></h2>
+    <div id="r-stars"></div>
+    <p id="r-why"></p>
+    <div id="r-score"></div>
+    <p id="r-note"></p>
+    <nav class="menu">
+      <button id="r-next" type="button" class="main">Next</button>
+      <button id="r-again" type="button">Play again</button>
+      <button id="r-assist" type="button" hidden>Try with assist</button>
+      <div class="row"><button id="r-home" type="button">Temple</button><button id="r-menu" type="button">Programs</button></div>
+    </nav>
+  </div>
+</section>
+
+<section id="launcher" class="screen dimmed" hidden>
+  <div class="panel wide">
+    <header><h2>Programs</h2><input id="l-find" type="search" placeholder="Search" aria-label="Search programs" autocomplete="off"><button id="l-close" type="button" aria-label="Close">✕</button></header>
+    <div id="l-cats" class="row chips"></div>
+    <div id="l-grid" class="scroll"></div>
+    <footer id="l-info"></footer>
+  </div>
+</section>
+
+<section id="modal" class="screen dimmed" hidden><div class="panel narrow scroll" id="modal-body"></div></section>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="veil"><div><b id="veil-t">TempleOS</b><span id="veil-s">Raising the temple…</span><i><u id="veil-bar"></u></i></div></div>
+<noscript>This game needs JavaScript.</noscript>
+</body>
+</html>
