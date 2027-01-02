@@ -84,15 +84,9 @@ def build():
     # the street outside, kept well back so that moving scenery can pass in front of it
     with fine(s, 0):
         s.m('asphalt'); F(s, -30, -80, 30, 80, -.42)
-        s.m('matte', '#c8c8c0')
-        for z in range(-78, 80, 6): F(s, 2.48, z, 2.6, z + 3, -.41)
         for x in (-5, 9): s.m('paving'); s.box(min(x, x * 3), -.42, -80, max(x, x * 3), -.3, 80, skip='d')
-    outside(s, 'w', 11, 170, 15, ('sandstone', None), -.3, .35, 1); outside(s, 'e', 13, 170, 15, ('tenement', None), -.3, .35, 2)
+    outside(s, 'w', 16, 170, 15, ('sandstone', None), -.3, .35, 1); outside(s, 'e', 18, 170, 15, ('tenement', None), -.3, .35, 2)
     outside(s, 'n', 80, 80, 16, ('sandstone', None), -.3, .35, 3); outside(s, 's', 80, 80, 16, ('sandstone', None), -.3, .35, 4)
-    with fine(s, 0):
-        for z in range(-60, 70, 16):
-            for x in (9.5, -5.5):
-                s.m('metal', '#333333'); s.cyl(x, -.3, z, .07, 6, 6); s.m('lamp', '#ffa040'); B(s, x - math.copysign(.6, x), 5.6, z, 1.2, .12, .3)
 
     for i, x in enumerate((-.48, 0, .48)): anc(s, f'r{i + 1}', x, .72, N, -.03)
     anc(s, 'j1', -.42, -.5, S_, -.02); anc(s, 'j2', .42, -.5, S_, -.02)

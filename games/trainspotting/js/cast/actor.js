@@ -94,7 +94,7 @@ void RE_Direct_S(const in IncidentLight l, const in vec3 P, const in vec3 N, con
 `;
 
 function skinShader(m, kind, o = {}) {
-  const mapped = !!m.normalMap, cloth = kind === 'cloth', hair = kind === 'hair', rich = matQuality.level >= 2;
+  const mapped = !!m.normalMap, cloth = kind === 'cloth', hair = kind === 'hair', kit = kind === 'kit', rich = matQuality.level >= 2;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, shared, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VOL_PARS}\nuniform vec4 uWear; uniform vec3 uBake, uBake2; uniform float uFillK; attribute float skin; attribute float hollow;
@@ -109,6 +109,7 @@ function skinShader(m, kind, o = {}) {
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${IND_PARS}\n${SKIN_DIRECT}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; float aAO = 1.0; vec3 pk = vec3(0.5, 0.5, roughness); vec2 weave = vec2(0.0);
         ${mapped ? 'pk = texture2D(normalMap, vNormalMapUv).xyz; roughnessFactor = pk.b;' : ''}
+        ${kit ? 'roughnessFactor = mix(0.95, 0.16, vSkin);' : ''}
         ${cloth && mapped ? 'vec3 ch = texture2D(tH, vNormalMapUv).xyz; aAO = mix(1.0, ch.g, 0.6); diffuseColor.rgb *= 0.85 + 0.3 * ch.r;' : ''}
         ${o.weave ? `{ float nearK = 1.0 - smoothstep(1.5, 5.0, length(vViewPosition));
           vec3 wv = texture2D(tWeave, vMapUv * ${kind === 'head' ? '22.0' : '14.0'}).xyz;
@@ -118,7 +119,7 @@ function skinShader(m, kind, o = {}) {
       .replace('#include <normal_fragment_maps>', mapped ? `{ vec3 mapN; mapN.xy = (pk.xy * 2.0 - 1.0) * normalScale + weave; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }` : '')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         { float eye = 1.0 - step(0.15, roughnessFactor);
-          gSkin = vSkin * (1.0 - eye); gSheen = ${hair ? '0.0' : cloth ? '0.8' : '(1.0 - vSkin) * smoothstep(0.6, 0.8, roughnessFactor) * 0.6'}; gHair = ${hair ? '1.0' : '0.0'};
+          gSkin = ${kit ? '0.0' : 'vSkin * (1.0 - eye)'}; gSheen = ${hair || kit ? '0.0' : cloth ? '0.8' : '(1.0 - vSkin) * smoothstep(0.6, 0.8, roughnessFactor) * 0.6'}; gHair = ${hair ? '1.0' : '0.0'};
           material.specularColor = mix(vec3(0.028), vec3(0.04), 1.0 - gSkin) * (1.0 - vHol); material.specularF90 = mix(1.0, 0.5, gSheen) * (1.0 - vHol);
           ${hair ? 'material.specularColor *= 0.5; material.specularF90 = 0.4;' : ''} }`)
       .replace('#include <lights_fragment_end>', `vec3 gP = vAW; vec3 gL = vAL; float gAO = aAO * mix(0.6, 1.0, smoothstep(0.0, 0.7, vLow)) * (1.0 - vHol);
@@ -145,7 +146,7 @@ export function trimActors(keep, max = 16) {
   for (const id of gone) {
     used.delete(id); 
     for (const k of cached(`a:${id}:`)) {
-      once(k).then(a => { a.gone = true; for (const p of a.parts) { p.g.dispose(); if (p.kind !== 'cloth') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
+      once(k).then(a => { a.gone = true; for (const p of a.parts) { p.g.dispose(); if (p.kind !== 'cloth' && p.kind !== 'kit') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
       forget(k);
     }
   }
@@ -156,12 +157,18 @@ export function loadActor(id) {
   used.set(id, ++tick);
   return using(`a:${id}:${matQuality.level}:${actorQuality.morphs}:${actorQuality.msaa}`, async () => {
     const d = await pack(`cast/${fileFor(id)}.bin`), need = [];
-    const parts = await Promise.all(d.parts.map(async p => {
+    // costumes borrow the head of the person who wears them
+    const list = d.parts.map(p => [d, p]);
+    if (d.head) { const h = await pack(`cast/${d.head}.bin`); for (const p of h.parts) if (p.kind === 'head' || p.kind === 'hair') list.push([h, p]); }
+    const parts = await Promise.all(list.map(async ([d, p]) => {
       const morphs = !actorQuality.morphs || !p.morphs ? null : actorQuality.morphs === 'few' ? (p.kind === 'head' ? ['blink', 'talk', 'oo', 'smile', 'sad', 'angry', 'fear'] : ['blink']) : p.morphs;
       const { g, names } = geometry(d, p, morphs);
       let m;
       const M = actorQuality.simple ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
-      if (p.kind === 'cloth') {
+      if (p.kind === 'kit') {
+        m = new M({ vertexColors: true, side: THREE.DoubleSide });
+        if (!actorQuality.simple) { m.roughness = 0.5; skinShader(m, 'kit', { skin: true }); }
+      } else if (p.kind === 'cloth') {
         const f = await fabric(d.fabric); need.push(...depsOf(f));
         m = new M({ map: f.map, vertexColors: true, side: THREE.DoubleSide }); m.color.setScalar(f.gain);
         if (!actorQuality.simple) { m.normalMap = f.normal; m.roughness = 0.92; m.normalScale.set(1, 1); skinShader(m, 'cloth', { uniforms: { tH: { value: f.height } } }); }
@@ -274,6 +281,8 @@ export class Actor {
   constructor(asset, id) {
     this.id = id; this.asset = asset; const d = asset.d; this.sex = d.sex || 'm';
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
+    if (d.tall) this.body.scale.setScalar(d.tall);
+    this.own = d.idle || null; this.ownGait = d.gait || null; this.stoop = d.stoop || 0;
     this.bones = RIG.bones.map((n, i) => { const b = new THREE.Bone(); b.name = n; return b; });
     this.rest = d.joints.map(j => new THREE.Vector3(...j));
     this.bones.forEach((b, i) => {
@@ -308,7 +317,7 @@ export class Actor {
     if (this.name === name && !restart) { this.rate = rate; return; }
     this.snapshot(fade);
     this.name = name; this.def = POSES[name] || null; this.loco = false;
-    this.cur = clipFor(this.sex, this.def ? this.def.base : name);
+    this.cur = clipFor(this.sex, this.def ? this.def.base : name === 'idle' && this.own ? this.own : name);
     this.t = this.cur.loop ? Math.random() * this.cur.dur : 0; this.rate = rate; this.then = then;
     if (this.def?.full) this.t = 0;
   }
@@ -363,8 +372,8 @@ export class Actor {
     const P = this.pose, R = this.rp;
     if (this.loco) {
       const sp = this.speed, s = this.sex;
-      const idle = clipFor(s, this.idleClip || 'idle');
-      let walk = clipFor(s, this.gait === 'prance' ? 'jog' : this.gait), run = clipFor(s, this.gait === 'sneak' || this.gait === 'carry' ? this.gait : this.gait === 'prance' ? 'jog' : 'run');
+      const idle = clipFor(s, this.idleClip || this.own || 'idle');
+      let walk = clipFor(s, this.gait === 'prance' ? 'jog' : this.gait === 'walk' && this.ownGait ? this.ownGait : this.gait), run = clipFor(s, this.gait === 'sneak' || this.gait === 'carry' ? this.gait : this.gait === 'prance' ? 'jog' : 'run');
       const fast = this.gait === 'walk' ? clipFor(s, 'walkFast') : walk;
       const ws = walk.speed * this.hip, fs = fast.speed * this.hip, rs = run.speed * this.hip;
       let a = walk, b = fast, k = 0;
@@ -432,6 +441,7 @@ export class Actor {
       if (this.lieK) { qa.setFromEuler(e3.set(this.lieK, this.rollK, 0, 'XYZ')); h.quaternion.premultiply(qa); }
     } else h.position.set(R[0] * this.hip, R[1] * this.hip, R[2] * this.hip);
 
+    if (this.stoop && !this.lieK && !this.cur?.floor) { qa.setFromEuler(e3.set(this.stoop, 0, 0)); this.bones[B.chest].quaternion.multiply(qa); qa.setFromEuler(e3.set(-this.stoop * 0.7, 0, 0)); this.bones[B.neck].quaternion.multiply(qa); }
     if (this.lean) { qa.setFromEuler(e3.set(Math.abs(this.lean) * 0.2 + (this.pitchLean || 0), 0, -this.lean)); this.bones[B.spine].quaternion.premultiply(qa); }
     else if (this.pitchLean) { qa.setFromEuler(e3.set(this.pitchLean, 0, 0)); this.bones[B.spine].quaternion.premultiply(qa); }
 

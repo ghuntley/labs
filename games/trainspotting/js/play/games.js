@@ -211,10 +211,10 @@ export class Climb extends Play {
     const a = g.pos(o.at ?? (g.has('wall') ? 'wall' : me)); this.base = a; this.fx = Math.sin(a.ry); this.fz = Math.cos(a.ry);
     this.need = o.n || P.climbN; this.n = 0; this.slips = 0; this.max = (o.slips || P.climbSlips) + Math.round(this.ease * 4);
     this.H = o.height || this.need * P.climbStepM; this.h = 0; this.x = 0; this.tx = 0;
-    me.place(a); me.b.free = true; me.lockPose = true; me.pose('idle'); me.overlay = 'aimUp';
+    me.place(a); me.b.free = true; me.lockPose = true; me.pose('idle'); me.overlay = o.overlay || 'climb';
     this.face = clamp(g.w.ray(a.x, a.z, this.fx, this.fz, 1.5, 1), 0.4, 1.2);
     this.seq = Array.from({ length: this.need }, (_, i) => i === 0 ? 'up' : this.one(['left', 'right', 'up', 'up', 'act']));
-    this.holds = []; let hx = 0; this.seq.forEach((k, i) => { hx = clamp(hx + (k === 'left' ? -0.35 : k === 'right' ? 0.35 : 0), -1, 1); const q = this.at(hx + (i % 2 ? 0.2 : -0.2), this.face - 0.03, 1.7 + (i + 1) / this.need * this.H * 0.8); this.holds.push({ k, x: hx, p: o.holds === false ? null : this.prop('g_hold', q, { ry: a.ry }) }); });
+    this.holds = []; let hx = 0; this.seq.forEach((k, i) => { hx = clamp(hx + (k === 'left' ? -0.35 : k === 'right' ? 0.35 : 0), -1, 1); const q = this.at(hx + (i % 2 ? 0.2 : -0.2), this.face - 0.03, 1.7 + (i + 1) / this.need * this.H * 0.8); this.holds.push({ k, x: hx, p: o.holds === false || q.y - a.y > this.H + 1 ? null : this.prop('g_hold', q, { ry: a.ry }) }); });
     this.limit = this.easier(P.climbWindowSec); this.left = this.limit + 1.5; this.prev = '';
     this.view(() => { const c = this.at(this.x * 0.5 + 1.3, -2.6, this.h + 1.5), t = this.at(this.x, 0, this.h + 1.3); return { pos: [c.x, c.y, c.z], at: [t.x, t.y, t.z], fov: 55, k: 5 }; });
   }
@@ -224,7 +224,7 @@ export class Climb extends Play {
     const dir = inp.x > 0.5 ? 'right' : inp.x < -0.5 ? 'left' : inp.y > 0.5 ? 'up' : inp.y < -0.5 ? 'down' : '';
     const k = inp.key || (inp.act ? 'act' : dir && dir !== this.prev ? dir : ''); this.prev = dir; this.left -= dt;
     if (k === want || (k && inp.touch && k !== 'down' && this.slips > 1)) {
-      this.tx = this.holds[this.n].x; this.n++; this.left = this.limit; g.sfx('grab', 0.8, 1 + this.n * 0.05); g.sfx('step', 0.8); g.burst('dust', this.at(this.tx, this.face, this.h + 1.6), 5, 0.5); me.act('jump', 0.3);
+      this.tx = this.holds[this.n].x; this.n++; this.left = this.limit; g.sfx('grab', 0.8, 1 + this.n * 0.05); g.sfx('step', 0.8); g.burst('dust', this.at(this.tx, this.face, this.h + 1.6), 5, 0.5); this.kickT = this.t;
       this.o.onStep?.(this.n, this);
     } else if (k || this.left <= 0) {
       this.slips++; this.n = Math.max(0, this.n - 1); this.left = this.limit; g.sfx('skid', 0.7); g.shake(0.3); g.burst('debris', this.at(this.x, this.face, this.h + 1), 8); this.bark(this.o.barks);
@@ -234,7 +234,7 @@ export class Climb extends Play {
     g.show({ k: 'keys', list: this.seq.slice(this.n, this.n + 4), at: 0, label: 'Reach' }); g.meter('grip', 'Grip', this.left / this.limit, { kind: this.left < 0.7 ? 'bad' : 'good' }); g.count(this.n, this.need);
     if (this.n >= this.need) { g.sfx('vault'); g.show(null); this.over_ = 0; this.from = { x: me.x, y: me.y, z: me.z }; this.dest = this.o.to ? g.pos(this.o.to) : null; this.finish(clamp(1 - this.slips * 0.15, 0.3, 1), {}, this.dest ? 0.9 : 0.5); }
   }
-  pose(dt) { this.h = damp(this.h, this.n / this.need * this.H, 10, dt); this.x = damp(this.x, this.tx, 10, dt); const q = this.at(this.x, 0, this.h); Object.assign(this.me.b, { x: q.x, y: q.y, z: q.z }); }
+  pose(dt) { this.h = damp(this.h, this.n / this.need * this.H, 10, dt); this.x = damp(this.x, this.tx, 10, dt); const q = this.at(this.x, 0, this.h); Object.assign(this.me.b, { x: q.x, y: q.y, z: q.z }); const k = Math.exp(-(this.t - (this.kickT ?? -9)) * 7); this.me.roll = (this.n % 2 ? 1 : -1) * 0.07 * k; this.me.tilt = 0.12; }
   idle(dt) {
     if (!this.dest) return this.pose(dt);
     this.over_ = Math.min(1, this.over_ + dt / 0.8); const u = this.over_, b = this.me.b; b.x = lerp(this.from.x, this.dest.x, u); b.z = lerp(this.from.z, this.dest.z, u); b.y = lerp(this.from.y, this.dest.y, u * u) + Math.sin(u * Math.PI) * 0.5;

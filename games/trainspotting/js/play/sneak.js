@@ -1,5 +1,5 @@
 // Getting away with things: sneaking, carrying, searching, juggling demands and herding friends.
-import { Play, routeTo, P, clamp, damp, dampAngle, wrap, lerp, dist2, spec } from './base.js';
+import { Play, routeTo, P, clamp, damp, dampAngle, wrap, lerp, dist2, spec, isRef } from './base.js';
 
 const LOOT = ['g_wallet', 'g_jewel', 'g_cash', 'g_stereo', 'g_loot4'];
 const norm = (it, d = {}) => ({ ...d, ...spec(it) });
@@ -275,7 +275,7 @@ export class Trail extends Play {
       f.keen -= dt;
       if (!f.sat) {
         f.stop -= dt * (d > 4 ? 1 : 0.4);
-        if (f.stop <= 0 && this.pack.filter(q => q.sat).length < 2) { f.sat = true; b.stop(); f.p.pose(this.one(o.sulks || ['sitGround', 'arms', 'sad', 'crouch'])); g.sfx('groan', 0.4); this.bark(typeof o.moans === 'string' ? o.moans : o.moans?.[f.p.id]); }
+        if (f.stop <= 0 && this.pack.filter(q => q.sat).length < 2) { f.sat = true; b.stop(); f.p.pose(this.one(o.sulks || ['sitGround', 'arms', 'sad', 'crouch'])); g.sfx('groan', 0.4); this.bark(isRef(o.moans) ? o.moans : o.moans?.[f.p.id]); }
       }
       if (f.sat) { sat.push(f); continue; }
       const gap = 2 + f.i * 0.9;
