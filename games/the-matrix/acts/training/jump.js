@@ -1,5 +1,5 @@
 import lines from './lines/jump.js';
-import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt, heard, hold } from './lib.js';
+import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt, heard, hold, atJack, pullJack } from './lib.js';
 import { act, keyName, moveName, steerName, steerAxis, say, balance, steady, AMBER, RED } from './play.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:coat';
@@ -136,16 +136,16 @@ export default {
         deckCam(g, 5);
         await talk(g, ['mean.1', 'mean.2', 'mean.3'], { kinds: ['close', 'medium', 'close'] });
         C.trinity.walk(A(g, 'a')); await W(g, 1);
-        C.tank.pose(null); C.tank.place(A(g, 'head0')); C.tank.turn(neo, true);
+        atJack(C.tank, neo);
         stand(C.morpheus, A(g, 'beside0')); C.morpheus.turn(neo, true);
       }, { keepCamera: true });
       rshot(g, neo, [1.4, 1.8, 1.4], [0, 1, -0.4], 0, null, 45, { tall: { keep: [neo], pull: 0 } });
       await g.interact(null, 'Open your eyes');
-      neo.emote('pain'); g.sfx('jack_out'); C.tank.anim('pull_plug');
-      await W(g, 0.8);
+      neo.emote('pain'); await pullJack(g, C.tank);
+      await W(g, 0.4);
       await g.interact(null, 'Wipe your mouth');
       neo.effect('blood', 0.3);
-      await cut(g, async () => { rshot(g, neo, [0.6, 1.6, 0.8], [0, 1.0, -0.5], 2, [0.5, 1.5, 0.6], 35, { tall: false }); await W(g, 0.8); await talk(g, 'blood', { kinds: ['close', 'low'] }); }, { keepCamera: true });
+      await cut(g, async () => { stand(C.tank, A(g, 'head0')); C.tank.turn(neo, true); rshot(g, neo, [0.6, 1.6, 0.8], [0, 1.0, -0.5], 2, [0.5, 1.5, 0.6], 35, { tall: false }); await W(g, 0.8); await talk(g, 'blood', { kinds: ['close', 'low'] }); }, { keepCamera: true });
       await reply(g, [['die.1', ['die.2']]], { keepCamera: true, kinds: ['close', 'low'] });
       await g.fadeOut(0.8);
     } },

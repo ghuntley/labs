@@ -6,7 +6,7 @@ import { N, S, E, W } from '../../../core/kit.js';
 // 'racks' prop is non-solid; hide it with g.prop('racks').show(false).
 export default {
   id: 'construct', look: 'construct', ambience: 'void', floor: 0, floorMat: 'tile', bounds: [-60, -5, -60, 60, 40, 60],
-  colliders: [], env: { sky: 'white', infinite: true },
+  colliders: [], env: { sky: 'white', infinite: true, finish: { imperfect: 0.4, weather: 0, wear: 0.2, damp: 0, dust: 0 } },
   anchors: { start: [0, 0, -4, S], center: [0, 0, 0, S], neo: [-1.2, 0, 0, E], morpheus: [1.2, 0, 0, W], trinity: [1.2, 0, 0, W], a: [-3, 0, 6, N], b: [3, 0, 6, N], c: [0, 0, 9, N], d: [0, 0, -9, S],
     far: [0, 0, 16, N] },
   props: {},
@@ -16,5 +16,5 @@ export default {
     guns: { anchors: { rack_l: [-2.5, 0, 0, W], rack_r: [2.5, 0, 0, E] },
       props: { racks: { kind: 'gunracks', pos: [0, 0, 0], size: [8, 2.4, 40] } } },
   },
-  assets: ['assets/training/construct.glb'], view: () => import('../view/construct.js'),
+  assets: ['assets/training/construct.glb', 'assets/training/tv.webp'], view: () => import('../view/construct.js'),
 };

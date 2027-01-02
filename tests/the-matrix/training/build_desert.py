@@ -1,13 +1,16 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import *
+from dress import *
 from mathutils import noise
 
-k = Kit('tr-desert', 51)
+k = Kit('tr-desert', 51); k.micro = 0.04; k.micro_min = 0.2; k.micro_max = 14
+keep_spots(k, 1.8)
 ground = L('scorched', 'waste', tint='#3e4448', scale=1.5)
-rock = L('rock', 'waste', tint='#464c50', scale=2)
-conc = L('concrete_dark', 'ruin', tint='#3c4448', scale=4, grime=1)
-conc2 = L('concrete_rough', 'ruin', tint='#4a5256', scale=4, grime=1)
+rock = L('rock', 'waste', tint='#3c4246', scale=2)
+conc = L('concrete_dark', 'ruin', tint='#56626a', scale=4, grime=1)
+conc2 = L('concrete_rough', 'ruin', tint='#6a7880', scale=4, grime=1)
 dark = M('ruinwin', '#15181a', 0.9)
+near = L('concrete_rough', 'near', tint='#5a6268', grime=0.8, wear=0.4)
+asph = L('asphalt', 'near', tint='#2c3032', grime=0.8)
 iron = L('metal_rust', 'ruin', tint='#3e3a38', scale=2)
 
 
@@ -48,19 +51,31 @@ for i in range(70):
     k.rock(rock, x, height(x, z), z, r, (1.3, 0.7, 1), 1, 0.35)
 for i in range(14):
     x, z = k.rand(-20, 20), k.rand(-15, -9)
-    k.box(conc, x, height(x, z) + 0.3, z, k.rand(1, 3), k.rand(.3, .8), k.rand(1, 2), yaw=k.rand(0, 3), pitch=k.rand(-.4, .4))
+    w, t, d, a, p = k.rand(1, 3), k.rand(.3, .8), k.rand(1, 2), k.rand(0, 3), k.rand(-.4, .4)
+    slab(k, near, x, height(x, z) + 0.3, z, w, d, t, a, p, rebar=iron)
     k.tube(iron, [(x, 0, z), (x + .3, 1.5, z), (x + .8, 2.2, z + .3)], 0.03, 4)
 # broken overpass on the left
 for i in range(6):
     x, z = -40 - i * 6, 20 + i * 22
-    k.blk(conc, x, -70, z, 5, 60 + k.rand(-10, 5), 5)
-    if i % 2 == 0: k.box(conc2, x, -8, z + 8, 12, 1.5, 26, yaw=-0.27, pitch=k.rand(-.2, .3), roll=k.rand(-.2, .2))
+    h = 60 + k.rand(-10, 5)
+    k.blk(conc, x, -70, z, 5, h, 5)
+    k.blk(conc, x, -70 + h - 3, z, 9, 2, 4, yaw=-0.27)
+    for j in range(4): k.tube(iron, [(x + j - 1.5, -70 + h, z), (x + j - 1.5, -68 + h, z + .3), (x + j - 1 + k.rnd(-1, 1), -66 + h, z + k.rnd(-1, 1))], 0.12, 3)
+    if i % 2 == 0:
+        p, r = k.rand(-.2, .3), k.rand(-.2, .2)
+        with k.at(x, -8, z + 8, -0.27, p, r):
+            k.box(conc2, 0, 0, 0, 12, 1.5, 26)
+            for s in (-1, 1):
+                k.box(conc, s * 5.7, 1.3, -3 * s, 0.5, 1.1, 18)
+                for j in range(5): k.rod(iron, (s * (1 + j), 0, 13), (s * (1 + j) + k.rnd(-.5, .5), k.rnd(-2, 1), 15 + k.rnd(0, 2)), 0.1, 3, cap=False)
 # relic sign
 with k.at(-11.2, 0, 2.3, 1.9, 0.15):
     k.rod(iron, (0, -0.2, 0), (0, 2.2, 0), 0.04, 6)
     k.box(iron, 0.2, 2.1, 0, 1.1, 0.28, 0.03, roll=0.2)
     k.front(iron, [(math.cos(a) * .35, 1.5 + math.sin(a) * .35) for a in [TAU * i / 8 + .4 for i in range(8)]], 0.03, 0.05)
     k.rock(rock, 0, 0, 0, 0.6, (1.4, 0.6, 1.2))
+    decal(k, 's_exit', 0.2, 2.1, 0.015, 0.6, 0.24, roll=0.2)
+    for y in (1.4, 1.6): k.box(iron, 0, y, 0.03, 0.12, 0.04, 0.06)
 
 
 # boulders framing the ledge
@@ -71,11 +86,63 @@ for i in range(26):
 # fallen girders and a toppled slab at the edges
 for i in range(10):
     x, z = k.pick([-1, 1]) * k.rand(17, 24), k.rand(-12, 10)
-    k.beam(iron, (x, height(x, z) - 1, z), (x + k.rand(-4, 4), height(x, z) + k.rand(3, 9), z + k.rand(-4, 4)), 0.4, 0.6)
+    with k.along((x, height(x, z) - 1, z), (x + k.rand(-4, 4), height(x, z) + k.rand(3, 9), z + k.rand(-4, 4))) as l:
+        k.box(iron, 0, l / 2, 0, 0.06, l, 0.6)
+        for s in (-1, 1): k.box(iron, 0, l / 2, s * 0.3, 0.4, l, 0.06)
+        for j in range(1, int(l / 1.5)): k.box(iron, 0, j * 1.5, 0, 0.36, 0.04, 0.56)
 for i in range(40):
     x, z = k.rand(-15, 15), k.rand(-11, 11)
     if abs(x) < 3 and -2 < z < 11: continue
     k.rock(rock, x, 0, z, k.rand(0.05, 0.18), (1.3, 0.6, 1), 1, 0.3)
+
+
+# ---------------------------------------------------------------- what is left of a street on the ledge
+keep_box(k, -4.5, -5, 4.5, 13); keep_lane(k, (-2, 1), (-10, 2), 1.3); keep_lane(k, (0, 5), (5, 9.5), 1.3); keep_lane(k, (0, 5), (-6, 9), 1.3)
+# broken road surfacing, flush enough to walk over
+for x, z, w, d, a in ((7, -3, 5, 3.5, 0.3), (9, 3, 4, 3, 0.5), (-7, -5, 5, 3, -0.2), (5.5, 6, 2.5, 2, 0.9), (-6, 5.5, 3, 2.2, 0.2)):
+    with k.at(x, 0, z, a):
+        P = []
+        for i in range(14):
+            t = TAU * i / 14; c, s = math.cos(t), math.sin(t); q = max(abs(c), abs(s)); j = k.rnd(.75, 1)
+            P.append((c / q * w / 2 * j, s / q * d / 2 * j))
+        k.extrude(asph, P, 0.03, -0.01, bev=0.01)
+        if w > 4: strip(k, 'line', (-w * .25, 0), (w * .1, 0), 0.22, 0.02)
+        floor_decal(k, 'crack', w * .1, d * .1, min(w, d) * .6, yaw=1, y=0.02)
+floor_decal(k, 'manhole', 7.2, -2.2, 0.8, y=0.022)
+for i in range(30):
+    kind = k.any(['scorch', 'crack', 'crack', 'stain', 'scorch'])
+    floor_decal(k, kind, k.rnd(-14, 14), k.rnd(-11, 11), k.rnd(1.5, 4), yaw=k.rnd(0, 6), y=0.012)
+# a kerb and the stump of a wall at the back
+for i in range(8):
+    if i in (3, 6): continue
+    k.blk(near, -10 + i * 2.6, -0.05, -7.5 + k.rnd(-.1, .1), 2.4, k.rnd(.15, .3), 0.35, bev=0.03, yaw=k.rnd(-.08, .08), roll=k.rnd(-.05, .05))
+with k.at(11.5, 0, -6, -0.6):
+    P = [(-2.5, -0.2), (2.5, -0.2), (2.5, 0.8), (1.8, 1.1), (1.5, 1.9), (0.6, 1.7), (0.3, 2.6), (-0.8, 2.9), (-1.2, 2.2), (-2.0, 2.4), (-2.5, 1.5)]
+    k.front(near, P, 0.4, bev=0.04)
+    decal(k, 'scorch', -0.8, 1.0, 0.2, 1.8); decal(k, 'crack', 1.0, 0.8, 0.2, 1.2); decal(k, 'shop2', -0.6, 1.9, 0.2, 1.4, 0.35, roll=0.05)
+    for px, py in P[4:10]: k.tube(iron, [(px, py - .1, 0), (px + .05, py + .3, .05), (px + k.rnd(-.3, .3), py + k.rnd(.4, .8), k.rnd(-.2, .2))], 0.015, 4)
+keep_clear(k, (11.5, -6, 2.6))
+
+
+def wreck(x, y, z):
+    r = k.q.random(); a = k.rnd(0, TAU)
+    if r < .3: rubble(k, k.any([near, rock]), x, y, z, k.rnd(.5, 1.1), 12, 0.16)
+    elif r < .5: slab(k, near, x, y + 0.15, z, k.rnd(.8, 1.8), k.rnd(.6, 1.2), k.rnd(.15, .3), a, k.rnd(-.3, .3), k.rnd(-.2, .2), rebar=iron)
+    elif r < .6:
+        with k.at(x, y + 0.28, z, a, PI / 2): drum(k, iron, iron, 0, -0.4, 0)
+    elif r < .85:
+        for i in range(3):
+            b = a + k.rnd(-.4, .4); l = k.rnd(1, 2.5)
+            k.tube(iron, [(x, y + .04, z), (x + math.cos(b) * l * .5, y + k.rnd(.05, .3), z + math.sin(b) * l * .5), (x + math.cos(b) * l, y + .04, z + math.sin(b) * l)], 0.04, 5)
+    else:
+        for i in range(5): k.box(near, x + k.rnd(-.4, .4), y + 0.08, z + k.rnd(-.4, .4), 0.4, 0.18, 0.2, 0.015, k.rnd(0, 3), k.rnd(-.2, .2))
+
+
+scatter(k, 26, (-15, -11.5, 15, 10), wreck, 0.5, 1.6)
+scatter(k, 60, (-15, -11.5, 15, 11.5), lambda x, y, z: rubble(k, k.any([rock, near]), x, y, z, 0.4, 5, 0.06), 0.0, 0.6)
+k.keepout = []
+keep_spots(k, 1.2); keep_clear(k, (0, 0, 3.2))
+scatter(k, 70, (-15, -11.5, 15, 11.5), lambda x, y, z: rubble(k, rock, x, y, z, 0.5, 4, 0.04), 0.0, 0.5, tier=3)
 
 
 def ruin(w, d, h, mat, kind):
@@ -110,6 +177,7 @@ def ruin(w, d, h, mat, kind):
 
 
 for i, (w, d, h) in enumerate(((26, 26, 150), (30, 20, 90), (22, 22, 190), (40, 30, 70))):
+    k.micro_skip.add(f'ruin{i}')
     with k.group(f'ruin{i}'):
         ruin(w, d, h, conc2 if i % 2 else conc, i)
         if i == 2:

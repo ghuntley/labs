@@ -1,10 +1,11 @@
 import lines from './lines/construct.js';
-import { fieldPath } from './sets/own.js';
+import { fieldPath, opening, lookAhead, SPAN, FOV } from './fields.js';
 import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, topics, reply, chatter, finish, heard, aside, explore, go, use, to, black, shake, crew, blur, orbit } from './lib.js';
 import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
 const seated = g => [posed(g, NEO, 'chair_a', 'sit'), sit(g, MOR, 'chair_b', 'sit_talk')];
+const tune = (g, state, tvShot) => { g.prop('tv').set({ state }); ch(g, { tvShot, tvAt: g.time }); };
 const bolt = (g, x = 0) => { ch(g, { bolt: g.time, boltX: x }); g.sfx('thunder'); };
 
 export default {
@@ -42,17 +43,20 @@ export default {
       await reply(g, [['real.1', ['real.2']]], { kinds: ['close', 'ots'] });
       await use(g, [-1.1, 0, 0.9], 'Sit down', 'Take a seat');
       g.control('none'); seat(neo, A(g, 'chair_a')); seat(mor, A(g, 'chair_b'), 'sit_talk'); mor.hold('remote');
-      const tv = g.prop('tv');
-      shot(g, [0, 1.5, -2.6], [0, 0.9, 3], 0, null, 45, { tall: { pos: [0, 2.6, -4.6], look: [0, 0.8, 2.2], fov: 50 } });
+            shot(g, [0, 1.5, -2.6], [0, 0.9, 3], 0, null, 45, { tall: { pos: [0, 2.6, -4.6], look: [0, 0.8, 2.2], fov: 50 } });
       await g.interact(null, 'Watch the screen');
       await cut(g, async () => {
-        g.sfx('click'); tv.set({ state: 1 });
-        shot(g, [0.3, 1.1, 1.2], [0, 0.86, 3], 5, [0.2, 1.0, 1.6], 35); await talk(g, 'tv.1', { cam: false });
-        await talk(g, 'tv.2', { kind: 'close', with: 'neo' });
-        g.sfx('click'); g.sfx('glitch'); tv.set({ state: 3 });
+        g.sfx('click'); tune(g, 1, 0);
+        shot(g, [0.3, 1.1, 1.2], [0, 0.86, 3], 5, [0.2, 1.0, 1.6], 35);
+        g.after(g.lineDur(g.lineDef('tv.1')) * 0.55, () => { if (ch(g).tvShot === 0) tune(g, 1, 1); });
+        await talk(g, 'tv.1', { cam: false });
+        // Night traffic on the screen dissolves into code as he names it.
+        tune(g, 1, 2); shot(g, [-0.15, 0.95, 1.5], [0, 0.86, 3], 5, [-0.05, 0.9, 1.8], 35);
+        await talk(g, 'tv.2', { cam: false });
+        g.sfx('click'); g.sfx('glitch'); tune(g, 3);
         shot(g, [0, 1.2, -1.5], [0, 0.86, 3], 3, [0, 1.1, -0.8], 40); await talk(g, 'tv.3', { cam: false });
-        tv.set({ state: 2 }); g.music('wasteland', { level: 0.6 });
-        const p = shot(g, [0, 1.0, 0.5], [0, 0.86, 3], D(g, 4), [0, 0.86, 2.45], 40, { linear: true });
+        tune(g, 2); g.music('wasteland', { level: 0.6 });
+        const p = shot(g, [0, 1.0, 0.5], [0, 0.86, 3], D(g, 4), [0, 0.86, 2.2], 40, { linear: true });
         await talk(g, 'tv.4', { cam: false }); await p;
         g.flash(0.6); await g.fadeOut(0.2);
       }, { keepCamera: true });
@@ -97,14 +101,23 @@ export default {
     { id: 'fields', title: 'The fields', film: [2539, 2599], set: 'tr-fields', async run(g) {
       const neo = posed(g, NEO, 'start', 'idle', { visible: false });
       g.music('wasteland', { level: 0.9 });
-      const c = chatter(g, ['fields.1', 1, 'fields.2', 'fields.3', 1.5, 'fields.4']);
-      let next = 1.5;
-      g.every(dt => { next -= dt; if (next < 0) { next = g.rand.range(3, 6); bolt(g, g.rand.range(-150, 150)); } });
-      g.cam.drive(cm => { cm.pos = [...neo.pos]; cm.look = cm.ahead || [10, 6, -90]; cm.fov = 60; cm.roll = cm.rl || 0; cm.aperture = 0; });
-      await glide(g, { title: 'Drift over the fields', label: 'The harvest', sec: 24, gates: 6, span: [8, 2.5], path: fieldPath, hitText: 'Witnessed', marks: false,
+      let next = 9;
+      g.every(dt => { next -= dt; if (next < 0) { next = g.rand.range(4, 7); bolt(g, g.rand.range(-150, 150)); } });
+      // Open an arm's length from one sac and draw back through the thicket.
+      await cut(g, async () => {
+        let t = 0;
+        g.cam.focusOverride = undefined;
+        g.cam.drive(cm => { const o = opening(t); cm.pos = o.pos; cm.look = o.look; cm.fov = o.fov; cm.roll = 0; cm.aperture = 0.7 * (1 - t); });
+        g.sfx('heartbeat', { vol: 0.6 });
+        await g.all(g.say('fields.1'), g.tween(D(g, 6.5), u => { t = u; }, u => u));
+      }, { keepCamera: true });
+      const c = chatter(g, [0.5, 'fields.2', 'fields.3', 1.5, 'fields.4']);
+      neo.pos = fieldPath(0); g.cam.ahead = lookAhead(fieldPath(0.04), 0); g.cam.rl = 0;
+      g.cam.drive(cm => { cm.pos = [...neo.pos]; cm.look = cm.ahead; cm.fov = FOV; cm.roll = cm.rl || 0; cm.aperture = 0; });
+      await glide(g, { title: 'Drift over the fields', label: 'The harvest', sec: 18, gates: 6, span: SPAN, path: fieldPath, hitText: 'Witnessed', marks: false,
         init: s => ch(g, { gates: s.gates }),
-        onGate: (q, ok) => { if (ok) g.fx('ripple', { pos: [q.pos[0], q.pos[1], q.pos[2] + 3], kind: 'air', scale: 2 }); },
-        update: s => { neo.pos = s.pos; g.cam.ahead = [s.ahead[0], s.ahead[1] - 0.6, s.ahead[2] + 6]; g.cam.rl = -s.x * 0.12; } });
+        onGate: (q, ok) => { if (ok) g.fx('ripple', { pos: [q.pos[0], q.pos[1], q.pos[2] + 3], kind: 'air', scale: 1.2 }); },
+        update: s => { neo.pos = s.pos; g.cam.ahead = lookAhead(s.ahead, s.u); g.cam.rl = -s.x * 0.12; } });
       await finish(g, c);
       await cut(g, async () => {
         await to(g, 'tr-pods', { out: 0.3, setup: () => { posed(g, NEO, 'pod', 'idle', { visible: false }); ch(g, { skin: 1, infant: 1 }); } });
@@ -116,9 +129,9 @@ export default {
 
     { id: 'battery', title: 'Control', film: [2599, 2637], set: 'construct', stage: { variant: 'chairs' }, async run(g) {
       const neo = posed(g, NEO, 'chair_a', 'sit'); const mor = npc(g, MOR, [0.9, 0, 2.2, -2.6]);
-      const tv = g.prop('tv'); tv.set({ state: 4 }); g.music('tension', { level: 0.5 });
+      const tv = g.prop('tv'); tune(g, 4); g.music('tension', { level: 0.5 });
       await cut(g, async () => {
-        await shot(g, [0, 0.86, 2.4], [0, 0.86, 3], D(g, 1.5), [0, 1.2, 0.6], 40);
+        await shot(g, [0, 0.86, 2.25], [0, 0.86, 3], D(g, 2), [0, 1.2, 0.6], 40);
         g.sfx('click'); tv.set({ state: 0 });
         await talk(g, 'control.1', { kind: 'medium', with: 'neo' });
         // Hold the cell up beside his face, where the lens can find it.
