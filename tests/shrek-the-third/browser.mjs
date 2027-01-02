@@ -121,8 +121,10 @@ try {
     const y0 = await ev(m, () => S3.g.cam.yaw);
     await touch('touchStart', [320, 400]); for (let x = 310; x > 220; x -= 15) await touch('touchMove', [x, 400]); await touch('touchEnd');
     await wait(m, y => Math.abs(S3.g.cam.yaw - y) > 0.2, y0);
-    await toGoal(m); await m.waitForSelector('[data-act=use]'); await m.waitForTimeout(250); await tap('[data-act=use]');
-    await m.waitForSelector('#choices button'); await m.waitForTimeout(350); await m.tap('#choices button >> nth=0');
+    await toGoal(m); await m.waitForSelector('[data-act=use]'); await m.waitForTimeout(250);
+    // Lifting the finger that opened the choices must not answer them.
+    await touch('touchStart', await mid('[data-act=use]')); await m.waitForSelector('#choices button'); await wait(m, () => S3.g.ui.choices?.t > 0.4); await touch('touchEnd');
+    await m.waitForTimeout(350); assert.ok(await ev(m, () => !!S3.g.ui.choices && S3.g.vars.pick === undefined), 'choices survive the tap that opened them'); await m.tap('#choices button >> nth=0');
     await wait(m, () => S3.g.cine && S3.g.line?.t > 0.3);
     await touch('touchStart', [200, 400]); await touch('touchEnd'); await wait(m, () => S3.g.line?.id === 'm.2');
     await touch('touchStart', await mid('#skip')); await wait(m, () => !S3.g.cine); await touch('touchEnd');

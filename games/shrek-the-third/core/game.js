@@ -403,6 +403,7 @@ export class Game {
     this.event('choices', {});
     return this.task((dt, rdt, t) => {
       this.ui.choices.t = t.t; let c = this.input.choice;
+      if (c >= 0 && c < list.length) t.pick = c; else c = t.pick ?? -1;   // an early answer waits out the guard
       if (c < 0 && o.limit && t.t >= o.limit) c = o.timeout ?? 0;
       return c >= 0 && c < list.length && (t.t > 0.25 || this.auto) ? { value: c } : false;
     }, { real: true, kind: 'choose', bot: inp => { inp.choice = o.auto ?? 0; }, end: () => { this.ui.choices = null; } })

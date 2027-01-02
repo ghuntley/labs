@@ -20,6 +20,8 @@ export class Hud {
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.addEventListener(t, () => { this.skipHeld = false; });
     s.addEventListener('click', e => { if (e.detail === 0) this.g?.skip(); });
     addEventListener('resize', () => { this.dirty = true; });
+    // A tap that opened the choices must not also answer them when they appear under the finger.
+    addEventListener('pointerdown', e => { this.armed = e.composedPath().includes($('choices')) ? this.choices : null; }, true);
   }
   reset() { this.c = {}; this.shown = 0; this.lag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; this.lastSub = null; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; }
   set(id, v, fn) { if (this.c[id] === v) return false; this.c[id] = v; fn(v); return true; }
@@ -76,8 +78,8 @@ export class Hud {
       $('qtering').style.strokeDashoffset = 276.5 * (1 - Math.max(0, Math.min(1, q.kind === 'press' ? 1 - q.p : q.p)));
     }
     if (u.choices !== this.choices) {
-      this.choices = u.choices; const c = $('choices'); c.hidden = !u.choices; this.sel = 0; this.dirty = true; body.toggle('choosing', !!u.choices);
-      if (u.choices) { c.children[0].textContent = u.choices.prompt; c.children[1].replaceChildren(...u.choices.items.map((t, i) => { const b = el('button'); b.append(el('kbd', '', String(i + 1)), el('span', '', t)); b.onclick = () => { g.input.choice = i; }; return b; })); this.markSel(); }
+      this.choices = u.choices; this.armed = null; const c = $('choices'); c.hidden = !u.choices; this.sel = 0; if (!u.choices) c.children[1].replaceChildren(); this.dirty = true; body.toggle('choosing', !!u.choices);
+      if (u.choices) { c.children[0].textContent = u.choices.prompt; c.children[1].replaceChildren(...u.choices.items.map((t, i) => { const b = el('button'); b.append(el('kbd', '', String(i + 1)), el('span', '', t)); b.onclick = e => { if (this.armed === this.choices || (!e.detail && !e.pointerType)) g.input.choice = i; }; return b; })); this.markSel(); }
     }
     if (u.choices) $('choices').children[2].style.transform = `scaleX(${u.choices.limit ? Math.max(0, 1 - u.choices.t / u.choices.limit) : 0})`;
     const canSkip = g.cine && !g.skipping && !u.choices; this.show('skip', canSkip);
