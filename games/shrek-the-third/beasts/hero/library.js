@@ -6,6 +6,7 @@ import { assemble } from './figure.js';
 import { extraMaterial } from './extras.js';
 import { TUNE } from './tuning.js';
 import { tickCover } from './strands.js';
+import { growFibres } from './fibres.js';
 
 const split = s => { const i = s.indexOf('/'); return [s.slice(0, i), s.slice(i + 1)]; };
 
@@ -63,6 +64,15 @@ export function createLibrary(R, o = {}) {
   const lib = {
     R, level, minLod: TUNE.minLod[level] ?? 0,
     material(g, U, def, fur) {
+      if (g.fibres) {
+        const H = { ...TUNE.hair, ...(g.ex.hair || {}) };
+        const m = castMaterial({ R, U, strand: { map: g.pack.strands, fibre: g.ex.width, p: [H.gloss, H.shift, H.wrap, H.shadow] } });
+        m.onBeforeRender = r => {
+          const f = r.info.render.frame; if (f !== lib.frame) { lib.frame = f; tickCover(R); }
+          const t = r.getRenderTarget(); m.userData.cast.uFibre.value.y = t ? t.height : r.domElement.height;
+        };
+        return m;
+      }
       if (g.ex.strand) {
         const soft = !!g.ex.soft, H = { ...(soft && !g.ex.hair ? TUNE.brow : TUNE.hair), ...(g.ex.hair || {}) };
         const m = castMaterial({ R, U, low: level === 0, strand: { map: g.pack.strands, soft, p: [H.gloss, H.shift, H.wrap, H.shadow] } });
@@ -84,7 +94,11 @@ export function createLibrary(R, o = {}) {
       if (L) { L.used = epoch; return L; }
       L = { used: epoch, groups: null, def, live: 0 };
       L.p = track(Promise.all(def.parts.map(s => { const [pk, pt] = split(s); return loadPack(def.base, pk).p.then(p => { if (!p.parts[pt]) throw new Error(`missing part ${s}`); return p.parts[pt]; }); }))
-        .then(parts => (L.groups = assemble(def, parts))));
+        .then(parts => {
+          const out = assemble(def, parts.filter(p => !p.ex.guides)), n = TUNE.fibres.count[level] || 0;
+          if (n) for (const p of parts) if (p.ex.guides) out.push(growFibres(def, p, n));
+          return (L.groups = out);
+        }));
       L.p.catch(err => { L.failed = err; console.warn('hero look ' + key, err); if (looks.get(key) === L) looks.delete(key); });
       looks.set(key, L); return L;
     },
@@ -101,7 +115,7 @@ export function createLibrary(R, o = {}) {
     },
     touch(L) { L.used = epoch; },
     get size() { return looks.size; },
-    stats() { const r = {}; for (const [k, L] of looks) if (L.groups) r[k] = { draws: L.groups.length, tris: [0, 1, 2].map(i => L.groups.reduce((s, g) => s + g.tris[i], 0)) }; return r; },
+    stats() { const r = {}; for (const [k, L] of looks) if (L.groups) r[k] = { draws: L.groups.filter(g => !g.fibres).length, tris: [0, 1, 2].map(i => L.groups.reduce((s, g) => s + g.tris[i], 0)) }; return r; },
   };
   return lib;
 }

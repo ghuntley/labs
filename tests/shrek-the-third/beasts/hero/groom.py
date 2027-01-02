@@ -56,7 +56,8 @@ class Groom:
         self.root = rgb(root) if root is not None else self.c0 * 0.72
         self.tip = rgb(tip) if tip is not None else np.clip(lerp(self.c0, self.c1, 0.7) * 1.05, 0, 1)
         self.rng = np.random.default_rng(seed); self.seed = seed; self.var, self.gloss, self.c, self.vol, self.round = var, gloss, A(center), vol, round_
-        self.cards, self.soft, self.cores = [], [], []
+        self.cards, self.soft, self.cores, self.guides = [], [], [], []
+        self.fibre = 1.0       # density of the real strands grown over the guides in close-up
 
     def volume(self, P):
         """Outward direction of the whole mass: round above the ears, cylindrical below."""
@@ -157,6 +158,7 @@ class Groom:
             if r.random() < wisp:
                 lay(r.uniform(-0.6, 0.6), 0.45, 0.004, 1, 'loose2' if r.random() < 0.5 else 'wisp', depth[1], 1.0, rows // 3, rows, 0.8, True, fade=0.3)
             P, N = F.at(cen, tt, base + hb); out.append((P, N, hw * wm))
+            if depth[1] > 0.8: self.guide(P + N * 0.002, N, hw * wm, hb, T01, tone)
         for i in range(fly):
             u0 = r.uniform(*u); a = r.uniform(t[0] + 0.15, max(t[0] + 0.16, t[1] - 0.35)); b = min(t[1] + 0.05, a + r.uniform(0.3, 0.55)); q = np.linspace(0, 1, 8)
             P, N = F.at(u0 + r.uniform(-0.06, 0.06) * q, lerp(a, b, q), lift + bulge + r.uniform(0.003, 0.010) * np.sin(np.pi * q * 0.85))
@@ -192,7 +194,30 @@ class Groom:
             S = norm(Bc[:, None] * ca * 0.7 + Nc[:, None] * (sa + 0.3))
             self.sheet(G, S, tiles[i % len(tiles)], gi(tt), self.tone(tone, self.var * 2), depth * (0.7 + 0.3 * max(0, math.sin(a0))),
                        rank + 0.5 * z, 1.0, 1.0, False, (rnd + r.uniform(-0.08, 0.08)) % 1, vol)
+        self.guide(P + Nn * H_[:, None], Nn, W_, H_, tt, tone)
         return P
+
+    def guide(self, P, N, hw, hb, tt, tone=0.5, n=14):
+        """Record the crest of a clump; the runtime grows real strands around it for close-ups."""
+        if not self.fibre: return
+        s = np.linspace(0, 1, len(P)); q = np.linspace(0.04, 1, n); gi = lambda V: np.interp(q, s, V)
+        g3 = lambda V: np.stack([gi(V[:, i]) for i in range(3)], 1)
+        P, N, hw, hb, tt = g3(P), norm(g3(N)), gi(hw), gi(hb), gi(tt)
+        for _ in range(2): P[1:-1] = P[1:-1] * 0.5 + (P[:-2] + P[2:]) * 0.25
+        col = self.colour(P, tt, tone, np.ones(n))
+        self.guides.append((P, norm(lerp(N, self.volume(P), self.vol)), hw, hb, tt, col))
+
+    def guidemesh(self):
+        if not self.guides: return None
+        ms = []
+        for P, N, hw, hb, tt, col in self.guides:
+            n = len(P); i = np.arange(n - 2)
+            m = Mesh(P, np.stack([i, i + 1, i + 2], 1), N)
+            m.a = {'kuv': np.zeros((n, 2)), 'duv': np.stack([np.minimum(hw, 0.5), np.minimum(hb, 0.5)], 1), 'scol': np.c_[col, tt], 'col': col,
+                   'ao': np.ones(n), 'p1': np.full(n, self.gloss), 'alpha': np.full(n, min(1, self.fibre / 2))}
+            ms.append(m)
+        m = merge(ms); m.meta = {'notex': True, 'noocc': True, 'strand': True, 'norebind': True, 'nohelp': True, 'noao': True}
+        return m
 
     def edge(self, p, side=0, n=8, t=(0.0, 0.6), reach=0.012, w=0.012, tiles=('loose', 'loose2', 'wisp'), alpha=0.85, W=None, soft=True, ln=(0.2, 0.4)):
         """Strands that leave the scalp just outside the edge of a patch and run into it, softening the border."""
@@ -318,6 +343,10 @@ def wear(c, lk, g, core, hang_=None, name='hair', hair=None, keep=(0.45, 0.15), 
     sm = g.softmesh()
     if sm is not None: put(sm, 'body:soft')
     _extras(lk, keep, hair)
+    gm = g.guidemesh()
+    if gm is not None:
+        gm.a['duv'] = gm.a['duv'] * c.fp.k; put(gm, 'body:guides')
+        lk.ex['body:guides'] = dict(guides=14, width=round(0.0003 * c.fp.k, 5), hair=dict(hair or {}), keepOrder=1)
     return H
 
 

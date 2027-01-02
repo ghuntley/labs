@@ -38,7 +38,7 @@ test('every hero look is fitted, complete and within budget', () => {
     const dir = new URL(`assets/${d}/`, G); for (const f of readdirSync(dir)) bytes += statSync(new URL(f, dir)).size;
     assert.match(readFileSync(new URL('CREDITS.md', dir), 'utf8'), /Shrek 2/);
   }
-  assert.ok(bytes < 25e6, `${(bytes / 1e6).toFixed(1)} MB of cast assets`);
+  assert.ok(bytes < 36e6, `${(bytes / 1e6).toFixed(1)} MB of cast assets`);
 });
 
 test('hero looks load with meshes, sockets and three levels of detail', () => {
@@ -195,4 +195,26 @@ test('close-up faces carry skin maps, strand brows and lids the eyes follow', ()
     s.a.face = 'sleep'; s.step(1); assert.ok(u.uLid.value.x > 0.9, 'lid shadow follows the blink');
     s.f.dispose();
   }
+});
+
+test('groomed hair grows real strands in close-up on high tiers only', async () => {
+  const k = heroLooks().find(k => LOOKS[k].parts.some(p => p.endsWith('_guides')));
+  if (!k) return;
+  globalThis.S3_HERO_PREVIEW = true;
+  try {
+    await K.preload([k]); const s = spawn(K, k); s.step(0.1); const B = s.f.hero.body;
+    const cards = B.meshes.find(m => m.userData.piece === 'strands'); assert.ok(cards && cards.geometry.attributes.aTan, 'strand cards');
+    assert.ok(cards.userData.ranges[1][1] < cards.userData.ranges[0][1], 'cards thin out with distance');
+    const fm = B.fibres[0]; assert.ok(fm?.visible && !fm.castShadow);
+    const P = fm.geometry.attributes.position.array; assert.ok(P.every(Number.isFinite));
+    fm.geometry.computeBoundingBox(); cards.geometry.computeBoundingBox();
+    assert.ok(cards.geometry.boundingBox.clone().expandByScalar(0.08).containsBox(fm.geometry.boundingBox), 'strands stay on the groom');
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }; fm.material.onBeforeCompile(sh);
+    assert.match(sh.vertexShader, /#include <project_vertex>\n[\s\S]*vFibre =/);
+    const all = fm.geometry.drawRange.count; assert.ok(all > 0 && s.f.stats().fur === all / 3);
+    s.f.setLod(-1); s.ctx.dist = s.f.height * (HT.fibres.near + HT.fibres.far) / 2 * 1.15; s.step(); assert.ok(fm.geometry.drawRange.count < all);
+    s.ctx.dist = s.f.height * HT.fibres.far * 1.2; s.step(); assert.equal(fm.visible, false);
+    s.f.dispose();
+    const L = await makeHeroCast(2); await L.preload([k]); const l = spawn(L, k); l.step(); assert.equal(l.f.hero.body.fibres.length, 0); l.f.dispose();
+  } finally { delete globalThis.S3_HERO_PREVIEW; }
 });

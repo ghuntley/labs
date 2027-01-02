@@ -38,25 +38,25 @@ def face(sk, o, k):
 def mane(fp):
     """Two full rolls rising off a centre parting, swept back over the ears in an S and flicked out at the jaw."""
     W = hd.Sculpt(fp, LINE, 0.014, 3); c = W.c
-    c.loft([(-0.20, 0.118, 0.09, 0.120, -0.02), (-0.14, 0.108, 0.09, 0.110, -0.02), (-0.10, 0.094, 0.085, 0.100, -0.02), (-0.06, 0.092, 0.09, 0.102, -0.02),
-            (-0.01, 0.100, 0.095, 0.110, -0.02), (0.04, 0.098, 0.09, 0.106, -0.02), (0.09, 0.065, 0.07, 0.075, -0.02)], k=0.035)
-    c.ell((0.038, 0.088, 0.054), (0.048, 0.035, 0.058), rot=(-10, 20, -22), k=0.03, sym=True)
+    c.loft([(-0.20, 0.122, 0.09, 0.122, -0.02), (-0.14, 0.112, 0.09, 0.112, -0.02), (-0.10, 0.098, 0.085, 0.102, -0.02), (-0.06, 0.098, 0.09, 0.104, -0.02),
+            (-0.01, 0.106, 0.095, 0.112, -0.02), (0.04, 0.102, 0.09, 0.106, -0.02), (0.09, 0.065, 0.07, 0.075, -0.02)], k=0.035)
+    c.ell((0.040, 0.092, 0.056), (0.050, 0.038, 0.058), rot=(-10, 20, -22), k=0.03, sym=True)
     c.ell((0, 0.09, 0.02), (0.05, 0.03, 0.07), k=0.04)
     g = groom.Groom(HAIR, HAIR2, root='#5a4022', tip='#c4a470', seed=7, center=(0, -0.01, -0.015))
     def course(f):
         # front strands sweep back over the temple; back strands fall straight
         a1 = lerp(34, 176, f ** 1.0); a2 = lerp(68, 179, f ** 1.1); a3 = lerp(80, 180, f ** 1.15); a4 = lerp(86, 180, f ** 1.15)
-        hem = -0.140 + 0.04 * (1 - f) ** 3
+        hem = -0.138 + 0.03 * (1 - f) ** 3
         return [(a1, pchip([(0, 0.085), (0.5, 0.10), (1, 0.05)], f)), (a2, lerp(0.025, 0.0, f)), (a3, lerp(-0.04, -0.065, f)), (a4, hem)]
     def wave(u, t, G):
-        k = (0.016 * gauss(t - 0.42, 0.10) - 0.004 * gauss(t - 0.70, 0.10) + 0.016 * sstep(0.78, 1.0, t)) * (1 - 0.6 * u)
-        back = 0.012 * np.sin((t - 0.3) * 9) * sstep(0.3, 0.5, t) * (1 - u) ** 2
-        return groom.hug(W, G + groom.radial(W, G) * k[..., None] + A(0, 0, -1) * back[..., None], u, t, 0.15, 0.3, 0.010, 0.3)
+        k = (0.026 * gauss(t - 0.44, 0.11) - 0.010 * gauss(t - 0.72, 0.10) + 0.026 * sstep(0.78, 1.0, t)) * (1 - 0.6 * u)
+        back = 0.016 * np.sin((t - 0.3) * 9) * sstep(0.3, 0.5, t) * (1 - u) ** 2
+        return groom.hug(W, G + groom.radial(W, G) * k[..., None] + A(0, 0, -1) * back[..., None], u, t, 0.15, 0.2, 0.010, 0.3)
     for s in (1, -1):
         F = groom.bend(W, groom.parted(W, s, course, e1=40, groove=0.45, ramp=0.08, tuck=0.5, tuck_w=0.10, lift=0.008, spring=0.8), wave)
-        groom.shell(W, F, 0.004, t=(0, 0.92), u=(0.01, 1.0), lip=0.012, sidelip=(0.01, 0.0), t01=(0, 0.9))
+        groom.shell(W, F, 0.005, t=(0, 0.88), u=(0.01, 1.0), lip=0.012, sidelip=(0.01, 0.0), t01=(0, 0.9))
         groom.fill(g, W, F, 0.3, (0.08, 0.95), t01=(0.1, 0.95))
-        g.clumps(F, 11, 5, bulge=0.009, lift=0.002, rows=18, over=0.025, rag=0.12, gather=0.6, overlap=1.8, wave=0.6, wf=1.5, swell=0.004, flick=0.010, fly=8, phase=1.0, u=(0.0, 1.02))
+        g.clumps(F, 11, 5, bulge=0.009, lift=0.002, rows=18, over=0.03, rag=0.14, gather=0.6, overlap=1.8, wave=0.7, wf=1.5, swell=0.005, flick=0.012, drift=0.6, fly=8, phase=1.0, u=(0.0, 1.02))
         # a shorter layer over the temples
         g.clumps(F, 6, 3, bulge=0.007, lift=0.010, t=(0.05, 0.66), u=(0.0, 0.6), rows=12, rag=0.2, gather=0.8, wave=0.5, flick=0.016, fly=3, t01=(0.1, 0.9), layer=0.2, rank=0.2, sink=0.012)
         # the rolled front wave, with its underside showing

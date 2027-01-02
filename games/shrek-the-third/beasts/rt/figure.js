@@ -148,7 +148,7 @@ export class Figure {
     let lod = this.lod >= 0 ? this.lod : rel > TUNE.lod2 * bias ? 2 : rel > TUNE.lod1 * bias ? 1 : 0;
     if (this.lod < 0 && this.o.hero) lod = Math.min(lod, 1);
     if (this.lod < 0 && this.curLod >= 0 && lod < this.curLod && rel > (this.curLod === 2 ? TUNE.lod2 : TUNE.lod1) * bias * 0.9) lod = this.curLod; // hysteresis
-    if (this.hero) lod = this.hero.lod(lod, ctx.V?.figs?.size || 0);
+    if (this.hero) lod = this.hero.lod(lod, ctx.V?.figs?.size || 0, rel);
     this.sys.work?.();
     if (lod !== this.curLod || (lod > 0 && !this.lodReady)) this.applyLod(lod);
     if (this.fur) {

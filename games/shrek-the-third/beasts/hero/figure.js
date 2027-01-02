@@ -99,15 +99,20 @@ export function createBody(def, lib, o = {}) {
   const seed = o.seed ?? 1, rand = rng(seed + 7);
   const U = figureUniforms({ height: def.height, seed: (seed % 17) * 0.37, sss: def.sss, glow: def.glow });
   const face = new Face({ seed, ...(def.face || {}) });
-  const meshes = [], morphs = [], eyes = [], furs = [], look = [0, 0];
+  const meshes = [], morphs = [], eyes = [], furs = [], fibres = [], look = [0, 0]; let near = 1;
   let built = false, lod = lib.minLod || 0, fxOn = false, disposed = false, fresh = true, shells = 0, furK = 0;
   const shadows = !lib.R?.q || !!lib.R.q.shadows;
 
   const fig = {
-    root, bones, all, def, face, U, meshes, eyes, furs, morphs, look,
+    root, bones, all, def, face, U, meshes, eyes, furs, fibres, morphs, look,
     big: 0, dizzy: 0, jaw: 0, blush: 0, hatOff: 0, perk: 0, amount: 1, live: true, near: true,
     get loaded() { return built; }, get lod() { return lod; },
-    setLod(l) { lod = l; for (const m of meshes) { if (m.userData.fur) continue; const r = m.userData.ranges[l]; m.geometry.setDrawRange(r[0], r[1]); } },
+    setLod(l) { lod = l; for (const m of meshes) { if (m.userData.fur || m.userData.fibres) continue; const r = m.userData.ranges[l]; m.geometry.setDrawRange(r[0], r[1]); } fig.setFibres(near); },
+    // k: share of the close-up strands shown
+    setFibres(k) {
+      near = k;
+      for (const m of fibres) { const g = m.userData.fibres, n = lod === 0 ? Math.round(g.count * Math.min(1, k * 1.5)) : 0; m.visible = n > 0; m.geometry.setDrawRange(0, n * g.per); m.material.userData.cast.uFibre.value.z = Math.min(1, k * 2); }
+    },
     setFur(k, n) {
       furK = k; shells = n;
       for (const f of furs) {
@@ -123,13 +128,19 @@ export function createBody(def, lib, o = {}) {
       if (any !== fxOn) { fxOn = any; for (const m of meshes) { const mt = m.material; if (!mt.userData.cast?.uSurfMap) continue; if (any) mt.defines.CAST_FX = ''; else delete mt.defines.CAST_FX; mt.needsUpdate = true; } }
     },
     reset() { motion.reset(); face.snap(); fresh = true; },
-    tris() { let t = 0, f = 0; for (const m of meshes) { if (m.userData.fur) { if (m.visible) f += m.geometry.index.count / 3 * m.geometry.instanceCount; } else t += m.userData.ranges[lod][1] / 3; } return [t, f]; },
+    tris() { let t = 0, f = 0; for (const m of meshes) { if (m.userData.fibres) { if (m.visible) f += m.geometry.drawRange.count / 3; } else if (m.userData.fur) { if (m.visible) f += m.geometry.index.count / 3 * m.geometry.instanceCount; } else t += m.userData.ranges[lod][1] / 3; } return [t, f]; },
     build(groups) {
       if (disposed || built) return; built = true;
       const sphere = new THREE.Sphere(new THREE.Vector3(0, def.height * 0.5, 0), def.height * (def.reach || 1.3));
       const maxShells = TUNE.furShells[lib.level] || 0;
       for (const g of groups) {
         let geo;
+        if (g.fibres) {
+          geo = shareGeo(g.geo); geo.boundingSphere = sphere;
+          const fm = new THREE.SkinnedMesh(geo, lib.material(g, U, def)); fm.name = 'fibres'; fm.userData.fibres = g; fm.userData.piece = 'fibres'; fm.userData.ranges = g.ranges;
+          fm.castShadow = false; fm.receiveShadow = true; fm.boundingSphere = sphere; if (fxOn) fm.material.defines.CAST_FX = '';
+          root.add(fm); fm.bind(skeleton, new THREE.Matrix4()); meshes.push(fm); fibres.push(fm); continue;
+        }
         if (g.morphs) {
           const mm = new MorphMesh(g.pos, g.nrm, g.index, g.morphs, g.eyes);
           const pa = new THREE.BufferAttribute(mm.pos, 3).setUsage(THREE.DynamicDrawUsage), na = new THREE.BufferAttribute(mm.nrm, 3).setUsage(THREE.DynamicDrawUsage);

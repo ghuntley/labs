@@ -23,6 +23,9 @@ export const STRAND_PARS = /* glsl */`
 uniform sampler2D uStrands; uniform vec2 uDither; uniform vec4 uHair;   // uHair: gloss, shift, softness, self-shadow
 varying vec4 vCol;
 float cShift, cGloss, cAlong, cDepth;
+#ifdef CAST_FIBRE
+varying vec2 vFibre;
+#endif
 float cLobe(vec3 T, vec3 H, float e) { float th = dot(T, H); return pow(max(0.0, 1.0 - th * th), e * 0.5) * smoothstep(-1.0, 0.0, th); }
 #endif
 `;
@@ -30,6 +33,15 @@ float cLobe(vec3 T, vec3 H, float e) { float th = dot(T, H); return pow(max(0.0,
 export const STRAND_SURF = /* glsl */`
 #ifdef CAST_STRAND
 {
+  #ifdef CAST_FIBRE
+  vec3 sa = vec3(1.0, 0.25 + 0.5 * vSurf.z, 0.45 + 0.45 * vFibre.y);
+  float cov = saturate(vFibre.x * 1.3);
+  if (uDither.x > 1.5) {
+    vec2 fc = gl_FragCoord.xy + 5.588238 * mod(uDither.y + floor(vSurf.z * 16.0), 64.0);
+    if (cov < fract(52.9829189 * fract(dot(fc, vec2(0.06711056, 0.00583715))))) discard;
+  } else if (uDither.x > 0.5) { if (cov < 0.1) discard; diffuseColor.a = cov; }
+  else if (cov < 0.4) discard;
+  #else
   vec3 sa = texture2D(uStrands, vCUv).rgb;
   float cov = sa.r * vSurf.w;
   #ifdef CAST_SOFT
@@ -52,6 +64,7 @@ export const STRAND_SURF = /* glsl */`
     float ign_ = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     if (cov < 0.36 + (ign_ - 0.5) * 0.12) discard;
   }
+  #endif
   #endif
   cAlong = vDuv.y; cDepth = sa.b; cGloss = vCol.a * 2.0 * uHair.x;
   cShift = (sa.g - 0.5) * 0.6 + (vSurf.z - 0.5) * 0.15;

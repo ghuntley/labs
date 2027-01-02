@@ -9,7 +9,7 @@ import groom
 
 ADAPTED = True
 OG = '#9a9a3a'
-AUBURN = '#703c24'
+AUBURN = '#7a4226'
 
 
 def ogre_face(sk, o, k):
@@ -29,7 +29,7 @@ def ogre_face(sk, o, k):
                    lashes=dict(length=0.5, col='#24140c', lower=0.16, flare=0.5))
     S, line = ogre_scalp(fp); fp.extra_paint.append(scalp_paint(S, line, '#5a2a14', 0.9, 5))
     base = fp.I['ear'] + A(-0.004, 0.004, 0.004); d = norm((1, 0.30, 0.15))
-    e = trumpet_ear(base, d, 0.064, 0.017, 0.011, 0.020, bend=(0, 0.008, 0.02))
+    e = trumpet_ear(base, d, 0.070, 0.017, 0.011, 0.020, bend=(0, 0.008, 0.02))
     e.a['p1'] = 0.2 + 0.4 * e.a['t']
     fp.ears(e, base, base + d * 0.05, skinlib.ear(OG, '#b08a3c', '#5a4a1c', 0.4, 0.85))
     return fp
@@ -39,42 +39,41 @@ def ogre_scalp(fp):
     return hd.scalp_of(fp), hd.soft_line(41, 32, 10, -48)
 
 
-def auburn(seed): return groom.Groom(AUBURN, '#96563a', root='#482618', tip='#9a6442', seed=seed, center=(0, 0.0, -0.02))
+def auburn(seed): return groom.Groom(AUBURN, '#a05e38', root='#4c2818', tip='#a46a44', seed=seed, center=(0, 0.0, -0.02))
 
 
 def ogre_hair(fp, avoid=(), braid_len=0.34):
     """A full rounded mass parted in the middle, a loose plait before each ear, gathered low into a braid."""
     S, line = ogre_scalp(fp); W = hd.Sculpt(fp, line, 0.016, 5, S); c = W.c
-    c.ell((0, 0.010, -0.040), (0.112, 0.106, 0.112), k=0.04)
-    c.ell((0.058, -0.015, -0.025), (0.056, 0.075, 0.088), k=0.04, sym=True)
-    c.ell((0.028, 0.082, 0.042), (0.050, 0.030, 0.056), rot=(-8, 20, -10), k=0.04, sym=True)
-    c.ell((0, 0.086, 0.015), (0.07, 0.030, 0.08), k=0.04)
+    c.ell((0, 0.008, -0.042), (0.118, 0.104, 0.114), k=0.04)
+    c.ell((0.064, -0.010, -0.022), (0.058, 0.078, 0.090), k=0.04, sym=True)
+    c.ell((0.034, 0.080, 0.040), (0.054, 0.030, 0.058), rot=(-8, 20, -14), k=0.04, sym=True)
+    c.ell((0, 0.084, 0.012), (0.07, 0.030, 0.08), k=0.04)
     root = A(0, -0.050, -0.128)
     g = auburn(5)
     def course(f):
-        a1 = lerp(26, 176, f); a2 = lerp(54, 179, f ** 1.05); a3 = lerp(70, 180, f ** 1.1); a4 = lerp(115, 180, f)
+        a1 = lerp(28, 176, f); a2 = lerp(58, 179, f ** 1.05); a3 = lerp(76, 180, f ** 1.1); a4 = lerp(120, 180, f)
         return [(a1, pchip([(0, 0.095), (0.5, 0.105), (1, 0.055)], f)), (a2, lerp(0.03, 0.01, f)), (a3, lerp(-0.025, -0.030, f)), (a4, lerp(-0.072, -0.055, f))]
     def gather(s):
         def fn(u, t, G):
             ang = lerp(np.pi * 0.95, 0.05, u[0]); tgt = root + np.stack([s * np.sin(ang) * 0.024, np.cos(ang) * 0.022, 0.004 + 0 * ang], 1)
-            k = sstep(0.70, 1.0, t) ** 1.4; G = groom.hug(W, G, u, t, 0.22, 0.45, 0.010)
+            k = sstep(0.70, 1.0, t) ** 1.4; G = groom.hug(W, G, u, t, 0.25, 0.5, 0.010)
             return lerp(G, tgt[None], k[..., None]) + groom.radial(W, G) * (0.012 * np.sin(np.pi * k))[..., None]
         return fn
     bound = ('bound', 'bound2', 'bound2', 'clump')
-    FS = []
     for s in (1, -1):
-        F = groom.bend(W, groom.parted(W, s, course, e1=45, groove=0.15, ramp=0.05, tuck=0.6, tuck_w=0.10, lift=0.008, spring=1.0), gather(s), 2); FS.append(F)
+        F = groom.bend(W, groom.parted(W, s, course, e1=45, groove=0.15, ramp=0.05, tuck=0.6, tuck_w=0.10, lift=0.008, spring=1.0), gather(s), 2)
         groom.shell(W, F, 0.004, u=(0.01, 1.0), sidelip=(0.01, 0.0), t01=(0, 0.85))
         groom.fill(g, W, F, 0.3, (0.15, 0.95), tiles=bound, t01=(0.1, 0.8))
-        g.clumps(F, 12, 4, bulge=0.008, lift=0.002, rows=16, rag=0.02, gather=0.3, overlap=1.8, wave=0.35, wf=1.3, swell=0.002, tiles=bound, loose=0.1, fly=8, end_sink=0.006, t01=(0.0, 0.85), u=(0.0, 1.02))
+        g.clumps(F, 12, 4, bulge=0.009, lift=0.002, rows=16, rag=0.02, gather=0.35, overlap=1.8, wave=0.5, wf=1.2, swell=0.003, drift=0.8, tiles=bound, loose=0.1, fly=8, end_sink=0.006, t01=(0.0, 0.85), u=(0.0, 1.02))
         # a lock laid across the others over the back
         q = np.linspace(0, 1, 16)
         uu, tt = np.meshgrid(np.linspace(-1, 1, 9), q); X = groom.Flow(F.at(lerp(0.28, 0.60, tt) + uu * 0.07 * (0.6 + 0.4 * np.sin(np.pi * tt)), lerp(0.10, 0.97, tt), 0.004 + 0.008 * np.sin(np.pi * tt) * (1 - uu ** 2))[0], out=W.S.c)
         g.clumps(X, 3, 3, bulge=0.005, lift=0.002, rows=14, rag=0.02, gather=0.4, tiles=bound, loose=0.1, fly=2, end_sink=0.01, sink=0.012, root=0.3, t01=(0.15, 0.85), rank=0.1, wisp=0.6)
         # loose plait before the ear, half sunk into the mass
         q = np.linspace(0, 1, 14)
-        P, N = F.at(lerp(0.06, 0.05, q), lerp(0.30, 0.90, q), 0.008 + 0.008 * np.sin(np.pi * q) - 0.012 * (1 - sstep(0, 0.25, q)))
-        g.plait(P, 0.014, up=norm(N + A(0, 0, 0.4)), taper=0.85, tuft=0.0, turns=2.4, per=3, flat=0.75, grow=0.6, shrink=0.5, seg=6, t01=(0.25, 0.7), loose=3)
+        P, N = F.at(lerp(0.05, 0.04, q), lerp(0.28, 0.90, q), 0.010 + 0.008 * np.sin(np.pi * q) - 0.014 * (1 - sstep(0, 0.25, q)))
+        g.plait(P, 0.016, up=norm(N + A(0, 0, 0.5)), taper=0.85, tuft=0.0, turns=2.2, per=3, flat=0.75, grow=0.6, shrink=0.5, seg=6, t01=(0.25, 0.7), loose=3)
         g.edge(F, 0, 8, (0.0, 0.35), 0.008, W=W)
     groom.backing(W, 0.016, 4)
     g.hairline(W, 50, (-65, 65), flow=lambda a: (np.sign(a) * 9, 5))

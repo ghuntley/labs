@@ -40,6 +40,9 @@ export const TUNE = {
   // strands: highlight gain, per-strand jitter of the highlight, diffuse wrap, darkening inside a clump
   hair: { gloss: 1, shift: 0.4, wrap: 0.6, shadow: 1 },
   brow: { gloss: 0.5, shift: 0.5, wrap: 0.6, shadow: 0.6 },
+  // real strands grown over grooms in close-up: hairs per groom by tier, segments each, share that stray, spread in depth,
+  // variation in tone, and the distance (in body heights at a 45 degree lens) where they start to thin and where they are gone
+  fibres: { count: [0, 0, 0, 1600, 2600], segments: 16, fly: 0.04, depth: 1, tone: 0.14, near: 1.2, far: 2.0 },
   lodK: 0.7,               // hero meshes are denser than generated ones, so they step down sooner
   busyLod: 24,             // with more figures than this on stage, everyone but the player drops a level
   busyFur: 0.5,            // share of fur shells kept in a busy scene

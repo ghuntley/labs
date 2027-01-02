@@ -231,6 +231,7 @@ class Pack:
                 attr['_DUV'] = put(np.round(np.clip(dv * 2048, -32767, 32767)), 'i16', 2)
             ex = dict(kind=p['kind'], joints=[p['skel'].names[i] for i in used], **p['extras'])
             e = dict(name=p['name'], nv=len(g.v), attr=attr, idx=put(g.f, 'u32'), extras=ex, lods=[dict(ratio=r, err=er) for r, er in (p['lods'] or [])])
+            if ex.pop('keepOrder', 0): e['keepOrder'] = True
             if 'lodk' in g.a:
                 # cards thin out by rank: a face survives level l while its rank is below the share kept
                 rank = g.a['lodk'][g.f[:, 0]]; e['lods'] = []

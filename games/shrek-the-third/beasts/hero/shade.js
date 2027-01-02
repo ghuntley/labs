@@ -3,6 +3,7 @@
 // supplies shadows, local lights, bounce, rim, fill and fog. Adapted from the Shrek 2 cast runtime.
 import * as THREE from '../../vendor/three.module.min.js';
 import { scatterLut, SKIN_PARS, SKIN_LIGHT } from './skin.js';
+import { FIBRE_VERT_PARS, FIBRE_VERT } from './fibres.js';
 import { COVER, coverMode, STRAND_VERT_PARS, STRAND_VERT, STRAND_PARS, STRAND_SURF, STRAND_NORMAL, STRAND_LIGHT } from './strands.js';
 
 // class: [detail layer, tiles per metre, normal strength, tone strength,  wrap, sheen, metal, spec,  sss, aniso, fuzz, 0]
@@ -487,13 +488,15 @@ export function castMaterial(o) {
   if (K) { m.defines.CAST_SKIN = ''; Object.assign(U, { uLut: { value: scatterLut() }, uMicro: { value: K.micro || flatSurf() }, uSkinP: { value: new THREE.Vector4(...K.p) } }); }
   if (S) {
     m.defines.CAST_STRAND = ''; Object.assign(U, COVER, { uStrands: { value: S.map || flatSurf() }, uHair: { value: new THREE.Vector4(...S.p) } });
+    if (S.fibre) { m.defines.CAST_FIBRE = ''; U.uFibre = { value: new THREE.Vector4(S.fibre, 720, 1, 0) }; }
     if (S.soft) { m.defines.CAST_SOFT = ''; m.transparent = true; m.depthWrite = false; m.forceSinglePass = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; }
     else if (coverMode(o.R) === 1) m.alphaToCoverage = true;
   }
-  const key = `b${o.low ? 1 : 0}${o.fur ? 1 : 0}${o.card ? 1 : 0}${K ? 1 : 0}${S ? (S.soft ? 2 : 1) : 0}`;
+  const key = `b${o.low ? 1 : 0}${o.fur ? 1 : 0}${o.card ? 1 : 0}${K ? 1 : 0}${S ? (S.soft ? 2 : S.fibre ? 3 : 1) : 0}`;
   return host(o.R, m, U, key, (sh, hosted) => {
     let v = sh.vertexShader, f = sh.fragmentShader;
-    v = sub(v, '#include <common>', '#include <common>\n' + VERT_PARS + (S ? STRAND_VERT_PARS : ''));
+    v = sub(v, '#include <common>', '#include <common>\n' + VERT_PARS + (S ? STRAND_VERT_PARS : '') + (S?.fibre ? FIBRE_VERT_PARS : ''));
+    if (S?.fibre) v = v.replace(/gl_Position\s*=\s*projectionMatrix\s*\*\s*mvPosition;|#include <project_vertex>/, s => s + '\n' + FIBRE_VERT);
     v = sub(v, '#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_POS + (S ? STRAND_VERT : ''));
     v = sub(v, '#include <skinning_vertex>', '#include <skinning_vertex>\n' + VERT_MAIN);
     f = sub(f, '#include <common>', '#include <common>\n' + (hosted ? '#define CAST_HOST\n' : '') + FRAG_PARS);

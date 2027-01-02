@@ -121,8 +121,9 @@ export class Hero {
     if (this.body.motion.hat) rig.hat = -1;
   }
   // Level of detail on top of the shared choice.
-  lod(l, n) {
-    const f = this.fig; if (f.lod >= 0) return l;
+  lod(l, n, rel = 0) {
+    const f = this.fig, F = HT.fibres; this.body.setFibres(f.lod >= 0 ? 1 : n > HT.busyLod ? 0 : clamp((F.far - rel) / (F.far - F.near)));
+    if (f.lod >= 0) return l;
     let min = f.sys.heroes.lib.minLod;
     if (n > HT.busyLod && !f.o.hero) min = Math.max(min, 1);
     return Math.max(l, min);
@@ -174,6 +175,6 @@ export class Hero {
       for (const c of this.claws) { c.visible = claws > 0.02; c.scale.setScalar(info.claws * Math.max(0.01, claws)); }
     }
   }
-  stats() { const [tris, fur] = this.body.tris(); return { tris, fur, lod: this.fig.curLod, bones: this.body.skeleton.bones.length, verts: this.body.meshes.reduce((s, m) => s + (m.userData.fur ? 0 : m.geometry.attributes.position.count), 0), hero: true }; }
+  stats() { const [tris, fur] = this.body.tris(); return { tris, fur, lod: this.fig.curLod, bones: this.body.skeleton.bones.length, verts: this.body.meshes.reduce((s, m) => s + (m.userData.fur || m.userData.fibres ? 0 : m.geometry.attributes.position.count), 0), hero: true }; }
   dispose() { this.dead = true; this.L.live--; this.fig.sys.heroes.lib.touch(this.L); this.body.dispose(); }
 }
